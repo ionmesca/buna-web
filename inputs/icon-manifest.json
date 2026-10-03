@@ -1,7 +1,7 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "d547b2f7",
+		"commit": "90ba57d6",
 		"files": {
 			"tools/icons/manifest.json": "f3d8abbefc8535275ec91d44c021de3236a46e9f3dab6dff77650de162124b9b"
 		}
