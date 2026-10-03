@@ -250,7 +250,9 @@ describe("layout and type plumbing", () => {
 
 	it("both densities are explicit, so a comfortable island works inside compact", () => {
 		expect(css).toContain('[data-density="comfortable"] {')
-		expect(block('[data-density="comfortable"]')).toContain("--text-title: calc(var(--type-unit) * 1.75);")
+		expect(block('[data-density="comfortable"]')).toContain(
+			"--text-title: calc(var(--type-unit) * 1.75);",
+		)
 	})
 
 	it("app.css never pins the root font size (iOS Dynamic Type sets it)", () => {
