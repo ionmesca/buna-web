@@ -11,6 +11,7 @@ import {
 } from "../../src/design-system/tokens/web-extras.ts"
 import {
 	COMPACT_TYPE,
+	CONTAINER_WIDTHS,
 	DISTANCES,
 	ICON_SIZES,
 	LAYOUT,
@@ -199,6 +200,11 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 				`--leading-none: 1; --leading-tight: 1.2; --leading-prose: ${PROSE_LEADING};`,
 				"--spacing: 4px;",
 				...Object.entries(t.spacing).map(([k, v]) => `--spacing-${kebab(k)}: ${v}px;`),
+				...["width", "min-width", "max-width", "flex-basis"].map((u) =>
+					Object.entries(CONTAINER_WIDTHS)
+						.map(([k, v]) => `--${u}-${k}: ${v}rem;`)
+						.join(" "),
+				),
 				"--radius-xs: 4px;",
 				...Object.entries(t.radius).map(([k, v]) => `--radius-${k}: ${v}px;`),
 				`--radius-panel: ${t.plusPanel.panelRadius}px; --radius-capsule: 9999px; --radius-full: 9999px;`,

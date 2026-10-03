@@ -42,6 +42,12 @@ export const LAYOUT = {
 	"measure-prose": "65ch",
 } as const
 
+/** rem. Tailwind resolves w-, min-w-, max-w- and basis- through --spacing-* before --container-*,
+ * so the native spacing names (xs…xl) would shadow the stock widths and turn shadcn's
+ * `sm:max-w-lg` into 16px. These restore the stock container widths for those four utilities;
+ * gaps, padding and margins keep the native spacing. */
+export const CONTAINER_WIDTHS = { xs: 20, sm: 24, md: 28, lg: 32, xl: 36 } as const
+
 /** Icon box sizes: about 1.3 × the paired text size (native calibration, tools/icons/README.md). */
 export const ICON_SIZES = { xs: 16, sm: 18, md: 20, lg: 22, chrome: 28, hero: 48 } as const
 

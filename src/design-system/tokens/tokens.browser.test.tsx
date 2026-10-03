@@ -88,6 +88,26 @@ describe("tokens in the browser", () => {
 		}
 	})
 
+	it("named spacing never shrinks widths: max-w-xl is the stock 36rem, p-xl is native 20px", async () => {
+		// Tailwind resolves w-/max-w-/min-w-/basis- through --spacing-* before --container-*, so the
+		// native spacing names (xs…xl) would turn shadcn's `sm:max-w-lg` into 16px.
+		const { container } = await render(
+			<div>
+				<div data-testid="max" className="max-w-xl" />
+				<div data-testid="w" className="w-md" />
+				<div data-testid="min" className="min-w-xs" />
+				<div data-testid="basis" className="basis-sm" />
+				<div data-testid="pad" className="p-xl gap-sm" />
+			</div>,
+		)
+		expect(style(byId(container, "max")).maxWidth).toBe("576px")
+		expect(style(byId(container, "w")).width).toBe("448px")
+		expect(style(byId(container, "min")).minWidth).toBe("320px")
+		expect(style(byId(container, "basis")).flexBasis).toBe("384px")
+		expect(style(byId(container, "pad")).paddingTop).toBe("20px")
+		expect(style(byId(container, "pad")).rowGap).toBe("8px")
+	})
+
 	it("Figtree is self-hosted and loads every weight from one variable file", async () => {
 		await render(<Probe />)
 		await document.fonts.load('300 16px "Figtree"')
