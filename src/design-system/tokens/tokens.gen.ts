@@ -901,6 +901,73 @@ export const typeRoles = {
 	}
 } as const
 
+/** Utility suffixes per theme namespace (text-*, p-*, rounded-*, shadow-*, ease-*, …) for cn(). */
+export const themeNames = {
+	"text": [
+		"title",
+		"row-title",
+		"body",
+		"tab",
+		"subtitle",
+		"subtitle-strong",
+		"group-label",
+		"footnote",
+		"caption",
+		"diff",
+		"display",
+		"micro",
+		"button"
+	],
+	"spacing": [
+		"xs",
+		"sm",
+		"md",
+		"row-gap",
+		"lg",
+		"xl",
+		"xxl"
+	],
+	"radius": [
+		"xs",
+		"chip",
+		"row",
+		"card",
+		"panel",
+		"capsule",
+		"full",
+		"sm",
+		"md",
+		"lg",
+		"xl"
+	],
+	"shadow": [
+		"bar",
+		"detached",
+		"pop",
+		"card-lift",
+		"top-light",
+		"hairline",
+		"image-outline"
+	],
+	"ease": [
+		"out",
+		"in-out",
+		"snappy",
+		"progress",
+		"enter",
+		"drawer",
+		"draw"
+	],
+	"leading": [
+		"none",
+		"tight",
+		"prose"
+	],
+	"animate": [
+		"shimmer"
+	]
+} as const
+
 /** The voice material ramp, cold to bright; sample the nearest stop, never interpolate. */
 export const voiceRamp = [
 	"voice-activity-1",

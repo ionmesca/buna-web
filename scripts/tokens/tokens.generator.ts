@@ -27,7 +27,8 @@ export default defineGenerator({
 			fonts: json("inputs/native-fonts.json"),
 		}
 		mkdirSync(dirname(join(root, TOKENS_CSS)), { recursive: true })
-		writeFileSync(join(root, TOKENS_CSS), buildCss(inputs))
-		writeFileSync(join(root, TOKENS_TS), buildTs(inputs))
+		const css = buildCss(inputs)
+		writeFileSync(join(root, TOKENS_CSS), css)
+		writeFileSync(join(root, TOKENS_TS), buildTs(inputs, css))
 	},
 })

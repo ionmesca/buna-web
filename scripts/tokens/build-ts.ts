@@ -10,7 +10,20 @@ import { settleTime, toPhysics } from "./lib/spring.ts"
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 
-export function buildTs({ tokens: t, motion: m }: Inputs): string {
+/** Utility suffixes per Tailwind theme namespace, read from the generated CSS so cn() merges exactly
+ * the names the stylesheet defines. */
+export function themeNames(css: string): Record<string, string[]> {
+	const out: Record<string, string[]> = {}
+	for (const ns of ["text", "spacing", "radius", "shadow", "ease", "leading", "animate"]) {
+		const found = [...css.matchAll(new RegExp(`--${ns}-([a-z][a-z0-9-]*?):`, "g"))]
+			.map((m) => m[1] as string)
+			.filter((n) => !n.includes("--"))
+		out[ns] = [...new Set(found)]
+	}
+	return out
+}
+
+export function buildTs({ tokens: t, motion: m }: Inputs, css: string): string {
 	const colors = Object.fromEntries(buildColors(t).map((c) => [c.name, c.value]))
 	const z = 1 - m.snappyBounce
 	const springs: Record<string, ReturnType<typeof toPhysics>> = {}
@@ -85,6 +98,11 @@ export function buildTs({ tokens: t, motion: m }: Inputs): string {
 		),
 		block("iconSizes", ICON_SIZES, "Icon box sizes (px)."),
 		block("typeRoles", type, "Type roles in both densities (px, unitless weight, em tracking)."),
+		block(
+			"themeNames",
+			themeNames(css),
+			"Utility suffixes per theme namespace (text-*, p-*, rounded-*, shadow-*, ease-*, …) for cn().",
+		),
 		block(
 			"voiceRamp",
 			[
