@@ -60,6 +60,13 @@ export const MUST_PASS: ContrastPair[] = [
 		where: "glass chrome",
 	},
 	{ fg: "focus-ring", bg: "bg-shell", kind: "graphic", where: "focus ring in the sidebar" },
+	{ fg: "placeholder", bg: "card", kind: "graphic", where: "switch off-track ring on a card" },
+	{
+		fg: "placeholder",
+		bg: "background",
+		kind: "graphic",
+		where: "switch off-track ring on the page",
+	},
 	{ fg: "action-affirmative", bg: "background", kind: "graphic", where: "green glyph" },
 	{ fg: "action-affirmative", bg: "card", kind: "graphic", where: "green glyph on a card" },
 	{ fg: "status-attention", bg: "background", kind: "graphic", where: "attention glyph" },

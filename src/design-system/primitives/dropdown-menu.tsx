@@ -139,7 +139,8 @@ function DropdownMenuSubContent({
 	)
 }
 
-const CHECK = "ml-auto flex shrink-0 text-action-affirmative"
+// Ink, not green: green on the highlighted (muted) row is 2.64:1 in dark, under the 3:1 a glyph needs.
+const CHECK = "ml-auto flex shrink-0 text-label-primary"
 
 function DropdownMenuCheckboxItem({
 	className,
