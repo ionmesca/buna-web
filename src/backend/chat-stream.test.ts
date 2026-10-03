@@ -274,9 +274,17 @@ test("a turn that fails after the backend admitted it is unknown, not refused: c
 		'data: {"type":"error","errorText":"The reply stopped early."}',
 		'data: {"type":"finish"}',
 	].join("\n\n")
+	// The turn header was unreadable (skipped), but a change arrived: work happened before the error.
+	const unreadableHeaderThenChange = [
+		'data: {"type":"start"}',
+		'data: {"type":"data-turn","data":{"runId":"r3"}}',
+		'data: {"type":"data-change","data":{"runId":"r3","kind":"plan_slot","slotId":"s1"}}',
+		'data: {"type":"error","errorText":"The reply stopped early."}',
+	].join("\n\n")
 	for (const [body, code, message] of [
 		[admittedThenBroken, "malformed_stream", ERROR_COPY.generic],
 		[admittedThenError, "agent_error", "The reply stopped early."],
+		[unreadableHeaderThenChange, "agent_error", "The reply stopped early."],
 	] as const) {
 		const transport = createChatTransport({
 			siteUrl: "http://127.0.0.1:3211",
