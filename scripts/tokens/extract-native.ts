@@ -18,6 +18,7 @@ import {
 	enumBody,
 	numericLets,
 	one,
+	resolvedLets,
 	springLets,
 	switchArms,
 } from "./lib/swift-parse.ts"
@@ -131,6 +132,16 @@ function readTypography(
 	)
 }
 
+/** The named constants, in this order, or throws when native dropped or renamed one. */
+function pick(all: Record<string, number>, names: string[], where: string): Record<string, number> {
+	const out: Record<string, number> = {}
+	for (const n of names) {
+		if (all[n] === undefined) throw new ExtractError(`${where}.${n} not found`)
+		out[n] = all[n]
+	}
+	return out
+}
+
 export function readNative(dir = nativeDir()) {
 	if (!existsSync(join(dir, FILES.theme))) throw new ExtractError(`no native checkout at ${dir}`)
 	const read = (f: string) => readFileSync(join(dir, f), "utf8")
@@ -147,6 +158,7 @@ export function readNative(dir = nativeDir()) {
 	const motionBody = enumBody(theme, "Motion")
 	const durations = numericLets(motionBody, "TimeInterval", 10, "Motion")
 	const springs = springLets(motionBody, 1, "Motion")
+	const scope = { Spacing: spacing, Radius: radius, BarMetrics: bars }
 	const plus = read(FILES.plusMenu)
 	const plusBody = enumBody(plus, "PlusPanelMetrics")
 	const tabs = read(FILES.tabs)
@@ -161,29 +173,18 @@ export function readNative(dir = nativeDir()) {
 		spacing,
 		radius,
 		barMetrics: bars,
-		bottomChrome: {
-			height: bars.primary,
-			orbDiameter: bars.primary,
-			gap: spacing.xl,
-			stackGap: spacing.lg,
-			edgeInset: spacing.xl,
-			bottomInset: spacing.sm,
-		},
-		plusPanel: {
-			tileGap: spacing.md,
-			tileHeight: one(
-				plusBody,
-				/static let tileHeight: CGFloat = (\d+)/,
-				"PlusPanelMetrics.tileHeight",
-			),
-			tileRadius: radius.card,
-			panelRadius: (radius.card ?? 0) + (spacing.md ?? 0),
-			glyphSize: one(
-				plusBody,
-				/static let glyphSize: CGFloat = (\d+)/,
-				"PlusPanelMetrics.glyphSize",
-			),
-		},
+		// Read as native writes them (`gap = Spacing.xl`, `panelRadius = Radius.card + tileGap`), so a
+		// native change to a relationship moves the token instead of passing silently.
+		bottomChrome: pick(
+			resolvedLets(enumBody(theme, "BottomChromeMetrics"), "CGFloat", scope, "BottomChromeMetrics"),
+			["height", "orbDiameter", "gap", "stackGap", "edgeInset", "bottomInset"],
+			"BottomChromeMetrics",
+		),
+		plusPanel: pick(
+			resolvedLets(plusBody, "CGFloat", scope, "PlusPanelMetrics"),
+			["tileGap", "tileHeight", "tileRadius", "panelRadius", "glyphSize"],
+			"PlusPanelMetrics",
+		),
 		shadow: {
 			bar: {
 				opacity: one(

@@ -20,14 +20,54 @@ export function enumBody(source: string, name: string): string {
 	throw new ExtractError(`enum ${name} is not closed`)
 }
 
-/** `static let x: CGFloat = 4` style numeric constants, in source order. */
+/** Every `static let name: <type> = <expression>` in a body, comments stripped. */
+function letExpressions(body: string, type: string): Array<[string, string]> {
+	const re = new RegExp(`static let (\\w+): ${type}\\s*=\\s*([^\\n]+)`, "g")
+	return [...body.matchAll(re)].map((m) => [
+		m[1] as string,
+		(m[2] as string).replace(/\/\/.*$/, "").trim(),
+	])
+}
+
+/** `static let x: CGFloat = 4` style numeric constants, in source order. Any constant of that type
+ * whose value is not a plain literal fails, so `4 * 2` can never be read as 4. */
 export function numericLets(body: string, type: string, expected: number, where: string) {
-	const re = new RegExp(`static let (\\w+): ${type}\\s*=\\s*([\\d.]+)`, "g")
 	const out: Record<string, number> = {}
-	for (const m of body.matchAll(re)) out[m[1] as string] = Number(m[2])
+	for (const [name, expr] of letExpressions(body, type)) {
+		if (!/^\d+(\.\d+)?$/.test(expr))
+			throw new ExtractError(`${where}.${name}: expected a literal, found "${expr}"`)
+		out[name] = Number(expr)
+	}
 	const count = Object.keys(out).length
 	if (count !== expected)
 		throw new ExtractError(`${where}: expected ${expected} ${type} constants, found ${count}`)
+	return out
+}
+
+/** Constants whose values are expressions over literals, `Enum.member` names from `scope` and
+ * earlier constants of the same body (`Radius.card + tileGap`, `height / 2`). Only + - * / and
+ * parentheses are understood; anything else fails extraction. */
+export function resolvedLets(
+	body: string,
+	type: string,
+	scope: Record<string, Record<string, number>>,
+	where: string,
+): Record<string, number> {
+	const out: Record<string, number> = {}
+	for (const [name, expr] of letExpressions(body, type)) {
+		const arithmetic = expr.replace(
+			/\b([A-Za-z_]\w*)(?:\.(\w+))?\b/g,
+			(whole, a: string, b?: string) => {
+				const value = b === undefined ? out[a] : scope[a]?.[b]
+				if (value === undefined)
+					throw new ExtractError(`${where}.${name}: cannot resolve "${whole}" in "${expr}"`)
+				return String(value)
+			},
+		)
+		if (!/^[\d.\s+\-*/()]+$/.test(arithmetic))
+			throw new ExtractError(`${where}.${name}: unsupported expression "${expr}"`)
+		out[name] = Number(new Function(`return (${arithmetic})`)())
+	}
 	return out
 }
 
