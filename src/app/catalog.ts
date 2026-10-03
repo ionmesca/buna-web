@@ -1,0 +1,10 @@
+// The action catalogue: every domain's actions, assembled once (ADR 0005). The registry built here is
+// the one the runner, the palette, shortcuts, + tiles and (later) the WebMCP bridge read. Importing
+// a domain's actions loads metadata only; each handler loads on first use.
+// Lead-owned after G0: a domain package adds its `<domain>Actions` export here when it lands.
+import { createRegistry, undoRun } from "@/actions"
+import { shoppingActions } from "@/domains/shopping"
+
+export const catalog = [undoRun, ...shoppingActions] as const
+
+export const registry = createRegistry(catalog)

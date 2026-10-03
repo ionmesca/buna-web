@@ -44,6 +44,8 @@ export interface RunnerDeps {
 	chatMounted?: () => boolean
 	clock?: Clock
 	newOperationId?: () => string
+	/** The router's navigate, for navigation actions. */
+	navigate?: (to: string) => void
 }
 
 export interface RunOptions {
@@ -62,6 +64,7 @@ type Ending = Done | { ok: false; code: string; message: string; outcome: Outcom
 type Base = { signal: AbortSignal; operationId: string; source: ActionSource }
 
 const MAX_ATTEMPTS = 2
+const noop = () => {}
 const refusal = (code: string, message: string, outcome: Outcome) =>
 	({ ok: false, code, message, outcome }) as const
 const CANCELLED = refusal("cancelled", "Nothing was sent.", "not_sent")
@@ -101,7 +104,10 @@ async function attempt(
 	const { aborted, stop } = abortion(base.signal)
 	try {
 		const done = await Promise.race([
-			handler.run({ ...base, backend, screen: deps.screen }, input),
+			handler.run(
+				{ ...base, backend, screen: deps.screen, navigate: deps.navigate ?? noop },
+				input,
+			),
 			aborted,
 		])
 		if (done === "aborted") return backend.dispatched ? UNKNOWN : CANCELLED

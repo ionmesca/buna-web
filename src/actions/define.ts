@@ -25,6 +25,11 @@ export interface ActionContext {
 	source: ActionSource
 	backend: BackendPort
 	screen: ScreenContextReader
+	/**
+	 * Client-side navigation to a same-origin path (`/plan?meal=…`). Only `effect: "navigate"`
+	 * actions call it; a write never moves the person, whoever ran it.
+	 */
+	navigate(to: string): void
 }
 
 /** What a handler reports. The runner adds the operation id and the outcome. */
@@ -94,6 +99,14 @@ export const ACTION_NAME = /^[a-z][a-z0-9_]{0,29}$/
 export function defineAction<S extends ActionInput>(def: ActionDef<S>): ActionDef<S> {
 	if (!ACTION_NAME.test(def.name)) throw new Error(`Action name "${def.name}" is not verb_noun`)
 	return def
+}
+
+/** The action's input as JSON Schema (draft 2020-12), as an agent or a later WebMCP tool sees it. */
+export function inputSchemaOf(def: Pick<ActionDef, "input">): Record<string, unknown> {
+	const { $schema: _dialect, ...schema } = def.input["~standard"].jsonSchema.input({
+		target: "draft-2020-12",
+	})
+	return schema
 }
 
 /** Reads a backend write's answer into a Done: in-band refusals become failures with copy. */
