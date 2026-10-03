@@ -85,10 +85,12 @@ function PlusRow({ action }: { action: PlusAction }) {
 }
 
 /** True while every label fits its column at full size. Measures the labels' natural widths
- * (hidden copies) against the column width, again whenever the panel resizes or fonts load. */
-function useRowFits(count: number) {
+ * (hidden copies) against the column width, again whenever the labels change, the panel resizes
+ * or fonts load. */
+function useRowFits(count: number, labels: string) {
 	const panel = useRef<HTMLFieldSetElement>(null)
 	const [fits, setFits] = useState(true)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: new labels at the same count must be measured again
 	useLayoutEffect(() => {
 		const node = panel.current
 		if (!node || count < 2) return
@@ -103,7 +105,7 @@ function useRowFits(count: number) {
 		observer.observe(node)
 		void document.fonts?.ready.then(measure)
 		return () => observer.disconnect()
-	}, [count])
+	}, [count, labels])
 	return { panel, fits }
 }
 
@@ -119,7 +121,7 @@ export const PLUS_MAX_TILES = 4
 
 export function PlusPanel({ title, actions, className }: PlusPanelProps) {
 	const doors = actions.slice(0, PLUS_MAX_TILES)
-	const { panel, fits } = useRowFits(doors.length)
+	const { panel, fits } = useRowFits(doors.length, doors.map((d) => d.label).join("\n"))
 	const row = doors.length >= 2 && fits
 	return (
 		<fieldset

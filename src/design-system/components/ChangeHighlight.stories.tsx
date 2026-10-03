@@ -91,3 +91,32 @@ export const Retargets: Story = {
 		await waitFor(() => expect(wash()).toHaveAttribute("data-state", "off"), { timeout: 2000 })
 	},
 }
+
+function Clears() {
+	const [key, setKey] = useState<number | null>(null)
+	return (
+		<div className="flex flex-col gap-sm">
+			<ChangeHighlight changedAt={key}>
+				<p className="px-lg py-sm text-body">Lemony chickpea stew</p>
+			</ChangeHighlight>
+			<button type="button" onClick={() => setKey(Date.now())}>
+				Change
+			</button>
+			<button type="button" onClick={() => setKey(null)}>
+				Clear key
+			</button>
+		</div>
+	)
+}
+
+/** Clearing the key during the hold leaves the hold running: the wash still settles. */
+export const ClearedKeyStillSettles: Story = {
+	render: () => <Clears />,
+	play: async ({ canvas, canvasElement }) => {
+		const wash = () => canvasElement.querySelector("[data-change-highlight]")
+		await userEvent.click(canvas.getByRole("button", { name: "Change" }))
+		await expect(wash()).toHaveAttribute("data-state", "on")
+		await userEvent.click(canvas.getByRole("button", { name: "Clear key" }))
+		await waitFor(() => expect(wash()).toHaveAttribute("data-state", "off"), { timeout: 3500 })
+	},
+}

@@ -84,3 +84,33 @@ export const UndoFlow: Story = {
 		await waitFor(() => expect(body.queryByText("Recipe archived")).not.toBeInTheDocument())
 	},
 }
+
+function TwoActions() {
+	const [manager] = useState(createToastManager)
+	const show = (message: string) =>
+		showToast({ message, actionLabel: "Undo", onAction: () => {} }, manager)
+	return (
+		<div className="flex min-h-dvh items-start gap-sm p-xl">
+			<Button onClick={() => show("Recipe archived")}>Archive</Button>
+			<Button onClick={() => show("Meal removed")}>Remove</Button>
+			<Toaster toastManager={manager} />
+		</div>
+	)
+}
+
+/** A newer toast replaces the older one: dismissing the newer never brings back a stale Undo. */
+export const Replaces: Story = {
+	render: () => <TwoActions />,
+	play: async ({ canvas, userEvent }) => {
+		const body = within(document.body)
+		await userEvent.click(canvas.getByRole("button", { name: "Archive" }))
+		await body.findByText("Recipe archived")
+		await userEvent.click(canvas.getByRole("button", { name: "Remove" }))
+		await body.findByText("Meal removed")
+		await waitFor(() => expect(body.queryByText("Recipe archived")).not.toBeInTheDocument())
+		await userEvent.click(body.getByRole("button", { name: "Undo" }))
+		await waitFor(() => expect(body.queryByText("Meal removed")).not.toBeInTheDocument())
+		await new Promise((r) => setTimeout(r, 400))
+		await expect(body.queryByText("Recipe archived")).not.toBeInTheDocument()
+	},
+}

@@ -27,7 +27,12 @@ interface ToastData {
 	action?: { label: string; onAction: () => void }
 }
 
-/** Show the acknowledgement. Returns its id (close it early with `toast.close(id)`). */
+/** The toast each manager is showing. A newer toast closes it: Base UI's `limit` only hides older
+ * toasts, so dismissing the newer one would bring back a stale Undo. */
+const current = new WeakMap<ToastManager, string>()
+
+/** Show the acknowledgement, replacing any shown one. Returns its id (close it early with
+ *  `toast.close(id)`). */
 function showToast(
 	{ message, actionLabel, onAction }: ToastInput,
 	manager: ToastManager = toast,
@@ -44,11 +49,14 @@ function showToast(
 					},
 				}
 			: undefined
+	const previous = current.get(manager)
+	if (previous) manager.close(previous)
 	id = manager.add<ToastData>({
 		title: message,
 		timeout: action ? TOAST_ACTION_TIMEOUT : TOAST_TIMEOUT,
 		data: { action },
 	})
+	current.set(manager, id)
 	return id
 }
 

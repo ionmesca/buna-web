@@ -18,15 +18,22 @@ export interface ChangeHighlightProps {
 	className?: string
 }
 
-/** True from a new `changedAt` until the hold has passed since the latest one. */
+/** True from a new `changedAt` until the hold has passed since the latest one. Clearing the key to
+ * null mid-hold leaves the running hold alone, so the wash still settles. */
 function useLit(changedAt: ChangeHighlightProps["changedAt"]): boolean {
 	const [lit, setLit] = useState(false)
+	const [change, setChange] = useState(0)
 	useEffect(() => {
 		if (changedAt == null) return
 		setLit(true)
+		setChange((n) => n + 1)
+	}, [changedAt])
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `change` restarts the hold on each new change
+	useEffect(() => {
+		if (!lit) return
 		const timer = setTimeout(() => setLit(false), webDurations["highlight-hold"])
 		return () => clearTimeout(timer)
-	}, [changedAt])
+	}, [lit, change])
 	return lit
 }
 

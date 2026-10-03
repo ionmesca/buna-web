@@ -113,10 +113,15 @@ export function SkeletonGate({
 	if (loading && !waited) setWaited(true)
 	return (
 		<div aria-busy={loading || undefined} className={className}>
+			{/* Distinct keys, so the content mounts a fresh node and its @starting-style fade runs. */}
 			{showSkeleton ? (
-				<div className={FADE_IN}>{skeleton}</div>
+				<div key="skeleton" className={FADE_IN}>
+					{skeleton}
+				</div>
 			) : loading ? null : waited ? (
-				<div className={FADE_IN}>{children}</div>
+				<div key="content" className={FADE_IN}>
+					{children}
+				</div>
 			) : (
 				children
 			)}
