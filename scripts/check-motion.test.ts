@@ -12,7 +12,9 @@ describe("check-motion", () => {
 	})
 
 	it("catches the React style-object spellings too", () => {
-		expect(rules("src/a.tsx", '<i style={{ transition: "all 200ms" }} />')).toEqual(["transition-all"])
+		expect(rules("src/a.tsx", '<i style={{ transition: "all 200ms" }} />')).toEqual([
+			"transition-all",
+		])
 		expect(rules("src/a.tsx", "<i style={{ willChange: 'all' }} />")).toEqual(["will-change-all"])
 		expect(rules("src/a.tsx", '<i style={{ transform: "scale(0)" }} />')).toEqual(["scale-zero"])
 	})

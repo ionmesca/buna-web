@@ -293,7 +293,10 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 		"\t@media (pointer: coarse) {",
 		"\t\t:where(input, textarea, select),",
 		'\t\t[data-density="comfortable"] :where(input, textarea, select) {',
-		...indent(typeRoles.map(([role, q]) => floored(role, q)), 3),
+		...indent(
+			typeRoles.map(([role, q]) => floored(role, q)),
+			3,
+		),
 		"\t\t}",
 		'\t\t[data-density="compact"] :where(input, textarea, select) {',
 		...indent(
