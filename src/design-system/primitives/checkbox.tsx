@@ -1,8 +1,8 @@
 // Buna checkbox: Base UI Checkbox in the native check language (ProgressRing): a round outline in
 // label-secondary, checked = the solid affirmative disc with an on-solid check. 44 px hit area.
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
+import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
-import { cn, type WithClassName } from "./cn"
 
 function Checkbox({ className, ...props }: WithClassName<CheckboxPrimitive.Root.Props>) {
 	return (

@@ -2,9 +2,9 @@
 // over the scrim; the native drawer close (a card circle with a hairline) in the corner.
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import type * as React from "react"
+import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { Button } from "./button"
-import { cn, type WithClassName } from "./cn"
 import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
 
 function Dialog(props: DialogPrimitive.Root.Props) {

@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useEffect, useState } from "react"
 import { expect, fn, waitFor, within } from "storybook/test"
-import { Button } from "./button"
-import { createToastManager, showToast, Toaster } from "./toast"
+import { Button } from "../primitives/button"
+import { createToastManager, showToast, Toaster } from "./Toast"
 
 const meta = {
-	title: "Primitives/Toast",
+	title: "Components/Toast",
 	component: Toaster,
 	parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof Toaster>
@@ -20,14 +20,14 @@ function Pinned({ action }: { action?: boolean }) {
 		const id = manager.add({
 			title: action ? "Recipe archived" : "Added to your plan",
 			timeout: 0,
-			actionProps: action ? { children: "Undo" } : undefined,
+			data: action ? { action: { label: "Undo", onAction: () => {} } } : {},
 		})
 		return () => manager.close(id)
 	}, [manager, action])
 	return <Toaster toastManager={manager} />
 }
 
-/** With Undo: the capsule above the bar (phone) or bottom centre (desktop). */
+/** With Undo: the floating acknowledgement above the bar (phone) or bottom centre (desktop). */
 export const WithUndo: Story = {
 	tags: ["visual"],
 	render: () => (
@@ -36,9 +36,11 @@ export const WithUndo: Story = {
 		</div>
 	),
 	play: async () => {
-		const region = await within(document.body).findByRole("region", { name: "Notifications" })
+		const body = within(document.body)
+		const region = await body.findByRole("region", { name: "Notifications" })
 		await expect(region).toHaveAttribute("aria-live", "polite")
 		await waitFor(() => expect(within(region).getByText("Recipe archived")).toBeVisible())
+		await expect(within(region).getByRole("button", { name: "Undo" })).toBeVisible()
 	},
 }
 
@@ -77,7 +79,7 @@ export const UndoFlow: Story = {
 		await userEvent.click(canvas.getByRole("button", { name: "Archive" }))
 		const message = await body.findByText("Recipe archived")
 		await waitFor(() => expect(message).toBeVisible())
-		await userEvent.click(await body.findByRole("button", { name: "Undo" }))
+		await userEvent.click(body.getByRole("button", { name: "Undo" }))
 		await expect(onUndo).toHaveBeenCalled()
 		await waitFor(() => expect(body.queryByText("Recipe archived")).not.toBeInTheDocument())
 	},

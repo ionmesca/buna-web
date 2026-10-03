@@ -43,8 +43,9 @@ export const Destructive: Story = {
 		const body = within(document.body)
 		const dialog = await body.findByRole("alertdialog", { name: "Remove recipe?" })
 		await expect(dialog).toBeVisible()
-		// Enter must never delete: Cancel takes first focus.
-		await waitFor(() => expect(body.getByRole("button", { name: "Cancel" })).toHaveFocus())
+		// Enter must never delete: the ✕ takes first focus, not the destructive row.
+		await waitFor(() => expect(body.getByRole("button", { name: "Close" })).toHaveFocus())
+		await expect(body.getByRole("button", { name: "Cancel" })).toBeVisible()
 	},
 }
 
@@ -58,7 +59,7 @@ export const Affirmative: Story = {
 	},
 }
 
-/** One button and a ✕ (native delete-account drawer). */
+/** One button; the ✕ is the only way out besides Esc (native delete-account drawer). */
 export const OneButtonWithClose: Story = {
 	args: {
 		title: "Delete account?",

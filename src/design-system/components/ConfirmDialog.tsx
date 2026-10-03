@@ -1,8 +1,9 @@
-// The Buna confirm: native ActionDrawer's confirm on the alert-dialog primitive. A question title,
-// one line of consequence, then a warm card of rows: the confirm (error ink when destructive,
-// ordinary ink otherwise, as native ships it) and Cancel. The one-button variant drops Cancel for
-// a ✕ in the corner. Confirming closes the dialog and calls `onConfirm`; Esc and ✕ cancel.
-import { useRef } from "react"
+// The Buna confirm: native ActionDrawer's confirm (ActionDrawer.swift) on the alert-dialog
+// primitive. Header: the question (rowTitle) left, the card-circle ✕ right, always. The message
+// (subtitle, secondary ink) under it. Then a warm card of rows: the confirm (error ink and a trash
+// glyph when destructive, ordinary ink otherwise, as native ships it) and Cancel. The one-button
+// variant drops Cancel. Confirming closes the dialog and calls `onConfirm`; Esc, ✕, Cancel cancel.
+import { Icon } from "../icons/Icon"
 import {
 	AlertDialog,
 	AlertDialogClose,
@@ -12,7 +13,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "../primitives/alert-dialog"
-import { cn } from "../primitives/cn"
 
 export interface ConfirmDialogProps {
 	/** A question, no terminal period ("Remove recipe?"). */
@@ -21,12 +21,12 @@ export interface ConfirmDialogProps {
 	description: string
 	/** The verb ("Remove from library"). */
 	confirmLabel: string
-	/** `destructive` paints the confirm in error ink. Default `destructive`. */
+	/** `destructive` paints the confirm in error ink with a trash glyph. Default `destructive`. */
 	tone?: "destructive" | "affirmative"
 	onConfirm: () => void
 	open: boolean
 	onOpenChange: (open: boolean) => void
-	/** `cancel`: a Cancel row under the confirm. `close`: one button plus a ✕ in the corner. */
+	/** `cancel`: a Cancel row under the confirm. `close`: the confirm alone (the ✕ always shows). */
 	dismiss?: "cancel" | "close"
 }
 
@@ -40,34 +40,26 @@ export function ConfirmDialog({
 	onOpenChange,
 	dismiss = "cancel",
 }: ConfirmDialogProps) {
-	const withClose = dismiss === "close"
-	// A destructive confirm never takes first focus: Enter must not delete. Cancel (or the ✕) does.
-	const cancelRef = useRef<HTMLButtonElement>(null)
+	const destructive = tone === "destructive"
 	return (
+		// The ✕ is first in the popup, so it takes first focus: Enter never confirms by accident.
 		<AlertDialog open={open} onOpenChange={onOpenChange}>
-			<AlertDialogContent
-				data-tone={tone}
-				data-dismiss={dismiss}
-				initialFocus={tone === "destructive" && !withClose ? cancelRef : undefined}
-			>
+			<AlertDialogContent data-tone={tone} data-dismiss={dismiss} className="gap-md">
 				<AlertDialogHeader>
-					<AlertDialogTitle className={cn(withClose && "pt-sm")}>{title}</AlertDialogTitle>
-					{withClose && <AlertDialogCloseButton />}
+					<AlertDialogTitle className="pt-sm">{title}</AlertDialogTitle>
+					<AlertDialogCloseButton />
 				</AlertDialogHeader>
 				<AlertDialogDescription>{description}</AlertDialogDescription>
 				<div className="mt-sm flex flex-col overflow-hidden rounded-card bg-card shadow-hairline [&>*+*]:border-t-(length:--hairline) [&>*+*]:border-divider">
 					<AlertDialogClose
 						variant="row"
-						className={cn(tone === "destructive" && "text-error-ink")}
+						className={destructive ? "text-error-ink" : undefined}
 						onClick={onConfirm}
 					>
 						{confirmLabel}
+						{destructive && <Icon name="delete" size="lg" />}
 					</AlertDialogClose>
-					{!withClose && (
-						<AlertDialogClose ref={cancelRef} variant="row">
-							Cancel
-						</AlertDialogClose>
-					)}
+					{dismiss === "cancel" && <AlertDialogClose variant="row">Cancel</AlertDialogClose>}
 				</div>
 			</AlertDialogContent>
 		</AlertDialog>

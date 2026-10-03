@@ -2,7 +2,7 @@
 // inks). One `affirmative` per component; everything reversible is `ordinary`.
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 
 const buttonVariants = cva(
 	[

@@ -3,9 +3,9 @@
 // the rare confirm that needs a custom body.
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
 import type * as React from "react"
+import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { Button, type ButtonProps } from "./button"
-import { cn, type WithClassName } from "./cn"
 import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
 
 function AlertDialog(props: AlertDialogPrimitive.Root.Props) {

@@ -3,9 +3,9 @@
 // dismiss. Always a bottom sheet; side panels are a Dialog. Motion: scout motion.md §4.3.
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
 import type * as React from "react"
+import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { Button } from "./button"
-import { cn, type WithClassName } from "./cn"
 import { SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
 
 function Drawer(props: Omit<DrawerPrimitive.Root.Props, "swipeDirection">) {
@@ -82,7 +82,7 @@ function DrawerContent({
 				>
 					<DrawerPrimitive.Content
 						data-slot="drawer-body"
-						className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto overscroll-contain px-xl pt-xl"
+						className="flex min-h-0 flex-1 flex-col gap-lg overflow-y-auto overscroll-contain px-lg pt-lg"
 					>
 						{children}
 					</DrawerPrimitive.Content>

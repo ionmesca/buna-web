@@ -1,7 +1,7 @@
 // Buna switch: Base UI Switch. On is the selection solid (action-affirmative); the thumb is the
 // on-solid ink in both themes, so it stays visible on the dark track. 44 px hit area.
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 
 function Switch({ className, ...props }: WithClassName<SwitchPrimitive.Root.Props>) {
 	return (

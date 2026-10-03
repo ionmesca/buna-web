@@ -2,7 +2,7 @@
 // One shared Provider: 450 ms to the first tooltip, then neighbours open instantly (`data-instant`).
 // Screens render no tooltips on touch layouts (scout motion.md §4.3).
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 
 function TooltipProvider({
 	delay = 450,

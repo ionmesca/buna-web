@@ -1,6 +1,6 @@
 // Buna multi-line field: the Input's card and hairline, growing with its content.
 import type * as React from "react"
-import { cn } from "./cn"
+import { cn } from "../cn"
 import { FIELD } from "./input"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {

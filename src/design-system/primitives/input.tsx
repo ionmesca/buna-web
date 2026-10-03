@@ -1,7 +1,7 @@
 // Buna text field: Base UI Input on a card with a hairline. 44 px on touch, 36 px with a mouse.
 // Focus keeps the global ring and adds an inner line; invalid fields draw it in error.
 import { Input as InputPrimitive } from "@base-ui/react/input"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 
 /** Shared by Input and Textarea. */
 export const FIELD = [

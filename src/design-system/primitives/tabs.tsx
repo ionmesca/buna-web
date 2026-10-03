@@ -1,7 +1,7 @@
 // Buna tabs: Base UI Tabs as the native in-content selection pill (SplitTabBar): text tabs, the
 // active one on a neutral muted pill that slides between them (snappy; jumps under reduced motion).
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 
 function Tabs({ className, ...props }: WithClassName<TabsPrimitive.Root.Props>) {
 	return (

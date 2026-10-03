@@ -2,7 +2,7 @@
 // trigger. Desktop only by habit: on the phone, consequence goes in a Drawer (DESIGN.md › Menus).
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import type * as React from "react"
-import { cn, type WithClassName } from "./cn"
+import { cn, type WithClassName } from "../cn"
 import { FLOATING_SURFACE, POP_MOTION, SHEET_DESCRIPTION } from "./surfaces"
 
 function Popover(props: PopoverPrimitive.Root.Props) {

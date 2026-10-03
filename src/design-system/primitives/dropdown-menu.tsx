@@ -3,8 +3,8 @@
 // the mark on an unchanged ground). On the phone, a menu with consequence is a Drawer instead.
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import type * as React from "react"
+import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
-import { cn, type WithClassName } from "./cn"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
 function DropdownMenu(props: MenuPrimitive.Root.Props) {

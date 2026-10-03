@@ -27,7 +27,7 @@ export const SCRIM = [
 export const DIALOG_POPUP = [
 	"fixed inset-x-sm bottom-[max(var(--spacing-sm),env(safe-area-inset-bottom))] z-50",
 	"flex max-h-[calc(100dvh-var(--spacing-xxl)*2)] flex-col gap-lg overflow-y-auto",
-	"rounded-panel bg-background p-xl text-label-primary outline-none",
+	"rounded-panel bg-background px-lg pt-lg pb-xl text-label-primary outline-none",
 	"shadow-[var(--shadow-hairline),var(--shadow-pop)]",
 	"desktop:inset-x-auto desktop:bottom-auto desktop:top-1/2 desktop:left-1/2 desktop:w-full desktop:max-w-md",
 	"desktop:-translate-x-1/2 desktop:-translate-y-1/2",
@@ -42,7 +42,7 @@ export const DIALOG_POPUP = [
 export const SHEET_HEADER = "flex items-start justify-between gap-md"
 
 /** Display title of a sheet (no terminal period in copy). */
-export const SHEET_TITLE = "text-row-title font-semibold text-label-primary text-pretty"
+export const SHEET_TITLE = "text-row-title text-label-primary text-pretty"
 
 /** The one line under a sheet title. */
 export const SHEET_DESCRIPTION = "text-subtitle text-label-secondary text-pretty"
