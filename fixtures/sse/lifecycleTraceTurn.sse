@@ -1,0 +1,20 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_lifecycle","clientTurnId":"ct_lifecycle_1"},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"tool_scheduled","ordinal":1,"toolName":"getWeekPlan","access":"read","step":0},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"tool_finished","ordinal":1,"toolName":"getWeekPlan","access":"read","step":0,"outcome":"succeeded"},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"readback_started","ordinal":2,"step":1,"domain":"plan"},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"readback_finished","ordinal":3,"step":1,"domain":"plan","outcome":"mismatched"},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"repair_started","ordinal":4,"step":1,"domain":"plan"},"transient":true}
+
+data: {"type":"data-lifecycle","data":{"runId":"chat_fixture_lifecycle","type":"repair_finished","ordinal":5,"step":1,"domain":"plan","outcome":"tools_called"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

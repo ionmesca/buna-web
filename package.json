@@ -26,6 +26,8 @@
     "test:visual": "playwright test -c e2e/visual/playwright.config.ts",
     "tokens:check": "vitest run --project unit scripts/tokens && bun scripts/check-generated.ts",
     "tokens:refresh": "bun scripts/tokens/extract-native.ts && bun run gen",
+    "test:contract": "vitest run --project contract",
+    "inputs:refresh": "bun scripts/inputs-refresh.ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },

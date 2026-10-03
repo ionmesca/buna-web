@@ -1,0 +1,16 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_conv","clientTurnId":"ct_conv_1"},"transient":true}
+
+data: {"type":"text-start","id":"t0"}
+
+data: {"type":"text-delta","id":"t0","delta":"Roasting brings out "}
+
+data: {"type":"text-delta","id":"t0","delta":"sweetness in beets — try 200°C for 40 min."}
+
+data: {"type":"text-end","id":"t0"}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

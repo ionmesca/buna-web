@@ -1,0 +1,43 @@
+// The scripted chat transport (ADR 0004, 0010): plays a recorded turn through the real stream
+// parser, so tests, stories and the no-backend demo exercise the same code as a live turn and
+// never spend on a model. A script maps each request to SSE text (a golden fixture, or `sseTurn`).
+import {
+	type ChatTransport,
+	type ChatTurnRequest,
+	createChatStreamParser,
+	turnTracker,
+} from "../chat-stream"
+
+export type ChatScript = (request: ChatTurnRequest) => string
+
+/** Builds SSE text for a simple turn: the run, the reply text in pieces, then finish. */
+export function sseTurn(runId: string, clientTurnId: string, ...pieces: string[]): string {
+	const parts = [
+		{ type: "start" },
+		{ type: "data-turn", data: { runId, clientTurnId }, transient: true },
+		...pieces.map((delta) => ({ type: "text-delta", id: "t0", delta })),
+		{ type: "finish" },
+	]
+	return `${parts.map((part) => `data: ${JSON.stringify(part)}\n\n`).join("")}data: [DONE]\n\n`
+}
+
+export function createScriptedChat(script: ChatScript): ChatTransport & {
+	sent: ChatTurnRequest[]
+} {
+	const sent: ChatTurnRequest[] = []
+	return {
+		sent,
+		async send(request, { onEvent, signal }) {
+			if (signal?.aborted) return { status: "aborted", sent: false }
+			sent.push(request)
+			const turn = turnTracker()
+			const parser = createChatStreamParser((event) => {
+				turn.observe(event)
+				onEvent(event)
+			})
+			parser.push(script(request))
+			parser.end()
+			return turn.end()
+		},
+	}
+}

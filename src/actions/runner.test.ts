@@ -1,0 +1,457 @@
+// The runner's contract (plan 1.8), on the fake backend: what a person or an agent is told for each
+// way a run can end, and that a run never claims a success it did not get. Sample actions with the
+// real optimistic update live in src/domains/shopping/actions.test.ts.
+import { expect, test, vi } from "vitest"
+import { z } from "zod"
+import { api, ERROR_COPY, type Id } from "@/backend"
+import {
+	createFakeBackend,
+	createFakeClock,
+	type FakeBackend,
+	fakeDomainError,
+	fakeHandlers,
+} from "@/backend/fake"
+import { createScreenContext } from "@/context/screen-context"
+import { seedHousehold } from "../../fixtures/household"
+import { seedShopping } from "../../fixtures/household/shopping"
+import { type Ack, PENDING_AFTER_MS } from "./acknowledge"
+import { type ActionDef, defineAction, fromWrite } from "./define"
+import { createRegistry } from "./registry"
+import { type ActionResult, createRunner, type RunnerDeps } from "./runner"
+import { undoRun } from "./undo-run"
+
+const SOURCES = ["pointer", "keyboard", "palette", "plus", "voice", "test", "webmcp"] as const
+
+const toggleInput = z
+	.object({ itemId: z.string(), checked: z.boolean(), expectedVersion: z.number().optional() })
+	.strict()
+
+function toggleDef(overrides: Partial<ActionDef<typeof toggleInput>> = {}) {
+	return defineAction({
+		name: "check_item",
+		title: "Check off an item",
+		description: "Use when an item is in the cart.",
+		phase: "shop",
+		input: toggleInput,
+		effect: "write",
+		risk: "benign-write",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({
+			default: {
+				async run(ctx, input) {
+					const raw = await ctx.backend.mutation(api.shoppingItems.toggleItem, {
+						itemId: input.itemId as Id<"shoppingItems">,
+						checked: input.checked,
+						expectedVersion: input.expectedVersion,
+						changeRunId: ctx.operationId,
+					})
+					return fromWrite(raw, input.checked ? "Checked off" : "Back on the list")
+				},
+			},
+		}),
+		...overrides,
+	})
+}
+
+const logInput = z.object({ recipeId: z.string() }).strict()
+const logCook = defineAction({
+	name: "log_cook",
+	title: "Mark as made",
+	description: "Use when the household cooked a recipe outside the Plan.",
+	phase: "cook",
+	input: logInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "key",
+	load: async () => ({
+		default: {
+			async run(ctx, input) {
+				const raw = await ctx.backend.mutation(api.cookLogs.createManualLog, {
+					recipeId: input.recipeId as Id<"recipes">,
+					idempotencyKey: ctx.operationId,
+				})
+				return fromWrite(raw, "Marked as made")
+			},
+		},
+	}),
+})
+
+/** createManualLog as the backend runs it: one log per idempotency key. */
+const handlers = {
+	...fakeHandlers,
+	"cookLogs:createManualLog": (
+		ctx: { db: FakeBackend["db"] },
+		args: { recipeId: string; idempotencyKey?: string },
+	) => {
+		const existing = ctx.db
+			.all("cookLogs")
+			.find((row) => row.idempotencyKey === args.idempotencyKey)
+		if (existing) return { eventId: existing._id, deduped: true }
+		return { eventId: ctx.db.insert("cookLogs", { ...args }) }
+	},
+}
+
+function setup(defs: ActionDef[], deps: Partial<RunnerDeps> = {}) {
+	const fake = createFakeBackend({ handlers })
+	const household = seedHousehold(fake.db)
+	const shopping = seedShopping(fake.db, household)
+	const acks: Ack[] = []
+	const runner = createRunner({
+		registry: createRegistry([...defs, undoRun]),
+		client: fake.client,
+		screen: createScreenContext(),
+		acks: { show: (ack) => acks.push(ack) },
+		...deps,
+	})
+	const checked = (id: string) => fake.db.get(id)?.checked
+	return { fake, runner, acks, items: shopping.items, checked }
+}
+
+const plainJson = (result: ActionResult) => JSON.parse(JSON.stringify(result))
+
+test("a write that lands returns its summary, its run id and the operation id, as plain JSON", async () => {
+	const { runner, items, checked } = setup([toggleDef()])
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-1" },
+	)
+	expect(result).toEqual({ ok: true, summary: "Checked off", runId: "op-1", operationId: "op-1" })
+	expect(plainJson(result)).toEqual(result)
+	expect(checked(items.limes)).toBe(true)
+})
+
+test("unknown names, invalid input and unavailable actions are refused before anything is sent", async () => {
+	const { runner, items, checked } = setup([toggleDef({ name: "hidden", available: () => false })])
+	const unknown = await runner.run("no_such_action", {}, { source: "webmcp" })
+	expect(unknown).toMatchObject({ ok: false, code: "unknown_action", outcome: "not_sent" })
+
+	const invalid = await runner.run(
+		"hidden",
+		{ itemId: items.limes, checked: "yes", extra: 1 },
+		{ source: "webmcp" },
+	)
+	expect(invalid).toMatchObject({ ok: false, code: "invalid_input", outcome: "not_sent" })
+
+	const unavailable = await runner.run(
+		"hidden",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer" },
+	)
+	expect(unavailable).toMatchObject({ ok: false, code: "unavailable", outcome: "not_sent" })
+	expect(checked(items.limes)).toBe(false)
+})
+
+test("aborting before the write leaves reports not_sent, and nothing is written", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef()])
+	const controller = new AbortController()
+	controller.abort()
+	const before = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", signal: controller.signal },
+	)
+	expect(before).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+
+	// Aborted while the handler is still reading, before its write leaves.
+	const readsFirst = toggleDef({
+		name: "read_then_check",
+		load: async () => ({
+			default: {
+				async run(ctx, input) {
+					await ctx.backend.query(api.shoppingLists.getActiveListByHousehold, {})
+					const raw = await ctx.backend.mutation(api.shoppingItems.toggleItem, {
+						itemId: input.itemId as Id<"shoppingItems">,
+						checked: input.checked,
+					})
+					return fromWrite(raw, "Checked off")
+				},
+			},
+		}),
+	})
+	const second = setup([readsFirst])
+	const release = second.fake.hold()
+	const late = new AbortController()
+	const pending = second.runner.run(
+		"read_then_check",
+		{ itemId: second.items.limes, checked: true },
+		{ source: "keyboard", signal: late.signal },
+	)
+	late.abort()
+	release()
+	expect(await pending).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+	await second.fake.settle()
+	expect(second.checked(second.items.limes)).toBe(false)
+	await fake.settle()
+	expect(checked(items.limes)).toBe(false)
+})
+
+test("aborting after the write left reports unknown, never success, even when the write lands", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef()])
+	const release = fake.hold()
+	const controller = new AbortController()
+	const pending = runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", signal: controller.signal },
+	)
+	await vi.waitFor(() => expect(fake.client.connectionState().hasInflightRequests).toBe(true))
+	controller.abort()
+	const result = await pending
+	expect(result).toMatchObject({
+		ok: false,
+		code: "unknown_outcome",
+		message: ERROR_COPY.unknown,
+		outcome: "unknown",
+	})
+	release()
+	await fake.settle()
+	expect(checked(items.limes)).toBe(true)
+})
+
+test("a lost answer is unknown; an action without idempotency is not retried", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef({ idempotent: "none" })])
+	fake.dropNextAnswer("shoppingItems:toggleItem")
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer" },
+	)
+	expect(result).toMatchObject({ ok: false, outcome: "unknown", message: ERROR_COPY.unknown })
+	expect(checked(items.limes)).toBe(true)
+})
+
+test("an idempotent write whose answer was lost is retried once with the same operation id, and lands once", async () => {
+	const { runner, fake } = setup([logCook])
+	fake.dropNextAnswer("cookLogs:createManualLog")
+	const result = await runner.run(
+		"log_cook",
+		{ recipeId: "recipes_9" },
+		{ source: "pointer", operationId: "op-cook" },
+	)
+	expect(result).toMatchObject({ ok: true, summary: "Marked as made", operationId: "op-cook" })
+	expect(fake.db.all("cookLogs").map((row) => row.idempotencyKey)).toEqual(["op-cook"])
+})
+
+test("a stale version gets the conflict copy, and a short server refusal is shown as is", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef()])
+	const stale = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true, expectedVersion: 1 },
+		{ source: "pointer" },
+	)
+	expect(stale).toMatchObject({
+		ok: false,
+		code: "version_conflict",
+		message: ERROR_COPY.conflict,
+		outcome: "rejected",
+	})
+	fake.failNext(
+		"shoppingItems:toggleItem",
+		fakeDomainError("not_found", "That item is no longer on the list."),
+	)
+	const gone = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer" },
+	)
+	expect(gone).toMatchObject({
+		ok: false,
+		code: "not_found",
+		message: "That item is no longer on the list.",
+		outcome: "rejected",
+	})
+	expect(checked(items.limes)).toBe(false)
+})
+
+test("the runner never throws: a handler that breaks before sending, or a failed load, is not_sent with calm copy", async () => {
+	const broken = toggleDef({
+		name: "broken",
+		load: async () => ({
+			default: {
+				run: async () => {
+					throw new Error("undefined is not a function")
+				},
+			},
+		}),
+	})
+	const missing = toggleDef({
+		name: "missing",
+		load: () => Promise.reject(new TypeError("Failed to fetch dynamically imported module")),
+	})
+	const { runner, items } = setup([broken, missing])
+	const input = { itemId: items.limes, checked: true }
+	expect(await runner.run("broken", input, { source: "pointer" })).toMatchObject({
+		ok: false,
+		code: "server_error",
+		message: ERROR_COPY.generic,
+		outcome: "not_sent",
+	})
+	expect(await runner.run("missing", input, { source: "pointer" })).toMatchObject({
+		ok: false,
+		code: "load_failed",
+		message: ERROR_COPY.generic,
+		outcome: "not_sent",
+	})
+})
+
+test("a dialog action cancelled from any source is not sent; without a dialog host it never runs", async () => {
+	let answer = false
+	const asked: string[] = []
+	const { runner, items, checked } = setup([toggleDef({ name: "big_check", confirm: "dialog" })], {
+		confirm: async ({ def, source }) => {
+			asked.push(`${def.name}:${source}`)
+			return answer
+		},
+	})
+	const input = { itemId: items.limes, checked: true }
+	for (const source of SOURCES)
+		expect(await runner.run("big_check", input, { source })).toMatchObject({
+			ok: false,
+			code: "cancelled",
+			outcome: "not_sent",
+		})
+	expect(asked).toEqual(SOURCES.map((source) => `big_check:${source}`))
+	expect(checked(items.limes)).toBe(false)
+
+	answer = true
+	expect(await runner.run("big_check", input, { source: "webmcp" })).toMatchObject({ ok: true })
+	expect(checked(items.limes)).toBe(true)
+
+	const hostless = setup([toggleDef({ name: "big_check", confirm: "dialog" })], {
+		confirm: undefined,
+	})
+	expect(
+		await hostless.runner.run(
+			"big_check",
+			{ itemId: hostless.items.limes, checked: true },
+			{ source: "pointer" },
+		),
+	).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+})
+
+test("an undoable write is acknowledged with Undo bound to undo_run, and running it reverses the write", async () => {
+	const { runner, acks, items, checked } = setup([toggleDef({ confirm: "undo" })])
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-undo" },
+	)
+	expect(result.ok).toBe(true)
+	const ack = acks.at(-1)
+	expect(ack).toEqual({
+		kind: "success",
+		operationId: "op-undo",
+		message: "Checked off",
+		undo: { name: "undo_run", input: { runId: "op-undo" } },
+	})
+	if (!ack?.undo) throw new Error("no undo offered")
+	const undone = await runner.run(ack.undo.name, ack.undo.input, { source: "pointer" })
+	expect(undone).toMatchObject({ ok: true })
+	expect(checked(items.limes)).toBe(false)
+
+	const again = await runner.run(ack.undo.name, ack.undo.input, { source: "pointer" })
+	expect(again).toMatchObject({ ok: false, code: "nothing_to_undo", outcome: "rejected" })
+})
+
+test("while Chat is mounted, success acknowledgements stand down; failures still show", async () => {
+	let chatMounted = true
+	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], {
+		chatMounted: () => chatMounted,
+	})
+	await runner.run("check_item", { itemId: items.limes, checked: true }, { source: "voice" })
+	expect(acks).toEqual([])
+	fake.failNext("shoppingItems:toggleItem", fakeDomainError("not_found", "That item is gone."))
+	await runner.run(
+		"check_item",
+		{ itemId: items.tortillas, checked: true },
+		{ source: "pointer", operationId: "op-fail" },
+	)
+	expect(acks).toEqual([{ kind: "failure", operationId: "op-fail", message: "That item is gone." }])
+	chatMounted = false
+	await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: false },
+		{ source: "pointer", operationId: "op-back" },
+	)
+	expect(acks.at(-1)).toMatchObject({ kind: "success", operationId: "op-back" })
+})
+
+test("a slow acknowledged write shows a neutral pending line, then its answer; a quick one shows only the answer", async () => {
+	const clock = createFakeClock()
+	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], { clock })
+	const release = fake.hold()
+	const slow = runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-slow" },
+	)
+	await vi.waitFor(() => expect(fake.client.connectionState().hasInflightRequests).toBe(true))
+	clock.advance(PENDING_AFTER_MS)
+	expect(acks).toEqual([{ kind: "pending", operationId: "op-slow", message: "Saving…" }])
+	release()
+	await slow
+	expect(acks.map((ack) => ack.kind)).toEqual(["pending", "success"])
+
+	acks.length = 0
+	await runner.run(
+		"check_item",
+		{ itemId: items.tortillas, checked: true },
+		{ source: "pointer", operationId: "op-quick" },
+	)
+	clock.advance(PENDING_AFTER_MS)
+	expect(acks.map((ack) => ack.kind)).toEqual(["success"])
+})
+
+test("a retry refused after a lost answer stays unknown: the first attempt may be what changed it", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef()])
+	const version = fake.db.get(items.limes)?._creationTime
+	fake.dropNextAnswer("shoppingItems:toggleItem")
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true, expectedVersion: version },
+		{ source: "pointer" },
+	)
+	expect(result).toMatchObject({ ok: false, outcome: "unknown", message: ERROR_COPY.unknown })
+	expect(checked(items.limes)).toBe(true)
+})
+
+test("a handler that refuses before sending anything reports not_sent", async () => {
+	const picky = toggleDef({
+		name: "picky",
+		load: async () => ({
+			default: { run: async () => ({ ok: false, code: "reason_required", message: "Say why." }) },
+		}),
+	})
+	const { runner, items } = setup([picky])
+	expect(
+		await runner.run("picky", { itemId: items.limes, checked: true }, { source: "webmcp" }),
+	).toMatchObject({ ok: false, code: "reason_required", outcome: "not_sent" })
+})
+
+test("Undo can itself be undone, and a browser agent must say why it undoes", async () => {
+	const { runner, items, checked } = setup([toggleDef({ confirm: "undo" })])
+	const check = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-redo" },
+	)
+	if (!check.ok || !check.runId) throw new Error("no run id")
+	const agentless = await runner.run("undo_run", { runId: check.runId }, { source: "webmcp" })
+	expect(agentless).toMatchObject({ ok: false, code: "reason_required", outcome: "not_sent" })
+	expect(checked(items.limes)).toBe(true)
+
+	const undo = await runner.run(
+		"undo_run",
+		{ runId: check.runId, reason: "Checked by mistake" },
+		{ source: "webmcp" },
+	)
+	expect(checked(items.limes)).toBe(false)
+	if (!undo.ok || !undo.runId) throw new Error("the undo named no inverse run")
+	expect(await runner.run("undo_run", { runId: undo.runId }, { source: "pointer" })).toMatchObject({
+		ok: true,
+	})
+	expect(checked(items.limes)).toBe(true)
+})

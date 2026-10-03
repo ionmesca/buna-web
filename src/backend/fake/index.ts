@@ -1,0 +1,14 @@
+// The test adapters (ADR 0004). Import from tests, stories and the no-backend demo only;
+// .dependency-cruiser.cjs keeps them out of app code and scripts/check-dist.ts out of the build.
+export { createFakeClock, FAKE_NOW, type FakeClock } from "./clock"
+export type { FakeDb, FakeDoc } from "./db"
+export { fakeDomainError } from "./domain-error"
+export {
+	createFakeBackend,
+	type FakeBackend,
+	type FakeContext,
+	type FakeHandler,
+	type FakeHandlers,
+} from "./FakeConvexClient"
+export { fakeHandlers } from "./handlers"
+export { type ChatScript, createScriptedChat, sseTurn } from "./scriptedChat"

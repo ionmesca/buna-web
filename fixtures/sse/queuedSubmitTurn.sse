@@ -1,0 +1,8 @@
+data: {"type":"start"}
+
+data: {"type":"data-queued","data":{"runId":"chat_fixture_queued","clientTurnId":"ct_queued_1"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

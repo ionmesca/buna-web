@@ -1,0 +1,201 @@
+// The runner: the one way anything in the app changes data (ADR 0005). Every caller (pointer,
+// keyboard, palette, + tile, voice, tests, later WebMCP) gets the same pipeline:
+//   parse the input (untrusted) → available? → confirm dialog when the action says so → load the
+//   handler → run it with a port that knows whether the write left → map the ending to copy and an
+//   outcome → acknowledge → return plain JSON. It never throws.
+// Outcomes: `not_sent` (nothing left; safe to try again), `rejected` (the backend said no; nothing
+// changed), `unknown` (sent, answer lost). After `unknown`, only actions whose write is idempotent
+// under the operation id are retried, once, with the same id; an abort is never retried, and a retry
+// can only turn `unknown` into a success.
+import {
+	type BackendClient,
+	type Clock,
+	ERROR_COPY,
+	NotSentError,
+	realClock,
+	toUserFacingError,
+	trackedPort,
+} from "@/backend"
+import type { ScreenContextReader } from "@/context/screen-context"
+import {
+	type AckSink,
+	acknowledgement,
+	acknowledgesSuccess,
+	PENDING_AFTER_MS,
+	PENDING_COPY,
+} from "./acknowledge"
+import type { ActionDef, ActionHandler, ActionResult, ActionSource, Done, Outcome } from "./define"
+import type { Registry } from "./registry"
+
+export type { ActionResult, Outcome }
+
+export interface ConfirmRequest {
+	def: ActionDef
+	input: Record<string, unknown>
+	source: ActionSource
+}
+
+export interface RunnerDeps {
+	registry: Registry
+	client: BackendClient
+	screen: ScreenContextReader
+	/** The confirm dialog host. Without one, dialog actions never run. */
+	confirm?: (request: ConfirmRequest) => Promise<boolean>
+	acks?: AckSink
+	chatMounted?: () => boolean
+	clock?: Clock
+	newOperationId?: () => string
+	/** The router's navigate, for navigation actions. */
+	navigate?: (to: string) => void
+}
+
+export interface RunOptions {
+	source: ActionSource
+	signal?: AbortSignal
+	/** Reuse to retry the same intent; a new one is minted otherwise. */
+	operationId?: string
+}
+
+export interface Runner {
+	readonly registry: Registry
+	run(name: string, input: unknown, options: RunOptions): Promise<ActionResult>
+}
+
+type Ending = Done | { ok: false; code: string; message: string; outcome: Outcome }
+type Base = { signal: AbortSignal; operationId: string; source: ActionSource }
+
+const noop = () => {}
+const refusal = (code: string, message: string, outcome: Outcome) =>
+	({ ok: false, code, message, outcome }) as const
+const CANCELLED = refusal("cancelled", "Nothing was sent.", "not_sent")
+const UNKNOWN = refusal("unknown_outcome", ERROR_COPY.unknown, "unknown")
+
+/** The first few validation problems, for the agent or test that sent the input. */
+const describeIssues = (issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) =>
+	issues
+		.slice(0, 3)
+		.map((i) => `${i.path.map(String).join(".") || "input"}: ${i.message.slice(0, 120)}`)
+		.join("; ")
+
+function abortion(signal: AbortSignal) {
+	let stop = () => {}
+	const aborted = new Promise<"aborted">((resolve) => {
+		if (signal.aborted) return resolve("aborted")
+		const onAbort = () => resolve("aborted")
+		signal.addEventListener("abort", onAbort, { once: true })
+		stop = () => signal.removeEventListener("abort", onAbort)
+	})
+	return { aborted, stop }
+}
+
+/** The person's answer to a confirm dialog; no host, or a host that fails, is a no. */
+async function asked(confirm: RunnerDeps["confirm"], request: ConfirmRequest): Promise<boolean> {
+	try {
+		return confirm ? (await confirm(request)) === true : false
+	} catch {
+		return false
+	}
+}
+
+/** One attempt: the handler, raced against the abort signal, with dispatch tracked. */
+async function attempt(
+	deps: RunnerDeps,
+	handler: ActionHandler<Record<string, unknown>>,
+	input: Record<string, unknown>,
+	base: Base,
+): Promise<Ending> {
+	const backend = trackedPort(deps.client, base.signal)
+	const { aborted, stop } = abortion(base.signal)
+	try {
+		const done = await Promise.race([
+			handler.run(
+				{ ...base, backend, screen: deps.screen, navigate: deps.navigate ?? noop },
+				input,
+			),
+			aborted,
+		])
+		if (done === "aborted") return backend.dispatched ? UNKNOWN : CANCELLED
+		if (done.ok) return done
+		// A refusal from the handler itself, before any write left, changed nothing.
+		return { ...done, outcome: backend.dispatched ? "rejected" : "not_sent" }
+	} catch (error) {
+		if (error instanceof NotSentError) return CANCELLED
+		if (base.signal.aborted) return backend.dispatched ? UNKNOWN : CANCELLED
+		if (!backend.dispatched) return refusal("server_error", ERROR_COPY.generic, "not_sent")
+		const { code, message, outcome } = toUserFacingError(error)
+		return refusal(code, message, outcome)
+	} finally {
+		stop()
+	}
+}
+
+async function execute(
+	deps: RunnerDeps,
+	def: ActionDef,
+	raw: unknown,
+	base: Base,
+): Promise<Ending> {
+	const parsed = def.input.safeParse(raw)
+	if (!parsed.success)
+		return refusal(
+			"invalid_input",
+			`Invalid input. ${describeIssues(parsed.error.issues)}`,
+			"not_sent",
+		)
+	const input = parsed.data as Record<string, unknown>
+	if (def.available && !def.available({ screen: deps.screen }))
+		return refusal("unavailable", "That isn't available here.", "not_sent")
+	if (base.signal.aborted) return CANCELLED
+	if (def.confirm === "dialog") {
+		const yes = await asked(deps.confirm, { def, input, source: base.source })
+		if (!yes || base.signal.aborted) return CANCELLED
+	}
+	let handler: ActionHandler<Record<string, unknown>>
+	try {
+		handler = (await def.load()).default
+	} catch {
+		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
+	}
+	const first = await attempt(deps, handler, input, base)
+	const unknown = !first.ok && "outcome" in first && first.outcome === "unknown"
+	if (!unknown || base.signal.aborted || def.idempotent === "none") return first
+	// One retry under the same operation id. It can only turn "unknown" into a success: a refusal
+	// now (a version conflict, say) may be the first attempt's own write, so it stays unknown.
+	const retried = await attempt(deps, handler, input, base)
+	return retried.ok ? retried : first
+}
+
+export function createRunner(deps: RunnerDeps): Runner {
+	const clock = deps.clock ?? realClock
+	const newOperationId = deps.newOperationId ?? (() => crypto.randomUUID())
+	return {
+		registry: deps.registry,
+		async run(name, raw, options) {
+			const operationId = options.operationId ?? newOperationId()
+			const signal = options.signal ?? new AbortController().signal
+			const def = deps.registry.get(name)
+			if (!def)
+				return {
+					...refusal("unknown_action", `No action is named ${name}.`, "not_sent"),
+					operationId,
+				}
+			const chatMounted = deps.chatMounted?.() ?? false
+			let pending = false
+			const cancelPending = acknowledgesSuccess(def, chatMounted)
+				? clock.after(PENDING_AFTER_MS, () => {
+						pending = true
+						deps.acks?.show({ kind: "pending", operationId, message: PENDING_COPY })
+					})
+				: () => {}
+			const ending = await execute(deps, def, raw, { signal, operationId, source: options.source })
+			cancelPending()
+			const result: ActionResult = ending.ok
+				? { ...ending, operationId }
+				: { ...ending, operationId, outcome: "outcome" in ending ? ending.outcome : "rejected" }
+			const ack = acknowledgement(def, result, { chatMounted })
+			if (ack) deps.acks?.show(ack)
+			else if (pending) deps.acks?.dismiss?.(operationId)
+			return result
+		},
+	}
+}

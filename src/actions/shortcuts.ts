@@ -1,0 +1,82 @@
+// The app's one keyboard listener (AGENTS.md rule 13; scripts/check-boundaries.ts enforces it).
+// Bindings come from the actions' `shortcut` fields, so a shortcut, a palette entry and an agent
+// tool are the same action. A single key with no modifier fires only outside text fields, only on
+// desktop, and only while shortcuts are on (Settings can turn them off); "mod+k" (⌘K or Ctrl+K)
+// fires anywhere. Row and Cook keys fire only while their scope is active.
+import type { Shortcut } from "./define"
+import type { Registry } from "./registry"
+
+export interface ShortcutBinding extends Shortcut {
+	name: string
+}
+
+/** The subset of KeyboardEvent the listener reads. */
+export interface KeyLike {
+	key: string
+	metaKey: boolean
+	ctrlKey: boolean
+	altKey: boolean
+	isComposing: boolean
+	defaultPrevented: boolean
+	target: unknown
+	preventDefault(): void
+}
+
+interface KeyTarget {
+	addEventListener(type: "keydown", listener: (event: KeyLike) => void): void
+	removeEventListener(type: "keydown", listener: (event: KeyLike) => void): void
+}
+
+export interface ShortcutOptions {
+	table: readonly ShortcutBinding[]
+	/** The person's setting; single-key shortcuts only. */
+	enabled(): boolean
+	/** A desktop frame with a keyboard; phones get modified keys only. */
+	desktop(): boolean
+	activeScopes(): ReadonlySet<string>
+	run(name: string): void
+}
+
+export function shortcutTable(registry: Registry): ShortcutBinding[] {
+	return registry
+		.list()
+		.flatMap((def) => (def.shortcut ? [{ ...def.shortcut, name: def.name }] : []))
+}
+
+function inTextField(target: unknown): boolean {
+	if (!target || typeof target !== "object") return false
+	const el = target as { tagName?: unknown; isContentEditable?: unknown }
+	return (
+		el.isContentEditable === true || ["INPUT", "TEXTAREA", "SELECT"].includes(String(el.tagName))
+	)
+}
+
+function keyOf(event: KeyLike): string | null {
+	if (event.altKey) return null
+	const mod = event.metaKey || event.ctrlKey
+	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+	return mod ? `mod+${key}` : key
+}
+
+export function matchShortcut(event: KeyLike, options: ShortcutOptions): ShortcutBinding | null {
+	if (event.defaultPrevented || event.isComposing) return null
+	const key = keyOf(event)
+	if (!key) return null
+	const modified = key.startsWith("mod+")
+	if (!modified && (!options.enabled() || !options.desktop() || inTextField(event.target)))
+		return null
+	const scopes = options.activeScopes()
+	return options.table.find((b) => b.key === key && scopes.has(b.scope)) ?? null
+}
+
+/** Listens for shortcut keys on `target` (the window); returns the function that stops it. */
+export function installShortcuts(target: KeyTarget, options: ShortcutOptions): () => void {
+	const onKey = (event: KeyLike) => {
+		const binding = matchShortcut(event, options)
+		if (!binding) return
+		event.preventDefault()
+		options.run(binding.name)
+	}
+	target.addEventListener("keydown", onKey)
+	return () => target.removeEventListener("keydown", onKey)
+}

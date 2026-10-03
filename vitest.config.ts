@@ -14,6 +14,7 @@ const chromium = {
 // unit     pure logic and node scripts, no DOM            bun run test <file>
 // browser  *.browser.test.tsx in real Chromium            bun run test:browser
 // storybook every story as a test, with axe               bun run test:stories
+// contract tests/contract/*.contract.ts on the LOCAL backend  bun run test:contract (never in check)
 export default mergeConfig(
 	viteConfig,
 	defineConfig({
@@ -35,6 +36,17 @@ export default mergeConfig(
 						name: "browser",
 						include: ["src/**/*.browser.test.{ts,tsx}"],
 						browser: chromium,
+					},
+				},
+				{
+					extends: true,
+					test: {
+						name: "contract",
+						environment: "node",
+						include: ["tests/contract/**/*.contract.ts"],
+						// One local backend, shared state: run the files one at a time.
+						fileParallelism: false,
+						testTimeout: 30_000,
 					},
 				},
 				{
