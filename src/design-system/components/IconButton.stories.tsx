@@ -30,6 +30,7 @@ export const Chrome: Story = {
 
 /** Every register, size and shape, at rest and disabled. */
 export const Matrix: Story = {
+	tags: ["visual"],
 	render: () => (
 		<div className="grid w-max grid-cols-[auto_repeat(4,max-content)] items-center gap-md text-caption text-label-secondary">
 			<span />

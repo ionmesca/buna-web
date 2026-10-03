@@ -16,6 +16,7 @@ export const Block: Story = {}
 
 /** Text, a list row and the recipe grid (two columns, 4:3 cards, native RecipeGridSkeleton). */
 export const Shapes: Story = {
+	tags: ["visual"],
 	render: () => (
 		<div className="flex max-w-120 flex-col gap-xxl">
 			<SkeletonText lines={3} />

@@ -28,6 +28,7 @@ function Caption({ children }: { children: string }) {
 /** A line's own check (row) and a section's share (section, lighter), every state. Silent:
  * the count beside each ring is what a screen reader hears. */
 export const States: Story = {
+	tags: ["visual"],
 	render: () => (
 		<div className="flex flex-col gap-lg">
 			<div className="flex flex-wrap items-center gap-sm">
