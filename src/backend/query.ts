@@ -141,6 +141,25 @@ export interface ObserveOptions {
 
 const unexpectedShape: UserFacingError = { code: "unexpected_shape", message: ERROR_COPY.generic }
 
+interface Watcher {
+	stop(): void
+	start(): void
+}
+
+/**
+ * Observers of one query on one client. A failed Convex query stays failed while anyone still
+ * watches it, so Retry stops every watcher of that query before starting them again.
+ */
+const watchers = new WeakMap<BackendClient, Map<string, Set<Watcher>>>()
+
+function watchersOf(client: BackendClient, key: string): Set<Watcher> {
+	const byKey = watchers.get(client) ?? new Map<string, Set<Watcher>>()
+	watchers.set(client, byKey)
+	const set = byKey.get(key) ?? new Set<Watcher>()
+	byKey.set(key, set)
+	return set
+}
+
 /** Observes one query. "skip" stays loading and never asks the backend. */
 export function observeQuery<T>(
 	client: BackendClient,
@@ -153,14 +172,26 @@ export function observeQuery<T>(
 	const store = lazyListeners(() => {
 		if (spec === "skip") return () => {}
 		let stopWatch = watch(spec)
+		const self: Watcher = {
+			stop: () => stopWatch(),
+			start() {
+				raw = { kind: "loading" }
+				stopWatch = watch(spec)
+				store.emit()
+			},
+		}
+		const key = specKey(spec as QuerySpec<unknown>)
+		const group = watchersOf(client, key)
+		group.add(self)
 		const stopConnection = connection.subscribe(store.emit)
 		retry = () => {
-			stopWatch()
-			raw = { kind: "loading" }
-			stopWatch = watch(spec)
-			store.emit()
+			const all = [...group]
+			for (const watcher of all) watcher.stop()
+			for (const watcher of all) watcher.start()
 		}
 		return () => {
+			group.delete(self)
+			if (group.size === 0) watchers.get(client)?.delete(key)
 			stopWatch()
 			stopConnection()
 		}

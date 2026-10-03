@@ -2,8 +2,8 @@
 // started after the one before it, by that page's cursor. Earlier pages stay while later ones load;
 // an item that a live change shifts into a later page is shown once (dedupe by id). A failed later
 // page keeps everything already shown and offers `loadMore()` again as the retry.
-// Known gap: an insert inside an earlier page can push its last item out of view until the next
-// loadMore, because page cursors are fixed when each page starts (Convex's own hook splits pages).
+// When a live change moves where a page ends, the pages after it restart from the new boundary,
+// so an insert or a removal never leaves an item out of reach.
 import type { FunctionReference } from "convex/server"
 import type { BackendClient } from "./client"
 import type { UserFacingError } from "./errors"
@@ -80,7 +80,8 @@ export function observePages<T>(
 	spec: PagedSpec<T>,
 	options: ObserveOptions,
 ): Observed<Paged<T>> & { loadMore(): void } {
-	const pages: Array<{ page: Page<T>; stop?: () => void }> = []
+	const pages: Array<{ cursor: string | null; page: Page<T>; stop?: () => void }> = []
+	let wanted = 1
 	let snapshot: Paged<T> = { status: "loading" }
 	let basis: unknown[] = []
 	let active = false
@@ -90,17 +91,38 @@ export function observePages<T>(
 		args: spec.args(cursor),
 		parse: spec.page,
 	})
+	const onChange = () => {
+		reconcile()
+		store.emit()
+	}
 	const addPage = (cursor: string | null) => {
-		const entry: { page: Page<T>; stop?: () => void } = {
+		const entry: (typeof pages)[number] = {
+			cursor,
 			page: observeQuery(client, pageSpec(cursor), options),
 		}
 		pages.push(entry)
-		if (active) entry.stop = entry.page.subscribe(store.emit)
+		if (active) entry.stop = entry.page.subscribe(onChange)
+	}
+	/**
+	 * Keeps the chain whole: when a live change moves where a page ends, the pages after it restart
+	 * from the new boundary (so nothing is skipped), then refill up to the number of pages asked for.
+	 */
+	const reconcile = () => {
+		for (let i = 1; i < pages.length; i++) {
+			const before = pages[i - 1]?.page.get()
+			if (before?.status !== "ready") break
+			if (before.data.cursor === pages[i]?.cursor) continue
+			for (const dropped of pages.splice(i)) dropped.stop?.()
+			break
+		}
+		const last = pages.at(-1)?.page.get()
+		if (pages.length < wanted && last?.status === "ready" && last.data.cursor !== null)
+			addPage(last.data.cursor)
 	}
 	const store = lazyListeners(() => {
 		active = true
 		if (pages.length === 0) addPage(null)
-		for (const entry of pages) entry.stop ??= entry.page.subscribe(store.emit)
+		for (const entry of pages) entry.stop ??= entry.page.subscribe(onChange)
 		return () => {
 			active = false
 			for (const entry of pages) {
@@ -125,6 +147,7 @@ export function observePages<T>(
 			if (!last) return
 			if (last.status === "error") return last.retry()
 			if (last.status !== "ready" || last.data.cursor === null) return
+			wanted = pages.length + 1
 			addPage(last.data.cursor)
 			store.emit()
 		},

@@ -12,14 +12,18 @@ const handlers: FakeHandlers = {
 		if (household) db.patch(household._id, { name: args.name })
 		return { success: true }
 	},
-	// Key cursors, like Convex: a page starts after the last id of the page before it.
+	// Key cursors, like Convex: a page starts after the last id of the page before it. Ordered by
+	// sortKey, so a test can insert at the front.
 	"recipes:list": ({ db }, args: { limit: number; cursor?: string }) => {
-		const all = db.all("recipes")
+		const all = db.all("recipes").sort((a, b) => Number(a.sortKey) - Number(b.sortKey))
 		const start = args.cursor ? all.findIndex((r) => r._id === args.cursor) + 1 : 0
 		const page = all.slice(start, start + args.limit)
 		const more = start + args.limit < all.length
 		return { recipes: page, hasMore: more, cursor: more ? (page.at(-1)?._id ?? null) : null }
 	},
+	"recipes:create": ({ db }, args: { title: string; sortKey: number }) => ({
+		id: db.insert("recipes", { ...args }),
+	}),
 	"recipes:remove": ({ db }, args: { id: string }) => {
 		db.delete(args.id)
 		return { id: args.id }
@@ -32,7 +36,7 @@ function setup(recipes = 0) {
 		handlers,
 		seed: (db) => {
 			db.insert("households", { name: "Ana's Kitchen" })
-			for (let i = 1; i <= recipes; i++) db.insert("recipes", { title: `Recipe ${i}` })
+			for (let i = 1; i <= recipes; i++) db.insert("recipes", { title: `Recipe ${i}`, sortKey: i })
 		},
 	})
 	const connection = observeConnection(fake.client, { clock })
@@ -115,6 +119,21 @@ describe("observeQuery", () => {
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
 	})
 
+	test("retry recovers every screen showing the same failed query", async () => {
+		const { fake, connection } = setup()
+		fake.failQuery("households:getHousehold", new Error("[Request ID: x] Server Error"))
+		const header = track(observeQuery(fake.client, household, { connection }))
+		const settings = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		expect(settings.get().status).toBe("error")
+		fake.failQuery("households:getHousehold", undefined)
+		const failed = header.get()
+		if (failed.status === "error") failed.retry()
+		await fake.settle()
+		expect(header.get()).toMatchObject({ status: "ready" })
+		expect(settings.get()).toMatchObject({ status: "ready" })
+	})
+
 	test("an unexpected shape is an error, not a crash", async () => {
 		const { fake, connection } = setup()
 		const strict = querySpec(api.households.getHousehold, {}, () => {
@@ -184,6 +203,23 @@ describe("observePages", () => {
 		await fake.settle()
 		expect(titles(pages.get())).toEqual(["Recipe 2", "Recipe 3", "Recipe 4"])
 	})
+})
+
+test("a recipe added at the top after every page loaded leaves nothing out of reach", async () => {
+	const { fake, connection } = setup(4)
+	const pages = track(observePages(fake.client, recipePages, { connection }))
+	await fake.settle()
+	pages.loadMore()
+	await fake.settle()
+	expect(pages.get()).toMatchObject({ hasMore: false })
+	await fake.client.mutation(api.recipes.create, { title: "Recipe 0", sortKey: 0 } as never)
+	await fake.settle()
+	// Page one now ends at Recipe 1, so page two restarts after it: Recipe 2 is not skipped.
+	expect(titles(pages.get())).toEqual(["Recipe 0", "Recipe 1", "Recipe 2", "Recipe 3"])
+	expect(pages.get()).toMatchObject({ hasMore: true })
+	pages.loadMore()
+	await fake.settle()
+	expect(titles(pages.get())).toEqual(["Recipe 0", "Recipe 1", "Recipe 2", "Recipe 3", "Recipe 4"])
 })
 
 /** A screen subscribed to the store: starts the live query, as a mounted component does. */
