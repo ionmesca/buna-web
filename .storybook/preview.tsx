@@ -16,15 +16,14 @@ const withTheme: Decorator = (Story, context) => {
 		return (
 			<div className="grid grid-cols-1 sm:grid-cols-2">
 				{(["light", "dark"] as const).map((t) => (
-					<div
+					<section
 						key={t}
 						data-theme={t}
 						className="min-h-dvh bg-background p-5 text-label-primary"
 						aria-label={`${t} theme`}
-						role="region"
 					>
 						<Story />
-					</div>
+					</section>
 				))}
 			</div>
 		)

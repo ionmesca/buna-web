@@ -47,7 +47,9 @@ export function Icon({ name, active = false, size = "text", label, className }: 
 			style={style}
 			data-icon={name}
 			data-active={active && art.fill ? "" : undefined}
-			{...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+			role={label ? "img" : undefined}
+			aria-label={label}
+			aria-hidden={label ? undefined : true}
 			focusable="false"
 		>
 			{paths.map((d) => (
