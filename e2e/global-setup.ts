@@ -6,7 +6,9 @@
  * Seeded lane (default): reset the local backend to a fresh instance (skip with E2E_RESET=0 while
  * iterating), mint and claim the owner, seed "Ana's Kitchen", then sign in through the web app and
  * save the browser state for specs (`node_modules/.cache/buna-e2e/owner.json`: it holds a
- * session, so it lives where git never looks).
+ * session, so it lives where git never looks). Sign-in either succeeds or the run stops: specs never
+ * get an anonymous state by accident. Only `E2E_SIGNED_OUT=1` (before the sign-in screen exists,
+ * S1) skips it on purpose, and then specs start signed out.
  * Pristine lane: nothing to prepare; each spec gets its own backend from `e2e/support/pristine.ts`.
  */
 import { mkdirSync, writeFileSync } from "node:fs"
@@ -42,19 +44,28 @@ export function currentLane(): Lane {
 	return lane
 }
 
+const SIGN_IN_FORM_TIMEOUT = 15_000
+
 async function signInThroughTheApp(baseURL: string) {
 	const browser = await chromium.launch()
 	try {
 		const page = await browser.newPage({ baseURL })
 		await page.goto("/sign-in")
 		const email = page.getByLabel(/email/i)
-		if (!(await email.isVisible({ timeout: 10_000 }).catch(() => false))) return false
+		await email.waitFor({ state: "visible", timeout: SIGN_IN_FORM_TIMEOUT }).catch(() => {
+			throw new Error(
+				`global-setup: no sign-in form at /sign-in after ${SIGN_IN_FORM_TIMEOUT / 1000} s. ` +
+					"Before the sign-in screen exists (S1), run with E2E_SIGNED_OUT=1 so specs start signed out on purpose.",
+			)
+		})
 		await email.fill(TEST_OWNER.email)
 		await page.getByLabel(/^password/i).fill(TEST_OWNER.password)
 		await page.getByRole("button", { name: /sign in/i }).click()
 		await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 20_000 })
-		await page.context().storageState({ path: OWNER_STATE })
-		return true
+		const state = await page.context().storageState({ path: OWNER_STATE })
+		const holdsSession =
+			state.cookies.length > 0 || state.origins.some((origin) => origin.localStorage.length > 0)
+		if (!holdsSession) throw new Error("global-setup: signed in, but the browser holds no session")
 	} finally {
 		await browser.close()
 	}
@@ -80,10 +91,10 @@ export default async function globalSetup(_config: FullConfig) {
 	}
 
 	mkdirSync(dirname(OWNER_STATE), { recursive: true })
-	const signedIn = await signInThroughTheApp(`http://localhost:${LANES.seeded.webPort}`)
-	if (!signedIn) {
-		// Until the sign-in screen exists (S1), specs start signed out.
+	if (process.env.E2E_SIGNED_OUT === "1") {
 		writeFileSync(OWNER_STATE, JSON.stringify({ cookies: [], origins: [] }))
-		console.warn("global-setup: no sign-in form at /sign-in yet; specs start signed out")
+		console.warn("global-setup: E2E_SIGNED_OUT=1, so specs start signed out")
+		return
 	}
+	await signInThroughTheApp(`http://localhost:${LANES.seeded.webPort}`)
 }
