@@ -1,0 +1,193 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**",
+      "!**/*.gen.*",
+      "!**/routeTree.gen.ts",
+      "!inputs",
+      "!fixtures/wire",
+      "!fixtures/sse",
+      "!dist",
+      "!storybook-static",
+      "!test-results",
+      "!playwright-report",
+      "!bun.lock"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "tab",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "asNeeded"
+    }
+  },
+  "json": {
+    "formatter": {
+      "indentStyle": "space",
+      "indentWidth": 2
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": "error",
+        "noUnusedVariables": "error",
+        "useExhaustiveDependencies": "error",
+        "useHookAtTopLevel": "error"
+      },
+      "suspicious": {
+        "noExplicitAny": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "convex",
+                      "convex/*",
+                      "better-auth",
+                      "better-auth/*",
+                      "@convex-dev/*"
+                    ],
+                    "message": "Only src/backend talks to Convex and better-auth. Read with useBackendQuery in a domain data.ts; change data through an action (ADR 0004, 0005)."
+                  },
+                  {
+                    "group": ["@phosphor-icons/*"],
+                    "message": "Use <Icon name=... /> from the design system. Phosphor is imported only in src/design-system/icons (ADR 0007)."
+                  },
+                  {
+                    "group": [
+                      "lucide-react",
+                      "sonner",
+                      "vaul",
+                      "@radix-ui/*",
+                      "react-aria",
+                      "react-aria-components",
+                      "@headlessui/*",
+                      "@mui/*",
+                      "@fontsource/*",
+                      "@fontsource-variable/*",
+                      "@tanstack/react-query",
+                      "zustand",
+                      "redux",
+                      "@reduxjs/toolkit",
+                      "gsap",
+                      "next",
+                      "next/*"
+                    ],
+                    "message": "Not part of the Buna web stack (AGENTS.md, ADR 0002 and 0007). Base UI primitives, Phosphor via <Icon>, motion, Convex as the store."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/backend/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@phosphor-icons/*"],
+                    "message": "The backend layer knows no UI."
+                  },
+                  {
+                    "group": [
+                      "lucide-react",
+                      "sonner",
+                      "vaul",
+                      "@radix-ui/*",
+                      "@tanstack/react-query",
+                      "zustand",
+                      "redux",
+                      "@reduxjs/toolkit",
+                      "next",
+                      "next/*"
+                    ],
+                    "message": "Not part of the Buna web stack (AGENTS.md, ADR 0002)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/design-system/icons/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "convex",
+                      "convex/*",
+                      "better-auth",
+                      "better-auth/*",
+                      "@convex-dev/*"
+                    ],
+                    "message": "The design system knows no backend."
+                  },
+                  {
+                    "group": [
+                      "lucide-react",
+                      "@radix-ui/*",
+                      "@fontsource/*",
+                      "@fontsource-variable/*"
+                    ],
+                    "message": "Buna icons come from Phosphor via the native manifest (ADR 0007)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

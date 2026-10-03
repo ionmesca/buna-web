@@ -1,0 +1,8 @@
+/*
+ * Design-system stylesheet (components.json "tailwind.css"). The stock shadcn colour blocks
+ * (:root/.dark oklch values) and the `.dark` custom variant were removed on purpose: P0.2 adds
+ * the Buna tokens generated from native, then maps shadcn's variable names onto them (ADR 0007, 0008).
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";

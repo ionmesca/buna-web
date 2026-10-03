@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Shared guard for every Convex CLI call the web repo makes (sourced by backend-preview.sh
+# and e2e-backend.sh). It decides the ONE deployment a command may touch and refuses the rest.
+#
+# Refuses, always:
+#   - the shared dev and the production deployments (matched by sha256 of the name, so no
+#     deployment name is written into this repo; leak-scan stays clean)
+#   - any prod: deployment, any CONVEX_DEPLOY_KEY / self-hosted override in the environment
+#   - `convex deploy`, `env list` (prints multiline secrets), and any --prod flag
+#
+# Requires: BACKEND_DIR (default: the web-v1 backend worktree), bun, Node 22.
+
+BACKEND_DIR="${BACKEND_DIR:-$HOME/Developer/buna-agent-web}"
+NODE22_BIN="${NODE22_BIN:-/opt/homebrew/opt/node@22/bin}"
+
+# sha256 of the shared dev deployment and the production deployment names.
+FORBIDDEN_DEPLOYMENT_SHA256=(
+	43ca475002ecbad01385bde8db139a1a6f11b6220e76ff2a036fef2fc059a013
+	02deea600a72ca123f09bd29cb30b3ddfaca82b873e8c3899227dd7081dcabe2
+)
+
+guard_die() {
+	echo "convex-guard: REFUSED: $*" >&2
+	exit 64
+}
+
+guard_sha256() { printf %s "$1" | shasum -a 256 | cut -d' ' -f1; }
+
+# guard_check_name <deployment-name-without-prefix>
+guard_check_name() {
+	local name="$1" h
+	[[ -n "$name" ]] || guard_die "empty deployment name"
+	h="$(guard_sha256 "$name")"
+	for f in "${FORBIDDEN_DEPLOYMENT_SHA256[@]}"; do
+		[[ "$h" == "$f" ]] && guard_die "deployment '$name' is the shared dev or the production deployment"
+	done
+	return 0
+}
+
+# guard_check_args <args...>: refuse commands that could deploy prod or print secrets.
+guard_check_args() {
+	local joined=" $* "
+	[[ "$joined" == *" deploy "* ]] && guard_die "'convex deploy' always targets production; use push"
+	[[ "$joined" == *"--prod"* ]] && guard_die "--prod is never allowed"
+	[[ "$joined" == *" env list "* || "$joined" == *" env list" ]] && guard_die "'env list' prints secrets; use env-get NAME"
+	[[ "$joined" == *"--preview-name"* || "$joined" == *"--deployment-name"* || "$joined" == *"--url "* || "$joined" == *"--admin-key"* ]] &&
+		guard_die "deployment-selecting flags are owned by the guard"
+	return 0
+}
+
+# guard_clean_env: drop every variable that can silently retarget the Convex CLI.
+guard_clean_env() {
+	unset CONVEX_DEPLOY_KEY CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL CONVEX_DEPLOYMENT
+	export PATH="$NODE22_BIN:$PATH"
+	[[ -d "$BACKEND_DIR/convex" ]] || guard_die "BACKEND_DIR '$BACKEND_DIR' is not a Convex backend checkout"
+	local branch
+	branch="$(git -C "$BACKEND_DIR" branch --show-current 2>/dev/null)"
+	[[ "$branch" != "master" && "$branch" != "main" ]] || guard_die "BACKEND_DIR is on $branch; push only from a feature worktree"
+}
+
+# guard_convex <deployment> <convex args...>: run one Convex CLI call against exactly that deployment.
+guard_convex() {
+	local deployment="$1"
+	shift
+	guard_check_args "$@"
+	guard_check_name "${deployment#*:}"
+	(cd "$BACKEND_DIR" && CONVEX_DEPLOYMENT="$deployment" bunx convex "$@")
+}
+
+# guard_verify_url <deployment> <expected-cloud-url>: the CLI must resolve to the URL we expect.
+guard_verify_url() {
+	local deployment="$1" expected="$2" got
+	got="$(guard_convex "$deployment" function-spec 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("url",""))' 2>/dev/null)"
+	[[ "$got" == "$expected" ]] || guard_die "CLI resolved to '${got:-<nothing>}', expected '$expected'"
+}

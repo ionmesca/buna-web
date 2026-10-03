@@ -1,0 +1,29 @@
+# Dependencies and builds
+node_modules
+dist
+dist-ssr
+storybook-static
+*.tsbuildinfo
+
+# Tests
+test-results
+playwright-report
+blob-report
+coverage
+fake-openai.log.jsonl
+
+# Env: .env.example and .env.test (canaries) are committed; real values never are
+.env
+.env.local
+.env.*.local
+.env.preview
+
+# Logs
+*.log
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
