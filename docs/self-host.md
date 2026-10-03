@@ -17,5 +17,9 @@ own Convex cloud project; a Docker path comes later), then any static host.
    this repo uses). Serve `config.js` without long caching.
 4. On the backend, allow your web origin (`BUNA_WEB_ORIGINS`) and mint the owner claim from the Convex
    CLI; the first person to open the claim link becomes the instance owner.
+5. Model keys (`OPENROUTER_API_KEY` for chat and import, `OPENAI_API_KEY` for voice, `TAVILY_API_KEY`
+   only for web search) go on the backend without being printed or kept in your shell history: pipe
+   each one in, in your backend checkout, for example `pbpaste | npx convex env set OPENROUTER_API_KEY`.
+   Without them the app works and Chat and voice say they are not set up.
 
 Without a config the app opens a Setup screen that names the two values to set.
