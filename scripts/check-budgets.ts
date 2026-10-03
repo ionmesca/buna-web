@@ -3,7 +3,6 @@
 //
 //   .tsx in src ≤ 250 lines (shadcn primitives ≤ 700), .ts in src ≤ 300, route files ≤ 60,
 //   any function ≤ 80 lines, a domain index.ts ≤ 12 exports and no `export *`,
-//   window-level key listeners only in src/actions/shortcuts.ts,
 //   package.json: exact versions only, nothing from the banned list.
 import ts from "typescript"
 import {
@@ -49,7 +48,7 @@ export function findBudgetViolations(files: SourceFile[]): Violation[] {
 		const { path } = file
 		if (!path.startsWith("src/") || !/\.tsx?$/.test(path)) continue
 		if (isGenerated(path) || isTestOrStory(path)) continue
-		violations.push(...fileLength(file), ...functionLengths(file), ...keyListeners(file))
+		violations.push(...fileLength(file), ...functionLengths(file))
 		if (/^src\/domains\/[^/]+\/index\.tsx?$/.test(path)) violations.push(...domainExports(file))
 	}
 	return violations
@@ -135,7 +134,9 @@ function domainExports(file: SourceFile): Violation[] {
 		} else if (ts.isExportAssignment(statement)) {
 			count += 1
 		} else if (ts.canHaveModifiers(statement) && hasExportModifier(statement)) {
-			count += ts.isVariableStatement(statement) ? statement.declarationList.declarations.length : 1
+			count += ts.isVariableStatement(statement)
+				? statement.declarationList.declarations.reduce((n, d) => n + bindingNames(d.name), 0)
+				: 1
 		}
 	}
 	if (count > BUDGETS.domainIndexExports)
@@ -147,25 +148,20 @@ function domainExports(file: SourceFile): Violation[] {
 	return violations
 }
 
+/** `export const { a, b: [c, d] } = …` exports three names, not one. */
+function bindingNames(name: ts.BindingName): number {
+	if (ts.isIdentifier(name)) return 1
+	return name.elements.reduce(
+		(n, element) => n + (ts.isOmittedExpression(element) ? 0 : bindingNames(element.name)),
+		0,
+	)
+}
+
 function hasExportModifier(node: ts.Node): boolean {
 	return (
 		ts.canHaveModifiers(node) &&
 		(ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
 	)
-}
-
-function keyListeners({ path, text }: SourceFile): Violation[] {
-	if (path === "src/actions/shortcuts.ts") return []
-	const violations: Violation[] = []
-	for (const match of text.matchAll(/addEventListener\(\s*["'`]key(down|up|press)["'`]/g))
-		violations.push({
-			file: path,
-			line: lineOf(text, match.index),
-			rule: "key-listener",
-			message:
-				"Window-level key listeners live only in src/actions/shortcuts.ts. Give the action a `shortcut` instead.",
-		})
-	return violations
 }
 
 export function findPackageViolations(pkg: {

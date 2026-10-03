@@ -5,7 +5,8 @@
 # Refuses, always:
 #   - the shared dev and the production deployments (matched by sha256 of the name, so no
 #     deployment name is written into this repo; leak-scan stays clean)
-#   - any prod: deployment, any CONVEX_DEPLOY_KEY / self-hosted override in the environment
+#   - any prod: deployment, any CONVEX_DEPLOY_KEY / CONVEX_DEPLOYMENT_TOKEN / self-hosted override,
+#     in the environment or in the backend's .env.local / .env (the CLI reads both)
 #   - `convex deploy`, `env list` (prints multiline secrets), and any --prod flag
 #
 # Requires: BACKEND_DIR (default: the web-v1 backend worktree), bun, Node 22.
@@ -48,14 +49,30 @@ guard_check_args() {
 	return 0
 }
 
+# guard_check_env_files: the Convex CLI loads $BACKEND_DIR/.env.local and .env (without overriding the
+# environment) and lets a deploy key found there win over the CONVEX_DEPLOYMENT the guard sets. Refuse
+# when either file sets a deploy key, a deployment token, a self-hosted target or a prod: deployment.
+guard_check_env_files() {
+	local f
+	for f in "$BACKEND_DIR/.env.local" "$BACKEND_DIR/.env"; do
+		[[ -f "$f" ]] || continue
+		grep -Eq '^[[:space:]]*(export[[:space:]]+)?(CONVEX_DEPLOY_KEY|CONVEX_DEPLOYMENT_TOKEN|CONVEX_SELF_HOSTED_URL|CONVEX_SELF_HOSTED_ADMIN_KEY|CONVEX_OVERRIDE_ACCESS_TOKEN)[[:space:]]*=[[:space:]]*[^[:space:]#]' "$f" &&
+			guard_die "$f sets a deploy key, token or self-hosted target, which the Convex CLI would prefer over the guard's target"
+		grep -Eq '^[[:space:]]*(export[[:space:]]+)?CONVEX_DEPLOYMENT[[:space:]]*=[[:space:]]*["'"'"']?prod:' "$f" &&
+			guard_die "$f names a prod: deployment"
+	done
+	return 0
+}
+
 # guard_clean_env: drop every variable that can silently retarget the Convex CLI.
 guard_clean_env() {
-	unset CONVEX_DEPLOY_KEY CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL CONVEX_DEPLOYMENT
+	unset CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT_TOKEN CONVEX_OVERRIDE_ACCESS_TOKEN CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_URL CONVEX_DEPLOYMENT
 	export PATH="$NODE22_BIN:$PATH"
 	[[ -d "$BACKEND_DIR/convex" ]] || guard_die "BACKEND_DIR '$BACKEND_DIR' is not a Convex backend checkout"
 	local branch
 	branch="$(git -C "$BACKEND_DIR" branch --show-current 2>/dev/null)"
 	[[ "$branch" != "master" && "$branch" != "main" ]] || guard_die "BACKEND_DIR is on $branch; push only from a feature worktree"
+	guard_check_env_files
 }
 
 # guard_convex <deployment> <convex args...>: run one Convex CLI call against exactly that deployment.
@@ -64,6 +81,7 @@ guard_convex() {
 	shift
 	guard_check_args "$@"
 	guard_check_name "${deployment#*:}"
+	guard_check_env_files
 	(cd "$BACKEND_DIR" && CONVEX_DEPLOYMENT="$deployment" bunx convex "$@")
 }
 

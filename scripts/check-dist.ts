@@ -1,10 +1,13 @@
 // What a production build may contain (plan 1.3). Run after a build: `bun run check-dist`.
 //
-//   - every JS chunk ships its source map (the rest of this check reads them)
+//   - every JS chunk ships its source map (the rest of this check reads them), and the maps carry
+//     file names and mappings only: no `sourcesContent` (vite.config.ts excludes it)
 //   - no fake adapter, fixture, test or story module in any chunk (map `sources`)
-//   - no dev/e2e test hook or flag branch in shipped JS or HTML
+//   - no dev/e2e test hook or flag in shipped JS, HTML or maps
 //   - none of the canary values planted in .env.test, anywhere in dist (JS, CSS, HTML, maps)
-//   - the first chunk (entry + modulepreloads) holds no Cook, Chat, Voice, Settings or Onboarding code
+//   - the first chunk (entry + modulepreloads) holds no Cook, Chat, Voice, Settings or Onboarding
+//     code beyond the room's metadata: its index.ts and actions.ts (or actions/), which the action
+//     catalogue imports eagerly. Screens (ui/), handlers/ and engines load with the room.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { repoRoot, report, type SourceFile, type Violation } from "./lib/repo.ts"
@@ -13,19 +16,23 @@ const TEST_HOOKS = ["__buna", "VITE_E2E", "VITE_FAKE_BACKEND"]
 const NOT_SHIPPED =
 	/(^|\/)(src\/backend\/fake|fixtures|e2e|tests)\/|\.(test|browser\.test|stories)\.tsx?$/
 export const LAZY_ROOMS = ["cook", "chat", "voice", "settings", "onboarding"] as const
-const LAZY_ROOM_SOURCE = new RegExp(`(^|/)src/domains/(${LAZY_ROOMS.join("|")})/`)
+const LAZY_ROOM_SOURCE = new RegExp(`(^|/)src/domains/(${LAZY_ROOMS.join("|")})/(.+)$`)
+/** What a lazy room may put in the first chunk: its interface and its action metadata (PLAN 1.8). */
+const ROOM_METADATA = /^(index|actions)\.tsx?$|^actions\//
 
 interface SourceMap {
 	sources?: string[]
+	sourcesContent?: Array<string | null>
 }
 
 export function findDistViolations(files: SourceFile[], canaries: string[]): Violation[] {
 	const violations: Violation[] = []
 	const byPath = new Map(files.map((f) => [f.path, f]))
-	const sourcesOf = (chunk: string): string[] => {
+	const mapOf = (chunk: string): SourceMap => {
 		const map = byPath.get(`${chunk}.map`)
-		return map ? ((JSON.parse(map.text) as SourceMap).sources ?? []) : []
+		return map ? (JSON.parse(map.text) as SourceMap) : {}
 	}
+	const sourcesOf = (chunk: string): string[] => mapOf(chunk).sources ?? []
 
 	for (const file of files) {
 		const flag = (rule: string, message: string) =>
@@ -41,8 +48,13 @@ export function findDistViolations(files: SourceFile[], canaries: string[]): Vio
 			for (const source of sourcesOf(file.path))
 				if (NOT_SHIPPED.test(source))
 					flag("test-code-shipped", `${source} is in a production chunk.`)
+			if (mapOf(file.path).sourcesContent?.some((content) => content))
+				flag(
+					"source-content-shipped",
+					"the map embeds source text; keep sourcemapExcludeSources on.",
+				)
 		}
-		if (/\.(js|html)$/.test(file.path))
+		if (/\.(js|html|map)$/.test(file.path))
 			for (const hook of TEST_HOOKS)
 				if (file.text.includes(hook))
 					flag("test-hook-shipped", `"${hook}" appears in shipped code.`)
@@ -60,13 +72,15 @@ export function findDistViolations(files: SourceFile[], canaries: string[]): Vio
 			message: "no module entry script found.",
 		})
 	for (const chunk of initial)
-		for (const source of sourcesOf(chunk))
-			if (LAZY_ROOM_SOURCE.test(source))
+		for (const source of sourcesOf(chunk)) {
+			const inRoom = source.match(LAZY_ROOM_SOURCE)?.[3]
+			if (inRoom !== undefined && !ROOM_METADATA.test(inRoom))
 				violations.push({
 					file: `dist/${chunk}`,
 					rule: "lazy-room-in-first-chunk",
-					message: `${source} loads up front. Cook, Chat, Voice, Settings and Onboarding are lazy routes.`,
+					message: `${source} loads up front. Only a lazy room's index.ts and action metadata may; screens and handlers load with the room.`,
 				})
+		}
 	return violations
 }
 

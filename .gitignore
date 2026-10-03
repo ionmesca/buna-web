@@ -12,11 +12,10 @@ blob-report
 coverage
 fake-openai.log.jsonl
 
-# Env: .env.example and .env.test (canaries) are committed; real values never are
-.env
-.env.local
-.env.*.local
-.env.preview
+# Env: only .env.example and .env.test (fake canaries) are committed; real values never are
+.env*
+!.env.example
+!.env.test
 
 # Logs
 *.log

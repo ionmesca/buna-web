@@ -34,6 +34,37 @@ describe("leak-scan", () => {
 		expect(scan("a.ts", "https://www.secret.example/v1")).toEqual([])
 	})
 
+	test("finds service keys by their shape, wherever they appear", () => {
+		// Built at runtime so this file never holds a key-shaped string.
+		const openai = ["sk", "proj", "q7Rt2Wm9Xb4Kp1Lz8Vn3Hc6Jd"].join("-")
+		const convex = `${["prod", "quiet-heron-42"].join(":")}|${"eyJ2Mjo".repeat(5)}`
+		expect(scan("docs/setup.md", `Paste ${openai} into Settings.`)).toEqual(["credential"])
+		expect(scan("scripts/x.sh", `deploy --key '${convex}'`)).toEqual(["credential"])
+	})
+
+	test("finds a credential assigned by name, but not placeholders, expansions, fakes or code", () => {
+		const assign = (name: string, value: string) => `${name}=${value}`
+		expect(scan(".env.production", assign("BETTER_AUTH_SECRET", "a8f3c91e7b2d4f60"))).toEqual([
+			"credential",
+		])
+		expect(
+			scan("scripts/x.sh", `\t${assign("RESEND_API_KEY", '"re_4kT9mQ2xW7"')} bun run`),
+		).toEqual(["credential"])
+		expect(
+			scan(
+				"a.sh",
+				[
+					assign("OPENAI_API_KEY", "fake-local-0000000000"),
+					assign("CONVEX_DEPLOY_KEY", '"$CONVEX_DEPLOY_KEY"'),
+					assign("CONVEX_DEPLOY_KEY", "<from the dashboard>"),
+					assign("BUNA_SECRET_CANARY", "buna-canary-0123456789ab"),
+					assign("ADMIN_TOKEN", "process.env.ADMIN_TOKEN"),
+					assign("SESSION_TOKEN_TTL", "3600"),
+				].join("\n"),
+			),
+		).toEqual([])
+	})
+
 	test("allows example and test emails, refuses real-looking ones", () => {
 		const real = ["someone", "mailservice.com"].join("@")
 		expect(scan("a.ts", `"${real}"`)).toEqual(["email"])

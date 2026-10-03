@@ -59,20 +59,18 @@ describe("domain interface", () => {
 		])
 	})
 
+	test("a destructured export counts every name it binds", () => {
+		const names = Array.from({ length: 12 }, (_, i) => `a${i}`)
+		const text = `export const { ${names.join(", ")}, b: [c] } = make()\n`
+		expect(rules([{ path: "src/domains/plan/index.ts", text }])).toEqual([
+			"domain-exports src/domains/plan/index.ts",
+		])
+	})
+
 	test("export * is refused because it hides the interface", () => {
 		expect(
 			rules([{ path: "src/domains/plan/index.ts", text: 'export * from "./data"\n' }]),
 		).toEqual(["domain-export-star src/domains/plan/index.ts"])
-	})
-})
-
-describe("keyboard", () => {
-	test("window key listeners are allowed only in the shortcuts module", () => {
-		const text = 'window.addEventListener("keydown", onKey)\n'
-		expect(rules([{ path: "src/shell/Frame.tsx", text }])).toEqual([
-			"key-listener src/shell/Frame.tsx",
-		])
-		expect(rules([{ path: "src/actions/shortcuts.ts", text }])).toEqual([])
 	})
 })
 

@@ -3,13 +3,24 @@
 //   bun scripts/check-generated.ts          check: run every generator in a sandbox, diff outputs
 //   bun scripts/check-generated.ts --write  regenerate in place (`bun run gen`)
 //
-// Also fails when a `*.gen.*` file has no generator claiming it, or when a generator rewrites one
-// of its own inputs (for example TanStack fixing a route path string): commit what it wrote.
+// Also fails when a generated file has no generator claiming it (any `*.gen.*`, the design tokens
+// tokens.css and tokens.ts, or a file in src/ or inputs/ whose header says it is generated), or
+// when a generator rewrites one of its own inputs (for example TanStack fixing a route path
+// string): commit what it wrote.
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { CodeGenerator } from "./lib/generator.ts"
-import { isGenerated, listRepoFiles, repoRoot, report, type Violation } from "./lib/repo.ts"
+import {
+	declaresGenerated,
+	isGenerated,
+	listRepoFiles,
+	readSources,
+	repoRoot,
+	report,
+	type SourceFile,
+	type Violation,
+} from "./lib/repo.ts"
 
 export async function loadGenerators(paths: string[], root = repoRoot): Promise<CodeGenerator[]> {
 	const generators: CodeGenerator[] = []
@@ -21,16 +32,20 @@ export async function loadGenerators(paths: string[], root = repoRoot): Promise<
 	return generators
 }
 
-export function findUnclaimed(paths: string[], generators: CodeGenerator[]): Violation[] {
+/** Files that must come from a generator but none lists in its outputs. `files` carry text only
+ * for the header check; pass an empty text when a file was not read. */
+export function findUnclaimed(files: SourceFile[], generators: CodeGenerator[]): Violation[] {
 	const claimed = new Set(generators.flatMap((g) => g.outputs))
-	return paths
-		.filter((p) => isGenerated(p) && !claimed.has(p))
-		.map((p) => ({
-			file: p,
+	return files
+		.filter((f) => (isGenerated(f.path) || declaresGenerated(f.text)) && !claimed.has(f.path))
+		.map((f) => ({
+			file: f.path,
 			rule: "unclaimed-generated-file",
 			message: "no scripts/**/*.generator.ts lists this file in its outputs.",
 		}))
 }
+
+const HEADER_CHECKED = /^(src|inputs)\/.+\.(ts|tsx|css|json)$/
 
 function filesUnder(root: string, rel: string): string[] {
 	const full = join(root, rel)
@@ -94,7 +109,10 @@ if (import.meta.main) {
 		}
 		process.exit(0)
 	}
-	const violations = [...findUnclaimed(paths, generators)]
+	const files = paths.map((path) =>
+		HEADER_CHECKED.test(path) ? (readSources([path])[0] as SourceFile) : { path, text: "" },
+	)
+	const violations = [...findUnclaimed(files, generators)]
 	for (const generator of generators) violations.push(...(await checkGenerator(generator)))
 	process.exit(report(`check-generated (${generators.length} generators)`, violations))
 }

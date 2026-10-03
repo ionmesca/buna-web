@@ -13,7 +13,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "check": "biome check . && tsc -b && depcruise src --config .dependency-cruiser.cjs && bun scripts/check-budgets.ts && bun scripts/check-stories.ts && bun scripts/check-copy.ts && bun scripts/check-generated.ts && bun scripts/leak-scan.ts && vitest run --project unit",
+    "check": "biome check . && tsc -b && depcruise src --config .dependency-cruiser.cjs && bun scripts/check-budgets.ts && bun scripts/check-boundaries.ts && bun scripts/check-stories.ts && bun scripts/check-copy.ts && bun scripts/check-generated.ts && bun scripts/leak-scan.ts && vitest run --project unit",
     "check-dist": "bun run build && bun scripts/check-dist.ts",
     "check:ds": "vitest run --project storybook --passWithNoTests",
     "format": "biome check --write .",

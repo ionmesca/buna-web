@@ -43,6 +43,22 @@ module.exports = {
 			to: { path: "^src/", pathNot: "^src/(backend|lib)/" },
 		},
 		{
+			name: "only-backend-talks-to-convex",
+			severity: "error",
+			comment:
+				"Second fence behind Biome's noRestrictedImports; also catches dynamic imports and type-only imports (ADR 0004).",
+			from: { path: "^src/(?!backend/)" },
+			to: { path: "node_modules/(convex|better-auth|@convex-dev)/" },
+		},
+		{
+			name: "phosphor-only-in-icons",
+			severity: "error",
+			comment:
+				"Screens and primitives use <Icon>; Phosphor is imported only in src/design-system/icons (ADR 0007).",
+			from: { path: "^src/(?!design-system/icons/)" },
+			to: { path: "node_modules/@phosphor-icons/" },
+		},
+		{
 			name: "fakes-stay-out-of-the-app",
 			severity: "error",
 			comment:
@@ -119,8 +135,9 @@ module.exports = {
 		},
 	],
 	options: {
+		// Generated files stay in the graph: an exclude would also drop the edges INTO them, so a route
+		// or a pure rules.ts could import src/backend/api.gen.ts unseen.
 		doNotFollow: { path: "node_modules" },
-		exclude: { path: "\\.gen\\.ts$" },
 		tsPreCompilationDeps: true,
 		tsConfig: { fileName: "tsconfig.app.json" },
 		enhancedResolveOptions: {

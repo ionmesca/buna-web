@@ -1,8 +1,9 @@
 // Product copy rules (AGENTS.md › Rules, plan section 0 rule 7). Fails `bun run check`.
 //
 //   Any string literal or JSX text in src: no em dash (U+2014).
-//   JSX text and copy attributes (aria-label, title, placeholder, alt, label): no exclamation
-//   marks, and "…" instead of three dots.
+//   Visible copy (JSX text, strings and templates rendered as JSX children, and copy attributes
+//   aria-label, title, placeholder, alt, label, even inside {…} or a ternary): no exclamation
+//   marks, and "…" instead of three dots. JSX entities (&mdash; &#33;) count as what they render.
 // Comments and tests are not product copy. Action titles and descriptions are also checked by
 // src/app/catalog.test.ts; display-title periods need judgement and are a review item.
 import ts from "typescript"
@@ -50,7 +51,7 @@ function checkFile(file: SourceFile): Violation[] {
 		})
 
 	const visit = (node: ts.Node) => {
-		const text = literalText(node)
+		const text = decodeJsxEntities(node, literalText(node))
 		if (text?.includes(EM_DASH))
 			flag(node, "em-dash", "No em dashes in copy. Use a comma, a colon or two sentences.")
 		if (text !== undefined && isVisibleCopy(node)) {
@@ -77,15 +78,48 @@ function literalText(node: ts.Node): string | undefined {
 	return undefined
 }
 
+const ENTITIES: Record<string, string> = { mdash: EM_DASH, excl: "!", hellip: "…" }
+
+/** JSX decodes entities in text and attribute strings; TypeScript keeps them raw. */
+function decodeJsxEntities(node: ts.Node, text: string | undefined): string | undefined {
+	if (text === undefined) return undefined
+	const inJsx = ts.isJsxText(node) || (ts.isStringLiteral(node) && ts.isJsxAttribute(node.parent))
+	if (!inJsx) return text
+	return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, body: string) => {
+		if (body.startsWith("#x") || body.startsWith("#X"))
+			return String.fromCodePoint(Number.parseInt(body.slice(2), 16))
+		if (body.startsWith("#")) return String.fromCodePoint(Number(body.slice(1)))
+		return ENTITIES[body] ?? entity
+	})
+}
+
+/** Expressions a literal can sit inside and still be what the JSX shows. */
+function isPassThrough(node: ts.Node): boolean {
+	return (
+		ts.isParenthesizedExpression(node) ||
+		ts.isConditionalExpression(node) ||
+		ts.isTemplateExpression(node) ||
+		ts.isTemplateSpan(node) ||
+		ts.isAsExpression(node) ||
+		ts.isSatisfiesExpression(node) ||
+		(ts.isBinaryExpression(node) &&
+			[
+				ts.SyntaxKind.AmpersandAmpersandToken,
+				ts.SyntaxKind.BarBarToken,
+				ts.SyntaxKind.QuestionQuestionToken,
+				ts.SyntaxKind.PlusToken,
+			].includes(node.operatorToken.kind))
+	)
+}
+
 function isVisibleCopy(node: ts.Node): boolean {
 	if (ts.isJsxText(node)) return true
-	const parent = node.parent
-	return (
-		ts.isStringLiteral(node) &&
-		parent !== undefined &&
-		ts.isJsxAttribute(parent) &&
-		COPY_ATTRIBUTES.has(parent.name.getText())
-	)
+	let parent = node.parent
+	while (parent && isPassThrough(parent)) parent = parent.parent
+	if (parent && ts.isJsxExpression(parent)) parent = parent.parent
+	if (!parent) return false
+	if (ts.isJsxAttribute(parent)) return COPY_ATTRIBUTES.has(parent.name.getText())
+	return ts.isJsxElement(parent) || ts.isJsxFragment(parent)
 }
 
 if (import.meta.main) {

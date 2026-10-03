@@ -13,7 +13,8 @@ Buna web: the open-source web app for Buna, a household meal-planning agent. A s
 ## Commands
 
 - `bun run dev`: the app on http://localhost:5173
-- `bun run check`: lint, types, layering, budgets, stories, copy, generated drift, leak-scan, unit tests
+- `bun run check`: lint, types, layering, budgets, boundaries (network, key listeners), stories, copy,
+  generated drift, leak-scan, unit tests
 - `bun run test <path>`: one unit test file while you work (watch mode)
 - `bun run test:browser`: `*.browser.test.tsx` in real Chromium
 - `bun run check:ds`: design-system stories as tests, with axe (after any shared UI change)
@@ -28,11 +29,14 @@ Buna web: the open-source web app for Buna, a household meal-planning agent. A s
 - `src/shell`: the app frame and its hosts (sidebar, tab capsule, + sheet, palette, Ask panel, acknowledgements).
 - `src/domains/<d>/index.ts` is the module's interface, at most 12 exports. Import other domains only
   through it. Inside: `data.ts` (reads), `actions.ts` (writes), `rules.ts` / `rows.ts` / `machine.ts` /
-  `timeline.ts` (pure: no React, no backend), `ui/`.
+  `timeline.ts` (pure: no React, no backend), `ui/`. Cook, Chat, Voice, Settings and Onboarding are lazy
+  rooms: their `index.ts` and `actions.ts` hold metadata only (handlers via `load()`, screens via lazy
+  routes), because the catalogue loads them up front (`check-dist` enforces it).
 - `src/actions`: the one way to change data. Generic; imports no domain.
 - `src/context`: read-only screen context that domains publish (for future agent read tools).
-- `src/backend`: the ONLY code that imports `convex/*`, `better-auth/*`, `@convex-dev/*`, calls `fetch`,
-  or names a Convex function. Fakes in `src/backend/fake` load only behind a dev or e2e flag.
+- `src/backend`: the ONLY code that imports `convex/*`, `better-auth/*`, `@convex-dev/*`, calls `fetch`
+  (or any other network global), or names a Convex function. Its factory picks the real or fake adapter;
+  fakes in `src/backend/fake` load only behind a dev or e2e flag (ADR 0004).
 - `src/design-system`: tokens, shadcn Base UI primitives (restyled), Buna components, `<Icon>`. A leaf.
 - `src/app`: the composition root (action catalogue, providers). Only `src/main.tsx` imports it.
 - `src/lib`: generic helpers with no domain words.

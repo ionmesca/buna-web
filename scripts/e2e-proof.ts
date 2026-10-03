@@ -30,6 +30,21 @@ if (
 	!envLocal.includes(`NEXT_PUBLIC_CONVEX_URL=${CLOUD}`)
 )
 	fail("BACKEND_DIR/.env.local is not the anonymous local backend; refusing")
+// The Convex CLI also reads .env and prefers a deploy key from either file over CONVEX_DEPLOYMENT.
+for (const file of [".env.local", ".env"]) {
+	let text = ""
+	try {
+		text = readFileSync(join(BACKEND_DIR, file), "utf8")
+	} catch {
+		continue
+	}
+	if (
+		/^\s*(export\s+)?(CONVEX_DEPLOY_KEY|CONVEX_DEPLOYMENT_TOKEN|CONVEX_SELF_HOSTED_URL|CONVEX_SELF_HOSTED_ADMIN_KEY)\s*=\s*[^\s#]/m.test(
+			text,
+		)
+	)
+		fail(`BACKEND_DIR/${file} sets a deploy key or self-hosted target; refusing`)
+}
 
 function convex(...args: string[]): string {
 	const env: Record<string, string | undefined> = {
@@ -39,6 +54,7 @@ function convex(...args: string[]): string {
 	}
 	for (const k of [
 		"CONVEX_DEPLOY_KEY",
+		"CONVEX_DEPLOYMENT_TOKEN",
 		"CONVEX_SELF_HOSTED_URL",
 		"CONVEX_SELF_HOSTED_ADMIN_KEY",
 		"CONVEX_URL",

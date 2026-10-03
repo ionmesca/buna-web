@@ -80,6 +80,7 @@ up)
 		wait_for "http://127.0.0.1:$FAKE_PORT/health" 15 || guard_die "fake OpenAI server did not start (see $STATE/fake-openai.out)"
 	fi
 	if ! curl -s -o /dev/null "$CLOUD/version"; then
+		guard_check_env_files
 		(cd "$BACKEND_DIR" && CONVEX_AGENT_MODE=anonymous nohup bunx convex dev --typecheck disable --tail-logs disable </dev/null >"$STATE/convex-dev.out" 2>&1 &
 			echo $! >"$STATE/convex-dev.pid")
 		for _ in $(seq 1 180); do grep -q "Convex functions ready" "$STATE/convex-dev.out" 2>/dev/null && break; grep -qE "✖|ERROR" "$STATE/convex-dev.out" 2>/dev/null && break; sleep 1; done

@@ -53,6 +53,7 @@ push)
 	fi
 	restore_envlocal() { if [[ -n "$backup" ]]; then cp "$backup" "$envlocal" && rm -f "$backup"; else rm -f "$envlocal"; fi; }
 	trap restore_envlocal EXIT
+	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL" # before the write, not only after
 	guard_convex "$DEPLOYMENT" dev --once --typecheck disable --tail-logs disable </dev/null
 	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL"
 	[[ $# -gt 0 ]] && "$0" verify "$@"
@@ -73,6 +74,7 @@ sys.exit(0 if f"{mod}.js:{f}" in ids else 1)' "$mod" "$f" || guard_die "fingerpr
 	;;
 run)
 	[[ $# -ge 1 ]] || guard_die "run needs a function name"
+	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL"
 	fnargs="${2:-}"
 	[[ -n "$fnargs" ]] || fnargs='{}'
 	guard_convex "$DEPLOYMENT" run "$1" "$fnargs"
@@ -84,12 +86,14 @@ env-get)
 	;;
 env-set)
 	[[ $# -eq 2 ]] || guard_die "env-set NAME VALUE"
+	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL"
 	is_secret_name "$1" && guard_die "$1 looks secret; use env-set-secret (stdin) or env-gen-secret"
 	guard_convex "$DEPLOYMENT" env set "$1" "$2" >/dev/null
 	echo "set $1"
 	;;
 env-set-secret)
 	[[ $# -eq 1 ]] || guard_die "env-set-secret NAME (value on stdin)"
+	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL"
 	v="$(cat)"
 	[[ -n "$v" ]] || guard_die "empty value on stdin for $1"
 	guard_convex "$DEPLOYMENT" env set "$1" "$v" >/dev/null 2>&1 || {

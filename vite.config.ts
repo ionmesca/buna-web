@@ -15,6 +15,8 @@ export default defineConfig({
 	build: {
 		// Shipped on purpose: the app is open source, and scripts/check-dist.ts reads the maps to
 		// prove which modules are in each chunk (no fakes, no lazy rooms in the first chunk).
+		// The maps carry file names and mappings only, never the source text itself.
 		sourcemap: true,
+		rolldownOptions: { output: { sourcemapExcludeSources: true } },
 	},
 })

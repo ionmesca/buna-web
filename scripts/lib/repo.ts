@@ -66,9 +66,19 @@ export function readSources(paths: string[], root = repoRoot): SourceFile[] {
 	return paths.map((path) => ({ path, text: readFileSync(join(root, path), "utf8") }))
 }
 
-/** Files under src/ written by a generator (never hand-edited, never budgeted). */
+/**
+ * Files a generator must write (never hand-edited, never budgeted): any `*.gen.*`, plus generated
+ * outputs whose names are fixed by the plan (the design tokens, built from the native snapshot).
+ */
+export const GENERATED_PATHS = [/\.gen\.[a-z]+$/, /^src\/design-system\/tokens\/tokens\.(css|ts)$/]
+
 export function isGenerated(path: string): boolean {
-	return /\.gen\.[a-z]+$/.test(path)
+	return GENERATED_PATHS.some((pattern) => pattern.test(path))
+}
+
+/** A file that says it is generated in its first lines (`@generated`, `DO NOT EDIT`). */
+export function declaresGenerated(text: string): boolean {
+	return /@generated\b|\bDO NOT EDIT\b|\bautomatically generated\b/i.test(text.slice(0, 400))
 }
 
 export function isTestOrStory(path: string): boolean {

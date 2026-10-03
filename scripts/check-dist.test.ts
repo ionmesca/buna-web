@@ -5,9 +5,9 @@ const html = (...preloads: string[]) =>
 	`<script type="module" crossorigin src="/assets/index.js"></script>${preloads
 		.map((p) => `<link rel="modulepreload" crossorigin href="/${p}">`)
 		.join("")}`
-const chunk = (path: string, sources: string[], code = "export{}") => [
+const chunk = (path: string, sources: string[], code = "export{}", names: string[] = []) => [
 	{ path, text: code },
-	{ path: `${path}.map`, text: JSON.stringify({ version: 3, sources }) },
+	{ path: `${path}.map`, text: JSON.stringify({ version: 3, sources, names }) },
 ]
 const rules = (files: Array<{ path: string; text: string }>, canaries: string[] = []) =>
 	findDistViolations(files, canaries).map((v) => `${v.rule} ${v.file}`)
@@ -48,6 +48,26 @@ describe("check-dist", () => {
 		])
 	})
 
+	test("maps carry no source text, and test hooks in a map's names are found too", () => {
+		const files = [
+			{ path: "index.html", text: html() },
+			{ path: "assets/index.js", text: "export{}" },
+			{
+				path: "assets/index.js.map",
+				text: JSON.stringify({
+					version: 3,
+					sources: ["../../src/main.tsx"],
+					sourcesContent: ["export {}"],
+					names: ["__buna"],
+				}),
+			},
+		]
+		expect(rules(files)).toEqual([
+			"source-content-shipped dist/assets/index.js",
+			"test-hook-shipped dist/assets/index.js.map",
+		])
+	})
+
 	test("every bundled chunk needs its source map; runtime config copied from public/ does not", () => {
 		expect(
 			rules([
@@ -62,10 +82,32 @@ describe("check-dist", () => {
 		const files = [
 			{ path: "index.html", text: html("assets/vendor.js") },
 			...chunk("assets/index.js", ["../../src/main.tsx"]),
-			...chunk("assets/vendor.js", ["../../src/domains/chat/rows.ts"]),
+			...chunk("assets/vendor.js", [
+				"../../src/domains/chat/rows.ts",
+				"../../src/domains/voice/ui/VoiceSheet.tsx",
+				"../../src/domains/cook/handlers/start-cook.ts",
+			]),
 			...chunk("assets/cook.js", ["../../src/domains/cook/machine.ts"]),
 		]
-		expect(rules(files)).toEqual(["lazy-room-in-first-chunk dist/assets/vendor.js"])
+		expect(rules(files)).toEqual([
+			"lazy-room-in-first-chunk dist/assets/vendor.js",
+			"lazy-room-in-first-chunk dist/assets/vendor.js",
+			"lazy-room-in-first-chunk dist/assets/vendor.js",
+		])
+	})
+
+	test("a lazy room's interface and action metadata may load up front for the catalogue", () => {
+		const files = [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", [
+				"../../src/main.tsx",
+				"../../src/app/catalog.ts",
+				"../../src/domains/voice/index.ts",
+				"../../src/domains/voice/actions.ts",
+				"../../src/domains/cook/actions/start.ts",
+			]),
+		]
+		expect(rules(files)).toEqual([])
 	})
 
 	test("canaries are read from .env.test lines whose name says CANARY", () => {

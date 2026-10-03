@@ -34,4 +34,19 @@ describe("product copy", () => {
 			rules("src/shell/A.tsx", 'export const A = () => <p data-x="a!b">Searching…</p>'),
 		).toEqual([])
 	})
+
+	test("copy inside {…}, templates and ternaries is still visible copy", () => {
+		const tsx = (jsx: string) => rules("src/shell/A.tsx", `export const A = () => ${jsx}`)
+		expect(tsx('<input placeholder={"Search..."} />')).toEqual(["ellipsis"])
+		expect(tsx(`<p title={\`Saved \${n}!\`} />`)).toEqual(["exclamation"])
+		expect(tsx('<p>{busy ? "Saving..." : "Saved!"}</p>')).toEqual(["ellipsis", "exclamation"])
+		expect(tsx('<p data-state={busy ? "a!" : "b"}>{kind === "x!" ? 1 : 2}</p>')).toEqual([])
+	})
+
+	test("JSX entities count as the characters they render", () => {
+		const tsx = (jsx: string) => rules("src/shell/A.tsx", `export const A = () => ${jsx}`)
+		expect(tsx("<p>Soon &mdash; maybe</p>")).toEqual(["em-dash"])
+		expect(tsx('<p title="Done&#33;">Done&#x21;</p>')).toEqual(["exclamation", "exclamation"])
+		expect(tsx("<p>Salt &amp; pepper</p>")).toEqual([])
+	})
 })
