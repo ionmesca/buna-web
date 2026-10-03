@@ -1,0 +1,197 @@
+import { describe, expect, test } from "vitest"
+import { api } from "./api.gen"
+import { createFakeBackend, createFakeClock, type FakeHandlers } from "./fake"
+import { observePages, type PagedSpec } from "./pages"
+import { type Observed, observeConnection, observeQuery, querySpec } from "./query"
+
+// One household doc and a recipe table, served by test handlers through the fake client.
+const handlers: FakeHandlers = {
+	"households:getHousehold": ({ db }) => db.all("households")[0] ?? null,
+	"households:upsertHousehold": ({ db }, args: { name: string }) => {
+		const household = db.all("households")[0]
+		if (household) db.patch(household._id, { name: args.name })
+		return { success: true }
+	},
+	// Key cursors, like Convex: a page starts after the last id of the page before it.
+	"recipes:list": ({ db }, args: { limit: number; cursor?: string }) => {
+		const all = db.all("recipes")
+		const start = args.cursor ? all.findIndex((r) => r._id === args.cursor) + 1 : 0
+		const page = all.slice(start, start + args.limit)
+		const more = start + args.limit < all.length
+		return { recipes: page, hasMore: more, cursor: more ? (page.at(-1)?._id ?? null) : null }
+	},
+	"recipes:remove": ({ db }, args: { id: string }) => {
+		db.delete(args.id)
+		return { id: args.id }
+	},
+}
+
+function setup(recipes = 0) {
+	const clock = createFakeClock()
+	const fake = createFakeBackend({
+		handlers,
+		seed: (db) => {
+			db.insert("households", { name: "Ana's Kitchen" })
+			for (let i = 1; i <= recipes; i++) db.insert("recipes", { title: `Recipe ${i}` })
+		},
+	})
+	const connection = observeConnection(fake.client, { clock })
+	return { fake, clock, connection }
+}
+
+const household = querySpec(api.households.getHousehold, {}, (raw) => {
+	const doc = raw as { name?: unknown } | null
+	if (!doc || typeof doc.name !== "string") throw new Error("not a household")
+	return { name: doc.name }
+})
+
+describe("observeQuery", () => {
+	test("is loading first, then ready with the parsed data", async () => {
+		const { fake, connection } = setup()
+		const query = track(observeQuery(fake.client, household, { connection }))
+		expect(query.get()).toEqual({ status: "loading" })
+		await fake.settle()
+		expect(query.get()).toEqual({
+			status: "ready",
+			data: { name: "Ana's Kitchen" },
+			reconnecting: false,
+		})
+	})
+
+	test("stays live: a write elsewhere updates the data", async () => {
+		const { fake, connection } = setup()
+		const query = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		await fake.client.mutation(api.households.upsertHousehold, { name: "Ana and Chris" })
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
+	test("a connection drop keeps the data and says reconnecting only after the grace window", async () => {
+		const { fake, clock, connection } = setup()
+		const query = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		fake.setConnection("disconnected")
+		expect(query.get()).toMatchObject({ status: "ready", reconnecting: false })
+		clock.advance(1199)
+		expect(query.get()).toMatchObject({ status: "ready", reconnecting: false })
+		clock.advance(1)
+		expect(query.get()).toMatchObject({
+			status: "ready",
+			data: { name: "Ana's Kitchen" },
+			reconnecting: true,
+		})
+		fake.setConnection("connected")
+		expect(query.get()).toMatchObject({ status: "ready", reconnecting: false })
+	})
+
+	test("a short blip never shows reconnecting", async () => {
+		const { fake, clock, connection } = setup()
+		const query = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		fake.setConnection("disconnected")
+		clock.advance(500)
+		fake.setConnection("connected")
+		clock.advance(2000)
+		expect(query.get()).toMatchObject({ status: "ready", reconnecting: false })
+	})
+
+	test("a failing query is an error with calm copy, and retry recovers", async () => {
+		const { fake, connection } = setup()
+		fake.failQuery("households:getHousehold", new Error("[Request ID: x] Server Error"))
+		const query = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		const failed = query.get()
+		expect(failed).toMatchObject({
+			status: "error",
+			error: {
+				code: "server_error",
+				message: "Something failed on our side, so try again in a minute.",
+			},
+		})
+		fake.failQuery("households:getHousehold", undefined)
+		if (failed.status === "error") failed.retry()
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
+	})
+
+	test("an unexpected shape is an error, not a crash", async () => {
+		const { fake, connection } = setup()
+		const strict = querySpec(api.households.getHousehold, {}, () => {
+			throw new Error("missing field")
+		})
+		const query = track(observeQuery(fake.client, strict, { connection }))
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "error", error: { code: "unexpected_shape" } })
+	})
+
+	test("a skipped query stays loading and never asks the backend", async () => {
+		const { fake, connection } = setup()
+		const query = track(observeQuery(fake.client, "skip", { connection }))
+		await fake.settle()
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+})
+
+interface Recipe {
+	id: string
+	title: string
+}
+
+const recipePages: PagedSpec<Recipe> = {
+	ref: api.recipes.list,
+	args: (cursor: string | null) => ({ limit: 2, ...(cursor ? { cursor } : {}) }),
+	page: (raw: unknown) => {
+		const r = raw as { recipes: Array<{ _id: string; title: string }>; cursor: string | null }
+		return { items: r.recipes.map((x) => ({ id: x._id, title: x.title })), cursor: r.cursor }
+	},
+	id: (recipe) => recipe.id,
+}
+
+describe("observePages", () => {
+	test("loads the first page, then more pages on demand, keeping the earlier ones", async () => {
+		const { fake, connection } = setup(5)
+		const pages = track(observePages(fake.client, recipePages, { connection }))
+		await fake.settle()
+		expect(pages.get()).toMatchObject({ status: "ready", hasMore: true, loadingMore: false })
+		expect(titles(pages.get())).toEqual(["Recipe 1", "Recipe 2"])
+
+		pages.loadMore()
+		expect(pages.get()).toMatchObject({ status: "ready", loadingMore: true })
+		expect(titles(pages.get())).toEqual(["Recipe 1", "Recipe 2"])
+		await fake.settle()
+		pages.loadMore()
+		await fake.settle()
+		expect(titles(pages.get())).toEqual([
+			"Recipe 1",
+			"Recipe 2",
+			"Recipe 3",
+			"Recipe 4",
+			"Recipe 5",
+		])
+		expect(pages.get()).toMatchObject({ hasMore: false, loadingMore: false })
+	})
+
+	test("a recipe that shifts into the next page is shown once", async () => {
+		const { fake, connection } = setup(4)
+		const pages = track(observePages(fake.client, recipePages, { connection }))
+		await fake.settle()
+		pages.loadMore()
+		await fake.settle()
+		// Removing Recipe 1 pulls Recipe 3 into page one; page two still starts after Recipe 2.
+		const [first] = fake.db.all("recipes")
+		await fake.client.mutation(api.recipes.remove, { id: first?._id as never })
+		await fake.settle()
+		expect(titles(pages.get())).toEqual(["Recipe 2", "Recipe 3", "Recipe 4"])
+	})
+})
+
+/** A screen subscribed to the store: starts the live query, as a mounted component does. */
+function track<S extends Observed<unknown>>(store: S): S {
+	store.subscribe(() => {})
+	return store
+}
+
+function titles(state: { status: string; items?: Array<{ title: string }> }): string[] {
+	return state.status === "ready" ? (state.items ?? []).map((item) => item.title) : []
+}
