@@ -9,10 +9,11 @@
   claimer becomes the INSTANCE owner (`instanceClaim.claimedByUserId`), which is not the same thing
   as any household's owner; instance-only reads (`selfHost:setupStatus`) check it. Only the token's
   sha256 is stored. After the claim the hash stays on the row so a resent submit (lost response) gets
-  the same success; minting is refused from then on, so no later token can exist. A stale lease is
-  taken over, but first a fresh password account made during that lease is finalized as the owner
-  (the earlier attempt really did claim it). An account an attempt made but cannot use is discarded
-  under narrow rules (see the password-invite decision).
+  the same success; minting is refused from then on, so no later token can exist. A crashed attempt
+  resumes with its own attempt id. A stale lease is taken over with no guessing about whose account
+  is whose: an attempt that lost its lease keeps a plain, non-owner account it can sign in to.
+  Nothing deletes an account anyone could use; only a half-made one (user written, no credential,
+  so no session was ever issued) is discarded, a minute later.
 - Consequence: `selfHost:instanceStatus` (public) answers `claimed`, `isInstanceOwner` and the
   edition. Until the claim page exists (S1), e2e global setup claims through the API. Every result is
   a code plus a sentence-case message; nothing throws, so rate-limit spends commit.
