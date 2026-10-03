@@ -26,9 +26,18 @@ describe("no stock styles", () => {
 			["src/g.tsx", '<div className="bg-primary text-primary-foreground" />'],
 			["src/h.tsx", '<div style={{ color: "#477B51" }} />'],
 			["src/i.tsx", '<div className="bg-[#fff]" />'],
+			["src/k.tsx", '<div className="bg-[color:var(--x)] text-[rgb(0_0_0)]" />'],
 			["src/j.css", ".x { color: rgb(0 0 0 / 0.5) }"],
 		].map(([path, text]) => ({ path: path as string, text: text as string }))
 		const found = new Set(findStockStyles(bad).map((v) => v.file))
 		expect([...found].sort()).toEqual(bad.map((f) => f.path).sort())
+	})
+
+	it("lets token-driven arbitrary values through", () => {
+		const ok = [
+			'<div className="transition-[color,background-color] duration-(--dur-color)" />',
+			'<div className="bg-(--color-card) shadow-[0_0_0_1px_var(--color-separator)]" />',
+		].map((text, i) => ({ path: `src/ok${i}.tsx`, text }))
+		expect(findStockStyles(ok)).toEqual([])
 	})
 })

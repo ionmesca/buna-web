@@ -40,7 +40,7 @@ const RULES: Array<{ rule: string; pattern: RegExp; message: string; rawColour?:
 	},
 	{
 		rule: "arbitrary-colour",
-		pattern: /-\[(#|rgb|hsl|oklch|color)/i,
+		pattern: /-\[(#|(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(|color:)/i,
 		message: "arbitrary colour class; use a token",
 	},
 	{
