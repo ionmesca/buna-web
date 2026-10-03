@@ -36,4 +36,9 @@ export {
 	usePrewarm,
 	useSession,
 } from "./react"
-export { type BackendRuntime, createBackendRuntime, type RunnableConfig } from "./runtime"
+export {
+	type BackendRuntime,
+	connectClient,
+	createBackendRuntime,
+	type RunnableConfig,
+} from "./runtime"

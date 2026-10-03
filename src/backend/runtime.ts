@@ -15,6 +15,19 @@ export type { BackendRuntime }
 
 export type RunnableConfig = Exclude<BunaConfig, { status: "missing" }>
 
+/**
+ * A live Convex client on its own, for contract tests and scripts. In the app, the provider sets
+ * auth from the better-auth session; here `fetchToken` does.
+ */
+export function connectClient(
+	convexUrl: string,
+	fetchToken?: () => Promise<string | null>,
+): BackendClient & { setAuth: ConvexReactClient["setAuth"] } {
+	const convex = new ConvexReactClient(convexUrl, { unsavedChangesWarning: false })
+	if (fetchToken) convex.setAuth(fetchToken)
+	return convex
+}
+
 export async function createBackendRuntime(config: RunnableConfig): Promise<BackendRuntime> {
 	if (import.meta.env.VITE_FAKE_BACKEND === "1" && config.status === "fake") {
 		const { createDemoRuntime } = await import("./fake/demo")
