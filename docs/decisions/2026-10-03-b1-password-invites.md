@@ -12,7 +12,8 @@
   two people presenting one link cannot both make accounts. If the invite dies while the account is
   being made (revoked, used, lease lost), the account is kept and nothing joins: the answer is
   `account_made_invite_unavailable` ("Your account is ready, but this invite can no longer be used").
-  Only a half-made account with no way to sign in is ever discarded.
+  Only a half-made password account with no way to sign in is ever discarded; the next try clears
+  it. An address an owner claim has reserved cannot be taken through an invite meanwhile.
 - Consequence: The web `/join` page sends one `attemptId` per submit and reuses it on retry, and
   shows `account_made_invite_unavailable` with a sign-in link. A stale lease is taken over without
   touching the earlier attempt's account; that person simply did not join.
