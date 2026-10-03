@@ -11,6 +11,9 @@ playwright-report
 blob-report
 coverage
 fake-openai.log.jsonl
+.vitest/
+# Screenshots for review (bun run shots), never committed
+/shots/
 
 # Env: only .env.example and .env.test (fake canaries) are committed; real values never are
 .env*
