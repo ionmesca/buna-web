@@ -1,0 +1,39 @@
+/*
+ * shadcn's variable names, as aliases of Buna roles (scout tokens.md D.4). The only file that knows
+ * shadcn's names: a component freshly added by the CLI renders in Buna colours on day one, and its
+ * restyle then swaps these names for Buna classes (no-stock-styles.test.ts forbids the class names).
+ * Re-declared on every theme root so nested [data-theme] islands recompute them.
+ * --primary is neutral ink, not green: one green per component, and only where something commits.
+ */
+@layer theme {
+	:root,
+	[data-theme] {
+		--background: var(--color-background);
+		--foreground: var(--color-label-primary);
+		--card: var(--color-card);
+		--card-foreground: var(--color-label-primary);
+		--popover: var(--color-card);
+		--popover-foreground: var(--color-label-primary);
+		--primary: var(--color-label-primary);
+		--primary-foreground: var(--color-background);
+		--secondary: var(--color-muted);
+		--secondary-foreground: var(--color-label-primary);
+		--muted: var(--color-muted);
+		--muted-foreground: var(--color-label-secondary);
+		--accent: var(--color-fill-hover);
+		--accent-foreground: var(--color-label-primary);
+		--destructive: var(--color-status-error);
+		--border: var(--color-separator);
+		--input: var(--color-separator);
+		--ring: var(--color-focus-ring);
+		--radius: var(--radius-row);
+		--sidebar: var(--color-bg-shell);
+		--sidebar-foreground: var(--color-label-primary);
+		--sidebar-primary: var(--color-label-primary);
+		--sidebar-primary-foreground: var(--color-background);
+		--sidebar-accent: var(--color-muted);
+		--sidebar-accent-foreground: var(--color-label-primary);
+		--sidebar-border: var(--color-separator);
+		--sidebar-ring: var(--color-focus-ring);
+	}
+}

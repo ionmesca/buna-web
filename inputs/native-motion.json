@@ -1,0 +1,42 @@
+{
+	"$source": {
+		"repo": "buna-native",
+		"commit": "90ba57d6",
+		"files": {
+			"BunaNative/Theme/Theme.swift": "2808ae1d1769847d24e7ff2a6acb9eb2bd8c17f3142e8fd75561ae1881fd2b97"
+		}
+	},
+	"durations": {
+		"press": 0.15,
+		"color": 0.2,
+		"expand": 0.22,
+		"crossOff": 0.25,
+		"segment": 0.28,
+		"selection": 0.3,
+		"morph": 0.35,
+		"drawerChain": 0.35,
+		"celebrate": 0.4,
+		"highlightFade": 0.6
+	},
+	"springs": {
+		"progress": {
+			"response": 0.44,
+			"dampingFraction": 0.9
+		}
+	},
+	"snappyBounce": 0.15,
+	"curves": {
+		"easeOut": [
+			0,
+			0,
+			0.58,
+			1
+		],
+		"easeInOut": [
+			0.42,
+			0,
+			0.58,
+			1
+		]
+	}
+}

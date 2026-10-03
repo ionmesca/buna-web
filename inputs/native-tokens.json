@@ -1,0 +1,303 @@
+{
+	"$source": {
+		"repo": "buna-native",
+		"commit": "90ba57d6",
+		"files": {
+			"BunaNative/Theme/Theme.swift": "2808ae1d1769847d24e7ff2a6acb9eb2bd8c17f3142e8fd75561ae1881fd2b97",
+			"BunaNative/Theme/Typography.swift": "0f475f4dbdc5d8d3db1a57e9da8f13329fc01bfef6f3144185583273a66a6aca",
+			"BunaNative/Components/PlusMenu.swift": "1bdeb0e1ad74f75e7dba72f71f3b26686e922999dcaba50ce5bced437a51260e",
+			"BunaNative/Components/FloatingGlassBar+Tabs.swift": "eab5e8f579824e45f414650b81d231a984302abdafb4faa546ba04c26d7f1b22",
+			"docs/design-system/design-tokens.json": "e53147a306aa5b02fd81e3d900613d8b892ea0951be34b430217562797f74c85"
+		}
+	},
+	"colors": {
+		"ActionAffirmative": {
+			"light": "#477B51",
+			"dark": "#4F8159"
+		},
+		"AttentionInk": {
+			"light": "#1F58B6",
+			"dark": "#A9BFE2"
+		},
+		"AttentionSurface": {
+			"light": "#E3ECFA",
+			"dark": "#172A48"
+		},
+		"Background": {
+			"light": "#FAF7F2",
+			"dark": "#1A1714"
+		},
+		"Card": {
+			"light": "#FFFFFF",
+			"dark": "#2E2920"
+		},
+		"InkOnBright": {
+			"light": "#1A1714",
+			"dark": "#1A1714"
+		},
+		"InkOnSolid": {
+			"light": "#FFFFFF",
+			"dark": "#FFFFFF"
+		},
+		"LabelPrimary": {
+			"light": "#1A1714",
+			"dark": "#F5F0E8"
+		},
+		"LabelSecondary": {
+			"light": "#685E50",
+			"dark": "#ADA597"
+		},
+		"Muted": {
+			"light": "#ECE6DC",
+			"dark": "#3B362C"
+		},
+		"Placeholder": {
+			"light": "#786E60",
+			"dark": "#9A9082"
+		},
+		"Separator": {
+			"light": "#DDD7CC",
+			"dark": "#3A342C"
+		},
+		"StatusAttention": {
+			"light": "#2F6FED",
+			"dark": "#487EE7"
+		},
+		"StatusError": {
+			"light": "#B9473B",
+			"dark": "#D86355"
+		},
+		"StatusWarning": {
+			"light": "#ECAA0B",
+			"dark": "#F4B00C"
+		},
+		"SuccessInk": {
+			"light": "#356046",
+			"dark": "#8FCBA4"
+		},
+		"SuccessSurface": {
+			"light": "#DCF2DF",
+			"dark": "#1F3022"
+		},
+		"Surface": {
+			"light": "#F2EDE5",
+			"dark": "#242018"
+		},
+		"VoiceMaterial2": {
+			"light": "#4C8952",
+			"dark": "#529358"
+		},
+		"VoiceMaterial3": {
+			"light": "#549D51",
+			"dark": "#5BA958"
+		},
+		"VoiceMaterial4": {
+			"light": "#63B055",
+			"dark": "#6CBF5D"
+		},
+		"VoiceMaterialMint": {
+			"light": "#75C259",
+			"dark": "#80D462"
+		},
+		"WarningInk": {
+			"light": "#815C0A",
+			"dark": "#ECBC66"
+		}
+	},
+	"swift": {
+		"assets": {
+			"appBackground": "Background",
+			"appCard": "Card",
+			"appSurface": "Surface",
+			"appMuted": "Muted",
+			"appBorder": "Separator",
+			"appText": "LabelPrimary",
+			"appTextSecondary": "LabelSecondary",
+			"appPlaceholder": "Placeholder",
+			"appActionAffirmative": "ActionAffirmative",
+			"appSuccessSurface": "SuccessSurface",
+			"appSuccessInk": "SuccessInk",
+			"appStatusAttention": "StatusAttention",
+			"appAttentionSurface": "AttentionSurface",
+			"appAttentionInk": "AttentionInk",
+			"appStatusWarning": "StatusWarning",
+			"appWarningInk": "WarningInk",
+			"appStatusError": "StatusError",
+			"appInkOnSolid": "InkOnSolid",
+			"appInkOnBright": "InkOnBright",
+			"appVoiceMaterialMint": "VoiceMaterialMint",
+			"appVoiceMaterial2": "VoiceMaterial2",
+			"appVoiceMaterial3": "VoiceMaterial3",
+			"appVoiceMaterial4": "VoiceMaterial4"
+		},
+		"aliases": {
+			"appActionOrdinary": "appText",
+			"appActionQuiet": "appTextSecondary",
+			"appSelectionSolid": "appActionAffirmative",
+			"appSelectionOnSolid": "appInkOnSolid",
+			"appSelectionMark": "appActionAffirmative",
+			"appSelectionGround": "appMuted",
+			"appStatusSuccess": "appActionAffirmative",
+			"appVoiceActivityGreen": "appActionAffirmative",
+			"appBrand": "appActionAffirmative"
+		}
+	},
+	"spacing": {
+		"xs": 4,
+		"sm": 8,
+		"md": 12,
+		"rowGap": 14,
+		"lg": 16,
+		"xl": 20,
+		"xxl": 24
+	},
+	"radius": {
+		"chip": 8,
+		"row": 12,
+		"card": 16
+	},
+	"barMetrics": {
+		"primary": 56,
+		"shelf": 48,
+		"secondary": 44
+	},
+	"bottomChrome": {
+		"height": 56,
+		"orbDiameter": 56,
+		"gap": 20,
+		"stackGap": 16,
+		"edgeInset": 20,
+		"bottomInset": 8
+	},
+	"plusPanel": {
+		"tileGap": 12,
+		"tileHeight": 60,
+		"tileRadius": 16,
+		"panelRadius": 28,
+		"glyphSize": 24
+	},
+	"shadow": {
+		"bar": {
+			"opacity": 0.06,
+			"radius": 15,
+			"y": 8
+		},
+		"detached": {
+			"opacity": 0.05,
+			"radius": 10,
+			"y": 4
+		}
+	},
+	"press": {
+		"scale": 0.96,
+		"opacity": 0.9,
+		"chromeScale": 0.98,
+		"washLight": 0.07,
+		"washDark": 0.12,
+		"washOnPhotoLight": 0.2,
+		"washOnPhotoDark": 0.22,
+		"rowOpacity": 0.6
+	},
+	"activeTab": {
+		"inkWashLight": 0.08,
+		"whiteWashDark": 0.14
+	},
+	"gradientInk": {
+		"photoScrim": 0.22,
+		"sheenEdge": 0.07
+	},
+	"imageOutline": 0.08,
+	"tintedRankWash": 0.1,
+	"type": {
+		"title": {
+			"size": 28,
+			"weight": 700,
+			"textStyle": "title",
+			"tracking": -0.2,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 34
+		},
+		"rowTitle": {
+			"size": 17,
+			"weight": 600,
+			"textStyle": "headline",
+			"tracking": 0,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 22
+		},
+		"body": {
+			"size": 17,
+			"weight": 400,
+			"textStyle": "body",
+			"tracking": 0,
+			"lineSpacing": 1.5,
+			"mono": false,
+			"lineHeight": 22
+		},
+		"tab": {
+			"size": 15,
+			"weight": 600,
+			"textStyle": "subheadline",
+			"tracking": 0,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 20
+		},
+		"subtitle": {
+			"size": 15,
+			"weight": 400,
+			"textStyle": "subheadline",
+			"tracking": 0,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 20
+		},
+		"subtitleStrong": {
+			"size": 15,
+			"weight": 600,
+			"textStyle": "subheadline",
+			"tracking": 0,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 20
+		},
+		"groupLabel": {
+			"size": 13,
+			"weight": 600,
+			"textStyle": "footnote",
+			"tracking": 0.1,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 18
+		},
+		"footnote": {
+			"size": 13,
+			"weight": 400,
+			"textStyle": "footnote",
+			"tracking": 0.1,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 18
+		},
+		"caption": {
+			"size": 12,
+			"weight": 400,
+			"textStyle": "caption",
+			"tracking": 0.15,
+			"lineSpacing": 0,
+			"mono": false,
+			"lineHeight": 16
+		},
+		"diff": {
+			"size": 13,
+			"weight": 400,
+			"textStyle": "footnote",
+			"tracking": 0,
+			"lineSpacing": 0,
+			"mono": true,
+			"lineHeight": 18
+		}
+	}
+}
