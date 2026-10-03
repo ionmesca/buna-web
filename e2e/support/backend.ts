@@ -182,12 +182,20 @@ type ImportJob = {
 }
 
 /**
- * A text import on the fake model, waited to review and saved. `name` becomes the recipe title
- * (the fake extraction honours "Recipe name: …").
+ * A text import on the fake model, waited to review and saved. `name` becomes the recipe title and
+ * `ingredients` its ingredient list (the fake extraction honours "Recipe name: …" and
+ * "Ingredients: a; b."); without them the fake's own lemon rice ingredients stand.
  */
-export async function importAndSave(session: Session, name: string): Promise<{ slug: string }> {
+export async function importAndSave(
+	session: Session,
+	name: string,
+	ingredients?: string[],
+): Promise<{ slug: string; recipeId: string }> {
+	const listed = ingredients
+		? `Ingredients: ${ingredients.join("; ")}.`
+		: "300 g rice, 1 lemon, 2 tbsp butter, 1 tsp salt."
 	const created = await session.mutation<{ jobId: string }>("importJobs:createJob", {
-		preExtractedText: `Recipe name: ${name}. Serves four. 300 g rice, 1 lemon, 2 tbsp butter, 1 tsp salt. Rinse the rice. Simmer 15 minutes. Stir in the butter.`,
+		preExtractedText: `Recipe name: ${name}. Serves four. ${listed} Rinse the rice. Simmer 15 minutes. Stir in the butter.`,
 	})
 	let job: ImportJob | null = null
 	for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -198,12 +206,12 @@ export async function importAndSave(session: Session, name: string): Promise<{ s
 	if (job?.status !== "review") {
 		throw new Error(`import of ${name} ended in ${job?.status} (${job?.error ?? "no error"})`)
 	}
-	const saved = await session.mutation<{ outcome: string; slug: string }>(
+	const saved = await session.mutation<{ outcome: string; slug: string; recipeId: string }>(
 		"importJobs:saveImportedRecipe",
 		{ jobId: job.jobId, editedData: job.extractedData },
 	)
 	if (saved.outcome !== "saved") throw new Error(`save of ${name} answered ${saved.outcome}`)
-	return { slug: saved.slug }
+	return { slug: saved.slug, recipeId: saved.recipeId }
 }
 
 /** YYYY-MM-DD in UTC, `offset` days from today (the backend's first plan starts at UTC today). */
