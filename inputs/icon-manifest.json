@@ -1,0 +1,664 @@
+{
+	"$source": {
+		"repo": "buna-native",
+		"commit": "d547b2f7",
+		"files": {
+			"tools/icons/manifest.json": "f3d8abbefc8535275ec91d44c021de3236a46e9f3dab6dff77650de162124b9b"
+		}
+	},
+	"phosphor": "@phosphor-icons/core@2.1.1",
+	"icons": {
+		"account": {
+			"phosphor": "user-circle",
+			"active": false,
+			"label": "Account"
+		},
+		"add": {
+			"phosphor": "plus",
+			"active": true,
+			"label": "Add"
+		},
+		"addToCollection": {
+			"phosphor": "stack-plus",
+			"active": false,
+			"label": "Add to collection"
+		},
+		"addToPlan": {
+			"phosphor": "calendar-plus",
+			"active": false,
+			"label": "Add to plan"
+		},
+		"addToShopping": {
+			"phosphor": "buna-cart-plus",
+			"active": false,
+			"label": "Add to shopping list"
+		},
+		"aiMark": {
+			"phosphor": "star-four",
+			"active": false,
+			"label": "Suggested by Buna"
+		},
+		"apps": {
+			"phosphor": "squares-four",
+			"active": false,
+			"label": "Apps"
+		},
+		"archive": {
+			"phosphor": "archive",
+			"active": false,
+			"label": "Archive"
+		},
+		"arrowDownCircle": {
+			"phosphor": "arrow-circle-down",
+			"active": false,
+			"label": "Download"
+		},
+		"arrowRight": {
+			"phosphor": "arrow-right",
+			"active": false,
+			"label": "Next"
+		},
+		"arrowUpRight": {
+			"phosphor": "arrow-up-right",
+			"active": false,
+			"label": "Open"
+		},
+		"attention": {
+			"phosphor": "seal-warning",
+			"active": false,
+			"label": "Needs attention"
+		},
+		"avatar": {
+			"phosphor": "user",
+			"active": false,
+			"label": "Profile picture"
+		},
+		"bag": {
+			"phosphor": "bag",
+			"active": false,
+			"label": "Bag"
+		},
+		"bakery": {
+			"phosphor": "bread",
+			"active": false,
+			"label": "Bakery"
+		},
+		"basket": {
+			"phosphor": "basket",
+			"active": false,
+			"label": "Basket"
+		},
+		"billing": {
+			"phosphor": "credit-card",
+			"active": false,
+			"label": "Billing"
+		},
+		"bookOpen": {
+			"phosphor": "book-open",
+			"active": false,
+			"label": "Recipe"
+		},
+		"bookmark": {
+			"phosphor": "bookmark-simple",
+			"active": true,
+			"label": "Bookmark"
+		},
+		"breakfast": {
+			"phosphor": "sun-horizon",
+			"active": false,
+			"label": "Breakfast"
+		},
+		"camera": {
+			"phosphor": "camera",
+			"active": false,
+			"label": "Camera"
+		},
+		"chat": {
+			"phosphor": "chat-circle-dots",
+			"active": true,
+			"label": "Chat"
+		},
+		"chatDots": {
+			"phosphor": "chat-dots",
+			"active": false,
+			"label": "Message"
+		},
+		"check": {
+			"phosphor": "check",
+			"active": false,
+			"label": "Done"
+		},
+		"chevronDown": {
+			"phosphor": "caret-down",
+			"active": false,
+			"label": "Expand"
+		},
+		"chevronLeft": {
+			"phosphor": "caret-left",
+			"active": false,
+			"label": "Back"
+		},
+		"chevronRight": {
+			"phosphor": "caret-right",
+			"active": false,
+			"label": "More"
+		},
+		"chevronUp": {
+			"phosphor": "caret-up",
+			"active": false,
+			"label": "Collapse"
+		},
+		"chevronUpDown": {
+			"phosphor": "caret-up-down",
+			"active": false,
+			"label": "Choose"
+		},
+		"circle": {
+			"phosphor": "circle",
+			"active": true,
+			"label": "Not done"
+		},
+		"circleDashed": {
+			"phosphor": "circle-dashed",
+			"active": false,
+			"label": "Suggested"
+		},
+		"clear": {
+			"phosphor": "x-circle",
+			"active": false,
+			"label": "Clear"
+		},
+		"clock": {
+			"phosphor": "clock",
+			"active": false,
+			"label": "Time"
+		},
+		"close": {
+			"phosphor": "x",
+			"active": false,
+			"label": "Close"
+		},
+		"coffee": {
+			"phosphor": "coffee",
+			"active": false,
+			"label": "Coffee"
+		},
+		"compose": {
+			"phosphor": "note-pencil",
+			"active": false,
+			"label": "New"
+		},
+		"conversation": {
+			"phosphor": "chat-circle",
+			"active": false,
+			"label": "Conversation"
+		},
+		"copy": {
+			"phosphor": "copy",
+			"active": false,
+			"label": "Copy"
+		},
+		"dairy": {
+			"phosphor": "drop",
+			"active": false,
+			"label": "Dairy"
+		},
+		"delete": {
+			"phosphor": "trash",
+			"active": false,
+			"label": "Delete"
+		},
+		"dinner": {
+			"phosphor": "moon-stars",
+			"active": false,
+			"label": "Dinner"
+		},
+		"document": {
+			"phosphor": "file-text",
+			"active": false,
+			"label": "Document"
+		},
+		"done": {
+			"phosphor": "check-circle",
+			"active": true,
+			"label": "Done"
+		},
+		"download": {
+			"phosphor": "tray-arrow-down",
+			"active": false,
+			"label": "Download"
+		},
+		"edit": {
+			"phosphor": "pencil-simple",
+			"active": false,
+			"label": "Edit"
+		},
+		"equipment": {
+			"phosphor": "cooking-pot",
+			"active": false,
+			"label": "Equipment"
+		},
+		"exclamation": {
+			"phosphor": "exclamation-mark",
+			"active": false,
+			"label": "Important"
+		},
+		"external": {
+			"phosphor": "arrow-square-out",
+			"active": false,
+			"label": "Open link"
+		},
+		"file": {
+			"phosphor": "file",
+			"active": false,
+			"label": "File"
+		},
+		"fileLocked": {
+			"phosphor": "file-lock",
+			"active": false,
+			"label": "Locked file"
+		},
+		"filter": {
+			"phosphor": "funnel",
+			"active": true,
+			"label": "Filter"
+		},
+		"forkKnife": {
+			"phosphor": "fork-knife",
+			"active": false,
+			"label": "Meal"
+		},
+		"frozen": {
+			"phosphor": "snowflake",
+			"active": false,
+			"label": "Frozen"
+		},
+		"globe": {
+			"phosphor": "globe",
+			"active": false,
+			"label": "Website"
+		},
+		"google": {
+			"phosphor": "google-logo",
+			"active": false,
+			"label": "Google"
+		},
+		"help": {
+			"phosphor": "question",
+			"active": false,
+			"label": "Help"
+		},
+		"history": {
+			"phosphor": "clock-counter-clockwise",
+			"active": false,
+			"label": "History"
+		},
+		"household": {
+			"phosphor": "house",
+			"active": false,
+			"label": "Household"
+		},
+		"image": {
+			"phosphor": "image",
+			"active": false,
+			"label": "Photo"
+		},
+		"imageBroken": {
+			"phosphor": "image-broken",
+			"active": false,
+			"label": "Photo unavailable"
+		},
+		"importRecipe": {
+			"phosphor": "book-open-text",
+			"active": false,
+			"label": "Import recipe"
+		},
+		"instagram": {
+			"phosphor": "instagram-logo",
+			"active": false,
+			"label": "Instagram"
+		},
+		"key": {
+			"phosphor": "key",
+			"active": false,
+			"label": "Key"
+		},
+		"keyboard": {
+			"phosphor": "keyboard",
+			"active": false,
+			"label": "Keyboard"
+		},
+		"leaf": {
+			"phosphor": "leaf",
+			"active": false,
+			"label": "Leaf"
+		},
+		"library": {
+			"phosphor": "books",
+			"active": true,
+			"label": "Library",
+			"scale": 1.15
+		},
+		"link": {
+			"phosphor": "link",
+			"active": false,
+			"label": "Link"
+		},
+		"list": {
+			"phosphor": "list",
+			"active": false,
+			"label": "Menu"
+		},
+		"listNumbers": {
+			"phosphor": "list-numbers",
+			"active": false,
+			"label": "Numbered list"
+		},
+		"lunch": {
+			"phosphor": "sun",
+			"active": false,
+			"label": "Lunch"
+		},
+		"members": {
+			"phosphor": "users",
+			"active": false,
+			"label": "Members"
+		},
+		"microphone": {
+			"phosphor": "microphone",
+			"active": true,
+			"label": "Microphone"
+		},
+		"microphoneOff": {
+			"phosphor": "microphone-slash",
+			"active": false,
+			"label": "Microphone off"
+		},
+		"minus": {
+			"phosphor": "minus",
+			"active": false,
+			"label": "Remove"
+		},
+		"more": {
+			"phosphor": "dots-three",
+			"active": false,
+			"label": "More"
+		},
+		"noRecipeFound": {
+			"phosphor": "file-magnifying-glass",
+			"active": false,
+			"label": "No recipe found"
+		},
+		"note": {
+			"phosphor": "note",
+			"active": false,
+			"label": "Note"
+		},
+		"offline": {
+			"phosphor": "wifi-x",
+			"active": false,
+			"label": "Offline"
+		},
+		"owner": {
+			"phosphor": "crown-simple",
+			"active": false,
+			"label": "Owner"
+		},
+		"packaged": {
+			"phosphor": "package",
+			"active": false,
+			"label": "Packaged goods"
+		},
+		"pantry": {
+			"phosphor": "jar-label",
+			"active": false,
+			"label": "Pantry"
+		},
+		"paste": {
+			"phosphor": "clipboard-text",
+			"active": false,
+			"label": "Paste"
+		},
+		"photoLibrary": {
+			"phosphor": "images",
+			"active": false,
+			"label": "Photo library"
+		},
+		"plan": {
+			"phosphor": "calendar-dots",
+			"active": true,
+			"label": "Plan"
+		},
+		"planEmpty": {
+			"phosphor": "calendar-x",
+			"active": false,
+			"label": "Nothing planned"
+		},
+		"play": {
+			"phosphor": "play",
+			"active": true,
+			"label": "Play"
+		},
+		"playCircle": {
+			"phosphor": "play-circle",
+			"active": false,
+			"label": "Video"
+		},
+		"preferences": {
+			"phosphor": "sliders-horizontal",
+			"active": false,
+			"label": "Preferences"
+		},
+		"privacy": {
+			"phosphor": "shield-check",
+			"active": false,
+			"label": "Privacy"
+		},
+		"produce": {
+			"phosphor": "carrot",
+			"active": false,
+			"label": "Produce"
+		},
+		"receipt": {
+			"phosphor": "receipt",
+			"active": false,
+			"label": "Receipt"
+		},
+		"recipe": {
+			"phosphor": "book-bookmark",
+			"active": false,
+			"label": "Recipe"
+		},
+		"removeCircle": {
+			"phosphor": "minus-circle",
+			"active": false,
+			"label": "Remove"
+		},
+		"removeFromPlan": {
+			"phosphor": "calendar-minus",
+			"active": false,
+			"label": "Removed from plan"
+		},
+		"removeFromShopping": {
+			"phosphor": "buna-cart-minus",
+			"active": false,
+			"label": "Removed from shopping list"
+		},
+		"retry": {
+			"phosphor": "arrow-clockwise",
+			"active": false,
+			"label": "Retry"
+		},
+		"seafood": {
+			"phosphor": "fish",
+			"active": false,
+			"label": "Seafood"
+		},
+		"search": {
+			"phosphor": "magnifying-glass",
+			"active": false,
+			"label": "Search"
+		},
+		"send": {
+			"phosphor": "arrow-circle-up",
+			"active": true,
+			"label": "Send"
+		},
+		"settings": {
+			"phosphor": "gear-six",
+			"active": false,
+			"label": "Settings"
+		},
+		"share": {
+			"phosphor": "export",
+			"active": false,
+			"label": "Share"
+		},
+		"shopping": {
+			"phosphor": "shopping-cart-simple",
+			"active": true,
+			"label": "Shopping"
+		},
+		"signOut": {
+			"phosphor": "sign-out",
+			"active": false,
+			"label": "Sign out"
+		},
+		"skip": {
+			"phosphor": "arrow-u-up-right",
+			"active": false,
+			"label": "Skip"
+		},
+		"skipped": {
+			"phosphor": "prohibit",
+			"active": false,
+			"label": "Skipped"
+		},
+		"sparkles": {
+			"phosphor": "sparkle",
+			"active": false,
+			"label": "Suggestion"
+		},
+		"speaking": {
+			"phosphor": "speaker-high",
+			"active": false,
+			"label": "Speaking"
+		},
+		"stack": {
+			"phosphor": "stack",
+			"active": false,
+			"label": "Collection"
+		},
+		"star": {
+			"phosphor": "star",
+			"active": false,
+			"label": "Favorite"
+		},
+		"steps": {
+			"phosphor": "list-bullets",
+			"active": false,
+			"label": "Steps"
+		},
+		"stop": {
+			"phosphor": "stop-circle",
+			"active": false,
+			"label": "Stop"
+		},
+		"swap": {
+			"phosphor": "swap",
+			"active": false,
+			"label": "Swap"
+		},
+		"tag": {
+			"phosphor": "tag",
+			"active": false,
+			"label": "Tag"
+		},
+		"thumbsDown": {
+			"phosphor": "thumbs-down",
+			"active": true,
+			"label": "Dislike"
+		},
+		"thumbsUp": {
+			"phosphor": "thumbs-up",
+			"active": true,
+			"label": "Like"
+		},
+		"timer": {
+			"phosphor": "timer",
+			"active": false,
+			"label": "Timer"
+		},
+		"transcript": {
+			"phosphor": "chat-text",
+			"active": false,
+			"label": "Transcript"
+		},
+		"tray": {
+			"phosphor": "tray",
+			"active": false,
+			"label": "Inbox"
+		},
+		"undo": {
+			"phosphor": "arrow-u-up-left",
+			"active": false,
+			"label": "Undo"
+		},
+		"undone": {
+			"phosphor": "arrow-counter-clockwise",
+			"active": false,
+			"label": "Undone"
+		},
+		"unknown": {
+			"phosphor": "question-mark",
+			"active": false,
+			"label": "Unknown"
+		},
+		"unreachable": {
+			"phosphor": "wifi-slash",
+			"active": false,
+			"label": "Unreachable"
+		},
+		"verified": {
+			"phosphor": "seal-check",
+			"active": false,
+			"label": "Verified"
+		},
+		"video": {
+			"phosphor": "monitor-play",
+			"active": false,
+			"label": "Video"
+		},
+		"voice": {
+			"phosphor": "waveform",
+			"active": false,
+			"label": "Voice",
+			"scale": 1.07
+		},
+		"waiting": {
+			"phosphor": "dots-three-circle",
+			"active": false,
+			"label": "Waiting"
+		},
+		"warning": {
+			"phosphor": "warning",
+			"active": false,
+			"label": "Warning"
+		},
+		"youtube": {
+			"phosphor": "youtube-logo",
+			"active": false,
+			"label": "YouTube"
+		},
+		"addToList": {
+			"phosphor": "list-plus",
+			"active": false,
+			"label": "Add to list"
+		},
+		"silence": {
+			"phosphor": "speaker-simple-slash",
+			"active": false,
+			"label": "Silence"
+		}
+	}
+}

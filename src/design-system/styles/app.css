@@ -1,8 +1,108 @@
 /*
- * Design-system stylesheet (components.json "tailwind.css"). The stock shadcn colour blocks
- * (:root/.dark oklch values) and the `.dark` custom variant were removed on purpose: P0.2 adds
- * the Buna tokens generated from native, then maps shadcn's variable names onto them (ADR 0007, 0008).
+ * The one stylesheet (components.json "tailwind.css"). Tokens are generated from the native app
+ * (../tokens/tokens.gen.css, ADR 0008); shadcn's variable names exist only as aliases of Buna roles
+ * (./shadcn-compat.css, ADR 0007). Stock shadcn colours, the .dark class and tw-animate are gone:
+ * overlays animate with Base UI's data-starting-style / data-ending-style and the motion tokens.
  */
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import "../tokens/tokens.gen.css";
+@import "./shadcn-compat.css";
+
+@layer base {
+	html {
+		background-color: var(--color-background);
+		color: var(--color-label-primary);
+		font-family: var(--font-sans);
+		font-size: 100%;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		-webkit-tap-highlight-color: transparent;
+		-webkit-text-size-adjust: 100%;
+		text-rendering: optimizeLegibility;
+		font-synthesis-weight: none;
+		hyphens: manual;
+	}
+
+	body {
+		min-height: 100dvh;
+		background-color: var(--color-background);
+		font-size: var(--text-body);
+		line-height: var(--text-body--line-height);
+	}
+
+	/* One focus ring for every control: label-secondary, 2px, offset 2px. Never animated. */
+	:focus-visible {
+		outline: 2px solid var(--color-focus-ring);
+		outline-offset: 2px;
+	}
+
+	::selection {
+		background-color: color-mix(in srgb, var(--color-label-primary) 16%, transparent);
+	}
+
+	button,
+	[role="button"],
+	a {
+		touch-action: manipulation;
+	}
+
+	/* Inputs never render under 16px on touch (iOS zooms the page otherwise). */
+	@media (pointer: coarse) {
+		input,
+		textarea,
+		select {
+			font-size: max(1rem, 16px);
+		}
+	}
+
+	/* Theme switch snaps: transitions are suppressed for one frame (see design-system/theme.ts). */
+	[data-theme-switching] *,
+	[data-theme-switching] *::before,
+	[data-theme-switching] *::after {
+		/* biome-ignore lint/complexity/noImportantStyles: the snap must beat every component transition for one frame */
+		transition: none !important;
+	}
+}
+
+@layer utilities {
+	/* Glass chrome: tinted blur, solid card where transparency is reduced or blur is unsupported. */
+	.material-chrome {
+		background-color: var(--color-material-chrome);
+		backdrop-filter: var(--material-blur);
+		-webkit-backdrop-filter: var(--material-blur);
+	}
+	.material-sheet {
+		background-color: var(--color-material-sheet);
+		backdrop-filter: var(--material-blur);
+		-webkit-backdrop-filter: var(--material-blur);
+	}
+	@media (prefers-reduced-transparency: reduce) {
+		.material-chrome {
+			background-color: var(--color-card);
+			backdrop-filter: none;
+		}
+		.material-sheet {
+			background-color: var(--color-background);
+			backdrop-filter: none;
+		}
+	}
+	@supports not (backdrop-filter: blur(1px)) {
+		.material-chrome {
+			background-color: var(--color-card);
+		}
+		.material-sheet {
+			background-color: var(--color-background);
+		}
+	}
+
+	.tabular {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.no-scrollbar {
+		scrollbar-width: none;
+	}
+	.no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+}
