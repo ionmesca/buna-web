@@ -76,6 +76,11 @@ describe("colour values", () => {
 		}
 	})
 
+	it("attention-solid is native light attention, held constant (not a new colour)", () => {
+		expect(colors["attention-solid"].light.hex).toBe(nativeTokens.colors.StatusAttention.light)
+		expect(colors["attention-solid"].dark.hex).toBe(nativeTokens.colors.StatusAttention.light)
+	})
+
 	it("defines theme-invariant inks once, outside the theme blocks", () => {
 		for (const name of ["ink-on-solid", "ink-on-bright", "logo", "attention-solid"]) {
 			expect(themeBlock).toContain(`--color-${name}: #`)
