@@ -26,3 +26,7 @@ fake-openai.log.jsonl
 .idea
 .DS_Store
 *.sw?
+
+# Local test caches and screenshot output
+.vitest/
+/shots/
