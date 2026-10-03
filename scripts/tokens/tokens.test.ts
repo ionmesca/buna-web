@@ -225,5 +225,37 @@ describe("motion", () => {
 			"push-old-x",
 		])
 			expect(reduced).toMatch(new RegExp(`--${name}: (1|0px|0%);`))
+		// Loops stop: the skeleton sheen holds still.
+		expect(reduced).toContain("--animate-shimmer: none;")
+	})
+})
+
+describe("layout and type plumbing", () => {
+	it("breakpoints share Tailwind's rem unit, so desktop: always sorts after sm:", async () => {
+		const { compile } = await import("@tailwindcss/node")
+		const base = join(repoRoot, "src/design-system/styles")
+		const compiler = await compile(read("src/design-system/styles/app.css"), {
+			base,
+			onDependency: () => {},
+		})
+		const out = compiler.build(["desktop:p-8", "sm:p-4", "split:p-12", "md:p-6"])
+		// sm 640, desktop 700, md 768, split 1000: sorted by width whatever the unit.
+		const order = ["sm:p-4", "desktop:p-8", "md:p-6", "split:p-12"].map((c) =>
+			out.indexOf(`.${c.replace(":", "\\:")}`),
+		)
+		expect(order.every((i) => i > 0)).toBe(true)
+		expect([...order].sort((a, b) => a - b)).toEqual(order)
+		expect(themeBlock).toMatch(/--breakpoint-desktop: 43\.75rem;/)
+	})
+
+	it("both densities are explicit, so a comfortable island works inside compact", () => {
+		expect(css).toContain('[data-density="comfortable"] {')
+		expect(block('[data-density="comfortable"]')).toContain("--text-title: calc(var(--type-unit) * 1.75);")
+	})
+
+	it("app.css never pins the root font size (iOS Dynamic Type sets it)", () => {
+		const html = read("src/design-system/styles/app.css").match(/\n\thtml \{[^}]*\}/)?.[0] ?? ""
+		expect(html).not.toBe("")
+		expect(html).not.toMatch(/font-size|font:/)
 	})
 })

@@ -13,7 +13,7 @@
 		background-color: var(--color-background);
 		color: var(--color-label-primary);
 		font-family: var(--font-sans);
-		font-size: 100%;
+		/* The root size is left alone: iOS Safari's -apple-system-body (tokens.gen.css) sets it. */
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
 		-webkit-tap-highlight-color: transparent;

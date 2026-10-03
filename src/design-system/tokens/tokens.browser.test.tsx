@@ -73,6 +73,12 @@ describe("tokens in the browser", () => {
 		expect(style(byId(container, "title")).fontWeight).toBe("700")
 		document.documentElement.dataset.density = "compact"
 		expect(style(byId(container, "title")).fontSize).toBe("24px")
+		const island = await render(
+			<div data-density="comfortable">
+				<Probe />
+			</div>,
+		)
+		expect(style(byId(island.container, "title")).fontSize).toBe("28px")
 	})
 
 	it("rendered error text passes AA on a card in both themes", async () => {

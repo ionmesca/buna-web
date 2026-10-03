@@ -222,7 +222,8 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 				`--ease-${kebab(progressName)}: ${linearEasing(progress)};`,
 				...Object.entries(WEB_EASINGS).map(([k, v]) => `--ease-${k}: ${v};`),
 				"--animate-shimmer: shimmer var(--dur-shimmer) linear infinite;",
-				"--breakpoint-desktop: 700px; --breakpoint-desktop-wide: 900px; --breakpoint-split: 1000px; --breakpoint-ask-docked: 1100px;",
+				// rem like Tailwind's own sm…2xl, so mixed breakpoints sort by width (700, 900, 1000, 1100 px).
+				"--breakpoint-desktop: 43.75rem; --breakpoint-desktop-wide: 56.25rem; --breakpoint-split: 62.5rem; --breakpoint-ask-docked: 68.75rem;",
 			],
 			1,
 		),
@@ -271,6 +272,13 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 		"\t\t\t:root { --type-unit: calc(1rem * 16 / 17); }",
 		"\t\t}",
 		"\t}",
+		// Both densities explicit: a comfortable island (a phone-sized preview, a sheet) works inside compact.
+		'\t[data-density="comfortable"] {',
+		...indent(
+			typeRoles.flatMap(([role, q]) => typeQuartet(role, q)),
+			2,
+		),
+		"\t}",
 		'\t[data-density="compact"] {',
 		...indent(
 			Object.entries(COMPACT_TYPE).flatMap(([role, q]) => typeQuartet(kebab(role), q)),
@@ -312,6 +320,7 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 					.filter(([k, v]) => v > REDUCED_MOTION_MS && !["highlight-hold", "shimmer"].includes(k))
 					.map(([k]) => `--dur-${k}: ${k === "tally-draw" ? 0 : REDUCED_MOTION_MS}ms;`),
 				"--press-scale: 1; --press-scale-chrome: 1;",
+				"--animate-shimmer: none;",
 				...Object.entries(DISTANCES).map(([k, [, v]]) => `--${k}: ${v};`),
 			],
 			3,
