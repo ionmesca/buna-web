@@ -3,8 +3,9 @@
 // a domain's actions loads metadata only; each handler loads on first use.
 // Lead-owned after G0: a domain package adds its `<domain>Actions` export here when it lands.
 import { createRegistry, undoRun } from "@/actions"
+import { planActions } from "@/domains/plan"
 import { shoppingActions } from "@/domains/shopping"
 
-export const catalog = [undoRun, ...shoppingActions] as const
+export const catalog = [undoRun, ...planActions, ...shoppingActions] as const
 
 export const registry = createRegistry(catalog)
