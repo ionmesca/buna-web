@@ -24,6 +24,7 @@ export const Single: Story = {
 
 /** Every native name, Regular at rest. Hover a tile for its semantic name. */
 export const Catalogue: Story = {
+	tags: ["visual"],
 	render: () => (
 		<div className="grid grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-sm">
 			{names.map((name) => (
@@ -43,6 +44,7 @@ export const Catalogue: Story = {
 
 /** The 14 icons with an active state: Regular beside Fill. */
 export const ActiveStates: Story = {
+	tags: ["visual"],
 	render: () => (
 		<div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-sm">
 			{active.map((name) => (
