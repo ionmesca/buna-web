@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs"
 import { expect, test } from "vitest"
 import { type ChatEvent, createChatStreamParser, createChatTransport } from "./chat-stream"
 import { ERROR_COPY } from "./errors"
+import { createScriptedChat, sseTurn } from "./fake/scriptedChat"
 
 const golden = (name: string) =>
 	readFileSync(new URL(`../../fixtures/sse/${name}.sse`, import.meta.url), "utf8")
@@ -256,4 +257,57 @@ test("stopping a reply aborts the request and says whether it was sent", async (
 	await reached
 	late.abort()
 	expect(await after).toEqual({ status: "aborted", sent: true })
+})
+
+test("a turn that fails after the backend admitted it is unknown, not refused: changes may have landed", async () => {
+	const admittedThenBroken = [
+		'data: {"type":"start"}',
+		'data: {"type":"data-turn","data":{"runId":"r1","clientTurnId":"c"}}',
+		'data: {"type":"data-change","data":{"runId":"r1","kind":"plan_slot","slotId":"s1"}}',
+		"data: {broken",
+		"data: {broken",
+		"data: {broken",
+	].join("\n\n")
+	const admittedThenError = [
+		'data: {"type":"start"}',
+		'data: {"type":"data-turn","data":{"runId":"r2","clientTurnId":"c"}}',
+		'data: {"type":"error","errorText":"The reply stopped early."}',
+		'data: {"type":"finish"}',
+	].join("\n\n")
+	for (const [body, code, message] of [
+		[admittedThenBroken, "malformed_stream", ERROR_COPY.generic],
+		[admittedThenError, "agent_error", "The reply stopped early."],
+	] as const) {
+		const transport = createChatTransport({
+			siteUrl: "http://127.0.0.1:3211",
+			getToken: async () => "t",
+			fetch: fakeFetch(() => sse(`${body}\n\n`)).fetch,
+		})
+		expect(
+			await transport.send({ message: "hi", clientTurnId: "c" }, { onEvent: () => {} }),
+		).toEqual({ status: "failed", code, message, outcome: "unknown" })
+	}
+})
+
+test("the scripted chat plays recorded turns through the same parser and endings", async () => {
+	const chat = createScriptedChat((request) =>
+		request.message === "photo"
+			? golden("expiredAttachmentSubmitTurn")
+			: sseTurn("r1", request.clientTurnId, "Hi ", "there"),
+	)
+	const events: ChatEvent[] = []
+	expect(
+		await chat.send({ message: "hello", clientTurnId: "c1" }, { onEvent: (e) => events.push(e) }),
+	).toEqual({
+		status: "finished",
+	})
+	expect(textOf(events)).toBe("Hi there")
+	expect(
+		await chat.send({ message: "photo", clientTurnId: "c2" }, { onEvent: () => {} }),
+	).toMatchObject({
+		status: "failed",
+		code: "attachment_expired",
+		outcome: "rejected",
+	})
+	expect(chat.sent.map((r) => r.clientTurnId)).toEqual(["c1", "c2"])
 })

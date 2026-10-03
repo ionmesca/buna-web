@@ -1,7 +1,7 @@
 // The auth seam (ADR 0004, 0012): what the app sees of a better-auth session, and the copy a failed
 // sign-in shows. The fake adapter follows the same contract.
 import { expect, test } from "vitest"
-import { AUTH_COPY, authAnswerFrom, sessionFrom } from "./auth"
+import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore } from "./auth"
 import { createFakeAuth } from "./fake/fakeAuth"
 
 test("a session is loading until better-auth answers, then signed in or out", () => {
@@ -56,4 +56,32 @@ test("the fake signs in a seeded person, refuses a wrong password, and signs out
 	await auth.signOut()
 	expect(await auth.getToken()).toBeNull()
 	expect(seen).toEqual(["signedIn", "signedOut"])
+})
+
+test("every subscriber hears a session change, from one subscription to better-auth's atom", () => {
+	let value: { data?: unknown; isPending?: boolean } = { data: null, isPending: true }
+	const atomListeners = new Set<() => void>()
+	const atom = {
+		get: () => value,
+		subscribe(listener: () => void) {
+			atomListeners.add(listener)
+			listener()
+			return () => atomListeners.delete(listener)
+		},
+	}
+	const store = sessionStore(atom)
+	const first: string[] = []
+	const second: string[] = []
+	const stopFirst = store.subscribe(() => first.push(store.getSnapshot().status))
+	const stopSecond = store.subscribe(() => second.push(store.getSnapshot().status))
+	value = { isPending: false, data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } } }
+	for (const listener of [...atomListeners]) listener()
+	value = { data: null, isPending: false }
+	for (const listener of [...atomListeners]) listener()
+	expect(first).toEqual(["signedIn", "signedOut"])
+	expect(second).toEqual(["signedIn", "signedOut"])
+	expect(atomListeners.size).toBe(1)
+	stopFirst()
+	stopSecond()
+	expect(atomListeners.size).toBe(0)
 })

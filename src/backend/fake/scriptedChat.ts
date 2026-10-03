@@ -2,10 +2,10 @@
 // parser, so tests, stories and the no-backend demo exercise the same code as a live turn and
 // never spend on a model. A script maps each request to SSE text (a golden fixture, or `sseTurn`).
 import {
-	type ChatEvent,
 	type ChatTransport,
 	type ChatTurnRequest,
 	createChatStreamParser,
+	turnTracker,
 } from "../chat-stream"
 
 export type ChatScript = (request: ChatTurnRequest) => string
@@ -30,25 +30,14 @@ export function createScriptedChat(script: ChatScript): ChatTransport & {
 		async send(request, { onEvent, signal }) {
 			if (signal?.aborted) return { status: "aborted", sent: false }
 			sent.push(request)
-			let finished = false
-			let error: Extract<ChatEvent, { type: "error" }> | undefined
+			const turn = turnTracker()
 			const parser = createChatStreamParser((event) => {
-				if (event.type === "finish") finished = true
-				if (event.type === "error") error = event
+				turn.observe(event)
 				onEvent(event)
 			})
 			parser.push(script(request))
 			parser.end()
-			if (error)
-				return {
-					status: "failed",
-					code: error.code ?? "agent_error",
-					message: error.message,
-					outcome: "rejected",
-				}
-			return finished
-				? { status: "finished" }
-				: { status: "failed", code: "connection_lost", message: "", outcome: "unknown" }
+			return turn.end()
 		},
 	}
 }

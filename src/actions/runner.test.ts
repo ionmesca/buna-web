@@ -404,3 +404,29 @@ test("a slow acknowledged write shows a neutral pending line, then its answer; a
 	clock.advance(PENDING_AFTER_MS)
 	expect(acks.map((ack) => ack.kind)).toEqual(["success"])
 })
+
+test("a retry refused after a lost answer stays unknown: the first attempt may be what changed it", async () => {
+	const { runner, fake, items, checked } = setup([toggleDef()])
+	const version = fake.db.get(items.limes)?._creationTime
+	fake.dropNextAnswer("shoppingItems:toggleItem")
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true, expectedVersion: version },
+		{ source: "pointer" },
+	)
+	expect(result).toMatchObject({ ok: false, outcome: "unknown", message: ERROR_COPY.unknown })
+	expect(checked(items.limes)).toBe(true)
+})
+
+test("a handler that refuses before sending anything reports not_sent", async () => {
+	const picky = toggleDef({
+		name: "picky",
+		load: async () => ({
+			default: { run: async () => ({ ok: false, code: "reason_required", message: "Say why." }) },
+		}),
+	})
+	const { runner, items } = setup([picky])
+	expect(
+		await runner.run("picky", { itemId: items.limes, checked: true }, { source: "webmcp" }),
+	).toMatchObject({ ok: false, code: "reason_required", outcome: "not_sent" })
+})

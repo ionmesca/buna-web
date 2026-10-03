@@ -5,7 +5,8 @@
 //   outcome → acknowledge → return plain JSON. It never throws.
 // Outcomes: `not_sent` (nothing left; safe to try again), `rejected` (the backend said no; nothing
 // changed), `unknown` (sent, answer lost). After `unknown`, only actions whose write is idempotent
-// under the operation id are retried, once, with the same id; an abort is never retried.
+// under the operation id are retried, once, with the same id; an abort is never retried, and a retry
+// can only turn `unknown` into a success.
 import {
 	type BackendClient,
 	type Clock,
@@ -63,7 +64,6 @@ export interface Runner {
 type Ending = Done | { ok: false; code: string; message: string; outcome: Outcome }
 type Base = { signal: AbortSignal; operationId: string; source: ActionSource }
 
-const MAX_ATTEMPTS = 2
 const noop = () => {}
 const refusal = (code: string, message: string, outcome: Outcome) =>
 	({ ok: false, code, message, outcome }) as const
@@ -111,7 +111,9 @@ async function attempt(
 			aborted,
 		])
 		if (done === "aborted") return backend.dispatched ? UNKNOWN : CANCELLED
-		return done.ok ? done : { ...done, outcome: "rejected" }
+		if (done.ok) return done
+		// A refusal from the handler itself, before any write left, changed nothing.
+		return { ...done, outcome: backend.dispatched ? "rejected" : "not_sent" }
 	} catch (error) {
 		if (error instanceof NotSentError) return CANCELLED
 		if (base.signal.aborted) return backend.dispatched ? UNKNOWN : CANCELLED
@@ -150,12 +152,13 @@ async function execute(
 	} catch {
 		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
 	}
-	for (let n = 1; ; n += 1) {
-		const ending = await attempt(deps, handler, input, base)
-		const unknown = !ending.ok && "outcome" in ending && ending.outcome === "unknown"
-		const retry = unknown && !base.signal.aborted && def.idempotent !== "none" && n < MAX_ATTEMPTS
-		if (!retry) return ending
-	}
+	const first = await attempt(deps, handler, input, base)
+	const unknown = !first.ok && "outcome" in first && first.outcome === "unknown"
+	if (!unknown || base.signal.aborted || def.idempotent === "none") return first
+	// One retry under the same operation id. It can only turn "unknown" into a success: a refusal
+	// now (a version conflict, say) may be the first attempt's own write, so it stays unknown.
+	const retried = await attempt(deps, handler, input, base)
+	return retried.ok ? retried : first
 }
 
 export function createRunner(deps: RunnerDeps): Runner {

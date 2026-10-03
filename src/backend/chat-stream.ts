@@ -186,18 +186,47 @@ const TOO_LONG = "Keep it under 2,000 characters."
 const failed = (code: string, message: string, outcome: "not_sent" | "rejected" | "unknown") =>
 	({ status: "failed", code, message, outcome }) as const
 
+/**
+ * How a turn ended, from its events. A refusal before the backend admitted the turn (an admission
+ * error, or an error part before any turn event) changed nothing: `rejected`. Anything that goes
+ * wrong after admission, or a stream we could not read, may follow changes: `unknown`.
+ */
+export function turnTracker() {
+	let admitted = false
+	let finished = false
+	let refusal: { code: string; message?: string } | undefined
+	let failure: { code: string; message: string } | undefined
+	return {
+		observe(event: ChatEvent) {
+			if (event.type === "turn" || event.type === "queued" || event.type === "duplicate")
+				admitted = true
+			else if (event.type === "finish") finished = true
+			else if (event.type === "admission-error") refusal = { code: event.code }
+			else if (event.type === "error") {
+				const code = event.code ?? refusal?.code ?? "agent_error"
+				if (admitted || event.code === "malformed_stream")
+					failure = { code, message: event.message }
+				else refusal = { code, message: event.message }
+			}
+		},
+		end(): ChatTurnEnd {
+			if (failure) return failed(failure.code, failure.message, "unknown")
+			if (refusal) return failed(refusal.code, refusal.message ?? ERROR_COPY.generic, "rejected")
+			return finished
+				? { status: "finished" }
+				: failed("connection_lost", ERROR_COPY.unknown, "unknown")
+		},
+	}
+}
+
 /** Reads a streamed answer to its end, tracking how the turn finished. */
 async function readTurn(
 	body: ReadableStream<Uint8Array>,
 	onEvent: (event: ChatEvent) => void,
 ): Promise<ChatTurnEnd> {
-	let finished = false
-	let refusal: { code: string; message?: string } | undefined
+	const turn = turnTracker()
 	const parser = createChatStreamParser((event) => {
-		if (event.type === "finish") finished = true
-		if (event.type === "admission-error") refusal = { code: event.code }
-		if (event.type === "error")
-			refusal = { code: event.code ?? refusal?.code ?? "agent_error", message: event.message }
+		turn.observe(event)
 		onEvent(event)
 	})
 	const reader = body.getReader()
@@ -207,10 +236,7 @@ async function readTurn(
 		parser.push(value)
 	}
 	parser.end()
-	if (refusal) return failed(refusal.code, refusal.message ?? ERROR_COPY.generic, "rejected")
-	return finished
-		? { status: "finished" }
-		: failed("connection_lost", ERROR_COPY.unknown, "unknown")
+	return turn.end()
 }
 
 export function createChatTransport(options: {

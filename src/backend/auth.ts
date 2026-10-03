@@ -71,26 +71,50 @@ function makeAuthClient(siteUrl: string) {
 
 export type BetterAuthClient = ReturnType<typeof makeAuthClient>
 
+/** better-auth's session atom, as far as the store reads it (a nanostores atom). */
+export interface SessionAtom {
+	get(): { data?: unknown; isPending?: boolean }
+	/** Calls the listener at once and on every change; returns the unsubscribe. */
+	subscribe(listener: () => void): () => void
+}
+
+/**
+ * The session as a store: one subscription to the atom while anyone listens, one shared snapshot,
+ * and every listener told when it changes.
+ */
+export function sessionStore(atom: SessionAtom): Pick<AuthPort, "getSnapshot" | "subscribe"> {
+	let snapshot = sessionFrom(atom.get())
+	const listeners = new Set<() => void>()
+	let stop: (() => void) | undefined
+	const read = () => {
+		const next = sessionFrom(atom.get())
+		if (JSON.stringify(next) === JSON.stringify(snapshot)) return
+		snapshot = next
+		for (const listener of [...listeners]) listener()
+	}
+	return {
+		getSnapshot: () => snapshot,
+		subscribe(listener) {
+			listeners.add(listener)
+			stop ??= atom.subscribe(read)
+			return () => {
+				listeners.delete(listener)
+				if (listeners.size > 0) return
+				stop?.()
+				stop = undefined
+			}
+		},
+	}
+}
+
 export function createBetterAuth(siteUrl: string): {
 	port: AuthPort
 	authClient: BetterAuthClient
 } {
 	const authClient = makeAuthClient(siteUrl)
-	const atom = authClient.$store.atoms.session as unknown as {
-		get(): { data?: unknown; isPending?: boolean }
-		subscribe(listener: () => void): () => void
-	}
-	let snapshot = sessionFrom(atom.get())
+	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
 	const port: AuthPort = {
-		getSnapshot: () => snapshot,
-		subscribe(listener) {
-			return atom.subscribe(() => {
-				const next = sessionFrom(atom.get())
-				if (JSON.stringify(next) === JSON.stringify(snapshot)) return
-				snapshot = next
-				listener()
-			})
-		},
+		...session,
 		async signInEmail(input) {
 			try {
 				return authAnswerFrom(await authClient.signIn.email(input))
