@@ -37,6 +37,42 @@ export type Paged<T> =
 			reconnecting: boolean
 	  }
 
+/** One snapshot from every page: earlier pages first, each item once (by id). */
+function combine<T>(
+	states: Array<Loadable<{ items: T[]; cursor: string | null }>>,
+	id: (item: T) => string,
+): Paged<T> {
+	const [first] = states
+	if (!first || first.status === "loading") return { status: "loading" }
+	if (first.status === "error") return first
+	const seen = new Set<string>()
+	const items: T[] = []
+	let loadingMore = false
+	let moreError: UserFacingError | undefined
+	let cursor: string | null = null
+	for (const state of states) {
+		if (state.status === "loading") loadingMore = true
+		if (state.status === "error") moreError = state.error
+		if (state.status !== "ready") break
+		cursor = state.data.cursor
+		for (const item of state.data.items) {
+			const key = id(item)
+			if (seen.has(key)) continue
+			seen.add(key)
+			items.push(item)
+		}
+	}
+	const hasMore = loadingMore || moreError !== undefined || cursor !== null
+	const ready = {
+		status: "ready",
+		items,
+		hasMore,
+		loadingMore,
+		reconnecting: first.reconnecting,
+	} as const
+	return moreError ? { ...ready, moreError } : ready
+}
+
 type Page<T> = Observed<Loadable<{ items: T[]; cursor: string | null }>>
 
 export function observePages<T>(
@@ -74,44 +110,12 @@ export function observePages<T>(
 		}
 	})
 
-	function compute(states: Array<Loadable<{ items: T[]; cursor: string | null }>>): Paged<T> {
-		const [first] = states
-		if (!first || first.status === "loading") return { status: "loading" }
-		if (first.status === "error") return first
-		const seen = new Set<string>()
-		const items: T[] = []
-		let loadingMore = false
-		let moreError: UserFacingError | undefined
-		let cursor: string | null = null
-		for (const state of states) {
-			if (state.status === "loading") loadingMore = true
-			if (state.status === "error") moreError = state.error
-			if (state.status !== "ready") break
-			cursor = state.data.cursor
-			for (const item of state.data.items) {
-				const id = spec.id(item)
-				if (seen.has(id)) continue
-				seen.add(id)
-				items.push(item)
-			}
-		}
-		const hasMore = loadingMore || moreError !== undefined || cursor !== null
-		const ready = {
-			status: "ready",
-			items,
-			hasMore,
-			loadingMore,
-			reconnecting: first.reconnecting,
-		} as const
-		return moreError ? { ...ready, moreError } : ready
-	}
-
 	return {
 		get() {
 			const states = pages.map((entry) => entry.page.get())
 			if (states.length !== basis.length || states.some((s, i) => s !== basis[i])) {
 				basis = states
-				snapshot = compute(states)
+				snapshot = combine(states, spec.id)
 			}
 			return snapshot
 		},

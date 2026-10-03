@@ -7,12 +7,14 @@
 import { getFunctionName } from "convex/server"
 import type { BackendClient } from "../client"
 import { createFakeDb, type FakeDb } from "./db"
+import { fakeHandlers } from "./handlers"
 import { createLiveQueries, type FakeHandlers } from "./live-queries"
 
 export type { FakeContext, FakeHandler, FakeHandlers } from "./live-queries"
 
 interface FakeOptions {
 	seed?: (db: FakeDb) => void
+	/** Defaults to every faked function (`./handlers`). */
 	handlers?: FakeHandlers
 	/** Delay before results and writes land; 0 (default) means the next microtask. */
 	latencyMs?: number
@@ -37,21 +39,17 @@ export interface FakeBackend {
 
 type Ref = Parameters<typeof getFunctionName>[0]
 type Args = Record<string, unknown>
+/** Convex calls an optimistic update with the local store and the mutation's arguments. */
+type Optimistic = (store: unknown, args: Args) => void
 
-export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
-	const now = options.now ?? (() => Date.now())
-	const db = createFakeDb(now)
-	options.seed?.(db)
-	const live = createLiveQueries(db, now, options.handlers ?? {}, options.latencyMs ?? 0)
+/** Connection and hold state: writes and one-shot reads wait at `ready()` while either blocks. */
+function createGate(latencyMs: number, inflight: () => number) {
 	let connected = true
 	let held: Promise<void> | undefined
-	const connectionListeners = new Set<(state: unknown) => void>()
-	const failures = new Map<string, unknown>()
-	const drops = new Set<string>()
 	let waiters: Array<() => void> = []
-
-	const connectionState = () => ({
-		hasInflightRequests: live.inflight() > 0,
+	const listeners = new Set<(state: unknown) => void>()
+	const state = () => ({
+		hasInflightRequests: inflight() > 0,
 		isWebSocketConnected: connected,
 		timeOfOldestInflightRequest: null,
 		hasEverConnected: true,
@@ -60,22 +58,53 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 		inflightMutations: 0,
 		inflightActions: 0,
 	})
-
-	async function ready() {
-		if (options.latencyMs) await new Promise((r) => setTimeout(r, options.latencyMs))
-		else await Promise.resolve()
-		while (!connected || held) {
-			if (held) await held
-			if (!connected) await new Promise<void>((resolve) => waiters.push(resolve))
-		}
+	return {
+		state,
+		listeners,
+		async ready() {
+			if (latencyMs) await new Promise((r) => setTimeout(r, latencyMs))
+			else await Promise.resolve()
+			while (!connected || held) {
+				if (held) await held
+				if (!connected) await new Promise<void>((resolve) => waiters.push(resolve))
+			}
+		},
+		setConnected(next: boolean) {
+			connected = next
+			for (const cb of listeners) cb(state())
+			if (!connected) return
+			const resume = waiters
+			waiters = []
+			for (const fn of resume) fn()
+		},
+		hold() {
+			let release = () => {}
+			held = new Promise<void>((resolve) => {
+				release = () => {
+					held = undefined
+					resolve()
+				}
+			})
+			return release
+		},
 	}
+}
 
-	async function write(ref: Ref, args: Args = {}, optimistic?: (store: unknown) => void) {
+export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
+	const now = options.now ?? (() => Date.now())
+	const db = createFakeDb(now)
+	options.seed?.(db)
+	const live = createLiveQueries(db, now, options.handlers ?? fakeHandlers, options.latencyMs ?? 0)
+	const gate = createGate(options.latencyMs ?? 0, live.inflight)
+	const failures = new Map<string, unknown>()
+	const drops = new Set<string>()
+
+	async function write(ref: Ref, args: Args = {}, optimistic?: Optimistic) {
 		const name = getFunctionName(ref)
-		const layer = optimistic ? live.addLayer(optimistic) : undefined
+		const layer = optimistic ? live.addLayer((store) => optimistic(store, args)) : undefined
 		live.begin()
 		try {
-			await ready()
+			await gate.ready()
 			if (failures.has(name)) {
 				const error = failures.get(name)
 				failures.delete(name)
@@ -93,18 +122,18 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 
 	const client = {
 		watchQuery: (ref: Ref, args: Args = {}) => live.watch(getFunctionName(ref), args),
-		mutation: (ref: Ref, args?: Args, opts?: { optimisticUpdate?: (store: unknown) => void }) =>
+		mutation: (ref: Ref, args?: Args, opts?: { optimisticUpdate?: Optimistic }) =>
 			write(ref, args, opts?.optimisticUpdate),
 		action: (ref: Ref, args?: Args) => write(ref, args),
 		query: async (ref: Ref, args: Args = {}) => {
-			await ready()
+			await gate.ready()
 			return live.runQuery(getFunctionName(ref), args)
 		},
 		prewarmQuery: () => {},
-		connectionState,
+		connectionState: gate.state,
 		subscribeToConnectionState: (cb: (state: unknown) => void) => {
-			connectionListeners.add(cb)
-			return () => connectionListeners.delete(cb)
+			gate.listeners.add(cb)
+			return () => gate.listeners.delete(cb)
 		},
 		close: async () => {},
 	}
@@ -114,25 +143,8 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 		// be restated here without copying its types, so the one cast lives at this seam.
 		client: client as unknown as BackendClient,
 		db,
-		setConnection(state) {
-			connected = state === "connected"
-			for (const cb of connectionListeners) cb(connectionState())
-			if (connected) {
-				const ready = waiters
-				waiters = []
-				for (const resume of ready) resume()
-			}
-		},
-		hold() {
-			let release = () => {}
-			held = new Promise<void>((resolve) => {
-				release = () => {
-					held = undefined
-					resolve()
-				}
-			})
-			return release
-		},
+		setConnection: (state) => gate.setConnected(state === "connected"),
+		hold: () => gate.hold(),
 		failNext: (name, error) => failures.set(name, error),
 		dropNextAnswer: (name) => drops.add(name),
 		failQuery: (name, error) => live.failQuery(name, error),
