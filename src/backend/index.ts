@@ -1,11 +1,24 @@
 // The backend module's interface: the only door to Convex and better-auth (ADR 0004). Domains read
-// with `useBackendQuery` and write through actions, whose handlers get a `BackendPort`.
+// with `useBackendQuery(querySpec(api.x.y, args, parse))` in their data.ts and write through actions,
+// whose handlers get a BackendPort. The composition root builds one runtime with
+// `createBackendRuntime(runtimeConfig())` and wraps the app in <BackendProvider>.
 
 export type { GenericId as Id } from "convex/values"
 export { api } from "./api.gen"
+export type { AuthAnswer, AuthPort, Session, SessionUser } from "./auth"
+export {
+	type ChatEvent,
+	type ChatTransport,
+	type ChatTurnEnd,
+	type ChatTurnRequest,
+	MAX_CHAT_MESSAGE,
+} from "./chat-stream"
 export type { BackendClient } from "./client"
 export { type Clock, realClock } from "./clock"
+export { type BunaConfig, runtimeConfig } from "./config"
 export { ERROR_COPY, readWriteResult, toUserFacingError, type UserFacingError } from "./errors"
+export { type AppLink, type LinkOptions, linkFor, resolveHref } from "./links"
+export type { Paged, PagedSpec } from "./pages"
 export {
 	type BackendPort,
 	NotSentError,
@@ -13,4 +26,14 @@ export {
 	type OptimisticUpdate,
 	trackedPort,
 } from "./port"
-export { type Loadable, type QuerySpec, querySpec } from "./query"
+export { type Connection, type Loadable, type QuerySpec, querySpec } from "./query"
+export {
+	BackendProvider,
+	useBackend,
+	useBackendQuery,
+	useConnection,
+	usePaginatedBackendQuery,
+	usePrewarm,
+	useSession,
+} from "./react"
+export { type BackendRuntime, createBackendRuntime, type RunnableConfig } from "./runtime"

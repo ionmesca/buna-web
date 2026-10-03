@@ -1,0 +1,57 @@
+// Runtime config (ADR 0003, plan 1.4): config.js wins over build env; the site URL is derived when
+// absent; anything missing or malformed opens Setup instead of crashing.
+import { expect, test } from "vitest"
+import { deriveSiteUrl, readConfig } from "./config"
+
+test("the site URL is derived from a cloud or local deployment URL", () => {
+	expect(deriveSiteUrl("https://example.convex.cloud")).toBe("https://example.convex.site")
+	expect(deriveSiteUrl("http://127.0.0.1:3210")).toBe("http://127.0.0.1:3211")
+	expect(deriveSiteUrl("https://convex.example.com")).toBeNull()
+})
+
+test("config.js wins over build env, and voice is off unless turned on", () => {
+	const config = readConfig({
+		runtime: { convexUrl: "https://a-1.convex.cloud", voice: "on" },
+		env: { convexUrl: "https://b-2.convex.cloud", convexSiteUrl: "https://b-2.convex.site" },
+	})
+	expect(config).toEqual({
+		status: "ready",
+		convexUrl: "https://a-1.convex.cloud",
+		convexSiteUrl: "https://a-1.convex.site",
+		appOrigins: [],
+		voice: true,
+	})
+	const envOnly = readConfig({ runtime: {}, env: { convexUrl: "http://127.0.0.1:3210" } })
+	expect(envOnly).toMatchObject({
+		status: "ready",
+		convexSiteUrl: "http://127.0.0.1:3211",
+		voice: false,
+	})
+})
+
+test("the install's own app URL joins the origins backend links may point at", () => {
+	const config = readConfig({
+		runtime: { convexUrl: "https://a-1.convex.cloud", appUrl: "https://buna.example.com/app" },
+		env: {},
+	})
+	expect(config).toMatchObject({ appOrigins: ["https://buna.example.com"] })
+})
+
+test("missing or malformed values open Setup with what to set", () => {
+	expect(readConfig({ runtime: undefined, env: {} })).toEqual({
+		status: "missing",
+		missing: ["convexUrl", "convexSiteUrl"],
+	})
+	expect(readConfig({ runtime: { convexUrl: "javascript:alert(1)" }, env: {} })).toEqual({
+		status: "missing",
+		missing: ["convexUrl", "convexSiteUrl"],
+	})
+	expect(readConfig({ runtime: { convexUrl: "https://convex.example.com" }, env: {} })).toEqual({
+		status: "missing",
+		missing: ["convexSiteUrl"],
+	})
+})
+
+test("the fake backend flag wins, for the no-backend demo and stories", () => {
+	expect(readConfig({ runtime: {}, env: { fake: "1" } })).toEqual({ status: "fake", voice: false })
+})

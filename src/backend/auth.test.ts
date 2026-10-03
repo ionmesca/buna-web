@@ -1,0 +1,59 @@
+// The auth seam (ADR 0004, 0012): what the app sees of a better-auth session, and the copy a failed
+// sign-in shows. The fake adapter follows the same contract.
+import { expect, test } from "vitest"
+import { AUTH_COPY, authAnswerFrom, sessionFrom } from "./auth"
+import { createFakeAuth } from "./fake/fakeAuth"
+
+test("a session is loading until better-auth answers, then signed in or out", () => {
+	expect(sessionFrom({ data: null, isPending: true })).toEqual({ status: "loading" })
+	expect(sessionFrom({ data: null, isPending: false })).toEqual({ status: "signedOut" })
+	expect(
+		sessionFrom({
+			isPending: false,
+			data: {
+				session: { id: "s1" },
+				user: { id: "u1", name: "Ana", email: "ana@example.com", image: null },
+			},
+		}),
+	).toEqual({ status: "signedIn", user: { id: "u1", name: "Ana", email: "ana@example.com" } })
+})
+
+test("a failed sign-in says why in calm words, never the raw server text", () => {
+	expect(authAnswerFrom({ error: null })).toEqual({ ok: true })
+	expect(
+		authAnswerFrom({
+			error: { code: "INVALID_EMAIL_OR_PASSWORD", status: 401, message: "Invalid" },
+		}),
+	).toEqual({ ok: false, code: "wrong_credentials", message: AUTH_COPY.wrongCredentials })
+	expect(authAnswerFrom({ error: { status: 429, message: "Too many requests" } })).toEqual({
+		ok: false,
+		code: "rate_limited",
+		message: AUTH_COPY.tooMany,
+	})
+	expect(authAnswerFrom({ error: { status: 0 } })).toEqual({
+		ok: false,
+		code: "unreachable",
+		message: AUTH_COPY.unreachable,
+	})
+})
+
+test("the fake signs in a seeded person, refuses a wrong password, and signs out", async () => {
+	const auth = createFakeAuth({
+		users: [{ email: "ana@example.com", password: "pass-1", name: "Ana" }],
+	})
+	const seen: string[] = []
+	auth.subscribe(() => seen.push(auth.getSnapshot().status))
+	expect(auth.getSnapshot()).toEqual({ status: "signedOut" })
+	expect(await auth.signInEmail({ email: "ana@example.com", password: "nope" })).toMatchObject({
+		ok: false,
+		code: "wrong_credentials",
+	})
+	expect(await auth.signInEmail({ email: "ana@example.com", password: "pass-1" })).toEqual({
+		ok: true,
+	})
+	expect(auth.getSnapshot()).toMatchObject({ status: "signedIn", user: { name: "Ana" } })
+	expect(await auth.getToken()).toMatch(/^fake-token-/)
+	await auth.signOut()
+	expect(await auth.getToken()).toBeNull()
+	expect(seen).toEqual(["signedIn", "signedOut"])
+})

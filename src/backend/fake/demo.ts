@@ -1,0 +1,37 @@
+// The no-backend demo (VITE_FAKE_BACKEND=1, dev and stories only): the fictional household signed in
+// as Ana, its Shopping list, a scripted chat and the real clock. Never in a production build.
+import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
+import { seedShopping } from "../../../fixtures/household/shopping"
+import { realClock } from "../clock"
+import { observeConnection } from "../query"
+import type { BackendRuntime } from "../seams"
+import { createFakeBackend } from "./FakeConvexClient"
+import { createFakeAuth } from "./fakeAuth"
+import { createScriptedChat, sseTurn } from "./scriptedChat"
+
+const DEMO_PASSWORD = "demo-password"
+
+export function createDemoRuntime(): BackendRuntime {
+	const fake = createFakeBackend({ latencyMs: 120 })
+	seedShopping(fake.db, seedHousehold(fake.db))
+	const ana = HOUSEHOLD.members[0]
+	return {
+		mode: "fake",
+		client: fake.client,
+		auth: createFakeAuth({
+			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
+			signedInAs: ana.email,
+		}),
+		chat: createScriptedChat((request) =>
+			sseTurn(
+				`demo_${request.clientTurnId}`,
+				request.clientTurnId,
+				"This is the demo. ",
+				"Nothing was changed.",
+			),
+		),
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	}
+}
