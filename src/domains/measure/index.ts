@@ -9,4 +9,4 @@
  * bodies are placeholders and interface.test.ts holds the expected behaviour as test.fails.
  * The owner implements the bodies and drops `.fails`.
  */
-export { type Amount, formatAmount, type UnitSystem, useUnits } from "./amounts"
+export { type Amount, formatAmount, type UnitSystem, type UnitsLens, useUnits } from "./amounts"

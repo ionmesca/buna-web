@@ -70,8 +70,12 @@ const refusal = (code: string, message: string, outcome: Outcome) =>
 const CANCELLED = refusal("cancelled", "Nothing was sent.", "not_sent")
 const UNKNOWN = refusal("unknown_outcome", ERROR_COPY.unknown, "unknown")
 
+/** The first few validation problems, for the agent or test that sent the input. */
 const describeIssues = (issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) =>
-	issues.map((i) => `${i.path.map(String).join(".") || "input"}: ${i.message}`).join("; ")
+	issues
+		.slice(0, 3)
+		.map((i) => `${i.path.map(String).join(".") || "input"}: ${i.message.slice(0, 120)}`)
+		.join("; ")
 
 function abortion(signal: AbortSignal) {
 	let stop = () => {}

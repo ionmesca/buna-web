@@ -17,10 +17,15 @@ export const undoRunInput = z
 	.strict()
 
 const NOTHING_LEFT = "That was already undone, or there is nothing left to undo."
+const REASON_REQUIRED = "Say why in a few words (reason)."
 
 // Small and always needed, so it ships with the core instead of loading on first use.
 const handler: ActionHandler<z.output<typeof undoRunInput>> = {
 	async run(ctx, input) {
+		// The MCP tool requires a reason from agents; a browser agent is held to the same rule even
+		// though the backend sees the signed-in person.
+		if (ctx.source === "webmcp" && !input.reason?.trim())
+			return { ok: false, code: "reason_required", message: REASON_REQUIRED }
 		const raw = await ctx.backend.mutation(api.changeLog.undoRunPublic, {
 			runId: input.runId,
 			reason: input.reason,

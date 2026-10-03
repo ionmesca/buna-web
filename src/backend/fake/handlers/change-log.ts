@@ -28,12 +28,22 @@ export const changeLogHandlers: FakeHandlers = {
 					message: "Nothing reversible is recorded under this run id (unknown, or already undone).",
 				},
 			}
-		for (const row of rows.reverse()) {
-			ctx.db.patch(String(row.entityId), row.before as Record<string, unknown>)
-			ctx.db.patch(row._id, { undone: true })
-		}
 		inverseCounter += 1
 		const inverse = `undo_${inverseCounter}`
+		for (const row of rows.reverse()) {
+			const entityId = String(row.entityId)
+			const before = row.before as Record<string, unknown>
+			// The undo is itself a run: record what it overwrote, so it can be undone too.
+			const current: Record<string, unknown> = ctx.db.get(entityId) ?? {}
+			recordChange(
+				ctx,
+				inverse,
+				entityId,
+				Object.fromEntries(Object.keys(before).map((key) => [key, current[key]])),
+			)
+			ctx.db.patch(entityId, before)
+			ctx.db.patch(row._id, { undone: true })
+		}
 		return {
 			undone: rows.length,
 			receipt: {

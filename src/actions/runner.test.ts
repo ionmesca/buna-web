@@ -430,3 +430,28 @@ test("a handler that refuses before sending anything reports not_sent", async ()
 		await runner.run("picky", { itemId: items.limes, checked: true }, { source: "webmcp" }),
 	).toMatchObject({ ok: false, code: "reason_required", outcome: "not_sent" })
 })
+
+test("Undo can itself be undone, and a browser agent must say why it undoes", async () => {
+	const { runner, items, checked } = setup([toggleDef({ confirm: "undo" })])
+	const check = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-redo" },
+	)
+	if (!check.ok || !check.runId) throw new Error("no run id")
+	const agentless = await runner.run("undo_run", { runId: check.runId }, { source: "webmcp" })
+	expect(agentless).toMatchObject({ ok: false, code: "reason_required", outcome: "not_sent" })
+	expect(checked(items.limes)).toBe(true)
+
+	const undo = await runner.run(
+		"undo_run",
+		{ runId: check.runId, reason: "Checked by mistake" },
+		{ source: "webmcp" },
+	)
+	expect(checked(items.limes)).toBe(false)
+	if (!undo.ok || !undo.runId) throw new Error("the undo named no inverse run")
+	expect(await runner.run("undo_run", { runId: undo.runId }, { source: "pointer" })).toMatchObject({
+		ok: true,
+	})
+	expect(checked(items.limes)).toBe(true)
+})

@@ -134,3 +134,16 @@ test("execute runs as a webmcp source, honours the agent's abort signal, and sta
 	expect(long).toMatchObject({ ok: true, truncated: true })
 	expect(long).not.toHaveProperty("data")
 })
+
+test("long failures and long summaries are clipped, keeping code, outcome and operation id", async () => {
+	const { registry, runner } = setup()
+	const save = registry.get("save_note")
+	if (!save) throw new Error("missing sample")
+	const tool = toModelContextTool(save, runner)
+	const invalid = await tool?.execute(
+		Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`field_${i}_${"x".repeat(40)}`, i])),
+	)
+	expect(JSON.stringify(invalid).length).toBeLessThanOrEqual(TOOL_RESULT_LIMIT)
+	expect(invalid).toMatchObject({ ok: false, code: "invalid_input", outcome: "not_sent" })
+	expect(invalid?.operationId).toBeTruthy()
+})

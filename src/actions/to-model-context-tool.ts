@@ -29,11 +29,20 @@ export interface ModelContextTool {
 	execute(input: unknown, options?: { signal?: AbortSignal }): Promise<ToolResult>
 }
 
-/** Keeps a result within the tool output guidance by dropping `data` (the summary stays). */
+const clip = (text: string, max: number) =>
+	text.length <= max ? text : `${text.slice(0, max - 1)}…`
+
+/**
+ * Keeps a result within the tool output guidance: drop `data` first (the summary stays), then clip
+ * the summary or message. Codes, outcomes and the operation id always survive.
+ */
 function capped(result: ActionResult): ToolResult {
-	if (JSON.stringify(result).length <= TOOL_RESULT_LIMIT || !result.ok) return result
+	const fits = (value: unknown) => JSON.stringify(value).length <= TOOL_RESULT_LIMIT
+	if (fits(result)) return result
+	if (!result.ok) return { ...result, message: clip(result.message, 1000) }
 	const { data: _data, ...rest } = result
-	return { ...rest, truncated: true }
+	const lean = { ...rest, truncated: true as const }
+	return fits(lean) ? lean : { ...lean, summary: clip(lean.summary, 1000) }
 }
 
 export function toModelContextTool(

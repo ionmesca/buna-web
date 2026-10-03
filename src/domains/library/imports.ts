@@ -2,13 +2,15 @@
 // and the Library's imports list share.
 import type { Loadable } from "@/backend"
 
-export type ImportStatus = "queued" | "running" | "ready" | "failed" | "saved" | "cancelled"
+/** The backend's own import states (`importTypes.ts`). */
+export type ImportStatus = "pending" | "extracting" | "review" | "saved" | "failed" | "cancelled"
 
 export interface ImportJob {
 	id: string
 	status: ImportStatus
-	sourceUrl?: string
-	/** The recipe title once extracted. */
+	/** The page it came from (`url`); absent for pasted text and photos. */
+	url?: string
+	/** The recipe title once extracted (`extractedData.title`). */
 	title?: string
 	/** The saved recipe, once saved. */
 	recipeId?: string
