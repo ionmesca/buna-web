@@ -137,7 +137,7 @@ export function decide(
 	return { kind: "text", text: CANNED_TEXT }
 }
 
-/** The fixed recipe every fake import extracts. Tests assert on this title. */
+/** The recipe every fake import extracts (title overridable, see namedRecipe). Tests assert on it. */
 export const FAKE_RECIPE = {
 	title: "Fake lemon rice",
 	description: "A fixed recipe from the fake import model.",
@@ -164,8 +164,17 @@ function importPromptKind(prompt: string): ImportKind | null {
 	return null
 }
 
+/**
+ * A source text that says "Recipe name: X." gets a recipe titled X (and a slug of its own), so
+ * a test can import several distinct recipes. Without the marker: FAKE_RECIPE as is.
+ */
+export function namedRecipe(prompt: string): typeof FAKE_RECIPE {
+	const name = prompt.match(/Recipe name:\s*([^\n.]{2,80})/i)?.[1]?.trim()
+	return name ? { ...FAKE_RECIPE, title: name } : FAKE_RECIPE
+}
+
 function importAnswer(kind: ImportKind, prompt: string): Record<string, unknown> {
-	if (kind === "extract") return FAKE_RECIPE
+	if (kind === "extract") return namedRecipe(prompt)
 	if (kind === "intelligence")
 		return { makesSense: true, gaps: [], suggestions: [], reconstructedSections: [] }
 	// grounding: every field supported, arrays sized to the recipe in the prompt

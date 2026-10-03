@@ -1,0 +1,89 @@
+/**
+ * Playwright global setup (B1). Refuses to run unless the lane's backend is loopback, every provider
+ * key on it is fake, paid providers are unset, the model base URL is the fake server and scheduled
+ * agent work is off (`scripts/e2e-backend.sh assert-safe`, which never prints a value).
+ *
+ * Seeded lane (default): reset the local backend to a fresh instance (skip with E2E_RESET=0 while
+ * iterating), mint and claim the owner, seed "Ana's Kitchen", then sign in through the web app and
+ * save the browser state for specs (`node_modules/.cache/buna-e2e/owner.json`: it holds a
+ * session, so it lives where git never looks).
+ * Pristine lane: nothing to prepare; each spec gets its own backend from `e2e/support/pristine.ts`.
+ */
+import { mkdirSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { chromium, type FullConfig } from "@playwright/test"
+import { runSeed } from "./seed/index.ts"
+import {
+	anonymous,
+	assertLaneSafe,
+	backendScriptRun,
+	claimOwner,
+	LANES,
+	type Lane,
+	mintOwnerClaim,
+	signIn,
+	TEST_OWNER,
+} from "./support/backend.ts"
+
+export const OWNER_STATE = join(
+	dirname(fileURLToPath(import.meta.url)),
+	"..",
+	"node_modules",
+	".cache",
+	"buna-e2e",
+	"owner.json",
+)
+
+export function currentLane(): Lane {
+	const lane = process.env.E2E_LANE ?? "seeded"
+	if (lane !== "seeded" && lane !== "pristine")
+		throw new Error(`E2E_LANE must be seeded or pristine`)
+	return lane
+}
+
+async function signInThroughTheApp(baseURL: string) {
+	const browser = await chromium.launch()
+	try {
+		const page = await browser.newPage({ baseURL })
+		await page.goto("/sign-in")
+		const email = page.getByLabel(/email/i)
+		if (!(await email.isVisible({ timeout: 10_000 }).catch(() => false))) return false
+		await email.fill(TEST_OWNER.email)
+		await page.getByLabel(/^password/i).fill(TEST_OWNER.password)
+		await page.getByRole("button", { name: /sign in/i }).click()
+		await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 20_000 })
+		await page.context().storageState({ path: OWNER_STATE })
+		return true
+	} finally {
+		await browser.close()
+	}
+}
+
+export default async function globalSetup(_config: FullConfig) {
+	const lane = currentLane()
+	if (lane === "pristine") {
+		// Each spec brings its own backend; only the fake model must be up for the lane to be safe.
+		backendScriptRun(["status"])
+		return
+	}
+
+	if (process.env.E2E_RESET !== "0") backendScriptRun(["reset"])
+	assertLaneSafe("seeded")
+
+	const status = await anonymous("seeded").query<{ claimed: boolean }>("selfHost:instanceStatus")
+	if (!status.claimed) {
+		const claimed = await claimOwner("seeded", mintOwnerClaim("seeded"))
+		if (!claimed.ok) throw new Error(`owner claim failed on the seeded lane: ${claimed.code}`)
+		const session = await signIn("seeded")
+		await runSeed(session)
+	}
+
+	mkdirSync(dirname(OWNER_STATE), { recursive: true })
+	const signedIn = await signInThroughTheApp(`http://localhost:${LANES.seeded.webPort}`)
+	if (!signedIn) {
+		// Until the sign-in screen exists (S1), specs start signed out.
+		writeFileSync(OWNER_STATE, JSON.stringify({ cookies: [], origins: [] }))
+		console.warn("global-setup: no sign-in form at /sign-in yet; specs start signed out")
+	}
+}
