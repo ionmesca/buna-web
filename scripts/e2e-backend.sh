@@ -3,7 +3,9 @@
 # OpenAI server on 127.0.0.1:4010 (chat via OPENAI_BASE_URL, import extraction via OPENROUTER_BASE_URL,
 # a backend seam that only works on loopback). Voice endpoints get a dummy key and are faked client-side.
 #
-# Two lanes, fixed ports, one machine-wide lock (~/.buna/web-e2e.lock, taken by `scripts/e2e.sh`):
+# Two lanes, fixed ports, one machine-wide lock (~/.buna/web-e2e.lock). Every command but `status` and
+# `assert-safe` runs holding it: inside a locked run (the package.json e2e scripts) it is already held;
+# from anywhere else the command takes it, waiting for another worktree's run to finish first.
 #
 #   seeded   long-lived anonymous backend on 127.0.0.1:3210/3211 (watch mode on the backend worktree),
 #            web dev origin http://localhost:5173. Reset per full run, then claimed and seeded.
@@ -19,7 +21,8 @@
 #   scripts/e2e-backend.sh run fn [json]    convex run on the seeded backend
 #   scripts/e2e-backend.sh pristine-up      fresh pristine backend (wipes any previous one), pushed + env
 #   scripts/e2e-backend.sh pristine-run fn [json]
-#   scripts/e2e-backend.sh pristine-down    stop it and delete its data
+#   scripts/e2e-backend.sh pristine-down    stop it and delete its data (also what a failed or
+#                                           interrupted pristine-up or proof does before it exits)
 #   scripts/e2e-backend.sh assert-safe seeded|pristine
 #                                           exit 0 only if the lane is loopback, every provider key on it
 #                                           is a fake value, paid providers are unset, OPENAI_BASE_URL is
@@ -28,7 +31,7 @@
 #   scripts/e2e-backend.sh proof            on a fresh pristine backend: mint, claim, sign in, one fake
 #                                           chat turn with a receipt, one fake import saved, then down
 #   scripts/e2e-backend.sh with-lock CMD... run CMD holding ~/.buna/web-e2e.lock (serialises e2e runs
-#                                           across worktrees; the package.json e2e scripts use it)
+#                                           across worktrees; every package.json e2e script uses it)
 #   scripts/e2e-backend.sh status | down
 #
 # The seeded deployment's state lives in $BACKEND_DIR/.convex/local (git-ignored), never in the main
@@ -39,6 +42,36 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/convex-guard.sh
 source "$here/lib/convex-guard.sh"
 guard_clean_env
+
+# ── the machine-wide lock ───────────────────────────────────────────────────────────────────────
+# lockf (flock) on a file that is never removed (-k: removing it would let a second holder lock a new
+# file while the first still holds the old one). The holder writes a random token next to it and
+# exports it, so a command started inside the run can prove it is inside: the lock is taken AND its
+# token is the one this process inherited. A stale or copied token alone proves nothing.
+LOCK="$HOME/.buna/web-e2e.lock"
+LOCK_WAIT_SECONDS=3600
+
+lock_held() {
+	[[ -n "${BUNA_E2E_LOCK_TOKEN:-}" && -f "$LOCK.owner" ]] || return 1
+	[[ "$(cat "$LOCK.owner")" == "$BUNA_E2E_LOCK_TOKEN" ]] || return 1
+	! lockf -k -s -t 0 "$LOCK" true
+}
+
+# with_lock CMD...: replace this process with CMD run under the lock (no-op wrapper when held).
+with_lock() {
+	lock_held && exec "$@"
+	mkdir -p "$(dirname "$LOCK")"
+	lockf -k -s -t 0 "$LOCK" true || echo "e2e-backend: another e2e run holds $LOCK; waiting for it…" >&2
+	BUNA_E2E_LOCK_TOKEN="$(openssl rand -hex 16)"
+	export BUNA_E2E_LOCK_TOKEN
+	exec lockf -k -t "$LOCK_WAIT_SECONDS" "$LOCK" \
+		bash -c 'printf %s "$BUNA_E2E_LOCK_TOKEN" >"$0.owner" && exec "$@"' "$LOCK" "$@"
+}
+
+case "${1:-status}" in
+status | assert-safe | with-lock) ;;
+*) lock_held || with_lock bash "$here/e2e-backend.sh" "$@" ;;
+esac
 
 STATE="$BACKEND_DIR/.convex/web-e2e"
 mkdir -p "$STATE"
@@ -115,7 +148,8 @@ lane_admin_key() {
 # set_lane_env <lane> <origin>: one admin call with the whole lane env. Secrets are generated
 # when missing (or always, with ROTATE=1) and never shown.
 set_lane_env() {
-	local lane="$1" origin="$2" extra="" name
+	local lane="$1" origin="$2" extra="" name key
+	key="$(lane_admin_key "$lane")" || guard_die "no admin key for the $lane lane"
 	for name in BETTER_AUTH_SECRET BUNA_REVIEWER_PASSWORD; do
 		if [[ -n "${ROTATE:-}" || -z "$(env_value "$lane" "$name")" ]]; then
 			extra+="$name=$(openssl rand -hex 24)"$'\n'
@@ -125,9 +159,10 @@ set_lane_env() {
 import json,sys
 print(json.dumps({"changes":[{"name":l.split("=",1)[0],"value":l.split("=",1)[1]} for l in sys.stdin.read().splitlines() if l]}))' |
 		curl -sf -X POST "$(lane_cloud "$lane")/api/update_environment_variables" \
-			-H "Authorization: Convex $(lane_admin_key "$lane")" -H "Content-Type: application/json" \
+			-H "Authorization: Convex $key" -H "Content-Type: application/json" \
 			--data-binary @- >/dev/null || guard_die "setting the $lane env failed"
 	extra=""
+	key=""
 }
 
 apply_env() {
@@ -178,28 +213,40 @@ backend_binary() {
 	printf %s "$bin"
 }
 
-# The admin key file for the current pristine backend. Loopback only; refuses anything else.
-pristine_envfile() {
-	local f="$PRISTINE_DIR/admin.env"
-	[[ -f "$f" ]] || guard_die "no pristine backend; run: scripts/e2e-backend.sh pristine-up"
-	grep -q "^CONVEX_SELF_HOSTED_URL=$PRISTINE_CLOUD\$" "$f" || guard_die "pristine admin file is not on $PRISTINE_CLOUD"
-	printf %s "$f"
+# The admin file of the current pristine backend, checked whole on every use: exactly the loopback
+# URL and one admin key (guard_check_self_hosted_envfile). A second URL, a deploy key or a deployment
+# name in it would retarget the CLI, so any of them stops the script.
+PRISTINE_ENVFILE="$PRISTINE_DIR/admin.env"
+pristine_check_envfile() {
+	[[ -f "$PRISTINE_ENVFILE" ]] || guard_die "no pristine backend; run: scripts/e2e-backend.sh pristine-up"
+	guard_check_self_hosted_envfile "$PRISTINE_ENVFILE" "$PRISTINE_CLOUD"
 }
 
-pristine_admin_key() { sed -nE 's/^CONVEX_SELF_HOSTED_ADMIN_KEY=(.+)$/\1/p' "$(pristine_envfile)"; }
+pristine_admin_key() {
+	pristine_check_envfile
+	sed -nE 's/^CONVEX_SELF_HOSTED_ADMIN_KEY=(.+)$/\1/p' "$PRISTINE_ENVFILE"
+}
 
-# Convex CLI against the pristine backend. `dev` rewrites $BACKEND_DIR/.env.local (the seeded lane's
-# file), so it is saved and restored around every call whatever happens.
+# Convex CLI against the pristine backend. Every call re-checks the admin file, and every call but the
+# read-only `function-spec` first proves the CLI resolves that file to $PRISTINE_CLOUD. `dev` rewrites
+# $BACKEND_DIR/.env.local (the seeded lane's file), so it is saved and restored whatever happens.
 pconvex() {
 	guard_check_args "$@"
-	local f backup rc=0
-	f="$(pristine_envfile)"
+	pristine_check_envfile
+	[[ "${1:-}" == function-spec ]] || pristine_verify_target
+	local backup rc=0
 	backup="$(mktemp)"
 	cp "$BACKEND_DIR/.env.local" "$backup" 2>/dev/null || : >"$backup"
-	(cd "$BACKEND_DIR" && env -u CONVEX_DEPLOYMENT -u CONVEX_AGENT_MODE bunx convex "$@" --env-file "$f") || rc=$?
+	(cd "$BACKEND_DIR" && env -u CONVEX_DEPLOYMENT -u CONVEX_AGENT_MODE bunx convex "$@" --env-file "$PRISTINE_ENVFILE") || rc=$?
 	if [[ -s "$backup" ]]; then cp "$backup" "$BACKEND_DIR/.env.local"; fi
 	rm -f "$backup"
 	return "$rc"
+}
+
+pristine_verify_target() {
+	local target
+	target="$(pconvex function-spec 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("url",""))' 2>/dev/null)" || true
+	[[ "$target" == "$PRISTINE_CLOUD" ]] || guard_die "the CLI resolved the pristine target to '${target:-<nothing>}', not $PRISTINE_CLOUD"
 }
 
 pristine_down() {
@@ -210,7 +257,20 @@ pristine_down() {
 	rm -rf "$PRISTINE_DIR"
 }
 
+# Set while a pristine backend this process started must not outlive it: a failed or interrupted
+# pristine-up, and the whole of `proof`. The EXIT trap below stops it and deletes its data.
+PRISTINE_TEARDOWN=""
+on_exit() {
+	[[ -n "$PRISTINE_TEARDOWN" ]] || return 0
+	PRISTINE_TEARDOWN=""
+	(pristine_down) || echo "e2e-backend: could not stop the pristine backend; run: scripts/e2e-backend.sh pristine-down" >&2
+}
+trap on_exit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 pristine_up() {
+	PRISTINE_TEARDOWN=1
 	start_fake
 	pristine_down
 	mkdir -p "$PRISTINE_DIR"
@@ -225,16 +285,15 @@ pristine_up() {
 	# Node on PATH: the backend runs "use node" actions with it.
 	nohup "$bin" --interface 127.0.0.1 --port 3310 --site-proxy-port 3311 --instance-name "$name" --instance-secret "$secret" \
 		--local-storage "$PRISTINE_DIR/storage" --disable-beacon "$PRISTINE_DIR/db.sqlite3" \
-		>"$PRISTINE_DIR/backend.out" 2>&1 </dev/null &
+		>"$STATE/pristine-backend.out" 2>&1 </dev/null &
 	echo $! >"$PRISTINE_DIR/backend.pid"
 	unset secret
-	wait_for "$PRISTINE_CLOUD/version" 30 || guard_die "pristine backend did not start (see $PRISTINE_DIR/backend.out)"
-	local target
-	target="$(pconvex function-spec 2>/dev/null | python3 -c 'import sys,json; print(json.load(sys.stdin).get("url",""))' 2>/dev/null)"
-	[[ "$target" == "$PRISTINE_CLOUD" ]] || guard_die "the CLI resolved the pristine target to '${target:-<nothing>}', not $PRISTINE_CLOUD"
-	pconvex dev --once --codegen disable --typecheck disable --tail-logs disable </dev/null >"$PRISTINE_DIR/push.out" 2>&1 ||
-		guard_die "push to the pristine backend failed (see $PRISTINE_DIR/push.out)"
+	wait_for "$PRISTINE_CLOUD/version" 30 || guard_die "pristine backend did not start (see $STATE/pristine-backend.out)"
+	# The push log lives outside $PRISTINE_DIR so a failed push can still be read after the teardown.
+	pconvex dev --once --codegen disable --typecheck disable --tail-logs disable </dev/null >"$STATE/pristine-push.out" 2>&1 ||
+		guard_die "push to the pristine backend failed (see $STATE/pristine-push.out)"
 	set_lane_env pristine "$PRISTINE_ORIGIN"
+	PRISTINE_TEARDOWN="" # up and pushed: from here on it is the caller's to stop (pristine-down)
 	echo "e2e-backend: pristine up (cloud $PRISTINE_CLOUD, site $PRISTINE_SITE, origin $PRISTINE_ORIGIN)"
 }
 
@@ -242,8 +301,9 @@ pristine_up() {
 
 # env_value <lane> <NAME>: one value from the lane's backend, for comparison inside this script only.
 env_value() {
-	local lane="$1" name="$2"
-	curl -sf -X POST "$(lane_cloud "$lane")/api/query" -H "Authorization: Convex $(lane_admin_key "$lane")" \
+	local lane="$1" name="$2" key
+	key="$(lane_admin_key "$lane")" || guard_die "no admin key for the $lane lane"
+	curl -sf -X POST "$(lane_cloud "$lane")/api/query" -H "Authorization: Convex $key" \
 		-H "Content-Type: application/json" \
 		-d "{\"path\":\"_system/cli/queryEnvironmentVariables:get\",\"args\":{\"name\":\"$name\"},\"format\":\"json\"}" |
 		python3 -c 'import json,sys; v=(json.load(sys.stdin).get("value") or {}); print(v.get("value","") if isinstance(v,dict) else "")'
@@ -328,19 +388,14 @@ down)
 	;;
 proof)
 	pristine_up
+	PRISTINE_TEARDOWN=1 # pristine_up clears it on success; the proof's backend never outlives it
 	assert_safe pristine
-	rc=0
-	bun "$here/e2e-proof.ts" || rc=$?
-	pristine_down
-	exit "$rc"
+	bun "$here/e2e-proof.ts"
 	;;
 with-lock)
 	shift
 	[[ $# -gt 0 ]] || guard_die "with-lock CMD..."
-	# lockf is not re-entrant: a command already inside the lock runs as is.
-	[[ -n "${BUNA_E2E_LOCK_HELD:-}" ]] && exec "$@"
-	mkdir -p "$HOME/.buna"
-	BUNA_E2E_LOCK_HELD=1 exec lockf -k "$HOME/.buna/web-e2e.lock" "$@"
+	with_lock "$@"
 	;;
 *) guard_die "unknown command '$1'" ;;
 esac

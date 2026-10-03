@@ -9,8 +9,10 @@ import { assertLaneSafe, backendScriptRun } from "./backend.ts"
 export const test = base.extend<{ pristine: "pristine" }>({
 	// biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
 	pristine: async ({}, use) => {
-		backendScriptRun(["pristine-up"])
 		try {
+			// Inside the try: a backend that started but failed later (a push, the env, the safety
+			// check) is stopped and deleted too. pristine-up also tears down its own failures.
+			backendScriptRun(["pristine-up"])
 			assertLaneSafe("pristine")
 			await use("pristine")
 		} finally {
