@@ -21,7 +21,7 @@ const TOKEN_FILES = /^src\/design-system\/tokens\//
 const RULES: Array<{ rule: string; pattern: RegExp; message: string; skip?: RegExp }> = [
 	{
 		rule: "transition-all",
-		pattern: /transition:\s*all\b|\btransition-all\b/,
+		pattern: /transition:\s*["'`]?all\b|\btransition-all\b/,
 		message: "name the properties you transition",
 	},
 	{
@@ -43,7 +43,7 @@ const RULES: Array<{ rule: string; pattern: RegExp; message: string; skip?: RegE
 	},
 	{
 		rule: "will-change-all",
-		pattern: /will-change:\s*all/,
+		pattern: /(will-change|willChange):\s*["'`]?all\b/,
 		message: "promote only the properties that animate",
 	},
 	{

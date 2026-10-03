@@ -11,6 +11,12 @@ describe("check-motion", () => {
 		expect(rules("src/a.tsx", '<div className="transition-all" />')).toEqual(["transition-all"])
 	})
 
+	it("catches the React style-object spellings too", () => {
+		expect(rules("src/a.tsx", '<i style={{ transition: "all 200ms" }} />')).toEqual(["transition-all"])
+		expect(rules("src/a.tsx", "<i style={{ willChange: 'all' }} />")).toEqual(["will-change-all"])
+		expect(rules("src/a.tsx", '<i style={{ transform: "scale(0)" }} />')).toEqual(["scale-zero"])
+	})
+
 	it("bans ease-in on UI (ease-in-out is fine)", () => {
 		expect(rules("src/a.tsx", '<div className="ease-in duration-200" />')).toEqual(["ease-in"])
 		expect(rules("src/a.css", ".x { transition: opacity 1s ease-in; }")).toEqual(["ease-in"])
