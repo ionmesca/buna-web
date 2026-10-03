@@ -3,8 +3,9 @@
 // label under it. Nothing is green, nothing is highlighted. The row holds only while every label
 // fits its column whole at the one caption size; otherwise, and always for a single door, the
 // panel is a list of full-width rows with the whole verb. Never a squeezed row.
-import { clsx } from "cn/lite"
+
 import { type ComponentProps, useLayoutEffect, useRef, useState } from "react"
+import { cn } from "../cn"
 import { Icon, type IconName } from "../icons/Icon"
 
 export interface PlusAction {
@@ -43,7 +44,7 @@ export function PlusTile({
 		<button
 			type={type}
 			aria-label={fullLabel ?? label}
-			className={clsx(
+			className={cn(
 				"group flex min-w-0 flex-col items-center gap-sm rounded-card",
 				PRESS,
 				className,
@@ -71,7 +72,7 @@ function PlusRow({ action }: { action: PlusAction }) {
 		<button
 			type="button"
 			onClick={action.onSelect}
-			className={clsx(
+			className={cn(
 				"flex w-full items-center gap-md rounded-row bg-card px-md py-row-gap text-left text-row-title font-normal text-label-primary",
 				"[box-shadow:var(--shadow-top-light)]",
 				PRESS,
@@ -125,7 +126,7 @@ export function PlusPanel({ title, actions, className }: PlusPanelProps) {
 			ref={panel}
 			aria-label={title}
 			data-layout={row ? "row" : "list"}
-			className={clsx(
+			className={cn(
 				"material-chrome relative min-w-0 overflow-hidden rounded-panel",
 				"[box-shadow:var(--shadow-hairline),var(--shadow-top-light)]",
 				className,

@@ -2,8 +2,9 @@
 // or a manual add just wrote. It fades in, holds, then settles away. One stable node and CSS
 // transitions, so a second change retargets from wherever the wash is instead of restarting.
 // Neutral emphasis, never an accent; hidden from assistive tech (the receipt already says it).
-import { clsx } from "cn/lite"
+
 import { type ReactNode, useEffect, useState } from "react"
+import { cn } from "../cn"
 import { webDurations } from "../motion"
 
 export interface ChangeHighlightProps {
@@ -31,7 +32,7 @@ function useLit(changedAt: ChangeHighlightProps["changedAt"]): boolean {
 
 // In: opacity + scale from the press scale, cross-off duration. Out: the slower highlight fade.
 // Under reduced motion the scale token is 1 and both durations are 150 ms.
-const WASH = clsx(
+const WASH = cn(
 	"pointer-events-none absolute inset-y-0 inset-x-sm -z-10 rounded-row bg-muted",
 	"transition-[opacity,scale] ease-out",
 	"data-[state=on]:scale-100 data-[state=on]:opacity-100 data-[state=on]:duration-(--dur-cross-off)",
@@ -41,7 +42,7 @@ const WASH = clsx(
 export function ChangeHighlight({ changedAt, active, children, className }: ChangeHighlightProps) {
 	const lit = useLit(changedAt) || active === true
 	return (
-		<div className={clsx("relative isolate", className)}>
+		<div className={cn("relative isolate", className)}>
 			<span
 				aria-hidden="true"
 				data-change-highlight=""

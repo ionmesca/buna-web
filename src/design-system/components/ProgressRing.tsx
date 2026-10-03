@@ -3,7 +3,7 @@
 // Geometry never changes: a 28 px circle centred in a 44 px slot. Empty is the outline,
 // partial lays a neutral arc over it from 12 o'clock, complete is the one green disc + check.
 // Every state is a CSS transition on a stable node, so a re-tap mid-flight retargets.
-import { clsx } from "cn/lite"
+import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 
 export type ProgressRingScale = "row" | "section"
@@ -42,7 +42,7 @@ export function ProgressRing({ done, total, scale = "row", label, className }: P
 		<span
 			data-state={state}
 			data-scale={scale}
-			className={clsx(
+			className={cn(
 				"group/ring relative inline-grid size-(--touch-target) shrink-0 place-items-center",
 				className,
 			)}
@@ -69,7 +69,7 @@ export function ProgressRing({ done, total, scale = "row", label, className }: P
 				/>
 			</svg>
 			<span
-				className={clsx(
+				className={cn(
 					"col-start-1 row-start-1 grid size-7 place-items-center rounded-full bg-status-success text-ink-on-solid",
 					"transition-opacity duration-(--dur-color) ease-out",
 					complete ? DIM[scale] : "opacity-0",

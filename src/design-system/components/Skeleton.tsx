@@ -2,8 +2,9 @@
 // RecipeGridSkeleton.swift). Muted blocks with one sheen each, moved by `transform` only, static
 // under reduced motion, hidden from assistive tech. `SkeletonGate` adds the web's grace: nothing
 // for 150 ms, then the skeleton fades in, so fast data never flashes a placeholder.
-import { clsx } from "cn/lite"
+
 import { type ReactNode, useEffect, useState } from "react"
+import { cn } from "../cn"
 import { webDurations } from "../motion"
 
 export interface SkeletonBlockProps {
@@ -16,7 +17,7 @@ export function SkeletonBlock({ className }: SkeletonBlockProps) {
 		<span
 			aria-hidden="true"
 			data-skeleton=""
-			className={clsx(
+			className={cn(
 				"relative block overflow-hidden rounded-xs bg-muted",
 				"after:absolute after:inset-0 after:animate-shimmer after:bg-linear-to-r after:from-transparent after:via-ink-on-solid/18 after:to-transparent",
 				"motion-reduce:after:hidden",
@@ -29,12 +30,12 @@ export function SkeletonBlock({ className }: SkeletonBlockProps) {
 /** Lines of text: one line of type tall, the last one shorter. */
 export function SkeletonText({ lines = 2, className }: { lines?: number; className?: string }) {
 	return (
-		<span aria-hidden="true" className={clsx("flex flex-col gap-sm", className)}>
+		<span aria-hidden="true" className={cn("flex flex-col gap-sm", className)}>
 			{Array.from({ length: lines }, (_, i) => (
 				<SkeletonBlock
 					// biome-ignore lint/suspicious/noArrayIndexKey: placeholder lines have no identity
 					key={i}
-					className={clsx("h-md", i === lines - 1 && lines > 1 ? "w-3/5" : "w-full")}
+					className={cn("h-md", i === lines - 1 && lines > 1 ? "w-3/5" : "w-full")}
 				/>
 			))}
 		</span>
@@ -46,7 +47,7 @@ export function SkeletonRow({ className }: { className?: string }) {
 	return (
 		<span
 			aria-hidden="true"
-			className={clsx("flex min-h-(--touch-target) items-center gap-md py-sm", className)}
+			className={cn("flex min-h-(--touch-target) items-center gap-md py-sm", className)}
 		>
 			<SkeletonBlock className="size-9 shrink-0 rounded-chip" />
 			<span className="flex flex-1 flex-col gap-xs">
@@ -60,7 +61,7 @@ export function SkeletonRow({ className }: { className?: string }) {
 /** A recipe card: the 4:3 photo and a two-thirds title bar (native RecipeGridSkeleton). */
 export function SkeletonCard({ className }: { className?: string }) {
 	return (
-		<span aria-hidden="true" className={clsx("flex flex-col gap-sm", className)}>
+		<span aria-hidden="true" className={cn("flex flex-col gap-sm", className)}>
 			<SkeletonBlock className="aspect-4/3 w-full rounded-card" />
 			<SkeletonBlock className="h-md w-27" />
 		</span>

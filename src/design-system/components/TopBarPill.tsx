@@ -2,8 +2,9 @@
 // tier shorter than the bottom bar (44 px), holding one to three chrome icon buttons. Solid card
 // under reduced transparency (the material-chrome utility does it). The pill never reacts to a
 // press; each button answers with its own wash, inset 4 px from the pill's edge.
-import { clsx } from "cn/lite"
+
 import { Children, type ReactNode } from "react"
+import { cn } from "../cn"
 
 export interface TopBarPillProps {
 	/** Names the group ("Shopping actions"). */
@@ -21,7 +22,7 @@ export function TopBarPill({ "aria-label": label, children, className }: TopBarP
 	return (
 		<fieldset
 			aria-label={label}
-			className={clsx(
+			className={cn(
 				"material-chrome inline-flex h-(--bar-secondary) min-w-0 items-center rounded-capsule px-xs [--wash-inset:4px]",
 				"[box-shadow:var(--shadow-detached),var(--shadow-hairline),var(--shadow-top-light)]",
 				className,

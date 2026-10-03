@@ -5,9 +5,9 @@
 // Base UI Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
 // on the native spring when a pointer chooses; a key press jumps it (keyboard moves are frequent).
 import { Tabs } from "@base-ui/react/tabs"
-import { clsx } from "cn/lite"
 import { LayoutGroup, MotionConfig, motion } from "motion/react"
 import { type ReactNode, useId, useState } from "react"
+import { cn } from "../cn"
 import { spring } from "../motion"
 
 export interface SegmentedTabsItem<V extends string> {
@@ -80,13 +80,13 @@ export function SegmentedTabs<V extends string>({
 						aria-label={label}
 						onKeyDownCapture={() => setByKey(true)}
 						onPointerDownCapture={() => setByKey(false)}
-						className={clsx(LIST[variant], className)}
+						className={cn(LIST[variant], className)}
 					>
 						{items.map((item) => (
 							<Tabs.Tab
 								key={item.value}
 								value={item.value}
-								className={clsx(
+								className={cn(
 									"relative isolate flex min-w-0 cursor-pointer items-center gap-sm whitespace-nowrap text-tab text-label-secondary",
 									"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
 									variant === "tabs" ? "rounded-capsule" : "rounded-chip",
@@ -97,7 +97,7 @@ export function SegmentedTabs<V extends string>({
 									<motion.span
 										layoutId="pill"
 										aria-hidden="true"
-										className={clsx("absolute inset-0 -z-10", PILL[variant])}
+										className={cn("absolute inset-0 -z-10", PILL[variant])}
 									/>
 								) : null}
 								<span className="truncate">{item.label}</span>

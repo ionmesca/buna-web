@@ -2,9 +2,10 @@
 // (native AcknowledgementBar.swift). Two placements, one grammar. Floating (toast, agent undo
 // bar) is a glass capsule over the page; anchored (ReceiptStrip) is a flat card row in content.
 // Presentation only: timers, queues and undo calls live with whoever owns the change.
-import { clsx } from "cn/lite"
+
 import { motion } from "motion/react"
 import type { ComponentProps } from "react"
+import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 import { useReducedMotion } from "../motion"
 
@@ -27,7 +28,7 @@ export interface AckBarProps extends Omit<ComponentProps<"div">, "children" | "r
 }
 
 const FACE: Record<AckPlacement, string> = {
-	floating: clsx(
+	floating: cn(
 		"material-chrome inline-flex min-h-12 max-w-full items-center gap-xs rounded-capsule pl-lg",
 		"[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]",
 		// Enter: rise and fade on the snappy spring. Exit (data-ending-style on the bar or its
@@ -37,7 +38,7 @@ const FACE: Record<AckPlacement, string> = {
 		"data-ending-style:translate-y-(--rise-sm) data-ending-style:opacity-0 data-ending-style:duration-(--dur-toast-exit) data-ending-style:ease-out",
 		"in-data-ending-style:translate-y-(--rise-sm) in-data-ending-style:opacity-0 in-data-ending-style:duration-(--dur-toast-exit) in-data-ending-style:ease-out",
 	),
-	anchored: clsx(
+	anchored: cn(
 		"flex h-10 w-full items-center gap-sm rounded-row bg-card pr-xs pl-md",
 		"[box-shadow:var(--shadow-hairline),var(--shadow-top-light)]",
 	),
@@ -52,7 +53,7 @@ const PRESS =
 function Spinner() {
 	const still = useReducedMotion()
 	return (
-		<span className={clsx(TARGET, "min-w-(--touch-target)")} aria-hidden="true">
+		<span className={cn(TARGET, "min-w-(--touch-target)")} aria-hidden="true">
 			<motion.span
 				className="block size-4 rounded-full border-2 border-label-secondary/25 border-t-label-secondary"
 				animate={still ? undefined : { rotate: 360 }}
@@ -69,7 +70,7 @@ function Accessory({ action }: { action: AckAction | undefined }) {
 		<button
 			type="button"
 			onClick={action.onAction}
-			className={clsx(TARGET, PRESS, "px-sm text-subtitle-strong text-action-ordinary")}
+			className={cn(TARGET, PRESS, "px-sm text-subtitle-strong text-action-ordinary")}
 		>
 			{action.label}
 		</button>
@@ -88,7 +89,7 @@ export function AckBar({
 		<div
 			role={placement === "floating" ? "status" : "group"}
 			data-placement={placement}
-			className={clsx(
+			className={cn(
 				FACE[placement],
 				// A trailing verb or ✕ brings its own target padding; a bare message stays symmetric.
 				placement === "floating" && (action || onDismiss ? "pr-xs" : "pr-lg"),
@@ -105,7 +106,7 @@ export function AckBar({
 					type="button"
 					onClick={onDismiss}
 					aria-label="Dismiss"
-					className={clsx(TARGET, PRESS, "size-(--touch-target) text-label-secondary")}
+					className={cn(TARGET, PRESS, "size-(--touch-target) text-label-secondary")}
 				>
 					<Icon name="close" size="xs" />
 				</button>

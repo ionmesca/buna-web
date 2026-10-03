@@ -1,8 +1,8 @@
 // An icon-only button. Native: PressHighlight (glass chrome) and PressableScale (in-content).
 // The accessible name is a required prop, so an unnamed icon button does not type-check.
-// Class strings are joined, never merged: `cn` would drop a type role beside a text colour.
-import { clsx } from "cn/lite"
+
 import type { ComponentProps } from "react"
+import { cn } from "../cn"
 import { Icon, type IconName } from "../icons/Icon"
 
 export type IconButtonRegister = "chrome" | "content"
@@ -28,13 +28,13 @@ const WASH =
 	"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out"
 
 const REGISTER: Record<IconButtonRegister, string> = {
-	chrome: clsx(
+	chrome: cn(
 		WASH,
 		"text-label-secondary transition-[scale] duration-(--dur-snappy-press) ease-snappy",
 		"enabled:hover:before:bg-fill-hover enabled:active:before:bg-chrome-press-wash enabled:active:scale-(--press-scale-chrome)",
 		"aria-pressed:text-label-primary aria-pressed:before:bg-chrome-selected-wash",
 	),
-	content: clsx(
+	content: cn(
 		WASH,
 		"text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out",
 		"enabled:hover:before:bg-fill-hover enabled:active:scale-(--press-scale) enabled:active:opacity-(--press-opacity)",
@@ -61,7 +61,7 @@ export function IconButton({
 			type={type}
 			aria-pressed={active}
 			data-register={register}
-			className={clsx(BASE, REGISTER[register], SIZE[size], SHAPE[shape], className)}
+			className={cn(BASE, REGISTER[register], SIZE[size], SHAPE[shape], className)}
 			{...rest}
 		>
 			<Icon name={icon} active={active} size={GLYPH[size]} />
