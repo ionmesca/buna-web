@@ -11,3 +11,4 @@ export {
 	type FakeHandlers,
 } from "./FakeConvexClient"
 export { fakeHandlers } from "./handlers"
+export { type ChatScript, createScriptedChat, sseTurn } from "./scriptedChat"
