@@ -22,7 +22,9 @@
     "test": "vitest --project unit",
     "test:browser": "vitest run --project browser",
     "test:stories": "vitest run --project storybook",
-    "test:e2e": "playwright test",
+    "test:e2e": "scripts/e2e-backend.sh with-lock playwright test",
+    "test:e2e:pristine": "E2E_LANE=pristine scripts/e2e-backend.sh with-lock playwright test",
+    "shots": "E2E_SHOTS=1 scripts/e2e-backend.sh with-lock playwright test --grep",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
