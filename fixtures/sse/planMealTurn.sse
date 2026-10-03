@@ -1,0 +1,26 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_plan","clientTurnId":"ct_plan_1"},"transient":true}
+
+data: {"type":"reasoning-start","id":"r0"}
+
+data: {"type":"reasoning-delta","id":"r0","delta":"No dinner tonight; Lentil Curry is quick and varied."}
+
+data: {"type":"reasoning-end","id":"r0"}
+
+data: {"type":"tool-input-available","toolCallId":"call_plan_1","toolName":"planMeal","input":{"date":"2026-06-26","mealType":"dinner","recipeId":"recipes_lentil","title":"Lentil Curry","intent":"suggest","reason":"Variety"}}
+
+data: {"type":"data-change","data":{"runId":"chat_fixture_plan","kind":"plan_slot","operation":"add","date":"2026-06-26","mealType":"dinner","recipeTitle":"Lentil Curry","status":"proposed","slotId":"slot_fixture_1","summary":"dinner 2026-06-26: Lentil Curry","imageUrl":"https://images.unsplash.com/photo-1547592180-85f173990554?w=200&h=200&fit=crop"},"transient":true}
+
+data: {"type":"tool-output-available","toolCallId":"call_plan_1","output":{"applied":true,"status":"proposed","date":"2026-06-26","mealType":"dinner"}}
+
+data: {"type":"text-start","id":"t0"}
+
+data: {"type":"text-delta","id":"t0","delta":"I've put a dinner suggestion on your calendar to review."}
+
+data: {"type":"text-end","id":"t0"}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

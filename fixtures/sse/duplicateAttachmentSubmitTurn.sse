@@ -1,0 +1,8 @@
+data: {"type":"start"}
+
+data: {"type":"data-duplicate","data":{"runId":"chat_fixture_photo","clientTurnId":"ct_photo_1"},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

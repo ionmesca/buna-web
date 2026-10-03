@@ -1,0 +1,10 @@
+data: {"type":"start"}
+
+data: {"type":"data-admission-error","data":{"clientTurnId":"ct_photo_expired","code":"attachment_expired","recovery":"choose_photo_again"},"transient":true}
+
+data: {"type":"error","errorText":"That photo is no longer ready to send."}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

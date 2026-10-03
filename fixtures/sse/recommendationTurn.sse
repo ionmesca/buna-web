@@ -1,0 +1,16 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_recommend","clientTurnId":"ct_recommend_1"},"transient":true}
+
+data: {"type":"data-result","data":{"id":"agentRecommendations_fixture_1","runId":"chat_fixture_recommend","kind":"recipe_recommendation","state":"recommended","title":"Lentil Curry","subtitle":"Dinner · Friday","reason":"Quick, pantry-friendly, and different from this week's meals.","imageUrl":"https://images.unsplash.com/photo-1547592180-85f173990554?w=200&h=200&fit=crop","recipeId":"recipes_lentil","recipeSlug":"lentil-curry","appUrl":"https://heybuna.com/recipes/lentil-curry","date":"2026-06-26","mealType":"dinner","allowedActions":["inspect","accept"],"actions":[{"id":"accept","kind":"accept","label":"Use","mutation":"agent/proposals:acceptRecommendation","args":{"recommendationId":"agentRecommendations_fixture_1"}}]},"transient":true}
+
+data: {"type":"text-start","id":"t0"}
+
+data: {"type":"text-delta","id":"t0","delta":"I'd suggest Lentil Curry for Friday."}
+
+data: {"type":"text-end","id":"t0"}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

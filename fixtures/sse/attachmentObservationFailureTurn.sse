@@ -1,0 +1,14 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_photo_failed","clientTurnId":"ct_photo_failed"},"transient":true}
+
+data: {"type":"text-start","id":"t0"}
+
+data: {"type":"text-delta","id":"t0","delta":"I couldn't read that photo reliably. Nothing was changed. Try attaching a clearer crop."}
+
+data: {"type":"text-end","id":"t0"}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

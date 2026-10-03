@@ -1,0 +1,2569 @@
+{
+  "source": {
+    "repo": "buna-agent",
+    "branch": "feat/web-v1-backend",
+    "commit": "79f04609b57047d2af324535fade2a297b381668",
+    "uncommittedChanges": true
+  },
+  "sha256": "41c3101a2e27af646cf873e358833e81793e8cc56a86e0fbd37019adca02127c",
+  "tools": [
+    {
+      "name": "add_cook_log",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Record that the household cooked a recipe that was NOT on the calendar, with optional rating, note, and servings. For a planned meal, use set_slot_status with action cook; remove_cook_log undoes a mistaken entry here.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recipeId"
+        ],
+        "properties": {
+          "recipeId": {
+            "type": "string",
+            "description": "Convex recipe ID"
+          },
+          "occurredAt": {
+            "type": "number",
+            "description": "Timestamp in ms (default: now)"
+          },
+          "rating": {
+            "type": "number",
+            "description": "Rating 1-5"
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional cook note"
+          },
+          "servings": {
+            "type": "number",
+            "description": "Servings made"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Idempotency key to prevent duplicates"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "add_pantry_items",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [],
+      "description": "Record ingredients the household has on hand, one entry per item in items[] (1-100). Use it for a single item too. Items are matched against the pantry by name, so a repeat tops up the row that is already there rather than adding a duplicate.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "description": "One entry per ingredient on hand. Pass a single-entry array for one item.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "stableKey": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "string",
+                  "enum": [
+                    "staple",
+                    "usual"
+                  ]
+                },
+                "ingredientId": {
+                  "type": "string"
+                },
+                "imageUrl": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "add_shopping_item",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Add one manual or recipe-linked item to a shopping list. Defaults to the active shopping list when listId is omitted.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "stableKey": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "number"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "recipe",
+              "manual",
+              "ai",
+              "resync"
+            ]
+          },
+          "recipeSources": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "ingredientId": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "metadata": {},
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "bulk_move_recipes",
+      "phase": "plan",
+      "risk": "destructive-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "invalid_selector",
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Bulk file or move recipes selected explicitly, by exact tag, or by exact source host. One runId undoes the whole move; plan from Want to Try by using its collection id in search_recipes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "recipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "description": "Recipe ids to move; omit when using a selector."
+          },
+          "selector": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "type": "string"
+              },
+              "sourceHost": {
+                "type": "string"
+              }
+            }
+          },
+          "addTo": {
+            "type": "string",
+            "description": "Destination collection id; omit when not adding."
+          },
+          "removeFrom": {
+            "type": "string",
+            "description": "Source collection id; omit when not removing."
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel_import",
+      "phase": "plan",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [
+        "already_terminal",
+        "not_found"
+      ],
+      "description": "Cancel an import job that has not already reached a terminal state. To try again later, invoke import_recipe again.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "jobId"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "clear_calendar_range",
+      "phase": "plan",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [],
+      "description": "Remove planned meals from a date range. Use dryRun to preview; syncShopping controls shopping reconciliation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date YYYY-MM-DD."
+          },
+          "to": {
+            "type": "string",
+            "description": "End date YYYY-MM-DD."
+          },
+          "syncShopping": {
+            "type": "boolean",
+            "description": "Whether to resync shopping after clearing. Default true."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "If true, preview what would be removed without making changes."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "clear_checked_shopping_items",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "restorable",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Archive all checked items after a shopping run. The archived items remain restorable. Defaults to the active shopping list when listId is omitted.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "cook",
+      "phase": "cook",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Use while cooking one meal. Identify it by slotId, or by date plus mealType; returns the recipe, pantry coverage, constraints, and substitution hints.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Date YYYY-MM-DD."
+          },
+          "mealType": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "slotId": {
+            "type": "string"
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "detailed"
+            ],
+            "description": "concise drops the bulk sections that have their own tools and names them in _omitted. Default detailed."
+          }
+        }
+      }
+    },
+    {
+      "name": "create_collection",
+      "phase": "plan",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "collection_limit",
+        "name_conflict",
+        "reason_required"
+      ],
+      "description": "Create a recipe collection lens with a stated reason. Prefer an existing collection when it already fits; propose consolidation instead of near-duplicates.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "create_recipe",
+      "phase": "plan",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [],
+      "description": "Create a recipe. Preserve external ingredient raw lines and instruction text exactly. Say where it came from: send source.url, or origin (user_dictation, user_authored, agent_composed). Declaring neither is refused. A social url that was never imported still saves, with a warning: import_recipe captures evidence and attribution that composing from a video you watched does not. Optional preparation models may omit sourceFingerprint; Buna stamps it from those source facts. The receipt separates metadata completeness from semantic integrity.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "ingredients",
+          "steps"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "times": {
+            "type": "object"
+          },
+          "servings": {
+            "type": "number"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Step instruction text"
+                },
+                "timerMinutes": {
+                  "type": "number",
+                  "description": "Timer duration in minutes"
+                },
+                "timers": {
+                  "type": "array",
+                  "description": "All explicit timers in this source step. Keep timerMinutes as the first-timer legacy fallback.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label",
+                      "durationMinutes"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "durationMinutes": {
+                        "type": "number"
+                      },
+                      "durationMinutesMin": {
+                        "type": "number",
+                        "description": "Lower bound when the source states a duration range."
+                      }
+                    }
+                  }
+                },
+                "ingredientIndices": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Zero-based indices into the ingredients array for this step"
+                },
+                "equipment": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Equipment needed for this step (max 12)"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "Optional cooking tip for this step"
+                },
+                "imageUrl": {
+                  "type": "string",
+                  "description": "Optional per-step photo URL (from a structured source; do not invent)"
+                }
+              }
+            }
+          },
+          "preparation": {
+            "type": "object",
+            "description": "Optional versioned preparation interpretation. ingredientUses and componentUses reference zero-based source indices. Omit sourceFingerprint and the tool stamps it from the exact ingredient raw lines and step text; a supplied fingerprint is validated unchanged.",
+            "additionalProperties": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "sourceMeta": {
+            "type": "object",
+            "description": "Rich attribution for the recipe's origin (Import v2). platform: where it came from; embedUrl: a ToS-compliant embed URL for a 'watch original' widget; originalUrl: the original social URL when the canonical source is another URL; authorHandle: the creator handle (e.g. '@cook'); thumbnailUrl: the social thumbnail (distinct from the recipe image).",
+            "properties": {
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "blog",
+                  "youtube",
+                  "tiktok",
+                  "instagram",
+                  "unknown"
+                ]
+              },
+              "embedUrl": {
+                "type": "string"
+              },
+              "originalUrl": {
+                "type": "string"
+              },
+              "authorHandle": {
+                "type": "string"
+              },
+              "thumbnailUrl": {
+                "type": "string"
+              }
+            }
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipe-level cooking tips"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "primaryProtein": {
+            "type": "string"
+          },
+          "keyIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "user_dictation",
+              "user_authored",
+              "agent_composed"
+            ]
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_collection",
+      "phase": "review",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Soft-delete a recipe collection with a stated reason. Membership survives and the collection is restorable; deleting Want to Try creates and binds a fresh trial inbox under one undoable run.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId",
+          "reason"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_recipe",
+      "phase": "review",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Soft-delete a recipe so it stops appearing in planning. A concise reason is required.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_shopping_item",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "restorable",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Archive one shopping item. It can be recovered with restore_shopping_items. Defaults to the active shopping list when listId is omitted.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "fetch",
+      "phase": "orient",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Read one household document in full by the id a search result returned: recipe:<id>, collection:<id>, or context:<safety|people|household|now>. Returns its text and an openable link, and says so in metadata when a long document was truncated. To change a recipe use update_recipe; to change household memory use update_context.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      }
+    },
+    {
+      "name": "file_recipes",
+      "phase": "plan",
+      "risk": "consequential-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found",
+        "reason_required"
+      ],
+      "description": "File recipes into a collection lens with a reason. Filing is idempotent and never hides recipes from the Library.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId",
+          "recipeIds",
+          "reason"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "recipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "get_collection",
+      "phase": "plan",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Inspect one collection and its paginated recipe members. Use the Want to Try id to understand or plan from the trial inbox.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_cook_history_patterns",
+      "phase": "review",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Get cuisine, protein, repetition, and preference signals from recent cook history.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lookbackDays": {
+            "type": "number",
+            "description": "Lookback period in days (default: 30)"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_purchase_history",
+      "phase": "shop",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Read what the household actually bought, grouped per item, newest first. Use for when they last bought something, or how often they buy it. History, not the current list.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Case-insensitive item-name filter."
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max items to return, 1-100 (default 30)."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_recipe",
+      "phase": "cook",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Read-only: get the full details of one recipe by ID or slug, with its structure intact. To change or repair a recipe, use update_recipe; for a flat quotable version with a citation link, use fetch.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Convex recipe ID"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Recipe URL slug (alternative to id)"
+          }
+        }
+      }
+    },
+    {
+      "name": "import_recipe",
+      "phase": "plan",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "cancellable-async",
+      "errors": [
+        "daily_import_limit",
+        "not_found",
+        "paused"
+      ],
+      "description": "Start an import with url, then poll with jobId when processing. For needs_content, retry the same url with caption or transcript in preExtractedText. After import, read back and resolve the semantic integrity receipt before calling it trustworthy.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "Provide either url to start/dedupe an import or jobId to check one."
+          },
+          "preExtractedText": {
+            "type": "string",
+            "description": "Optional caption/transcript/page text supplied after a needs_source_input response. Call again with the same url plus this field."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "list_collections",
+      "phase": "plan",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "List recipe collection lenses. Want to Try is the trial inbox; filing never hides a recipe from the Library. Prefer existing collections and propose consolidation when shelves overlap.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "includeDeleted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "move_calendar_slots",
+      "phase": "plan",
+      "risk": "consequential-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "allergen_conflict",
+        "chained_move_skipped",
+        "cooked_protected",
+        "safety_review_stale"
+      ],
+      "description": "Move existing planned meals to different days or meal types in ONE atomic call. This is THE door for any shift, move, or swap of meals already on the plan: list every from-to pair (1-14) and the server reads all sources before writing, so chains and swaps cannot destroy each other. Never express a move as upsert plus clear. Moved meals keep their decision status; cooked slots never move; a skipped move halts its whole chain. Read the receipt's skipped[] before claiming a move happened.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "moves"
+        ],
+        "properties": {
+          "moves": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 14,
+            "description": "Every from-to pair of the move, all in one call. For a chain shift list every step.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fromDate",
+                "fromMealType",
+                "toDate",
+                "toMealType"
+              ],
+              "properties": {
+                "fromDate": {
+                  "type": "string",
+                  "description": "Source date YYYY-MM-DD."
+                },
+                "fromMealType": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snack"
+                  ]
+                },
+                "toDate": {
+                  "type": "string",
+                  "description": "Destination date YYYY-MM-DD."
+                },
+                "toMealType": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snack"
+                  ]
+                }
+              }
+            }
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "orient",
+      "phase": "orient",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Use when checking what is happening now. Returns today's meals, shopping progress, pending actions, and recent activity.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "activityLimit": {
+            "type": "number",
+            "description": "Max 20 recent activity items."
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "detailed"
+            ],
+            "description": "concise drops the bulk sections that have their own tools and names them in _omitted. Default detailed."
+          }
+        }
+      }
+    },
+    {
+      "name": "pantry",
+      "phase": "shop",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Read the household pantry in full, optionally filtered by category. The pantry block inside plan and cook is a capped sample; this is the whole set.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Optional case-insensitive category filter."
+          }
+        }
+      }
+    },
+    {
+      "name": "plan",
+      "phase": "plan",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Use when deciding meals. Returns constraints, gaps, reserves, history, pantry, shopping, and ranked recipes. These capped sections have no cursor; use pantry, search_recipes, and get_cook_history_patterns for full sets.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number",
+            "description": "Planning horizon when to is omitted, max 14."
+          },
+          "mealTypes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed values: breakfast, lunch, dinner, snack."
+          },
+          "includeCatalog": {
+            "type": "boolean"
+          },
+          "recipeLimit": {
+            "type": "number",
+            "description": "Max 150."
+          },
+          "cookLogLimit": {
+            "type": "number",
+            "description": "Max 100."
+          },
+          "query": {
+            "type": "string",
+            "description": "Optional recipe search query for candidate recipes."
+          },
+          "includeTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxTotalMins": {
+            "type": "number"
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "Filter catalog by cuisine"
+          },
+          "primaryProtein": {
+            "type": "string",
+            "description": "Filter catalog by primary protein"
+          },
+          "pantryLimit": {
+            "type": "number",
+            "description": "Max 100 pantry items."
+          },
+          "legacyIncludeCatalog": {
+            "type": "boolean",
+            "description": "If true, include the compatibility recipes.catalog payload. Default false."
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "detailed"
+            ],
+            "description": "concise drops the bulk sections that have their own tools and names them in _omitted. Default detailed."
+          }
+        }
+      }
+    },
+    {
+      "name": "plan_meals",
+      "phase": "plan",
+      "risk": "consequential-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "allergen_conflict",
+        "allergy_review_required",
+        "invalid_slot"
+      ],
+      "description": "Write a meal plan, usually 7 dinner slots plus 2-3 undated reserves. Proposed is the default; accepted slots sync shopping. For one slot use replace_slot, and to move meals already planned use move_calendar_slots.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slots"
+        ],
+        "properties": {
+          "slots": {
+            "type": "array",
+            "description": "Meal slots to create or update. Use role:'reserve' for unscheduled backups (no date needed). Status defaults to 'proposed' — shopping syncs only when status is 'accepted'.",
+            "items": {
+              "type": "object",
+              "required": [
+                "mealType"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "description": "ISO date (YYYY-MM-DD). Required for calendar slots, optional for reserves."
+                },
+                "mealType": {
+                  "type": "string",
+                  "enum": [
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snack"
+                  ],
+                  "description": "Meal type for this slot."
+                },
+                "recipeId": {
+                  "type": "string",
+                  "description": "Convex recipe ID. Provide recipeId OR title, not both."
+                },
+                "title": {
+                  "type": "string",
+                  "description": "Free-text meal title when no recipe exists. Provide title OR recipeId, not both."
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "calendar",
+                    "reserve"
+                  ],
+                  "description": "calendar (default) = scheduled meal with date. reserve = unscheduled backup, date optional."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "proposed",
+                    "accepted"
+                  ],
+                  "description": "proposed (default) = draft, no shopping sync. accepted = confirmed, triggers shopping sync."
+                },
+                "notes": {
+                  "type": "string",
+                  "description": "Optional note (e.g. selection reason, cooking tip)."
+                },
+                "contextTag": {
+                  "type": "string",
+                  "description": "Optional tag for grouping (e.g. batch-cook-saturday)."
+                },
+                "contextReason": {
+                  "type": "string",
+                  "description": "Optional reason this slot fits the household context."
+                },
+                "metadata": {
+                  "description": "Optional freeform slot metadata, stored as sent."
+                },
+                "dishes": {
+                  "type": "array",
+                  "maxItems": 8,
+                  "description": "Two or more dishes for one meal. Each dish is its own row, cook, swap and thumb. Use instead of recipeId/title, not with them.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "recipeId": {
+                        "type": "string",
+                        "description": "Recipe ID. recipeId OR title."
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "Free-text dish. title OR recipeId."
+                      },
+                      "notes": {
+                        "type": "string"
+                      },
+                      "dishId": {
+                        "type": "string",
+                        "description": "Echo an existing dishId to keep that dish through a rewrite."
+                      }
+                    }
+                  }
+                },
+                "alternatives": {
+                  "description": "Deprecated and ignored; accepted so stale clients are not refused."
+                }
+              }
+            }
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "If true, validate all slots without writing. Returns validation result."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "preview_shopping_resync",
+      "phase": "shop",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Preview what a shopping resync over a calendar range would add, update, and archive. Writes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "description": "End date YYYY-MM-DD"
+          }
+        }
+      }
+    },
+    {
+      "name": "read_context",
+      "phase": "orient",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Read-only: the safety, people, household, and now context documents with versions and capacity. Safety rules are absolute. To remember a new fact or preference, use update_context.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "recent_changes",
+      "phase": "orient",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Read recent household change runs with attribution, summaries, and per-run change counts. Each run's runId is the handle undo_run takes, and undone runs say so.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      }
+    },
+    {
+      "name": "remove_cook_log",
+      "phase": "review",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [
+        "invalid_request",
+        "not_found"
+      ],
+      "description": "Remove a mistaken manual cook log; the recipe's made-count and last-made date recalculate. Undo a slot's cooked event by uncooking the slot instead.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventId"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "description": "Convex cook log event ID"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "remove_pantry_item",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Remove one pantry item that is no longer on hand. It remains undoable for 30 days.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "rename_collection",
+      "phase": "plan",
+      "risk": "benign-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "name_conflict",
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Rename a recipe collection with a stated reason. The change is logged and undoable.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId",
+          "name",
+          "reason"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "replace_slot",
+      "phase": "plan",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "allergen_conflict",
+        "cooked_protected",
+        "invalid_slot"
+      ],
+      "description": "Use this directly to replace exactly one supplied meal slot or date/meal position while leaving every other slot unchanged. Do not call plan for a targeted replacement; cooked slots stay protected.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slot"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string",
+            "description": "Optional existing slot id."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Backward-compatible flag. Cooked slots stay protected; other decided slots are already reversible and undoable."
+          },
+          "expectedVersion": {
+            "type": "number"
+          },
+          "expectAbsent": {
+            "type": "boolean",
+            "description": "Insert, do not replace: refuse if a live slot already sits at this address. Use when filling a meal you believe is empty."
+          },
+          "slot": {
+            "type": "object",
+            "description": "Slot payload."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "restore_collection",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "collection_limit",
+        "name_conflict",
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Restore a soft-deleted collection with a stated reason. Plain restore does not rebind the Want to Try pointer; undo the delete run to reverse the compound trial replacement.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId",
+          "reason"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "restore_recipe",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found",
+        "quota_exceeded",
+        "reason_required"
+      ],
+      "description": "Restore a soft-deleted recipe to the household library. A reason is required, and the recipe wall may refuse when no active slot is available.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "restore_shopping_items",
+      "phase": "shop",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Restore archived shopping items by their IDs. Defaults to the active shopping list when listId is omitted.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemIds"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "description": "Shopping list ID."
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Item IDs to restore. Get these from a previous destructive response or from shop context's recentlyArchived."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "resync_shopping",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "restorable",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Regenerate shopping from a calendar range. Writes the list and marks the range's slots stale; user-added items are preserved.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "description": "End date YYYY-MM-DD"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "review",
+      "phase": "review",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Use when reviewing a date range. Summarizes planned versus cooked meals, feedback, attribution, nutrition, and shopping efficiency.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "Start date YYYY-MM-DD. Defaults to 6 days before today."
+          },
+          "to": {
+            "type": "string",
+            "description": "End date YYYY-MM-DD. Defaults to today."
+          },
+          "activityLimit": {
+            "type": "number",
+            "description": "Max 40 activity items."
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "detailed"
+            ],
+            "description": "concise drops the bulk sections that have their own tools and names them in _omitted. Default detailed."
+          }
+        }
+      }
+    },
+    {
+      "name": "save_cook_feedback",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "meal_not_cooked",
+        "not_found"
+      ],
+      "description": "Record sentiment and notes about a meal the household has already cooked, so later planning reflects it. The slot must be cooked first; it is re-editable afterwards.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slotId",
+          "sentiment"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string"
+          },
+          "sentiment": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "none"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "dishId": {
+            "type": "string",
+            "description": "Which dish. Required when the meal has several."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "search",
+      "phase": "orient",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Search this household's food knowledge — its recipes, collection shelves, and context documents — and return matching documents with an openable link each. Pass the plain question or phrase as query. Use fetch with a returned id to read one document in full. For planning a meal, prefer search_recipes: it ranks candidates and takes cuisine, time, and tag filters.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      }
+    },
+    {
+      "name": "search_recipes",
+      "phase": "plan",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Find ranked recipe candidates by text, tags, cuisine, protein, cook time, recency, excluded IDs, or a collection lens. This is the door for CHOOSING a meal; search is the one for answering a question about what the household has written down. Use Want to Try's collection id to plan from Want to Try; members are sourced before ranking.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Full-text search query (matches title, description, ingredients, cuisine, protein, key ingredients)"
+          },
+          "includeTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Include only recipes with these tags"
+          },
+          "excludeTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Exclude recipes with these tags"
+          },
+          "cuisine": {
+            "type": "string",
+            "description": "Filter by cuisine (e.g. 'indian', 'italian', 'mexican')"
+          },
+          "primaryProtein": {
+            "type": "string",
+            "description": "Filter by main protein (e.g. 'chicken', 'beef', 'tofu', 'none')"
+          },
+          "maxMins": {
+            "type": "number",
+            "description": "Max total cook time in minutes"
+          },
+          "notCookedWithinDays": {
+            "type": "number",
+            "description": "Exclude recipes cooked within N days"
+          },
+          "excludeRecipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipe IDs to exclude from results"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max results (1-50, default 20)"
+          },
+          "collectionId": {
+            "type": "string",
+            "description": "Optional collection lens; use Want to Try's id to plan from Want to Try, and omit when not scoping to a collection."
+          }
+        }
+      }
+    },
+    {
+      "name": "send_feedback",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "irreversible",
+      "errors": [
+        "invalid_caller",
+        "invalid_request"
+      ],
+      "description": "Send the user's exact feedback to Buna after they agree. Attach an operation receipt only with explicit consent.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "words",
+          "consentToAttachOperationReceipt"
+        ],
+        "properties": {
+          "words": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "operationReceipt": {
+            "type": "object"
+          },
+          "consentToAttachOperationReceipt": {
+            "type": "boolean"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "set_slot_status",
+      "phase": "plan",
+      "risk": "consequential-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "allergen_conflict",
+        "not_found",
+        "safety_review_stale"
+      ],
+      "description": "Accept, skip, cook, or uncook meals already on the calendar. Pass every affected slot id in slotIds (1-28) in ONE call; a single decision is a one-element array. Do not orient first when the slot ids are already supplied. Cooking a slot freezes it and bumps that recipe's made-count, so it is undone by uncooking, not by editing. For a meal that was never planned, use add_cook_log.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slotIds",
+          "action"
+        ],
+        "properties": {
+          "slotIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 28,
+            "description": "Slots to decide. Pass a single-element array to decide one meal.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "accept",
+              "skip",
+              "cook",
+              "uncook"
+            ]
+          },
+          "dishId": {
+            "type": "string",
+            "description": "Decide one dish. Omit to decide the whole meal. One slotId only."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "shop",
+      "phase": "shop",
+      "risk": "read",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "read",
+      "errors": [],
+      "description": "Use when making or using the shopping list. Returns the active list grouped by category with pantry overlap and meal linkage. Archived history is a bounded page; pass archivedCursor to continue.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "days": {
+            "type": "number",
+            "description": "Upcoming meal horizon, max 14."
+          },
+          "includeArchived": {
+            "type": "boolean"
+          },
+          "archivedCursor": {
+            "type": "string",
+            "description": "Cursor from archivedPage for the next bounded archive page."
+          },
+          "response_format": {
+            "type": "string",
+            "enum": [
+              "concise",
+              "detailed"
+            ],
+            "description": "concise drops the bulk sections that have their own tools and names them in _omitted. Default detailed."
+          }
+        }
+      }
+    },
+    {
+      "name": "swap_slot_alternative",
+      "phase": "plan",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "allergen_conflict",
+        "invalid_alternative",
+        "no_alternatives",
+        "not_found",
+        "safety_review_stale"
+      ],
+      "description": "Swap one meal slot to an alternative it ALREADY carries, leaving the rest of the plan intact. To put a different recipe on that day, use replace_slot; this tool refuses when the slot has no alternatives.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "slotId"
+        ],
+        "properties": {
+          "slotId": {
+            "type": "string"
+          },
+          "alternativeIndex": {
+            "type": "number"
+          },
+          "dishId": {
+            "type": "string",
+            "description": "Which dish to swap. Required when the meal has several."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "sync_shopping_items",
+      "phase": "shop",
+      "risk": "consequential-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Add the supplied items to a shopping list. Every item is added as its own entry and nothing is archived. Defaults to the active shopping list when listId is omitted.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "toggle_shopping_item",
+      "phase": "shop",
+      "risk": "benign-write",
+      "idempotentHint": true,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "archived",
+        "not_found",
+        "rejected"
+      ],
+      "description": "Check or uncheck one shopping item without changing its details or meal linkage.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId",
+          "checked"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "undo_run",
+      "phase": "review",
+      "risk": "destructive-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "insufficient_scope",
+        "nothing_to_undo",
+        "undo_conflict",
+        "unsupported_change_type"
+      ],
+      "description": "Undo one complete reversible run by runId with a reason. Token callers are refused unless every change type in the run is covered by their granted write scopes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runId",
+          "reason"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "unfile_recipes",
+      "phase": "review",
+      "risk": "destructive-write",
+      "idempotentHint": true,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found",
+        "reason_required"
+      ],
+      "description": "Remove recipes from a collection lens with a reason. For Want to Try: graduate cooked-and-loved recipes, and prune stale-untried recipes this way.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId",
+          "recipeIds",
+          "reason"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "recipeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200
+          },
+          "reason": {
+            "type": "string"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "update_context",
+      "phase": "orient",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "version_conflict"
+      ],
+      "description": "Remember, update, or forget durable household facts and preferences — the write tool for any 'remember this' request: atomically append, replace, or remove context entries with expectedVersion. Safety edits apply with a household notice and are undoable; on a version conflict, re-read and retry.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "doc",
+          "expectedVersion",
+          "operations"
+        ],
+        "properties": {
+          "doc": {
+            "type": "string",
+            "enum": [
+              "safety",
+              "people",
+              "household",
+              "now"
+            ]
+          },
+          "expectedVersion": {
+            "type": "number"
+          },
+          "operations": {
+            "type": "array",
+            "description": "1-10 operations, applied in order, atomically.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op"
+              ],
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "append",
+                    "replace",
+                    "remove"
+                  ],
+                  "description": "append requires text; replace requires old_snippet + new_text; remove requires old_snippet."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "append only: the text to add."
+                },
+                "old_snippet": {
+                  "type": "string",
+                  "description": "replace/remove: exact, unique substring of the current doc."
+                },
+                "new_text": {
+                  "type": "string",
+                  "description": "replace only: the replacement text."
+                }
+              }
+            }
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "update_household",
+      "phase": "orient",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "compensatable",
+      "errors": [],
+      "description": "Update household name, modes, schedule defaults, stores, servings, language, or metadata. Membership changes use the dedicated member doors. Food preferences belong in context documents.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "weeknightMaxMinutes": {
+                "type": "integer"
+              },
+              "weekendMaxMinutes": {
+                "type": "integer"
+              },
+              "batchCookMaxDays": {
+                "type": "integer"
+              },
+              "notes": {
+                "type": "string"
+              }
+            }
+          },
+          "stores": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "defaultServings": {
+            "type": "number"
+          },
+          "displayLanguage": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "update_pantry_item",
+      "phase": "shop",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Edit confidence, quantity, notes, or category for one pantry item named by id. To record something newly on hand, or top up an existing row by name, use add_pantry_items.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId",
+          "patch"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "patch": {
+            "type": "object"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "update_recipe",
+      "phase": "review",
+      "risk": "benign-write",
+      "idempotentHint": false,
+      "concurrency": "none",
+      "recovery": "reversible",
+      "errors": [
+        "not_found"
+      ],
+      "description": "Edit or repair an existing recipe: content, metadata, rating, enrichment, update-only per-serving nutrition, or preparation, including adding a missing preparation model (ingredient uses, prepared components) to an already-imported recipe. Untouched fields are preserved, but a sent array REPLACES the stored one whole, so read before sending ingredients or steps. On a certified import, editing sealed content (ingredient text/amounts, step text/timers/links) drops the certification and its preparation model; machine link fields never do. Send recertify: true to re-ask the import gate after the edit; it restores certification when the fixed recipe still matches its source, and reports why when not. Keep the ingredient-use ids the recipe already holds: a new id has no retained quote and reads as unevidenced. To accept or reject a pending taxonomySuggestion use taxonomyDecisions, not an ingredients resend. Preparation may omit sourceFingerprint for server stamping. The receipt separates metadata completeness from semantic integrity.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "descriptionEn": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "times": {
+            "type": "object"
+          },
+          "servings": {
+            "type": "number"
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "text"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "description": "Step instruction text"
+                },
+                "timerMinutes": {
+                  "type": "number",
+                  "description": "Timer duration in minutes"
+                },
+                "timers": {
+                  "type": "array",
+                  "description": "All explicit timers in this source step. Keep timerMinutes as the first-timer legacy fallback.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label",
+                      "durationMinutes"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "durationMinutes": {
+                        "type": "number"
+                      },
+                      "durationMinutesMin": {
+                        "type": "number",
+                        "description": "Lower bound when the source states a duration range."
+                      }
+                    }
+                  }
+                },
+                "ingredientIndices": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Zero-based indices into the ingredients array for this step"
+                },
+                "equipment": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Equipment needed for this step (max 12)"
+                },
+                "tip": {
+                  "type": "string",
+                  "description": "Optional cooking tip for this step"
+                },
+                "imageUrl": {
+                  "type": "string",
+                  "description": "Optional per-step photo URL (from a structured source; do not invent)"
+                }
+              }
+            }
+          },
+          "preparation": {
+            "type": "object",
+            "description": "Optional versioned preparation interpretation. ingredientUses and componentUses reference zero-based source indices. Omit sourceFingerprint and the tool stamps it from the exact ingredient raw lines and step text; a supplied fingerprint is validated unchanged.",
+            "additionalProperties": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          },
+          "sourceMeta": {
+            "type": "object",
+            "description": "Rich attribution for the recipe's origin (Import v2). platform: where it came from; embedUrl: a ToS-compliant embed URL for a 'watch original' widget; originalUrl: the original social URL when the canonical source is another URL; authorHandle: the creator handle (e.g. '@cook'); thumbnailUrl: the social thumbnail (distinct from the recipe image).",
+            "properties": {
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "blog",
+                  "youtube",
+                  "tiktok",
+                  "instagram",
+                  "unknown"
+                ]
+              },
+              "embedUrl": {
+                "type": "string"
+              },
+              "originalUrl": {
+                "type": "string"
+              },
+              "authorHandle": {
+                "type": "string"
+              },
+              "thumbnailUrl": {
+                "type": "string"
+              }
+            }
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "tips": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Recipe-level cooking tips"
+          },
+          "cuisine": {
+            "type": "string"
+          },
+          "primaryProtein": {
+            "type": "string"
+          },
+          "keyIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "taxonomyDecisions": {
+            "type": "array",
+            "description": "Settle pending taxonomySuggestions in place, without resending ingredients. accept links the row (ingredientId overrides what was suggested); reject retires that suggestion for good. Never affects certification.",
+            "items": {
+              "type": "object",
+              "required": [
+                "ingredientIndex",
+                "action"
+              ],
+              "properties": {
+                "ingredientIndex": {
+                  "type": "number",
+                  "description": "Zero-based row in ingredients"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "accept",
+                    "reject"
+                  ]
+                },
+                "ingredientId": {
+                  "type": "string",
+                  "description": "Taxonomy id to link instead of the suggested one"
+                }
+              }
+            }
+          },
+          "recertify": {
+            "type": "boolean"
+          },
+          "rating": {
+            "type": "number"
+          },
+          "skillLevel": {
+            "type": "object"
+          },
+          "servingSize": {
+            "type": "object"
+          },
+          "costEstimate": {
+            "type": "object"
+          },
+          "nutrition": {
+            "type": "object",
+            "description": "Optional update-only per-serving nutrition. Supported keys: calories, carbsG, proteinG, fatG, saturatedFatG, sugarG, fiberG, sodiumMg."
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      }
+    },
+    {
+      "name": "update_shopping_item",
+      "phase": "shop",
+      "risk": "destructive-write",
+      "idempotentHint": false,
+      "concurrency": "expected-version",
+      "recovery": "reversible",
+      "errors": [
+        "cross_member",
+        "no_caller_identity",
+        "not_found"
+      ],
+      "description": "Edit the name, quantity, notes, category, or archive metadata of one shopping item.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "itemId",
+          "patch"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "patch": {
+            "type": "object"
+          },
+          "replayKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "number"
+          }
+        }
+      }
+    }
+  ],
+  "retired": [
+    "add_pantry_batch",
+    "add_pantry_item",
+    "batch_set_slot_status",
+    "mark_recipe_made"
+  ]
+}

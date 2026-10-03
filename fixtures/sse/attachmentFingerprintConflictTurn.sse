@@ -1,0 +1,10 @@
+data: {"type":"start"}
+
+data: {"type":"data-admission-error","data":{"clientTurnId":"ct_photo_1","code":"attachment_fingerprint_conflict","recovery":"use_new_client_turn_id"},"transient":true}
+
+data: {"type":"error","errorText":"This message id was already used for different text or photo. Nothing new was submitted."}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

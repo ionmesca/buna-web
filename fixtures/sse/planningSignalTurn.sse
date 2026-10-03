@@ -1,0 +1,12 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_planning","clientTurnId":"ct_planning_1"},"transient":true}
+
+data: {"type":"data-planning","data":{"runId":"chat_fixture_planning","phase":"started","horizonDays":3,"mealTypes":["dinner"]},"transient":true}
+
+data: {"type":"data-planning","data":{"runId":"chat_fixture_planning","phase":"completed","planned":2},"transient":true}
+
+data: {"type":"finish"}
+
+data: [DONE]
+
