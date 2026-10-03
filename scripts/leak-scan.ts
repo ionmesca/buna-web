@@ -55,15 +55,15 @@ const ALLOWED_ADDRESSES = new Set([
 
 /** Shapes of real service credentials. Each match is a leak whatever the file. */
 const KEY_SHAPES: RegExp[] = [
-	/\bsk-(?:proj-|ant-|or-v1-|svcacct-)?[A-Za-z0-9_-]{20,}/, // OpenAI, Anthropic, OpenRouter
-	/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})/, // GitHub
-	/\bxox[abprs]-[A-Za-z0-9-]{10,}/, // Slack
-	/\bAKIA[0-9A-Z]{16}\b/, // AWS access key id
-	/\bAIza[0-9A-Za-z_-]{35}\b/, // Google API key
-	/\b[rs]k_live_[A-Za-z0-9]{16,}/, // Stripe live keys
-	/\b(?:prod|dev|preview|project):[A-Za-z0-9:_-]+\|[A-Za-z0-9+/=_-]{20,}/, // Convex deploy key
-	/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, // a signed JWT (session token)
-	/-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+	/\bsk-(?:proj-|ant-|or-v1-|svcacct-)?[A-Za-z0-9_-]{20,}/g, // OpenAI, Anthropic, OpenRouter
+	/\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{22,})/g, // GitHub
+	/\bxox[abprs]-[A-Za-z0-9-]{10,}/g, // Slack
+	/\bAKIA[0-9A-Z]{16}\b/g, // AWS access key id
+	/\bAIza[0-9A-Za-z_-]{35}\b/g, // Google API key
+	/\b[rs]k_live_[A-Za-z0-9]{16,}/g, // Stripe live keys
+	/\b(?:prod|dev|preview|project):[A-Za-z0-9:_-]+\|[A-Za-z0-9+/=_-]{20,}/g, // Convex deploy key
+	/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, // a signed JWT (session token)
+	/-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
 ]
 /** NAME=value or NAME: value where NAME says it holds a credential (shell, .env, YAML, docs, code). */
 const SECRET_ASSIGNMENT =
@@ -78,10 +78,8 @@ const looksReal = (value: string) =>
 	value.length >= 12 && /\d/.test(value) && /[A-Za-z]/.test(value)
 
 function hasCredential(line: string): boolean {
-	for (const shape of KEY_SHAPES) {
-		const key = line.match(shape)?.[0]
-		if (key && !FAKE_KEY.test(key)) return true
-	}
+	for (const shape of KEY_SHAPES)
+		for (const [key] of line.matchAll(shape)) if (!FAKE_KEY.test(key)) return true
 	for (const [, raw = ""] of line.matchAll(SECRET_ASSIGNMENT)) {
 		const value = raw.replace(/^["']|["']$/g, "")
 		if (!NOT_A_SECRET.test(value) && looksReal(value)) return true

@@ -48,6 +48,7 @@ describe("leak-scan", () => {
 		const real = ["sk", "proj", "q7Rt2Wm9Xb4Kp1Lz8Vn3Hc6Jd"].join("-")
 		const fake = ["sk", "fake", "local", "0000000000000000"].join("-")
 		expect(scan("docs/a.md", `For example: ${real}`)).toEqual(["credential"])
+		expect(scan("docs/a.md", `${fake} or ${real}`)).toEqual(["credential"])
 		expect(scan("docs/a.md", `export OPENAI_API_KEY=${fake}`)).toEqual([])
 	})
 

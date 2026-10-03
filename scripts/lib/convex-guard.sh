@@ -8,8 +8,8 @@
 #   - any prod: deployment, any CONVEX_DEPLOY_KEY / CONVEX_DEPLOYMENT_TOKEN / self-hosted override,
 #     in the environment or in the backend's .env.local / .env (the CLI reads both, with dotenv;
 #     lib/dotenv-peek.ts parses them with the same grammar and never prints a secret value)
-#   - `convex deploy`, `env list` (prints multiline secrets), any --prod flag, and caller-chosen
-#     deployment flags (--env-file, --url, --admin-key, --deployment-name, --preview-name)
+#   - `convex deploy`, `env list` (prints multiline secrets), and every caller-chosen deployment flag
+#     (--prod, --deployment[=…], --deployment-name, --preview-name, --url, --admin-key, --env-file, …)
 #
 # Requires: BACKEND_DIR (default: the web-v1 backend worktree), bun, Node 22.
 
@@ -41,14 +41,21 @@ guard_check_name() {
 	return 0
 }
 
-# guard_check_args <args...>: refuse commands that could deploy prod or print secrets.
+# guard_check_args <args...>: refuse commands that could deploy prod or print secrets, and every
+# flag that chooses a deployment, in either form (--flag value, --flag=value), wherever it appears:
+# a function name or argument passed through `run` must not turn into an option.
+GUARD_OWNED_FLAGS=(--deployment --dev-deployment --prod --preview-name --preview-create --url --admin-key
+	--env-file --configure --team --project --cloud)
 guard_check_args() {
-	local joined=" $* "
+	local joined=" $* " a flag
 	[[ "$joined" == *" deploy "* ]] && guard_die "'convex deploy' always targets production; use push"
-	[[ "$joined" == *"--prod"* ]] && guard_die "--prod is never allowed"
 	[[ "$joined" == *" env list "* || "$joined" == *" env list" ]] && guard_die "'env list' prints secrets; use env-get NAME"
-	[[ "$joined" == *"--preview-name"* || "$joined" == *"--deployment-name"* || "$joined" == *"--url"* || "$joined" == *"--admin-key"* || "$joined" == *"--env-file"* ]] &&
-		guard_die "deployment-selecting flags are owned by the guard"
+	for a in "$@"; do
+		for flag in "${GUARD_OWNED_FLAGS[@]}"; do
+			[[ "$a" == "$flag" || "$a" == "$flag="* || "$a" == "$flag-"* ]] &&
+				guard_die "$flag chooses the deployment; only the guard does that"
+		done
+	done
 	return 0
 }
 

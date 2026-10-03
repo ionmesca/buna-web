@@ -30,6 +30,7 @@ describe("network", () => {
 			"export function load({ fetch }: { fetch: (u: string) => void }) { fetch('/a') }",
 			"export const run = (fetch: () => void) => fetch()",
 			"export function later() { const fetch = make(); return fetch() }",
+			"export function renamed({ fetch: read }: { fetch: () => void }) { read() }",
 			"export const leak = () => fetch('/b')",
 		].join("\n")
 		expect(rules("src/domains/plan/data.ts", text)).toEqual(["network"])

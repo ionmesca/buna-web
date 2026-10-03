@@ -159,6 +159,7 @@ function bindsName(binding: ts.BindingName, name: string): boolean {
 function isGlobalReference(node: ts.Identifier): boolean {
 	const parent = node.parent
 	if (ts.isPropertyAccessExpression(parent) && parent.name === node) return false
+	if (ts.isBindingElement(parent) && parent.propertyName === node) return false // { fetch: read }
 	if (ts.isQualifiedName(parent) || ts.isTypeReferenceNode(parent) || ts.isTypeQueryNode(parent))
 		return false
 	if (

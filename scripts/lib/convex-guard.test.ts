@@ -75,6 +75,9 @@ describe("convex-guard env files", () => {
 
 	test("callers cannot pick the target with CLI flags", () => {
 		expect(guard("guard_check_args run fn --env-file other.env")).toBe(64)
+		expect(guard("guard_check_args run --deployment=quiet-heron-42 '{}'")).toBe(64)
+		expect(guard("guard_check_args run fn '{}' --prod")).toBe(64)
 		expect(guard("guard_check_args dev --once --typecheck disable")).toBe(0)
+		expect(guard(`guard_check_args run fn '{"note":"see --url docs"}'`)).toBe(0)
 	})
 })
