@@ -3,8 +3,9 @@
 // plate on its card, its page and its meal row, on the web and on the iPhone. Whole words,
 // ignoring case and accents; "&" reads as "and". When a title names two kinds the last one named
 // wins (the head noun comes last in English dish names: "egg toast" is bread, "pasta salad" is
-// greens). No match is "unknown": the plain plate, never a logo and never a green ring.
-// Source: native branch feat/plates-wide-and-tag-covers (ecc43a67), 16 kinds on 2:1 table shots.
+// greens), and where two end together the longer phrase does ("tuna steak" is fish). No match is
+// "unknown": the plain plate, never a logo and never a green ring.
+// Source: native main (ecc43a67 + 43cc9429 "a tuna steak is fish"), 16 kinds on 2:1 table shots.
 
 export type DishKind =
 	| "pasta"
@@ -33,12 +34,12 @@ const KEYWORDS: ReadonlyArray<readonly [DishKind, string]> = [
 	],
 	[
 		"fish",
-		"fish, salmon, cod, tuna, trout, mackerel, sea bass, haddock, prawn, prawns, shrimp, seafood, scallop, scallops, mussels, clams, crab, lobster, squid, calamari, anchovy, anchovies, sardine, sardines, halibut, tilapia, sea bream, monkfish",
+		"fish, salmon, cod, tuna, trout, mackerel, sea bass, haddock, prawn, prawns, shrimp, seafood, scallop, scallops, mussels, clams, crab, lobster, squid, calamari, anchovy, anchovies, sardine, sardines, halibut, tilapia, sea bream, monkfish, swordfish, tuna steak, tuna steaks, salmon steak, salmon steaks, swordfish steak, swordfish steaks",
 	],
 	// No bare "bowl": a ramen bowl is soup.
 	[
 		"greens",
-		"salad, slaw, greens, kale, spinach, rocket, arugula, caesar, broccoli, power bowl, power bowls, grain bowl, grain bowls, buddha bowl, buddha bowls, poke, bibimbap",
+		"salad, slaw, greens, kale, spinach, rocket, arugula, caesar, broccoli, power bowl, power bowls, grain bowl, grain bowls, buddha bowl, buddha bowls, poke, bibimbap, broccoli steak, broccoli steaks, cauliflower steak, cauliflower steaks, cabbage steak, cabbage steaks",
 	],
 	["soup", "soup, broth, chowder, bisque, ramen, stew, dal, dhal, pho, laksa, gumbo, minestrone"],
 	// No "poached" or "scrambled": they also cook pears, tofu and salmon.
@@ -54,16 +55,25 @@ const KEYWORDS: ReadonlyArray<readonly [DishKind, string]> = [
 	["skewer", "skewer, skewers, kebab, kebabs, kabob, kabobs, souvlaki, satay, yakitori, shish"],
 	// No bare "wings", "thighs" or "chops": cauliflower has wings too.
 	["chicken", "chicken, drumstick, drumsticks, turkey, poultry"],
-	// No "burger": it may well be a bean burger.
+	// No "burger": it may well be a bean burger. A steak alone is meat; a tuna, mushroom or
+	// cauliflower steak is named in its own kind, and the longer phrase wins.
 	[
 		"meat",
 		"beef, steak, steaks, lamb, pork, brisket, rib, ribs, meatball, meatballs, sausage, sausages, veal, venison",
 	],
-	["mushroom", "mushroom, mushrooms, porcini, chanterelle, chanterelles, shiitake"],
+	[
+		"mushroom",
+		"mushroom, mushrooms, porcini, chanterelle, chanterelles, shiitake, mushroom steak, mushroom steaks",
+	],
 	// No "marinara": a sauce, and spaghetti marinara is pasta.
 	["tomato", "tomato, tomatoes, caprese"],
 	["lemon", "lemon, lemons"],
 ]
+
+/** The keyword phrases split into words once, not once per title: a grid reads every card's title. */
+const PHRASES: ReadonlyArray<readonly [DishKind, string[]]> = KEYWORDS.flatMap(([kind, phrases]) =>
+	phrases.split(", ").map((phrase) => [kind, phrase.split(" ")] as const),
+)
 
 /** Folds a title the way native does: "&" as "and", no accents, lower case, letter runs only. */
 function words(title: string): string[] {
@@ -79,15 +89,15 @@ function words(title: string): string[] {
 /** The kind a dish title names; the last-named kind wins, no match is "unknown". */
 export function dishKind(title: string | null | undefined): DishKind {
 	const said = words(title ?? "")
-	let last: { kind: DishKind; end: number } | undefined
-	for (const [kind, phrases] of KEYWORDS)
-		for (const phrase of phrases.split(", ")) {
-			const parts = phrase.split(" ")
-			for (let start = 0; start + parts.length <= said.length; start++) {
-				if (!parts.every((part, i) => said[start + i] === part)) continue
-				const end = start + parts.length - 1
-				if (end > (last?.end ?? -1)) last = { kind, end }
-			}
+	let last: { kind: DishKind; end: number; length: number } | undefined
+	for (const [kind, parts] of PHRASES)
+		for (let start = 0; start + parts.length <= said.length; start++) {
+			if (!parts.every((part, i) => said[start + i] === part)) continue
+			// The phrase ending last wins; at the same end the longer one, so "tuna steak" is fish.
+			const end = start + parts.length - 1
+			const later = end > (last?.end ?? -1)
+			if (later || (end === last?.end && parts.length > last.length))
+				last = { kind, end, length: parts.length }
 		}
 	return last?.kind ?? "unknown"
 }

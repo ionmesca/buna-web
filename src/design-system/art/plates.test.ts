@@ -42,6 +42,13 @@ const lastNamedWins: Array<[string, string]> = [
 	["Chicken with lemon", "lemon"],
 	["Spaghetti and meatballs", "meat"],
 	["Tomato soup", "soup"],
+	// Two phrases ending together: the longer wins, so a steak is meat only on its own.
+	["Steak frites", "meat"],
+	["Tuna steak", "fish"],
+	["Grilled salmon steaks", "fish"],
+	["Mushroom steaks", "mushroom"],
+	["Broccoli steaks", "greens"],
+	["Cauliflower steak", "greens"],
 ]
 
 const unknown = [

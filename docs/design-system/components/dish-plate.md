@@ -7,9 +7,10 @@ and a plain plate when it does not. Never a B tile (owner ruling 2026-10-03).
 **Props/data**: `<DishPlate dish? size? alt? className? />`. `dish` is the title;
 `dishKind(title)` (`src/design-system/art/plates.ts`) reads it like native `DishKind(title:)`:
 whole words, case and accents folded, "&" as "and", the last-named kind wins ("Avocado & egg
-toast" is bread), no match is `unknown` (the plain `side-lipline-ink` plate, never a green
-ring). 16 kinds and their plates, rims and drawings come from native branch
-`feat/plates-wide-and-tag-covers` (ecc43a67), so a recipe wears the same plate on both.
+toast" is bread), and where two phrases end on the same word the longer one wins ("Steak
+frites" is meat, "Tuna steak" is fish, "Cauliflower steak" is greens). No match is `unknown`
+(the plain `side-lipline-ink` plate, never a green ring). 16 kinds and their plates, rims and
+drawings come from native main (ecc43a67 plus 43cc9429), so a recipe wears the same plate on both.
 `size`: `thumb` (default frame 64 px, `rounded-row`, the 512 px photo), `card` (4:3,
 `rounded-card`), `hero` (4:3, square corners); `className` overrides the frame.
 
