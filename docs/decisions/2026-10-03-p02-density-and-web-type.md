@@ -8,4 +8,7 @@
   weight. Long-form reading adds `leading-prose` (1.5) and a 65ch measure. Web-only roles: `text-display`
   (marketing-size title) and `text-micro` (11/14 badge numerals). Sizes scale with the iOS Dynamic Type
   base on Safari through `--type-unit`.
+  Both densities are emitted explicitly, so a comfortable island works inside the compact frame. On touch
+  (`pointer: coarse`), every role inside `input`, `textarea` and `select` floors at 16px so iOS never zooms.
+  Breakpoints are rem (43.75, 56.25, 62.5, 68.75) like Tailwind's own, so `desktop:` always sorts after `sm:`.
 - Consequence: Screens never set font sizes by hand; density is a layout decision, not a per-component prop.
