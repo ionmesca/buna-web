@@ -186,7 +186,7 @@ const TOO_LONG = "Keep it under 2,000 characters."
 const failed = (code: string, message: string, outcome: "not_sent" | "rejected" | "unknown") =>
 	({ status: "failed", code, message, outcome }) as const
 
-/** Events only a running turn sends: the run header, or the work itself (even if the header was unreadable). */
+/** Events only a running turn sends: its header, or its work (even after an unreadable header). */
 const RAN = new Set<ChatEvent["type"]>([
 	"turn",
 	"queued",

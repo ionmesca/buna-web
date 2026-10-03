@@ -76,7 +76,7 @@ function combine<T>(
 
 /**
  * The fresh rows, then the rows that were on screen after the last fresh row they share, each once.
- * Shown only while restarted pages reload; a removed row may linger for that one round trip.
+ * Shown while restarted pages reload or wait for Retry; a removed row may linger until they answer.
  */
 function bridge<T>(fresh: T[], shown: T[], id: (item: T) => string): T[] {
 	const at = new Map(shown.map((item, i) => [id(item), i]))
@@ -113,7 +113,8 @@ function view<T>(
 		pages.map((entry) => entry.page.get()),
 		id,
 	)
-	if (!shown || combined.status !== "ready" || !combined.loadingMore) return combined
+	if (!shown || combined.status !== "ready") return combined
+	if (!combined.loadingMore && !combined.moreError) return combined
 	return { ...combined, items: bridge(combined.items, shown, id), loadingMore: false }
 }
 
@@ -127,11 +128,20 @@ export function observePages<T>(
 	let snapshot: Paged<T> = { status: "loading" }
 	let basis: unknown[] = []
 	let active = false
-	/** What was on screen when pages restarted; cleared once every page has answered again. */
+	/** The rows on screen when pages restarted; kept through a failed reload until all answer. */
 	let shown: T[] | null = null
 
+	/** Recomputes the snapshot when a page changed: what is on screen until the next change. */
+	const refresh = () => {
+		const states: unknown[] = [shown, ...pages.map((entry) => entry.page.get())]
+		if (states.length === basis.length && states.every((s, i) => s === basis[i])) return snapshot
+		basis = states
+		snapshot = view(pages, shown, spec.id)
+		return snapshot
+	}
 	const onChange = () => {
 		reconcile()
+		refresh()
 		store.emit()
 	}
 	const addPage = (cursor: string | null) => {
@@ -158,7 +168,7 @@ export function observePages<T>(
 		const last = pages.at(-1)?.page.get()
 		if (pages.length < wanted && last?.status === "ready" && last.data.cursor !== null)
 			addPage(last.data.cursor)
-		else if (pages.every((entry) => entry.page.get().status !== "loading")) shown = null
+		else if (pages.every((entry) => entry.page.get().status === "ready")) shown = null
 	}
 	const store = lazyListeners(() => {
 		active = true
@@ -174,14 +184,7 @@ export function observePages<T>(
 	})
 
 	return {
-		get() {
-			const states: unknown[] = [shown, ...pages.map((entry) => entry.page.get())]
-			if (states.length !== basis.length || states.some((s, i) => s !== basis[i])) {
-				basis = states
-				snapshot = view(pages, shown, spec.id)
-			}
-			return snapshot
-		},
+		get: refresh,
 		subscribe: store.subscribe,
 		loadMore() {
 			const last = pages.at(-1)?.page.get()
@@ -190,6 +193,7 @@ export function observePages<T>(
 			if (last.status !== "ready" || last.data.cursor === null) return
 			wanted = pages.length + 1
 			addPage(last.data.cursor)
+			refresh()
 			store.emit()
 		},
 	}

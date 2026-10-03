@@ -26,5 +26,18 @@
   screen stay after the fresh ones, so the list never collapses. P3: tool results are clipped to
   their serialized size, so quotes and control characters cannot push them past 1,500. Nothing was
   declined.
-- Consequence: A removed row can linger at the end of a paged list for one round trip while later
-  pages reload. `BackendClient` no longer offers `prewarmQuery`; screens prewarm with `usePrewarm`.
+- Consequence: A removed row can linger at the end of a paged list until the reloading pages
+  answer. `BackendClient` no longer offers `prewarmQuery`; screens prewarm with `usePrewarm`.
+
+## Third pass
+
+- Date: 2026-10-04 (P0.3)
+- Context: gpt-6-astra reviewed `77e4465..a72f0c1` only (`reviews/p03-astra-rereview2.txt`): the
+  chat, prewarm and result-cap fixes hold; one P2 remained. A restarted page that failed cleared
+  the bridge, so the list still collapsed.
+- Decision: Fixed, with a test shown failing first. The bridge now lasts through a failed reload
+  and its Retry, and clears only once every page has answered. The paged store also refreshes its
+  snapshot after every change, so the bridge copies what was on screen even when no one has read
+  the store since. Nothing was declined.
+- Consequence: While a reload is failing, the list shows the earlier rows plus the "load more"
+  error with Retry, never a shorter list.

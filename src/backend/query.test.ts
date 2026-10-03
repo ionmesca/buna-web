@@ -1,8 +1,18 @@
 import { describe, expect, test } from "vitest"
 import { api } from "./api.gen"
-import { createFakeBackend, createFakeClock, type FakeHandlers } from "./fake"
+import { createFakeBackend, createFakeClock, type FakeContext, type FakeHandlers } from "./fake"
 import { observePages, type PagedSpec } from "./pages"
 import { type Observed, observeConnection, observeQuery, prewarmQuery, querySpec } from "./query"
+
+// Key cursors, like Convex: a page starts after the last id of the page before it. Ordered by
+// sortKey, so a test can insert at the front.
+function listRecipes({ db }: FakeContext, args: { limit: number; cursor?: string }) {
+	const all = db.all("recipes").sort((a, b) => Number(a.sortKey) - Number(b.sortKey))
+	const start = args.cursor ? all.findIndex((r) => r._id === args.cursor) + 1 : 0
+	const page = all.slice(start, start + args.limit)
+	const more = start + args.limit < all.length
+	return { recipes: page, hasMore: more, cursor: more ? (page.at(-1)?._id ?? null) : null }
+}
 
 // One household doc and a recipe table, served by test handlers through the fake client.
 const handlers: FakeHandlers = {
@@ -12,15 +22,7 @@ const handlers: FakeHandlers = {
 		if (household) db.patch(household._id, { name: args.name })
 		return { success: true }
 	},
-	// Key cursors, like Convex: a page starts after the last id of the page before it. Ordered by
-	// sortKey, so a test can insert at the front.
-	"recipes:list": ({ db }, args: { limit: number; cursor?: string }) => {
-		const all = db.all("recipes").sort((a, b) => Number(a.sortKey) - Number(b.sortKey))
-		const start = args.cursor ? all.findIndex((r) => r._id === args.cursor) + 1 : 0
-		const page = all.slice(start, start + args.limit)
-		const more = start + args.limit < all.length
-		return { recipes: page, hasMore: more, cursor: more ? (page.at(-1)?._id ?? null) : null }
-	},
+	"recipes:list": listRecipes,
 	"recipes:create": ({ db }, args: { title: string; sortKey: number }) => ({
 		id: db.insert("recipes", { ...args }),
 	}),
@@ -254,6 +256,42 @@ test("while later pages reload after a live insert, no row already shown disappe
 	expect(titles(pages.get())).toEqual(settled)
 	expect(pages.get()).toMatchObject({ hasMore: true })
 	for (const step of seen.slice(0, -1)) expect(step.slice(0, 7)).toEqual(["Recipe 0", ...shown])
+})
+
+test("a reloading page that fails keeps the rows on screen, and Retry settles the list", async () => {
+	let broken: string | undefined
+	const fake = createFakeBackend({
+		handlers: {
+			...handlers,
+			"recipes:list": (ctx, args: { limit: number; cursor?: string }) => {
+				if (args.cursor && args.cursor === broken) throw new Error("[Request ID: x] Server Error")
+				return listRecipes(ctx, args)
+			},
+		},
+		seed: (db) => {
+			for (let i = 1; i <= 6; i++) db.insert("recipes", { title: `Recipe ${i}`, sortKey: i })
+		},
+	})
+	const connection = observeConnection(fake.client, { clock: createFakeClock() })
+	const pages = track(observePages(fake.client, recipePages, { connection }))
+	await fake.settle()
+	pages.loadMore()
+	await fake.settle()
+	pages.loadMore()
+	await fake.settle()
+	// Page two will restart after Recipe 1, and that read fails.
+	broken = fake.db.all("recipes").find((r) => r.title === "Recipe 1")?._id
+	await fake.client.mutation(api.recipes.create, { title: "Recipe 0", sortKey: 0 } as never)
+	await fake.settle()
+	const all = ["Recipe 0", "Recipe 1", "Recipe 2", "Recipe 3", "Recipe 4", "Recipe 5", "Recipe 6"]
+	expect(titles(pages.get())).toEqual(all)
+	expect(pages.get()).toMatchObject({ status: "ready", moreError: { code: "server_error" } })
+	broken = undefined
+	pages.loadMore()
+	await fake.settle()
+	expect(titles(pages.get())).toEqual(all.slice(0, 6))
+	expect(pages.get()).toMatchObject({ hasMore: true, loadingMore: false })
+	expect(pages.get()).not.toHaveProperty("moreError")
 })
 
 /** A screen subscribed to the store: starts the live query, as a mounted component does. */
