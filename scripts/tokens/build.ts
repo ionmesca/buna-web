@@ -154,6 +154,9 @@ function typeQuartet(role: string, [size, line, weight, tracking]: readonly numb
 	]
 }
 
+const floored = (role: string, [size]: readonly number[]) =>
+	`--text-${role}: max(16px, calc(var(--type-unit) * ${n((size ?? 0) / 16)}));`
+
 export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 	const colors = buildColors(t)
 	const L: string[] = []
@@ -284,6 +287,20 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 			Object.entries(COMPACT_TYPE).flatMap(([role, q]) => typeQuartet(kebab(role), q)),
 			2,
 		),
+		"\t}",
+		// iOS zooms into a field whose text is under 16px, so on touch every role floors at 16px
+		// inside form fields, in both densities.
+		"\t@media (pointer: coarse) {",
+		"\t\t:where(input, textarea, select),",
+		'\t\t[data-density="comfortable"] :where(input, textarea, select) {',
+		...indent(typeRoles.map(([role, q]) => floored(role, q)), 3),
+		"\t\t}",
+		'\t\t[data-density="compact"] :where(input, textarea, select) {',
+		...indent(
+			Object.entries(COMPACT_TYPE).map(([role, q]) => floored(kebab(role), q)),
+			3,
+		),
+		"\t\t}",
 		"\t}",
 		"\t:root,",
 		"\t[data-theme] {",

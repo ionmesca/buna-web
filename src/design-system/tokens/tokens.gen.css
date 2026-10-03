@@ -371,6 +371,37 @@
 		--text-micro--letter-spacing: 0em;
 		--text-micro--font-weight: 600;
 	}
+	@media (pointer: coarse) {
+		:where(input, textarea, select),
+		[data-density="comfortable"] :where(input, textarea, select) {
+			--text-title: max(16px, calc(var(--type-unit) * 1.75));
+			--text-row-title: max(16px, calc(var(--type-unit) * 1.0625));
+			--text-body: max(16px, calc(var(--type-unit) * 1.0625));
+			--text-tab: max(16px, calc(var(--type-unit) * 0.9375));
+			--text-subtitle: max(16px, calc(var(--type-unit) * 0.9375));
+			--text-subtitle-strong: max(16px, calc(var(--type-unit) * 0.9375));
+			--text-group-label: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-footnote: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-caption: max(16px, calc(var(--type-unit) * 0.75));
+			--text-diff: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-display: max(16px, calc(var(--type-unit) * 1.75));
+			--text-micro: max(16px, calc(var(--type-unit) * 0.6875));
+		}
+		[data-density="compact"] :where(input, textarea, select) {
+			--text-title: max(16px, calc(var(--type-unit) * 1.5));
+			--text-display: max(16px, calc(var(--type-unit) * 1.75));
+			--text-row-title: max(16px, calc(var(--type-unit) * 0.875));
+			--text-body: max(16px, calc(var(--type-unit) * 0.875));
+			--text-tab: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-subtitle: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-subtitle-strong: max(16px, calc(var(--type-unit) * 0.8125));
+			--text-group-label: max(16px, calc(var(--type-unit) * 0.75));
+			--text-footnote: max(16px, calc(var(--type-unit) * 0.75));
+			--text-caption: max(16px, calc(var(--type-unit) * 0.75));
+			--text-diff: max(16px, calc(var(--type-unit) * 0.75));
+			--text-micro: max(16px, calc(var(--type-unit) * 0.6875));
+		}
+	}
 	:root,
 	[data-theme] {
 		--color-action-ordinary: var(--color-label-primary);

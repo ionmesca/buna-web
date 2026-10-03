@@ -255,6 +255,14 @@ describe("layout and type plumbing", () => {
 		)
 	})
 
+	it("on touch, a form field never renders a type role under 16px (iOS would zoom)", () => {
+		const coarse = block("@media (pointer: coarse)")
+		for (const density of ["comfortable", "compact"])
+			expect(coarse).toContain(`[data-density="${density}"] :where(input, textarea, select) {`)
+		expect(coarse).toMatch(/--text-body: max\(16px, calc\(var\(--type-unit\) \* 0\.875\)\);/)
+		expect(coarse).toMatch(/--text-caption: max\(16px, calc\(var\(--type-unit\) \* 0\.75\)\);/)
+	})
+
 	it("app.css never pins the root font size (iOS Dynamic Type sets it)", () => {
 		const html = read("src/design-system/styles/app.css").match(/\n\thtml \{[^}]*\}/)?.[0] ?? ""
 		expect(html).not.toBe("")
