@@ -1,7 +1,7 @@
 // tokens.gen.css + tokens.gen.ts from the committed native snapshot and the web-only token files.
 // Run `bun run gen` after `bun run tokens:refresh` or an edit to src/design-system/tokens/web-*.ts.
-import { readFileSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { defineGenerator } from "../lib/generator.ts"
 import { buildCss, type Inputs } from "./build.ts"
 import { buildTs } from "./build-ts.ts"
@@ -26,6 +26,7 @@ export default defineGenerator({
 			motion: json("inputs/native-motion.json"),
 			fonts: json("inputs/native-fonts.json"),
 		}
+		mkdirSync(dirname(join(root, TOKENS_CSS)), { recursive: true })
 		writeFileSync(join(root, TOKENS_CSS), buildCss(inputs))
 		writeFileSync(join(root, TOKENS_TS), buildTs(inputs))
 	},
