@@ -93,10 +93,12 @@ env-set)
 	;;
 env-set-secret)
 	[[ $# -eq 1 ]] || guard_die "env-set-secret NAME (value on stdin)"
-	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL"
-	v="$(cat)"
+	v="$(cat)" # read first: nothing else in this command may consume stdin
 	[[ -n "$v" ]] || guard_die "empty value on stdin for $1"
-	guard_convex "$DEPLOYMENT" env set "$1" "$v" >/dev/null 2>&1 || {
+	guard_verify_url "$DEPLOYMENT" "$CLOUD_URL" </dev/null
+	# The CLI reads a piped value when none is given, so the secret never sits in an argument list
+	# (where `ps` would show it). printf is a builtin: no process carries it either.
+	printf %s "$v" | guard_convex "$DEPLOYMENT" env set "$1" >/dev/null 2>&1 || {
 		unset v
 		guard_die "setting $1 failed (output suppressed so the value cannot leak)"
 	}

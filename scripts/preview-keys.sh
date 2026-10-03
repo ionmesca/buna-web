@@ -1,65 +1,42 @@
 #!/usr/bin/env bash
-# Copies the shared model keys to the web preview backend without printing them. Run by the owner
-# (morning step 2), or by a session that is allowed to handle these secrets. Never by a test.
+# Puts one model key on the web preview backend without printing it. The value comes in on stdin;
+# this repo never reads a key from any deployment. Run by the owner or a self-hoster, never by a test.
 #
-#   scripts/preview-keys.sh                OPENROUTER_API_KEY and OPENAI_API_KEY
-#   scripts/preview-keys.sh --web-search   the same, plus TAVILY_API_KEY
+#   pbpaste | scripts/preview-keys.sh OPENROUTER_API_KEY        from the clipboard (macOS)
+#   op read 'op://<vault>/<item>/credential' | scripts/preview-keys.sh OPENAI_API_KEY
+#                                                                from a password manager's CLI
+#   (cd <a backend checkout> && bunx convex env get OPENAI_API_KEY) | scripts/preview-keys.sh OPENAI_API_KEY
+#                                                                from a deployment you run (your command,
+#                                                                in your checkout; nothing is shown)
+#   scripts/preview-keys.sh TAVILY_API_KEY                       in a terminal: paste it, input hidden
 #
-# Reads: one `convex env get NAME` per key from the dev deployment named in the main backend
-# checkout's .env.local ($PREVIEW_KEYS_SOURCE_DIR, default ~/Developer/buna-agent). That is the one
-# read this repo makes of a deployment the guard otherwise refuses: named keys only, never
-# `env list`, never a prod: deployment, never with a deploy key in reach.
-# Writes: through scripts/backend-preview.sh env-set-secret (the guard), value on stdin.
-# Nothing is echoed; a key that is not set at the source is reported by name and skipped.
+# Names: OPENROUTER_API_KEY (chat and import), OPENAI_API_KEY (voice), TAVILY_API_KEY (only if the
+# first plan may search the web). The write goes through `scripts/backend-preview.sh env-set-secret`,
+# which picks the preview deployment and refuses the shared dev and production ones; the value reaches
+# the Convex CLI on stdin, never as an argument. One key per call: one line, no spaces.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/convex-guard.sh
 source "$here/lib/convex-guard.sh"
 
-names=(OPENROUTER_API_KEY OPENAI_API_KEY)
-case "${1:-}" in
-"") ;;
---web-search) names+=(TAVILY_API_KEY) ;;
-*) guard_die "unknown option '$1' (see the header of this script)" ;;
+[[ $# -eq 1 ]] || guard_die "one name, value on stdin: pbpaste | scripts/preview-keys.sh OPENAI_API_KEY"
+case "$1" in
+OPENROUTER_API_KEY | OPENAI_API_KEY | TAVILY_API_KEY) name="$1" ;;
+*) guard_die "'$1' is not a model key this script sets (OPENROUTER_API_KEY, OPENAI_API_KEY, TAVILY_API_KEY)" ;;
 esac
 
-SOURCE_DIR="${PREVIEW_KEYS_SOURCE_DIR:-$HOME/Developer/buna-agent}"
-[[ -d "$SOURCE_DIR/convex" ]] || guard_die "$SOURCE_DIR is not a Convex backend checkout"
+if [[ -t 0 ]]; then
+	IFS= read -rs -p "Paste $name (hidden), then press Return: " value
+	echo >&2
+else
+	value="$(cat)" # drops the trailing newline `convex env get` and clipboards add
+fi
+value="${value%$'\r'}"
+[[ -n "$value" ]] || guard_die "no value for $name on stdin"
+if [[ "$value" == *[[:space:]]* ]]; then
+	unset value
+	guard_die "the value for $name has a space or a line break; pipe exactly one key"
+fi
 
-# The source must be a cloud dev deployment, and nothing the CLI reads there may retarget it.
-for f in "$SOURCE_DIR/.env.local" "$SOURCE_DIR/.env"; do
-	[[ -f "$f" ]] || continue
-	found="$(bun "$GUARD_LIB/dotenv-peek.ts" set "$f" CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT_TOKEN \
-		CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_OVERRIDE_ACCESS_TOKEN)" ||
-		guard_die "could not read $f"
-	[[ -z "$found" ]] || guard_die "$f sets $(echo $found); refusing to read keys next to a deploy key"
-done
-SOURCE="$(guard_dotenv_get "$SOURCE_DIR/.env.local" CONVEX_DEPLOYMENT)"
-[[ "$SOURCE" =~ ^dev:[a-z]+-[a-z]+-[0-9]+$ ]] || guard_die "the source must be a dev: deployment, got '${SOURCE:-<none>}'"
-
-# The target is checked by backend-preview.sh; this only refuses a copy onto itself.
-TARGET="$(bun "$GUARD_LIB/dotenv-peek.ts" get "$BACKEND_DIR/.env.preview" CONVEX_DEPLOYMENT)"
-[[ -n "$TARGET" && "$TARGET" != "$SOURCE" ]] || guard_die "the preview target is missing or is the source"
-
-source_get() { # NAME → value on stdout, nothing else
-	(
-		cd "$SOURCE_DIR"
-		env -u CONVEX_DEPLOY_KEY -u CONVEX_DEPLOYMENT_TOKEN -u CONVEX_OVERRIDE_ACCESS_TOKEN \
-			-u CONVEX_SELF_HOSTED_URL -u CONVEX_SELF_HOSTED_ADMIN_KEY -u CONVEX_URL \
-			CONVEX_DEPLOYMENT="$SOURCE" PATH="$NODE22_BIN:$PATH" bunx convex env get "$1" 2>/dev/null
-	)
-}
-
-copied=0
-for name in "${names[@]}"; do
-	set +e
-	present="$(source_get "$name" | wc -c | tr -d ' ')"
-	set -e
-	if [[ "${present:-0}" -le 1 ]]; then
-		echo "preview-keys: $name is not set on the source; skipped"
-		continue
-	fi
-	source_get "$name" | "$here/backend-preview.sh" env-set-secret "$name"
-	copied=$((copied + 1))
-done
-echo "preview-keys: $copied key(s) copied to the preview (values not shown)"
+printf %s "$value" | "$here/backend-preview.sh" env-set-secret "$name"
+unset value
