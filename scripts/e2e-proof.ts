@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { parseDotenv, readDotenv } from "./lib/dotenv-peek.ts"
 
 const BACKEND_DIR =
 	process.env.BACKEND_DIR ?? join(process.env.HOME ?? "", "Developer/buna-agent-web")
@@ -24,7 +25,7 @@ function fail(msg: string): never {
 const ok = (msg: string) => console.log(`proof: ok: ${msg}`)
 
 const envLocal = readFileSync(join(BACKEND_DIR, ".env.local"), "utf8")
-const deployment = envLocal.match(/^CONVEX_DEPLOYMENT=([^\s#]+)/m)?.[1] ?? ""
+const deployment = parseDotenv(envLocal).CONVEX_DEPLOYMENT ?? ""
 if (
 	!/^anonymous:anonymous-[a-z0-9-]+$/.test(deployment) ||
 	!envLocal.includes(`NEXT_PUBLIC_CONVEX_URL=${CLOUD}`)
@@ -32,18 +33,17 @@ if (
 	fail("BACKEND_DIR/.env.local is not the anonymous local backend; refusing")
 // The Convex CLI also reads .env and prefers a deploy key from either file over CONVEX_DEPLOYMENT.
 for (const file of [".env.local", ".env"]) {
-	let text = ""
-	try {
-		text = readFileSync(join(BACKEND_DIR, file), "utf8")
-	} catch {
-		continue
-	}
-	if (
-		/^\s*(export\s+)?(CONVEX_DEPLOY_KEY|CONVEX_DEPLOYMENT_TOKEN|CONVEX_SELF_HOSTED_URL|CONVEX_SELF_HOSTED_ADMIN_KEY)\s*=\s*[^\s#]/m.test(
-			text,
-		)
-	)
-		fail(`BACKEND_DIR/${file} sets a deploy key or self-hosted target; refusing`)
+	const env = readDotenv(join(BACKEND_DIR, file))
+	const overrides = [
+		"CONVEX_DEPLOY_KEY",
+		"CONVEX_DEPLOYMENT_TOKEN",
+		"CONVEX_SELF_HOSTED_URL",
+		"CONVEX_SELF_HOSTED_ADMIN_KEY",
+		"CONVEX_OVERRIDE_ACCESS_TOKEN",
+	].filter((name) => env[name])
+	if (overrides.length > 0) fail(`BACKEND_DIR/${file} sets ${overrides.join(", ")}; refusing`)
+	if (env.CONVEX_DEPLOYMENT && env.CONVEX_DEPLOYMENT !== deployment)
+		fail(`BACKEND_DIR/${file} names another deployment; refusing`)
 }
 
 function convex(...args: string[]): string {
@@ -55,6 +55,7 @@ function convex(...args: string[]): string {
 	for (const k of [
 		"CONVEX_DEPLOY_KEY",
 		"CONVEX_DEPLOYMENT_TOKEN",
+		"CONVEX_OVERRIDE_ACCESS_TOKEN",
 		"CONVEX_SELF_HOSTED_URL",
 		"CONVEX_SELF_HOSTED_ADMIN_KEY",
 		"CONVEX_URL",
@@ -69,6 +70,11 @@ function convex(...args: string[]): string {
 	if (r.exitCode !== 0) fail(`convex ${args[0]} ${args[1] ?? ""} exited ${r.exitCode}`)
 	return r.stdout.toString().trim()
 }
+
+// Before the first write: the CLI must resolve to the local backend, whatever the files said.
+const target = (JSON.parse(convex("function-spec")) as { url?: string }).url
+if (target !== CLOUD)
+	fail(`the Convex CLI resolved to ${target ?? "nothing"}, not ${CLOUD}; refusing`)
 
 const { householdId } = JSON.parse(convex("run", "reviewer:ensureReviewerHousehold", "{}")) as {
 	householdId: string

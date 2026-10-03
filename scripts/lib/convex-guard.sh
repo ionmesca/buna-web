@@ -6,11 +6,14 @@
 #   - the shared dev and the production deployments (matched by sha256 of the name, so no
 #     deployment name is written into this repo; leak-scan stays clean)
 #   - any prod: deployment, any CONVEX_DEPLOY_KEY / CONVEX_DEPLOYMENT_TOKEN / self-hosted override,
-#     in the environment or in the backend's .env.local / .env (the CLI reads both)
-#   - `convex deploy`, `env list` (prints multiline secrets), and any --prod flag
+#     in the environment or in the backend's .env.local / .env (the CLI reads both, with dotenv;
+#     lib/dotenv-peek.ts parses them with the same grammar and never prints a secret value)
+#   - `convex deploy`, `env list` (prints multiline secrets), any --prod flag, and caller-chosen
+#     deployment flags (--env-file, --url, --admin-key, --deployment-name, --preview-name)
 #
 # Requires: BACKEND_DIR (default: the web-v1 backend worktree), bun, Node 22.
 
+GUARD_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="${BACKEND_DIR:-$HOME/Developer/buna-agent-web}"
 NODE22_BIN="${NODE22_BIN:-/opt/homebrew/opt/node@22/bin}"
 
@@ -44,22 +47,45 @@ guard_check_args() {
 	[[ "$joined" == *" deploy "* ]] && guard_die "'convex deploy' always targets production; use push"
 	[[ "$joined" == *"--prod"* ]] && guard_die "--prod is never allowed"
 	[[ "$joined" == *" env list "* || "$joined" == *" env list" ]] && guard_die "'env list' prints secrets; use env-get NAME"
-	[[ "$joined" == *"--preview-name"* || "$joined" == *"--deployment-name"* || "$joined" == *"--url "* || "$joined" == *"--admin-key"* ]] &&
+	[[ "$joined" == *"--preview-name"* || "$joined" == *"--deployment-name"* || "$joined" == *"--url"* || "$joined" == *"--admin-key"* || "$joined" == *"--env-file"* ]] &&
 		guard_die "deployment-selecting flags are owned by the guard"
 	return 0
 }
 
+# guard_dotenv_get <file> <NAME>: what dotenv loads for a NON-SECRET name (CONVEX_DEPLOYMENT, …).
+guard_dotenv_get() { bun "$GUARD_LIB/dotenv-peek.ts" get "$1" "$2"; }
+
 # guard_check_env_files: the Convex CLI loads $BACKEND_DIR/.env.local and .env (without overriding the
 # environment) and lets a deploy key found there win over the CONVEX_DEPLOYMENT the guard sets. Refuse
-# when either file sets a deploy key, a deployment token, a self-hosted target or a prod: deployment.
+# when either file gives a deploy key, a deployment token, a self-hosted target or an access token a
+# non-empty value, or names a prod:, shared dev or production deployment.
 guard_check_env_files() {
-	local f
+	local f found deployment
 	for f in "$BACKEND_DIR/.env.local" "$BACKEND_DIR/.env"; do
 		[[ -f "$f" ]] || continue
-		grep -Eq '^[[:space:]]*(export[[:space:]]+)?(CONVEX_DEPLOY_KEY|CONVEX_DEPLOYMENT_TOKEN|CONVEX_SELF_HOSTED_URL|CONVEX_SELF_HOSTED_ADMIN_KEY|CONVEX_OVERRIDE_ACCESS_TOKEN)[[:space:]]*=[[:space:]]*[^[:space:]#]' "$f" &&
-			guard_die "$f sets a deploy key, token or self-hosted target, which the Convex CLI would prefer over the guard's target"
-		grep -Eq '^[[:space:]]*(export[[:space:]]+)?CONVEX_DEPLOYMENT[[:space:]]*=[[:space:]]*["'"'"']?prod:' "$f" &&
-			guard_die "$f names a prod: deployment"
+		found="$(bun "$GUARD_LIB/dotenv-peek.ts" set "$f" CONVEX_DEPLOY_KEY CONVEX_DEPLOYMENT_TOKEN \
+			CONVEX_SELF_HOSTED_URL CONVEX_SELF_HOSTED_ADMIN_KEY CONVEX_OVERRIDE_ACCESS_TOKEN)" ||
+			guard_die "could not read $f"
+		[[ -z "$found" ]] ||
+			guard_die "$f sets $(echo $found), which the Convex CLI would prefer over the guard's target"
+		deployment="$(guard_dotenv_get "$f" CONVEX_DEPLOYMENT)" || guard_die "could not read $f"
+		[[ -z "$deployment" ]] && continue
+		[[ "$deployment" != prod:* ]] || guard_die "$f names a prod: deployment"
+		guard_check_name "${deployment#*:}"
+	done
+	return 0
+}
+
+# guard_check_local_only: before starting a local backend with no target given (convex dev in
+# anonymous mode), every CONVEX_DEPLOYMENT the CLI could read must be an anonymous local one.
+guard_check_local_only() {
+	local f deployment
+	guard_check_env_files
+	for f in "$BACKEND_DIR/.env.local" "$BACKEND_DIR/.env"; do
+		[[ -f "$f" ]] || continue
+		deployment="$(guard_dotenv_get "$f" CONVEX_DEPLOYMENT)" || guard_die "could not read $f"
+		[[ -z "$deployment" || "$deployment" =~ ^anonymous:anonymous-[a-z0-9-]+$ ]] ||
+			guard_die "$f names '$deployment'; a local backend starts only from an anonymous deployment"
 	done
 	return 0
 }

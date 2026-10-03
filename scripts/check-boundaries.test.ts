@@ -20,8 +20,23 @@ describe("network", () => {
 			"new XMLHttpRequest()",
 			'navigator.sendBeacon("/e")',
 			"const f = fetch",
+			'window["fetch"]("/g")',
 		].join("\n")
-		expect(rules("src/shell/Frame.tsx", text)).toEqual(Array(7).fill("network"))
+		expect(rules("src/shell/Frame.tsx", text)).toEqual(Array(8).fill("network"))
+	})
+
+	test("a local binding named fetch is not the global, but the global next to it still is", () => {
+		const text = [
+			"export function load({ fetch }: { fetch: (u: string) => void }) { fetch('/a') }",
+			"export const run = (fetch: () => void) => fetch()",
+			"export function later() { const fetch = make(); return fetch() }",
+			"export const leak = () => fetch('/b')",
+		].join("\n")
+		expect(rules("src/domains/plan/data.ts", text)).toEqual(["network"])
+	})
+
+	test("generated files are checked too", () => {
+		expect(rules("src/actions/mcp-vocabulary.gen.ts", 'fetch("/x")')).toEqual(["network"])
 	})
 
 	test("comments, strings, types and properties named like a global are not network calls", () => {

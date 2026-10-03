@@ -5,10 +5,11 @@
 //   - keyboard: only src/actions/shortcuts.ts listens for keys on window or document
 //     (keys on an element, such as a text field's onKeyDown, are fine anywhere)
 //
-// Both read the TypeScript AST, so comments and strings never count. Tests and stories are exempt.
+// Both read the TypeScript AST, so comments and strings never count, and a local variable or
+// parameter that happens to be called `fetch` is not the global. Generated files are checked too;
+// tests and stories are exempt.
 import ts from "typescript"
 import {
-	isGenerated,
 	isTestOrStory,
 	lineOf,
 	listRepoFiles,
@@ -29,7 +30,7 @@ export function findBoundaryViolations(files: SourceFile[]): Violation[] {
 	for (const file of files) {
 		const { path } = file
 		if (!path.startsWith("src/") || !/\.tsx?$/.test(path)) continue
-		if (isGenerated(path) || isTestOrStory(path)) continue
+		if (isTestOrStory(path)) continue
 		violations.push(...checkFile(file))
 	}
 	return violations
@@ -70,18 +71,88 @@ function checkFile(file: SourceFile): Violation[] {
 	return violations
 }
 
-/** `fetch(…)`, `new WebSocket(…)`, `window.fetch`, `navigator.sendBeacon`: the global name, or undefined. */
+/** `fetch(…)`, `new WebSocket(…)`, `window.fetch`, `window["fetch"]`, `navigator.sendBeacon`: the
+ * global it reaches, or undefined. */
 function networkAccess(node: ts.Node): string | undefined {
-	if (ts.isPropertyAccessExpression(node)) {
-		const owner = node.expression.getText()
-		const name = node.name.text
+	const member = memberAccess(node)
+	if (member) {
+		const [owner, name] = member
 		if (name === "sendBeacon" && /^(window\.|globalThis\.|self\.)?navigator$/.test(owner))
 			return "navigator.sendBeacon"
 		if (NETWORK_GLOBALS.has(name) && GLOBAL_OBJECTS.has(owner)) return `${owner}.${name}`
 		return undefined
 	}
 	if (!ts.isIdentifier(node) || !NETWORK_GLOBALS.has(node.text)) return undefined
-	return isGlobalReference(node) ? node.text : undefined
+	return isGlobalReference(node) && !isShadowed(node) ? node.text : undefined
+}
+
+/** [owner text, member name] for `a.b` and `a["b"]`. */
+function memberAccess(node: ts.Node): [string, string] | undefined {
+	if (ts.isPropertyAccessExpression(node)) return [node.expression.getText(), node.name.text]
+	if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression))
+		return [node.expression.getText(), node.argumentExpression.text]
+	return undefined
+}
+
+/** True when an enclosing scope declares the name (a parameter, variable, function or import). */
+function isShadowed(node: ts.Identifier): boolean {
+	for (let scope: ts.Node | undefined = node.parent; scope; scope = scope.parent)
+		if (scopeDeclares(scope, node.text)) return true
+	return false
+}
+
+function scopeDeclares(scope: ts.Node, name: string): boolean {
+	if (ts.isFunctionLike(scope)) {
+		if (scope.parameters.some((p) => bindsName(p.name, name))) return true
+		return ts.isFunctionExpression(scope) && scope.name?.text === name
+	}
+	if (ts.isCatchClause(scope))
+		return scope.variableDeclaration ? bindsName(scope.variableDeclaration.name, name) : false
+	if (ts.isForStatement(scope) || ts.isForInStatement(scope) || ts.isForOfStatement(scope)) {
+		const init = scope.initializer
+		return (
+			!!init &&
+			ts.isVariableDeclarationList(init) &&
+			init.declarations.some((d) => bindsName(d.name, name))
+		)
+	}
+	if (
+		ts.isBlock(scope) ||
+		ts.isSourceFile(scope) ||
+		ts.isModuleBlock(scope) ||
+		ts.isCaseClause(scope) ||
+		ts.isDefaultClause(scope)
+	)
+		return scope.statements.some((statement) => statementDeclares(statement, name))
+	return false
+}
+
+function statementDeclares(statement: ts.Statement, name: string): boolean {
+	if (ts.isVariableStatement(statement))
+		return statement.declarationList.declarations.some((d) => bindsName(d.name, name))
+	if (
+		ts.isFunctionDeclaration(statement) ||
+		ts.isClassDeclaration(statement) ||
+		ts.isEnumDeclaration(statement)
+	)
+		return statement.name?.text === name
+	if (ts.isImportDeclaration(statement)) {
+		const clause = statement.importClause
+		if (!clause) return false
+		if (clause.name?.text === name) return true
+		const bindings = clause.namedBindings
+		if (!bindings) return false
+		if (ts.isNamespaceImport(bindings)) return bindings.name.text === name
+		return bindings.elements.some((element) => element.name.text === name)
+	}
+	return false
+}
+
+function bindsName(binding: ts.BindingName, name: string): boolean {
+	if (ts.isIdentifier(binding)) return binding.text === name
+	return binding.elements.some(
+		(element) => !ts.isOmittedExpression(element) && bindsName(element.name, name),
+	)
 }
 
 /** True when an identifier reads a global, not when it names a property, a key or a declaration. */

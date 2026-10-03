@@ -40,6 +40,15 @@ describe("leak-scan", () => {
 		const convex = `${["prod", "quiet-heron-42"].join(":")}|${"eyJ2Mjo".repeat(5)}`
 		expect(scan("docs/setup.md", `Paste ${openai} into Settings.`)).toEqual(["credential"])
 		expect(scan("scripts/x.sh", `deploy --key '${convex}'`)).toEqual(["credential"])
+		const jwt = ["eyJhbGciOiJSUzI1", "eyJzdWIiOiJrNzE5", "q3Lr8Wm2Xb9Kp4Lz"].join(".")
+		expect(scan("fixtures/wire/session.json", `{"token": "${jwt}"}`)).toEqual(["credential"])
+	})
+
+	test("a fake key must say so itself; a word elsewhere on the line is no excuse", () => {
+		const real = ["sk", "proj", "q7Rt2Wm9Xb4Kp1Lz8Vn3Hc6Jd"].join("-")
+		const fake = ["sk", "fake", "local", "0000000000000000"].join("-")
+		expect(scan("docs/a.md", `For example: ${real}`)).toEqual(["credential"])
+		expect(scan("docs/a.md", `export OPENAI_API_KEY=${fake}`)).toEqual([])
 	})
 
 	test("finds a credential assigned by name, but not placeholders, expansions, fakes or code", () => {
@@ -49,6 +58,9 @@ describe("leak-scan", () => {
 		])
 		expect(
 			scan("scripts/x.sh", `\t${assign("RESEND_API_KEY", '"re_4kT9mQ2xW7"')} bun run`),
+		).toEqual(["credential"])
+		expect(
+			scan("deploy.yml", `  ${["BETTER_AUTH_SECRET", "a8f3c91e7b2d4f60"].join(": ")}`),
 		).toEqual(["credential"])
 		expect(
 			scan(

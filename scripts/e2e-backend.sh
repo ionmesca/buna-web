@@ -33,7 +33,7 @@ LOCAL_DEPLOYMENT=""
 local_deployment() {
 	LOCAL_DEPLOYMENT=""
 	[[ -f "$BACKEND_DIR/.env.local" ]] || return 0
-	LOCAL_DEPLOYMENT="$(sed -nE 's/^CONVEX_DEPLOYMENT=([^ #]+).*/\1/p' "$BACKEND_DIR/.env.local" | head -1)"
+	LOCAL_DEPLOYMENT="$(guard_dotenv_get "$BACKEND_DIR/.env.local" CONVEX_DEPLOYMENT)"
 	[[ -n "$LOCAL_DEPLOYMENT" ]] || return 0
 	[[ "$LOCAL_DEPLOYMENT" =~ ^anonymous:anonymous-[a-z0-9-]+$ ]] ||
 		guard_die "$BACKEND_DIR/.env.local names '$LOCAL_DEPLOYMENT', not an anonymous local deployment"
@@ -45,17 +45,24 @@ wait_for() { # url seconds
 	return 1
 }
 
-lconvex() {
+# Before the first write of this run: the CLI must resolve the local deployment to $CLOUD.
+VERIFIED=""
+verify_local() {
 	local_deployment
 	[[ -n "$LOCAL_DEPLOYMENT" ]] || guard_die "no local deployment yet; run: scripts/e2e-backend.sh up"
+	[[ -n "$VERIFIED" ]] || guard_verify_url "$LOCAL_DEPLOYMENT" "$CLOUD"
+	VERIFIED=1
+}
+
+lconvex() {
+	verify_local
 	guard_convex "$LOCAL_DEPLOYMENT" "$@"
 }
 
 apply_env() {
 	local kv
 	# Validate the target here: the calls below silence their output, refusals included.
-	local_deployment
-	[[ -n "$LOCAL_DEPLOYMENT" ]] || guard_die "no local deployment yet; run: scripts/e2e-backend.sh up"
+	verify_local
 	for kv in "SITE_URL=$WEB_ORIGIN" "BUNA_WEB_ORIGINS=$WEB_ORIGIN" BUNA_INAPP_AGENT=1 BUNA_AGENT_UNMETERED=1 \
 		OPENROUTER_API_KEY=fake-local BUNA_AGENT_PROVIDER=openai OPENAI_API_KEY=fake-local \
 		"OPENAI_BASE_URL=http://127.0.0.1:$FAKE_PORT/v1" "OPENROUTER_BASE_URL=http://127.0.0.1:$FAKE_PORT/v1" \
@@ -80,7 +87,7 @@ up)
 		wait_for "http://127.0.0.1:$FAKE_PORT/health" 15 || guard_die "fake OpenAI server did not start (see $STATE/fake-openai.out)"
 	fi
 	if ! curl -s -o /dev/null "$CLOUD/version"; then
-		guard_check_env_files
+		guard_check_local_only
 		(cd "$BACKEND_DIR" && CONVEX_AGENT_MODE=anonymous nohup bunx convex dev --typecheck disable --tail-logs disable </dev/null >"$STATE/convex-dev.out" 2>&1 &
 			echo $! >"$STATE/convex-dev.pid")
 		for _ in $(seq 1 180); do grep -q "Convex functions ready" "$STATE/convex-dev.out" 2>/dev/null && break; grep -qE "✖|ERROR" "$STATE/convex-dev.out" 2>/dev/null && break; sleep 1; done

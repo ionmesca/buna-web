@@ -62,20 +62,26 @@ const KEY_SHAPES: RegExp[] = [
 	/\bAIza[0-9A-Za-z_-]{35}\b/, // Google API key
 	/\b[rs]k_live_[A-Za-z0-9]{16,}/, // Stripe live keys
 	/\b(?:prod|dev|preview|project):[A-Za-z0-9:_-]+\|[A-Za-z0-9+/=_-]{20,}/, // Convex deploy key
+	/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, // a signed JWT (session token)
 	/-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ]
-/** NAME=value where NAME says it holds a credential (shell, .env, docs, code). */
+/** NAME=value or NAME: value where NAME says it holds a credential (shell, .env, YAML, docs, code). */
 const SECRET_ASSIGNMENT =
-	/\b[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|DEPLOY_KEY|ADMIN_KEY|ACCESS_KEY)[A-Z0-9_]*\s*=\s*("[^"]*"|'[^']*'|[^\s"'#;&|)]+)/g
-/** Values that are clearly not a credential: placeholders, expansions, fakes, canaries, code. */
+	/\b[A-Z][A-Z0-9_]*(?:SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|PRIVATE_KEY|DEPLOY_KEY|ADMIN_KEY|ACCESS_KEY)[A-Z0-9_]*(?:\s*=\s*|:\s+)("[^"]*"|'[^']*'|[^\s"'#;&|),}]+)/g
+/** Values that are clearly not a credential: placeholders, expansions, fakes, canaries. */
 const NOT_A_SECRET =
-	/^$|^[<$*]|\$[({]|\.\.\.|…|fake|dummy|example|placeholder|changeme|redacted|your[-_]|buna-canary-|^[A-Za-z_$][\w$]*(?:\.[\w$]+)+$/i
-/** Real secrets mix letters and digits and are not short. */
+	/^$|^[<$*]|\$[({]|\.\.\.|…|fake|dummy|example|placeholder|changeme|redacted|your[-_]|buna-canary-/i
+/** A fake credential says so in itself; a word elsewhere on the line does not excuse a real one. */
+const FAKE_KEY = /fake|example|dummy|placeholder/i
+/** Real secrets mix letters and digits and are not short (code such as process.env.X has no digits). */
 const looksReal = (value: string) =>
 	value.length >= 12 && /\d/.test(value) && /[A-Za-z]/.test(value)
 
 function hasCredential(line: string): boolean {
-	if (KEY_SHAPES.some((shape) => shape.test(line)) && !/fake|example/i.test(line)) return true
+	for (const shape of KEY_SHAPES) {
+		const key = line.match(shape)?.[0]
+		if (key && !FAKE_KEY.test(key)) return true
+	}
 	for (const [, raw = ""] of line.matchAll(SECRET_ASSIGNMENT)) {
 		const value = raw.replace(/^["']|["']$/g, "")
 		if (!NOT_A_SECRET.test(value) && looksReal(value)) return true

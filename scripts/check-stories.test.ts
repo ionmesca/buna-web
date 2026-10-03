@@ -27,7 +27,7 @@ test("every shared component in the design system needs a sibling story; screens
 	])
 })
 
-test("a story file must hold a meta and at least one story", () => {
+test("a story file must hold at least one story Storybook can index, in either CSF form", () => {
 	expect(
 		rules([
 			["src/design-system/icons/Icon.tsx"],
@@ -38,6 +38,11 @@ test("a story file must hold a meta and at least one story", () => {
 			[
 				"src/design-system/primitives/tabs.stories.tsx",
 				"const m = {}\nconst A = {}\nexport { m as default, A }\n",
+			],
+			["src/design-system/primitives/badge.tsx"],
+			[
+				"src/design-system/primitives/badge.stories.tsx",
+				'import preview from "../../../.storybook/preview"\nconst meta = preview.meta({})\nexport const Plain = meta.story({})\n',
 			],
 		]),
 	).toEqual([

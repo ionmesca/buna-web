@@ -3,10 +3,10 @@
 //
 // Applies to every .tsx under src/design-system (primitives, components, icons, doodles, …)
 // except tokens/, styles/ and hooks/. The sibling story may be .stories.tsx or .stories.ts, and
-// must be runnable: a default export (the meta) and at least one named story.
+// must be runnable: Storybook's CSF reader finds at least one story in it.
 // Light, dark, phone and desktop come from the Storybook globals in .storybook/preview.tsx
 // (P0.2), so each story runs in every mode without repeating them per file.
-import ts from "typescript"
+import { loadCsf } from "storybook/internal/csf-tools"
 import { listRepoFiles, readSources, report, type SourceFile, type Violation } from "./lib/repo.ts"
 
 const SHARED_UI = /^src\/design-system\/(?!(tokens|styles|hooks)\/).+\.tsx$/
@@ -32,37 +32,23 @@ export function findStoryViolations(files: SourceFile[]): Violation[] {
 			violations.push({
 				file: file.path,
 				rule: "story-not-runnable",
-				message: "a story file needs `export default meta` and at least one named story export.",
+				message: "Storybook finds no story here: add a meta and at least one story.",
 			})
 	return violations
 }
 
+/** Parsed by Storybook's own CSF reader, so classic meta + stories and CSF factories
+ * (`preview.meta()` / `meta.story()`) both count, exactly as Storybook will index them. */
 function isRunnable({ path, text }: SourceFile): boolean {
-	const kind = path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-	const source = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, false, kind)
-	let meta = false
-	let stories = 0
-	for (const statement of source.statements) {
-		if (ts.isExportAssignment(statement) && !statement.isExportEquals) meta = true
-		else if (ts.isExportDeclaration(statement) && statement.exportClause) {
-			if (!ts.isNamedExports(statement.exportClause)) continue
-			for (const element of statement.exportClause.elements)
-				if (element.name.text === "default") meta = true
-				else stories++
-		} else if (isExported(statement)) {
-			if (ts.isVariableStatement(statement))
-				stories += statement.declarationList.declarations.length
-			else if (ts.isFunctionDeclaration(statement)) stories++
-		}
+	try {
+		const csf = loadCsf(text, {
+			fileName: path,
+			makeTitle: (title?: string) => title ?? path,
+		}).parse()
+		return csf.stories.length > 0
+	} catch {
+		return false
 	}
-	return meta && stories > 0
-}
-
-function isExported(node: ts.Statement): boolean {
-	return (
-		ts.canHaveModifiers(node) &&
-		(ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
-	)
 }
 
 if (import.meta.main) {
