@@ -152,12 +152,20 @@ interface Watcher {
  */
 const watchers = new WeakMap<BackendClient, Map<string, Set<Watcher>>>()
 
-function watchersOf(client: BackendClient, key: string): Set<Watcher> {
+/** Joins the watchers of one query; the returned function leaves (and forgets an empty group). */
+function join(client: BackendClient, key: string, watcher: Watcher) {
 	const byKey = watchers.get(client) ?? new Map<string, Set<Watcher>>()
 	watchers.set(client, byKey)
-	const set = byKey.get(key) ?? new Set<Watcher>()
-	byKey.set(key, set)
-	return set
+	const group = byKey.get(key) ?? new Set<Watcher>()
+	byKey.set(key, group)
+	group.add(watcher)
+	return {
+		group,
+		leave() {
+			group.delete(watcher)
+			if (group.size === 0 && byKey.get(key) === group) byKey.delete(key)
+		},
+	}
 }
 
 /** Observes one query. "skip" stays loading and never asks the backend. */
@@ -180,9 +188,7 @@ export function observeQuery<T>(
 				store.emit()
 			},
 		}
-		const key = specKey(spec as QuerySpec<unknown>)
-		const group = watchersOf(client, key)
-		group.add(self)
+		const { group, leave } = join(client, specKey(spec as QuerySpec<unknown>), self)
 		const stopConnection = connection.subscribe(store.emit)
 		retry = () => {
 			const all = [...group]
@@ -190,8 +196,7 @@ export function observeQuery<T>(
 			for (const watcher of all) watcher.start()
 		}
 		return () => {
-			group.delete(self)
-			if (group.size === 0) watchers.get(client)?.delete(key)
+			leave()
 			stopWatch()
 			stopConnection()
 		}
@@ -241,3 +246,28 @@ export function observeQuery<T>(
 		subscribe: store.subscribe,
 	}
 }
+
+/**
+ * Starts loading a query a route is about to show and holds it for `holdMs` (Convex's own default),
+ * so the screen that mounts next finds it warm. The hold joins the query's watchers: a Retry
+ * releases it with the rest instead of letting a hidden subscription keep the error alive.
+ */
+export function prewarmQuery(
+	client: BackendClient,
+	spec: QuerySpec<unknown>,
+	{ clock, holdMs = PREWARM_HOLD_MS }: { clock: Clock; holdMs?: number },
+): void {
+	const unsubscribe = client.watchQuery(spec.ref, spec.args).onUpdate(() => {})
+	let held = true
+	const release = () => {
+		if (!held) return
+		held = false
+		unsubscribe()
+		cancel()
+		leave()
+	}
+	const { leave } = join(client, specKey(spec), { stop: release, start: () => {} })
+	const cancel = clock.after(holdMs, release)
+}
+
+export const PREWARM_HOLD_MS = 5000

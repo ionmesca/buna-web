@@ -129,7 +129,6 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 			await gate.ready()
 			return live.runQuery(getFunctionName(ref), args)
 		},
-		prewarmQuery: () => {},
 		connectionState: gate.state,
 		subscribeToConnectionState: (cb: (state: unknown) => void) => {
 			gate.listeners.add(cb)

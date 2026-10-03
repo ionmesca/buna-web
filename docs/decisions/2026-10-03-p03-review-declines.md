@@ -11,3 +11,20 @@
   summaries. Nothing was declined.
 - Consequence: The contract tests on the local backend remain unrun tonight (see
   2026-10-03-p03-fake-backend-limits.md); the Lead runs `bun run test:contract` in INT.
+
+## Re-review
+
+- Date: 2026-10-04 (P0.3)
+- Context: gpt-6-astra re-reviewed the fixes (`fd483c5..cb6ab68`, before the rebase onto
+  `307ea0d`): 7 fixed, 3 partly fixed (one P1, one P2, one P3), and one new P2 from the paging fix
+  (`reviews/p03-astra-rereview.txt`).
+- Decision: Fixed all four, each with a test shown failing first. P1: any sign of work (a change,
+  result, tool call, text or reasoning) marks a chat turn as ran, so an unreadable turn header
+  followed by a change and an error is `unknown`, not `rejected`. P2: prewarming moved off the
+  client seam into `prewarmQuery` in query.ts, which holds the query as one of its watchers, so
+  Retry releases it too. P2 (new): while pages after a moved boundary reload, the rows that were on
+  screen stay after the fresh ones, so the list never collapses. P3: tool results are clipped to
+  their serialized size, so quotes and control characters cannot push them past 1,500. Nothing was
+  declined.
+- Consequence: A removed row can linger at the end of a paged list for one round trip while later
+  pages reload. `BackendClient` no longer offers `prewarmQuery`; screens prewarm with `usePrewarm`.

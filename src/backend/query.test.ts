@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest"
 import { api } from "./api.gen"
 import { createFakeBackend, createFakeClock, type FakeHandlers } from "./fake"
 import { observePages, type PagedSpec } from "./pages"
-import { type Observed, observeConnection, observeQuery, querySpec } from "./query"
+import { type Observed, observeConnection, observeQuery, prewarmQuery, querySpec } from "./query"
 
 // One household doc and a recipe table, served by test handlers through the fake client.
 const handlers: FakeHandlers = {
@@ -134,6 +134,20 @@ describe("observeQuery", () => {
 		expect(settings.get()).toMatchObject({ status: "ready" })
 	})
 
+	test("retry also recovers a query a route prewarmed (no hidden subscription keeps the error)", async () => {
+		const { fake, clock, connection } = setup()
+		fake.failQuery("households:getHousehold", new Error("[Request ID: x] Server Error"))
+		prewarmQuery(fake.client, household, { clock })
+		const screen = track(observeQuery(fake.client, household, { connection }))
+		await fake.settle()
+		fake.failQuery("households:getHousehold", undefined)
+		const failed = screen.get()
+		expect(failed.status).toBe("error")
+		if (failed.status === "error") failed.retry()
+		await fake.settle()
+		expect(screen.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
+	})
+
 	test("an unexpected shape is an error, not a crash", async () => {
 		const { fake, connection } = setup()
 		const strict = querySpec(api.households.getHousehold, {}, () => {
@@ -220,6 +234,26 @@ test("a recipe added at the top after every page loaded leaves nothing out of re
 	pages.loadMore()
 	await fake.settle()
 	expect(titles(pages.get())).toEqual(["Recipe 0", "Recipe 1", "Recipe 2", "Recipe 3", "Recipe 4"])
+})
+
+test("while later pages reload after a live insert, no row already shown disappears", async () => {
+	const { fake, connection } = setup(6)
+	const pages = track(observePages(fake.client, recipePages, { connection }))
+	await fake.settle()
+	pages.loadMore()
+	await fake.settle()
+	pages.loadMore()
+	await fake.settle()
+	const shown = ["Recipe 1", "Recipe 2", "Recipe 3", "Recipe 4", "Recipe 5", "Recipe 6"]
+	expect(titles(pages.get())).toEqual(shown)
+	const seen: string[][] = []
+	pages.subscribe(() => seen.push(titles(pages.get())))
+	await fake.client.mutation(api.recipes.create, { title: "Recipe 0", sortKey: 0 } as never)
+	await fake.settle()
+	const settled = ["Recipe 0", ...shown.slice(0, 5)]
+	expect(titles(pages.get())).toEqual(settled)
+	expect(pages.get()).toMatchObject({ hasMore: true })
+	for (const step of seen.slice(0, -1)) expect(step.slice(0, 7)).toEqual(["Recipe 0", ...shown])
 })
 
 /** A screen subscribed to the store: starts the live query, as a mounted component does. */

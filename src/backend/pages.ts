@@ -3,7 +3,8 @@
 // an item that a live change shifts into a later page is shown once (dedupe by id). A failed later
 // page keeps everything already shown and offers `loadMore()` again as the retry.
 // When a live change moves where a page ends, the pages after it restart from the new boundary,
-// so an insert or a removal never leaves an item out of reach.
+// so an insert or a removal never leaves an item out of reach. While they reload, the rows that
+// were on screen after the fresh ones stay (a bridge), so the list never collapses mid-scroll.
 import type { FunctionReference } from "convex/server"
 import type { BackendClient } from "./client"
 import type { UserFacingError } from "./errors"
@@ -73,7 +74,48 @@ function combine<T>(
 	return moreError ? { ...ready, moreError } : ready
 }
 
+/**
+ * The fresh rows, then the rows that were on screen after the last fresh row they share, each once.
+ * Shown only while restarted pages reload; a removed row may linger for that one round trip.
+ */
+function bridge<T>(fresh: T[], shown: T[], id: (item: T) => string): T[] {
+	const at = new Map(shown.map((item, i) => [id(item), i]))
+	let from = 0
+	for (let i = fresh.length - 1; i >= 0; i--) {
+		const known = at.get(id(fresh[i] as T))
+		if (known !== undefined) {
+			from = known + 1
+			break
+		}
+	}
+	const seen = new Set(fresh.map(id))
+	return [...fresh, ...shown.slice(from).filter((item) => !seen.has(id(item)))]
+}
+
 type Page<T> = Observed<Loadable<{ items: T[]; cursor: string | null }>>
+
+const pageSpec = <T>(
+	spec: PagedSpec<T>,
+	cursor: string | null,
+): QuerySpec<{ items: T[]; cursor: string | null }> => ({
+	ref: spec.ref,
+	args: spec.args(cursor),
+	parse: spec.page,
+})
+
+/** The combined pages, bridged over what was shown while restarted pages reload. */
+function view<T>(
+	pages: Array<{ page: Page<T> }>,
+	shown: T[] | null,
+	id: (item: T) => string,
+): Paged<T> {
+	const combined = combine(
+		pages.map((entry) => entry.page.get()),
+		id,
+	)
+	if (!shown || combined.status !== "ready" || !combined.loadingMore) return combined
+	return { ...combined, items: bridge(combined.items, shown, id), loadingMore: false }
+}
 
 export function observePages<T>(
 	client: BackendClient,
@@ -85,12 +127,9 @@ export function observePages<T>(
 	let snapshot: Paged<T> = { status: "loading" }
 	let basis: unknown[] = []
 	let active = false
+	/** What was on screen when pages restarted; cleared once every page has answered again. */
+	let shown: T[] | null = null
 
-	const pageSpec = (cursor: string | null): QuerySpec<{ items: T[]; cursor: string | null }> => ({
-		ref: spec.ref,
-		args: spec.args(cursor),
-		parse: spec.page,
-	})
 	const onChange = () => {
 		reconcile()
 		store.emit()
@@ -98,7 +137,7 @@ export function observePages<T>(
 	const addPage = (cursor: string | null) => {
 		const entry: (typeof pages)[number] = {
 			cursor,
-			page: observeQuery(client, pageSpec(cursor), options),
+			page: observeQuery(client, pageSpec(spec, cursor), options),
 		}
 		pages.push(entry)
 		if (active) entry.stop = entry.page.subscribe(onChange)
@@ -112,12 +151,14 @@ export function observePages<T>(
 			const before = pages[i - 1]?.page.get()
 			if (before?.status !== "ready") break
 			if (before.data.cursor === pages[i]?.cursor) continue
+			if (snapshot.status === "ready") shown = snapshot.items
 			for (const dropped of pages.splice(i)) dropped.stop?.()
 			break
 		}
 		const last = pages.at(-1)?.page.get()
 		if (pages.length < wanted && last?.status === "ready" && last.data.cursor !== null)
 			addPage(last.data.cursor)
+		else if (pages.every((entry) => entry.page.get().status !== "loading")) shown = null
 	}
 	const store = lazyListeners(() => {
 		active = true
@@ -134,10 +175,10 @@ export function observePages<T>(
 
 	return {
 		get() {
-			const states = pages.map((entry) => entry.page.get())
+			const states: unknown[] = [shown, ...pages.map((entry) => entry.page.get())]
 			if (states.length !== basis.length || states.some((s, i) => s !== basis[i])) {
 				basis = states
-				snapshot = combine(states, spec.id)
+				snapshot = view(pages, shown, spec.id)
 			}
 			return snapshot
 		},

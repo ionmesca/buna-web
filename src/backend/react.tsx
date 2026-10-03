@@ -5,7 +5,14 @@ import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react"
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import type { Session } from "./auth"
 import { observePages, type Paged, type PagedSpec } from "./pages"
-import { type Connection, type Loadable, observeQuery, type QuerySpec, specKey } from "./query"
+import {
+	type Connection,
+	type Loadable,
+	observeQuery,
+	prewarmQuery,
+	type QuerySpec,
+	specKey,
+} from "./query"
 import type { BackendRuntime } from "./runtime"
 
 const RuntimeContext = createContext<BackendRuntime | null>(null)
@@ -66,8 +73,8 @@ export function usePaginatedBackendQuery<T>(
 
 /** Starts loading a query a route is about to show (call from a loader or on intent). */
 export function usePrewarm(): (spec: QuerySpec<unknown>) => void {
-	const { client } = useBackend()
-	return (spec) => client.prewarmQuery({ query: spec.ref, args: spec.args })
+	const { client, clock } = useBackend()
+	return (spec) => prewarmQuery(client, spec, { clock })
 }
 
 export function useConnection(): Connection {

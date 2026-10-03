@@ -147,3 +147,34 @@ test("long failures and long summaries are clipped, keeping code, outcome and op
 	expect(invalid).toMatchObject({ ok: false, code: "invalid_input", outcome: "not_sent" })
 	expect(invalid?.operationId).toBeTruthy()
 })
+
+test("text that grows when serialized (quotes, backslashes) still fits the cap", async () => {
+	const echo = (name: string, ok: boolean) =>
+		sample(name, "benign-write", {
+			load: async () => ({
+				default: {
+					run: async (_ctx, value) =>
+						ok
+							? { ok: true as const, summary: value.note, data: { echo: value.note } }
+							: { ok: false as const, code: "refused", message: value.note },
+				},
+			}),
+		})
+	const registry = createRegistry([echo("say_note", true), echo("refuse_note", false)])
+	const runner = createRunner({
+		registry,
+		client: createFakeBackend().client,
+		screen: createScreenContext(),
+	})
+	for (const name of ["say_note", "refuse_note"]) {
+		const def = registry.get(name)
+		if (!def) throw new Error(`missing ${name}`)
+		for (const note of ['"'.repeat(1400), "\\".repeat(1400), "\u0001".repeat(600)]) {
+			const result = await toModelContextTool(def, runner)?.execute({ note })
+			expect(JSON.stringify(result).length, name).toBeLessThanOrEqual(TOOL_RESULT_LIMIT)
+			expect(result?.operationId).toBeTruthy()
+			const text = result?.ok ? result.summary : result?.message
+			expect(text?.endsWith("…")).toBe(true)
+		}
+	}
+})

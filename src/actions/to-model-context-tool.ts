@@ -29,20 +29,42 @@ export interface ModelContextTool {
 	execute(input: unknown, options?: { signal?: AbortSignal }): Promise<ToolResult>
 }
 
-const clip = (text: string, max: number) =>
-	text.length <= max ? text : `${text.slice(0, max - 1)}…`
+const TEXT_LIMIT = 1000
+const size = (value: unknown) => JSON.stringify(value).length
+
+/**
+ * Clips `text` to at most 1,000 characters and to `budget` characters once serialized (a quote or a
+ * control character grows when escaped), ending in "…" when anything was cut.
+ */
+function clip(text: string, budget: number): string {
+	if (text.length <= TEXT_LIMIT && size(text) <= budget) return text
+	let out = ""
+	let used = size("…")
+	for (const char of text) {
+		const cost = size(char) - 2
+		if (out.length + char.length >= TEXT_LIMIT || used + cost > budget) break
+		out += char
+		used += cost
+	}
+	return `${out}…`
+}
 
 /**
  * Keeps a result within the tool output guidance: drop `data` first (the summary stays), then clip
- * the summary or message. Codes, outcomes and the operation id always survive.
+ * the summary or message to what the rest leaves room for. Codes, outcomes and the operation id
+ * always survive.
  */
 function capped(result: ActionResult): ToolResult {
-	const fits = (value: unknown) => JSON.stringify(value).length <= TOOL_RESULT_LIMIT
-	if (fits(result)) return result
-	if (!result.ok) return { ...result, message: clip(result.message, 1000) }
+	if (size(result) <= TOOL_RESULT_LIMIT) return result
+	if (!result.ok) {
+		const room = TOOL_RESULT_LIMIT - size({ ...result, message: "" }) + 2
+		return { ...result, message: clip(result.message, room) }
+	}
 	const { data: _data, ...rest } = result
 	const lean = { ...rest, truncated: true as const }
-	return fits(lean) ? lean : { ...lean, summary: clip(lean.summary, 1000) }
+	if (size(lean) <= TOOL_RESULT_LIMIT) return lean
+	const room = TOOL_RESULT_LIMIT - size({ ...lean, summary: "" }) + 2
+	return { ...lean, summary: clip(lean.summary, room) }
 }
 
 export function toModelContextTool(
