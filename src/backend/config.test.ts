@@ -55,3 +55,16 @@ test("missing or malformed values open Setup with what to set", () => {
 test("the fake backend flag wins, for the no-backend demo and stories", () => {
 	expect(readConfig({ runtime: {}, env: { fake: "1" } })).toEqual({ status: "fake", voice: false })
 })
+
+test("the HTTP actions address in the deployment field opens Setup instead of a blank page", () => {
+	// Convex refuses a .convex.site URL as its deployment URL while connecting, before anything renders.
+	expect(
+		readConfig({
+			runtime: {
+				convexUrl: "https://example.convex.site",
+				convexSiteUrl: "https://example.convex.site",
+			},
+			env: {},
+		}),
+	).toEqual({ status: "missing", missing: ["convexUrl"] })
+})

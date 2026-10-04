@@ -58,7 +58,9 @@ export function readConfig({ runtime, env }: RawConfig): BunaConfig {
 	if (env.fake === "1") return { status: "fake", voice }
 	// The pair comes from one source: a config.js deployment never borrows the build's site URL.
 	const fromRuntime = text(config.convexUrl) !== undefined
-	const convexUrl = httpUrl(fromRuntime ? text(config.convexUrl) : env.convexUrl)
+	// The HTTP actions host (.convex.site) is not a deployment URL; Convex refuses it on connect.
+	const deployment = httpUrl(fromRuntime ? text(config.convexUrl) : env.convexUrl)
+	const convexUrl = deployment?.hostname.endsWith(".convex.site") ? null : deployment
 	const explicitSite = httpUrl(fromRuntime ? text(config.convexSiteUrl) : env.convexSiteUrl)
 	const derived = convexUrl ? deriveSiteUrl(convexUrl.href) : null
 	const site = explicitSite ? withoutSlash(explicitSite) : derived
