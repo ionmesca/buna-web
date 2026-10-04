@@ -25,7 +25,7 @@
   | After INT wiring (79f4d7e), plus the root error page's small eager part | 219.8 KB |
   | The sidebar's Shopping count reads its number without the list's mapping (rules.ts) | 217.3 KB |
   | After the whole release merged (2eb1df3) | 218.7 KB |
-  | Release review 2: the could-not-open line and retries (+0.5); no dynamic import preloads its own chunk, so each import's preload list is one entry shorter (-1.4) | 217.8 KB |
+  | Release review 2: the could-not-open line and retries; no dynamic import preloads its own chunk, so each import's preload list is one entry shorter (-1.4) | 218.1 KB |
 
   `check-dist` gained `initial-js-budget`: the sum must stay at or under `INITIAL_JS_BUDGET`
   (220 KB, one constant in `scripts/check-dist.ts`), and a failure names the largest chunks and
@@ -85,26 +85,32 @@
     deploy) closes rather than leaving nothing on screen; the focus stays with or goes back to
     its trigger (the early palette field gives it back on any close), and one calm line stands
     where acknowledgements do: "Buna has been updated" (a chunk that will not load while online)
-    or "Couldn't open this", with Reload and a dismiss. It is in the first load, plain, without
-    AckBar's motion. Opening anything again takes it down; it returns if that fails too. A
+    or "Couldn't open this", with Reload and a dismiss, one row above where toasts stand. It is
+    in the first load, plain, without AckBar's motion. Anything opening again (or a new question)
+    takes it down; it returns, announced afresh, if that fails too. A
     confirmation whose dialog cannot load is a no (nothing is sent), and says so the same way.
   - Asking again works in both engines. Chromium remembers a failed module fetch until reload, so
     a retry asks for the URL its failure named with a query added (`deferred()`, the icon
     catalogue). Safari's failure names no URL; it fetches again only because no dynamic import
     preloads its own chunk (`build.modulePreload.resolveDependencies` in vite.config.ts; a fetch
     that failed through a preload link stays failed), which `check-dist` holds as
-    `dynamic-import-preloads-itself`. A part whose own shared dependency failed still needs the
-    Reload (the module graph keeps that failure).
+    `dynamic-import-preloads-itself`. Chromium's fresh copy counts only when it holds the part
+    under its own name, as a part's own chunk does (the palette, the sheets, the + popover). The
+    toast host and the confirm dialog live in chunks shared with the screens, exported under build
+    names; a second copy would split shared code, so there only a reload mends it, and the part
+    says so with Reload. A part whose own shared dependency failed also needs the Reload (the
+    module graph keeps that failure).
   - An acknowledgement that arrives before the toast host has loaded waits for it; a newer one,
     or its run's dismiss, drops the older one (one at a time, as before). While one waits, a host
     that failed is asked for again on each new acknowledgement, on a backoff, and when the
-    connection returns; the newest waiting one then shows, its Undo bound as before.
+    connection returns; the newest waiting one then shows, its Undo bound as before. One dropped
+    meanwhile (a newer one, its run's dismiss) stops the asking when nothing else waits.
   - A route that cannot draw shows the root route's error page (`src/shell/RouteError.tsx`): "Buna
     has been updated" with Reload when a chunk will not load (a tab left open across a deploy),
     "Something went wrong" with Reload otherwise. Its full page shares the boot pages' chunk; after
     a deploy that chunk is usually gone too, so the same words, mark and Reload are in the first
     load in plain parts (about 0.4 KB).
-  - Headroom is 2.2 KB. Next levers, largest first, not taken: `cn build` (the same package's
+  - Headroom is 1.9 KB. Next levers, largest first, not taken: `cn build` (the same package's
     build-time tables instead of compiling the merge config in the browser; an estimated 5 to 8 KB
     and a faster start, but class names built at runtime must be safelisted); a landing route
     preload (a small inline script in index.html that adds modulepreload links for the current
