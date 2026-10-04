@@ -59,7 +59,7 @@ export function SwapDrawer({
 					aria-label={`Instead of ${row.title}`}
 					// The drawer's card section (DrawerSection), as a list.
 					className={cn(
-						"flex flex-col overflow-hidden rounded-card bg-card shadow-hairline",
+						"flex shrink-0 flex-col overflow-hidden rounded-card bg-card shadow-hairline",
 						"[&>*+*]:border-t-(length:--hairline) [&>*+*]:border-divider",
 					)}
 				>
