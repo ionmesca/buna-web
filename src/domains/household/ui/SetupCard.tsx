@@ -33,6 +33,7 @@ function HideButton() {
 			icon="close"
 			register="content"
 			size="desktop"
+			className="size-(--touch-target) desktop:size-(--icon-button)"
 			onClick={hide}
 		/>
 	)

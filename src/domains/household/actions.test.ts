@@ -63,6 +63,23 @@ test("a refused write takes the new value back and says so", async () => {
 	expect(shown()?.defaultServings).toBe(3)
 })
 
+test("time limits that landed are named when the servings after them are refused", async () => {
+	const { fake, runner, shown } = setup()
+	fake.failNext("households:upsertHousehold", fakeDomainError("forbidden", "That didn't save."))
+	const result = await runner.run(
+		"update_household",
+		{ defaultServings: 5, schedule: { weeknightMaxMinutes: 45 } },
+		{ source: "test" },
+	)
+	expect(result).toMatchObject({
+		ok: false,
+		message: "Time limits saved. The rest wasn't: That didn't save.",
+	})
+	await fake.settle()
+	expect(shown()?.schedule?.weeknightMaxMinutes).toBe(45)
+	expect(shown()?.defaultServings).toBe(3)
+})
+
 test("there is no dinner time to set, and nothing at all is not a change", async () => {
 	const { runner } = setup()
 	const dinner = await runner.run(
