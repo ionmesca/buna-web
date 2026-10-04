@@ -35,7 +35,8 @@ async function hold(page: Page, name: string, ms: number) {
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
 		document.getAnimations().flatMap((animation) => {
-			if ((animation as Animation & { animationName?: string }).animationName === "shimmer") return []
+			if ((animation as Animation & { animationName?: string }).animationName === "shimmer")
+				return []
 			const named = animation as Animation & { transitionProperty?: string; animationName?: string }
 			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
 			return `${named.transitionProperty ?? named.animationName ?? "?"} on ${target?.getAttribute("data-shell") ?? target?.tagName ?? "?"}`
