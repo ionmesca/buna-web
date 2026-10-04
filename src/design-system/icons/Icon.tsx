@@ -1,11 +1,36 @@
 // The one icon API (owner ruling: Phosphor Regular, Fill when active). Native names, native glyphs,
 // native optical scale. The box is about 1.3 × the paired text size, so by default it follows the
 // font size it sits in (`1.3em`); pass a size token for chrome and heroes.
-import type { CSSProperties } from "react"
+//
+// The first chunk carries only the art the app frame draws (first-paint.gen.ts). The catalogue is
+// requested as soon as this module runs, so it arrives alongside the first screen's own chunk; an
+// icon drawn before then holds its box empty and fills in when it lands (no layout shift).
+import { type CSSProperties, useSyncExternalStore } from "react"
 import { cn } from "../cn"
-import { ICONS, type IconArt, type IconName } from "./catalogue.gen"
+import type { IconArt, IconName } from "./catalogue.gen"
+import { FIRST_PAINT_ICONS } from "./first-paint.gen"
 
 export type { IconName }
+
+let catalogue: Readonly<Record<IconName, IconArt>> | null = null
+const listeners = new Set<() => void>()
+const loading = import("./catalogue.gen").then((module) => {
+	catalogue = module.ICONS
+	for (const listener of [...listeners]) listener()
+})
+const subscribe = (listener: () => void) => {
+	listeners.add(listener)
+	return () => listeners.delete(listener)
+}
+
+/** Resolves once every icon can draw (stories and tests that inspect the art wait for it). */
+export function iconsReady(): Promise<void> {
+	return loading
+}
+
+function artOf(name: IconName, all: typeof catalogue): IconArt | undefined {
+	return FIRST_PAINT_ICONS[name] ?? all?.[name]
+}
 
 export const ICON_SIZE = {
 	xs: "var(--icon-xs)",
@@ -35,18 +60,19 @@ function viewBox(scale = 1): string {
 }
 
 export function Icon({ name, active = false, size = "text", label, className }: IconProps) {
-	const art: IconArt = ICONS[name]
-	const paths = active && art.fill ? art.fill : art.regular
+	const all = useSyncExternalStore(subscribe, () => catalogue)
+	const art = artOf(name, all)
+	const paths = (active && art?.fill) || art?.regular || []
 	const box = ICON_SIZE[size]
 	const style: CSSProperties = { width: box, height: box }
 	return (
 		<svg
-			viewBox={viewBox(art.scale)}
+			viewBox={viewBox(art?.scale)}
 			fill="currentColor"
 			className={cn("inline-block shrink-0", className)}
 			style={style}
 			data-icon={name}
-			data-active={active && art.fill ? "" : undefined}
+			data-active={active && art?.fill ? "" : undefined}
 			role={label ? "img" : undefined}
 			aria-label={label}
 			aria-hidden={label ? undefined : true}
@@ -59,7 +85,8 @@ export function Icon({ name, active = false, size = "text", label, className }: 
 	)
 }
 
-/** The manifest's accessible fallback name for an icon (icon-only buttons still set aria-label). */
+/** The manifest's accessible fallback name for an icon (icon-only buttons still set aria-label);
+ *  the name itself until the catalogue has loaded. */
 export function iconLabel(name: IconName): string {
-	return ICONS[name].label
+	return artOf(name, catalogue)?.label ?? name
 }

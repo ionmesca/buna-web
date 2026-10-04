@@ -1,4 +1,5 @@
 import type { Decorator, Preview } from "@storybook/react-vite"
+import { iconsReady } from "../src/design-system/icons/Icon"
 import "../src/design-system/styles/app.css"
 
 // Every story runs in each mode through globals, so a story file never repeats them
@@ -34,6 +35,9 @@ const withTheme: Decorator = (Story, context) => {
 
 const preview: Preview = {
 	decorators: [withTheme],
+	// The app loads most icon art after its first chunk; a story renders once it is all there, so a
+	// shot or an axe pass never sees an empty icon box.
+	loaders: [async () => ({ icons: await iconsReady() })],
 	globalTypes: {
 		theme: {
 			description: "Colour theme",
