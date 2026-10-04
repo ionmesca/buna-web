@@ -18,6 +18,7 @@
     "check:ds": "vitest run --project storybook && vitest run --project browser",
     "format": "biome check --write .",
     "gen": "bun scripts/check-generated.ts --write",
+    "icons": "bun scripts/pwa/render-icons.ts",
     "leak-scan": "bun scripts/leak-scan.ts",
     "test": "vitest --project unit",
     "test:browser": "vitest run --project browser",
