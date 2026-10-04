@@ -1,0 +1,60 @@
+# Library screens: what the web does differently, and why (S5)
+
+- Date: 2026-10-04 (S5)
+- Context: Plan 3.4 S5; native `CookbookView.swift`, `CollectionPageView`, `ImportsPageView.swift`,
+  `ImportReviewView.swift`, `CollectionCard.swift` (cream tag, b8cabf95). Core decisions are in
+  `2026-10-04-s5-library-core.md`.
+
+## Decisions
+
+1. **The URL holds view, query, filters, an open sheet and the import under review** (ADR 0006):
+   `/library?view=list&q=…&tags=[…]&cuisines=[…]&time=[30]&sheet=import|collection&review=<job>`.
+   Opening a sheet or a review pushes a history entry, so Back closes it; typing, filtering and the
+   view toggle replace the entry. The Imports page takes `?review=<job>` too.
+2. **Review sheets ask before dropping edits on every dismissal path.** Close, Escape and an
+   outside click all ask "Discard your edits?" when anything changed (native disables interactive
+   dismissal while edited). Untouched, they close at once.
+3. **The Imports card counts what the person owes**, as native: the badge and "N need you" count
+   only rows waiting for a caption or the recipe's text. A failed row rests (it is in Imports'
+   "Needs you" group, with Try again), and does not badge. Its glyph is native's download.
+4. **Shelves.** Collections (Want to Try first), then Cooked (made at least once or given a made
+   date; latest first, then most made) and Archived. A shelf with recipes and not one photo wears
+   the cream tag with its commonest dish drawn on it (native's rule); otherwise the 2×2 mosaic.
+   The tag photo lives at `public/art/tags/tag-cream.webp` (640 px, from native's asset), beside
+   P0.2's art, since no shared tag art existed. The rail renders only once collections and
+   imports have answered, so a late Imports card never shifts a snapped phone rail.
+5. **Only the doors when there is nothing at all.** With every recipe archived the rail stays (so
+   Archived and Restore are reachable) and the doors sit under Everything.
+6. **A failed later page says so.** "Couldn't load the rest of your library" with Retry under the
+   grid (and on collection pages, whose members come from the loaded Library). A failed
+   collections query on a collection page says "Couldn't load this collection" with Retry, never
+   "This collection isn't here".
+7. **The recipe ⋯ menu is local until S6 lands.** `libraryMenu` in `ui/recipe-menu.ts` builds the
+   same entries S6's Read page menu does (Want to Try, Add to collection, Remove from {name},
+   Archive; Restore and Delete forever when archived). When S6's shared menu builder merges, the
+   Library swaps to it. Delete forever confirms through the shell's confirm host
+   (`confirmCopy` on `destroy_recipe`).
+8. **Links in domain UI are real anchors that run navigation actions.** `ActionLink` copies the
+   shell's NavLink pattern (an `<a href>` whose plain click runs `open_collection`, `open_imports`
+   or `open_recipe`), so new-tab and copy-link work and agents can run the same actions.
+9. **No photo, PDF or share-sheet doors on the web.** The empty Library and the import sheet offer
+   one link, many links, and the recipe told as text. "Paste many at once" is reachable from the
+   link sheet as well as the empty Library.
+10. **The fake demo seeds the Library** (`seedLibrary` in `src/backend/fake/demo.ts`, own commit),
+    so the fake preview build and shots show a lived-in Library.
+11. **`ImportStatus` is not exported.** S2 reads `ImportCard`, `ImportReview`, `useImports` and
+    `useImportJob`; the status label is the card's business.
+
+## Gaps
+
+- Link imports on the seeded e2e lane need a loopback recipe page (B1); the failure path uses a
+  closed loopback port instead.
+- Signed-in e2e and the lane's shots wait for S1's `/sign-in`.
+- The Activity page (native's history list) is not built.
+- Photo and PDF imports, "Remove from Imports" and a server-side search remain follow-ups (core
+  doc).
+
+## Consequence
+
+The web's Library matches native's flows and copy; the differences above are the web's honest
+ones. A future shared recipe menu (S6) replaces `libraryMenu` in one place.

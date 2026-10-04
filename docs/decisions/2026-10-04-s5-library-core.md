@@ -29,10 +29,15 @@
    after 5 s, like the backend's summary.
 5. **The review editor edits title, servings, ingredient lines and step text.** Everything else the
    extraction found (photo, source, tips, timers, nutrition, notes, tags) is sent back unchanged.
-   When rows are added or removed, the index-addressed graph (components, uses, preparation, step
+   Each review line remembers the extracted line it came from (native keeps step ids the same
+   way), and `save_import` carries those origins (`ingredientOrigins`, `stepOrigins`; optional,
+   so an agent that omits them is matched by identical text, then by place). A step keeps its own
+   tip, timers and photo whatever moved around it, and a doubted line stays marked. When a line was
+   added, removed or moved, the index-addressed graph (components, uses, preparation, step
    ingredient uses) is dropped rather than sent pointing at the wrong rows; native drops it for the
-   same reason when its graph is not trustworthy. Ingredients are edited as whole lines (the
-   backend stores lines), not split into name and amount as native's editor does.
+   same reason when its graph is not trustworthy. Save needs a title, an ingredient and a step
+   (native `canSave`; the backend rejects a recipe without steps). Ingredients are edited as whole
+   lines (the backend stores lines), not split into name and amount as native's editor does.
 6. **Action names.** MCP names where the job matches (`create_collection`, `rename_collection`,
    `delete_collection`, `restore_collection`, `file_recipes`, `unfile_recipes`, `import_recipe`,
    `cancel_import`, `delete_recipe`, `restore_recipe`); web-only verbs for the rest
