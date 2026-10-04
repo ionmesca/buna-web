@@ -11,6 +11,10 @@ const RAW_COLOUR_ALLOWED: Array<[RegExp, string]> = [
 		"owner-made art with its own inks (doodles, tally)",
 	],
 	[/\.(test|browser\.test)\.tsx?$/, "tests assert computed colours"],
+	[
+		/^index\.html$/,
+		"theme-color metas are read before any CSS; scripts/pwa/pwa.test.ts pins them to the tokens",
+	],
 ]
 
 const RULES: Array<{ rule: string; pattern: RegExp; message: string; rawColour?: boolean }> = [
