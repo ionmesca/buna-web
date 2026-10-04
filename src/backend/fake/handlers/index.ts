@@ -3,12 +3,14 @@ import type { FakeHandlers } from "../live-queries"
 import { changeLogHandlers } from "./change-log"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
+import { sessionHandlers } from "./session"
 import { settingsHandlers } from "./settings"
 import { shoppingHandlers } from "./shopping"
 import { voiceHandlers } from "./voice"
 
 export const fakeHandlers: FakeHandlers = {
 	...changeLogHandlers,
+	...sessionHandlers,
 	...householdHandlers,
 	...householdInviteHandlers,
 	...settingsHandlers,
