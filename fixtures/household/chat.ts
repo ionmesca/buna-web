@@ -2,8 +2,8 @@
 // change and a two-dinner plan (one run, so one Undo). Plus `scriptedTurn`, which plays a reply
 // through the real stream parser and then persists it the way the backend's chat worker does, so a
 // test sees the live overlay hand over to the durable rows. The Chat package owns this file.
-import { type ChatScript, type FakeDb, fakeHandlers } from "../../src/backend/fake"
-import { type FakeTurn, proposalFakes, recordChatTurn } from "../../src/backend/fake/handlers/chat"
+import type { ChatScript, FakeDb } from "../../src/backend/fake"
+import { type FakeTurn, recordChatTurn } from "../../src/backend/fake/handlers/chat"
 import type { SeededHousehold } from "./index"
 
 const HOUR = 3_600_000
@@ -195,6 +195,3 @@ export function scriptedTurns(
 	}
 	return Object.assign(script, { persisted })
 }
-
-/** Every global fake plus accepting a recommendation, for Chat's tests and stories. */
-export const chatBackendHandlers = { ...fakeHandlers, ...proposalFakes }
