@@ -133,3 +133,19 @@ test("scrolling past an empty second week reaches the dinner in week three", asy
 		/Slow roast lamb shoulder, \w{3} \d+ \w+, Dinner, Planned$/,
 	)
 })
+
+test("Plan ahead opens Ask with the ask typed in, and sends nothing", async ({
+	page,
+	isMobile,
+}) => {
+	test.skip(isMobile, "the grid, and its Plan ahead, are desktop only")
+	await visit(page, "/plan?view=grid")
+	await page.getByRole("button", { name: "Plan ahead" }).first().click()
+	await expect(page).toHaveURL(/[?&]ask=1/)
+	const ask = page.getByRole("complementary", { name: "Ask Buna" })
+	await expect(ask.getByRole("textbox", { name: "Ask Buna" })).toHaveValue("Plan the next few days")
+	await expect(ask.getByRole("button", { name: "Send" })).toBeEnabled()
+	await expect(
+		ask.getByRole("list", { name: "Conversation" }).getByText("Plan the next few days"),
+	).toHaveCount(0)
+})

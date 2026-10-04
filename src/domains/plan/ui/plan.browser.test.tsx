@@ -29,6 +29,7 @@ import { createScreenContext, ScreenContextProvider } from "@/context"
 import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
+import { seedClaimedInstance } from "../../../../fixtures/household/session"
 import { addDays, dayOf } from "../days"
 import { PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
@@ -57,7 +58,10 @@ function runtimeFor(fake: FakeBackend): BackendRuntime {
 const widening = { fails: false }
 const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string }) => unknown
 
-async function mount(initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {}) {
+async function mount(
+	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
+	world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void,
+) {
 	const fake = createFakeBackend({
 		handlers: {
 			...pickerRecipeFakes,
@@ -68,7 +72,9 @@ async function mount(initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = 
 			},
 		},
 	})
-	const plan = seedPlan(fake.db, seedHousehold(fake.db), TODAY)
+	const household = seedHousehold(fake.db)
+	const plan = seedPlan(fake.db, household, TODAY)
+	world?.(fake, household)
 	const search = typeof initial === "function" ? initial(plan) : initial
 	let runner: Runner
 	const screen = createScreenContext()
@@ -283,4 +289,21 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 	await expect
 		.element(page.getByTestId("resolve-sheet").getByText("Slow roast lamb shoulder"))
 		.toBeVisible()
+})
+
+test("the instance owner's unfinished setup tops Upcoming, above Today, and stays off History", async () => {
+	await page.viewport(390, 844)
+	// Ana claimed this self-hosted install and has set nothing up yet.
+	await mount({}, (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }))
+	const card = page.getByRole("heading", { name: "Set up this Buna" })
+	await expect.element(card).toBeVisible()
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+	const today = page.getByRole("heading", { name: /^Today/ }).element()
+	expect(
+		card.element().compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
+	).toBeTruthy()
+	await page.getByRole("tab", { name: "History" }).click()
+	await expect
+		.poll(() => page.getByRole("heading", { name: "Set up this Buna" }).elements())
+		.toHaveLength(0)
 })

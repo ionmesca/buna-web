@@ -25,7 +25,7 @@ export interface PlanHost {
 	run(name: string, input: unknown): Promise<ActionResult>
 	/** Client-side navigation to a same-origin path. */
 	navigate(to: string): void
-	/** The agent plans the week (opens Ask with the request). */
+	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent. */
 	askAgent(): void
 }
 

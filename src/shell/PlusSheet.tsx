@@ -2,7 +2,8 @@
 // row or list), then the Ask field. Desktop: a popover anchored to the sidebar +. Phone: the page
 // dims (black 22%), the panel rises above the bar, and the bar becomes the Ask field with a ✕ where
 // the + was. Tiles come from the registry (actions that declare a `plusTile` for this room); number
-// keys 1 to 4 pick them. Opened from the keyboard or the palette, it appears at once.
+// keys 1 to 4 pick them while single-letter shortcuts are on. Opened from the keyboard or the
+// palette, it appears at once.
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { useLocation } from "@tanstack/react-router"
@@ -13,6 +14,7 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { type PlusAction, PlusPanel } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { shellPreferences } from "./preferences"
 import { placeOf, plusTilesFor } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi, useShellUi } from "./ui-store"
@@ -34,9 +36,11 @@ function usePlus() {
 		icon: (def.plusTile?.icon ?? "add") as IconName,
 		onSelect: () => pick(def),
 	}))
-	// 1 to 4 pick a tile, outside text fields (an element listener; the one window listener is
-	// src/actions/shortcuts.ts).
+	// 1 to 4 pick a tile, outside text fields, never mid-composition, and only while single-letter
+	// shortcuts are on (Settings; WCAG 2.1.4), as src/actions/shortcuts.ts rules for single keys
+	// (this is an element listener; that file holds the one window listener).
 	const onKeyDown = (event: KeyboardEvent) => {
+		if (event.nativeEvent.isComposing || !shellPreferences.get().singleKeys) return
 		const target = event.target as HTMLElement
 		if (target.closest("input, textarea, [contenteditable='true']")) return
 		const index = Number(event.key) - 1

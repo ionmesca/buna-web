@@ -30,12 +30,32 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"relative inline-flex shrink-0 items-center gap-[10px] whitespace-nowrap rounded-capsule font-semibold tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale) h-12 text-row-title desktop:h-11 desktop:text-subtitle-strong"
+	"relative inline-flex shrink-0 items-center whitespace-nowrap rounded-capsule font-semibold tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+/**
+ * A chip alone on the phone is recipe-proto v1's roomy one (48 px, 17 pt). Two or more on the
+ * phone take native's compact chip (CookTimerDock: 44 pt high, 15 pt words, 12 pt sides), the
+ * desktop's size, so two timers sit side by side; a third wraps to a second row, never off screen.
+ */
+const SIZE = {
+	roomy: {
+		chip: "h-12 gap-[10px] text-row-title desktop:h-11 desktop:text-subtitle-strong",
+		sides: "px-lg",
+		start: "pr-1.5 pl-[14px]",
+		go: "h-9 px-[14px] desktop:h-8",
+	},
+	compact: {
+		chip: "h-11 gap-sm text-subtitle-strong",
+		sides: "px-md",
+		start: "pr-1.5 pl-md",
+		go: "h-8 px-md",
+	},
+} as const
+type Size = (typeof SIZE)[keyof typeof SIZE]
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
-	"bg-attention-surface px-lg text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
+	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
 const DONE =
-	"bg-success-surface px-lg text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
+	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
 
 export function TimerDock(props: TimerDockProps) {
 	const { timers, startable, desktop, instant } = props
@@ -43,16 +63,30 @@ export function TimerDock(props: TimerDockProps) {
 	const [open, setOpen] = useState<string | null>(null)
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	if (!timers.length && !startable.length) return null
+	const size = !desktop && timers.length + startable.length > 1 ? SIZE.compact : SIZE.roomy
 	return (
 		<MotionConfig
 			reducedMotion="user"
 			transition={instant ? { duration: 0 } : spring("snappy-selection")}
 		>
-			<ul aria-label="Timers" className="no-scrollbar -m-0.5 flex gap-sm overflow-x-auto p-0.5">
+			<ul
+				aria-label="Timers"
+				className={cn(
+					"no-scrollbar -m-0.5 flex gap-sm p-0.5",
+					desktop ? "overflow-x-auto" : "flex-wrap",
+				)}
+			>
 				<AnimatePresence initial={false} mode="popLayout">
 					{timers.map((timer) => (
 						<Slot key={timer.id} layoutId={timer.id}>
-							<RunningChip {...props} timer={timer} now={now} open={open} setOpen={setOpen} />
+							<RunningChip
+								{...props}
+								timer={timer}
+								now={now}
+								open={open}
+								setOpen={setOpen}
+								size={size}
+							/>
 						</Slot>
 					))}
 					{startable.map((timer, i) => (
@@ -61,11 +95,16 @@ export function TimerDock(props: TimerDockProps) {
 								type="button"
 								onClick={() => props.onStart(timer)}
 								aria-label={`Start ${timer.label} timer, ${formatDuration(timer.seconds / 60)}`}
-								className={cn(CHIP, ON_CARD, "pr-1.5 pl-[14px]")}
+								className={cn(CHIP, size.chip, ON_CARD, size.start)}
 							>
 								<Icon name="timer" size="md" />
 								<span>{formatDuration(timer.seconds / 60)}</span>
-								<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-[14px] text-ink-on-solid desktop:h-8">
+								<span
+									className={cn(
+										"inline-flex items-center gap-sm rounded-capsule bg-action-affirmative text-ink-on-solid",
+										size.go,
+									)}
+								>
 									Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 								</span>
 							</button>
@@ -107,9 +146,11 @@ type ChipProps = TimerDockProps & {
 	now: number
 	open: string | null
 	setOpen: (id: string | null) => void
+	size: Size
 }
 
-function RunningChip({ timer, now, desktop, pulse, onClear, open, setOpen, ...rest }: ChipProps) {
+function RunningChip(chip: ChipProps) {
+	const { timer, now, desktop, pulse, onClear, open, setOpen, size, ...rest } = chip
 	const view = timerView(timer, now)
 	const ref = useRef<HTMLButtonElement>(null)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one pulse per ending seen in view
@@ -127,7 +168,7 @@ function RunningChip({ timer, now, desktop, pulse, onClear, open, setOpen, ...re
 				type="button"
 				onClick={() => onClear(timer.id)}
 				aria-label={`${timer.label} timer done. Clear it`}
-				className={cn(CHIP, DONE)}
+				className={cn(CHIP, size.chip, size.sides, DONE)}
 			>
 				<Icon name="check" size="md" />
 				<span>Done</span>
@@ -149,7 +190,12 @@ function RunningChip({ timer, now, desktop, pulse, onClear, open, setOpen, ...re
 				open={open === timer.id}
 				onOpenChange={(o) => setOpen(o ? timer.id : null)}
 			>
-				<button ref={ref} type="button" aria-label={label} className={cn(CHIP, RUNNING)}>
+				<button
+					ref={ref}
+					type="button"
+					aria-label={label}
+					className={cn(CHIP, size.chip, size.sides, RUNNING)}
+				>
 					{face}
 				</button>
 			</TimerOptions.Popover>
@@ -162,7 +208,7 @@ function RunningChip({ timer, now, desktop, pulse, onClear, open, setOpen, ...re
 			aria-haspopup="dialog"
 			aria-expanded={open === timer.id}
 			onClick={() => setOpen(timer.id)}
-			className={cn(CHIP, RUNNING)}
+			className={cn(CHIP, size.chip, size.sides, RUNNING)}
 		>
 			{face}
 		</button>

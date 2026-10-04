@@ -118,6 +118,22 @@ describe("the voice pill", () => {
 			.not.toBeInTheDocument()
 	})
 
+	test("with reduced motion, the line starts clear of the level dot that stands in for the glow", async () => {
+		await cdp().send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+		})
+		try {
+			const screen = await render(<Pill reading={find("listening")} handlers={handlers()} />)
+			const words = screen.getByText("Listening…").element()
+			const pill = words.closest("[data-voice-pill]") as HTMLElement
+			// The dot is drawn 16 px in, 3 px across; the words begin a clear gap after it.
+			const inset = words.getBoundingClientRect().left - pill.getBoundingClientRect().left
+			expect(inset).toBeGreaterThanOrEqual(26)
+		} finally {
+			await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+		}
+	})
+
 	test("the quiet warning reads in warning ink", async () => {
 		const screen = await render(<Pill reading={find("ending-soon")} handlers={handlers()} />)
 		await expect
