@@ -6,18 +6,30 @@ import type { VoicePhase, VoiceTurn } from "../machine"
 export type VoiceStatus =
 	| { state: "idle" }
 	| { state: "connecting"; reconnecting: boolean }
-	| { state: "live"; muted: boolean; level: number; turn: VoiceTurn; phase: VoicePhase }
+	| { state: "live"; muted: boolean; turn: VoiceTurn; phase: VoicePhase }
 	| { state: "ending" }
 	| { state: "unavailable"; reason: string }
 	| { state: "error"; phase: VoicePhase }
 
-/** The consent sheet is waiting for the person (any start path asked for it). */
 export interface VoiceSurface {
 	status: VoiceStatus
+	/** The consent sheet is waiting for the person (any start path asked for it). */
 	consentRequested: boolean
+	/** Buna's reply as far as it has played, then whole once it finished on its own. */
+	reply: string | null
+	/** A one-line note about a call that ended by itself (the page went to the background). */
+	notice: string | null
 }
 
-const IDLE: VoiceSurface = { status: { state: "idle" }, consentRequested: false }
+const IDLE: VoiceSurface = {
+	status: { state: "idle" },
+	consentRequested: false,
+	reply: null,
+	notice: null,
+}
+
+const same = (a: VoiceSurface, b: VoiceSurface) =>
+	(Object.keys(a) as Array<keyof VoiceSurface>).every((key) => a[key] === b[key])
 
 let current = IDLE
 const listeners = new Set<() => void>()
@@ -26,8 +38,7 @@ export const voiceSurface = {
 	get: (): VoiceSurface => current,
 	set(next: Partial<VoiceSurface>) {
 		const merged = { ...current, ...next }
-		if (merged.status === current.status && merged.consentRequested === current.consentRequested)
-			return
+		if (same(merged, current)) return
 		current = merged
 		for (const listener of [...listeners]) listener()
 	},

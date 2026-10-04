@@ -3,17 +3,24 @@
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
 // kill switch and the consent sheet (native VoiceControllerBox.start + AppTabView.startVoice).
 import { type BackendRuntime, runtimeConfig } from "@/backend"
-import { loadVoiceAdapters } from "@/backend/voice-live"
+import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
-import { voicePhase } from "./machine"
+import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
 
 let controller: VoiceController | null = null
 
 export function voiceController(): VoiceController | null {
 	return controller
 }
+
+/** The smoothed mic level 0…1, read by the glow every frame (kept out of React state). */
+export function voiceLevel(): number {
+	return controller?.getSnapshot().amplitude ?? 0
+}
+
+export const BACKGROUND_END_NOTE = "Call ended when Buna went to the background"
 
 export function statusOf(s: VoiceSnapshot): VoiceStatus {
 	const phase = voicePhase({
@@ -32,12 +39,17 @@ export function statusOf(s: VoiceSnapshot): VoiceStatus {
 		case "connecting":
 			return { state: "connecting", reconnecting: s.reconnecting }
 		case "live":
-			return phase
-				? { state: "live", muted: s.muted, level: s.amplitude, turn: s.turn, phase }
-				: { state: "idle" }
+			return phase ? { state: "live", muted: s.muted, turn: s.turn, phase } : { state: "idle" }
 		default:
+			if (s.connection.state === "error" && s.connection.reason === "notEntitled")
+				return { state: "unavailable", reason: VOICE_ERROR_COPY.notEntitled }
 			return phase ? { state: "error", phase } : { state: "idle" }
 	}
+}
+
+/** Keeps the published object when nothing the shell draws changed (the level is not in it). */
+function stable(previous: VoiceStatus, next: VoiceStatus): VoiceStatus {
+	return JSON.stringify(previous) === JSON.stringify(next) ? previous : next
 }
 
 /** How long a phone may sit hidden before the call ends (plan 1.9: lock or app switch). */
@@ -50,13 +62,45 @@ export interface BindOptions {
 	touch?: boolean
 	/** The page went to the background and the call ended (for the one-line note). */
 	onBackgroundEnd?(): void
+	/** Tests and stories: the fake pair instead of the build's adapters. */
+	adapters?: VoiceAdapters
+	timing?: Partial<VoiceTiming>
 }
 
 /** Builds the controller over the runtime's adapters. Returns the unbind. */
 export async function bindVoice(runtime: BackendRuntime, options: BindOptions = {}) {
 	if (controller || !voiceEnabled()) return () => {}
+	const adapters = options.adapters ?? (await adaptersFor(runtime))
+	if (controller) return () => {}
+	const bound = createVoiceController({
+		backend: adapters.backend,
+		makeTransport: adapters.makeTransport,
+		clock: runtime.clock,
+		hasConsent: () => hasVoiceConsent(),
+		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
+		...(options.timing ? { timing: options.timing } : {}),
+	})
+	controller = bound
+	const stopPublishing = bound.subscribe(() => {
+		const s = bound.getSnapshot()
+		voiceSurface.set({
+			status: stable(voiceSurface.get().status, statusOf(s)),
+			reply: s.readbackText ?? s.completedReply,
+		})
+	})
+	const stopLifecycle = watchPage(bound, runtime, options)
+	return () => {
+		stopLifecycle()
+		stopPublishing()
+		bound.stop()
+		if (controller === bound) controller = null
+		voiceSurface.set({ status: { state: "idle" }, reply: null })
+	}
+}
+
+function adaptersFor(runtime: BackendRuntime): Promise<VoiceAdapters> {
 	const config = runtimeConfig()
-	const adapters = await loadVoiceAdapters({
+	return loadVoiceAdapters({
 		mode: runtime.mode,
 		backend: {
 			client: runtime.client,
@@ -65,25 +109,6 @@ export async function bindVoice(runtime: BackendRuntime, options: BindOptions = 
 				: {}),
 		},
 	})
-	const bound = createVoiceController({
-		backend: adapters.backend,
-		makeTransport: adapters.makeTransport,
-		clock: runtime.clock,
-		hasConsent: () => hasVoiceConsent(),
-		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
-	})
-	controller = bound
-	const stopPublishing = bound.subscribe(() =>
-		voiceSurface.set({ status: statusOf(bound.getSnapshot()) }),
-	)
-	const stopLifecycle = watchPage(bound, runtime, options)
-	return () => {
-		stopLifecycle()
-		stopPublishing()
-		bound.stop()
-		if (controller === bound) controller = null
-		voiceSurface.set({ status: { state: "idle" } })
-	}
 }
 
 function watchPage(bound: VoiceController, runtime: BackendRuntime, options: BindOptions) {
@@ -98,6 +123,7 @@ function watchPage(bound: VoiceController, runtime: BackendRuntime, options: Bin
 			const state = bound.getSnapshot().connection.state
 			if (state === "idle" || state === "error") return
 			bound.stop("background")
+			voiceSurface.set({ notice: BACKGROUND_END_NOTE })
 			options.onBackgroundEnd?.()
 		})
 	}
@@ -120,6 +146,7 @@ export function startVoice(): StartAnswer {
 		return "consent"
 	}
 	if (!controller) return "unready"
+	voiceSurface.set({ notice: null })
 	void controller.start()
 	return "started"
 }
@@ -134,4 +161,9 @@ export function acceptConsentAndStart(now: number): StartAnswer {
 /** "Not now": nothing starts. */
 export function declineConsent(): void {
 	voiceSurface.set({ consentRequested: false })
+}
+
+/** The one-line note was read (tapped away). */
+export function dismissNotice(): void {
+	voiceSurface.set({ notice: null })
 }

@@ -6,7 +6,7 @@
 // server's own gates answer on start.
 
 import { defineAction } from "@/actions"
-import { endVoiceInput, muteVoiceInput, talkToBunaInput } from "./inputs"
+import { endVoiceInput, muteVoiceInput, silenceVoiceInput, talkToBunaInput } from "./inputs"
 import { voiceEnabled } from "./switch"
 
 const available = () => voiceEnabled()
@@ -57,4 +57,20 @@ export const muteVoice = defineAction({
 	agent: false,
 	available,
 	load: () => import("../handlers/mute-voice"),
+})
+
+export const silenceVoice = defineAction({
+	name: "silence_voice",
+	title: "Stop Buna talking",
+	description:
+		"Use when Buna is speaking on a voice call and the person wants it to stop. The call stays on and keeps listening.",
+	phase: "ui",
+	input: silenceVoiceInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	available,
+	load: () => import("../handlers/silence-voice"),
 })

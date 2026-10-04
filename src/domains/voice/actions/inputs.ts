@@ -14,3 +14,5 @@ export const muteVoiceInput = z
 			.describe("true closes the microphone, false opens it; leave out to switch it."),
 	})
 	.strict()
+
+export const silenceVoiceInput = z.object({}).strict()
