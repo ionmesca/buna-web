@@ -3,7 +3,7 @@
 // The trailing slot shows one control by precedence: Stop while a reply streams, Send when there is
 // text, else Talk to Buna when voice is available here. The draft is shared with the "+" field and
 // survives a reload (draft.ts).
-import { type KeyboardEvent, useLayoutEffect, useRef } from "react"
+import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from "react"
 import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
@@ -11,6 +11,23 @@ import { IconButton } from "@/design-system/components/IconButton"
 import { useChatDraft } from "../draft"
 
 const MAX_LINES = 5
+
+// The slot's control swaps in from a small, soft icon (motion.md §4.9); reduced motion zeroes the
+// scale and blur tokens, leaving a fade. Not on the first frame: the composer simply appears.
+const SWAP_IN =
+	"transition-[scale,opacity,filter] duration-(--dur-selection) ease-snappy starting:scale-(--icon-scale-from) starting:opacity-0 starting:blur-(--icon-blur-from)"
+
+function Slot({ kind, children }: { kind: string; children: ReactNode }) {
+	const settled = useRef(false)
+	useEffect(() => {
+		settled.current = true
+	}, [])
+	return (
+		<span key={kind} className={cn("grid shrink-0", settled.current && SWAP_IN)}>
+			{children}
+		</span>
+	)
+}
 
 /** Voice is S9's: offered only when its action is registered and available on this page. */
 function useVoiceDoor(): (() => void) | undefined {
@@ -49,8 +66,13 @@ export function Composer({
 		const el = field.current
 		if (!el) return
 		const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22
+		const before = el.style.height
 		el.style.height = "auto"
-		el.style.height = `${Math.min(el.scrollHeight, line * MAX_LINES)}px`
+		const after = `${Math.min(el.scrollHeight, line * MAX_LINES)}px`
+		// Put the old height back and commit it, so growing and shrinking transition from it.
+		el.style.height = before || after
+		void el.offsetHeight
+		el.style.height = after
 	}, [draft])
 
 	const send = () => {
@@ -91,23 +113,27 @@ export function Composer({
 				className={cn(
 					"min-h-(--touch-target) flex-1 resize-none bg-transparent py-[11px] text-body text-label-primary",
 					"outline-none placeholder:text-placeholder disabled:opacity-60",
+					// Grows and shrinks with the text (native .snappy(Motion.selection)); instant under RM.
+					"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
 				)}
 			/>
-			{streaming ? (
-				<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
-			) : text ? (
-				<IconButton
-					icon="send"
-					aria-label="Send"
-					type="submit"
-					disabled={disabled}
-					className="bg-action-affirmative text-ink-on-solid"
-				/>
-			) : voice ? (
-				<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
-			) : (
-				<IconButton icon="send" aria-label="Send" type="submit" disabled />
-			)}
+			<Slot kind={streaming ? "stop" : text ? "send" : voice ? "voice" : "idle"}>
+				{streaming ? (
+					<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
+				) : text ? (
+					<IconButton
+						icon="send"
+						aria-label="Send"
+						type="submit"
+						disabled={disabled}
+						className="bg-action-affirmative text-ink-on-solid"
+					/>
+				) : voice ? (
+					<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
+				) : (
+					<IconButton icon="send" aria-label="Send" type="submit" disabled />
+				)}
+			</Slot>
 		</form>
 	)
 }

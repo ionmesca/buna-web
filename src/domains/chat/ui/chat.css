@@ -1,7 +1,8 @@
 /*
  * Chat's three small motions, loaded with the lazy Chat chunk (Thread.tsx imports it):
- *   .chat-dots   the working row's three dots, breathing in turn
- *   .chat-caret  the streaming reply's caret, blinking once a second
+ *   .chat-dots   the working row's three dots, breathing in turn (native TypingIndicator, a step
+ *                every 0.35 s: a 1050 ms cycle, delays 0, 350 and 700 ms; motion.md §4.11)
+ *   .chat-caret  the streaming reply's caret, dimming to a quarter every 500 ms
  *   chat-fade    a receipt's Undo label crossfading to Undoing and Undone
  * Reduced motion keeps the shapes and drops the loops: still dots, a steady caret.
  */
@@ -10,14 +11,14 @@
 	height: 5px;
 	border-radius: 9999px;
 	background: currentColor;
-	opacity: 0.35;
-	animation: chat-dot 1.2s var(--ease-in-out) infinite;
+	opacity: 0.3;
+	animation: chat-dot 1050ms var(--ease-in-out) infinite;
 }
 .chat-dots > span:nth-child(2) {
-	animation-delay: 0.2s;
+	animation-delay: 350ms;
 }
 .chat-dots > span:nth-child(3) {
-	animation-delay: 0.4s;
+	animation-delay: 700ms;
 }
 
 .chat-caret {
@@ -26,18 +27,18 @@
 
 @keyframes chat-dot {
 	0%,
-	60%,
+	66%,
 	100% {
-		opacity: 0.35;
+		opacity: 0.3;
 	}
-	30% {
+	33% {
 		opacity: 1;
 	}
 }
 
 @keyframes chat-caret {
 	50% {
-		opacity: 0;
+		opacity: 0.25;
 	}
 }
 
