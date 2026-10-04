@@ -36,6 +36,16 @@ async function grantClipboard(context: BrowserContext, browserName: string) {
 	return true
 }
 
+test("the Settings preview opens protected routes with its fixture session", async ({ page }) => {
+	const errors = watchErrors(page)
+	for (const as of ["ana", "chris"]) {
+		await page.goto(`/e2e/harness/settings.html?path=%2Fsettings%2Fgeneral&as=${as}`)
+		await expect(page.locator('[data-settings="general"]')).toBeVisible()
+		await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
+	}
+	expect(errors).toEqual([])
+})
+
 test.describe("as the owner", () => {
 	test("an invite link is made, copied and listed, then revoked", async ({
 		page,

@@ -80,7 +80,7 @@ export interface SessionAtom {
 
 /**
  * The session as a store: one subscription to the atom while anyone listens, one shared snapshot,
- * and every listener told when it changes.
+ * and every listener told when it changes. Unobserved reads stay current during lazy route loading.
  */
 export function sessionStore(atom: SessionAtom): Pick<AuthPort, "getSnapshot" | "subscribe"> {
 	let snapshot = sessionFrom(atom.get())
@@ -93,7 +93,12 @@ export function sessionStore(atom: SessionAtom): Pick<AuthPort, "getSnapshot" | 
 		for (const listener of [...listeners]) listener()
 	}
 	return {
-		getSnapshot: () => snapshot,
+		getSnapshot() {
+			// The route guard can finish before SessionGate mounts. Auth may change in that gap;
+			// refresh from its source before the gate can admit children, retaining snapshot identity.
+			if (!stop) read()
+			return snapshot
+		},
 		subscribe(listener) {
 			listeners.add(listener)
 			stop ??= atom.subscribe(read)
