@@ -86,6 +86,8 @@ async function readFromPlan(page: Page, row: RegExp, title: string) {
 	await page.getByRole("link", { name: row }).click()
 	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?slot=/ : /\/plan\?read=/)
 	await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible()
+	// The heading shows from the meal's row at once; the menu means the recipe itself has loaded.
+	await expect(page.getByRole("button", { name: "Recipe actions" })).toBeVisible()
 }
 
 const toast = (page: Page, message: string) =>
@@ -123,6 +125,8 @@ test("Swap on a meal's Read page chooses among the agent's alternatives, and the
 	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?.*slot=/ : /\/plan\?read=/)
 	// Undo puts the suggestion back, as the seeded lane expects it.
 	await toast(page, "Shopping list updated").getByRole("button", { name: "Undo" }).click()
+	// Leaving before the undo lands would cut it off: wait for its own acknowledgement.
+	await expect(toast(page, "Undone")).toBeVisible()
 	await page.goto("/plan")
 	await expect(
 		page.getByRole("link", { name: /^Miso glazed salmon, Tomorrow, Dinner, Suggested$/ }),
