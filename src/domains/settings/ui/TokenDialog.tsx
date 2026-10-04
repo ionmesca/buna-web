@@ -1,6 +1,7 @@
 // "Create manual token" (Advanced): a name and an access level, then the token once. The screen
 // never shows the value (its first and last characters only); Copy puts it on the clipboard, and
-// closing forgets it. Only for tools that cannot open a browser.
+// closing forgets it. Only for tools that cannot open a browser. The token is for the household the
+// form names, fixed when it opened, never "whichever is current" at submit.
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { Icon } from "@/design-system/icons/Icon"
@@ -28,18 +29,28 @@ const ACCESS = [
 
 type Access = (typeof ACCESS)[number]["value"]
 
-function CreateForm({ onCreated }: { onCreated(token: string): void }) {
+/** The household a token opens, as the form names it. */
+export type TokenHousehold = { id: string; name: string }
+
+function CreateForm({
+	household,
+	onCreated,
+}: {
+	household: TokenHousehold
+	onCreated(token: string): void
+}) {
 	const { run, pending } = useRunAction("create_token")
 	const [label, setLabel] = useState("")
 	const [access, setAccess] = useState<Access>("readonly")
 	const nameId = useId()
 	const submit = async (event: FormEvent) => {
 		event.preventDefault()
-		const result = await run({ label: label.trim(), access })
+		const result = await run({ householdId: household.id, label: label.trim(), access })
 		if (result.ok) onCreated((result.data as { token: string }).token)
 	}
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-lg">
+			<p className="text-subtitle-strong text-label-primary">{`For ${household.name}`}</p>
 			<div className="flex flex-col gap-xs">
 				<label htmlFor={nameId} className="text-subtitle-strong text-label-secondary">
 					Name
@@ -113,9 +124,11 @@ function Created({ token, onDone }: { token: string; onDone(): void }) {
 }
 
 export function TokenDialog({
+	household,
 	open,
 	onOpenChange,
 }: {
+	household: TokenHousehold
 	open: boolean
 	onOpenChange(open: boolean): void
 }) {
@@ -138,7 +151,7 @@ export function TokenDialog({
 				{token ? (
 					<Created token={token} onDone={() => close(false)} />
 				) : (
-					<CreateForm onCreated={setToken} />
+					<CreateForm household={household} onCreated={setToken} />
 				)}
 			</DialogContent>
 		</Dialog>

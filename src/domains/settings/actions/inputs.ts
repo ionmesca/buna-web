@@ -32,6 +32,9 @@ export const memberInput = z
 
 export const createTokenInput = z
 	.object({
+		householdId: id(
+			"The household the token opens, fixed when its form opened on the Settings connected apps page.",
+		),
 		label: z
 			.string()
 			.trim()

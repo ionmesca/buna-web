@@ -2,20 +2,19 @@ import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api } from "@/backend"
 import type { createTokenInput } from "../actions/inputs"
-import { currentHouseholdId, NO_HOUSEHOLD } from "./household-id"
 
 type Input = z.output<typeof createTokenInput>
 
 /**
- * Creates a bearer token for the current household. The token value comes back once, in `data`,
- * for the screen to show and copy; the backend keeps only a hash and a prefix. Never logged.
+ * Creates a bearer token for the household its form named (in the input, fixed when the form
+ * opened: resolving "the current household" at submit would let another tab's switch hand the
+ * token to a different household). The token value comes back once, in `data`, for the screen to
+ * show and copy; the backend keeps only a hash and a prefix. Never logged.
  */
 const handler: ActionHandler<Input> = {
 	async run(ctx, input) {
-		const householdId = await currentHouseholdId(ctx)
-		if (!householdId) return NO_HOUSEHOLD
 		const created = await ctx.backend.mutation(api.bearerAuth.createBearerToken, {
-			householdId,
+			householdId: input.householdId,
 			label: input.label,
 			tokenClass: input.access,
 		})

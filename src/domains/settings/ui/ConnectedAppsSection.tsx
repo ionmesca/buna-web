@@ -7,12 +7,13 @@ import { useScreenContext } from "@/context"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { useHousehold } from "@/domains/household"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import { type ConnectedToken, useMcpAddress, useTokens } from "../data"
 import { ConnectAgent } from "./ConnectAgent"
 import { Group, Lede, Row } from "./parts"
 import { Loaded } from "./states"
-import { TokenDialog } from "./TokenDialog"
+import { TokenDialog, type TokenHousehold } from "./TokenDialog"
 
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" })
 
@@ -78,7 +79,12 @@ function Tokens({ tokens }: { tokens: ConnectedToken[] }) {
 export function ConnectedAppsSection() {
 	const tokens = useTokens()
 	const url = useMcpAddress()
+	const household = useHousehold()
+	const current = household.status === "ready" ? household.data : null
 	const [creating, setCreating] = useState(false)
+	// The household the token will open, fixed when the form opens: a switch in another tab while
+	// it is open must not hand the token to a different household.
+	const [forHousehold, setForHousehold] = useState<TokenHousehold | null>(null)
 	return (
 		<>
 			<Lede>Apps and agents with access to your household.</Lede>
@@ -91,14 +97,21 @@ export function ConnectedAppsSection() {
 				<Button
 					variant="row"
 					className="min-h-13 justify-start gap-md text-body"
-					onClick={() => setCreating(true)}
+					disabled={!current}
+					onClick={() => {
+						if (!current) return
+						setForHousehold({ id: current.id, name: current.name })
+						setCreating(true)
+					}}
 				>
 					<Icon name="key" size="md" className="text-label-secondary" />
 					<span className="flex-1">Create manual token</span>
 					<Icon name="chevronRight" size="sm" className="text-placeholder" />
 				</Button>
 			</Group>
-			<TokenDialog open={creating} onOpenChange={setCreating} />
+			{forHousehold ? (
+				<TokenDialog household={forHousehold} open={creating} onOpenChange={setCreating} />
+			) : null}
 		</>
 	)
 }

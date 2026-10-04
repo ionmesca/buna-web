@@ -143,7 +143,7 @@ export const createToken = defineAction({
 	name: "create_token",
 	title: "Create an access token",
 	description:
-		"Use when the person connects an app or assistant by hand. Makes a token for this household; it is shown once, so copy it right away.",
+		"Use when the person connects an app or assistant by hand. Makes a token for the household it names; it is shown once, so copy it right away.",
 	phase: "orient",
 	input: createTokenInput,
 	effect: "write",

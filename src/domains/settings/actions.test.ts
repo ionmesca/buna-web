@@ -248,8 +248,12 @@ describe("a household switch while a confirm is open", () => {
 
 describe("tokens", () => {
 	test("a new token comes back once; the list shows its label, never its value", async () => {
-		const { fake, run } = setup()
-		const created = await run("create_token", { label: "Home dashboard", access: "readonly" })
+		const { fake, seeded, run } = setup()
+		const created = await run("create_token", {
+			householdId: seeded.householdId,
+			label: "Home dashboard",
+			access: "readonly",
+		})
 		if (!created.ok) throw new Error(created.message)
 		const { token } = created.data as { token: string }
 		expect(token.length).toBeGreaterThan(12)
