@@ -70,8 +70,12 @@ async function goRoom(page: Page, room: "Plan" | "Shopping" | "Library") {
 		: page.getByRole("complementary", { name: "Navigation" })
 	if (phone(page)) {
 		const back = page.getByRole("link", { name: /^Back to / })
-		await expect.poll(async () => (await nav.isVisible()) || (await back.isVisible())).toBe(true)
-		if (!(await nav.isVisible())) await back.click()
+		// The URL can change before a deep page unmounts; recheck if its Back disappears.
+		await expect(async () => {
+			if (await nav.isVisible()) return
+			await back.click({ timeout: 2_000 })
+			await expect(nav).toBeVisible({ timeout: 2_000 })
+		}).toPass({ timeout: 10_000 })
 	}
 	await nav.getByRole("link", { name: new RegExp(`^${room}( \\d+)?$`) }).click()
 	await expect(page).toHaveURL(new RegExp(`/${room.toLowerCase()}(\\?|$)`))
