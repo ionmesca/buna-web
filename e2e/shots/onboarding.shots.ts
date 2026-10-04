@@ -9,33 +9,30 @@ import type { Shot } from "../shots.spec.ts"
 
 const TABLE = "Me, Sam, Mia and Leo. Sam’s late on Thursdays."
 
-/** Open a step with a draft already said, as a reload in the same tab would. */
-const withDraft = (draft: object) => async (page: Page) => {
-	await page.evaluate(
-		(value) => sessionStorage.setItem("buna.onboarding.draft", value),
-		JSON.stringify(draft),
-	)
-	await page.reload()
-	await page.getByRole("heading", { level: 1 }).waitFor()
+async function sayTheTable(page: Page) {
+	await page.getByRole("textbox", { name: "Tell Buna who’s at the table" }).fill(TABLE)
+}
+
+async function onToCooking(page: Page) {
+	await sayTheTable(page)
+	await page.getByRole("button", { name: "Send" }).click()
+	await page.getByRole("heading", { name: "Cooking for four" }).waitFor()
 }
 
 export const shots: Shot[] = [
 	{ name: "onboarding-welcome", path: "/onboarding/welcome" },
 	{ name: "onboarding-table", path: "/onboarding/table" },
-	{ name: "onboarding-table-typed", path: "/onboarding/table", setup: withDraft({ text: TABLE }) },
-	{ name: "onboarding-cooking", path: "/onboarding/cooking", setup: withDraft({ text: TABLE }) },
+	{ name: "onboarding-table-typed", path: "/onboarding/table", setup: sayTheTable },
+	{ name: "onboarding-cooking", path: "/onboarding/table", setup: onToCooking },
 	{
 		name: "onboarding-cooking-keep-off",
-		path: "/onboarding/cooking",
+		path: "/onboarding/table",
 		setup: async (page) => {
-			await withDraft({
-				text: TABLE,
-				picks: [
-					{ item: "Peanuts", who: "Everyone" },
-					{ item: "Sesame", who: "Mia" },
-				],
-			})(page)
+			await onToCooking(page)
+			await page.getByRole("button", { name: "Peanuts" }).click()
 			await page.getByRole("radio", { name: "Mia" }).check({ force: true })
+			await page.getByRole("button", { name: "More" }).click()
+			await page.getByRole("button", { name: "Sesame" }).click()
 		},
 	},
 ]
