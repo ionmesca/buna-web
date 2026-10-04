@@ -22,9 +22,6 @@ export interface PlanScreenProps {
 	/** Merge into the URL's search (undefined removes a key). */
 	onSearch(patch: PlanSearchPatch): void
 	navigate(to: string): void
-	/** No longer read: the Plan opens Ask itself, with its ask typed in (PLAN_AHEAD). The route
-	 *  stops passing it in its next edit. */
-	askAgent?(): void
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
 	readBeside?: boolean
 }

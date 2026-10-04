@@ -130,7 +130,6 @@ async function mount(
 					search={current}
 					onSearch={onSearch}
 					navigate={(to) => navigations.push(to)}
-					askAgent={() => navigations.push("ask")}
 					readBeside={readBeside}
 				/>
 				{slotId ? (
