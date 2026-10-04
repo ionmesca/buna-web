@@ -6,7 +6,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import type { Ref } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import { spring } from "@/design-system/motion"
+import { spring, useReducedMotion } from "@/design-system/motion"
 import { Kbd } from "./Kbd"
 import { TimerDock, type TimerDockProps } from "./TimerDock"
 
@@ -26,6 +26,7 @@ export interface CookStackProps {
 
 export function CookStack(props: CookStackProps) {
 	const { stackRef, dock, last, finishLabel, finishing, desktop, instant, onNext, onFinish } = props
+	const reduced = useReducedMotion()
 	return (
 		<div
 			ref={stackRef}
@@ -43,7 +44,7 @@ export function CookStack(props: CookStackProps) {
 					transition={instant ? { duration: 0 } : spring("snappy-selection")}
 				>
 					<motion.button
-						layout
+						layout={!reduced}
 						type="button"
 						onClick={last ? onFinish : onNext}
 						// The finish pill's words are its name ("I cooked it", "Rice done"), so speech

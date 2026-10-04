@@ -4,7 +4,7 @@
 // minute and Stop timer; a finished one reads Done, pulses once if it ended in view, and clears on
 // a tap. Digits change once a second with no animation.
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import { useEffect, useRef, useState } from "react"
+import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
@@ -72,7 +72,7 @@ export function TimerDock(props: TimerDockProps) {
 			<ul
 				aria-label="Timers"
 				className={cn(
-					"no-scrollbar -m-0.5 flex gap-sm p-0.5",
+					"no-scrollbar relative -m-0.5 flex gap-sm p-0.5",
 					desktop ? "overflow-x-auto" : "flex-wrap",
 				)}
 			>
@@ -122,13 +122,21 @@ export function TimerDock(props: TimerDockProps) {
 /**
  * A dock place: enters with a small rise (200 ms), leaves by fading (150 ms). With reduced motion
  * nothing travels or rises (MotionConfig's "user" setting still let the shared layout move in a
- * reduced-motion run): places fade, and that is all.
+ * reduced-motion run): places fade, and that is all. The ref is AnimatePresence's: popLayout
+ * measures a leaving place through it and lifts it out of the row (against the relative list), so
+ * the others take their places at once instead of after the fade.
  */
-function Slot(props: { layoutId: string; rise?: boolean; children: React.ReactNode }) {
-	const { layoutId, rise, children } = props
+function Slot(props: {
+	layoutId: string
+	rise?: boolean
+	children: React.ReactNode
+	ref?: Ref<HTMLLIElement>
+}) {
+	const { layoutId, rise, children, ref } = props
 	const reduced = useReducedMotion()
 	return (
 		<motion.li
+			ref={ref}
 			layout={reduced ? false : "position"}
 			layoutId={reduced ? undefined : layoutId}
 			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}

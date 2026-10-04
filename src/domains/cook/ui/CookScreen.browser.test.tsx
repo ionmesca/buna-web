@@ -5,7 +5,7 @@
 // actions are built) a dinner's first dish is cooked and hands off, Not yet going to its Done.
 import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { fakeDomainError } from "@/backend/fake"
 import { createScreenContext } from "@/context"
@@ -94,6 +94,28 @@ describe("timers", () => {
 		expect(Math.max(...chips().map((chip) => chip.right))).toBeLessThanOrEqual(window.innerWidth)
 		const dock = page.getByRole("list", { name: "Timers" }).element()
 		expect(dock.scrollWidth).toBeLessThanOrEqual(dock.clientWidth)
+	})
+
+	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
+		await page.viewport(1440, 900)
+		await cdp().send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+		})
+		try {
+			await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+			await userEvent.click(page.getByRole("button", { name: /Start First side timer/ }))
+			await userEvent.click(page.getByRole("button", { name: /Start Second side timer/ }))
+			// A Start chip that leaves fades out of the row's flow, so the running chips take their
+			// places at once, side by side from the start, and nothing moves.
+			const dock = page.getByRole("list", { name: "Timers" }).element()
+			const placed = [...dock.children].filter((li) => getComputedStyle(li).position !== "absolute")
+			expect(placed.map((li) => li.textContent)).toEqual(["First side2:00", "Second side2:00"])
+			const [first, second] = placed.map((li) => li.getBoundingClientRect())
+			expect(Math.round((second?.left ?? 0) - (first?.right ?? 0))).toBe(8)
+			for (const li of dock.children) expect(getComputedStyle(li).transform).toBe("none")
+		} finally {
+			await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+		}
 	})
 
 	test("a needs-review import has no timers to start", async () => {
