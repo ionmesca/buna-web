@@ -126,6 +126,7 @@ const back = { label: "Library", href: "/library", go: () => went.push("back") }
 beforeEach(async () => {
 	went.length = 0
 	picked.length = 0
+	dismissed = 0
 	harness = readHarness()
 	await page.viewport(DESKTOP.width, DESKTOP.height)
 })
@@ -192,9 +193,13 @@ const menuRows = async () => {
 }
 
 /** The Library's part of the menu, as its host hands it over: Want to Try and the picker. */
+let dismissed = 0
 const filing = (filed = false) => ({
 	trial: () => ({ collectionId: "c_trial", filed }),
 	pickCollections: (recipe: { id: string; title: string }) => picked.push(recipe),
+	dismiss: () => {
+		dismissed += 1
+	},
 })
 
 test("from the Library the menu is the card's menu in native order, and Mark as made writes one cook log", async () => {
@@ -236,6 +241,11 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
+	// The host's picker outlives the page (it lives in the route): leaving closes it, so the next
+	// recipe opened there never inherits this one's picker.
+	expect(dismissed).toBe(0)
+	await screen.unmount()
+	expect(dismissed).toBe(1)
 })
 
 const PLANNED = {

@@ -1,7 +1,7 @@
 // A loaded Read page (native RecipeBody inside RecipeReadView): header, ingredients, steps, good to
 // know, nutrition and history, with the bar and the menu. Publishes the recipe on screen, so the
 // "+" doors and the C key (Cook) act on it.
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect } from "react"
 import { realClock } from "@/backend"
 import { useScreenContext } from "@/context"
 import { Button } from "@/design-system/primitives/button"
@@ -144,6 +144,10 @@ export function ReadBody(props: Props) {
 	const history = useCookHistory(remembered(recipe) ? recipe.id : undefined)
 	const actions = useReadActions({ recipe, plan, state, missing, onSwap: props.onSwap })
 	usePublishRecipe(recipe, plan, state, missing)
+	// The Library's picker lives in the host: it closes when this page leaves (hosts key the page by
+	// its recipe, so another recipe is another page).
+	const dismiss = props.filing?.dismiss
+	useEffect(() => () => dismiss?.(), [dismiss])
 	const parts: Parts = {
 		model: actions.model,
 		// The Library's picker (a sheet) rides with the menu that opens it.

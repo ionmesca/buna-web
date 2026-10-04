@@ -16,6 +16,9 @@ export interface ReadFiling {
 	trial?(recipeId: string): { collectionId: string; filed: boolean } | undefined
 	pickCollections?(recipe: { id: string; title: string }): void
 	picker?: ReactNode
+	/** Closes the picker. The page calls it when it leaves or shows another recipe, since the
+	 *  picker's state lives with the host and would otherwise reopen over the next recipe. */
+	dismiss?(): void
 }
 
 export interface ReadPageProps {
