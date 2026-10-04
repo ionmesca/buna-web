@@ -115,11 +115,15 @@ export function PantryList({ items, frame }: { items: PantryEntry[]; frame: Fram
 						<h2 id={`pantry-${group.id}`} className="text-subtitle-strong text-label-primary">
 							{group.title}
 						</h2>
-						{/* Beside the title on the phone (native); over the aisle column on the desktop. */}
+						{/* Beside the title on the phone (native); over the aisle column on the desktop (the lane
+						    spacer takes back the band's gap, as the ⋯ lane does in a row). */}
 						<span className="text-caption text-label-secondary tabular desktop:ml-auto desktop:pr-xs desktop:text-subtitle">
 							{group.items.length}
 						</span>
-						<span aria-hidden="true" className="hidden w-(--touch-target) shrink-0 desktop:block" />
+						<span
+							aria-hidden="true"
+							className="hidden w-(--touch-target) shrink-0 desktop:-ml-sm desktop:block"
+						/>
 					</div>
 					<ul>
 						{group.items.map((item) => (
