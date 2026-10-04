@@ -10,6 +10,7 @@ import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import {
 	CHAT_RUNS,
+	chatBackendHandlers,
 	LENTIL_RECOMMENDATION,
 	type ScriptedReply,
 	scriptedTurns,
@@ -22,7 +23,7 @@ import { bindChatStore, undoChatRun } from "./session"
 async function setup(
 	options: { replies?: ScriptedReply[]; transport?: ChatTransport; seed?: boolean } = {},
 ) {
-	const fake = createFakeBackend({ now: () => FAKE_NOW })
+	const fake = createFakeBackend({ now: () => FAKE_NOW, handlers: chatBackendHandlers })
 	if (options.seed !== false) seedChat(fake.db, seedHousehold(fake.db), FAKE_NOW)
 	const script = scriptedTurns(fake.client, options.replies ?? [])
 	const store = bindChatStore(options.transport ?? createScriptedChat(script), () => FAKE_NOW)

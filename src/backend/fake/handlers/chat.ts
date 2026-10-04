@@ -1,7 +1,7 @@
-// Fake Chat functions: the thread with its session attribution (agent/chat:listMessages), the
-// status gate, History (agent/sessions:*), nudges, and accepting a recommendation, which writes a
-// plan slot under its own run (so undo_run reverses it) and records the receipt on the reply the
-// way the backend does. `fake/chat:recordTurn` stands in for the backend's chat worker, which
+// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:*, agent/proactive:* in the fake,
+// docs/owners.md): the thread with its session attribution, the status gate, History and nudges.
+// Accepting a recommendation writes a plan slot under its own run (so undo_run reverses it) and
+// records the receipt on the reply the way the backend does; it is exported, not registered. `fake/chat:recordTurn` stands in for the backend's chat worker, which
 // writes the user row at admission and the reply at the end of the stream; tests and the demo
 // call it through `recordChatTurn` after a scripted turn plays.
 import { makeFunctionReference } from "convex/server"
@@ -209,8 +209,15 @@ export const chatHandlers: FakeHandlers = {
 	"agent/proactive:proactiveSignals": (ctx: FakeContext) => ({
 		signals: ctx.db.all("proactiveSignals").map(({ _id, _creationTime, ...signal }) => signal),
 	}),
-	"agent/proposals:acceptRecommendation": acceptRecommendation,
 	"fake/chat:recordTurn": recordTurn,
+}
+
+/**
+ * `agent/proposals:acceptRecommendation`, which no package owns in the fake (docs/owners.md), so it
+ * is not registered globally: Chat's tests and stories pass it in (`chatBackendHandlers`).
+ */
+export const proposalFakes: FakeHandlers = {
+	"agent/proposals:acceptRecommendation": acceptRecommendation,
 }
 
 const recordTurnRef = makeFunctionReference<"mutation", FakeTurn, null>("fake/chat:recordTurn")
