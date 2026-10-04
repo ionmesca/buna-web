@@ -131,12 +131,18 @@ function useCookMoves(
 	}
 }
 
-/** The Cook surface: keeps the screen on, takes focus for the keys, reports the step for the URL. */
+/**
+ * The Cook surface: keeps the screen on, takes focus for the keys, reports the step for the URL.
+ * The report follows the step alone: a route that passes a new callback each render (and
+ * re-renders when the URL it writes changes) must not hear the same step twice.
+ */
 function useCookSurface(step: number, onStepChange: ((step: number) => void) | undefined) {
 	const rootRef = useRef<HTMLDivElement>(null)
+	const report = useRef(onStepChange)
+	report.current = onStepChange
 	useEffect(() => holdScreenOn(), [])
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
-	useEffect(() => onStepChange?.(step), [step, onStepChange])
+	useEffect(() => report.current?.(step), [step])
 	return rootRef
 }
 

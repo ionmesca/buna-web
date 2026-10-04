@@ -44,7 +44,7 @@ export function IngredientsPanel({
 							aria-current={linked?.has(i) ? "true" : undefined}
 							className={cn(
 								"flex min-h-12 items-center gap-md rounded-row px-sm py-1.5 transition-[background-color] duration-(--dur-color) ease-out",
-								linked?.has(i) && "bg-card shadow-hairline",
+								linked?.has(i) && "bg-card",
 							)}
 						>
 							<span className="grid size-9 shrink-0 place-items-center rounded-row bg-muted text-label-secondary">
