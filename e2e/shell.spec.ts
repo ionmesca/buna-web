@@ -225,7 +225,11 @@ test.describe("phone frame", () => {
 		await visit(page, "/shopping")
 		await hold(page, "Add or ask", 600)
 		await page.waitForTimeout(250)
-		await expect(page.getByRole("dialog")).toHaveCount(0)
+		await expect(page.getByRole("dialog", { name: "Shopping" })).toHaveCount(0)
+		// The hold is voice's: a first call asks for consent where the browser can talk at all.
+		const consent = page.getByRole("dialog", { name: "Talking to Buna" })
+		if (await consent.isVisible()) await consent.getByRole("button", { name: "Not now" }).tap()
+		await expect(consent).toHaveCount(0)
 		await page.getByRole("button", { name: "Add or ask" }).tap()
 		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
