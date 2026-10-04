@@ -8,6 +8,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { ChatTransport, ChatTurnEnd } from "@/backend"
 import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
 
@@ -88,6 +89,27 @@ describe("Chat", () => {
 		const undone = page.getByRole("button", { name: "Undone" })
 		await expect.element(undone).toBeDisabled()
 		await shot("undone")
+	})
+
+	test("Thoughts opens on a click and shows the reasoning", async () => {
+		await mount()
+		const reasoning = page.getByText(/Something quick on Tuesday, fish on Wednesday/)
+		await expect.element(reasoning).not.toBeVisible()
+		await page.getByText("Thoughts", { exact: true }).click()
+		await expect.element(reasoning).toBeVisible()
+	})
+
+	test("History opens from its button, lists the filed sitting, and opens it", async () => {
+		const picked: Array<string | undefined> = []
+		await mount({}, <ChatRoomActions frame="desktop" onSession={(id) => picked.push(id)} />)
+		await page.getByRole("button", { name: "History" }).click()
+		const dialog = page.getByRole("dialog", { name: "History" })
+		await expect.element(dialog).toBeVisible()
+		await shot("history")
+		await dialog.getByRole("button", { name: /Just talk/ }).click()
+		await expect.element(dialog).not.toBeInTheDocument()
+		expect(picked).toHaveLength(1)
+		expect(picked[0]).toMatch(/^agentSessions_/)
 	})
 
 	test("Shift+Enter adds a line, and the field grows to five lines, then scrolls", async () => {
