@@ -11,7 +11,7 @@ import { type ImportGroup, type ImportRow, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { ReviewDialog } from "./ImportReview"
 import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
-import { type ImportMode, ImportSheet } from "./ImportSheet"
+import { ImportSheet } from "./ImportSheet"
 import type { LeaveGuard } from "./ReviewEditor"
 
 const GROUPS: Array<{ id: ImportGroup; title: string }> = [
@@ -26,6 +26,9 @@ export interface ImportsScreenProps {
 	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
 	leaveGuard?: LeaveGuard
 	onReview(jobId: string | undefined): void
+	/** The import sheet the empty page opened (the route's `sheet`), and how to open or close it. */
+	sheet?: "import"
+	onSheet?(next: "import" | undefined): void
 }
 
 type Entry = { job: ImportJob; row: ImportRow }
@@ -66,11 +69,17 @@ function ImportGroups({
 	)
 }
 
-export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenProps) {
+export function ImportsScreen({
+	review,
+	onReview,
+	leaveGuard,
+	sheet,
+	onSheet,
+}: ImportsScreenProps) {
 	const imports = useImports()
 	const [open, setOpen] = useState<string | null>(null)
-	// The import sheet: a fresh link from the empty page, or a failed post's caption.
-	const [sheet, setSheet] = useState<{ mode: ImportMode; url?: string } | null>(null)
+	// A failed post's caption, pasted here (a fresh link opens through the route's `sheet`).
+	const [caption, setCaption] = useState<string | null>(null)
 	const now = Date.now()
 	const jobs = imports.status === "ready" ? imports.data : []
 	const rows = jobs.map((job) => ({ job, row: importRow(job, now) }))
@@ -95,7 +104,7 @@ export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenPro
 							title="Nothing here right now"
 							message="Paste a link to a recipe. It shows up here the moment it starts."
 							action={
-								<Button variant="affirmative" onClick={() => setSheet({ mode: "link" })}>
+								<Button variant="affirmative" onClick={() => onSheet?.("import")}>
 									Import from a link
 								</Button>
 							}
@@ -114,14 +123,18 @@ export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenPro
 				onClose={() => setOpen(null)}
 				onPasteCaption={() => {
 					setOpen(null)
-					setSheet({ mode: "caption", url: opened?.job.url || undefined })
+					setCaption(opened?.job.url ?? "")
 				}}
 			/>
 			<ImportSheet
-				open={sheet !== null}
-				mode={sheet?.mode ?? "link"}
-				sourceUrl={sheet?.url}
-				onOpenChange={(next) => (next ? null : setSheet(null))}
+				open={caption !== null || sheet === "import"}
+				mode={caption !== null ? "caption" : "link"}
+				sourceUrl={caption || undefined}
+				onOpenChange={(next) => {
+					if (next) return
+					if (caption !== null) setCaption(null)
+					else onSheet?.(undefined)
+				}}
 			/>
 			<ReviewDialog
 				jobId={review ?? null}

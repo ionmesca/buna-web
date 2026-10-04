@@ -1,6 +1,7 @@
 // "Add recipes" (the desktop collection head's door; native files one recipe at a time from its ⋯):
 // every recipe in the Library as a row with the picker's marks, a check disc when it is in this
-// collection and a ring when not. A tap files or unfiles it at once ("Added to Soups", Undo).
+// collection and a ring when not. A tap files or unfiles it at once ("Added to Soups", Undo). The
+// Library's later pages arrive on their own; one that fails says so with Retry.
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Button } from "@/design-system/primitives/button"
@@ -15,6 +16,7 @@ import {
 import { useLibrary } from "../data"
 import type { Collection } from "../types"
 import { Mark } from "./CollectionPicker"
+import { RestOfLibrary } from "./RecipeGrid"
 
 export interface RecipePickerProps {
 	/** The collection being filled; null keeps the sheet closed. */
@@ -56,30 +58,35 @@ function PickerRows({ collection }: { collection: Collection }) {
 		)
 	if (library.status !== "ready") return <div className="h-24" aria-busy />
 	const recipes = library.items.filter((recipe) => !recipe.archived)
-	if (recipes.length === 0)
+	if (recipes.length === 0 && !library.hasMore)
 		return <EmptyState icon="recipe" title="No recipes yet" message="Import one to start." />
 	return (
-		<DrawerSection>
-			{recipes.map((recipe) => {
-				const filed = collection.recipeIds.includes(recipe.id)
-				return (
-					<Button
-						key={recipe.id}
-						variant="row"
-						aria-pressed={filed}
-						aria-description={filed ? "In this collection" : "Not in this collection"}
-						onClick={() =>
-							void (filed ? unfile : file).run({
-								collectionId: collection.id,
-								recipeIds: [recipe.id],
-							})
-						}
-					>
-						<span className="min-w-0 truncate">{recipe.title}</span>
-						<Mark filed={filed} />
-					</Button>
-				)
-			})}
-		</DrawerSection>
+		<>
+			{/* The drawer's body scrolls; the card keeps its height instead of clipping rows. */}
+			<DrawerSection className="shrink-0">
+				{recipes.map((recipe) => {
+					const filed = collection.recipeIds.includes(recipe.id)
+					return (
+						<Button
+							key={recipe.id}
+							variant="row"
+							aria-pressed={filed}
+							aria-description={filed ? "In this collection" : "Not in this collection"}
+							onClick={() =>
+								void (filed ? unfile : file).run({
+									collectionId: collection.id,
+									recipeIds: [recipe.id],
+								})
+							}
+						>
+							<span className="min-w-0 truncate">{recipe.title}</span>
+							<Mark filed={filed} />
+						</Button>
+					)
+				})}
+			</DrawerSection>
+			{library.hasMore && !library.moreError ? <div className="h-12 shrink-0" aria-busy /> : null}
+			<RestOfLibrary library={library} />
+		</>
 	)
 }

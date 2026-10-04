@@ -171,17 +171,29 @@ describe("imports page", () => {
 })
 
 describe("imports page, empty", () => {
-	test("says how imports start on the web and opens the import sheet right there", async () => {
+	test("says how imports start on the web; its button opens the import sheet as a step Back closes", async () => {
 		const app = createLibraryApp({ noImports: true })
+		let sheet: "import" | undefined
 		const screen = await render(
 			<app.Providers>
-				<ImportsScreen onReview={() => {}} />
+				<ImportsScreen
+					onReview={() => {}}
+					onSheet={(next) => {
+						sheet = next
+					}}
+				/>
 			</app.Providers>,
 		)
 		await expect
 			.element(screen.getByText("Paste a link to a recipe. It shows up here the moment it starts."))
 			.toBeVisible()
 		await screen.getByRole("button", { name: "Import from a link" }).click()
+		expect(sheet).toBe("import")
+		await screen.rerender(
+			<app.Providers>
+				<ImportsScreen onReview={() => {}} sheet="import" />
+			</app.Providers>,
+		)
 		await expect.element(screen.getByRole("dialog", { name: "Import recipe" })).toBeVisible()
 	})
 })
