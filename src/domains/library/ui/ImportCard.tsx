@@ -103,7 +103,9 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 				</span>
 			</ImageFrame>
 			<span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-				<span className="line-clamp-2 text-subtitle-strong text-label-primary">{row.title}</span>
+				<span className="line-clamp-2 text-subtitle-strong text-label-primary [overflow-wrap:anywhere]">
+					{row.title}
+				</span>
 				<span className="truncate text-caption text-label-secondary">{row.line}</span>
 			</span>
 		</button>

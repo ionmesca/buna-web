@@ -141,7 +141,7 @@ export function NewCollectionCard({ onCreate }: { onCreate(): void }) {
 		<button
 			type="button"
 			onClick={onCreate}
-			className="flex min-w-0 flex-col gap-sm rounded-card p-sm text-left outline-offset-2"
+			className="flex w-full min-w-0 flex-col gap-sm rounded-card p-sm text-left outline-offset-2"
 		>
 			<span className="grid aspect-[4/3] w-full place-items-center rounded-chip border-[1.3px] border-placeholder border-dashed text-[calc(20px/1.3)] text-label-secondary">
 				<Icon name="add" />

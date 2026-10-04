@@ -132,7 +132,8 @@ function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBody
 	const visible = visibleRecipes(library.items, query, filter)
 	return (
 		<div className="flex flex-col gap-xl">
-			{browsing ? (
+			{/* The rail waits for its shelves, so a late Imports card never shifts a snapped rail. */}
+			{browsing && collections.status !== "loading" && imports.status !== "loading" ? (
 				<Shelves
 					recipes={library.items}
 					collections={shelves}

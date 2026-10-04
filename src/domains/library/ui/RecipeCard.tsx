@@ -42,7 +42,7 @@ export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 					<DishPlate dish={recipe.title} size="card" />
 				)}
 				<span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-					<span className="line-clamp-2 text-subtitle-strong text-label-primary">
+					<span className="line-clamp-2 text-subtitle-strong text-label-primary [overflow-wrap:anywhere]">
 						{recipe.title}
 					</span>
 					{meta ? <span className="truncate text-caption text-label-secondary">{meta}</span> : null}
