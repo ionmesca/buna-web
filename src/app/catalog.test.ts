@@ -20,6 +20,15 @@ test("the registry holds every catalogued action once", () => {
 	expect(new Set(catalog.map((def) => def.name)).size).toBe(catalog.length)
 })
 
+// Native's plus-menu contract (docs/design-system/components/plus-menu.md, PlusMenuPages.plan).
+test("the Plan's + offers Add a meal, Plan ahead and Import, in that order", () => {
+	const plan = catalog
+		.flatMap((def) => plusTilesOf(def).filter((tile) => tile.room === "plan"))
+		.sort((a, b) => a.order - b.order)
+		.map((tile) => tile.label)
+	expect(plan).toEqual(["Add a meal", "Plan ahead", "Import"])
+})
+
 test("the catalogue includes the two P0.3 sample actions", () => {
 	expect(registry.get("toggle_shopping_item")).toBeDefined()
 	expect(registry.get("undo_run")).toBeDefined()

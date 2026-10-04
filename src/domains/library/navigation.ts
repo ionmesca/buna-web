@@ -28,7 +28,11 @@ export const openImport = defineAction({
 	phase: "plan",
 	input: noInput,
 	...navigation,
-	plusTile: { room: "library", order: 1, icon: "link", label: "From a link" },
+	// A door on the Plan too (native PlusMenuPages.plan "Import"): recipes in, then onto the days.
+	plusTile: [
+		{ room: "library", order: 1, icon: "link", label: "From a link" },
+		{ room: "plan", order: 3, icon: "link", label: "Import" },
+	],
 	load: to(() => "/library?sheet=import"),
 })
 
