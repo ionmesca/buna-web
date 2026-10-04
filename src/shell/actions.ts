@@ -153,12 +153,14 @@ export const showShortcuts = defineAction({
 	load: async () => ({ default: open("shortcuts", "Keyboard shortcuts") }),
 })
 
+// Device preferences: local to this browser, no backend write, kept from browser agents.
 const preference = {
 	phase: "ui",
 	effect: "write",
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
+	agent: false,
 } as const
 
 const themeInput = z
@@ -188,22 +190,22 @@ export const setTheme = defineAction({
 
 const keysInput = z
 	.object({
-		on: z.boolean().describe("true turns single-letter shortcuts on, false turns them off."),
+		enabled: z.boolean().describe("true turns single-letter shortcuts on, false turns them off."),
 	})
 	.strict()
 
-export const setShortcutKeys = defineAction({
+export const setSingleLetterShortcuts = defineAction({
 	...preference,
 	input: keysInput,
-	name: "set_shortcut_keys",
+	name: "set_single_letter_shortcuts",
 	title: "Turn single-letter shortcuts on or off",
 	description:
 		"Use when the person wants single-letter keyboard shortcuts (P, S, L, A, C, ?) on or off on this device. ⌘K always works.",
 	load: async () => ({
 		default: {
-			async run(_ctx, input: { on: boolean }): Promise<Done> {
-				shellPreferences.set({ singleKeys: input.on })
-				return { ok: true, summary: input.on ? "Shortcuts on" : "Shortcuts off" }
+			async run(_ctx, input: { enabled: boolean }): Promise<Done> {
+				shellPreferences.set({ singleKeys: input.enabled })
+				return { ok: true, summary: input.enabled ? "Shortcuts on" : "Shortcuts off" }
 			},
 		},
 	}),
@@ -220,5 +222,5 @@ export const shellActions = [
 	openPalette,
 	showShortcuts,
 	setTheme,
-	setShortcutKeys,
+	setSingleLetterShortcuts,
 ] as const

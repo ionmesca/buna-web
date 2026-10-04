@@ -53,10 +53,16 @@ test("a stray field is refused, never silently dropped", async () => {
 	})
 })
 
-test("single-letter shortcuts can be turned off and on again", async () => {
+test("the theme and single-letter shortcuts are per-device preferences", async () => {
 	const { runner } = harness()
-	await runner.run("set_shortcut_keys", { on: false }, { source: "pointer" })
+	await runner.run("set_single_letter_shortcuts", { enabled: false }, { source: "pointer" })
 	expect(shellPreferences.get().singleKeys).toBe(false)
-	await runner.run("set_shortcut_keys", { on: true }, { source: "pointer" })
+	await runner.run("set_single_letter_shortcuts", { enabled: true }, { source: "pointer" })
 	expect(shellPreferences.get().singleKeys).toBe(true)
+	await runner.run("set_theme", { theme: "dark" }, { source: "pointer" })
+	expect(shellPreferences.get().theme).toBe("dark")
+	expect(await runner.run("set_theme", { theme: "sepia" }, { source: "pointer" })).toMatchObject({
+		ok: false,
+		code: "invalid_input",
+	})
 })

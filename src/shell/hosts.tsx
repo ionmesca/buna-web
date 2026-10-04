@@ -4,12 +4,37 @@
 // is bound afterwards so Undo can run `undo_run` through it like any other caller.
 import { useSyncExternalStore } from "react"
 import { type Ack, type AckSink, type ConfirmRequest, type Runner, UNDO_ACTION } from "@/actions"
+import type { ScreenContextReader } from "@/context"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { showToast, Toaster, toast } from "@/design-system/components/Toast"
 import { shellUi } from "./ui-store"
 
+/** What a confirm dialog says. An action may carry its own (`confirmCopy`, S10's decision
+ *  2026-10-04-s10-confirm-copy, until the field joins ActionDef); otherwise a generic question. */
+export interface ConfirmCopy {
+	title: string
+	description: string
+	confirmLabel: string
+	tone: "destructive" | "affirmative"
+}
+
+type ConfirmCopyFn = (input: Record<string, unknown>, screen: ScreenContextReader) => ConfirmCopy
+
+export function confirmCopyFor(request: ConfirmRequest, screen: ScreenContextReader): ConfirmCopy {
+	const own = (request.def as { confirmCopy?: ConfirmCopyFn }).confirmCopy
+	if (own) return own(request.input, screen)
+	const { def } = request
+	return {
+		title: `${def.title}?`,
+		description:
+			def.risk === "destructive-write" ? "This can't be undone." : "Check before going ahead.",
+		confirmLabel: def.title,
+		tone: def.risk === "destructive-write" ? "destructive" : "affirmative",
+	}
+}
+
 interface PendingConfirm {
-	request: ConfirmRequest
+	copy: ConfirmCopy
 	answer(yes: boolean): void
 }
 
@@ -26,7 +51,7 @@ export interface ShellHostsHandle {
 }
 
 /** The confirm dialog as a host: one question at a time; a newer one answers the older "no". */
-function createConfirmHost() {
+function createConfirmHost(screen: ScreenContextReader) {
 	let pending: PendingConfirm | null = null
 	const listeners = new Set<() => void>()
 	const setPending = (next: PendingConfirm | null) => {
@@ -36,8 +61,10 @@ function createConfirmHost() {
 	const confirm = (request: ConfirmRequest) =>
 		new Promise<boolean>((resolve) => {
 			pending?.answer(false)
+			// Copy that cannot be built is a no: the runner treats a failed host as cancel.
+			const copy = confirmCopyFor(request, screen)
 			setPending({
-				request,
+				copy,
 				answer: (yes) => {
 					setPending(null)
 					resolve(yes)
@@ -53,17 +80,13 @@ function createConfirmHost() {
 			() => pending,
 		)
 		if (!current) return null
-		const { def } = current.request
 		return (
 			<ConfirmDialog
 				open
 				onOpenChange={(open) => {
 					if (!open) current.answer(false)
 				}}
-				title={`${def.title}?`}
-				description="This can't be undone."
-				confirmLabel={def.title}
-				tone={def.risk === "destructive-write" ? "destructive" : "affirmative"}
+				{...current.copy}
 				onConfirm={() => current.answer(true)}
 			/>
 		)
@@ -99,9 +122,12 @@ function createAckSink(runner: () => Runner | null): AckSink {
 	}
 }
 
-export function createShellHosts(navigate: (to: string) => void): ShellHostsHandle {
+export function createShellHosts(
+	navigate: (to: string) => void,
+	screen: ScreenContextReader,
+): ShellHostsHandle {
 	let runner: Runner | null = null
-	const { confirm, ConfirmHost } = createConfirmHost()
+	const { confirm, ConfirmHost } = createConfirmHost(screen)
 	return {
 		hosts: {
 			confirm,

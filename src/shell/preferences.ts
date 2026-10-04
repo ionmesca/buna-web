@@ -1,7 +1,8 @@
 // Per-device shell preferences: the theme (System, Light, Dark) and whether single-letter shortcuts
 // are on. Kept in localStorage on this device only; read once at boot so the first paint already
-// has the right theme. Settings (S10) changes them through the `set_theme` and `set_shortcut_keys`
-// actions, never by writing storage itself.
+// has the right theme. Settings (S10) changes them through the actions `set_theme` and
+// `set_single_letter_shortcuts`, never by writing storage itself; its route
+// file reads the current values with `useShellPreferences` (a domain cannot import the shell).
 import { useSyncExternalStore } from "react"
 import { applyTheme, type ThemePreference } from "@/design-system/theme"
 

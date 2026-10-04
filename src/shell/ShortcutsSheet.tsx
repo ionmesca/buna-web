@@ -72,7 +72,7 @@ function useRows() {
 export function ShortcutsSheet() {
 	const ui = useShellUi()
 	const { singleKeys } = useShellPreferences()
-	const toggle = useRunAction("set_shortcut_keys")
+	const toggle = useRunAction("set_single_letter_shortcuts")
 	const { anywhere, goTo } = useRows()
 	return (
 		<Dialog
@@ -98,7 +98,11 @@ export function ShortcutsSheet() {
 					<Group title="Go to" rows={goTo} singleKeys={singleKeys} />
 				</div>
 				<div className="flex justify-end">
-					<Button variant="ordinary" size="sm" onClick={() => void toggle.run({ on: !singleKeys })}>
+					<Button
+						variant="ordinary"
+						size="sm"
+						onClick={() => void toggle.run({ enabled: !singleKeys })}
+					>
 						{singleKeys ? "Turn off single letters" : "Turn on single letters"}
 					</Button>
 				</div>

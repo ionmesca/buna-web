@@ -23,8 +23,8 @@ void boot().then((booted) => {
 		root.render(<SetupScreen missing={booted.missing} />)
 		return
 	}
-	const shell = createShellHosts((to) => void router.navigate({ href: to }))
 	const screen = createScreenContext()
+	const shell = createShellHosts((to) => void router.navigate({ href: to }), screen)
 	const runner = createAppRunner(booted.runtime, screen, shell.hosts)
 	shell.bindRunner(runner)
 	root.render(
