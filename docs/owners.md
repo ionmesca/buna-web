@@ -46,7 +46,7 @@ any other function its tests pass test-local fakes (`createFakeBackend({ handler
 | `recipes:list`, `recipes:search`, `collections:*`, `importJobs:*`, `activityFeed:*` | S5 library |
 | `recipes:getById`, `recipes:getBySlug`, `ingredients:*` | S6 recipe |
 | `cookLogs:*` | S7 cook |
-| `agent/chat:*`, `agent/sessions:*`, `agent/proactive:*` | S8 chat |
+| `agent/chat:*`, `agent/sessions:*`, `agent/proactive:*`, `agent/proposals:*` (and the fake-only `fake/chat:recordTurn`) | S8 chat |
 | `agent/live:*` | S9 voice |
 | `households:*`, `householdMembers:*`, `householdInvites:*` (except `acceptInvite`), `bearerAuth:*`, `billing:*`, `agent/preflight:*`, `context/docs:*` | S10 settings + household |
 
