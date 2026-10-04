@@ -1,0 +1,39 @@
+// Settings action inputs (Zod, strict). Kept apart from actions.ts so a handler can import its input
+// type without importing the metadata that lazy-loads it.
+import { z } from "zod"
+
+const id = (what: string) => z.string().min(1).describe(what)
+
+export const noInput = z.object({}).strict()
+
+export const inviteTokenInput = z
+	.object({ token: id("The invite's token, from the invite list or the offer.") })
+	.strict()
+
+export const memberInput = z
+	.object({ userId: id("The member's user id, from the household's member list.") })
+	.strict()
+
+export const createTokenInput = z
+	.object({
+		label: z
+			.string()
+			.trim()
+			.min(1)
+			.max(60)
+			.describe("A name to recognise the token by later, such as the app it is for."),
+		access: z
+			.enum(["full", "readonly"])
+			.describe("full can read and change the household; readonly makes GET requests only."),
+	})
+	.strict()
+
+export const revokeTokenInput = z
+	.object({ tokenId: id("The token's id, from the connected apps list.") })
+	.strict()
+
+export const deleteAccountInput = z
+	.object({
+		confirmation: z.literal("DELETE").describe("The word DELETE, typed by the person."),
+	})
+	.strict()
