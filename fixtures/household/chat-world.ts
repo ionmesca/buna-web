@@ -90,14 +90,12 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 			await fake.settle()
 		},
 		wrap: (children) =>
-			createElement(
-				BackendProvider,
-				{ runtime },
-				createElement(
-					ScreenContextProvider,
-					{ store: screen },
-					createElement(ActionsProvider, { runner }, children),
-				),
-			),
+			createElement(BackendProvider, {
+				runtime,
+				children: createElement(ScreenContextProvider, {
+					store: screen,
+					children: createElement(ActionsProvider, { runner, children }),
+				}),
+			}),
 	}
 }

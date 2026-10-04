@@ -1,0 +1,176 @@
+// Chat's surfaces in real Chromium on the fake backend (fixtures/household/chat-world.ts): the
+// seeded thread, a turn from Enter to Undone, Stop, the gates, the empty room's nudges, Use, links
+// and the composer. With VITE_S8_SHOTS=<dir> it also writes the component shots for review.
+import "@/design-system/styles/app.css"
+import type { ReactNode } from "react"
+import { describe, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import { ChatSurface } from "./ChatSurface"
+import { Gate } from "./Empty"
+
+const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
+
+async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
+	const world = chatWorld(options)
+	const screen = await render(
+		world.wrap(
+			<div className="flex h-[760px] w-[390px] flex-col bg-background text-label-primary">
+				{node ?? <ChatSurface frame="panel" />}
+			</div>,
+		),
+	)
+	await world.settle()
+	return { world, screen }
+}
+
+/** The conversation, not the screen-reader announcement beside it. */
+const conversation = () => page.getByRole("list", { name: "Conversation" })
+/** Words in the conversation (a screen reader's "Buna, " or "You, " leads them, so not exact). */
+const said = (text: string) =>
+	conversation().getByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+
+async function shot(name: string) {
+	if (!SHOTS) return
+	for (const theme of ["light", "dark"] as const) {
+		document.documentElement.dataset.theme = theme
+		await page.screenshot({ path: `${SHOTS}/component-${name}-${theme}.png` })
+	}
+	document.documentElement.dataset.theme = "light"
+}
+
+/** A model that starts a reply and then never finishes, until Stop aborts it. */
+function endlessTransport(): ChatTransport {
+	return {
+		async send(request, { onEvent, signal }) {
+			const ids = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
+			onEvent({ type: "start" })
+			onEvent({ type: "turn", ...ids })
+			onEvent({ type: "reasoning", id: "r0", delta: "Friday is open." })
+			onEvent({ type: "text", id: "t0", delta: "Friday could be lentil curry, or" })
+			return new Promise<ChatTurnEnd>((resolve) =>
+				signal?.addEventListener("abort", () => resolve({ status: "aborted", sent: true })),
+			)
+		},
+	}
+}
+
+describe("Chat", () => {
+	test("the seeded thread: bubbles, flat replies read as Buna, one Undo per run", async () => {
+		await mount()
+		await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
+		const reply = said("Basil is on the list for Saturday.").element()
+		expect(reply.textContent).toBe("Buna, Basil is on the list for Saturday.")
+		await expect.element(page.getByRole("button", { name: "Undo this" })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
+		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
+		await shot("thread")
+	})
+
+	test("Enter sends; the reply streams in with its receipt; Undo becomes Undone", async () => {
+		const change = {
+			kind: "add_shopping_items",
+			operation: "add",
+			shoppingItems: [{ name: "milk" }],
+		}
+		const { world } = await mount({
+			replies: [{ reply: "Milk is on the list.", changes: [change] }],
+		})
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		await userEvent.fill(field, "Add milk")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Milk is on the list.")).toBeVisible()
+		await expect.element(field).toHaveValue("")
+		await world.settle()
+		await page.getByRole("button", { name: "Undo this" }).last().click()
+		const undone = page.getByRole("button", { name: "Undone" })
+		await expect.element(undone).toBeDisabled()
+		await shot("undone")
+	})
+
+	test("Shift+Enter adds a line, and the field grows to five lines, then scrolls", async () => {
+		await mount()
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		await userEvent.click(field)
+		await userEvent.keyboard("one{Shift>}{Enter}{/Shift}two")
+		await expect.element(field).toHaveValue("one\ntwo")
+		const box = field.element() as HTMLTextAreaElement
+		const line = Number.parseFloat(getComputedStyle(box).lineHeight)
+		await userEvent.fill(field, "1\n2\n3\n4\n5\n6\n7\n8")
+		expect(box.getBoundingClientRect().height).toBeLessThanOrEqual(line * 5 + 1)
+		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
+	})
+
+	test("Stop takes the send slot while a reply streams, and leaves it interrupted", async () => {
+		await mount({ transport: endlessTransport() })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Plan Friday")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Friday could be lentil curry, or")).toBeVisible()
+		await expect.element(page.getByText("Thoughts").last()).toBeVisible()
+		await shot("streaming")
+		await page.getByRole("button", { name: "Stop response" }).click()
+		await expect.element(page.getByText("Reply interrupted")).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Stop response" }))
+			.not.toBeInTheDocument()
+	})
+
+	test("off: a member learns who can turn it on; the owner gets the door", async () => {
+		await mount({ status: { enabled: false, entitlement: null } })
+		await expect.element(page.getByText("Ask Buna isn't on yet")).toBeVisible()
+		await expect
+			.element(page.getByText("Whoever runs this Buna can turn it on in Settings."))
+			.toBeVisible()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toBeInTheDocument()
+		await shot("gate-member")
+	})
+
+	test("off, for the owner: the key it needs and Set up Ask Buna", async () => {
+		await mount({}, <Gate gate="off" owner />)
+		await expect.element(page.getByText(/needs an OpenRouter key/)).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Set up Ask Buna" })).toBeVisible()
+		await shot("gate-owner")
+	})
+
+	test("an empty room offers today's nudges, and one tap asks", async () => {
+		const signals = [
+			{
+				id: "s1",
+				kind: "empty_week",
+				message: "Next week has no dinners yet",
+				suggestedPrompt: "Plan dinners for next week",
+			},
+		]
+		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
+		await expect
+			.element(page.getByText("Plan meals, build the list, ask what's for dinner."))
+			.toBeVisible()
+		await shot("empty")
+		await page.getByRole("button", { name: "Next week has no dinners yet" }).click()
+		await expect.element(said("Plan dinners for next week")).toBeVisible()
+	})
+
+	test("Use puts a suggestion on the plan and the card says so", async () => {
+		await mount()
+		await page.getByRole("button", { name: "Use: add Lentil curry to the plan" }).click()
+		await expect.element(page.getByText("On the plan", { exact: true })).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
+			.not.toBeInTheDocument()
+	})
+
+	test("links: a heybuna.com recipe stays in the app; a script link is only text", async () => {
+		const reply =
+			"Try [lentil curry](https://heybuna.com/recipes/lentil-curry), not [this](javascript:alert(1)) or <b>bold</b>."
+		await mount({ seed: false, replies: [{ reply }] })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Dinner?")
+		await userEvent.keyboard("{Enter}")
+		const inApp = page.getByRole("link", { name: "lentil curry" })
+		await expect.element(inApp).toHaveAttribute("href", "/recipes/lentil-curry")
+		expect(inApp.element().getAttribute("target")).toBeNull()
+		await expect.element(page.getByRole("link", { name: "this" })).not.toBeInTheDocument()
+		await expect.element(conversation().getByText(/<b>bold<\/b>/)).toBeVisible()
+	})
+})
