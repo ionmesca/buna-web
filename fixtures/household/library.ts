@@ -177,7 +177,7 @@ function seedActivity(db: FakeDb, householdId: string, collections: SeededLibrar
 		actor: "agent",
 		action: "file",
 		summary: "Saved Shakshuka to Want to Try",
-		reason: "You asked for more vegetarian dinners",
+		details: { reason: "You asked for more vegetarian dinners" },
 		entityType: "collectionMember",
 		entityId: collections.wantToTry,
 		createdAt: now - 5 * HOUR,
@@ -185,7 +185,7 @@ function seedActivity(db: FakeDb, householdId: string, collections: SeededLibrar
 	log({
 		actor: "Leo",
 		action: "delete",
-		summary: "Deleted the collection Sunday roasts",
+		summary: "Deleted collection “Sunday roasts”",
 		entityType: "collection",
 		entityId: roasts,
 		createdAt: deletedAt,
@@ -193,11 +193,20 @@ function seedActivity(db: FakeDb, householdId: string, collections: SeededLibrar
 	log({
 		actor: "Ana",
 		action: "create",
-		summary: "Created the collection Weeknight favourites",
+		summary: "Created collection “Weeknight favourites”",
 		entityType: "collection",
 		entityId: collections.weeknight,
 		createdAt: now - 3 * 24 * HOUR,
 	})
+	const dal = db.all("recipes").find((row) => row.title === "Red lentil dal")
+	if (dal)
+		db.insert("cookLogs", {
+			householdId,
+			recipeId: dal._id,
+			eventType: "cooked",
+			actor: "Ana",
+			occurredAt: now - 30 * HOUR,
+		})
 }
 
 export function seedLibrary(

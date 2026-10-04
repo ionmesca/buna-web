@@ -6,6 +6,7 @@ import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { recordChange } from "./change-log"
+import { logCollectionEvent } from "./library-activity"
 
 const failure = (code: string, message: string) => ({ ok: false, error: { code, message } })
 const applied = (runId: string, affected: string[]) => ({
@@ -163,6 +164,8 @@ function createCollection(ctx: FakeContext, args: { name: string; runId?: string
 	if (!checked.name) return checked.problem
 	const runId = runOf(args.runId, "collection_create")
 	const id = insertCollection(ctx, runId, checked.name)
+	const made = ctx.db.get(id)
+	if (made) logCollectionEvent(ctx, { action: "create", collection: made, runId, at: ctx.now() })
 	return { ok: true, id, runId, receipt: applied(runId, [id]) }
 }
 
@@ -186,7 +189,9 @@ function removeCollection(ctx: FakeContext, args: Record<string, string>) {
 		return failure("not_found", "Collection not accessible.")
 	const runId = runOf(args.runId, "collection_delete")
 	recordChange(ctx, runId, collection._id, { deletedAt: undefined })
-	ctx.db.patch(collection._id, { deletedAt: ctx.now() })
+	const at = ctx.now()
+	ctx.db.patch(collection._id, { deletedAt: at })
+	logCollectionEvent(ctx, { action: "delete", collection, runId, at })
 	const home = household(ctx)
 	let replacementId: string | undefined
 	if (home && home.trialCollectionId === collection._id) {

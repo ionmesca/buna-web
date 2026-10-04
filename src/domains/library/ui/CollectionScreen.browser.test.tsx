@@ -140,8 +140,10 @@ describe("imports page", () => {
 })
 
 describe("activity page", () => {
-	test("lists what changed with who and why; Restore brings a deleted collection back", async () => {
+	test("lists what changed with who and why; Restore brings deleted collections back", async () => {
 		const app = createLibraryApp()
+		const weeknight = app.library?.collections.weeknight ?? ""
+		await app.runner.run("delete_collection", { collectionId: weeknight }, { source: "test" })
 		const screen = await render(
 			<app.Providers>
 				<ActivityScreen Frame={Frame} />
@@ -151,15 +153,22 @@ describe("activity page", () => {
 		await expect.element(screen.getByText("Saved Shakshuka to Want to Try")).toBeVisible()
 		await expect.element(screen.getByText("You asked for more vegetarian dinners")).toBeVisible()
 		await expect.element(screen.getByText(/^agent · \d+ h ago$/)).toBeVisible()
-		const restore = screen.getByRole("button", {
-			name: "Restore: Deleted the collection Sunday roasts",
+		await expect.element(screen.getByText("Cooked Red lentil dal")).toBeVisible()
+		const names = async () =>
+			readCollections(await app.fake.client.query(api.collections.list, {})).map((c) => c.name)
+		// Deleted here: Restore undoes the run that deleted it.
+		const mine = screen.getByRole("button", {
+			name: "Restore: Deleted collection “Weeknight favourites”",
 		})
-		await expect.element(screen.getByRole("button", { name: /^Restore/ })).toBeVisible()
-		await restore.click()
-		await expect.element(restore).not.toBeInTheDocument()
-		const names = readCollections(await app.fake.client.query(api.collections.list, {})).map(
-			(c) => c.name,
-		)
-		expect(names).toContain("Sunday roasts")
+		await mine.click()
+		await expect.element(mine).not.toBeInTheDocument()
+		await expect.poll(names).toContain("Weeknight favourites")
+		// Deleted elsewhere with no run named: Restore restores the collection.
+		const theirs = screen.getByRole("button", {
+			name: "Restore: Deleted collection “Sunday roasts”",
+		})
+		await theirs.click()
+		await expect.element(theirs).not.toBeInTheDocument()
+		await expect.poll(names).toContain("Sunday roasts")
 	})
 })

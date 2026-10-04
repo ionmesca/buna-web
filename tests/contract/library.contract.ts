@@ -1,6 +1,6 @@
 // Library actions against the local backend (fake model only): a collection's life (create, rename,
-// file, delete, Undo), the activity feed's shape, and a told recipe through import, review and
-// save, then archive and Undo.
+// file, delete and Undo, with the delete listed in Activity as restorable), and a told recipe
+// through import, review and save, then archive and Undo.
 // Everything it makes carries a unique suffix; it archives what it saved.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { api, type Id } from "@/backend"
@@ -30,12 +30,15 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 		if (!result.ok) throw new Error(result.error.code)
 		return result.collections.filter((c) => !c.deletedAt)
 	}
+	const activity = async () =>
+		readActivityPage(await app.client.query(api.activityFeed.getHouseholdActivity, { limit: 50 }))
+			.items
 	const recipes = async () =>
 		recipePageSchema.parse(
 			await app.client.query(api.recipes.list, { lean: true, includeDeleted: true, limit: 500 }),
 		).recipes
 
-	test("a collection is made, renamed, filled, deleted, and Undo brings it back", async () => {
+	test("a collection is made, renamed, filled, deleted (Activity offers it back), and Undo restores it", async () => {
 		const made = await run("create_collection", { name: `Contract ${suffix}` })
 		expect(made).toMatchObject({ ok: true, runId: made.operationId })
 		const id = (await collections()).find((c) => c.name === `Contract ${suffix}`)?.id
@@ -54,16 +57,13 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 		expect(deleted).toMatchObject({ ok: true, summary: `Deleted Contract renamed ${suffix}` })
 		expect((await collections()).some((c) => c.id === id)).toBe(false)
 		if (!deleted.ok || !deleted.runId) throw new Error("no run id")
+		// Activity lists the delete as restorable, naming the run that Restore undoes.
+		const line = (await activity()).find((item) => item.entityId === id && item.canRestore)
+		expect(line).toMatchObject({ entityType: "collection", runId: deleted.runId })
 		expect(await run("undo_run", { runId: deleted.runId })).toMatchObject({ ok: true })
 		expect((await collections()).some((c) => c.id === id)).toBe(true)
+		expect((await activity()).find((item) => item.id === line?.id)?.canRestore).toBe(false)
 		await run("delete_collection", { collectionId: id })
-	})
-
-	test("the activity feed reads, each row with an id and a time", async () => {
-		const page = readActivityPage(
-			await app.client.query(api.activityFeed.getHouseholdActivity, { limit: 50 }),
-		)
-		for (const item of page.items) expect(Number.isFinite(item.createdAt)).toBe(true)
 	})
 
 	test("a told recipe imports, saves with the person's title, archives, and Undo restores", async () => {
