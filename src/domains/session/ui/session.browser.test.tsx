@@ -14,12 +14,25 @@ import {
 } from "@tanstack/react-router"
 import axe from "axe-core"
 import type { ReactNode } from "react"
-import { describe, expect, test, vi } from "vitest"
+import { beforeAll, describe, expect, test, vi } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
-import { api, BackendProvider, type BackendRuntime, realClock } from "@/backend"
-import { createFakeBackend, type FakeDb, fakeHandlers } from "@/backend/fake"
+import {
+	api,
+	BackendProvider,
+	type BackendRuntime,
+	querySpec,
+	realClock,
+	useBackendQuery,
+} from "@/backend"
+import {
+	createFakeBackend,
+	type FakeDb,
+	type FakeHandler,
+	type FakeHandlers,
+	fakeHandlers,
+} from "@/backend/fake"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../../fixtures/household"
@@ -44,8 +57,49 @@ import { SignInScreen } from "./SignInScreen"
 
 const now = () => Date.now()
 
-function world(seed?: (db: FakeDb) => void, latencyMs = 0) {
-	const fake = createFakeBackend({ handlers: { ...fakeHandlers, ...sessionReadFakes }, latencyMs })
+// Waits here are on events, not on time, so a busy machine only makes a test slower: the fake answers
+// with no latency; a test that needs a write in flight holds it (fake.hold) and releases it itself;
+// navigations and backend answers are awaited as promises, not polled for; and every session handler
+// loads before the first test, so no wait includes fetching a module.
+beforeAll(async () => {
+	await Promise.all(sessionActions.map((action) => action.load()))
+})
+
+function deferred<T = void>() {
+	let settle: (value: T) => void = () => {}
+	const promise = new Promise<T>((resolve) => {
+		settle = resolve
+	})
+	const handle = {
+		promise,
+		done: false,
+		resolve(value: T) {
+			handle.done = true
+			settle(value)
+		},
+	}
+	return handle
+}
+
+/** The registered fake for `name`, telling `answered` how many calls it has answered so far. */
+function counted(name: string, answered: (count: number) => void): FakeHandlers {
+	const real = fakeHandlers[name] as FakeHandler
+	let count = 0
+	return {
+		[name]: (ctx, args) => {
+			try {
+				return real(ctx, args)
+			} finally {
+				answered(++count)
+			}
+		},
+	}
+}
+
+function world(seed?: (db: FakeDb) => void, handlers: FakeHandlers = {}) {
+	const fake = createFakeBackend({
+		handlers: { ...fakeHandlers, ...sessionReadFakes, ...handlers },
+	})
 	seed?.(fake.db)
 	return fake
 }
@@ -72,7 +126,9 @@ async function show(
 		client: fake.client,
 		screen: createScreenContext(),
 	})
-	const go = vi.fn<(to: string) => void>()
+	// `went` settles with the page's first navigation, so a test awaits it instead of polling.
+	const first = deferred<string>()
+	const go = vi.fn<(to: string) => void>((to) => first.resolve(to))
 	const screen = await render(
 		<div data-density="comfortable">
 			<BackendProvider runtime={runtime}>
@@ -81,7 +137,7 @@ async function show(
 		</div>,
 		container ? { container } : undefined,
 	)
-	return { screen, go, auth }
+	return { screen, go, auth, went: first.promise }
 }
 
 async function expectNoAxeViolations(element: HTMLElement) {
@@ -99,24 +155,24 @@ describe("sign in", () => {
 	const seeded = () => world((db) => seedAccounts(db, seedHousehold(db)))
 
 	test("signs in and goes on to where the person was headed", async () => {
-		const { screen, go } = await show(seeded(), (go) => (
+		const { screen, went } = await show(seeded(), (go) => (
 			<SignInScreen next="/library?x=1" go={go} />
 		))
 		await expect.element(screen.getByRole("heading", { name: "Buna" })).toBeVisible()
 		await field(screen, "Email").fill("ana@example.com")
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
-		await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/library?x=1"))
+		expect(await went).toBe("/library?x=1")
 	})
 
 	test("a return path that leaves the app goes home instead", async () => {
-		const { screen, go } = await show(seeded(), (go) => (
+		const { screen, went } = await show(seeded(), (go) => (
 			<SignInScreen next="//elsewhere.example" go={go} />
 		))
 		await field(screen, "Email").fill("ana@example.com")
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
-		await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/"))
+		expect(await went).toBe("/")
 	})
 
 	test("an empty form names each field, and a wrong password says so and clears it", async () => {
@@ -170,33 +226,45 @@ async function fillClaim(screen: Scope, who = OWNER) {
 describe("claim", () => {
 	test("claims the install, signs the owner in and opens onboarding", async () => {
 		const fake = world((db) => seedClaim(db, { now: now() }))
-		const { screen, go, auth } = await show(fake, (go) => (
+		const { screen, auth, went } = await show(fake, (go) => (
 			<ClaimScreen token={CLAIM_TOKEN} go={go} />
 		))
 		await expect.element(screen.getByRole("heading", { name: "Claim your Buna" })).toBeVisible()
 		await fillClaim(screen)
 		await expectNoAxeViolations(screen.container)
 		await screen.getByRole("button", { name: "Claim this Buna" }).click()
-		await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/onboarding/welcome"))
+		expect(await went).toBe("/onboarding/welcome")
 		expect(auth.getSnapshot()).toMatchObject({ status: "signedIn", user: { email: OWNER.email } })
 	})
 
 	test("while a claim is sent the button reads Claiming… and a second press makes nothing more", async () => {
-		const fake = world((db) => seedClaim(db, { now: now() }), 150)
-		const { screen, go } = await show(fake, (go) => <ClaimScreen token={CLAIM_TOKEN} go={go} />)
+		let claims = 0
+		const fake = world(
+			(db) => seedClaim(db, { now: now() }),
+			counted("selfHost:claimOwner", (count) => {
+				claims = count
+			}),
+		)
+		const { screen, go, went } = await show(fake, (go) => (
+			<ClaimScreen token={CLAIM_TOKEN} go={go} />
+		))
 		await fillClaim(screen)
-		const button = screen.getByRole("button", { name: "Claim this Buna" })
-		await button.click()
+		const release = fake.hold() // the claim stays in flight until released
+		await screen.getByRole("button", { name: "Claim this Buna" }).click()
 		const pending = screen.getByRole("button", { name: "Claiming…" })
 		await expect.element(pending).toBeDisabled()
 		await field(screen, "Password").click()
 		await userEvent.keyboard("{Enter}")
-		await vi.waitFor(() => expect(go).toHaveBeenCalledTimes(1))
+		release()
+		expect(await went).toBe("/onboarding/welcome")
+		await fake.settle() // a second claim, had one been sent, was held with the first
+		expect(claims).toBe(1)
+		expect(go).toHaveBeenCalledTimes(1)
 		expect(fake.db.all("users")).toHaveLength(1)
 	})
 
 	test("two tabs claim at once: one wins, the other is told it was just claimed", async () => {
-		const fake = world((db) => seedClaim(db, { now: now() }), 60)
+		const fake = world((db) => seedClaim(db, { now: now() }))
 		const left = document.body.appendChild(document.createElement("div"))
 		const right = document.body.appendChild(document.createElement("div"))
 		const a = await show(fake, (go) => <ClaimScreen token={CLAIM_TOKEN} go={go} />, left)
@@ -209,18 +277,34 @@ describe("claim", () => {
 			email: "chris@example.com",
 			password: "another long one",
 		})
-		await Promise.all([
-			tabA.getByRole("button", { name: "Claim this Buna" }).click(),
-			tabB.getByRole("button", { name: "Claim this Buna" }).click(),
-		])
-		// Whichever lands first wins; the other tab is told the Buna was just claimed.
-		await vi.waitFor(() => expect(a.go.mock.calls.length + b.go.mock.calls.length).toBe(1))
-		const [winner, loser] = a.go.mock.calls.length ? [a, tabB] : [b, tabA]
-		expect(winner.go).toHaveBeenCalledWith("/onboarding/welcome")
+		// Both claims reach the backend before either lands: the fake holds every write until
+		// released, and each press waits for its claim to be sent. (Pressing the second tab late, after
+		// the first claim had landed, left it waiting for a button already gone.) In one document the
+		// two tabs share session's auth link, the last mounted tab's (real tabs have one each), so that
+		// tab, B, sends first and wins, and its sign-in lands in its own tab.
+		const sent = [deferred(), deferred()]
+		type Send = (ref: unknown, args?: unknown) => Promise<unknown>
+		const send = fake.client.action.bind(fake.client) as Send
+		const sending: Send = (ref, args) => {
+			sent.find((claim) => !claim.done)?.resolve()
+			return send(ref, args)
+		}
+		vi.spyOn(fake.client, "action").mockImplementation(sending as typeof fake.client.action)
+		const release = fake.hold()
+		await tabB.getByRole("button", { name: "Claim this Buna" }).click()
+		await sent[0]?.promise
+		await tabA.getByRole("button", { name: "Claim this Buna" }).click()
+		await sent[1]?.promise
+		// A task boundary: every queued microtask has run, so both claims now wait at the held gate,
+		// B's first. Released, they land in that order.
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		release()
+		expect(await b.went).toBe("/onboarding/welcome")
 		await expect
-			.element(loser.getByRole("heading", { name: "This Buna was just claimed" }))
+			.element(tabA.getByRole("heading", { name: "This Buna was just claimed" }))
 			.toBeVisible()
-		await expect.element(loser.getByRole("button", { name: "Sign in" })).toBeVisible()
+		await expect.element(tabA.getByRole("button", { name: "Sign in" })).toBeVisible()
+		expect(a.go).not.toHaveBeenCalled()
 		expect(fake.db.all("users")).toHaveLength(1)
 	})
 
@@ -309,7 +393,7 @@ describe("join by invite", () => {
 
 	test("signed out: names the household, makes the account and joins only that household", async () => {
 		const fake = invited({ inviteeEmail: "sam@example.com" })
-		const { screen, go } = await show(fake, (go) => <JoinScreen token={INVITE_TOKEN} go={go} />)
+		const { screen, went } = await show(fake, (go) => <JoinScreen token={INVITE_TOKEN} go={go} />)
 		await expect.element(screen.getByRole("heading", { name: "Join Ana's Kitchen" })).toBeVisible()
 		await expect.element(screen.getByText(/^Ana invited you\./)).toBeVisible()
 		await expect.element(field(screen, "Email")).toHaveValue("sam@example.com")
@@ -317,7 +401,7 @@ describe("join by invite", () => {
 		await field(screen, "Password").fill("a long password")
 		await expectNoAxeViolations(screen.container)
 		await screen.getByRole("button", { name: "Join", exact: true }).click()
-		await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/"))
+		expect(await went).toBe("/")
 		const households = (await fake.client.query(
 			api.householdMembers.listHouseholdsForUser,
 			{},
@@ -333,13 +417,13 @@ describe("join by invite", () => {
 			email: "sam@example.com",
 			password: FIXTURE_PASSWORD,
 		})
-		const { screen, go, auth } = await show(fake, (go) => (
+		const { screen, auth, went } = await show(fake, (go) => (
 			<JoinScreen token={INVITE_TOKEN} go={go} />
 		))
 		await auth.signInEmail({ email: "sam@example.com", password: FIXTURE_PASSWORD })
 		await expect.element(screen.getByText(/Signed in as sam@example.com/)).toBeVisible()
 		await screen.getByRole("button", { name: "Join Ana's Kitchen" }).click()
-		await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/"))
+		expect(await went).toBe("/")
 		expect(fake.db.all("householdMembers").filter((row) => row.userId === sam)).toHaveLength(1)
 	})
 
@@ -396,6 +480,12 @@ function Probe({ path }: { path: string }) {
 	return <output>{gate.kind}</output>
 }
 
+/** The membership read the gate makes, as its own status, so a test can wait for its failure. */
+function MembershipRead() {
+	const read = useBackendQuery(querySpec(api.householdMembers.listHouseholdsForUser, {}))
+	return <output>{read.status}</output>
+}
+
 describe("the gate", () => {
 	test("signed out, needs onboarding, done, or no household, kept through a failed read", async () => {
 		let sam = ""
@@ -420,19 +510,26 @@ describe("the gate", () => {
 		await expect.element(screen.getByRole("status")).toHaveTextContent("noHousehold")
 
 		// A failed membership read keeps the confirmed no-household answer (native does the same).
+		const read = await show(fake, () => <MembershipRead />)
+		const readStatus = page.elementLocator(read.screen.container).getByRole("status")
+		await expect.element(readStatus).toHaveTextContent("ready")
 		fake.failQuery("householdMembers:listHouseholdsForUser", new Error("Server Error"))
 		fake.failNext("users:ensureMyHousehold", new Error("Server Error")) // writes nothing, re-runs reads
 		await fake.client.mutation(api.users.ensureMyHousehold, {}).catch(() => undefined)
-		await fake.settle()
-		await new Promise((resolve) => setTimeout(resolve, 50))
+		// The failure reaches every reader in the same notification; once it shows, the gate has had it.
+		await expect.element(readStatus).toHaveTextContent("error")
 		expect(screen.container.textContent).toBe("noHousehold")
 	})
 
 	test("redirects replace the page; no household offers a fresh one or account deletion", async () => {
-		const fake = world((db) => {
-			const sam = db.insert("users", { name: "Sam", email: "sam@example.com" })
-			setViewer(db, sam)
-		})
+		const started = deferred()
+		const fake = world(
+			(db) => {
+				const sam = db.insert("users", { name: "Sam", email: "sam@example.com" })
+				setViewer(db, sam)
+			},
+			counted("users:ensureMyHousehold", () => started.resolve()),
+		)
 		const { screen, go } = await show(fake, (go) => (
 			<>
 				<GateView gate={{ kind: "signIn", next: "/plan" }} go={go}>
@@ -464,11 +561,8 @@ describe("the gate", () => {
 		await none.screen.getByRole("button", { name: "Delete this account" }).click()
 		expect(none.go).toHaveBeenCalledWith("/settings/account")
 		await none.screen.getByRole("button", { name: "Start a fresh household" }).click()
-		await vi.waitFor(async () =>
-			expect(await fake.client.query(api.householdMembers.listHouseholdsForUser, {})).toHaveLength(
-				1,
-			),
-		)
+		await started.promise
+		expect(await fake.client.query(api.householdMembers.listHouseholdsForUser, {})).toHaveLength(1)
 	})
 })
 
@@ -489,6 +583,8 @@ describe("navigation", () => {
 
 	test("signing in leaves /sign-in once, however often the page asks while /plan loads", async () => {
 		let leave: (to: string) => void = () => {}
+		const loading = deferred()
+		const planReady = deferred()
 		const root = createRootRoute({ component: Frame })
 		const routes = [
 			createRoute({
@@ -501,8 +597,12 @@ describe("navigation", () => {
 			createRoute({
 				getParentRoute: () => root,
 				path: "/plan",
-				// A route that takes a moment (a lazy chunk, a loader) keeps the navigation pending.
-				loader: () => new Promise((resolve) => setTimeout(resolve, 300)),
+				// A route that takes a moment (a lazy chunk, a loader) keeps the navigation pending: here,
+				// until the test lets it finish.
+				loader: () => {
+					loading.resolve()
+					return planReady.promise
+				},
 				component: () => <p>The plan</p>,
 			}),
 			createRoute({
@@ -530,10 +630,12 @@ describe("navigation", () => {
 		await field(screen, "Email").fill("ana@example.com")
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
+		await loading.promise // signed in; /plan is loading
 		for (let ask = 0; ask < 5; ask++) {
 			leave("/")
-			await new Promise((resolve) => setTimeout(resolve, 20))
+			await new Promise((resolve) => setTimeout(resolve, 20)) // let the router act on each ask
 		}
+		planReady.resolve()
 		await expect.element(screen.getByText("The plan")).toBeVisible()
 		expect(router.state.location.pathname).toBe("/plan")
 		expect(navigations).toBeLessThanOrEqual(2)
