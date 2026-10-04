@@ -1,0 +1,197 @@
+// Ana's Kitchen's chat: an earlier sitting with a recommendation, and today's sitting with a list
+// change and a two-dinner plan (one run, so one Undo). Plus `scriptedTurn`, which plays a reply
+// through the real stream parser and then persists it the way the backend's chat worker does, so a
+// test sees the live overlay hand over to the durable rows. The Chat package owns this file.
+import type { ChatScript, FakeDb } from "../../src/backend/fake"
+import { type FakeTurn, recordChatTurn } from "../../src/backend/fake/handlers/chat"
+import type { SeededHousehold } from "./index"
+
+const HOUR = 3_600_000
+type Raw = Record<string, unknown>
+
+export const CHAT_RUNS = { basil: "run_basil", twoDinners: "run_two_dinners" } as const
+export const LENTIL_RECOMMENDATION = "agentRecommendations_lentil"
+
+export const lentilCard: Raw = {
+	id: LENTIL_RECOMMENDATION,
+	kind: "recipe_recommendation",
+	state: "recommended",
+	title: "Lentil curry",
+	subtitle: "Dinner · Thursday",
+	reason: "Quick, pantry friendly, and different from the rest of the week.",
+	recipeId: "recipes_lentil",
+	recipeSlug: "lentil-curry",
+	appUrl: "https://heybuna.com/recipes/lentil-curry",
+	date: "2026-10-08",
+	mealType: "dinner",
+	allowedActions: ["inspect", "accept"],
+	actions: [
+		{
+			id: "accept",
+			kind: "accept",
+			label: "Use",
+			mutation: "agent/proposals:acceptRecommendation",
+			args: { recommendationId: LENTIL_RECOMMENDATION },
+		},
+	],
+}
+
+/** The two dinners Buna planned today, then the list sync that followed them (one run). */
+export function twoDinnerReceipts(slots: { tue: string; wed: string }): Raw[] {
+	return [
+		{
+			kind: "plan_slot",
+			operation: "add",
+			date: "2026-10-06",
+			mealType: "dinner",
+			recipeTitle: "Chickpea tray bake",
+			status: "accepted",
+			slotId: slots.tue,
+		},
+		{
+			kind: "plan_slot",
+			operation: "add",
+			date: "2026-10-07",
+			mealType: "dinner",
+			recipeTitle: "Miso salmon with greens",
+			status: "accepted",
+			slotId: slots.wed,
+		},
+		{ kind: "shopping_sync", operation: "add", summary: "Added 6 items to your list" },
+	]
+}
+
+/** Seeds two sittings: yesterday's (filed by time) and today's open one. `now` anchors the clock. */
+export function seedChat(db: FakeDb, _household: SeededHousehold, now: number): void {
+	const earlier = db.insert("agentSessions", {
+		startedAt: now - 20 * HOUR,
+		lastMessageAt: now - 20 * HOUR,
+	})
+	const today = db.insert("agentSessions", {
+		startedAt: now - 2 * HOUR,
+		lastMessageAt: now - HOUR,
+		expiresAt: now + 3 * HOUR,
+	})
+	const slot = (date: string, title: string) => {
+		const id = db.insert("mealSlots", { date, mealType: "dinner", title, status: "accepted" })
+		// What undo puts back: no meal on that day before Buna planned one.
+		db.insert("changeRows", {
+			runId: CHAT_RUNS.twoDinners,
+			entityId: id,
+			before: { deletedAt: now },
+			undone: false,
+		})
+		return id
+	}
+	const slots = {
+		tue: slot("2026-10-06", "Chickpea tray bake"),
+		wed: slot("2026-10-07", "Miso salmon with greens"),
+	}
+	const row = (sessionId: string, at: number, fields: Raw) =>
+		db.insert("agentChatMessages", {
+			appliedActions: [],
+			results: [],
+			createdAt: at,
+			sessionId,
+			...fields,
+		})
+	row(earlier, now - 20 * HOUR, {
+		role: "user",
+		content: "What should we have for dinner Thursday?",
+		clientTurnId: "ct_seed_1",
+		runId: "run_lentil",
+		executionState: "settled",
+	})
+	row(earlier, now - 20 * HOUR + 1, {
+		role: "assistant",
+		content: "How about **lentil curry**? It's quick and uses what's already in the pantry.",
+		runId: "run_lentil",
+		results: [lentilCard],
+	})
+	row(today, now - 2 * HOUR, {
+		role: "user",
+		content: "Add basil to Saturday's salad",
+		clientTurnId: "ct_seed_2",
+		runId: CHAT_RUNS.basil,
+		executionState: "settled",
+	})
+	row(today, now - 2 * HOUR + 1, {
+		role: "assistant",
+		content: "Basil is on the list for Saturday.",
+		runId: CHAT_RUNS.basil,
+		appliedActions: [
+			{
+				kind: "add_shopping_items",
+				operation: "add",
+				summary: "Added basil",
+				shoppingItems: [{ name: "basil", amount: 1, unit: "bunch" }],
+			},
+		],
+	})
+	row(today, now - HOUR, {
+		role: "user",
+		content: "Plan dinner for the next two days",
+		clientTurnId: "ct_seed_3",
+		runId: CHAT_RUNS.twoDinners,
+		executionState: "settled",
+	})
+	row(today, now - HOUR + 1, {
+		role: "assistant",
+		content: "I put two dinners on the plan and added what they need to the list.",
+		reasoning: "Tuesday and Wednesday are open. Something quick on Tuesday, fish on Wednesday.",
+		runId: CHAT_RUNS.twoDinners,
+		appliedActions: twoDinnerReceipts(slots),
+	})
+}
+
+const sse = (parts: Raw[]) =>
+	`${parts.map((p) => `data: ${JSON.stringify(p)}\n\n`).join("")}data: [DONE]\n\n`
+
+/** One reply Buna gives in a test: its words, and the changes it makes under its run. */
+export interface ScriptedReply {
+	reply: string
+	changes?: Raw[]
+	results?: Raw[]
+	/** When true the reply is played but never persisted (a lost worker). */
+	unpersisted?: boolean
+}
+
+/**
+ * A chat script that answers each message with the next reply, streamed as the backend would
+ * (data-turn, changes, text in two pieces, finish), then persists the turn through the fake client.
+ */
+export function scriptedTurns(
+	client: Parameters<typeof recordChatTurn>[0],
+	replies: ScriptedReply[],
+): ChatScript & { persisted: Array<Promise<unknown>> } {
+	const queue = [...replies]
+	const persisted: Array<Promise<unknown>> = []
+	const script = (request: { message: string; clientTurnId: string }) => {
+		const next = queue.shift() ?? { reply: "Done." }
+		const runId = `run_${request.clientTurnId}`
+		const half = Math.ceil(next.reply.length / 2)
+		const turn: FakeTurn = {
+			message: request.message,
+			clientTurnId: request.clientTurnId,
+			runId,
+			reply: next.reply,
+			appliedActions: next.changes ?? [],
+			results: next.results ?? [],
+		}
+		if (!next.unpersisted) persisted.push(recordChatTurn(client, turn))
+		return sse([
+			{ type: "start" },
+			{ type: "data-turn", data: { runId, clientTurnId: request.clientTurnId }, transient: true },
+			...(next.changes ?? []).map((data) => ({
+				type: "data-change",
+				data: { runId, ...data },
+				transient: true,
+			})),
+			...(next.results ?? []).map((data) => ({ type: "data-result", data, transient: true })),
+			{ type: "text-delta", id: "t0", delta: next.reply.slice(0, half) },
+			{ type: "text-delta", id: "t0", delta: next.reply.slice(half) },
+			{ type: "finish" },
+		])
+	}
+	return Object.assign(script, { persisted })
+}
