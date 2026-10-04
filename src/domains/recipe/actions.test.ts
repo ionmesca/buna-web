@@ -3,6 +3,8 @@ import { expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api, type Id } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
+import { fakeHandlers } from "@/backend/fake/handlers"
+import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
 import { createScreenContext } from "@/context"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedRecipes } from "../../../fixtures/household/recipe"
@@ -11,7 +13,17 @@ import { recipeActions } from "./index"
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
 
 function setup() {
-	const fake = createFakeBackend({ now: () => NOW })
+	// Cook logs, the pantry and the list belong to S7 and S4: their fakes when registered, else
+	// stand-ins of the same shape. The list keeps names only, so amounts are read off the writes.
+	const handlers = withRecipeNeighbours(fakeHandlers)
+	const addItem = handlers["shoppingItems:addItem"]
+	if (!addItem) throw new Error("no shoppingItems:addItem fake")
+	const sent: Array<Record<string, unknown>> = []
+	handlers["shoppingItems:addItem"] = (ctx, args) => {
+		sent.push(args as Record<string, unknown>)
+		return addItem(ctx, args)
+	}
+	const fake = createFakeBackend({ now: () => NOW, handlers })
 	const recipes = seedRecipes(fake.db, seedHousehold(fake.db), NOW)
 	const screen = createScreenContext()
 	const visited: string[] = []
@@ -25,8 +37,9 @@ function setup() {
 		fake.db
 			.all("shoppingItems")
 			.filter((row) => row.archivedAt === undefined)
-			.map((row) => [row.displayName, row.amount, row.unit ?? null])
-	return { fake, recipes, screen, runner, visited, listed }
+			.map((row) => row.name)
+	const asked = () => sent.map((args) => [args.displayName, args.amount, args.unit ?? null])
+	return { fake, recipes, screen, runner, visited, listed, asked, sent }
 }
 
 test("Mark as made writes one cook log and counts it on the recipe, even when retried", async () => {
@@ -57,20 +70,22 @@ test("Mark as made writes one cook log and counts it on the recipe, even when re
 })
 
 test("Add missing puts what the pantry lacks on the list, scaled to the servings, and Undo takes it back", async () => {
-	const { fake, recipes, runner, listed } = setup()
+	const { fake, recipes, runner, listed, asked, sent } = setup()
 	const added = await runner.run(
 		"add_missing_to_list",
 		{ recipeId: recipes.stew, servings: 2 },
 		{ source: "pointer" },
 	)
 	expect(added).toMatchObject({ ok: true, summary: "Added 5 to shopping list" })
-	expect(listed()).toEqual([
+	expect(asked()).toEqual([
 		["Onion", 0.5, null],
 		["Chickpeas", 1, "cans"],
 		["Vegetable stock", 0.5, "cup"],
 		["Spinach", 100, "g"],
 		["Lemon", 0.5, null],
 	])
+	expect(new Set(sent.map((args) => args.changeRunId)).size).toBe(1)
+	expect(listed()).toHaveLength(5)
 	if (!added.ok || !added.runId) throw new Error("no run id to undo")
 	expect(await runner.run("undo_run", { runId: added.runId }, { source: "pointer" })).toMatchObject(
 		{
@@ -82,11 +97,12 @@ test("Add missing puts what the pantry lacks on the list, scaled to the servings
 })
 
 test("Add missing retried under the same intent restates the list instead of doubling it", async () => {
-	const { recipes, runner, listed } = setup()
+	const { recipes, runner, listed, sent } = setup()
 	const first = { source: "pointer" as const, operationId: "op-cart" }
 	await runner.run("add_missing_to_list", { recipeId: recipes.stew }, first)
 	await runner.run("add_missing_to_list", { recipeId: recipes.stew }, first)
 	expect(listed()).toHaveLength(5)
+	expect(new Set(sent.map((args) => args.changeRunId))).toEqual(new Set(["op-cart"]))
 })
 
 test("a + tile acts on the recipe on screen, and stands down for a planned meal", async () => {
