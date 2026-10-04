@@ -48,7 +48,7 @@ export function ReadFailed({ onRetry }: { onRetry(): void }) {
 export function ReadNotFound({ back }: { back?: ReadBack }) {
 	return (
 		<EmptyState
-			icon="noRecipeFound"
+			doodle="plate-done"
 			title="This recipe isn't here"
 			message="It may have been archived or deleted."
 			action={

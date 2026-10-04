@@ -20,6 +20,7 @@ export const FIRST_PAINT = "src/design-system/icons/first-paint.gen.ts"
 export const FIRST_PAINT_ICONS = [
 	"add",
 	"chat",
+	"chevronLeft",
 	"close",
 	"keyboard",
 	"library",

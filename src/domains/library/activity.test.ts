@@ -1,6 +1,6 @@
 // The Activity list's day groups and times (native ActivityListView), and the feed's edge reader.
 import { expect, test } from "vitest"
-import { activityDays, relativeTime } from "./activity"
+import { activityActor, activityDays, isLibraryActivity, relativeTime } from "./activity"
 import { readActivityPage } from "./reads"
 import type { ActivityItem } from "./types"
 
@@ -95,4 +95,30 @@ test("the feed reader drops rows with no id or time, names the unnamed, and offe
 	])
 	expect(page.cursor).toBe("next")
 	expect(readActivityPage({ items: [], hasMore: false, cursor: "stale" }).cursor).toBeNull()
+})
+
+test("the list keeps the Library's own rows: recipes, cooks, collections and what is filed in them", () => {
+	const kinds = [
+		"recipe",
+		"collection",
+		"collectionMember",
+		"shoppingItem",
+		"mealSlot",
+		"trialPointer",
+		undefined,
+	]
+	expect(kinds.filter((entityType) => isLibraryActivity({ entityType }))).toEqual([
+		"recipe",
+		"collection",
+		"collectionMember",
+	])
+})
+
+test("a row names a person or a connected app, Buna for the agent, and nobody for the backend's own writes", () => {
+	expect(activityActor("Ana")).toBe("Ana")
+	expect(activityActor(" Claude ")).toBe("Claude")
+	expect(activityActor("agent")).toBe("Buna")
+	expect(activityActor("Buna")).toBe("Buna")
+	for (const machine of ["system", "unknown", "someone", "user", "e2e-seed", "nightly_job", ""])
+		expect(activityActor(machine)).toBeUndefined()
 })

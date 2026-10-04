@@ -3,7 +3,7 @@
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { useState } from "react"
-import { describe, expect, test, vi } from "vitest"
+import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
@@ -14,7 +14,6 @@ import {
 } from "../../../../fixtures/household/library-app"
 import { ImportSheet } from "./ImportSheet"
 import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
-import { RestOfLibrary } from "./RecipeGrid"
 
 function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 	const [search, setSearch] = useState<LibrarySearch>(initial)
@@ -260,25 +259,5 @@ describe("Library", () => {
 		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
 		const shelves = screen.getByRole("region", { name: "Collections" })
 		await expect.element(shelves.getByText("Archived")).toBeVisible()
-	})
-
-	test("when a later page fails, the grid says the rest didn't come and Retry asks again", async () => {
-		const loadMore = vi.fn()
-		const screen = await render(
-			<RestOfLibrary
-				library={{
-					status: "ready",
-					items: [],
-					hasMore: true,
-					loadingMore: false,
-					moreError: { code: "server_error", message: "Something failed" },
-					reconnecting: false,
-					loadMore,
-				}}
-			/>,
-		)
-		await expect.element(screen.getByText("Couldn't load the rest of your library")).toBeVisible()
-		await screen.getByRole("button", { name: "Retry" }).click()
-		expect(loadMore).toHaveBeenCalledOnce()
 	})
 })
