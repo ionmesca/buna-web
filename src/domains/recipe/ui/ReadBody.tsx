@@ -131,7 +131,7 @@ export function ReadBody(props: Props) {
 	const state = useReadState(recipe.servings, props)
 	const missing = useMissing(recipe, !plan && recipe.archivedAt === undefined)
 	const history = useCookHistory(remembered(recipe) ? recipe.id : undefined)
-	const actions = useReadActions({ recipe, plan, state, missing })
+	const actions = useReadActions({ recipe, plan, state, missing, onSwap: props.onSwap })
 	usePublishRecipe(recipe, plan, state, missing)
 	const parts: Parts = {
 		model: actions.model,
