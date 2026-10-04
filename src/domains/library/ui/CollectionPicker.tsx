@@ -88,7 +88,7 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 }
 
 /** Native's marks: a green disc with a check when filed, a quiet ring when not. */
-function Mark({ filed }: { filed: boolean }) {
+export function Mark({ filed }: { filed: boolean }) {
 	return filed ? (
 		<span className="grid size-7 shrink-0 place-items-center rounded-full bg-selection-solid text-selection-on-solid">
 			<Icon name="check" size="sm" />

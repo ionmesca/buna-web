@@ -118,12 +118,13 @@ export type ActivityPages = Paged<ActivityItem> & { loadMore(): void }
 const EMPTY_PAGE_HOPS = 3
 
 /**
- * The household's activity, newest first; later pages load when the person asks (Load more). A
- * page whose rows were all dropped advances on its own, at most three times, so "No activity yet"
+ * The household's activity, newest first, the rows `keep` keeps; later pages load when the person
+ * asks (Load more). A page whose rows were all dropped (unreadable, or not kept) advances on its own, at most three times, so "No activity yet"
  * is never shown over older history (native ActivityStore).
  */
-export function useActivity(): ActivityPages {
-	const pages = usePaginatedBackendQuery(activityPages, "activity")
+export function useActivity(keep: (item: ActivityItem) => boolean = () => true): ActivityPages {
+	const raw = usePaginatedBackendQuery(activityPages, "activity")
+	const pages = raw.status === "ready" ? { ...raw, items: raw.items.filter(keep) } : raw
 	const hops = useRef(0)
 	const stalled =
 		pages.status === "ready" &&

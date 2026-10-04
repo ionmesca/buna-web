@@ -22,7 +22,7 @@ import { EmptyLibrary } from "./EmptyLibrary"
 import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
-import { LibraryToolbar } from "./LibraryToolbar"
+import { LibraryToolbar, type LibraryView, ViewToggle } from "./LibraryToolbar"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
@@ -34,7 +34,7 @@ export interface LibraryScreenProps {
 	search: LibrarySearch
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
-	/** The shell's frame; the Library puts its Activity door in the frame's actions. */
+	/** The shell's frame; the Library puts List or Grid (desktop) and its Activity door there. */
 	Frame?: FrameComponent
 	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
 	leaveGuard?: LeaveGuard
@@ -52,6 +52,16 @@ function ActivityLink() {
 		>
 			<Icon name="history" />
 		</ActionLink>
+	)
+}
+
+/** The desktop header's List or Grid, then the Activity door (phones keep the switch by search). */
+function HeaderActions({ view, onView }: { view: LibraryView; onView(view: LibraryView): void }) {
+	return (
+		<>
+			<ViewToggle view={view} onView={onView} className="max-desktop:hidden" />
+			<ActivityLink />
+		</>
 	)
 }
 
@@ -125,7 +135,10 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		</div>
 	)
 	return Frame ? (
-		<Frame title="Library" actions={<ActivityLink />}>
+		<Frame
+			title="Library"
+			actions={<HeaderActions view={search.view ?? "grid"} onView={(view) => set({ view })} />}
+		>
 			{page}
 		</Frame>
 	) : (
@@ -174,7 +187,7 @@ function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBody
 				</h2>
 				{visible.length === 0 && !browsing ? (
 					<EmptyState
-						icon="search"
+						doodle="colander"
 						title="No matches"
 						message="Try a different search, or clear your filters."
 						className="pt-xl"

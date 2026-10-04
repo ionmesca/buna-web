@@ -1,5 +1,6 @@
 // The Library's search row (native CookbookView header): "Search recipes" over titles, cuisines and
-// tags; Filter with its count; grid or list. Active filters show as chips under it with Clear.
+// tags; Filter with its count; List or Grid (on the desktop the switch sits in the header instead).
+// Active filters show as chips under it with Clear.
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
@@ -17,6 +18,43 @@ export interface LibraryToolbarProps {
 	onOpenFilters(): void
 	view: LibraryView
 	onView(view: LibraryView): void
+}
+
+const SEGMENT =
+	"grid size-(--touch-target) cursor-pointer place-items-center rounded-chip text-label-secondary outline-offset-2 pointer-fine:size-(--icon-button) [@media(hover:hover)]:hover:not-aria-pressed:bg-fill-hover aria-pressed:bg-card aria-pressed:text-label-primary aria-pressed:shadow-hairline"
+
+/** List or Grid as two segments (Plan's switch): the shown layout is pressed, its glyph filled. */
+export function ViewToggle({
+	view,
+	onView,
+	className,
+}: {
+	view: LibraryView
+	onView(view: LibraryView): void
+	className?: string
+}) {
+	return (
+		<fieldset
+			className={cn(
+				"flex shrink-0 items-center gap-0.5 rounded-[calc(var(--radius-chip)+2px)] bg-muted p-0.5",
+				className,
+			)}
+		>
+			<legend className="sr-only">Layout</legend>
+			{(["list", "grid"] as const).map((option) => (
+				<button
+					key={option}
+					type="button"
+					className={SEGMENT}
+					aria-pressed={view === option}
+					aria-label={option === "list" ? "List" : "Grid"}
+					onClick={() => onView(option)}
+				>
+					<Icon name={option === "list" ? "list" : "apps"} size="sm" active={view === option} />
+				</button>
+			))}
+		</fieldset>
+	)
 }
 
 function ActiveFilters({ filter, onFilter }: Pick<LibraryToolbarProps, "filter" | "onFilter">) {
@@ -56,7 +94,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	return (
 		<div className="flex flex-col gap-sm">
 			<div className="flex items-center gap-xs">
-				<label className="relative min-w-0 flex-1">
+				<label className="relative min-w-0 flex-1 desktop:max-w-[520px]">
 					<span className="sr-only">Search recipes</span>
 					<span className="pointer-events-none absolute top-1/2 left-md -translate-y-1/2 text-label-secondary">
 						<Icon name="search" />
@@ -93,11 +131,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 					active={count > 0}
 					onClick={props.onOpenFilters}
 				/>
-				<IconButton
-					icon={view === "grid" ? "list" : "apps"}
-					aria-label={view === "grid" ? "Show as a list" : "Show as a grid"}
-					onClick={() => props.onView(view === "grid" ? "list" : "grid")}
-				/>
+				<ViewToggle view={view} onView={props.onView} className="desktop:hidden" />
 			</div>
 			<ActiveFilters filter={filter} onFilter={props.onFilter} />
 		</div>

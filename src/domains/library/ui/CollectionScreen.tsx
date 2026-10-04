@@ -1,7 +1,8 @@
 // One shelf (native CollectionPageView): its recipes, newest filed first, as cards or rows; a
 // collection's ⋯ renames or deletes it (Delete asks, then says "Deleted Soups" with Undo and goes
 // back to the Library). Cooked and Archived are shelves the Library keeps: no rename, no delete,
-// and an archived recipe's menu offers Restore and Delete forever.
+// and an archived recipe's menu offers Restore and Delete forever. On the desktop the shelf opens
+// with its head: the cover, the name, the count, and Add recipes for a collection.
 import { type ReactNode, useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
@@ -12,8 +13,10 @@ import { recipeCountLine } from "../rules"
 import { type ShelfCard, shelfCards } from "../shelves"
 import type { Collection } from "../types"
 import { CollectionActions } from "./CollectionActions"
+import { ShelfCover } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { RecipePicker } from "./RecipePicker"
 
 /** The frame the route wraps the page in (the shell's ScreenFrame). */
 export type FrameComponent = (props: {
@@ -51,24 +54,49 @@ function Notice({ Frame, ...state }: { Frame: FrameComponent } & EmptyStateProps
 	)
 }
 
-/** The shelf's count line, then its recipes (or why it has none), then any page that failed. */
+/** The shelf's count line; on the desktop, the head around it (the phone has its large title):
+ *  the cover, the name, and Add recipes for a collection. */
+function ShelfHead({ shelf, onAdd }: { shelf: ShelfCard; onAdd?(): void }) {
+	return (
+		<div className="flex items-center gap-md">
+			<div className="w-16 shrink-0 max-desktop:hidden">
+				<ShelfCover coverUrls={shelf.coverUrls} count={shelf.count} tagKind={shelf.tagKind} />
+			</div>
+			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<p aria-hidden className="truncate text-title text-label-primary max-desktop:hidden">
+					{shelf.name}
+				</p>
+				<p className="text-subtitle text-label-secondary">{recipeCountLine(shelf.count)}</p>
+			</div>
+			{onAdd ? (
+				<Button size="sm" className="max-desktop:hidden" onClick={onAdd}>
+					Add recipes
+				</Button>
+			) : null}
+		</div>
+	)
+}
+
+/** The shelf's head, then its recipes (or why it has none), then any page that failed. */
 function ShelfContents({
 	shelf,
 	trial,
 	collection,
 	library,
 	onPick,
+	onAdd,
 }: {
 	shelf: ShelfCard
 	trial?: Collection
 	collection?: Collection
 	library: LibraryPages
 	onPick(recipe: { id: string; title: string }): void
+	onAdd?(): void
 }) {
 	const empty = EMPTY[shelf.system ?? "collection"] ?? EMPTY.collection
 	return (
 		<div className="flex flex-col gap-xl">
-			<p className="text-subtitle text-label-secondary">{recipeCountLine(shelf.count)}</p>
+			<ShelfHead shelf={shelf} onAdd={onAdd} />
 			{shelf.members.length === 0 ? (
 				<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
 			) : (
@@ -93,6 +121,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 	const runner = useRunner()
 	const deleting = useRunAction("delete_collection")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
+	const [adding, setAdding] = useState(false)
 	const loading = library.status === "loading" || collections.status === "loading"
 	const live = collections.status === "ready" ? collections.data : []
 	const recipes = library.status === "ready" ? library.items : []
@@ -149,12 +178,17 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 								collection={collection}
 								library={library}
 								onPick={setPicking}
+								onAdd={collection ? () => setAdding(true) : undefined}
 							/>
 						) : null}
 					</SkeletonGate>
 				)}
 			</div>
 			<CollectionPicker recipe={picking} onClose={() => setPicking(null)} />
+			<RecipePicker
+				collection={adding ? (collection ?? null) : null}
+				onClose={() => setAdding(false)}
+			/>
 		</Frame>
 	)
 }

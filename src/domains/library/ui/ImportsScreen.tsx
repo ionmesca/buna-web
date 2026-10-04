@@ -1,6 +1,7 @@
 // Imports (native ImportsPageView, contract imports-list.md): every import the household started,
 // grouped by who owes the next move: Needs you, Working, Done. A ready row opens review; the rest
-// open their drawer. Loads as row skeletons; empty says how imports start.
+// open their drawer. Loads as row skeletons; empty says how imports start, with the door to start
+// one (a browser has no share sheet, so the import sheet opens right here).
 import { useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
@@ -10,7 +11,7 @@ import { type ImportGroup, type ImportRow, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { ReviewDialog } from "./ImportReview"
 import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
-import { ImportSheet } from "./ImportSheet"
+import { type ImportMode, ImportSheet } from "./ImportSheet"
 import type { LeaveGuard } from "./ReviewEditor"
 
 const GROUPS: Array<{ id: ImportGroup; title: string }> = [
@@ -68,7 +69,8 @@ function ImportGroups({
 export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenProps) {
 	const imports = useImports()
 	const [open, setOpen] = useState<string | null>(null)
-	const [pasting, setPasting] = useState<string | null>(null)
+	// The import sheet: a fresh link from the empty page, or a failed post's caption.
+	const [sheet, setSheet] = useState<{ mode: ImportMode; url?: string } | null>(null)
 	const now = Date.now()
 	const jobs = imports.status === "ready" ? imports.data : []
 	const rows = jobs.map((job) => ({ job, row: importRow(job, now) }))
@@ -89,9 +91,14 @@ export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenPro
 				>
 					{rows.length === 0 ? (
 						<EmptyState
-							icon="importRecipe"
+							doodle="kitchen-clock"
 							title="Nothing here right now"
-							message="Share a recipe or paste a link. It shows up here the moment it starts."
+							message="Paste a link to a recipe. It shows up here the moment it starts."
+							action={
+								<Button variant="affirmative" onClick={() => setSheet({ mode: "link" })}>
+									Import from a link
+								</Button>
+							}
 						/>
 					) : (
 						<ImportGroups
@@ -107,14 +114,14 @@ export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenPro
 				onClose={() => setOpen(null)}
 				onPasteCaption={() => {
 					setOpen(null)
-					setPasting(opened?.job.url ?? "")
+					setSheet({ mode: "caption", url: opened?.job.url || undefined })
 				}}
 			/>
 			<ImportSheet
-				open={pasting !== null}
-				mode="caption"
-				sourceUrl={pasting || undefined}
-				onOpenChange={(next) => (next ? null : setPasting(null))}
+				open={sheet !== null}
+				mode={sheet?.mode ?? "link"}
+				sourceUrl={sheet?.url}
+				onOpenChange={(next) => (next ? null : setSheet(null))}
 			/>
 			<ReviewDialog
 				jobId={review ?? null}

@@ -80,6 +80,23 @@ export function TagCover({ kind, className }: { kind: DishKind; className?: stri
 	)
 }
 
+/** A shelf's cover: the cream tag while it has recipes and no photo, else the photo mosaic. */
+export function ShelfCover({
+	coverUrls,
+	count,
+	tagKind,
+}: {
+	coverUrls: string[]
+	count: number
+	tagKind?: DishKind
+}) {
+	return tagKind !== undefined && count > 0 && coverUrls.length === 0 ? (
+		<TagCover kind={tagKind} />
+	) : (
+		<Mosaic urls={coverUrls} />
+	)
+}
+
 export interface CollectionCardProps {
 	title: string
 	count: number
@@ -99,7 +116,6 @@ export interface CollectionCardProps {
 
 export function CollectionCard(props: CollectionCardProps) {
 	const { title, count, coverUrls, tagKind, glyph, subtitle, badgeCount = 0 } = props
-	const tagged = tagKind !== undefined && count > 0 && coverUrls.length === 0
 	return (
 		<ActionLink
 			href={props.href}
@@ -112,7 +128,7 @@ export function CollectionCard(props: CollectionCardProps) {
 			)}
 		>
 			<span className="relative">
-				{tagged ? <TagCover kind={tagKind} /> : <Mosaic urls={coverUrls} />}
+				<ShelfCover coverUrls={coverUrls} count={count} tagKind={tagKind} />
 				{badgeCount > 0 ? (
 					<span className="absolute top-xs right-xs grid min-w-5 place-items-center rounded-capsule bg-status-error px-1.5 text-caption text-ink-on-solid tabular-nums">
 						{badgeCount}

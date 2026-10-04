@@ -1,6 +1,8 @@
 // The Activity list's rules (pure; native ActivityListView): day groups newest first, titled
 // Today, Yesterday, then the weekday and date (with the year once it is another year), and the
-// short "how long ago" each row carries.
+// short "how long ago" each row carries; which rows are the Library's, and who a row names. Native
+// shows the household's whole audit feed verbatim (shopping toggles, calendar upserts, seed
+// scripts); the web keeps to the Library its empty state promises.
 import type { ActivityItem } from "./types"
 
 export interface ActivityDay {
@@ -11,6 +13,26 @@ export interface ActivityDay {
 }
 
 const DAY = 86_400_000
+
+/** The Library's own changes: recipes (cooks included), collections, and what is filed in them. */
+const LIBRARY_KINDS: ReadonlySet<string> = new Set(["recipe", "collection", "collectionMember"])
+
+export const isLibraryActivity = (item: Pick<ActivityItem, "entityType">): boolean =>
+	item.entityType !== undefined && LIBRARY_KINDS.has(item.entityType)
+
+/** The backend's own writers (the reader names a blank actor "someone"), and a lowercase machine
+ *  slug ("e2e-seed", "nightly_job"). */
+const NOBODY: ReadonlySet<string> = new Set(["system", "unknown", "someone", "user"])
+const MACHINE = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/
+
+/** Who a row names: a person or a connected app as the feed names them, Buna for the agent, and
+ *  nobody for the backend's own writes, so that row shows only its time. */
+export function activityActor(actor: string): string | undefined {
+	const name = actor.trim()
+	if (name === "agent") return "Buna"
+	if (!name || NOBODY.has(name.toLowerCase()) || MACHINE.test(name)) return undefined
+	return name
+}
 
 const startOfDay = (at: number) => {
 	const date = new Date(at)

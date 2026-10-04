@@ -1,5 +1,6 @@
 // Activity (native ActivityListView, RC08 §4): what changed in the Library, grouped by day, each
-// line with who and when and a quiet reason when there is one. A deleted collection the feed can
+// line with who (when a person, an app or Buna did it) and when, and a quiet reason when there is
+// one. Only the Library's own rows: recipes, cooks and collections. A deleted collection the feed can
 // still bring back carries Restore. No badges, no unread state, no filters; older days load on
 // Load more.
 import { useRunner } from "@/actions"
@@ -7,7 +8,7 @@ import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import { activityDays, relativeTime } from "../activity"
+import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
 import { type ActivityPages, useActivity } from "../data"
 import type { ActivityItem } from "../types"
 import type { FrameComponent } from "./CollectionScreen"
@@ -16,6 +17,7 @@ const BACK = { href: "/library", action: "go_library", label: "Library" }
 
 function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 	const runner = useRunner()
+	const actor = activityActor(item.actor)
 	// The run that deleted it, when known (it may have done more); otherwise the collection alone.
 	const restore = () =>
 		item.runId
@@ -26,7 +28,8 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<p className="text-body text-label-primary text-pretty">{item.summary}</p>
 				<p className="text-subtitle text-label-secondary">
-					{item.actor} · {relativeTime(item.createdAt, now)}
+					{actor ? `${actor} · ` : null}
+					{relativeTime(item.createdAt, now)}
 				</p>
 				{item.reason ? (
 					<p className="pt-px text-caption text-label-secondary text-pretty">{item.reason}</p>
@@ -115,7 +118,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 }
 
 export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
-	const activity = useActivity()
+	const activity = useActivity(isLibraryActivity)
 	return (
 		<Frame title="Activity" back={BACK}>
 			<div className="px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
