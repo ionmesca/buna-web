@@ -5,6 +5,7 @@
 import { useLocation } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { useScreenContextStore } from "@/context"
 import { AskPanel, AskSheet } from "./AskHost"
 import { useAskOpen } from "./ask-state"
 import { CommandPalette } from "./CommandPalette"
@@ -22,6 +23,7 @@ const GLOBAL: ReadonlySet<string> = new Set(["global"])
 
 function useShortcuts(on: boolean) {
 	const runner = useRunner()
+	const screen = useScreenContextStore()
 	useEffect(() => {
 		if (!on) return
 		return installShortcuts(window, {
@@ -31,9 +33,12 @@ function useShortcuts(on: boolean) {
 			enabled: () => shellPreferences.get().singleKeys && !shellUi.get().palette,
 			desktop: () => currentFrame() === "desktop",
 			activeScopes: () => GLOBAL,
+			// A key two actions share goes to the one that applies on this screen (C is Cook on an
+			// open recipe, + everywhere else), read live from the screen context.
+			available: (name) => runner.registry.get(name)?.available?.({ screen }) ?? true,
 			run: (name) => void runner.run(name, {}, { source: "keyboard" }),
 		})
-	}, [on, runner])
+	}, [on, runner, screen])
 }
 
 function DesktopFrame({ children }: { children: ReactNode }) {
