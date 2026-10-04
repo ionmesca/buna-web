@@ -98,7 +98,9 @@ test("a plan receipt leads the Plan as its strip, and the strip's Undo takes the
 	await expect(page).toHaveURL(/\/plan\?meal=/)
 	const strip = page.getByLabel(/^Change: /)
 	await expect(strip).toBeVisible()
-	// The link opened the meal's sheet; the strip stays on the Plan underneath it.
+	// The link opened the meal's sheet; the strip stays on the Plan underneath it. The sheet mounts once
+	// the Plan's rows load, so a cold first run must wait for it before Escape has anything to close.
+	await expect(page.getByTestId("resolve-sheet")).toBeVisible()
 	await page.keyboard.press("Escape")
 	await expect(page).toHaveURL(/\/plan$/)
 	await strip.getByRole("button", { name: "Undo" }).click()
