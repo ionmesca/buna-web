@@ -1,9 +1,10 @@
 // The no-backend demo (VITE_FAKE_BACKEND=1, dev and stories only): the fictional household signed in
-// as Ana (who claimed this self-hosted install), its Shopping list, its chat (two sittings, and a
-// scripted model whose turns persist and undo like the backend's), and the real clock. Never in a
-// production build.
+// as Ana (who claimed this self-hosted install), its Shopping list and Library, its chat (two
+// sittings, and a scripted model whose turns persist and undo like the backend's), and the real
+// clock. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
 import { demoReply, scriptedTurns, seedChat } from "../../../fixtures/household/chat"
+import { seedLibrary } from "../../../fixtures/household/library"
 import { pickerRecipeFakes, seedPlan } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { seedShopping } from "../../../fixtures/household/shopping"
@@ -27,6 +28,7 @@ export function createDemoRuntime(): BackendRuntime {
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
 	seedShopping(fake.db, household)
+	seedLibrary(fake.db, household)
 	// The Plan around the local day ("en-CA" formats a date as YYYY-MM-DD).
 	seedPlan(fake.db, household, new Date().toLocaleDateString("en-CA"))
 	// Anchored to the hour, so a reload reseeds the same times and the room's New chat cut (kept

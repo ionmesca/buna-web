@@ -1,8 +1,8 @@
-// The import hooks' expected behaviour (P0.3 stub; S5 drops .fails as it implements).
+// The import hooks' contract: a backend row reads into its status, source and title.
 import { expect, test } from "vitest"
 import { readImportJob } from "./index"
 
-test.fails("an import job reads from the backend row into its status, source and title", () => {
+test("an import job reads from the backend row into its status, source and title", () => {
 	expect(
 		readImportJob({
 			_id: "importJobs_1",

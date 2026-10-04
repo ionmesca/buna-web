@@ -1,0 +1,164 @@
+// The Library on the fake backend: shelves and Everything, search past the first page, filters,
+// a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
+// width), archive with its question and Undo, and the empty doors.
+import "@/design-system/styles/app.css"
+import { useState } from "react"
+import { describe, expect, test, vi } from "vitest"
+import { userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import {
+	createLibraryApp,
+	type LibraryAppOptions,
+} from "../../../../fixtures/household/library-app"
+import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
+import { RestOfLibrary } from "./RecipeGrid"
+
+function Screen({ initial = {} }: { initial?: LibrarySearch }) {
+	const [search, setSearch] = useState<LibrarySearch>(initial)
+	return (
+		<div className="mx-auto max-w-5xl">
+			<LibraryScreen search={search} onSearch={setSearch} />
+		</div>
+	)
+}
+
+/** A row of the one recipe menu: a drawer at the phone width these tests run at. */
+const menuRow = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
+	screen.getByRole("dialog", { name: "Recipe actions" }).getByRole("button", { name, exact: true })
+
+async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}) {
+	const app = createLibraryApp(options)
+	const screen = await render(
+		<app.Providers>
+			<Screen initial={initial} />
+		</app.Providers>,
+	)
+	return { app, screen }
+}
+
+describe("Library", () => {
+	test("shelves, then Everything newest first with imports at its head", async () => {
+		const { screen } = await open()
+		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+		const shelves = screen.getByRole("region", { name: "Collections" })
+		await expect.element(shelves.getByText("Want to Try")).toBeVisible()
+		await expect.element(shelves.getByText("Weeknight favourites")).toBeVisible()
+		await expect.element(shelves.getByText("Cooked")).toBeVisible()
+		await expect.element(shelves.getByText("Archived")).toBeVisible()
+		await expect.element(shelves.getByText("1 needs you")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Tomato and bread soup/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: /^Review\. Lentil curry/ }))
+			.toBeVisible()
+	})
+
+	test("search reaches recipes past the first page and hides the rail", async () => {
+		const { screen } = await open({ extra: 60 })
+		await expect.element(screen.getByText("Everything · 73")).toBeVisible()
+		await userEvent.type(screen.getByPlaceholder("Search recipes"), "family recipe 3")
+		await expect.element(screen.getByText(/^Everything · 11$/)).toBeVisible()
+		await expect
+			.element(screen.getByRole("region", { name: "Collections" }))
+			.not.toBeInTheDocument()
+		await userEvent.fill(screen.getByPlaceholder("Search recipes"), "zzz")
+		await expect.element(screen.getByText("No matches")).toBeVisible()
+		await screen.getByRole("button", { name: "Clear search" }).click()
+		await expect.element(screen.getByRole("region", { name: "Collections" })).toBeVisible()
+	})
+
+	test("a filter narrows Everything; Clear brings it all back", async () => {
+		const { screen } = await open()
+		await screen.getByRole("button", { name: "Filter" }).click()
+		await screen.getByRole("button", { name: "Japanese" }).click()
+		await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
+		await screen.getByRole("button", { name: "Clear", exact: true }).click()
+		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+	})
+
+	test("a new collection appears on the rail, and Undo takes it away", async () => {
+		const { screen } = await open()
+		await screen.getByRole("button", { name: "New collection" }).click()
+		await userEvent.type(screen.getByLabelText("Name"), "Soups")
+		await screen.getByRole("button", { name: "Create" }).click()
+		const shelves = screen.getByRole("region", { name: "Collections" })
+		await expect.element(shelves.getByText("Soups")).toBeVisible()
+		await expect.element(screen.getByText("Created Soups")).toBeVisible()
+		await screen.getByRole("button", { name: "Undo" }).click()
+		await expect.element(shelves.getByText("Soups")).not.toBeInTheDocument()
+	})
+
+	test("a card's menu files it into a collection and archives it, with Undo", async () => {
+		const { screen } = await open()
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await menuRow(screen, "Add to collection").click()
+		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
+		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: /^Weeknight favourites/ }))
+			.toHaveAttribute("aria-pressed", "true")
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await menuRow(screen, "Archive").click()
+		await screen
+			.getByRole("alertdialog", { name: "Archive this recipe?" })
+			.getByRole("button", { name: "Archive" })
+			.click()
+		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
+		await screen.getByRole("button", { name: "Undo" }).last().click()
+		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+	})
+
+	test("an empty Library shows its doors; a told recipe becomes an import card", async () => {
+		const { screen } = await open({ seed: false })
+		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		await userEvent.type(
+			screen.getByLabelText("The recipe"),
+			"Buttered toast. 2 slices bread, butter. Toast and butter.",
+		)
+		await screen.getByRole("button", { name: "Import" }).click()
+		await expect.element(screen.getByRole("button", { name: /^Review\./ })).toBeVisible()
+	})
+
+	test("the link sheet says when a paste is not a link, and opens many links at once", async () => {
+		const { screen } = await open({}, { sheet: "import" })
+		await userEvent.type(screen.getByLabelText("Link", { exact: true }), "not a link")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect
+			.element(screen.getByText("That doesn't look like a link. Paste a recipe URL."))
+			.toBeVisible()
+		await screen.getByRole("button", { name: "Paste many at once" }).click()
+		await expect.element(screen.getByLabelText("Links", { exact: true })).toBeVisible()
+	})
+
+	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {
+		const { app, screen } = await open({ noImports: true })
+		for (const id of Object.values(app.library?.recipes ?? {}))
+			await app.runner.run("delete_recipe", { id }, { source: "test" })
+		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
+		const shelves = screen.getByRole("region", { name: "Collections" })
+		await expect.element(shelves.getByText("Archived")).toBeVisible()
+	})
+
+	test("when a later page fails, the grid says the rest didn't come and Retry asks again", async () => {
+		const loadMore = vi.fn()
+		const screen = await render(
+			<RestOfLibrary
+				library={{
+					status: "ready",
+					items: [],
+					hasMore: true,
+					loadingMore: false,
+					moreError: { code: "server_error", message: "Something failed" },
+					reconnecting: false,
+					loadMore,
+				}}
+			/>,
+		)
+		await expect.element(screen.getByText("Couldn't load the rest of your library")).toBeVisible()
+		await screen.getByRole("button", { name: "Retry" }).click()
+		expect(loadMore).toHaveBeenCalledOnce()
+	})
+})

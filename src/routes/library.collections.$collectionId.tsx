@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { RoutePlaceholder } from "@/shell/RoutePlaceholder"
+import { libraryScreens } from "@/domains/library"
+import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// Stub (P1). S5 takes this route.
+// /library/collections/$collectionId (S5): a collection, or the Cooked and Archived shelves.
 export const Route = createFileRoute("/library/collections/$collectionId")({
-	component: () => (
-		<RoutePlaceholder
-			title="Collection"
-			back={{ href: "/library", action: "go_library", label: "Library" }}
-		/>
-	),
+	component: Collection,
 })
+
+function Collection() {
+	const { collectionId } = Route.useParams()
+	return (
+		<libraryScreens.Collection key={collectionId} collectionId={collectionId} Frame={ScreenFrame} />
+	)
+}

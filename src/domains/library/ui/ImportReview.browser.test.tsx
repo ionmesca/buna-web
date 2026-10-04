@@ -1,0 +1,106 @@
+// The import card and the review editor on the fake backend: a ready job opens review, the person
+// fixes the title, removes a line (the doubt stays on its line), Save puts that recipe in the Library and says so.
+import "@/design-system/styles/app.css"
+import { useState } from "react"
+import { describe, expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { api } from "@/backend"
+import { createLibraryApp } from "../../../../fixtures/household/library-app"
+import { useImports } from "../data"
+import { readRecipePage } from "../reads"
+import { ImportCard } from "./ImportCard"
+import { ReviewDialog } from "./ImportReview"
+
+function Cards() {
+	const imports = useImports()
+	const [review, setReview] = useState<string | null>(null)
+	if (imports.status !== "ready") return null
+	return (
+		<>
+			<div className="grid grid-cols-2 gap-md p-md">
+				{imports.data.map((job) => (
+					<ImportCard key={job.id} job={job} onReview={setReview} />
+				))}
+			</div>
+			<ReviewDialog jobId={review} onClose={() => setReview(null)} />
+		</>
+	)
+}
+
+describe("import cards and review", () => {
+	test("each card names its state; a ready one opens review, the rest open Imports", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await expect
+			.element(screen.getByRole("button", { name: "Review. Lentil curry, Ready to review" }))
+			.toBeVisible()
+		await expect
+			.element(
+				screen.getByRole("button", {
+					name: "Needs you. Instagram reel, Instagram hid the caption",
+				}),
+			)
+			.toBeVisible()
+		await expect.element(screen.getByRole("button", { name: /^Failed\./ })).toBeVisible()
+		await screen.getByRole("button", { name: /^Importing\./ }).click()
+		expect(app.navigations).toEqual(["/library/imports"])
+	})
+
+	test("review: fix the title, save, and the recipe is in the Library under that name", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		const title = screen.getByLabelText("Title")
+		await expect.element(title).toHaveValue("Lentil curry")
+		await expect
+			.element(screen.getByLabelText("Ingredient 3"))
+			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+		await screen.getByRole("button", { name: "Remove ingredient 1" }).click()
+		await expect
+			.element(screen.getByLabelText("Ingredient 2"))
+			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+		await expect.element(screen.getByLabelText("Ingredient 1")).not.toHaveAccessibleDescription()
+		await userEvent.clear(title)
+		await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+		await userEvent.type(title, "Coconut lentil curry")
+		await screen.getByRole("button", { name: "Save" }).click()
+		await expect.element(screen.getByText("Recipe saved to your library")).toBeVisible()
+		const recipes = readRecipePage(
+			await app.fake.client.query(api.recipes.list, { lean: true, includeDeleted: true }),
+		).items
+		expect(recipes.map((r) => r.title)).toContain("Coconut lentil curry")
+		await expect.element(screen.getByRole("button", { name: /^Review\./ })).not.toBeInTheDocument()
+	})
+
+	test("closing with edits asks first, by Close or Escape; closing untouched does not", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()
+
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		await userEvent.type(screen.getByLabelText("Title"), " again")
+		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
+		await screen.getByRole("button", { name: "Cancel" }).click()
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
+		await screen.getByRole("button", { name: "Discard edits" }).click()
+		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()
+		expect(app.acks.filter((ack) => ack.kind !== "pending")).toEqual([])
+	})
+})

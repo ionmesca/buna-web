@@ -1,12 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { RoutePlaceholder } from "@/shell/RoutePlaceholder"
+import { z } from "zod"
+import { libraryScreens } from "@/domains/library"
+import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// Stub (P1). S5 takes this route.
+// /library/imports?review=<job> (S5).
+const search = z.object({ review: z.string().max(64).optional().catch(undefined) })
+
 export const Route = createFileRoute("/library/imports")({
-	component: () => (
-		<RoutePlaceholder
+	validateSearch: search,
+	component: Imports,
+})
+
+function Imports() {
+	const { review } = Route.useSearch()
+	const navigate = Route.useNavigate()
+	return (
+		<ScreenFrame
 			title="Imports"
 			back={{ href: "/library", action: "go_library", label: "Library" }}
-		/>
-	),
-})
+		>
+			<libraryScreens.Imports
+				review={review}
+				onReview={(next) => void navigate({ search: { review: next } })}
+			/>
+		</ScreenFrame>
+	)
+}

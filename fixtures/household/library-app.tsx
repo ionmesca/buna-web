@@ -1,0 +1,166 @@
+// A Library on the fake backend for browser tests and shots: Ana's Kitchen with its Library seeded,
+// the real runner over the fake client, acknowledgements shown as toasts (Undo runs `undo_run`) and
+// recorded, navigations recorded instead of routed, and confirm dialogs answered by the test.
+import type { ReactNode } from "react"
+import { z } from "zod"
+import {
+	type Ack,
+	ActionsProvider,
+	createRegistry,
+	createRunner,
+	defineAction,
+	type Runner,
+	undoRun,
+} from "../../src/actions"
+import { BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
+import {
+	createFakeBackend,
+	createScriptedChat,
+	type FakeBackend,
+	sseTurn,
+} from "../../src/backend/fake"
+import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
+import { observeConnection } from "../../src/backend/query"
+import { createScreenContext, ScreenContextProvider } from "../../src/context"
+import { createToastManager, showToast, Toaster } from "../../src/design-system/components/Toast"
+import { libraryActions } from "../../src/domains/library"
+import { HOUSEHOLD, seedHousehold } from "./index"
+import { type SeededLibrary, seedLibrary } from "./library"
+
+/** S6 owns `open_recipe`; tests only need to see that a card asked for the Read page. */
+const openRecipeStandIn = defineAction({
+	name: "open_recipe",
+	title: "Open a recipe",
+	description: "Use when the person wants to read a recipe.",
+	phase: "orient",
+	input: z.strictObject({ recipeId: z.string().describe("The recipe.") }),
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	load: async () => ({
+		default: {
+			async run(ctx, input: { recipeId: string }) {
+				ctx.navigate(`/recipes/${input.recipeId}`)
+				return { ok: true as const, summary: "Opened" }
+			},
+		},
+	}),
+})
+
+/** The shell's `go_library` (P1), recorded like any navigation. */
+const goLibraryStandIn = defineAction({
+	name: "go_library",
+	title: "Library",
+	description: "Use when the person wants the Library.",
+	phase: "orient",
+	input: z.strictObject({}),
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	load: async () => ({
+		default: {
+			async run(ctx) {
+				ctx.navigate("/library")
+				return { ok: true as const, summary: "Opened" }
+			},
+		},
+	}),
+})
+
+export interface LibraryApp {
+	fake: FakeBackend
+	library: SeededLibrary | undefined
+	runner: Runner
+	acks: Ack[]
+	navigations: string[]
+	/** Names of the actions that asked for a confirm dialog. */
+	confirms: string[]
+	Providers(props: { children: ReactNode }): ReactNode
+}
+
+export interface LibraryAppOptions {
+	/** Seed the Library (default true); false is a brand-new household. */
+	seed?: boolean
+	/** Extra plain recipes, to page past the first 48. */
+	extra?: number
+	/** Seed no imports. */
+	noImports?: boolean
+	latencyMs?: number
+	/** How the person answers a confirm dialog (default yes). */
+	confirm?: boolean
+}
+
+export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
+	const fake = createFakeBackend({ latencyMs: options.latencyMs ?? 0 })
+	const household = seedHousehold(fake.db)
+	const library =
+		options.seed === false
+			? undefined
+			: seedLibrary(fake.db, household, {
+					extra: options.extra,
+					imports: options.noImports ? false : undefined,
+				})
+	const ana = HOUSEHOLD.members[0]
+	const runtime: BackendRuntime = {
+		mode: "fake",
+		client: fake.client,
+		auth: createFakeAuth({
+			users: [{ email: ana.email, password: "test-password", name: ana.name }],
+			signedInAs: ana.email,
+		}),
+		chat: createScriptedChat((request) =>
+			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "", "Nothing was changed."),
+		),
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	}
+	const acks: Ack[] = []
+	const navigations: string[] = []
+	const confirms: string[] = []
+	const toasts = createToastManager()
+	const screen = createScreenContext()
+	const runner: Runner = createRunner({
+		registry: createRegistry([...libraryActions, undoRun, openRecipeStandIn, goLibraryStandIn]),
+		client: fake.client,
+		screen,
+		confirm: async (request) => {
+			confirms.push(request.def.name)
+			return options.confirm ?? true
+		},
+		navigate: (to) => navigations.push(to),
+		acks: {
+			show(ack) {
+				acks.push(ack)
+				if (ack.kind === "pending") return
+				const undo = ack.undo
+				showToast(
+					{
+						message: ack.message,
+						...(undo
+							? {
+									actionLabel: "Undo",
+									onAction: () => void runner.run(undo.name, undo.input, { source: "pointer" }),
+								}
+							: {}),
+					},
+					toasts,
+				)
+			},
+		},
+	})
+	function Providers({ children }: { children: ReactNode }) {
+		return (
+			<BackendProvider runtime={runtime}>
+				<ScreenContextProvider store={screen}>
+					<ActionsProvider runner={runner}>
+						<Toaster toastManager={toasts}>{children}</Toaster>
+					</ActionsProvider>
+				</ScreenContextProvider>
+			</BackendProvider>
+		)
+	}
+	return { fake, library, runner, acks, navigations, confirms, Providers }
+}

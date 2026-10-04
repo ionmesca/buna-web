@@ -1,0 +1,183 @@
+// Fake import jobs (importJobs.ts): the visible list (active and recently failed), one job's review
+// payload, start / stop / try again, and save. The fake extracts at once and deterministically:
+// a job lands in review with a small recipe read from the pasted text or the link's last path
+// segment. A link whose path contains `/fail` fails as "no recipe"; one containing `/slow` stays
+// pending, so stories and tests can reach every state without a model.
+import type { FakeDoc } from "../db"
+import { fakeDomainError } from "../domain-error"
+import type { FakeContext, FakeHandlers } from "../live-queries"
+
+const ACTIVE = new Set(["pending", "extracting", "review"])
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
+function words(slug: string) {
+	const text = slug
+		.replace(/[-_]+/g, " ")
+		.replace(/\.\w+$/, "")
+		.trim()
+	return text ? text[0]?.toUpperCase() + text.slice(1) : "Imported recipe"
+}
+
+/** What the fake "reads" from a link or a paste. */
+export function fakeExtraction(source: { url?: string; text?: string }) {
+	if (source.text) {
+		const lines = source.text
+			.split("\n")
+			.map((line) => line.trim())
+			.filter(Boolean)
+		const [title = "Told recipe", ...rest] = lines
+		const ingredients = rest.filter((line) => /^\d|^a |^an /i.test(line))
+		const steps = rest.filter((line) => !ingredients.includes(line))
+		return {
+			title,
+			ingredients: ingredients.length ? ingredients : ["1 thing you love"],
+			steps: (steps.length ? steps : ["Cook it the way you always do."]).map((text) => ({ text })),
+		}
+	}
+	const path = source.url ? new URL(source.url).pathname.split("/").filter(Boolean) : []
+	return {
+		title: words(path.at(-1) ?? ""),
+		servings: 4,
+		ingredients: ["2 tbsp olive oil", "1 onion, chopped", "400 g tinned tomatoes"],
+		steps: [
+			{ text: "Soften the onion in the oil." },
+			{ text: "Add the tomatoes and simmer 15 minutes.", timerMinutes: 15 },
+		],
+		sourceUrl: source.url,
+		sourceLabel: source.url ? new URL(source.url).hostname.replace(/^www\./, "") : undefined,
+	}
+}
+
+function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
+	const url = args.url?.trim()
+	const text = args.preExtractedText?.trim()
+	if (!url && !text)
+		throw fakeDomainError("invalid_request", "url, preExtractedText, or attachments are required")
+	if (url) {
+		const saved = ctx.db
+			.all("recipes")
+			.find((recipe) => recipe.sourceUrl === url && recipe.deletedAt === undefined)
+		if (saved) return { outcome: "exists", recipeId: saved._id, slug: saved.slug }
+		const twin = ctx.db
+			.all("importJobs")
+			.find((job) => job.url === url && ACTIVE.has(String(job.status)))
+		if (twin && !text) return { outcome: "duplicate", jobId: twin._id }
+	}
+	const now = ctx.now()
+	const slow = url?.includes("/slow")
+	const fails = url?.includes("/fail")
+	const jobId = ctx.db.insert("importJobs", {
+		url,
+		status: slow ? "pending" : fails ? "failed" : "review",
+		platform: url ? "blog" : "unknown",
+		intakeContext: args.intakeContext ?? (url ? "url" : "manual_text"),
+		preExtractedText: text,
+		createdAt: now,
+		updatedAt: now,
+		...(fails
+			? { failureKind: "no_recipe", error: "No recipe found", settledAt: now }
+			: slow
+				? { workId: "work_fake" }
+				: { extractedData: fakeExtraction({ url, text }), readiness: "needs_review" }),
+	})
+	return { outcome: "created", jobId }
+}
+
+function reviewPayload(job: FakeDoc) {
+	const extracted = job.extractedData as { title?: string; imageUrl?: string } | undefined
+	return {
+		jobId: job._id,
+		url: job.url ?? null,
+		title: extracted?.title ?? null,
+		imageUrl: extracted?.imageUrl,
+		platform: job.platform ?? "unknown",
+		status: job.status,
+		failureKind: job.failureKind,
+		readiness: job.readiness,
+		recipeId: job.recipeId,
+		createdAt: job.createdAt,
+		settledAt: job.settledAt,
+		intakeContext: job.intakeContext,
+		extractedData: job.extractedData,
+		confidence: (job.extractedData as { confidence?: unknown } | undefined)?.confidence,
+		gaps: job.gaps,
+		error: job.error,
+	}
+}
+
+function jobOf(ctx: FakeContext, jobId: unknown) {
+	const job = ctx.db.get(String(jobId))
+	if (!job) throw fakeDomainError("not_found", "Import job not found")
+	return job
+}
+
+function save(ctx: FakeContext, args: { jobId: string; editedData: Record<string, unknown> }) {
+	const job = jobOf(ctx, args.jobId)
+	if (job.status === "saved" && job.recipeId) return { outcome: "saved", recipeId: job.recipeId }
+	if (job.status !== "review")
+		throw fakeDomainError("invalid_request", "Import job is not ready to save")
+	const data = args.editedData
+	const title = String(data.title ?? "").trim()
+	if (!title) throw fakeDomainError("invalid_request", "A recipe needs a title")
+	// The real editedData validator wants at least one ingredient and one step.
+	const lines = (value: unknown) => (Array.isArray(value) ? value.length : 0)
+	if (lines(data.ingredients) === 0 || lines(data.steps) === 0)
+		throw fakeDomainError("invalid_request", "A recipe needs an ingredient and a step")
+	const slug = title
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "")
+	const recipeId = ctx.db.insert("recipes", {
+		title,
+		slug,
+		imageUrl: data.imageUrl,
+		times: data.times,
+		cuisine: data.cuisine,
+		tags: Array.isArray(data.tags) ? data.tags : [],
+		servings: data.servings,
+		ingredients: data.ingredients,
+		steps: data.steps,
+		sourceUrl: data.sourceUrl ?? job.url,
+		timesMade: 0,
+	})
+	ctx.db.patch(job._id, { status: "saved", recipeId, settledAt: ctx.now(), updatedAt: ctx.now() })
+	return { outcome: "saved", recipeId, slug }
+}
+
+export const libraryImportHandlers: FakeHandlers = {
+	"importJobs:getVisibleJobs": (ctx: FakeContext) => {
+		const since = ctx.now() - WEEK_MS
+		return ctx.db
+			.all("importJobs")
+			.filter(
+				(job) =>
+					ACTIVE.has(String(job.status)) ||
+					(job.status === "failed" && Number(job.settledAt ?? job.createdAt) >= since),
+			)
+			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+	},
+	"importJobs:getJob": (ctx: FakeContext, args: { jobId: string }) =>
+		reviewPayload(jobOf(ctx, args.jobId)),
+	"importJobs:createJob": startJob,
+	"importJobs:cancelJob": (ctx: FakeContext, args: { jobId: string }) => {
+		const job = jobOf(ctx, args.jobId)
+		if (!ACTIVE.has(String(job.status)))
+			return { outcome: "already_terminal", jobId: job._id, status: job.status }
+		ctx.db.patch(job._id, { status: "cancelled", settledAt: ctx.now(), updatedAt: ctx.now() })
+		return { outcome: "cancelled", jobId: job._id }
+	},
+	"importJobs:retryJob": (ctx: FakeContext, args: { jobId: string }) => {
+		const job = jobOf(ctx, args.jobId)
+		if (job.status !== "failed")
+			throw fakeDomainError("invalid_request", "Only failed import jobs can be retried")
+		ctx.db.patch(job._id, {
+			status: "pending",
+			error: undefined,
+			failureKind: undefined,
+			settledAt: undefined,
+			updatedAt: ctx.now(),
+		})
+		return { outcome: "retried", jobId: job._id }
+	},
+	"importJobs:saveImportedRecipe": save,
+}
