@@ -25,8 +25,9 @@ export interface SignUpFormProps {
 	pendingLabel: string
 	initialEmail?: string
 	onDone(result: Done): void
-	/** Called as a checked form is sent. */
+	/** Called as a checked form is sent, and when its answer comes back. */
 	onAttempt?(): void
+	onSettled?(ok: boolean): void
 	/** Renders "Sign in" beside a refusal that offers it. */
 	signInLink: ReactNode
 	children?: ReactNode
@@ -64,6 +65,7 @@ function useSignUp(props: SignUpFormProps) {
 		setErrors({})
 		props.onAttempt?.()
 		const result = await run({ ...props.extra, ...checked.value, attemptId })
+		props.onSettled?.(result.ok)
 		if (result.ok) return props.onDone(result)
 		const placed = placeRefusal(props.kind, result.code, result.message)
 		if (placed.field && !placed.signIn) {

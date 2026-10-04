@@ -1,8 +1,9 @@
 // Claim your Buna (web prototype claimPage): the owner's one-time sign-up on a fresh self-hosted
 // install. Name, email and password, "Claim this Buna", then the new owner is signed in and taken to
 // onboarding. An install that is already claimed shows that instead of the form; one claimed while
-// this page was open says it was just claimed, the same words a refused claim gets.
+// this page was open (by another tab, or by the claim that beat this one) says it was just claimed.
 import { useRef, useState } from "react"
+import { useSession } from "@/backend"
 import { Icon } from "@/design-system/icons/Icon"
 import { useInstance, useLinkedAuth } from "../data"
 import { ONBOARDING_ENTRY, SIGN_IN_PATH } from "../rules"
@@ -21,14 +22,25 @@ const TITLE = "Claim your Buna"
 const LEDE =
 	"This Buna is new. Whoever claims it becomes the owner: you add the keys and invite your household."
 const signInAfter = `${SIGN_IN_PATH}?next=${encodeURIComponent(ONBOARDING_ENTRY)}`
+const FOOT = (
+	<p className="flex gap-sm text-pretty text-footnote text-label-secondary">
+		<Icon name="privacy" className="mt-0.5" />
+		<span>
+			This link works once and expires 24 hours after it was made. Public sign-up stays off;
+			everyone else joins by invite.
+		</span>
+	</p>
+)
 
 export function ClaimScreen({ token, go }: ClaimScreenProps) {
 	useLinkedAuth()
 	const instance = useInstance()
+	const session = useSession()
 	const sawUnclaimed = useRef(false)
-	// Once this form has sent a claim, it stays: its own answer (success or "just claimed") lands in
-	// the form, not under a page that switched because the live status moved first.
-	const [attempted, setAttempted] = useState(false)
+	// While this form's claim is in flight or has landed, the form stays (its success navigates on,
+	// even if the live status flips first). A refused or unsent form gives way to the claimed page.
+	const [phase, setPhase] = useState<"idle" | "sending" | "refused" | "done">("idle")
+	const ours = phase === "sending" || phase === "done"
 
 	if (instance.status === "loading") return <Splash />
 	if (instance.status === "error")
@@ -45,8 +57,8 @@ export function ClaimScreen({ token, go }: ClaimScreenProps) {
 				action={signIn}
 			/>
 		)
-	if (claimed && !attempted)
-		return isInstanceOwner ? (
+	if (claimed && !ours)
+		return isInstanceOwner && session.status === "signedIn" ? (
 			<AuthNotice
 				title="This Buna is yours"
 				lede="You claimed it already."
@@ -59,7 +71,7 @@ export function ClaimScreen({ token, go }: ClaimScreenProps) {
 				action={signIn}
 			/>
 		)
-	if (!token?.trim() && !attempted)
+	if (!token?.trim() && phase === "idle")
 		return (
 			<AuthNotice
 				title={TITLE}
@@ -73,7 +85,8 @@ export function ClaimScreen({ token, go }: ClaimScreenProps) {
 				kind="claim"
 				action="claim_owner"
 				extra={{ token: token ?? "" }}
-				onAttempt={() => setAttempted(true)}
+				onAttempt={() => setPhase("sending")}
+				onSettled={(ok) => setPhase(ok ? "done" : "refused")}
 				submitLabel="Claim this Buna"
 				pendingLabel="Claiming…"
 				onDone={(result) => {
@@ -89,13 +102,7 @@ export function ClaimScreen({ token, go }: ClaimScreenProps) {
 					</AppAnchor>
 				}
 			>
-				<p className="flex gap-sm text-pretty text-footnote text-label-secondary">
-					<Icon name="privacy" className="mt-0.5" />
-					<span>
-						This link works once and expires 24 hours after it was made. Public sign-up stays off;
-						everyone else joins by invite.
-					</span>
-				</p>
+				{FOOT}
 			</SignUpForm>
 		</AuthPage>
 	)

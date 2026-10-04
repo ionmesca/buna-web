@@ -203,16 +203,14 @@ describe("claim", () => {
 			tabA.getByRole("button", { name: "Claim this Buna" }).click(),
 			tabB.getByRole("button", { name: "Claim this Buna" }).click(),
 		])
-		// Whichever lands first wins; the other tab keeps its form and gets the refusal.
+		// Whichever lands first wins; the other tab is told the Buna was just claimed.
 		await vi.waitFor(() => expect(a.go.mock.calls.length + b.go.mock.calls.length).toBe(1))
 		const [winner, loser] = a.go.mock.calls.length ? [a, tabB] : [b, tabA]
 		expect(winner.go).toHaveBeenCalledWith("/onboarding/welcome")
 		await expect
-			.element(
-				loser.getByRole("alert").getByText("This Buna was just claimed. If that was you, sign in."),
-			)
+			.element(loser.getByRole("heading", { name: "This Buna was just claimed" }))
 			.toBeVisible()
-		await expect.element(loser.getByRole("link", { name: "Sign in" })).toBeVisible()
+		await expect.element(loser.getByRole("button", { name: "Sign in" })).toBeVisible()
 		expect(fake.db.all("users")).toHaveLength(1)
 	})
 
