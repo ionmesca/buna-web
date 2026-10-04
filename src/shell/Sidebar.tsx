@@ -19,7 +19,8 @@ import { useShellUi } from "./ui-store"
 const ITEM = cn(
 	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
 	"text-row-title text-label-primary outline-offset-[-2px] select-none",
-	"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover",
+	// Only the pointer's hover fades; a room switch (often a key) changes the highlight at once.
+	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
 	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted aria-pressed:bg-muted",
 )
 
