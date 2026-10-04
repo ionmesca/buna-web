@@ -2,7 +2,7 @@
 // column from 1100 px, floating over its right edge below that; it appears and goes at once (it is
 // toggled by a key many times a day). Phone: a bottom sheet. Open while `?ask=1` is in the URL;
 // while open, Chat counts as on screen, so success toasts stand down (the reply's receipt speaks).
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -28,8 +28,27 @@ function useClose() {
 	return () => void run({ open: false })
 }
 
+/** Focus moves into the panel when it opens (unless the content already took it, say its composer),
+ *  so Esc closes it straight after the A key; on close it goes back where it was. */
+function usePanelFocus() {
+	const heading = useRef<HTMLHeadingElement>(null)
+	useEffect(() => {
+		const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
+		const panel = heading.current?.closest("aside")
+		if (panel && !panel.contains(document.activeElement))
+			heading.current?.focus({ preventScroll: true })
+		return () => {
+			const now = document.activeElement
+			const lost = !now || now === document.body || panel?.contains(now)
+			if (lost && before?.isConnected) before.focus({ preventScroll: true })
+		}
+	}, [])
+	return heading
+}
+
 export function AskPanel() {
 	const close = useClose()
+	const heading = usePanelFocus()
 	return (
 		<aside
 			aria-label="Ask Buna"
@@ -44,7 +63,13 @@ export function AskPanel() {
 			)}
 		>
 			<header className="flex h-(--header-height) shrink-0 items-center gap-xs px-md">
-				<h2 className="flex-1 text-subtitle-strong text-label-primary">Ask Buna</h2>
+				<h2
+					ref={heading}
+					tabIndex={-1}
+					className="flex-1 text-subtitle-strong text-label-primary outline-none"
+				>
+					Ask Buna
+				</h2>
 				<IconButton
 					icon="close"
 					aria-label="Close Ask Buna"

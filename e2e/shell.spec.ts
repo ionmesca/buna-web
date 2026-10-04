@@ -64,6 +64,12 @@ test.describe("desktop frame", () => {
 		await page.keyboard.press("a")
 		await expect(page).toHaveURL(/\/plan$/)
 		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toHaveCount(0)
+		// Opened by its key, the panel takes focus, so Esc closes it straight away.
+		await page.keyboard.press("a")
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toBeVisible()
+		await page.keyboard.press("Escape")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toHaveCount(0)
 	})
 
 	test("⌘K opens the palette with zero animations; Enter runs a command; Esc closes", async ({
@@ -124,6 +130,8 @@ test.describe("desktop frame", () => {
 		const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" })
 		await expect(sheet).toBeVisible()
 		await expect(sheet.getByText("Search and commands")).toBeVisible()
+		// The keys are read out too, not only drawn.
+		await expect(sheet.getByText("Question mark", { exact: true })).toBeAttached()
 		await sheet.getByRole("button", { name: "Turn off single letters" }).click()
 		await expect(sheet.getByText("Single-letter shortcuts are off.")).toBeVisible()
 		await page.keyboard.press("Escape")

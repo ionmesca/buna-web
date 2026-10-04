@@ -36,7 +36,7 @@ function Group({ title, rows, singleKeys }: { title: string; rows: Row[]; single
 						<span className="min-w-0 flex-1">{row.label}</span>
 						<span className="flex gap-xs">
 							{row.keys.map((key) => (
-								<Kbd key={key} shortcut={key} />
+								<Kbd key={key} shortcut={key} spoken />
 							))}
 						</span>
 					</li>

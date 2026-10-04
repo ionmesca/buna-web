@@ -70,15 +70,19 @@ function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
 						<span aria-hidden="true">‹ {back.label}</span>
 					</NavLink>
 				) : null}
-				<span
-					aria-hidden={!past}
-					className={cn(
-						"pointer-events-none absolute inset-x-0 text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
-						past ? "opacity-100" : "opacity-0",
-					)}
-				>
-					{title}
-				</span>
+				{/* A room's large title condenses into the bar; a deep page keeps only its back link
+				    (native DeepPageNav: no inline bar title). */}
+				{back ? null : (
+					<span
+						aria-hidden={!past}
+						className={cn(
+							"pointer-events-none absolute inset-x-0 text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
+							past ? "opacity-100" : "opacity-0",
+						)}
+					>
+						{title}
+					</span>
+				)}
 			</div>
 			<div className="flex items-center gap-sm px-lg pb-sm">
 				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
