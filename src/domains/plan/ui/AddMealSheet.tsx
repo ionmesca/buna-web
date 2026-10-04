@@ -12,7 +12,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-syste
 import { Input } from "@/design-system/primitives/input"
 import { useMealPicker } from "../data"
 import { type Day, relativeDay } from "../days"
-import { durationLabel, type MealType, mealTypeLabel } from "../rows"
+import { type MealType, mealTypeLabel, pickerMeta } from "../rows"
 import { usePlanHost } from "./context"
 import { WhenBar } from "./WhenBar"
 
@@ -37,14 +37,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function RecipeChoice({ recipe, onPick }: { recipe: PickableRecipe; onPick(): void }) {
-	const time = durationLabel(recipe.times?.total)
+	const meta = pickerMeta(recipe)
 	return (
 		<li>
 			<button type="button" className={ROW} aria-label={`Add ${recipe.title}`} onClick={onPick}>
 				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} size={48} />
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="truncate text-row-title text-label-primary">{recipe.title}</span>
-					{time ? <span className="text-subtitle text-label-secondary">{time}</span> : null}
+					{meta ? (
+						<span className="truncate text-subtitle text-label-secondary">{meta}</span>
+					) : null}
 				</span>
 				<Icon name="add" size="lg" className="text-label-secondary" />
 			</button>

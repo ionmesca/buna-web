@@ -8,18 +8,18 @@ import type { FakeContext, FakeHandlers } from "../../src/backend/fake/live-quer
 import type { SeededHousehold } from "./index"
 
 const RECIPES = {
-	soup: ["Lentil and squash soup", 35],
-	tacos: ["Fish tacos", 30],
-	rice: ["Mexican red rice", 25],
-	salmon: ["Miso glazed salmon", 30],
-	tofu: ["Crispy tofu bowl", 25],
-	ragu: ["Beef ragu with pappardelle", 140],
-	bowl: ["Charred broccoli grain bowl", 30],
-	pasta: ["Pesto pasta salad", 20],
-	yoghurt: ["Yoghurt and berry bowls", 5],
-	chicken: ["Roast chicken and potatoes", 90],
-	lamb: ["Slow roast lamb shoulder", 240],
-	pizza: ["Pizza night", 45],
+	soup: ["Lentil and squash soup", 35, "easy"],
+	tacos: ["Fish tacos", 30, "Mexican"],
+	rice: ["Mexican red rice", 25, "easy"],
+	salmon: ["Miso glazed salmon", 30, "Japanese"],
+	tofu: ["Crispy tofu bowl", 25, "medium"],
+	ragu: ["Beef ragu with pappardelle", 140, "Italian"],
+	bowl: ["Charred broccoli grain bowl", 30, "easy"],
+	pasta: ["Pesto pasta salad", 20, "Italian"],
+	yoghurt: ["Yoghurt and berry bowls", 5, "easy"],
+	chicken: ["Roast chicken and potatoes", 90, "medium"],
+	lamb: ["Slow roast lamb shoulder", 240, "hard"],
+	pizza: ["Pizza night", 45, "easy"],
 } as const
 export type PlanRecipe = keyof typeof RECIPES
 
@@ -50,10 +50,13 @@ const shift = (day: string, n: number) => {
 
 export function seedPlan(db: FakeDb, { householdId }: SeededHousehold, today: string): SeededPlan {
 	const recipes = {} as Record<PlanRecipe, string>
-	for (const [key, [title, total]] of Object.entries(RECIPES)) {
+	for (const [key, [title, total, kind]] of Object.entries(RECIPES)) {
+		// The third field is a skill level ("easy", "medium", "hard") or a cuisine.
+		const skill = kind === "easy" || kind === "medium" || kind === "hard"
 		recipes[key as PlanRecipe] = db.insert("recipes", {
 			householdId,
 			title,
+			...(skill ? { skillLevel: { level: kind } } : { cuisine: kind }),
 			slug: title.toLowerCase().replace(/\s+/g, "-"),
 			times: { total },
 			timesMade: key === "soup" ? 4 : 0,

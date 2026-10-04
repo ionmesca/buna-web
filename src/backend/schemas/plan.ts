@@ -91,6 +91,8 @@ export const pickableRecipeSchema = z.looseObject({
 	title: z.string(),
 	slug: text,
 	imageUrl: text,
+	cuisine: text,
+	skillLevel: z.looseObject({ level: text }).optional().catch(undefined),
 	times,
 	lastMadeAt: num,
 	deletedAt: num,

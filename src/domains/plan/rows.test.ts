@@ -7,6 +7,7 @@ import {
 	historyDays,
 	markDishGroups,
 	type PlanMeal,
+	pickerMeta,
 	rowsFromSlot,
 	splitUpcoming,
 	statusOf,
@@ -201,4 +202,13 @@ test("a duration reads in minutes and hours, and a loose end names its day", () 
 	} as PlanMeal
 	expect(subtitleOf(past, "2026-10-05")).toBe("Dinner")
 	expect(subtitleOf(past, "2026-10-05", true)).toBe("Yesterday · Dinner")
+})
+
+test("a picker row says its time, then the cuisine, else how hard it is", () => {
+	expect(pickerMeta({ times: { total: 40 }, skillLevel: { level: "easy" } })).toBe("40 min · Easy")
+	expect(
+		pickerMeta({ times: { total: 45 }, cuisine: "Italian", skillLevel: { level: "hard" } }),
+	).toBe("45 min · Italian")
+	expect(pickerMeta({ skillLevel: { level: "expert" } })).toBeUndefined()
+	expect(pickerMeta({ cuisine: " ", times: { total: 20 } })).toBe("20 min")
 })
