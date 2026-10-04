@@ -39,7 +39,7 @@ function Chip({ item, state, onToggle }: { item: string; state: ChipState; onTog
 			onClick={inherited ? undefined : onToggle}
 			className={cn(CHIP, CHIP_STATE[state])}
 		>
-			<Icon name={state === "unpicked" ? "add" : "removeCircle"} size="sm" />
+			<Icon name={state === "unpicked" ? "add" : "skipped"} size="sm" />
 			{item}
 		</button>
 	)

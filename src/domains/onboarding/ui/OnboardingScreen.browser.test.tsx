@@ -275,6 +275,33 @@ describe("layout", () => {
 		}
 		expect(group.element().scrollWidth).toBeLessThanOrEqual(group.element().clientWidth)
 	})
+
+	// The table is the hero: faces stay large while the row fits on one line, and step down only
+	// as far as one line needs (never below 56 px, where they wrap instead).
+	test.each([
+		[1440, 900, "Me", 88, 1],
+		[1440, 900, "Me and Sam", 88, 1],
+		[1440, 900, "Me, Sam, Mia and Leo", 88, 1],
+		[390, 844, "Me, Sam and Mia", 88, 1],
+		[390, 844, "Me, Sam, Mia and Leo", 72, 1],
+		[390, 844, "Me, Sam, Mia, Leo, Anna and Ben", 56, 2],
+	])(
+		"at %i×%i the table’s faces for “%s” are at least %i px, on %i line(s)",
+		async (width, height, text, least, lines) => {
+			await page.viewport(width, height)
+			const { screen } = await mount({ step: "table", draft: { text } })
+			const list = screen.getByRole("list", { name: "At the table" })
+			await expect.element(list).toBeVisible()
+			const faces = [...list.element().querySelectorAll("li > [aria-hidden='true']")].map(box)
+			expect(faces.length).toBeGreaterThan(0)
+			for (const face of faces) {
+				expect(face.width).toBeGreaterThanOrEqual(least)
+				expect(face.width).toBeLessThanOrEqual(88)
+				expect(face.right).toBeLessThanOrEqual(width)
+			}
+			expect(new Set(faces.map((face) => Math.round(face.top))).size).toBe(lines)
+		},
+	)
 })
 
 // ------------------------------------------------------------------ review shots (opt-in)

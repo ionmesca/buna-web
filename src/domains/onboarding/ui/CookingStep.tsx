@@ -26,7 +26,7 @@ function PersonRow({ person, picks, me }: { person: Person; picks: KeepOffPick[]
 				) : null}
 				{echo ? (
 					<span className="flex items-start gap-xs font-semibold text-subtitle text-label-primary">
-						<Icon name="removeCircle" size="xs" className="mt-0.5" />
+						<Icon name="skipped" size="xs" className="mt-0.5" />
 						<span>
 							<span className="sr-only">Keeps off </span>
 							{echo}

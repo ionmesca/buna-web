@@ -19,17 +19,24 @@ export interface TableStepProps {
 	me?: string
 }
 
+/** The face size for `count` people: 88 px while one row of them fits the column, smaller only as
+ *  far as one row needs, and never below 56 px (past that they wrap). `cqi` is the column's width. */
+function faceSize(count: number): string {
+	const gaps = Math.max(count - 1, 0)
+	return `clamp(56px, (100cqi - ${gaps} * var(--spacing-lg) - 1px) / ${Math.max(count, 1)}, 88px)`
+}
+
 function TableFaces({ text, me }: { text: string; me?: string }) {
 	const people = readHouse(text).people
-	const solo = people.length === 1
+	const face = faceSize(people.length)
 	return (
-		<ul aria-label="At the table" className="flex flex-wrap gap-x-lg gap-y-md">
+		<ul aria-label="At the table" className="@container flex flex-wrap gap-x-lg gap-y-md">
 			{people.map((person) => (
 				<li
 					key={person.you ? "you" : person.name}
 					className="flex flex-col items-center gap-xs transition-[opacity,translate] duration-(--dur-color) ease-out starting:translate-y-(--rise-xs) starting:opacity-0 motion-reduce:starting:translate-y-0"
 				>
-					<Monogram name={person.you ? me || "You" : person.name} size={solo ? 88 : 56} />
+					<Monogram name={person.you ? me || "You" : person.name} size={face} />
 					<span className="text-subtitle-strong text-label-secondary">
 						{person.you ? "You" : person.name}
 					</span>

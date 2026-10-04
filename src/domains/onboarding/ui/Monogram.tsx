@@ -14,9 +14,11 @@ export function Monogram({
 	className,
 }: {
 	name: string
-	size?: number
+	/** Pixels, or any CSS length (TableFaces sizes from its column). */
+	size?: number | string
 	className?: string
 }) {
+	const fontSize = typeof size === "number" ? Math.round(size * 0.42) : `calc(${size} * 0.42)`
 	return (
 		<span
 			aria-hidden="true"
@@ -24,7 +26,7 @@ export function Monogram({
 				"inline-grid shrink-0 select-none place-items-center rounded-full bg-monogram-wash font-semibold text-monogram-ink",
 				className,
 			)}
-			style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}
+			style={{ width: size, height: size, fontSize }}
 		>
 			{initialOf(name)}
 		</span>
