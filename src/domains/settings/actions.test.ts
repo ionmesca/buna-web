@@ -13,7 +13,14 @@ import { settingsActions } from "./index"
 
 type CopyOf = { confirmCopy?: (input: Record<string, unknown>, screen: unknown) => unknown }
 
-function setup(options: { signedInAs?: MemberKey; answer?: boolean } = {}) {
+function setup(
+	options: {
+		signedInAs?: MemberKey
+		answer?: boolean
+		/** Runs while the confirm dialog is "open", before it answers. */
+		whileAsking?: () => Promise<void>
+	} = {},
+) {
 	const fake = createFakeBackend({ handlers: settingsWorldHandlers })
 	const seeded = seedHousehold(fake.db)
 	const settings = seedSettings(fake.db, seeded, { signedInAs: options.signedInAs })
@@ -25,6 +32,7 @@ function setup(options: { signedInAs?: MemberKey; answer?: boolean } = {}) {
 		screen,
 		confirm: async (request) => {
 			asked.push(request)
+			await options.whileAsking?.()
 			return options.answer ?? true
 		},
 	})
@@ -95,7 +103,10 @@ describe("invites", () => {
 describe("members", () => {
 	test("making someone an owner asks first; a no changes nothing", async () => {
 		const { seeded, asked, run, members } = setup({ answer: false })
-		const result = await run("transfer_ownership", { userId: seeded.userIds.chris })
+		const result = await run("transfer_ownership", {
+			householdId: seeded.householdId,
+			userId: seeded.userIds.chris,
+		})
 		expect(result).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
 		expect(asked.map((request) => request.def.name)).toEqual(["transfer_ownership"])
 		const chris = (await members()).find((m) => m.userId === seeded.userIds.chris)
@@ -104,7 +115,12 @@ describe("members", () => {
 
 	test("a yes makes them an owner, named in the answer", async () => {
 		const { seeded, run, members } = setup()
-		expect(await run("transfer_ownership", { userId: seeded.userIds.chris })).toMatchObject({
+		expect(
+			await run("transfer_ownership", {
+				householdId: seeded.householdId,
+				userId: seeded.userIds.chris,
+			}),
+		).toMatchObject({
 			ok: true,
 			summary: "Chris is now an owner",
 		})
@@ -118,6 +134,7 @@ describe("members", () => {
 			phase: "orient",
 			value: {
 				household: {
+					id: seeded.householdId,
 					name: "Ana's Kitchen",
 					members: [{ userId: seeded.userIds.chris, name: "Chris" }],
 				},
@@ -133,18 +150,26 @@ describe("members", () => {
 			title: "Remove Chris?",
 			tone: "destructive",
 		})
-		expect(copy("leave_household", {})).toMatchObject({ title: "Leave Ana's Kitchen?" })
+		expect(copy("leave_household", { householdId: seeded.householdId })).toMatchObject({
+			title: "Leave Ana's Kitchen?",
+		})
+		// A question about another household never borrows the name on screen.
+		expect(copy("leave_household", { householdId: "elsewhere" })).toMatchObject({
+			title: "Leave this household?",
+		})
 	})
 
 	test("a removed member leaves the list", async () => {
 		const { seeded, run, members } = setup()
-		expect(await run("remove_member", { userId: seeded.userIds.mia })).toMatchObject({ ok: true })
+		expect(
+			await run("remove_member", { householdId: seeded.householdId, userId: seeded.userIds.mia }),
+		).toMatchObject({ ok: true })
 		expect((await members()).map((m) => m.userId)).not.toContain(seeded.userIds.mia)
 	})
 
 	test("the only owner cannot leave, from any surface; nothing changes", async () => {
-		const { run, members } = setup()
-		expect(await run("leave_household")).toMatchObject({
+		const { seeded, run, members } = setup()
+		expect(await run("leave_household", { householdId: seeded.householdId })).toMatchObject({
 			ok: false,
 			code: "sole_owner",
 			message: "You're the only owner. Make someone else an owner before you leave.",
@@ -154,11 +179,70 @@ describe("members", () => {
 
 	test("a member can leave; the household keeps the rest", async () => {
 		const { fake, seeded, run } = setup({ signedInAs: "chris" })
-		expect(await run("leave_household")).toMatchObject({ ok: true, summary: "Left the household" })
+		expect(await run("leave_household", { householdId: seeded.householdId })).toMatchObject({
+			ok: true,
+			summary: "Left the household",
+		})
 		const rows = fake.db.all("householdMembers").filter((m) => m.householdId === seeded.householdId)
 		expect(rows.map((m) => m.userId).sort()).toEqual(
 			[seeded.userIds.ana, seeded.userIds.mia].sort(),
 		)
+	})
+})
+
+describe("a household switch while a confirm is open", () => {
+	// The question was about the household on screen. Another tab making a different household the
+	// default before the answer must not move the write there: the id travels in the input.
+	function twoHouseholds(signedInAs: MemberKey) {
+		let switchTo = ""
+		const world = setup({
+			signedInAs,
+			whileAsking: async () => {
+				await world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
+					householdId: switchTo,
+				})
+			},
+		})
+		const { fake, seeded } = world
+		const second = fake.db.insert("households", { name: "Second home", defaultServings: 2 })
+		fake.db.insert("householdMembers", {
+			householdId: second,
+			userId: seeded.userIds.ana,
+			role: "owner",
+		})
+		for (const key of ["chris", "mia"] as const)
+			fake.db.insert("householdMembers", {
+				householdId: second,
+				userId: seeded.userIds[key],
+				role: "member",
+			})
+		switchTo = second
+		const roleIn = (householdId: string, userId: string) =>
+			fake.db
+				.all("householdMembers")
+				.find((m) => m.householdId === householdId && m.userId === userId)?.role ?? null
+		return { ...world, second, roleIn }
+	}
+
+	test("Leave leaves the household it asked about", async () => {
+		const { seeded, run, second, roleIn } = twoHouseholds("chris")
+		expect(await run("leave_household", { householdId: seeded.householdId })).toMatchObject({
+			ok: true,
+		})
+		expect(roleIn(seeded.householdId, seeded.userIds.chris)).toBeNull()
+		expect(roleIn(second, seeded.userIds.chris)).toBe("member")
+	})
+
+	test("Remove and Make owner act on the household they asked about", async () => {
+		const { seeded, run, second, roleIn } = twoHouseholds("ana")
+		const mia = { householdId: seeded.householdId, userId: seeded.userIds.mia }
+		expect(await run("remove_member", mia)).toMatchObject({ ok: true })
+		expect(roleIn(seeded.householdId, seeded.userIds.mia)).toBeNull()
+		expect(roleIn(second, seeded.userIds.mia)).toBe("member")
+		const chris = { householdId: seeded.householdId, userId: seeded.userIds.chris }
+		expect(await run("transfer_ownership", chris)).toMatchObject({ ok: true })
+		expect(roleIn(seeded.householdId, seeded.userIds.chris)).toBe("owner")
+		expect(roleIn(second, seeded.userIds.chris)).toBe("member")
 	})
 })
 

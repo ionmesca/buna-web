@@ -1,9 +1,12 @@
+import type { z } from "zod"
 import { type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api } from "@/backend"
 import { membersSchema } from "@/backend/schemas/household"
 import { currentUserSchema } from "@/backend/schemas/settings"
+import type { leaveInput } from "../actions/inputs"
 import { canLeaveHousehold } from "../rules"
-import { currentHouseholdId, NO_HOUSEHOLD } from "./household-id"
+
+type Input = z.output<typeof leaveInput>
 
 const ONLY_OWNER: Done = {
 	ok: false,
@@ -17,14 +20,13 @@ const ONLY_ONE: Done = {
 }
 
 /**
- * Leaves the current household, on the screen's rule (native): a sole owner or a sole member cannot,
- * whoever asks (the Leave row is hidden then, but the palette and voice reach the action too). The
- * backend re-points the person's default household, so every household read follows on its own.
+ * Leaves the household the question was about (its id is in the input, fixed when asked, so a
+ * switch in another tab cannot move it), on the screen's rule (native): a sole owner or a sole
+ * member cannot, whoever asks. The backend re-points the person's default household, so every
+ * household read follows on its own.
  */
-const handler: ActionHandler<Record<string, never>> = {
-	async run(ctx) {
-		const householdId = await currentHouseholdId(ctx)
-		if (!householdId) return NO_HOUSEHOLD
+const handler: ActionHandler<Input> = {
+	async run(ctx, { householdId }) {
 		const [rawMe, rawMembers] = await Promise.all([
 			ctx.backend.query(api.users.getCurrentUser, {}),
 			ctx.backend.query(api.householdMembers.listHouseholdMembers, { householdId }),

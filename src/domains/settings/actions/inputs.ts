@@ -15,8 +15,19 @@ export const householdInput = z
 	.object({ householdId: id("The household's id, from the person's list of households.") })
 	.strict()
 
+/**
+ * The household a destructive question is about, fixed when it is asked. Resolving "the current
+ * household" after the confirm would let another tab's switch move the write elsewhere.
+ */
+const askedHousehold = id("The household's id, from the Settings household page it was asked on.")
+
+export const leaveInput = z.object({ householdId: askedHousehold }).strict()
+
 export const memberInput = z
-	.object({ userId: id("The member's user id, from the household's member list.") })
+	.object({
+		householdId: askedHousehold,
+		userId: id("The member's user id, from the household's member list."),
+	})
 	.strict()
 
 export const createTokenInput = z

@@ -188,7 +188,9 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 			})
 		} finally {
 			await member.close()
-			expect(await run("remove_member", { userId: joined?.userId })).toMatchObject({ ok: true })
+			expect(
+				await run("remove_member", { householdId: mine?.id, userId: joined?.userId }),
+			).toMatchObject({ ok: true })
 		}
 		expect((await listMembers()).map((row) => row.userId)).not.toContain(joined?.userId)
 	})
