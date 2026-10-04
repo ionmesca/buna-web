@@ -1,0 +1,214 @@
+import { expect, type Page, test } from "@playwright/test"
+
+// P1 acceptance: the shell around stub screens. The session gate is the pass-through stand-in and
+// the backend is the fake (a VITE_FAKE_BACKEND build); no Convex is needed for a shell. Every
+// navigation and overlay here runs through the actions (keys, palette, pointer), never the router.
+
+function watchErrors(page: Page) {
+	const errors: string[] = []
+	page.on("console", (message) => {
+		if (message.type() === "error") errors.push(message.text())
+	})
+	page.on("pageerror", (error) => errors.push(error.message))
+	return errors
+}
+
+/** Opens a page and waits for the frame, so the shortcut listener is installed before any key. */
+async function visit(page: Page, path: string) {
+	await page.goto(path)
+	await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
+}
+
+/** Every running animation, named, so a failure says what moved. */
+async function animationsRunning(page: Page) {
+	return page.evaluate(() =>
+		document.getAnimations().map((animation) => {
+			const named = animation as Animation & { transitionProperty?: string; animationName?: string }
+			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
+			return `${named.transitionProperty ?? named.animationName ?? "?"} on ${target?.getAttribute("data-shell") ?? target?.tagName ?? "?"}`
+		}),
+	)
+}
+
+test.describe("desktop frame", () => {
+	test.skip(({ isMobile }) => isMobile, "desktop only")
+
+	test("renders the sidebar, the Plan stub and the slots, with no console errors", async ({
+		page,
+	}) => {
+		const errors = watchErrors(page)
+		await visit(page, "/")
+		await expect(page).toHaveURL(/\/plan$/)
+		const nav = page.getByRole("complementary", { name: "Navigation" })
+		await expect(nav.getByRole("link", { name: "Buna, go to Plan" })).toBeVisible()
+		await expect(nav.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute(
+			"aria-current",
+			"page",
+		)
+		await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible()
+		await expect(page.locator("html")).toHaveAttribute("data-density", "compact")
+		expect(errors).toEqual([])
+	})
+
+	test("P, S, L and A move between rooms and toggle Ask Buna", async ({ page }) => {
+		await visit(page, "/plan")
+		await page.keyboard.press("s")
+		await expect(page).toHaveURL(/\/shopping$/)
+		await page.keyboard.press("l")
+		await expect(page).toHaveURL(/\/library$/)
+		await page.keyboard.press("p")
+		await expect(page).toHaveURL(/\/plan$/)
+		await page.keyboard.press("a")
+		await expect(page).toHaveURL(/\/plan\?ask=1$/)
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toBeVisible()
+		await page.keyboard.press("a")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toHaveCount(0)
+		// Opened by its key, the panel takes focus, so Esc closes it straight away.
+		await page.keyboard.press("a")
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toBeVisible()
+		await page.keyboard.press("Escape")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(page.getByRole("complementary", { name: "Ask Buna" })).toHaveCount(0)
+	})
+
+	test("⌘K opens the palette with zero animations; Enter runs a command; Esc closes", async ({
+		page,
+	}) => {
+		await visit(page, "/plan")
+		await page.keyboard.press("ControlOrMeta+k")
+		const palette = page.getByRole("dialog", { name: "Search and commands" })
+		await expect(palette).toBeVisible()
+		expect(await animationsRunning(page)).toEqual([])
+		// A letter typed into the palette is a search, not a shortcut (even before the field has focus).
+		await page.keyboard.press("l")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(palette.getByPlaceholder("Go to a page or run a command")).toBeFocused()
+		await page.keyboard.type("ib")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(palette.getByRole("option", { name: "Library" })).toBeVisible()
+		await page.keyboard.press("Enter")
+		await expect(page).toHaveURL(/\/library$/)
+		await expect(palette).toHaveCount(0)
+		await page.keyboard.press("ControlOrMeta+k")
+		await expect(palette).toBeVisible()
+		await page.keyboard.press("Escape")
+		await expect(palette).toHaveCount(0)
+		expect(await animationsRunning(page)).toEqual([])
+	})
+
+	test("C opens the + sheet named for each room; Esc closes it", async ({ page }) => {
+		for (const [path, title] of [
+			["/plan", "Plan"],
+			["/shopping", "Shopping"],
+			["/library", "Library"],
+			["/recipes/r1", "Recipe"],
+		] as const) {
+			await visit(page, path)
+			await page.keyboard.press("c")
+			const sheet = page.getByRole("dialog", { name: title })
+			await expect(sheet).toBeVisible()
+			await expect(sheet.getByRole("button", { name: "Ask Buna" })).toBeVisible()
+			// Keyboard-opened: it appears at once.
+			await expect(sheet).toHaveAttribute("data-instant", "")
+			await page.keyboard.press("Escape")
+			await expect(sheet).toHaveCount(0)
+		}
+	})
+
+	test("the + button opens the same sheet by pointer", async ({ page }) => {
+		await visit(page, "/shopping")
+		await page.getByRole("button", { name: "Add or ask" }).click()
+		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
+	})
+
+	test("? opens the Shortcuts sheet; single letters can be turned off; ⌘K still works", async ({
+		page,
+	}) => {
+		await visit(page, "/plan")
+		await page.keyboard.press("?")
+		const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" })
+		await expect(sheet).toBeVisible()
+		await expect(sheet.getByText("Search and commands")).toBeVisible()
+		// The keys are read out too, not only drawn.
+		await expect(sheet.getByText("Question mark", { exact: true })).toBeAttached()
+		await sheet.getByRole("button", { name: "Turn off single letters" }).click()
+		await expect(sheet.getByText("Single-letter shortcuts are off.")).toBeVisible()
+		await page.keyboard.press("Escape")
+		await expect(sheet).toHaveCount(0)
+		await page.keyboard.press("s")
+		await expect(page).toHaveURL(/\/plan$/)
+		await page.keyboard.press("ControlOrMeta+k")
+		await expect(page.getByRole("dialog", { name: "Search and commands" })).toBeVisible()
+		await page.keyboard.press("Escape")
+		// Back on for the next test's page (the preference lives on this device).
+		await page.getByRole("button", { name: "Shortcuts" }).click()
+		await page.getByRole("button", { name: "Turn on single letters" }).click()
+	})
+
+	test("sidebar links are real links that run the room actions", async ({ page }) => {
+		await visit(page, "/plan")
+		const library = page.getByRole("link", { name: "Library", exact: true })
+		await expect(library).toHaveAttribute("href", "/library")
+		await library.click()
+		await expect(page).toHaveURL(/\/library$/)
+		await expect(library).toHaveAttribute("aria-current", "page")
+	})
+})
+
+test.describe("phone frame", () => {
+	test.skip(({ isMobile }) => !isMobile, "phone only")
+
+	test("renders a large title, the tab capsule and the detached +", async ({ page }) => {
+		const errors = watchErrors(page)
+		await visit(page, "/plan")
+		await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible()
+		const tabs = page.getByRole("navigation", { name: "Rooms" })
+		await expect(tabs.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page")
+		await expect(page.getByRole("button", { name: "Add or ask" })).toBeVisible()
+		await expect(page.locator("html")).toHaveAttribute("data-density", "comfortable")
+		expect(errors).toEqual([])
+	})
+
+	test("tabs switch rooms; the avatar opens Settings", async ({ page }) => {
+		await visit(page, "/plan")
+		const tabs = page.getByRole("navigation", { name: "Rooms" })
+		await tabs.getByRole("link", { name: "Shopping" }).tap()
+		await expect(page).toHaveURL(/\/shopping$/)
+		await tabs.getByRole("link", { name: "Library" }).tap()
+		await expect(page).toHaveURL(/\/library$/)
+		await page.getByRole("link", { name: "Account and settings" }).tap()
+		await expect(page).toHaveURL(/\/settings$/)
+	})
+
+	test("+ opens the sheet over the dimmed page with the Ask field and a close", async ({
+		page,
+	}) => {
+		await visit(page, "/library")
+		await page.getByRole("button", { name: "Add or ask" }).tap()
+		const sheet = page.getByRole("dialog", { name: "Library" })
+		await expect(sheet).toBeVisible()
+		await expect(sheet.getByRole("button", { name: "Ask Buna" })).toBeVisible()
+		await sheet.getByRole("button", { name: "Close" }).tap()
+		await expect(sheet).toHaveCount(0)
+	})
+
+	test("Ask Buna opens as a sheet and closes back to the page", async ({ page }) => {
+		await visit(page, "/plan")
+		await page
+			.getByRole("navigation", { name: "Rooms" })
+			.getByRole("button", { name: "Ask Buna" })
+			.tap()
+		await expect(page).toHaveURL(/\/plan\?ask=1$/)
+		const sheet = page.getByRole("dialog", { name: "Ask Buna" })
+		await expect(sheet).toBeVisible()
+		await sheet.getByRole("button", { name: "Close" }).tap()
+		await expect(page).toHaveURL(/\/plan$/)
+	})
+
+	test("single letters do nothing on a phone", async ({ page }) => {
+		await visit(page, "/plan")
+		await page.keyboard.press("s")
+		await expect(page).toHaveURL(/\/plan$/)
+	})
+})

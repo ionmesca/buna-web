@@ -1,0 +1,100 @@
+// The command palette (⌘K): cmdk inside a Base UI Dialog, grouped by phase, listing the actions that
+// are available here and need no input (src/actions/palette.ts). It never animates, opened by the
+// key or by the search button alike (motion.md §4.3, the Raycast rule). Picking an item runs it as
+// source "palette".
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Command } from "cmdk"
+import { useMemo, useRef, useState } from "react"
+import { paletteItems, useRunner } from "@/actions"
+import { useScreenContextStore } from "@/context"
+import { Icon } from "@/design-system/icons/Icon"
+import { Kbd } from "./Kbd"
+import { PHASE_GROUP, PHASE_ORDER } from "./keys"
+import { shellUi, useShellUi } from "./ui-store"
+
+const SELF = "open_palette"
+
+function Results({ query }: { query: string }) {
+	const runner = useRunner()
+	const screen = useScreenContextStore()
+	const items = useMemo(
+		() => paletteItems(runner.registry, { screen, query }).filter((item) => item.name !== SELF),
+		[runner, screen, query],
+	)
+	const groups = PHASE_ORDER.map((phase) => ({
+		phase,
+		items: items.filter((item) => item.phase === phase),
+	})).filter((group) => group.items.length > 0)
+	const pick = (name: string) => {
+		shellUi.close("palette")
+		void runner.run(name, {}, { source: "palette" })
+	}
+	return (
+		<Command.List className="max-h-[min(60dvh,26rem)] overflow-y-auto overscroll-contain p-xs">
+			<Command.Empty className="px-md py-lg text-subtitle text-label-secondary">
+				Nothing matches that.
+			</Command.Empty>
+			{groups.map((group) => (
+				<Command.Group
+					key={group.phase}
+					heading={PHASE_GROUP[group.phase] ?? group.phase}
+					className="[&_[cmdk-group-heading]]:px-md [&_[cmdk-group-heading]]:pt-sm [&_[cmdk-group-heading]]:pb-xs [&_[cmdk-group-heading]]:text-group-label [&_[cmdk-group-heading]]:text-label-secondary"
+				>
+					{group.items.map((item) => (
+						<Command.Item
+							key={item.name}
+							value={item.name}
+							onSelect={() => pick(item.name)}
+							className="flex min-h-(--touch-target) cursor-default items-center gap-sm rounded-chip px-md text-body text-label-primary select-none pointer-fine:min-h-9 data-[selected=true]:bg-muted"
+						>
+							<span className="min-w-0 flex-1 truncate">{item.title}</span>
+							{item.shortcut ? <Kbd shortcut={item.shortcut} /> : null}
+						</Command.Item>
+					))}
+				</Command.Group>
+			))}
+		</Command.List>
+	)
+}
+
+export function CommandPalette() {
+	const ui = useShellUi()
+	const [query, setQuery] = useState("")
+	const input = useRef<HTMLInputElement>(null)
+	return (
+		<DialogPrimitive.Root
+			open={ui.palette}
+			onOpenChange={(open) => {
+				if (!open) shellUi.close("palette")
+			}}
+			onOpenChangeComplete={(open) => {
+				if (!open) setQuery("")
+			}}
+		>
+			<DialogPrimitive.Portal>
+				<DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-overlay-scrim" />
+				<DialogPrimitive.Popup
+					initialFocus={input}
+					aria-label="Search and commands"
+					data-shell="palette"
+					className="fixed inset-x-sm top-[max(var(--spacing-lg),env(safe-area-inset-top))] z-50 mx-auto max-w-[40rem] overflow-hidden rounded-panel bg-background text-label-primary shadow-[var(--shadow-hairline),var(--shadow-pop)] outline-none desktop:top-[18dvh]"
+				>
+					<Command label="Search and commands" shouldFilter={false} loop>
+						<div className="flex items-center gap-sm border-b-(length:--hairline) border-divider px-md">
+							<Icon name="search" size="sm" className="text-label-secondary" />
+							<Command.Input
+								ref={input}
+								value={query}
+								onValueChange={setQuery}
+								placeholder="Go to a page or run a command"
+								className="h-12 min-w-0 flex-1 bg-transparent text-body text-label-primary outline-none placeholder:text-label-secondary"
+							/>
+							<Kbd shortcut="Esc" />
+						</div>
+						<Results query={query} />
+					</Command>
+				</DialogPrimitive.Popup>
+			</DialogPrimitive.Portal>
+		</DialogPrimitive.Root>
+	)
+}

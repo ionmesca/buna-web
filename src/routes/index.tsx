@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 
-export const Route = createFileRoute("/")({ component: Blank })
-
-function Blank() {
-	return <main />
-}
+// The front door is the Plan.
+export const Route = createFileRoute("/")({
+	beforeLoad: () => {
+		throw redirect({ to: "/plan" })
+	},
+})

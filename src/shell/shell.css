@@ -1,0 +1,67 @@
+/*
+ * Route motion on the phone frame only (scout motion.md §3; nav-motion.ts picks the type). The base
+ * is instant: only the type-keyed rules switch motion on. The floating bar keeps its place.
+ */
+::view-transition-old(chrome-bottom) {
+	display: none;
+}
+::view-transition-new(chrome-bottom) {
+	animation: none;
+}
+::view-transition-group(page) {
+	animation: none;
+}
+::view-transition-old(page) {
+	display: none;
+}
+::view-transition-new(page) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+html:active-view-transition-type(nav-forward, nav-back)::view-transition-old(page) {
+	display: block;
+	mix-blend-mode: normal;
+}
+
+@keyframes buna-push-in {
+	from {
+		transform: translateX(100%);
+	}
+}
+@keyframes buna-push-old {
+	to {
+		transform: translateX(var(--push-old-x));
+	}
+}
+@keyframes buna-pop-old {
+	to {
+		transform: translateX(100%);
+	}
+}
+@keyframes buna-pop-in {
+	from {
+		transform: translateX(var(--push-old-x));
+	}
+}
+
+html:active-view-transition-type(nav-forward)::view-transition-new(page) {
+	animation: buna-push-in var(--dur-selection) var(--ease-drawer) both;
+}
+html:active-view-transition-type(nav-forward)::view-transition-old(page) {
+	animation: buna-push-old var(--dur-selection) var(--ease-drawer) both;
+}
+html:active-view-transition-type(nav-back)::view-transition-old(page) {
+	animation: buna-pop-old var(--dur-selection) var(--ease-drawer) both;
+	z-index: 1;
+}
+html:active-view-transition-type(nav-back)::view-transition-new(page) {
+	animation: buna-pop-in var(--dur-selection) var(--ease-drawer) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none;
+	}
+}
