@@ -84,6 +84,12 @@ function Overlays() {
 	)
 }
 
+/** Chat's scope keeper (S8), once: Chat follows the signed-in person and their household. */
+function ChatScopeKeeper() {
+	const { ChatScope } = useShellSlots()
+	return ChatScope ? <ChatScope /> : null
+}
+
 /** Voice's host (S9), once, told what is on screen. */
 function Voice() {
 	const { VoiceHost } = useShellSlots()
@@ -113,6 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
 			)}
 			<Overlays />
+			<ChatScopeKeeper />
 			<Voice />
 		</SessionGate>
 	)

@@ -140,6 +140,22 @@ test("Ask opens over a room by deep link and by its button, with today's compose
 	await expect(after.first()).toBeVisible()
 })
 
+test("a draft comes back after a reload, kept for this person in this household only", async ({
+	page,
+}) => {
+	const words = `Half a thought about Sunday (${suffix()})`
+	await page.goto("/chat")
+	await field(page).fill(words)
+	const stored = () =>
+		page.evaluate(() =>
+			Object.keys(localStorage).filter((key) => key.startsWith("buna.chat.draft")),
+		)
+	// One key, and it names the person and the household (buna.chat.draft:<user>:<household>).
+	await expect.poll(stored).toEqual([expect.stringMatching(/^buna\.chat\.draft:[^:]+:[^:]+$/)])
+	await page.reload()
+	await expect(field(page)).toHaveValue(words)
+})
+
 test("a call in Chat: its pill sits on the composer, and words no request used come back to the draft", async ({
 	page,
 }) => {

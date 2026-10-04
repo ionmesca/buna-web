@@ -17,6 +17,7 @@ import {
 import { chatActions } from "./index"
 import { threadRows } from "./rows"
 import { bindChatStore, undoChatRun } from "./session"
+import { enterChatScope } from "./status"
 
 async function setup(
 	options: { replies?: ScriptedReply[]; transport?: ChatTransport; seed?: boolean } = {},
@@ -233,4 +234,31 @@ test("an empty or too long message never leaves", async () => {
 		ok: false,
 		outcome: "not_sent",
 	})
+})
+
+test("someone else, or another household, takes over: the live turn goes, its stream is let go and its send answers", async () => {
+	let aborted = false
+	const transport: ChatTransport = {
+		send(_request, { onEvent, signal }) {
+			onEvent({ type: "start" })
+			return new Promise((resolve) =>
+				signal?.addEventListener("abort", () => {
+					aborted = true
+					resolve({ status: "aborted", sent: true })
+				}),
+			)
+		},
+	}
+	const { store } = await setup({ transport, seed: false })
+	enterChatScope({ user: "users_ana", household: "households_kitchen" })
+	store.undoStarted("run_ana")
+	const sending = store.send("Something only Ana asks", "turn_ana")
+	expect(store.read().turns).toHaveLength(1)
+	enterChatScope({ user: "users_chris", household: "households_kitchen" })
+	expect(store.read()).toMatchObject({ turns: [], undoing: new Set() })
+	expect(aborted).toBe(true)
+	await expect(sending).resolves.toMatchObject({ admitted: false })
+	// Ana's Undo answering late marks nothing in Chris's Chat.
+	store.undoEnded("run_ana", true)
+	expect(store.read().undone).toEqual(new Set())
 })

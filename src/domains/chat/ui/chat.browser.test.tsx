@@ -13,12 +13,21 @@ import { type ReactNode, useEffect, useState } from "react"
 import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { api, type ChatTransport, type ChatTurnEnd } from "@/backend"
 import { recordChatTurn } from "@/backend/fake/handlers/chat"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
-import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import { HOUSEHOLD } from "../../../../fixtures/household"
+import {
+	type ChatWorld,
+	type ChatWorldOptions,
+	chatWorld,
+} from "../../../../fixtures/household/chat-world"
+import { sharedChatDraft } from "../draft"
+import { ChatScope } from "../index"
+import { forgetReceipts, openReceipt, useReceiptStrip } from "../receipt-strip"
 import type { ChatRow } from "../rows"
-import { forgetReceipts, useReceiptStrip } from "../status"
+import { boundChatStore } from "../session"
+import { enterChatScope } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
@@ -29,8 +38,9 @@ import type { ChatActs } from "./use-chat"
 const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
 
 async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
-	// Each test starts clean: no New chat cut from an earlier test, no strip handed over.
-	localStorage.removeItem("buna.chat.cutAt")
+	// Each test starts clean: no one's Chat from an earlier test, no strip handed over.
+	enterChatScope(null)
+	localStorage.clear()
 	forgetReceipts()
 	const world = chatWorld(options)
 	const screen = await render(
@@ -76,8 +86,8 @@ async function shot(name: string) {
 	document.documentElement.dataset.theme = "light"
 }
 
-/** A model that starts a reply and then never finishes, until Stop aborts it. */
-function endlessTransport(): ChatTransport {
+/** A model that starts a reply and then never finishes, until Stop (or a sign-out) aborts it. */
+function endlessTransport(onAbort?: () => void): ChatTransport {
 	return {
 		async send(request, { onEvent, signal }) {
 			const ids = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
@@ -86,7 +96,10 @@ function endlessTransport(): ChatTransport {
 			onEvent({ type: "reasoning", id: "r0", delta: "Friday is open." })
 			onEvent({ type: "text", id: "t0", delta: "Friday could be lentil curry, or" })
 			return new Promise<ChatTurnEnd>((resolve) =>
-				signal?.addEventListener("abort", () => resolve({ status: "aborted", sent: true })),
+				signal?.addEventListener("abort", () => {
+					onAbort?.()
+					resolve({ status: "aborted", sent: true })
+				}),
 			)
 		},
 	}
@@ -144,6 +157,8 @@ describe("Chat", () => {
 		await page.getByRole("button", { name: "Undo this" }).last().click()
 		const undone = page.getByRole("button", { name: "Undone" })
 		await expect.element(undone).toBeDisabled()
+		const successes = world.acks.filter((ack) => ack.kind === "success")
+		expect(successes, "Undone says it; no toast says it again").toEqual([])
 		await shot("undone")
 	})
 
@@ -399,13 +414,210 @@ describe("Chat", () => {
 		await expect.element(page.getByRole("button", { name: "Undone" })).toBeDisabled()
 	})
 
-	test("Use puts a suggestion on the plan and the card says so", async () => {
-		await mount()
+	describe("Chat is one person's, in one household", () => {
+		/** Ana's live turn, her unsent draft and a receipt she opened in Plan. */
+		async function anasChat(world: ChatWorld) {
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(said("Friday could be lentil curry, or")).toBeVisible()
+			await userEvent.fill(field, "Half a thought of Ana's")
+			openReceipt({
+				id: "run_ana",
+				summary: "Fri dinner · Lentil curry",
+				runId: "run_ana",
+				room: "plan",
+			})
+			await expect.element(page.getByRole("group", { name: /^Change: / })).toBeVisible()
+			await world.settle()
+			return field
+		}
+
+		async function expectNothingOfAnas(field: ReturnType<typeof page.getByRole>) {
+			await expect.element(said("Something only Ana asks")).not.toBeInTheDocument()
+			await expect.element(said("Friday could be lentil curry, or")).not.toBeInTheDocument()
+			await expect.element(field).toHaveValue("")
+			await expect.element(page.getByRole("group", { name: /^Change: / })).not.toBeInTheDocument()
+			expect(storedWith("Half a thought"), "the draft is not left on the device").toEqual([])
+		}
+
+		/** Storage keys whose value holds `text`. */
+		const storedWith = (text: string) =>
+			Object.keys(localStorage).filter((key) => localStorage.getItem(key)?.includes(text))
+
+		/** A second household Ana belongs to; the first stays her default. */
+		function allotment(world: ChatWorld) {
+			const other = world.fake.db.insert("households", {
+				name: "The Allotment",
+				defaultServings: 2,
+			})
+			world.fake.db.insert("householdMembers", {
+				householdId: other,
+				userId: world.household.userIds.ana,
+				role: "owner",
+			})
+			return () =>
+				world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
+					householdId: other,
+				})
+		}
+
+		const surfaces = (
+			<>
+				<ChatScope />
+				<ChatSurface frame="panel" />
+				<PlanStrip />
+			</>
+		)
+
+		test("Ana signs out and Chris signs in: her turn, draft and receipt are gone, and her reply stops", async () => {
+			let aborted = false
+			const transport = endlessTransport(() => {
+				aborted = true
+			})
+			const { world } = await mount({ transport }, surfaces)
+			const field = await anasChat(world)
+			await world.runtime.auth.signOut()
+			const chris = HOUSEHOLD.members[1]
+			await world.runtime.auth.signInEmail({ email: chris.email, password: "test-only" })
+			await expectNothingOfAnas(field)
+			expect(aborted, "Ana's stream is let go").toBe(true)
+		})
+
+		test("Ana switches household: the turn, draft and receipt from the first one are gone", async () => {
+			const { world } = await mount({ transport: endlessTransport() }, surfaces)
+			const switchHousehold = allotment(world)
+			const field = await anasChat(world)
+			await switchHousehold()
+			await world.settle()
+			await expectNothingOfAnas(field)
+		})
+
+		test("a send still waiting when Ana switches household doesn't come back as the new household's draft", async () => {
+			let aborted = false
+			const waiting: ChatTransport = {
+				send: (_request, { onEvent, signal }) => {
+					onEvent({ type: "start" })
+					return new Promise((resolve) =>
+						signal?.addEventListener("abort", () => {
+							aborted = true
+							resolve({ status: "aborted", sent: true })
+						}),
+					)
+				},
+			}
+			const { world } = await mount({ transport: waiting }, surfaces)
+			const switchHousehold = allotment(world)
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(field).toHaveValue("")
+			await expect.element(said("Something only Ana asks")).toBeVisible()
+			await switchHousehold()
+			await world.settle()
+			await expect.poll(() => aborted, { timeout: 10_000 }).toBe(true)
+			// The dropped send answers "not sent"; its words must not come back here.
+			await new Promise((resolve) => setTimeout(resolve, 100))
+			await expect.element(field).toHaveValue("")
+			expect(storedWith("Something only Ana asks")).toEqual([])
+		})
+
+		test("Ana's last household goes while the shell stays (she is on Settings): her turn, stream, Undo, draft and receipt go too", async () => {
+			let aborted = false
+			const transport = endlessTransport(() => {
+				aborted = true
+			})
+			const { world } = await mount({ transport }, surfaces)
+			const { householdId, userIds } = world.household
+			// The backend knows who asks, membership or not.
+			world.fake.db.insert("fakeSession", { userId: userIds.ana })
+			await anasChat(world)
+			boundChatStore()?.undoStarted("run_ana")
+			const membership = world.fake.db
+				.all("householdMembers")
+				.find((m) => m.userId === userIds.ana && m.householdId === householdId)
+			if (!membership) throw new Error("Ana is a member")
+			// Removed elsewhere; any write makes the fake answer again (this one is refused).
+			world.fake.db.delete(membership._id)
+			await world.fake.client
+				.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+				.catch(() => {})
+			await world.settle()
+			await expect.poll(() => aborted, { timeout: 10_000 }).toBe(true)
+			expect(boundChatStore()?.read()).toMatchObject({ turns: [], undoing: new Set() })
+			expect(sharedChatDraft().get()).toBe("")
+			await expect.element(page.getByRole("group", { name: /^Change: / })).not.toBeInTheDocument()
+			expect(storedWith("Half a thought")).toEqual([])
+		})
+
+		test("an Ask link's words (open_ask with a draft) are typed into Ana's field, unsent, and kept for her here", async () => {
+			const { world } = await mount({}, surfaces)
+			const words = "Plan the next few days"
+			const opened = await world.runner.run("open_ask", { draft: words }, { source: "pointer" })
+			expect(opened).toMatchObject({ ok: true })
+			await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveValue(words)
+			await expect.element(said(words)).not.toBeInTheDocument()
+			expect(storedWith(words)).toEqual([expect.stringMatching(/^buna\.chat\.draft:[^:]+:[^:]+$/)])
+		})
+
+		test("New chat asked from the palette in Ana's kitchen, its code still loading at a switch, cuts nothing", async () => {
+			let release = () => {}
+			const until = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			const { world } = await mount({ holdLoads: { actions: ["new_chat"], until } }, surfaces)
+			const switchHousehold = allotment(world)
+			await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
+			const asked = world.runner.run("new_chat", {}, { source: "palette" })
+			await switchHousehold()
+			await world.settle()
+			release()
+			expect(await asked).toMatchObject({ ok: false, code: "cancelled" })
+			expect(boundChatStore()?.read().cutAt).toBeUndefined()
+			expect(Object.keys(localStorage).filter((key) => key.startsWith("buna.chat.cutAt"))).toEqual(
+				[],
+			)
+		})
+
+		test("a send whose code is still loading when Ana switches household is never sent", async () => {
+			let release = () => {}
+			const askLoads = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			const sent: string[] = []
+			const transport: ChatTransport = {
+				send: (request) => {
+					sent.push(request.message)
+					return new Promise(() => {})
+				},
+			}
+			const { world } = await mount(
+				{ transport, holdLoads: { actions: ["ask_buna"], until: askLoads } },
+				surfaces,
+			)
+			const switchHousehold = allotment(world)
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(field).toHaveValue("")
+			await switchHousehold()
+			await world.settle()
+			release()
+			await new Promise((resolve) => setTimeout(resolve, 200))
+			expect(sent, "nothing reaches the model for the new household").toEqual([])
+			await expect.element(said("Something only Ana asks")).not.toBeInTheDocument()
+			await expect.element(field).toHaveValue("")
+		})
+	})
+
+	test("Use puts a suggestion on the plan and the card says so, not a toast", async () => {
+		const { world } = await mount()
 		await page.getByRole("button", { name: "Use: add Lentil curry to the plan" }).click()
 		await expect.element(page.getByText("On the plan", { exact: true })).toBeVisible()
 		await expect
 			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
 			.not.toBeInTheDocument()
+		expect(world.acks.filter((ack) => ack.kind === "success")).toEqual([])
 	})
 
 	test("an accepted import says Imported, not On the plan", async () => {

@@ -84,7 +84,7 @@ test("a stray field is refused, never silently dropped", async () => {
 	})
 })
 
-test("open_ask with a draft opens Ask with the words typed in, and sends nothing", async () => {
+test("open_ask with a draft opens Ask, and a draft never comes with open: false", async () => {
 	const stored = new Map<string, string>()
 	vi.stubGlobal("window", {
 		location: { href: "https://buna.test/plan" },
@@ -98,8 +98,8 @@ test("open_ask with a draft opens Ask with the words typed in, and sends nothing
 	const draft = "Plan the next few days"
 	expect(await runner.run("open_ask", { draft }, { source: "pointer" })).toMatchObject({ ok: true })
 	expect(visited).toEqual(["/plan?ask=1"])
-	// Chat's one draft, kept on this device (docs/decisions/2026-10-04-s8-draft-out-of-interface.md).
-	expect(stored.get("buna.chat.draft")).toBe(draft)
+	// The words land in Chat's draft, kept for this person in this household: Chat's to show
+	// (src/domains/chat/ui/chat.browser.test.tsx, e2e/plan.spec.ts), so nothing is read back here.
 	expect(await runner.run("open_ask", { open: false, draft }, { source: "webmcp" })).toMatchObject({
 		ok: false,
 		code: "invalid_input",

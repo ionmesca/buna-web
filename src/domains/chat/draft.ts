@@ -1,14 +1,21 @@
 // The chat draft: one draft shared by the Chat composer, the Ask panel and the "+" sheet's Ask field,
 // so text typed in one shows in the others and survives closing them (native ChatComposerModel:
-// "draft persists"). It also survives a reload on this device (localStorage, best effort: a
-// private window or blocked storage simply keeps it in memory).
+// "draft persists"). It is one person's in one household (status.ts ChatScope): it survives a
+// reload there (localStorage under that scope, best effort: a private window or blocked storage
+// simply keeps it in memory), and a sign-out or a household switch drops it.
 import { useSyncExternalStore } from "react"
+import { type ChatScope, currentChatScope, DRAFT_KEY, followChatScope, scopedKey } from "./status"
 
 export interface ChatDraft {
 	get(): string
 	set(text: string): void
 	clear(): void
 	subscribe(listener: () => void): () => void
+	/**
+	 * Follows Chat to `next`: the text becomes `next`'s stored draft. Words typed before the page
+	 * knew who was here stay, and are kept for `next`.
+	 */
+	rescope(next: ChatScope): void
 }
 
 /** Where a draft keeps its text between page loads; absent keeps it in memory only. */
@@ -18,8 +25,6 @@ export interface DraftStorage {
 	removeItem(key: string): void
 }
 
-const KEY = "buna.chat.draft"
-
 function attempt<T>(run: () => T, fallback: T): T {
 	try {
 		return run()
@@ -28,20 +33,40 @@ function attempt<T>(run: () => T, fallback: T): T {
 	}
 }
 
-export function createChatDraft(storage?: DraftStorage): ChatDraft {
-	let text = storage ? attempt(() => storage.getItem(KEY) ?? "", "") : ""
+/** A draft kept for `at` (unknown: in memory until it is known). */
+export function createChatDraft(storage?: DraftStorage, at?: ChatScope): ChatDraft {
+	let scope = at
+	const read = () => {
+		const key = scopedKey(DRAFT_KEY, scope)
+		return storage && key ? attempt(() => storage.getItem(key) ?? "", "") : ""
+	}
+	const keep = () => {
+		const key = scopedKey(DRAFT_KEY, scope)
+		if (storage && key)
+			attempt(() => (text ? storage.setItem(key, text) : storage.removeItem(key)), undefined)
+	}
+	let text = read()
 	const listeners = new Set<() => void>()
+	const notify = () => {
+		for (const listener of [...listeners]) listener()
+	}
 	const write = (next: string) => {
 		if (next === text) return
 		text = next
-		if (storage)
-			attempt(() => (next ? storage.setItem(KEY, next) : storage.removeItem(KEY)), undefined)
-		for (const listener of [...listeners]) listener()
+		keep()
+		notify()
 	}
 	return {
 		get: () => text,
 		set: write,
 		clear: () => write(""),
+		rescope(next) {
+			const unknown = scope === undefined
+			scope = next
+			if (unknown && next && text) keep()
+			else text = read()
+			notify()
+		},
 		subscribe(listener) {
 			listeners.add(listener)
 			return () => listeners.delete(listener)
@@ -54,9 +79,13 @@ const browserStorage = (): DraftStorage | undefined =>
 
 let shared: ChatDraft | undefined
 
-/** The one draft every composer on this page shares. */
+/** The one draft every composer on this page shares, in Chat's current scope. */
 export function sharedChatDraft(): ChatDraft {
-	shared ??= createChatDraft(browserStorage())
+	if (!shared) {
+		const draft = createChatDraft(browserStorage(), currentChatScope())
+		followChatScope(draft.rescope)
+		shared = draft
+	}
 	return shared
 }
 

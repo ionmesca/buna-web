@@ -3,7 +3,9 @@
 //   - success is shown only on the server's answer; a write that just sets visible state
 //     (confirm "none") is its own acknowledgement and shows nothing
 //   - an undoable success carries Undo, bound to `undo_run` with the run id the backend returned
-//   - while Chat is mounted, success stands down (the reply's receipt says it); failures never do
+//   - a run Chat shows (a card's Use, a receipt's Undo: `shownIn: "chat"`) stands down on success
+//     while Chat is mounted, because the thread says it; every other success is acknowledged, Chat
+//     open or not, and failures always are
 //   - a run the person cancelled says nothing; every other failure shows its copy
 //   - acknowledgements never navigate, whoever ran the action
 // A slow acknowledged write shows a neutral pending line first (PENDING_AFTER_MS).
@@ -28,21 +30,21 @@ export interface AckSink {
 }
 
 /** Whether a run of `def` will be acknowledged at all on success (so a pending line is honest). */
-export function acknowledgesSuccess(def: ActionDef, chatMounted: boolean): boolean {
-	return def.effect === "write" && def.confirm !== "none" && !chatMounted
+export function acknowledgesSuccess(def: ActionDef, chatShowsIt: boolean): boolean {
+	return def.effect === "write" && def.confirm !== "none" && !chatShowsIt
 }
 
 export function acknowledgement(
 	def: ActionDef,
 	result: ActionResult,
-	{ chatMounted }: { chatMounted: boolean },
+	{ chatShowsIt }: { chatShowsIt: boolean },
 ): Ack | null {
 	const { operationId } = result
 	if (!result.ok) {
 		if (result.outcome === "not_sent" && result.code === "cancelled") return null
 		return { kind: "failure", operationId, message: result.message }
 	}
-	if (!acknowledgesSuccess(def, chatMounted)) return null
+	if (!acknowledgesSuccess(def, chatShowsIt)) return null
 	const ack: Ack = { kind: "success", operationId, message: result.summary }
 	if (def.confirm === "undo" && result.runId)
 		ack.undo = { name: UNDO_ACTION, input: { runId: result.runId } }

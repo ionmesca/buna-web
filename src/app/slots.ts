@@ -1,9 +1,9 @@
 // The shell's render slots, filled by the domains that own them (src/shell/slots.ts types them).
 // Lead-owned like the catalogue: a domain package adds its one line here when it lands.
-//   S1: SessionGate · S8: AskContent, PlusAskField · S9: VoiceFace · S10: SetupPill
+//   S1: SessionGate · S8: AskContent, PlusAskField, ChatScope · S9: VoiceFace · S10: SetupPill
 //   S4: ShoppingCount · S5: SidebarCollections
 import { createElement } from "react"
-import { AskContent, handBackToDraft, PlusAskField } from "@/domains/chat"
+import { AskContent, ChatScope, handBackToDraft, PlusAskField } from "@/domains/chat"
 import { SetupPill } from "@/domains/household"
 import { SidebarCollections } from "@/domains/library"
 import { SessionGate } from "@/domains/session"
@@ -24,5 +24,6 @@ export const slots: ShellSlots = {
 	ShoppingCount,
 	AskContent,
 	PlusAskField,
+	ChatScope,
 	SidebarCollections,
 }

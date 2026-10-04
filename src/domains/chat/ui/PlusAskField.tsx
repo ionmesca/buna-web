@@ -3,7 +3,7 @@
 // (while the field is empty) starts a call in place and closes the sheet too.
 import { useRunner } from "@/actions"
 import { Composer } from "./Composer"
-import { reached, useChatStore } from "./use-chat"
+import { reached, runForChat, useChatStore } from "./use-chat"
 
 export interface PlusAskFieldProps {
 	onSubmitted(): void
@@ -22,7 +22,7 @@ export default function PlusAskField({ onSubmitted, inBar = false }: PlusAskFiel
 			onStop={() => {}}
 			onTalk={onSubmitted}
 			onSend={async (message) => {
-				const asked = runner.run("ask_buna", { message }, { source: "plus" })
+				const asked = runForChat(runner, "ask_buna", { message }, { source: "plus" })
 				void runner.run("open_ask", { open: true }, { source: "plus" })
 				onSubmitted()
 				return reached(store, await asked)

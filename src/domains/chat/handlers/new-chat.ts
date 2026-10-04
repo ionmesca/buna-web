@@ -5,6 +5,7 @@
 import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
 import { boundChatStore } from "../session"
+import { captureChatScope } from "../status"
 
 const newestCreatedAt = (page: unknown): number => {
 	const messages = (page as { messages?: Array<{ createdAt?: unknown }> } | null)?.messages ?? []
@@ -14,7 +15,10 @@ const newestCreatedAt = (page: unknown): number => {
 
 const handler: ActionHandler<Record<string, never>> = {
 	async run(ctx) {
+		const stillHere = captureChatScope()
 		const page = await ctx.backend.query(api.agent.chat.listMessages, { limit: 1 })
+		// Chat moved to someone else or another household meanwhile: that room is not this one.
+		if (!stillHere()) return { ok: false, code: "cancelled", message: "Nothing was sent." }
 		boundChatStore()?.cut(newestCreatedAt(page))
 		try {
 			const filed = await ctx.backend.mutation(api.agent.sessions.fileSession, {})
