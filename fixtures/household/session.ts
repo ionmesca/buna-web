@@ -105,33 +105,13 @@ export function setViewer(db: FakeDb, userId: string | null): void {
 	if (userId) db.insert("fakeSession", { userId })
 }
 
-function callerOf(ctx: FakeContext): string | undefined {
-	const session = ctx.db.all("fakeSession")[0]?.userId
-	if (typeof session === "string") return session
-	const owner = ctx.db.all("householdMembers").find((row) => row.role === "owner")?.userId
-	return typeof owner === "string" ? owner : undefined
-}
-
 /**
- * Test-local fakes for reads S10 (`householdMembers:*`, `householdInvites:getInviteDetails`) and S2
- * (`agent/onboarding:getState`) own, shaped as the backend answers. Session's tests spread them over
- * `fakeHandlers`; the app's fake backend never registers them from here.
+ * Test-local fakes for reads S10 (`householdInvites:getInviteDetails`) and S2
+ * (`agent/onboarding:getState`) own and have not registered yet, shaped as the backend answers.
+ * Session's tests spread them over `fakeHandlers`; the app's fake backend never registers them from
+ * here. Memberships come from S10's real fake (`householdMembers:listHouseholdsForUser`).
  */
 export const sessionReadFakes: FakeHandlers = {
-	"householdMembers:listHouseholdsForUser": (ctx: FakeContext) => {
-		const userId = callerOf(ctx)
-		if (!userId) return []
-		return ctx.db
-			.all("householdMembers")
-			.filter((row) => row.userId === userId)
-			.map((row) => ({
-				userId,
-				householdId: row.householdId,
-				name: String(ctx.db.get(String(row.householdId))?.name ?? row.householdId),
-				role: row.role,
-				isDefault: Boolean(row.isDefault),
-			}))
-	},
 	"householdInvites:getInviteDetails": (ctx: FakeContext, args: { token: string }) => {
 		const invite = ctx.db.all("householdInvites").find((row) => row.token === args.token)
 		if (!invite) return null

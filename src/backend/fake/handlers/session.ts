@@ -4,25 +4,21 @@
 // convex/selfHost.ts, householdInvites.ts and users.ts, minus the leases (a fake action runs in one
 // step, so a claim is never left half way unless a test seeds it so).
 //
-// Who is asking follows the fake's one convention (S10's household fakes): the `fakeSession` row's
+// Who is asking is S10's `callerId` (the fake's one convention): the `fakeSession` row's
 // userId, else the first owner on record. Auth is a separate seam (fakeAuth); tests move the caller
 // with fixtures/household/session.ts.
 
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { callerId } from "./household"
 
 type Coded = { ok: true; [key: string]: unknown } | { ok: false; code: string; message: string }
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
 
 const first = (ctx: FakeContext, table: string): FakeDoc | undefined => ctx.db.all(table)[0]
-function viewerId(ctx: FakeContext): string | undefined {
-	const session = first(ctx, "fakeSession")?.userId
-	if (typeof session === "string") return session
-	const owner = ctx.db.all("householdMembers").find((row) => row.role === "owner")?.userId
-	return typeof owner === "string" ? owner : undefined
-}
+const viewerId = (ctx: FakeContext): string | undefined => callerId(ctx.db) ?? undefined
 const edition = (ctx: FakeContext) =>
 	(first(ctx, "instance")?.edition as "self_host" | "cloud" | undefined) ?? "self_host"
 const userByEmail = (ctx: FakeContext, email: string) =>
