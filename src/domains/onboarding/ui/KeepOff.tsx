@@ -17,7 +17,7 @@ import {
 	typedPreview,
 	visibleChips,
 } from "./keep-off-ui"
-import { Monogram } from "./Monogram"
+import { initialOf, Monogram } from "./Monogram"
 
 const CHIP =
 	"relative inline-flex min-h-11 items-center gap-xs rounded-capsule px-lg text-body transition-[background-color,color,scale] duration-(--dur-press) ease-out active:not-aria-disabled:scale-(--press-scale) outline-offset-2"
@@ -63,9 +63,12 @@ function SeatControl({
 	me?: string
 }) {
 	const group = useId()
-	const faces = facesOnly(seats)
-	// A grid that always fits: Everyone a little wider while names show, equal seats as faces.
-	const columns = faces
+	// A grid that always fits. Names while they fit; past that every seat is equal, Everyone is the
+	// table's glyph, and people show their initial, or their name if two initials match.
+	const compact = facesOnly(seats)
+	const faceOf = (name: string) => (name === "You" && me ? me : name)
+	const initials = new Set(seats.map((name) => initialOf(faceOf(name)))).size === seats.length
+	const columns = compact
 		? `repeat(${seats.length + 1}, minmax(0, 1fr))`
 		: `minmax(0, 1.18fr) repeat(${seats.length}, minmax(0, 1fr))`
 	return (
@@ -77,6 +80,7 @@ function SeatControl({
 			>
 				{[EVERYONE, ...seats].map((name) => {
 					const on = name === seat
+					const glyph = compact && (name === EVERYONE || initials)
 					return (
 						<label
 							key={name}
@@ -96,8 +100,8 @@ function SeatControl({
 								onChange={() => onSeat(name)}
 								className="sr-only"
 							/>
-							{faces ? <SeatFace name={name === "You" && me ? me : name} /> : null}
-							<span className={faces ? "sr-only" : "truncate"}>{name}</span>
+							{glyph ? <SeatFace name={faceOf(name)} /> : null}
+							<span className={glyph ? "sr-only" : "truncate"}>{name}</span>
 						</label>
 					)
 				})}

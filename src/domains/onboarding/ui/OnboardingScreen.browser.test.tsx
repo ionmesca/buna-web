@@ -234,7 +234,9 @@ describe("layout", () => {
 		const composer = screen.getByRole("textbox", { name: "Tell Buna who’s at the table" })
 		const send = screen.getByRole("button", { name: "Send" })
 		await expect.element(send).toBeVisible()
-		expect(box(send.element()).top - box(composer.element()).bottom).toBeLessThan(96)
+		const gap = box(send.element()).top - box(composer.element()).bottom
+		expect(gap).toBeGreaterThanOrEqual(0)
+		expect(gap).toBeLessThan(96)
 	})
 
 	test("on a wide screen a tall step keeps Looks right in the window", async () => {
@@ -243,7 +245,15 @@ describe("layout", () => {
 		await screen.getByRole("button", { name: "More" }).click()
 		const looksRight = screen.getByRole("button", { name: "Looks right" })
 		await expect.element(looksRight).toBeVisible()
-		expect(box(looksRight.element()).bottom).toBeLessThanOrEqual(900)
+		// Taller than the window, so the bar has to hold its place while the page scrolls.
+		expect(document.documentElement.scrollHeight).toBeGreaterThan(900)
+		for (const top of [0, document.documentElement.scrollHeight]) {
+			window.scrollTo(0, top)
+			await new Promise(requestAnimationFrame)
+			expect(box(looksRight.element()).top).toBeGreaterThanOrEqual(0)
+			expect(box(looksRight.element()).bottom).toBeLessThanOrEqual(900)
+		}
+		window.scrollTo(0, 0)
 	})
 
 	test("under the desktop's compact density, the steps keep the phone's 17 px type", async () => {
@@ -262,6 +272,7 @@ describe("layout", () => {
 	test.each([
 		["Me, Sam, Mia and Leo", ["Everyone", "You", "Sam", "Mia", "Leo"]],
 		["Me, Sam, Mia, Leo and Anna-Lena", ["Everyone", "You", "Sam", "Mia", "Leo", "Anna-Lena"]],
+		["Me, Sam, Sara and Leo", ["Everyone", "You", "Sam", "Sara", "Leo"]],
 	])("on a phone every seat fits, named for a screen reader: %s", async (text, seats) => {
 		await page.viewport(390, 844)
 		const { screen } = await mount({ step: "cooking", draft: { text } })
@@ -274,6 +285,15 @@ describe("layout", () => {
 			expect(box(label).right).toBeLessThanOrEqual(390)
 		}
 		expect(group.element().scrollWidth).toBeLessThanOrEqual(group.element().clientWidth)
+		// No two people's seats look alike: a face's initial, or the name when initials match.
+		const looks = seats.slice(1).map((seat) => {
+			const label = screen.getByRole("radio", { name: seat }).element().closest("label") as Element
+			return [...label.children]
+				.filter((child) => !child.matches("input, .sr-only"))
+				.map((child) => child.textContent)
+				.join("")
+		})
+		expect(new Set(looks).size).toBe(looks.length)
 	})
 
 	// The table is the hero: faces stay large while the row fits on one line, and step down only
@@ -284,6 +304,7 @@ describe("layout", () => {
 		[1440, 900, "Me, Sam, Mia and Leo", 88, 1],
 		[390, 844, "Me, Sam and Mia", 88, 1],
 		[390, 844, "Me, Sam, Mia and Leo", 72, 1],
+		[390, 844, "Me, Alexandra, Christopher and Anna-Lena", 72, 1],
 		[390, 844, "Me, Sam, Mia, Leo, Anna and Ben", 56, 2],
 	])(
 		"at %i×%i the table’s faces for “%s” are at least %i px, on %i line(s)",
