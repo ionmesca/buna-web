@@ -50,13 +50,15 @@
   before the room binds already was (review of the fix, P2). The same holds whenever the page
   knows the person but their household is not answering: before its first answer, or a known one
   gone quiet. A switch can land unseen then, and the backend picks the household when a call
-  starts, so nothing may start: `startVoice` (every start path, the consent sheet's Start
-  included) answers "still loading", a start still asking for the microphone or connecting
-  stands down quietly, and an open consent question closes. A call already live carries on until
-  the household answers. A press from before the quiet ends quietly if its code arrives during
-  it, and proceeds if the same household answers again first (second to fourth reviews of the
-  fix, P2). The household known before still decides whether the scope changed; it no longer
-  makes Talk ready. A person change still counts at once.
+  starts (a rebuild of a dropped call included), so: `startVoice` (every new start, the consent
+  sheet's Start included) answers "still loading"; an open consent question closes; and a start
+  request already on its way (a first start past the microphone, or a rebuild) waits for the
+  household, up to the start timeout. If another household or person answers, the call ends
+  quietly as any scope change does; if the same one answers, it goes ahead. A live call carries
+  on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
+  the same household answers again first (second to fifth reviews of the fix, P2). The household
+  known before still decides whether the scope changed; it no longer makes Talk ready. A person
+  change still counts at once.
   Residual: between the client's last check and the backend choosing the household there is
   still a moment (a switch sent from elsewhere as the start request leaves); the scope keeper
   ends such a call as soon as the new household answers. Closing it needs the start request to

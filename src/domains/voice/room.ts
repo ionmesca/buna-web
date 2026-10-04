@@ -87,6 +87,7 @@ export async function bindVoice(
 		makeTransport: adapters.makeTransport,
 		clock: runtime.clock,
 		hasConsent: () => hasVoiceConsent(),
+		scopeKnown: () => scopeChanges() !== null,
 		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
 		...(options.timing ? { timing: options.timing } : {}),
 	})
@@ -159,9 +160,8 @@ let scope: VoiceScope | undefined
  * The page is now `seen`'s. When that is another person, another household or no one, a call that
  * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
  * note and unanswered consent question go with it. While the household is not answering, a switch
- * can land unseen and the backend picks the household when a call starts: a start still under way
- * stands down the same quiet way and the consent question closes; a call already live carries on
- * until the household answers.
+ * can land unseen: nothing new starts (`startVoice`), the consent question closes, and a start
+ * request already on its way waits for the household (lifecycle.ts); a live call carries on.
  */
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
@@ -171,16 +171,7 @@ export function enterVoiceScope(seen: VoiceScope): void {
 	if (step.ends) {
 		controller?.leave()
 		voiceSurface.set({ consentRequested: false, reply: null, notice: null })
-	} else if (!known) {
-		if (controller && starting(controller)) controller.leave()
-		voiceSurface.set({ consentRequested: false })
-	}
-}
-
-/** Asking for the microphone or connecting a first start (a rebuild keeps the call live). */
-function starting(active: VoiceController): boolean {
-	const { state } = active.getSnapshot().connection
-	return state === "requestingMic" || state === "connecting"
+	} else if (!known) voiceSurface.set({ consentRequested: false })
 }
 
 const watched = new WeakSet<AuthPort>()

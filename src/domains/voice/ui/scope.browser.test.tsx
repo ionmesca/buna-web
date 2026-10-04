@@ -281,6 +281,62 @@ describe("a call belongs to one person in one household", () => {
 		).toEqual([false])
 		expect(voiceSurface.get().status.state).toBe("idle")
 	})
+	test("a call that drops while the household is not answering never rebuilds in the next", async () => {
+		const app = createVoiceApp()
+		const switchHousehold = app.otherHousehold()
+		const screen = await render(
+			<app.Providers>
+				<HouseholdName />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+			ok: true,
+		})
+		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+		// Her household read stops answering, the switch lands, and then her connection drops.
+		const answerHousehold = app.holdHousehold()
+		await switchHousehold()
+		await expect.element(screen.getByText("loading")).toBeVisible()
+		app.voice.transports[0]?.drop()
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		expect(app.voice.starts, "no rebuild while the household is unknown").toHaveLength(1)
+		await answerHousehold()
+		await expect.element(screen.getByText("The Allotment")).toBeVisible()
+		await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(app.voice.starts, "nor once the next household answers").toHaveLength(1)
+	})
+
+	test("a call that drops while the household is not answering rebuilds once the same one answers", async () => {
+		const app = createVoiceApp()
+		const screen = await render(
+			<app.Providers>
+				<HouseholdName />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+			ok: true,
+		})
+		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+		// Her household read stops answering, and then her connection drops.
+		const answerHousehold = app.holdHousehold()
+		await expect.element(screen.getByText("loading")).toBeVisible()
+		app.voice.transports[0]?.drop()
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		expect(app.voice.starts, "the rebuild waits").toHaveLength(1)
+		await answerHousehold()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		await expect.poll(() => app.voice.starts).toHaveLength(2)
+		expect(app.voice.starts[1]?.replacesSessionRowId, "the same call, rebuilt").toBeTruthy()
+		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+	})
+
 	test("an unanswered consent question is not left for whoever comes next", async () => {
 		enableVoice({ consented: false })
 		const app = createVoiceApp()

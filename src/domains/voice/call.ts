@@ -15,6 +15,12 @@ export interface CallDeps {
 	hasConsent(): boolean
 	/** Words the person said that no request carried, handed back to the chat draft on an end. */
 	onHandBack?(words: string): void
+	/**
+	 * The page knows whose it is right now (room.ts: the person and their household answering).
+	 * The backend picks the household when a call starts, so a start request waits while it is not.
+	 * Absent: always known.
+	 */
+	scopeKnown?(): boolean
 }
 
 export interface CallHooks {

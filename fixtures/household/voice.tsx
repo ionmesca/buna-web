@@ -54,9 +54,9 @@ export interface VoiceApp {
 	/** Removes Ana's only membership elsewhere: the backend now confirms she has no household. */
 	loseHousehold(): Promise<void>
 	/**
-	 * Ana's household read gives no answer yet, so the page knows her but not her household (the
-	 * read fails until let through, which voice reads like one still loading); the call it returns
-	 * lets the read answer.
+	 * Ana's household read stops answering, so the page knows her but not her household (the read
+	 * fails until let through, which voice reads like one still loading); the call it returns lets
+	 * the read answer.
 	 */
 	holdHousehold(): () => Promise<void>
 	/**
@@ -127,14 +127,18 @@ export function createVoiceApp(): VoiceApp {
 			.mutation(api.householdMembers.setDefaultHousehold, { householdId: seeded.householdId })
 			.catch(() => {})
 	}
+	// Any write makes the fake answer its live reads again; this one is refused (not a member).
+	const reread = () =>
+		fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: "nowhere" }).then(
+			() => {},
+			() => {},
+		)
 	function holdHousehold() {
 		fake.failQuery("households:getHousehold", new Error("Not answered yet"))
-		return async () => {
+		void reread()
+		return () => {
 			fake.failQuery("households:getHousehold", undefined)
-			// Any write makes the fake answer its live reads again; this one is refused (not a member).
-			await fake.client
-				.mutation(api.householdMembers.setDefaultHousehold, { householdId: "nowhere" })
-				.catch(() => {})
+			return reread()
 		}
 	}
 	function slowTalk(acks?: AckSink) {
