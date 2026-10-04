@@ -93,7 +93,7 @@ export function CommandPalette() {
 								value={query}
 								onValueChange={setQuery}
 								placeholder="Go to a page or run a command"
-								className="h-12 min-w-0 flex-1 bg-transparent text-body text-label-primary outline-none placeholder:text-label-secondary"
+								className="h-12 min-w-0 flex-1 bg-transparent text-body text-label-primary outline-hidden placeholder:text-label-secondary"
 							/>
 							<Kbd shortcut="Esc" />
 						</div>

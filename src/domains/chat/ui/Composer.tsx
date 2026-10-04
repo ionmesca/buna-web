@@ -226,7 +226,7 @@ export function Composer({
 				enterKeyHint="send"
 				className={cn(
 					"min-h-(--touch-target) flex-1 resize-none bg-transparent py-[11px] text-body text-label-primary",
-					"outline-none placeholder:text-placeholder disabled:opacity-60",
+					"outline-hidden placeholder:text-placeholder disabled:opacity-60",
 					// Grows and shrinks with the text (native .snappy(Motion.selection)); instant under RM.
 					"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
 				)}
