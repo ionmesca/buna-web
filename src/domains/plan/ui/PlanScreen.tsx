@@ -1,0 +1,169 @@
+// The Plan room: Upcoming (a list, or day columns on desktop) and History, the filters, and the
+// meal's sheet, the swap drawer and the add-meal sheet. Every addressable state is a search param
+// (ADR 0006) owned by the route; this screen reads `search` and asks for changes with `onSearch`.
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useRunner } from "@/actions"
+import { useScreenContext } from "@/context"
+import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
+import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
+import { findMeal, mealParam } from "../links"
+import type { MealType, PlanMeal } from "../rows"
+import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
+import type { PlanSearch, PlanSearchPatch } from "../search"
+import { type PlanHost, PlanHostProvider } from "./context"
+import { PlanHistory } from "./PlanHistory"
+import { PlanSheets } from "./PlanSheets"
+import { PlanToolbar } from "./PlanToolbar"
+import { WeekView } from "./WeekView"
+
+export interface PlanScreenProps {
+	search: PlanSearch
+	/** Merge into the URL's search (undefined removes a key). */
+	onSearch(patch: PlanSearchPatch): void
+	navigate(to: string): void
+	/** Opens Ask with "Plan my week". */
+	askAgent(): void
+}
+
+const DESKTOP = "(min-width: 700px)"
+
+function useDesktop(): boolean {
+	return useSyncExternalStore(
+		(notify) => {
+			const query = window.matchMedia(DESKTOP)
+			query.addEventListener("change", notify)
+			return () => query.removeEventListener("change", notify)
+		},
+		() => window.matchMedia(DESKTOP).matches,
+		() => false,
+	)
+}
+
+/** The add that just landed, so its row lights once where it went. */
+type JustAdded = { date: string; mealType: MealType; at: number } | null
+
+function useScreenHost(
+	today: string,
+	setSwapKey: (key: string) => void,
+	{ onSearch, navigate, askAgent }: Omit<PlanScreenProps, "search">,
+): PlanHost {
+	const runner = useRunner()
+	return useMemo<PlanHost>(
+		() => ({
+			today,
+			openMeal: (row) => onSearch({ meal: mealParam(row) }),
+			openSwap: (row) => setSwapKey(row.key),
+			openAddMeal: (target) =>
+				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
+			run: (name, input) => runner.run(name, input, { source: "pointer" }),
+			navigate,
+			askAgent,
+		}),
+		[today, setSwapKey, onSearch, runner, navigate, askAgent],
+	)
+}
+
+/** The newest dish of the meal that was just added lights once. */
+function useGlow(justAdded: JustAdded) {
+	return useCallback(
+		(row: PlanMeal) =>
+			justAdded &&
+			row.date === justAdded.date &&
+			row.mealType === justAdded.mealType &&
+			row.dishOrder === row.dishCount - 1
+				? justAdded.at
+				: null,
+		[justAdded],
+	)
+}
+
+/** What the agent's read tools see of the Plan's view; the meals on screen come from the view
+ *  that renders them (`useShownMeals`). */
+function usePublishPlan(view: { tab: string; view: string; today: string; filters: FilterId[] }) {
+	useScreenContext("plan", "plan", view)
+}
+
+/** A meal link beyond the loaded days widens the window until the meal is there (26 weeks at most),
+ *  so `?meal=` reopens its sheet after a reload wherever the meal is. */
+function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: PlanWindow | null) {
+	const missing = Boolean(param) && !findMeal(rows, param)
+	useEffect(() => {
+		if (missing && window?.canReach && !window.extending && !window.reachFailed) window.reach()
+	}, [missing, window])
+}
+
+export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenProps) {
+	const today = useToday()
+	const desktop = useDesktop()
+	const plan = usePlanWindow(today)
+	const history = usePlanHistory(today)
+	const [swapKey, setSwapKey] = useState<string | null>(null)
+	const [justAdded, setJustAdded] = useState<JustAdded>(null)
+	const filters = parseFilters(search.filter)
+	const tab = search.tab ?? "upcoming"
+	const view = desktop && search.view === "grid" ? "grid" : "list"
+
+	const host = useScreenHost(today, setSwapKey, { onSearch, navigate, askAgent })
+	const ready = plan.status === "ready" ? plan.data : null
+	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
+	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
+	const glow = useGlow(justAdded)
+	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
+	const suggested = allRows.filter((r) => r.status === "suggested").length
+	const shown = applyFilters(allRows, filters)
+	usePublishPlan({ tab, view, today, filters })
+	useReachForMeal(search.meal, [...allRows, ...pastRows], ready)
+
+	return (
+		<PlanHostProvider host={host}>
+			<div className="flex flex-col">
+				<div className="flex items-center gap-sm px-lg pt-sm pb-md">
+					<SegmentedTabs
+						aria-label="Plan views"
+						value={tab}
+						onValueChange={(next) => onSearch({ tab: next === "upcoming" ? undefined : next })}
+						items={[
+							{ value: "upcoming", label: "Upcoming", badge: suggested },
+							{ value: "history", label: "History" },
+						]}
+					/>
+					<span className="grow" />
+					{tab === "upcoming" ? (
+						<PlanToolbar
+							rows={allRows}
+							filters={filters}
+							onFilters={setFilters}
+							desktop={desktop}
+							view={view}
+							onView={(next) => onSearch({ view: next === "list" ? undefined : next })}
+						/>
+					) : null}
+				</div>
+				{tab === "history" ? (
+					<PlanHistory />
+				) : (
+					<WeekView
+						// A new filter starts the grid back at today, where its matches begin.
+						key={search.filter ?? ""}
+						window={plan}
+						rows={shown}
+						pastRows={pastRows}
+						filtered={filters.length > 0}
+						view={view}
+						glow={glow}
+						clearFilters={() => setFilters([])}
+					/>
+				)}
+			</div>
+			<PlanSheets
+				search={search}
+				rows={[...allRows, ...pastRows]}
+				loaded={ready !== null}
+				swapKey={swapKey}
+				closeSwap={() => setSwapKey(null)}
+				onSearch={onSearch}
+				onAdded={(target) => setJustAdded({ ...target, at: Date.now() })}
+			/>
+		</PlanHostProvider>
+	)
+}

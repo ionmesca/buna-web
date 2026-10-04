@@ -1,0 +1,21 @@
+// The Plan's URL state (ADR 0006, plan URL contract): `/plan?tab=history&view=grid&filter=
+// slot:dinner,status:suggested&meal=<slotId>[:<dishId>]` and the add-meal task sheet
+// `?sheet=add-meal&date=&slot=`. Defaults are absent; anything unreadable is dropped, never an error.
+import { z } from "zod"
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+export const planSearchSchema = z.object({
+	tab: z.enum(["upcoming", "history"]).optional().catch(undefined),
+	view: z.enum(["list", "grid"]).optional().catch(undefined),
+	filter: z.string().max(200).optional().catch(undefined),
+	meal: z.string().max(80).optional().catch(undefined),
+	sheet: z.enum(["add-meal"]).optional().catch(undefined),
+	date: day.optional().catch(undefined),
+	slot: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional().catch(undefined),
+})
+
+export type PlanSearch = z.output<typeof planSearchSchema>
+
+/** A change to the search: a key set to undefined is removed. */
+export type PlanSearchPatch = Partial<Record<keyof PlanSearch, string | undefined>>

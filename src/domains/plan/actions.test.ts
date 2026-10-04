@@ -1,0 +1,225 @@
+// Plan's actions end to end on the fake backend, through the runner and the calendar read the
+// screen watches: decisions show at once and take themselves back when refused, one dish of a
+// dinner is decided alone, feedback lands only after the cook, a swap follows the alternative,
+// adding a meal claims an empty place or joins a taken one, Remove deletes and Undo restores.
+import { expect, test } from "vitest"
+import { createRegistry, createRunner, undoRun } from "@/actions"
+import { api } from "@/backend"
+import { createFakeBackend, fakeDomainError } from "@/backend/fake"
+import { upcomingCalendarSchema } from "@/backend/schemas/plan"
+import { createScreenContext } from "@/context/screen-context"
+import { seedHousehold } from "../../../fixtures/household"
+import { seedPlan } from "../../../fixtures/household/plan"
+import { addDays, dayOf } from "./days"
+import { planActions } from "./index"
+import { rowsFromSlot } from "./rows"
+
+const TODAY = dayOf(Date.now())
+
+function setup() {
+	const fake = createFakeBackend()
+	const plan = seedPlan(fake.db, seedHousehold(fake.db), TODAY)
+	const navigations: string[] = []
+	const runner = createRunner({
+		registry: createRegistry([...planActions, undoRun]),
+		client: fake.client,
+		screen: createScreenContext(),
+		navigate: (to) => navigations.push(to),
+	})
+	const watch = fake.client.watchQuery(api.mealSlots.listUpcomingCalendar, {
+		from: TODAY,
+		to: addDays(TODAY, 7),
+	})
+	watch.onUpdate(() => {})
+	const rows = () =>
+		upcomingCalendarSchema
+			.parse(watch.localQueryResult() ?? { slots: [] })
+			.slots.flatMap(rowsFromSlot)
+	const row = (slotId: string, dishOrder = 0) =>
+		rows().find((r) => r.slotId === slotId && r.dishOrder === dishOrder)
+	const run = (name: string, input: Record<string, unknown>) =>
+		runner.run(name, input, { source: "pointer" })
+	return { fake, plan, run, runner, rows, row, navigations }
+}
+
+test("skipping shows at once, before the backend answers, and stays once it lands", async () => {
+	const { fake, plan, run, row } = setup()
+	await fake.settle()
+	const slot = plan.slots.todayDinner
+	const release = fake.hold()
+	const pending = run("set_slot_status", { slotIds: [slot], action: "skip" })
+	await expect.poll(() => row(slot)?.status).toBe("skipped")
+	expect(fake.db.get(slot)?.status).toBe("accepted")
+	release()
+	expect(await pending).toMatchObject({ ok: true, summary: "Skipped" })
+	await fake.settle()
+	expect(row(slot)?.status).toBe("skipped")
+})
+
+test("a refused decision is taken back on screen and reported", async () => {
+	const { fake, plan, run, row } = setup()
+	await fake.settle()
+	const slot = plan.slots.tomorrowDinner
+	const release = fake.hold()
+	fake.failNext(
+		"mealSlots:setSlotStatus",
+		fakeDomainError("safety_review_stale", "Check it again."),
+	)
+	const pending = run("set_slot_status", { slotIds: [slot], action: "accept" })
+	await expect.poll(() => row(slot)?.status).toBe("planned")
+	release()
+	expect(await pending).toMatchObject({
+		ok: false,
+		outcome: "rejected",
+		message: "Check it again.",
+	})
+	await fake.settle()
+	expect(row(slot)?.status).toBe("suggested")
+})
+
+test("cooking one dish of a dinner leaves the other dish as it was, and Undo reverses it", async () => {
+	const { fake, plan, run, row } = setup()
+	await fake.settle()
+	const slot = plan.slots.twoDishDinner
+	const tacos = row(slot, 0)
+	const cooked = await run("set_slot_status", {
+		slotIds: [slot],
+		action: "cook",
+		dishId: tacos?.dishId,
+	})
+	expect(cooked).toMatchObject({ ok: true, summary: "Marked cooked" })
+	await fake.settle()
+	expect([row(slot, 0)?.status, row(slot, 1)?.status]).toEqual(["cooked", "planned"])
+	if (!cooked.ok || !cooked.runId) throw new Error("no run id")
+	expect(await run("undo_run", { runId: cooked.runId })).toMatchObject({ ok: true })
+	await fake.settle()
+	expect(row(slot, 0)?.status).toBe("planned")
+})
+
+test("a cook moves the recipe's count once per operation, as the backend's cook log does", async () => {
+	const { fake, plan, runner } = setup()
+	const slot = plan.slots.todayDinner
+	const soup = () => fake.db.get(plan.recipes.soup)?.timesMade
+	expect(soup()).toBe(4)
+	const input = { slotIds: [slot], action: "cook" }
+	await runner.run("set_slot_status", input, { source: "pointer", operationId: "op-1" })
+	await runner.run("set_slot_status", input, { source: "pointer", operationId: "op-1" })
+	expect(soup()).toBe(5)
+	await runner.run("set_slot_status", { slotIds: [slot], action: "uncook" }, { source: "pointer" })
+	expect(soup()).toBe(4)
+})
+
+test("feedback before the dish is cooked is refused; queued right after the cook it lands", async () => {
+	const { fake, plan, run } = setup()
+	const slot = plan.slots.todayDinner
+	expect(await run("save_cook_feedback", { slotId: slot, sentiment: "up" })).toMatchObject({
+		ok: false,
+		code: "meal_not_cooked",
+	})
+	const release = fake.hold()
+	const cook = run("set_slot_status", { slotIds: [slot], action: "cook" })
+	const feedback = run("save_cook_feedback", {
+		slotId: slot,
+		sentiment: "down",
+		note: " Too salty ",
+	})
+	release()
+	expect(await cook).toMatchObject({ ok: true })
+	expect(await feedback).toMatchObject({ ok: true, summary: "Saved" })
+	const dishes = fake.db.get(slot)?.dishes as Array<{ feedback?: unknown }>
+	expect(dishes[0]?.feedback).toEqual({ sentiment: "down", note: "Too salty" })
+})
+
+test("a swap shows the chosen alternative and keeps the backend's position", async () => {
+	const { fake, plan, run, row } = setup()
+	await fake.settle()
+	const slot = plan.slots.tomorrowDinner
+	const option = row(slot)?.alternatives.find((a) => a.title === "Pesto pasta salad")
+	expect(option?.index).toBe(1)
+	const result = await run("swap_slot_alternative", {
+		slotId: slot,
+		alternativeIndex: option?.index,
+	})
+	expect(result).toMatchObject({ ok: true, summary: "Shopping list updated" })
+	await fake.settle()
+	expect(row(slot)).toMatchObject({ title: "Pesto pasta salad", status: "planned" })
+})
+
+test("adding a meal to an empty evening creates it; Undo takes it away", async () => {
+	const { fake, plan, run, rows } = setup()
+	const date = addDays(TODAY, 5)
+	const added = await run("replace_slot", {
+		slot: { date, mealType: "dinner", recipeId: plan.recipes.ragu },
+	})
+	expect(added).toMatchObject({ ok: true })
+	expect(added.ok && added.summary).toMatch(/^Added to .+ · Dinner$/)
+	await fake.settle()
+	expect(
+		rows()
+			.filter((r) => r.date === date)
+			.map((r) => [r.title, r.status]),
+	).toEqual([["Beef ragu with pappardelle", "planned"]])
+	if (!added.ok || !added.runId) throw new Error("no run id")
+	await run("undo_run", { runId: added.runId })
+	await fake.settle()
+	expect(rows().filter((r) => r.date === date)).toEqual([])
+})
+
+test("adding to an evening that has food adds a dish and keeps the one there", async () => {
+	const { fake, plan, run, rows } = setup()
+	const date = addDays(TODAY, 1)
+	expect(
+		await run("replace_slot", { slot: { date, mealType: "dinner", title: "Garlic bread" } }),
+	).toMatchObject({ ok: true })
+	await fake.settle()
+	const evening = rows().filter((r) => r.slotId === plan.slots.tomorrowDinner)
+	expect(evening.map((r) => [r.title, r.dishCount])).toEqual([
+		["Miso glazed salmon", 2],
+		["Garlic bread", 2],
+	])
+})
+
+test("removing a meal hides it, removing one dish keeps the rest, and cooked meals stay", async () => {
+	const { fake, plan, run, rows, row } = setup()
+	await fake.settle()
+	const gone = await run("remove_slot", {
+		slotId: plan.slots.suggestedAhead,
+		date: addDays(TODAY, 4),
+	})
+	expect(gone).toMatchObject({ ok: true, summary: "Removed from plan" })
+	const rice = row(plan.slots.twoDishDinner, 1)
+	expect(
+		// The Read page knows only the slot and the dish, not the day.
+		await run("remove_slot", { slotId: plan.slots.twoDishDinner, dishId: rice?.dishId }),
+	).toMatchObject({ ok: true, summary: "Dish removed" })
+	await fake.settle()
+	expect(rows().some((r) => r.slotId === plan.slots.suggestedAhead)).toBe(false)
+	expect(
+		rows()
+			.filter((r) => r.slotId === plan.slots.twoDishDinner)
+			.map((r) => r.title),
+	).toEqual(["Fish tacos"])
+	// The same removal again (a stale menu, a retry) leaves the surviving dish alone.
+	expect(
+		await run("remove_slot", { slotId: plan.slots.twoDishDinner, dishId: rice?.dishId }),
+	).toMatchObject({ ok: false, code: "not_found" })
+	await fake.settle()
+	expect(rows().some((r) => r.slotId === plan.slots.twoDishDinner)).toBe(true)
+	expect(
+		await run("remove_slot", { slotId: plan.slots.todayBreakfast, date: TODAY }),
+	).toMatchObject({ ok: false, code: "cooked_protected" })
+	if (!gone.ok || !gone.runId) throw new Error("no run id")
+	await run("undo_run", { runId: gone.runId })
+	await fake.settle()
+	expect(rows().some((r) => r.slotId === plan.slots.suggestedAhead)).toBe(true)
+})
+
+test("the + tile opens the add-meal sheet over the Plan, preset when asked", async () => {
+	const { run, navigations } = setup()
+	await run("open_add_meal", {})
+	await run("open_add_meal", { date: "2026-10-07", mealType: "lunch" })
+	expect(navigations).toEqual([
+		"/plan?sheet=add-meal",
+		"/plan?sheet=add-meal&date=2026-10-07&slot=lunch",
+	])
+})
