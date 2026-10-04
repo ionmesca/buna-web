@@ -1,6 +1,6 @@
 // The meal's own sheet (native MealResolveSheet, recipe-surfaces.md › Resolve sheet): which dish,
-// which day, then the one zone its state needs. Ahead: I cooked it already (planned today), Keep
-// this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
+// which day, then the one zone its state needs. Ahead: I cooked it already and Start cooking
+// (planned today), Keep this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
 // this", with Cooked it after all only once its day has come. Cooked: "How was it?"
 // (FeedbackControl). Then View recipe, and Remove apart below it, as a centred destructive line
 // (not on a cooked meal).
@@ -134,6 +134,7 @@ function AheadZone({ row, close }: ZoneProps) {
 	const host = usePlanHost()
 	const decide = useDecide(row, close)
 	const state = rowState(row, host.today)
+	const cook = cookHref(row)
 	return (
 		<div className="flex flex-col gap-md">
 			{row.status === "planned" && state.isToday ? (
@@ -151,6 +152,12 @@ function AheadZone({ row, close }: ZoneProps) {
 			<Button className="w-full rounded-card" onClick={() => decide("skip", true)}>
 				{skipTitle(row)}
 			</Button>
+			{/* Tonight is when Cook mode helps (yesterday's undecided meal offers it too). */}
+			{cook && row.status === "planned" && state.isToday ? (
+				<Button variant="quiet" className="w-full" onClick={() => host.navigate(cook)}>
+					Start cooking
+				</Button>
+			) : null}
 			{state.canSwap ? (
 				<Button
 					variant="quiet"

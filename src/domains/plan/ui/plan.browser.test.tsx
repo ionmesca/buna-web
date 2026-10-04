@@ -539,3 +539,14 @@ test("a wide window lists the days ahead as bands: a count, an add for each day,
 	await expect.element(page.getByRole("button", { name: "Ask Buna to plan ahead" })).toBeVisible()
 	expect(navigations).toEqual([])
 })
+
+test("tonight's planned dinner offers Start cooking, quietly, after its decisions", async () => {
+	await page.viewport(390, 844)
+	const { navigations, plan } = await mount((seeded) => ({ meal: seeded.slots.todayDinner }))
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect.element(sheet.getByRole("button", { name: "I cooked it already" })).toBeVisible()
+	await sheet.getByRole("button", { name: "Start cooking" }).click()
+	expect(navigations).toEqual([
+		expect.stringMatching(new RegExp(`/cook\\?slot=${plan.slots.todayDinner}`)),
+	])
+})
