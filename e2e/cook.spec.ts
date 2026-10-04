@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { expect, type Page, test } from "@playwright/test"
 import { COOK_SPEC_DAY_OFFSET, cookFixtures } from "./seed/cook.ts"
 import { type Session, signIn, utcDate } from "./support/backend.ts"
@@ -14,6 +15,11 @@ let session: Session
 test.beforeAll(async () => {
 	session = await signIn("seeded")
 })
+
+/** Cook writes a planned dish through Plan's actions; until S3 builds them they are unavailable. */
+const planBuilt = !readFileSync("src/domains/plan/actions.ts", "utf8").includes(
+	"available: () => false",
+)
 
 const suffix = () => ` ${crypto.randomUUID().slice(0, 6)}`
 const day = utcDate(COOK_SPEC_DAY_OFFSET)
@@ -87,6 +93,7 @@ test("a Library cook: next, a timer, finish, and Done saves one cook with the fe
 test("a planned lunch of two dishes: rice hands off to the curry, Done saves on the curry", async ({
 	page,
 }) => {
+	test.skip(!planBuilt, "Plan's actions arrive with S3")
 	await clearLunch()
 	const { rice, curry } = await cookFixtures(session, { suffix: suffix(), lunchOn: day })
 	try {
