@@ -435,10 +435,28 @@ describe("Chat", () => {
 			await expect.element(said("Friday could be lentil curry, or")).not.toBeInTheDocument()
 			await expect.element(field).toHaveValue("")
 			await expect.element(page.getByRole("group", { name: /^Change: / })).not.toBeInTheDocument()
-			const kept = Object.keys(localStorage).filter((key) =>
-				localStorage.getItem(key)?.includes("Half a thought"),
-			)
-			expect(kept, "the draft is not left on the device").toEqual([])
+			expect(storedWith("Half a thought"), "the draft is not left on the device").toEqual([])
+		}
+
+		/** Storage keys whose value holds `text`. */
+		const storedWith = (text: string) =>
+			Object.keys(localStorage).filter((key) => localStorage.getItem(key)?.includes(text))
+
+		/** A second household Ana belongs to; the first stays her default. */
+		function allotment(world: ChatWorld) {
+			const other = world.fake.db.insert("households", {
+				name: "The Allotment",
+				defaultServings: 2,
+			})
+			world.fake.db.insert("householdMembers", {
+				householdId: other,
+				userId: world.household.userIds.ana,
+				role: "owner",
+			})
+			return () =>
+				world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
+					householdId: other,
+				})
 		}
 
 		const surfaces = (
@@ -465,21 +483,40 @@ describe("Chat", () => {
 
 		test("Ana switches household: the turn, draft and receipt from the first one are gone", async () => {
 			const { world } = await mount({ transport: endlessTransport() }, surfaces)
-			const other = world.fake.db.insert("households", {
-				name: "The Allotment",
-				defaultServings: 2,
-			})
-			world.fake.db.insert("householdMembers", {
-				householdId: other,
-				userId: world.household.userIds.ana,
-				role: "owner",
-			})
+			const switchHousehold = allotment(world)
 			const field = await anasChat(world)
-			await world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
-				householdId: other,
-			})
+			await switchHousehold()
 			await world.settle()
 			await expectNothingOfAnas(field)
+		})
+
+		test("a send still waiting when Ana switches household doesn't come back as the new household's draft", async () => {
+			let aborted = false
+			const waiting: ChatTransport = {
+				send: (_request, { onEvent, signal }) => {
+					onEvent({ type: "start" })
+					return new Promise((resolve) =>
+						signal?.addEventListener("abort", () => {
+							aborted = true
+							resolve({ status: "aborted", sent: true })
+						}),
+					)
+				},
+			}
+			const { world } = await mount({ transport: waiting }, surfaces)
+			const switchHousehold = allotment(world)
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(field).toHaveValue("")
+			await expect.element(said("Something only Ana asks")).toBeVisible()
+			await switchHousehold()
+			await world.settle()
+			await expect.poll(() => aborted, { timeout: 10_000 }).toBe(true)
+			// The dropped send answers "not sent"; its words must not come back here.
+			await new Promise((resolve) => setTimeout(resolve, 100))
+			await expect.element(field).toHaveValue("")
+			expect(storedWith("Something only Ana asks")).toEqual([])
 		})
 	})
 

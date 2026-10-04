@@ -215,6 +215,8 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 			commit({ undoing: new Set([...snapshot.undoing, runId]) })
 		},
 		undoEnded(runId, undone) {
+			// An Undo that answers after Chat moved on belongs to no one here.
+			if (!snapshot.undoing.has(runId)) return
 			const undoing = new Set(snapshot.undoing)
 			undoing.delete(runId)
 			commit({ undoing, undone: undone ? new Set([...snapshot.undone, runId]) : snapshot.undone })

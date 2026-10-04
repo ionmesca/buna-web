@@ -1,7 +1,9 @@
 // The shared draft (the room, the Ask panel and the "+" field type into one draft). It stays out of
 // the interface: index.tsx may hold only metadata and lazy doors (scripts/check-dist.ts).
 import { expect, test } from "vitest"
-import { createChatDraft, handBack } from "./draft"
+import { createChatDraft, handBack, sharedChatDraft } from "./draft"
+import { handBackToDraft } from "./index"
+import { enterChatScope } from "./status"
 
 test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
 	const draft = createChatDraft()
@@ -77,4 +79,16 @@ test("words a call heard but no request used come back to the draft, after anyth
 	expect(draft.get()).toBe("Saturday is pasta, and add basil")
 	handBack(draft, "   ")
 	expect(draft.get()).toBe("Saturday is pasta, and add basil")
+})
+
+test("words a call heard in one household never land in the next one's draft", async () => {
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 10))
+	enterChatScope(ana)
+	handBackToDraft("add basil")
+	enterChatScope({ ...ana, household: "households_allotment" })
+	await settled()
+	expect(sharedChatDraft().get()).toBe("")
+	handBackToDraft("add lemons")
+	await settled()
+	expect(sharedChatDraft().get()).toBe("add lemons")
 })

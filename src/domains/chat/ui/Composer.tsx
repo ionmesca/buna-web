@@ -19,6 +19,7 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { useVoiceStatus } from "@/domains/voice"
 import { sharedChatDraft, useChatDraft } from "../draft"
+import { captureChatScope } from "../status"
 
 const MAX_LINES = 5
 
@@ -177,11 +178,12 @@ export function Composer({
 	const send = () => {
 		if (!text || disabled) return
 		setDraft("")
+		const stillHere = captureChatScope()
 		void Promise.resolve(onSend(text)).then((reached) => {
 			// A check refused the words before they were sent: put them back, unless something new
-			// was typed meanwhile.
+			// was typed meanwhile, or Chat has moved to someone else or another household.
 			const draft = sharedChatDraft()
-			if (reached === false && draft.get() === "") draft.set(text)
+			if (reached === false && stillHere() && draft.get() === "") draft.set(text)
 		})
 	}
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

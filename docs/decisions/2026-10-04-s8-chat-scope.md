@@ -18,11 +18,19 @@
     quietly) and starts empty, the draft becomes the new scope's, and receipts are forgotten.
     Learning the scope the first time on a page takes nothing away: words typed before it was
     known stay, and are kept for that person.
+  - An answer that lands after Chat moved on touches nothing: a refused send does not put its
+    words back, a call's words do not reach the draft, a late Undo marks nothing and New chat
+    does not cut the next room (`captureChatScope`).
+  - A household read that answers none keeps Chat where it is. The backend answers none for a
+    moment after sign-in, before it knows who asks; treating that as "no one" erased the saved
+    draft on a first load. A person with truly no household has no Chat to reach, and their
+    next household moves Chat on.
   - Storage keys carry the scope (`buna.chat.draft:<user>:<household>`,
     `buna.chat.cutAt:<user>:<household>`). Entering a scope deletes every other stored draft and
     the unscoped keys earlier builds wrote, so a sign-out leaves no draft on the device. Other
     scopes' cuts stay: they are timestamps, and keeping them means a person's New chat survives
     signing out and back in.
 - Consequence: Anything new Chat keeps on the page or the device must follow the scope
-  (`followChatScope`, `scopedKey`). A household switch in another tab drops this tab's Chat too.
+  (`followChatScope`, `scopedKey`), and anything that writes Chat state after an await checks it
+  first (`captureChatScope`). A household switch in another tab drops this tab's Chat too.
   For the web rebuild: the same rule applies wherever Chat state outlives a route.

@@ -258,4 +258,7 @@ test("someone else, or another household, takes over: the live turn goes, its st
 	expect(store.read()).toMatchObject({ turns: [], undoing: new Set() })
 	expect(aborted).toBe(true)
 	await expect(sending).resolves.toMatchObject({ admitted: false })
+	// Ana's Undo answering late marks nothing in Chris's Chat.
+	store.undoEnded("run_ana", true)
+	expect(store.read().undone).toEqual(new Set())
 })

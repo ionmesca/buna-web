@@ -32,6 +32,16 @@ export function scopedKey(base: string, at: ChatScope | undefined): string | nul
 	return at ? `${base}:${at.user}:${at.household}` : null
 }
 
+/**
+ * Notes Chat's scope now. The check it returns says whether Chat is still there: an answer that
+ * lands after a sign-out or a household switch (a refused send, a call's words, an Undo, New chat)
+ * must not touch the next scope.
+ */
+export function captureChatScope(): () => boolean {
+	const at = scope
+	return () => scope === at
+}
+
 /** What a scope change must reset (the live store, the draft); returns the way to stop. */
 export function followChatScope(follower: (next: ChatScope) => void): () => void {
 	followers.add(follower)
@@ -91,7 +101,10 @@ function dropOnSignOut(auth: AuthPort) {
 
 /**
  * Keeps Chat in the signed-in person's current household (the shell renders it once inside the
- * session gate). While the session or the household is still loading, Chat stays where it was.
+ * session gate). While the session or the household is still loading, Chat stays where it was. So
+ * it does while no household is answered: the backend answers none for a moment after sign-in,
+ * before it knows who asks (session/rules.ts membershipFrom), and a person with truly none has no
+ * Chat to reach (the gate shows the no-household screen); their next household moves Chat on.
  */
 export function useChatScopeKeeper(): void {
 	const { auth } = useBackend()
@@ -103,8 +116,7 @@ export function useChatScopeKeeper(): void {
 	useLayoutEffect(() => {
 		if (session.status === "loading") return
 		if (!user) return enterChatScope(null)
-		if (householdId === undefined) return
-		enterChatScope(householdId ? { user, household: householdId } : null)
+		if (householdId) enterChatScope({ user, household: householdId })
 	}, [session.status, user, householdId])
 }
 
@@ -185,10 +197,11 @@ export function useReceiptStrip(room: ReceiptRoom): ReceiptStripState | null {
 	}
 	const undo = async () => {
 		setUndoing(true)
+		const stillHere = captureChatScope()
 		const result = await runner.run("undo_run", { runId: receipt.runId }, { source: "pointer" })
 		setUndoing(false)
 		// A failure keeps the strip; the acknowledgement says what went wrong.
-		if (!result.ok) return
+		if (!result.ok || !stillHere()) return
 		undoneFromStrip = new Set([...undoneFromStrip, receipt.runId])
 		if (opened === receipt) openReceipt(null)
 		else for (const listener of listeners) listener()
