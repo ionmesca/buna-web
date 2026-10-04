@@ -142,8 +142,8 @@ test.describe("as a member", () => {
 		if (HARNESS) return
 		// A throwaway account on the local lane: it joins Ana's household by link, like a partner would.
 		owner = await signIn("seeded")
-		const household = await owner.query<{ _id: string }>("households:getHousehold")
-		householdId = household._id
+		const household = await owner.query<{ householdId: string }>("households:getHousehold")
+		householdId = household.householdId
 		const listIds = async () =>
 			(
 				(await owner?.query<{ userId: string }[]>("householdMembers:listHouseholdMembers", {
