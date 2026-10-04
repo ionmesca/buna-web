@@ -52,7 +52,7 @@ function usePlus() {
 function AskField({ inBar = false }: { inBar?: boolean }) {
 	const { PlusAskField } = useShellSlots()
 	const runner = useRunner()
-	if (PlusAskField) return <PlusAskField onSubmitted={() => shellUi.close("plus")} />
+	if (PlusAskField) return <PlusAskField inBar={inBar} onSubmitted={() => shellUi.close("plus")} />
 	// Until Chat (S8) supplies the shared-draft field, the door opens Ask Buna itself.
 	return (
 		<button
@@ -208,7 +208,7 @@ export function PlusMobile() {
 					<Heading title={title} headingRef={heading} />
 					{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
 					<div className="flex items-center gap-(--chrome-gap)">
-						<div className="material-chrome flex h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]">
+						<div className="material-chrome flex min-h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]">
 							<AskField inBar />
 						</div>
 						<DialogPrimitive.Close

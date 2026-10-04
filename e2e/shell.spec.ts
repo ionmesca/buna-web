@@ -118,7 +118,8 @@ test.describe("desktop frame", () => {
 			await page.keyboard.press("c")
 			const sheet = page.getByRole("dialog", { name: title })
 			await expect(sheet).toBeVisible()
-			await expect(sheet.getByRole("button", { name: "Ask Buna" })).toBeVisible()
+			// The Ask field is Chat's (S8): one line on the shared draft.
+			await expect(sheet.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
 			// Keyboard-opened: it appears at once.
 			await expect(sheet).toHaveAttribute("data-instant", "")
 			await page.keyboard.press("Escape")
@@ -214,7 +215,8 @@ test.describe("phone frame", () => {
 		await page.getByRole("button", { name: "Add or ask" }).tap()
 		const sheet = page.getByRole("dialog", { name: "Library" })
 		await expect(sheet).toBeVisible()
-		await expect(sheet.getByRole("button", { name: "Ask Buna" })).toBeVisible()
+		// The Ask field is Chat's (S8): one line on the shared draft.
+		await expect(sheet.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
 		await sheet.getByRole("button", { name: "Close" }).tap()
 		await expect(sheet).toHaveCount(0)
 	})
