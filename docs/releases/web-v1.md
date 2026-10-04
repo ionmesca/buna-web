@@ -88,7 +88,7 @@ Every merged branch had its own Astra pass. The per-branch verdicts are recorded
 | `bun run check` | exit 0, 1578 unit tests |
 | `bun run check:ds` | exit 0, 97 story and 328 browser tests |
 | `bun run check-dist` | first load 215.6 KB of 220 KB |
-| `bun run test:e2e` (seeded lane) | 129 passed, 1 failed: journey 1 on iPhone WebKit, the same dev-server module-load failure under machine load as in section 2. A rerun of the journeys on iPhone WebKit ×3 passed 23 of 24. Journey 1 failed once more, from a test-helper race rather than the app: after Back to Library the URL changes while the Read page is still on screen, so `goRoom` taps a Back link that is then removed and waits until the timeout. The helper fix follows on `fix/e2e-goroom`. |
+| `bun run test:e2e` (seeded lane) | 129 passed, 1 failed: journey 1 on iPhone WebKit, the same dev-server module-load failure under machine load as in section 2. A rerun of the journeys on iPhone WebKit ×3 passed 23 of 24. Journey 1 failed once more, from a test-helper race rather than the app: after Back to Library the URL changes while the Read page is still on screen, so `goRoom` taps a Back link that is then removed and waits until the timeout. Fixed on `fix/e2e-goroom` (`2368567`, Astra MERGE): `goRoom` retries after a stale Back link; journey 1 passed 5 of 5 on iPhone WebKit and the seeded lane passed 130 of 130. |
 | `bun run test:e2e:pristine` | 23 passed, including the new first-paint journey |
 
 ### Review
