@@ -93,6 +93,7 @@ function DayColumn({
 					{open
 						? "Show less"
 						: `+${column.more} more${suggested ? ` · ${suggested} suggested` : ""}`}
+					<span className="sr-only">{`, ${column.label}`}</span>
 				</button>
 			) : null}
 		</section>
