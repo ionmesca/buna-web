@@ -34,6 +34,7 @@ export function GroceryList({
 						) : null}
 						<SectionHeader
 							section={section}
+							index={index}
 							headingId={headingId}
 							onOpenActions={() => onOpenSection(section)}
 						/>

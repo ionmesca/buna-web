@@ -1,7 +1,9 @@
-// The list's controls (native ShoppingView top bar + shoppingTabsHeader). Header: Share (only when
-// the list has a live public link) and the units glyph naming the lens in force. Tab row: Groceries /
-// Pantry, the grouping switch naming its mode, and Clear N checked at the trailing end of a row that
-// never changes height, so the first check moves nothing under the finger.
+// The list's controls (native ShoppingView top bar + shoppingTabsHeader). Header, on Groceries only
+// (native's pantryInlineButtons is empty): Share (only when the list has a live public link) and the
+// units control naming the lens in force, its glyph in the phone pill and its word on the desktop.
+// Tab row: Groceries / Pantry, the grouping switch naming its mode, and Clear N checked at the
+// trailing end of a row that never changes height, so the first check moves nothing under the finger.
+// Beside the pantry rail the row ends at the list column, so Clear sits over the checks it clears.
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
@@ -35,16 +37,21 @@ async function share(url: string) {
 
 export function HeaderControls({
 	frame,
+	tab,
 	shareUrl,
 	lens,
 	onUnits,
 }: {
 	frame: Frame
+	tab: ShoppingTab
 	shareUrl?: string
 	lens: UnitsLens
 	onUnits(): void
 }) {
+	// Pantry rows carry no amounts and the link shares the grocery list: nothing to hold here.
+	if (tab === "pantry") return null
 	const size = frame === "desktop" ? "desktop" : "touch"
+	const option = LENSES.get(lens)
 	const buttons = (
 		<>
 			{shareUrl ? (
@@ -58,17 +65,25 @@ export function HeaderControls({
 			) : null}
 			<button
 				type="button"
-				aria-label={`Units: ${LENSES.get(lens)?.label ?? "Original"}`}
+				aria-label={`Units: ${option?.label ?? "Original"}`}
 				onClick={onUnits}
 				className={cn(
-					"relative isolate inline-grid shrink-0 cursor-pointer place-items-center rounded-full text-subtitle-strong text-label-secondary",
+					"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
 					"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash",
 					frame === "desktop"
-						? "h-(--icon-button) min-w-(--icon-button) px-xs"
-						: "size-(--touch-target)",
+						? "h-(--icon-button) px-sm text-subtitle"
+						: "size-(--touch-target) text-subtitle-strong",
 				)}
 			>
-				{LENSES.get(lens)?.glyph ?? "mix"}
+				{/* A lone letter reads as a stray character on a wide bar: the desktop names the lens. */}
+				{frame === "desktop" ? (
+					<>
+						{option?.label ?? "Original"}
+						<Icon name="chevronDown" size="xs" />
+					</>
+				) : (
+					(option?.glyph ?? "mix")
+				)}
 			</button>
 		</>
 	)
@@ -88,6 +103,7 @@ export function TabRow({
 	onGrouping,
 	checked,
 	onClear,
+	rail = false,
 }: {
 	tab: ShoppingTab
 	onTab(tab: ShoppingTab): void
@@ -97,9 +113,17 @@ export function TabRow({
 	/** Checked lines on the loaded list; Clear shows only above zero. */
 	checked: number
 	onClear(): void
+	/** The pantry rail is showing beside the list (GroceriesBody's RAIL). */
+	rail?: boolean
 }) {
 	return (
-		<div className="@container/tabs flex min-h-(--touch-target) items-center gap-xs px-lg desktop:pt-sm">
+		<div
+			className={cn(
+				"@container/tabs flex min-h-(--touch-target) items-center gap-xs px-lg desktop:pt-sm",
+				// The rail's column (GroceriesBody RAIL), so the row ends where the list does.
+				rail && "@min-[780px]/main:pr-[calc(clamp(272px,32%,320px)+var(--spacing-lg))]",
+			)}
+		>
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
 				<button

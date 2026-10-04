@@ -1,5 +1,5 @@
 // Shopping shots on the seeded lane ("Ana's Kitchen": a list grouped by aisle with one line checked,
-// and a pantry of staples and usuals). `bun run shots -- shopping`. Selectors are by role and
+// and a pantry of staples and usuals). `bun run shots shopping` (no "--"). Selectors are by role and
 // shape, not by seeded names, so the set survives the seed growing.
 import { type Page, test } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
