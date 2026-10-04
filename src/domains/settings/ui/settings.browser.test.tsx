@@ -346,12 +346,17 @@ describe("account and setup", () => {
 	})
 
 	test("skipping email counts it done, and Undo brings it back", async () => {
+		// The Setup page says the count in its intro, once: the Plan card's own header (its title
+		// and "Only you can see this") would only repeat the page.
 		const { screen } = await open("setup")
-		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+		const intro = (done: number) =>
+			screen.getByText(`What this Buna needs to work fully. ${done} of 5 done.`)
+		await expect.element(intro(2)).toBeVisible()
+		await expect.element(screen.getByText(/Only you can see this/)).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Skip" }).click()
-		await expect.element(screen.getByText("3 of 5 done. Only you can see this.")).toBeVisible()
+		await expect.element(intro(3)).toBeVisible()
 		await page.getByRole("button", { name: "Undo" }).click()
-		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+		await expect.element(intro(2)).toBeVisible()
 	})
 
 	test("the phone list names the household and links each section", async () => {

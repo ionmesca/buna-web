@@ -3,7 +3,7 @@
 // masked value. Each card carries the one command that sets it where Buna was deployed.
 
 import { Icon } from "@/design-system/icons/Icon"
-import { SetupCard, useSetupStatus } from "@/domains/household"
+import { SetupCard, useSetupProgress, useSetupStatus } from "@/domains/household"
 import { emailCard, type KeyCard, keyCards } from "../rules"
 import { CopyField } from "./copy"
 import { Lede } from "./parts"
@@ -84,10 +84,18 @@ function KeyCardView({ card }: { card: KeyCard }) {
 	)
 }
 
+/** The intro says how far setup has got (the checklist below is the rows alone). */
+function setupIntro(progress: { done: number; total: number } | null): string {
+	if (!progress) return "What this Buna needs to work fully."
+	if (progress.done >= progress.total) return "Everything this Buna needs is set up."
+	return `What this Buna needs to work fully. ${progress.done} of ${progress.total} done.`
+}
+
 export function SetupSection() {
+	const progress = useSetupProgress()
 	return (
 		<>
-			<Lede>What this Buna needs to work fully. You can come back here any time.</Lede>
+			<Lede>{setupIntro(progress)}</Lede>
 			<SetupCard placement="settings" />
 		</>
 	)

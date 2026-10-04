@@ -1,6 +1,8 @@
 // "Set up this Buna": the instance owner's checklist (self-host only, ADR 0011: status only, keys
 // are set on the server). On Plan it sits at the top until every row is done, and can be hidden on
-// this device; in Settings › Setup it stays, every row showing what was done once all are.
+// this device; in Settings › Setup it stays, every row showing what was done once all are. There
+// the page's own title and intro say what it is and how far it has got, so the card is the rows
+// alone (its header would repeat them).
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -72,20 +74,33 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 	const allDone = done === items.length
 	if (allDone && !inSettings) return null
 	if (!inSettings && device.planCardHidden) return null
+	if (inSettings)
+		return (
+			<div className={cn(CARD, "overflow-hidden", className)}>
+				<SetupChecklist items={items} emailSkipped={device.emailSkipped} />
+			</div>
+		)
 	const titleId = `setup-title-${placement}`
 	return (
 		<section aria-labelledby={titleId} className={cn(CARD, "overflow-hidden", className)}>
-			<div className="flex items-center gap-sm py-sm pr-sm pl-xs">
-				<ProgressRing done={done} total={items.length} scale="section" />
+			{/* The ring sits in the rows' check column, so the header's text lines up with theirs. */}
+			<div className="flex items-center gap-md py-sm pr-sm pl-lg">
+				<ProgressRing
+					done={done}
+					total={items.length}
+					scale="steps"
+					fit="icon"
+					className="size-(--icon-md)"
+				/>
 				<div className="flex min-w-0 flex-1 flex-col">
 					<h2 id={titleId} className="text-row-title text-label-primary">
-						{allDone ? "This Buna is set up" : "Set up this Buna"}
+						Set up this Buna
 					</h2>
 					<p className="text-subtitle text-label-secondary">
 						{done} of {items.length} done. Only you can see this.
 					</p>
 				</div>
-				{inSettings ? null : <HideButton />}
+				<HideButton />
 			</div>
 			<div className="border-divider border-t-(length:--hairline)">
 				<SetupChecklist items={items} emailSkipped={device.emailSkipped} />
