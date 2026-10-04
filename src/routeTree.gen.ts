@@ -10,33 +10,259 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as ChatRouteImport } from "./routes/chat"
+import { Route as ClaimRouteImport } from "./routes/claim"
+import { Route as JoinRouteImport } from "./routes/join"
+import { Route as PlanRouteImport } from "./routes/plan"
+import { Route as SetupRouteImport } from "./routes/setup"
+import { Route as SignInRouteImport } from "./routes/sign-in"
+import { Route as LibraryIndexRouteImport } from "./routes/library.index"
+import { Route as LibraryImportsRouteImport } from "./routes/library.imports"
+import { Route as OnboardingStepRouteImport } from "./routes/onboarding.$step"
+import { Route as SettingsIndexRouteImport } from "./routes/settings.index"
+import { Route as SettingsSectionRouteImport } from "./routes/settings.$section"
+import { Route as ShoppingIndexRouteImport } from "./routes/shopping.index"
+import { Route as ShoppingShareTokenRouteImport } from "./routes/shopping.$shareToken"
+import { Route as LibraryCollectionsCollectionIdRouteImport } from "./routes/library.collections.$collectionId"
+import { Route as RecipesRecipeIdIndexRouteImport } from "./routes/recipes.$recipeId.index"
+import { Route as RecipesRecipeIdCookRouteImport } from "./routes/recipes.$recipeId.cook"
+import { Route as RecipesRecipeIdDoneRouteImport } from "./routes/recipes.$recipeId.done"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
   path: "/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const ChatRoute = ChatRouteImport.update({
+  id: "/chat",
+  path: "/chat",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: "/claim",
+  path: "/claim",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: "/join",
+  path: "/join",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlanRoute = PlanRouteImport.update({
+  id: "/plan",
+  path: "/plan",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: "/setup",
+  path: "/setup",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: "/sign-in",
+  path: "/sign-in",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryIndexRoute = LibraryIndexRouteImport.update({
+  id: "/library/",
+  path: "/library/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryImportsRoute = LibraryImportsRouteImport.update({
+  id: "/library/imports",
+  path: "/library/imports",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingStepRoute = OnboardingStepRouteImport.update({
+  id: "/onboarding/$step",
+  path: "/onboarding/$step",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: "/settings/",
+  path: "/settings/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsSectionRoute = SettingsSectionRouteImport.update({
+  id: "/settings/$section",
+  path: "/settings/$section",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShoppingIndexRoute = ShoppingIndexRouteImport.update({
+  id: "/shopping/",
+  path: "/shopping/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShoppingShareTokenRoute = ShoppingShareTokenRouteImport.update({
+  id: "/shopping/$shareToken",
+  path: "/shopping/$shareToken",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryCollectionsCollectionIdRoute =
+  LibraryCollectionsCollectionIdRouteImport.update({
+    id: "/library/collections/$collectionId",
+    path: "/library/collections/$collectionId",
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const RecipesRecipeIdIndexRoute = RecipesRecipeIdIndexRouteImport.update({
+  id: "/recipes/$recipeId/",
+  path: "/recipes/$recipeId/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecipesRecipeIdCookRoute = RecipesRecipeIdCookRouteImport.update({
+  id: "/recipes/$recipeId/cook",
+  path: "/recipes/$recipeId/cook",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecipesRecipeIdDoneRoute = RecipesRecipeIdDoneRouteImport.update({
+  id: "/recipes/$recipeId/done",
+  path: "/recipes/$recipeId/done",
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/chat": typeof ChatRoute
+  "/claim": typeof ClaimRoute
+  "/join": typeof JoinRoute
+  "/plan": typeof PlanRoute
+  "/setup": typeof SetupRoute
+  "/sign-in": typeof SignInRoute
+  "/library/imports": typeof LibraryImportsRoute
+  "/onboarding/$step": typeof OnboardingStepRoute
+  "/settings/$section": typeof SettingsSectionRoute
+  "/shopping/$shareToken": typeof ShoppingShareTokenRoute
+  "/library/": typeof LibraryIndexRoute
+  "/settings/": typeof SettingsIndexRoute
+  "/shopping/": typeof ShoppingIndexRoute
+  "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
+  "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
+  "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId/": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/chat": typeof ChatRoute
+  "/claim": typeof ClaimRoute
+  "/join": typeof JoinRoute
+  "/plan": typeof PlanRoute
+  "/setup": typeof SetupRoute
+  "/sign-in": typeof SignInRoute
+  "/library/imports": typeof LibraryImportsRoute
+  "/onboarding/$step": typeof OnboardingStepRoute
+  "/settings/$section": typeof SettingsSectionRoute
+  "/shopping/$shareToken": typeof ShoppingShareTokenRoute
+  "/library": typeof LibraryIndexRoute
+  "/settings": typeof SettingsIndexRoute
+  "/shopping": typeof ShoppingIndexRoute
+  "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
+  "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
+  "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
+  "/chat": typeof ChatRoute
+  "/claim": typeof ClaimRoute
+  "/join": typeof JoinRoute
+  "/plan": typeof PlanRoute
+  "/setup": typeof SetupRoute
+  "/sign-in": typeof SignInRoute
+  "/library/imports": typeof LibraryImportsRoute
+  "/onboarding/$step": typeof OnboardingStepRoute
+  "/settings/$section": typeof SettingsSectionRoute
+  "/shopping/$shareToken": typeof ShoppingShareTokenRoute
+  "/library/": typeof LibraryIndexRoute
+  "/settings/": typeof SettingsIndexRoute
+  "/shopping/": typeof ShoppingIndexRoute
+  "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
+  "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
+  "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId/": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: "/"
+  fullPaths:
+    | "/"
+    | "/chat"
+    | "/claim"
+    | "/join"
+    | "/plan"
+    | "/setup"
+    | "/sign-in"
+    | "/library/imports"
+    | "/onboarding/$step"
+    | "/settings/$section"
+    | "/shopping/$shareToken"
+    | "/library/"
+    | "/settings/"
+    | "/shopping/"
+    | "/library/collections/$collectionId"
+    | "/recipes/$recipeId/cook"
+    | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId/"
   fileRoutesByTo: FileRoutesByTo
-  to: "/"
-  id: "__root__" | "/"
+  to:
+    | "/"
+    | "/chat"
+    | "/claim"
+    | "/join"
+    | "/plan"
+    | "/setup"
+    | "/sign-in"
+    | "/library/imports"
+    | "/onboarding/$step"
+    | "/settings/$section"
+    | "/shopping/$shareToken"
+    | "/library"
+    | "/settings"
+    | "/shopping"
+    | "/library/collections/$collectionId"
+    | "/recipes/$recipeId/cook"
+    | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId"
+  id:
+    | "__root__"
+    | "/"
+    | "/chat"
+    | "/claim"
+    | "/join"
+    | "/plan"
+    | "/setup"
+    | "/sign-in"
+    | "/library/imports"
+    | "/onboarding/$step"
+    | "/settings/$section"
+    | "/shopping/$shareToken"
+    | "/library/"
+    | "/settings/"
+    | "/shopping/"
+    | "/library/collections/$collectionId"
+    | "/recipes/$recipeId/cook"
+    | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId/"
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChatRoute: typeof ChatRoute
+  ClaimRoute: typeof ClaimRoute
+  JoinRoute: typeof JoinRoute
+  PlanRoute: typeof PlanRoute
+  SetupRoute: typeof SetupRoute
+  SignInRoute: typeof SignInRoute
+  LibraryImportsRoute: typeof LibraryImportsRoute
+  OnboardingStepRoute: typeof OnboardingStepRoute
+  SettingsSectionRoute: typeof SettingsSectionRoute
+  ShoppingShareTokenRoute: typeof ShoppingShareTokenRoute
+  LibraryIndexRoute: typeof LibraryIndexRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+  ShoppingIndexRoute: typeof ShoppingIndexRoute
+  LibraryCollectionsCollectionIdRoute: typeof LibraryCollectionsCollectionIdRoute
+  RecipesRecipeIdCookRoute: typeof RecipesRecipeIdCookRoute
+  RecipesRecipeIdDoneRoute: typeof RecipesRecipeIdDoneRoute
+  RecipesRecipeIdIndexRoute: typeof RecipesRecipeIdIndexRoute
 }
 
 declare module "@tanstack/react-router" {
@@ -48,11 +274,147 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/chat": {
+      id: "/chat"
+      path: "/chat"
+      fullPath: "/chat"
+      preLoaderRoute: typeof ChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/claim": {
+      id: "/claim"
+      path: "/claim"
+      fullPath: "/claim"
+      preLoaderRoute: typeof ClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/join": {
+      id: "/join"
+      path: "/join"
+      fullPath: "/join"
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/plan": {
+      id: "/plan"
+      path: "/plan"
+      fullPath: "/plan"
+      preLoaderRoute: typeof PlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/setup": {
+      id: "/setup"
+      path: "/setup"
+      fullPath: "/setup"
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/sign-in": {
+      id: "/sign-in"
+      path: "/sign-in"
+      fullPath: "/sign-in"
+      preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/library/": {
+      id: "/library/"
+      path: "/library"
+      fullPath: "/library/"
+      preLoaderRoute: typeof LibraryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/library/imports": {
+      id: "/library/imports"
+      path: "/library/imports"
+      fullPath: "/library/imports"
+      preLoaderRoute: typeof LibraryImportsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/onboarding/$step": {
+      id: "/onboarding/$step"
+      path: "/onboarding/$step"
+      fullPath: "/onboarding/$step"
+      preLoaderRoute: typeof OnboardingStepRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/settings/": {
+      id: "/settings/"
+      path: "/settings"
+      fullPath: "/settings/"
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/settings/$section": {
+      id: "/settings/$section"
+      path: "/settings/$section"
+      fullPath: "/settings/$section"
+      preLoaderRoute: typeof SettingsSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/shopping/": {
+      id: "/shopping/"
+      path: "/shopping"
+      fullPath: "/shopping/"
+      preLoaderRoute: typeof ShoppingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/shopping/$shareToken": {
+      id: "/shopping/$shareToken"
+      path: "/shopping/$shareToken"
+      fullPath: "/shopping/$shareToken"
+      preLoaderRoute: typeof ShoppingShareTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/library/collections/$collectionId": {
+      id: "/library/collections/$collectionId"
+      path: "/library/collections/$collectionId"
+      fullPath: "/library/collections/$collectionId"
+      preLoaderRoute: typeof LibraryCollectionsCollectionIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/recipes/$recipeId/": {
+      id: "/recipes/$recipeId/"
+      path: "/recipes/$recipeId"
+      fullPath: "/recipes/$recipeId/"
+      preLoaderRoute: typeof RecipesRecipeIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/recipes/$recipeId/cook": {
+      id: "/recipes/$recipeId/cook"
+      path: "/recipes/$recipeId/cook"
+      fullPath: "/recipes/$recipeId/cook"
+      preLoaderRoute: typeof RecipesRecipeIdCookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/recipes/$recipeId/done": {
+      id: "/recipes/$recipeId/done"
+      path: "/recipes/$recipeId/done"
+      fullPath: "/recipes/$recipeId/done"
+      preLoaderRoute: typeof RecipesRecipeIdDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChatRoute: ChatRoute,
+  ClaimRoute: ClaimRoute,
+  JoinRoute: JoinRoute,
+  PlanRoute: PlanRoute,
+  SetupRoute: SetupRoute,
+  SignInRoute: SignInRoute,
+  LibraryImportsRoute: LibraryImportsRoute,
+  OnboardingStepRoute: OnboardingStepRoute,
+  SettingsSectionRoute: SettingsSectionRoute,
+  ShoppingShareTokenRoute: ShoppingShareTokenRoute,
+  LibraryIndexRoute: LibraryIndexRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+  ShoppingIndexRoute: ShoppingIndexRoute,
+  LibraryCollectionsCollectionIdRoute: LibraryCollectionsCollectionIdRoute,
+  RecipesRecipeIdCookRoute: RecipesRecipeIdCookRoute,
+  RecipesRecipeIdDoneRoute: RecipesRecipeIdDoneRoute,
+  RecipesRecipeIdIndexRoute: RecipesRecipeIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
