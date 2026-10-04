@@ -5,11 +5,13 @@
   packages faking one function replace each other. docs/owners.md (release 59d8069) gives each
   Convex function one owner.
 - Decision: Onboarding registers `agent/onboarding:getState`, `agent/onboarding:submitStructuredTurn`
-  and `catalog:stats` in `src/backend/fake/handlers/onboarding.ts`. What it borrows from other
-  owners (`context/docs:read_context` and `update_context`, `households:upsertHousehold`,
-  `agent/preflight:getAgentPreflight` from S10; `agent/chat:listMessages` and
-  `agent/proposals:acceptRecommendation` from S8; `recipes:count` from S5) is test-local in `fixtures/household/onboarding-fakes.ts`, passed as
-  `createFakeBackend({ handlers: onboardingTestHandlers })`.
+  and `catalog:stats` in `src/backend/fake/handlers/onboarding.ts`. Since S1 and S10 landed, its
+  tests use their registered `households:upsertHousehold` and `agent/preflight:getAgentPreflight`
+  (web search on = one `agentPreflight` row with `webSearch.configured`). What is not registered
+  yet stays test-local in `fixtures/household/onboarding-fakes.ts`, passed as
+  `createFakeBackend({ handlers: onboardingTestHandlers })`: `context/docs:read_context` and
+  `update_context`, `agent/chat:listMessages` and `agent/proposals:acceptRecommendation` (S8's
+  shape), and `recipes:count` (S5).
 - Consequence: Onboarding's tests rely on these shapes from the owners' real fakes once merged:
   `listMessages` returns `{messages:[{id, role, model, runId, results, createdAt}]}` and reads the
   `agentChatMessages` rows `submitStructuredTurn` writes; `read_context` returns

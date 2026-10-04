@@ -61,5 +61,6 @@ export function seedHouseholdRecipes(db: FakeDb, dishes: Dish[]): string[] {
 
 /** Turns the agent's web search on (the preview has a search key; a fresh local backend does not). */
 export function enableWebSearch(db: FakeDb): void {
-	db.insert("fakeConfig", { webSearch: true })
+	// Settings' registered preflight fake (S10) reads its one agentPreflight row.
+	db.insert("agentPreflight", { webSearch: { configured: true } })
 }

@@ -248,24 +248,7 @@ const notOwned: FakeHandlers = {
 		}),
 	}),
 	"context/docs:update_context": updateContext,
-	"households:upsertHousehold": (ctx: FakeContext, args: { defaultServings?: number }) => {
-		const household = ctx.db.all("households")[0]
-		if (!household) throw fakeDomainError("not_found", "No household.")
-		const runId = nextRun("change")
-		if (args.defaultServings !== undefined)
-			ctx.db.patch(household._id, { defaultServings: args.defaultServings })
-		return {
-			success: true,
-			created: false,
-			household: ctx.db.get(household._id),
-			receipt: { outcome: "applied", operationId: runId, recovery: { class: "compensatable" } },
-		}
-	},
 	"recipes:count": (ctx: FakeContext) => live(ctx, "recipes").length,
-	"agent/preflight:getAgentPreflight": (ctx: FakeContext) => ({
-		contractVersion: "v1",
-		webSearch: { configured: ctx.db.all("fakeConfig").some((row) => row.webSearch === true) },
-	}),
 }
 
 /** Every registered fake plus the ones onboarding borrows, for onboarding's tests. */
