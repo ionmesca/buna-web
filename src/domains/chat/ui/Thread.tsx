@@ -1,6 +1,7 @@
 // The thread: rows in order, a wider gap where the speaker changes, and the scroll that follows the
 // reply only while the reader is already at the bottom (within 80 px, motion.md §4.9), so reading
 // back is never yanked. A finished reply is announced once to screen readers ("Buna, …").
+import "./chat.css"
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { plainText } from "../markdown"
