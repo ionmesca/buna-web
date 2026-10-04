@@ -363,11 +363,9 @@ test("4a. the + sheet on Shopping and the Library offers native's doors", async 
 	}
 })
 
-test.fixme("4b. the + sheet on the Plan offers native's doors: Add a meal, Plan ahead, Import", async ({
+test("4b. the + sheet on the Plan offers native's doors: Add a meal, Plan ahead, Import", async ({
 	page,
 }) => {
-	// FIXME(INT): the web Plan's + has only "Add a meal"; native's Plan ahead and Import tiles are
-	// missing (journeys report, bug 1).
 	await page.goto("/plan")
 	const { labels } = await plusDoors(page, "Plan")
 	expect(labels).toEqual(NATIVE_DOORS.Plan)
