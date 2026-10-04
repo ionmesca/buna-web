@@ -89,6 +89,7 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 		// The cover layer has no shell frame, so the step is the page's one main landmark.
 		<main
 			id="main"
+			data-density="comfortable"
 			className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-ink-on-bright text-ink-on-solid"
 			data-theme="dark"
 		>
@@ -111,7 +112,7 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 				<FloatingCards className="mt-auto mb-xxl self-center lg:order-2 lg:mb-[6vh] lg:ml-auto lg:self-end" />
 				<div className="flex flex-col pb-[max(var(--spacing-xxl),env(safe-area-inset-bottom))] lg:w-[29rem] lg:pb-0">
 					<div className="flex items-center gap-sm">
-						<BeetMarkTile side={28} tone="brand" />
+						<BeetMarkTile side={28} tone="logo" />
 						<span className="font-semibold text-body text-ink-on-solid">Buna</span>
 					</div>
 					<h1 className={cn(ONBOARDING_TITLE, "mt-lg text-ink-on-solid")}>

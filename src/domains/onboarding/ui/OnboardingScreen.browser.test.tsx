@@ -225,6 +225,58 @@ describe("Skip", () => {
 	})
 })
 
+describe("layout", () => {
+	const box = (element: Element) => element.getBoundingClientRect()
+
+	test("on a wide screen Send sits right under the composer", async () => {
+		await page.viewport(1440, 900)
+		const { screen } = await mount({ step: "table", draft: { text: "Me, Sam, Mia and Leo" } })
+		const composer = screen.getByRole("textbox", { name: "Tell Buna who’s at the table" })
+		const send = screen.getByRole("button", { name: "Send" })
+		await expect.element(send).toBeVisible()
+		expect(box(send.element()).top - box(composer.element()).bottom).toBeLessThan(96)
+	})
+
+	test("on a wide screen a tall step keeps Looks right in the window", async () => {
+		await page.viewport(1440, 900)
+		const { screen } = await mount({ step: "cooking", draft: { text: "Me, Sam, Mia and Leo" } })
+		await screen.getByRole("button", { name: "More" }).click()
+		const looksRight = screen.getByRole("button", { name: "Looks right" })
+		await expect.element(looksRight).toBeVisible()
+		expect(box(looksRight.element()).bottom).toBeLessThanOrEqual(900)
+	})
+
+	test("under the desktop's compact density, the steps keep the phone's 17 px type", async () => {
+		await page.viewport(1440, 900)
+		document.documentElement.dataset.density = "compact"
+		try {
+			const { screen } = await mount({ step: "cooking", draft: { text: "Me and Sam" } })
+			const name = screen.getByText("Sam", { exact: true }).first()
+			await expect.element(name).toBeVisible()
+			expect(getComputedStyle(name.element()).fontSize).toBe("17px")
+		} finally {
+			delete document.documentElement.dataset.density
+		}
+	})
+
+	test.each([
+		["Me, Sam, Mia and Leo", ["Everyone", "You", "Sam", "Mia", "Leo"]],
+		["Me, Sam, Mia, Leo and Anna-Lena", ["Everyone", "You", "Sam", "Mia", "Leo", "Anna-Lena"]],
+	])("on a phone every seat fits, named for a screen reader: %s", async (text, seats) => {
+		await page.viewport(390, 844)
+		const { screen } = await mount({ step: "cooking", draft: { text } })
+		const group = screen.getByRole("group", { name: "Whose list" })
+		await expect.element(group).toBeVisible()
+		for (const seat of seats) {
+			const radio = screen.getByRole("radio", { name: seat })
+			const label = radio.element().closest("label") as Element
+			expect(box(label).left).toBeGreaterThanOrEqual(0)
+			expect(box(label).right).toBeLessThanOrEqual(390)
+		}
+		expect(group.element().scrollWidth).toBeLessThanOrEqual(group.element().clientWidth)
+	})
+})
+
 // ------------------------------------------------------------------ review shots (opt-in)
 
 const SHOTS = import.meta.env.VITE_S2_SHOTS as string | undefined

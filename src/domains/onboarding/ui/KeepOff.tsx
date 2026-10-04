@@ -45,6 +45,11 @@ function Chip({ item, state, onToggle }: { item: string; state: ChipState; onTog
 	)
 }
 
+/** Faces only from four people at the table, or when a name would not fit its segment
+ * (prototype v5.3): every seat then fits a phone's width, each still named for a screen reader. */
+const facesOnly = (seats: string[]) =>
+	seats.length >= 4 || seats.some((name) => [...name].length > 8)
+
 function SeatControl({
 	seats,
 	seat,
@@ -58,20 +63,28 @@ function SeatControl({
 	me?: string
 }) {
 	const group = useId()
+	const faces = facesOnly(seats)
+	// A grid that always fits: Everyone a little wider while names show, equal seats as faces.
+	const columns = faces
+		? `repeat(${seats.length + 1}, minmax(0, 1fr))`
+		: `minmax(0, 1.18fr) repeat(${seats.length}, minmax(0, 1fr))`
 	return (
-		<fieldset className="no-scrollbar -mx-xl overflow-x-auto px-xl">
+		<fieldset className="min-w-0">
 			<legend className="sr-only">Whose list</legend>
-			<div className="flex min-w-full gap-xs rounded-capsule bg-muted p-xs">
+			<div
+				className="grid min-h-11 gap-xs rounded-capsule bg-muted p-xs"
+				style={{ gridTemplateColumns: columns }}
+			>
 				{[EVERYONE, ...seats].map((name) => {
 					const on = name === seat
 					return (
 						<label
 							key={name}
 							className={cn(
-								"flex min-h-9 shrink-0 grow cursor-pointer items-center justify-center gap-xs rounded-capsule px-md font-semibold text-body transition-[background-color,color,box-shadow] duration-(--dur-segment) ease-out",
+								"flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-capsule px-xs font-semibold text-subtitle transition-[background-color,color,box-shadow] duration-(--dur-segment) ease-out",
 								"has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-offset-2",
 								on
-									? "bg-card text-label-primary [box-shadow:var(--shadow-hairline),var(--shadow-top-light)]"
+									? "bg-segment-thumb text-label-primary [box-shadow:var(--shadow-hairline),var(--shadow-top-light)]"
 									: "text-label-secondary hover:text-label-primary",
 							)}
 						>
@@ -83,16 +96,20 @@ function SeatControl({
 								onChange={() => onSeat(name)}
 								className="sr-only"
 							/>
-							{name === EVERYONE ? null : (
-								<Monogram name={name === "You" && me ? me : name} size={22} />
-							)}
-							{name}
+							{faces ? <SeatFace name={name === "You" && me ? me : name} /> : null}
+							<span className={faces ? "sr-only" : "truncate"}>{name}</span>
 						</label>
 					)
 				})}
 			</div>
 		</fieldset>
 	)
+}
+
+/** A seat's face when names do not fit: the table's members glyph for Everyone, else a disc. */
+function SeatFace({ name }: { name: string }) {
+	if (name === EVERYONE) return <Icon name="members" size="sm" />
+	return <Monogram name={name} size={28} />
 }
 
 function TypedField({ seat, onDone }: { seat: string; onDone: (text: string) => void }) {
@@ -165,7 +182,9 @@ export function KeepOff({ seats, picks, onPicks, me }: KeepOffProps) {
 			<div className="mt-md">
 				<SeatControl seats={seats} seat={current} onSeat={setSeat} me={me} />
 			</div>
-			<p className="mt-md text-body text-label-secondary">{seatHelp(current)}</p>
+			<p aria-live="polite" className="mt-md text-pretty text-body text-label-secondary">
+				{seatHelp(current)}
+			</p>
 			<div className="mt-md flex flex-wrap gap-sm">
 				{visibleChips(picks, moreOpen).map((item) => (
 					<Chip
