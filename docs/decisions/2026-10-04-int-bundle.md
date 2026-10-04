@@ -20,6 +20,8 @@
   | After S5 and S8 merged | 336.6 KB |
   | `libraryScreens` became a namespace of re-exports (`export * as`), not an object built in the index | 218.1 KB, 33 files |
   | Review fixes: the sidebar collections icon at first paint, retries, the early palette field | 218.6 KB |
+  | After the INT lead and PWA merges (the boot failure page's Button) | 224.3 KB, over |
+  | Setup and the boot failure page load when boot needs them (plain words if even that fails) | 218.8 KB |
 
   `check-dist` gained `initial-js-budget`: the sum must stay at or under `INITIAL_JS_BUDGET`
   (220 KB, one constant in `scripts/check-dist.ts`), and a failure names the largest chunks and
@@ -74,7 +76,7 @@
     confirmation whose dialog cannot load is a no: nothing is sent.
   - An acknowledgement that arrives before the toast host has loaded waits for it; a newer one,
     or its run's dismiss, drops the older one (one at a time, as before).
-  - Headroom is 1.4 KB. Next levers, largest first, none taken tonight: `cn build` (the same
+  - Headroom is 1.2 KB. Next levers, largest first, none taken tonight: `cn build` (the same
     package's build-time tables instead of compiling the merge config in the browser; an estimated
     5 to 8 KB and a faster start, but class names built at runtime must be safelisted); a landing
     route preload (a small inline script in index.html that adds modulepreload links for the
