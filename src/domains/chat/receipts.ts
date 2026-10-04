@@ -1,6 +1,7 @@
 // How a change reads on a receipt card (pure; native AgentReceiptPresentation.swift). The title is
 // the human result, never a backend slug; the subtitle names the room; the status mark says
 // applied, needs attention, undone, reversed or restored. Copy follows native word for word.
+import type { IconName } from "@/design-system/icons/Icon"
 import {
 	type ChatChange,
 	type Family,
@@ -18,8 +19,8 @@ export type ReceiptStatus = "applied" | "attention" | "undone" | "reversed" | "r
 export interface Receipt {
 	title: string
 	subtitle: string
-	/** A design-system icon name for the leading square when there is no photo. */
-	glyph: string
+	/** The leading square's glyph when there is no photo. */
+	glyph: IconName
 	imageUrl?: string
 	status: ReceiptStatus
 	statusLabel: string
@@ -215,15 +216,15 @@ function subtitle(change: ChatChange, family: Family, op: Operation, undone: boo
 	return parts.join(" · ")
 }
 
-function glyph(family: Family, op: Operation): string {
+function glyph(family: Family, op: Operation): IconName {
 	const removal = op === "clear" || op === "remove" || op === "archive"
 	switch (family) {
 		case "memory":
 			return "note"
 		case "slot":
-			return removal ? "removeFromPlan" : op === "swap" ? "swap" : "plan"
+			return removal ? "minus" : op === "swap" ? "swap" : "plan"
 		case "shopping":
-			return removal ? "removeFromShopping" : "shopping"
+			return removal ? "minus" : "shopping"
 		case "pantry":
 			return "archive"
 		case "recipe":
