@@ -57,7 +57,14 @@ export const shots: Shot[] = [
 		setup: async (page) => {
 			await everything(page)
 			await page.getByRole("button", { name: /^Recipe actions, Miso salmon/ }).click()
-			await page.getByRole("menuitem", { name: "Add to collection" }).click()
+			await page
+				.getByRole("menuitem", { name: "Add to collection" })
+				.or(
+					page
+						.getByRole("dialog", { name: "Recipe actions" })
+						.getByRole("button", { name: "Add to collection" }),
+				)
+				.click()
 		},
 	},
 	{

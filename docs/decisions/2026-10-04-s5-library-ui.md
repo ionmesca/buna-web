@@ -29,11 +29,13 @@
    grid (and on collection pages, whose members come from the loaded Library). A failed
    collections query on a collection page says "Couldn't load this collection" with Retry, never
    "This collection isn't here".
-7. **The recipe ⋯ menu is local until S6 lands.** `libraryMenu` in `ui/recipe-menu.ts` builds the
-   same entries S6's Read page menu does (Want to Try, Add to collection, Remove from {name},
-   Archive; Restore and Delete forever when archived). When S6's shared menu builder merges, the
-   Library swaps to it. Delete forever confirms through the shell's confirm host
-   (`confirmCopy` on `destroy_recipe`).
+7. **A card's ⋯ is the one recipe menu.** The Library renders S6's `RecipeMenu` from
+   `domains/recipe` with `from: "library"`: Want to Try, Add to collection (opens the Library's
+   picker), Mark as made, Remove from {name}, Archive (asked first, in S6's words); Restore and
+   Delete forever on the Archived shelf. A drawer below 700 px and an anchored menu above, as on
+   the Read page. Rows the Library cannot open yet (Add to plan, Edit, Share) are left out by the
+   menu. Delete forever confirms through the shell's confirm host (`confirmCopy` on
+   `destroy_recipe`).
 8. **Links in domain UI are real anchors that run navigation actions.** `ActionLink` copies the
    shell's NavLink pattern (an `<a href>` whose plain click runs `open_collection`, `open_imports`
    or `open_recipe`), so new-tab and copy-link work and agents can run the same actions.
@@ -63,6 +65,9 @@
   row is proven only on the fake backend.
 - Photo and PDF imports, "Remove from Imports" and a server-side search remain follow-ups (core
   doc).
+- A Library card's menu has no Add to plan, Edit or Share yet: the Read page wires those from
+  its route, and the Library has no add-to-plan sheet of its own. Wiring `onOpen` for them is
+  the follow-up.
 
 ## Declined from review
 
@@ -74,4 +79,4 @@
 ## Consequence
 
 The web's Library matches native's flows and copy; the differences above are the web's honest
-ones. A future shared recipe menu (S6) replaces `libraryMenu` in one place.
+ones.

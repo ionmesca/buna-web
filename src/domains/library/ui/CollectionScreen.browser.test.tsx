@@ -94,7 +94,10 @@ describe("collection page", () => {
 			.element(screen.getByRole("button", { name: "Collection actions" }))
 			.not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Recipe actions, Old-school lasagne" }).click()
-		await screen.getByRole("menuitem", { name: "Delete forever" }).click()
+		await screen
+			.getByRole("dialog", { name: "Recipe actions" })
+			.getByRole("button", { name: "Delete forever" })
+			.click()
 		expect(app.confirms).toEqual(["destroy_recipe"])
 		await expect.element(screen.getByText("Nothing archived")).toBeVisible()
 	})

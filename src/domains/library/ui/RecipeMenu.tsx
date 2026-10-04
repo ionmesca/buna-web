@@ -1,21 +1,24 @@
-// The ⋯ on a Library card or row: the recipe's verbs in one menu. Each entry runs its action through
-// the runner (the acknowledgement and Undo come from there); "Add to collection" opens the picker.
-import { useRunner } from "@/actions"
+// The ⋯ on a Library card or row: the one recipe menu (domains/recipe `RecipeMenu`, S6) opened from
+// the Library: Want to Try, Add to collection, Mark as made, Remove from this collection, Archive
+// (asked first); Restore and Delete forever on the Archived shelf. A bottom drawer on the phone, an
+// anchored menu on the desktop. "Add to collection" opens the Library's picker; rows the Library
+// cannot open (Add to plan, Edit, Share) are left out by the menu itself.
+import { useSyncExternalStore } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
-import { type LibraryMenuContext, libraryMenu } from "./recipe-menu"
+import { RecipeMenu as OneRecipeMenu } from "@/domains/recipe"
 
-export interface RecipeMenuProps extends LibraryMenuContext {
+export interface RecipeMenuProps {
+	recipeId: string
 	title: string
+	archived?: boolean
+	/** The household's Want to Try and whether this recipe is in it. */
+	trial?: { collectionId: string; filed: boolean }
+	/** On a collection page: "Remove from <name>". */
+	collection?: { id: string; name: string }
 	/** "photo": a dark scrim circle over the card's photo; "row": a quiet glyph in a list row. */
 	on?: "photo" | "row"
+	desktop: boolean
 	onPickCollections(recipeId: string): void
 }
 
@@ -27,37 +30,42 @@ const TRIGGER = {
 	row: "grid size-(--touch-target) place-items-center rounded-full text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover pointer-fine:size-8",
 }
 
+// The Read page's frame breakpoint (ADR 0014): the menu is anchored from 700 px, a drawer below.
+const DESKTOP = "(min-width: 700px)"
+
+function subscribe(onChange: () => void) {
+	const query = window.matchMedia(DESKTOP)
+	query.addEventListener("change", onChange)
+	return () => query.removeEventListener("change", onChange)
+}
+
+/** Whether a grid's menus open anchored (desktop) or as a drawer; read once per grid. */
+export function useDesktop(): boolean {
+	return useSyncExternalStore(
+		subscribe,
+		() => window.matchMedia(DESKTOP).matches,
+		() => true,
+	)
+}
+
 export function RecipeMenu({
+	recipeId,
 	title,
 	on = "photo",
+	desktop,
 	onPickCollections,
 	...context
 }: RecipeMenuProps) {
-	const runner = useRunner()
-	const entries = libraryMenu(context)
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger aria-label={`Recipe actions, ${title}`} className={TRIGGER[on]}>
-				<Icon name="more" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				{entries.map((entry) => (
-					<DropdownMenuItem
-						key={entry.key}
-						variant={entry.destructive ? "destructive" : "default"}
-						onClick={() => {
-							if (entry.opens === "collections") onPickCollections(context.recipeId)
-							else if (entry.action)
-								void runner.run(entry.action, entry.input, { source: "pointer" })
-						}}
-					>
-						{entry.label}
-						<DropdownMenuIcon>
-							<Icon name={entry.icon} active={entry.selected} />
-						</DropdownMenuIcon>
-					</DropdownMenuItem>
-				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<OneRecipeMenu
+			context={{ recipeId, from: "library", ...context }}
+			desktop={desktop}
+			trigger={
+				<button type="button" aria-label={`Recipe actions, ${title}`} className={TRIGGER[on]}>
+					<Icon name="more" />
+				</button>
+			}
+			onOpen={{ collections: () => onPickCollections(recipeId) }}
+		/>
 	)
 }

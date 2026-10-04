@@ -7,6 +7,16 @@ import { LONG_SHELF, OLDEST_TITLE } from "./seed/library.ts"
 
 const suffix = () => Date.now().toString(36)
 
+/** A row of the one recipe menu: anchored on the desktop, a drawer on the phone. */
+const menuRow = (page: Page, name: string) =>
+	page
+		.getByRole("menuitem", { name, exact: true })
+		.or(
+			page
+				.getByRole("dialog", { name: "Recipe actions" })
+				.getByRole("button", { name, exact: true }),
+		)
+
 async function openLibrary(page: Page, search = "") {
 	await page.goto(`/library${search}`)
 	await expect(page.getByText(/^Everything · \d+\+?$/)).toBeVisible()
@@ -58,7 +68,7 @@ test("create a collection, file a recipe, rename it, delete it, and Undo", async
 	await page.getByRole("button", { name: "Create" }).click()
 	await expect(page.getByText(`Created ${name}`)).toBeVisible()
 	await page.getByRole("button", { name: /^Recipe actions, Miso salmon/ }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await menuRow(page, "Add to collection").click()
 	await page.getByRole("button", { name: new RegExp(`^${name}`) }).click()
 	await expect(page.getByText(`Added to ${name}`)).toBeVisible()
 	await page.keyboard.press("Escape")

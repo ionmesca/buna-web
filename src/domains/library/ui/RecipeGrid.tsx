@@ -9,7 +9,7 @@ import type { LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { RecipeMenu } from "./RecipeMenu"
+import { RecipeMenu, useDesktop } from "./RecipeMenu"
 
 export const GRID =
 	"grid grid-cols-2 gap-x-md gap-y-[20px] desktop:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] desktop:gap-x-lg"
@@ -30,11 +30,13 @@ export interface RecipeGridProps {
 
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes, view, imports = [], now, trial, collection } = props
+	const desktop = useDesktop()
 	const menu = (recipe: LibraryRecipe, on: "photo" | "row"): ReactNode => (
 		<RecipeMenu
 			recipeId={recipe.id}
 			title={recipe.title}
 			on={on}
+			desktop={desktop}
 			archived={recipe.archived}
 			trial={
 				trial ? { collectionId: trial.id, filed: trial.recipeIds.includes(recipe.id) } : undefined

@@ -1,5 +1,6 @@
 // The Library on the fake backend: shelves and Everything, search past the first page, filters,
-// a new collection with Undo, filing from a card's menu, archive with Undo, and the empty doors.
+// a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
+// width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { useState } from "react"
 import { describe, expect, test, vi } from "vitest"
@@ -20,6 +21,10 @@ function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 		</div>
 	)
 }
+
+/** A row of the one recipe menu: a drawer at the phone width these tests run at. */
+const menuRow = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
+	screen.getByRole("dialog", { name: "Recipe actions" }).getByRole("button", { name, exact: true })
 
 async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}) {
 	const app = createLibraryApp(options)
@@ -87,7 +92,7 @@ describe("Library", () => {
 	test("a card's menu files it into a collection and archives it, with Undo", async () => {
 		const { screen } = await open()
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
-		await screen.getByRole("menuitem", { name: "Add to collection" }).click()
+		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
 		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
 		await expect
@@ -95,7 +100,11 @@ describe("Library", () => {
 			.toHaveAttribute("aria-pressed", "true")
 		await userEvent.keyboard("{Escape}")
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
-		await screen.getByRole("menuitem", { name: "Archive" }).click()
+		await menuRow(screen, "Archive").click()
+		await screen
+			.getByRole("alertdialog", { name: "Archive this recipe?" })
+			.getByRole("button", { name: "Archive" })
+			.click()
 		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
 		await screen.getByRole("button", { name: "Undo" }).last().click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
