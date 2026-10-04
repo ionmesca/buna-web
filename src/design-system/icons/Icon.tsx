@@ -14,18 +14,46 @@ export type { IconName }
 
 let catalogue: Readonly<Record<IconName, IconArt>> | null = null
 const listeners = new Set<() => void>()
-const loading = import("./catalogue.gen").then((module) => {
-	catalogue = module.ICONS
-	for (const listener of [...listeners]) listener()
-})
+let loading: Promise<void> | null = null
+let failures = 0
+let failedUrl: string | null = null
+/** The catalogue module. Chromium remembers a failed module fetch for the page's life, so a retry
+ *  asks for the URL the failure named with a query added (the catalogue imports nothing, so a
+ *  second copy is harmless); Safari, whose failure names no URL, simply fetches again. */
+function importCatalogue(): Promise<typeof import("./catalogue.gen")> {
+	if (!failedUrl) return import("./catalogue.gen")
+	return import(/* @vite-ignore */ `${failedUrl}?retry=${failures}`)
+}
+/** Loads the catalogue once; a failed load (offline, a flaky network) is asked for again on a
+ *  backoff (2 s, 4 s, 8 s, then every 16 s) and whenever another icon mounts meanwhile. */
+function loadCatalogue(): Promise<void> {
+	loading ??= importCatalogue().then(
+		(module) => {
+			catalogue = module.ICONS
+			for (const listener of [...listeners]) listener()
+		},
+		(error: unknown) => {
+			loading = null
+			failedUrl ??= String(error).match(/https?:\/\/\S+?\.js/)?.[0] ?? null
+			setTimeout(
+				() => void loadCatalogue().catch(() => undefined),
+				2000 * 2 ** Math.min(failures++, 3),
+			)
+			throw error
+		},
+	)
+	return loading
+}
+loadCatalogue().catch(() => undefined)
 const subscribe = (listener: () => void) => {
 	listeners.add(listener)
+	if (!catalogue) loadCatalogue().catch(() => undefined)
 	return () => listeners.delete(listener)
 }
 
 /** Resolves once every icon can draw (stories and tests that inspect the art wait for it). */
 export function iconsReady(): Promise<void> {
-	return loading
+	return loadCatalogue()
 }
 
 function artOf(name: IconName, all: typeof catalogue): IconArt | undefined {

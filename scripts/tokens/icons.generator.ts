@@ -14,8 +14,9 @@ import { repoRoot } from "../lib/repo.ts"
 export const CATALOGUE = "src/design-system/icons/catalogue.gen.ts"
 export const FIRST_PAINT = "src/design-system/icons/first-paint.gen.ts"
 
-/** The icons src/shell draws before anything else loads: the sidebar, the tab capsule and the +.
- *  icons.test.ts keeps this list equal to the names the frame spells out. */
+/** The icons the frame draws before anything else loads: src/shell (the sidebar, the tab capsule,
+ *  the +) and the slots it draws at once (Library's sidebar collections). icons.test.ts keeps this
+ *  list equal to the names those files spell out. */
 export const FIRST_PAINT_ICONS = [
 	"add",
 	"chat",
@@ -26,6 +27,7 @@ export const FIRST_PAINT_ICONS = [
 	"search",
 	"settings",
 	"shopping",
+	"stack",
 ] as const
 
 interface ManifestIcon {

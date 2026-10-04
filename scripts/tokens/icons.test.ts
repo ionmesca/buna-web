@@ -12,6 +12,28 @@ const manifest = JSON.parse(readFileSync(join(repoRoot, "inputs/icon-manifest.js
 	icons: Record<string, { phosphor: string; active: boolean; scale?: number }>
 }
 
+/** The files of the slots the frame draws at once: what src/app/slots.ts takes from a domain's
+ *  index that the index re-exports straight from a file. */
+function eagerSlotFiles(): string[] {
+	const read = (path: string) => readFileSync(join(repoRoot, path), "utf8")
+	const files: string[] = []
+	for (const [, names, domain] of read("src/app/slots.ts").matchAll(
+		/import \{([^}]+)\} from "@\/domains\/([a-z-]+)"/g,
+	)) {
+		const index = listRepoFiles().find((p) =>
+			new RegExp(`^src/domains/${domain}/index\\.tsx?$`).test(p),
+		)
+		if (!index) continue
+		for (const name of (names as string).split(",").map((n) => n.trim()))
+			for (const [, exported, from] of read(index).matchAll(
+				/export \{([^}]+)\} from "\.\/([^"]+)"/g,
+			))
+				if ((exported as string).split(",").some((e) => e.trim() === name))
+					files.push(`src/domains/${domain}/${from}.tsx`)
+	}
+	return files.filter((path) => listRepoFiles().includes(path))
+}
+
 describe("icon catalogue", () => {
 	it("has exactly the native semantic names", () => {
 		expect(Object.keys(ICONS).sort()).toEqual(Object.keys(manifest.icons).sort())
@@ -44,14 +66,20 @@ describe("icon catalogue", () => {
 	})
 
 	it("ships in the first chunk the art of exactly the icons the app frame names", () => {
-		// The frame (src/shell) draws before the catalogue loads; an icon it names that is missing
-		// here would sit as an empty box until then (docs/decisions/2026-10-04-int-bundle.md).
+		// The frame draws before the catalogue loads; an icon it names that is missing here would sit
+		// as an empty box until then (docs/decisions/2026-10-04-int-bundle.md). The frame is src/shell
+		// plus the slots src/app/slots.ts fills eagerly (`export { X } from "./ui/X"` in a domain's
+		// index); lazy slots load with their own chunk, after the catalogue.
 		const named = new Set<string>()
-		for (const path of listRepoFiles().filter((p) => /^src\/shell\/.+\.tsx$/.test(p)))
+		for (const path of [
+			...listRepoFiles().filter((p) => /^src\/shell\/.+\.tsx$/.test(p)),
+			...eagerSlotFiles(),
+		])
 			for (const match of readFileSync(join(repoRoot, path), "utf8").matchAll(
 				/\b(?:name|icon)="([a-zA-Z]+)"/g,
 			))
 				named.add(match[1] as string)
+		expect(eagerSlotFiles()).toContain("src/domains/library/ui/SidebarCollections.tsx")
 		expect([...named].sort()).toEqual([...FIRST_PAINT_ICONS])
 		// The art itself is the catalogue's own line (the byte-for-byte rebuild below holds it).
 		const shipped = readFileSync(join(repoRoot, FIRST_PAINT), "utf8")
