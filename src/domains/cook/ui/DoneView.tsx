@@ -116,12 +116,14 @@ const ROLL_DONE_MS = 700
  */
 function CookCount({ count }: { count: number }) {
 	const reduced = useReducedMotion()
-	const [rolling, setRolling] = useState(() => count > 1 && !reduced)
+	const [started, setStarted] = useState(() => count > 1 && !reduced)
+	// Reduced motion turned on mid-roll ends it there.
+	const rolling = started && !reduced
 	useEffect(() => {
-		if (!rolling) return
-		const settled = setTimeout(() => setRolling(false), ROLL_DONE_MS)
+		if (!started) return
+		const settled = setTimeout(() => setStarted(false), ROLL_DONE_MS)
 		return () => clearTimeout(settled)
-	}, [rolling])
+	}, [started])
 	return (
 		<b className="font-bold text-status-success">
 			your{" "}

@@ -29,6 +29,13 @@ async function mount(pick: (app: CookTestApp) => Omit<DoneScreenProps, "onLeave"
 	return { app, onLeave }
 }
 
+/** The text speech gets: everything but what is hidden from it. */
+function spoken(node: Node): string {
+	if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return ""
+	if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ""
+	return [...node.childNodes].map(spoken).join("")
+}
+
 const manualLogs = (app: CookTestApp, recipeId: string) =>
 	app.fake.db.all("cookLogs").filter((l) => l.recipeId === recipeId && l.eventType === "manual")
 
@@ -52,8 +59,9 @@ describe("the count", () => {
 		const count = page.getByText(/^your \d/)
 		await expect.element(count).toBeInTheDocument()
 		// It opens on the last cook's number, hidden from speech, and rolls to this cook's.
-		const leaving = count.element().querySelector("[aria-hidden]")
+		const leaving = count.element().querySelector("[aria-hidden='true']")
 		expect(leaving?.textContent).toBe("11th")
+		expect(spoken(count.element())).toBe("your 12th time")
 		await expect.poll(() => count.element().textContent, { timeout: 2_000 }).toBe("your 12th time")
 		expect(count.element().querySelector("[aria-hidden]")).toBeNull()
 	})
