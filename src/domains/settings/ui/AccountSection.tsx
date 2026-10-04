@@ -1,7 +1,7 @@
 // Account: who is signed in, the households they belong to (one is the default), a copy of the
 // household's data, sign out, and the way to delete the account (its own page, behind typed DELETE
 // and a confirm).
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -25,7 +25,11 @@ function ExportData() {
 	)
 }
 
-/** Where focus lands after a switch: the pressed button goes, so the new Default label takes it. */
+/**
+ * Where focus lands after a switch: the pressed button goes, so the new Default label takes it.
+ * A request is used once, and dropped as soon as focus moves anywhere else, so a later switch (made
+ * in another tab, say) never pulls focus back to this list.
+ */
 type SwitchFocus = { id: string; on: "label" | "button" } | null
 
 function HouseholdLine({
@@ -33,20 +37,26 @@ function HouseholdLine({
 	focus,
 	pending,
 	onMakeDefault,
+	onFocusTaken,
 }: {
 	household: HouseholdSummary
 	focus: SwitchFocus
 	pending: boolean
 	onMakeDefault(): void
+	onFocusTaken(): void
 }) {
 	const label = useRef<HTMLSpanElement>(null)
 	const button = useRef<HTMLButtonElement>(null)
 	const mine = focus?.id === household.householdId
 	useEffect(() => {
 		if (!mine) return
-		if (household.isDefault && focus?.on === "label") label.current?.focus()
-		if (!household.isDefault && focus?.on === "button") button.current?.focus()
-	}, [mine, focus, household.isDefault])
+		const target = household.isDefault
+			? focus?.on === "label" && label.current
+			: focus?.on === "button" && button.current
+		if (!target) return
+		target.focus()
+		onFocusTaken()
+	}, [mine, focus, household.isDefault, onFocusTaken])
 	return (
 		<Row
 			leading={<Icon name="household" size="md" className="text-label-secondary" />}
@@ -59,6 +69,7 @@ function HouseholdLine({
 					<span
 						ref={label}
 						tabIndex={-1}
+						data-switch-focus={household.householdId}
 						className="shrink-0 rounded-sm text-caption text-label-secondary"
 					>
 						Default
@@ -66,6 +77,7 @@ function HouseholdLine({
 				) : (
 					<Button
 						ref={button}
+						data-switch-focus={household.householdId}
 						variant="ordinary"
 						size="sm"
 						className="min-h-(--touch-target) shrink-0 desktop:min-h-8"
@@ -86,13 +98,24 @@ function Households() {
 	const { run, pending } = useRunAction("set_default_household")
 	const [focus, setFocus] = useState<SwitchFocus>(null)
 	const [said, setSaid] = useState("")
+	const focusTaken = useCallback(() => setFocus(null), [])
+	useEffect(() => {
+		if (!focus) return
+		const moved = (event: FocusEvent) => {
+			const target = event.target instanceof HTMLElement ? event.target : null
+			if (target?.dataset.switchFocus !== focus.id) setFocus(null)
+		}
+		document.addEventListener("focusin", moved)
+		return () => document.removeEventListener("focusin", moved)
+	}, [focus])
 	const makeDefault = async (household: HouseholdSummary) => {
 		const id = household.householdId
 		setSaid("")
 		setFocus({ id, on: "label" })
 		const result = await run({ householdId: id })
 		if (result.ok) setSaid(`${household.name} is now your default household.`)
-		else setFocus({ id, on: "button" })
+		// The button stays: it takes focus back, unless focus has moved on meanwhile.
+		else setFocus((now) => (now?.id === id ? { id, on: "button" } : now))
 	}
 	return (
 		<Loaded value={households} rows={1}>
@@ -110,6 +133,7 @@ function Households() {
 									focus={focus}
 									pending={pending}
 									onMakeDefault={() => void makeDefault(household)}
+									onFocusTaken={focusTaken}
 								/>
 							))}
 						</Group>

@@ -57,4 +57,5 @@
   household at run time, which is the one their screen shows (it follows a switch live).
 - Consequence: `leave_household` now needs input, so the palette no longer lists it (it lists only
   actions that need none). Make default keeps keyboard focus (the new Default label takes it) and
-  says the switch in a status region.
+  says the switch in a status region. That focus is used once and dropped as soon as focus moves
+  anywhere else, so a later switch from another tab never pulls focus back to the list.

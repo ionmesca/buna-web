@@ -5,6 +5,7 @@ import "../../../design-system/styles/app.css"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { api } from "@/backend"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
@@ -145,8 +146,54 @@ describe("household", () => {
 					m.userId === world.seeded.userIds.chris,
 			)
 		expect(lindqvist?.isDefault).toBe(true)
+		// That focus is used once: after the person moves on, a switch made elsewhere (another tab
+		// going back and forth) never pulls focus back to the list.
+		const exportData = screen.getByRole("button", { name: "Export my data" })
+		exportData.element().focus()
+		await switchElsewhere(world, world.seeded.householdId, "Make Lindqvist Table the default")
+		await switchElsewhere(world, world.settings.otherHouseholdId, "Make Ana's Kitchen the default")
+		await expect.element(exportData).toHaveFocus()
+	})
+
+	test("moving on while Make default is still saving keeps focus where the person put it", async () => {
+		const { screen } = await open("account", {
+			signedInAs: "chris",
+			latencyMs: 150,
+			before: (w) =>
+				w.fake.db.insert("householdMembers", {
+					householdId: w.settings.otherHouseholdId,
+					userId: w.seeded.userIds.chris,
+					role: "member",
+				}),
+		})
+		const households = screen.getByRole("region", { name: "Households" })
+		await households.getByRole("button", { name: "Make Lindqvist Table the default" }).click()
+		const exportData = screen.getByRole("button", { name: "Export my data" })
+		exportData.element().focus()
+		await expect
+			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
+			.toBeVisible()
+		await settle()
+		await expect.element(exportData).toHaveFocus()
+		await expect
+			.element(screen.getByRole("status").filter({ hasText: "default household" }))
+			.toHaveTextContent("Lindqvist Table is now your default household.")
 	})
 })
+
+/** Another tab makes `householdId` the default; resolves once this screen shows it. */
+async function switchElsewhere(
+	world: ReturnType<typeof createSettingsWorld>,
+	householdId: string,
+	shown: string,
+) {
+	await world.fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+	await expect.element(page.getByRole("button", { name: shown })).toBeVisible()
+	await settle()
+}
+
+/** Lets effects that follow a render run before a focus assertion reads the result. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 describe("connected apps", () => {
 	test("a manual token is copied once and never shown in full; revoking asks first", async () => {
