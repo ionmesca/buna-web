@@ -1,0 +1,64 @@
+// Chat's actions (metadata only; handlers load on first use, so the catalogue never pulls Chat into
+// the first chunk). Names: ask_buna, stop_reply and new_chat are web verbs (the MCP surface has no
+// chat tool); accept_recommendation runs the backend action a recommendation card carries.
+import { defineAction } from "@/actions"
+import { acceptRecommendationInput, askBunaInput, noInput } from "./inputs"
+
+export const askBuna = defineAction({
+	name: "ask_buna",
+	title: "Ask Buna",
+	description:
+		"Use when the person wants to tell or ask Buna something in their own words: plan meals, change the list, ask about a recipe. Buna may change things; each change comes back as a receipt with Undo. Resolves once Buna has taken the message; the reply streams into Chat.",
+	phase: "plan",
+	input: askBunaInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "key",
+	untrusted: true,
+	load: () => import("../handlers/ask-buna"),
+})
+
+export const stopReply = defineAction({
+	name: "stop_reply",
+	title: "Stop the reply",
+	description:
+		"Use when the person wants Buna to stop writing the reply it is streaming. Anything Buna already changed stays, with its own Undo.",
+	phase: "ui",
+	input: noInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	load: () => import("../handlers/stop-reply"),
+})
+
+export const newChat = defineAction({
+	name: "new_chat",
+	title: "Start a new chat",
+	description:
+		"Use when the person wants a fresh start with Buna: files the current chat to History and clears the room. Household memory stays as it is.",
+	phase: "ui",
+	input: noInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	load: () => import("../handlers/new-chat"),
+})
+
+export const acceptRecommendation = defineAction({
+	name: "accept_recommendation",
+	title: "Add a suggestion to the plan",
+	description:
+		"Use when the person wants a recipe Buna recommended in Chat on the plan, on the day and meal Buna suggested unless they name another. Only for cards that offer it.",
+	phase: "plan",
+	input: acceptRecommendationInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "undo",
+	idempotent: "natural",
+	load: () => import("../handlers/accept-recommendation"),
+})
+
+export const chatActionList = [askBuna, stopReply, newChat, acceptRecommendation] as const

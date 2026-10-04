@@ -1,8 +1,8 @@
-// The shared draft's expected behaviour (P0.3 stub; S8 drops .fails as it implements).
+// The shared draft's behaviour, through the domain interface.
 import { expect, test } from "vitest"
 import { createChatDraft } from "./index"
 
-test.fails("one draft is shared: what one composer types, the other shows, until it is sent", () => {
+test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
 	const draft = createChatDraft()
 	const seen: string[] = []
 	draft.subscribe(() => seen.push(draft.get()))
@@ -10,4 +10,30 @@ test.fails("one draft is shared: what one composer types, the other shows, until
 	expect(draft.get()).toBe("Plan the next three dinners")
 	draft.clear()
 	expect(seen).toEqual(["Plan the next three dinners", ""])
+})
+
+test("the draft survives a reload on this device, and a blocked storage keeps it in memory", () => {
+	const store = new Map<string, string>()
+	const storage = {
+		getItem: (key: string) => store.get(key) ?? null,
+		setItem: (key: string, value: string) => void store.set(key, value),
+		removeItem: (key: string) => void store.delete(key),
+	}
+	createChatDraft(storage).set("Something with squash")
+	expect(createChatDraft(storage).get()).toBe("Something with squash")
+
+	const blocked = {
+		getItem: () => {
+			throw new Error("blocked")
+		},
+		setItem: () => {
+			throw new Error("blocked")
+		},
+		removeItem: () => {
+			throw new Error("blocked")
+		},
+	}
+	const draft = createChatDraft(blocked)
+	draft.set("Still here")
+	expect(draft.get()).toBe("Still here")
 })
