@@ -316,6 +316,22 @@ test("the cart adds what the pantry lacks, then stands down; the recipe is on sc
 	expect(harness.screen.read().data.recipe).toMatchObject({ missing: 0 })
 })
 
+test("while it loads, the row it was opened from already names it, so C cooks it rather than nothing", async () => {
+	harness = readHarness({ latencyMs: 400 })
+	const seed = { title: "Lemony chickpea stew", recipeId: harness.recipes.stew }
+	const screen = await open(harness.recipes.stew, { seed, plan: PLANNED, servings: 2 })
+	expect(screen.getByRole("button", { name: "Start cooking" }).elements()).toHaveLength(0)
+	expect(harness.screen.read().data.recipe).toEqual({
+		...seed,
+		slotId: "slot_dinner",
+		missing: 0,
+		servings: 2,
+	})
+	// Loaded, the page's own record takes over (the same recipe and meal).
+	await expect.element(screen.getByRole("button", { name: "Start cooking" })).toBeVisible()
+	expect(harness.screen.read().data.recipe).toMatchObject({ ...seed, slotId: "slot_dinner" })
+})
+
 test("an add that stops partway, and can't be taken back, keeps the cart for the rest", async () => {
 	const handlers = withRecipeNeighbours(fakeHandlers)
 	const addItem = handlers["shoppingItems:addItem"]
