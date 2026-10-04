@@ -1,5 +1,5 @@
 // The empty room (native AgentChatView's empty state) and the gates. Empty: the sparkle, "Ask
-// Buna", one teaching line, and today's nudges as ready-to-send prompts when the backend has any.
+// Buna", and today's nudges as ready-to-send prompts, or one teaching line when there are none.
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
 
@@ -27,14 +27,23 @@ export function ThreadSkeleton({ inset = true }: { inset?: boolean }) {
 export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 	const signals = useProactiveSignals(false)
 	const nudges: ProactiveSignal[] = signals.status === "ready" ? signals.data : []
+	// Native's idle hero: centred in the room, the title at the large-title size, and the nudges in
+	// place of the teaching line when there are any (never both, never the line for a blink first).
+	const teach = signals.status !== "loading" && nudges.length === 0
 	return (
-		<div className="flex flex-col items-center gap-xl pb-xl">
-			<EmptyState
-				icon="sparkles"
-				title="Ask Buna"
-				message="Plan meals, build the list, ask what's for dinner."
-				className="pt-16"
-			/>
+		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
+			<div className="flex flex-col items-center gap-sm px-xl text-center">
+				{/* Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font. */}
+				<span className="text-[calc(32px/1.3)] text-label-secondary">
+					<Icon name="sparkles" />
+				</span>
+				<h2 className="text-title text-label-primary">Ask Buna</h2>
+				{teach ? (
+					<p className="max-w-[34ch] text-balance text-subtitle text-label-secondary">
+						Plan meals, build the list, ask what's for dinner.
+					</p>
+				) : null}
+			</div>
 			{nudges.length > 0 ? (
 				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
 					{nudges.map((nudge) => (

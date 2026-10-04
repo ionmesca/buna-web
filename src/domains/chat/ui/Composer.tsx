@@ -126,7 +126,7 @@ function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKi
 		const el = field.current
 		if (!onSlot.current || !el) return
 		onSlot.current = false
-		if (!el.form?.contains(document.activeElement)) el.focus()
+		if (!el.form?.contains(document.activeElement)) el.focus({ preventScroll: true })
 	}, [field, kind])
 	return {
 		// A removed element fires no blur, so a focused control that left still counts as "on".
@@ -174,6 +174,11 @@ export function Composer({
 	const kind = slotKind(streaming, canSend, voice !== undefined)
 	const slotFocus = useSlotFocus(field, kind)
 	useAutoGrow(field, draft)
+	// Not the autoFocus attribute: its focus() scrolls every scroller above the field to reach it,
+	// and that once lifted the whole desktop frame. The field is already where it belongs.
+	useLayoutEffect(() => {
+		if (autoFocus) field.current?.focus({ preventScroll: true })
+	}, [autoFocus])
 
 	const send = () => {
 		if (!text || disabled) return
@@ -217,8 +222,6 @@ export function Composer({
 				onKeyDown={onKeyDown}
 				placeholder="Ask Buna"
 				aria-label="Ask Buna"
-				// biome-ignore lint/a11y/noAutofocus: the room and the panel exist to be typed into
-				autoFocus={autoFocus}
 				disabled={disabled}
 				enterKeyHint="send"
 				className={cn(

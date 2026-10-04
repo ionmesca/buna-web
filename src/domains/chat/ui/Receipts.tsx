@@ -184,7 +184,9 @@ export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupPro
 	// The run the strip may undo: none for an undo receipt, or a past sitting's read-only card.
 	const runId = group.showsUndo && onUndo ? group.runId : ""
 	return (
-		<div className={cn("flex flex-col gap-sm", ENTER)}>
+		// At most the Ask panel's width (the prototype): in the wide desktop room a card stretched to
+		// the column puts its mark and its undo far from its title. Narrower frames never reach it.
+		<div className={cn("flex max-w-(--ask-panel-width) flex-col gap-sm", ENTER)}>
 			{group.primary.map((change) => (
 				<PrimaryCard key={change.id} change={change} runId={runId} undone={undone} />
 			))}

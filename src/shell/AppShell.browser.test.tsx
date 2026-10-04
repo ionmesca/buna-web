@@ -4,6 +4,7 @@
 // (Cook's step) would have taken the person straight back.
 import "@/design-system/styles/app.css"
 import {
+	type AnyRouter,
 	createMemoryHistory,
 	createRootRoute,
 	createRoute,
@@ -12,15 +13,51 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router"
 import { useEffect } from "react"
-import { expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { ActionsProvider, createRegistry, createRunner } from "@/actions"
+import { ActionsProvider, createRegistry, createRunner, type Runner } from "@/actions"
 import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
+import { createFakeVoice } from "@/backend/fake/voice"
 import { observeConnection } from "@/backend/query"
-import { createScreenContext, ScreenContextProvider } from "@/context"
+import { loadVoiceAdapters } from "@/backend/voice-live"
+import { createScreenContext, ScreenContextProvider, type ScreenContextStore } from "@/context"
+import { AskContent, ChatScope } from "@/domains/chat"
+import { VoiceHost } from "@/domains/voice"
+import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
 import { shellActions } from "./actions"
+import type { ShellSlots } from "./slots"
+import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
+
+afterEach(() => {
+	vi.unstubAllEnvs()
+	vi.unstubAllGlobals()
+	localStorage.clear()
+})
+
+function renderShell(
+	router: AnyRouter,
+	{
+		runtime,
+		screen,
+		runner,
+	}: { runtime: BackendRuntime; screen: ScreenContextStore; runner: Runner },
+	slots: ShellSlots = { SessionGate: PassThroughGate },
+) {
+	return render(
+		<BackendProvider runtime={runtime}>
+			<ScreenContextProvider store={screen}>
+				<ActionsProvider runner={runner}>
+					<ShellSlotsProvider slots={slots}>
+						<RouterProvider router={router} />
+					</ShellSlotsProvider>
+				</ActionsProvider>
+			</ScreenContextProvider>
+		</BackendProvider>,
+	)
+}
 
 test("leaving a cover keeps it drawn once, unframed, until the next page is ready", async () => {
 	const fake = createFakeBackend()
@@ -79,15 +116,7 @@ test("leaving a cover keeps it drawn once, unframed, until the next page is read
 		history: createMemoryHistory({ initialEntries: ["/recipes/r1/cook"] }),
 	})
 
-	const view = await render(
-		<BackendProvider runtime={runtime}>
-			<ScreenContextProvider store={screen}>
-				<ActionsProvider runner={runner}>
-					<RouterProvider router={router} />
-				</ActionsProvider>
-			</ScreenContextProvider>
-		</BackendProvider>,
-	)
+	const view = await renderShell(router, { runtime, screen, runner })
 	await expect.element(view.getByRole("heading", { name: "Cook" })).toBeVisible()
 	expect(document.querySelector("[data-shell]")).toBeNull()
 	expect(cookMounts).toBe(1)
@@ -104,4 +133,121 @@ test("leaving a cover keeps it drawn once, unframed, until the next page is read
 	await expect.element(view.getByRole("heading", { name: "Shopping" })).toBeVisible()
 	expect(document.querySelector("[data-shell]")).not.toBeNull()
 	expect(router.state.location.pathname).toBe("/shopping")
+})
+
+async function dockedAsk(height: number) {
+	await page.viewport(1440, height)
+	localStorage.clear()
+	const world = chatWorld()
+	// Use the existing voice seam's fake pair: the pill is real, with no microphone or model.
+	const voice = createFakeVoice({ autoStart: true })
+	vi.stubEnv("VITE_FAKE_BACKEND", "1")
+	vi.stubGlobal("__bunaVoice", voice)
+	vi.stubGlobal("BUNA_CONFIG", { voice: "on", convexUrl: "http://127.0.0.1:3210" })
+	localStorage.setItem("buna.voice.consent.acceptedAt", String(world.runtime.clock.now()))
+	expect(await loadVoiceAdapters({ mode: "fake", backend: { client: world.fake.client } })).toBe(
+		voice,
+	)
+	const session = world.fake.db.all("agentSessions").find((row) => !row.filedAt)
+	expect(session).toBeDefined()
+	// Enough saved replies to overflow the thread even in the normal desktop window.
+	for (let i = 0; i < 16; i++) {
+		world.fake.db.insert("agentChatMessages", {
+			sessionId: session?._id,
+			role: "assistant",
+			content: `Meal idea ${i + 1}: roasted vegetables with lentils and a lemon dressing.`,
+			createdAt: world.runtime.clock.now() - 1000 + i,
+			appliedActions: [],
+			results: [],
+		})
+	}
+	const root = createRootRoute({
+		component: () => (
+			<AppShell>
+				<Outlet />
+			</AppShell>
+		),
+	})
+	const plan = createRoute({
+		getParentRoute: () => root,
+		path: "/plan",
+		component: () => <h1>Plan</h1>,
+	})
+	const router = createRouter({
+		routeTree: root.addChildren([plan]),
+		history: createMemoryHistory({ initialEntries: ["/plan?ask=1"] }),
+	})
+	await renderShell(router, world, {
+		SessionGate: PassThroughGate,
+		AskContent,
+		ChatScope,
+		VoiceHost,
+	})
+	await world.settle()
+	await expect
+		.poll(async () => (await world.runner.run("talk_to_buna", {}, { source: "pointer" })).ok)
+		.toBe(true)
+	await expect.element(page.getByText("Listening…", { exact: true })).toBeVisible()
+	const field = page.getByRole("textbox", { name: "Ask Buna" })
+	await userEvent.fill(field, "one\ntwo\nthree\nfour\nfive")
+	await expect.element(field).toHaveValue("one\ntwo\nthree\nfour\nfive")
+	await Promise.all(
+		document
+			.getAnimations()
+			.filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+			.map((animation) => animation.finished),
+	)
+	const panel = page.getByRole("complementary", { name: "Ask Buna" }).element() as HTMLElement
+	const desktop = document.querySelector<HTMLElement>('[data-shell="desktop"]') as HTMLElement
+	expect(getComputedStyle(panel).position, "the panel is docked, not floating").toBe("static")
+	expect(desktop.getBoundingClientRect().height).toBe(height)
+	return { panel, desktop, field }
+}
+
+test("in a short desktop window, Tab reaches Send without scrolling the clipped frame", async () => {
+	const { panel, desktop, field } = await dockedAsk(180)
+	panel.scrollTop = 0
+	;(field.element() as HTMLElement).focus()
+	await expect.element(field).toHaveFocus()
+	expect(desktop.scrollTop).toBe(0)
+	expect(desktop.scrollLeft).toBe(0)
+	await userEvent.keyboard("{Tab}")
+	const send = page.getByRole("button", { name: "Send", exact: true })
+	await expect.element(send).toHaveFocus()
+	const rect = send.element().getBoundingClientRect()
+	expect(rect.top).toBeGreaterThanOrEqual(0)
+	expect(
+		rect.bottom,
+		"all of Send must be inside the viewport after keyboard focus",
+	).toBeLessThanOrEqual(window.innerHeight)
+	expect(rect.left).toBeGreaterThanOrEqual(0)
+	expect(rect.right).toBeLessThanOrEqual(window.innerWidth)
+	// A document scroll can put Send's box inside the viewport while the frame still clips it.
+	expect(rect.bottom, "Send must also clear the desktop frame's clipped edge").toBeLessThanOrEqual(
+		desktop.getBoundingClientRect().bottom,
+	)
+	expect(
+		send
+			.element()
+			.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)),
+		"Send is visible at its centre, not hidden by a clipping ancestor",
+	).toBe(true)
+	expect(panel.scrollTop, "the panel reveals its composer").toBeGreaterThan(0)
+	expect(desktop.scrollTop).toBe(0)
+	expect(desktop.scrollLeft).toBe(0)
+})
+
+test("at a normal desktop height, the thread scrolls and the Ask panel fits without scrolling", async () => {
+	const { panel, desktop } = await dockedAsk(900)
+	const thread = page.getByRole("list", { name: "Conversation" }).element()
+		.parentElement as HTMLElement
+	expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight)
+	expect(panel.scrollTop).toBe(0)
+	expect(thread.scrollHeight).toBeGreaterThan(thread.clientHeight)
+	thread.scrollTop = 0
+	thread.scrollTop = 120
+	await expect.poll(() => thread.scrollTop).toBe(120)
+	expect(panel.scrollTop).toBe(0)
+	expect(desktop.scrollTop).toBe(0)
+	expect(desktop.scrollLeft).toBe(0)
 })

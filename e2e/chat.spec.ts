@@ -82,6 +82,10 @@ test("a turn: the reply brings its receipt, Undo puts it back, and a receipt ope
 	await undo.click()
 	await expect(after.getByRole("button", { name: "Undone", exact: true })).toBeDisabled()
 	await expect(after.getByText("Reverted")).toBeVisible()
+	// Read to the end, New chat and History are still in reach (native pins its top bar).
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+	await expect(page.getByRole("button", { name: "New chat" })).toBeInViewport()
+	await expect(page.getByRole("button", { name: "History" })).toBeInViewport()
 })
 
 test("a plan receipt leads the Plan as its strip, and the strip's Undo takes the meal back", async ({

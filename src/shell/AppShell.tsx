@@ -46,7 +46,7 @@ function useShortcuts(on: boolean) {
 function DesktopFrame({ children }: { children: ReactNode }) {
 	const askOpen = useAskOpen()
 	return (
-		<div data-shell="desktop" className="flex h-dvh overflow-hidden bg-background">
+		<div data-shell="desktop" className="flex h-dvh overflow-clip bg-background">
 			<Sidebar />
 			<main id="main" className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto">
 				{children}

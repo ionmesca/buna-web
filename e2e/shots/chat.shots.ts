@@ -13,9 +13,10 @@ const undoButtons = (page: Page) => thread(page).getByRole("button", { name: /^U
 /** The composer and the loaded thread (or the empty room), so counts are taken after the load. */
 async function settled(page: Page) {
 	await expect(page.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
-	const empty = page.getByText("Plan meals, build the list, ask what's for dinner.")
+	// The empty room's own marker: the Ask panel and sheet carry an "Ask Buna" heading too.
+	const empty = page.locator("[data-chat-empty]")
 	// While the page loads the thread is an empty list; wait for a row.
-	await expect(thread(page).getByRole("listitem").first().or(empty)).toBeVisible()
+	await expect(thread(page).getByRole("listitem").or(empty).first()).toBeVisible()
 }
 
 type VoiceWindow = Window & {

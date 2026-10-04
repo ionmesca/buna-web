@@ -127,7 +127,8 @@ export function Results({
 	onAccept?: (result: ChatResult) => Promise<unknown>
 }) {
 	return (
-		<div className="flex flex-col gap-sm">
+		// The receipts' cap (Receipts.tsx): the Ask panel's width, so Use stays near its suggestion.
+		<div className="flex max-w-(--ask-panel-width) flex-col gap-sm">
 			{results.map((result) => (
 				<ResultCard key={result.id} result={result} onAccept={onAccept} />
 			))}

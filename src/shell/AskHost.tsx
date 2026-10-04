@@ -56,8 +56,10 @@ export function AskPanel() {
 			onKeyDown={(event) => {
 				if (event.key === "Escape" && !event.defaultPrevented) close()
 			}}
+			// The thread scrolls itself; the panel scrolls only in a window too short for its header,
+			// voice pill and composer, so focus reaches Send without scrolling the clipped frame.
 			className={cn(
-				"z-20 flex w-(--ask-panel-width) shrink-0 flex-col bg-background",
+				"z-20 flex w-(--ask-panel-width) shrink-0 flex-col overflow-y-auto overscroll-contain bg-background",
 				"fixed top-sm right-sm bottom-sm rounded-panel shadow-[var(--shadow-hairline),var(--shadow-pop)]",
 				"ask-docked:static ask-docked:h-dvh ask-docked:rounded-none ask-docked:border-l-(length:--hairline) ask-docked:border-divider ask-docked:shadow-none",
 			)}

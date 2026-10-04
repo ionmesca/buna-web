@@ -33,6 +33,7 @@ function ChatRoute() {
 	return (
 		<ScreenFrame
 			title={session ? "Past chat" : "Chat"}
+			pinActions
 			actions={<ChatRoomActions frame={frame} onSession={onSession} />}
 		>
 			<ChatRoom session={session} frame={frame} onSession={onSession} />

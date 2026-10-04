@@ -196,6 +196,32 @@ describe("Chat", () => {
 		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
 	})
 
+	test("the field takes focus on arrival without scrolling what holds it", async () => {
+		// The desktop frame once scrolled up 240 px when a focus() reached for a field off-screen.
+		const frame = (
+			<div data-testid="holder" className="h-[400px] overflow-hidden">
+				<div className="h-[1200px]" />
+				<ChatSurface frame="panel" />
+			</div>
+		)
+		await mount({}, frame)
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		expect(page.getByTestId("holder").element().scrollTop).toBe(0)
+	})
+
+	test("a taller composer stack (a call's pill) keeps a thread read to the end at its end", async () => {
+		await mount()
+		const scroller = conversation().element().parentElement as HTMLElement
+		const atEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1
+		expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+		await expect.poll(atEnd).toBe(true)
+		const field = page.getByRole("textbox", { name: "Ask Buna" }).element() as HTMLElement
+		const pill = document.createElement("div")
+		pill.style.height = "120px"
+		field.closest("form")?.before(pill)
+		await expect.poll(atEnd).toBe(true)
+	})
+
 	test("words a check refuses before sending come back to the field", async () => {
 		await mount()
 		const field = page.getByRole("textbox", { name: "Ask Buna" })
@@ -400,7 +426,15 @@ describe("Chat", () => {
 		await expect.poll(() => history.location.pathname).toBe("/settings/keys")
 	})
 
-	test("an empty room offers today's nudges, and one tap asks", async () => {
+	const teaching = "Plan meals, build the list, ask what's for dinner."
+
+	test("an empty room with no nudges teaches in one line", async () => {
+		await mount({ seed: false })
+		await expect.element(page.getByRole("heading", { name: "Ask Buna" })).toBeVisible()
+		await expect.element(page.getByText(teaching)).toBeVisible()
+	})
+
+	test("an empty room offers today's nudges in place of that line, and one tap asks", async () => {
 		const signals = [
 			{
 				id: "s1",
@@ -410,11 +444,11 @@ describe("Chat", () => {
 			},
 		]
 		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
-		await expect
-			.element(page.getByText("Plan meals, build the list, ask what's for dinner."))
-			.toBeVisible()
+		const nudge = page.getByRole("button", { name: "Next week has no dinners yet" })
+		await expect.element(nudge).toBeVisible()
+		await expect.element(page.getByText(teaching)).not.toBeInTheDocument()
 		await shot("empty")
-		await page.getByRole("button", { name: "Next week has no dinners yet" }).click()
+		await nudge.click()
 		await expect.element(said("Plan dinners for next week")).toBeVisible()
 	})
 
