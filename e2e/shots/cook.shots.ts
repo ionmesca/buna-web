@@ -1,6 +1,9 @@
 // Cook and Done on the seeded lane (S7), from e2e/seed/cook.ts: a step with its chips and a timer
-// to start, two timers running, the phone's Steps sheet, the handoff between the seed lunch's two
-// dishes, and Done for the pancakes' 12th cook. The ids are looked up as the owner at load time.
+// to start, two timers running, a timer run out, the phone's Steps sheet, Done for the rice's first
+// cook (before the handoff cooks it), the handoff between the seed lunch's two dishes, and Done for
+// the pancakes' 12th cook. The ids are looked up as the owner at load time. The 31st cook's capped
+// tally and the side sheet between phone and rail are in Cook's fake-household shots
+// (src/domains/cook/ui/cook.shots.browser.test.tsx), which need no extra seed.
 
 import type { Page } from "@playwright/test"
 import { COOK_DAY_OFFSET } from "../seed/cook.ts"
@@ -52,6 +55,22 @@ export const shots: Shot[] = [
 		},
 	},
 	{
+		name: "cook-timer-finished",
+		path: `/recipes/${pancakes}/cook?step=3`,
+		setup: async (page) => {
+			await fresh(page)
+			await page.getByRole("button", { name: /Start First side timer/ }).click()
+			// The cook is saved in this browser; its timer is moved back so it has run out.
+			await page.evaluate((key) => {
+				const saved = JSON.parse(localStorage.getItem(key) ?? "{}")
+				for (const timer of saved.timers ?? []) timer.endsAt = Date.now() - 1_000
+				localStorage.setItem(key, JSON.stringify(saved))
+			}, `buna.cook.recipe.${pancakes}`)
+			await page.reload()
+			await page.getByRole("button", { name: /First side timer done/ }).waitFor()
+		},
+	},
+	{
 		name: "cook-phone-steps-sheet",
 		path: `/recipes/${pancakes}/cook?step=2`,
 		only: "phone",
@@ -59,6 +78,7 @@ export const shots: Shot[] = [
 			await page.getByRole("button", { name: "Steps and ingredients" }).click()
 		},
 	},
+	{ name: "done-first-cook", path: `/recipes/${rice}/done` },
 	{
 		name: "cook-handoff",
 		path: `${riceAtLunch}&step=3`,
