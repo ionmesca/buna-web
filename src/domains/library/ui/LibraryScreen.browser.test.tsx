@@ -2,7 +2,7 @@
 // a new collection with Undo, filing from a card's menu, archive with Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { useState } from "react"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import {
@@ -10,6 +10,7 @@ import {
 	type LibraryAppOptions,
 } from "../../../../fixtures/household/library-app"
 import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
+import { RestOfLibrary } from "./RecipeGrid"
 
 function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 	const [search, setSearch] = useState<LibrarySearch>(initial)
@@ -39,7 +40,7 @@ describe("Library", () => {
 		await expect.element(shelves.getByText("Weeknight favourites")).toBeVisible()
 		await expect.element(shelves.getByText("Cooked")).toBeVisible()
 		await expect.element(shelves.getByText("Archived")).toBeVisible()
-		await expect.element(shelves.getByText("2 need you")).toBeVisible()
+		await expect.element(shelves.getByText("1 needs you")).toBeVisible()
 		await expect.element(screen.getByRole("link", { name: /Tomato and bread soup/ })).toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: /^Review\. Lentil curry/ }))
@@ -110,5 +111,34 @@ describe("Library", () => {
 		)
 		await screen.getByRole("button", { name: "Import" }).click()
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).toBeVisible()
+	})
+
+	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {
+		const { app, screen } = await open({ noImports: true })
+		for (const id of Object.values(app.library?.recipes ?? {}))
+			await app.runner.run("delete_recipe", { id }, { source: "test" })
+		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
+		const shelves = screen.getByRole("region", { name: "Collections" })
+		await expect.element(shelves.getByText("Archived")).toBeVisible()
+	})
+
+	test("when a later page fails, the grid says the rest didn't come and Retry asks again", async () => {
+		const loadMore = vi.fn()
+		const screen = await render(
+			<RestOfLibrary
+				library={{
+					status: "ready",
+					items: [],
+					hasMore: true,
+					loadingMore: false,
+					moreError: { code: "server_error", message: "Something failed" },
+					reconnecting: false,
+					loadMore,
+				}}
+			/>,
+		)
+		await expect.element(screen.getByText("Couldn't load the rest of your library")).toBeVisible()
+		await screen.getByRole("button", { name: "Retry" }).click()
+		expect(loadMore).toHaveBeenCalledOnce()
 	})
 })

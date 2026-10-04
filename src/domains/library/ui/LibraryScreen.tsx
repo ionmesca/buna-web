@@ -21,7 +21,7 @@ import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
 import { LibraryToolbar } from "./LibraryToolbar"
-import { GridSkeleton, RecipeGrid } from "./RecipeGrid"
+import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import { Shelves } from "./Shelves"
 import type { LibrarySearch } from "./search"
 
@@ -126,9 +126,10 @@ function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBody
 	const shelves = collections.status === "ready" ? collections.data : []
 	const query = search.q ?? ""
 	const browsing = !query.trim() && filterCount(filter) === 0
-	const active = library.items.filter((recipe) => !recipe.archived)
-	if (active.length === 0 && jobs.length === 0 && !library.hasMore && browsing)
-		return <EmptyLibrary onImport={onImport} />
+	// Doors alone only when there is nothing at all; with only archived recipes the rail stays, so
+	// Archived (and Restore) can still be reached.
+	const nothing = library.items.length === 0 && jobs.length === 0 && !library.hasMore
+	if (nothing && browsing) return <EmptyLibrary onImport={onImport} />
 	const visible = visibleRecipes(library.items, query, filter)
 	return (
 		<div className="flex flex-col gap-xl">
@@ -153,6 +154,8 @@ function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBody
 						message="Try a different search, or clear your filters."
 						className="pt-xl"
 					/>
+				) : visible.length === 0 && jobs.length === 0 && !library.hasMore ? (
+					<EmptyLibrary onImport={onImport} />
 				) : (
 					<RecipeGrid
 						recipes={visible}
@@ -164,6 +167,7 @@ function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBody
 						onPickCollections={onPick}
 					/>
 				)}
+				<RestOfLibrary library={library} />
 			</section>
 		</div>
 	)

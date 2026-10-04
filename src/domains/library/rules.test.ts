@@ -95,18 +95,21 @@ describe("an import row", () => {
 	})
 })
 
-test("the imports card puts blocked rows first, then work in flight, then reviews", () => {
+test("the imports card names what the person owes first, then work in flight, then reviews", () => {
 	const rows = (jobs: Partial<ImportJob>[]) => jobs.map((fields) => importRow(job(fields), NOW))
-	expect(importsSummary(rows([{ status: "failed" }, { status: "review" }]))).toEqual({
+	const owed = { status: "failed", failureKind: "login_blocked", platform: "instagram" } as const
+	expect(importsSummary(rows([owed, { status: "failed" }, { status: "review" }]))).toEqual({
 		line: "1 needs you",
-		needsYou: 2,
+		needsYou: 1,
 	})
-	expect(importsSummary(rows([{ status: "pending" }, { status: "pending" }])).line).toBe(
-		"2 importing",
-	)
+	expect(importsSummary(rows([{ status: "failed" }, { status: "pending" }]))).toEqual({
+		line: "1 importing",
+		needsYou: 0,
+	})
 	expect(importsSummary(rows([{ status: "review" }, { status: "review" }])).line).toBe(
 		"2 to review",
 	)
+	expect(importsSummary(rows([{ status: "failed" }])).line).toBe("All caught up")
 	expect(importsSummary([]).line).toBe("All caught up")
 })
 

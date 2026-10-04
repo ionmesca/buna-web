@@ -12,7 +12,7 @@ import { recipeCountLine } from "../rules"
 import { shelfCards } from "../shelves"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionPicker } from "./CollectionPicker"
-import { GridSkeleton, RecipeGrid } from "./RecipeGrid"
+import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 
 /** The frame the route wraps the page in (the shell's ScreenFrame). */
 export type FrameComponent = (props: {
@@ -78,7 +78,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				) : null
 			}
 		>
-			<div className="flex flex-col gap-lg px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+			<div className="flex flex-col gap-lg px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
 				{library.status === "error" ? (
 					<EmptyState
 						icon="warning"
@@ -89,7 +89,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				) : (
 					<SkeletonGate loading={loading} skeleton={<GridSkeleton />}>
 						{shelf ? (
-							<>
+							<div className="flex flex-col gap-xl">
 								<p className="text-subtitle text-label-secondary">{recipeCountLine(shelf.count)}</p>
 								{shelf.members.length === 0 ? (
 									<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
@@ -106,7 +106,8 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 										onPickCollections={setPicking}
 									/>
 								)}
-							</>
+								<RestOfLibrary library={library} />
+							</div>
 						) : null}
 					</SkeletonGate>
 				)}

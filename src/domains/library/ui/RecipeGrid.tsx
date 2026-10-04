@@ -4,6 +4,8 @@
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { SkeletonCard } from "@/design-system/components/Skeleton"
+import { Button } from "@/design-system/primitives/button"
+import type { LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
@@ -72,6 +74,19 @@ export function GridSkeleton({ className }: { className?: string }) {
 			{[0, 1, 2, 3, 4, 5].map((index) => (
 				<SkeletonCard key={index} />
 			))}
+		</div>
+	)
+}
+
+/** Under a grid whose later pages failed: the recipes past this point didn't come, and Retry. */
+export function RestOfLibrary({ library }: { library: LibraryPages }) {
+	if (library.status !== "ready" || !library.moreError) return null
+	return (
+		<div role="alert" className="flex items-center justify-between gap-md px-0.5">
+			<p className="text-subtitle text-label-secondary">Couldn't load the rest of your library</p>
+			<Button variant="ordinary" size="sm" onClick={library.loadMore}>
+				Retry
+			</Button>
 		</div>
 	)
 }

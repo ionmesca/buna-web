@@ -203,16 +203,17 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 	}
 }
 
-/** The Imports card's line and badge: who needs the person first, then work in flight. */
+/** The Imports card's line and badge (native importsSubtitle): what the person owes (a caption or
+ *  the recipe's text), then work in flight, then reviews. A failed row is not owed; it rests. */
 export function importsSummary(rows: ImportRow[]): { line: string; needsYou: number } {
 	const count = (kinds: ImportRowKind[]) => rows.filter((row) => kinds.includes(row.kind)).length
-	const blocked = count(["needs_caption", "needs_text", "failed"])
+	const needsYou = count(["needs_caption", "needs_text"])
 	const working = count(["pulling", "retrying", "waiting"])
 	const ready = count(["ready"])
-	const needsYou = blocked + ready
-	if (blocked > 0) return { line: blocked === 1 ? "1 needs you" : `${blocked} need you`, needsYou }
-	if (working > 0) return { line: `${working} importing`, needsYou }
-	if (ready > 0) return { line: `${ready} to review`, needsYou }
+	if (needsYou > 0)
+		return { line: needsYou === 1 ? "1 needs you" : `${needsYou} need you`, needsYou }
+	if (working > 0) return { line: working === 1 ? "1 importing" : `${working} importing`, needsYou }
+	if (ready > 0) return { line: ready === 1 ? "1 to review" : `${ready} to review`, needsYou }
 	return { line: "All caught up", needsYou }
 }
 

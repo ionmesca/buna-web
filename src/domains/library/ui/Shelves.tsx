@@ -40,7 +40,7 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 							title="Imports"
 							count={imports.length}
 							coverUrls={imports.flatMap((job) => (job.imageUrl ? [job.imageUrl] : [])).slice(0, 4)}
-							glyph="importRecipe"
+							glyph="download"
 							subtitle={summary.line}
 							badgeCount={summary.needsYou}
 							href="/library/imports"
