@@ -3,6 +3,7 @@
 // whisper assigned from the rows actually on screen.
 import { expect, test } from "vitest"
 import {
+	durationLabel,
 	historyDays,
 	markDishGroups,
 	type PlanMeal,
@@ -185,4 +186,19 @@ test("a dish left alone by a filter reads as an ordinary row again", () => {
 	const [only] = markDishGroups([row({ key: "b", slotId: "x", dishCount: 3, dishOrder: 1 })])
 	expect(only?.dishGroup).toBeUndefined()
 	expect(subtitleOf(row({}), TODAY)).toBe("Dinner")
+})
+
+test("a duration reads in minutes and hours, and a loose end names its day", () => {
+	expect([durationLabel(35), durationLabel(120), durationLabel(140), durationLabel(0)]).toEqual([
+		"35 min",
+		"2 hr",
+		"2 hr 20 min",
+		undefined,
+	])
+	const past = {
+		...rowsFromSlot(slot({ _id: "p1", date: "2026-10-04" }))[0],
+		dishGroup: undefined,
+	} as PlanMeal
+	expect(subtitleOf(past, "2026-10-05")).toBe("Dinner")
+	expect(subtitleOf(past, "2026-10-05", true)).toBe("Yesterday · Dinner")
 })

@@ -1,0 +1,98 @@
+// What every Plan surface below the screen shares: today, how to open a meal or its swap, how to
+// run an action and how to move. The screen provides it; rows, cards, menus and sheets read it, so
+// none of them knows about routes or the runner's setup.
+import {
+	type ComponentProps,
+	createContext,
+	type MouseEvent,
+	type ReactNode,
+	useContext,
+} from "react"
+import type { ActionResult } from "@/actions"
+import { cn } from "@/design-system/cn"
+import type { Day } from "../days"
+import type { PlanMeal } from "../rows"
+
+export interface PlanHost {
+	today: Day
+	/** The resolve sheet for this meal (`?meal=`). */
+	openMeal(row: PlanMeal): void
+	openSwap(row: PlanMeal): void
+	/** The add-meal sheet, preset to a day and meal when given. */
+	openAddMeal(target?: { date?: Day; mealType?: PlanMeal["mealType"] }): void
+	/** Runs a Plan action by name as the pointer. */
+	run(name: string, input: unknown): Promise<ActionResult>
+	/** Client-side navigation to a same-origin path. */
+	navigate(to: string): void
+	/** The agent plans the week (opens Ask with the request). */
+	askAgent(): void
+}
+
+const Context = createContext<PlanHost | null>(null)
+
+export function PlanHostProvider({ host, children }: { host: PlanHost; children: ReactNode }) {
+	return <Context.Provider value={host}>{children}</Context.Provider>
+}
+
+export function usePlanHost(): PlanHost {
+	const host = useContext(Context)
+	if (!host) throw new Error("usePlanHost needs <PlanHostProvider> above it")
+	return host
+}
+
+/** An in-app link: a real anchor (new tab, copy link) that moves without a reload on a plain click. */
+export function PlanLink({
+	href,
+	className,
+	children,
+	...rest
+}: { href: string; className?: string; children: ReactNode } & Omit<ComponentProps<"a">, "href">) {
+	const { navigate } = usePlanHost()
+	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+			return
+		event.preventDefault()
+		navigate(href)
+	}
+	return (
+		<a href={href} onClick={onClick} className={cn(className)} {...rest}>
+			{children}
+		</a>
+	)
+}
+
+/**
+ * The body of a meal row or card: a link to the recipe while the meal is ahead and undecided, a
+ * button that opens the meal's sheet otherwise (native Meal.rowTapOpensRecipe).
+ */
+export function MealBody({
+	row,
+	href,
+	label,
+	className,
+	children,
+}: {
+	row: PlanMeal
+	href: string | undefined
+	label: string
+	className: string
+	children: ReactNode
+}) {
+	const host = usePlanHost()
+	if (href)
+		return (
+			<PlanLink href={href} className={className} aria-label={label}>
+				{children}
+			</PlanLink>
+		)
+	return (
+		<button
+			type="button"
+			className={className}
+			aria-label={label}
+			onClick={() => host.openMeal(row)}
+		>
+			{children}
+		</button>
+	)
+}

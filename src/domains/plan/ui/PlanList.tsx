@@ -1,0 +1,139 @@
+// Upcoming as a list (native ThisWeekView › Week): Today, then Upcoming ("Next N days"). Reaching
+// the end widens the window by a week, every time it is reached (a gap week never stops it); a
+// failed widening keeps the rows and offers Retry. Shared pieces: GroupHeader and RowList.
+import { type ReactNode, useEffect, useRef } from "react"
+import { SkeletonRow } from "@/design-system/components/Skeleton"
+import { Button } from "@/design-system/primitives/button"
+import type { PlanWindow } from "../data"
+import { dayDate } from "../days"
+import type { PlanMeal } from "../rows"
+import { usePlanHost } from "./context"
+import { MealRow } from "./MealRow"
+
+export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id?: string }) {
+	return (
+		<h2 id={id} className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 min-[700px]:px-lg">
+			<span className="text-subtitle-strong text-label-primary">{title}</span>
+			{sub ? <span className="text-subtitle text-label-secondary">{sub}</span> : null}
+		</h2>
+	)
+}
+
+export const Divider = () => <hr className="mx-xl mt-md border-0 border-t border-divider" />
+
+export function RowList({
+	rows,
+	label,
+	withDay,
+	glow,
+}: {
+	rows: PlanMeal[]
+	label: string
+	withDay?: boolean
+	glow?: (row: PlanMeal) => number | null
+}) {
+	return (
+		<ul aria-label={label} className="flex flex-col">
+			{rows.map((row) => (
+				<li key={row.key}>
+					<MealRow row={row} withDay={withDay} changedAt={glow?.(row) ?? null} />
+				</li>
+			))}
+		</ul>
+	)
+}
+
+/** The quiet ask for more: the agent plans the week (native "Let's plan your week"). */
+export function PlanYourWeek() {
+	const { askAgent } = usePlanHost()
+	return (
+		<button
+			type="button"
+			onClick={askAgent}
+			className="mx-auto cursor-pointer text-subtitle text-action-ordinary underline underline-offset-2"
+		>
+			Let's plan your week
+		</button>
+	)
+}
+
+/** Under the last row: reaching it asks for another week, again whenever a new window lands. */
+function Reach({ window }: { window: PlanWindow }) {
+	const ref = useRef<HTMLDivElement>(null)
+	const { reach, canReach, extending, reachFailed, through } = window
+	const live = canReach && !extending && !reachFailed
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `through` re-arms the sentinel
+	useEffect(() => {
+		const sentinel = ref.current
+		if (!sentinel || !live) return
+		const observer = new IntersectionObserver((entries) => {
+			if (entries.some((entry) => entry.isIntersecting)) reach()
+		})
+		observer.observe(sentinel)
+		return () => observer.disconnect()
+	}, [live, reach, through])
+	if (reachFailed)
+		return (
+			<div className="flex items-center justify-between gap-md px-xl py-md" role="status">
+				<span className="text-subtitle text-label-secondary">Couldn't load more days</span>
+				<Button size="sm" onClick={reach}>
+					Retry
+				</Button>
+			</div>
+		)
+	return (
+		<>
+			{extending ? (
+				<div className="px-xl" aria-hidden="true">
+					<SkeletonRow />
+				</div>
+			) : null}
+			<div ref={ref} className="h-px" aria-hidden="true" data-testid="plan-reach" />
+		</>
+	)
+}
+
+export function PlanList({
+	window,
+	rows,
+	glow,
+	empty,
+}: {
+	window: PlanWindow
+	/** The window's rows after filters, today and upcoming together. */
+	rows: PlanMeal[]
+	glow?: (row: PlanMeal) => number | null
+	/** What shows when nothing is ahead (the zero states). */
+	empty: ReactNode
+}) {
+	const { today } = usePlanHost()
+	const split = {
+		today: rows.filter((r) => r.date === today),
+		upcoming: rows.filter((r) => r.date > today),
+	}
+	const days = new Set(split.upcoming.map((r) => r.date)).size
+	return (
+		<div className="flex flex-col pb-xxl">
+			{split.today.length ? (
+				<section aria-labelledby="plan-today">
+					<GroupHeader id="plan-today" title="Today" sub={dayDate(today)} />
+					<RowList rows={split.today} label="Today" glow={glow} />
+				</section>
+			) : null}
+			{split.today.length && split.upcoming.length ? <Divider /> : null}
+			{split.upcoming.length ? (
+				<section aria-labelledby="plan-upcoming" className="pt-1.5">
+					<GroupHeader
+						id="plan-upcoming"
+						title="Upcoming"
+						sub={days <= 1 ? "Next day" : `Next ${days} days`}
+					/>
+					<RowList rows={split.upcoming} label="Upcoming" glow={glow} />
+					<Reach window={window} />
+				</section>
+			) : (
+				empty
+			)}
+		</div>
+	)
+}

@@ -24,6 +24,7 @@ const row = (over: Partial<PlanMeal> = {}): PlanMeal => ({
 	dishCount: 1,
 	dishOrder: 0,
 	title: "Lentil soup",
+	recipeId: "r1",
 	mealType: "dinner",
 	status: "planned",
 	date: TODAY,
@@ -60,6 +61,8 @@ const labels = (r: PlanMeal) => mealMenu(r, TODAY).map((entry) => entry.label)
 
 test("the meal menu offers each status its own verbs, View recipe always, Remove except cooked", () => {
 	expect(labels(row({ status: "cooked" }))).toEqual(["View recipe"])
+	// A quick meal ("Leftovers") has no recipe to view.
+	expect(labels(row({ status: "cooked", recipeId: undefined }))).toEqual([])
 	expect(labels(row({ status: "skipped" }))).toEqual([
 		"Cooked it after all",
 		"Back to plan",

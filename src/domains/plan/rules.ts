@@ -1,6 +1,7 @@
 // Plan rules (pure; native Meal.swift, MealResolveSheet.swift, ThisWeekView.swift). Marks are
 // relaxed: a past meal nobody marked recedes and nothing asks. The circle always opens the meal;
 // the row body opens the recipe while the meal is still ahead and unresolved.
+import type { IconName } from "@/design-system/icons/Icon"
 import { addDays, type Day } from "./days"
 import type { MealStatus, MealType, PlanMeal } from "./rows"
 
@@ -28,7 +29,7 @@ export function rowState(row: PlanMeal, today: Day): RowState {
 		unconfirmed,
 		recedes: resolved || unconfirmed,
 		canSwap: !isPast && !resolved && row.alternatives.length > 0,
-		opensRecipe: !isPast && !resolved,
+		opensRecipe: !isPast && !resolved && row.recipeId !== undefined,
 	}
 }
 
@@ -41,13 +42,13 @@ export type MenuEntry =
 	| {
 			kind: "action"
 			label: string
-			icon: string
+			icon: IconName
 			action: "set_slot_status" | "remove_slot"
 			input: Record<string, unknown>
 			destructive?: true
 	  }
-	| { kind: "swap"; label: string; icon: string }
-	| { kind: "view"; label: string; icon: string }
+	| { kind: "swap"; label: string; icon: IconName }
+	| { kind: "view"; label: string; icon: IconName }
 
 const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
 	slotIds: [row.slotId],
@@ -58,7 +59,7 @@ const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") =>
 /** The meal's verbs, in the order the menu and the resolve sheet show them. */
 export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 	const state = rowState(row, today)
-	const status = (label: string, icon: string, action: "accept" | "skip" | "cook") => ({
+	const status = (label: string, icon: IconName, action: "accept" | "skip" | "cook") => ({
 		kind: "action" as const,
 		label,
 		icon,
@@ -78,7 +79,7 @@ export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 		entries.push(status(skipTitle(row), "skip", "skip"))
 		if (state.canSwap) entries.push({ kind: "swap", label: "Swap this meal", icon: "swap" })
 	}
-	entries.push({ kind: "view", label: "View recipe", icon: "bookOpen" })
+	if (row.recipeId) entries.push({ kind: "view", label: "View recipe", icon: "bookOpen" })
 	if (row.status !== "cooked")
 		entries.push({
 			kind: "action",

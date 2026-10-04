@@ -243,9 +243,28 @@ export function markDishGroups(rows: PlanMeal[]): PlanMeal[] {
 
 export const mealTypeLabel = (type: MealType) => type[0]?.toUpperCase() + type.slice(1)
 
-/** "[Day ·] Dinner", or "Same dinner" for every dish after the first of one meal. */
-export function subtitleOf(row: PlanMeal, today: Day): string {
+/**
+ * "[Day ·] Dinner", or "Same dinner" for every dish after the first of one meal. The day shows for
+ * days ahead, and for a past meal shown outside its day's own header (the loose ends).
+ */
+export function subtitleOf(row: PlanMeal, today: Day, withDay = row.date > today): string {
 	if (row.dishGroup === "middle" || row.dishGroup === "last") return `Same ${row.mealType}`
-	if (row.date <= today) return mealTypeLabel(row.mealType)
+	if (!withDay || row.date === today) return mealTypeLabel(row.mealType)
 	return `${relativeDay(row.date, today)} · ${mealTypeLabel(row.mealType)}`
+}
+
+/** "35 min", "2 hr", "2 hr 20 min" (durations only: never a clock time or a deadline). */
+export function durationLabel(minutes: number | undefined): string | undefined {
+	if (!minutes || minutes <= 0) return undefined
+	const hours = Math.floor(minutes / 60)
+	const rest = Math.round(minutes % 60)
+	if (hours === 0) return `${rest} min`
+	return rest ? `${hours} hr ${rest} min` : `${hours} hr`
+}
+
+export const STATUS_WORD: Record<MealStatus, string> = {
+	suggested: "Suggested",
+	planned: "Planned",
+	cooked: "Cooked",
+	skipped: "Skipped",
 }

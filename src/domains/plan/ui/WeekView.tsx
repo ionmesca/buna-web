@@ -1,0 +1,44 @@
+// Upcoming's body: loading (skeleton after the grace), Couldn't load with Retry, the zero states,
+// or the meals as a list or day columns. Past meals feed only the "last few days" zero state.
+import type { Loadable } from "@/backend"
+import type { PlanWindow } from "../data"
+import type { PlanMeal } from "../rows"
+import { weekState } from "../rules"
+import { usePlanHost } from "./context"
+import { PlanGrid } from "./PlanGrid"
+import { PlanList } from "./PlanList"
+import { NothingAhead, PlanError, PlanLoading, WeekEmpty } from "./PlanStates"
+
+export function WeekView({
+	window,
+	rows,
+	pastRows,
+	filtered,
+	view,
+	glow,
+	clearFilters,
+}: {
+	window: Loadable<PlanWindow>
+	/** The window's rows after filters. */
+	rows: PlanMeal[]
+	pastRows: PlanMeal[]
+	filtered: boolean
+	view: "list" | "grid"
+	glow(row: PlanMeal): number | null
+	clearFilters(): void
+}) {
+	const { today } = usePlanHost()
+	if (window.status === "loading") return <PlanLoading />
+	if (window.status === "error")
+		return <PlanError message={window.error.message} retry={window.retry} />
+	const state = weekState({
+		today: rows.filter((r) => r.date === today),
+		upcoming: rows.filter((r) => r.date > today),
+		recentPast: pastRows,
+		filtered,
+	})
+	if (state.kind !== "meals" && state.kind !== "nothingAhead")
+		return <WeekEmpty state={state} clearFilters={clearFilters} />
+	if (view === "grid") return <PlanGrid window={window.data} rows={rows} glow={glow} />
+	return <PlanList window={window.data} rows={rows} glow={glow} empty={<NothingAhead />} />
+}
