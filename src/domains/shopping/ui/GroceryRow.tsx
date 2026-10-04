@@ -72,7 +72,7 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 				data-checked={checked || undefined}
 				data-line={line.id}
 				className={cn(
-					"group/row flex min-h-15 w-full cursor-pointer items-center py-sm text-left outline-offset-[-2px] desktop:min-h-12",
+					"group/row flex min-h-15 w-full cursor-pointer items-center py-sm text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-0",
 					"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover active:bg-fill-press active:duration-0",
 					ROW_GUTTER,
 				)}

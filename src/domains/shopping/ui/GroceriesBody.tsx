@@ -61,7 +61,7 @@ export function GroceriesBody({
 				{notice.visible ? panel("inline", "mx-xl mt-xl @min-[780px]/main:hidden") : null}
 			</div>
 			{notice.visible ? (
-				<aside className="hidden p-lg @min-[780px]/main:block">
+				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
 					{panel("rail", "sticky top-[calc(var(--header-height)+var(--spacing-lg))]")}
 				</aside>
 			) : null}

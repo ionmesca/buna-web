@@ -8,7 +8,9 @@ import { ROW_GUTTER } from "./GroceryRow"
 
 function SkeletonLine() {
 	return (
-		<span className={`flex min-h-15 items-center gap-row-gap py-sm desktop:min-h-12 ${ROW_GUTTER}`}>
+		<span
+			className={`flex min-h-15 items-center gap-row-gap py-sm desktop:min-h-(--list-row-height) desktop:py-0 ${ROW_GUTTER}`}
+		>
 			<SkeletonBlock className="size-10 shrink-0 rounded-chip desktop:size-8" />
 			<SkeletonBlock className="h-md w-2/5" />
 			<span className="ml-auto grid size-(--touch-target) place-items-center">

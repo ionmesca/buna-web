@@ -99,7 +99,7 @@ export function TabRow({
 	onClear(): void
 }) {
 	return (
-		<div className="flex min-h-(--touch-target) items-center gap-xs px-lg desktop:pt-sm">
+		<div className="@container/tabs flex min-h-(--touch-target) items-center gap-xs px-lg desktop:pt-sm">
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
 				<button
@@ -121,7 +121,9 @@ export function TabRow({
 					className="-mr-sm flex min-h-(--touch-target) shrink-0 cursor-pointer items-center rounded-capsule px-sm text-subtitle text-label-primary transition-[scale,background-color] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale) desktop:min-h-8"
 				>
 					Clear {checked}
-					<span className="max-[359px]:hidden">&nbsp;checked</span>
+					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, "Clear 3" where it does not.
+					    In rem, so a larger text size drops the word sooner. */}
+					<span className="@max-[24rem]/tabs:hidden">&nbsp;checked</span>
 				</button>
 			) : null}
 		</div>

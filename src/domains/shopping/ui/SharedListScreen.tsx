@@ -15,7 +15,12 @@ import { ListLoading, LoadFailure } from "./states"
 function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 	const { line } = row
 	return (
-		<li className={cn("flex min-h-15 items-center py-sm desktop:min-h-12", ROW_GUTTER)}>
+		<li
+			className={cn(
+				"flex min-h-15 items-center py-sm desktop:min-h-(--list-row-height) desktop:py-0",
+				ROW_GUTTER,
+			)}
+		>
 			<span
 				className={cn("flex min-w-0 flex-1 items-center gap-row-gap", line.checked && "opacity-80")}
 			>

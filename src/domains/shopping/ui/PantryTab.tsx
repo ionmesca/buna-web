@@ -29,7 +29,7 @@ function PantryRow({ item }: { item: PantryEntry }) {
 			<DropdownMenuTrigger
 				aria-label={`${item.name}, ${aisle}`}
 				className={cn(
-					"flex min-h-15 w-full cursor-pointer items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px] desktop:min-h-12",
+					"flex min-h-15 w-full cursor-pointer items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-xs",
 					"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover active:bg-fill-press active:duration-0 data-popup-open:bg-muted",
 				)}
 				onContextMenu={(event) => {
@@ -43,7 +43,7 @@ function PantryRow({ item }: { item: PantryEntry }) {
 					<span className="truncate text-subtitle text-label-secondary">{aisle}</span>
 				</span>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" alignOffset={16}>
+			<DropdownMenuContent align="start" alignOffset={16}>
 				<DropdownMenuItem
 					onClick={() =>
 						void update.run({
