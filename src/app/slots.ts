@@ -5,6 +5,7 @@
 import { createElement } from "react"
 import { AskContent, handBackToDraft, PlusAskField } from "@/domains/chat"
 import { SetupPill } from "@/domains/household"
+import { SidebarCollections } from "@/domains/library"
 import { SessionGate } from "@/domains/session"
 import { ShoppingCount } from "@/domains/shopping"
 import { VoiceFace, VoiceHost } from "@/domains/voice"
@@ -23,4 +24,5 @@ export const slots: ShellSlots = {
 	ShoppingCount,
 	AskContent,
 	PlusAskField,
+	SidebarCollections,
 }
