@@ -4,16 +4,8 @@
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import type { openRecipeInput, planRecipeInput } from "../inputs"
+import { recipePath } from "../path"
 import { recipeOnScreen } from "../screen"
-
-/** The Read page's address: `/recipes/<id>`, with the meal it was opened from. */
-export function recipePath(recipeId: string, meal?: { slotId?: string; dishId?: string }): string {
-	const search = new URLSearchParams()
-	if (meal?.slotId) search.set("slot", meal.slotId)
-	if (meal?.slotId && meal.dishId) search.set("dish", meal.dishId)
-	const query = search.toString()
-	return `/recipes/${encodeURIComponent(recipeId)}${query ? `?${query}` : ""}`
-}
 
 export const openRecipe: ActionHandler<z.output<typeof openRecipeInput>> = {
 	async run(ctx, input) {
