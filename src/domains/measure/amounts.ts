@@ -1,29 +1,108 @@
-// Amounts in the person's units (S6 owns). Placeholders; see index.ts.
+// One recipe amount as a person reads it (pure). Native `RecipeIngredient.amountText(ratio:lens:)`:
+// the lens converts only within a dimension and only what honestly converts; Original is the
+// recipe verbatim; quantities read in kitchen fractions ("1¼ cups").
+import {
+	convert,
+	convertedText,
+	formatQuantity,
+	isSpoon,
+	systemOf,
+	type UnitSystem,
+	type UnitsLens,
+} from "./rules"
 
-/** The household's measurement preference (`households.measurementSystem`). */
-export type UnitSystem = "metric" | "us"
-
-/** What this device shows: the recipe's own units, or converted to a system. */
-export type UnitsLens = "original" | UnitSystem
-
+/**
+ * An amount as the backend stores it on a recipe ingredient (`recipes.ingredients[]`). Only `value`
+ * is required; the measure fields come from parsed imports and are what the lens converts from.
+ */
 export interface Amount {
 	value: number
 	/** The recipe's unit as written ("g", "cup", "tbsp"); absent for counted things. */
 	unit?: string
+	/** The ingredient's name; a unit that only repeats it is dropped ("4", not "4 egg yolk"). */
+	name?: string
+	/** The canonical spelling of `unit` ("tablespoon" → "tbsp"). */
+	unitNormalized?: string
+	/** "volume" | "mass" | "count"; a count never converts. */
+	unitKind?: string
+	/** The system the record says it was written in: "metric", "us", "us_fda" or "unknown". */
+	unitSystem?: string
+	/** The same measure in the backend's canonical unit (what the importer actually measured). */
+	amountCanonical?: number
+	unitCanonical?: string
+}
+
+/** The record's own word for its system, when it names one we can act on ("unknown" is not one). */
+function recordedSystem(raw: string | undefined): UnitSystem | undefined {
+	const word = raw?.trim().toLowerCase()
+	if (word === "metric") return "metric"
+	if (word === "us" || word === "us_fda") return "us"
+	return undefined
+}
+
+/** The measure to show in `system`, or undefined to leave the stored one alone. */
+function convertedMeasure(amount: Amount, scale: number, system: UnitSystem) {
+	if (amount.unitKind === "count") return undefined
+	const stored = (amount.unitNormalized ?? amount.unit ?? "").trim()
+	if (!stored || isSpoon(stored)) return undefined
+	const storedSystem = recordedSystem(amount.unitSystem) ?? systemOf(stored)
+	if (storedSystem === system) return undefined
+	const canonicalUnit = amount.unitCanonical?.trim()
+	if (amount.amountCanonical !== undefined && canonicalUnit) {
+		const canonical = { amount: amount.amountCanonical * scale, unit: canonicalUnit }
+		if (systemOf(canonical.unit) === system) return canonical
+		return convert(canonical.amount, canonical.unit, system)
+	}
+	return convert(amount.value * scale, stored, system)
+}
+
+const despace = (s: string) => s.replace(/[-_]/g, " ")
+const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
+const QUALIFIERS =
+	"extra virgin |fresh |organic |large |small |medium |whole |raw |dried |frozen |canned ".split(
+		"|",
+	)
+
+/** The backend's plural fold, applied once ("-ies"→"-y", "-oes"→"-o", "-es"/"-s" dropped). */
+function singular(s: string): string {
+	if (s.endsWith("ies")) return `${s.slice(0, -3)}y`
+	if (s.endsWith("oes")) return s.slice(0, -2)
+	if (s.endsWith("ses") || s.endsWith("ches")) return s
+	if (s.endsWith("es")) return s.slice(0, -2)
+	if (s.endsWith("s") && !s.endsWith("ss")) return s.slice(0, -1)
+	return s
+}
+
+/** The backend's dedup fold: one leading qualifier off, then the plural fold. */
+function dedup(s: string): string {
+	let value = normalize(s)
+	const qualifier = QUALIFIERS.find((q) => value.startsWith(q))
+	if (qualifier) value = value.slice(qualifier.length)
+	return normalize(singular(value))
+}
+
+/** True when the unit is just the ingredient's own name ("egg yolk" on "egg-yolk"). */
+function unitRepeatsName(unit: string, name: string | undefined): boolean {
+	if (!name) return false
+	const u = despace(unit)
+	const n = despace(name)
+	return normalize(u) === normalize(n) || dedup(u) === dedup(n)
 }
 
 /**
- * One amount as the person reads it: in the lens's units ("original" keeps the recipe's), scaled,
- * with kitchen fractions ("½ cup", "250 g", "1 ½ tbsp").
+ * One amount as the person reads it: in the lens's units (Original keeps the recipe's), scaled by
+ * `scale` (selected servings / the recipe's servings), in kitchen fractions: "½ cup", "250 g",
+ * "1½ tbsp", "240 ml". Converted amounts read in decimals, because conversion is approximate.
  */
-export function formatAmount(
-	_amount: Amount,
-	_options: { lens: UnitsLens; scale?: number },
-): string {
-	return ""
-}
-
-/** The units lens on this device (default: the household's system) and its setter. */
-export function useUnits(): [UnitsLens, (lens: UnitsLens) => void] {
-	return ["original", () => {}]
+export function formatAmount(amount: Amount, options: { lens: UnitsLens; scale?: number }): string {
+	const scale = options.scale ?? 1
+	if (options.lens !== "original") {
+		const pair = convertedMeasure(amount, scale, options.lens)
+		const text = pair && convertedText(pair)
+		if (text) return text
+	}
+	const number = formatQuantity(amount.value * scale)
+	const unit = amount.unit?.trim()
+	if (unit && !unitRepeatsName(unit, amount.name)) return `${number} ${unit}`
+	return number
 }

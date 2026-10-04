@@ -1,12 +1,19 @@
 /**
- * Measure: units lens per device, conversions, amounts and fractions.
+ * Measure: the units lens per device, conversion, amounts and kitchen fractions. Read, Cook and
+ * Shopping read every amount through here, so one recipe never reads two ways.
  *
  * This file is the domain interface: other modules import only this file
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
- * Owner: S6. Words: CONTEXT.md.
- *
- * Interface stub by P0.3: the signatures are the contract other packages build against; the
- * bodies are placeholders and interface.test.ts holds the expected behaviour as test.fails.
- * The owner implements the bodies and drops `.fails`.
+ * Owner: S6. Words: CONTEXT.md (Units lens).
  */
-export { type Amount, formatAmount, type UnitSystem, type UnitsLens, useUnits } from "./amounts"
+export { type Amount, formatAmount } from "./amounts"
+export { useUnits } from "./lens"
+export {
+	formatGroceryAmount,
+	formatQuantity,
+	UNITS_NOTE,
+	type UnitSystem,
+	type UnitsLens,
+	type UnitsLensOption,
+	unitsLensOptions,
+} from "./rules"
