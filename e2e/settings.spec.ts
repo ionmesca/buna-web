@@ -178,7 +178,10 @@ test.describe("as a member", () => {
 		await page.getByLabel(/email/i).fill(member.email)
 		await page.getByLabel(/^password/i).fill(member.password)
 		await page.getByRole("button", { name: /sign in/i }).click()
-		await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"))
+		// Sign-in lands on "/", which then redirects to the member's room. Going on before that second
+		// hop settles has WebKit cut the next goto short ("interrupted by another navigation to /plan").
+		await page.waitForURL((url) => !url.pathname.startsWith("/sign-in") && url.pathname !== "/")
+		await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
 		await visit(page, path)
 	}
 
