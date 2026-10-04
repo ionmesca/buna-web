@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
-import { api } from "@/backend"
+import { api, type Id } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
 import { activeListSchema } from "@/backend/schemas/shopping"
 import { createScreenContext } from "@/context/screen-context"
@@ -119,6 +119,35 @@ describe("clearing checked items", () => {
 		expect(names()).not.toContain("Black beans")
 		expect(names()).toContain("Limes")
 		expect(names()).toContain("Kitchen paper")
+	})
+
+	test("a line another member unchecks while Clear is on its way stays on the list", async () => {
+		const fake = createFakeBackend()
+		const seeded = seedShopping(fake.db, seedHousehold(fake.db))
+		// Clear reads the list, then writes. Chris unchecks Black beans in between.
+		const client = {
+			...fake.client,
+			mutation: (async (ref, args, options) => {
+				await fake.client.mutation(api.shoppingItems.toggleItem, {
+					itemId: seeded.items.beans as Id<"shoppingItems">,
+					checked: false,
+				})
+				return fake.client.mutation(ref, args, options)
+			}) as typeof fake.client.mutation,
+		}
+		const runner = createRunner({
+			registry: createRegistry([...shoppingActions, undoRun]),
+			client,
+			screen: createScreenContext(),
+		})
+		const cleared = await runner.run("clear_checked_shopping_items", {}, { source: "pointer" })
+		expect(cleared).toMatchObject({ ok: true, summary: "Cleared 2 items" })
+		const items =
+			activeListSchema.parse(
+				await fake.client.query(api.shoppingLists.getActiveListByHousehold, {}),
+			)?.items ?? []
+		expect(items.find((item) => item.name === "Black beans")?.checked).toBe(false)
+		expect(items.map((item) => item.name)).not.toContain("Kitchen paper")
 	})
 
 	test("with nothing checked, nothing is sent and the person is told", async () => {

@@ -104,16 +104,24 @@ function deleteItem(
 interface BatchArgs {
 	listId: string
 	changeRunId?: string
-	payload: { action: "check" | "archive"; checked?: boolean; selector: { itemIds?: string[] } }
+	payload: {
+		action: "check" | "archive"
+		checked?: boolean
+		selector: { itemIds?: string[]; checked?: boolean }
+	}
 }
 
 function batchUpdateItems(ctx: FakeContext, args: BatchArgs) {
 	if (!ctx.db.get(args.listId)) throw fakeDomainError("not_found", "Shopping list not found.")
 	const runId = runIdFor(args.changeRunId)
-	const wanted = new Set(args.payload.selector.itemIds ?? [])
+	const { itemIds, checked: onlyChecked } = args.payload.selector
+	const wanted = new Set(itemIds ?? [])
 	let changed = 0
+	let matched = 0
 	for (const item of liveItems(ctx, args.listId)) {
 		if (!wanted.has(item._id)) continue
+		if (onlyChecked !== undefined && item.checked !== onlyChecked) continue
+		matched += 1
 		const before = { checked: item.checked, archivedAt: item.archivedAt, updatedAt: item.updatedAt }
 		if (args.payload.action === "check") {
 			const checked = args.payload.checked ?? true
@@ -123,7 +131,7 @@ function batchUpdateItems(ctx: FakeContext, args: BatchArgs) {
 		recordChange(ctx, runId, item._id, before)
 		changed += 1
 	}
-	return { success: true, runId, changed, receipt: reversible(runId) }
+	return { success: true, runId, matched, changed, receipt: reversible(runId) }
 }
 
 function createOrGetActiveList(ctx: FakeContext) {
