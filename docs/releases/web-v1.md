@@ -73,3 +73,28 @@ Every merged branch had its own Astra pass. The per-branch verdicts are recorded
 ### Known limits
 
 - Voice: listed in `docs/decisions/2026-10-04-s9-voice-scope.md`.
+
+## 3. The Splash shows on first load
+
+- Date: 2026-10-04
+- `main` fast-forwarded from `4299a73` to the commit that adds this entry, on top of `5c914df` (merge of `fix/first-paint`).
+- A cold load showed a blank page for about 3 s while the first screen's code arrived. Session admission now runs in the root route's `beforeLoad`, so the Splash shows before any lazy route chunk loads, and a signed-out visitor goes to sign-in without fetching Plan.
+- The session store refreshes an unobserved snapshot before admitting, so a sign-out in another tab during a route load is not missed (`8b16542`).
+
+### Checks on 5c914df
+
+| Check | Result |
+| --- | --- |
+| `bun run check` | exit 0, 1578 unit tests |
+| `bun run check:ds` | exit 0, 97 story and 328 browser tests |
+| `bun run check-dist` | first load 215.6 KB of 220 KB |
+| `bun run test:e2e` (seeded lane) | 129 passed, 1 failed: journey 1 on iPhone WebKit, the same dev-server module-load failure under machine load as in section 2. A rerun of the journeys on iPhone WebKit ×3 passed 23 of 24. Journey 1 failed once more, from a test-helper race rather than the app: after Back to Library the URL changes while the Read page is still on screen, so `goRoom` taps a Back link that is then removed and waits until the timeout. The helper fix follows on `fix/e2e-goroom`. |
+| `bun run test:e2e:pristine` | 23 passed, including the new first-paint journey |
+
+### Review
+
+gpt-6-astra, read-only:
+- `14243f6`: FIX FIRST.
+  - P1: a sign-out during a route load could leave a stale signed-in snapshot.
+  - P2: the Settings harness gave the router no session.
+- Both were fixed in `8b16542`. Re-review: no findings, MERGE.
