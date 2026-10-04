@@ -19,6 +19,16 @@ async function visit(page: Page, path: string) {
 	await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
 }
 
+/** Holds the primary button on an element for `ms`, then lets go (the release clicks it). */
+async function hold(page: Page, name: string, ms: number) {
+	const box = await page.getByRole("button", { name }).boundingBox()
+	if (!box) throw new Error(`No ${name} button to hold`)
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+	await page.mouse.down()
+	await page.waitForTimeout(ms)
+	await page.mouse.up()
+}
+
 /** Every running animation, named, so a failure says what moved. */
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
@@ -122,6 +132,18 @@ test.describe("desktop frame", () => {
 		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
 
+	test("holding the + talks to Buna and its release opens nothing; a tap still opens", async ({
+		page,
+	}) => {
+		await visit(page, "/plan")
+		await hold(page, "Add or ask", 600)
+		// The release's click is the long press's own; give it time to (not) open the popover.
+		await page.waitForTimeout(250)
+		await expect(page.getByRole("dialog")).toHaveCount(0)
+		await hold(page, "Add or ask", 80)
+		await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible()
+	})
+
 	test("? opens the Shortcuts sheet; single letters can be turned off; ⌘K still works", async ({
 		page,
 	}) => {
@@ -191,6 +213,17 @@ test.describe("phone frame", () => {
 		await expect(sheet.getByRole("button", { name: "Ask Buna" })).toBeVisible()
 		await sheet.getByRole("button", { name: "Close" }).tap()
 		await expect(sheet).toHaveCount(0)
+	})
+
+	test("holding the + talks to Buna and its release opens nothing; a tap still opens", async ({
+		page,
+	}) => {
+		await visit(page, "/shopping")
+		await hold(page, "Add or ask", 600)
+		await page.waitForTimeout(250)
+		await expect(page.getByRole("dialog")).toHaveCount(0)
+		await page.getByRole("button", { name: "Add or ask" }).tap()
+		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
 
 	test("Ask Buna opens as a sheet and closes back to the page", async ({ page }) => {

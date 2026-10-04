@@ -1,17 +1,43 @@
 // The shell's actions through the runner, as a key, the palette or an agent would run them: rooms
 // navigate, overlays open one at a time and toggle, and keyboard-opened surfaces appear at once.
-import { afterEach, expect, test } from "vitest"
-import { createRegistry, createRunner } from "@/actions"
+import { afterEach, expect, test, vi } from "vitest"
+import { z } from "zod"
+import { createRegistry, createRunner, defineAction } from "@/actions"
 import { createFakeBackend } from "@/backend/fake"
 import { createScreenContext } from "@/context"
 import { shellActions } from "./actions"
+import { createPlusPress, LONG_PRESS_MS } from "./plus-press"
 import { shellPreferences } from "./preferences"
-import { shellUi } from "./ui-store"
+import { shellUi, voiceHostProps } from "./ui-store"
+
+// Stands in for S9's action of the same name and input, so the + circle's long press is checked
+// against a registered action rather than a string.
+const calls: string[] = []
+const talkToBuna = defineAction({
+	name: "talk_to_buna",
+	title: "Talk to Buna",
+	description: "Test stand-in for Voice's action.",
+	phase: "ui",
+	input: z.object({}).strict(),
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: async () => ({
+		default: {
+			async run() {
+				calls.push("talk_to_buna")
+				return { ok: true as const, summary: "Talking" }
+			},
+		},
+	}),
+})
 
 function harness() {
 	const visited: string[] = []
 	const runner = createRunner({
-		registry: createRegistry(shellActions),
+		registry: createRegistry([...shellActions, talkToBuna]),
 		client: createFakeBackend().client,
 		screen: createScreenContext(),
 		navigate: (to) => visited.push(to),
@@ -19,7 +45,12 @@ function harness() {
 	return { runner, visited }
 }
 
-afterEach(() => shellUi.reset())
+afterEach(() => {
+	shellUi.reset()
+	vi.useRealTimers()
+	vi.unstubAllGlobals()
+	calls.length = 0
+})
 
 test("go_* actions move to their room and close any open overlay", async () => {
 	const { runner, visited } = harness()
@@ -65,4 +96,44 @@ test("the theme and single-letter shortcuts are per-device preferences", async (
 		ok: false,
 		code: "invalid_input",
 	})
+})
+
+test("the + circle runs the real actions: tap, held press, and tap during a call", async () => {
+	vi.useFakeTimers()
+	vi.stubGlobal("window", { location: { href: "https://buna.test/plan" } })
+	const { runner, visited } = harness()
+	let live = false
+	const press = createPlusPress({
+		run: (next) => void runner.run(next.name, next.input, { source: next.source }),
+		live: () => live,
+	})
+	press.down()
+	press.release()
+	press.click({ keyboard: false })
+	await vi.runAllTimersAsync()
+	expect(shellUi.get()).toMatchObject({ plus: true, instant: false })
+	shellUi.reset()
+
+	press.down()
+	await vi.advanceTimersByTimeAsync(LONG_PRESS_MS)
+	press.release()
+	press.click({ keyboard: false })
+	await vi.runAllTimersAsync()
+	expect(calls).toEqual(["talk_to_buna"])
+	expect(shellUi.get().plus).toBe(false)
+
+	live = true
+	press.click({ keyboard: false })
+	await vi.runAllTimersAsync()
+	expect(visited).toEqual(["/plan?ask=1"])
+	expect(shellUi.get().plus).toBe(false)
+})
+
+test("Voice's host is told whether Chat is on screen and whether the + sheet is open", () => {
+	expect(voiceHostProps(shellUi.get())).toEqual({ chatOnScreen: false, plusOpen: false })
+	const leave = shellUi.markChat()
+	shellUi.open("plus")
+	expect(voiceHostProps(shellUi.get())).toEqual({ chatOnScreen: true, plusOpen: true })
+	leave()
+	expect(voiceHostProps(shellUi.get()).chatOnScreen).toBe(false)
 })

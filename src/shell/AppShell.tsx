@@ -17,7 +17,7 @@ import { ShortcutsSheet } from "./ShortcutsSheet"
 import { Sidebar } from "./Sidebar"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
-import { shellUi } from "./ui-store"
+import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
 
 const GLOBAL: ReadonlySet<string> = new Set(["global"])
 
@@ -80,6 +80,14 @@ function Overlays() {
 	)
 }
 
+/** Voice's host (S9), once, told what is on screen. */
+function Voice() {
+	const { VoiceHost } = useShellSlots()
+	const ui = useShellUi()
+	if (!VoiceHost) return null
+	return <VoiceHost {...voiceHostProps(ui)} />
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useLocation({ select: (location) => location.pathname })
 	const place = placeOf(pathname)
@@ -89,21 +97,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the + sheet and the palette
 	useEffect(() => shellUi.closeAll(), [pathname])
 	if (place.layer === "bare") return children
-	if (place.layer === "cover")
-		return (
-			<SessionGate>
-				{children}
-				<Overlays />
-			</SessionGate>
-		)
+	// One gate for covers and framed pages, so what sits beside the page (the overlays, Voice's
+	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
 	return (
 		<SessionGate>
-			{frame === "desktop" ? (
+			{place.layer === "cover" ? (
+				children
+			) : frame === "desktop" ? (
 				<DesktopFrame>{children}</DesktopFrame>
 			) : (
 				<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
 			)}
 			<Overlays />
+			<Voice />
 		</SessionGate>
 	)
 }

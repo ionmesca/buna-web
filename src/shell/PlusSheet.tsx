@@ -6,15 +6,17 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { useLocation } from "@tanstack/react-router"
-import { type KeyboardEvent, type ReactNode, useRef } from "react"
+import { type ComponentProps, type KeyboardEvent, useRef } from "react"
 import { type ActionDef, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { type PlusAction, PlusPanel } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { placeOf, plusTilesFor } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi, useShellUi } from "./ui-store"
+import { HOLDABLE, usePlusPress } from "./usePlusPress"
 
 function usePlus() {
 	const runner = useRunner()
@@ -91,21 +93,65 @@ const PANEL_MOTION = [
 	"data-instant:duration-0",
 ].join(" ")
 
-/** Desktop: the sidebar + and its popover. */
-export function PlusDesktop({ trigger }: { trigger: ReactNode }) {
+/** The sidebar +: the chrome's icon button, or Voice's face while a call is live. Open shows as
+ *  the chrome's selected wash; the + glyph stays (its Fill art is a square). */
+function DesktopTrigger({
+	live,
+	label,
+	className,
+	...props
+}: ComponentProps<"button"> & { live: boolean; label: string }) {
+	const { VoiceFace } = useShellSlots()
+	if (live && VoiceFace)
+		return (
+			<button
+				type="button"
+				{...props}
+				aria-label={label}
+				className={cn(
+					"grid size-(--icon-button) shrink-0 cursor-pointer place-items-center rounded-full",
+					HOLDABLE,
+					className,
+				)}
+			>
+				<VoiceFace size={30} />
+			</button>
+		)
+	return (
+		<IconButton
+			{...props}
+			icon="add"
+			aria-label={label}
+			register="chrome"
+			size="desktop"
+			className={cn(
+				HOLDABLE,
+				"data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash",
+				className,
+			)}
+		/>
+	)
+}
+
+/** Desktop: the sidebar + and its popover. The trigger's press goes through usePlusPress: a tap
+ *  opens the popover (Chat while a call is live), a held press talks to Buna and opens nothing. */
+export function PlusDesktop() {
 	const ui = useShellUi()
-	const runner = useRunner()
+	const press = usePlusPress()
 	const heading = useRef<HTMLHeadingElement>(null)
 	const { title, doors, onKeyDown } = usePlus()
 	return (
 		<PopoverPrimitive.Root
 			open={ui.plus}
-			onOpenChange={(open) => {
-				if (open) void runner.run("open_plus", {}, { source: "pointer" })
-				else shellUi.close("plus")
+			onOpenChange={(open, details) => {
+				if (!open) return shellUi.close("plus")
+				press.click({ detail: (details.event as UIEvent).detail ?? 0 })
 			}}
 		>
-			<PopoverPrimitive.Trigger render={trigger as React.ReactElement} />
+			<PopoverPrimitive.Trigger
+				{...press.handlers}
+				render={(props) => <DesktopTrigger {...props} live={press.live} label={press.label} />}
+			/>
 			<PopoverPrimitive.Portal>
 				<PopoverPrimitive.Positioner side="bottom" align="start" sideOffset={8} className="z-50">
 					<PopoverPrimitive.Popup

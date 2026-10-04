@@ -1,17 +1,18 @@
 // The phone's floating bar (native FloatingGlassBar): a glass capsule of four icon tabs (Plan,
 // Shopping, Library, Ask Buna) and the detached + circle beside it. While a call is live the circle
-// wears Voice's face (S9's slot). Rooms switch instantly; the bar never animates a route.
+// wears Voice's face (S9's slot) and a tap opens Chat; holding it starts a call (usePlusPress).
+// Rooms switch instantly; the bar never animates a route.
 import { useLocation } from "@tanstack/react-router"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
-import { useVoiceStatus } from "@/domains/voice"
 import { useAskOpen } from "./ask-state"
 import { NavLink } from "./NavLink"
 import { PlusMobile } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { useShellUi } from "./ui-store"
+import { HOLDABLE, usePlusPress } from "./usePlusPress"
 
 const GLASS =
 	"material-chrome [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
@@ -59,10 +60,8 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 	const covered = ui.plus
 	const askOpen = useAskOpen()
 	const ask = useRunAction("open_ask")
-	const plus = useRunAction("open_plus")
+	const plus = usePlusPress()
 	const { VoiceFace } = useShellSlots()
-	const voice = useVoiceStatus()
-	const live = voice.state === "live" || voice.state === "connecting"
 	return (
 		<div
 			data-shell="tab-bar"
@@ -108,17 +107,20 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 					<Icon name="chat" active={askOpen} size="lg" />
 				</button>
 			</nav>
+			{/* Tap: the + sheet (Chat while a call is live). Hold 450 ms: talk to Buna. */}
 			<button
 				type="button"
-				aria-label="Add or ask"
-				onClick={() => void plus.run({})}
+				aria-label={plus.label}
+				{...plus.handlers}
+				onClick={(event) => plus.click(event)}
 				className={cn(
 					GLASS,
+					HOLDABLE,
 					"pointer-events-auto grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)",
 					covered && "opacity-0",
 				)}
 			>
-				{VoiceFace && live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
+				{VoiceFace && plus.live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
 			</button>
 			<PlusMobile />
 		</div>

@@ -110,18 +110,7 @@ function ProductRow() {
 				size="desktop"
 				onClick={() => void palette.run({})}
 			/>
-			<PlusDesktop
-				trigger={
-					// Open shows as the chrome's selected wash; the + glyph stays (its Fill art is a square).
-					<IconButton
-						icon="add"
-						aria-label="Add or ask"
-						register="chrome"
-						size="desktop"
-						className="data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash"
-					/>
-				}
-			/>
+			<PlusDesktop />
 		</div>
 	)
 }
