@@ -2,6 +2,7 @@
 // Shown before the first call on this device; "Start talking" records it and starts the call in
 // the same tap (so the microphone prompt follows the tap), "Not now" starts nothing.
 
+import { useRef } from "react"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/design-system/primitives/dialog"
@@ -27,13 +28,17 @@ export interface ConsentSheetProps {
 }
 
 export function ConsentSheet({ open, onAccept, onDecline }: ConsentSheetProps) {
+	// The sheet opens on its title, so a reader hears the disclosure before any choice.
+	const title = useRef<HTMLHeadingElement>(null)
 	return (
 		<Dialog open={open} onOpenChange={(next) => (next ? undefined : onDecline())}>
-			<DialogContent className="gap-xl px-xl pt-xl" data-voice-consent="">
+			<DialogContent className="gap-xl px-xl pt-xl" data-voice-consent="" initialFocus={title}>
 				<span className="grid size-16 place-items-center rounded-full bg-muted text-label-primary">
 					<Icon name="voice" size="chrome" />
 				</span>
-				<DialogTitle className="text-title">Talking to Buna</DialogTitle>
+				<DialogTitle ref={title} tabIndex={-1} className="text-title outline-none">
+					Talking to Buna
+				</DialogTitle>
 				<ul className="flex flex-col gap-lg">
 					{POINTS.map((point) => (
 						<li key={point.icon} className="flex items-start gap-md">

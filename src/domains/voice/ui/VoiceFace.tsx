@@ -37,7 +37,12 @@ export function VoiceFaceView({
 		(frame) => {
 			if (still) {
 				if (reading === "working") drawComet(frame)
-				drawLevelDot(frame, level(), frame.width / 2, frame.height / 2 + 14)
+				drawLevelDot(
+					frame,
+					level(),
+					frame.width / 2,
+					frame.height / 2 + Math.min(14, frame.height * 0.32),
+				)
 				return
 			}
 			drawBars(frame, reading, level())

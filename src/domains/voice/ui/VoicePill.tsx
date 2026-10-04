@@ -7,6 +7,7 @@ import { useRef } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { Icon } from "@/design-system/icons/Icon"
 import { useReducedMotion } from "@/design-system/motion"
 import type { VoiceStatus } from "../actions/status"
 import { useVoiceStatus } from "../actions/status"
@@ -117,13 +118,16 @@ export function VoicePillView(props: VoicePillViewProps) {
 					onClick={props.onToggleMute}
 				/>
 			) : null}
-			<IconButton
-				icon="close"
+			<button
+				type="button"
 				aria-label="End voice session"
-				register="chrome"
-				className="text-label-primary"
 				onClick={props.onEnd}
-			/>
+				className="grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome)"
+			>
+				<span className="grid size-7 place-items-center rounded-full border-2 border-current">
+					<Icon name="close" size="xs" />
+				</span>
+			</button>
 		</div>
 	)
 }
