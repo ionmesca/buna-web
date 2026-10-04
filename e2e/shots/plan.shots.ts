@@ -6,12 +6,16 @@
 // them undoes those runs, so every later shot sees the whole Plan again. The after-add shot is last
 // and removes its own previous add, so a run leaves one extra lunch tomorrow and nothing else. On the
 // fake lane every page load starts from the fixture, so the same steps simply repeat.
-import { expect, type Page } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
 
 const DAY = 86_400_000
 const day = (offset: number) => new Date(Date.now() + offset * DAY).toLocaleDateString("en-CA")
 const UNDO_KEY = "plan-shots:undo"
+
+/** One test takes every Plan frame (86 images, about four minutes on the seeded lane), so the first
+ *  setup gives it room; the runner's default 30 s fits a few shots (see S4's shots-timeout note). */
+const room = () => test.setTimeout(600_000)
 
 type Hook = {
 	actions: {
@@ -154,7 +158,10 @@ export const shots: Shot[] = [
 	{
 		name: "plan-empty-nothing-ahead",
 		path: "/plan",
-		setup: (page) => removeMeals(page, ["plan-upcoming"]),
+		setup: async (page) => {
+			room()
+			await removeMeals(page, ["plan-upcoming"])
+		},
 	},
 	{
 		name: "plan-empty-loose-ends",
