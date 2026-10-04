@@ -77,4 +77,5 @@
 - Plan's recipe links come from `recipePath`. Its Cook links stay spelled out in Plan: Cook reads
   Plan, so Plan importing Cook's `cookPath` would be a cycle.
 - The recipe on screen (`recipe` screen context) carries `servings`, the stepper's count: Add
-  missing scales to it, and S7's `start_cook` can read it for Cook.
+  missing scales to it, the C key's `start_cook` reads it, and the Cook button passes it, so two
+  serves on the page are two serves in Cook.

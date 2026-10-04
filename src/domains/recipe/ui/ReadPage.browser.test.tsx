@@ -241,16 +241,22 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 	await expect.poll(() => went).toEqual(["back"])
 })
 
-test("a plan meal's bar cooks it or marks it cooked, and has no cart", async () => {
+test("a plan meal's bar cooks it at the stepper's servings or marks it cooked, and has no cart", async () => {
 	const screen = await open(harness.recipes.stew, { plan: PLANNED })
 	await screen.getByRole("button", { name: "Mark as cooked" }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "cook" }])
+	// Two serves on the page are two serves in Cook (the stew is written for four).
+	await screen.getByRole("button", { name: "Fewer servings" }).click()
+	await screen.getByRole("button", { name: "Fewer servings" }).click()
 	await screen.getByRole("button", { name: "Start cooking" }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
-		.toMatchObject(["start_cook", { recipeId: harness.recipes.stew, slotId: "slot_dinner" }])
+		.toMatchObject([
+			"start_cook",
+			{ recipeId: harness.recipes.stew, slotId: "slot_dinner", servings: 2 },
+		])
 	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
 })
 

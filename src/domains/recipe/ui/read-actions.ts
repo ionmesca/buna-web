@@ -56,9 +56,11 @@ export function useReadActions(input: {
 		? { slotIds: [plan.slotId], ...(plan.dishId ? { dishId: plan.dishId } : {}) }
 		: undefined
 	const gates = plan?.meal ? mealGates(plan.meal) : undefined
+	// Cook at the serves the page shows (the C key reads the same count off the screen context).
 	const cook = {
 		recipeId: recipe.id,
 		...(plan ? { slotId: plan.slotId, dishId: plan.dishId } : {}),
+		servings: state.servings,
 	}
 
 	const primary: BarModel["primary"] =
