@@ -552,3 +552,21 @@ test("tonight's planned dinner offers Start cooking, quietly, after its decision
 		expect.stringMatching(new RegExp(`/cook\\?slot=${plan.slots.todayDinner}`)),
 	])
 })
+
+test("a meal added below the fold scrolls into view where it lands", async () => {
+	await page.viewport(390, 844)
+	const later = addDays(TODAY, 4)
+	await mount(
+		(plan) => ({ sheet: "add-meal", date: later, slot: "lunch", recipe: plan.recipes.lamb }),
+		{ world: (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }) },
+	)
+	await page.getByTestId("add-meal-sheet").getByRole("button", { name: "Add to plan" }).click()
+	const added = page.getByRole("link", { name: /^Slow roast lamb shoulder, .*Lunch, Planned$/ })
+	await expect.element(added).toBeInTheDocument()
+	await expect
+		.poll(() => {
+			const box = added.element().getBoundingClientRect()
+			return box.top >= 0 && box.bottom <= window.innerHeight
+		})
+		.toBe(true)
+})

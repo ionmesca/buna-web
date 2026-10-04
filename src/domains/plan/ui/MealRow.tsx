@@ -4,12 +4,14 @@
 // recede (desaturated photo, muted title); nothing asks to be filed. Desktop adds the "Suggested"
 // tag, the duration column and a "⋯" menu (also on right-click). Under a day band (`dense`, web
 // prototype mealRowD) the row is one 44 px line: slot column, small photo, title, tag, time.
-// Hover, the pane's current row and the change wash share one inset, rounded shape.
-import { useState } from "react"
+// Hover, the pane's current row and the change wash share one inset, rounded shape; a change that
+// lands off screen scrolls into view first (instantly under reduced motion).
+import { useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { prefersReducedMotion } from "@/design-system/motion"
 import { dayLabel } from "../days"
 import { recipeHref } from "../links"
 import { durationLabel, mealTypeLabel, type PlanMeal, STATUS_WORD, subtitleOf } from "../rows"
@@ -137,10 +139,20 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 		dense ? "h-11 gap-md pl-sm" : "gap-row-gap py-md pl-xl min-[700px]:py-sm min-[700px]:pl-sm",
 	)
 	const label = spokenRow(row, host.today, withDay)
+	const ref = useRef<HTMLDivElement>(null)
+	// A change that lands off screen (an add under the fold) comes into view before it glows.
+	useEffect(() => {
+		if (changedAt == null) return
+		ref.current?.scrollIntoView({
+			block: "center",
+			behavior: prefersReducedMotion() ? "instant" : "smooth",
+		})
+	}, [changedAt])
 	return (
 		<ChangeHighlight changedAt={changedAt}>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: right-click is an accelerator; the ⋯ button is the keyboard door to the same menu */}
 			<div
+				ref={ref}
 				data-meal={row.key}
 				className={cn(
 					"group/row flex items-center rounded-row transition-[background-color] duration-(--dur-hover)",
