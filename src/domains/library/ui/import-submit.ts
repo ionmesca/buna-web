@@ -1,7 +1,9 @@
 // Submitting the import sheet: one link, many links (each its own import), or the recipe told as
 // text, all for the household the sheet opened in. What comes back as a notice: a paste that is
 // not a link, a link the Library already has, a household switched in another tab (nothing is
-// imported), and links the backend refused (the field keeps only those, ready to try again).
+// imported), and the links that didn't go through: those the backend refused (the field keeps
+// only those, ready to try again) and those whose answer was lost (they may be in, so the notice
+// lists them and points to Imports instead of offering them again).
 import { type FormEvent, useState } from "react"
 import { useRunAction } from "@/actions"
 import { splitIntake } from "../browse"
@@ -16,7 +18,7 @@ export type ImportNotice =
 	| { kind: "invalid" }
 	| { kind: "exists"; recipeId: string }
 	| { kind: "moved"; to: string }
-	| { kind: "rejected"; links: RejectedLink[] }
+	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
 	| { kind: "household"; message: string; retry?: () => void }
 
 export interface ImportSubmitOptions {
@@ -42,20 +44,23 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		if (intake.links.length === 0) return setNotice({ kind: "invalid" })
 		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
 		const rejected: RejectedLink[] = []
+		const unsure: string[] = []
 		for (const url of links) {
 			const result = await importRecipe.run({ url, householdId })
 			if (!result.ok) {
 				if (mode === "link") return
-				rejected.push({ url, reason: result.message })
+				// Sent and unanswered may have landed: never offer it again as if it hadn't.
+				if (result.outcome === "unknown") unsure.push(url)
+				else rejected.push({ url, reason: result.message })
 				continue
 			}
 			const data = result.data as { outcome?: string; recipeId?: string } | undefined
 			if (mode === "link" && data?.outcome === "exists" && data.recipeId)
 				return setNotice({ kind: "exists", recipeId: data.recipeId })
 		}
-		if (rejected.length === 0) return onDone()
+		if (rejected.length === 0 && unsure.length === 0) return onDone()
 		setValue(rejected.map((link) => link.url).join("\n"))
-		setNotice({ kind: "rejected", links: rejected })
+		setNotice({ kind: "unfinished", rejected, unsure })
 	}
 
 	const submit = async (event: FormEvent) => {

@@ -70,10 +70,15 @@
     open it again to import into {to}." / "…so this wasn't saved. Switch back to {from} to save
     it." Agents use `import_recipe` in the current household, as the MCP tool does. The fake
     backend scopes jobs, reads, saves, stops, retries and the list to the named or default
-    household, strictly: a job that names no household belongs to none.
+    household, strictly: a job that names no household belongs to none. Its duplicate checks
+    (a saved recipe, an open import of the same link) look only inside that household too.
 15. **Links a bulk import refused stay in the sheet** (release review 2, P2). The sheet stays
     open with only those links in the field and each one's own reason under it ("1 link wasn't
-    imported. It's still here to try again."); the rest import as before.
+    imported. It's still here to try again."); the rest import as before. A link whose answer was
+    lost on the way back (outcome `unknown`) may already be in, so it is not offered again as a
+    refusal: the notice lists it under "We lost the answer for 1 link, so it may have been
+    imported. Check Imports before you try it again." with an Open Imports link, and the field
+    keeps only the confirmed refusals.
 16. **Back never drops review edits silently** (release review 2, P2), on `/library` and
     `/library/imports` alike (`libraryScreens.useReviewLeaveGuard`). While an edited review is
     open, Back, Forward or a link away is blocked at once and the editor asks its own "Discard

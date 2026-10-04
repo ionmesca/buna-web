@@ -194,7 +194,7 @@ describe("Library", () => {
 		await expect.element(importButton).toBeEnabled()
 	})
 
-	test("many links: the ones refused stay in the sheet with why, the rest import", async () => {
+	test("many links: refused ones stay with why, a lost answer says check Imports, the rest import", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await screen.getByRole("button", { name: "Paste many at once" }).click()
 		const links = screen.getByLabelText("Links", { exact: true })
@@ -203,6 +203,8 @@ describe("Library", () => {
 			"https://www.example.com/recipes/green-curry\nhttps://www.example.com/limit/pho\nhttps://www.example.com/recipes/ramen",
 		)
 		const jobs = app.fake.db.all("importJobs").length
+		// The green curry's import lands, and its answer is lost on the way back.
+		app.fake.dropNextAnswer("importJobs:createJob")
 		await screen.getByRole("button", { name: "Import 3" }).click()
 		await expect
 			.element(screen.getByText("1 link wasn't imported. It's still here to try again."))
@@ -211,8 +213,20 @@ describe("Library", () => {
 		await expect
 			.element(refused.getByText("You've reached today's import limit. Try again tomorrow."))
 			.toBeVisible()
+		// Only the refusal waits to be tried again; the lost one may be in, so it says where to look.
 		await expect.element(links).toHaveValue("https://www.example.com/limit/pho")
+		await expect
+			.element(
+				screen.getByText(
+					"We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again.",
+				),
+			)
+			.toBeVisible()
+		const lost = screen.getByRole("listitem").filter({ hasText: "example.com/recipes/green-curry" })
+		await expect.element(lost).toBeVisible()
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs + 2)
+		await screen.getByRole("link", { name: "Open Imports" }).click()
+		expect(app.navigations).toEqual(["/library/imports"])
 	})
 
 	test("the link sheet says when a paste is not a link, and opens many links at once", async () => {

@@ -257,6 +257,24 @@ describe("imports", () => {
 		).rejects.toMatchObject({ data: { code: "not_found" } })
 		const listed = await fake.client.query(api.importJobs.getVisibleJobs, { householdId: home })
 		expect((listed as Array<{ _id: string }>).some((job) => job._id === stray)).toBe(false)
+
+		// Duplicates are a household's own: the kitchen's saved recipe, the kitchen's open import
+		// and a household-less job never stop the same link coming into the cabin.
+		const link = (url: string, householdId: string) =>
+			run("import_into_household", { url, householdId })
+		const created = { ok: true, data: { outcome: "created" } }
+		expect(await link("https://www.example.com/recipes/red-lentil-dal", home)).toMatchObject({
+			ok: true,
+			data: { outcome: "exists" },
+		})
+		expect(await link("https://www.example.com/recipes/red-lentil-dal", cabin)).toMatchObject(
+			created,
+		)
+		expect(await link("https://www.example.com/recipes/shared-soup", home)).toMatchObject(created)
+		expect(await link("https://www.example.com/recipes/shared-soup", cabin)).toMatchObject(created)
+		const orphan = "https://www.example.com/recipes/orphan-stew"
+		fake.db.insert("importJobs", { url: orphan, status: "review", createdAt: 0, updatedAt: 0 })
+		expect(await link(orphan, home)).toMatchObject(created)
 	})
 
 	test("stopping an import takes it off the list; a failed one can be tried again", async () => {

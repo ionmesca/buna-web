@@ -77,13 +77,15 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 	const householdId = householdFor(ctx, args.householdId)
 	if (url?.includes("/limit")) return DAILY_LIMIT
 	if (url) {
+		// Duplicates are the household's own: another household's recipe or job never answers.
+		const ours = (doc: FakeDoc) => doc.householdId === householdId
 		const saved = ctx.db
 			.all("recipes")
-			.find((recipe) => recipe.sourceUrl === url && recipe.deletedAt === undefined)
+			.find((recipe) => ours(recipe) && recipe.sourceUrl === url && recipe.deletedAt === undefined)
 		if (saved) return { outcome: "exists", recipeId: saved._id, slug: saved.slug }
 		const twin = ctx.db
 			.all("importJobs")
-			.find((job) => job.url === url && ACTIVE.has(String(job.status)))
+			.find((job) => ours(job) && job.url === url && ACTIVE.has(String(job.status)))
 		if (twin && !text) return { outcome: "duplicate", jobId: twin._id }
 	}
 	const now = ctx.now()
