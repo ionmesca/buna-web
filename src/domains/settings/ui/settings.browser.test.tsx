@@ -132,6 +132,11 @@ describe("household", () => {
 		await expect
 			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
 			.toBeVisible()
+		// The pressed button is gone: focus lands on the new Default label, and the switch is said.
+		await expect.element(households.getByText("Default")).toHaveFocus()
+		await expect
+			.element(screen.getByRole("status").filter({ hasText: "default household" }))
+			.toHaveTextContent("Lindqvist Table is now your default household.")
 		const lindqvist = world.fake.db
 			.all("householdMembers")
 			.find(
