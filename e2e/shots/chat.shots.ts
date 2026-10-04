@@ -13,7 +13,7 @@ const undoButtons = (page: Page) => thread(page).getByRole("button", { name: /^U
 /** The composer and the loaded thread (or the empty room), so counts are taken after the load. */
 async function settled(page: Page) {
 	await expect(page.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
-	const empty = page.getByText("Plan meals, build the list, ask what's for dinner.")
+	const empty = page.getByRole("heading", { name: "Ask Buna" })
 	// While the page loads the thread is an empty list; wait for a row.
 	await expect(thread(page).getByRole("listitem").first().or(empty)).toBeVisible()
 }

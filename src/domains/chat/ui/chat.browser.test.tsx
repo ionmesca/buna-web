@@ -426,7 +426,15 @@ describe("Chat", () => {
 		await expect.poll(() => history.location.pathname).toBe("/settings/keys")
 	})
 
-	test("an empty room offers today's nudges, and one tap asks", async () => {
+	const teaching = "Plan meals, build the list, ask what's for dinner."
+
+	test("an empty room with no nudges teaches in one line", async () => {
+		await mount({ seed: false })
+		await expect.element(page.getByRole("heading", { name: "Ask Buna" })).toBeVisible()
+		await expect.element(page.getByText(teaching)).toBeVisible()
+	})
+
+	test("an empty room offers today's nudges in place of that line, and one tap asks", async () => {
 		const signals = [
 			{
 				id: "s1",
@@ -436,11 +444,11 @@ describe("Chat", () => {
 			},
 		]
 		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
-		await expect
-			.element(page.getByText("Plan meals, build the list, ask what's for dinner."))
-			.toBeVisible()
+		const nudge = page.getByRole("button", { name: "Next week has no dinners yet" })
+		await expect.element(nudge).toBeVisible()
+		await expect.element(page.getByText(teaching)).not.toBeInTheDocument()
 		await shot("empty")
-		await page.getByRole("button", { name: "Next week has no dinners yet" }).click()
+		await nudge.click()
 		await expect.element(said("Plan dinners for next week")).toBeVisible()
 	})
 
