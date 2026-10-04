@@ -6,7 +6,7 @@ test.each([
 	["denied", "Buna can't hear you. Allow the microphone for this site in your browser.", false],
 	["prompt", "Allow microphone. Tap to retry.", true],
 	[undefined, "Allow microphone. Tap to retry.", true],
-	["granted", "Allow microphone.", false],
+	["granted", "Allow microphone. Tap to retry.", true],
 ] as const)(
 	"a blocked microphone with permission %s maps its next step",
 	(permission, text, retry) => {

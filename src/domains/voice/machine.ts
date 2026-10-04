@@ -197,7 +197,4 @@ export function phaseLine(phase: VoicePhase, microphonePermission?: PermissionSt
 /** A failed or lost call is retried by tapping the bar. */
 export const phaseRetries = (phase: VoicePhase, microphonePermission?: PermissionState) =>
 	phase.kind === "lost" ||
-	(phase.kind === "failed" &&
-		(phase.reason !== "micBlocked" ||
-			microphonePermission === undefined ||
-			microphonePermission === "prompt"))
+	(phase.kind === "failed" && (phase.reason !== "micBlocked" || microphonePermission !== "denied"))
