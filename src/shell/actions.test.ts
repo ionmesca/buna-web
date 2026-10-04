@@ -5,10 +5,18 @@ import { z } from "zod"
 import { createRegistry, createRunner, defineAction } from "@/actions"
 import { createFakeBackend } from "@/backend/fake"
 import { createScreenContext } from "@/context"
+import { seedAskDraft } from "@/domains/chat"
 import { shellActions } from "./actions"
 import { createPlusPress, LONG_PRESS_MS } from "./plus-press"
 import { shellPreferences } from "./preferences"
 import { shellUi, voiceHostProps } from "./ui-store"
+
+// Where the words land (Chat's draft, kept for this person in this household) is Chat's to test
+// (src/domains/chat/interface.test.ts); here, only that open_ask hands them over.
+vi.mock("@/domains/chat", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/domains/chat")>()),
+	seedAskDraft: vi.fn(async () => {}),
+}))
 
 // Stands in for S9's action of the same name and input, so the + circle's long press is checked
 // against a registered action rather than a string.
@@ -85,21 +93,13 @@ test("a stray field is refused, never silently dropped", async () => {
 })
 
 test("open_ask with a draft opens Ask with the words typed in, and sends nothing", async () => {
-	const stored = new Map<string, string>()
-	vi.stubGlobal("window", {
-		location: { href: "https://buna.test/plan" },
-		localStorage: {
-			getItem: (key: string) => stored.get(key) ?? null,
-			setItem: (key: string, value: string) => void stored.set(key, value),
-			removeItem: (key: string) => void stored.delete(key),
-		},
-	})
+	vi.stubGlobal("window", { location: { href: "https://buna.test/plan" } })
 	const { runner, visited } = harness()
 	const draft = "Plan the next few days"
 	expect(await runner.run("open_ask", { draft }, { source: "pointer" })).toMatchObject({ ok: true })
 	expect(visited).toEqual(["/plan?ask=1"])
-	// Chat's one draft, kept on this device (docs/decisions/2026-10-04-s8-draft-out-of-interface.md).
-	expect(stored.get("buna.chat.draft")).toBe(draft)
+	// Into Chat's one draft (docs/decisions/2026-10-04-s8-draft-out-of-interface.md).
+	expect(seedAskDraft).toHaveBeenCalledWith(draft)
 	expect(await runner.run("open_ask", { open: false, draft }, { source: "webmcp" })).toMatchObject({
 		ok: false,
 		code: "invalid_input",
