@@ -21,6 +21,8 @@ export interface VoiceHostProps {
 	chatOnScreen: boolean
 	/** The "+" sheet is open: the capsule steps aside. */
 	plusOpen: boolean
+	/** Words a call heard but no request carried, for the chat draft (src/app/slots.ts passes it). */
+	onHandBack?(words: string): void
 	/** Tests and stories: the fake voice pair and quicker timings. */
 	adapters?: VoiceAdapters
 	timing?: Partial<VoiceTiming>
@@ -65,7 +67,13 @@ function useLingeringReply(surface: VoiceSurface): boolean {
 	return spoke && !speaking
 }
 
-export function VoiceHost({ chatOnScreen, plusOpen, adapters, timing }: VoiceHostProps) {
+export function VoiceHost({
+	chatOnScreen,
+	plusOpen,
+	onHandBack,
+	adapters,
+	timing,
+}: VoiceHostProps) {
 	const runtime = useBackend()
 	const surface = useVoiceSurface()
 	const openAsk = useRunAction("open_ask")
@@ -79,7 +87,12 @@ export function VoiceHost({ chatOnScreen, plusOpen, adapters, timing }: VoiceHos
 		let unbind: (() => void) | undefined
 		void bindVoice(
 			runtime,
-			{ touch: isTouch(), ...(adapters ? { adapters } : {}), ...(timing ? { timing } : {}) },
+			{
+				touch: isTouch(),
+				...(onHandBack ? { onHandBack } : {}),
+				...(adapters ? { adapters } : {}),
+				...(timing ? { timing } : {}),
+			},
 			cancel.signal,
 		).then((done) => {
 			if (cancel.signal.aborted) done()
@@ -89,7 +102,7 @@ export function VoiceHost({ chatOnScreen, plusOpen, adapters, timing }: VoiceHos
 			cancel.abort()
 			unbind?.()
 		}
-	}, [runtime, adapters, timing])
+	}, [runtime, onHandBack, adapters, timing])
 	const shown = capsuleFor(surface, lingering, chatOnScreen)
 	const content = plusOpen ? null : shown
 	// A failure or a note can land well after the tap that started the call, so it is announced; the

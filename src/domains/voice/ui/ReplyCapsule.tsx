@@ -21,10 +21,12 @@ export interface ReplyCapsuleViewProps {
 	onDismiss(): void
 }
 
+// Above the tab bar, and above Chat's composer while Chat is on screen: Chat publishes how far its
+// composer reaches up the viewport as --chat-composer-clear (src/domains/chat/ui/Call.tsx).
 const PLACE = cn(
 	"pointer-events-none fixed inset-x-6 z-40 flex justify-center",
-	"bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)+var(--spacing-md))]",
-	"desktop:right-6 desktop:bottom-6 desktop:left-[calc(var(--sidebar-width-narrow)+var(--spacing-xl))]",
+	"bottom-[max(calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)+var(--spacing-md)),calc(var(--chat-composer-clear,0px)+var(--spacing-md)))]",
+	"desktop:right-6 desktop:bottom-[max(calc(var(--spacing)*6),calc(var(--chat-composer-clear,0px)+var(--spacing-md)))] desktop:left-[calc(var(--sidebar-width-narrow)+var(--spacing-xl))]",
 	"desktop-wide:left-[calc(var(--sidebar-width)+var(--spacing-xl))]",
 )
 

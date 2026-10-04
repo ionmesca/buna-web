@@ -1,0 +1,128 @@
+// What every Chat surface (the room, the Ask panel, the Ask sheet, the "+" field) shares: the page's
+// chat store bound to the runtime's transport, the durable thread, the rows to draw, and the acts,
+// each through the runner (ask_buna, stop_reply, undo_run, accept_recommendation, new_chat).
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useRunner } from "@/actions"
+import { useBackend } from "@/backend"
+import { useChatPage } from "../data"
+import { type ChatRow, threadRows } from "../rows"
+import type { ChatResult } from "../rules"
+import { bindChatStore, type ChatStore, undoChatRun } from "../session"
+import { readStripUndone, subscribeReceipts } from "../status"
+
+/** The page's store, bound to the runtime's transport (also what ask_buna reaches). */
+export function useChatStore(): ChatStore {
+	const { chat, clock } = useBackend()
+	return useMemo(() => bindChatStore(chat, () => clock.now()), [chat, clock])
+}
+
+/** "Now", refreshed each minute, so the fresh-start footer appears when a sitting goes quiet. */
+function useMinute(): number {
+	const { clock } = useBackend()
+	const [now, setNow] = useState(() => clock.now())
+	useEffect(() => {
+		let cancel = () => {}
+		const tick = () => {
+			setNow(clock.now())
+			cancel = clock.after(60_000, tick)
+		}
+		cancel = clock.after(60_000, tick)
+		return () => cancel()
+	}, [clock])
+	return now
+}
+
+export interface ChatThread {
+	store: ChatStore
+	rows: ChatRow[]
+	/** The durable page is still loading (the thread shows nothing yet, not the empty room). */
+	loading: boolean
+	/** Couldn't read the thread; `retry` asks again. */
+	error?: { message: string; retry(): void }
+	/** A typed turn is streaming (Stop shows in the composer). */
+	streaming: boolean
+}
+
+export function useChatThread(): ChatThread {
+	const store = useChatStore()
+	const snapshot = useSyncExternalStore(store.subscribe, store.read, store.read)
+	const page = useChatPage()
+	const now = useMinute()
+	const data = page.status === "ready" ? page.data : null
+	// A queued turn's reply arrives only as a saved row; once it has, the turn is no longer waiting
+	// (or a New chat would keep it and show it waiting again). Either may come first, so this runs
+	// when the rows change and when the live turns do.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a turn turning queued is a reason to look again
+	useEffect(() => {
+		if (!data) return
+		const answered = data.messages.flatMap((m) =>
+			m.role === "assistant" && m.runId ? [m.runId] : [],
+		)
+		store.settle(new Set(answered))
+	}, [data, store, snapshot.turns])
+	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
+	const rows = useMemo(
+		() =>
+			threadRows({
+				page: data,
+				live: snapshot.turns,
+				undone: stripUndone.size ? new Set([...snapshot.undone, ...stripUndone]) : snapshot.undone,
+				undoing: snapshot.undoing,
+				...(snapshot.cutAt !== undefined ? { cutAt: snapshot.cutAt } : {}),
+				now,
+			}),
+		[data, snapshot, stripUndone, now],
+	)
+	return {
+		store,
+		rows,
+		loading: page.status === "loading",
+		...(page.status === "error"
+			? { error: { message: page.error.message, retry: page.retry } }
+			: {}),
+		streaming: snapshot.turns.some((t) => t.phase === "sending" || t.phase === "running"),
+	}
+}
+
+/** Whether a send's words reached the thread: sent, or a live turn that shows its own failure. */
+export function reached(store: ChatStore, result: { ok: boolean; operationId: string }): boolean {
+	return result.ok || store.read().turns.some((turn) => turn.clientTurnId === result.operationId)
+}
+
+export interface ChatActs {
+	/** True once the words are in the thread (sent, or failed there with a retry). */
+	send(message: string): Promise<boolean>
+	stop(): void
+	undo(runId: string): void
+	accept(result: ChatResult): Promise<unknown>
+	/** Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown. */
+	retry(message: string, clientTurnId?: string, resend?: boolean): void
+	newChat(): void
+}
+
+/** The thread's acts, all through the runner so the agent and the person share one path. */
+export function useChatActs(store: ChatStore): ChatActs {
+	const runner = useRunner()
+	const run = useCallback(
+		(name: string, input: unknown, operationId?: string) =>
+			runner.run(name, input, { source: "pointer", ...(operationId ? { operationId } : {}) }),
+		[runner],
+	)
+	return useMemo(
+		() => ({
+			send: async (message) => reached(store, await run("ask_buna", { message })),
+			stop: () => void run("stop_reply", {}),
+			undo: (runId) => void undoChatRun(run, store, runId),
+			accept: async (result) => {
+				if (!result.accept) return
+				await run("accept_recommendation", { recommendationId: result.accept.recommendationId })
+			},
+			retry: (message, clientTurnId, resend) => {
+				if (clientTurnId) store.dismiss(clientTurnId)
+				void run("ask_buna", { message }, resend ? clientTurnId : undefined)
+			},
+			newChat: () => void run("new_chat", {}),
+		}),
+		[run, store],
+	)
+}

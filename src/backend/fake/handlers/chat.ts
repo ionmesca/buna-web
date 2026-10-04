@@ -1,0 +1,209 @@
+// Fake Chat functions (S8 owns agent/chat:*, agent/sessions:*, agent/proactive:* and
+// agent/proposals:* in the fake, docs/owners.md): the thread with its session attribution, the
+// status gate, History, nudges, and accepting a recommendation (chat-proposals.ts).
+// `fake/chat:recordTurn` stands in for the backend's chat worker, which writes the user row at
+// admission and the reply at the end of the stream; tests and the demo call it through
+// `recordChatTurn` after a scripted turn plays.
+import { makeFunctionReference } from "convex/server"
+import type { FakeDoc } from "../db"
+import type { FakeContext, FakeHandlers } from "../live-queries"
+import { recordChange } from "./change-log"
+import { acceptRecommendation, activeListId } from "./chat-proposals"
+
+const MESSAGES = "agentChatMessages"
+const SESSIONS = "agentSessions"
+
+type Raw = Record<string, unknown>
+
+const byTime = (a: FakeDoc, b: FakeDoc) => Number(a.createdAt) - Number(b.createdAt)
+const openSession = (ctx: FakeContext) =>
+	ctx.db
+		.all(SESSIONS)
+		.filter((s) => s.filedAt === undefined)
+		.at(-1)
+
+function ensureSession(ctx: FakeContext, at: number): string {
+	const open = openSession(ctx)
+	if (open) {
+		ctx.db.patch(open._id, { lastMessageAt: at })
+		return open._id
+	}
+	return ctx.db.insert(SESSIONS, { startedAt: at, lastMessageAt: at })
+}
+
+function messageOut(row: FakeDoc, first: ReadonlySet<string>, current: string | null) {
+	const { _id, _creationTime, ...fields } = row
+	return {
+		...fields,
+		id: _id,
+		appliedActions: row.appliedActions ?? [],
+		results: row.results ?? [],
+		sessionId: row.sessionId ?? null,
+		startsSession: first.has(_id),
+		inModelContext: current !== null && row.sessionId === current,
+	}
+}
+
+function listMessages(ctx: FakeContext, args: { limit?: number }) {
+	const all = ctx.db.all(MESSAGES).sort(byTime)
+	const limit = Math.max(1, Math.min(args.limit ?? 100, 100))
+	const rows = all.slice(-limit)
+	const first = new Set<string>()
+	const seen = new Set<unknown>()
+	for (const row of all)
+		if (row.sessionId && !seen.has(row.sessionId)) {
+			seen.add(row.sessionId)
+			first.add(row._id)
+		}
+	const open = openSession(ctx)
+	const current = open?._id ?? null
+	return {
+		messages: rows.map((row) => messageOut(row, first, current)),
+		sessionContext: {
+			currentSessionId: current,
+			carryoverSessionId: null,
+			sessionExpiresAt: typeof open?.expiresAt === "number" ? open.expiresAt : null,
+			replay: { sessionMessages: 60, carryoverMessages: 10 },
+		},
+	}
+}
+
+function sessionSummary(ctx: FakeContext, session: FakeDoc) {
+	const messages = ctx.db.all(MESSAGES).filter((m) => m.sessionId === session._id)
+	const deeds = messages.flatMap((m) => (Array.isArray(m.appliedActions) ? m.appliedActions : []))
+	return {
+		id: session._id,
+		title:
+			deeds.length > 0
+				? `Made ${deeds.length} change${deeds.length === 1 ? "" : "s"}`
+				: "Just talk",
+		startedAt: session.startedAt,
+		lastMessageAt: session.lastMessageAt,
+		filedAt: session.filedAt ?? null,
+		open: session.filedAt === undefined,
+		messageCount: messages.length,
+		messages: messages.sort(byTime),
+	}
+}
+
+/** A turn as the backend's chat worker would persist it. */
+export type FakeTurn = {
+	message: string
+	clientTurnId: string
+	runId: string
+	reply?: string
+	reasoning?: string
+	appliedActions?: Raw[]
+	results?: Raw[]
+}
+
+/**
+ * What a scripted change writes, by kind, each under its run so undo_run reverses it: list items
+ * on the active list, a planned slot (carried on the receipt, as the backend does), or for any
+ * other kind a stand-in row.
+ */
+function applyChange(ctx: FakeContext, runId: string, action: Raw): Raw {
+	const at = ctx.now()
+	if (action.kind === "add_shopping_items") {
+		const listId = activeListId(ctx)
+		const items = Array.isArray(action.shoppingItems) ? (action.shoppingItems as Raw[]) : []
+		for (const item of items) {
+			const itemId = ctx.db.insert("shoppingItems", {
+				listId,
+				name: item.name,
+				category: item.category ?? "other",
+				checked: false,
+				source: "agent",
+			})
+			recordChange(ctx, runId, itemId, { archivedAt: at })
+		}
+		return action
+	}
+	if (/slot|plan|meal/i.test(String(action.kind))) {
+		const slotId = ctx.db.insert("mealSlots", {
+			title: action.recipeTitle,
+			date: action.date,
+			mealType: action.mealType ?? "dinner",
+			status: "accepted",
+		})
+		recordChange(ctx, runId, slotId, { deletedAt: at })
+		return action.slotId ? action : { ...action, slotId }
+	}
+	const effectId = ctx.db.insert("fakeEffects", { kind: action.kind })
+	recordChange(ctx, runId, effectId, { deletedAt: at })
+	return action
+}
+
+function recordTurn(ctx: FakeContext, turn: FakeTurn) {
+	const at = ctx.now()
+	const sessionId = ensureSession(ctx, at)
+	const { message, clientTurnId, runId } = turn
+	if (!ctx.db.all(MESSAGES).some((m) => m.clientTurnId === clientTurnId))
+		ctx.db.insert(MESSAGES, {
+			role: "user",
+			content: message,
+			clientTurnId,
+			runId,
+			executionState: "settled",
+			createdAt: at,
+			sessionId,
+		})
+	if (turn.reply === undefined) return null
+	const appliedActions = (turn.appliedActions ?? []).map((action) =>
+		applyChange(ctx, typeof action.runId === "string" ? action.runId : runId, action),
+	)
+	ctx.db.insert(MESSAGES, {
+		role: "assistant",
+		content: turn.reply,
+		reasoning: turn.reasoning,
+		appliedActions,
+		results: turn.results ?? [],
+		runId,
+		createdAt: at + 1,
+		sessionId,
+	})
+	return null
+}
+
+export const chatHandlers: FakeHandlers = {
+	"agent/chat:listMessages": listMessages,
+	"agent/chat:getChatStatus": (ctx: FakeContext) => {
+		const status = ctx.db.all("chatStatus").at(-1)
+		return status
+			? { enabled: status.enabled, entitlement: status.entitlement ?? null }
+			: { enabled: true, entitlement: { allowed: true } }
+	},
+	"agent/sessions:fileSession": (ctx: FakeContext) => {
+		const open = openSession(ctx)
+		if (!open) return { filedSessionId: null }
+		ctx.db.patch(open._id, { filedAt: ctx.now() })
+		return { filedSessionId: open._id }
+	},
+	"agent/sessions:listSessions": (ctx: FakeContext) =>
+		ctx.db
+			.all(SESSIONS)
+			.reverse()
+			.map((s) => {
+				const { messages: _messages, ...summary } = sessionSummary(ctx, s)
+				return summary
+			}),
+	"agent/sessions:getSession": (ctx: FakeContext, args: { sessionId: string }) => {
+		const session = ctx.db.get(args.sessionId)
+		return session ? sessionSummary(ctx, session) : null
+	},
+	"agent/proactive:proactiveSignals": (ctx: FakeContext) => ({
+		signals: ctx.db.all("proactiveSignals").map(({ _id, _creationTime, ...signal }) => signal),
+	}),
+	"agent/proposals:acceptRecommendation": acceptRecommendation,
+	"fake/chat:recordTurn": recordTurn,
+}
+
+const recordTurnRef = makeFunctionReference<"mutation", FakeTurn, null>("fake/chat:recordTurn")
+
+/** Persists a turn through the fake client, so every live query sees it (the fake chat worker). */
+export function recordChatTurn(
+	client: { mutation(ref: typeof recordTurnRef, args: FakeTurn): Promise<unknown> },
+	turn: FakeTurn,
+): Promise<unknown> {
+	return client.mutation(recordTurnRef, turn)
+}

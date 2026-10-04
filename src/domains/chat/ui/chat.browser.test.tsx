@@ -1,0 +1,435 @@
+// Chat's surfaces in real Chromium on the fake backend (fixtures/household/chat-world.ts): the
+// seeded thread, a turn from Enter to Undone, Stop, the gates, the empty room's nudges, Use, links
+// and the composer. With VITE_S8_SHOTS=<dir> it also writes the component shots for review.
+import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router"
+import { type ReactNode, useEffect, useState } from "react"
+import { describe, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { recordChatTurn } from "@/backend/fake/handlers/chat"
+import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
+import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import type { ChatRow } from "../rows"
+import { forgetReceipts, useReceiptStrip } from "../status"
+import { ChatRoomActions } from "./ChatRoom"
+import { ChatSurface } from "./ChatSurface"
+import { Gate } from "./Empty"
+import { ResultCard } from "./Results"
+import { Thread } from "./Thread"
+import type { ChatActs } from "./use-chat"
+
+const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
+
+async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
+	// Each test starts clean: no New chat cut from an earlier test, no strip handed over.
+	localStorage.removeItem("buna.chat.cutAt")
+	forgetReceipts()
+	const world = chatWorld(options)
+	const screen = await render(
+		world.wrap(
+			<div className="flex h-[760px] w-[390px] flex-col bg-background text-label-primary">
+				{node ?? <ChatSurface frame="panel" />}
+			</div>,
+		),
+	)
+	await world.settle()
+	return { world, screen }
+}
+
+/** How far Chat's composer reaches up the viewport, as published for voice's capsule. */
+const clearance = () =>
+	getComputedStyle(document.documentElement).getPropertyValue("--chat-composer-clear")
+
+/** What the thread last read out to a screen reader. */
+const announced = () => document.querySelector("p[aria-live]")?.textContent ?? ""
+
+/** The conversation, not the screen-reader announcement beside it. */
+const conversation = () => page.getByRole("list", { name: "Conversation" })
+/** Words in the conversation (a screen reader's "Buna, " or "You, " leads them, so not exact). */
+const said = (text: string) =>
+	conversation().getByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+
+/** Lets entrances and colour changes land (the dots and the caret loop forever, so not those). */
+const settledMotion = () =>
+	Promise.all(
+		document
+			.getAnimations()
+			.filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+			.map((a) => a.finished.catch(() => undefined)),
+	)
+
+async function shot(name: string) {
+	if (!SHOTS) return
+	for (const theme of ["light", "dark"] as const) {
+		document.documentElement.dataset.theme = theme
+		await settledMotion()
+		await page.screenshot({ path: `${SHOTS}/component-${name}-${theme}.png` })
+	}
+	document.documentElement.dataset.theme = "light"
+}
+
+/** A model that starts a reply and then never finishes, until Stop aborts it. */
+function endlessTransport(): ChatTransport {
+	return {
+		async send(request, { onEvent, signal }) {
+			const ids = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
+			onEvent({ type: "start" })
+			onEvent({ type: "turn", ...ids })
+			onEvent({ type: "reasoning", id: "r0", delta: "Friday is open." })
+			onEvent({ type: "text", id: "t0", delta: "Friday could be lentil curry, or" })
+			return new Promise<ChatTurnEnd>((resolve) =>
+				signal?.addEventListener("abort", () => resolve({ status: "aborted", sent: true })),
+			)
+		},
+	}
+}
+
+/** The panel at "/", inside a router, so a tapped receipt really moves to its room. */
+function routed(node: ReactNode) {
+	const root = createRootRoute()
+	const routes = ["/", "/shopping", "/plan", "/settings/keys"].map((path) =>
+		createRoute({
+			getParentRoute: () => root,
+			path,
+			component: () => (path === "/" ? node : <p>{path}</p>),
+		}),
+	)
+	const history = createMemoryHistory({ initialEntries: ["/"] })
+	return { history, router: createRouter({ routeTree: root.addChildren(routes), history }) }
+}
+
+/** What Plan draws as the first row of its list (S3 owns the room; this is the contract). */
+function PlanStrip() {
+	const strip = useReceiptStrip("plan")
+	return strip ? <ReceiptStrip key={strip.id} {...strip} /> : null
+}
+
+describe("Chat", () => {
+	test("the seeded thread: bubbles, flat replies read as Buna, one Undo per run", async () => {
+		await mount()
+		await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
+		const reply = said("Basil is on the list for Saturday.").element()
+		expect(reply.textContent).toBe("Buna, Basil is on the list for Saturday.")
+		await expect.element(page.getByRole("button", { name: "Undo this" })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
+		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
+		expect(announced(), "history is not read out").toBe("")
+		expect(clearance()).toMatch(/^\d+px$/)
+		await shot("thread")
+	})
+
+	test("Enter sends; the reply streams in with its receipt; Undo becomes Undone", async () => {
+		const change = {
+			kind: "add_shopping_items",
+			operation: "add",
+			shoppingItems: [{ name: "milk" }],
+		}
+		const { world } = await mount({
+			replies: [{ reply: "Milk is on the list.", changes: [change] }],
+		})
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		await userEvent.fill(field, "Add milk")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Milk is on the list.")).toBeVisible()
+		await expect.element(field).toHaveValue("")
+		await world.settle()
+		await page.getByRole("button", { name: "Undo this" }).last().click()
+		const undone = page.getByRole("button", { name: "Undone" })
+		await expect.element(undone).toBeDisabled()
+		await shot("undone")
+	})
+
+	test("Thoughts opens on a click and shows the reasoning", async () => {
+		await mount()
+		const reasoning = page.getByText(/Something quick on Tuesday, fish on Wednesday/)
+		await expect.element(reasoning).not.toBeVisible()
+		await page.getByText("Thoughts", { exact: true }).click()
+		await expect.element(reasoning).toBeVisible()
+	})
+
+	test("History opens from its button, lists the filed sitting, and opens it", async () => {
+		const picked: Array<string | undefined> = []
+		await mount({}, <ChatRoomActions frame="desktop" onSession={(id) => picked.push(id)} />)
+		await page.getByRole("button", { name: "History" }).click()
+		const dialog = page.getByRole("dialog", { name: "History" })
+		await expect.element(dialog).toBeVisible()
+		await shot("history")
+		await dialog.getByRole("button", { name: /Just talk/ }).click()
+		await expect.element(dialog).not.toBeInTheDocument()
+		expect(picked).toHaveLength(1)
+		expect(picked[0]).toMatch(/^agentSessions_/)
+	})
+
+	test("Shift+Enter adds a line, and the field grows to five lines, then scrolls", async () => {
+		await mount()
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		await userEvent.click(field)
+		await userEvent.keyboard("one{Shift>}{Enter}{/Shift}two")
+		await expect.element(field).toHaveValue("one\ntwo")
+		const box = field.element() as HTMLTextAreaElement
+		const line = Number.parseFloat(getComputedStyle(box).lineHeight)
+		await userEvent.fill(field, "1\n2\n3\n4\n5\n6\n7\n8")
+		expect(box.getBoundingClientRect().height).toBeLessThanOrEqual(line * 5 + 1)
+		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
+	})
+
+	test("words a check refuses before sending come back to the field", async () => {
+		await mount()
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		const long = "a".repeat(2001)
+		await userEvent.fill(field, long)
+		await userEvent.keyboard("{Enter}")
+		await expect.element(field).toHaveValue(long)
+	})
+
+	test("Stop takes the send slot while a reply streams, and leaves it interrupted", async () => {
+		await mount({ transport: endlessTransport() })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Plan Friday")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Friday could be lentil curry, or")).toBeVisible()
+		await expect.element(page.getByText("Thoughts").last()).toBeVisible()
+		await shot("streaming")
+		// From the keyboard: the control goes when the reply stops, and focus comes back to the field.
+		;(page.getByRole("button", { name: "Stop response" }).element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByText("Reply interrupted")).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Stop response" }))
+			.not.toBeInTheDocument()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		// Send from the keyboard too: the field keeps focus for the next message.
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Saturday?")
+		;(page.getByRole("button", { name: "Send" }).element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("And Saturday?")).toBeVisible()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		// A pointer (a tap on a phone) is left alone: the keyboard never opens by itself.
+		;(document.activeElement as HTMLElement | null)?.blur()
+		await expect.element(page.getByRole("button", { name: "Stop response" })).toBeVisible()
+		await page.getByRole("button", { name: "Stop response" }).click()
+		await expect
+			.element(page.getByRole("button", { name: "Stop response" }))
+			.not.toBeInTheDocument()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toHaveFocus()
+	})
+
+	test("a send whose fate is unknown retries under the same turn id", async () => {
+		const ids: string[] = []
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				ids.push(request.clientTurnId)
+				onEvent({ type: "start" })
+				if (ids.length === 1) throw new Error("socket closed")
+				const turn = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
+				onEvent({ type: "turn", ...turn })
+				onEvent({ type: "text", id: "t0", delta: "Friday is lentil curry." })
+				return { status: "finished" }
+			},
+		}
+		await mount({ transport })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Plan Friday")
+		await userEvent.keyboard("{Enter}")
+		await page.getByRole("button", { name: "Try again" }).click()
+		await expect.element(said("Friday is lentil curry.")).toBeVisible()
+		expect(ids).toHaveLength(2)
+		expect(ids[1]).toBe(ids[0])
+		await expect.element(page.getByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+	})
+
+	test("a queued turn is done once its saved reply lands, so New chat leaves it behind", async () => {
+		let clientTurnId = ""
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				clientTurnId = request.clientTurnId
+				onEvent({ type: "start" })
+				onEvent({ type: "queued", runId: "run_q", clientTurnId })
+				return { status: "finished" }
+			},
+		}
+		const { world } = await mount({ transport })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Saturday?")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByText("Waiting for the reply before it")).toBeVisible()
+		await recordChatTurn(world.fake.client, {
+			message: "And Saturday?",
+			clientTurnId,
+			runId: "run_q",
+			reply: "Saturday is pasta.",
+		})
+		await expect.element(said("Saturday is pasta.")).toBeVisible()
+		// It never streamed here, and a screen reader still hears it.
+		await expect.poll(announced).toBe("Buna, Saturday is pasta.")
+		await world.runner.run("new_chat", {}, { source: "pointer" })
+		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(conversation()).not.toBeInTheDocument()
+	})
+
+	test("a queued turn whose saved reply lands before the queued word is done too", async () => {
+		let record: ((clientTurnId: string) => Promise<unknown>) | undefined
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				onEvent({ type: "start" })
+				await record?.(request.clientTurnId)
+				// The saved reply reaches the page first; the stream's queued word comes after.
+				await new Promise((resolve) => setTimeout(resolve, 300))
+				onEvent({ type: "queued", runId: "run_q2", clientTurnId: request.clientTurnId })
+				return { status: "finished" }
+			},
+		}
+		const { world } = await mount({ transport })
+		record = (clientTurnId) =>
+			recordChatTurn(world.fake.client, {
+				message: "And Sunday?",
+				clientTurnId,
+				runId: "run_q2",
+				reply: "Sunday is soup.",
+			})
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Sunday?")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Sunday is soup.")).toBeVisible()
+		await new Promise((resolve) => setTimeout(resolve, 400))
+		await world.runner.run("new_chat", {}, { source: "pointer" })
+		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(conversation()).not.toBeInTheDocument()
+	})
+
+	test("replies that land together are all read out, in order", async () => {
+		const acts: ChatActs = {
+			send: async () => true,
+			stop() {},
+			undo() {},
+			accept: async () => undefined,
+			retry() {},
+			newChat() {},
+		}
+		const asked: ChatRow = {
+			kind: "user",
+			key: "u1",
+			text: "And the weekend?",
+			pending: false,
+			gap: false,
+		}
+		const reply = (key: string, text: string): ChatRow => ({
+			kind: "reply",
+			key,
+			text,
+			reasoning: "",
+			streaming: false,
+			interrupted: false,
+			gap: false,
+		})
+		const both = [asked, reply("r1", "Saturday is pasta."), reply("r2", "Sunday is soup.")]
+		// The question first, then both replies in one update.
+		function Batch() {
+			const [rows, setRows] = useState<ChatRow[]>([asked])
+			useEffect(() => {
+				const later = setTimeout(() => setRows(both), 50)
+				return () => clearTimeout(later)
+			}, [])
+			return <Thread rows={rows} acts={acts} />
+		}
+		await mount({}, <Batch />)
+		await expect.poll(announced).toBe("Buna, Saturday is pasta. Buna, Sunday is soup.")
+	})
+
+	test("off: a member learns who can turn it on; the owner gets the door", async () => {
+		await mount({ status: { enabled: false, entitlement: null } })
+		await expect.element(page.getByText("Ask Buna isn't on yet")).toBeVisible()
+		await expect
+			.element(page.getByText("Whoever runs this Buna can turn it on in Settings."))
+			.toBeVisible()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toBeInTheDocument()
+		expect(clearance(), "no composer, nothing for the capsule to clear").toBe("")
+		await shot("gate-member")
+	})
+
+	test("off, for the owner: the key it needs, and Set up Ask Buna opens AI and keys", async () => {
+		const { history, router } = routed(<Gate gate="off" owner />)
+		await mount({}, <RouterProvider router={router} />)
+		await expect.element(page.getByText(/needs an OpenRouter key/)).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Set up Ask Buna" })).toBeVisible()
+		await shot("gate-owner")
+		await page.getByRole("button", { name: "Set up Ask Buna" }).click()
+		await expect.poll(() => history.location.pathname).toBe("/settings/keys")
+	})
+
+	test("an empty room offers today's nudges, and one tap asks", async () => {
+		const signals = [
+			{
+				id: "s1",
+				kind: "empty_week",
+				message: "Next week has no dinners yet",
+				suggestedPrompt: "Plan dinners for next week",
+			},
+		]
+		await mount({ seed: false, signals, replies: [{ reply: "Here's a start." }] })
+		await expect
+			.element(page.getByText("Plan meals, build the list, ask what's for dinner."))
+			.toBeVisible()
+		await shot("empty")
+		await page.getByRole("button", { name: "Next week has no dinners yet" }).click()
+		await expect.element(said("Plan dinners for next week")).toBeVisible()
+	})
+
+	test("a tapped receipt opens its room, which shows it as a strip with Undo", async () => {
+		const { history, router } = routed(<ChatSurface frame="panel" />)
+		await mount(
+			{},
+			<>
+				<RouterProvider router={router} />
+				<PlanStrip />
+			</>,
+		)
+		await page.getByRole("button", { name: /^Chickpea tray bake/ }).click()
+		expect(history.location.pathname).toBe("/plan")
+		const strip = page.getByRole("group", { name: "Change: Tue dinner · Chickpea tray bake" })
+		await expect.element(strip).toBeVisible()
+		await strip.getByRole("button", { name: "Undo" }).click()
+		await expect.element(strip).not.toBeInTheDocument()
+		// Back in Chat, the same run reads as undone.
+		history.push("/")
+		await expect.element(page.getByRole("button", { name: "Undone" })).toBeDisabled()
+	})
+
+	test("Use puts a suggestion on the plan and the card says so", async () => {
+		await mount()
+		await page.getByRole("button", { name: "Use: add Lentil curry to the plan" }).click()
+		await expect.element(page.getByText("On the plan", { exact: true })).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
+			.not.toBeInTheDocument()
+	})
+
+	test("an accepted import says Imported, not On the plan", async () => {
+		const imported = {
+			id: "r1",
+			kind: "recipe_import",
+			state: "accepted" as const,
+			title: "Tomato rice",
+		}
+		await mount({}, <ResultCard result={imported} />)
+		await expect.element(page.getByText("Imported", { exact: true })).toBeVisible()
+		await expect.element(page.getByText("On the plan")).not.toBeInTheDocument()
+	})
+
+	test("links: a heybuna.com recipe stays in the app; a script link is only text", async () => {
+		const reply =
+			"Try [lentil curry](https://heybuna.com/recipes/lentil-curry), not [this](javascript:alert(1)) or <b>bold</b>."
+		await mount({ seed: false, replies: [{ reply }] })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Dinner?")
+		await userEvent.keyboard("{Enter}")
+		const inApp = page.getByRole("link", { name: "lentil curry" })
+		await expect.element(inApp).toHaveAttribute("href", "/recipes/lentil-curry")
+		expect(inApp.element().getAttribute("target")).toBeNull()
+		await expect.element(page.getByRole("link", { name: "this" })).not.toBeInTheDocument()
+		await expect.element(conversation().getByText(/<b>bold<\/b>/)).toBeVisible()
+	})
+})

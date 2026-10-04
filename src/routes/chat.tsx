@@ -1,11 +1,41 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { RoutePlaceholder } from "@/shell/RoutePlaceholder"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { z } from "zod"
+import { ChatRoom, ChatRoomActions } from "@/domains/chat"
+import { useFrame } from "@/shell/frame"
+import { ScreenFrame } from "@/shell/ScreenFrame"
 import { useChatOnScreen } from "@/shell/ui-store"
 
-// Stub (P1). S8 takes this route: /chat?session=
-export const Route = createFileRoute("/chat")({ component: ChatStub })
+// /chat?session=<id>: today's room, or a past sitting from History (read-only). Other keys
+// (the shell's ?ask=1) pass through untouched.
+const search = z.looseObject({ session: z.string().min(1).optional().catch(undefined) })
 
-function ChatStub() {
+export const Route = createFileRoute("/chat")({
+	validateSearch: (raw) => {
+		const { session, ...rest } = search.parse(raw)
+		return session ? { ...rest, session } : rest
+	},
+	component: ChatRoute,
+})
+
+function ChatRoute() {
 	useChatOnScreen()
-	return <RoutePlaceholder title="Chat" note="Your conversation with Buna shows here." />
+	const frame = useFrame()
+	const { session } = Route.useSearch() as { session?: string }
+	const navigate = useNavigate()
+	const onSession = (next: string | undefined) =>
+		void navigate({
+			to: "/chat",
+			search: (prev: Record<string, unknown>) => {
+				const { session: _old, ...rest } = prev
+				return next ? { ...rest, session: next } : rest
+			},
+		})
+	return (
+		<ScreenFrame
+			title={session ? "Past chat" : "Chat"}
+			actions={<ChatRoomActions frame={frame} onSession={onSession} />}
+		>
+			<ChatRoom session={session} frame={frame} onSession={onSession} />
+		</ScreenFrame>
+	)
 }

@@ -11,6 +11,8 @@ export interface AskContentProps {
 /** The "+" sheet's Ask field, sharing the chat draft. */
 export interface PlusAskFieldProps {
 	onSubmitted(): void
+	/** The phone's bar is the field's capsule already, so the field draws none of its own. */
+	inBar?: boolean
 }
 
 /** The "+" circle while a call is live (S9). */
