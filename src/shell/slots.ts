@@ -35,6 +35,8 @@ export interface ShellSlots {
 	SessionGate: ComponentType<{ children: ReactNode }>
 	/** S8 */
 	AskContent?: ComponentType<AskContentProps>
+	/** S8: rendered once inside the session gate; keeps Chat to the signed-in person and household. */
+	ChatScope?: ComponentType
 	/** S8 */
 	PlusAskField?: ComponentType<PlusAskFieldProps>
 	/** S9: the + circle's face while a call is live (phone circle and desktop sidebar +). */
