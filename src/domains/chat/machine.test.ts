@@ -129,6 +129,19 @@ test("Stop lets go of a streaming reply, and nothing later moves it", () => {
 	expect(turn).toMatchObject({ phase: "stopped", text: "Half a" })
 })
 
+test("a turn let go before its request left says Not sent, with Try again, never nothing", () => {
+	const stopped = endTurn(stopTurn(startTurn("Plan", "ct_1", 0)), {
+		status: "aborted",
+		sent: false,
+	})
+	expect(stopped).toMatchObject({
+		phase: "failed",
+		failure: { message: "Not sent", admitted: false },
+	})
+	const cancelled = endTurn(startTurn("Plan", "ct_2", 0), { status: "aborted", sent: false })
+	expect(cancelled).toMatchObject({ phase: "failed", failure: { message: "Not sent" } })
+})
+
 test("two text blocks never run together", () => {
 	let turn = startTurn("Plan", "ct_1", 0)
 	turn = applyEvent(turn, { type: "text", id: "t0", delta: "First." })

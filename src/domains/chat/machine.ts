@@ -169,11 +169,22 @@ export function applyEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
 	}
 }
 
+/**
+ * A turn let go before its request left (Stop pressed, or the run cancelled, while the page waited
+ * for its session): it never reached Buna, so it says so and offers Try again, never nothing.
+ */
+const notSent = (turn: LiveTurn): LiveTurn => ({
+	...turn,
+	phase: "failed",
+	failure: { code: "not_sent", message: "Not sent", admitted: false },
+})
+
 /** The transport's last word on the turn. */
 export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {
 	const { tool: _tool, ...rest } = turn
-	if (turn.phase === "stopped") return rest
-	if (end.status === "aborted") return { ...rest, phase: "stopped" }
+	const neverLeft = end.status === "aborted" && !end.sent
+	if (turn.phase === "stopped") return neverLeft ? notSent(rest) : rest
+	if (end.status === "aborted") return neverLeft ? notSent(rest) : { ...rest, phase: "stopped" }
 	if (end.status === "failed") {
 		const unknown = end.outcome === "unknown"
 		const failure = turn.failure ?? {
