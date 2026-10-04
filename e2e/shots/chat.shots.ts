@@ -1,7 +1,9 @@
-// Chat and Ask (S8): the room with its receipts and a suggestion card, a turn undone, History, a
-// past sitting, the empty room after New chat, and Ask over Plan (the docked panel on desktop, the
-// sheet on a phone). Streaming, the gates and the nudges are component shots in
-// src/domains/chat/ui/chat.browser.test.tsx (VITE_S8_SHOTS), since a fake model answers at once.
+// Chat and Ask (S8): the room with its receipts, a turn undone, Ask over Plan (the docked panel on
+// desktop, the sheet on a phone), a voice call's pill on the composer, History, a past sitting and
+// the empty room after New chat. On the seeded lane the thread starts with S1's onboarding pair and
+// there is no past sitting, so History's shot files today's first. Streaming, the gates and the
+// nudges are component shots in src/domains/chat/ui/chat.browser.test.tsx (VITE_S8_SHOTS), since a
+// fake model answers at once.
 import { expect, type Page } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
 
@@ -14,6 +16,29 @@ async function settled(page: Page) {
 	const empty = page.getByText("Plan meals, build the list, ask what's for dinner.")
 	// While the page loads the thread is an empty list; wait for a row.
 	await expect(thread(page).getByRole("listitem").first().or(empty)).toBeVisible()
+}
+
+type VoiceWindow = Window & {
+	__buna?: { actions: { run(name: string, input: unknown): Promise<{ ok: boolean }> } }
+}
+
+/** History, holding at least one past sitting: New chat files today's when there is none. */
+async function history(page: Page) {
+	await settled(page)
+	const dialog = page.getByRole("dialog", { name: "History" })
+	const open = async () => {
+		await page.getByRole("button", { name: "History" }).click()
+		const empty = dialog.getByText("No past chats yet")
+		await expect(dialog.getByRole("listitem").first().or(empty)).toBeVisible()
+		return !(await empty.isVisible())
+	}
+	if (await open()) return dialog
+	await page.keyboard.press("Escape")
+	await expect(dialog).toHaveCount(0)
+	await page.getByRole("button", { name: "New chat" }).click()
+	await expect(thread(page)).toHaveCount(0)
+	await open()
+	return dialog
 }
 
 export const shots: Shot[] = [
@@ -33,29 +58,43 @@ export const shots: Shot[] = [
 		},
 	},
 	{
-		name: "chat-history",
+		name: "ask-over-plan",
+		path: "/plan?ask=1",
+		setup: settled,
+	},
+	{
+		name: "chat-voice",
 		path: "/chat",
 		setup: async (page) => {
 			await settled(page)
-			await page.getByRole("button", { name: "History" }).click()
-			await expect(page.getByRole("dialog", { name: "History" })).toBeVisible()
+			await page.evaluate(() =>
+				localStorage.setItem("buna.voice.consent.acceptedAt", "1759536000000"),
+			)
+			await expect
+				.poll(() =>
+					page.evaluate(() =>
+						(window as VoiceWindow).__buna?.actions.run("talk_to_buna", {}).then((a) => a.ok),
+					),
+				)
+				.toBe(true)
+			await expect(page.locator("[data-voice-pill=listening]")).toBeVisible()
+		},
+	},
+	{
+		name: "chat-history",
+		path: "/chat",
+		setup: async (page) => {
+			await history(page)
 		},
 	},
 	{
 		name: "chat-past",
 		path: "/chat",
 		setup: async (page) => {
-			await settled(page)
-			await page.getByRole("button", { name: "History" }).click()
-			const history = page.getByRole("dialog", { name: "History" })
-			await history.getByRole("listitem").first().getByRole("button").click()
+			const dialog = await history(page)
+			await dialog.getByRole("listitem").first().getByRole("button").click()
 			await expect(page.getByRole("button", { name: "Back to today" })).toBeVisible()
 		},
-	},
-	{
-		name: "ask-over-plan",
-		path: "/plan?ask=1",
-		setup: settled,
 	},
 	{
 		// Last: New chat files the sitting on the seeded lane and the cut outlives a reload.
