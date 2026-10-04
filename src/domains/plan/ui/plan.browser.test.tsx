@@ -234,6 +234,8 @@ test("the meal sheet opens from the circle, and Swap opens the agent's alternati
 	const drawer = page.getByTestId("swap-drawer")
 	await expect.element(drawer.getByText("Instead of this meal")).toBeVisible()
 	await expect.element(drawer.getByTestId("swap-option-0")).toBeVisible()
+	// Nothing reads as chosen before a tap: focus starts on the drawer's title, not an option.
+	await expect.element(drawer.getByRole("heading", { name: "Instead of this meal" })).toHaveFocus()
 })
 
 test("in the grid, Left and Right move to the same place in the day beside", async () => {
