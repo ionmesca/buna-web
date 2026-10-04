@@ -7,7 +7,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import { prefersReducedMotion, spring } from "@/design-system/motion"
+import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { type CookTimer, timerView } from "../machine"
 import { formatDuration, type StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
@@ -80,14 +80,19 @@ export function TimerDock(props: TimerDockProps) {
 	)
 }
 
-/** A dock place: enters with a small rise (200 ms), leaves by fading (150 ms). */
+/**
+ * A dock place: enters with a small rise (200 ms), leaves by fading (150 ms). With reduced motion
+ * nothing travels or rises (MotionConfig's "user" setting still let the shared layout move in a
+ * reduced-motion run): places fade, and that is all.
+ */
 function Slot(props: { layoutId: string; rise?: boolean; children: React.ReactNode }) {
 	const { layoutId, rise, children } = props
+	const reduced = useReducedMotion()
 	return (
 		<motion.li
-			layout="position"
-			layoutId={layoutId}
-			initial={rise ? { opacity: 0, y: 6 } : { opacity: 0 }}
+			layout={reduced ? false : "position"}
+			layoutId={reduced ? undefined : layoutId}
+			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}
 			animate={{ opacity: 1, y: 0 }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
 			className="list-none"

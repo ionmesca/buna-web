@@ -30,6 +30,27 @@ async function lunchOf(riceId: string) {
 	return { slotId: slot._id, rice: slot.dishes[0].dishId, curry: slot.dishes[1].dishId }
 }
 
+/**
+ * This spec's day holds one lunch, its own, removed before and after: an upsert never replaces an
+ * accepted lunch, and a cooked one is uncooked before it can go.
+ */
+async function clearLunch() {
+	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
+		from: day,
+		to: day,
+	})
+	for (const slot of calendar.slots.filter((s) => s.mealType === "lunch")) {
+		for (const dish of slot.dishes ?? [])
+			if (dish.status === "cooked")
+				await session.mutation("mealSlots:setSlotStatus", {
+					slotId: slot._id,
+					dishId: dish.dishId,
+					action: "uncook",
+				})
+		await session.mutation("mealSlots:deleteSlot", { slotId: slot._id })
+	}
+}
+
 /** Cook opens with its focus on the surface, so its keys work at once. */
 async function openCook(page: Page, path: string, first: RegExp) {
 	await page.goto(path)
@@ -66,31 +87,36 @@ test("a Library cook: next, a timer, finish, and Done saves one cook with the fe
 test("a planned lunch of two dishes: rice hands off to the curry, Done saves on the curry", async ({
 	page,
 }) => {
+	await clearLunch()
 	const { rice, curry } = await cookFixtures(session, { suffix: suffix(), lunchOn: day })
-	const lunch = await lunchOf(rice.id)
-	await openCook(
-		page,
-		`/recipes/${rice.id}/cook?slot=${lunch.slotId}&dish=${lunch.rice}&step=3`,
-		/Rest off the heat/,
-	)
-	await page.getByRole("button", { name: /done$/ }).click()
-	await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible()
-	await page.getByRole("button", { name: "Start next dish" }).click()
+	try {
+		const lunch = await lunchOf(rice.id)
+		await openCook(
+			page,
+			`/recipes/${rice.id}/cook?slot=${lunch.slotId}&dish=${lunch.rice}&step=3`,
+			/Rest off the heat/,
+		)
+		await page.getByRole("button", { name: /done$/ }).click()
+		await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible()
+		await page.getByRole("button", { name: "Start next dish" }).click()
 
-	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/cook\\?slot=${lunch.slotId}`))
-	await openCook(page, page.url().replace(/$/, "&step=3"), /curry sauce/)
-	await page.getByRole("button", { name: "We ate it" }).click()
-	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/done\\?slot=`))
-	await page.getByRole("button", { name: "Didn't like it" }).click()
-	await page.getByRole("button", { name: "Save" }).click()
-	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}\\?slot=`))
+		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/cook\\?slot=${lunch.slotId}`))
+		await openCook(page, page.url().replace(/$/, "&step=3"), /curry sauce/)
+		await page.getByRole("button", { name: "We ate it" }).click()
+		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/done\\?slot=`))
+		await page.getByRole("button", { name: "Didn't like it" }).click()
+		await page.getByRole("button", { name: "Save" }).click()
+		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}\\?slot=`))
 
-	const after = await lunchOf(rice.id)
-	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
-		from: day,
-		to: day,
-	})
-	const slot = calendar.slots.find((s) => s._id === after.slotId)
-	expect(slot?.dishes?.map((d) => d.status)).toEqual(["cooked", "cooked"])
-	expect(slot?.dishes?.[1]).toMatchObject({ feedback: { sentiment: "down" } })
+		const after = await lunchOf(rice.id)
+		const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
+			from: day,
+			to: day,
+		})
+		const slot = calendar.slots.find((s) => s._id === after.slotId)
+		expect(slot?.dishes?.map((d) => d.status)).toEqual(["cooked", "cooked"])
+		expect(slot?.dishes?.[1]).toMatchObject({ feedback: { sentiment: "down" } })
+	} finally {
+		await clearLunch()
+	}
 })

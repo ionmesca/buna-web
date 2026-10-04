@@ -14,8 +14,15 @@ export interface Chip {
 	icon?: IconName
 }
 
+/** "olive-oil" → "Olive oil" (native RecipeIngredient.humanize): many rows carry only a slug. */
+const humanize = (raw: string) => {
+	const spaced = raw.replace(/[-_]/g, " ").replace(/\s+/g, " ").trim()
+	return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+/** The ingredient's warm name: its display name, else its name made readable, else its line. */
 export const ingredientName = (ing: CookIngredient) =>
-	(ing.displayName ?? ing.name ?? ing.raw ?? "").trim() || "Ingredient"
+	ing.displayName?.trim() || humanize(ing.name ?? "") || ing.raw?.trim() || "Ingredient"
 
 const CATEGORY: Record<string, IconName> = {
 	produce: "produce",
@@ -45,15 +52,17 @@ export const categoryIcon = (category: string | undefined): IconName =>
 
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	if (ing.amount === undefined) return undefined
-	return formatAmount({ value: ing.amount, unit: ing.unit }, { lens, scale }) || undefined
+	const amount = { value: ing.amount, unit: ing.unit, name: ing.name }
+	return formatAmount(amount, { lens, scale }) || undefined
 }
 
 type Preparation = NonNullable<CookRecipe["preparation"]>
 type IngredientUse = Preparation["ingredientUses"][number]
 
-/** Lower case, each word without a plural s ("Garlic cloves" → "garlic clove"). */
+/** Lower case, each word without a plural s ("Garlic cloves", "garlic-cloves" → "garlic clove"). */
 const fold = (text: string) =>
 	text
+		.replace(/[-_]/g, " ")
 		.trim()
 		.toLowerCase()
 		.split(/\s+/)

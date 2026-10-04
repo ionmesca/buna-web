@@ -96,6 +96,27 @@ describe("without a fresh graph", () => {
 })
 
 describe("labels", () => {
+	test("a slug-only ingredient reads as words; a display name wins", () => {
+		const r = cookRecipeSchema.parse({
+			_id: "r",
+			ingredients: [{ name: "olive-oil" }, { name: "x", displayName: "Extra virgin olive oil" }],
+			steps: [{ text: "Warm.", ingredientIndices: [0, 1] }],
+		})
+		expect(stepChips(r, 0, "original", 1).map((c) => c.name)).toEqual([
+			"Olive oil",
+			"Extra virgin olive oil",
+		])
+	})
+
+	test("a whole amount whose unit only repeats the name drops the unit", () => {
+		const r = cookRecipeSchema.parse({
+			_id: "r",
+			ingredients: [{ name: "eggs", amount: 2, unit: "eggs" }],
+			steps: [{ text: "Crack.", ingredientIndices: [0] }],
+		})
+		expect(stepChips(r, 0, "original", 1)[0]).toMatchObject({ name: "Eggs", amount: "2" })
+	})
+
 	test("the aisle picks the glyph, case-blind, with a packet for anything else", () => {
 		expect(categoryIcon("Produce")).toBe("produce")
 		expect(categoryIcon(undefined)).toBe("packaged")
