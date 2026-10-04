@@ -117,10 +117,13 @@ export interface ReadHeaderProps {
 	plan?: PlanNote
 	/** The archived line's own action (Restore), when the household can restore it. */
 	archivedAction?: ReactNode
+	/** A later read failed; this is its retry (the page still shows what it had). */
+	stale?: ReactNode
 	className?: string
 }
 
-export function ReadHeader({ recipe, now, plan, archivedAction, className }: ReadHeaderProps) {
+export function ReadHeader(props: ReadHeaderProps) {
+	const { recipe, now, plan, archivedAction, stale, className } = props
 	const note = readinessNote(recipe.importReadiness)
 	return (
 		<header className={cn("flex flex-col gap-xxl", className)}>
@@ -133,6 +136,12 @@ export function ReadHeader({ recipe, now, plan, archivedAction, className }: Rea
 					<div className="flex flex-wrap items-center gap-sm">
 						<NoteLine icon="archive">In your archive.</NoteLine>
 						{archivedAction}
+					</div>
+				) : null}
+				{stale ? (
+					<div role="status" className="flex flex-wrap items-center gap-sm">
+						<NoteLine icon="attention">Couldn't refresh this recipe.</NoteLine>
+						{stale}
 					</div>
 				) : null}
 				<Household recipe={recipe} now={now} />

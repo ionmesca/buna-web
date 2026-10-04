@@ -12,12 +12,14 @@ export interface RecipeOnScreen {
 	dishId?: string
 	/** Ingredients with a quantity the pantry does not hold (0 with a meal context: the plan owns the list). */
 	missing: number
+	/** The serves stepper's count: Cook and Add missing scale to it. */
+	servings?: number
 }
 
 export function recipeOnScreen(screen: ScreenContextReader): RecipeOnScreen | undefined {
 	const value = screen.read().data[SCREEN_KEY]
 	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
-	const { recipeId, title, slotId, dishId, missing } = value as Record<string, unknown>
+	const { recipeId, title, slotId, dishId, missing, servings } = value as Record<string, unknown>
 	if (typeof recipeId !== "string" || typeof title !== "string") return undefined
 	return {
 		recipeId,
@@ -25,5 +27,6 @@ export function recipeOnScreen(screen: ScreenContextReader): RecipeOnScreen | un
 		slotId: typeof slotId === "string" ? slotId : undefined,
 		dishId: typeof dishId === "string" ? dishId : undefined,
 		missing: typeof missing === "number" ? missing : 0,
+		servings: typeof servings === "number" ? servings : undefined,
 	}
 }

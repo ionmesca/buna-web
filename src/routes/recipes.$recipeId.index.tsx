@@ -5,7 +5,9 @@ import { ReadPage } from "@/domains/recipe"
 
 // /recipes/$recipeId?from=&slot=&dish=&servings=&sheet= (S6). The id may be a slug from a
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
-// Library); `slot`/`dish` carry the plan meal it was opened from; `servings` is the stepper.
+// Library); `slot`/`dish` carry the plan meal it was opened from (its state arrives with S3's meal
+// read; until then the page offers no verbs that would count the meal twice); `servings` is the
+// stepper.
 const search = z.object({
 	from: z.enum(["plan", "library", "shopping", "chat"]).optional().catch(undefined),
 	slot: z.string().min(1).optional().catch(undefined),
@@ -18,7 +20,8 @@ const ROOMS = {
 	plan: { label: "Plan", href: "/plan", action: "go_plan" },
 	library: { label: "Library", href: "/library", action: "go_library" },
 	shopping: { label: "Shopping", href: "/shopping", action: "go_shopping" },
-	chat: { label: "Chat", href: "/chat", action: "open_ask" },
+	// No go-to-Chat action exists (Ask is a panel); the link's own address is the way back.
+	chat: { label: "Chat", href: "/chat", action: undefined },
 } as const
 
 export const Route = createFileRoute("/recipes/$recipeId/")({
@@ -28,19 +31,21 @@ export const Route = createFileRoute("/recipes/$recipeId/")({
 
 function RecipeRoute() {
 	const { recipeId } = Route.useParams()
-	const { from, slot, servings } = Route.useSearch()
+	const { from, slot, dish, servings } = Route.useSearch()
 	const navigate = Route.useNavigate()
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
-	const go = useRunAction(room.action)
+	const go = useRunAction(room.action ?? "go_library")
+	const goBack = () => (room.action ? void go.run({}) : void navigate({ to: room.href as "/chat" }))
 	return (
 		<ReadPage
 			key={recipeId}
 			recipe={recipeId}
+			plan={slot ? { slotId: slot, ...(dish ? { dishId: dish } : {}) } : undefined}
 			servings={servings}
 			onServingsChange={(next) =>
 				void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true })
 			}
-			back={{ label: room.label, href: room.href, go: () => void go.run({}) }}
+			back={{ label: room.label, href: room.href, go: goBack }}
 		/>
 	)
 }

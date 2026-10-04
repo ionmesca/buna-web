@@ -22,7 +22,12 @@ import type { ReadPageProps } from "./read-page-props"
 import { useReadState } from "./read-state"
 import { GoodToKnow, Steps } from "./Steps"
 
-type Props = Omit<ReadPageProps, "recipe"> & { recipe: Recipe; desktop: boolean }
+type Props = Omit<ReadPageProps, "recipe"> & {
+	recipe: Recipe
+	desktop: boolean
+	/** A later read failed: the page keeps what it showed and offers this. */
+	onRetry?(): void
+}
 
 function useMissing(recipe: Recipe, enabled: boolean) {
 	const pantry = usePantryEntries(enabled)
@@ -70,7 +75,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_42%] @min-[900px]/read:gap-x-10">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:items-center @min-[900px]/read:gap-x-10">
 				{parts.header}
 				<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} className="justify-self-end" />
 			</div>
@@ -96,6 +101,27 @@ function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
 	}
 }
 
+/** The recipe on screen, for the + doors and the C key (Cook), at the stepper's servings. */
+function usePublishRecipe(
+	recipe: Recipe,
+	plan: Props["plan"],
+	state: ReturnType<typeof useReadState>,
+	missing: number | undefined,
+) {
+	useScreenContext(
+		SCREEN_KEY,
+		"cook",
+		{
+			recipeId: recipe.id,
+			title: recipe.title,
+			...(plan ? { slotId: plan.slotId, ...(plan.dishId ? { dishId: plan.dishId } : {}) } : {}),
+			missing: state.added ? 0 : (missing ?? 0),
+			servings: state.servings,
+		},
+		{ untrusted: true },
+	)
+}
+
 const remembered = (recipe: Recipe) =>
 	recipe.timesMade > 0 || recipe.feedback.up + recipe.feedback.down > 0
 
@@ -106,17 +132,7 @@ export function ReadBody(props: Props) {
 	const missing = useMissing(recipe, !plan && recipe.archivedAt === undefined)
 	const history = useCookHistory(remembered(recipe) ? recipe.id : undefined)
 	const actions = useReadActions({ recipe, plan, state, missing })
-	useScreenContext(
-		SCREEN_KEY,
-		"cook",
-		{
-			recipeId: recipe.id,
-			title: recipe.title,
-			...(plan ? { slotId: plan.slotId, ...(plan.dishId ? { dishId: plan.dishId } : {}) } : {}),
-			missing: state.added ? 0 : (missing ?? 0),
-		},
-		{ untrusted: true },
-	)
+	usePublishRecipe(recipe, plan, state, missing)
 	const parts: Parts = {
 		model: actions.model,
 		menu: (
@@ -136,7 +152,14 @@ export function ReadBody(props: Props) {
 			<ReadHeader
 				recipe={recipe}
 				now={props.now ?? realClock.now()}
-				plan={plan ? { subtitle: plan.subtitle, reason: plan.reason } : undefined}
+				plan={plan?.subtitle ? { subtitle: plan.subtitle, reason: plan.reason } : undefined}
+				stale={
+					props.onRetry ? (
+						<Button variant="ordinary" size="sm" onClick={props.onRetry}>
+							Retry
+						</Button>
+					) : undefined
+				}
 				archivedAction={
 					recipe.archivedAt !== undefined && actions.restore ? (
 						<Button variant="ordinary" size="sm" onClick={actions.restore}>

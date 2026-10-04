@@ -37,11 +37,20 @@
    native too.
 10. **Back is a link.** The ‹ circle and the desktop crumb ("Library › Lemony chickpea stew") are
     real links to the room the page was opened from (`?from=`, else Plan for a meal, else Library),
-    so they open in a new tab; a plain click runs the room's go action.
+    so they open in a new tab; a plain click runs the room's go action (Chat has no go action, so
+    its back link navigates).
+11. **Honest gaps over dead controls.** Add to plan (`plan_recipe`, its + tile and menu row) stays
+    off until the when-picker exists. Add missing is all or nothing: a line that fails takes the
+    landed lines back under their run, since a failure carries no Undo. A read that fails after
+    the page loaded keeps the page, its gathered rows and servings, with "Couldn't refresh this
+    recipe." and Retry.
 
 ## Consequences
 
 - S3 and S5 host `ReadPage layout="pane"` beside their lists at 1000 px and wider, and pass `plan`
   (a `ReadPlan` built from their `PlanMeal`) when a meal opened it.
-- The route `/recipes/$recipeId` renders the full page; `?slot=&dish=` needs S3's meal read to fill
-  `plan` (until then a deep link with a slot shows the recipe without its meal verbs).
+- The route `/recipes/$recipeId` renders the full page. `?slot=&dish=` passes the meal's ids
+  without its state until S3's meal read fills it: the page then offers Cook, Share and Archive,
+  never Mark as made or Add missing (they would count the meal twice) and no meal verbs yet.
+- The recipe on screen (`recipe` screen context) carries `servings`, the stepper's count: Add
+  missing scales to it, and S7's `start_cook` can read it for Cook.

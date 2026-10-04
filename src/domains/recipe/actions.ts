@@ -65,10 +65,9 @@ export const planRecipe = defineAction({
 	risk: "read",
 	confirm: "none",
 	idempotent: "natural",
-	available: ({ screen }) => {
-		const recipe = recipeOnScreen(screen)
-		return recipe === undefined || recipe.slotId === undefined
-	},
+	// Off until the when-picker (`?sheet=add-to-plan`) is built: the tile would open nothing. Then:
+	// available unless the recipe on screen is already a plan meal (recipeOnScreen(screen).slotId).
+	available: () => false,
 	plusTile: { room: "recipe", order: 1, icon: "addToPlan", label: "Add to plan" },
 	load: async () => ({ default: (await import("./handlers/navigate")).planRecipe }),
 })

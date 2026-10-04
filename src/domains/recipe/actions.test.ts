@@ -12,7 +12,7 @@ import { recipeActions } from "./index"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
 
-function setup() {
+function setup({ failAddAt }: { failAddAt?: number } = {}) {
 	// Cook logs, the pantry and the list belong to S7 and S4: their fakes when registered, else
 	// stand-ins of the same shape. The list keeps names only, so amounts are read off the writes.
 	const handlers = withRecipeNeighbours(fakeHandlers)
@@ -21,6 +21,7 @@ function setup() {
 	const sent: Array<Record<string, unknown>> = []
 	handlers["shoppingItems:addItem"] = (ctx, args) => {
 		sent.push(args as Record<string, unknown>)
+		if (sent.length === failAddAt) throw new Error("The list is unreachable.")
 		return addItem(ctx, args)
 	}
 	const fake = createFakeBackend({ now: () => NOW, handlers })
@@ -105,16 +106,29 @@ test("Add missing retried under the same intent restates the list instead of dou
 	expect(new Set(sent.map((args) => args.changeRunId))).toEqual(new Set(["op-cart"]))
 })
 
-test("a + tile acts on the recipe on screen, and stands down for a planned meal", async () => {
-	const { recipes, screen, runner, listed } = setup()
+test("Add missing is all or nothing: a line that fails takes the landed lines back", async () => {
+	const { fake, recipes, runner, listed } = setup({ failAddAt: 3 })
+	const result = await runner.run(
+		"add_missing_to_list",
+		{ recipeId: recipes.stew },
+		{ source: "pointer" },
+	)
+	expect(result.ok).toBe(false)
+	await fake.settle()
+	expect(listed()).toEqual([])
+})
+
+test("a + tile acts on the recipe on screen at its stepper's servings, and stands down for a planned meal", async () => {
+	const { recipes, screen, runner, listed, asked } = setup()
 	const stop = screen.publish("recipe", {
 		phase: "cook",
-		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", missing: 5 },
+		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", missing: 5, servings: 8 },
 	})
 	expect(await runner.run("add_missing_to_list", {}, { source: "plus" })).toMatchObject({
 		ok: true,
 	})
 	expect(listed()).toHaveLength(5)
+	expect(asked()[3]).toEqual(["Spinach", 400, "g"])
 	stop()
 	screen.publish("recipe", {
 		phase: "cook",
@@ -132,9 +146,9 @@ test("opening a recipe goes to its Read page, with the meal it came from", async
 		{ recipeId: "recipes_7", slotId: "s1", dishId: "d1" },
 		{ source: "pointer" },
 	)
-	await runner.run("plan_recipe", { recipeId: "recipes_7" }, { source: "pointer" })
-	expect(visited).toEqual([
-		"/recipes/recipes_7?slot=s1&dish=d1",
-		"/recipes/recipes_7?sheet=add-to-plan",
-	])
+	expect(visited).toEqual(["/recipes/recipes_7?slot=s1&dish=d1"])
+	// Add to plan stays off until its when-picker exists, rather than opening nothing.
+	expect(
+		await runner.run("plan_recipe", { recipeId: "recipes_7" }, { source: "pointer" }),
+	).toMatchObject({ ok: false, code: "unavailable" })
 })

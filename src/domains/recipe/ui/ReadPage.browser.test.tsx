@@ -258,6 +258,7 @@ test("the cart adds what the pantry lacks, then stands down; the recipe is on sc
 		recipeId: harness.recipes.stew,
 		title: "Lemony chickpea stew",
 		missing: 5,
+		servings: 4,
 	})
 	await cart.click()
 	await expect
@@ -316,4 +317,28 @@ test("a recipe the household doesn't have is not found; a failed read offers Ret
 	harness.fake.failQuery("recipes:getById", undefined)
 	await failed.getByRole("button", { name: "Retry" }).click()
 	await expect.element(failed.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
+})
+
+test("a meal link whose meal isn't read yet offers nothing that would count the meal twice", async () => {
+	const screen = await open(harness.recipes.stew, { plan: { slotId: "slot_dinner" } })
+	await expect.element(screen.getByRole("button", { name: "Start cooking" })).toBeVisible()
+	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "Share recipe" })).toBeVisible()
+	expect(await menuRows()).toEqual(["Share recipe", "Archive"])
+	expect(harness.screen.read().data.recipe).toMatchObject({ slotId: "slot_dinner", servings: 4 })
+})
+
+test("a read that fails after the page loaded keeps the page, its progress and a Retry", async () => {
+	const screen = await open(harness.recipes.stew)
+	const onion = row(screen, /^Onion, diced, 1$/)
+	await onion.click()
+	harness.fake.failQuery("recipes:getById", new Error("offline"))
+	await harness.runner.run("add_cook_log", { recipeId: harness.recipes.stew }, { source: "test" })
+	await expect.element(screen.getByText("Couldn't refresh this recipe.")).toBeVisible()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	harness.fake.failQuery("recipes:getById", undefined)
+	await screen.getByRole("button", { name: "Retry" }).click()
+	await expect.element(screen.getByText("Couldn't refresh this recipe.")).not.toBeInTheDocument()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 })

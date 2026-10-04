@@ -16,7 +16,7 @@ const minutesLabel = (minutes: number) =>
 function StepRow({ step }: { step: Step }) {
 	const number = step.index + 1
 	return (
-		<li className="flex items-start gap-md py-lg" aria-label={`Step ${number}. ${step.text}`}>
+		<li className="flex items-start gap-md py-lg">
 			{step.imageUrl ? (
 				<ImageFrame className="size-[54px] rounded-row">
 					<img src={step.imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
@@ -29,14 +29,18 @@ function StepRow({ step }: { step: Step }) {
 					{number}
 				</span>
 			)}
-			<div aria-hidden className="flex min-w-0 flex-1 flex-col items-start gap-sm">
-				<p className="text-body text-pretty text-label-primary">{step.text}</p>
+			<div className="flex min-w-0 flex-1 flex-col items-start gap-sm">
+				<p className="text-body text-pretty text-label-primary">
+					<span className="sr-only">Step {number}. </span>
+					{step.text}
+				</p>
 				{step.timers.map((timer) => (
 					<span
 						key={timer.id}
 						className="inline-flex items-center gap-xs rounded-capsule bg-muted px-sm py-xs text-caption font-semibold text-label-secondary tabular"
 					>
 						<Icon name="timer" />
+						<span className="sr-only">Timer, </span>
 						{minutesLabel(timer.minutes)}
 					</span>
 				))}

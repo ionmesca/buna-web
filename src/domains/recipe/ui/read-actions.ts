@@ -12,9 +12,11 @@ import type { ReadState } from "./read-state"
 export interface ReadPlan {
 	slotId: string
 	dishId?: string
-	meal: MealState
+	/** Absent until the host has read the meal (a `?slot=` deep link before S3's read): the page
+	 *  then offers no meal verbs, and none of the recipe's own (Mark as made, Add missing) either. */
+	meal?: MealState
 	/** "Tomorrow · Dinner". */
-	subtitle: string
+	subtitle?: string
 	reason?: string
 	/** Remove-from-plan's confirm in the meal's words (one dish of several says the rest stays). */
 	removeCopy?: { title: string; message: string }
@@ -48,7 +50,7 @@ export function useReadActions(input: {
 	const meal = plan
 		? { slotIds: [plan.slotId], ...(plan.dishId ? { dishId: plan.dishId } : {}) }
 		: undefined
-	const gates = plan ? mealGates(plan.meal) : undefined
+	const gates = plan?.meal ? mealGates(plan.meal) : undefined
 	const cook = {
 		recipeId: recipe.id,
 		...(plan ? { slotId: plan.slotId, dishId: plan.dishId } : {}),
