@@ -1,8 +1,9 @@
 // The composer (native AgentComposer; prototype's Ask field): a capsule that grows from one line to
 // five, then scrolls. Enter sends, Shift+Enter adds a line (and an IME composition is never cut).
 // The trailing slot shows one control by precedence: Stop while a reply streams, Send when there is
-// text, else Talk to Buna when voice is available here. The draft is shared with the "+" field and
-// survives a reload (draft.ts).
+// text, else Talk to Buna when voice is available here and no call is up (during a call, Mute is on
+// the call's pill, right above). The draft is shared with the "+" field and survives a reload
+// (draft.ts).
 import {
 	type KeyboardEvent,
 	type ReactNode,
@@ -15,6 +16,7 @@ import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { useVoiceStatus } from "@/domains/voice"
 import { sharedChatDraft, useChatDraft } from "../draft"
 
 const MAX_LINES = 5
@@ -36,13 +38,21 @@ function Slot({ kind, children }: { kind: string; children: ReactNode }) {
 	)
 }
 
-/** Voice is S9's: offered only when its action is registered and available on this page. */
-function useVoiceDoor(): (() => void) | undefined {
+/**
+ * Voice is S9's: offered only when its action is registered and available on this page, and no call
+ * is up. `onTalk` runs once the call is asked for (the "+" sheet closes, as native's does).
+ */
+function useVoiceDoor(onTalk?: () => void): (() => void) | undefined {
 	const runner = useRunner()
 	const screen = useScreenContextStore()
+	const call = useVoiceStatus()
 	const def = runner.registry.get("talk_to_buna")
-	if (!def || (def.available && !def.available({ screen }))) return undefined
-	return () => void runner.run("talk_to_buna", {}, { source: "pointer" })
+	if (call.state !== "idle" || !def || (def.available && !def.available({ screen })))
+		return undefined
+	return () => {
+		void runner.run("talk_to_buna", {}, { source: "pointer" })
+		onTalk?.()
+	}
 }
 
 /** One line to five, then the field scrolls. */
@@ -109,6 +119,8 @@ export interface ComposerProps {
 	/** Resolves false when the words never reached the thread, so the field gives them back. */
 	onSend(message: string): Promise<boolean>
 	onStop(): void
+	/** After Talk to Buna starts a call (the "+" sheet closes itself). */
+	onTalk?(): void
 	/** Focus the field on mount (the room and the Ask panel; not the phone sheet's first frame). */
 	autoFocus?: boolean
 	disabled?: boolean
@@ -119,13 +131,14 @@ export function Composer({
 	streaming,
 	onSend,
 	onStop,
+	onTalk,
 	autoFocus,
 	disabled,
 	className,
 }: ComposerProps) {
 	const [draft, setDraft] = useChatDraft()
 	const field = useRef<HTMLTextAreaElement>(null)
-	const voice = useVoiceDoor()
+	const voice = useVoiceDoor(onTalk)
 	const text = draft.trim()
 
 	useAutoGrow(field, draft)

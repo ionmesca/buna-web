@@ -16,6 +16,7 @@ import { EmptyState } from "@/design-system/components/EmptyState"
 import { useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { gateOf, useChatStatus } from "../data"
+import { CallPill, useComposerClearance } from "./Call"
 import { ChatLinkScope } from "./ChatLink"
 import { Composer } from "./Composer"
 import { EmptyRoom, Gate, ThreadSkeleton, useRunsThisBuna } from "./Empty"
@@ -61,7 +62,9 @@ export function ChatSurface({
 	scroll?: "self" | "page"
 }) {
 	const root = useRef<HTMLDivElement>(null)
+	const stack = useRef<HTMLDivElement>(null)
 	const fill = useFillViewport(root, scroll === "page")
+	useComposerClearance(stack)
 	const status = useChatStatus()
 	const owner = useRunsThisBuna()
 	const thread = useChatThread()
@@ -105,6 +108,7 @@ export function ChatSurface({
 				</div>
 				{gate === "open" ? (
 					<div
+						ref={stack}
 						className={cn(
 							"shrink-0 pt-xs",
 							sheet ? "pb-xs" : "px-md pb-md",
@@ -112,6 +116,7 @@ export function ChatSurface({
 								"sticky bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] bg-linear-to-t from-background from-70% to-transparent",
 						)}
 					>
+						<CallPill />
 						<Composer
 							streaming={thread.streaming}
 							onSend={acts.send}

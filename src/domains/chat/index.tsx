@@ -25,6 +25,14 @@ export type { AskContentProps, ChatRoomProps, PlusAskFieldProps, ReceiptRoom, Re
  */
 export { useReceiptStrip }
 
+/**
+ * Voice's hand-back (`BindOptions.onHandBack`, passed by src/app/slots.ts): words a call heard but no
+ * request carried go into the Ask draft. The draft loads with Chat, not with this file.
+ */
+export function handBackToDraft(words: string): void {
+	void import("./draft").then((m) => m.handBack(m.sharedChatDraft(), words))
+}
+
 function door<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
 	const Lazy = lazy(load)
 	return function Door(props: P) {

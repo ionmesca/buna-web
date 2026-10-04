@@ -1,7 +1,7 @@
 // The shared draft (the room, the Ask panel and the "+" field type into one draft). It stays out of
 // the interface: index.tsx may hold only metadata and lazy doors (scripts/check-dist.ts).
 import { expect, test } from "vitest"
-import { createChatDraft } from "./draft"
+import { createChatDraft, handBack } from "./draft"
 
 test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
 	const draft = createChatDraft()
@@ -37,4 +37,15 @@ test("the draft survives a reload on this device, and a blocked storage keeps it
 	const draft = createChatDraft(blocked)
 	draft.set("Still here")
 	expect(draft.get()).toBe("Still here")
+})
+
+test("words a call heard but no request used come back to the draft, after anything typed", () => {
+	const draft = createChatDraft()
+	handBack(draft, " Remind me to buy ")
+	expect(draft.get()).toBe("Remind me to buy")
+	draft.set("Saturday is pasta, and ")
+	handBack(draft, "add basil")
+	expect(draft.get()).toBe("Saturday is pasta, and add basil")
+	handBack(draft, "   ")
+	expect(draft.get()).toBe("Saturday is pasta, and add basil")
 })

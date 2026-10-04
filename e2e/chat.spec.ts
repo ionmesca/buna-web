@@ -1,14 +1,24 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
 
 // S8 acceptance: Chat and Ask, reached by deep link only, on seeded state with a fake model. It
-// runs on the seeded lane (the local backend and scripts/fake-openai.ts) and, until sign-in lands,
-// on a fake-backend build whose demo model answers instead (E2E_FAKE_BUILD=1). Every turn carries a
-// unique suffix, so reruns and the phone project never collide with earlier writes.
+// runs on the seeded lane (the local backend and scripts/fake-openai.ts), signed in as the owner,
+// and on a fake-backend build whose demo model answers instead (E2E_FAKE_BUILD=1). Every turn
+// carries a unique suffix, so reruns and the phone project never collide with earlier writes. Voice
+// runs on S9's fake pair (window.__bunaVoice), which an e2e build always uses.
 
 const FAKE_BUILD = process.env.E2E_FAKE_BUILD === "1"
 
+type VoiceWindow = Window & {
+	__bunaVoice?: {
+		current(): { input(text: string, startMs: number, endMs: number): void } | undefined
+	}
+	__buna?: { actions: { run(name: string, input: unknown): Promise<{ ok: boolean }> } }
+}
+
 const suffix = () => Math.random().toString(36).slice(2, 8)
 const field = (scope: Page | Locator) => scope.getByRole("textbox", { name: "Ask Buna" })
+/** The composer's capsule (the field and its trailing control). */
+const composer = (page: Page) => page.locator("form").filter({ has: field(page) })
 const conversation = (scope: Page | Locator) => scope.getByRole("list", { name: "Conversation" })
 
 /** Sends a message from the composer and returns the rows that came after it. */
@@ -19,6 +29,32 @@ async function ask(scope: Page | Locator, message: string): Promise<Locator> {
 	const mine = conversation(scope).locator("li", { hasText: message })
 	await expect(mine).toBeVisible()
 	return mine.locator("xpath=following-sibling::li")
+}
+
+/** Voice consent given on this device, so a start goes straight to the call. */
+const consented = (page: Page) =>
+	page.addInitScript(() => localStorage.setItem("buna.voice.consent.acceptedAt", "1759536000000"))
+
+/** Opens /chat with consent given, and starts a call there. */
+async function callFromChat(page: Page) {
+	await consented(page)
+	await page.goto("/chat")
+	await expect(field(page)).toBeVisible()
+	// The voice room binds just after the page boots; until then a start answers "still loading".
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				(window as VoiceWindow).__buna?.actions.run("talk_to_buna", {}).then((a) => a.ok),
+			),
+		)
+		.toBe(true)
+}
+
+/** `a` ends above where `b` begins. */
+async function expectAbove(a: Locator, b: Locator) {
+	const [upper, lower] = await Promise.all([a.boundingBox(), b.boundingBox()])
+	if (!upper || !lower) throw new Error("Not on screen")
+	expect(upper.y + upper.height).toBeLessThanOrEqual(lower.y)
 }
 
 test("a turn: the reply brings its receipt, Undo puts it back, and a receipt opens only on a tap", async ({
@@ -77,4 +113,57 @@ test("Ask opens over a room by deep link and by its button, with today's compose
 	await expect(field(frame)).toBeVisible()
 	const after = await ask(frame, `What is for dinner tonight (${suffix()})`)
 	await expect(after.first()).toBeVisible()
+})
+
+test("a call in Chat: its pill sits on the composer, and words no request used come back to the draft", async ({
+	page,
+}) => {
+	await callFromChat(page)
+	const pill = page.locator("[data-voice-pill]")
+	await expect(pill).toBeVisible()
+	// One call at a time: the field's own voice door steps aside while the pill carries Mute and ✕.
+	await expect(page.getByRole("button", { name: "Talk to Buna" })).toHaveCount(0)
+	await expectAbove(pill, composer(page))
+	await page.evaluate(() =>
+		(window as VoiceWindow).__bunaVoice?.current()?.input("Remind me to buy", 0, 600),
+	)
+	await page.getByRole("button", { name: "End voice session" }).click()
+	await expect(pill).toHaveCount(0)
+	await expect(field(page)).toHaveValue("Remind me to buy")
+	await expect(page.getByRole("button", { name: "Send" })).toBeEnabled()
+})
+
+test("on a phone, the note about a call that ended in the background floats above the composer", async ({
+	page,
+}, info) => {
+	test.skip(info.project.name !== "iphone-webkit", "a call ends in the background only on touch")
+	await callFromChat(page)
+	await expect(page.locator("[data-voice-pill]")).toBeVisible()
+	const hidden = (state: "hidden" | "visible") =>
+		page.evaluate((value) => {
+			Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value })
+			document.dispatchEvent(new Event("visibilitychange"))
+		}, state)
+	await hidden("hidden")
+	await page.waitForTimeout(2300)
+	await hidden("visible")
+	const note = page.locator("[data-voice-capsule=notice]")
+	await expect(note).toContainText("Call ended when Buna went to the background")
+	await expectAbove(note, composer(page))
+})
+
+test('the "+" field\'s Talk to Buna starts a call in place and closes the sheet', async ({
+	page,
+}) => {
+	await consented(page)
+	await page.goto("/plan")
+	await page.waitForFunction(() => Boolean((window as VoiceWindow).__bunaVoice))
+	await page.getByRole("button", { name: "Add or ask" }).first().click()
+	const sheet = page.getByRole("dialog", { name: "Plan" })
+	await expect(field(sheet)).toBeVisible()
+	await sheet.getByRole("button", { name: "Talk to Buna" }).click()
+	await expect(sheet).toHaveCount(0)
+	await expect(page.locator("[data-voice-face]").first()).toBeVisible()
+	await expect(page).toHaveURL(/\/plan$/)
+	await page.evaluate(() => (window as VoiceWindow).__buna?.actions.run("end_voice", {}))
 })

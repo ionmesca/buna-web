@@ -88,7 +88,7 @@ function endlessTransport(): ChatTransport {
 /** The panel at "/", inside a router, so a tapped receipt really moves to its room. */
 function routed(node: ReactNode) {
 	const root = createRootRoute()
-	const routes = ["/", "/shopping", "/plan"].map((path) =>
+	const routes = ["/", "/shopping", "/plan", "/settings/keys"].map((path) =>
 		createRoute({
 			getParentRoute: () => root,
 			path,
@@ -257,11 +257,14 @@ describe("Chat", () => {
 		await shot("gate-member")
 	})
 
-	test("off, for the owner: the key it needs and Set up Ask Buna", async () => {
-		await mount({}, <Gate gate="off" owner />)
+	test("off, for the owner: the key it needs, and Set up Ask Buna opens AI and keys", async () => {
+		const { history, router } = routed(<Gate gate="off" owner />)
+		await mount({}, <RouterProvider router={router} />)
 		await expect.element(page.getByText(/needs an OpenRouter key/)).toBeVisible()
 		await expect.element(page.getByRole("button", { name: "Set up Ask Buna" })).toBeVisible()
 		await shot("gate-owner")
+		await page.getByRole("button", { name: "Set up Ask Buna" }).click()
+		await expect.poll(() => history.location.pathname).toBe("/settings/keys")
 	})
 
 	test("an empty room offers today's nudges, and one tap asks", async () => {

@@ -60,6 +60,17 @@ export function sharedChatDraft(): ChatDraft {
 	return shared
 }
 
+/**
+ * Words a voice call heard but no request carried (native preserveDraft), so the person can finish
+ * them by typing. They follow anything already typed rather than replacing it.
+ */
+export function handBack(draft: ChatDraft, words: string): void {
+	const spoken = words.trim()
+	if (!spoken) return
+	const typed = draft.get().trimEnd()
+	draft.set(typed ? `${typed} ${spoken}` : spoken)
+}
+
 /** The shared draft and its setter, for a composer. */
 export function useChatDraft(): [string, (text: string) => void] {
 	const draft = sharedChatDraft()

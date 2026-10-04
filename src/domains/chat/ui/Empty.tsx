@@ -97,7 +97,11 @@ export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: 
 			className="pt-16"
 			action={
 				owner ? (
-					<Button variant="affirmative" onClick={() => open("/settings")}>
+					// AI and keys holds the OpenRouter key (S10); the plan changes from Settings itself.
+					<Button
+						variant="affirmative"
+						onClick={() => open(gate === "off" ? "/settings/keys" : "/settings")}
+					>
 						{gate === "off" ? "Set up Ask Buna" : "Open Settings"}
 					</Button>
 				) : undefined
