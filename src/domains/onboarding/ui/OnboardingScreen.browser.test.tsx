@@ -190,6 +190,7 @@ async function shoot(
 	for (const theme of ["light", "dark"] as const)
 		for (const frame of FRAMES) {
 			document.documentElement.dataset.theme = theme
+			document.body.style.background = "var(--color-background)"
 			await page.viewport(frame.width, frame.height)
 			const mounted = await mount(setup)
 			await act?.(mounted.screen)

@@ -104,7 +104,13 @@ function TypedField({ seat, onDone }: { seat: string; onDone: (text: string) => 
 		<div className="mt-md">
 			<div className="relative">
 				<span className="pointer-events-none absolute top-1/2 left-md -translate-y-1/2">
-					<Monogram name={seat === EVERYONE ? "All" : seat} size={24} />
+					{seat === EVERYONE ? (
+						<span className="grid size-6 place-items-center rounded-full bg-monogram-wash text-monogram-ink">
+							<Icon name="members" size="xs" />
+						</span>
+					) : (
+						<Monogram name={seat} size={24} />
+					)}
 				</span>
 				<Input
 					autoFocus
@@ -119,7 +125,7 @@ function TypedField({ seat, onDone }: { seat: string; onDone: (text: string) => 
 							: `Something else to keep off for ${seat}`
 					}
 					enterKeyHint="done"
-					className="min-h-13 rounded-row pl-11 text-row-title"
+					className="min-h-13 scroll-mb-40 rounded-row pl-11 text-row-title"
 				/>
 			</div>
 			<p aria-live="polite" className="mt-xs min-h-4 text-footnote text-label-secondary">
