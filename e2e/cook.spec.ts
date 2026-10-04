@@ -1,0 +1,96 @@
+import { expect, type Page, test } from "@playwright/test"
+import { COOK_SPEC_DAY_OFFSET, cookFixtures } from "./seed/cook.ts"
+import { type Session, signIn, utcDate } from "./support/backend.ts"
+
+// S7 journeys on the seeded lane, signed in as the owner, reached by deep link only. Each test
+// makes its own recipes and lunch with a unique suffix, so nothing here leans on another spec.
+//   Library: next, a timer, finish, Done saved with a thumb and a note: one cook log.
+//   Planned (?slot=&dish=): the first dish cooked and handed off, the second finished, Done saved:
+//   both dishes cooked, the feedback on the second, and nothing logged on the side.
+
+type Slot = { _id: string; mealType?: string; dishes?: Array<{ dishId: string; status?: string }> }
+
+let session: Session
+test.beforeAll(async () => {
+	session = await signIn("seeded")
+})
+
+const suffix = () => ` ${crypto.randomUUID().slice(0, 6)}`
+const day = utcDate(COOK_SPEC_DAY_OFFSET)
+
+async function lunchOf(riceId: string) {
+	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
+		from: day,
+		to: day,
+	})
+	const slot = calendar.slots.find((s) =>
+		(s.dishes ?? []).some((d) => (d as { recipeId?: string }).recipeId === riceId),
+	)
+	if (!slot?.dishes?.[0] || !slot.dishes[1]) throw new Error("the spec's lunch did not land")
+	return { slotId: slot._id, rice: slot.dishes[0].dishId, curry: slot.dishes[1].dishId }
+}
+
+/** Cook opens with its focus on the surface, so its keys work at once. */
+async function openCook(page: Page, path: string, first: RegExp) {
+	await page.goto(path)
+	await expect(page.getByRole("listitem", { name: /Current step/ })).toContainText(first)
+}
+
+test("a Library cook: next, a timer, finish, and Done saves one cook with the feedback", async ({
+	page,
+}) => {
+	const { pancakes } = await cookFixtures(session, { suffix: suffix() })
+	await openCook(page, `/recipes/${pancakes.id}/cook`, /Mash the bananas/)
+	await page.getByRole("button", { name: "Next step" }).click()
+	await expect(page).toHaveURL(/step=2/)
+	await page.keyboard.press("t")
+	await expect(page.getByRole("button", { name: /Rest the batter timer, step 2/ })).toBeVisible()
+	await page.keyboard.press("ArrowRight")
+	await page.keyboard.press("ArrowRight")
+	await page.getByRole("button", { name: "I cooked it" }).click()
+
+	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}/done$`))
+	await expect(page.getByText("your 1st time")).toBeVisible()
+	await page.getByRole("button", { name: "Liked it" }).click()
+	await page.getByRole("textbox", { name: "Note" }).fill("Crisp edges")
+	await page.getByRole("button", { name: "Save" }).click()
+	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}$`))
+
+	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
+		recipeId: pancakes.id,
+		limit: 5,
+	})
+	expect(logs.events.filter((e) => e.note === "Crisp edges")).toHaveLength(1)
+})
+
+test("a planned lunch of two dishes: rice hands off to the curry, Done saves on the curry", async ({
+	page,
+}) => {
+	const { rice, curry } = await cookFixtures(session, { suffix: suffix(), lunchOn: day })
+	const lunch = await lunchOf(rice.id)
+	await openCook(
+		page,
+		`/recipes/${rice.id}/cook?slot=${lunch.slotId}&dish=${lunch.rice}&step=3`,
+		/Rest off the heat/,
+	)
+	await page.getByRole("button", { name: /done$/ }).click()
+	await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible()
+	await page.getByRole("button", { name: "Start next dish" }).click()
+
+	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/cook\\?slot=${lunch.slotId}`))
+	await openCook(page, page.url().replace(/$/, "&step=3"), /curry sauce/)
+	await page.getByRole("button", { name: "We ate it" }).click()
+	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/done\\?slot=`))
+	await page.getByRole("button", { name: "Didn't like it" }).click()
+	await page.getByRole("button", { name: "Save" }).click()
+	await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}\\?slot=`))
+
+	const after = await lunchOf(rice.id)
+	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
+		from: day,
+		to: day,
+	})
+	const slot = calendar.slots.find((s) => s._id === after.slotId)
+	expect(slot?.dishes?.map((d) => d.status)).toEqual(["cooked", "cooked"])
+	expect(slot?.dishes?.[1]).toMatchObject({ feedback: { sentiment: "down" } })
+})
