@@ -5,15 +5,28 @@
 // refused, and a repeated cook under the same request id records one cook.
 // The Cook package owns this file; the Plan and Recipe packages own their own fakes of these
 // functions, so Cook passes these explicitly instead of registering them.
+import type { Ack, Registry } from "../../src/actions"
+import { createRunner } from "../../src/actions"
+import { type BackendRuntime, type Clock, realClock } from "../../src/backend"
 import type { FakeContext, FakeDb, FakeHandlers } from "../../src/backend/fake"
-import { fakeDomainError } from "../../src/backend/fake"
+import {
+	createFakeBackend,
+	createScriptedChat,
+	fakeDomainError,
+	fakeHandlers,
+	sseTurn,
+} from "../../src/backend/fake"
+import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { recordCookEvent } from "../../src/backend/fake/handlers/cook"
-import type { SeededHousehold } from "./index"
+import { observeConnection } from "../../src/backend/query"
+import { createScreenContext } from "../../src/context"
+import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
 const step = (text: string, extra: Record<string, unknown> = {}) => ({ text, ...extra })
-const ing = (name: string, amount?: number, unit?: string, notes?: string) => ({
+const ing = (name: string, category: string, amount?: number, unit?: string, notes?: string) => ({
 	name,
 	displayName: name,
+	category,
 	amount,
 	unit,
 	notes,
@@ -43,12 +56,12 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 		title: "Banana pancakes",
 		timesMade: 11,
 		ingredients: [
-			ing("Ripe bananas", 3),
-			ing("Eggs", 2),
-			ing("Plain flour", 120, "g"),
-			ing("Baking powder", 1, "tsp"),
-			ing("Milk", 150, "ml"),
-			ing("Butter", 1, "tbsp", "for the pan"),
+			ing("Ripe bananas", "produce", 3, undefined, "the spottier the better"),
+			ing("Eggs", "dairy", 2),
+			ing("Plain flour", "pantry", 120, "g"),
+			ing("Baking powder", "pantry", 1, "tsp"),
+			ing("Milk", "dairy", 150, "ml"),
+			ing("Butter", "dairy", 1, "tbsp", "for the pan"),
 		],
 		steps: [
 			step("Mash the bananas in a large bowl until almost smooth.", { ingredientIndices: [0] }),
@@ -79,7 +92,7 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 	const rice = recipe({
 		title: "Steamed rice",
 		timesMade: 4,
-		ingredients: [ing("Jasmine rice", 300, "g"), ing("Water", 450, "ml")],
+		ingredients: [ing("Jasmine rice", "pantry", 300, "g"), ing("Water", "other", 450, "ml")],
 		steps: [
 			step("Rinse the rice until the water runs clear.", { ingredientIndices: [0] }),
 			step("Simmer, covered, for 12 minutes.", { ingredientIndices: [1], timerMinutes: 12 }),
@@ -90,7 +103,11 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 		title: "Chicken katsu curry",
 		timesMade: 2,
 		importReadiness: "cook_ready",
-		ingredients: [ing("Chicken thighs", 4), ing("Panko", 80, "g"), ing("Curry sauce", 400, "ml")],
+		ingredients: [
+			ing("Chicken thighs", "meat", 4),
+			ing("Panko", "bakery", 80, "g"),
+			ing("Curry sauce", "pantry", 400, "ml"),
+		],
 		steps: [
 			step("Coat the chicken in panko.", { ingredientIndices: [0, 1] }),
 			step("Fry until golden.", { timers: [{ id: "fry", label: "Chicken", durationMinutes: 8 }] }),
@@ -294,4 +311,44 @@ export const cookFixtureHandlers: FakeHandlers = {
 	"mealSlots:listUpcomingCalendar": listUpcomingCalendar,
 	"mealSlots:setSlotStatus": setSlotStatus,
 	"mealSlots:saveCookFeedback": saveCookFeedback,
+}
+
+/**
+ * A whole fake app for Cook and Done (tests and shots): the seeded household, Cook's fakes, a
+ * runner over the full catalogue and the given clock. Acknowledgements land in `acks`.
+ */
+export function createCookApp(options: {
+	clock?: Clock
+	latencyMs?: number
+	registry: Registry
+	handlers?: FakeHandlers
+}) {
+	const clock = options.clock ?? realClock
+	const fake = createFakeBackend({
+		handlers: { ...fakeHandlers, ...cookFixtureHandlers, ...options.handlers },
+		latencyMs: options.latencyMs ?? 0,
+		now: clock.now,
+	})
+	const cook = seedCook(fake.db, seedHousehold(fake.db), clock.now())
+	const ana = HOUSEHOLD.members[0]
+	const runtime: BackendRuntime = {
+		mode: "fake",
+		client: fake.client,
+		auth: createFakeAuth({ users: [{ email: ana.email, password: "x", name: ana.name }] }),
+		chat: createScriptedChat(() => sseTurn("t", "t", "Nothing here.")),
+		clock,
+		connection: observeConnection(fake.client, { clock }),
+		appOrigins: [],
+	}
+	const acks: Ack[] = []
+	const navigated: string[] = []
+	const runner = createRunner({
+		registry: options.registry,
+		client: fake.client,
+		screen: createScreenContext(),
+		clock,
+		acks: { show: (ack) => acks.push(ack) },
+		navigate: (to) => navigated.push(to),
+	})
+	return { fake, cook, runtime, runner, acks, navigated }
 }

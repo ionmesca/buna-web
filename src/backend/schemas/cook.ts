@@ -43,6 +43,7 @@ const ingredientSchema = z.looseObject({
 	amount: num.optional(),
 	unit: z.string().optional(),
 	notes: z.string().optional(),
+	category: z.string().optional(),
 	imageUrl: z.string().optional(),
 })
 

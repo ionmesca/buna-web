@@ -1,0 +1,91 @@
+// Cook and Done before, or instead of, a recipe: a Cook-shaped skeleton after the 150 ms grace
+// (never a count or an empty claim while loading), the failure with Retry, the recipe that is not
+// there, and a recipe with no steps yet. Each keeps a way out.
+import type { ReactNode } from "react"
+import { EmptyState } from "@/design-system/components/EmptyState"
+import { IconButton } from "@/design-system/components/IconButton"
+import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
+import { Button } from "@/design-system/primitives/button"
+
+export function StateFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+	return (
+		<div className="fixed inset-0 overflow-y-auto bg-background text-label-primary">
+			<div className="px-md pt-[max(var(--spacing-sm),env(safe-area-inset-top))]">
+				<IconButton icon="close" aria-label="Close cooking" onClick={onClose} />
+			</div>
+			{children}
+		</div>
+	)
+}
+
+export function CookSkeleton() {
+	return (
+		<div
+			aria-hidden
+			className="fixed inset-0 bg-background px-xl pt-[max(var(--spacing-sm),env(safe-area-inset-top))]"
+		>
+			<div className="mx-auto flex max-w-[720px] flex-col">
+				<div className="flex h-11 items-center justify-center">
+					<SkeletonBlock className="h-4 w-24" />
+				</div>
+				<SkeletonBlock className="mt-sm h-1 w-full rounded-full" />
+				<div className="mt-16 flex flex-col gap-md rounded-panel bg-surface px-lg pt-lg pb-xl">
+					<SkeletonBlock className="h-4 w-14" />
+					<SkeletonText lines={3} className="[&>*]:h-6" />
+					<div className="flex gap-sm">
+						<SkeletonBlock className="h-9 w-28 rounded-row" />
+						<SkeletonBlock className="h-9 w-24 rounded-row" />
+					</div>
+				</div>
+				<div className="mt-lg flex flex-col gap-md px-lg opacity-45">
+					<SkeletonBlock className="h-4 w-14" />
+					<SkeletonText lines={2} className="[&>*]:h-6" />
+				</div>
+			</div>
+		</div>
+	)
+}
+
+export function CookFailed({ onRetry }: { onRetry: () => void }) {
+	return (
+		<EmptyState
+			icon="warning"
+			title="Couldn't load this recipe"
+			message="Check your connection and try again."
+			action={
+				<Button variant="ordinary" onClick={onRetry}>
+					Retry
+				</Button>
+			}
+		/>
+	)
+}
+
+export function CookNotFound({ onClose }: { onClose: () => void }) {
+	return (
+		<EmptyState
+			icon="noRecipeFound"
+			title="Couldn't load this recipe"
+			message="We couldn't find that recipe."
+			action={
+				<Button variant="ordinary" onClick={onClose}>
+					Go back
+				</Button>
+			}
+		/>
+	)
+}
+
+export function NoSteps({ onClose }: { onClose: () => void }) {
+	return (
+		<EmptyState
+			doodle="pot"
+			title="No steps for this recipe yet"
+			action={
+				<Button variant="ordinary" onClick={onClose}>
+					Close
+				</Button>
+			}
+		/>
+	)
+}

@@ -33,7 +33,7 @@ export type CookEvent =
 	| { type: "addMinute"; id: string; now: number }
 	| { type: "stopTimer"; id: string }
 	| { type: "clearTimer"; id: string; now: number }
-	| { type: "finish" }
+	| { type: "finish"; hasNext?: boolean }
 	| { type: "startNextDish"; stepCount: number; dishKey: string }
 
 export interface CookStart {
@@ -97,8 +97,11 @@ export function cookReducer(state: CookState, event: CookEvent): CookState {
 				...state,
 				timers: state.timers.filter((t) => t.id !== event.id || !timerView(t, event.now).done),
 			}
-		case "finish":
-			return { ...state, phase: state.dish < state.dishCount - 1 ? "handoff" : "done" }
+		case "finish": {
+			// The dinner's queue knows best (it wraps to a dish skipped past); else by position.
+			const more = event.hasNext ?? state.dish < state.dishCount - 1
+			return { ...state, phase: more ? "handoff" : "done" }
+		}
 		case "startNextDish":
 			return {
 				...state,

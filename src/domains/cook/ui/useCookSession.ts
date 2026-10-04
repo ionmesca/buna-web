@@ -1,0 +1,96 @@
+// One cook sitting in React: the Cook machine (restored from this browser, so a reload resumes the
+// same step with every timer), saved on each change, and the timers' endings scheduled on the
+// backend clock. An ending chimes; while the page is hidden it also notifies; the live region says
+// "Timer done" (or "Timers done") once; a chip that ends in view pulses once.
+import { useCallback, useEffect, useReducer, useRef, useState } from "react"
+import { useBackend } from "@/backend"
+import {
+	type CookEvent,
+	type CookState,
+	type CookTimer,
+	cookReducer,
+	restoreCook,
+	saveCook,
+	timerView,
+} from "../machine"
+import type { MealAddress } from "../rules"
+import { chime, notifyTimer } from "./alarms"
+import { cookKey, local, type Store } from "./sitting"
+
+export interface SessionStart {
+	recipeId: string
+	meal: MealAddress | undefined
+	stepCount: number
+	/** The dish on screen: its timers are named for it. */
+	dishKey: string
+	/** A 0-based step from the URL; wins over the remembered one. */
+	step?: number
+	store?: Store
+}
+
+export function useCookSession(start: SessionStart) {
+	const { clock } = useBackend()
+	const store = start.store ?? local
+	const key = cookKey(start.recipeId, start.meal)
+	const [state, dispatch] = useReducer(cookReducer, undefined, () => {
+		const restored = restoreCook(store.get(key), { ...start, now: clock.now() })
+		return start.step === undefined
+			? restored
+			: cookReducer(restored, { type: "goto", step: start.step })
+	})
+	const ended = useRef(false)
+
+	useEffect(() => {
+		if (!ended.current) store.set(key, saveCook(state, clock.now()))
+	}, [state, store, key, clock])
+
+	const alarms = useTimerAlarms(state.timers)
+
+	/** The cook is over (closed, or the last dish finished): forget it in this browser. */
+	const end = useCallback(() => {
+		ended.current = true
+		store.remove(key)
+	}, [store, key])
+
+	const send = useCallback((event: CookEvent) => dispatch(event), [])
+	return { state, send, end, ...alarms }
+}
+
+function useTimerAlarms(timers: CookTimer[]) {
+	const { clock } = useBackend()
+	const [announcement, setAnnouncement] = useState("")
+	const [pulse, setPulse] = useState<{ ids: string[]; at: number }>({ ids: [], at: 0 })
+	const latest = useRef(timers)
+	latest.current = timers
+	const clearAnnouncement = useRef<() => void>(() => {})
+
+	const ring = useCallback(
+		(timer: CookTimer) => {
+			const hidden = document.visibilityState === "hidden"
+			chime()
+			if (hidden) notifyTimer(timer.label, timer.id)
+			else setPulse({ ids: [timer.id], at: clock.now() })
+			const done = latest.current.filter((t) => timerView(t, clock.now()).done).length
+			setAnnouncement(done > 1 ? "Timers done" : "Timer done")
+			clearAnnouncement.current()
+			clearAnnouncement.current = clock.after(3000, () => setAnnouncement(""))
+		},
+		[clock],
+	)
+
+	useEffect(() => {
+		const now = clock.now()
+		const cancels = timers
+			.filter((t) => t.endsAt > now)
+			.map((t) => clock.after(t.endsAt - now, () => ring(t)))
+		return () => {
+			for (const cancel of cancels) cancel()
+		}
+	}, [timers, clock, ring])
+
+	useEffect(() => () => clearAnnouncement.current(), [])
+	return { announcement, pulse }
+}
+
+export type CookSession = ReturnType<typeof useCookSession>
+export type { CookState }

@@ -1,0 +1,45 @@
+// Cook's keys, on the Cook surface only (brief 8.6; never a window listener): → ↓ Space J next,
+// ← ↑ K back, T starts the current step's first timer, I toggles the ingredients sheet, Esc peels
+// one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the button
+// would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
+import { type KeyboardEvent, type RefObject, useCallback } from "react"
+import { cookKeyIntent } from "../rules"
+
+const isField = (el: HTMLElement) =>
+	el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
+
+export interface CookKeyHandlers {
+	next: () => void
+	previous: () => void
+	timer: () => void
+	ingredients: () => void
+	escape: () => void
+}
+
+export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHandlers) {
+	const onKeyDown = useCallback(
+		(event: KeyboardEvent<HTMLElement>) => {
+			const target = event.target as HTMLElement
+			// Sheets and popovers render in portals; React still bubbles their keys here.
+			if (!root.current?.contains(target) || event.defaultPrevented) return
+			const modified = event.metaKey || event.ctrlKey || event.altKey
+			const intent = cookKeyIntent({
+				key: event.key,
+				inField: isField(target),
+				onButton: target.tagName === "BUTTON",
+				modified,
+			})
+			if (intent) {
+				event.preventDefault()
+				on[intent]()
+				return
+			}
+			if (!modified && !isField(target) && /^[a-z]$/i.test(event.key)) event.preventDefault()
+		},
+		[root, on],
+	)
+	const onKeyUp = useCallback((event: KeyboardEvent<HTMLElement>) => {
+		if (event.key === " " && !isField(event.target as HTMLElement)) event.preventDefault()
+	}, [])
+	return { onKeyDown, onKeyUp }
+}

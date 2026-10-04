@@ -141,6 +141,12 @@ describe("a dinner of several dishes", () => {
 	test("one dish goes straight to Done", () => {
 		expect(cookReducer(cooking(), { type: "finish" }).phase).toBe("done")
 	})
+
+	test("the meal's queue decides, even when the dish still to cook comes earlier", () => {
+		const last = initialCook({ stepCount: 3, dishKey: "curry", dish: 1, dishCount: 2 })
+		expect(cookReducer(last, { type: "finish", hasNext: true }).phase).toBe("handoff")
+		expect(cookReducer(cooking(), { type: "finish", hasNext: false }).phase).toBe("done")
+	})
 })
 
 describe("resume", () => {
