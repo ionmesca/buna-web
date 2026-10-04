@@ -71,20 +71,15 @@ test("a sent message streams a reply with a receipt, the durable rows take over,
 
 	// Before the durable rows land, the live turn shows the bubble, the reply and the receipt.
 	const live = thread().slice(-3)
-	expect(live.map((r) => [r.kind, r.key.startsWith("live:")])).toEqual([
-		["user", true],
-		["reply", true],
-		["changes", true],
-	])
+	expect(live.map((r) => r.kind)).toEqual(["user", "reply", "changes"])
+	expect(live[0]).toMatchObject({ pending: true })
 
 	release()
 	await settle()
 	const landed = thread().slice(-3)
-	expect(landed.map((r) => [r.kind, r.key.startsWith("live:")])).toEqual([
-		["user", false],
-		["reply", false],
-		["changes", false],
-	])
+	// The durable rows take the live rows' places under the same keys: nothing remounts.
+	expect(landed.map((r) => r.key)).toEqual(live.map((r) => r.key))
+	expect(landed[0]).toMatchObject({ pending: false })
 	expect(landed[1]).toMatchObject({ text: "Milk is on the list." })
 
 	const undone = await undoChatRun(run(runner), store, "run_ct_milk")

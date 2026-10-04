@@ -94,8 +94,10 @@ test("the durable rows take over from the live turn without showing anything twi
 		endTurn(streaming("Friday is lentil curry."), { status: "finished" }),
 	])
 	expect(kinds(both)).toEqual(["user", "reply", "changes"])
-	expect(both[0]).toMatchObject({ key: "m1", pending: false })
-	expect(both[1]).toMatchObject({ key: "m2", streaming: false })
+	// Keys are the live turn's (question by clientTurnId, reply by run): nothing remounts.
+	const live = rows(page([asked]), [streaming("Friday is")])
+	expect(both[0]).toMatchObject({ key: live[0]?.key, pending: false })
+	expect(both[1]).toMatchObject({ key: live[1]?.key, streaming: false })
 })
 
 test("while only the question has landed, the live reply sits right under it", () => {
@@ -109,10 +111,10 @@ test("while only the question has landed, the live reply sits right under it", (
 	})
 	const list = rows(page([asked, housemate]), [streaming("Friday")])
 	expect(list.map((r) => [r.kind, r.key])).toEqual([
-		["user", "m1"],
-		["reply", "live:ct_1:reply"],
-		["user", "m3"],
-		["working", "m3:working"],
+		["user", "turn:ct_1"],
+		["reply", "run:r1:reply"],
+		["user", "turn:ct_other"],
+		["working", "turn:ct_other:working"],
 	])
 })
 
@@ -163,7 +165,11 @@ test("speaker changes take the wider gap; rows of one speaker do not", () => {
 
 test("New chat hides everything up to the cut", () => {
 	const later = msg({ id: "m4", role: "user", content: "Hi again", createdAt: 30 })
-	expect(rows(page([asked, answered, later]), [], { cutAt: 11 }).map((r) => r.key)).toEqual(["m4"])
+	expect(
+		rows(page([asked, answered, later]), [], { cutAt: 11 }).map((r) =>
+			"text" in r ? r.text : r.kind,
+		),
+	).toEqual(["Hi again"])
 })
 
 describe("session cues", () => {

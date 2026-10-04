@@ -5,35 +5,9 @@
 // straight off the rows (a web thread rendered from listMessages needs no alignment step).
 import { hasLiveContent, isActive, isStreaming, type LiveTurn, workingLabel } from "./machine"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
+import { sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
 
-type Raw = Record<string, unknown>
-
-/** One listMessages row, as the pure rules need it (structurally the edge schema's output). */
-export interface ThreadMessage {
-	id?: string
-	role: "user" | "assistant"
-	content: string
-	reasoning?: string
-	appliedActions: Raw[]
-	results: Raw[]
-	runId?: string
-	clientTurnId?: string
-	executionState?: "queued" | "running" | "settled" | "failed"
-	replyComplete?: boolean
-	createdAt: number
-	sessionId?: string | null
-	startsSession: boolean
-	inModelContext: boolean
-}
-
-export interface ThreadPage {
-	messages: ThreadMessage[]
-	sessionContext: {
-		currentSessionId: string | null
-		sessionExpiresAt: number | null
-		replay: { carryoverMessages: number }
-	}
-}
+export type { ThreadMessage, ThreadPage }
 
 type Gap = { gap: boolean }
 
@@ -50,7 +24,7 @@ export type ChatRow =
 			interrupted: boolean
 	  } & Gap)
 	| ({ kind: "working"; key: string; label?: string; queued: boolean } & Gap)
-	| ({ kind: "failed"; key: string; message: string; retry?: string } & Gap)
+	| ({ kind: "failed"; key: string; message: string; retry?: string; turnId?: string } & Gap)
 	| ({ kind: "results"; key: string; results: ChatResult[] } & Gap)
 	| ({ kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean } & Gap)
 	| { kind: "fresh-start"; key: string }
@@ -148,8 +122,16 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ch
 	return []
 }
 
+/**
+ * Keys survive the handover from the live turn to the durable rows (a question by its
+ * clientTurnId, a reply and its cards by their run), so nothing remounts or replays its entrance.
+ */
+const turnKey = (clientTurnId: string) => `turn:${clientTurnId}`
+const replyKey = (runId: string | undefined, fallback: string) =>
+	runId ? `run:${runId}` : fallback
+
 function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
-	const key = `live:${turn.clientTurnId}`
+	const key = replyKey(turn.runId, `${turnKey(turn.clientTurnId)}:live`)
 	const rows: ChatRow[] = []
 	const streaming = isStreaming(turn)
 	if (turn.text || turn.reasoning)
@@ -194,7 +176,7 @@ function rowsOfItem(
 		return [
 			{
 				kind: "user",
-				key: `live:${item.turn.clientTurnId}`,
+				key: turnKey(item.turn.clientTurnId),
 				text: item.turn.message,
 				pending: true,
 				gap: false,
@@ -202,8 +184,9 @@ function rowsOfItem(
 		]
 	if (item.from === "live-reply") return liveReplyRows(item.turn, input)
 	const { message } = item
-	const key = message.id ?? `${message.role}:${message.createdAt}`
+	const own = message.id ?? `${message.role}:${message.createdAt}`
 	if (message.role === "user") {
+		const key = message.clientTurnId ? turnKey(message.clientTurnId) : own
 		const answered =
 			(message.runId !== undefined && replies.has(message.runId)) ||
 			live.has(message.clientTurnId ?? "")
@@ -212,11 +195,12 @@ function rowsOfItem(
 			...pendingRows(message, key, answered),
 		]
 	}
+	const key = replyKey(message.runId, own)
 	const rows: ChatRow[] = []
 	if (message.content || message.reasoning)
 		rows.push({
 			kind: "reply",
-			key,
+			key: `${key}:reply`,
 			text: message.content,
 			reasoning: message.reasoning ?? "",
 			streaming: false,
@@ -239,35 +223,6 @@ function withGaps(rows: ChatRow[]): ChatRow[] {
 		previous = speaker
 		return gap ? { ...row, gap } : row
 	})
-}
-
-interface Cues {
-	dividers: Set<number>
-	fadeIndex?: number
-	freshStart: boolean
-}
-
-/** The three session cues for the items shown, against this device's clock (chat-session-boundary.md). */
-export function sessionCues(
-	marks: ReadonlyArray<ThreadMessage | null>,
-	page: ThreadPage,
-	now: number,
-): Cues {
-	const ctx = page.sessionContext
-	const expired = ctx.sessionExpiresAt !== null && now >= ctx.sessionExpiresAt
-	const dividers = new Set(marks.flatMap((m, i) => (i > 0 && m?.startsSession ? [i] : [])))
-	let remembered: number[]
-	if (!expired) remembered = marks.flatMap((m, i) => (m?.inModelContext ? [i] : []))
-	else if (!ctx.currentSessionId) remembered = []
-	else
-		remembered = marks
-			.flatMap((m, i) => (m && m.sessionId === ctx.currentSessionId ? [i] : []))
-			.slice(-Math.max(ctx.replay.carryoverMessages, 0) || marks.length)
-	const first = remembered.length > 0 ? Math.min(...remembered) : undefined
-	const cues: Cues = { dividers, freshStart: expired && marks.length > 0 && marks.at(-1) !== null }
-	if (first !== undefined && first > 0 && marks.slice(0, first).some((m) => m !== null))
-		cues.fadeIndex = first
-	return cues
 }
 
 /** Everything the thread draws, in order. Empty when there is nothing to show (the room's empty state). */
