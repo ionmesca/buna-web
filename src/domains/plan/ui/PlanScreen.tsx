@@ -26,7 +26,7 @@ export interface PlanScreenProps {
 	readBeside?: boolean
 }
 
-/** What "Let's plan your week" and "Plan ahead" type into Ask (native AppTabView onPlanAhead). */
+/** What "Ask Buna to plan ahead" and "Plan ahead" type into Ask (native AppTabView onPlanAhead). */
 const PLAN_AHEAD = "Plan the next few days"
 
 const DESKTOP = "(min-width: 700px)"

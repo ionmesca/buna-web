@@ -47,8 +47,9 @@ export function RowList({
 	)
 }
 
-/** The quiet ask for more: the agent plans the week (native "Let's plan your week"). */
-export function PlanYourWeek() {
+/** The quiet ask for more: the agent plans the days ahead (native "Let's plan your week", worded
+ *  for a rolling horizon, never a week). */
+export function PlanAheadLink() {
 	const { askAgent } = usePlanHost()
 	return (
 		<button
@@ -56,7 +57,7 @@ export function PlanYourWeek() {
 			onClick={askAgent}
 			className="mx-auto cursor-pointer text-subtitle text-action-ordinary underline underline-offset-2"
 		>
-			Let's plan your week
+			Ask Buna to plan ahead
 		</button>
 	)
 }
