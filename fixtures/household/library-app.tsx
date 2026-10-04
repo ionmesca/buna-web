@@ -1,6 +1,7 @@
 // A Library on the fake backend for browser tests and shots: Ana's Kitchen with its Library seeded,
 // the real runner over the fake client, acknowledgements shown as toasts (Undo runs `undo_run`) and
 // recorded, navigations recorded instead of routed, and confirm dialogs answered by the test.
+import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { z } from "zod"
 import {
@@ -17,6 +18,8 @@ import {
 	createFakeBackend,
 	createScriptedChat,
 	type FakeBackend,
+	type FakeHandlers,
+	fakeHandlers,
 	sseTurn,
 } from "../../src/backend/fake"
 import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
@@ -24,6 +27,7 @@ import { observeConnection } from "../../src/backend/query"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
 import { createToastManager, showToast, Toaster } from "../../src/design-system/components/Toast"
 import { libraryActions } from "../../src/domains/library"
+import { Route as ImportsRoute } from "../../src/routes/library.imports"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 import { type SeededLibrary, seedLibrary } from "./library"
 
@@ -88,13 +92,18 @@ export interface LibraryAppOptions {
 	extra?: number
 	/** Seed no imports. */
 	noImports?: boolean
+	/** Override selected functions at the existing fake-client seam. */
+	handlers?: FakeHandlers
 	latencyMs?: number
 	/** How the person answers a confirm dialog (default yes). */
 	confirm?: boolean
 }
 
 export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
-	const fake = createFakeBackend({ latencyMs: options.latencyMs ?? 0 })
+	const fake = createFakeBackend({
+		latencyMs: options.latencyMs ?? 0,
+		handlers: { ...fakeHandlers, ...options.handlers },
+	})
 	const household = seedHousehold(fake.db)
 	const library =
 		options.seed === false
@@ -164,4 +173,17 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 		)
 	}
 	return { fake, household, library, runner, acks, navigations, confirms, Providers }
+}
+
+/** Mount the real Imports route with isolated history, leaving the shell's session gate out. */
+export function createLibraryImportsRouter() {
+	const root = createRootRoute()
+	const imports = ImportsRoute.update({
+		id: "/library/imports",
+		path: "/library/imports",
+		getParentRoute: () => root,
+	} as never)
+	const history = createMemoryHistory({ initialEntries: ["/library/imports"] })
+	const router = createRouter({ routeTree: root.addChildren([imports]), history })
+	return { router, history }
 }

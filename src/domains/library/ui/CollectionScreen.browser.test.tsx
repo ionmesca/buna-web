@@ -2,12 +2,17 @@
 // page, Add recipes on the desktop, rename, delete with its question and Undo, the shelves the
 // Library keeps, an import stopped and one tried again, and the empty page's import door.
 import "@/design-system/styles/app.css"
+import { RouterProvider } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
-import { createLibraryApp } from "../../../../fixtures/household/library-app"
+import { fakeHandlers } from "@/backend/fake"
+import {
+	createLibraryApp,
+	createLibraryImportsRouter,
+} from "../../../../fixtures/household/library-app"
 import { readCollections } from "../reads"
 import { ActivityScreen } from "./ActivityScreen"
 import { CollectionScreen } from "./CollectionScreen"
@@ -54,10 +59,10 @@ describe("collection page", () => {
 		await expect.element(screen.getByRole("link", { name: /Family recipe 1/ })).toBeVisible()
 	})
 
-	test("on the desktop, Add recipes files a Library recipe into the collection at once", async () => {
-		await page.viewport(1280, 800)
+	test("on the desktop, a long picker scrolls to its last row and files it into the collection", async () => {
+		await page.viewport(1440, 800)
 		try {
-			const app = createLibraryApp({ extra: 2 })
+			const app = createLibraryApp({ extra: 60 })
 			const weeknight = app.library?.collections.weeknight ?? ""
 			const count = async () =>
 				readCollections(await app.fake.client.query(api.collections.list, {})).find(
@@ -74,9 +79,61 @@ describe("collection page", () => {
 				.getByRole("dialog", { name: "Add recipes" })
 				.getByRole("button", { name: /^Family recipe 1\b/ })
 			await expect.element(row).toHaveAttribute("aria-pressed", "false")
+			const dialog = screen.getByRole("dialog", { name: "Add recipes" })
+			expect(dialog.getByRole("button").last().element()).toBe(row.element())
+			const body = dialog.element().querySelector('[data-slot="drawer-body"]')
+			if (!(body instanceof HTMLElement)) throw new Error("The picker has a scroll body")
+			body.scrollTop = body.scrollHeight
+			// A DOM row can exist below a clipped card. It must actually receive a pointer here.
+			await expect
+				.poll(() => {
+					const rect = row.element().getBoundingClientRect()
+					return row
+						.element()
+						.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))
+				})
+				.toBe(true)
 			await row.click()
 			await expect.poll(count).toBe((before ?? 0) + 1)
 			await expect.element(row).toHaveAttribute("aria-pressed", "true")
+		} finally {
+			await page.viewport(414, 896)
+		}
+	})
+
+	test("the picker retries a failed later page after an archived-only first page", async () => {
+		await page.viewport(1440, 800)
+		try {
+			let failLater = true
+			const app = createLibraryApp({
+				extra: 60,
+				handlers: {
+					"recipes:list": (ctx, args: { cursor?: string }) => {
+						if (args.cursor && failLater) throw new Error("Later page unavailable")
+						return fakeHandlers["recipes:list"]?.(ctx, args as never)
+					},
+				},
+			})
+			// Exactly the newest page is archived. Older, selectable recipes still exist.
+			const newest = app.fake.db.all("recipes").sort((a, b) => b._creationTime - a._creationTime)
+			for (const recipe of newest.slice(0, 48))
+				app.fake.db.patch(recipe._id, { deletedAt: Date.now() })
+			const screen = await render(
+				<app.Providers>
+					<CollectionScreen collectionId={app.library?.collections.weeknight ?? ""} Frame={Frame} />
+				</app.Providers>,
+			)
+			await screen.getByRole("button", { name: "Add recipes" }).click()
+			const picker = screen.getByRole("dialog", { name: "Add recipes" })
+			await expect.element(picker.getByRole("button", { name: "Retry" })).toBeVisible()
+			await expect.element(picker.getByText("Couldn't load the rest of your library")).toBeVisible()
+			await expect.element(picker.getByText("No recipes yet")).not.toBeInTheDocument()
+			failLater = false
+			await picker.getByRole("button", { name: "Retry" }).click()
+			await expect
+				.element(picker.getByRole("button", { name: /^Family recipe 1\b/ }))
+				.toBeInTheDocument()
+			await expect.element(picker.getByRole("button", { name: "Retry" })).not.toBeInTheDocument()
 		} finally {
 			await page.viewport(414, 896)
 		}
@@ -173,32 +230,60 @@ describe("imports page", () => {
 describe("imports page, empty", () => {
 	test("says how imports start on the web; its button opens the import sheet as a step Back closes", async () => {
 		const app = createLibraryApp({ noImports: true })
-		let sheet: "import" | undefined
+		const { router, history } = createLibraryImportsRouter()
 		const screen = await render(
 			<app.Providers>
-				<ImportsScreen
-					onReview={() => {}}
-					onSheet={(next) => {
-						sheet = next
-					}}
-				/>
+				<RouterProvider router={router} />
 			</app.Providers>,
 		)
 		await expect
 			.element(screen.getByText("Paste a link to a recipe. It shows up here the moment it starts."))
 			.toBeVisible()
 		await screen.getByRole("button", { name: "Import from a link" }).click()
-		expect(sheet).toBe("import")
-		await screen.rerender(
-			<app.Providers>
-				<ImportsScreen onReview={() => {}} sheet="import" />
-			</app.Providers>,
-		)
 		await expect.element(screen.getByRole("dialog", { name: "Import recipe" })).toBeVisible()
+		const openedSearch = router.state.location.search
+		history.back()
+		await expect.poll(() => router.state.location.search).toEqual({})
+		expect(router.state.location.pathname).toBe("/library/imports")
+		await expect
+			.element(screen.getByRole("dialog", { name: "Import recipe" }))
+			.not.toBeInTheDocument()
+		expect(openedSearch).toEqual({ sheet: "import" })
+		await expect
+			.element(screen.getByRole("heading", { name: "Imports", exact: true }))
+			.toBeVisible()
+		await expect.element(screen.getByRole("button", { name: "Import from a link" })).toBeVisible()
 	})
 })
 
 describe("activity page", () => {
+	test("one Load more skips a shopping-only page and reaches older recipes", async () => {
+		const app = createLibraryApp({ seed: false })
+		const now = Date.now()
+		for (let index = 0; index < 101; index++) {
+			app.fake.db.insert("auditLog", {
+				householdId: app.household.householdId,
+				actor: "Ana",
+				action: "create",
+				entityType: index >= 50 && index < 100 ? "shoppingItem" : "recipe",
+				entityId: `recipe_${index}`,
+				summary: index === 100 ? "Saved an older soup" : `Change ${index}`,
+				createdAt: now - index * 1000,
+			})
+		}
+		const screen = await render(
+			<app.Providers>
+				<ActivityScreen Frame={Frame} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByText("Change 0", { exact: true })).toBeVisible()
+		await expect.element(screen.getByText("Saved an older soup")).not.toBeInTheDocument()
+		await screen.getByRole("button", { name: "Load more" }).click()
+		await expect.element(screen.getByText("Saved an older soup")).toBeInTheDocument()
+		await expect.element(screen.getByText("Change 50", { exact: true })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Load more" })).not.toBeInTheDocument()
+	})
+
 	test("lists what changed with who and why; Restore brings deleted collections back", async () => {
 		const app = createLibraryApp()
 		const weeknight = app.library?.collections.weeknight ?? ""
