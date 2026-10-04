@@ -64,9 +64,10 @@ export const PNG_ICONS: readonly PngIcon[] = [
 
 export const SVG_ICON = "public/icons/buna.svg"
 export const MANIFEST = "public/manifest.webmanifest"
-/** The SVG each PNG was rendered from (render-icons.ts writes it; pwa.test.ts flags stale PNGs). */
+/** Each PNG's hash and the SVG it was rendered from (render-icons.ts writes it; pwa.test.ts
+ * flags a PNG that is stale, or a receipt committed without its PNG). */
 export const RENDERED_FROM = "scripts/pwa/rendered-from.json"
-export const sourceHash = (svg: string) => createHash("sha256").update(svg).digest("hex")
+export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex")
 
 /** The public URL of a file under public/. */
 export const urlOf = (file: string) => file.replace(/^public/, "")

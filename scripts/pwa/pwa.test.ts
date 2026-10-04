@@ -13,7 +13,7 @@ import {
 	MANIFEST,
 	PNG_ICONS,
 	RENDERED_FROM,
-	sourceHash,
+	sha256,
 } from "./art.ts"
 import { type Png, pngSize, readPng } from "./png.ts"
 
@@ -101,13 +101,18 @@ describe("the web app manifest", () => {
 })
 
 describe("the PNG icons", () => {
-	const rendered = JSON.parse(read(RENDERED_FROM).toString("utf8")) as Record<string, string>
+	const rendered = JSON.parse(read(RENDERED_FROM).toString("utf8")) as Record<
+		string,
+		{ svg: string; png: string }
+	>
 
 	for (const icon of PNG_ICONS)
 		it(`${icon.file} is ${icon.size}px, rendered from today's mark`, () => {
-			expect(pngSize(read(icon.file))).toEqual({ width: icon.size, height: icon.size })
-			// Stale: run `bun scripts/pwa/render-icons.ts` after changing the mark or the logo colour.
-			expect(rendered[icon.file]).toBe(sourceHash(iconSvg(icon.shape)))
+			const bytes = read(icon.file)
+			expect(pngSize(bytes)).toEqual({ width: icon.size, height: icon.size })
+			// Stale: run `bun scripts/pwa/render-icons.ts` after changing the mark or the logo colour,
+			// and commit the PNGs with the receipt.
+			expect(rendered[icon.file]).toEqual({ svg: sha256(iconSvg(icon.shape)), png: sha256(bytes) })
 		})
 
 	// Below 180px a pixel is more than the tolerance; the 32px tab icon shares the 192's art.
