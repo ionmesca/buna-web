@@ -1,9 +1,12 @@
 // Plan actions against the local backend: add a quick meal to an empty evening far ahead, cook it,
-// save feedback (refused before the cook), add a second dish, remove that dish, Undo, then remove
-// the meal. The real answers must match what the fake promises: run ids for Undo, the cooked-first
-// refusal, expectAbsent on a taken evening, and the one-dish rewrite. Leaves the plan as it found it.
+// save feedback (refused before the cook), add a second dish, remove that dish, Undo, remove the
+// only dish (which takes the meal, guarded by its revision), Undo, then remove the meal. The real
+// answers must match what the fake promises: run ids for Undo, the cooked-first refusal,
+// expectAbsent on a taken evening, the one-dish rewrite, and a clear refused on a stale revision
+// computed the web's way. Leaves the plan as it found it.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { api } from "@/backend"
+import { calendarSlotRevision } from "@/backend/schemas/calendar-revision"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import { addDays, dayOf } from "@/domains/plan/days"
 import { rowsFromSlot } from "@/domains/plan/rows"
@@ -31,6 +34,12 @@ describe.skipIf(skip !== null)("plan on the local backend", () => {
 	}
 	const run = (name: string, input: Record<string, unknown>) =>
 		app.runner.run(name, input, { source: "test" })
+	const revision = async (slotId: string) => {
+		const raw = await app.client.query(api.mealSlots.listUpcomingCalendar, { from: date, to: date })
+		const slot = (raw.slots as Array<Record<string, unknown>>).find((s) => s._id === slotId)
+		if (!slot) throw new Error("the meal is not on the plan")
+		return calendarSlotRevision(slot)
+	}
 
 	test("add, cook, feedback, a second dish, remove it, Undo, remove the meal", async () => {
 		expect(await evening()).toEqual([])
@@ -87,6 +96,26 @@ describe.skipIf(skip !== null)("plan on the local backend", () => {
 		if (!removedDish.ok || !removedDish.runId) throw new Error("no run id")
 		await run("undo_run", { runId: removedDish.runId })
 		expect((await evening()).length).toBe(2)
+
+		// A revision taken while the meal had two dishes no longer holds once one is gone.
+		const stale = await revision(meal.slotId)
+		await run("remove_slot", { slotId: second.slotId, dishId: second.dishId, date })
+		const refused = await app.client.mutation(api.mealSlots.clearCalendarRange, {
+			from: date,
+			to: date,
+			mealTypes: ["snack"],
+			calendarPreconditions: [{ date, mealType: "snack", expectedRevision: stale }],
+		})
+		expect(refused).toMatchObject({ success: false, removed: 0 })
+		expect((await evening()).map((r) => r.title)).toEqual([title])
+
+		// The only dish takes its meal, at the revision the web computes; Undo brings it back.
+		const only = await run("remove_slot", { slotId: meal.slotId, dishId: meal.dishId, date })
+		expect(only).toMatchObject({ ok: true, summary: "Removed from plan" })
+		expect(await evening()).toEqual([])
+		if (!only.ok || !only.runId) throw new Error("no run id")
+		await run("undo_run", { runId: only.runId })
+		expect((await evening()).map((r) => r.title)).toEqual([title])
 
 		const gone = await run("remove_slot", { slotId: meal.slotId, date })
 		expect(gone).toMatchObject({ ok: true })

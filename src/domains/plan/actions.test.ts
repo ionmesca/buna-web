@@ -5,7 +5,7 @@
 import { expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
-import { createFakeBackend, fakeDomainError } from "@/backend/fake"
+import { createFakeBackend, type FakeContext, fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
@@ -15,9 +15,14 @@ import { planActions } from "./index"
 import { rowsFromSlot } from "./rows"
 
 const TODAY = dayOf(Date.now())
+const UPCOMING = "mealSlots:listUpcomingCalendar"
+const upcoming = fakeHandlers[UPCOMING] as (
+	ctx: FakeContext,
+	args: { from: string; to: string },
+) => unknown
 
-function setup() {
-	const fake = createFakeBackend()
+function setup(handlers: typeof fakeHandlers = {}) {
+	const fake = createFakeBackend({ handlers: { ...fakeHandlers, ...handlers } })
 	const plan = seedPlan(fake.db, seedHousehold(fake.db), TODAY)
 	const navigations: string[] = []
 	const runner = createRunner({
@@ -182,8 +187,10 @@ test("adding to an evening that has food adds a dish and keeps the one there", a
 test("removing a meal hides it, removing one dish keeps the rest, and cooked meals stay", async () => {
 	const { fake, plan, run, rows, row } = setup()
 	await fake.settle()
+	// As the menu sends it: the meal's only dish, by id.
 	const gone = await run("remove_slot", {
 		slotId: plan.slots.suggestedAhead,
+		dishId: row(plan.slots.suggestedAhead)?.dishId,
 		date: addDays(TODAY, 4),
 	})
 	expect(gone).toMatchObject({ ok: true, summary: "Removed from plan" })
@@ -212,6 +219,40 @@ test("removing a meal hides it, removing one dish keeps the rest, and cooked mea
 	await run("undo_run", { runId: gone.runId })
 	await fake.settle()
 	expect(rows().some((r) => r.slotId === plan.slots.suggestedAhead)).toBe(true)
+})
+
+test("removing a meal's only dish keeps a dish another member added after it was read", async () => {
+	// Sam's add lands between the remove's read of the evening and its write.
+	let samAdds: ((ctx: FakeContext) => void) | undefined
+	const { fake, plan, run, rows, row } = setup({
+		[UPCOMING]: (ctx: FakeContext, args: { from: string; to: string }) => {
+			const read = upcoming(ctx, args)
+			if (args.from === args.to) samAdds?.(ctx)
+			samAdds = undefined
+			return read
+		},
+	})
+	await fake.settle()
+	const slotId = plan.slots.suggestedAhead
+	const pasta = row(slotId)
+	if (!pasta?.dishId) throw new Error("the seeded meal has no dish id")
+	samAdds = (ctx) => {
+		const slot = ctx.db.get(slotId)
+		const dishes = [
+			...((slot?.dishes as unknown[]) ?? []),
+			{ dishId: "sam", recipeId: plan.recipes.tofu },
+		]
+		ctx.db.patch(slotId, { dishes, recipeId: undefined, updatedAt: ctx.now() + 1 })
+	}
+	// The meal-wide removal is refused as stale; read again, it is one dish of two.
+	const removed = await run("remove_slot", { slotId, dishId: pasta.dishId, date: pasta.date })
+	expect(removed).toMatchObject({ ok: true, summary: "Dish removed" })
+	await fake.settle()
+	expect(
+		rows()
+			.filter((r) => r.slotId === slotId)
+			.map((r) => r.title),
+	).toEqual(["Crispy tofu bowl"])
 })
 
 test("the + tile opens the add-meal sheet over the Plan, preset when asked", async () => {

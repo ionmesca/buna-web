@@ -1,6 +1,7 @@
 // Fake Plan writes (mealSlots:*), shaped like the backend: version checks, one dish or the whole
 // meal, feedback refused on an uncooked dish, cooked meals protected, every change recorded under
-// the run id so undo_run reverses it. The reads live in ./plan.ts.
+// the run id so undo_run reverses it. The reads live in ./plan.ts, the guarded clear in
+// ./plan-clear.ts.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
@@ -25,13 +26,13 @@ function newDishId() {
 	return `dish${dishCounter.toString(36).padStart(6, "0")}`
 }
 let runCounter = 0
-function runIdFor(changeRunId: unknown): string {
+export function runIdFor(changeRunId: unknown): string {
 	if (typeof changeRunId === "string" && changeRunId) return changeRunId
 	runCounter += 1
 	return `change_plan_${runCounter}`
 }
 
-const receipt = (runId: string) => ({
+export const receipt = (runId: string) => ({
 	outcome: "applied",
 	operationId: runId,
 	affected: [],
@@ -64,7 +65,12 @@ export const live = (ctx: FakeContext) =>
 		)
 
 /** Writes `fields` to a slot, recording what they overwrote so undo_run can put it back. */
-function change(ctx: FakeContext, runId: string, slot: FakeDoc, fields: Record<string, unknown>) {
+export function change(
+	ctx: FakeContext,
+	runId: string,
+	slot: FakeDoc,
+	fields: Record<string, unknown>,
+) {
 	recordChange(
 		ctx,
 		runId,

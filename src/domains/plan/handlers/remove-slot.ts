@@ -1,10 +1,11 @@
 import type { z } from "zod"
-import type { ActionHandler, Done } from "@/actions"
+import type { ActionContext, ActionHandler, Done } from "@/actions"
 import { api, type Id, readWriteResult } from "@/backend"
 import type { removeSlotInput } from "../inputs"
+import type { PlanMeal } from "../rows"
 import { removeDishCall } from "../writes"
 import { showOnCalendar } from "./calendar-patch"
-import { isConflict, MOVED, readSlot } from "./read-day"
+import { isConflict, MOVED, type ReadMeal, readSlot } from "./read-day"
 import { onSlot } from "./slot-queue"
 
 type Input = z.output<typeof removeSlotInput>
@@ -17,48 +18,91 @@ const NOT_ON_PLAN: Done = {
 	code: "not_found",
 	message: "That dish is no longer on the plan.",
 }
+const CHANGED: Done = { ok: false, code: "version_conflict", message: MOVED }
+const UNADDRESSABLE: Done = { ok: false, code: "not_addressable", message: UNSAFE }
+/** The meal changed since it was read: read it again and decide again. */
+const STALE = "stale" as const
+type Attempt = Promise<Done | typeof STALE>
 
-/** One dish of several: rewrite the meal with the others, echoing them by id. */
-async function removeDish(
-	ctx: Parameters<ActionHandler<Input>["run"]>[0],
-	input: Input,
+/** One dish of several: rewrite the meal with the others, echoing them by id, at the version read. */
+async function removeOneOf(ctx: ActionContext, row: PlanMeal, rows: PlanMeal[]): Attempt {
+	const call = removeDishCall(row, rows)
+	if (!call) return UNADDRESSABLE
+	const raw = await ctx.backend.mutation(
+		api.mealSlots.replaceSlot,
+		{ ...call, changeRunId: ctx.operationId, requestId: ctx.operationId } as never,
+		{
+			optimisticUpdate: (store) =>
+				showOnCalendar(store, row.slotId, { kind: "remove", dishId: row.dishId }),
+		},
+	)
+	if (isConflict(raw)) return STALE
+	if ((raw as { success?: unknown }).success === false)
+		return { ok: false, code: "cooked_protected", message: COOKED_DISH }
+	const result = readWriteResult(raw)
+	if (!result.ok) return result
+	return { ok: true, summary: "Dish removed", runId: result.runId ?? ctx.operationId }
+}
+
+/**
+ * The meal's only dish: remove the meal, but only as it was read. A clear of its one address with
+ * the read's revision as a precondition is atomic, so a dish another member adds in between makes
+ * it refuse rather than take that dish too (deleteSlot has no such guard).
+ */
+async function removeOnly(
+	ctx: ActionContext,
+	guard: NonNullable<ReadMeal["guard"]>,
+	slotId: string,
+): Attempt {
+	const raw = await ctx.backend.mutation(
+		api.mealSlots.clearCalendarRange,
+		{
+			from: guard.date,
+			to: guard.date,
+			mealTypes: [guard.mealType],
+			calendarPreconditions: [
+				{ date: guard.date, mealType: guard.mealType, expectedRevision: guard.revision },
+			],
+			changeRunId: ctx.operationId,
+			requestId: ctx.operationId,
+		},
+		{ optimisticUpdate: (store) => showOnCalendar(store, slotId, { kind: "remove" }) },
+	)
+	if ((raw.conflicts ?? []).length > 0) return STALE
+	if (raw.removed === 0)
+		return Number(raw.cookedSkipped) > 0
+			? { ok: false, code: "cooked_protected", message: COOKED_MEAL }
+			: UNADDRESSABLE
+	return { ok: true, summary: "Removed from plan", runId: ctx.operationId }
+}
+
+/** A dish named by id: one of several goes alone, the only one takes its meal, as it was read. */
+async function removeDishById(
+	ctx: ActionContext,
+	input: Input & { dishId: string },
 ): Promise<Done> {
 	for (let attempt = 0; attempt < 2; attempt++) {
-		const rows = await readSlot(ctx, input.slotId, input.date)
+		const { rows, guard } = await readSlot(ctx, input.slotId, input.date)
+		// A dish that is already gone must not take the meal's other dish with it.
 		const row = rows.find((r) => r.dishId === input.dishId)
 		if (!row) return NOT_ON_PLAN
-		const call = removeDishCall(row, rows)
-		if (!call) return { ok: false, code: "not_addressable", message: UNSAFE }
-		const raw = await ctx.backend.mutation(
-			api.mealSlots.replaceSlot,
-			{ ...call, changeRunId: ctx.operationId, requestId: ctx.operationId } as never,
-			{
-				optimisticUpdate: (store) =>
-					showOnCalendar(store, input.slotId, { kind: "remove", dishId: input.dishId }),
-			},
-		)
-		if (isConflict(raw)) {
-			if (attempt === 0) continue
-			return { ok: false, code: "version_conflict", message: MOVED }
-		}
-		if ((raw as { success?: unknown }).success === false)
-			return { ok: false, code: "cooked_protected", message: COOKED_DISH }
-		const result = readWriteResult(raw)
-		if (!result.ok) return result
-		return { ok: true, summary: "Dish removed", runId: result.runId ?? ctx.operationId }
+		const done =
+			(row.dishCount ?? 1) > 1
+				? await removeOneOf(ctx, row, rows)
+				: guard
+					? await removeOnly(ctx, guard, input.slotId)
+					: UNADDRESSABLE
+		if (done !== STALE) return done
 	}
-	return { ok: false, code: "version_conflict", message: MOVED }
+	return CHANGED
 }
 
 const handler: ActionHandler<Input> = {
 	run: (ctx, input) =>
 		onSlot(input.slotId, async (): Promise<Done> => {
-			if (input.dishId) {
-				// A dish that is already gone must not take the meal's other dish with it.
-				const rows = await readSlot(ctx, input.slotId, input.date)
-				if (!rows.some((r) => r.dishId === input.dishId)) return NOT_ON_PLAN
-				if ((rows[0]?.dishCount ?? 1) > 1) return removeDish(ctx, input)
-			}
+			const { dishId } = input
+			if (dishId) return removeDishById(ctx, { ...input, dishId })
+			// No dish named: the whole meal goes, whatever it holds.
 			const raw = await ctx.backend.mutation(
 				api.mealSlots.deleteSlot,
 				{

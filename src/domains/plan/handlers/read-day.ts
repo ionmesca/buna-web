@@ -1,9 +1,10 @@
 // One-shot read of a day's meals, for writes that must echo what the day holds right now.
 import type { ActionContext } from "@/actions"
 import { api } from "@/backend"
+import { calendarSlotRevision } from "@/backend/schemas/calendar-revision"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import { addDays, type Day, dayOf } from "../days"
-import { type PlanMeal, rowsFromSlot } from "../rows"
+import { type MealType, type PlanMeal, rowsFromSlot } from "../rows"
 
 export async function readDay(ctx: ActionContext, date: Day): Promise<PlanMeal[]> {
 	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, { from: date, to: date })
@@ -11,6 +12,12 @@ export async function readDay(ctx: ActionContext, date: Day): Promise<PlanMeal[]
 		.parse(raw)
 		.slots.flatMap(rowsFromSlot)
 		.filter((row) => row.date === date)
+}
+
+/** A meal as the backend holds it now: its rows, and its address and revision for a guarded clear. */
+export interface ReadMeal {
+	rows: PlanMeal[]
+	guard?: { date: Day; mealType: MealType; revision: string }
 }
 
 /**
@@ -21,17 +28,26 @@ export async function readSlot(
 	ctx: ActionContext,
 	slotId: string,
 	date: Day | undefined,
-): Promise<PlanMeal[]> {
-	if (date) return (await readDay(ctx, date)).filter((r) => r.slotId === slotId)
+): Promise<ReadMeal> {
 	const today = dayOf(Date.now())
-	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, {
-		from: addDays(today, -14),
-		to: addDays(today, 182),
-	})
-	return upcomingCalendarSchema
+	const range = date
+		? { from: date, to: date }
+		: { from: addDays(today, -14), to: addDays(today, 182) }
+	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, range)
+	const rows = upcomingCalendarSchema
 		.parse(raw)
 		.slots.flatMap(rowsFromSlot)
 		.filter((r) => r.slotId === slotId)
+	// The revision is the backend's, over the slot's stored fields, so it comes from the raw read.
+	const slot = (raw as { slots?: Array<Record<string, unknown>> }).slots?.find(
+		(s) => s._id === slotId,
+	)
+	const row = rows[0]
+	if (!slot || !row) return { rows }
+	return {
+		rows,
+		guard: { date: row.date, mealType: row.mealType, revision: calendarSlotRevision(slot) },
+	}
 }
 
 /** The backend's in-band refusal for a stale version or a day that was not empty after all. */
