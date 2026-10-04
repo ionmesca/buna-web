@@ -102,3 +102,20 @@ test("shortcuts and + tiles are plain data and never collide", () => {
 		}
 	}
 })
+
+// A merge must not drop a domain: every `<domain>Actions` a domain index exports is catalogued.
+test("every domain's actions are in the catalogue", async () => {
+	const { readdirSync, readFileSync, existsSync } = await import("node:fs")
+	const { join } = await import("node:path")
+	const domains = join(import.meta.dirname, "..", "domains")
+	const catalogSource = readFileSync(join(import.meta.dirname, "catalog.ts"), "utf8")
+	const missing = readdirSync(domains).flatMap((domain) => {
+		const index = ["index.ts", "index.tsx"]
+			.map((file) => join(domains, domain, file))
+			.find((path) => existsSync(path))
+		if (!index) return []
+		const lists = [...readFileSync(index, "utf8").matchAll(/^export const ([a-z]\w*Actions)\b/gm)]
+		return lists.map((match) => match[1]).filter((name) => !catalogSource.includes(`...${name},`))
+	})
+	expect(missing).toEqual([])
+})
