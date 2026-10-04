@@ -20,6 +20,6 @@ export const CookScreen = lazy(() => import("./ui/CookScreen"))
 /** Done (the /recipes/$recipeId/done route): the tally tag and how it went. */
 export const DoneScreen = lazy(() => import("./ui/DoneScreen"))
 
-export { cookPath, type MealAddress, mealFromSearch } from "./rules"
+export { cookPath, type MealAddress, mealFromSearch, readPath } from "./rules"
 export type { CookScreenProps } from "./ui/CookScreen"
 export type { DoneScreenProps } from "./ui/DoneScreen"

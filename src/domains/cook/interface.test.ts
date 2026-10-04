@@ -20,8 +20,10 @@ function setup() {
 	return { visited, screen, runner, registry }
 }
 
-const openRead = (screen: ReturnType<typeof createScreenContext>, value: Record<string, string>) =>
-	screen.publish("recipe", { phase: "cook", value: { title: "Banana pancakes", ...value } })
+const openRead = (
+	screen: ReturnType<typeof createScreenContext>,
+	value: Record<string, string | number>,
+) => screen.publish("recipe", { phase: "cook", value: { title: "Banana pancakes", ...value } })
 
 test("Cook's actions are named for the catalogue; start_cook only while a recipe is open", () => {
 	const { screen } = setup()
@@ -54,9 +56,9 @@ test("C does nothing with no recipe open, and on a Read page opens Cook for its 
 	}
 	await pressC()
 	expect(visited).toEqual([])
-	openRead(screen, { recipeId: "recipes_1", slotId: "slot_1", dishId: "dish_2" })
+	openRead(screen, { recipeId: "recipes_1", slotId: "slot_1", dishId: "dish_2", servings: 6 })
 	await pressC()
-	expect(visited).toEqual(["/recipes/recipes_1/cook?slot=slot_1&dish=dish_2"])
+	expect(visited).toEqual(["/recipes/recipes_1/cook?slot=slot_1&dish=dish_2&servings=6"])
 })
 
 test("a named recipe wins over the page, and a dish without its meal is refused", async () => {

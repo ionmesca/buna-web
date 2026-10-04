@@ -14,6 +14,7 @@ import {
 	mealQueue,
 	nextCookCount,
 	ordinal,
+	readPath,
 	stepTimers,
 	timerName,
 } from "./rules"
@@ -123,14 +124,18 @@ describe("the cook URL", () => {
 		expect(mealFromSearch({})).toBeUndefined()
 	})
 
-	test("cook paths carry the meal and the 1-based step, and nothing when they are absent", () => {
+	test("cook paths carry the meal, the servings and the 1-based step, and nothing when absent", () => {
 		expect(cookPath("r 1", {})).toBe("/recipes/r%201/cook")
-		expect(cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, step: 3 })).toBe(
-			"/recipes/r1/cook?slot=s1&dish=d2&step=3",
+		expect(cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, servings: 6, step: 3 })).toBe(
+			"/recipes/r1/cook?slot=s1&dish=d2&servings=6&step=3",
 		)
-		expect(cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, step: 2, done: true })).toBe(
-			"/recipes/r1/done?slot=s1&dish=d2",
+		expect(
+			cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, servings: 6, step: 2, done: true }),
+		).toBe("/recipes/r1/done?slot=s1&dish=d2")
+		expect(readPath("r1", { meal: { slotId: "s1", dishId: "d2" }, servings: 6 })).toBe(
+			"/recipes/r1?slot=s1&dish=d2&servings=6",
 		)
+		expect(readPath("cook", {})).toBe("/recipes/cook")
 	})
 })
 

@@ -118,20 +118,31 @@ export function mealFromSearch(search: {
 	return search.dish ? { slotId: search.slot, dishId: search.dish } : { slotId: search.slot }
 }
 
-/** `/recipes/$id/cook` (or `/done`) with `slot`, `dish` and the 1-based `step` when given. */
+/**
+ * `/recipes/$id/cook` (or `/done`) with `slot`, `dish`, the Read page's `servings` and the 1-based
+ * `step` when given.
+ */
 export function cookPath(
 	recipeId: string,
-	options: { meal?: MealAddress; step?: number; done?: boolean },
+	options: { meal?: MealAddress; servings?: number; step?: number; done?: boolean },
 ): string {
 	const search = new URLSearchParams()
 	if (options.meal) {
 		search.set("slot", options.meal.slotId)
 		if (options.meal.dishId) search.set("dish", options.meal.dishId)
 	}
+	if (options.servings !== undefined && !options.done)
+		search.set("servings", String(options.servings))
 	if (options.step !== undefined && !options.done) search.set("step", String(options.step))
 	const query = search.toString()
 	const page = options.done ? "done" : "cook"
 	return `/recipes/${encodeURIComponent(recipeId)}/${page}${query ? `?${query}` : ""}`
+}
+
+/** The Read page Cook and Done return to: `/recipes/$id` with the meal and the servings it showed. */
+export function readPath(recipeId: string, options: { meal?: MealAddress; servings?: number }) {
+	const back = cookPath(recipeId, { meal: options.meal, servings: options.servings })
+	return back.replace(/\/cook(?=\?|$)/, "")
 }
 
 export type CookKeyIntent = "next" | "previous" | "timer" | "ingredients" | "escape"

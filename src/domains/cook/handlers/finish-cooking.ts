@@ -9,7 +9,7 @@
 import type { z } from "zod"
 import { type ActionContext, type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api, type Id } from "@/backend"
-import type { finishCookingInput } from "../inputs"
+import type { finishCookingInput } from "../actions/inputs"
 import { runPlanAction } from "./nested"
 
 type Input = z.output<typeof finishCookingInput>

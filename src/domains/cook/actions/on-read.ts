@@ -5,14 +5,15 @@ import type { ScreenContextReader } from "@/context"
 /** The recipe the Read page publishes as screen context (key "recipe", S6), if one is open. */
 export function recipeOnRead(
 	screen: ScreenContextReader,
-): { recipeId: string; slotId?: string; dishId?: string } | undefined {
+): { recipeId: string; slotId?: string; dishId?: string; servings?: number } | undefined {
 	const value = screen.read().data.recipe
 	if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
-	const { recipeId, slotId, dishId } = value
+	const { recipeId, slotId, dishId, servings } = value
 	if (typeof recipeId !== "string" || !recipeId) return undefined
 	return {
 		recipeId,
 		slotId: typeof slotId === "string" ? slotId : undefined,
 		dishId: typeof dishId === "string" ? dishId : undefined,
+		servings: typeof servings === "number" && Number.isInteger(servings) ? servings : undefined,
 	}
 }

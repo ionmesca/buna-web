@@ -36,5 +36,12 @@ export const startCookInput = z
 			.optional()
 			.describe("The planned meal being cooked. Omit to cook from the Library."),
 		dishId: z.string().min(1).optional().describe("Which dish of that meal."),
+		servings: z
+			.number()
+			.int()
+			.min(1)
+			.max(20)
+			.optional()
+			.describe("Servings to scale the amounts to. Omit for the recipe's own."),
 	})
 	.strict()

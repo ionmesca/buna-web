@@ -6,8 +6,8 @@
 // start_cook opens Cook for the recipe open on the Read page (its Cook button, the C key, the
 // palette, an agent looking at it), with the meal the page was opened from.
 import { defineAction } from "@/actions"
+import { finishCookingInput, startCookInput } from "./actions/inputs"
 import { recipeOnRead } from "./actions/on-read"
-import { finishCookingInput, startCookInput } from "./inputs"
 
 export const finishCooking = defineAction({
 	name: "finish_cooking",
