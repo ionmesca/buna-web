@@ -1,7 +1,7 @@
 // The Done route's screen: the recipe's title and count, the last note, then Done. The count is the
 // one Cook's finish press took; on a deep link it is worked out from the dish (already cooked
-// means the count already holds this cook).
-import { SkeletonGate } from "@/design-system/components/Skeleton"
+// means the count already holds this cook). While it loads, a skeleton of Done's own shape.
+import { SkeletonBlock, SkeletonGate } from "@/design-system/components/Skeleton"
 import { useCookRecipe, useLastNote, useMealQueue } from "../data"
 import { type MealAddress, type MealQueue, nextCookCount } from "../rules"
 import { CookFailed, CookNotFound, StateFrame } from "./CookStates"
@@ -26,6 +26,30 @@ function countFor(
 	return counted ? Math.max(1, Math.floor(timesMade ?? 0)) : nextCookCount(timesMade)
 }
 
+/** Done's shape while the recipe loads: the tag, the two lines, then how it went. */
+function DoneSkeleton() {
+	return (
+		<div className="fixed inset-0 bg-background px-xxl pt-[calc(env(safe-area-inset-top)+64px)] desktop:pt-16">
+			<div className="mx-auto flex max-w-[440px] flex-col items-center">
+				<SkeletonBlock className="aspect-square w-64 rounded-card" />
+				<SkeletonBlock className="mt-xl h-8 w-44" />
+				<SkeletonBlock className="mt-sm h-4 w-60" />
+				<div className="mt-xxl flex w-full flex-col gap-lg">
+					<div className="flex flex-col gap-md">
+						<SkeletonBlock className="h-5 w-28" />
+						<div className="flex gap-md">
+							<SkeletonBlock className="h-12 flex-1 rounded-card" />
+							<SkeletonBlock className="h-12 flex-1 rounded-card" />
+						</div>
+					</div>
+					<SkeletonBlock className="h-[50px] w-full rounded-card" />
+					<SkeletonBlock className="h-[54px] w-full rounded-card" />
+				</div>
+			</div>
+		</div>
+	)
+}
+
 export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 	const recipe = useCookRecipe(recipeId)
 	const queue = useMealQueue(recipeId, meal)
@@ -39,7 +63,7 @@ export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps)
 	const loading =
 		recipe.status === "loading" || queue.status === "loading" || note.status === "loading"
 	return (
-		<SkeletonGate loading={loading} skeleton={null}>
+		<SkeletonGate loading={loading} skeleton={<DoneSkeleton />}>
 			{recipe.status !== "ready" ? null : !recipe.data ? (
 				<StateFrame onClose={onLeave}>
 					<CookNotFound onClose={onLeave} />

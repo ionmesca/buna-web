@@ -4,7 +4,7 @@
 // counted once whatever happened to the first try.
 import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
@@ -29,6 +29,13 @@ async function mount(pick: (app: CookTestApp) => Omit<DoneScreenProps, "onLeave"
 	return { app, onLeave }
 }
 
+/** The text speech gets: everything but what is hidden from it. */
+function spoken(node: Node): string {
+	if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return ""
+	if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ""
+	return [...node.childNodes].map(spoken).join("")
+}
+
 const manualLogs = (app: CookTestApp, recipeId: string) =>
 	app.fake.db.all("cookLogs").filter((l) => l.recipeId === recipeId && l.eventType === "manual")
 
@@ -40,6 +47,56 @@ describe("the count", () => {
 	] as const)("the %s", async (_, recipe, line) => {
 		await mount((app) => ({ recipeId: app.cook.recipes[recipe] }))
 		await expect.element(page.getByText(line)).toBeVisible()
+	})
+
+	test("the count turns over from the last cook to this one; speech only ever hears this one", async () => {
+		const app = cookTestApp()
+		await render(
+			<app.Providers>
+				<DoneScreen recipeId={app.cook.recipes.pancakes} onLeave={vi.fn()} />
+			</app.Providers>,
+		)
+		const count = page.getByText(/^your \d/)
+		await expect.element(count).toBeInTheDocument()
+		// It opens on the last cook's number, hidden from speech, and rolls to this cook's.
+		const leaving = count.element().querySelector("[aria-hidden='true']")
+		expect(leaving?.textContent).toBe("11th")
+		expect(spoken(count.element())).toBe("your 12th time")
+		await expect.poll(() => count.element().textContent, { timeout: 2_000 }).toBe("your 12th time")
+		expect(count.element().querySelector("[aria-hidden]")).toBeNull()
+	})
+
+	test("with reduced motion, the count is this cook's from the start, and nothing rolls", async () => {
+		await cdp().send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+		})
+		try {
+			const app = cookTestApp()
+			await render(
+				<app.Providers>
+					<DoneScreen recipeId={app.cook.recipes.pancakes} onLeave={vi.fn()} />
+				</app.Providers>,
+			)
+			const count = page.getByText(/^your \d/)
+			await expect.element(count).toBeInTheDocument()
+			expect(count.element().textContent).toBe("your 12th time")
+			expect(count.element().querySelector("[aria-hidden]")).toBeNull()
+		} finally {
+			await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+		}
+	})
+
+	test("while the recipe loads, a skeleton holds the tag, the lines and the form", async () => {
+		const app = cookTestApp({ latencyMs: 900 })
+		await render(
+			<app.Providers>
+				<DoneScreen recipeId={app.cook.recipes.pancakes} onLeave={vi.fn()} />
+			</app.Providers>,
+		)
+		await expect.poll(() => document.querySelectorAll("[data-skeleton]").length).toBeGreaterThan(4)
+		expect(document.querySelector("[aria-busy='true']")).not.toBeNull()
+		await expect.element(page.getByRole("heading", { name: "Nicely done" })).toBeVisible()
+		expect(document.querySelectorAll("[data-skeleton]")).toHaveLength(0)
 	})
 
 	test("the count taken at the finish press holds after the cook lands", async () => {
