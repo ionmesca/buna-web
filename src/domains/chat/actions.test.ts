@@ -168,7 +168,7 @@ test("New chat files the open sitting to History and leaves an empty room", asyn
 	expect(thread().map((r) => r.kind)).toEqual(["user", "reply"])
 })
 
-test("Stop lets go of a streaming reply and keeps what was written", async () => {
+test("Stop is offered only while a reply streams, lets go of it and keeps what was written", async () => {
 	let release: (end: { status: "aborted"; sent: boolean }) => void = () => {}
 	const transport: ChatTransport = {
 		send(request, { onEvent, signal }) {
@@ -181,8 +181,12 @@ test("Stop lets go of a streaming reply and keeps what was written", async () =>
 		},
 	}
 	const { runner, thread } = await setup({ transport, seed: false })
+	const stop = chatActions.find((def) => def.name === "stop_reply")
+	const offered = () => stop?.available?.({ screen: createScreenContext() }) ?? true
+	expect(offered()).toBe(false)
 	await runner.run("ask_buna", { message: "Plan Friday" }, { source: "pointer" })
 	expect(thread().at(-1)).toMatchObject({ kind: "reply", streaming: true })
+	expect(offered()).toBe(true)
 	expect(await runner.run("stop_reply", {}, { source: "pointer" })).toMatchObject({
 		ok: true,
 		summary: "Stopped",
@@ -195,8 +199,10 @@ test("Stop lets go of a streaming reply and keeps what was written", async () =>
 		interrupted: true,
 	})
 	release({ status: "aborted", sent: true })
+	expect(offered()).toBe(false)
 	expect(await runner.run("stop_reply", {}, { source: "pointer" })).toMatchObject({
-		summary: "Nothing to stop",
+		ok: false,
+		code: "unavailable",
 	})
 })
 

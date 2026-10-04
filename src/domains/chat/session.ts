@@ -18,7 +18,14 @@ import {
 	startTurn,
 	stopTurn,
 } from "./machine"
-import { type ChatScope, CUT_KEY, currentChatScope, followChatScope, scopedKey } from "./status"
+import {
+	answerReplyStreaming,
+	type ChatScope,
+	CUT_KEY,
+	currentChatScope,
+	followChatScope,
+	scopedKey,
+} from "./status"
 
 /** What `send` resolves with once the backend took the turn, or refused it. */
 export type SendAnswer =
@@ -258,6 +265,7 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 const stores = new WeakMap<ChatTransport, ChatStore>()
 let bound: ChatStore | undefined
 followChatScope((next, carried) => bound?.rescope(next, carried))
+answerReplyStreaming(() => bound?.read().turns.some(isStreaming) ?? false)
 
 /** The page's store for a transport, made once; also the one the ask_buna handler reaches. */
 export function bindChatStore(transport: ChatTransport, now?: () => number): ChatStore {

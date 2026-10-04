@@ -3,7 +3,7 @@
 // chat tool); accept_recommendation runs the backend action a recommendation card carries. Each
 // run belongs to the person and household it began with (inChatScope).
 import { defineAction } from "@/actions"
-import { inChatScope } from "../status"
+import { inChatScope, replyStreaming } from "../status"
 import { acceptRecommendationInput, askBunaInput, noInput } from "./inputs"
 
 export const askBuna = defineAction({
@@ -32,6 +32,7 @@ export const stopReply = defineAction({
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
+	available: replyStreaming,
 	load: inChatScope(() => import("../handlers/stop-reply")),
 })
 
