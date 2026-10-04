@@ -346,7 +346,7 @@ test("beside the list, a meal's recipe reads in the pane with the meal's verbs, 
 	await expect
 		.element(pane.getByRole("heading", { level: 1, name: "Lentil and squash soup" }))
 		.toBeVisible()
-	await expect.element(pane.getByText("Dinner", { exact: true })).toBeVisible()
+	await expect.element(pane.getByText("Today · Dinner", { exact: true })).toBeVisible()
 	await pane.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
@@ -376,7 +376,7 @@ test("a page link whose meal now holds another recipe offers none of the meal's 
 		.toBeVisible()
 	await expect.element(pane.getByRole("button", { name: "Mark as cooked" })).not.toBeInTheDocument()
 	await expect.element(pane.getByRole("button", { name: "Swap this meal" })).not.toBeInTheDocument()
-	await expect.element(pane.getByText("Dinner", { exact: true })).not.toBeInTheDocument()
+	await expect.element(pane.getByText("Today · Dinner", { exact: true })).not.toBeInTheDocument()
 	// Cook (the button and the C key) reads the recipe on screen: no meal rides with it.
 	await expect.poll(() => screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
 	expect(screen.read().data.recipe).not.toHaveProperty("slotId")

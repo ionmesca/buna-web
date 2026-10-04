@@ -29,7 +29,8 @@ test("tonight's planned dinner reads as today's, with its swaps, its reason and 
 		date: TODAY,
 		version: 77,
 		meal: { status: "planned", when: "today", alternatives: 1, oneOfMany: false },
-		subtitle: "Dinner",
+		// Away from the Plan list no day header is above it, so even today's meal names its day.
+		subtitle: "Today · Dinner",
 		reason: "Uses the squash",
 	})
 })
@@ -42,7 +43,7 @@ test("a suggestion ahead names its day; one dish of several says so", () => {
 	expect(plan).toMatchObject({
 		dishId: "d2",
 		meal: { status: "suggested", when: "future", oneOfMany: true },
-		subtitle: "Tomorrow · Dinner",
+		subtitle: "Tomorrow · Dinner · 2 of 2 dishes",
 	})
 	expect(readPlanOf(row({ date: "2026-10-04" }), TODAY).meal?.when).toBe("past")
 })
