@@ -43,6 +43,12 @@ async function fresh(page: Page) {
 	await page.getByRole("listitem", { name: /Current step/ }).waitFor()
 }
 
+/** Starts a step timer and waits until it runs, so the next tap meets the settled dock. */
+async function start(page: Page, label: string) {
+	await page.getByRole("button", { name: new RegExp(`Start ${label} timer`) }).click()
+	await page.getByRole("button", { name: new RegExp(`${label} timer, step`) }).waitFor()
+}
+
 export const shots: Shot[] = [
 	{ name: "cook-step", path: `/recipes/${pancakes}/cook?step=2` },
 	{
@@ -50,8 +56,8 @@ export const shots: Shot[] = [
 		path: `/recipes/${pancakes}/cook?step=3`,
 		setup: async (page) => {
 			await fresh(page)
-			await page.getByRole("button", { name: /Start First side timer/ }).click()
-			await page.getByRole("button", { name: /Start Second side timer/ }).click()
+			await start(page, "First side")
+			await start(page, "Second side")
 		},
 	},
 	{
@@ -59,7 +65,7 @@ export const shots: Shot[] = [
 		path: `/recipes/${pancakes}/cook?step=3`,
 		setup: async (page) => {
 			await fresh(page)
-			await page.getByRole("button", { name: /Start First side timer/ }).click()
+			await start(page, "First side")
 			// The cook is saved in this browser; its timer is moved back so it has run out.
 			await page.evaluate((key) => {
 				const saved = JSON.parse(localStorage.getItem(key) ?? "{}")
