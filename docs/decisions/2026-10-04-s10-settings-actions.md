@@ -16,3 +16,29 @@
   being changed.
 - Consequence: Settings' Sign out row runs S1's `sign_out` by name, and Delete account runs it
   after `delete_account` succeeds.
+
+## Actions finish their own job, whatever surface runs them (review)
+
+- Date: 2026-10-04 (S10, after the Astra review)
+- Context: The palette and voice run any available action that needs no input. `export_data`
+  downloaded only from the Account button's callback, `invite_member` copied its link only from
+  the Invites button, and `leave_household` relied on the screen hiding Leave from a sole owner.
+- Decision: `export_data` downloads in its handler. `invite_member` is `available` only while
+  Settings › Household is on screen (its section is published in screen context), where the new
+  link is listed with Copy; a write may not navigate, so it cannot take the person there.
+  `leave_household` checks the native rule in its handler (refuses a sole owner or sole member).
+  `update_household` with time limits and servings together names the time limits that saved when
+  the second write is refused. `set_default_household` (Account › Households, native
+  "Make default") is new, `agent: false`.
+- Consequence: Running `invite_member` anywhere else answers "That isn't available here.". Code that
+  runs it outside the screen (contract tests) publishes `{ section: "household" }` under the
+  `settings` key first.
+
+## Needs from shared files (for the Lead)
+
+- `ScreenFrame`'s `back` takes no action input, so the phone Delete account page's ‹ goes to the
+  Settings list (`go_settings`) rather than back to Account. Asking: `back.input?`, passed to
+  `NavLink`, then the route uses `open_settings_section {section: "account"}`.
+- Backend follow-ups (not S10's): `selfHost:setupStatus` reports `agentKeySet` as OpenRouter OR
+  OpenAI and `emailKeySet` from `RESEND_API_KEY` alone. Reporting OpenRouter, `RESEND_FROM` and
+  `RESEND_LIVE` separately would let the cards say exactly what is missing.
