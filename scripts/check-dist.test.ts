@@ -28,9 +28,12 @@ describe("check-dist", () => {
 			...chunk("assets/index.js", [
 				"../../src/backend/fake/FakeConvexClient.ts",
 				"../../fixtures/household/index.ts",
+				// Playwright's door: a build with VITE_E2E=1 must never be the one that ships.
+				"../../src/actions/test-hook.ts",
 			]),
 		]
 		expect(rules(files)).toEqual([
+			"test-code-shipped dist/assets/index.js",
 			"test-code-shipped dist/assets/index.js",
 			"test-code-shipped dist/assets/index.js",
 		])

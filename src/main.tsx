@@ -8,7 +8,7 @@ import { slots } from "./app/slots"
 import { router } from "./router"
 import { createShellHosts } from "./shell/hosts"
 import { shellPreferences } from "./shell/preferences"
-import { SetupScreen } from "./shell/SetupScreen"
+import { BootFailedScreen, SetupScreen } from "./shell/SetupScreen"
 import { ShellSlotsProvider } from "./shell/slots-context"
 import "./design-system/styles/app.css"
 import "./shell/shell.css"
@@ -21,6 +21,10 @@ shellPreferences.applyStored()
 void boot().then((booted) => {
 	if (booted.status === "setup") {
 		root.render(<SetupScreen missing={booted.missing} />)
+		return
+	}
+	if (booted.status === "failed") {
+		root.render(<BootFailedScreen message={booted.message} />)
 		return
 	}
 	const screen = createScreenContext()
