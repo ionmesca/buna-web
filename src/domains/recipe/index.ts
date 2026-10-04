@@ -12,12 +12,10 @@ export const recipeActions = [addCookLog, addMissingToList, openRecipe, planReci
 
 export { type Recipe, recipeQuery, useRecipe } from "./data"
 export { recipePath } from "./handlers/navigate"
-export {
-	type RecipeMenuContext,
-	type RecipeMenuItem,
-	recipeMenuItems,
-} from "./menu"
+export { type RecipeMenuContext, recipeMenuItems } from "./menu"
 export type { MealState } from "./rules"
+/** The recipe on screen (a Read page's "recipe" context): Cook and the C key act on it. */
+export { recipeOnScreen } from "./screen"
 export { ReadPage } from "./ui/ReadPage"
 export { RecipeMenu } from "./ui/RecipeMenu"
 export type { ReadPlan } from "./ui/read-actions"
