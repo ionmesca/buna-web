@@ -18,7 +18,10 @@ const choice = (page: Page, name: string | RegExp) =>
 		.or(page.getByRole("menuitemradio", { name }))
 		.or(page.getByRole("dialog").getByRole("button", { name }))
 
-const ingredient = (page: Page, name: RegExp) => page.getByRole("button", { name })
+/** An ingredient row by name and amount. Case-blind: the backend may resolve a taxonomy display
+ *  name ("Vegetable Stock") over the seed's slug, and the page shows it as given, as native does. */
+const ingredient = (page: Page, name: RegExp) =>
+	page.getByRole("button", { name: new RegExp(name.source, "i") })
 
 async function pickUnits(page: Page, label: "Original" | "Metric" | "US") {
 	await page.getByRole("button", { name: /^Units, / }).click()
