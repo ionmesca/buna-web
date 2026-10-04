@@ -13,16 +13,45 @@ test("one draft is shared: what one composer types, the other shows, until it is
 	expect(seen).toEqual(["Plan the next three dinners", ""])
 })
 
-test("the draft survives a reload on this device, and a blocked storage keeps it in memory", () => {
+function memoryStorage() {
 	const store = new Map<string, string>()
-	const storage = {
+	return {
+		store,
 		getItem: (key: string) => store.get(key) ?? null,
 		setItem: (key: string, value: string) => void store.set(key, value),
 		removeItem: (key: string) => void store.delete(key),
 	}
-	createChatDraft(storage).set("Something with squash")
-	expect(createChatDraft(storage).get()).toBe("Something with squash")
+}
 
+const ana = { user: "users_ana", household: "households_kitchen" }
+
+test("a draft is one person's in one household: a reload there brings it back, no one else sees it", () => {
+	const storage = memoryStorage()
+	createChatDraft(storage, ana).set("Something with squash")
+	expect(createChatDraft(storage, ana).get()).toBe("Something with squash")
+	expect(createChatDraft(storage, { ...ana, user: "users_chris" }).get()).toBe("")
+	expect(createChatDraft(storage, { ...ana, household: "households_allotment" }).get()).toBe("")
+
+	const draft = createChatDraft(storage, ana)
+	draft.rescope({ ...ana, household: "households_allotment" })
+	expect(draft.get()).toBe("")
+	draft.set("For the allotment")
+	draft.rescope(null)
+	expect(draft.get()).toBe("")
+	draft.set("Typed while signed out")
+	expect([...storage.store.values()]).not.toContain("Typed while signed out")
+})
+
+test("words typed before the page knows who is here stay, and are kept for that person", () => {
+	const storage = memoryStorage()
+	const draft = createChatDraft(storage)
+	draft.set("Quick question")
+	draft.rescope(ana)
+	expect(draft.get()).toBe("Quick question")
+	expect(createChatDraft(storage, ana).get()).toBe("Quick question")
+})
+
+test("a blocked storage keeps the draft in memory", () => {
 	const blocked = {
 		getItem: () => {
 			throw new Error("blocked")

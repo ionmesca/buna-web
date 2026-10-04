@@ -13,12 +13,18 @@ import { type ReactNode, useEffect, useState } from "react"
 import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { api, type ChatTransport, type ChatTurnEnd } from "@/backend"
 import { recordChatTurn } from "@/backend/fake/handlers/chat"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
-import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import { HOUSEHOLD } from "../../../../fixtures/household"
+import {
+	type ChatWorld,
+	type ChatWorldOptions,
+	chatWorld,
+} from "../../../../fixtures/household/chat-world"
+import { ChatScope } from "../index"
 import type { ChatRow } from "../rows"
-import { forgetReceipts, useReceiptStrip } from "../status"
+import { enterChatScope, forgetReceipts, openReceipt, useReceiptStrip } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
@@ -29,8 +35,9 @@ import type { ChatActs } from "./use-chat"
 const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
 
 async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
-	// Each test starts clean: no New chat cut from an earlier test, no strip handed over.
-	localStorage.removeItem("buna.chat.cutAt")
+	// Each test starts clean: no one's Chat from an earlier test, no strip handed over.
+	enterChatScope(null)
+	localStorage.clear()
 	forgetReceipts()
 	const world = chatWorld(options)
 	const screen = await render(
@@ -76,8 +83,8 @@ async function shot(name: string) {
 	document.documentElement.dataset.theme = "light"
 }
 
-/** A model that starts a reply and then never finishes, until Stop aborts it. */
-function endlessTransport(): ChatTransport {
+/** A model that starts a reply and then never finishes, until Stop (or a sign-out) aborts it. */
+function endlessTransport(onAbort?: () => void): ChatTransport {
 	return {
 		async send(request, { onEvent, signal }) {
 			const ids = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
@@ -86,7 +93,10 @@ function endlessTransport(): ChatTransport {
 			onEvent({ type: "reasoning", id: "r0", delta: "Friday is open." })
 			onEvent({ type: "text", id: "t0", delta: "Friday could be lentil curry, or" })
 			return new Promise<ChatTurnEnd>((resolve) =>
-				signal?.addEventListener("abort", () => resolve({ status: "aborted", sent: true })),
+				signal?.addEventListener("abort", () => {
+					onAbort?.()
+					resolve({ status: "aborted", sent: true })
+				}),
 			)
 		},
 	}
@@ -397,6 +407,78 @@ describe("Chat", () => {
 		// Back in Chat, the same run reads as undone.
 		history.push("/")
 		await expect.element(page.getByRole("button", { name: "Undone" })).toBeDisabled()
+	})
+
+	describe("Chat is one person's, in one household", () => {
+		/** Ana's live turn, her unsent draft and a receipt she opened in Plan. */
+		async function anasChat(world: ChatWorld) {
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(said("Friday could be lentil curry, or")).toBeVisible()
+			await userEvent.fill(field, "Half a thought of Ana's")
+			openReceipt({
+				id: "run_ana",
+				summary: "Fri dinner · Lentil curry",
+				runId: "run_ana",
+				room: "plan",
+			})
+			await expect.element(page.getByRole("group", { name: /^Change: / })).toBeVisible()
+			await world.settle()
+			return field
+		}
+
+		async function expectNothingOfAnas(field: ReturnType<typeof page.getByRole>) {
+			await expect.element(said("Something only Ana asks")).not.toBeInTheDocument()
+			await expect.element(said("Friday could be lentil curry, or")).not.toBeInTheDocument()
+			await expect.element(field).toHaveValue("")
+			await expect.element(page.getByRole("group", { name: /^Change: / })).not.toBeInTheDocument()
+			const kept = Object.keys(localStorage).filter((key) =>
+				localStorage.getItem(key)?.includes("Half a thought"),
+			)
+			expect(kept, "the draft is not left on the device").toEqual([])
+		}
+
+		const surfaces = (
+			<>
+				<ChatScope />
+				<ChatSurface frame="panel" />
+				<PlanStrip />
+			</>
+		)
+
+		test("Ana signs out and Chris signs in: her turn, draft and receipt are gone, and her reply stops", async () => {
+			let aborted = false
+			const transport = endlessTransport(() => {
+				aborted = true
+			})
+			const { world } = await mount({ transport }, surfaces)
+			const field = await anasChat(world)
+			await world.runtime.auth.signOut()
+			const chris = HOUSEHOLD.members[1]
+			await world.runtime.auth.signInEmail({ email: chris.email, password: "test-only" })
+			await expectNothingOfAnas(field)
+			expect(aborted, "Ana's stream is let go").toBe(true)
+		})
+
+		test("Ana switches household: the turn, draft and receipt from the first one are gone", async () => {
+			const { world } = await mount({ transport: endlessTransport() }, surfaces)
+			const other = world.fake.db.insert("households", {
+				name: "The Allotment",
+				defaultServings: 2,
+			})
+			world.fake.db.insert("householdMembers", {
+				householdId: other,
+				userId: world.household.userIds.ana,
+				role: "owner",
+			})
+			const field = await anasChat(world)
+			await world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
+				householdId: other,
+			})
+			await world.settle()
+			await expectNothingOfAnas(field)
+		})
 	})
 
 	test("Use puts a suggestion on the plan and the card says so", async () => {

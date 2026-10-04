@@ -1,0 +1,28 @@
+# Chat is one person's, in one household
+
+- Date: 2026-10-04 (S8, after the whole-app review's P1)
+- Context: The live chat store was cached by transport, which outlives a sign-out and a household
+  switch, and the draft sat under one unscoped storage key. After Ana signed out and Chris signed
+  in on the same page, Ana's prompt and streaming reply showed in Chris's Chat, and her unsent
+  draft filled his composer. The durable thread is already scoped by the backend; the leak was the
+  page's own state.
+- Decision:
+  - Chat's page state belongs to a scope: the signed-in person in their current (default)
+    household. That covers the live turns and their streams, the Undo state, the draft, the New
+    chat cut, an opened receipt strip and the runs a strip undid.
+  - `ChatScope` (a shell slot, rendered once inside the session gate) reads the session and
+    `useHousehold()` and moves Chat to the new scope when either changes. A sign-out unmounts the
+    gate's children before they see it, so the keeper also leaves a listener on the auth port for
+    the page: the moment the signed-in person changes or signs out, Chat drops everything.
+  - On a scope change the bound store lets go of every stream (its send answers `cancelled`,
+    quietly) and starts empty, the draft becomes the new scope's, and receipts are forgotten.
+    Learning the scope the first time on a page takes nothing away: words typed before it was
+    known stay, and are kept for that person.
+  - Storage keys carry the scope (`buna.chat.draft:<user>:<household>`,
+    `buna.chat.cutAt:<user>:<household>`). Entering a scope deletes every other stored draft and
+    the unscoped keys earlier builds wrote, so a sign-out leaves no draft on the device. Other
+    scopes' cuts stay: they are timestamps, and keeping them means a person's New chat survives
+    signing out and back in.
+- Consequence: Anything new Chat keeps on the page or the device must follow the scope
+  (`followChatScope`, `scopedKey`). A household switch in another tab drops this tab's Chat too.
+  For the web rebuild: the same rule applies wherever Chat state outlives a route.

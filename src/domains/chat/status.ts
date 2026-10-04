@@ -1,10 +1,112 @@
-// The receipt a person just opened from Chat, handed to the room it landed in (native
-// ShellCoordinator.receiptStrip). Plan and Shopping show it as a ReceiptStrip, the first row of
-// their list, with Undo while the run can be reversed. It lasts until it is dismissed, undone,
-// replaced by a newer receipt, or its room is left. The rooms need it up front, so it loads with the
-// interface, not the lazy Chat chunk (scripts/check-dist.ts lets a room's status.ts do that).
-import { useEffect, useState, useSyncExternalStore } from "react"
+// Chat's live status, which loads with the interface, not the lazy Chat chunk (scripts/check-dist.ts
+// lets a room's status.ts do that):
+//   - whose Chat this is: one person in one household. The live turns, the draft, the New chat cut
+//     and an opened receipt belong to that scope; a sign-out, another person or a household switch
+//     drops them (docs/decisions/2026-10-04-s8-chat-scope.md).
+//   - the receipt a person just opened from Chat, handed to the room it landed in (native
+//     ShellCoordinator.receiptStrip). Plan and Shopping show it as a ReceiptStrip, the first row of
+//     their list, with Undo while the run can be reversed. It lasts until it is dismissed, undone,
+//     replaced by a newer receipt, or its room is left.
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { useRunner } from "@/actions"
+import { type AuthPort, useBackend, useSession } from "@/backend"
+import { useHousehold } from "@/domains/household"
+
+/** One person in one household, or no one (signed out). */
+export type ChatScope = { user: string; household: string } | null
+
+/** Where Chat keeps a scope's draft between page loads (`buna.chat.draft:<user>:<household>`). */
+export const DRAFT_KEY = "buna.chat.draft"
+/** Where Chat keeps a scope's New chat cut. */
+export const CUT_KEY = "buna.chat.cutAt"
+
+/** Unknown until the page learns who is signed in; null once no one is. */
+let scope: ChatScope | undefined
+const followers = new Set<(next: ChatScope) => void>()
+
+/** The scope Chat is in now; undefined while the page doesn't know yet. */
+export const currentChatScope = (): ChatScope | undefined => scope
+
+/** A key under `base` for one scope; null when there is no one to keep it for. */
+export function scopedKey(base: string, at: ChatScope | undefined): string | null {
+	return at ? `${base}:${at.user}:${at.household}` : null
+}
+
+/** What a scope change must reset (the live store, the draft); returns the way to stop. */
+export function followChatScope(follower: (next: ChatScope) => void): () => void {
+	followers.add(follower)
+	return () => {
+		followers.delete(follower)
+	}
+}
+
+/** Drops every stored draft but `keep`'s, and the unscoped keys an earlier build wrote. */
+function dropStoredDrafts(keep: string | null) {
+	try {
+		const storage = globalThis.localStorage
+		if (!storage) return
+		const doomed: string[] = []
+		for (let i = 0; i < storage.length; i += 1) {
+			const key = storage.key(i)
+			if (!key || key === keep) continue
+			if (key === DRAFT_KEY || key === CUT_KEY || key.startsWith(`${DRAFT_KEY}:`)) doomed.push(key)
+		}
+		for (const key of doomed) storage.removeItem(key)
+	} catch {
+		// Storage blocked: nothing was kept there.
+	}
+}
+
+const same = (a: ChatScope | undefined, b: ChatScope) =>
+	a === b || (!!a && !!b && a.user === b.user && a.household === b.household)
+
+/**
+ * Moves Chat to `next`. Anything another scope left (a live turn, a draft, an open receipt, what a
+ * strip undid) is dropped before it can show; only `next`'s own stored draft and cut are read.
+ */
+export function enterChatScope(next: ChatScope): void {
+	if (same(scope, next)) return
+	scope = next
+	forgetReceipts()
+	dropStoredDrafts(scopedKey(DRAFT_KEY, next))
+	for (const follow of [...followers]) follow(next)
+}
+
+const watched = new WeakSet<AuthPort>()
+
+/**
+ * Sign-out drops Chat at once, even though the signed-in frame (and the keeper in it) is gone by
+ * then: the listener stays for the page.
+ */
+function dropOnSignOut(auth: AuthPort) {
+	if (watched.has(auth)) return
+	watched.add(auth)
+	auth.subscribe(() => {
+		const session = auth.getSnapshot()
+		if (session.status === "loading") return
+		const user = session.status === "signedIn" ? session.user.id : null
+		if (scope && scope.user !== user) enterChatScope(null)
+	})
+}
+
+/**
+ * Keeps Chat in the signed-in person's current household (the shell renders it once inside the
+ * session gate). While the session or the household is still loading, Chat stays where it was.
+ */
+export function useChatScopeKeeper(): void {
+	const { auth } = useBackend()
+	const session = useSession()
+	const household = useHousehold()
+	useLayoutEffect(() => dropOnSignOut(auth), [auth])
+	const user = session.status === "signedIn" ? session.user.id : null
+	const householdId = household.status === "ready" ? (household.data?.id ?? null) : undefined
+	useLayoutEffect(() => {
+		if (session.status === "loading") return
+		if (!user) return enterChatScope(null)
+		if (householdId === undefined) return
+		enterChatScope(householdId ? { user, household: householdId } : null)
+	}, [session.status, user, householdId])
+}
 
 export type ReceiptRoom = "plan" | "shopping"
 

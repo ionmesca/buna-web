@@ -3,7 +3,7 @@
 // and persists them like the backend's chat worker, the app's real runner and catalogue, and the
 // providers a Chat surface needs. Nothing here reaches a network. The Chat package owns this file.
 import type { ReactNode } from "react"
-import { ActionsProvider, createRunner, type Runner } from "../../src/actions"
+import { type Ack, ActionsProvider, createRunner, type Runner } from "../../src/actions"
 import { registry } from "../../src/app/catalog"
 import { BackendProvider, type BackendRuntime, type ChatTransport } from "../../src/backend"
 import {
@@ -21,7 +21,7 @@ import {
 	type ScreenContextStore,
 } from "../../src/context"
 import { type ScriptedReply, type SeededChat, scriptedTurns, seedChat } from "./chat"
-import { HOUSEHOLD, seedHousehold } from "./index"
+import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
 export interface ChatWorldOptions {
 	/** Seed the two sittings (default true); false is a household that never chatted. */
@@ -44,6 +44,9 @@ export interface ChatWorld {
 	runner: Runner
 	screen: ScreenContextStore
 	seeded: SeededChat | null
+	household: SeededHousehold
+	/** What the runner acknowledged, in order (the shell's toasts). */
+	acks: Ack[]
 	/** Settles once every scripted turn so far has been persisted. */
 	settle(): Promise<void>
 	wrap(children: ReactNode): ReactNode
@@ -57,13 +60,17 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 	for (const signal of options.signals ?? []) fake.db.insert("proactiveSignals", signal)
 	const script = scriptedTurns(fake.client, options.replies ?? [])
 	const clock = createFakeClock(FAKE_NOW)
-	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
+		// Ana is signed in; anyone in the household can sign in after her (password "test-only").
 		auth: createFakeAuth({
-			users: [{ email: ana.email, password: "test-only", name: ana.name }],
-			signedInAs: ana.email,
+			users: HOUSEHOLD.members.map((m) => ({
+				email: m.email,
+				password: "test-only",
+				name: m.name,
+			})),
+			signedInAs: HOUSEHOLD.members[0].email,
 		}),
 		chat: options.transport ?? createScriptedChat(script),
 		clock,
@@ -71,12 +78,14 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 		appOrigins: [],
 	}
 	const screen = createScreenContext()
+	const acks: Ack[] = []
 	const runner = createRunner({
 		registry,
 		client: fake.client,
 		screen,
 		clock,
 		chatMounted: () => true,
+		acks: { show: (ack) => void acks.push(ack) },
 		navigate: options.navigate ?? (() => {}),
 	})
 	return {
@@ -85,6 +94,8 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 		runner,
 		screen,
 		seeded,
+		household,
+		acks,
 		async settle() {
 			await Promise.all(script.persisted)
 			await fake.settle()

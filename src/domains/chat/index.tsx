@@ -9,7 +9,7 @@
 // doors; every screen loads on first use.
 import { type ComponentType, lazy, Suspense } from "react"
 import { chatActionList } from "./actions"
-import { useReceiptStrip } from "./status"
+import { useChatScopeKeeper, useReceiptStrip } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
 import type { ChatRoomProps } from "./ui/ChatRoom"
 import type { PlusAskFieldProps } from "./ui/PlusAskField"
@@ -32,6 +32,16 @@ export { useReceiptStrip }
 export async function seedAskDraft(text: string): Promise<void> {
 	const { sharedChatDraft } = await import("./draft")
 	sharedChatDraft().set(text)
+}
+
+/**
+ * The shell's ChatScope slot, rendered once inside the session gate: Chat's turns, draft, New chat
+ * cut and an opened receipt belong to the signed-in person in their current household, and a
+ * sign-out, another person or a household switch drops them.
+ */
+export function ChatScope() {
+	useChatScopeKeeper()
+	return null
 }
 
 /**

@@ -6,6 +6,8 @@
 //
 // The ask_buna handler reaches the store through `boundChatStore()`, because the action context
 // carries no chat transport yet (docs/decisions/2026-10-04-s8-chat-transport-in-actions.md).
+// Everything here is one person's in one household (status.ts ChatScope): when that changes, the
+// bound store lets go of its streams and starts empty.
 import { type ChatTransport, type ChatTurnEnd, ERROR_COPY } from "@/backend"
 import {
 	applyEvent,
@@ -16,6 +18,7 @@ import {
 	startTurn,
 	stopTurn,
 } from "./machine"
+import { type ChatScope, CUT_KEY, currentChatScope, followChatScope, scopedKey } from "./status"
 
 /** What `send` resolves with once the backend took the turn, or refused it. */
 export type SendAnswer =
@@ -43,22 +46,30 @@ export interface ChatStore {
 	cut(at: number): void
 	/** Saved replies landed for these runs: a queued or repeated turn waiting on one is done. */
 	settle(answeredRuns: ReadonlySet<string>): void
+	/**
+	 * Follows Chat to `next` (another person, another household, no one): every stream is let go
+	 * and the live turns and Undo state are dropped; `next`'s own New chat cut is read.
+	 */
+	rescope(next: ChatScope): void
 }
 
-const CUT_KEY = "buna.chat.cutAt"
-
-function readCut(): number | undefined {
+/** The scope's New chat cut, kept on this device. */
+function readCut(scope: ChatScope | undefined): number | undefined {
+	const key = scopedKey(CUT_KEY, scope)
+	if (!key) return undefined
 	try {
-		const value = Number(globalThis.localStorage?.getItem(CUT_KEY))
+		const value = Number(globalThis.localStorage?.getItem(key))
 		return Number.isFinite(value) && value > 0 ? value : undefined
 	} catch {
 		return undefined
 	}
 }
 
-function writeCut(at: number) {
+function writeCut(scope: ChatScope | undefined, at: number) {
+	const key = scopedKey(CUT_KEY, scope)
+	if (!key) return
 	try {
-		globalThis.localStorage?.setItem(CUT_KEY, String(at))
+		globalThis.localStorage?.setItem(key, String(at))
 	} catch {
 		// Storage blocked: the cut lasts for this page only.
 	}
@@ -95,6 +106,14 @@ function refusal(turn: LiveTurn, end: ChatTurnEnd): SendAnswer {
 	const { code, message, admitted } = turn.failure
 	return { admitted: false, code, message, outcome: admitted ? "unknown" : "rejected" }
 }
+
+/** A turn dropped while it streamed (Chat moved to someone else): its send answers, quietly. */
+const dropped = (end: ChatTurnEnd): SendAnswer => ({
+	admitted: false,
+	code: "cancelled",
+	message: "Nothing was sent.",
+	outcome: end.status === "aborted" && !end.sent ? "not_sent" : "unknown",
+})
 
 const LOST: ChatTurnEnd = {
 	status: "failed",
@@ -138,18 +157,20 @@ function streamTurn(
 				hooks.closed()
 				const before = hooks.current()
 				hooks.change((turn) => endTurn(turn, end))
-				if (before) answer(refusal(before, end))
+				answer(before ? refusal(before, end) : dropped(end))
 			})
 	})
 }
 
 export function createChatStore(transport: ChatTransport, now: () => number = Date.now): ChatStore {
-	let snapshot: ChatSnapshot = {
+	let scope = currentChatScope()
+	const empty = (): ChatSnapshot => ({
 		turns: [],
 		undone: new Set(),
 		undoing: new Set(),
-		cutAt: readCut(),
-	}
+		cutAt: readCut(scope),
+	})
+	let snapshot = empty()
 	const listeners = new Set<() => void>()
 	const controllers = new Map<string, AbortController>()
 	const commit = (next: Partial<ChatSnapshot>) => {
@@ -199,7 +220,7 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 			commit({ undoing, undone: undone ? new Set([...snapshot.undone, runId]) : snapshot.undone })
 		},
 		cut(at) {
-			writeCut(at)
+			writeCut(scope, at)
 			commit({ cutAt: at, turns: snapshot.turns.filter(isActive) })
 		},
 		settle(answeredRuns) {
@@ -210,11 +231,21 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 				turns: snapshot.turns.map((t) => (waiting(t) ? { ...t, phase: "finished" as const } : t)),
 			})
 		},
+		rescope(next) {
+			const unknown = scope === undefined
+			scope = next
+			// Learning who is here for the first time takes nothing away: no one else was.
+			if (unknown) return commit({ cutAt: readCut(next) })
+			for (const controller of controllers.values()) controller.abort()
+			controllers.clear()
+			commit(empty())
+		},
 	}
 }
 
 const stores = new WeakMap<ChatTransport, ChatStore>()
 let bound: ChatStore | undefined
+followChatScope((next) => bound?.rescope(next))
 
 /** The page's store for a transport, made once; also the one the ask_buna handler reaches. */
 export function bindChatStore(transport: ChatTransport, now?: () => number): ChatStore {
