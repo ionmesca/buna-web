@@ -2,13 +2,14 @@
 // Cooked, skipped and unmarked meals recede alike; nothing here asks to be closed.
 import { usePlanHistory } from "../data"
 import { markDishGroups } from "../rows"
-import { usePlanHost } from "./context"
+import { usePlanHost, useShownMeals } from "./context"
 import { Divider, GroupHeader, RowList } from "./PlanList"
 import { HistoryEmpty, PlanError, PlanLoading } from "./PlanStates"
 
 export function PlanHistory() {
 	const { today } = usePlanHost()
 	const history = usePlanHistory(today)
+	useShownMeals(history.status === "ready" ? history.data.flatMap((day) => day.meals) : [])
 	if (history.status === "loading") return <PlanLoading />
 	if (history.status === "error")
 		return <PlanError message={history.error.message} retry={history.retry} />

@@ -8,11 +8,12 @@ import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { dayDate, monthDay } from "../days"
+import { monthDay } from "../days"
 import { type GridColumn, gridColumns } from "../grid"
 import type { PlanMeal } from "../rows"
-import { usePlanHost } from "./context"
+import { usePlanHost, useShownMeals } from "./context"
 import { GridCard } from "./GridCard"
+import { GridToolbar } from "./GridToolbar"
 
 /** 3, 4 or 5 columns: each stays between about 200 and 270 px wide. */
 function useColumnCount() {
@@ -157,6 +158,7 @@ export function PlanGrid({
 	const start = Math.min(page, Math.max(0, columns.length - count + 1))
 	const atEnd = start + count >= columns.length
 	const visible = columns.slice(start, start + count)
+	useShownMeals(visible.flatMap((column) => column.meals))
 	const planned = new Set(rows.filter((r) => r.date >= host.today).map((r) => r.date)).size
 	const later = () => {
 		if (atEnd && window.canReach) window.reach()
@@ -164,39 +166,15 @@ export function PlanGrid({
 	}
 	return (
 		<div ref={ref} className="flex flex-col gap-md px-lg pb-xxl">
-			<div className="flex items-center gap-sm">
-				<p className="text-subtitle text-label-secondary">
-					<span className="tabular text-subtitle-strong text-label-primary">
-						{planned === 1 ? "1 day planned" : `${planned} days planned`}
-					</span>{" "}
-					· today to {dayDate(window.through)}
-				</p>
-				<span className="grow" />
-				<Button size="sm" variant="quiet" onClick={host.askAgent}>
-					Plan ahead
-				</Button>
-				<Button size="sm" variant="quiet" disabled={start === 0} onClick={() => setPage(0)}>
-					Today
-				</Button>
-				<Button
-					size="icon-sm"
-					variant="quiet"
-					aria-label="Earlier days"
-					disabled={start === 0}
-					onClick={() => setPage(Math.max(0, start - count))}
-				>
-					<Icon name="chevronLeft" />
-				</Button>
-				<Button
-					size="icon-sm"
-					variant="quiet"
-					aria-label="Later days"
-					disabled={atEnd && !window.canReach}
-					onClick={later}
-				>
-					<Icon name="chevronRight" />
-				</Button>
-			</div>
+			<GridToolbar
+				planned={planned}
+				through={window.through}
+				atStart={start === 0}
+				canLater={!atEnd || window.canReach}
+				onToday={() => setPage(0)}
+				onEarlier={() => setPage(Math.max(0, start - count))}
+				onLater={later}
+			/>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows only move focus between the real controls inside; the grid itself is not a control */}
 			<div
 				className={cn("grid gap-md", window.extending && "opacity-80")}

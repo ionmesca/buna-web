@@ -115,7 +115,7 @@ async function mount(initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = 
 			/>
 		)
 	}
-	const view = await render(
+	await render(
 		<BackendProvider runtime={runtimeFor(fake)}>
 			<ScreenContextProvider store={screen}>
 				<ActionsProvider runner={runner}>
@@ -126,7 +126,7 @@ async function mount(initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = 
 			</ScreenContextProvider>
 		</BackendProvider>,
 	)
-	return { fake, plan, navigations, screen, unmount: () => view.unmount() }
+	return { fake, plan, navigations, screen }
 }
 
 const meal = (title: string) => page.getByRole("button", { name: `Meal options, ${title}` }).first()
@@ -254,18 +254,33 @@ test("a filter after paging the grid shows the days that match, not an empty pag
 
 /** The meal titles the Plan publishes for the agent's read tools. */
 const published = (screen: ReturnType<typeof createScreenContext>) =>
-	((screen.read().data as { plan?: { meals: Array<{ title: string }> } }).plan?.meals ?? []).map(
+	((screen.read().data as { "plan-meals"?: Array<{ title: string }> })["plan-meals"] ?? []).map(
 		(m) => m.title,
 	)
 
-test("the agent reads the meals the person sees: History's on History, only matches when filtered", async () => {
+test("on History the agent reads History's meals, marked untrusted", async () => {
 	await page.viewport(390, 844)
-	const history = await mount({ tab: "history" })
-	await expect.poll(() => published(history.screen)).toContain("Pizza night")
-	expect(published(history.screen)).not.toContain("Miso glazed salmon")
+	const { screen } = await mount({ tab: "history" })
+	await expect.poll(() => published(screen)).toContain("Pizza night")
+	expect(published(screen)).not.toContain("Miso glazed salmon")
 	// Titles can come from imported recipes.
-	expect(history.screen.read().untrusted).toBe(true)
-	history.unmount()
-	const filtered = await mount({ filter: "slot:breakfast" })
-	await expect.poll(() => published(filtered.screen)).toEqual(["Yoghurt and berry bowls"])
+	expect(screen.read().untrusted).toBe(true)
+})
+
+test("filtered, the agent reads only the meals that match", async () => {
+	await page.viewport(390, 844)
+	const { screen } = await mount({ filter: "slot:breakfast" })
+	await expect.poll(() => published(screen)).toEqual(["Yoghurt and berry bowls"])
+})
+
+test("when widening for a linked meal fails with nothing ahead on screen, Retry is still offered", async () => {
+	await page.viewport(390, 844)
+	widening.fails = true
+	await mount((plan) => ({ meal: plan.slots.weekThree, filter: "slot:breakfast" }))
+	await expect.element(page.getByText("Couldn't load more days")).toBeVisible()
+	widening.fails = false
+	await page.getByRole("button", { name: "Retry" }).click()
+	await expect
+		.element(page.getByTestId("resolve-sheet").getByText("Slow roast lamb shoulder"))
+		.toBeVisible()
 })

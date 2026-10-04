@@ -26,8 +26,11 @@ async function planReady(page: Page) {
 
 /** Waits out the acknowledgement toasts our own setup raised, so they stay out of the frame. */
 async function toastsGone(page: Page) {
-	await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 12_000 })
+	await expect(toasts(page)).toHaveCount(0, { timeout: 12_000 })
 }
+
+/** The shared toasts (Base UI toast dialogs in their viewport), not the sheets. */
+const toasts = (page: Page) => page.locator("[data-slot=toast-viewport]").getByRole("dialog")
 
 /** The meals listed under these section headings, by slot (a row's key is `slotId#dishId`). */
 function slotsIn(page: Page, sections: string[]) {
@@ -142,9 +145,7 @@ async function addTomorrowsLunch(page: Page) {
 		)
 	if (previous.length) await toastsGone(page)
 	await sheet.getByRole("button", { name: "Add Beef ragu with pappardelle" }).click()
-	await expect(
-		page.getByRole("dialog").filter({ hasText: "Added to Tomorrow · Lunch" }),
-	).toBeVisible()
+	await expect(toasts(page).filter({ hasText: "Added to Tomorrow · Lunch" })).toBeVisible()
 	await page.waitForTimeout(300)
 }
 

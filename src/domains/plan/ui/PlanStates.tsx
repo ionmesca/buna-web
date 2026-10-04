@@ -7,6 +7,7 @@ import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skelet
 import { Button } from "@/design-system/primitives/button"
 import { markDishGroups, type PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
+import { useShownMeals } from "./context"
 import { Divider, GroupHeader, PlanYourWeek, RowList } from "./PlanList"
 
 export function PlanLoading() {
@@ -76,6 +77,7 @@ export function WeekEmpty({
 
 /** An empty Week with past meals nobody marked: somewhere to close the loop, never a chore list. */
 function LooseEnds({ rows }: { rows: PlanMeal[] }) {
+	useShownMeals(rows)
 	return (
 		<div className="flex flex-col pb-xxl">
 			<section aria-labelledby="plan-loose-ends">

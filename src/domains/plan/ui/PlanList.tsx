@@ -7,7 +7,7 @@ import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
 import { dayDate } from "../days"
 import { markDishGroups, type PlanMeal } from "../rows"
-import { usePlanHost } from "./context"
+import { usePlanHost, useShownMeals } from "./context"
 import { MealRow } from "./MealRow"
 
 export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id?: string }) {
@@ -57,6 +57,18 @@ export function PlanYourWeek() {
 	)
 }
 
+/** A widening that failed and rolled back: the rows stay, and Retry asks again. */
+export function ReachFailed({ retry }: { retry(): void }) {
+	return (
+		<div className="flex items-center justify-between gap-md px-xl py-md" role="status">
+			<span className="text-subtitle text-label-secondary">Couldn't load more days</span>
+			<Button size="sm" onClick={retry}>
+				Retry
+			</Button>
+		</div>
+	)
+}
+
 /** Under the last row: reaching it asks for another week, again whenever a new window lands. */
 function Reach({ window }: { window: PlanWindow }) {
 	const ref = useRef<HTMLDivElement>(null)
@@ -74,15 +86,7 @@ function Reach({ window }: { window: PlanWindow }) {
 		observer.observe(sentinel)
 		return () => observer.disconnect()
 	}, [live, reach, through])
-	if (reachFailed)
-		return (
-			<div className="flex items-center justify-between gap-md px-xl py-md" role="status">
-				<span className="text-subtitle text-label-secondary">Couldn't load more days</span>
-				<Button size="sm" onClick={reach}>
-					Retry
-				</Button>
-			</div>
-		)
+	if (reachFailed) return <ReachFailed retry={reach} />
 	return (
 		<>
 			{slow ? (
@@ -115,6 +119,7 @@ export function PlanList({
 		upcoming: markDishGroups(rows.filter((r) => r.date > today)),
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
+	useShownMeals([...split.today, ...split.upcoming])
 	return (
 		<div className="flex flex-col pb-xxl">
 			{split.today.length ? (

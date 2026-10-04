@@ -6,7 +6,7 @@ import type { PlanMeal } from "../rows"
 import { weekState } from "../rules"
 import { usePlanHost } from "./context"
 import { PlanGrid } from "./PlanGrid"
-import { PlanList } from "./PlanList"
+import { PlanList, ReachFailed } from "./PlanList"
 import { NothingAhead, PlanError, PlanLoading, WeekEmpty } from "./PlanStates"
 
 export function WeekView({
@@ -37,8 +37,21 @@ export function WeekView({
 		recentPast: pastRows,
 		filtered,
 	})
+	// A failed widening offers Retry wherever the view has no end of its own to show it.
+	const failed = window.data.reachFailed ? <ReachFailed retry={window.data.reach} /> : null
 	if (state.kind !== "meals" && state.kind !== "nothingAhead")
-		return <WeekEmpty state={state} clearFilters={clearFilters} />
+		return (
+			<>
+				<WeekEmpty state={state} clearFilters={clearFilters} />
+				{failed}
+			</>
+		)
 	if (view === "grid") return <PlanGrid window={window.data} rows={rows} glow={glow} />
-	return <PlanList window={window.data} rows={rows} glow={glow} empty={<NothingAhead />} />
+	const empty = (
+		<>
+			<NothingAhead />
+			{failed}
+		</>
+	)
+	return <PlanList window={window.data} rows={rows} glow={glow} empty={empty} />
 }

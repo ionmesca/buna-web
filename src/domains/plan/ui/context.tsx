@@ -9,6 +9,7 @@ import {
 	useContext,
 } from "react"
 import type { ActionResult } from "@/actions"
+import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import type { Day } from "../days"
 import type { PlanMeal } from "../rows"
@@ -94,5 +95,24 @@ export function MealBody({
 		>
 			{children}
 		</button>
+	)
+}
+
+/** What the agent's read tools see: up to twelve of the meals on screen, ids next to names. The
+ *  view that renders them publishes them (one at a time is mounted). Titles can come from imported
+ *  recipes, so the snapshot is marked untrusted. */
+export function useShownMeals(rows: PlanMeal[]) {
+	useScreenContext(
+		"plan-meals",
+		"plan",
+		rows.slice(0, 12).map((r) => ({
+			slotId: r.slotId,
+			dishId: r.dishId ?? null,
+			title: r.title,
+			date: r.date,
+			mealType: r.mealType,
+			status: r.status,
+		})),
+		{ untrusted: true },
 	)
 }

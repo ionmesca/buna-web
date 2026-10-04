@@ -77,28 +77,10 @@ function useGlow(justAdded: JustAdded) {
 	)
 }
 
-/** What the agent's read tools see of the Plan: the view and up to twelve of the meals on screen,
- *  ids by names. Titles can come from imported recipes, so the snapshot is marked untrusted. */
-function usePublishPlan(
-	view: { tab: string; view: string; today: string; filters: FilterId[] },
-	rows: PlanMeal[],
-) {
-	useScreenContext(
-		"plan",
-		"plan",
-		{
-			...view,
-			meals: rows.slice(0, 12).map((r) => ({
-				slotId: r.slotId,
-				dishId: r.dishId ?? null,
-				title: r.title,
-				date: r.date,
-				mealType: r.mealType,
-				status: r.status,
-			})),
-		},
-		{ untrusted: true },
-	)
+/** What the agent's read tools see of the Plan's view; the meals on screen come from the view
+ *  that renders them (`useShownMeals`). */
+function usePublishPlan(view: { tab: string; view: string; today: string; filters: FilterId[] }) {
+	useScreenContext("plan", "plan", view)
 }
 
 /** A meal link beyond the loaded days widens the window until the meal is there (26 weeks at most),
@@ -129,7 +111,7 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
 	const suggested = allRows.filter((r) => r.status === "suggested").length
 	const shown = applyFilters(allRows, filters)
-	usePublishPlan({ tab, view, today, filters }, tab === "history" ? pastRows : shown)
+	usePublishPlan({ tab, view, today, filters })
 	useReachForMeal(search.meal, [...allRows, ...pastRows], ready)
 
 	return (
