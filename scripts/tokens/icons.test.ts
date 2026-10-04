@@ -1,12 +1,21 @@
 // The web icon catalogue is the native manifest: same names, Fill only where native has an active
-// state, Buna's composites included, optical scales carried, and it rebuilds from inputs alone.
+// state, Buna's composites included, optical scales carried, and it rebuilds from inputs alone. The
+// web's own additions (an icon native has no use for, Fill for a row only the web selects) are
+// named in the generator, apart from the native snapshot.
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { ICONS } from "../../src/design-system/icons/catalogue.gen.ts"
 import { checkGenerator } from "../check-generated.ts"
 import { listRepoFiles, repoRoot } from "../lib/repo.ts"
-import iconsGenerator, { FIRST_PAINT, FIRST_PAINT_ICONS, pathsOf } from "./icons.generator.ts"
+import iconsGenerator, {
+	FIRST_PAINT,
+	FIRST_PAINT_ICONS,
+	pathsOf,
+	WEB_ACTIVE,
+	WEB_ICONS,
+	withWebIcons,
+} from "./icons.generator.ts"
 
 const manifest = JSON.parse(readFileSync(join(repoRoot, "inputs/icon-manifest.json"), "utf8")) as {
 	icons: Record<string, { phosphor: string; active: boolean; scale?: number }>
@@ -35,19 +44,40 @@ function eagerSlotFiles(): string[] {
 }
 
 describe("icon catalogue", () => {
-	it("has exactly the native semantic names", () => {
-		expect(Object.keys(ICONS).sort()).toEqual(Object.keys(manifest.icons).sort())
-		expect(Object.keys(ICONS)).toHaveLength(130)
+	it("has exactly the native semantic names, plus the web's own", () => {
+		expect(Object.keys(ICONS).sort()).toEqual(
+			[...Object.keys(manifest.icons), ...Object.keys(WEB_ICONS)].sort(),
+		)
+		expect(Object.keys(ICONS)).toHaveLength(131)
 	})
 
-	it("has a Fill glyph exactly where native has an active state", () => {
+	it("has a Fill glyph exactly where native, or a row only the web selects, has an active state", () => {
 		const withFill = Object.entries(ICONS)
 			.filter(([, art]) => "fill" in art)
 			.map(([n]) => n)
-		const active = Object.entries(manifest.icons)
-			.filter(([, i]) => i.active)
-			.map(([n]) => n)
+		const active = [
+			...Object.entries(manifest.icons)
+				.filter(([, i]) => i.active)
+				.map(([n]) => n),
+			...WEB_ACTIVE,
+			...Object.keys(WEB_ICONS),
+		]
 		expect(withFill.sort()).toEqual(active.sort())
+	})
+
+	it("refuses a web addition that has gone stale against the native manifest", () => {
+		const native = manifest.icons as Parameters<typeof withWebIcons>[0]
+		expect(() =>
+			withWebIcons({ ...native, email: { phosphor: "x", active: false, label: "x" } }),
+		).toThrow(/is native now/)
+		const { settings: _gone, ...withoutSettings } = native
+		expect(() => withWebIcons(withoutSettings)).toThrow(/no longer has/)
+		expect(() =>
+			withWebIcons({
+				...native,
+				key: { ...(native.key as (typeof native)[string]), active: true },
+			}),
+		).toThrow(/active now/)
 	})
 
 	it("carries the optical scales and Buna's composite cart glyphs", () => {
