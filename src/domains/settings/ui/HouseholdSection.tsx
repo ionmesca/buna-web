@@ -15,14 +15,14 @@ import { MemberList } from "./MemberList"
 import { Group } from "./parts"
 import { Loaded } from "./states"
 
-function LeaveHousehold() {
+function LeaveHousehold({ householdId }: { householdId: string }) {
 	const { run, pending } = useRunAction("leave_household")
 	return (
 		<Group>
 			<Button
 				variant="row"
 				disabled={pending}
-				onClick={() => void run({})}
+				onClick={() => void run({ householdId })}
 				className="min-h-13 text-body text-error-ink"
 			>
 				Leave household
@@ -38,6 +38,7 @@ function Members({ household, members }: { household: Household; members: Member
 	useScreenContext(SETTINGS_CONTEXT_KEY, "orient", {
 		section: "household",
 		household: {
+			id: household.id,
 			name: household.name,
 			members: members.map((m) => ({ userId: m.userId, name: m.displayName })),
 		},
@@ -45,13 +46,20 @@ function Members({ household, members }: { household: Household; members: Member
 	const now = Date.now()
 	return (
 		<>
-			<MemberList members={members} meId={meId} iAmOwner={household.isOwner} />
+			<MemberList
+				householdId={household.id}
+				members={members}
+				meId={meId}
+				iAmOwner={household.isOwner}
+			/>
 			{household.isOwner ? (
 				<Loaded value={invites} rows={2}>
 					{(rows) => <InviteList invites={rows} now={now} />}
 				</Loaded>
 			) : null}
-			{meId && canLeaveHousehold(members, meId) ? <LeaveHousehold /> : null}
+			{meId && canLeaveHousehold(members, meId) ? (
+				<LeaveHousehold householdId={household.id} />
+			) : null}
 		</>
 	)
 }

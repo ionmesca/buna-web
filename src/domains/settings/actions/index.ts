@@ -17,6 +17,7 @@ import {
 	deleteAccountInput,
 	householdInput,
 	inviteTokenInput,
+	leaveInput,
 	memberInput,
 	noInput,
 	openSectionInput,
@@ -122,7 +123,7 @@ export const leaveHousehold = withConfirmCopy(
 		description:
 			"Use when the person wants to leave their current household. Everything they added stays with it. A sole owner makes someone else an owner first.",
 		phase: "orient",
-		input: noInput,
+		input: leaveInput,
 		effect: "write",
 		risk: "destructive-write",
 		confirm: "dialog",
@@ -130,8 +131,8 @@ export const leaveHousehold = withConfirmCopy(
 		agent: false,
 		load: () => import("../handlers/leave-household"),
 	}),
-	(_input, screen) => ({
-		title: `Leave ${householdName(screen)}?`,
+	(input, screen) => ({
+		title: `Leave ${householdName(screen, input.householdId)}?`,
 		description: "You lose access to this household, and everything you added stays with it.",
 		confirmLabel: "Leave household",
 		tone: "destructive",

@@ -42,3 +42,23 @@
 - Backend follow-ups (not S10's): `selfHost:setupStatus` reports `agentKeySet` as OpenRouter OR
   OpenAI and `emailKeySet` from `RESEND_API_KEY` alone. Reporting OpenRouter, `RESEND_FROM` and
   `RESEND_LIVE` separately would let the cards say exactly what is missing.
+
+## A destructive household question carries its household (re-check)
+
+- Date: 2026-10-04 (S10, after the Astra re-check)
+- Context: `leave_household`, `remove_member` and `transfer_ownership` resolved "the current
+  household" in the handler, after the confirm. With Make default, another tab could switch the
+  default while "Leave Ana's Kitchen?" was open, and the yes would leave the other household.
+- Decision: The three take `householdId` in their input, from the Settings household page that
+  raised them, and the handler acts on exactly that id. The Leave confirm names the household only
+  when the screen shows that same id ("this household" otherwise). Audit of the rest:
+  `revoke_invite` and `revoke_token` are bound to their token; `delete_account` is account-wide;
+  `invite_member`, `create_token` and `export_data` are not destructive and act on the current
+  household at run time, which is the one their screen shows (it follows a switch live).
+- Consequence: `leave_household` now needs input, so the palette no longer lists it (it lists only
+  actions that need none). Make default keeps keyboard focus (the new Default label takes it) and
+  says the switch in a status region. That focus is used once and dropped as soon as focus moves
+  anywhere else, so a later switch from another tab never pulls focus back to the list. A refused
+  switch puts the button back (the label showed at once), and focus with it only if the switch
+  still holds focus: focus moving to anything else since the press gives it up for good, even if
+  focus then falls back to the page.

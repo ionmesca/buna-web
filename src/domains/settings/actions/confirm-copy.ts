@@ -24,7 +24,7 @@ export const SETTINGS_CONTEXT_KEY = "settings"
 
 interface Published {
 	section?: string
-	household?: { name?: string; members?: Array<{ userId: string; name: string }> }
+	household?: { id?: string; name?: string; members?: Array<{ userId: string; name: string }> }
 	tokens?: Array<{ tokenId: string; label: string; household?: string; prefix?: string }>
 }
 
@@ -40,8 +40,11 @@ export const showingSection = (screen: ScreenContextReader, section: string) =>
 export const memberName = (screen: ScreenContextReader, userId: unknown, fallback: string) =>
 	published(screen).household?.members?.find((member) => member.userId === userId)?.name ?? fallback
 
-export const householdName = (screen: ScreenContextReader) =>
-	published(screen).household?.name ?? "this household"
+/** The household's name when the screen shows the one asked about; never another's name. */
+export const householdName = (screen: ScreenContextReader, householdId: unknown) => {
+	const shown = published(screen).household
+	return shown?.name && shown.id === householdId ? shown.name : "this household"
+}
 
 const tokenOf = (screen: ScreenContextReader, tokenId: unknown) =>
 	published(screen).tokens?.find((token) => token.tokenId === tokenId)

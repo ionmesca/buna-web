@@ -17,9 +17,12 @@ import { memberMenu } from "../rules"
 import { Group, Monogram, RolePill, Row } from "./parts"
 
 function MemberMenu({
+	householdId,
 	member,
 	items,
 }: {
+	/** The household on screen: the question is about it, whatever becomes default meanwhile. */
+	householdId: string
 	member: MemberRow
 	items: ReturnType<typeof memberMenu>
 }) {
@@ -35,7 +38,9 @@ function MemberMenu({
 			<DropdownMenuContent align="end">
 				<DropdownMenuGroup>
 					{items.includes("make_owner") ? (
-						<DropdownMenuItem onClick={() => void makeOwner.run({ userId: member.userId })}>
+						<DropdownMenuItem
+							onClick={() => void makeOwner.run({ householdId, userId: member.userId })}
+						>
 							Make owner
 							<DropdownMenuIcon>
 								<Icon name="owner" />
@@ -44,7 +49,7 @@ function MemberMenu({
 					) : null}
 					<DropdownMenuItem
 						variant="destructive"
-						onClick={() => void remove.run({ userId: member.userId })}
+						onClick={() => void remove.run({ householdId, userId: member.userId })}
 					>
 						Remove from household
 						<DropdownMenuIcon>
@@ -58,10 +63,12 @@ function MemberMenu({
 }
 
 export function MemberList({
+	householdId,
 	members,
 	meId,
 	iAmOwner,
 }: {
+	householdId: string
 	members: MemberRow[]
 	meId: string | null
 	iAmOwner: boolean
@@ -84,7 +91,9 @@ export function MemberList({
 						trailing={
 							<>
 								<RolePill role={member.role} />
-								{items.length > 0 ? <MemberMenu member={member} items={items} /> : null}
+								{items.length > 0 ? (
+									<MemberMenu householdId={householdId} member={member} items={items} />
+								) : null}
 							</>
 						}
 					/>
