@@ -120,6 +120,9 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 		release()
 	}
 	await page.unroute(verify)
+	await page.reload()
+	await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
+	await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(next)}`)
 	await localSocialReturn(page, "apple", next)
 	await page.getByRole("button", { name: "Continue with Apple" }).click()
 	await expect(page).toHaveURL(new RegExp(`/join\\?token=${invite.token}$`))

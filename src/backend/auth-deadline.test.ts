@@ -30,9 +30,11 @@ function returning(stalled: "verify" | "restore" | "refresh", slow = false, abor
 	vi.stubGlobal("localStorage", {
 		getItem: (key: string) => values.get(key) ?? null,
 		setItem: (key: string, value: string) => values.set(key, value),
+		removeItem: (key: string) => values.delete(key),
 	})
 	let release: (response: Response) => void = () => {}
 	let reached = false
+	const signals: (AbortSignal | null | undefined)[] = []
 	let transport = async (url: URL, init: RequestInit): Promise<Response> => {
 		const stage = String(url).includes("one-time-token")
 			? "verify"
@@ -51,6 +53,7 @@ function returning(stalled: "verify" | "restore" | "refresh", slow = false, abor
 			return Response.json(signedIn)
 		}
 		reached = true
+		signals.push(init.signal)
 		// Deliberately ignore abort, to model a late transport response as well as a hang.
 		return new Promise<Response>((resolve, reject) => {
 			if (abortable)
@@ -68,6 +71,8 @@ function returning(stalled: "verify" | "restore" | "refresh", slow = false, abor
 		location,
 		release: (response: Response) => release(response),
 		reached: () => reached,
+		signals,
+		storage: values,
 		transport: () => transport,
 		setTransport: (next: typeof transport) => {
 			transport = next
@@ -75,8 +80,9 @@ function returning(stalled: "verify" | "restore" | "refresh", slow = false, abor
 	}
 }
 
-afterEach(() => {
+afterEach(async () => {
 	stop()
+	await vi.advanceTimersByTimeAsync(1_000)
 	vi.clearAllTimers()
 	vi.useRealTimers()
 	vi.unstubAllGlobals()
@@ -95,31 +101,71 @@ for (const stage of ["verify", "restore", "refresh"] as const) {
 	})
 }
 
-test("a verification response arriving after timeout cannot continue restoration", async () => {
-	const { port, release } = returning("verify")
-	await vi.advanceTimersByTimeAsync(15_000)
-	expect(port.getSnapshot()).toEqual(failed)
-	release(Response.json(signedIn))
-	await vi.advanceTimersByTimeAsync(0)
-	expect(port.getSnapshot()).toEqual(failed)
-})
-
-for (const valid of [true, false]) {
-	test(`a late final refresh ${valid ? "completes the confirmed session cleanly" : "cannot use another session"}`, async () => {
-		const { port, release } = returning("refresh")
+for (const stage of ["verify", "restore", "refresh"] as const) {
+	test(`late B during ${stage} cannot install cookies or an SDK session, including after reload`, async () => {
+		const { port, authClient, release, signals, storage, setTransport } = returning(stage)
 		await vi.advanceTimersByTimeAsync(15_000)
 		expect(port.getSnapshot()).toEqual(failed)
+		const late = {
+			user: { id: "u2", name: "Lee", email: "lee@example.com" },
+			session: { ...signedIn.session, id: "s2", userId: "u2", token: "fixture-late" },
+		}
 		release(
+			Response.json(late, {
+				headers: {
+					"set-better-auth-cookie": `better-auth.session_token=${late.session.token}; Max-Age=60`,
+				},
+			}),
+		)
+		await vi.advanceTimersByTimeAsync(1_000)
+		expect(storage.get("better-auth_cookie")).toBeUndefined()
+		expect(storage.get("better-auth_session_data")).toBeUndefined()
+		expect(authClient.$store.atoms.session?.get().data).toBeNull()
+		for (const signal of signals) expect(signal?.aborted).toBe(true)
+		expect(port.getSnapshot()).toEqual(failed)
+		setTransport(async (_url, init) =>
 			Response.json(
-				valid ? signedIn : { ...signedIn, session: { ...signedIn.session, id: "other-session" } },
+				new Headers(init.headers).get("better-auth-cookie")?.includes(late.session.token)
+					? late
+					: null,
 			),
 		)
+		stop()
+		const reload = createBetterAuth("https://api.example.test")
+		stop = reload.port.subscribe(() => {})
 		await vi.advanceTimersByTimeAsync(0)
-		await vi.waitFor(() =>
-			expect(port.getSnapshot()).toEqual(valid ? { status: "signedIn", user } : failed),
-		)
+		expect(reload.port.getSnapshot()).toEqual({ status: "signedOut" })
+		expect(reload.authClient.$store.atoms.session?.get().data).toBeNull()
 	})
 }
+
+test("an on-time return installs the cookie and SDK session and survives reload", async () => {
+	const { port, authClient, release, storage, setTransport } = returning("refresh", false, true)
+	await vi.advanceTimersByTimeAsync(10_000)
+	setTransport(async (_url, init) =>
+		Response.json(
+			new Headers(init.headers).get("better-auth-cookie")?.includes("fixture-session")
+				? signedIn
+				: null,
+		),
+	)
+	release(
+		Response.json(signedIn, {
+			headers: {
+				"set-better-auth-cookie": "better-auth.session_token=fixture-session; Max-Age=60",
+			},
+		}),
+	)
+	await vi.advanceTimersByTimeAsync(0)
+	await vi.waitFor(() => expect(port.getSnapshot()).toEqual({ status: "signedIn", user }))
+	expect(authClient.$store.atoms.session?.get().data?.user.id).toBe(user.id)
+	expect(storage.get("better-auth_cookie")).toContain("fixture-session")
+	stop()
+	const reload = createBetterAuth("https://api.example.test")
+	stop = reload.port.subscribe(() => {})
+	await vi.advanceTimersByTimeAsync(0)
+	expect(reload.port.getSnapshot()).toEqual({ status: "signedIn", user })
+})
 
 test("verification and restoration share the final refresh's 15-second allowance", async () => {
 	const { port, reached } = returning("refresh", true)
@@ -138,52 +184,6 @@ test("a never-resolving replacement refresh also releases the gate at the deadli
 	expect(port.getSnapshot()).toEqual({ status: "loading", socialReturn: "verifying" })
 	await vi.advanceTimersByTimeAsync(1)
 	expect(port.getSnapshot()).toEqual(failed)
-})
-
-test("a late return cannot replace a password retry with the previous account", async () => {
-	const { port, release, transport, setTransport } = returning("refresh")
-	await vi.advanceTimersByTimeAsync(15_000)
-	const original = transport()
-	let finishEmail: (response: Response) => void = () => {}
-	setTransport((url: URL, init: RequestInit) => {
-		if (String(url).includes("sign-in/email"))
-			return new Promise<Response>((resolve) => {
-				finishEmail = resolve
-			})
-		return original(url, init)
-	})
-	const retry = port.signInEmail({ email: "lee@example.com", password: "fixture-password" })
-	await vi.advanceTimersByTimeAsync(0)
-	release(Response.json(signedIn))
-	await vi.advanceTimersByTimeAsync(0)
-	expect(port.getSnapshot()).toEqual(failed)
-	const retryUser = { id: "u2", name: "Lee", email: "lee@example.com" }
-	const retrySession = {
-		...signedIn,
-		user: retryUser,
-		session: { ...signedIn.session, id: "s2", userId: "u2" },
-	}
-	setTransport(async () => Response.json(retrySession))
-	finishEmail(Response.json({ token: "fixture-email-session", user: retryUser }))
-	await retry
-	await vi.advanceTimersByTimeAsync(0)
-	expect(port.getSnapshot()).toEqual({ status: "signedIn", user: retryUser })
-})
-
-test("an aborted restoration response cannot install a session behind the timeout error", async () => {
-	const { port, authClient, release } = returning("restore")
-	await vi.advanceTimersByTimeAsync(15_000)
-	expect(port.getSnapshot()).toEqual(failed)
-	release(
-		Response.json(signedIn, {
-			headers: {
-				"set-better-auth-cookie": "better-auth.session_token=fixture-session; Max-Age=60",
-			},
-		}),
-	)
-	await vi.advanceTimersByTimeAsync(1_000)
-	expect(port.getSnapshot()).toEqual(failed)
-	expect(authClient.$store.atoms.session?.get().data).toBeNull()
 })
 
 test("an aborted old refresh cannot overwrite the password retry's session cookie", async () => {
@@ -213,7 +213,9 @@ test("an aborted old refresh cannot overwrite the password retry's session cooki
 	})
 	await port.signInEmail({ email: retryUser.email, password: "fixture-password" })
 	await vi.advanceTimersByTimeAsync(0)
-	expect(port.getSnapshot()).toEqual({ status: "signedIn", user: retryUser })
+	await vi.waitFor(() =>
+		expect(port.getSnapshot()).toEqual({ status: "signedIn", user: retryUser }),
+	)
 	release(
 		Response.json(signedIn, {
 			headers: {
@@ -224,4 +226,27 @@ test("an aborted old refresh cannot overwrite the password retry's session cooki
 	await vi.advanceTimersByTimeAsync(1_000)
 	const restored = await authClient.getSession()
 	expect(restored.data?.user.id).toBe(retryUser.id)
+})
+
+test("timeout clears a cookie and cache already installed during restoration", async () => {
+	const { port, authClient, storage, setTransport, transport } = returning("refresh")
+	const original = transport()
+	setTransport((url, init) =>
+		new Headers(init.headers).has("authorization")
+			? Promise.resolve(
+					Response.json(signedIn, {
+						headers: {
+							"set-better-auth-cookie": "better-auth.session_token=fixture-session; Max-Age=60",
+						},
+					}),
+				)
+			: original(url, init),
+	)
+	await vi.advanceTimersByTimeAsync(14_999)
+	expect(storage.get("better-auth_cookie")).toContain("fixture-session")
+	await vi.advanceTimersByTimeAsync(1)
+	expect(storage.get("better-auth_cookie")).toBeUndefined()
+	expect(storage.get("better-auth_session_data")).toBeUndefined()
+	expect(authClient.$store.atoms.session?.get().data).toBeNull()
+	expect(port.getSnapshot()).toEqual(failed)
 })

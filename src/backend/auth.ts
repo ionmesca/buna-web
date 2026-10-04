@@ -37,8 +37,6 @@ export const AUTH_COPY = {
 
 export const SOCIAL_RETURN_TIMEOUT_MS = 15_000
 
-type ReturnIdentity = { userId: string; sessionId: string }
-
 const record = (v: unknown): Record<string, unknown> | undefined =>
 	v && typeof v === "object" ? (v as Record<string, unknown>) : undefined
 
@@ -79,24 +77,10 @@ export interface SessionAtom {
  */
 export function sessionStore(atom: SessionAtom) {
 	let socialReturn: "verifying" | "failed" | undefined
-	let lateSession: ReturnIdentity | undefined
 	let snapshot = sessionFrom(atom.get())
 	const listeners = new Set<() => void>()
 	let stop: (() => void) | undefined
 	const read = () => {
-		const value = atom.get()
-		if (
-			socialReturn === "failed" &&
-			lateSession &&
-			!value.error &&
-			!value.isPending &&
-			!value.isRefetching &&
-			record(record(value.data)?.user)?.id === lateSession.userId &&
-			record(record(value.data)?.session)?.id === lateSession.sessionId
-		) {
-			socialReturn = undefined
-			lateSession = undefined
-		}
 		const next: Session =
 			socialReturn === "verifying"
 				? { status: "loading", socialReturn }
@@ -108,11 +92,7 @@ export function sessionStore(atom: SessionAtom) {
 		for (const listener of [...listeners]) listener()
 	}
 	return {
-		cancelLateReturn() {
-			lateSession = undefined
-		},
-		setSocialReturn(next: typeof socialReturn, expected?: ReturnIdentity) {
-			lateSession = expected
+		setSocialReturn(next: typeof socialReturn) {
 			socialReturn = next
 			read()
 		},
@@ -163,6 +143,7 @@ async function refreshReturnedSession(authClient: BetterAuthClient, signal: Abor
 async function restoreSocialReturn(
 	authClient: BetterAuthClient,
 	session: ReturnType<typeof sessionStore>,
+	controller: AbortController,
 ) {
 	if (typeof window === "undefined" || !window.location.href) return
 	const url = new URL(window.location.href)
@@ -171,9 +152,7 @@ async function restoreSocialReturn(
 	url.searchParams.delete("ott")
 	window.history.replaceState(window.history.state, "", url)
 	session.setSocialReturn("verifying")
-	const controller = new AbortController()
 	const { signal } = controller
-	let expected: ReturnIdentity | undefined
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const deadline = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => {
@@ -197,33 +176,26 @@ async function restoreSocialReturn(
 			},
 		})
 		signal.throwIfAborted()
-		const restoredSession = record(record(restored.data)?.session)
-		const restoredUser = sessionFrom(restored)
-		if (
-			restored.error ||
-			restoredUser.status !== "signedIn" ||
-			typeof restoredSession?.id !== "string"
-		)
+		if (restored.error || sessionFrom(restored).status !== "signedIn")
 			throw new Error("Incomplete sign-in")
-		expected = { userId: restoredUser.user.id, sessionId: restoredSession.id }
 		const refreshed = await refreshReturnedSession(authClient, signal)
-		if (
-			refreshed.error ||
-			sessionFrom(refreshed).status !== "signedIn" ||
-			record(record(refreshed.data)?.user)?.id !== expected.userId ||
-			record(record(refreshed.data)?.session)?.id !== expected.sessionId
-		)
+		if (refreshed.error || sessionFrom(refreshed).status !== "signedIn")
 			throw new Error("Incomplete sign-in")
 	}
 	try {
 		await Promise.race([restore(), deadline])
 		session.setSocialReturn(undefined)
 	} catch {
-		// A late SDK refresh may succeed only for this server-confirmed user and session.
-		session.setSocialReturn("failed", signal.aborted ? expected : undefined)
+		controller.abort()
+		// Undo cookies/cache installed earlier in the incomplete exchange, including on reload.
+		localStorage.removeItem("better-auth_cookie")
+		localStorage.removeItem("better-auth_session_data")
+		const atom = authClient.$store.atoms.session
+		if (atom)
+			atom.set({ ...atom.get(), data: null, error: null, isPending: false, isRefetching: false })
+		session.setSocialReturn("failed")
 	} finally {
 		clearTimeout(timer)
-		controller.abort()
 	}
 }
 
@@ -231,32 +203,24 @@ export function createBetterAuth(siteUrl: string): {
 	port: AuthPort
 	authClient: BetterAuthClient
 } {
-	const authClient = makeAuthClient(siteUrl)
+	let controller: AbortController | undefined = new AbortController()
+	const authClient = makeAuthClient(siteUrl, () => controller?.signal)
 	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
-	void restoreSocialReturn(authClient, session)
+	void restoreSocialReturn(authClient, session, controller).finally(() => {
+		controller = undefined
+	})
 	const port: AuthPort = {
 		...session,
 		async signInEmail(input) {
-			const current = session.getSnapshot()
-			const retrying = current.status === "signedOut" && current.socialReturn === "failed"
-			session.cancelLateReturn()
 			try {
 				const answer = authAnswerFrom(await authClient.signIn.email(input))
-				if (answer.ok) {
-					const atom = authClient.$store.atoms.session
-					if (retrying && atom) {
-						atom.set({ ...atom.get(), data: null, error: null, isPending: true })
-						void atom.get().refetch()
-					}
-					session.setSocialReturn(undefined)
-				}
+				if (answer.ok) session.setSocialReturn(undefined)
 				return answer
 			} catch {
 				return authAnswerFrom({ error: { status: 0 } })
 			}
 		},
 		async signInSocial({ provider, next }) {
-			session.cancelLateReturn()
 			// Return to the public gate while the auth seam exchanges the one-time token.
 			// Only then does SignInScreen follow the sanitised next path.
 			const callback = new URL("/sign-in", window.location.origin)
@@ -277,7 +241,6 @@ export function createBetterAuth(siteUrl: string): {
 			}
 		},
 		async signOut() {
-			session.cancelLateReturn()
 			await authClient.signOut().catch(() => undefined)
 		},
 		async getToken() {
