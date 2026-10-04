@@ -403,6 +403,16 @@ export const colors = {
 			"alpha": 1
 		}
 	},
+	"selection-thumb": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#56524A",
+			"alpha": 1
+		}
+	},
 	"fill-hover": {
 		"light": {
 			"hex": "#1A1714",

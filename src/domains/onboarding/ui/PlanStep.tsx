@@ -34,7 +34,7 @@ function KeepLines({ picks }: { picks: KeepOffPick[] }) {
 		<ul aria-label="Kept off" className="-mt-sm mb-lg flex flex-col gap-xs">
 			{lines.map((line) => (
 				<li key={line} className="flex items-start gap-xs text-subtitle text-label-secondary">
-					<Icon name="removeCircle" size="xs" className="mt-0.5 shrink-0" />
+					<Icon name="skipped" size="xs" className="mt-0.5 shrink-0" />
 					{line}
 				</li>
 			))}

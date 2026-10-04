@@ -1,7 +1,9 @@
 // The onboarding page: back, the plain stepper and Skip on one row; the title (a display title, so
-// no period); the body; one primary and at most one quiet secondary pinned at the bottom on a phone
-// and under the content on a wide screen (prototype v5 chrome). The column is the phone's width
-// on every screen, centred, as the prototype's desktop frame.
+// no period); the body; one primary and at most one quiet secondary. On a phone they are pinned at
+// the bottom; on a wide screen they follow the content, and stay in the window when a tall step
+// scrolls (prototype v5.4: the body scrolls, the actions stay). A 24 px scroll edge fades the body
+// out above them. The column is the phone's width on every screen, centred, at the phone's type
+// size (comfortable density), as the prototype's desktop frame.
 import { type ReactNode, useEffect, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -69,7 +71,11 @@ export function Frame({
 	}, [])
 	return (
 		// The cover layer has no shell frame, so the step is the page's one main landmark.
-		<main id="main" className={cn("flex min-h-dvh flex-col bg-background", className)}>
+		<main
+			id="main"
+			data-density="comfortable"
+			className={cn("flex min-h-dvh flex-col bg-background", className)}
+		>
 			<div className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-xl pt-sm sm:pt-10">
 				<div className="-mx-sm flex h-(--touch-target) items-center gap-md">
 					<div className="w-12 shrink-0">
@@ -100,9 +106,9 @@ export function Frame({
 				>
 					{title}
 				</h1>
-				<div className="flex flex-1 flex-col pt-xxl">{children}</div>
+				<div className="flex flex-col pt-xxl max-sm:flex-1">{children}</div>
 				{primary || secondary ? (
-					<div className="sticky bottom-0 -mx-xl mt-xxl flex flex-col items-stretch gap-xs bg-linear-to-t from-60% from-background to-transparent px-xl pt-lg pb-[max(var(--spacing-xxl),env(safe-area-inset-bottom))] sm:static sm:bg-none sm:pb-16">
+					<div className="sticky bottom-0 -mx-xl mt-xxl flex flex-col items-stretch gap-xs bg-background px-xl pt-lg pb-[max(var(--spacing-xxl),env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-background before:to-transparent">
 						{primary}
 						{secondary}
 					</div>

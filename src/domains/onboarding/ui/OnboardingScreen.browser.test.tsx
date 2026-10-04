@@ -225,6 +225,106 @@ describe("Skip", () => {
 	})
 })
 
+describe("layout", () => {
+	const box = (element: Element) => element.getBoundingClientRect()
+
+	test("on a wide screen Send sits right under the composer", async () => {
+		await page.viewport(1440, 900)
+		const { screen } = await mount({ step: "table", draft: { text: "Me, Sam, Mia and Leo" } })
+		const composer = screen.getByRole("textbox", { name: "Tell Buna who’s at the table" })
+		const send = screen.getByRole("button", { name: "Send" })
+		await expect.element(send).toBeVisible()
+		const gap = box(send.element()).top - box(composer.element()).bottom
+		expect(gap).toBeGreaterThanOrEqual(0)
+		expect(gap).toBeLessThan(96)
+	})
+
+	test("on a wide screen a tall step keeps Looks right in the window", async () => {
+		await page.viewport(1440, 900)
+		const { screen } = await mount({ step: "cooking", draft: { text: "Me, Sam, Mia and Leo" } })
+		await screen.getByRole("button", { name: "More" }).click()
+		const looksRight = screen.getByRole("button", { name: "Looks right" })
+		await expect.element(looksRight).toBeVisible()
+		// Taller than the window, so the bar has to hold its place while the page scrolls.
+		expect(document.documentElement.scrollHeight).toBeGreaterThan(900)
+		for (const top of [0, document.documentElement.scrollHeight]) {
+			window.scrollTo(0, top)
+			await new Promise(requestAnimationFrame)
+			expect(box(looksRight.element()).top).toBeGreaterThanOrEqual(0)
+			expect(box(looksRight.element()).bottom).toBeLessThanOrEqual(900)
+		}
+		window.scrollTo(0, 0)
+	})
+
+	test("under the desktop's compact density, the steps keep the phone's 17 px type", async () => {
+		await page.viewport(1440, 900)
+		document.documentElement.dataset.density = "compact"
+		try {
+			const { screen } = await mount({ step: "cooking", draft: { text: "Me and Sam" } })
+			const name = screen.getByText("Sam", { exact: true }).first()
+			await expect.element(name).toBeVisible()
+			expect(getComputedStyle(name.element()).fontSize).toBe("17px")
+		} finally {
+			delete document.documentElement.dataset.density
+		}
+	})
+
+	test.each([
+		["Me, Sam, Mia and Leo", ["Everyone", "You", "Sam", "Mia", "Leo"]],
+		["Me, Sam, Mia, Leo and Anna-Lena", ["Everyone", "You", "Sam", "Mia", "Leo", "Anna-Lena"]],
+		["Me, Sam, Sara and Leo", ["Everyone", "You", "Sam", "Sara", "Leo"]],
+	])("on a phone every seat fits, named for a screen reader: %s", async (text, seats) => {
+		await page.viewport(390, 844)
+		const { screen } = await mount({ step: "cooking", draft: { text } })
+		const group = screen.getByRole("group", { name: "Whose list" })
+		await expect.element(group).toBeVisible()
+		for (const seat of seats) {
+			const radio = screen.getByRole("radio", { name: seat })
+			const label = radio.element().closest("label") as Element
+			expect(box(label).left).toBeGreaterThanOrEqual(0)
+			expect(box(label).right).toBeLessThanOrEqual(390)
+		}
+		expect(group.element().scrollWidth).toBeLessThanOrEqual(group.element().clientWidth)
+		// No two people's seats look alike: a face's initial, or the name when initials match.
+		const looks = seats.slice(1).map((seat) => {
+			const label = screen.getByRole("radio", { name: seat }).element().closest("label") as Element
+			return [...label.children]
+				.filter((child) => !child.matches("input, .sr-only"))
+				.map((child) => child.textContent)
+				.join("")
+		})
+		expect(new Set(looks).size).toBe(looks.length)
+	})
+
+	// The table is the hero: faces stay large while the row fits on one line, and step down only
+	// as far as one line needs (never below 56 px, where they wrap instead).
+	test.each([
+		[1440, 900, "Me", 88, 1],
+		[1440, 900, "Me and Sam", 88, 1],
+		[1440, 900, "Me, Sam, Mia and Leo", 88, 1],
+		[390, 844, "Me, Sam and Mia", 88, 1],
+		[390, 844, "Me, Sam, Mia and Leo", 72, 1],
+		[390, 844, "Me, Alexandra, Christopher and Anna-Lena", 72, 1],
+		[390, 844, "Me, Sam, Mia, Leo, Anna and Ben", 56, 2],
+	])(
+		"at %i×%i the table’s faces for “%s” are at least %i px, on %i line(s)",
+		async (width, height, text, least, lines) => {
+			await page.viewport(width, height)
+			const { screen } = await mount({ step: "table", draft: { text } })
+			const list = screen.getByRole("list", { name: "At the table" })
+			await expect.element(list).toBeVisible()
+			const faces = [...list.element().querySelectorAll("li > [aria-hidden='true']")].map(box)
+			expect(faces.length).toBeGreaterThan(0)
+			for (const face of faces) {
+				expect(face.width).toBeGreaterThanOrEqual(least)
+				expect(face.width).toBeLessThanOrEqual(88)
+				expect(face.right).toBeLessThanOrEqual(width)
+			}
+			expect(new Set(faces.map((face) => Math.round(face.top))).size).toBe(lines)
+		},
+	)
+})
+
 // ------------------------------------------------------------------ review shots (opt-in)
 
 const SHOTS = import.meta.env.VITE_S2_SHOTS as string | undefined
