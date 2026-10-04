@@ -1,8 +1,9 @@
 // The meal's own sheet (native MealResolveSheet, recipe-surfaces.md › Resolve sheet): which dish,
-// which day, then the one zone its state needs. Ahead: I cooked it already (planned today), Keep
-// this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
-// this". Cooked: "How was it?" (FeedbackControl). Then View recipe, and Remove apart below it, as a
-// centred destructive line (not on a cooked meal).
+// which day, then the one zone its state needs. Ahead: I cooked it already and Start cooking
+// (planned today), Keep this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
+// this", with Cooked it after all only once its day has come. Cooked: "How was it?"
+// (FeedbackControl). Then View recipe, and Remove apart below it, as a centred destructive line
+// (not on a cooked meal).
 // Decisions show at once (optimistic); marking cooked keeps the sheet open on the feedback zone.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
@@ -45,10 +46,18 @@ function useDecide(row: PlanMeal, close: () => void) {
 	}
 }
 
-function Primary({ label, onClick }: { label: string; onClick(): void }) {
+function Primary({
+	label,
+	icon = "done",
+	onClick,
+}: {
+	label: string
+	icon?: "done" | "undo"
+	onClick(): void
+}) {
 	return (
 		<Button variant="affirmative" className="w-full rounded-card" onClick={onClick}>
-			<Icon name="done" active />
+			<Icon name={icon} active={icon === "done"} />
 			{label}
 		</Button>
 	)
@@ -77,18 +86,25 @@ function CookedZone({ row, close }: ZoneProps) {
 	)
 }
 
+/** A meal still to come cannot have been cooked: ahead, Back to plan is the one verb. */
 function SkippedZone({ row, close }: ZoneProps) {
 	const host = usePlanHost()
 	const decide = useDecide(row, close)
+	const { isPast, isToday } = rowState(row, host.today)
+	const back = () => decide("accept", true)
 	return (
 		<div className="flex flex-col gap-md">
 			<Prompt>You skipped this</Prompt>
-			<Primary label="Cooked it after all" onClick={() => decide("cook", false)} />
-			{rowState(row, host.today).isPast ? null : (
-				<Button variant="quiet" className="w-full" onClick={() => decide("accept", true)}>
+			{isPast || isToday ? (
+				<Primary label="Cooked it after all" onClick={() => decide("cook", false)} />
+			) : (
+				<Primary label="Back to plan" icon="undo" onClick={back} />
+			)}
+			{isToday ? (
+				<Button variant="quiet" className="w-full" onClick={back}>
 					Back to plan
 				</Button>
-			)}
+			) : null}
 		</div>
 	)
 }
@@ -118,6 +134,7 @@ function AheadZone({ row, close }: ZoneProps) {
 	const host = usePlanHost()
 	const decide = useDecide(row, close)
 	const state = rowState(row, host.today)
+	const cook = cookHref(row)
 	return (
 		<div className="flex flex-col gap-md">
 			{row.status === "planned" && state.isToday ? (
@@ -135,6 +152,12 @@ function AheadZone({ row, close }: ZoneProps) {
 			<Button className="w-full rounded-card" onClick={() => decide("skip", true)}>
 				{skipTitle(row)}
 			</Button>
+			{/* Tonight is when Cook mode helps (yesterday's undecided meal offers it too). */}
+			{cook && row.status === "planned" && state.isToday ? (
+				<Button variant="quiet" className="w-full" onClick={() => host.navigate(cook)}>
+					Start cooking
+				</Button>
+			) : null}
 			{state.canSwap ? (
 				<Button
 					variant="quiet"

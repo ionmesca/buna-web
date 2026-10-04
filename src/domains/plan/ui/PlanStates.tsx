@@ -8,7 +8,7 @@ import { Button } from "@/design-system/primitives/button"
 import { markDishGroups, type PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
 import { useShownMeals } from "./context"
-import { Divider, GroupHeader, PlanYourWeek, RowList } from "./PlanList"
+import { Divider, GroupHeader, PlanAheadLink, RowList } from "./PlanList"
 
 export function PlanLoading() {
 	const show = useSkeletonGrace(true)
@@ -40,7 +40,7 @@ export function PlanError({ message, retry }: { message: string; retry(): void }
 export function NothingAhead() {
 	return (
 		<div className="flex flex-col items-center gap-md px-xl pt-lg pb-sm">
-			<PlanYourWeek />
+			<PlanAheadLink />
 		</div>
 	)
 }
@@ -69,8 +69,8 @@ export function WeekEmpty({
 		<EmptyState
 			doodle="pot"
 			title="No meals planned"
-			message="Your agent fills the week here."
-			action={<PlanYourWeek />}
+			message="Your agent plans the days ahead here."
+			action={<PlanAheadLink />}
 		/>
 	)
 }
@@ -87,7 +87,7 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 			<Divider />
 			<div className="flex flex-col items-center gap-md px-xl pt-lg pb-sm">
 				<p className="text-subtitle text-label-secondary">No meals planned ahead</p>
-				<PlanYourWeek />
+				<PlanAheadLink />
 			</div>
 		</div>
 	)

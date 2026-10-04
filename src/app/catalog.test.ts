@@ -2,7 +2,7 @@
 // takes a backend MCP tool's name does that tool's job with a compatible input, so a browser agent
 // meets the words and shapes it already knows.
 import { describe, expect, test } from "vitest"
-import { ACTION_NAME, inputSchemaOf } from "@/actions"
+import { ACTION_NAME, inputSchemaOf, plusTilesOf } from "@/actions"
 import { MCP_VOCABULARY, RETIRED_MCP_TOOLS } from "@/actions/mcp-vocabulary.gen"
 import { catalog, registry } from "./catalog"
 
@@ -18,6 +18,15 @@ const schemaOf = (def: (typeof catalog)[number]) => inputSchemaOf(def) as Schema
 test("the registry holds every catalogued action once", () => {
 	expect(registry.list().map((def) => def.name)).toEqual(catalog.map((def) => def.name))
 	expect(new Set(catalog.map((def) => def.name)).size).toBe(catalog.length)
+})
+
+// Native's plus-menu contract (docs/design-system/components/plus-menu.md, PlusMenuPages.plan).
+test("the Plan's + offers Add a meal, Plan ahead and Import, in that order", () => {
+	const plan = catalog
+		.flatMap((def) => plusTilesOf(def).filter((tile) => tile.room === "plan"))
+		.sort((a, b) => a.order - b.order)
+		.map((tile) => tile.label)
+	expect(plan).toEqual(["Add a meal", "Plan ahead", "Import"])
 })
 
 test("the catalogue includes the two P0.3 sample actions", () => {
@@ -94,12 +103,15 @@ test("shortcuts and + tiles are plain data and never collide", () => {
 			}
 			expect(JSON.parse(JSON.stringify(def.shortcut))).toEqual(def.shortcut)
 		}
-		if (def.plusTile) {
-			const tile = `${def.plusTile.room}:${def.plusTile.order}`
+		for (const plusTile of plusTilesOf(def)) {
+			const tile = `${plusTile.room}:${plusTile.order}`
 			expect(tiles.has(tile), `${tile} is taken`).toBe(false)
 			tiles.add(tile)
-			expect(JSON.parse(JSON.stringify(def.plusTile))).toEqual(def.plusTile)
+			expect(JSON.parse(JSON.stringify(plusTile))).toEqual(plusTile)
 		}
+		// One door per room: a room never lists the same action twice.
+		const rooms = plusTilesOf(def).map((tile) => tile.room)
+		expect(new Set(rooms).size, `${def.name} has two doors in one room`).toBe(rooms.length)
 	}
 })
 

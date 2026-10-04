@@ -89,8 +89,23 @@ export interface ActionDef<S extends ActionInput = ActionInput> {
 	untrusted?: true
 	available?: (ctx: { screen: ScreenContextReader }) => boolean
 	shortcut?: Shortcut
-	plusTile?: PlusTile
+	/** Its door in the + sheet: one room's, or one per room when it is a door in several. */
+	plusTile?: PlusTile | readonly PlusTile[]
 	load(): Promise<{ default: ActionHandler<z.output<S>> }>
+}
+
+/** Every + door an action declares, one per room. */
+export function plusTilesOf(def: Pick<ActionDef, "plusTile">): readonly PlusTile[] {
+	if (!def.plusTile) return []
+	return "room" in def.plusTile ? [def.plusTile] : def.plusTile
+}
+
+/** The action's + door in this room, if it is one there. */
+export function plusTileIn(
+	def: Pick<ActionDef, "plusTile">,
+	room: PlusTile["room"],
+): PlusTile | undefined {
+	return plusTilesOf(def).find((tile) => tile.room === room)
 }
 
 export const ACTION_NAME = /^[a-z][a-z0-9_]{0,29}$/

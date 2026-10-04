@@ -2,9 +2,9 @@
 // it: every menu and sheet opens from the control a person clicks, and a failed widening of the
 // window keeps the rows on screen, says so, and Retry carries on to week three.
 import "@/design-system/styles/app.css"
-import { useState } from "react"
-import { afterEach, expect, test } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { act, StrictMode, useState } from "react"
+import { afterEach, expect, test, vi } from "vitest"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import {
 	type Ack,
@@ -30,7 +30,7 @@ import { createToastManager, showToast, Toaster } from "@/design-system/componen
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
-import { addDays, dayOf } from "../days"
+import { addDays, dayOf, relativeDay } from "../days"
 import { MealRead, PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 
@@ -62,10 +62,12 @@ async function mount(
 	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
 	{
 		readBeside = false,
+		strict = false,
 		pageRecipe,
 		world,
 	}: {
 		readBeside?: boolean
+		strict?: boolean
 		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
 		pageRecipe?: (plan: SeededPlan) => string
 		/** More of the household's world before the Plan mounts. */
@@ -112,6 +114,7 @@ async function mount(
 		acks,
 	})
 	const navigations: string[] = []
+	let patchSearch: (patch: PlanSearchPatch) => void
 	function Screen() {
 		const [current, setSearch] = useState<PlanSearch>(search)
 		// Like the route: merge the patch, and an undefined value removes the key.
@@ -122,10 +125,11 @@ async function mount(
 						Object.entries({ ...prev, ...patch }).filter(([, value]) => value !== undefined),
 					) as PlanSearch,
 			)
+		patchSearch = onSearch
 		// Like the route on desktop: the meal being read sits beside the list.
 		const [slotId, dishId] = current.read?.split(":") ?? []
 		return (
-			<div className="grid grid-cols-2">
+			<div className={slotId ? "grid grid-cols-2" : undefined}>
 				<PlanScreen
 					search={current}
 					onSearch={onSearch}
@@ -155,8 +159,18 @@ async function mount(
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>,
+		{ wrapper: strict ? StrictMode : undefined },
 	)
-	return { fake, plan, navigations, screen }
+	return {
+		fake,
+		plan,
+		navigations,
+		screen,
+		// A route search change keeps PlanScreen alive while its keyed rows remount.
+		reroute: async (patch: PlanSearchPatch) => {
+			await act(() => patchSearch(patch))
+		},
+	}
 }
 
 const meal = (title: string) => page.getByRole("button", { name: `Meal options, ${title}` }).first()
@@ -234,6 +248,8 @@ test("the meal sheet opens from the circle, and Swap opens the agent's alternati
 	const drawer = page.getByTestId("swap-drawer")
 	await expect.element(drawer.getByText("Instead of this meal")).toBeVisible()
 	await expect.element(drawer.getByTestId("swap-option-0")).toBeVisible()
+	// Nothing reads as chosen before a tap: focus starts on the drawer's title, not an option.
+	await expect.element(drawer.getByRole("heading", { name: "Instead of this meal" })).toHaveFocus()
 })
 
 test("in the grid, Left and Right move to the same place in the day beside", async () => {
@@ -315,7 +331,7 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 		.toBeVisible()
 })
 
-test("the instance owner's unfinished setup tops Upcoming, above Today, and stays off History", async () => {
+test("the instance owner's unfinished setup tops Upcoming, folded on a phone, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
 	await mount(
@@ -329,6 +345,25 @@ test("the instance owner's unfinished setup tops Upcoming, above Today, and stay
 	expect(
 		card.element().compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
 	).toBeTruthy()
+	// On a phone the card folds to its progress and the next step, so tonight is above the fold.
+	const setup = page.getByRole("region", { name: "Set up this Buna" })
+	await expect.element(setup.getByText(/^Turn on Ask Buna and planning/)).toBeVisible()
+	await expect.element(setup.getByText("You own this Buna")).not.toBeVisible()
+	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
+	expect(today.getBoundingClientRect().top).toBeLessThan(window.innerHeight)
+	const more = setup.getByRole("button", { name: "Show every step" })
+	await expect.element(more).toHaveAttribute("aria-expanded", "false")
+	await more.click()
+	await expect.element(more).toHaveAttribute("aria-expanded", "true")
+	await expect.element(setup.getByText("You own this Buna")).toBeVisible()
+	await expect.element(setup.getByText("Invite your household")).toBeVisible()
+	await more.click()
+	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
+	// A wide window has the room: every step shows and there is nothing to unfold.
+	await page.viewport(1440, 900)
+	await expect.element(setup.getByText("Turn on voice")).toBeVisible()
+	await expect.element(setup.getByText("You own this Buna")).toBeVisible()
+	await expect.poll(() => more.elements().length).toBe(0) // hidden from the accessibility tree too
 	await page.getByRole("tab", { name: "History" }).click()
 	await expect
 		.poll(() => page.getByRole("heading", { name: "Set up this Buna" }).elements())
@@ -440,4 +475,189 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	const after = fake.db.get(plan.slots.todayDinner)
 	expect(after?.status).toBe("accepted")
 	expect(fake.db.get(plan.recipes.salmon)?.timesMade ?? 0).toBe(0)
+})
+
+test("a skipped meal still ahead goes back to the plan, and never claims it was cooked", async () => {
+	await page.viewport(390, 844)
+	await mount((plan) => ({ meal: plan.slots.skippedAhead }))
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect.element(sheet.getByText("You skipped this")).toBeVisible()
+	expect(sheet.getByRole("button", { name: "Cooked it after all" }).elements()).toHaveLength(0)
+	await sheet.getByRole("button", { name: "Back to plan" }).click()
+	await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
+	await expect
+		.element(page.getByRole("link", { name: /^Charred broccoli grain bowl, .*Planned$/ }).first())
+		.toBeVisible()
+})
+
+for (const [width, height] of [
+	[390, 844],
+	[1440, 900],
+] as const)
+	test(`typing in Add a meal never moves the field, whatever the results (${width} px)`, async () => {
+		await page.viewport(width, height)
+		await mount({ sheet: "add-meal" })
+		const sheet = page.getByTestId("add-meal-sheet")
+		await expect.element(sheet.getByText("From your library")).toBeVisible()
+		const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
+		// Read once the sheet has finished rising.
+		const settledTop = async () => {
+			let last = Number.NaN
+			await expect
+				.poll(() => {
+					const now = field.element().getBoundingClientRect().top
+					const still = now === last
+					last = now
+					return still
+				})
+				.toBe(true)
+			return last
+		}
+		const before = await settledTop()
+		await field.fill("zzzz")
+		await expect.element(sheet.getByText("A quick meal, no recipe needed")).toBeVisible()
+		expect(await settledTop()).toBe(before)
+	})
+
+test("a wide window lists the days ahead as bands: a count, an add for each day, the empty days, and an end note", async () => {
+	await page.viewport(1440, 900)
+	const { navigations } = await mount()
+	const upcoming = page.getByRole("region", { name: "Upcoming" })
+	const tomorrow = upcoming.getByRole("heading", { name: /^Tomorrow/ })
+	await expect.element(tomorrow).toBeVisible()
+	// One line per dish: the slot sits in its own column, the day is the band's.
+	await expect
+		.element(upcoming.getByRole("list", { name: "Tomorrow" }).getByText("Dinner"))
+		.toBeVisible()
+	expect(page.getByText("Tomorrow · Dinner").elements()).toHaveLength(0)
+	const twoDishDay = relativeDay(addDays(TODAY, 2), TODAY)
+	await expect.element(upcoming.getByText("2 dishes")).toBeVisible()
+	await expect
+		.element(upcoming.getByRole("list", { name: twoDishDay }).getByText("Same dinner"))
+		.toBeVisible()
+	// Day five has nothing on it yet: it says so, and adds a meal on that day.
+	const quiet = relativeDay(addDays(TODAY, 5), TODAY)
+	await expect.element(upcoming.getByText("Nothing planned", { exact: true })).toBeVisible()
+	await upcoming
+		.getByRole("button", { name: `Add a meal on ${quiet}` })
+		.first()
+		.click()
+	const sheet = page.getByTestId("add-meal-sheet")
+	await expect.element(sheet.getByRole("button", { name: `Day: ${quiet}` })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(() => page.getByTestId("add-meal-sheet").elements().length).toBe(0)
+	// Every band has its own add.
+	await upcoming.getByRole("button", { name: "Add a meal on Tomorrow" }).click()
+	await expect
+		.element(page.getByTestId("add-meal-sheet").getByRole("button", { name: "Day: Tomorrow" }))
+		.toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByRole("button", { name: "Ask Buna to plan ahead" })).toBeVisible()
+	expect(navigations).toEqual([])
+})
+
+test("tonight's planned dinner offers Start cooking, quietly, after its decisions", async () => {
+	await page.viewport(390, 844)
+	const { navigations, plan } = await mount((seeded) => ({ meal: seeded.slots.todayDinner }))
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect.element(sheet.getByRole("button", { name: "I cooked it already" })).toBeVisible()
+	await sheet.getByRole("button", { name: "Start cooking" }).click()
+	expect(navigations).toEqual([
+		expect.stringMatching(new RegExp(`/cook\\?slot=${plan.slots.todayDinner}`)),
+	])
+})
+
+for (const strict of [false, true])
+	for (const reduced of [false, true])
+		test(`a meal added below the fold scrolls once across a quick remount, and the next add scrolls (${strict ? "StrictMode" : "ordinary effects"}, ${reduced ? "reduced motion" : "full motion"})`, async () => {
+			await page.viewport(390, 844)
+			await cdp().send("Emulation.setEmulatedMedia", {
+				features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
+			})
+			// Only Date is frozen: scrolling, effects and cleanup timers still run in real Chromium.
+			vi.useFakeTimers({ toFake: ["Date"] })
+			const firstAt = Date.now()
+			const nativeScroll = Element.prototype.scrollIntoView
+			const scrollBehavior = new WeakMap<Element, ScrollBehavior | undefined>()
+			vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+				this: Element,
+				options,
+			) {
+				if (typeof options === "object") scrollBehavior.set(this, options.behavior)
+				nativeScroll.call(this, options)
+			})
+			try {
+				const later = addDays(TODAY, 4)
+				const { plan, reroute } = await mount(
+					(plan) => ({ sheet: "add-meal", date: later, slot: "lunch", recipe: plan.recipes.lamb }),
+					{
+						strict,
+						world: (fake, household) =>
+							seedClaimedInstance(fake.db, household, { now: Date.now() }),
+					},
+				)
+				const add = () =>
+					page.getByTestId("add-meal-sheet").getByRole("button", { name: "Add to plan" }).click()
+				const inView = (element: Element) => {
+					const box = element.getBoundingClientRect()
+					return box.top >= 0 && box.bottom <= window.innerHeight
+				}
+				await add()
+				const added = page.getByRole("link", {
+					name: /^Slow roast lamb shoulder, .*Lunch, Planned$/,
+				})
+				await expect.element(added).toBeInTheDocument()
+				await expect.poll(() => inView(added.element())).toBe(true)
+				const before = added.element().closest("[data-meal]") as HTMLElement
+				expect(scrollBehavior.get(before)).toBe(reduced ? "instant" : "smooth")
+				// Finish the first smooth scroll before the person deliberately scrolls away.
+				await new Promise((resolve) => setTimeout(resolve, 600))
+				window.scrollTo({ top: 64, behavior: "instant" })
+				const away = window.scrollY
+				expect(inView(added.element())).toBe(false)
+				vi.setSystemTime(firstAt + 1000)
+				// All statuses keep the same rows and layout, but a new filter key remounts them.
+				await reroute({ filter: "status:suggested,status:planned,status:cooked,status:skipped" })
+				expect(before.isConnected).toBe(false)
+				await expect.element(added).toBeInTheDocument()
+				// Observe a whole scroll animation, not an eventual assertion that can pass early.
+				const positions: number[] = []
+				for (let frame = 0; frame < 45; frame++) {
+					await new Promise(requestAnimationFrame)
+					positions.push(window.scrollY)
+				}
+				expect(new Set(positions)).toEqual(new Set([away]))
+				expect(inView(added.element())).toBe(false)
+				// A distinct later change must still bring its own row into view.
+				vi.setSystemTime(firstAt + 3000)
+				await reroute({
+					filter: undefined,
+					sheet: "add-meal",
+					date: addDays(TODAY, 6),
+					slot: "lunch",
+					recipe: plan.recipes.salmon,
+				})
+				await add()
+				const second = page.getByRole("link", { name: /^Miso glazed salmon, .*Lunch, Planned$/ })
+				await expect.element(second).toBeInTheDocument()
+				await expect.poll(() => inView(second.element())).toBe(true)
+				expect(scrollBehavior.get(second.element().closest("[data-meal]") as HTMLElement)).toBe(
+					reduced ? "instant" : "smooth",
+				)
+			} finally {
+				vi.restoreAllMocks()
+				vi.useRealTimers()
+				await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+			}
+		})
+
+test("filtered to today's matches alone, a wide window keeps its bands and asks nothing", async () => {
+	await page.viewport(1440, 900)
+	// Only this morning's breakfast is cooked: nothing ahead matches.
+	await mount({ filter: "status:cooked" })
+	const todayBand = page.getByRole("heading", { level: 2, name: /^Today/ })
+	await expect.element(todayBand).toBeVisible()
+	await expect.element(page.getByText("1 dish", { exact: true })).toBeVisible()
+	expect(page.getByText("Nothing planned", { exact: true }).elements()).toHaveLength(0)
+	expect(page.getByRole("button", { name: "Ask Buna to plan ahead" }).elements()).toHaveLength(0)
 })

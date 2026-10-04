@@ -2,7 +2,7 @@
 // motion; one answer for all three.
 import { describe, expect, test } from "vitest"
 import { z } from "zod"
-import { type ActionDef, createRegistry, defineAction, type PlusTile } from "@/actions"
+import { type ActionDef, createRegistry, defineAction, type PlusTile, plusTileIn } from "@/actions"
 import { createScreenContext } from "@/context"
 import { navTypes } from "./nav-motion"
 import { placeOf, plusTilesFor } from "./rooms"
@@ -30,7 +30,11 @@ describe("placeOf", () => {
 	})
 })
 
-const tile = (name: string, plusTile: PlusTile, available?: () => boolean): ActionDef =>
+const tile = (
+	name: string,
+	plusTile: PlusTile | readonly PlusTile[],
+	available?: () => boolean,
+): ActionDef =>
 	defineAction({
 		name,
 		title: name,
@@ -57,6 +61,12 @@ describe("plusTilesFor", () => {
 			() => false,
 		),
 		tile("add_item", { room: "shopping", order: 1, icon: "add", label: "Add item" }),
+		// One action, a door in two rooms, in its own place in each.
+		tile("from_a_recipe", [
+			{ room: "shopping", order: 3, icon: "cartPlus", label: "From a recipe" },
+			{ room: "recipe", order: 1, icon: "cartPlus", label: "Add missing" },
+		]),
+		tile("check_receipt", { room: "shopping", order: 2, icon: "receipt", label: "Check receipt" }),
 		tile("one", { room: "library", order: 1, icon: "add", label: "1" }),
 		tile("two", { room: "library", order: 2, icon: "add", label: "2" }),
 		tile("three", { room: "library", order: 3, icon: "add", label: "3" }),
@@ -68,13 +78,15 @@ describe("plusTilesFor", () => {
 
 	test("a room offers its own available doors, main first", () => {
 		expect(names("plan")).toEqual(["add_meal", "import_recipe"])
-		expect(names("shopping")).toEqual(["add_item"])
+		expect(names("shopping")).toEqual(["add_item", "check_receipt", "from_a_recipe"])
+		expect(names("recipe")).toEqual(["from_a_recipe"])
+		const [door] = plusTilesFor(registry, "recipe", screen)
+		expect(door && plusTileIn(door, "recipe")?.label).toBe("Add missing")
 	})
 
 	test("at most four doors; a page with no room has none", () => {
 		expect(names("library")).toEqual(["one", "two", "three", "four"])
 		expect(names(null)).toEqual([])
-		expect(names("recipe")).toEqual([])
 	})
 })
 

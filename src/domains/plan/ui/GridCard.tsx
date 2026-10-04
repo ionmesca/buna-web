@@ -5,22 +5,16 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { Icon } from "@/design-system/icons/Icon"
 import { relativeDay } from "../days"
 import { recipeHref } from "../links"
-import { durationLabel, type MealType, mealTypeLabel, type PlanMeal } from "../rows"
+import { durationLabel, mealTypeLabel, type PlanMeal } from "../rows"
 import { rowState } from "../rules"
 import { MealBody, usePlanHost } from "./context"
 import { MealMenu } from "./MealMenu"
 import { spokenRow } from "./MealRow"
+import { MEAL_ICON } from "./meal-icon"
 import { StatusMark } from "./StatusMark"
-
-const MEAL_ICON: Record<MealType, IconName> = {
-	breakfast: "breakfast",
-	lunch: "lunch",
-	dinner: "dinner",
-	snack: "coffee",
-}
 
 function CardFace({ row }: { row: PlanMeal }) {
 	const { today } = usePlanHost()
@@ -39,7 +33,7 @@ function CardFace({ row }: { row: PlanMeal }) {
 				<Icon name={MEAL_ICON[row.mealType]} />
 				{sameMeal ? `Same ${row.mealType}` : mealTypeLabel(row.mealType)}
 				{row.status === "suggested" ? (
-					<span className="ml-auto rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink">
+					<span className="-my-0.5 ml-auto rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink">
 						Suggested
 					</span>
 				) : null}

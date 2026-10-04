@@ -138,6 +138,27 @@ test("the forward window splits into Today and Upcoming in meal rhythm, dishes i
 	expect(upcoming.map((r) => r.slotId)).toEqual(["tue-lunch", "tue-dinner"])
 })
 
+test("two dinners on one day keep each meal's dishes together, so the second dish whispers", () => {
+	const two = (id: string, created: number) =>
+		slot({
+			_id: id,
+			_creationTime: created,
+			recipe: undefined,
+			dishes: [{ dishId: `${id}a` }, { dishId: `${id}b` }],
+			dishesResolved: [
+				{ dishId: `${id}a`, title: `${id} main` },
+				{ dishId: `${id}b`, title: `${id} side` },
+			],
+		})
+	const { today } = splitUpcoming([two("early", 100), two("late", 200)], TODAY)
+	expect(today.map((r) => r.key)).toEqual([
+		"early#earlya",
+		"early#earlyb",
+		"late#latea",
+		"late#lateb",
+	])
+})
+
 test("History holds past days only, newest first, and drops days with nothing to show", () => {
 	const days = historyDays(
 		[

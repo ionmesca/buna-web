@@ -8,7 +8,7 @@
 // tap on it loads and opens the popover.
 import { useLocation } from "@tanstack/react-router"
 import type { ComponentProps, KeyboardEvent } from "react"
-import { type ActionDef, useRunner } from "@/actions"
+import { type ActionDef, plusTileIn, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -29,13 +29,16 @@ export function usePlus() {
 		shellUi.close("plus")
 		void runner.run(def.name, {}, { source: "plus" })
 	}
-	const doors: PlusAction[] = defs.map((def) => ({
-		id: def.name,
-		label: def.plusTile?.label ?? def.title,
-		fullLabel: def.title,
-		icon: (def.plusTile?.icon ?? "add") as IconName,
-		onSelect: () => pick(def),
-	}))
+	const doors: PlusAction[] = defs.map((def) => {
+		const tile = place.plusRoom ? plusTileIn(def, place.plusRoom) : undefined
+		return {
+			id: def.name,
+			label: tile?.label ?? def.title,
+			fullLabel: def.title,
+			icon: (tile?.icon ?? "add") as IconName,
+			onSelect: () => pick(def),
+		}
+	})
 	// 1 to 4 pick a tile, outside text fields, never mid-composition, and only while single-letter
 	// shortcuts are on (Settings; WCAG 2.1.4), as src/actions/shortcuts.ts rules for single keys
 	// (this is an element listener; that file holds the one window listener).
