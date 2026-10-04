@@ -98,3 +98,36 @@ gpt-6-astra, read-only:
   - P1: a sign-out during a route load could leave a stale signed-in snapshot.
   - P2: the Settings harness gave the router no session.
 - Both were fixed in `8b16542`. Re-review: no findings, MERGE.
+
+## 4. Hosted sign-in, for app.heybuna.com
+
+- Date: 2026-10-04
+- `main` fast-forwarded from `06862b46` to the commit that adds this entry, on top of `22a1e75` (merge of `feat/hosted-auth`).
+- The hosted edition offers Continue with Apple and Continue with Google, then email and password for accounts that already have one. There is no public email sign-up; the iPhone offers Apple and Google only. Self-hosted Bunas are unchanged.
+- Callbacks are absolute on the app origin and keep the sanitised `next`, including `/join?token=...`. A failed or stalled provider return shows "That sign-in didn't finish. Try again." after at most 15 s; a timed-out return is aborted at the SDK, so nothing late can sign in.
+- `public/config.js` sets `appUrl` to the page origin; agent links on that origin are trusted, and legacy paths map (`/recipes` list to `/library`, `/agent` to `/chat`). Cook and Done accept recipe slugs; unavailable recipes show the not-found screen.
+- Production builds come from `main` through Vercel's Git integration, with the backend URLs set per environment (Production: the prod deployment; Preview: the preview backend).
+
+### Checks on 22a1e75
+
+| Check | Result |
+| --- | --- |
+| `bun run check` | exit 0, 1613 unit tests |
+| `bun run check:ds` | exit 0, 103 story and 352 browser tests |
+| `bun run check-dist` | first load 216.7 KB of 220 KB |
+| `bun run test:e2e` (seeded lane) | 155 passed, 1 failed: the desktop ⌘K palette test saw the page behind it still fading in under machine load. `e2e/shell.spec.ts` on desktop Chromium ×3 passed 30 of 30. |
+| `bun run test:e2e:pristine` | 23 passed |
+| `bun run test:contract` | 36 passed |
+
+### Review
+
+gpt-6-astra, read-only:
+- `6d215eb` + `e8971d0` (xhigh): FIX FIRST. P2: a failed provider return was silent. P2: an unavailable Done link loaded forever. Fixed in `4291d73`.
+- Delta: FIX FIRST. P2: a stalled return locked sign-in indefinitely. Fixed in `9322003`.
+- Delta: FIX FIRST. P2: a rejected late session could still install its cookie. Fixed in `e7c700c`: the timed-out exchange is aborted and nothing late is accepted.
+- Delta: MERGE. P3, can wait: an optional SDK `needsRefresh` path could republish a session after an abort; no configured backend enables it.
+
+### Known limits
+
+- Live Apple and Google sign-in on the production backend is proven by the owner at cutover.
+- Billing has no web surface yet; billing is dormant on production.
