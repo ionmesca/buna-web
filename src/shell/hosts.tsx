@@ -4,7 +4,8 @@
 // is bound afterwards so Undo can run `undo_run` through it like any other caller. The dialog and
 // the toast host load after first paint (deferred.tsx): when idle, or on the first question or
 // acknowledgement, which then waits for them. A question that cannot load is a no, and says so
-// (LoadTrouble.tsx).
+// (LoadTrouble.tsx); acknowledgements wait for a toast host that cannot load yet, which is asked for
+// again on each new one, on a backoff, and when the connection returns.
 import { useEffect, useSyncExternalStore } from "react"
 import { type Ack, type AckSink, type ConfirmRequest, type Runner, UNDO_ACTION } from "@/actions"
 import type { ScreenContextReader } from "@/context"
@@ -21,12 +22,18 @@ type ToastModule = typeof import("@/design-system/components/Toast")
 
 /** The toast host, loaded after first paint. Base UI's manager drops a toast nobody is subscribed
  *  to yet, so work for the host waits until its provider has mounted (its effects run before the
- *  host's own), then runs at once. */
-function createToastHost() {
+ *  host's own), then runs at once. While work waits the host is wanted, so a failed load is asked
+ *  for again (deferred.tsx), and each new acknowledgement asks at once. */
+function createToastHost(loadToasts: () => Promise<ToastModule>) {
 	let ready: ToastModule | null = null
 	const waiting: Array<(module: ToastModule) => void> = []
+	const listeners = new Set<() => void>()
+	const subscribe = (listener: () => void) => {
+		listeners.add(listener)
+		return () => listeners.delete(listener)
+	}
 	const Host = deferred(
-		() => import("@/design-system/components/Toast"),
+		loadToasts,
 		(module) =>
 			function ToastHost() {
 				useEffect(() => {
@@ -38,9 +45,14 @@ function createToastHost() {
 	)
 	return {
 		Host,
+		View() {
+			const wanted = useSyncExternalStore(subscribe, () => waiting.length > 0)
+			return <Host when={wanted} />
+		},
 		withToasts(work: (module: ToastModule) => void) {
 			if (ready) return work(ready)
 			waiting.push(work)
+			for (const listener of [...listeners]) listener()
 			Host.preload().catch(() => undefined)
 		},
 	}
@@ -182,10 +194,12 @@ function createAckSink(
 export function createShellHosts(
 	navigate: (to: string) => void,
 	screen: ScreenContextReader,
+	/** The toast module (tests pass one that fails until they say otherwise). */
+	loadToasts: () => Promise<ToastModule> = () => import("@/design-system/components/Toast"),
 ): ShellHostsHandle {
 	let runner: Runner | null = null
 	const { confirm, ConfirmHost } = createConfirmHost(screen)
-	const toasts = createToastHost()
+	const toasts = createToastHost(loadToasts)
 	const afterPaint = [ConfirmDialog, toasts.Host]
 	return {
 		hosts: {
@@ -201,7 +215,7 @@ export function createShellHosts(
 			useIdlePreload(afterPaint)
 			return (
 				<>
-					<toasts.Host />
+					<toasts.View />
 					<ConfirmHost />
 				</>
 			)
