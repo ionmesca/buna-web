@@ -21,10 +21,11 @@ test("with no call, only Talk to Buna applies", () => {
 	expect([endVoice, muteVoice, silenceVoice].map(applies)).toEqual([false, false, false])
 })
 
-test("while a call connects, runs or closes, its controls apply", () => {
+test("while a call connects, runs, closes or shows why it could not start, its controls apply", () => {
 	for (const status of [
 		{ state: "connecting", reconnecting: false },
 		{ state: "ending" },
+		{ state: "unavailable", reason: "Voice isn't enabled for this household yet." },
 	] as const) {
 		voiceSurface.set({ status })
 		expect([endVoice, muteVoice, silenceVoice].map(applies)).toEqual([true, true, true])
