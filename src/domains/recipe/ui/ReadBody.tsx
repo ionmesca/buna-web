@@ -75,7 +75,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:items-center @min-[900px]/read:gap-x-10">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:gap-x-10">
 				{parts.header}
 				<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} className="justify-self-end" />
 			</div>

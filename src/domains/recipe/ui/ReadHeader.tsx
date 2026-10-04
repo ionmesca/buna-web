@@ -128,7 +128,9 @@ export function ReadHeader(props: ReadHeaderProps) {
 	return (
 		<header className={cn("flex flex-col gap-xxl", className)}>
 			<div className="flex flex-col gap-sm">
-				<h1 className="text-title text-balance text-label-primary">{recipe.title}</h1>
+				{/* The recipe's name keeps native's 28 pt title on the desktop too (the compact frame's
+				    title role is 24): the display role is that size in both densities. */}
+				<h1 className="text-display text-balance text-label-primary">{recipe.title}</h1>
 				<FactsLine parts={factParts(recipe)} />
 				{recipe.source ? <SourceLine source={recipe.source} /> : null}
 				{note ? <NoteLine icon="attention">{note}</NoteLine> : null}

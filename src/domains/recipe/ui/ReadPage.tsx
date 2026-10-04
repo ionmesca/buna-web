@@ -35,7 +35,7 @@ export function ReadPage(props: ReadPageProps) {
 	else body = <ReadNotFound back={props.back} />
 	const title =
 		props.seed && loading ? (
-			<h1 className="mb-xxl text-title text-label-primary">{props.seed.title}</h1>
+			<h1 className="mb-xxl text-display text-balance text-label-primary">{props.seed.title}</h1>
 		) : null
 	if (!desktop)
 		return (
