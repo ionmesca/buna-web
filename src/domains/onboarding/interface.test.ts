@@ -181,6 +181,21 @@ describe("plan_my_meals", () => {
 		expect(fake.db.all("mealSlots")).toHaveLength(1)
 	})
 
+	test("every planned meal can be undone: one carries its Undo, several name each run", async () => {
+		const { fake, run, ids } = await withCards()
+		const one = await run("plan_my_meals", { recommendationIds: ids.slice(0, 1) })
+		const rest = await run("plan_my_meals", { recommendationIds: ids.slice(1) })
+		if (!one.ok || !rest.ok) throw new Error("not planned")
+		expect(one.runId).toEqual(expect.any(String))
+		// undo_run takes one run, so a single Undo cannot honestly cover two meals.
+		expect(rest.runId).toBeUndefined()
+		const runs = (rest.data as { runIds: string[] }).runIds
+		expect(runs).toHaveLength(2)
+		for (const runId of [one.runId as string, ...runs])
+			expect(await run("undo_run", { runId })).toMatchObject({ ok: true })
+		expect(fake.db.all("mealSlots").filter((slot) => slot.deletedAt === undefined)).toEqual([])
+	})
+
 	test("when none can be added, nothing is claimed", async () => {
 		const { run } = await withCards()
 		const result = await run("plan_my_meals", { recommendationIds: ["agentRecommendations_404"] })

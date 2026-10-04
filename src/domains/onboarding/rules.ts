@@ -42,8 +42,16 @@ const TITLES = new Set(
 
 const WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 
-const capitalise = (word: string) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+/** "anna-lena" is Anna-Lena: each hyphenated part capitalised. */
+const capitalise = (word: string) =>
+	word
+		.split("-")
+		.map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+		.join("-")
 const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+/** A whole word in any script: `\b` only knows ASCII, so "José" would end at "Jos". */
+const wholeWord = (word: string) =>
+	new RegExp(`(?<![\\p{L}\\p{M}])${escapeRe(word)}(?![\\p{L}\\p{M}])`, "iu")
 
 function sentencesOf(text: string): string[] {
 	return text
@@ -55,7 +63,9 @@ function sentencesOf(text: string): string[] {
 /** Capitalised words, in order, with "Grandma Elena" read as Elena. */
 function capitalisedNames(text: string): string[] {
 	const names: string[] = []
-	const re = /\b([A-Z][a-z]+)(?:['’]s)?\b/g
+	// A capital, then lower case, accents and hyphenated parts included ("Élodie", "Anna-Lena").
+	const re =
+		/(?<![\p{L}\p{M}'’-])(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{L}[\p{Ll}\p{M}]+)*)(?:['’]s)?(?![\p{L}\p{M}])/gu
 	let previous: { word: string; title: boolean; end: number; added: boolean } | null = null
 	for (let match = re.exec(text); match; match = re.exec(text)) {
 		const word = match[1] ?? ""
@@ -87,20 +97,26 @@ function listedNames(text: string): string[] {
 		.replace(/[.!?]+$/, "")
 		.split(/,|\band\b|&|\+/i)
 		.map((part) => part.trim())
-		.filter((part) => /^[a-z][a-z'’-]*$/i.test(part) && !STOP.has(part.toLowerCase()))
+		.filter((part) => /^\p{L}[\p{L}\p{M}'’-]*$/u.test(part) && !STOP.has(part.toLowerCase()))
 		.map(capitalise)
 }
 
 /** One thing a sentence says about the one person it names ("Sam's late on Thursdays"). */
 function noteFor(sentence: string, name: string, names: string[]): string | undefined {
-	const hits = names.filter((other) => new RegExp(`\\b${escapeRe(other)}\\b`, "i").test(sentence))
+	const hits = names.filter((other) => wholeWord(other).test(sentence))
 	if (hits.length !== 1 || hits[0] !== name) return undefined
 	const rest = sentence
-		.replace(new RegExp(`^.*?\\b${escapeRe(name)}(?:['’]s| is| works| gets)?\\s*`, "i"), "")
+		.replace(
+			new RegExp(
+				`^.*?(?<![\\p{L}\\p{M}])${escapeRe(name)}(?:['’]s| is| works| gets)?(?![\\p{L}\\p{M}])\\s*`,
+				"iu",
+			),
+			"",
+		)
 		.replace(/[.!?]+$/, "")
 		.replace(/^[\s,;:–-]+/, "")
 		.trim()
-	if (rest.length < 3 || new RegExp(`\\b${escapeRe(name)}\\b`, "i").test(rest)) return undefined
+	if (rest.length < 3 || wholeWord(name).test(rest)) return undefined
 	return rest.charAt(0).toUpperCase() + rest.slice(1)
 }
 

@@ -19,7 +19,7 @@ function OnboardingRoute() {
 	if (!isStep(step)) return <Navigate to="/onboarding/$step" params={{ step: "welcome" }} replace />
 	return (
 		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<OnboardingScreen step={step} onNavigate={(to) => void navigate({ to })} />
+			<OnboardingScreen step={step} onNavigate={(href) => void navigate({ href })} />
 		</Suspense>
 	)
 }

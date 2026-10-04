@@ -21,3 +21,15 @@ export function findAsk(keepOff: readonly string[]): string {
 	const ask = "Find and save 3 dinners we’d like, then plan the next 3 days."
 	return keepOff.length > 0 ? `${ask} ${keepOff.map((line) => `${line}.`).join(" ")}` : ask
 }
+
+/** The field after Bring these: only what failed to start, one per line, so Retry is pressing it
+ * again. */
+export function stillToBring(
+	brought: ReturnType<typeof splitBrought>,
+	failed: readonly boolean[],
+): string {
+	return brought
+		.filter((_, index) => failed[index])
+		.map((input) => ("url" in input ? input.url : input.preExtractedText))
+		.join("\n")
+}

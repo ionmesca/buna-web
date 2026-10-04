@@ -58,7 +58,17 @@ const ADAPTER: Record<EuAllergen, { allergen?: string; words: string[] }> = {
 		words: ["prawn", "shrimp", "crab", "lobster", "crayfish", "langoustine"],
 	},
 	Molluscs: {
-		words: ["squid", "calamari", "mussel", "clam", "oyster", "octopus", "scallop", "snail"],
+		words: [
+			"mollusc",
+			"squid",
+			"calamari",
+			"mussel",
+			"clam",
+			"oyster",
+			"octopus",
+			"scallop",
+			"snail",
+		],
 	},
 	"Cereals containing gluten": {
 		allergen: "wheat",
@@ -69,7 +79,7 @@ const ADAPTER: Record<EuAllergen, { allergen?: string; words: string[] }> = {
 	Celery: { words: ["celery", "celeriac"] },
 	Mustard: { words: ["mustard"] },
 	Lupin: { words: ["lupin"] },
-	Sulphites: { words: ["sulphite"] },
+	Sulphites: { words: ["sulphite", "sulphur dioxide"] },
 }
 
 const isEu = (item: string): item is EuAllergen =>
@@ -159,6 +169,23 @@ export function mapTypedWord(word: string): { widened: boolean; items: EuAllerge
 
 const unique = <T>(values: T[]) => [...new Set(values)]
 
+/**
+ * Every form a recipe may write a word in, for the backend's filter (a lower-cased substring of
+ * the title and ingredients): as given, each word singular ("berries" is not inside "berry"), and
+ * both house spellings ("sulphite" is not inside "sulfites"). Only ever widens.
+ */
+function spellings(word: string): string[] {
+	const given = word.trim().toLowerCase()
+	const one = given.split(/\s+/).map(singular).join(" ")
+	const forms = [given, one]
+	for (const form of [given, one])
+		for (const [variant, house] of Object.entries(VARIANTS)) {
+			if (form.includes(house)) forms.push(form.replaceAll(house, variant))
+			if (form.includes(variant)) forms.push(form.replaceAll(variant, house))
+		}
+	return unique(forms)
+}
+
 /** One "- Subject: no thing" line per distinct pick, in pick order (the safety doc's own format). */
 export function safetyLinesFor(picks: readonly KeepOffPick[]): string[] {
 	return unique(
@@ -196,7 +223,7 @@ export function keepOffWrites(picks: readonly KeepOffPick[]): KeepOffWrites {
 	}
 	return {
 		excludeAllergens: unique(allergens).sort(),
-		excludeIngredients: unique(words),
+		excludeIngredients: unique(words.flatMap(spellings)),
 		safetyLines: safetyLinesFor(picks.filter((pick) => pick.item.trim())),
 	}
 }

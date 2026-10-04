@@ -45,6 +45,24 @@ test("tree nuts and crustaceans carry their words as well as their enum", () => 
 	expect(writes.excludeIngredients).toEqual(expect.arrayContaining(["cashew", "pine nut", "prawn"]))
 })
 
+describe("the words reach every spelling a recipe uses", () => {
+	// The backend's filter: a lower-cased substring of the title and ingredient lines.
+	const caught = (words: string[], line: string) =>
+		words.some((word) => line.toLowerCase().includes(word))
+
+	test.each([
+		["Sulphites", "Contains sulfites"],
+		["Sulphites", "150 ml white wine (sulphites)"],
+		["Sulphites", "dried apricots, sulfur dioxide"],
+		["Molluscs", "1 kg mussels"],
+		["Mushrooms", "1 portobello mushroom"],
+		["Berries", "berry compote"],
+		["Berries", "200 g berries"],
+	])("%s keeps off “%s”", (item, line) => {
+		expect(caught(keepOffWrites([{ item, who: "Everyone" }]).excludeIngredients, line)).toBe(true)
+	})
+})
+
 test("a typed word becomes an ingredient exclusion and a safety line, word for word", () => {
 	const writes = keepOffWrites([{ item: "Coriander", who: "Everyone" }])
 	expect(writes).toEqual({

@@ -86,7 +86,9 @@ export interface WelcomeStepProps {
 
 export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 	return (
-		<div
+		// The cover layer has no shell frame, so the step is the page's one main landmark.
+		<main
+			id="main"
 			className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-ink-on-bright text-ink-on-solid"
 			data-theme="dark"
 		>
@@ -124,6 +126,6 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 					</div>
 				</div>
 			</div>
-		</div>
+		</main>
 	)
 }

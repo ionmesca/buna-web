@@ -2,13 +2,13 @@
 // (`/onboarding/$step`), what was said kept in the draft, every write through an action. Skip is
 // always there and lands on Plan; it writes a skipped answer only when nothing was answered yet,
 // so the session gate lets the person go without wiping what the table keeps off.
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import { useOnboardingState } from "../data"
 import { type OnboardingStep, readHouse, toSetUpInput } from "../rules"
 import { CookingStep, seatName } from "./CookingStep"
-import { DraftProvider, type DraftStore, useDraft } from "./draft"
+import { DraftProvider, type DraftStore, useClearDraft, useDraft } from "./draft"
 import { picksForTable } from "./keep-off-ui"
 import { ListStep } from "./ListStep"
 import { PlanStep } from "./PlanStep"
@@ -31,7 +31,17 @@ export interface OnboardingScreenProps {
 	draft?: DraftStore
 }
 
+/** Out of onboarding to Plan, forgetting the draft: the next visit starts fresh. */
+function useFinish(onNavigate: (to: string) => void) {
+	const clear = useClearDraft()
+	return () => {
+		clear()
+		onNavigate(ONBOARDING_EXITS.plan)
+	}
+}
+
 function useSkip(onNavigate: (to: string) => void) {
+	const finish = useFinish(onNavigate)
 	const state = useOnboardingState()
 	const skip = useRunAction("skip_onboarding")
 	const [error, setError] = useState<string | null>(null)
@@ -42,9 +52,21 @@ function useSkip(onNavigate: (to: string) => void) {
 			const result = await skip.run({})
 			if (!result.ok) return setError(result.message)
 		}
-		onNavigate(ONBOARDING_EXITS.plan)
+		finish()
 	}
 	return { run, pending: skip.pending, error }
+}
+
+/** False once the step is gone: a save that finishes after Back or Skip must not move anyone. */
+function useStillHere() {
+	const here = useRef(true)
+	useEffect(() => {
+		here.current = true
+		return () => {
+			here.current = false
+		}
+	}, [])
+	return () => here.current
 }
 
 function useLooksRight(onDone: () => void) {
@@ -53,6 +75,7 @@ function useLooksRight(onDone: () => void) {
 	const setUp = useRunAction("set_up_household")
 	const suggest = useRunAction("suggest_first_meals")
 	const [error, setError] = useState<string | null>(null)
+	const stillHere = useStillHere()
 	const owner = session.status === "signedIn" ? session.user.name : ""
 	const run = async () => {
 		setError(null)
@@ -60,10 +83,12 @@ function useLooksRight(onDone: () => void) {
 		const picks = picksForTable(draft.picks, house.people.map(seatName))
 		const input = toSetUpInput(house, owner, picks)
 		const saved = await setUp.run(input)
+		if (!stillHere()) return
 		if (!saved.ok) return setError(saved.message)
 		// Always asked, even with nothing to plan from yet: the answer records the table, and an
 		// empty one sends the next step to "Bring a few recipes".
 		const asked = await suggest.run({ headcount: input.people.length, keepOff: input.keepOff })
+		if (!stillHere()) return
 		if (!asked.ok) return setError(asked.message)
 		update({ picks, asked: true, leftOut: [] })
 		onDone()
@@ -81,6 +106,7 @@ function StepView({
 	const [draft, update] = useDraft()
 	const go = (to: OnboardingStep) => onNavigate(`/onboarding/${to}`)
 	const looksRight = useLooksRight(() => go("plan"))
+	const finish = useFinish(onNavigate)
 	const session = useSession()
 	const me = session.status === "signedIn" ? session.user.name : undefined
 	const house = readHouse(draft.text)
@@ -109,7 +135,7 @@ function StepView({
 					onConfirm={looksRight.run}
 					onBack={() => go("table")}
 					onSkip={skip.run}
-					skipping={skipping}
+					skipping={skipping || looksRight.saving}
 					me={me}
 					saving={looksRight.saving}
 					error={looksRight.error}
@@ -128,9 +154,11 @@ function StepView({
 					onSkip={skip.run}
 					skipping={skipping}
 					onPlanned={() => go("list")}
-					onFinish={() => onNavigate(ONBOARDING_EXITS.plan)}
+					onFinish={finish}
 					onChat={() => onNavigate(ONBOARDING_EXITS.chat)}
-					onReview={() => onNavigate(ONBOARDING_EXITS.imports)}
+					onReview={(jobId) =>
+						onNavigate(`${ONBOARDING_EXITS.imports}?review=${encodeURIComponent(jobId)}`)
+					}
 				/>
 			)
 		case "list":
@@ -138,7 +166,7 @@ function StepView({
 				<ListStep
 					invitee={house.people.find((person) => !person.you)?.name}
 					onBack={() => go("plan")}
-					onFinish={() => onNavigate(ONBOARDING_EXITS.plan)}
+					onFinish={finish}
 					onInvite={() => onNavigate(ONBOARDING_EXITS.invite)}
 				/>
 			)
@@ -163,8 +191,9 @@ function Steps({ step, onNavigate }: Omit<OnboardingScreenProps, "draft">) {
 }
 
 export function OnboardingScreen({ step, onNavigate, draft }: OnboardingScreenProps) {
+	const session = useSession()
 	return (
-		<DraftProvider store={draft}>
+		<DraftProvider store={draft} scope={session.status === "signedIn" ? session.user.id : ""}>
 			{/* Keyed by step: each step mounts fresh, so its title takes focus on arrival. */}
 			<Steps key={step} step={step} onNavigate={onNavigate} />
 		</DraftProvider>

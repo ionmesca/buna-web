@@ -11,6 +11,22 @@ import {
 } from "./rules"
 
 describe("readHouse", () => {
+	test.each([
+		["Me and Anna-Lena", ["You", "Anna-Lena"]],
+		["Me, José and Élodie", ["You", "José", "Élodie"]],
+		["me, josé and anna-lena", ["You", "José", "Anna-Lena"]],
+		["Me and Zoë. Zoë’s vegetarian.", ["You", "Zoë"]],
+	])("names are read whole, accents and hyphens kept: %s", (text, names) => {
+		expect(readHouse(text).people.map((person) => person.name)).toEqual(names)
+	})
+
+	test("a note finds an accented name", () => {
+		expect(readHouse("Me and José. José’s late on Fridays.").people[1]).toEqual({
+			name: "José",
+			note: "Late on Fridays",
+		})
+	})
+
 	test("the prototype's sample: four at the table, Sam's note kept", () => {
 		const house = readHouse("Me, Sam, Mia and Leo. Sam’s late on Thursdays.")
 		expect(house.people).toEqual([

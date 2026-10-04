@@ -1,7 +1,9 @@
 // plan_my_meals: accepts the kept suggestions one by one, each awaited, in order (plan 1.7a). One
 // that fails stays offered and is reported by id, so the screen can say "Couldn't add this one" with
 // Retry; the rest still land. The backend's accept is idempotent per suggestion (an accepted card
-// answers with its earlier run), so a retry never plans a meal twice.
+// answers with its earlier run), so a retry never plans a meal twice. Each accept is its own run:
+// one meal carries that run as its Undo; several list every run in `data.runIds`, because undo_run
+// takes one run and a single Undo must not claim to take back meals it would leave planned.
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import { api, type Id, NotSentError, toUserFacingError } from "@/backend"
@@ -24,14 +26,17 @@ function codeOf(error: unknown): { code: string; unknown: boolean } {
 const handler: ActionHandler<Input> = {
 	async run(ctx, input) {
 		const planned: string[] = []
+		const runIds: string[] = []
 		const failed: Array<{ id: string; code: string }> = []
 		let lost: unknown
 		for (const id of input.recommendationIds) {
 			try {
-				await ctx.backend.mutation(api.agent.proposals.acceptRecommendation, {
+				const answer = await ctx.backend.mutation(api.agent.proposals.acceptRecommendation, {
 					recommendationId: id as Id<"agentRecommendations">,
 				})
 				planned.push(id)
+				const runId = (answer as { runId?: unknown } | null)?.runId
+				if (typeof runId === "string") runIds.push(runId)
 			} catch (error) {
 				// Cancelled before this one left: stop, and let the runner say what was sent.
 				if (error instanceof NotSentError) throw error
@@ -50,7 +55,10 @@ const handler: ActionHandler<Input> = {
 			failed.length === 0
 				? `Planned ${plural(planned.length)}`
 				: `Planned ${planned.length} of ${plural(total)}`
-		return { ok: true, summary, data: { planned, failed } }
+		const data = { planned, failed, runIds }
+		return runIds.length === 1
+			? { ok: true, summary, data, runId: runIds[0] }
+			: { ok: true, summary, data }
 	},
 }
 

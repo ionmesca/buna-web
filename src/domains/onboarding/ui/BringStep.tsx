@@ -10,7 +10,7 @@ import { Textarea } from "@/design-system/primitives/textarea"
 import { type ImportJob, useImports } from "@/domains/library"
 import { type KeepOffPick, keepOffLines } from "../allergens"
 import { usePlanSources } from "../data"
-import { findAsk, splitBrought } from "./bring-ui"
+import { findAsk, splitBrought, stillToBring } from "./bring-ui"
 import { Frame, PrimaryButton, SecondaryButton } from "./Frame"
 
 export interface BringStepProps {
@@ -82,9 +82,12 @@ function useBring(picks: KeepOffPick[], onChat: () => void) {
 	const [error, setError] = useState<string | null>(null)
 	const bring = async () => {
 		setError(null)
+		const brought = splitBrought(text)
 		const ids: string[] = []
-		for (const input of splitBrought(text)) {
+		const failed: boolean[] = []
+		for (const input of brought) {
 			const result = await importRecipe.run(input)
+			failed.push(!result.ok)
 			if (!result.ok) {
 				setError(result.message)
 				continue
@@ -93,11 +96,12 @@ function useBring(picks: KeepOffPick[], onChat: () => void) {
 			if (jobId) ids.push(jobId)
 		}
 		setStarted((now) => [...now, ...ids])
-		if (ids.length > 0) setText("")
+		// Only what failed stays in the field, so pressing Bring these again retries just those.
+		setText(stillToBring(brought, failed))
 	}
 	const find = async () => {
 		setError(null)
-		const result = await askBuna.run({ text: findAsk(keepOffLines(picks)) })
+		const result = await askBuna.run({ message: findAsk(keepOffLines(picks)) })
 		if (result.ok) onChat()
 		else setError(result.message)
 	}

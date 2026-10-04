@@ -68,7 +68,8 @@ export function Frame({
 		heading.current?.focus({ preventScroll: true })
 	}, [])
 	return (
-		<div className={cn("flex min-h-dvh flex-col bg-background", className)}>
+		// The cover layer has no shell frame, so the step is the page's one main landmark.
+		<main id="main" className={cn("flex min-h-dvh flex-col bg-background", className)}>
 			<div className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col px-xl pt-sm sm:pt-10">
 				<div className="-mx-sm flex h-(--touch-target) items-center gap-md">
 					<div className="w-12 shrink-0">
@@ -107,7 +108,7 @@ export function Frame({
 					</div>
 				) : null}
 			</div>
-		</div>
+		</main>
 	)
 }
 

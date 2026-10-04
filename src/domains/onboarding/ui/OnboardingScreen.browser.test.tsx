@@ -104,7 +104,9 @@ const catalog = (fake: FakeBackend) => seedCatalog(fake.db, [...SAFE_DISHES, PEA
 
 describe("the first plan from the catalog", () => {
 	test("the table and its Keep off become cards without the excluded dish; kept ones are planned", async () => {
-		const { fake, exits, screen } = await mount({ step: "table", seed: catalog })
+		const { fake, exits, screen, store } = await mount({ step: "table", seed: catalog })
+		// The cover layer has no shell frame: each step is the page's one main landmark.
+		await expect.element(screen.getByRole("main")).toBeInTheDocument()
 		await userEvent.fill(
 			screen.getByRole("textbox", { name: "Tell Buna who’s at the table" }),
 			"Me, Sam and Mia",
@@ -141,6 +143,8 @@ describe("the first plan from the catalog", () => {
 		)
 		await screen.getByRole("button", { name: "See my plan" }).click()
 		expect(exits).toEqual(["/plan"])
+		// Done: the draft is forgotten, so a later visit (or another person on this tab) starts fresh.
+		expect(store.get().text).toBe("")
 	})
 
 	test("a refused card says so with Retry; the rest are planned, and Retry adds it once", async () => {
@@ -177,23 +181,43 @@ describe("an empty instance", () => {
 		await expect.element(cards.getByText("Baked potatoes")).toBeVisible()
 	})
 
-	test("asks for a few recipes; the web-search door shows only when the agent can search", async () => {
-		const first = await mount({ step: "plan", draft: { text: "Me", asked: true } })
-		await expect
-			.element(first.screen.getByRole("heading", { name: "Bring a few recipes" }))
-			.toBeVisible()
-		expect(first.screen.getByRole("button", { name: "Let Buna find some" }).query()).toBeNull()
-		first.screen.unmount()
-		const second = await mount({ step: "plan", seed: (fake) => enableWebSearch(fake.db) })
-		await expect
-			.element(second.screen.getByRole("button", { name: "Let Buna find some" }))
-			.toBeVisible()
+	test("asks for a few recipes, with no web-search door when the agent cannot search", async () => {
+		const { screen } = await mount({ step: "plan", draft: { text: "Me", asked: true } })
+		await expect.element(screen.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+		expect(screen.getByRole("button", { name: "Let Buna find some" }).query()).toBeNull()
+	})
+
+	test("the web-search door shows when the agent can search", async () => {
+		const { screen } = await mount({ step: "plan", seed: (fake) => enableWebSearch(fake.db) })
+		await expect.element(screen.getByRole("button", { name: "Let Buna find some" })).toBeVisible()
+	})
+})
+
+describe("leaving while Looks right saves", () => {
+	test("Back wins: the save finishing later neither moves the person nor rewrites the draft", async () => {
+		const { fake, screen, store } = await mount({
+			step: "cooking",
+			seed: catalog,
+			draft: { text: "Me and Sam" },
+		})
+		const release = fake.hold()
+		await screen.getByRole("button", { name: "Looks right" }).click()
+		await expect.element(screen.getByRole("button", { name: "Skip" })).toBeDisabled()
+		await screen.getByRole("button", { name: "Back" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Who’s at the table?" })).toBeVisible()
+		release()
+		await fake.settle()
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		await expect.element(screen.getByRole("heading", { name: "Who’s at the table?" })).toBeVisible()
+		expect(store.get().asked).toBe(false)
+		expect(fake.db.all("agentChatMessages")).toEqual([])
 	})
 })
 
 describe("Skip", () => {
 	test("from Welcome writes a skipped answer and lands on Plan with nothing planned", async () => {
 		const { fake, exits, screen } = await mount({ step: "welcome", seed: catalog })
+		await expect.element(screen.getByRole("main")).toBeInTheDocument()
 		await screen.getByRole("button", { name: "Skip for now" }).click()
 		await expect.poll(() => exits).toEqual(["/plan"])
 		expect(fake.db.all("agentOnboardingProfiles")[0]?.skipped).toBe(true)
