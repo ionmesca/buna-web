@@ -90,7 +90,11 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 			{hosted ? (
 				<div className="mb-lg flex flex-col gap-lg">
 					<SocialSignIn next={target} disabled={pending} onPendingChange={setSocialPending} />
-					<p className="text-center text-footnote text-label-secondary">or</p>
+					<p className="flex items-center gap-md text-footnote text-label-secondary">
+						<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
+						<span>or</span>
+						<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
+					</p>
 				</div>
 			) : null}
 			<form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-lg">

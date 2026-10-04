@@ -12,6 +12,8 @@ Hosted sign-in offers Continue with Apple, then Continue with Google, then the e
 
 The button order follows the migration instruction. The native reference currently places Google first; labels and provider treatment follow native. Apple uses black on light and white on dark, with its logo. Google uses a neutral surface and its standard multicolour G. Both use the design-system Button and focus ring.
 
+Visual review, 2026-10-04: the web provider buttons use Button's full capsule radius, matching the primary Sign in control in shape and height. This departs from native's card-radius rounded rectangles: native has no capsule button on that screen. The hosted web gate keeps all three controls in one pill-shaped family. Apple and Google fills stay as above. The quiet “or” divider has a centred hairline on each side, using the divider colour and hairline-width tokens; its spacing above and below stays unchanged.
+
 The typed `sign_in_social` action sanitises `next` with the existing `safeNext`. The auth port sends absolute callback, new-user and error URLs on the current page origin, independently of the configured app URL. Callbacks land on `/sign-in?next=…`, a public route. The existing `ConvexBetterAuthProvider` removes and exchanges the cross-domain `ott` token, refreshes the session and signals it. Only a confirmed signed-in session lets SignInScreen follow `next`. Errors return to the same gate with `authError=1` and calm generic copy; the destination is retained for retry.
 
 Invites return to `/join?token=…` before ordinary onboarding. Joining remains a separate, explicit action on the existing invite screen. Self-hosted screens keep their password form and token doors with no social controls.

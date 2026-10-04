@@ -77,7 +77,7 @@ export function SocialSignIn({
 			<Button
 				type="button"
 				variant="apple"
-				className="w-full gap-sm rounded-card"
+				className="w-full gap-sm"
 				disabled={disabled || busy}
 				aria-busy={busy && provider === "apple" ? true : undefined}
 				onClick={() => void start("apple")}
@@ -88,7 +88,7 @@ export function SocialSignIn({
 			<Button
 				type="button"
 				variant="google"
-				className="w-full gap-sm rounded-card"
+				className="w-full gap-sm"
 				disabled={disabled || busy}
 				aria-busy={busy && provider === "google" ? true : undefined}
 				onClick={() => void start("google")}
