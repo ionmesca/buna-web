@@ -45,6 +45,19 @@ export const States: Story = {
 					</span>
 				))}
 			</div>
+			<div className="flex flex-wrap items-center gap-sm">
+				<Caption>steps</Caption>
+				{[0, 3, 5].map((done) => (
+					<span key={done} className="flex flex-col items-center">
+						<ProgressRing done={done} total={5} scale="steps" />
+						<span className="tabular text-caption text-label-secondary">{done}/5</span>
+					</span>
+				))}
+				<Caption>in an icon's box</Caption>
+				{[0, 3, 5].map((done) => (
+					<ProgressRing key={done} done={done} total={5} scale="steps" fit="icon" />
+				))}
+			</div>
 		</div>
 	),
 }

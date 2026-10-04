@@ -103,17 +103,20 @@ export interface KeyCard {
 	optional: boolean
 	set: boolean
 	/**
-	 * The job runs on another provider's key, so this key's own state is unknown (Ask Buna falls
-	 * back to OpenAI when OpenRouter is unset; setupStatus reports the two together).
+	 * What the badge says about this key. "unknown" when the server cannot tell: setupStatus reports
+	 * OpenRouter and OpenAI together (`agentKeySet`), so with OpenAI set this key could be either.
 	 */
-	covered?: { pill: string; line: string }
+	state: "set" | "not-set" | "unknown"
+	/** Said in place of the usual line when the key's state needs explaining. */
+	line?: string
 	/** More server settings the provider needs, each with why (the backend reports only the key). */
 	also?: { note: string; command: string }[]
 }
 
-const card = (fields: Omit<KeyCard, "command" | "set">, set: boolean): KeyCard => ({
+const card = (fields: Omit<KeyCard, "command" | "set" | "state">, set: boolean): KeyCard => ({
 	...fields,
 	set,
+	state: set ? "set" : "not-set",
 	command: `npx convex env set ${fields.envName} <your key>`,
 })
 
@@ -141,10 +144,8 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 			),
 			...(onOpenAi
 				? {
-						covered: {
-							pill: "Ask Buna is on",
-							line: "Ask Buna runs on OpenRouter when its key is set, otherwise on your OpenAI key. To use OpenRouter, run this where you deployed Buna.",
-						},
+						state: "unknown" as const,
+						line: "Your OpenAI key is set, and the server reports the two together, so Buna can't tell whether this key is set too. To set it, run this where you deployed Buna.",
 					}
 				: {}),
 		},

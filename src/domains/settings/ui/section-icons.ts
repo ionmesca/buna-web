@@ -10,6 +10,6 @@ export const SECTION_ICON: Record<SettingsSection, IconName> = {
 	"connected-apps": "apps",
 	setup: "listNumbers",
 	keys: "key",
-	email: "send",
+	email: "email",
 	"delete-account": "delete",
 }

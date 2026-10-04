@@ -18,6 +18,23 @@ export async function copyText(text: string, done = "Copied"): Promise<boolean> 
 }
 
 /** Monospace text with a Copy button: an address, a command, a prompt. Never a secret on screen. */
+/** Keeps each placeholder ("<your key>") on one line: a command that breaks inside one reads as
+ *  two words. Only the display; the copied text is the command as given. */
+function KeepPlaceholders({ text }: { text: string }) {
+	let at = 0
+	return text.split(/(<[^<>]+>)/).map((part) => {
+		const key = `${at}`
+		at += part.length
+		return /^<[^<>]+>$/.test(part) ? (
+			<span key={key} className="whitespace-nowrap">
+				{part}
+			</span>
+		) : (
+			part
+		)
+	})
+}
+
 export function CopyField({
 	text,
 	label,
@@ -47,7 +64,7 @@ export function CopyField({
 				// A scrolling box takes focus so a keyboard can scroll it.
 				tabIndex={scrolls ? 0 : undefined}
 			>
-				{text}
+				<KeepPlaceholders text={text} />
 			</code>
 			<Button
 				variant="quiet"

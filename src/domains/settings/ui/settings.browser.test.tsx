@@ -69,6 +69,16 @@ describe("who sees This Buna", () => {
 		await openAi.getByRole("button", { name: "Copy the OpenAI command" }).click()
 		expect(clipboard).toEqual(["npx convex env set OPENAI_API_KEY <your key>"])
 	})
+
+	test("with OpenAI set, the OpenRouter badge says its key is unknown, and the line says why", async () => {
+		const { screen } = await open("keys", { keys: { agent: true, voice: true } })
+		const openRouter = screen.getByRole("region", { name: "OpenRouter" })
+		await expect.element(openRouter.getByText("Unknown", { exact: true })).toBeVisible()
+		await expect
+			.element(openRouter.getByText(/^Your OpenAI key is set, and the server reports the two/))
+			.toBeVisible()
+		await expect.element(openRouter.getByText("Set on the server")).not.toBeInTheDocument()
+	})
 })
 
 describe("household", () => {
@@ -336,12 +346,17 @@ describe("account and setup", () => {
 	})
 
 	test("skipping email counts it done, and Undo brings it back", async () => {
+		// The Setup page says the count in its intro, once: the Plan card's own header (its title
+		// and "Only you can see this") would only repeat the page.
 		const { screen } = await open("setup")
-		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+		const intro = (done: number) =>
+			screen.getByText(`What this Buna needs to work fully. ${done} of 5 done.`)
+		await expect.element(intro(2)).toBeVisible()
+		await expect.element(screen.getByText(/Only you can see this/)).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Skip" }).click()
-		await expect.element(screen.getByText("3 of 5 done. Only you can see this.")).toBeVisible()
+		await expect.element(intro(3)).toBeVisible()
 		await page.getByRole("button", { name: "Undo" }).click()
-		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+		await expect.element(intro(2)).toBeVisible()
 	})
 
 	test("the phone list names the household and links each section", async () => {

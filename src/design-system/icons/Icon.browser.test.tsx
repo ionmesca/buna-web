@@ -20,12 +20,12 @@ describe("<Icon>", () => {
 		expect(named?.getAttribute("aria-label")).toBe("Plan")
 	})
 
-	it("swaps to the Fill glyph when active, and stays Regular when native has no Fill", async () => {
+	it("swaps to the Fill glyph when active, and stays Regular when the icon has no Fill", async () => {
 		const { container } = await render(
 			<p>
 				<Icon name="plan" />
 				<Icon name="plan" active />
-				<Icon name="delete" active />
+				<Icon name="copy" active />
 			</p>,
 		)
 		const [rest, active, noFill] = container.querySelectorAll("svg")
