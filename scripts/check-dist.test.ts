@@ -78,6 +78,16 @@ describe("check-dist", () => {
 		).toEqual(["source-map-missing dist/assets/index.js"])
 	})
 
+	test("the bundler's own runtime chunk has no source of ours, so it needs no map", () => {
+		expect(
+			rules([
+				{ path: "index.html", text: html() },
+				...chunk("assets/index.js", ["../../src/main.tsx"]),
+				{ path: "assets/rolldown-runtime-CbXtAM7H.js", text: "" },
+			]),
+		).toEqual([])
+	})
+
 	test("lazy rooms stay out of the first chunk but may ship in their own", () => {
 		const files = [
 			{ path: "index.html", text: html("assets/vendor.js") },
@@ -104,6 +114,7 @@ describe("check-dist", () => {
 				"../../src/app/catalog.ts",
 				"../../src/domains/voice/index.ts",
 				"../../src/domains/voice/actions.ts",
+				"../../src/domains/voice/status.ts",
 				"../../src/domains/cook/actions/start.ts",
 			]),
 		]

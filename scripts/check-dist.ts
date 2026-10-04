@@ -18,7 +18,9 @@ const NOT_SHIPPED =
 export const LAZY_ROOMS = ["cook", "chat", "voice", "settings", "onboarding"] as const
 const LAZY_ROOM_SOURCE = new RegExp(`(^|/)src/domains/(${LAZY_ROOMS.join("|")})/(.+)$`)
 /** What a lazy room may put in the first chunk: its interface and its action metadata (PLAN 1.8). */
-const ROOM_METADATA = /^(index|actions)\.tsx?$|^actions\//
+// A room may load up front only its interface, its action metadata, and its live status (the shell
+// shows a call on the + circle before the voice room loads).
+const ROOM_METADATA = /^(index|actions|status)\.tsx?$|^actions\//
 
 interface SourceMap {
 	sources?: string[]
@@ -43,7 +45,11 @@ export function findDistViolations(files: SourceFile[], canaries: string[]): Vio
 
 		// Bundled chunks live in assets/; files copied from public/ (config.js) have no map by design.
 		if (file.path.startsWith("assets/") && file.path.endsWith(".js")) {
-			if (!byPath.has(`${file.path}.map`))
+			// The bundler's own runtime helpers carry no source of ours, so they have nothing to map.
+			if (
+				!byPath.has(`${file.path}.map`) &&
+				!/^assets\/rolldown-runtime-[\w-]+\.js$/.test(file.path)
+			)
 				flag("source-map-missing", "no source map; build.sourcemap must stay on.")
 			for (const source of sourcesOf(file.path))
 				if (NOT_SHIPPED.test(source))
