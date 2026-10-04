@@ -209,6 +209,19 @@ describe("Chat", () => {
 		expect(page.getByTestId("holder").element().scrollTop).toBe(0)
 	})
 
+	test("a taller composer stack (a call's pill) keeps a thread read to the end at its end", async () => {
+		await mount()
+		const scroller = conversation().element().parentElement as HTMLElement
+		const atEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= 1
+		expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight)
+		await expect.poll(atEnd).toBe(true)
+		const field = page.getByRole("textbox", { name: "Ask Buna" }).element() as HTMLElement
+		const pill = document.createElement("div")
+		pill.style.height = "120px"
+		field.closest("form")?.before(pill)
+		await expect.poll(atEnd).toBe(true)
+	})
+
 	test("words a check refuses before sending come back to the field", async () => {
 		await mount()
 		const field = page.getByRole("textbox", { name: "Ask Buna" })

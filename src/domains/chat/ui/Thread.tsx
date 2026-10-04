@@ -108,6 +108,19 @@ export function Thread({
 		const el = target()
 		if (el && pinned.current && rows.length > 0) el.scrollTop = el.scrollHeight
 	}, [rows])
+	// A taller composer stack (a call's pill arriving) shrinks this scroller, or lengthens the page,
+	// without a scroll event: hold the end for a reader who was there, so the newest row stays seen.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: target() reads the same scroll mode
+	useEffect(() => {
+		const watched = scroll === "page" ? document.body : scroller.current
+		if (!watched || typeof ResizeObserver === "undefined") return
+		const observer = new ResizeObserver(() => {
+			const el = target()
+			if (el && pinned.current) el.scrollTop = el.scrollHeight
+		})
+		observer.observe(watched)
+		return () => observer.disconnect()
+	}, [scroll])
 	return (
 		<div
 			ref={scroller}
