@@ -1,0 +1,124 @@
+// The Read page's writes, end to end on the fake backend through the runner.
+import { expect, test } from "vitest"
+import { createRegistry, createRunner, undoRun } from "@/actions"
+import { api, type Id } from "@/backend"
+import { createFakeBackend } from "@/backend/fake"
+import { createScreenContext } from "@/context"
+import { seedHousehold } from "../../../fixtures/household"
+import { seedRecipes } from "../../../fixtures/household/recipe"
+import { recipeActions } from "./index"
+
+const NOW = new Date(2026, 9, 4, 18, 0).getTime()
+
+function setup() {
+	const fake = createFakeBackend({ now: () => NOW })
+	const recipes = seedRecipes(fake.db, seedHousehold(fake.db), NOW)
+	const screen = createScreenContext()
+	const visited: string[] = []
+	const runner = createRunner({
+		registry: createRegistry([...recipeActions, undoRun]),
+		client: fake.client,
+		screen,
+		navigate: (to) => visited.push(to),
+	})
+	const listed = () =>
+		fake.db
+			.all("shoppingItems")
+			.filter((row) => row.archivedAt === undefined)
+			.map((row) => [row.displayName, row.amount, row.unit ?? null])
+	return { fake, recipes, screen, runner, visited, listed }
+}
+
+test("Mark as made writes one cook log and counts it on the recipe, even when retried", async () => {
+	const { fake, recipes, runner } = setup()
+	const watch = fake.client.watchQuery(api.recipes.getById, {
+		id: recipes.stew as Id<"recipes">,
+		includeDeleted: true,
+	})
+	watch.onUpdate(() => {})
+	await fake.settle()
+	const release = fake.hold()
+	const pending = runner.run(
+		"add_cook_log",
+		{ recipeId: recipes.stew },
+		{ source: "pointer", operationId: "op-1" },
+	)
+	await expect.poll(() => (watch.localQueryResult() as { timesMade: number }).timesMade).toBe(4)
+	release()
+	expect(await pending).toMatchObject({ ok: true, summary: "Marked as made" })
+	const again = await runner.run(
+		"add_cook_log",
+		{ recipeId: recipes.stew },
+		{ source: "pointer", operationId: "op-1" },
+	)
+	expect(again).toMatchObject({ ok: true })
+	expect(fake.db.all("cookLogs").filter((row) => row.recipeId === recipes.stew)).toHaveLength(4)
+	expect(fake.db.get(recipes.stew)?.timesMade).toBe(4)
+})
+
+test("Add missing puts what the pantry lacks on the list, scaled to the servings, and Undo takes it back", async () => {
+	const { fake, recipes, runner, listed } = setup()
+	const added = await runner.run(
+		"add_missing_to_list",
+		{ recipeId: recipes.stew, servings: 2 },
+		{ source: "pointer" },
+	)
+	expect(added).toMatchObject({ ok: true, summary: "Added 5 to shopping list" })
+	expect(listed()).toEqual([
+		["Onion", 0.5, null],
+		["Chickpeas", 1, "cans"],
+		["Vegetable stock", 0.5, "cup"],
+		["Spinach", 100, "g"],
+		["Lemon", 0.5, null],
+	])
+	if (!added.ok || !added.runId) throw new Error("no run id to undo")
+	expect(await runner.run("undo_run", { runId: added.runId }, { source: "pointer" })).toMatchObject(
+		{
+			ok: true,
+		},
+	)
+	await fake.settle()
+	expect(listed()).toEqual([])
+})
+
+test("Add missing retried under the same intent restates the list instead of doubling it", async () => {
+	const { recipes, runner, listed } = setup()
+	const first = { source: "pointer" as const, operationId: "op-cart" }
+	await runner.run("add_missing_to_list", { recipeId: recipes.stew }, first)
+	await runner.run("add_missing_to_list", { recipeId: recipes.stew }, first)
+	expect(listed()).toHaveLength(5)
+})
+
+test("a + tile acts on the recipe on screen, and stands down for a planned meal", async () => {
+	const { recipes, screen, runner, listed } = setup()
+	const stop = screen.publish("recipe", {
+		phase: "cook",
+		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", missing: 5 },
+	})
+	expect(await runner.run("add_missing_to_list", {}, { source: "plus" })).toMatchObject({
+		ok: true,
+	})
+	expect(listed()).toHaveLength(5)
+	stop()
+	screen.publish("recipe", {
+		phase: "cook",
+		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", slotId: "s1", missing: 5 },
+	})
+	expect(await runner.run("add_missing_to_list", {}, { source: "plus" })).toMatchObject({
+		ok: false,
+	})
+})
+
+test("opening a recipe goes to its Read page, with the meal it came from", async () => {
+	const { runner, visited } = setup()
+	await runner.run(
+		"open_recipe",
+		{ recipeId: "recipes_7", slotId: "s1", dishId: "d1" },
+		{ source: "pointer" },
+	)
+	await runner.run("plan_recipe", { recipeId: "recipes_7" }, { source: "pointer" })
+	expect(visited).toEqual([
+		"/recipes/recipes_7?slot=s1&dish=d1",
+		"/recipes/recipes_7?sheet=add-to-plan",
+	])
+})
