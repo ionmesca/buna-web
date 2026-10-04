@@ -25,12 +25,12 @@ export function PhoneHero({ title, imageUrl }: { title: string; imageUrl?: strin
 	)
 }
 
-/** Desktop: the picture beside the title; 160 by 120 in a pane, up to 440 wide on a page. */
+/** Desktop: the picture beside the title; 160 by 120 in a pane, 3:2 up to 420 wide on a page. */
 export function FramedHero(props: { title: string; imageUrl?: string; className?: string }) {
 	return (
 		<ImageFrame
 			className={cn(
-				"h-[120px] w-[160px] rounded-card @min-[900px]/read:aspect-4/3 @min-[900px]/read:h-auto @min-[900px]/read:w-full @min-[900px]/read:max-w-[440px]",
+				"h-[120px] w-[160px] rounded-card @min-[900px]/read:aspect-3/2 @min-[900px]/read:h-auto @min-[900px]/read:w-full @min-[900px]/read:max-w-[420px]",
 				props.className,
 			)}
 		>

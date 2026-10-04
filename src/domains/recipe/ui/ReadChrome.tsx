@@ -57,13 +57,11 @@ export function BackLink({
 export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
 	return (
 		<p className="flex min-w-0 items-center gap-xs text-subtitle-strong text-label-primary">
-			{back ? (
-				<>
-					<BackLink back={back} />
-					<span aria-hidden className="text-label-secondary">
-						›
-					</span>
-				</>
+			{back ? <BackLink back={back} /> : null}
+			{back && title ? (
+				<span aria-hidden className="text-label-secondary">
+					›
+				</span>
 			) : null}
 			{title ? <span className="truncate">{title}</span> : null}
 		</p>

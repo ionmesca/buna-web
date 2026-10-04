@@ -90,7 +90,7 @@ export function UnitsMenu({ scope, lens, onPick, desktop, trigger }: UnitsMenuPr
 							>
 								<Choice label={option.label} detail={option.detail} />
 								{option.lens === lens ? (
-									<Icon name="check" size="lg" className="text-label-primary" />
+									<Icon name="check" className="text-selection-mark" />
 								) : null}
 							</DrawerClose>
 						))}
