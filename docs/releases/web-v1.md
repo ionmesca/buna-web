@@ -30,3 +30,46 @@ gpt-6-astra, read-only, four rounds:
 3. `339bd4c`: do not promote. `--deployment=<name>` reached the CLI; one destructuring false positive;
    one scan edge. Fixed in `f813c97`.
 4. `f813c97`: promote.
+
+## 2. The web app, end to end, for the private preview
+
+- Date: 2026-10-04
+- `main` fast-forwarded from `f813c97` to the commit that adds this entry, on top of `c6bd90c`.
+- Holds every package on `release/web-v1`:
+  - the session (owner claim, sign-in, invites)
+  - onboarding
+  - Plan (list and grid)
+  - Shopping
+  - Library and collections
+  - recipe Read, Cook and Done
+  - Chat, voice and the + sheet
+  - Settings and self-host setup
+  - shortcuts and the palette
+  - the PWA
+- The release-review fixes (rounds 2 and 3) and the polish pass for every room are included, along with the class-merge tables compiled at token generation (first load -5 KB).
+
+### Checks on c6bd90c
+
+| Check | Result |
+| --- | --- |
+| `bun run check` | exit 0, 1575 unit tests |
+| `bun run check:ds` | exit 0, 97 story and 327 browser tests |
+| `bun run check-dist` | first load 215.3 KB of 220 KB |
+| `bun run test:e2e` (seeded lane) | 127 passed, 1 failed. Journey 1 on iPhone WebKit timed out after the dev server failed to load a module under machine load. A rerun of the journeys on iPhone WebKit ×3 passed 24 of 24. |
+| `bun run test:e2e:pristine` | 15 passed |
+| `bun run test:contract` | 36 passed |
+
+### Review
+
+gpt-6-astra, read-only:
+- Whole release at `b127443` (xhigh): FIX FIRST.
+  - P1: onboarding imports did not capture the household.
+  - P2: text fields lost their focus outline in forced colors.
+- Both were fixed on `fix/release-r3`.
+- Delta `b127443..c6bd90c`: no new P0 to P2, MERGE.
+
+Every merged branch had its own Astra pass. The per-branch verdicts are recorded in the merge commit messages.
+
+### Known limits
+
+- Voice: listed in `docs/decisions/2026-10-04-s9-voice-scope.md`.
