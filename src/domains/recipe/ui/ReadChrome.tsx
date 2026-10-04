@@ -1,7 +1,15 @@
 // The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
-// circle over a photo, the calm card circle over a plate), the body clearing the floating bar.
-// Desktop: the sticky 48 px bar and a body measured from the page's own width.
-import type { ComponentProps, MouseEvent, ReactNode } from "react"
+// circle over a photo, the calm card circle over a plate and once the photo has scrolled away),
+// the body clearing the floating bar. Desktop: the sticky 48 px bar and a body measured from the
+// page's own width.
+import {
+	type ComponentProps,
+	type MouseEvent,
+	type ReactNode,
+	useEffect,
+	useRef,
+	useState,
+} from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -9,11 +17,14 @@ import { type BarModel, DesktopReadBar } from "./ReadBar"
 import type { ReadBack } from "./read-page-props"
 
 const CIRCLE =
-	"grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+	"grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full transition-[scale,background-color,color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+const CARD_FACE =
+	"bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
+// Over a photo the scrim face, until the photo scrolls away (PhonePage marks its nav row `data-past`).
 const circleFace = (overPhoto: boolean) =>
 	overPhoto
-		? "bg-scrim-photo text-ink-on-solid"
-		: "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
+		? "bg-scrim-photo text-ink-on-solid group-data-[past]/nav:bg-card group-data-[past]/nav:text-label-primary group-data-[past]/nav:shadow-[var(--shadow-hairline),var(--shadow-detached)]"
+		: CARD_FACE
 
 /** Back to the room: a real link (new tab, copy address) whose plain click runs the host's go. */
 export function BackLink({
@@ -93,6 +104,20 @@ export function MenuTrigger({
 	)
 }
 
+/** Whether the hero's photo has scrolled out from under the circles (whichever element scrolls). */
+function usePastHero() {
+	const sentinel = useRef<HTMLDivElement>(null)
+	const [past, setPast] = useState(false)
+	useEffect(() => {
+		const node = sentinel.current
+		if (!node || typeof IntersectionObserver === "undefined") return
+		const observer = new IntersectionObserver(([entry]) => setPast(!entry?.isIntersecting))
+		observer.observe(node)
+		return () => observer.disconnect()
+	}, [])
+	return { sentinel, past }
+}
+
 export function PhonePage(props: {
 	hero: ReactNode
 	back?: ReactNode
@@ -101,12 +126,21 @@ export function PhonePage(props: {
 	busy?: boolean
 	children: ReactNode
 }) {
+	const { sentinel, past } = usePastHero()
 	return (
 		<article
 			aria-busy={props.busy || undefined}
 			className="@container/read relative min-h-dvh bg-background"
 		>
-			<div className="pointer-events-none sticky top-0 z-20 h-0">
+			<div
+				ref={sentinel}
+				aria-hidden
+				className="pointer-events-none absolute top-0 h-[200px] w-px"
+			/>
+			<div
+				data-past={past || undefined}
+				className="group/nav pointer-events-none sticky top-0 z-20 h-0"
+			>
 				<div className="flex items-center justify-between px-xl pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
 					{props.back ?? <span />}
 					{props.menu}
