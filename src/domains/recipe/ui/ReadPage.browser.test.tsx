@@ -273,6 +273,29 @@ test("the cart adds what the pantry lacks, then stands down; the recipe is on sc
 	expect(harness.screen.read().data.recipe).toMatchObject({ missing: 0 })
 })
 
+test("an add that stops partway, and can't be taken back, keeps the cart for the rest", async () => {
+	const handlers = withRecipeNeighbours(fakeHandlers)
+	const addItem = handlers["shoppingItems:addItem"]
+	let adds = 0
+	handlers["shoppingItems:addItem"] = (ctx, args) => {
+		adds += 1
+		if (adds === 3) throw new Error("The list is unreachable.")
+		return addItem?.(ctx, args)
+	}
+	handlers["changeLog:undoRunPublic"] = () => {
+		throw new Error("The change log is unreachable.")
+	}
+	harness = readHarness({ handlers })
+	const screen = await open(harness.recipes.stew)
+	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	await cart.click()
+	await expect
+		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
+		.toBe("Added 2 of 5 to shopping list")
+	await expect.element(cart).toBeVisible()
+	expect(harness.fake.db.all("shoppingItems")).toHaveLength(2)
+})
+
 test("on the phone the menu is a drawer with the same rows, over the hero's circles and the bar", async () => {
 	await page.viewport(PHONE.width, PHONE.height)
 	const screen = await open(harness.recipes.stew)

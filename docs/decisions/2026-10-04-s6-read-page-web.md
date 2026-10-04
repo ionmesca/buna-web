@@ -42,7 +42,10 @@
 11. **Honest gaps over dead controls.** Add to plan (`plan_recipe`, its + tile and menu row) stays
     off until the when-picker exists. Add missing is all or nothing: a line that fails takes the
     landed lines back under their run, since a failure carries no Undo; if they can't be taken
-    back, it says "Added 2 of 5 to shopping list" with Undo. A read that fails after the page
+    back, it says "Added 2 of 5 to shopping list" with Undo and the cart stays for the rest (native
+    brings the offer back on any failure; a re-tap restates what landed, BUN-383). After an Undo
+    from the toast the cart stays down until the page reopens: native's toast has no Undo, and the
+    page has no way to hear about an undo yet. A read that fails after the page
     loaded keeps the page, its gathered rows and servings (also while Retry reloads), with
     "Couldn't refresh this recipe." and Retry.
 

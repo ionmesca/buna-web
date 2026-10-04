@@ -37,6 +37,9 @@ async function share(recipe: Recipe) {
 	}
 }
 
+const isPartial = (data: unknown) =>
+	typeof data === "object" && data !== null && "partial" in data && data.partial === true
+
 export function useReadActions(input: {
 	recipe: Recipe
 	plan?: ReadPlan
@@ -70,7 +73,8 @@ export function useReadActions(input: {
 			recipeId: recipe.id,
 			servings: state.servings,
 		})
-		if (!result.ok) state.setAdded(false)
+		// Native's any-failure revert: the offer comes back, and a re-tap restates what landed (BUN-383).
+		if (!result.ok || isPartial(result.data)) state.setAdded(false)
 	}
 	const missing = input.missing ?? 0
 	const model: BarModel = {

@@ -129,7 +129,11 @@ test("when the landed lines can't be taken back either, Add missing says how man
 		{ recipeId: recipes.stew },
 		{ source: "pointer" },
 	)
-	expect(result).toMatchObject({ ok: true, summary: "Added 2 of 5 to shopping list" })
+	expect(result).toMatchObject({
+		ok: true,
+		summary: "Added 2 of 5 to shopping list",
+		data: { partial: true },
+	})
 	expect(result.ok && result.runId).toBeTruthy()
 	expect(listed()).toHaveLength(2)
 })

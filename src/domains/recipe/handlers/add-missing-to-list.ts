@@ -75,11 +75,13 @@ const handler: ActionHandler<Input> = {
 			)
 			const result = "thrown" in raw ? raw : readWriteResult(raw.answer)
 			if ("thrown" in result || !result.ok) {
-				// The lines that landed stay only if they can't be taken back: then say so, with Undo.
+				// The lines that landed stay only if they can't be taken back: then say so, with Undo,
+				// and mark it partial so the page keeps the offer for the rest.
 				if (!(await rollBack(ctx, runId)) && runId)
 					return {
 						ok: true,
 						summary: `Added ${added} of ${missing.length} to shopping list`,
+						data: { partial: true },
 						runId,
 					}
 				if ("thrown" in result) throw result.thrown
