@@ -166,7 +166,7 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 
 /** Content fades into the page colour before it reaches the floating bar (native EdgeScrim): solid
  *  up to the bar's lower edge, clear 56 px above its top. Under reduced transparency the glass is
- *  solid, so the fade is all that is needed. */
+ *  solid and the fade closes: page colour up to the bar's top, nothing showing between the pieces. */
 function EdgeDissolve() {
 	return (
 		<div
@@ -176,6 +176,8 @@ function EdgeDissolve() {
 				"pointer-events-none fixed inset-x-0 bottom-0 z-20 [view-transition-name:chrome-dissolve]",
 				"h-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)+3.5rem)]",
 				"bg-[linear-gradient(to_top,var(--color-background)_calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)),transparent)]",
+				// Reduced transparency: no fade at all. Solid up to the bar's top, gaps included.
+				"[@media(prefers-reduced-transparency:reduce)]:bg-[linear-gradient(to_top,var(--color-background)_calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--chrome-height)),transparent_0)]",
 			)}
 		/>
 	)
