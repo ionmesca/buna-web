@@ -1,7 +1,29 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { RoutePlaceholder } from "@/shell/RoutePlaceholder"
+import { parseShoppingSearch, ShoppingScreen, type ShoppingSearch } from "@/domains/shopping"
+import { useFrame } from "@/shell/frame"
+import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// Stub (P1). S4 takes this route: /shopping?tab=groceries|pantry&group=aisle|recipe
+// /shopping?tab=groceries|pantry&group=aisle|recipe (+ ?sheet=add-item|add-pantry from the "+" tiles).
 export const Route = createFileRoute("/shopping/")({
-	component: () => <RoutePlaceholder title="Shopping" note="Groceries and the Pantry show here." />,
+	validateSearch: (search: Record<string, unknown>): ShoppingSearch => parseShoppingSearch(search),
+	component: Shopping,
 })
+
+function Shopping() {
+	const search = Route.useSearch()
+	const navigate = Route.useNavigate()
+	const frame = useFrame()
+	return (
+		<ShoppingScreen
+			search={search}
+			onSearch={(patch) =>
+				void navigate({
+					search: (current) => parseShoppingSearch({ ...current, ...patch }),
+					replace: true,
+				})
+			}
+			frame={frame}
+			Frame={ScreenFrame}
+		/>
+	)
+}

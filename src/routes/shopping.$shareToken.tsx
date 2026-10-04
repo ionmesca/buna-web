@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { BarePlaceholder } from "@/shell/RoutePlaceholder"
+import { SharedListScreen } from "@/domains/shopping"
 
-// Stub (P1). S4 takes this route: the public, read-only shared list.
+// The public, read-only list behind a Share link: outside the frame, no session needed.
 export const Route = createFileRoute("/shopping/$shareToken")({
-	component: () => <BarePlaceholder title="Shopping list" />,
+	component: SharedList,
 })
+
+function SharedList() {
+	const { shareToken } = Route.useParams()
+	return <SharedListScreen shareToken={shareToken} />
+}
