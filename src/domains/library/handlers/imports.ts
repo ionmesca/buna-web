@@ -1,11 +1,12 @@
-// Import writes: start one (a link or recipe text), stop one, try one again. `createJob` answers
+// Import writes: start one (a link or recipe text), stop one, try one again. A start from a form
+// carries the household that form opened in. `createJob` answers
 // in-band: a new or joined job, a recipe the Library already has, or a refusal (paused platform,
 // daily limit); refusals become failures with the backend's own calm sentence.
 import type { z } from "zod"
 import type { ActionHandler, Done } from "@/actions"
 import { api, type Id, type OptimisticLocalStore } from "@/backend"
 import { createJobResultSchema } from "@/backend/schemas/library"
-import type { importJobInput, importRecipeInput } from "../inputs"
+import type { importIntoHouseholdInput, importJobInput } from "../inputs"
 
 const visible = api.importJobs.getVisibleJobs
 type Row = Record<string, unknown> & { _id?: unknown }
@@ -19,9 +20,12 @@ function editJobs(store: OptimisticLocalStore, edit: (rows: Row[]) => Row[]) {
 
 const asJob = (id: string) => id as Id<"importJobs">
 
-export const start: ActionHandler<z.output<typeof importRecipeInput>> = {
+/** import_recipe (an agent: the current household) and import_into_household (the sheet's). */
+export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 	async run(ctx, input): Promise<Done> {
 		const raw = await ctx.backend.mutation(api.importJobs.createJob, {
+			// The household the form named when it opened, never whichever is current at submit.
+			...(input.householdId ? { householdId: input.householdId } : {}),
 			url: input.url,
 			preExtractedText: input.preExtractedText,
 			...(input.url ? {} : { intakeContext: "manual_text" as const }),

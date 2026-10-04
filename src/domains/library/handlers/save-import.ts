@@ -13,7 +13,11 @@ type Input = z.output<typeof saveImportInput>
 const handler: ActionHandler<Input> = {
 	async run(ctx, input) {
 		const jobId = input.jobId as Id<"importJobs">
-		const review = readImportReview(await ctx.backend.query(api.importJobs.getJob, { jobId }))
+		// The household the review opened in: a switch in another tab never moves the save.
+		const scope = input.householdId ? { householdId: input.householdId } : {}
+		const review = readImportReview(
+			await ctx.backend.query(api.importJobs.getJob, { jobId, ...scope }),
+		)
 		if (review.status === "saved") return { ok: true, summary: "Recipe saved to your library" }
 		if (review.status !== "review" || !review.extracted)
 			return {
@@ -24,6 +28,7 @@ const handler: ActionHandler<Input> = {
 		const data = editedData(review.extracted, { ...input, servings: input.servings ?? null })
 		const raw = (await ctx.backend.mutation(api.importJobs.saveImportedRecipe, {
 			jobId,
+			...scope,
 			// The extraction's own fields ride through unchanged (validated by the backend).
 			editedData: data as never,
 		})) as { recipeId?: unknown; slug?: unknown }

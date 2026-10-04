@@ -24,16 +24,21 @@ export const Route = createFileRoute("/library/")({
 function Library() {
 	const current = Route.useSearch()
 	const navigate = Route.useNavigate()
+	// Back, Forward or a link that leaves an edited review asks first, in the editor's own words.
+	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.
+	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(current.review))
 	return (
 		<libraryScreens.Library
 			Frame={ScreenFrame}
 			search={current}
+			leaveGuard={leaveGuard}
 			// Opening a sheet or a review is a step Back can undo; typing, filtering and the view
 			// toggle replace the entry.
 			onSearch={(next) =>
 				void navigate({
 					search: next,
 					replace: next.sheet === current.sheet && next.review === current.review,
+					ignoreBlocker: true,
 				})
 			}
 		/>

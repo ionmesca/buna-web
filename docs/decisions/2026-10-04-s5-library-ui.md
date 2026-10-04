@@ -57,6 +57,36 @@
 13. **The routes render `libraryScreens`** (`Library`, `Collection`, `Imports`, `Activity`), one
     export instead of four, so the domain index stays within its 12. Each screen takes the shell's
     `ScreenFrame` as `Frame`.
+14. **An import belongs to the household its form opened in** (release review 2, P1). The import
+    sheet (link, many links, told text) and the review capture the household the first time it
+    is known and send it as `householdId`. Nothing leaves before then: Import stays disabled and
+    the review's read waits (starting unscoped and re-reading scoped would remount the editor).
+    If the household can't be read, both say so with Retry instead of waiting forever.
+    The sheet runs `import_into_household` (people only, `agent: false`, `householdId` required),
+    because the MCP-named `import_recipe` must keep the MCP tool's own fields
+    (src/app/catalog.test.ts); `save_import` has no MCP twin and takes `householdId` itself. If
+    the person's current household changes in another tab, the form refuses in words and keeps
+    what was typed: "You switched to {to} in another tab, so nothing was imported. Close this and
+    open it again to import into {to}." / "…so this wasn't saved. Switch back to {from} to save
+    it." Agents use `import_recipe` in the current household, as the MCP tool does. The fake
+    backend scopes jobs, reads, saves, stops, retries and the list to the named or default
+    household, strictly: a job that names no household belongs to none. Its duplicate checks
+    (a saved recipe, an open import of the same link) look only inside that household too.
+15. **Links a bulk import refused stay in the sheet** (release review 2, P2). The sheet stays
+    open with only those links in the field and each one's own reason under it ("1 link wasn't
+    imported. It's still here to try again."); the rest import as before. A link whose answer was
+    lost on the way back (outcome `unknown`) may already be in, so it is not offered again as a
+    refusal: the notice lists it under "We lost the answer for 1 link, so it may have been
+    imported. Check Imports before you try it again.", and the field keeps only the confirmed
+    refusals. Its Open Imports link shows only once no refusal waits in the field, because
+    following it closes the sheet and would drop them.
+16. **Back never drops review edits silently** (release review 2, P2), on `/library` and
+    `/library/imports` alike (`libraryScreens.useReviewLeaveGuard`). While an edited review is
+    open, Back, Forward or a link away is blocked at once and the editor asks its own "Discard
+    your edits?"; Cancel stays, Discard edits makes the asked-for move past the blocker. The
+    blocker never waits on the answer, so a second Back while the question is up cannot tangle
+    history; a jump of several entries is replayed as the same jump, a link as the same link. The Library's own Save, Close and Discard pass by. Closing or reloading the tab with
+    edits gets the browser's own prompt.
 
 ## Gaps
 

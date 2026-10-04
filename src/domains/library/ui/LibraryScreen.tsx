@@ -24,6 +24,7 @@ import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
 import { LibraryToolbar } from "./LibraryToolbar"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
 import { cleanSearch, filterOf, filterSearch, type LibrarySearch } from "./search"
 
@@ -35,6 +36,8 @@ export interface LibraryScreenProps {
 	onSearch(next: LibrarySearch): void
 	/** The shell's frame; the Library puts its Activity door in the frame's actions. */
 	Frame?: FrameComponent
+	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
+	leaveGuard?: LeaveGuard
 }
 
 /** The Activity door (native's history button in the Library's top bar). */
@@ -60,7 +63,7 @@ function useEnsureTrial() {
 	}, [run])
 }
 
-export function LibraryScreen({ search, onSearch, Frame }: LibraryScreenProps) {
+export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
 	useEnsureTrial()
 	const library = useLibrary()
 	const [filtersOpen, setFiltersOpen] = useState(false)
@@ -114,6 +117,7 @@ export function LibraryScreen({ search, onSearch, Frame }: LibraryScreenProps) {
 			<LibrarySheets
 				search={search}
 				onSearch={set}
+				leaveGuard={leaveGuard}
 				importMode={importMode}
 				picking={picking}
 				onPicked={() => setPicking(null)}

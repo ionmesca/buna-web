@@ -80,8 +80,14 @@ export function useImports(): Loadable<ImportJob[]> {
 	return useBackendQuery(importsSpec)
 }
 
-const jobSpec = <T>(jobId: string | null, parse: (raw: unknown) => T) =>
-	jobId ? querySpec(api.importJobs.getJob, { jobId: jobId as Id<"importJobs"> }, parse) : "skip"
+const jobSpec = <T>(jobId: string | null, parse: (raw: unknown) => T, householdId?: string) =>
+	jobId
+		? querySpec(
+				api.importJobs.getJob,
+				{ jobId: jobId as Id<"importJobs">, ...(householdId ? { householdId } : {}) },
+				parse,
+			)
+		: "skip"
 
 /** One job, live; null once it is gone. */
 export function useImportJob(jobId: string): Loadable<ImportJob | null> {
@@ -91,9 +97,12 @@ export function useImportJob(jobId: string): Loadable<ImportJob | null> {
 	return job
 }
 
-/** The job with its extraction, for the review editor. */
-export function useImportReview(jobId: string | null): Loadable<ImportReview> {
-	return useBackendQuery(jobSpec(jobId, readImportReview))
+/** The job with its extraction, for the review editor; in the household it opened in, once known. */
+export function useImportReview(
+	jobId: string | null,
+	householdId?: string,
+): Loadable<ImportReview> {
+	return useBackendQuery(jobSpec(jobId, readImportReview, householdId))
 }
 
 const activityPages: PagedSpec<ActivityItem> = {

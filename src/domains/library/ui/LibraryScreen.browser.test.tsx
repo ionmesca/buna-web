@@ -6,10 +6,13 @@ import { useState } from "react"
 import { describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { api } from "@/backend"
+import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
 	type LibraryAppOptions,
 } from "../../../../fixtures/household/library-app"
+import { ImportSheet } from "./ImportSheet"
 import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
 import { RestOfLibrary } from "./RecipeGrid"
 
@@ -120,6 +123,119 @@ describe("Library", () => {
 		)
 		await screen.getByRole("button", { name: "Import" }).click()
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).toBeVisible()
+	})
+
+	test("a recipe told for one household is not imported after another tab switches; the words stay", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("The recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast. 2 slices bread. Toast and butter.")
+		const jobs = app.fake.db.all("importJobs").length
+		const cabin = seedSecondHousehold(app.fake.db, app.household)
+		await app.fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: cabin })
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect
+			.element(
+				screen.getByText(
+					"You switched to The cabin in another tab, so nothing was imported. Close this and open it again to import into The cabin.",
+				),
+			)
+			.toBeVisible()
+		await expect.element(told).toHaveValue("Buttered toast. 2 slices bread. Toast and butter.")
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("the sheet imports nothing until it knows its household, then imports there", async () => {
+		const app = createLibraryApp()
+		const { householdId, userIds } = app.household
+		// The moment before the backend answers whose household this is.
+		const membership = app.fake.db
+			.all("householdMembers")
+			.find((m) => m.userId === userIds.ana && m.householdId === householdId)
+		if (!membership) throw new Error("Ana is a member")
+		app.fake.db.delete(membership._id)
+		const screen = await render(
+			<app.Providers>
+				<ImportSheet open mode="text" onOpenChange={() => {}} />
+			</app.Providers>,
+		)
+		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		const importButton = screen.getByRole("button", { name: "Import", exact: true })
+		await expect.element(importButton).toBeDisabled()
+		app.fake.db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
+		await app.fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+		await expect.element(importButton).toBeEnabled()
+		await importButton.click()
+		await expect
+			.poll(() =>
+				app.fake.db.all("importJobs").filter((job) => job.preExtractedText === "Toast. Butter it."),
+			)
+			.toHaveLength(1)
+		const job = app.fake.db
+			.all("importJobs")
+			.find((row) => row.preExtractedText === "Toast. Butter it.")
+		expect(job?.householdId).toBe(householdId)
+	})
+
+	test("when the household can't be read, the sheet says so, and Retry lets it import", async () => {
+		const app = createLibraryApp()
+		app.fake.failQuery("households:getHousehold", new Error("offline"))
+		const screen = await render(
+			<app.Providers>
+				<ImportSheet open mode="text" onOpenChange={() => {}} />
+			</app.Providers>,
+		)
+		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		const importButton = screen.getByRole("button", { name: "Import", exact: true })
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect.element(importButton).toBeDisabled()
+		app.fake.failQuery("households:getHousehold", undefined)
+		await screen.getByRole("button", { name: "Retry" }).click()
+		await expect.element(importButton).toBeEnabled()
+	})
+
+	test("many links: refused ones stay with why, a lost answer says check Imports, the rest import", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "Paste many at once" }).click()
+		const links = screen.getByLabelText("Links", { exact: true })
+		await userEvent.type(
+			links,
+			"https://www.example.com/recipes/green-curry\nhttps://www.example.com/limit/pho\nhttps://www.example.com/recipes/ramen",
+		)
+		const jobs = app.fake.db.all("importJobs").length
+		// The green curry's import lands, and its answer is lost on the way back.
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import 3" }).click()
+		await expect
+			.element(screen.getByText("1 link wasn't imported. It's still here to try again."))
+			.toBeVisible()
+		const refused = screen.getByRole("listitem").filter({ hasText: "example.com/limit/pho" })
+		await expect
+			.element(refused.getByText("You've reached today's import limit. Try again tomorrow."))
+			.toBeVisible()
+		// Only the refusal waits to be tried again; the lost one may be in, so it says where to look.
+		await expect.element(links).toHaveValue("https://www.example.com/limit/pho")
+		await expect
+			.element(
+				screen.getByText(
+					"We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again.",
+				),
+			)
+			.toBeVisible()
+		const lost = screen.getByRole("listitem").filter({ hasText: "example.com/recipes/green-curry" })
+		await expect.element(lost).toBeVisible()
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs + 2)
+		// No way off the sheet while a refused link waits in the field: leaving would drop it.
+		expect(screen.getByRole("link", { name: "Open Imports" }).query()).toBeNull()
+
+		// With nothing left to try again, a lost answer points straight to Imports.
+		await userEvent.clear(links)
+		await userEvent.type(links, "https://www.example.com/recipes/laksa")
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect.element(links).toHaveValue("")
+		await screen.getByRole("link", { name: "Open Imports" }).click()
+		expect(app.navigations).toEqual(["/library/imports"])
 	})
 
 	test("the link sheet says when a paste is not a link, and opens many links at once", async () => {

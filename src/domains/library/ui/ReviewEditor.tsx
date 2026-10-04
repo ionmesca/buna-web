@@ -1,37 +1,28 @@
 // The review editor (native ImportReviewView, contract import-review.md): the last look at a
 // machine extraction before it joins the Library. Title, servings, ingredient lines and steps are
-// editable; the source is credited; what the extraction doubted is marked. Save runs `save_import`;
-// Close asks first only when there are edits to lose, and never touches the import itself.
-import { type RefObject, useEffect, useId, useMemo, useState } from "react"
-import { useRunAction } from "@/actions"
+// editable; the source is credited; what the extraction doubted is marked. Save runs `save_import`
+// for the household the review opened in; Close, Escape and Back ask first only when there are
+// edits to lose, and never touch the import itself.
+import { useId } from "react"
 import { resolveHref } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { FIELD } from "@/design-system/primitives/input"
-import type { ImportReview } from "../reads"
-import {
-	doubtfulRows,
-	draftFromExtraction,
-	draftProblem,
-	type Extraction,
-	keptLines,
-	reviewIssues,
-} from "../review"
+import { doubtfulRows, reviewIssues } from "../review"
 import { shortLabel } from "../rules"
 import type { ImportDraft, ImportIssue } from "../types"
 import { DOUBT_HINT, DOUBTED, ReviewLines } from "./ReviewLines"
+import { type ReviewDraftOptions, useReviewDraft } from "./review-draft"
+import { type CloseGuard, type LeaveGuard, useDiscardGuards } from "./review-guards"
 
-export interface ReviewEditorProps {
-	review: Omit<ImportReview, "extracted"> & { extracted: Extraction }
-	onClose(): void
-	onSaved?(saved: { recipeId: string; slug: string | null }): void
+export interface ReviewEditorProps extends ReviewDraftOptions {
 	closeGuard?: CloseGuard
+	leaveGuard?: LeaveGuard
 }
 
-/** Asked before the sheet around the editor closes: false while the discard question is up. */
-export type CloseGuard = RefObject<(() => boolean) | null>
+export type { CloseGuard, LeaveGuard } from "./review-guards"
 
 function SourceCredit({ url }: { url?: string }) {
 	if (!url) return null
@@ -140,56 +131,15 @@ function TitleAndServings({
 	)
 }
 
-/** The draft, whether it changed, and Save (runs `save_import`, then closes). */
-function useReviewDraft({ review, onClose, onSaved }: ReviewEditorProps) {
-	const initial = useMemo(() => draftFromExtraction(review.extracted), [review.extracted])
-	const [draft, setDraft] = useState<ImportDraft>(initial)
-	const save = useRunAction("save_import")
-	const problem = draftProblem(draft)
-	const onSave = async () => {
-		if (problem || save.pending) return
-		const ingredients = keptLines(draft.ingredients)
-		const steps = keptLines(draft.steps)
-		const result = await save.run({
-			jobId: review.jobId,
-			title: draft.title.trim(),
-			...(draft.servings ? { servings: draft.servings } : {}),
-			ingredients: ingredients.map((line) => line.text),
-			ingredientOrigins: ingredients.map((line) => line.from),
-			steps: steps.map((line) => line.text),
-			stepOrigins: steps.map((line) => line.from),
-		})
-		if (!result.ok) return
-		const data = (result.data ?? {}) as { recipeId?: string; slug?: string | null }
-		if (data.recipeId) onSaved?.({ recipeId: data.recipeId, slug: data.slug ?? null })
-		onClose()
-	}
-	return {
-		draft,
-		set: (patch: Partial<ImportDraft>) => setDraft((current) => ({ ...current, ...patch })),
-		edited: JSON.stringify(draft) !== JSON.stringify(initial),
-		problem,
-		saving: save.pending,
-		onSave,
-	}
-}
-
 export function ReviewEditor(props: ReviewEditorProps) {
 	const { review, onClose } = props
-	const { draft, set, edited, problem, saving, onSave } = useReviewDraft(props)
-	const [confirming, setConfirming] = useState(false)
-	const requestClose = () => (edited ? setConfirming(true) : onClose())
-	useEffect(() => {
-		const guard = props.closeGuard
-		if (!guard) return
-		guard.current = () => {
-			if (edited) setConfirming(true)
-			return !edited
-		}
-		return () => {
-			guard.current = null
-		}
-	}, [props.closeGuard, edited])
+	const { draft, set, edited, problem, refusal, saving, onSave } = useReviewDraft(props)
+	const { requestClose, question } = useDiscardGuards({
+		edited,
+		onClose,
+		closeGuard: props.closeGuard,
+		leaveGuard: props.leaveGuard,
+	})
 	const extraction = review.extracted
 	const doubts = doubtfulRows(extraction)
 	const issues = reviewIssues({ extraction, gaps: review.gaps, readiness: review.readiness })
@@ -211,6 +161,11 @@ export function ReviewEditor(props: ReviewEditorProps) {
 					Save
 				</Button>
 			</header>
+			{refusal ? (
+				<p role="alert" className="px-xs text-subtitle text-error-ink text-pretty">
+					{refusal}
+				</p>
+			) : null}
 			<Provenance url={review.url} readiness={review.readiness} issues={issues} />
 			<TitleAndServings draft={draft} doubted={extraction.confidence?.fields ?? {}} set={set} />
 			<ReviewLines
@@ -233,12 +188,10 @@ export function ReviewEditor(props: ReviewEditorProps) {
 				save.
 			</p>
 			<ConfirmDialog
-				open={confirming}
-				onOpenChange={setConfirming}
+				{...question}
 				title="Discard your edits?"
 				description="Your changes are lost. The import stays in Imports, ready to review."
 				confirmLabel="Discard edits"
-				onConfirm={onClose}
 			/>
 		</div>
 	)

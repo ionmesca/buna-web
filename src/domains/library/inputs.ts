@@ -30,25 +30,42 @@ export const fileRecipesInput = z
 
 export const recipeInput = z.object({ id: recipeId }).strict()
 
-export const importRecipeInput = z
-	.object({
-		url: z
-			.url({ protocol: /^https?$/ })
-			.max(2000)
-			.optional()
-			.describe("The recipe page or post to import (http or https)."),
-		preExtractedText: z
-			.string()
-			.trim()
-			.min(1)
-			.max(20_000)
-			.optional()
-			.describe("The recipe as text: told, pasted, or a post's caption when the link hid it."),
-	})
+const householdId = z
+	.string()
+	.min(1)
+	.describe("The household this is for, fixed when its form opened.")
+
+const importFields = {
+	url: z
+		.url({ protocol: /^https?$/ })
+		.max(2000)
+		.optional()
+		.describe("The recipe page or post to import (http or https)."),
+	preExtractedText: z
+		.string()
+		.trim()
+		.min(1)
+		.max(20_000)
+		.optional()
+		.describe("The recipe as text: told, pasted, or a post's caption when the link hid it."),
+}
+
+const somethingToImport = (input: { url?: string; preExtractedText?: string }) =>
+	input.url !== undefined || input.preExtractedText !== undefined
+const NOTHING = { message: "Give a url or the recipe text" }
+
+/** The MCP tool's own fields (src/app/catalog.test.ts): an agent imports into the current household. */
+export const importRecipeInput = z.object(importFields).strict().refine(somethingToImport, NOTHING)
+
+/**
+ * The import sheet's own: the same fields plus the household the sheet opened in, so a switch in
+ * another tab never moves what the person pasted. Kept off the MCP-named action, whose fields
+ * must stay the MCP tool's.
+ */
+export const importIntoHouseholdInput = z
+	.object({ ...importFields, householdId })
 	.strict()
-	.refine((input) => input.url !== undefined || input.preExtractedText !== undefined, {
-		message: "Give a url or the recipe text",
-	})
+	.refine(somethingToImport, NOTHING)
 
 export const importJobInput = z.object({ jobId }).strict()
 
@@ -57,6 +74,9 @@ const lineOrigins = z.array(z.number().int().min(0).nullable())
 export const saveImportInput = z
 	.object({
 		jobId,
+		householdId: householdId
+			.optional()
+			.describe("The household the review opened in; omit for the person's current household."),
 		title: z.string().trim().min(1).max(200).describe("The recipe's title."),
 		servings: z
 			.number()

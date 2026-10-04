@@ -24,7 +24,7 @@ import { observeConnection } from "../../src/backend/query"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
 import { createToastManager, showToast, Toaster } from "../../src/design-system/components/Toast"
 import { libraryActions } from "../../src/domains/library"
-import { HOUSEHOLD, seedHousehold } from "./index"
+import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 import { type SeededLibrary, seedLibrary } from "./library"
 
 /** S6 owns `open_recipe`; tests only need to see that a card asked for the Read page. */
@@ -71,6 +71,7 @@ const goLibraryStandIn = defineAction({
 
 export interface LibraryApp {
 	fake: FakeBackend
+	household: SeededHousehold
 	library: SeededLibrary | undefined
 	runner: Runner
 	acks: Ack[]
@@ -162,5 +163,5 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 			</BackendProvider>
 		)
 	}
-	return { fake, library, runner, acks, navigations, confirms, Providers }
+	return { fake, household, library, runner, acks, navigations, confirms, Providers }
 }

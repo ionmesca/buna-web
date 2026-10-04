@@ -221,3 +221,17 @@ export function seedLibrary(
 		options.imports === false ? ({} as SeededLibrary["imports"]) : seedImports(db, householdId)
 	return { recipes, collections, imports }
 }
+
+/**
+ * A second household Ana belongs to, not her default: a test switches her to it (as another tab
+ * would) with `householdMembers:setDefaultHousehold`.
+ */
+export function seedSecondHousehold(db: FakeDb, { userIds }: SeededHousehold, name = "The cabin") {
+	const householdId = db.insert("households", {
+		name,
+		measurementSystem: "metric",
+		defaultServings: 2,
+	})
+	db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
+	return householdId
+}
