@@ -74,6 +74,12 @@ test("the meal menu offers each status its own verbs, View recipe always, Remove
 		"View recipe",
 		"Remove from plan",
 	])
+	// A meal still to come cannot have been cooked: a skipped one only goes back to the plan.
+	expect(labels(row({ status: "skipped", date: TOMORROW }))).toEqual([
+		"Back to plan",
+		"View recipe",
+		"Remove from plan",
+	])
 	expect(labels(row({ date: YESTERDAY }))).toEqual([
 		"I made it",
 		"Skipped",

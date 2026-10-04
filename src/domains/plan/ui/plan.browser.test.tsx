@@ -441,3 +441,16 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	expect(after?.status).toBe("accepted")
 	expect(fake.db.get(plan.recipes.salmon)?.timesMade ?? 0).toBe(0)
 })
+
+test("a skipped meal still ahead goes back to the plan, and never claims it was cooked", async () => {
+	await page.viewport(390, 844)
+	await mount((plan) => ({ meal: plan.slots.skippedAhead }))
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect.element(sheet.getByText("You skipped this")).toBeVisible()
+	expect(sheet.getByRole("button", { name: "Cooked it after all" }).elements()).toHaveLength(0)
+	await sheet.getByRole("button", { name: "Back to plan" }).click()
+	await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
+	await expect
+		.element(page.getByRole("link", { name: /^Charred broccoli grain bowl, .*Planned$/ }).first())
+		.toBeVisible()
+})
