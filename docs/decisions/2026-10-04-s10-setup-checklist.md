@@ -14,3 +14,24 @@
   there is no backend field for them tonight.
 - Consequence: A second device of the same owner shows the email row and the Plan card again until
   skipped or hidden there. "Save and test" and "Replace/Remove" from the prototype are not built.
+
+## Email needs three server settings, and the backend reports one
+
+- Date: 2026-10-04 (S10)
+- Context: The backend sends mail only with `RESEND_API_KEY`, `RESEND_FROM` (the verified sender)
+  and `RESEND_LIVE=true` (test mode otherwise accepts only Resend's test addresses).
+  `selfHost:setupStatus` reports `emailKeySet` from the key alone.
+- Decision: The Email card shows all three commands in order, each with why. Its status pill, and
+  the checklist's email row, still follow the key only.
+- Consequence: An owner who sets only the key sees "Set on the server" while mail still fails.
+  Backend follow-up (not S10's): report the sender and live switch in `setupStatus`, then the card
+  can say which step is missing.
+
+## In Settings, a finished checklist stays a checklist
+
+- Date: 2026-10-04 (S10)
+- Context: On Plan the card disappears once every row is done. In Settings › Setup a one-line
+  "all set" told the owner to look in Settings, where they already were.
+- Decision: Settings › Setup keeps the card when everything is done, titled "This Buna is set up",
+  every row showing what was done. Plan still drops it.
+- Consequence: `SetupCard placement="settings"` never returns a one-line state.
