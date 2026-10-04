@@ -3,12 +3,17 @@
 import { RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
-import { AppProviders, boot, createAppRunner, createScreenContext } from "./app/providers"
+import {
+	AppProviders,
+	type Boot,
+	boot,
+	createAppRunner,
+	createScreenContext,
+} from "./app/providers"
 import { slots } from "./app/slots"
 import { router } from "./router"
 import { createShellHosts } from "./shell/hosts"
 import { shellPreferences } from "./shell/preferences"
-import { BootFailedScreen, SetupScreen } from "./shell/SetupScreen"
 import { ShellSlotsProvider } from "./shell/slots-context"
 import "./design-system/styles/app.css"
 import "./shell/shell.css"
@@ -18,15 +23,25 @@ if (!container) throw new Error("index.html has no #root element")
 const root = createRoot(container)
 shellPreferences.applyStored()
 
+/** Setup and the boot failure page are rare, so they load on their own, outside the first load
+ *  (docs/decisions/2026-10-04-int-bundle.md). If even that chunk cannot load, plain words. */
+async function renderBootPage(booted: Exclude<Boot, { status: "ready" }>) {
+	try {
+		const { BootFailedScreen, SetupScreen } = await import("./shell/SetupScreen")
+		root.render(
+			booted.status === "setup" ? (
+				<SetupScreen missing={booted.missing} />
+			) : (
+				<BootFailedScreen message={booted.message} />
+			),
+		)
+	} catch {
+		root.render(<p>Buna couldn't start. Check your connection, then reload the page.</p>)
+	}
+}
+
 void boot().then((booted) => {
-	if (booted.status === "setup") {
-		root.render(<SetupScreen missing={booted.missing} />)
-		return
-	}
-	if (booted.status === "failed") {
-		root.render(<BootFailedScreen message={booted.message} />)
-		return
-	}
+	if (booted.status !== "ready") return void renderBootPage(booted)
 	const screen = createScreenContext()
 	const shell = createShellHosts((to) => void router.navigate({ href: to }), screen)
 	const runner = createAppRunner(booted.runtime, screen, shell.hosts)
