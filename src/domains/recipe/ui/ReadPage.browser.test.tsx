@@ -375,7 +375,10 @@ test("an archived recipe says so and offers only Restore and Delete forever", as
 
 test("a recipe the household doesn't have is not found; a failed read offers Retry", async () => {
 	const missing = await render(harness.wrap(<ReadPage recipe="no-such-recipe" back={back} />))
-	await expect.element(missing.getByText("We couldn't find that recipe.")).toBeVisible()
+	// Not found is not a failure to load: it says the recipe isn't here, and why it might not be.
+	await expect.element(missing.getByText("This recipe isn't here")).toBeVisible()
+	await expect.element(missing.getByText("It may have been archived or deleted.")).toBeVisible()
+	expect(missing.getByText("Couldn't load this recipe").elements()).toHaveLength(0)
 	await missing.getByRole("button", { name: "Back to Library" }).click()
 	expect(went).toEqual(["back"])
 	await missing.unmount()
