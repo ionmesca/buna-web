@@ -188,7 +188,8 @@ export function retire(call: Call, endReason: VoiceEndReason, gracefully: boolea
 	call.signaling = false
 	call.usageSeconds = null
 	call.lastUsageReportAt = null
-	transport?.setMuted(true)
+	// The mic goes now; the connection waits for the server's close and its usage.
+	transport?.releaseMic()
 	transport?.setRemoteAudioEnabled(false)
 	let finished = false
 	const finish = (closed: { seconds?: number; reason?: string } | null) => {

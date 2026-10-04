@@ -145,6 +145,11 @@ export interface VoiceTransport {
 	send(event: Record<string, unknown>): void
 	setMuted(muted: boolean): void
 	setRemoteAudioEnabled(enabled: boolean): void
+	/**
+	 * Stops the microphone now (the browser's indicator goes off) while the connection stays up for
+	 * the server's close and its usage. A hang-up does this first. Idempotent.
+	 */
+	releaseMic(): void
 	/** Stops every track and closes the connection. Idempotent. */
 	close(): void
 	/** Linear mic level 0…1, or null with no live sender or while muted. */

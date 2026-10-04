@@ -1,0 +1,150 @@
+// A call is one person's in one household (Lead ruling 2026-10-04): a household switch or a
+// sign-out ends it quietly, the way hanging up does. The mic is released, the session closed and
+// billed, and nothing the call heard (the reply, the person's words, a late result) reaches the
+// next scope. On the fake backend and the fake voice pair: no microphone, no GPT-Live.
+import "@/design-system/styles/app.css"
+import type { ReactNode } from "react"
+import { afterEach, beforeEach, describe, expect, test } from "vitest"
+import { render } from "vitest-browser-react"
+import { useRunAction } from "@/actions"
+import { useSession } from "@/backend"
+import type { FakeTransport } from "@/backend/fake/voice-transport"
+import type { LiveTurn } from "@/backend/voice-live"
+import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
+import { voiceSurface } from "../actions/status"
+import { voiceController } from "../room"
+import { VoiceHost } from "./VoiceHost"
+
+function TalkButton() {
+	const talk = useRunAction("talk_to_buna")
+	return (
+		<button type="button" onClick={() => void talk.run({})}>
+			Talk
+		</button>
+	)
+}
+
+/** The app's shape: the host lives in the signed-in frame, so a sign-out unmounts it. */
+function SignedIn({ children }: { children: ReactNode }) {
+	return useSession().status === "signedIn" ? children : null
+}
+
+/**
+ * Ana mid-call: a request of hers is with the agent, she has said more that no request carried,
+ * and Buna is replying.
+ */
+async function anaMidCall(app: VoiceApp, handedBack: string[]) {
+	const screen = await render(
+		<app.Providers>
+			<SignedIn>
+				<TalkButton />
+				<VoiceHost
+					chatOnScreen={false}
+					plusOpen={false}
+					adapters={app.voice}
+					onHandBack={(words) => handedBack.push(words)}
+				/>
+			</SignedIn>
+		</app.Providers>,
+	)
+	await expect.poll(() => voiceController()).not.toBeNull()
+	await screen.getByRole("button", { name: "Talk" }).click()
+	await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+	const call = app.voice.current()
+	if (!call) throw new Error("no transport")
+	call.input("Add cherry tomatoes", 0, 600)
+	call.delegation("d1", 600)
+	await expect.poll(() => app.voice.submits.map((s) => s.delegationId)).toEqual(["d1"])
+	call.output("Cherry tomatoes are on your list.", 700, 1400)
+	call.outputLevel = 0.3
+	await expect.element(screen.getByRole("button", { name: /Open chat/ })).toBeVisible()
+	call.input("And remind me to buy", 1500, 2100)
+	return { screen, call }
+}
+
+/** What the old household's agent settles after the call is gone. */
+const lateResult: LiveTurn = { runId: "run_d1", state: "settled", changes: [], speech: "Done." }
+
+/** The call ended as a hang-up does, quietly, and left nothing behind. */
+async function endedQuietly(app: VoiceApp, call: FakeTransport, handedBack: string[]) {
+	await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
+	expect(call.micOpen, "the mic is released").toBe(false)
+	expect(call.sentOf("session.close"), "the session is hung up").toHaveLength(1)
+	call.serverClosed("close_requested", 7)
+	await expect
+		.poll(() => app.voice.usage.find((u) => u.final))
+		.toMatchObject({ seconds: 7, endReason: "user_stop" })
+	expect(call.closed).toBe(true)
+	expect(handedBack, "no words go to the next scope's draft").toEqual([])
+	expect(voiceSurface.get()).toMatchObject({ reply: null, notice: null, consentRequested: false })
+	expect(document.querySelector("[data-voice-capsule]"), "no capsule, no toast").toBeNull()
+	expect(document.querySelector('[role="status"]')?.textContent ?? "").toBe("")
+	expect(app.voice.watchedTurns(), "the old request is no longer watched").toEqual([])
+}
+
+afterEach(() => {
+	voiceController()?.stop()
+	voiceSurface.reset()
+})
+
+describe("a call belongs to one person in one household", () => {
+	beforeEach(() => enableVoice({ consented: true }))
+
+	test("switching household ends the call quietly; nothing it heard follows", async () => {
+		const app = createVoiceApp()
+		const handedBack: string[] = []
+		const switchHousehold = app.otherHousehold()
+		const { screen, call } = await anaMidCall(app, handedBack)
+		await switchHousehold()
+		await endedQuietly(app, call, handedBack)
+		// A new call in the new household never hears the old household's late result.
+		await screen.getByRole("button", { name: "Talk" }).click()
+		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+		const next = app.voice.current()
+		if (!next || next === call) throw new Error("no new call")
+		app.voice.pushTurn("d1", lateResult)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(next.sentOf("session.commentary.append")).toEqual([])
+		expect(next.sentOf("session.thinking.append")).toEqual([])
+		expect(voiceSurface.get().reply).toBeNull()
+	})
+
+	test("signing out (the host unmounts with the signed-in frame) ends the call the same quiet way", async () => {
+		const app = createVoiceApp()
+		const handedBack: string[] = []
+		const { call } = await anaMidCall(app, handedBack)
+		await app.runtime.auth.signOut()
+		await endedQuietly(app, call, handedBack)
+		app.voice.pushTurn("d1", lateResult)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(call.sentOf("session.commentary.append")).toEqual([])
+	})
+
+	test("losing the last household elsewhere ends the call, the host still mounted", async () => {
+		// As on /settings/account, which the session gate keeps for a person with no household.
+		const app = createVoiceApp()
+		const handedBack: string[] = []
+		const { call } = await anaMidCall(app, handedBack)
+		await app.loseHousehold()
+		await endedQuietly(app, call, handedBack)
+		expect(document.querySelector('[role="status"]'), "the host is still mounted").not.toBeNull()
+	})
+
+	test("an unanswered consent question is not left for whoever comes next", async () => {
+		enableVoice({ consented: false })
+		const app = createVoiceApp()
+		const switchHousehold = app.otherHousehold()
+		const screen = await render(
+			<app.Providers>
+				<TalkButton />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await screen.getByRole("button", { name: "Talk" }).click()
+		await expect.element(screen.getByRole("dialog", { name: "Talking to Buna" })).toBeVisible()
+		await switchHousehold()
+		await expect.poll(() => voiceSurface.get().consentRequested).toBe(false)
+		expect(app.voice.starts).toEqual([])
+	})
+})

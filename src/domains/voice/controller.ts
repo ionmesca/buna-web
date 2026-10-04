@@ -35,6 +35,8 @@ export interface VoiceController {
 	subscribe(listener: () => void): () => void
 	start(): Promise<void>
 	stop(endReason?: VoiceEndReason): void
+	/** The page's person or household changed: hang up as stop does, but hand no words back. */
+	leave(): void
 	toggleMute(): void
 	tapToSilence(): void
 	/** The page is going away (pagehide): close now and send the bill with keepalive. */
@@ -120,10 +122,18 @@ class LiveVoiceController implements VoiceController {
 		this.end(endReason, { state: "idle" })
 	}
 
-	/** One teardown for stop, failure and server-ordered ends: the UI settles at once. */
-	private end(endReason: VoiceEndReason, finalState: VoiceConnection): void {
+	leave(): void {
+		if (this.call.connection.state === "idle") return
+		this.end("user_stop", { state: "idle" }, false)
+	}
+
+	/**
+	 * One teardown for stop, failure and server-ordered ends: the UI settles at once. Unanswered
+	 * words go back to the chat draft unless the call is leaving its scope (`handBack` false).
+	 */
+	private end(endReason: VoiceEndReason, finalState: VoiceConnection, handBack = true): void {
 		const call = this.call
-		if (call.isLive()) wrapUpSpeech(call, inFlightThroughMs(call))
+		if (call.isLive()) wrapUpSpeech(call, handBack ? inFlightThroughMs(call) : null)
 		call.gen += 1
 		cancelSessionWork(call)
 		for (const id of [...call.delegations.keys()]) forget(call, id)

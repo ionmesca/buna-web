@@ -25,7 +25,7 @@ export const sessionActions = [
 ] as const
 
 export { linkAuth } from "./auth-link"
-export { ONBOARDING_ENTRY, SIGN_IN_PATH, safeNext } from "./rules"
+export { membershipFrom, ONBOARDING_ENTRY, SIGN_IN_PATH, safeNext } from "./rules"
 export { ClaimScreen } from "./ui/ClaimScreen"
 export { JoinScreen } from "./ui/JoinScreen"
 export { SessionGate, useGo } from "./ui/SessionGate"

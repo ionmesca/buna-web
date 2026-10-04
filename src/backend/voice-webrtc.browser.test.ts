@@ -168,6 +168,18 @@ describe("WebRTC transport against a loopback GPT-Live", () => {
 		expect(await transport.sampleOutputLevel()).toBeNull()
 	})
 
+	test("a hang-up releases the mic at once; the event channel stays open for the close", async () => {
+		const { transport, endpoint, mic } = await connected()
+		const remote = await endpoint.channel
+		transport.setMuted(false)
+		transport.releaseMic()
+		expect(mic.getAudioTracks().every((t) => t.readyState === "ended")).toBe(true)
+		expect(await transport.sampleInputLevel()).toBeNull()
+		transport.send({ type: "session.close", event_id: "bye" })
+		await vi.waitFor(() => expect(endpoint.received.map((e) => e.event_id)).toContain("bye"))
+		expect(remote.readyState).toBe("open")
+	})
+
 	test("a failed connection surfaces the native `voice disconnected` error once", async () => {
 		let local: RTCPeerConnection | null = null
 		const mic = await tone(440)

@@ -11,7 +11,7 @@ import {
 	defineAction,
 	type Runner,
 } from "../../src/actions"
-import { BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
+import { api, BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
 import { createFakeBackend, createScriptedChat, sseTurn } from "../../src/backend/fake"
 import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { createFakeVoice, type FakeVoice } from "../../src/backend/fake/voice"
@@ -48,6 +48,10 @@ export interface VoiceApp {
 	/** Each `open_ask` the voice surfaces ran. */
 	openedAsk: boolean[]
 	Providers(props: { children: ReactNode }): ReactNode
+	/** Gives Ana a second household; the call it returns makes that one her current household. */
+	otherHousehold(): () => Promise<unknown>
+	/** Removes Ana's only membership elsewhere: the backend now confirms she has no household. */
+	loseHousehold(): Promise<void>
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -60,7 +64,9 @@ export function enableVoice({ consented = false }: { consented?: boolean } = {})
 
 export function createVoiceApp(): VoiceApp {
 	const fake = createFakeBackend({ latencyMs: 0 })
-	seedHousehold(fake.db)
+	const seeded = seedHousehold(fake.db)
+	// Who the fake backend sees as signed in (its one convention): Ana, membership or not.
+	fake.db.insert("fakeSession", { userId: seeded.userIds.ana })
 	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
 		mode: "fake",
@@ -96,5 +102,18 @@ export function createVoiceApp(): VoiceApp {
 			</BackendProvider>
 		)
 	}
-	return { voice, runner, runtime, openedAsk, Providers }
+	function otherHousehold() {
+		const householdId = fake.db.insert("households", { name: "The Allotment", defaultServings: 2 })
+		fake.db.insert("householdMembers", { householdId, userId: seeded.userIds.ana, role: "owner" })
+		return () => fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+	}
+	async function loseHousehold() {
+		for (const member of fake.db.all("householdMembers"))
+			if (member.userId === seeded.userIds.ana) fake.db.delete(member._id)
+		// Any write makes the fake answer its live reads again; this one is refused (no membership).
+		await fake.client
+			.mutation(api.householdMembers.setDefaultHousehold, { householdId: seeded.householdId })
+			.catch(() => {})
+	}
+	return { voice, runner, runtime, openedAsk, Providers, otherHousehold, loseHousehold }
 }

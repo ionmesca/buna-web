@@ -1,0 +1,42 @@
+# A call ends when its person or household changes
+
+- Date: 2026-10-04 (S9, from the whole-app privacy review; Lead ruling)
+- Context: a call still running across a sign-out, another person's sign-in or a household switch
+  kept talking to the old household's agent. Chat drops words from a call begun elsewhere (S8),
+  but the call itself is voice's.
+- Decision: a call belongs to one person in their current household (`src/domains/voice/scope.ts`).
+  The moment that changes, the call ends as hanging up does: the mic is released at once, the
+  session is closed and billed (`user_stop`), and the feed watch and delegations are dropped. It
+  ends quietly: no note, no error, nothing in the capsule. Nothing it heard goes into the next
+  scope: no words handed back to the chat draft, no reply, no late result spoken, and an
+  unanswered consent question is withdrawn. The signal is Chat's: a page-level auth listener (a
+  sign-out may unmount the host first) plus the current household id, read in VoiceHost
+  (`ui/use-voice-scope.ts`). Learning whose page it is ends nothing. The person counts as soon as
+  the session knows them, so another person ends a call even while the household loads. A
+  household still loading, or none answered before the backend names the person (the moment after
+  sign-in), keeps the one known before; a none the backend confirms is a change and ends the
+  call, which matters where the gate keeps the frame for a person with none (/settings/account).
+  "Confirmed" is the session gate's own rule, `membershipFrom` (exported from
+  `@/domains/session` for this, in its own commit), read in voice's `data.ts`, as Chat reads it. Consent stays as it is: stored per
+  device (plan 1.9), and an unanswered consent question is withdrawn when the scope changes or
+  the host unmounts.
+- Also: every hang-up now stops the mic track before waiting for the server's close
+  (`VoiceTransport.releaseMic`), so the browser's mic indicator goes off at once.
+- Review (gpt-6-astra, one pass at 267efa3): two P1s and a P2. Fixed: the person is tracked while
+  the household loads (P1); the tests now hold an admitted request across the switch, start a
+  new call in the new household and deliver the old result to it, and unmount the host on
+  sign-out as the app does (P2). Declined for the preview, P1 "the final bill uses the changed
+  scope": the report goes as the caller's current household, so after a switch the old row
+  refuses it. A person who switched household could still report on the old one (the contract
+  takes a householdId, and the backend lets the same person name another household they still
+  belong to, convex/householdAuth.ts); after a sign-out or a person change nothing on the page
+  can. The call itself does end at OpenAI (`session.close` on the channel, then the peer
+  closes). The phone's report is telemetry, not the meter: the server meters wall clock and
+  closes rows a phone abandoned (agent/live.ts, metering section). The refused report fails
+  quietly.
+- Second review (gpt-6-astra on ecbc57a): P1, a confirmed "no household" read as loading, so a
+  call on /settings/account outlived the person's last membership. Fixed as above, with a browser
+  test that keeps the host mounted while the household goes from one to a confirmed none. Third
+  review (on the fix): no P0 to P2, MERGE; its P3 (the reads belong in voice's data.ts) is done.
+- Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
+  helper should replace both once S8's ChatScope lands on release.

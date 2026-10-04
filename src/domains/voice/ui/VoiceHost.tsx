@@ -1,5 +1,6 @@
 // Voice's one mount in the signed-in frame (the shell's VoiceHost slot): binds the call controller
-// to the backend runtime, asks for consent when a start needs it, and shows the reply capsule off
+// to the backend runtime, ends a call whose person or household changes (use-voice-scope.ts), asks
+// for consent when a start needs it, and shows the reply capsule off
 // Chat. Everything here loads with the voice room, never in the first chunk.
 import { useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
@@ -12,6 +13,7 @@ import { ConsentSheet } from "./ConsentSheet"
 import { type CapsuleContent, ReplyCapsuleView } from "./ReplyCapsule"
 import { problemOf } from "./readings"
 import { useDelayedFlag } from "./use-delayed-flag"
+import { useVoiceScope } from "./use-voice-scope"
 
 /** The capsule stays this long after Buna stops talking (native ShellCoordinator). */
 export const REPLY_LINGER_MS = 2000
@@ -80,6 +82,7 @@ export function VoiceHost({
 	const talk = useRunAction("talk_to_buna")
 	const end = useRunAction("end_voice")
 	const lingering = useLingeringReply(surface)
+	useVoiceScope()
 	useEffect(() => {
 		// StrictMode mounts, cleans up and mounts again at once: the first binding sees its cancel
 		// before it builds anything, so the second one owns the controller.
