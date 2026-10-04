@@ -14,6 +14,7 @@ import {
 	mealQueue,
 	nextCookCount,
 	ordinal,
+	plannedDish,
 	readPath,
 	stepTimers,
 	timerName,
@@ -204,6 +205,22 @@ describe("the dinner's queue", () => {
 	test("the evening counts its dishes and those already cooked", () => {
 		const queue = mealQueue(slot([rice, curry, salad]), "r1", "d1")
 		expect(queue?.evening.map((d) => d.cooked)).toEqual([false, false, true])
+	})
+
+	test("finishing checks the dish still holds the recipe, and sends back the meal's version", () => {
+		const meal = { ...slot([rice, curry]), _creationTime: 5, updatedAt: 9 }
+		expect(plannedDish(meal, "r1", "d1")).toEqual({ kind: "holds", dishId: "d1", version: 9 })
+		expect(plannedDish(meal, "r2", undefined)).toEqual({ kind: "holds", dishId: "d2", version: 9 })
+		expect(plannedDish({ ...slot([rice]), _creationTime: 5 }, "r1", undefined)).toMatchObject({
+			version: 5,
+		})
+		expect(plannedDish(meal, "r9", "d1")).toEqual({ kind: "changed" })
+		expect(plannedDish(meal, "r9", undefined)).toEqual({ kind: "changed" })
+		expect(plannedDish(meal, "r1", "d9")).toEqual({ kind: "gone" })
+		expect(plannedDish(undefined, "r1", "d1")).toEqual({ kind: "gone" })
+		const legacy = { _id: "s2", status: "accepted", recipeId: "r1", updatedAt: 3 }
+		expect(plannedDish(legacy, "r1", undefined)).toEqual({ kind: "holds", version: 3 })
+		expect(plannedDish(legacy, "r2", undefined)).toEqual({ kind: "changed" })
 	})
 })
 

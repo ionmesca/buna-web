@@ -131,6 +131,8 @@ const dishSchema = z.looseObject({
 
 export const calendarSlotSchema = z.looseObject({
 	_id: z.string(),
+	_creationTime: z.number().optional(),
+	updatedAt: z.number().optional(),
 	date: z.string().optional(),
 	mealType: z.string().optional(),
 	status: z.string(),

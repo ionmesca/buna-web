@@ -232,6 +232,40 @@ export function mealQueue(
 	return { evening, current, next: after.find((d) => !d.cooked) }
 }
 
+/** Where the dish Cook is finishing stands on the plan now (another member may have changed it). */
+export type PlannedDish =
+	| { kind: "holds"; dishId?: string; version?: number }
+	| { kind: "changed" }
+	| { kind: "gone" }
+
+/**
+ * Whether a planned meal still holds this recipe at this dish. A swap keeps the dish's id and
+ * changes its recipe, so the id alone cannot tell. With no dish named, the meal's one dish, or the
+ * dish of several that holds the recipe. The meal's version (`updatedAt`, else creation time) goes
+ * back with the write, so a change after this read is refused by the backend.
+ */
+export function plannedDish(
+	slot: (QueueSlot & { recipeId?: string; updatedAt?: number; _creationTime?: number }) | undefined,
+	recipeId: string,
+	dishId: string | undefined,
+): PlannedDish {
+	if (!slot) return { kind: "gone" }
+	const version = slot.updatedAt ?? slot._creationTime
+	const dishes = slot.dishesResolved ?? slot.dishes ?? []
+	if (dishes.length === 0) {
+		if (dishId || !slot.recipeId) return { kind: "gone" }
+		return slot.recipeId === recipeId ? { kind: "holds", version } : { kind: "changed" }
+	}
+	const dish = dishId
+		? dishes.find((d) => d.dishId === dishId)
+		: dishes.length === 1
+			? dishes[0]
+			: dishes.find((d) => d.recipeId === recipeId)
+	if (!dish) return dishId ? { kind: "gone" } : { kind: "changed" }
+	if (dish.recipeId !== recipeId) return { kind: "changed" }
+	return { kind: "holds", dishId: dish.dishId, version }
+}
+
 const pad = (n: number) => String(n).padStart(2, "0")
 
 /** The local calendar day of an instant, "YYYY-MM-DD" (the backend's meal date keys). */
