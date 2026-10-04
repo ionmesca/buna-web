@@ -4,7 +4,7 @@ import { useRunAction } from "@/actions"
 import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
 
-// /recipes/$recipeId?from=&slot=&dish=&servings=&sheet= (S6). The id may be a slug from a
+// /recipes/$recipeId?from=&slot=&dish=&servings= (S6). The id may be a slug from a
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
 // Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
 // the page offers no verbs that would count the meal twice); `servings` is the stepper.
@@ -13,7 +13,6 @@ const search = z.object({
 	slot: z.string().min(1).optional().catch(undefined),
 	dish: z.string().min(1).optional().catch(undefined),
 	servings: z.coerce.number().int().min(1).max(20).optional().catch(undefined),
-	sheet: z.enum(["add-to-plan"]).optional().catch(undefined),
 })
 
 const ROOMS = {

@@ -101,7 +101,6 @@ export function useReadActions(input: {
 	return {
 		model,
 		share: () => void share(recipe),
-		planIt: has("plan_recipe") ? () => void run("plan_recipe", { recipeId: recipe.id }) : undefined,
 		restore: has("restore_recipe")
 			? () => void run("restore_recipe", { id: recipe.id })
 			: undefined,

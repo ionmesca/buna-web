@@ -23,8 +23,6 @@ export interface ReadPageProps {
 	back?: ReadBack
 	/** Close the pane; also after the recipe leaves (archived, removed from the plan). */
 	onClose?(): void
-	/** Add to plan, when the host can show the when-picker. */
-	onAddToPlan?(): void
 	/** Swap, when the host can show the meal's alternatives to choose from (Plan's swap drawer). */
 	onSwap?(): void
 	/** The clock for "last cooked" (tests pin it). */

@@ -41,8 +41,7 @@
     real links to the room the page was opened from (`?from=`, else Plan for a meal, else Library),
     so they open in a new tab; a plain click runs the room's go action (Chat has no go action, so
     its back link navigates).
-11. **Honest gaps over dead controls.** Add to plan (`plan_recipe`, its + tile and menu row) stays
-    off until Plan's add-meal sheet can take a recipe (decision 12 names the input). Add missing is all or nothing: a line that fails takes the
+11. **Honest gaps over dead controls.** Add missing is all or nothing: a line that fails takes the
     landed lines back under their run, since a failure carries no Undo; if they can't be taken
     back, it says "Added 2 of 5 to shopping list" with Undo and the cart stays for the rest (native
     brings the offer back on any failure; a re-tap restates what landed, BUN-383). After an Undo
@@ -63,14 +62,22 @@
     verdict, and a read that fails shows "Couldn't load this meal" with Retry and the way out
     (Close in the pane, back to the room on a page) instead of verbs it cannot vouch for. Swap
     opens Plan's swap drawer (native's chooser), never a blind swap; once the swap lands a page
-    moves to the meal's new recipe and the pane follows the meal. On desktop a meal's recipe opens beside Plan's list as
+    moves to the meal's new recipe and the pane follows the meal. On desktop a meal's recipe opens
+    beside Plan's list as
     `/plan?read=<slotId>[:<dishId>]&servings=` (the row stays a real link to its page, for a new
     tab); from 1000 px of main the pane sits beside the list (`ListDetail`, shell), narrower it
     takes the panel until ✕. The phone opens the page and leaves `read` unread. The row being read
-    shows as current. Add to plan stays off: `open_add_meal` takes only `{ date?, mealType? }`. It
-    needs `recipeId: z.string().optional()`; with it the add-meal sheet opens on its when-picker
-    with that recipe chosen and writes `replace_slot { date, mealType, recipeId }`, and
-    `plan_recipe` becomes `open_add_meal { recipeId }` (native's "from recipe" sheet).
+    shows as current.
+13. **Add to plan opens Plan's sheet with the recipe chosen (2026-10-04, after S3's
+    `open_add_meal { recipeId }`).** `plan_recipe` (the menu row on a Library card and on a Read
+    page that is not a plan meal, the + tile, the palette) opens where `open_add_meal { recipeId }`
+    opens, `/plan?sheet=add-meal&recipe=<id>`, always the recipe's id, never a link's slug: the
+    sheet asks only "Choose a day and meal", and its one Add to plan writes `replace_slot` with the
+    "Added to …" toast and Undo (native's "from recipe" sheet). Recipe names that address instead
+    of importing Plan's handler, since Plan reads Recipe. A plan meal's page offers no Add to plan;
+    a suggestion's primary keeps it on the plan as before. Opening the sheet on the Plan (the +
+    tile, the palette) now keeps the Plan as it is, its view and the Read pane with its servings,
+    as the Plan's own Add buttons and closing the sheet already did.
 
 ## Consequences
 
