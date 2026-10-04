@@ -5,6 +5,7 @@
 // the call's pill, right above). The draft is shared with the "+" field and survives a reload
 // (draft.ts).
 import {
+	type FocusEvent,
 	type KeyboardEvent,
 	type ReactNode,
 	type RefObject,
@@ -72,25 +73,23 @@ function useAutoGrow(field: RefObject<HTMLTextAreaElement | null>, text: string)
 	}, [field, text])
 }
 
+type SlotKind = "stop" | "send" | "voice" | "idle"
+
 /** The one trailing control, by precedence: Stop, Send, Talk to Buna, then Send at rest. */
-function Trailing({
-	streaming,
-	canSend,
-	voice,
-	onStop,
-}: {
-	streaming: boolean
-	canSend: boolean
-	voice?: () => void
-	onStop(): void
-}) {
-	if (streaming)
+function slotKind(streaming: boolean, canSend: boolean, voice: boolean): SlotKind {
+	if (streaming) return "stop"
+	if (canSend) return "send"
+	return voice ? "voice" : "idle"
+}
+
+function Trailing({ kind, voice, onStop }: { kind: SlotKind; voice?: () => void; onStop(): void }) {
+	if (kind === "stop")
 		return (
 			<Slot kind="stop">
 				<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
 			</Slot>
 		)
-	if (canSend)
+	if (kind === "send")
 		return (
 			<Slot kind="send">
 				<IconButton
@@ -101,7 +100,7 @@ function Trailing({
 				/>
 			</Slot>
 		)
-	if (voice)
+	if (kind === "voice" && voice)
 		return (
 			<Slot kind="voice">
 				<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
@@ -112,6 +111,31 @@ function Trailing({
 			<IconButton icon="send" aria-label="Send" type="submit" disabled />
 		</Slot>
 	)
+}
+
+/**
+ * The slot's control is replaced when its kind changes, and a removed button takes keyboard focus
+ * with it. When focus was on the slot, it comes back to the field (to type the next message).
+ */
+function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKind) {
+	const onSlot = useRef(false)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs after each swap of the slot
+	useLayoutEffect(() => {
+		const el = field.current
+		if (!onSlot.current || !el) return
+		onSlot.current = false
+		if (!el.form?.contains(document.activeElement)) el.focus()
+	}, [field, kind])
+	return {
+		// A removed element fires no blur, so a focused control that left still counts as "on".
+		onFocus: (event: FocusEvent<HTMLFormElement>) => {
+			const target: EventTarget = event.target
+			onSlot.current = target !== field.current
+		},
+		onBlur: (event: FocusEvent<HTMLFormElement>) => {
+			if (!event.currentTarget.contains(event.relatedTarget)) onSlot.current = false
+		},
+	}
 }
 
 export interface ComposerProps {
@@ -144,6 +168,9 @@ export function Composer({
 	const voice = useVoiceDoor(onTalk)
 	const text = draft.trim()
 
+	const canSend = text !== "" && !disabled
+	const kind = slotKind(streaming, canSend, voice !== undefined)
+	const slotFocus = useSlotFocus(field, kind)
 	useAutoGrow(field, draft)
 
 	const send = () => {
@@ -164,6 +191,7 @@ export function Composer({
 
 	return (
 		<form
+			{...slotFocus}
 			onSubmit={(event) => {
 				event.preventDefault()
 				send()
@@ -197,12 +225,7 @@ export function Composer({
 					"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
 				)}
 			/>
-			<Trailing
-				streaming={streaming}
-				canSend={text !== "" && !disabled}
-				voice={voice}
-				onStop={onStop}
-			/>
+			<Trailing kind={kind} voice={voice} onStop={onStop} />
 		</form>
 	)
 }

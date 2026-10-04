@@ -62,9 +62,8 @@ export function ChatSurface({
 	scroll?: "self" | "page"
 }) {
 	const root = useRef<HTMLDivElement>(null)
-	const stack = useRef<HTMLDivElement>(null)
 	const fill = useFillViewport(root, scroll === "page")
-	useComposerClearance(stack)
+	const stack = useComposerClearance()
 	const status = useChatStatus()
 	const owner = useRunsThisBuna()
 	const thread = useChatThread()

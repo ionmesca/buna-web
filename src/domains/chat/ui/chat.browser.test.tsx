@@ -9,7 +9,7 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -17,11 +17,14 @@ import type { ChatTransport, ChatTurnEnd } from "@/backend"
 import { recordChatTurn } from "@/backend/fake/handlers/chat"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import type { ChatRow } from "../rows"
 import { forgetReceipts, useReceiptStrip } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
 import { ResultCard } from "./Results"
+import { Thread } from "./Thread"
+import type { ChatActs } from "./use-chat"
 
 const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
 
@@ -40,6 +43,10 @@ async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
 	await world.settle()
 	return { world, screen }
 }
+
+/** How far Chat's composer reaches up the viewport, as published for voice's capsule. */
+const clearance = () =>
+	getComputedStyle(document.documentElement).getPropertyValue("--chat-composer-clear")
 
 /** What the thread last read out to a screen reader. */
 const announced = () => document.querySelector("p[aria-live]")?.textContent ?? ""
@@ -115,6 +122,7 @@ describe("Chat", () => {
 		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
 		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
 		expect(announced(), "history is not read out").toBe("")
+		expect(clearance()).toMatch(/^\d+px$/)
 		await shot("thread")
 	})
 
@@ -189,11 +197,20 @@ describe("Chat", () => {
 		await expect.element(said("Friday could be lentil curry, or")).toBeVisible()
 		await expect.element(page.getByText("Thoughts").last()).toBeVisible()
 		await shot("streaming")
-		await page.getByRole("button", { name: "Stop response" }).click()
+		// From the keyboard: the control goes when the reply stops, and focus comes back to the field.
+		;(page.getByRole("button", { name: "Stop response" }).element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
 		await expect.element(page.getByText("Reply interrupted")).toBeVisible()
 		await expect
 			.element(page.getByRole("button", { name: "Stop response" }))
 			.not.toBeInTheDocument()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		// Send from the keyboard too: the field keeps focus for the next message.
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Saturday?")
+		;(page.getByRole("button", { name: "Send" }).element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("And Saturday?")).toBeVisible()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
 	})
 
 	test("a send whose fate is unknown retries under the same turn id", async () => {
@@ -247,6 +264,74 @@ describe("Chat", () => {
 		await expect.element(conversation()).not.toBeInTheDocument()
 	})
 
+	test("a queued turn whose saved reply lands before the queued word is done too", async () => {
+		let record: ((clientTurnId: string) => Promise<unknown>) | undefined
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				onEvent({ type: "start" })
+				await record?.(request.clientTurnId)
+				// The saved reply reaches the page first; the stream's queued word comes after.
+				await new Promise((resolve) => setTimeout(resolve, 300))
+				onEvent({ type: "queued", runId: "run_q2", clientTurnId: request.clientTurnId })
+				return { status: "finished" }
+			},
+		}
+		const { world } = await mount({ transport })
+		record = (clientTurnId) =>
+			recordChatTurn(world.fake.client, {
+				message: "And Sunday?",
+				clientTurnId,
+				runId: "run_q2",
+				reply: "Sunday is soup.",
+			})
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Sunday?")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Sunday is soup.")).toBeVisible()
+		await new Promise((resolve) => setTimeout(resolve, 400))
+		await world.runner.run("new_chat", {}, { source: "pointer" })
+		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(conversation()).not.toBeInTheDocument()
+	})
+
+	test("replies that land together are all read out, in order", async () => {
+		const acts: ChatActs = {
+			send: async () => true,
+			stop() {},
+			undo() {},
+			accept: async () => undefined,
+			retry() {},
+			newChat() {},
+		}
+		const asked: ChatRow = {
+			kind: "user",
+			key: "u1",
+			text: "And the weekend?",
+			pending: false,
+			gap: false,
+		}
+		const reply = (key: string, text: string): ChatRow => ({
+			kind: "reply",
+			key,
+			text,
+			reasoning: "",
+			streaming: false,
+			interrupted: false,
+			gap: false,
+		})
+		const both = [asked, reply("r1", "Saturday is pasta."), reply("r2", "Sunday is soup.")]
+		// The question first, then both replies in one update.
+		function Batch() {
+			const [rows, setRows] = useState<ChatRow[]>([asked])
+			useEffect(() => {
+				const later = setTimeout(() => setRows(both), 50)
+				return () => clearTimeout(later)
+			}, [])
+			return <Thread rows={rows} acts={acts} />
+		}
+		await mount({}, <Batch />)
+		await expect.poll(announced).toBe("Buna, Saturday is pasta. Buna, Sunday is soup.")
+	})
+
 	test("off: a member learns who can turn it on; the owner gets the door", async () => {
 		await mount({ status: { enabled: false, entitlement: null } })
 		await expect.element(page.getByText("Ask Buna isn't on yet")).toBeVisible()
@@ -254,6 +339,7 @@ describe("Chat", () => {
 			.element(page.getByText("Whoever runs this Buna can turn it on in Settings."))
 			.toBeVisible()
 		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toBeInTheDocument()
+		expect(clearance(), "no composer, nothing for the capsule to clear").toBe("")
 		await shot("gate-member")
 	})
 

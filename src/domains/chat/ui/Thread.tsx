@@ -60,8 +60,9 @@ function useAnnouncement(rows: ChatRow[]): string {
 		const known = heard.current
 		const fresh = done.filter((r) => !known.has(r.key))
 		for (const reply of fresh) known.add(reply.key)
-		const last = fresh.at(-1)
-		if (last?.kind === "reply") setSaid(`Buna, ${plainText(last.text)}`)
+		// Replies that land together are read together, in order, so none is skipped.
+		const lines = fresh.flatMap((r) => (r.kind === "reply" ? [`Buna, ${plainText(r.text)}`] : []))
+		if (lines.length > 0) setSaid(lines.join(" "))
 	}, [rows])
 	return said
 }

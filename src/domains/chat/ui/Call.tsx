@@ -3,7 +3,7 @@
 // the composer row). The note about a call that ended in the background is S9's capsule, fixed above
 // the tab bar; Chat publishes how far its composer reaches up the viewport (`--chat-composer-clear`)
 // so the capsule floats above the composer instead of over it.
-import { type RefObject, useLayoutEffect } from "react"
+import { useCallback, useLayoutEffect } from "react"
 import { useVoiceStatus, useVoiceSurface, VoicePill } from "@/domains/voice"
 
 const CLEAR = "--chat-composer-clear"
@@ -32,14 +32,19 @@ function publish() {
 	root.style.setProperty(CLEAR, `${Math.round(reach)}px`)
 }
 
-/** How far `stack` (the composer and anything on it) reaches up from the viewport's bottom. */
-export function useComposerClearance(stack: RefObject<HTMLElement | null>) {
+/**
+ * A ref for the composer stack (the composer and anything on it): while that element is mounted,
+ * how far it reaches up from the viewport's bottom is published. A callback ref, so a composer
+ * that comes and goes with the gate is followed.
+ */
+export function useComposerClearance(): (el: HTMLElement | null) => (() => void) | undefined {
 	// Measured again when a note arrives: the phone sheet slides in, so its first reading is low.
 	const { notice } = useVoiceSurface()
-	// biome-ignore lint/correctness/useExhaustiveDependencies: a note arriving is a reason to measure
 	useLayoutEffect(() => {
-		const el = stack.current
-		if (!el) return
+		if (notice) publish()
+	}, [notice])
+	return useCallback((el: HTMLElement | null) => {
+		if (!el) return undefined
 		stacks.add(el)
 		publish()
 		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish)
@@ -51,5 +56,5 @@ export function useComposerClearance(stack: RefObject<HTMLElement | null>) {
 			stacks.delete(el)
 			publish()
 		}
-	}, [stack, notice])
+	}, [])
 }

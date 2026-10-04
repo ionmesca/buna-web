@@ -75,6 +75,27 @@ test("a refusal before admission changed nothing and says why", async () => {
 	})
 })
 
+test("a stream that broke before admission was readable may have run: its retry keeps the turn id", async () => {
+	// More broken frames than the parser forgives (src/backend/chat-stream.ts, three).
+	const chat = createScriptedChat(() => "data: {not json\n\n".repeat(5))
+	let turn: LiveTurn = startTurn("Add lemons", "ct_1", 0)
+	const end = await chat.send(
+		{ message: "Add lemons", clientTurnId: "ct_1" },
+		{
+			onEvent(event) {
+				turn = applyEvent(turn, event)
+			},
+		},
+	)
+	expect(turn.failure, "the stream raised its own failure first").toMatchObject({
+		code: "malformed_stream",
+	})
+	expect(endTurn(turn, end)).toMatchObject({
+		phase: "failed",
+		failure: { code: "malformed_stream", admitted: false, uncertain: true },
+	})
+})
+
 test("planning and lifecycle signals do not disturb the turn", async () => {
 	for (const name of ["planningSignalTurn", "lifecycleTraceTurn"]) {
 		const { turn } = await play(name)

@@ -180,9 +180,12 @@ export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {
 			code: end.code,
 			message: end.message,
 			admitted: unknown && admitted(turn),
-			...(unknown && !admitted(turn) ? { uncertain: true } : {}),
 		}
-		return { ...rest, phase: "failed", failure }
+		// The transport's word on whether the message landed wins, even over a failure the stream
+		// already raised (a malformed stream): unknown before admission was readable means it may
+		// have run, so Try again resends under the same turn id. A refusal ends "rejected".
+		const uncertain = unknown && !admitted(turn)
+		return { ...rest, phase: "failed", failure: uncertain ? { ...failure, uncertain } : failure }
 	}
 	if (turn.failure) return { ...rest, phase: "failed" }
 	// A queued turn's stream closes at once; the backend runs it later and the rows will say.

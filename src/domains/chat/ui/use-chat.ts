@@ -50,14 +50,16 @@ export function useChatThread(): ChatThread {
 	const now = useMinute()
 	const data = page.status === "ready" ? page.data : null
 	// A queued turn's reply arrives only as a saved row; once it has, the turn is no longer waiting
-	// (or a New chat would keep it and show it waiting again).
+	// (or a New chat would keep it and show it waiting again). Either may come first, so this runs
+	// when the rows change and when the live turns do.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a turn turning queued is a reason to look again
 	useEffect(() => {
 		if (!data) return
 		const answered = data.messages.flatMap((m) =>
 			m.role === "assistant" && m.runId ? [m.runId] : [],
 		)
 		store.settle(new Set(answered))
-	}, [data, store])
+	}, [data, store, snapshot.turns])
 	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
 	const rows = useMemo(
 		() =>
