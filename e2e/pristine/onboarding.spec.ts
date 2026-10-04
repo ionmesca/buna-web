@@ -23,17 +23,24 @@ import {
 } from "../support/backend.ts"
 import { expect, test } from "../support/pristine.ts"
 
+// A fresh backend boots inside each test (the pristine fixture), and the empty journey imports three
+// recipes on the fake model, so each test gets three minutes.
+test.describe.configure({ timeout: 180_000 })
+
 type Slot = { date: string; mealType: string; status: string; recipe?: { title: string } }
 type ShoppingItem = { name: string; recipeSources?: Array<{ recipeTitle: string }> }
 
-/** Sign in on S1's page, then open onboarding at `step` by deep link. */
+/** Sign in on S1's page, land where the gate sends a first session, then open `step` by deep link. */
 async function openOnboarding(page: Page, step: string) {
 	await page.goto("/sign-in")
 	await page.getByLabel(/email/i).fill(TEST_OWNER.email)
 	await page.getByLabel(/^password/i).fill(TEST_OWNER.password)
 	await page.getByRole("button", { name: /sign in/i }).click()
-	await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 20_000 })
-	await page.goto(`/onboarding/${step}`)
+	// The gate sends a claimed owner on their first session to Welcome; let it land (its room
+	// loaded) before opening another step, so no navigation is cut off mid-load.
+	await expect(page).toHaveURL(/\/onboarding\/welcome$/, { timeout: 20_000 })
+	await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+	if (step !== "welcome") await page.goto(`/onboarding/${step}`)
 }
 
 async function nameTheTable(page: Page, sentence: string) {
