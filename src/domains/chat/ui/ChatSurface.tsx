@@ -48,7 +48,8 @@ export function ChatSurface({
 		)
 	else if (!thread.loading && thread.rows.length === 0) body = <EmptyRoom onAsk={acts.send} />
 	const scrolls = !(gate === "open" && !thread.error && (thread.loading || thread.rows.length > 0))
-	if (!scrolls) body = <Thread rows={thread.rows} acts={acts} scroll={scroll} />
+	const sheet = frame === "sheet"
+	if (!scrolls) body = <Thread rows={thread.rows} acts={acts} scroll={scroll} inset={!sheet} />
 	return (
 		<ChatLinkScope onBeforeOpen={frame === "sheet" ? onClose : undefined}>
 			<div className={cn("flex min-h-0 flex-1 flex-col", className)}>
@@ -64,7 +65,8 @@ export function ChatSurface({
 				{gate === "open" ? (
 					<div
 						className={cn(
-							"shrink-0 px-md pt-xs pb-md",
+							"shrink-0 pt-xs",
+							sheet ? "pb-xs" : "px-md pb-md",
 							scroll === "page" &&
 								"sticky bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] bg-linear-to-t from-background from-70% to-transparent",
 						)}

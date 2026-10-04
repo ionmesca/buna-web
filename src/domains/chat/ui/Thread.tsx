@@ -69,6 +69,7 @@ export function Thread({
 	header,
 	readOnly = false,
 	scroll = "self",
+	inset = true,
 }: {
 	rows: ChatRow[]
 	acts: ChatActs
@@ -77,6 +78,8 @@ export function Thread({
 	readOnly?: boolean
 	/** "page" when the document scrolls (the phone room), else the thread is its own scroller. */
 	scroll?: "self" | "page"
+	/** Side padding; false inside a sheet, whose body already has it. */
+	inset?: boolean
 	/** Above the rows, scrolling with them (the room's title on a phone). */
 	header?: ReactNode
 }) {
@@ -114,7 +117,7 @@ export function Thread({
 			)}
 		>
 			{header}
-			<ol aria-label="Conversation" className="flex flex-col px-lg pt-md pb-lg">
+			<ol aria-label="Conversation" className={cn("flex flex-col pt-md pb-lg", inset && "px-lg")}>
 				{rows.map((row) => (
 					<li
 						key={row.key}

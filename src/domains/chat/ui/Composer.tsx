@@ -72,7 +72,7 @@ export function Composer({
 			}}
 			className={cn(
 				"flex items-end gap-xs rounded-[24px] bg-card py-1 ps-lg pe-1 shadow-hairline",
-				"focus-within:shadow-[var(--shadow-hairline),0_0_0_2px_var(--color-focus-ring)]",
+				"focus-within:shadow-[var(--shadow-hairline),0_0_0_1px_var(--color-separator)]",
 				className,
 			)}
 		>
