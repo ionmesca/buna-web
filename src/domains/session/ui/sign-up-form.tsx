@@ -4,7 +4,6 @@
 // over the whole form with "Sign in" when signing in is the way forward.
 import { type FormEvent, type ReactNode, useRef, useState } from "react"
 import { type ActionResult, useRunAction } from "@/actions"
-import { Button } from "@/design-system/primitives/button"
 import {
 	checkSignUp,
 	MIN_PASSWORD,
@@ -13,7 +12,7 @@ import {
 	type SignUp,
 	type SignUpField,
 } from "../rules"
-import { Field, FormAlert, focusSoon, PasswordField } from "./fields"
+import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
 type Done = Extract<ActionResult, { ok: true }>
 
@@ -111,9 +110,13 @@ export function SignUpForm(props: SignUpFormProps) {
 				error={errors.password}
 				hint={`At least ${MIN_PASSWORD} characters`}
 			/>
-			<Button type="submit" variant="affirmative" disabled={pending} className="mt-xs w-full">
-				{pending ? props.pendingLabel : props.submitLabel}
-			</Button>
+			<BusyButton
+				type="submit"
+				busy={pending}
+				label={props.submitLabel}
+				busyLabel={props.pendingLabel}
+				className="mt-xs"
+			/>
 			{props.children}
 		</form>
 	)

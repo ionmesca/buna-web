@@ -9,7 +9,7 @@ import { Button } from "@/design-system/primitives/button"
 import { type InviteDetails, useInstance, useInvite, useLinkedAuth } from "../data"
 import { closedInvite, SIGN_IN_PATH } from "../rules"
 import { AuthLoadFailed, AuthNotice, AuthPage } from "./AuthPage"
-import { AppAnchor, FormAlert } from "./fields"
+import { AppAnchor, BusyButton, FormAlert } from "./fields"
 import { Splash } from "./Splash"
 import { SignUpForm } from "./sign-up-form"
 
@@ -150,15 +150,13 @@ function AcceptInvite({
 	return (
 		<div className="flex flex-col gap-lg">
 			{alert ? <FormAlert>{alert}</FormAlert> : null}
-			<Button
-				variant="affirmative"
-				className="w-full"
-				disabled={accept.pending}
+			<BusyButton
+				busy={accept.pending}
+				label="Join"
+				busyLabel="Joining…"
 				aria-label={accept.pending ? undefined : `Join ${details.householdName}`}
 				onClick={join}
-			>
-				{accept.pending ? "Joining…" : "Join"}
-			</Button>
+			/>
 			<p className="text-center text-pretty text-footnote text-label-secondary">
 				Signed in as {email}.{" "}
 				<button

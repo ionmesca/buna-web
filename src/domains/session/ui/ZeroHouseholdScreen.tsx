@@ -6,7 +6,7 @@ import { useRunAction } from "@/actions"
 import { Button } from "@/design-system/primitives/button"
 import { useLinkedAuth } from "../data"
 import { AuthPage } from "./AuthPage"
-import { FormAlert } from "./fields"
+import { BusyButton, FormAlert } from "./fields"
 
 export const ACCOUNT_SETTINGS = "/settings/account"
 
@@ -30,9 +30,12 @@ export function ZeroHouseholdScreen({ go }: { go(to: string): void }) {
 		>
 			<div className="flex flex-col gap-md">
 				{alert ? <FormAlert>{alert}</FormAlert> : null}
-				<Button variant="affirmative" className="w-full" disabled={pending} onClick={startFresh}>
-					{pending ? "Starting…" : "Start a fresh household"}
-				</Button>
+				<BusyButton
+					busy={pending}
+					label="Start a fresh household"
+					busyLabel="Starting…"
+					onClick={startFresh}
+				/>
 				<Button
 					variant="destructive"
 					className="w-full"

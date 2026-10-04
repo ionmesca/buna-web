@@ -5,11 +5,10 @@
 import { type FormEvent, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
-import { Button } from "@/design-system/primitives/button"
 import { useInstance, useLinkedAuth } from "../data"
 import { safeNext } from "../rules"
 import { AuthPage } from "./AuthPage"
-import { Field, FormAlert, focusSoon, PasswordField } from "./fields"
+import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
 export interface SignInScreenProps {
 	/** Where to go once signed in (any value; only a path on this app is followed). */
@@ -103,9 +102,13 @@ export function SignInScreen({ next, go }: SignInScreenProps) {
 					onChange={editPassword}
 					error={errors.password}
 				/>
-				<Button type="submit" variant="affirmative" disabled={pending} className="mt-xs w-full">
-					{pending ? "Signing in…" : "Sign in"}
-				</Button>
+				<BusyButton
+					type="submit"
+					busy={pending}
+					label="Sign in"
+					busyLabel="Signing in…"
+					className="mt-xs"
+				/>
 				{selfHost ? (
 					<p className="text-center text-pretty text-footnote text-label-secondary">
 						Forgot your password? Ask whoever runs this Buna.

@@ -11,6 +11,7 @@ import {
 } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
 import { Input } from "@/design-system/primitives/input"
 
 type InputProps = Omit<ComponentProps<typeof Input>, "id" | "aria-invalid" | "aria-describedby">
@@ -140,4 +141,36 @@ export function focusSoon(
 	selector = "[aria-invalid=true]",
 ) {
 	requestAnimationFrame(() => form.current?.querySelector<HTMLInputElement>(selector)?.focus())
+}
+
+/**
+ * The page's one affirmative act. While its run is in flight it reads "…ing" and refuses presses,
+ * but keeps its full colour (native: a working primary keeps its on-solid ink, it is not dimmed).
+ */
+export function BusyButton({
+	busy,
+	label,
+	busyLabel,
+	className,
+	...button
+}: Omit<ComponentProps<typeof Button>, "children" | "disabled" | "variant"> & {
+	busy: boolean
+	label: string
+	busyLabel: string
+}) {
+	return (
+		<Button
+			variant="affirmative"
+			disabled={busy}
+			aria-busy={busy || undefined}
+			className={cn(
+				"w-full",
+				busy && "disabled:cursor-progress disabled:opacity-100 data-disabled:opacity-100",
+				className,
+			)}
+			{...button}
+		>
+			{busy ? busyLabel : label}
+		</Button>
+	)
 }
