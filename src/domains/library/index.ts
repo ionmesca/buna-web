@@ -7,6 +7,7 @@
  *
  * Onboarding's "Bring a few recipes" step (S2) uses `import_recipe` and `save_import` by name
  * through the runner, `useImports` / `useImportJob` for the live cards, and the screens below.
+ * The routes render `libraryScreens` (one name, so the interface stays small).
  */
 import {
 	cancelImport,
@@ -25,22 +26,24 @@ import {
 	unfileRecipes,
 } from "./actions"
 import {
+	openActivity,
 	openCollection,
 	openImport,
 	openImports,
 	openNewCollection,
 	reviewImport,
 } from "./navigation"
+import { ActivityScreen } from "./ui/ActivityScreen"
+import { CollectionScreen } from "./ui/CollectionScreen"
+import { ImportsScreen } from "./ui/ImportsScreen"
+import { LibraryScreen } from "./ui/LibraryScreen"
 
 export { useImportJob, useImports } from "./data"
 export { readImportJob } from "./reads"
 export type { ImportJob } from "./types"
 export { CollectionPicker } from "./ui/CollectionPicker"
-export { CollectionScreen } from "./ui/CollectionScreen"
 export { ImportCard } from "./ui/ImportCard"
 export { ImportReview } from "./ui/ImportReview"
-export { ImportsScreen } from "./ui/ImportsScreen"
-export { LibraryScreen } from "./ui/LibraryScreen"
 export { SidebarCollections } from "./ui/SidebarCollections"
 
 /** Every Library action, for the catalogue (src/app/catalog.ts). */
@@ -64,4 +67,13 @@ export const libraryActions = [
 	openCollection,
 	openImports,
 	reviewImport,
+	openActivity,
 ] as const
+
+/** The Library's pages, for its routes: the Library, a collection, Imports and Activity. */
+export const libraryScreens = {
+	Library: LibraryScreen,
+	Collection: CollectionScreen,
+	Imports: ImportsScreen,
+	Activity: ActivityScreen,
+}

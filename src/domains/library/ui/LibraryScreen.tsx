@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
+import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
 	everythingCount,
@@ -15,6 +16,8 @@ import {
 	visibleRecipes,
 } from "../browse"
 import { useCollections, useImports, useLibrary } from "../data"
+import { ActionLink } from "./ActionLink"
+import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
 import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
@@ -30,6 +33,23 @@ export interface LibraryScreenProps {
 	search: LibrarySearch
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
+	/** The shell's frame; the Library puts its Activity door in the frame's actions. */
+	Frame?: FrameComponent
+}
+
+/** The Activity door (native's history button in the Library's top bar). */
+function ActivityLink() {
+	return (
+		<ActionLink
+			href="/library/activity"
+			action="open_activity"
+			aria-label="Activity"
+			title="Activity"
+			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary hover:bg-fill-hover pointer-fine:size-(--icon-button)"
+		>
+			<Icon name="history" />
+		</ActionLink>
+	)
 }
 
 /** Want to Try always exists once the Library opens (native ensures it on appear). */
@@ -40,7 +60,7 @@ function useEnsureTrial() {
 	}, [run])
 }
 
-export function LibraryScreen({ search, onSearch }: LibraryScreenProps) {
+export function LibraryScreen({ search, onSearch, Frame }: LibraryScreenProps) {
 	useEnsureTrial()
 	const library = useLibrary()
 	const [filtersOpen, setFiltersOpen] = useState(false)
@@ -55,7 +75,7 @@ export function LibraryScreen({ search, onSearch }: LibraryScreenProps) {
 		setImportMode(mode)
 		set({ sheet: "import" })
 	}
-	return (
+	const page = (
 		<div className="flex flex-col gap-lg px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
 			<LibraryToolbar
 				query={search.q ?? ""}
@@ -99,6 +119,13 @@ export function LibraryScreen({ search, onSearch }: LibraryScreenProps) {
 				onPicked={() => setPicking(null)}
 			/>
 		</div>
+	)
+	return Frame ? (
+		<Frame title="Library" actions={<ActivityLink />}>
+			{page}
+		</Frame>
+	) : (
+		page
 	)
 }
 

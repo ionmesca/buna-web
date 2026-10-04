@@ -17,6 +17,7 @@ import { Route as PlanRouteImport } from "./routes/plan"
 import { Route as SetupRouteImport } from "./routes/setup"
 import { Route as SignInRouteImport } from "./routes/sign-in"
 import { Route as LibraryIndexRouteImport } from "./routes/library.index"
+import { Route as LibraryActivityRouteImport } from "./routes/library.activity"
 import { Route as LibraryImportsRouteImport } from "./routes/library.imports"
 import { Route as OnboardingStepRouteImport } from "./routes/onboarding.$step"
 import { Route as SettingsIndexRouteImport } from "./routes/settings.index"
@@ -66,6 +67,11 @@ const SignInRoute = SignInRouteImport.update({
 const LibraryIndexRoute = LibraryIndexRouteImport.update({
   id: "/library/",
   path: "/library/",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryActivityRoute = LibraryActivityRouteImport.update({
+  id: "/library/activity",
+  path: "/library/activity",
   getParentRoute: () => rootRouteImport,
 } as any)
 const LibraryImportsRoute = LibraryImportsRouteImport.update({
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
   "/sign-in": typeof SignInRoute
+  "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
   "/settings/$section": typeof SettingsSectionRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByTo {
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
   "/sign-in": typeof SignInRoute
+  "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
   "/settings/$section": typeof SettingsSectionRoute
@@ -169,6 +177,7 @@ export interface FileRoutesById {
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
   "/sign-in": typeof SignInRoute
+  "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
   "/settings/$section": typeof SettingsSectionRoute
@@ -191,6 +200,7 @@ export interface FileRouteTypes {
     | "/plan"
     | "/setup"
     | "/sign-in"
+    | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
     | "/settings/$section"
@@ -211,6 +221,7 @@ export interface FileRouteTypes {
     | "/plan"
     | "/setup"
     | "/sign-in"
+    | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
     | "/settings/$section"
@@ -231,6 +242,7 @@ export interface FileRouteTypes {
     | "/plan"
     | "/setup"
     | "/sign-in"
+    | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
     | "/settings/$section"
@@ -252,6 +264,7 @@ export interface RootRouteChildren {
   PlanRoute: typeof PlanRoute
   SetupRoute: typeof SetupRoute
   SignInRoute: typeof SignInRoute
+  LibraryActivityRoute: typeof LibraryActivityRoute
   LibraryImportsRoute: typeof LibraryImportsRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
   SettingsSectionRoute: typeof SettingsSectionRoute
@@ -321,6 +334,13 @@ declare module "@tanstack/react-router" {
       path: "/library"
       fullPath: "/library/"
       preLoaderRoute: typeof LibraryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/library/activity": {
+      id: "/library/activity"
+      path: "/library/activity"
+      fullPath: "/library/activity"
+      preLoaderRoute: typeof LibraryActivityRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/library/imports": {
@@ -404,6 +424,7 @@ const rootRouteChildren: RootRouteChildren = {
   PlanRoute: PlanRoute,
   SetupRoute: SetupRoute,
   SignInRoute: SignInRoute,
+  LibraryActivityRoute: LibraryActivityRoute,
   LibraryImportsRoute: LibraryImportsRoute,
   OnboardingStepRoute: OnboardingStepRoute,
   SettingsSectionRoute: SettingsSectionRoute,

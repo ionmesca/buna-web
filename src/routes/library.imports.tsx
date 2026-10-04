@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
-import { ImportsScreen } from "@/domains/library"
+import { libraryScreens } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library/imports?review=<job> (S5).
@@ -19,7 +19,7 @@ function Imports() {
 			title="Imports"
 			back={{ href: "/library", action: "go_library", label: "Library" }}
 		>
-			<ImportsScreen
+			<libraryScreens.Imports
 				review={review}
 				onReview={(next) => void navigate({ search: { review: next } })}
 			/>

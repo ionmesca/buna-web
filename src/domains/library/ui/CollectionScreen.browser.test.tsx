@@ -1,4 +1,4 @@
-// A collection's page and the Imports page on the fake backend: members past the Library's first
+// A collection's page, the Imports page and Activity on the fake backend: members past the Library's first
 // page, rename, delete with its question and Undo, the shelves the Library keeps, and an import
 // stopped and one tried again.
 import "@/design-system/styles/app.css"
@@ -9,6 +9,7 @@ import { render } from "vitest-browser-react"
 import { api } from "@/backend"
 import { createLibraryApp } from "../../../../fixtures/household/library-app"
 import { readCollections } from "../reads"
+import { ActivityScreen } from "./ActivityScreen"
 import { CollectionScreen } from "./CollectionScreen"
 import { ImportsScreen } from "./ImportsScreen"
 
@@ -135,5 +136,30 @@ describe("imports page", () => {
 		await screen.getByRole("button", { name: /our-holiday/ }).click()
 		await screen.getByRole("button", { name: "Try again" }).click()
 		await expect.element(screen.getByRole("heading", { name: "Working" })).toBeVisible()
+	})
+})
+
+describe("activity page", () => {
+	test("lists what changed with who and why; Restore brings a deleted collection back", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<ActivityScreen Frame={Frame} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByRole("heading", { name: "Activity" })).toBeVisible()
+		await expect.element(screen.getByText("Saved Shakshuka to Want to Try")).toBeVisible()
+		await expect.element(screen.getByText("You asked for more vegetarian dinners")).toBeVisible()
+		await expect.element(screen.getByText(/^agent · \d+ h ago$/)).toBeVisible()
+		const restore = screen.getByRole("button", {
+			name: "Restore: Deleted the collection Sunday roasts",
+		})
+		await expect.element(screen.getByRole("button", { name: /^Restore/ })).toBeVisible()
+		await restore.click()
+		await expect.element(restore).not.toBeInTheDocument()
+		const names = readCollections(await app.fake.client.query(api.collections.list, {})).map(
+			(c) => c.name,
+		)
+		expect(names).toContain("Sunday roasts")
 	})
 })

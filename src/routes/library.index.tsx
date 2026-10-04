@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
-import { LibraryScreen } from "@/domains/library"
+import { libraryScreens } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job> (S5).
@@ -25,18 +25,17 @@ function Library() {
 	const current = Route.useSearch()
 	const navigate = Route.useNavigate()
 	return (
-		<ScreenFrame title="Library">
-			<LibraryScreen
-				search={current}
-				// Opening a sheet or a review is a step Back can undo; typing, filtering and the view
-				// toggle replace the entry.
-				onSearch={(next) =>
-					void navigate({
-						search: next,
-						replace: next.sheet === current.sheet && next.review === current.review,
-					})
-				}
-			/>
-		</ScreenFrame>
+		<libraryScreens.Library
+			Frame={ScreenFrame}
+			search={current}
+			// Opening a sheet or a review is a step Back can undo; typing, filtering and the view
+			// toggle replace the entry.
+			onSearch={(next) =>
+				void navigate({
+					search: next,
+					replace: next.sheet === current.sheet && next.review === current.review,
+				})
+			}
+		/>
 	)
 }
