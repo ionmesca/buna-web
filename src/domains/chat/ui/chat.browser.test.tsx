@@ -493,18 +493,17 @@ describe("Chat", () => {
 			await expectNothingOfAnas(field)
 		})
 
-		test("a send still waiting when Ana switches household doesn't come back as the new household's draft", async () => {
+		test("a send still waiting when Ana switches household shows nothing in the new one, nor comes back as its draft", async () => {
 			let aborted = false
+			// Waiting before it leaves (the real transport waits for the session token first).
 			const waiting: ChatTransport = {
-				send: (_request, { onEvent, signal }) => {
-					onEvent({ type: "start" })
-					return new Promise((resolve) =>
+				send: (_request, { signal }) =>
+					new Promise((resolve) =>
 						signal?.addEventListener("abort", () => {
 							aborted = true
-							resolve({ status: "aborted", sent: true })
+							resolve({ status: "aborted", sent: false })
 						}),
-					)
-				},
+					),
 			}
 			const { world } = await mount({ transport: waiting }, surfaces)
 			const switchHousehold = allotment(world)
@@ -516,9 +515,11 @@ describe("Chat", () => {
 			await switchHousehold()
 			await world.settle()
 			await expect.poll(() => aborted, { timeout: 10_000 }).toBe(true)
-			// The dropped send answers "not sent"; its words must not come back here.
+			// The dropped send answers "not sent"; its words must not come back here, nor say so here.
 			await new Promise((resolve) => setTimeout(resolve, 100))
 			await expect.element(field).toHaveValue("")
+			await expect.element(said("Something only Ana asks")).not.toBeInTheDocument()
+			await expect.element(page.getByText("Not sent")).not.toBeInTheDocument()
 			expect(storedWith("Something only Ana asks")).toEqual([])
 		})
 

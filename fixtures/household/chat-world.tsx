@@ -29,6 +29,12 @@ import {
 import { type ScriptedReply, type SeededChat, scriptedTurns, seedChat } from "./chat"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
+/** `transport`, whose requests leave only once `until` settles (none: at once). */
+function heldTransport(transport: ChatTransport, until?: Promise<unknown>): ChatTransport {
+	if (!until) return transport
+	return { send: (request, options) => until.then(() => transport.send(request, options)) }
+}
+
 /** `loading`, handed over only once `until` settles. */
 const held = <T,>(loading: Promise<T>, until: Promise<unknown>): Promise<T> =>
 	Promise.all([loading, until]).then(([loaded]) => loaded)
@@ -40,6 +46,11 @@ export interface ChatWorldOptions {
 	replies?: ScriptedReply[]
 	/** Replace the scripted model (a stream that never ends, a refusal). */
 	transport?: ChatTransport
+	/**
+	 * The scripted model's requests leave only once this settles, as the real transport's wait for
+	 * the session token on a fresh load (a send let go meanwhile never leaves).
+	 */
+	holdTransport?: Promise<unknown>
 	/** getChatStatus's answer (default on and allowed). */
 	status?: { enabled: boolean; entitlement: Record<string, unknown> | null }
 	/** Proactive nudges for the empty room. */
@@ -84,7 +95,7 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 			})),
 			signedInAs: HOUSEHOLD.members[0].email,
 		}),
-		chat: options.transport ?? createScriptedChat(script),
+		chat: options.transport ?? heldTransport(createScriptedChat(script), options.holdTransport),
 		clock,
 		connection: observeConnection(fake.client, { clock }),
 		appOrigins: [],
