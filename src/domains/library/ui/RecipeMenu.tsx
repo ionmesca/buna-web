@@ -2,7 +2,7 @@
 // the Library: Want to Try, Add to collection, Mark as made, Remove from this collection, Archive
 // (asked first); Restore and Delete forever on the Archived shelf. A bottom drawer on the phone, an
 // anchored menu on the desktop. "Add to collection" opens the Library's picker; rows the Library
-// cannot open (Add to plan, Edit, Share) are left out by the menu itself.
+// cannot open (Edit, Share) are left out by the menu itself; Add to plan opens Plan's sheet.
 import { useSyncExternalStore } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
