@@ -1,0 +1,43 @@
+// The Library's sheets, driven by its URL (`sheet=import`, `sheet=collection`, `review=<job>`) and
+// the picker's local state: bring recipes in, name a new collection, review an import, file a
+// recipe into collections.
+import { useCollections } from "../data"
+import { CollectionPicker } from "./CollectionPicker"
+import { ReviewDialog } from "./ImportReview"
+import { type ImportMode, ImportSheet } from "./ImportSheet"
+import { NameDrawer } from "./NameDrawer"
+import type { LibrarySearch } from "./search"
+
+export interface LibrarySheetsProps {
+	search: LibrarySearch
+	onSearch(patch: LibrarySearch): void
+	importMode: ImportMode
+	picking: { id: string; title: string } | null
+	onPicked(): void
+}
+
+export function LibrarySheets({
+	search,
+	onSearch,
+	importMode,
+	picking,
+	onPicked,
+}: LibrarySheetsProps) {
+	const collections = useCollections()
+	return (
+		<>
+			<ImportSheet
+				open={search.sheet === "import"}
+				mode={importMode}
+				onOpenChange={(open) => onSearch({ sheet: open ? "import" : undefined })}
+			/>
+			<NameDrawer
+				open={search.sheet === "collection"}
+				onOpenChange={(open) => onSearch({ sheet: open ? "collection" : undefined })}
+				collections={collections.status === "ready" ? collections.data : []}
+			/>
+			<ReviewDialog jobId={search.review ?? null} onClose={() => onSearch({ review: undefined })} />
+			<CollectionPicker recipe={picking} onClose={onPicked} />
+		</>
+	)
+}
