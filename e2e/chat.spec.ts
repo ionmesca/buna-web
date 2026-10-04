@@ -72,6 +72,10 @@ test("a turn: the reply brings its receipt, Undo puts it back, and a receipt ope
 		.first()
 		.click()
 	await expect(page).toHaveURL(/\/shopping$/)
+	// The room shows the receipt it was opened from as its first row, with Undo.
+	const strip = page.getByLabel(/^Change: /)
+	await expect(strip).toBeVisible()
+	await expect(strip.getByRole("button", { name: "Undo" })).toBeVisible()
 	await page.goBack()
 	await expect(page).toHaveURL(/\/chat$/)
 
