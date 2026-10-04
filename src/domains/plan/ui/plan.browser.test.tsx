@@ -203,3 +203,16 @@ test("the meal sheet opens from the circle, and Swap opens the agent's alternati
 	await expect.element(drawer.getByText("Instead of this meal")).toBeVisible()
 	await expect.element(drawer.getByTestId("swap-option-0")).toBeVisible()
 })
+
+test("in the grid, Left and Right move to the same place in the day beside", async () => {
+	await page.viewport(1440, 900)
+	await mount({ view: "grid" })
+	const soup = page.getByRole("button", { name: /^Meal options, Lentil and squash soup/ })
+	await expect.element(soup).toBeVisible()
+	;(soup.element() as HTMLElement).focus()
+	await userEvent.keyboard("{ArrowRight}")
+	const day = () => document.activeElement?.closest("section")?.querySelector("h2, h3")?.textContent
+	expect(day()).toMatch(/^Tomorrow/)
+	await userEvent.keyboard("{ArrowLeft}")
+	expect(day()).toMatch(/^Today/)
+})

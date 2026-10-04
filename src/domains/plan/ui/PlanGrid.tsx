@@ -1,8 +1,9 @@
 // Upcoming as day columns, desktop only (web prototype planGrid; Mobbin + HIG check in
 // docs/research/plan-grid-ux-2026-10-04.md): a rolling run of days from today, never a fixed week,
 // three, four or five columns by the panel's width, paged with Earlier and Later, and a "Plan more"
-// column after the last day. A list of days, each a heading over its own list of meals.
-import { useEffect, useRef, useState } from "react"
+// column after the last day. A list of days, each a heading over its own list of meals; Left and
+// Right move focus to the same place in the day before or after.
+import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -120,6 +121,25 @@ function PlanMore() {
 	)
 }
 
+const focusable = (column: Element) =>
+	Array.from(column.querySelectorAll<HTMLElement>("a[href], button:not([disabled])"))
+
+/** Left and Right move between days, to the same place in the neighbouring column. */
+function moveAcrossDays(event: KeyboardEvent<HTMLDivElement>) {
+	const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0
+	const target = event.target as HTMLElement
+	const columns = Array.from(event.currentTarget.children)
+	const from = columns.findIndex((column) => column.contains(target))
+	const next = columns[from + step]
+	if (!step || from < 0 || !next || event.altKey || event.metaKey || event.ctrlKey) return
+	const options = focusable(next)
+	const index = Math.max(0, focusable(columns[from] as Element).indexOf(target))
+	const goal = options[Math.min(index, options.length - 1)]
+	if (!goal) return
+	event.preventDefault()
+	goal.focus()
+}
+
 export function PlanGrid({
 	window,
 	rows,
@@ -175,10 +195,12 @@ export function PlanGrid({
 					<Icon name="chevronRight" />
 				</Button>
 			</div>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows only move focus between the real controls inside; the grid itself is not a control */}
 			<div
 				className={cn("grid gap-md", window.extending && "opacity-80")}
 				style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
 				aria-busy={window.extending || undefined}
+				onKeyDown={moveAcrossDays}
 			>
 				{visible.map((column) => (
 					<DayColumn key={column.date} column={column} glow={glow} />
