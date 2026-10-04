@@ -55,8 +55,8 @@
   request already on its way (a first start past the microphone, or a rebuild) waits for the
   household, up to the start timeout per attempt. If another household or person answers, the
   call ends quietly as any scope change does; if the same one answers, it goes ahead. More
-  states hold starts back the same way (an open consent sheet stays open, but its Start does
-  nothing yet). Offline, read from the socket itself rather than the "reconnecting" flag, which
+  states hold starts back the same way (an open consent sheet stays open offline; its Start is a
+  known limit below). Offline, read from the socket itself rather than the "reconnecting" flag, which
   waits out a grace period: the start request travels over the backend connection, and one sent
   offline would wait in the client's queue and land in whichever household is current when the
   connection returns. A write from this tab still on its way, at the moment the request leaves:
@@ -72,11 +72,22 @@
   the same household answers again first (second to ninth reviews of the fix, P2). The household
   known before still decides whether the scope changed; it no longer makes Talk ready. A person
   change still counts at once.
-  Residual: a switch made on another device can still reach the backend first while the start
-  request is on its way, or in the moment after a reconnect before the household read has
-  refreshed; so can a switch from another tab of this browser, which this tab learns of only
-  from the backend. The scope keeper ends such a call as soon as the new household answers. Closing it
-  needs the start request to name its household and the backend to refuse a mismatch, a backend
-  change.
+- Known limits (Lead ruling 2026-10-04: the review loop stops at round 10, which said MERGE;
+  these are not fixed now). The backend picks the household itself at start (the default
+  membership, else the first, read when the start lands; no household comes from the client),
+  so a call never starts in a household the person no longer belongs to, but it can start in
+  another of theirs:
+  - Another device or tab switches household while a start request is on its way, or in the
+    moment after a reconnect before this tab's household read refreshes: the call starts there
+    and ends as soon as this tab hears of the new household.
+  - Talk starts cleanly, then a household write from this tab lands on the backend before the
+    start action reads the memberships: same outcome, same end.
+  - Consent sheet open, the connection drops, Start talking: consent is saved and the sheet
+    closes, but nothing starts and nothing says why. (A quiet household closes the sheet itself.)
+  - A start waits up to the start timeout (8 s per attempt) for this tab's writes to land, the
+    connection to return or the household to answer; past that, a first start shows the generic
+    error and a dropped call's rebuild counts as a failed attempt.
+  Closing the first two needs the start request to name its household and the backend to refuse
+  a mismatch.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).
