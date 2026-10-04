@@ -8,7 +8,7 @@ import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
 import { createScreenContext } from "@/context"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedRecipes } from "../../../fixtures/household/recipe"
-import { recipeActions } from "./index"
+import { recipeActions, recipePath } from "./index"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
 
@@ -167,6 +167,11 @@ test("opening a recipe goes to its Read page, with the meal it came from", async
 		{ source: "pointer" },
 	)
 	expect(visited).toEqual(["/recipes/recipes_7?slot=s1&dish=d1"])
+	// The one address Read has, which Cook and Done also return to with the servings Read showed.
+	expect(recipePath("r1", { slotId: "s1", dishId: "d2" }, 6)).toBe(
+		"/recipes/r1?slot=s1&dish=d2&servings=6",
+	)
+	expect(recipePath("r 1", { dishId: "d2" })).toBe("/recipes/r%201")
 })
 
 test("Add to plan opens Plan's add-meal sheet (open_add_meal) with the recipe's id chosen", async () => {
