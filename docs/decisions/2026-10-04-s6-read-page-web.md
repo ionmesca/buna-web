@@ -41,9 +41,10 @@
     its back link navigates).
 11. **Honest gaps over dead controls.** Add to plan (`plan_recipe`, its + tile and menu row) stays
     off until the when-picker exists. Add missing is all or nothing: a line that fails takes the
-    landed lines back under their run, since a failure carries no Undo. A read that fails after
-    the page loaded keeps the page, its gathered rows and servings, with "Couldn't refresh this
-    recipe." and Retry.
+    landed lines back under their run, since a failure carries no Undo; if they can't be taken
+    back, it says "Added 2 of 5 to shopping list" with Undo. A read that fails after the page
+    loaded keeps the page, its gathered rows and servings (also while Retry reloads), with
+    "Couldn't refresh this recipe." and Retry.
 
 ## Consequences
 

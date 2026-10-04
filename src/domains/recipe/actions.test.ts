@@ -12,7 +12,7 @@ import { recipeActions } from "./index"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
 
-function setup({ failAddAt }: { failAddAt?: number } = {}) {
+function setup({ failAddAt, failUndo }: { failAddAt?: number; failUndo?: boolean } = {}) {
 	// Cook logs, the pantry and the list belong to S7 and S4: their fakes when registered, else
 	// stand-ins of the same shape. The list keeps names only, so amounts are read off the writes.
 	const handlers = withRecipeNeighbours(fakeHandlers)
@@ -24,6 +24,10 @@ function setup({ failAddAt }: { failAddAt?: number } = {}) {
 		if (sent.length === failAddAt) throw new Error("The list is unreachable.")
 		return addItem(ctx, args)
 	}
+	if (failUndo)
+		handlers["changeLog:undoRunPublic"] = () => {
+			throw new Error("The change log is unreachable.")
+		}
 	const fake = createFakeBackend({ now: () => NOW, handlers })
 	const recipes = seedRecipes(fake.db, seedHousehold(fake.db), NOW)
 	const screen = createScreenContext()
@@ -116,6 +120,18 @@ test("Add missing is all or nothing: a line that fails takes the landed lines ba
 	expect(result.ok).toBe(false)
 	await fake.settle()
 	expect(listed()).toEqual([])
+})
+
+test("when the landed lines can't be taken back either, Add missing says how many landed, with Undo", async () => {
+	const { recipes, runner, listed } = setup({ failAddAt: 3, failUndo: true })
+	const result = await runner.run(
+		"add_missing_to_list",
+		{ recipeId: recipes.stew },
+		{ source: "pointer" },
+	)
+	expect(result).toMatchObject({ ok: true, summary: "Added 2 of 5 to shopping list" })
+	expect(result.ok && result.runId).toBeTruthy()
+	expect(listed()).toHaveLength(2)
 })
 
 test("a + tile acts on the recipe on screen at its stepper's servings, and stands down for a planned meal", async () => {

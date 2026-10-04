@@ -338,7 +338,11 @@ test("a read that fails after the page loaded keeps the page, its progress and a
 	await expect.element(screen.getByText("Couldn't refresh this recipe.")).toBeVisible()
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 	harness.fake.failQuery("recipes:getById", undefined)
+	const release = harness.fake.hold()
 	await screen.getByRole("button", { name: "Retry" }).click()
+	// While the retry reloads, the page and its progress stay.
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	release()
 	await expect.element(screen.getByText("Couldn't refresh this recipe.")).not.toBeInTheDocument()
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 })

@@ -12,13 +12,15 @@ type Input = z.output<typeof addMissingToListInput>
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 // A line failed after others landed: take the landed ones back under their run, so the list is as
-// it was and the failure stands alone (a failure has no Undo to offer).
-async function rollBack(ctx: ActionContext, runId: string | undefined) {
-	if (!runId) return
+// it was and the failure stands alone (a failure has no Undo to offer). True when the list is
+// back as it was (or nothing had landed).
+async function rollBack(ctx: ActionContext, runId: string | undefined): Promise<boolean> {
+	if (!runId) return true
 	try {
-		await ctx.backend.mutation(api.changeLog.undoRunPublic, { runId })
+		const raw = await ctx.backend.mutation(api.changeLog.undoRunPublic, { runId })
+		return readWriteResult(raw).ok
 	} catch {
-		// The failure already reported is the one to show; a retry restates the same amounts.
+		return false
 	}
 }
 
@@ -45,6 +47,7 @@ const handler: ActionHandler<Input> = {
 		const ratio = (servings ?? recipe.servings) / recipe.servings
 		const { listId } = await ctx.backend.mutation(api.shoppingLists.createOrGetActiveList, {})
 		let runId: string | undefined
+		let added = 0
 		for (const ingredient of missing) {
 			const amount = ingredient.amount === undefined ? undefined : round2(ingredient.amount * ratio)
 			const raw = await attempt(() =>
@@ -70,15 +73,19 @@ const handler: ActionHandler<Input> = {
 					],
 				}),
 			)
-			if ("thrown" in raw) {
-				await rollBack(ctx, runId)
-				throw raw.thrown
-			}
-			const result = readWriteResult(raw.answer)
-			if (!result.ok) {
-				await rollBack(ctx, runId)
+			const result = "thrown" in raw ? raw : readWriteResult(raw.answer)
+			if ("thrown" in result || !result.ok) {
+				// The lines that landed stay only if they can't be taken back: then say so, with Undo.
+				if (!(await rollBack(ctx, runId)) && runId)
+					return {
+						ok: true,
+						summary: `Added ${added} of ${missing.length} to shopping list`,
+						runId,
+					}
+				if ("thrown" in result) throw result.thrown
 				return { ok: false, code: result.code, message: result.message }
 			}
+			added += 1
 			runId = result.runId ?? runId
 		}
 		const summary = `Added ${missing.length} to shopping list`

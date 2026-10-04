@@ -17,15 +17,17 @@ export function ReadPage(props: ReadPageProps) {
 	const loaded = useRecipe(props.recipe)
 	const desktop = useDesktop()
 	const late = useSkeletonGrace(loaded.status === "loading")
-	// The last recipe this page showed: a later read error keeps it (and the gathered rows and
-	// servings) on screen with a retry, instead of emptying the page (native keeps it too).
+	// The last recipe this page showed: a later read error, and the retry's reload after it, keep
+	// it (and the gathered rows and servings) on screen instead of emptying the page (native too).
 	const [shown, setShown] = useState<{ key: string; recipe: Recipe }>()
 	if (loaded.status === "ready" && loaded.data && shown?.recipe !== loaded.data)
 		setShown({ key: props.recipe, recipe: loaded.data })
 	if (loaded.status === "ready" && loaded.data)
 		return <ReadBody {...props} recipe={loaded.data} desktop={desktop} />
-	if (loaded.status === "error" && shown?.key === props.recipe)
-		return <ReadBody {...props} recipe={shown.recipe} desktop={desktop} onRetry={loaded.retry} />
+	if (loaded.status !== "ready" && shown?.key === props.recipe) {
+		const retry = loaded.status === "error" ? loaded.retry : undefined
+		return <ReadBody {...props} recipe={shown.recipe} desktop={desktop} onRetry={retry} />
+	}
 	const loading = loaded.status === "loading"
 	let body: ReactNode = null
 	if (loading) body = late ? <ReadSkeleton titled={Boolean(props.seed)} /> : null
