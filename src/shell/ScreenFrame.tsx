@@ -13,6 +13,9 @@ export interface ScreenFrameProps {
 	title: string
 	/** The screen's own header controls (tabs, view toggle, ⋯). */
 	actions?: ReactNode
+	/** Phone: the controls (and the avatar) live in the top bar, so they stay in reach while the
+	 * page scrolls and only the large title scrolls away (Chat: native pins its top bar). */
+	pinActions?: boolean
 	/** A deep page: where ‹ goes, and the action that takes it there. */
 	back?: { href: string; action: string; label: string }
 	children: ReactNode
@@ -50,7 +53,7 @@ function useScrolledPast(px: number) {
 	return { sentinel, past }
 }
 
-function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
+function MobileScreen({ title, actions, pinActions, back, children }: ScreenFrameProps) {
 	const { sentinel, past } = useScrolledPast(44)
 	return (
 		<>
@@ -86,11 +89,17 @@ function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
 						{title}
 					</span>
 				)}
+				{pinActions ? (
+					<div className="relative z-10 ms-auto flex items-center gap-sm pe-md">
+						{actions}
+						{back ? null : <Avatar />}
+					</div>
+				) : null}
 			</div>
 			<div className="flex items-center gap-sm px-lg pb-sm">
 				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
-				{actions}
-				{back ? null : <Avatar />}
+				{pinActions ? null : actions}
+				{back || pinActions ? null : <Avatar />}
 			</div>
 			<div ref={sentinel} aria-hidden="true" />
 			{children}
