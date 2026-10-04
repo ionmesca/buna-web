@@ -27,7 +27,9 @@
     or a send asked from the palette or by an agent, whose code arrives after a switch, sends
     nothing. The runner itself starts no handler for a run let go while its code loaded.
   - A voice call outlives a household switch (S9's), so the keeper notes the scope a call began
-    in, and the words it hands back at its end reach the draft only if Chat is still there.
+    in, and the words it hands back at its end reach the draft only if Chat is still there. A
+    call is up only while it connects, talks or ends: a failed or unavailable call has already
+    handed its words back, so a retry in the next household begins there.
   - "No household" counts only once the backend names the person (`users:getCurrentUser`), the
     session gate's own rule. The backend answers none for a moment after sign-in, before it knows
     who asks; treating that as "no one" erased the saved draft on a first load, so Chat stays

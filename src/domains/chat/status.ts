@@ -47,9 +47,14 @@ export function captureChatScope(): () => boolean {
 /** The scope a live voice call began in, or null while no call is up. */
 let call: { at: ChatScope | undefined } | null = null
 
-/** The keeper's note that a voice call is up (true) or over (false). */
-export function noteVoiceCall(calling: boolean): void {
-	if (!calling) call = null
+type VoiceState = ReturnType<typeof useVoiceStatus>["state"]
+
+/**
+ * The keeper's note of voice's state. A call is up while it connects, talks or ends; a failed or
+ * unavailable call is over (its words came back before it said so), so a retry begins afresh.
+ */
+export function noteVoiceCall(state: VoiceState): void {
+	if (state !== "connecting" && state !== "live" && state !== "ending") call = null
 	else call ??= { at: scope }
 }
 
@@ -151,8 +156,8 @@ export function useChatScopeKeeper(): void {
 	const session = useSession()
 	const household = useHousehold()
 	useLayoutEffect(() => dropOnSignOut(auth), [auth])
-	const calling = useVoiceStatus().state !== "idle"
-	useLayoutEffect(() => noteVoiceCall(calling), [calling])
+	const voice = useVoiceStatus().state
+	useLayoutEffect(() => noteVoiceCall(voice), [voice])
 	const user = session.status === "signedIn" ? session.user.id : null
 	const me = useBackendQuery(user ? meSpec : "skip")
 	const named = me.status === "ready" && me.data !== null
