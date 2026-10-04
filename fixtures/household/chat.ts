@@ -10,30 +10,58 @@ const HOUR = 3_600_000
 type Raw = Record<string, unknown>
 
 export const CHAT_RUNS = { basil: "run_basil", twoDinners: "run_two_dinners" } as const
-export const LENTIL_RECOMMENDATION = "agentRecommendations_lentil"
+/** The lentil card as the backend stores it on the reply, for a recommendation row's id. */
+export function lentilCard(recommendationId: string, recipeId: string): Raw {
+	return {
+		id: recommendationId,
+		kind: "recipe_recommendation",
+		state: "recommended",
+		title: "Lentil curry",
+		subtitle: "Dinner · Thursday",
+		reason: "Quick, pantry friendly, and different from the rest of the week.",
+		recipeId,
+		recipeSlug: "lentil-curry",
+		appUrl: "https://heybuna.com/recipes/lentil-curry",
+		date: "2026-10-08",
+		mealType: "dinner",
+		allowedActions: ["inspect", "accept"],
+		actions: [
+			{
+				id: "accept",
+				kind: "accept",
+				label: "Use",
+				mutation: "agent/proposals:acceptRecommendation",
+				args: { recommendationId },
+			},
+		],
+	}
+}
 
-export const lentilCard: Raw = {
-	id: LENTIL_RECOMMENDATION,
-	kind: "recipe_recommendation",
-	state: "recommended",
-	title: "Lentil curry",
-	subtitle: "Dinner · Thursday",
-	reason: "Quick, pantry friendly, and different from the rest of the week.",
-	recipeId: "recipes_lentil",
-	recipeSlug: "lentil-curry",
-	appUrl: "https://heybuna.com/recipes/lentil-curry",
-	date: "2026-10-08",
-	mealType: "dinner",
-	allowedActions: ["inspect", "accept"],
-	actions: [
-		{
-			id: "accept",
-			kind: "accept",
-			label: "Use",
-			mutation: "agent/proposals:acceptRecommendation",
-			args: { recommendationId: LENTIL_RECOMMENDATION },
-		},
-	],
+/** The lentil recipe and Buna's card for it (an `agentRecommendations` row, as the backend keeps). */
+function seedLentil(db: FakeDb, householdId: string, now: number) {
+	const recipeId = db.insert("recipes", {
+		householdId,
+		title: "Lentil curry",
+		slug: "lentil-curry",
+		ingredients: [
+			{ raw: "1 cup red lentils", name: "red lentils", category: "pantry" },
+			{ raw: "1 can coconut milk", name: "coconut milk", category: "pantry" },
+			{ raw: "1 bunch coriander", name: "coriander", category: "produce" },
+		],
+	})
+	const recommendationId = db.insert("agentRecommendations", {
+		householdId,
+		runId: "run_lentil",
+		recipeId,
+		recipeSlug: "lentil-curry",
+		title: "Lentil curry",
+		reason: "Quick, pantry friendly, and different from the rest of the week.",
+		intendedDate: "2026-10-08",
+		intendedMealType: "dinner",
+		status: "recommended",
+		ts: now,
+	})
+	return { recipeId, recommendationId }
 }
 
 /** The two dinners Buna planned today, then the list sync that followed them (one run). */
@@ -61,8 +89,14 @@ export function twoDinnerReceipts(slots: { tue: string; wed: string }): Raw[] {
 	]
 }
 
+export interface SeededChat {
+	recommendationId: string
+	recipeId: string
+}
+
 /** Seeds two sittings: yesterday's (filed by time) and today's open one. `now` anchors the clock. */
-export function seedChat(db: FakeDb, _household: SeededHousehold, now: number): void {
+export function seedChat(db: FakeDb, household: SeededHousehold, now: number): SeededChat {
+	const lentil = seedLentil(db, household.householdId, now - 20 * HOUR)
 	const earlier = db.insert("agentSessions", {
 		startedAt: now - 20 * HOUR,
 		lastMessageAt: now - 20 * HOUR,
@@ -106,7 +140,7 @@ export function seedChat(db: FakeDb, _household: SeededHousehold, now: number): 
 		role: "assistant",
 		content: "How about **lentil curry**? It's quick and uses what's already in the pantry.",
 		runId: "run_lentil",
-		results: [lentilCard],
+		results: [lentilCard(lentil.recommendationId, lentil.recipeId)],
 	})
 	row(today, now - 2 * HOUR, {
 		role: "user",
@@ -142,6 +176,7 @@ export function seedChat(db: FakeDb, _household: SeededHousehold, now: number): 
 		runId: CHAT_RUNS.twoDinners,
 		appliedActions: twoDinnerReceipts(slots),
 	})
+	return lentil
 }
 
 const sse = (parts: Raw[]) =>

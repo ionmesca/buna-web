@@ -1,14 +1,14 @@
 // Fake Chat functions (S8 owns agent/chat:*, agent/sessions:*, agent/proactive:* and
 // agent/proposals:* in the fake, docs/owners.md): the thread with its session attribution, the
-// status gate, History, nudges, and accepting a recommendation, which writes a plan slot under its
-// own run (so undo_run reverses it) and records the receipt on the reply the way the backend does. `fake/chat:recordTurn` stands in for the backend's chat worker, which
-// writes the user row at admission and the reply at the end of the stream; tests and the demo
-// call it through `recordChatTurn` after a scripted turn plays.
+// status gate, History, nudges, and accepting a recommendation (chat-proposals.ts).
+// `fake/chat:recordTurn` stands in for the backend's chat worker, which writes the user row at
+// admission and the reply at the end of the stream; tests and the demo call it through
+// `recordChatTurn` after a scripted turn plays.
 import { makeFunctionReference } from "convex/server"
 import type { FakeDoc } from "../db"
-import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { recordChange } from "./change-log"
+import { acceptRecommendation } from "./chat-proposals"
 
 const MESSAGES = "agentChatMessages"
 const SESSIONS = "agentSessions"
@@ -129,55 +129,6 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 		sessionId,
 	})
 	return null
-}
-
-let acceptCounter = 0
-
-function acceptRecommendation(
-	ctx: FakeContext,
-	args: { recommendationId: string; date?: string; mealType?: string },
-) {
-	const reply = ctx.db
-		.all(MESSAGES)
-		.find(
-			(m) =>
-				Array.isArray(m.results) &&
-				(m.results as Raw[]).some((r) => r.id === args.recommendationId),
-		)
-	const card = (reply?.results as Raw[] | undefined)?.find((r) => r.id === args.recommendationId)
-	if (!reply || !card) throw fakeDomainError("recommendation_not_found", "That suggestion is gone.")
-	acceptCounter += 1
-	const runId = `accept_${acceptCounter}`
-	const at = ctx.now()
-	const date = args.date ?? (card.date as string | undefined)
-	const mealType = args.mealType ?? (card.mealType as string | undefined) ?? "dinner"
-	const slotId = ctx.db.insert("mealSlots", {
-		title: card.title,
-		date,
-		mealType,
-		status: "accepted",
-	})
-	recordChange(ctx, runId, slotId, { deletedAt: at })
-	const receipt = {
-		kind: "plan_slot",
-		operation: "add",
-		date,
-		mealType,
-		recipeTitle: card.title,
-		status: "accepted",
-		slotId,
-		runId,
-	}
-	const results = (reply.results as Raw[]).map((r) =>
-		r.id === args.recommendationId
-			? { ...r, state: "accepted", allowedActions: [], actions: [] }
-			: r,
-	)
-	ctx.db.patch(reply._id, {
-		results,
-		appliedActions: [...((reply.appliedActions as Raw[]) ?? []), receipt],
-	})
-	return { runId, applied: [receipt] }
 }
 
 export const chatHandlers: FakeHandlers = {

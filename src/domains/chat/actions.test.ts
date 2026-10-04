@@ -10,7 +10,6 @@ import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import {
 	CHAT_RUNS,
-	LENTIL_RECOMMENDATION,
 	type ScriptedReply,
 	scriptedTurns,
 	seedChat,
@@ -23,7 +22,7 @@ async function setup(
 	options: { replies?: ScriptedReply[]; transport?: ChatTransport; seed?: boolean } = {},
 ) {
 	const fake = createFakeBackend({ now: () => FAKE_NOW })
-	if (options.seed !== false) seedChat(fake.db, seedHousehold(fake.db), FAKE_NOW)
+	const seeded = options.seed === false ? null : seedChat(fake.db, seedHousehold(fake.db), FAKE_NOW)
 	const script = scriptedTurns(fake.client, options.replies ?? [])
 	const store = bindChatStore(options.transport ?? createScriptedChat(script), () => FAKE_NOW)
 	const runner = createRunner({
@@ -50,7 +49,7 @@ async function setup(
 		await fake.settle()
 	}
 	await fake.settle()
-	return { fake, store, runner, thread, settle }
+	return { fake, store, runner, thread, settle, seeded }
 }
 
 const run =
@@ -105,23 +104,37 @@ test("an Undo already taken elsewhere still settles the card as undone", async (
 	expect(group).toMatchObject({ undone: true })
 })
 
-test("accepting a recommendation puts it on the plan with its own receipt and Undo", async () => {
-	const { runner, thread, settle } = await setup()
-	const accepted = await runner.run(
-		"accept_recommendation",
-		{ recommendationId: LENTIL_RECOMMENDATION },
-		{ source: "pointer" },
-	)
-	expect(accepted).toMatchObject({ ok: true, runId: "accept_1", summary: "Added to the plan" })
+test("accepting a recommendation plans it, lists its groceries, and takes one Undo", async () => {
+	const { runner, thread, settle, fake, seeded } = await setup()
+	const recommendationId = seeded?.recommendationId ?? ""
+	const accept = () =>
+		runner.run("accept_recommendation", { recommendationId }, { source: "pointer" })
+	const accepted = await accept()
+	expect(accepted).toMatchObject({ ok: true, summary: "Added to the plan" })
+	const runId = accepted.ok ? (accepted.runId ?? "") : ""
+	expect(runId).toMatch(/^accept_/)
+	const groceries = () =>
+		fake.db
+			.all("shoppingItems")
+			.filter((i) => i.archivedAt === undefined)
+			.map((i) => i.name)
+	expect(groceries()).toEqual(["red lentils", "coconut milk", "coriander"])
 	await settle()
-	const rows = thread()
-	const card = rows.find((r) => r.kind === "results")
-	expect(card && card.kind === "results" ? card.results[0] : undefined).toMatchObject({
-		state: "accepted",
-	})
-	expect(card && card.kind === "results" ? card.results[0]?.accept : "absent").toBeUndefined()
-	const receipt = rows.find((r) => r.kind === "changes" && r.group.runId === "accept_1")
-	expect(receipt).toMatchObject({ group: { showsUndo: true, undoLabel: "Undo this" } })
+	const card = thread().find((r) => r.kind === "results")
+	const result = card?.kind === "results" ? card.results[0] : undefined
+	expect(result).toMatchObject({ state: "accepted" })
+	expect(result?.accept).toBeUndefined()
+	const receipts = () => thread().filter((r) => r.kind === "changes" && r.group.runId === runId)
+	expect(receipts()).toMatchObject([{ group: { showsUndo: true, undoLabel: "Undo this" } }])
+
+	// A double tap answers with the first run: one slot, one receipt.
+	expect(await accept()).toMatchObject({ ok: true, runId })
+	await settle()
+	expect(fake.db.all("mealSlots").filter((s) => s.recipeId === seeded?.recipeId)).toHaveLength(1)
+	expect(receipts()).toHaveLength(1)
+
+	expect(await runner.run("undo_run", { runId }, { source: "pointer" })).toMatchObject({ ok: true })
+	expect(groceries()).toEqual([])
 })
 
 test("a recommendation that is gone says so", async () => {
