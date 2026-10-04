@@ -46,6 +46,12 @@ export const MUST_PASS: ContrastPair[] = [
 	{ fg: "monogram-ink", bg: "monogram-wash", kind: "text", where: "avatar monogram" },
 	{ fg: "tooltip-fg", bg: "tooltip-bg", kind: "text", where: "tooltip" },
 	{ fg: "label-primary", bg: "chrome-selected-wash", kind: "text", where: "selected tab pill" },
+	{
+		fg: "label-primary",
+		bg: "segment-thumb",
+		kind: "text",
+		where: "selected seat in a muted track",
+	},
 	{ fg: "label-primary", bg: "bg-shell", kind: "text", where: "desktop sidebar" },
 	{ fg: "label-secondary", bg: "bg-shell", kind: "text", where: "desktop sidebar meta" },
 	{ fg: "label-primary", bg: "bg-band", kind: "text", where: "desktop band header" },

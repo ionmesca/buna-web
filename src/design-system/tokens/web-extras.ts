@@ -74,6 +74,12 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { mix: [ref("surface"), 70, ref("background")] },
 		reason: "Sticky group header band in desktop lists.",
 	},
+	"segment-thumb": {
+		light: ref("card"),
+		dark: { mix: [{ hex: "#FFFFFF" }, 14, ref("muted")] },
+		reason:
+			"The selected segment in a muted track. Dark card is darker than muted, so dark is muted plus the selection wash (white 14%), as the onboarding prototype's thumb.",
+	},
 	"fill-hover": {
 		light: mixT("label-primary", 4),
 		dark: mixT("label-primary", 4.5),
