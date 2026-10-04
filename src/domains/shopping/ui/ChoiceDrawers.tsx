@@ -1,7 +1,7 @@
 // The two single-choice drawers the list's controls open (native ActionDrawer "Group by" and the
 // shared units drawer, scope list: Measure's own rows and note, so the list and the Read page can
 // never offer two ways to say "show me ounces"). A row per option, the chosen one carrying the
-// check; picking closes.
+// check; picking closes. On the desktop each drops from its own control as a popover.
 
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -29,8 +29,11 @@ function ChoiceDrawer<V extends string>({
 	note,
 	onPick,
 	onClose,
+	align,
 }: {
 	open: boolean
+	/** Desktop: the popover lines up with its control (Group by sits left, Units right). */
+	align: "start" | "end"
 	title: string
 	options: readonly Option<V>[]
 	value: V
@@ -39,7 +42,7 @@ function ChoiceDrawer<V extends string>({
 	onClose(): void
 }) {
 	return (
-		<Drawer open={open} onOpenChange={(next) => !next && onClose()}>
+		<Drawer open={open} onOpenChange={(next) => !next && onClose()} desktop="popover" align={align}>
 			<DrawerContent>
 				<DrawerHeader>
 					<DrawerTitle>{title}</DrawerTitle>
@@ -82,7 +85,7 @@ export function GroupingDrawer(props: {
 	onPick(value: Grouping): void
 	onClose(): void
 }) {
-	return <ChoiceDrawer title="Group by" options={GROUPINGS} {...props} />
+	return <ChoiceDrawer title="Group by" options={GROUPINGS} align="start" {...props} />
 }
 
 const LENSES: readonly Option<UnitsLens>[] = unitsLensOptions("list").map((option) => ({
@@ -97,5 +100,5 @@ export function UnitsDrawer(props: {
 	onPick(value: UnitsLens): void
 	onClose(): void
 }) {
-	return <ChoiceDrawer title="Units" options={LENSES} note={UNITS_NOTE} {...props} />
+	return <ChoiceDrawer title="Units" options={LENSES} note={UNITS_NOTE} align="end" {...props} />
 }
