@@ -211,6 +211,14 @@ describe("Chat", () => {
 		await userEvent.keyboard("{Enter}")
 		await expect.element(said("And Saturday?")).toBeVisible()
 		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		// A pointer (a tap on a phone) is left alone: the keyboard never opens by itself.
+		;(document.activeElement as HTMLElement | null)?.blur()
+		await expect.element(page.getByRole("button", { name: "Stop response" })).toBeVisible()
+		await page.getByRole("button", { name: "Stop response" }).click()
+		await expect
+			.element(page.getByRole("button", { name: "Stop response" }))
+			.not.toBeInTheDocument()
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toHaveFocus()
 	})
 
 	test("a send whose fate is unknown retries under the same turn id", async () => {

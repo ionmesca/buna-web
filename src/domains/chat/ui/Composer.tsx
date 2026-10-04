@@ -115,7 +115,8 @@ function Trailing({ kind, voice, onStop }: { kind: SlotKind; voice?: () => void;
 
 /**
  * The slot's control is replaced when its kind changes, and a removed button takes keyboard focus
- * with it. When focus was on the slot, it comes back to the field (to type the next message).
+ * with it. When the keyboard had the slot, focus comes back to the field (to type the next
+ * message). A tap or a click is left alone, so a phone never opens its keyboard on its own.
  */
 function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKind) {
 	const onSlot = useRef(false)
@@ -129,8 +130,8 @@ function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKi
 	return {
 		// A removed element fires no blur, so a focused control that left still counts as "on".
 		onFocus: (event: FocusEvent<HTMLFormElement>) => {
-			const target: EventTarget = event.target
-			onSlot.current = target !== field.current
+			const target: Element = event.target
+			onSlot.current = target !== field.current && target.matches(":focus-visible")
 		},
 		onBlur: (event: FocusEvent<HTMLFormElement>) => {
 			if (!event.currentTarget.contains(event.relatedTarget)) onSlot.current = false
