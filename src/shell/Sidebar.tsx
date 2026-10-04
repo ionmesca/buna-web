@@ -11,11 +11,14 @@ import { IconButton } from "@/design-system/components/IconButton"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { PlusDesktop } from "./after-paint"
 import { useAskOpen } from "./ask-state"
+import { couldNotOpen } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
-import { useShellUi } from "./ui-store"
+import { shellUi, useShellUi } from "./ui-store"
 import { usePlusPress } from "./usePlusPress"
+
+const closePlus = couldNotOpen(() => shellUi.close("plus"))
 
 const ITEM = cn(
 	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
@@ -114,7 +117,7 @@ function ProductRow() {
 				size="desktop"
 				onClick={() => void palette.run({})}
 			/>
-			<PlusDesktop when={ui.plus} press={press} />
+			<PlusDesktop when={ui.plus} onLoadError={closePlus} press={press} />
 		</div>
 	)
 }

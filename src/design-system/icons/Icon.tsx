@@ -19,7 +19,8 @@ let failures = 0
 let failedUrl: string | null = null
 /** The catalogue module. Chromium remembers a failed module fetch for the page's life, so a retry
  *  asks for the URL the failure named with a query added (the catalogue imports nothing, so a
- *  second copy is harmless); Safari, whose failure names no URL, simply fetches again. */
+ *  second copy is harmless); Safari, whose failure names no URL, fetches again (nothing preloads
+ *  the module itself: vite.config.ts). */
 function importCatalogue(): Promise<typeof import("./catalogue.gen")> {
 	if (!failedUrl) return import("./catalogue.gen")
 	return import(/* @vite-ignore */ `${failedUrl}?retry=${failures}`)

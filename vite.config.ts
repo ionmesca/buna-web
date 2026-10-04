@@ -17,6 +17,13 @@ export default defineConfig({
 		// prove which modules are in each chunk (no fakes, no lazy rooms in the first chunk).
 		// The maps carry file names and mappings only, never the source text itself.
 		sourcemap: true,
+		// A dynamic import preloads the chunks its module needs, but not that module itself: a fetch
+		// that failed through a preload link stays failed for the page's life (Safari), while one
+		// import() made can be asked for again (src/shell/deferred.tsx, the icon catalogue). The
+		// module's own fetch starts on the same tick either way. scripts/check-dist.ts holds this.
+		modulePreload: {
+			resolveDependencies: (file, deps) => deps.filter((dep) => dep !== file),
+		},
 		rolldownOptions: {
 			output: {
 				sourcemapExcludeSources: true,

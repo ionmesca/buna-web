@@ -29,6 +29,19 @@ async function hold(page: Page, name: string, ms: number) {
 	await page.mouse.up()
 }
 
+/** Makes a shell part's chunk unloadable (the dev server serves each source file as its module),
+ *  including the retries that ask for it afresh; returns the way to let it load again. */
+async function unloadable(page: Page, file: string) {
+	const url = new RegExp(`/src/shell/${file}\\.tsx(\\?|$)`)
+	await page.route(url, (route) => route.abort())
+	return () => page.unroute(url)
+}
+
+/** The calm line a part that could not open leaves, with Reload (LoadTrouble.tsx). */
+function couldNotOpen(page: Page) {
+	return page.getByRole("alert").filter({ hasText: /Buna has been updated|Couldn't open this/ })
+}
+
 /** Every running animation, named, so a failure says what moved. */
 // The palette and the frame never animate. A room's loading placeholders (the skeleton shimmer) are
 // content, not chrome, and may still be running when ⌘K lands on a cold Plan.
@@ -109,6 +122,25 @@ test.describe("desktop frame", () => {
 		await page.keyboard.press("Escape")
 		await expect(palette).toHaveCount(0)
 		expect(await animationsRunning(page)).toEqual([])
+	})
+
+	test("a palette that cannot load says so with Reload and gives the focus back; once it can, ⌘K opens it", async ({
+		page,
+	}) => {
+		const restore = await unloadable(page, "CommandPalette")
+		await visit(page, "/plan")
+		const shortcuts = page.getByRole("button", { name: "Shortcuts" })
+		await shortcuts.focus()
+		await page.keyboard.press("ControlOrMeta+k")
+		await expect(couldNotOpen(page)).toBeVisible()
+		await expect(couldNotOpen(page).getByRole("button", { name: "Reload" })).toBeVisible()
+		await expect(page.getByRole("dialog", { name: "Search and commands" })).toHaveCount(0)
+		await expect(shortcuts).toBeFocused()
+		// The connection (or the chunk) is back: the next ⌘K asks again, and the line steps aside.
+		await restore()
+		await page.keyboard.press("ControlOrMeta+k")
+		await expect(page.getByRole("dialog", { name: "Search and commands" })).toBeVisible()
+		await expect(couldNotOpen(page)).toHaveCount(0)
 	})
 
 	test("C opens the + sheet named for each room; Esc closes it", async ({ page }) => {
@@ -294,6 +326,34 @@ test.describe("phone frame", () => {
 		await expect(sheet).toBeVisible()
 		await sheet.getByRole("button", { name: "Close" }).tap()
 		await expect(page).toHaveURL(/\/plan$/)
+	})
+
+	test("a + sheet or Ask sheet that cannot load says so with Reload; once it can, + opens", async ({
+		page,
+	}) => {
+		const restorePlus = await unloadable(page, "PlusMobile")
+		const restoreAsk = await unloadable(page, "AskSheet")
+		await visit(page, "/plan")
+		await page.getByRole("button", { name: "Add or ask" }).tap()
+		await expect(couldNotOpen(page)).toBeVisible()
+		await expect(page.getByRole("dialog", { name: "Plan" })).toHaveCount(0)
+		await couldNotOpen(page).getByRole("button", { name: "Dismiss" }).tap()
+		await expect(couldNotOpen(page)).toHaveCount(0)
+
+		await page
+			.getByRole("navigation", { name: "Rooms" })
+			.getByRole("button", { name: "Ask Buna" })
+			.tap()
+		await expect(couldNotOpen(page)).toBeVisible()
+		await expect(couldNotOpen(page).getByRole("button", { name: "Reload" })).toBeVisible()
+		// Nothing is left half-open: the page is back as it was.
+		await expect(page).toHaveURL(/\/plan$/)
+
+		await restorePlus()
+		await restoreAsk()
+		await page.getByRole("button", { name: "Add or ask" }).tap()
+		await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible()
+		await expect(couldNotOpen(page)).toHaveCount(0)
 	})
 
 	test("single letters do nothing on a phone", async ({ page }) => {

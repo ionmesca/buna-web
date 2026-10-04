@@ -2,47 +2,21 @@
 // acknowledgement sink (P0.2's Toaster, one at a time, replaced by operation id), the router's
 // navigate, and whether Chat is on screen. Built once at boot, before the runner exists; the runner
 // is bound afterwards so Undo can run `undo_run` through it like any other caller. The dialog and
-// the toast host load after first paint (deferred.tsx): when idle, or on the first question or
-// acknowledgement, which then waits for them.
-import { useEffect, useSyncExternalStore } from "react"
-import { type Ack, type AckSink, type ConfirmRequest, type Runner, UNDO_ACTION } from "@/actions"
+// the toast host (acks.tsx) load after first paint (deferred.tsx): when idle, or on the first
+// question or acknowledgement, which then waits for them. A question that cannot load is a no, and
+// says so (LoadTrouble.tsx).
+import { useSyncExternalStore } from "react"
+import type { AckSink, ConfirmRequest, Runner } from "@/actions"
 import type { ScreenContextReader } from "@/context"
+import { createAckSink, createToastHost, type ToastModule } from "./acks"
 import { deferred, useIdlePreload } from "./deferred"
+import { clearLoadTrouble, couldNotOpen } from "./LoadTrouble"
 import { shellUi } from "./ui-store"
 
-const ConfirmDialog = deferred(() =>
-	import("@/design-system/components/ConfirmDialog").then((module) => module.ConfirmDialog),
+const ConfirmDialog = deferred(
+	() => import("@/design-system/components/ConfirmDialog"),
+	(module) => module.ConfirmDialog,
 )
-
-type ToastModule = typeof import("@/design-system/components/Toast")
-
-/** The toast host, loaded after first paint. Base UI's manager drops a toast nobody is subscribed
- *  to yet, so work for the host waits until its provider has mounted (its effects run before the
- *  host's own), then runs at once. */
-function createToastHost() {
-	let ready: ToastModule | null = null
-	const waiting: Array<(module: ToastModule) => void> = []
-	const Host = deferred(() =>
-		import("@/design-system/components/Toast").then(
-			(module) =>
-				function ToastHost() {
-					useEffect(() => {
-						ready = module
-						for (const work of waiting.splice(0)) work(module)
-					}, [])
-					return <module.Toaster />
-				},
-		),
-	)
-	return {
-		Host,
-		withToasts(work: (module: ToastModule) => void) {
-			if (ready) return work(ready)
-			waiting.push(work)
-			Host.preload().catch(() => undefined)
-		},
-	}
-}
 
 /** What a confirm dialog says. An action may carry its own (`confirmCopy`, S10's decision
  *  2026-10-04-s10-confirm-copy, until the field joins ActionDef); otherwise a generic question. */
@@ -96,6 +70,8 @@ function createConfirmHost(screen: ScreenContextReader) {
 	const confirm = (request: ConfirmRequest) =>
 		new Promise<boolean>((resolve) => {
 			pending?.answer(false)
+			// A new question is a new try: a line left by one that could not open goes.
+			clearLoadTrouble()
 			// Copy that cannot be built is a no: the runner treats a failed host as cancel.
 			const copy = confirmCopyFor(request, screen)
 			setPending({
@@ -118,7 +94,7 @@ function createConfirmHost(screen: ScreenContextReader) {
 		return (
 			<ConfirmDialog
 				when
-				onLoadError={() => current.answer(false)}
+				onLoadError={couldNotOpen(() => current.answer(false))}
 				open
 				onOpenChange={(open) => {
 					if (!open) current.answer(false)
@@ -131,59 +107,15 @@ function createConfirmHost(screen: ScreenContextReader) {
 	return { confirm, ConfirmHost }
 }
 
-/** Acknowledgements on P0.2's Toaster; Undo runs `undo_run` through the bound runner. */
-function createAckSink(
-	runner: () => Runner | null,
-	withToasts: ReturnType<typeof createToastHost>["withToasts"],
-): AckSink {
-	// Which toast belongs to which operation, so a pending line can be taken down by its run.
-	const toastOf = new Map<string, string>()
-	// Only the newest acknowledgement may show (one at a time, a newer one replaces the older); one
-	// still waiting for the host is dropped when a newer one comes or its run takes it down.
-	let newest = 0
-	let waitingFor: string | null = null
-	return {
-		show(ack: Ack) {
-			const ticket = ++newest
-			waitingFor = ack.operationId
-			const undo = ack.undo
-			withToasts(({ showToast }) => {
-				if (ticket !== newest) return
-				waitingFor = null
-				const id = showToast(
-					undo
-						? {
-								message: ack.message,
-								actionLabel: "Undo",
-								onAction: () => void runner()?.run(UNDO_ACTION, undo.input, { source: "pointer" }),
-							}
-						: { message: ack.message },
-				)
-				toastOf.clear()
-				toastOf.set(ack.operationId, id)
-			})
-		},
-		dismiss(operationId) {
-			if (waitingFor === operationId) {
-				newest++
-				waitingFor = null
-				return
-			}
-			const id = toastOf.get(operationId)
-			if (!id) return
-			withToasts(({ toast }) => toast.close(id))
-			toastOf.delete(operationId)
-		},
-	}
-}
-
 export function createShellHosts(
 	navigate: (to: string) => void,
 	screen: ScreenContextReader,
+	/** The toast module (tests pass one that fails until they say otherwise). */
+	loadToasts: () => Promise<ToastModule> = () => import("@/design-system/components/Toast"),
 ): ShellHostsHandle {
 	let runner: Runner | null = null
 	const { confirm, ConfirmHost } = createConfirmHost(screen)
-	const toasts = createToastHost()
+	const toasts = createToastHost(loadToasts)
 	const afterPaint = [ConfirmDialog, toasts.Host]
 	return {
 		hosts: {
@@ -199,7 +131,7 @@ export function createShellHosts(
 			useIdlePreload(afterPaint)
 			return (
 				<>
-					<toasts.Host />
+					<toasts.View />
 					<ConfirmHost />
 				</>
 			)

@@ -199,6 +199,28 @@ describe("check-dist", () => {
 		expect(violation?.message).toContain("assets/index.js")
 	})
 
+	test("a dynamic import never modulepreloads its own chunk, so a failed one can be fetched again", () => {
+		// What Vite emits: the files list once per chunk, then each import with its preload indexes,
+		// in the three shapes it takes (a chunk of its own, a shared chunk's namespace, an awaited
+		// destructure).
+		const files = `const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Sheet-a1.js","assets/framework-b2.js","assets/Toast-c3.js","assets/plan-d4.js"])))=>i.map(i=>d[i]);`
+		const loaders = (sheet: number[], toast: number[], plan: number[]) =>
+			files +
+			`const Sheet=()=>x(()=>import(\`./Sheet-a1.js\`),__vite__mapDeps([${sheet.join(",")}]));` +
+			`const Toast=()=>x(()=>import(\`./Toast-c3.js\`).then(e=>e.t),__vite__mapDeps([${toast.join(",")}]));` +
+			`const plan=()=>x(async()=>{let{planRecipe:e}=await import(\`./plan-d4.js\`);return{planRecipe:e}},__vite__mapDeps([${plan.join(",")}]))`
+		const build = (sheet: number[], toast: number[], plan: number[]) => [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../src/main.tsx"], loaders(sheet, toast, plan)),
+		]
+		expect(rules(build([1], [1], [1]))).toEqual([])
+		expect(rules(build([0, 1], [2, 1], [1, 3]))).toEqual([
+			"dynamic-import-preloads-itself dist/assets/index.js",
+			"dynamic-import-preloads-itself dist/assets/index.js",
+			"dynamic-import-preloads-itself dist/assets/index.js",
+		])
+	})
+
 	test("the shipped budget is 220 KB", () => {
 		expect(INITIAL_JS_BUDGET).toBe(220 * 1024)
 	})
