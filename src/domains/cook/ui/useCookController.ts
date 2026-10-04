@@ -1,0 +1,214 @@
+// Cook's behaviour in one place, for CookView to render: the sitting, the moves (a key never
+// animates movement, a pointer may), timers started on a tap (which also warms the chime and asks
+// once to notify), the finish (a planned dish's cook is written at once, native finishPressed),
+// Esc and ✕ (Stop cooking? while a timer runs) and the keys.
+import { type RefObject, useEffect, useRef, useState } from "react"
+import { type Runner, useRunner } from "@/actions"
+import { useBackend } from "@/backend"
+import type { CookRecipe } from "@/backend/schemas/cook"
+import { useReducedMotion } from "@/design-system/motion"
+import { useUnits } from "@/domains/measure"
+import { type CookEvent, type CookState, hasLiveTimer } from "../machine"
+import { finishLabel, type MealAddress, nextCookCount, type StepTimer, stepTimers } from "../rules"
+import { askToNotify, holdScreenOn, warmChime } from "./alarms"
+import { DESKTOP, useMatches } from "./media"
+import { noteCount } from "./sitting"
+import type { TimerDockProps } from "./TimerDock"
+import type { CookViewProps } from "./types"
+import { useCookKeys } from "./useCookKeys"
+import { type CookSession, useCookSession } from "./useCookSession"
+import type { MoveOrigin } from "./useWheel"
+
+export function useCookController(props: CookViewProps) {
+	const { recipe, meal } = props
+	const dishKey = meal?.dishId ?? recipe._id
+	const session = useCookSession({
+		recipeId: recipe._id,
+		meal,
+		stepCount: recipe.steps.length,
+		dishKey,
+		step: props.initialStep,
+	})
+	const { state, send } = session
+	const { clock } = useBackend()
+	const desktop = useMatches(DESKTOP)
+	const reduced = useReducedMotion()
+	const [lens] = useUnits()
+	const [sheet, setSheet] = useState(false)
+	const rootRef = useCookSurface(state.step, props.onStepChange)
+	const startable = startableTimers(recipe, state, dishKey)
+	const moves = useCookMoves(props, { session, startable, desktop, setSheet, rootRef })
+	return {
+		rootRef,
+		keys: moves.keys,
+		session,
+		confirm: moves.confirm,
+		requestClose: moves.requestClose,
+		notYet: moves.notYet,
+		layout: {
+			...props,
+			state,
+			lens,
+			desktop,
+			reduced,
+			origin: moves.origin,
+			byKey: moves.byKey,
+			sheet,
+			onSheet: setSheet,
+			onClose: moves.requestClose,
+			onStep: (step: number) => send({ type: "goto", step }),
+			onSelect: (step: number) => moves.go("pointer", { type: "goto", step }),
+			onNext: () => moves.go("pointer", { type: "next" }),
+			onFinish: () => void moves.finish(),
+			finishing: moves.finishing,
+			finishLabel: labelFor(props),
+			dock: dockFor(
+				{ state, dishKey, startable, desktop, byKey: moves.byKey, pulse: session.pulse },
+				{ send, now: clock.now, start: (timer) => moves.startTimer(timer, "pointer") },
+			),
+		},
+	}
+}
+
+/** What the person can do: move, start a timer, finish, close; by pointer or by key. */
+function useCookMoves(
+	props: CookViewProps,
+	ctx: {
+		session: CookSession
+		startable: StepTimer[]
+		desktop: boolean
+		setSheet: (update: (open: boolean) => boolean) => void
+		rootRef: RefObject<HTMLDivElement | null>
+	},
+) {
+	const { recipe, meal, queue } = props
+	const { session, startable } = ctx
+	const { state, send } = session
+	const { clock } = useBackend()
+	const runner = useRunner()
+	const origin = useRef<MoveOrigin>("pointer")
+	const [byKey, setByKey] = useState(false)
+	const [confirm, setConfirm] = useState(false)
+	const [finishing, setFinishing] = useState(false)
+	const go = (how: MoveOrigin, event: CookEvent) => {
+		origin.current = how
+		setByKey(how === "key")
+		send(event)
+	}
+	const startTimer = (timer: StepTimer, how: MoveOrigin) => {
+		warmChime()
+		askToNotify()
+		setByKey(how === "key")
+		send({ type: "startTimer", timer, now: clock.now() })
+	}
+	// A planned dish is cooked before Cook moves on: if the write fails, the runner's toast says
+	// why and the dish stays on its last step, where finishing again retries under the same id.
+	const finish = async () => {
+		if (finishing) return
+		const write = writeCook(runner, recipe, meal)
+		if (write) {
+			setFinishing(true)
+			const result = await write
+			setFinishing(false)
+			if (!result.ok) return
+		}
+		send({ type: "finish", hasNext: !!queue?.next })
+		if (queue?.next) return
+		session.end()
+		props.onDone()
+	}
+	const requestClose = () => (hasLiveTimer(state, clock.now()) ? setConfirm(true) : props.onClose())
+	// Not yet, between dishes (native CookHandoff onStop): Done for the dish just finished.
+	const notYet = () => {
+		session.end()
+		props.onDone()
+	}
+	const cooking = state.phase === "cooking"
+	const last = state.step >= recipe.steps.length - 1
+	const keys = useCookKeys(ctx.rootRef, {
+		next: () => cooking && !last && go("key", { type: "next" }),
+		previous: () => cooking && go("key", { type: "previous" }),
+		timer: () => cooking && startable[0] && startTimer(startable[0], "key"),
+		ingredients: () => ctx.desktop && ctx.setSheet((open) => !open),
+		escape: () => (state.phase === "handoff" ? notYet() : requestClose()),
+	})
+	const onConfirm = () => {
+		session.end()
+		props.onClose()
+	}
+	return {
+		go,
+		startTimer,
+		finish,
+		finishing,
+		requestClose,
+		notYet,
+		keys,
+		origin,
+		byKey,
+		confirm: { open: confirm, onOpenChange: setConfirm, onConfirm },
+	}
+}
+
+/**
+ * The Cook surface: keeps the screen on, takes focus for the keys, reports the step for the URL.
+ * The report follows the step alone: a route that passes a new callback each render (and
+ * re-renders when the URL it writes changes) must not hear the same step twice.
+ */
+function useCookSurface(step: number, onStepChange: ((step: number) => void) | undefined) {
+	const rootRef = useRef<HTMLDivElement>(null)
+	const report = useRef(onStepChange)
+	report.current = onStepChange
+	useEffect(() => holdScreenOn(), [])
+	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
+	useEffect(() => report.current?.(step), [step])
+	return rootRef
+}
+
+/** "I cooked it", "Rice done" or "We ate it". */
+const labelFor = ({ recipe, queue }: CookViewProps) =>
+	finishLabel({ title: recipe.title, count: queue?.evening.length ?? 1, hasNext: !!queue?.next })
+
+/** The current step's timers that are not already running for this dish. */
+function startableTimers(recipe: CookRecipe, state: CookState, dishKey: string) {
+	const step = recipe.steps[state.step] ?? { text: "" }
+	return stepTimers(step, state.step, recipe.importReadiness).filter(
+		(t) => !state.timers.some((r) => r.id === `${dishKey}/${t.id}`),
+	)
+}
+
+/**
+ * The finish press. The count Done shows is taken now, before any write can move it. A planned
+ * dish is then cooked at once; Done repeats the write under the same id with the feedback.
+ */
+function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress | undefined) {
+	const { operationId } = noteCount(recipe._id, meal, nextCookCount(recipe.timesMade))
+	if (!meal) return undefined
+	return runner.run(
+		"finish_cooking",
+		{ recipeId: recipe._id, slotId: meal.slotId, dishId: meal.dishId },
+		{ source: "pointer", operationId },
+	)
+}
+
+function dockFor(
+	view: Pick<TimerDockProps, "dishKey" | "startable" | "desktop" | "pulse"> & {
+		state: CookState
+		byKey: boolean
+	},
+	act: { send: (event: CookEvent) => void; now: () => number; start: (timer: StepTimer) => void },
+): TimerDockProps {
+	const { send, now } = act
+	return {
+		timers: view.state.timers,
+		dishKey: view.dishKey,
+		startable: view.startable,
+		desktop: view.desktop,
+		instant: view.byKey,
+		pulse: view.pulse,
+		onStart: act.start,
+		onAddMinute: (id) => send({ type: "addMinute", id, now: now() }),
+		onStop: (id) => send({ type: "stopTimer", id }),
+		onClear: (id) => send({ type: "clearTimer", id, now: now() }),
+	}
+}

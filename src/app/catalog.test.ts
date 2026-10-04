@@ -79,14 +79,19 @@ describe.each(catalog.map((def) => [def.name, def] as const))("%s", (name, def) 
 	})
 })
 
+// A key may be shared only by actions that apply in different places: at most one of them may
+// apply everywhere (no `available`), and the narrower ones win where they apply (C = Cook on an
+// open recipe, "+" elsewhere).
 test("shortcuts and + tiles are plain data and never collide", () => {
-	const keys = new Set<string>()
+	const everywhere = new Set<string>()
 	const tiles = new Set<string>()
 	for (const def of catalog) {
 		if (def.shortcut) {
 			const key = `${def.shortcut.scope}:${def.shortcut.key}`
-			expect(keys.has(key), `${key} is taken`).toBe(false)
-			keys.add(key)
+			if (def.available === undefined) {
+				expect(everywhere.has(key), `${key} is taken`).toBe(false)
+				everywhere.add(key)
+			}
 			expect(JSON.parse(JSON.stringify(def.shortcut))).toEqual(def.shortcut)
 		}
 		if (def.plusTile) {

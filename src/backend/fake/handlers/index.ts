@@ -1,6 +1,7 @@
 // Every faked backend function, by Convex name. A domain package adds its handlers file here.
 import type { FakeHandlers } from "../live-queries"
 import { changeLogHandlers } from "./change-log"
+import { cookHandlers } from "./cook"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
 import { onboardingHandlers } from "./onboarding"
@@ -16,6 +17,7 @@ export const fakeHandlers: FakeHandlers = {
 	...householdHandlers,
 	...householdInviteHandlers,
 	...settingsHandlers,
+	...cookHandlers,
 	...shoppingHandlers,
 	...voiceHandlers,
 }

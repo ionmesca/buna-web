@@ -1,0 +1,220 @@
+// Cook in a real browser on the fake household and a fake clock: Next and the keys move the step
+// and report it 1-based, T starts the step's timer, a timer that runs out is announced and waits
+// to be cleared, Esc asks "Stop cooking?" only while a timer counts, the last step of a Library
+// cook goes to Done without writing, a planned dish whose cook fails stays put, and (once Plan's
+// actions are built) a dinner's first dish is cooked and hands off, Not yet going to its Done.
+import "@/design-system/styles/app.css"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { fakeDomainError } from "@/backend/fake"
+import { createScreenContext } from "@/context"
+import { planActions } from "@/domains/plan"
+import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
+import CookScreen, { type CookScreenProps } from "./CookScreen"
+
+beforeEach(async () => {
+	localStorage.clear()
+	sessionStorage.clear()
+	await page.viewport(390, 844)
+})
+
+type Picked = Omit<CookScreenProps, "onClose" | "onDone" | "onNextDish" | "onStepChange">
+
+async function mount(pick: (app: CookTestApp) => Picked) {
+	const app = cookTestApp()
+	const props = {
+		onClose: vi.fn<() => void>(),
+		onDone: vi.fn<() => void>(),
+		onNextDish: vi.fn<CookScreenProps["onNextDish"]>(),
+		onStepChange: vi.fn<(step: number) => void>(),
+	}
+	await render(
+		<app.Providers>
+			<CookScreen {...pick(app)} {...props} />
+		</app.Providers>,
+	)
+	await expect.element(page.getByRole("listitem", { name: /Current step/ })).toBeVisible()
+	return { app, props }
+}
+
+const counter = () => page.getByText(/^Step \d of \d$/)
+const writes = (app: CookTestApp) => app.fake.db.all("cookLogs").length
+
+describe("moving through the steps", () => {
+	test("Next and the keys move one step and report it, 1-based, for the address", async () => {
+		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		await expect.element(counter()).toHaveTextContent("Step 1 of 5")
+		await userEvent.click(page.getByRole("button", { name: "Next step" }))
+		await expect.element(counter()).toHaveTextContent("Step 2 of 5")
+		await userEvent.keyboard("j")
+		await userEvent.keyboard("{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
+		await userEvent.keyboard("k")
+		await expect.element(counter()).toHaveTextContent("Step 3 of 5")
+		expect(props.onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3, 4, 3])
+	})
+
+	test("opens on the step the address names, and a reload comes back to it", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
+		const current = page.getByRole("listitem", { name: "Current step 4" })
+		await expect.element(current.getByText(/^Melt a little butter/)).toBeVisible()
+	})
+})
+
+describe("timers", () => {
+	test("T starts the step's timer; it counts on the clock and, run out, waits to be cleared", async () => {
+		const { app } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.keyboard("t")
+		const running = page.getByRole("button", { name: /Rest the batter timer, step 2, 5:00 left/ })
+		await expect.element(running).toBeVisible()
+		app.clock.advance(61_500) // the digits change a millisecond after each whole second
+		await expect
+			.element(page.getByRole("button", { name: /Rest the batter timer, step 2, 3:59 left/ }))
+			.toBeVisible()
+		app.clock.advance(239_000)
+		const done = page.getByRole("button", { name: "Rest the batter timer done. Clear it" })
+		await expect.element(done).toBeVisible()
+		await expect.element(page.getByText("Timer done")).toBeInTheDocument()
+		await userEvent.click(done)
+		await expect.element(done).not.toBeInTheDocument()
+	})
+
+	test("a needs-review import has no timers to start", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.salmon }))
+		await expect.element(page.getByRole("list", { name: "Timers" })).not.toBeInTheDocument()
+	})
+})
+
+describe("leaving", () => {
+	test("Esc closes at once with no timer, and asks first while one counts", async () => {
+		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.keyboard("{Escape}")
+		expect(props.onClose).toHaveBeenCalledTimes(1)
+		await userEvent.keyboard("t")
+		await userEvent.keyboard("{Escape}")
+		const dialog = page.getByRole("alertdialog", { name: "Stop cooking?" })
+		await expect.element(dialog).toBeVisible()
+		await new Promise((resolve) => setTimeout(resolve, 300)) // the Esc that opened it is spent
+		await expect.element(dialog).toBeVisible()
+		expect(props.onClose).toHaveBeenCalledTimes(1)
+		await userEvent.click(page.getByRole("button", { name: "Stop cooking" }))
+		expect(props.onClose).toHaveBeenCalledTimes(2)
+	})
+
+	test("the last step of a Library cook goes to Done and writes nothing yet", async () => {
+		const { app, props } = await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
+		const before = writes(app)
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		expect(props.onDone).toHaveBeenCalledTimes(1)
+		expect(writes(app)).toBe(before)
+	})
+
+	test("a planned dish whose cook is not written stays on its last step, and says why", async () => {
+		const { app, props } = await mount((app) => ({
+			recipeId: app.cook.recipes.pancakes,
+			step: 5,
+			meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
+		}))
+		app.fake.failNext("mealSlots:setSlotStatus", fakeDomainError("server_busy", "Try again."))
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		await vi.waitFor(() => expect(app.acks.some((ack) => ack.kind === "failure")).toBe(true))
+		expect(props.onDone).not.toHaveBeenCalled()
+		await expect.element(page.getByRole("button", { name: "I cooked it" })).toBeVisible()
+	})
+})
+
+const planBuilt = planActions.every(
+	(def) => def.available?.({ screen: createScreenContext() }) ?? true,
+)
+if (!planBuilt)
+	console.info("Cook's two-dish journey skipped: Plan's actions are not built yet (S3)")
+
+describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
+	const riceLastStep = (app: CookTestApp) => ({
+		recipeId: app.cook.recipes.rice,
+		step: 3,
+		meal: { slotId: app.cook.slots.curryNight, dishId: app.cook.dishes.rice },
+	})
+
+	test("finishing the first dish cooks it and hands off, timers in reach", async () => {
+		const { app, props } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
+		await expect.element(page.getByRole("heading", { name: "Steamed rice, done" })).toBeVisible()
+		await expect.element(page.getByText("Next: Chicken katsu curry")).toBeVisible()
+		const dishes = app.fake.db.get(app.cook.slots.curryNight)?.dishes as Array<{
+			status: string
+		}>
+		expect(dishes.map((d) => d.status)).toEqual(["cooked", "accepted"])
+		await expect.element(page.getByRole("button", { name: "Next step" })).not.toBeInTheDocument()
+		await userEvent.click(page.getByRole("button", { name: "Start next dish" }))
+		expect(props.onDone).not.toHaveBeenCalled()
+		expect(props.onNextDish).toHaveBeenCalledWith(
+			expect.objectContaining({ dishId: app.cook.dishes.curry, recipeId: app.cook.recipes.curry }),
+		)
+	})
+
+	test("Not yet, or Esc, opens Done for the dish just finished", async () => {
+		const { props } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
+		await userEvent.click(page.getByRole("button", { name: "Not yet" }))
+		expect(props.onDone).toHaveBeenCalledTimes(1)
+		expect(props.onClose).not.toHaveBeenCalled()
+	})
+})
+
+// Every layer Cook opens, opened the way a person does it (a trigger that drops its props or ref
+// opens nothing, silently).
+describe("layers open from their controls", () => {
+	test("phone: the list button opens Steps and Ingredients; a running timer opens its options", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.click(page.getByRole("button", { name: "Steps and ingredients" }))
+		const sheet = page.getByRole("dialog", { name: "Steps and ingredients" })
+		await expect.element(sheet).toBeVisible()
+		await userEvent.click(sheet.getByRole("tab", { name: "Ingredients" }))
+		await expect.element(sheet.getByText("Ripe bananas")).toBeVisible()
+		await userEvent.keyboard("{Escape}")
+		await expect.element(sheet).not.toBeInTheDocument()
+
+		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.click(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+		const options = page.getByRole("dialog", { name: "Rest the batter" })
+		await userEvent.click(options.getByRole("button", { name: "Add 1 minute" }))
+		await expect.element(options.getByText("Step 2 · 6:00 left")).toBeVisible() // stays open for more
+		await userEvent.keyboard("{Escape}")
+		await expect
+			.element(page.getByRole("button", { name: /Rest the batter timer, step 2, 6:00 left/ }))
+			.toBeVisible()
+	})
+
+	test("between phone and rail: Ingredients opens the side sheet, its ✕ and I close it", async () => {
+		await page.viewport(1024, 768)
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.click(page.getByRole("button", { name: /Ingredients/ }))
+		const sheet = page.getByRole("dialog", { name: "Ingredients" })
+		await expect.element(sheet).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Close ingredients" }))
+		await expect.element(sheet).not.toBeInTheDocument()
+		await userEvent.keyboard("i")
+		await expect.element(sheet).toBeVisible()
+		await userEvent.keyboard("i")
+		await expect.element(sheet).not.toBeInTheDocument()
+	})
+
+	test("desktop: a running timer's popover stops it; ✕ asks before stopping a live timer", async () => {
+		await page.viewport(1440, 900)
+		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.click(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+		await userEvent.click(page.getByRole("button", { name: "Stop timer" }))
+		await expect
+			.element(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+			.not.toBeInTheDocument()
+		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.click(page.getByRole("button", { name: "Close cooking" }))
+		await expect.element(page.getByRole("alertdialog", { name: "Stop cooking?" })).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Cancel" }))
+		expect(props.onClose).not.toHaveBeenCalled()
+	})
+})
