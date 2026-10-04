@@ -1,6 +1,9 @@
 // "Set up this Buna": the instance owner's checklist (self-host only, ADR 0011: status only, keys
 // are set on the server). On Plan it sits at the top until every row is done, and can be hidden on
-// this device; in Settings › Setup it stays, every row showing what was done once all are.
+// this device; on a phone it folds to its progress and the next step, so tonight stays above the
+// fold (a tap unfolds it). In Settings › Setup it stays whole, every row showing what was done once
+// all are.
+import { useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -48,6 +51,8 @@ export interface SetupCardProps {
 export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 	const setup = useSetupStatus()
 	const device = useSetupDevice()
+	const [unfolded, setUnfolded] = useState(false)
+	const listId = useId()
 	const inSettings = placement === "settings"
 	if (setup.status === "error")
 		return inSettings ? (
@@ -85,11 +90,25 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 						{done} of {items.length} done. Only you can see this.
 					</p>
 				</div>
+				{inSettings ? null : (
+					<IconButton
+						aria-label="Show every step"
+						aria-expanded={unfolded}
+						aria-controls={listId}
+						icon={unfolded ? "chevronUp" : "chevronDown"}
+						register="content"
+						className="size-(--touch-target) desktop:hidden"
+						onClick={() => setUnfolded(!unfolded)}
+					/>
+				)}
 				{inSettings ? null : <HideButton />}
 			</div>
-			<div className="border-divider border-t-(length:--hairline)">
-				<SetupChecklist items={items} emailSkipped={device.emailSkipped} />
-			</div>
+			<SetupChecklist
+				id={listId}
+				items={items}
+				emailSkipped={device.emailSkipped}
+				folded={!inSettings && !unfolded}
+			/>
 		</section>
 	)
 }

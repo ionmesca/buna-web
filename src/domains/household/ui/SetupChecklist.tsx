@@ -1,5 +1,6 @@
-// The five rows of "Set up this Buna" (web prototype selfhost.js): done rows tick, open rows say
-// what to add and link to where it is done. Email can be skipped on this device, with Undo.
+// The five rows of "Set up this Buna" (web prototype selfhost.js): done rows tick and recede, open
+// rows say what to add and link to where it is done. Email can be skipped on this device, with Undo.
+// Folded (Plan, on a phone), only the next open row shows; a wide window always shows them all.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { showToast } from "@/design-system/components/Toast"
@@ -80,16 +81,36 @@ function SkipEmail() {
 /** 44 px on a phone, the compact 32 px on desktop. */
 const PHONE_TARGET = "min-h-(--touch-target) desktop:min-h-8"
 
-function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolean }) {
+function ItemRow({
+	item,
+	emailSkipped,
+	folded,
+}: {
+	item: SetupItem
+	emailSkipped: boolean
+	/** Hidden below the desktop width: the card is folded and this is not the next step. */
+	folded: boolean
+}) {
 	const copy = COPY[item.id]
 	const skipped = item.id === "email" && emailSkipped && item.done
 	return (
-		<li className="grid grid-cols-[auto_1fr] items-start gap-x-md gap-y-sm px-lg py-md desktop:grid-cols-[auto_1fr_auto] desktop:items-center">
+		<li
+			className={cn(
+				"grid grid-cols-[auto_1fr] items-start gap-x-md gap-y-sm px-lg py-md desktop:grid-cols-[auto_1fr_auto] desktop:items-center",
+				"border-divider border-t-(length:--hairline)",
+				folded && "max-desktop:hidden",
+			)}
+		>
 			<span className="pt-0.5 desktop:self-start">
 				<Mark done={item.done} />
 			</span>
 			<div className="flex min-w-0 flex-col gap-0.5">
-				<span className="flex flex-wrap items-center gap-sm text-body text-label-primary">
+				<span
+					className={cn(
+						"flex flex-wrap items-center gap-sm",
+						item.done ? "text-body text-label-secondary" : "text-row-title text-label-primary",
+					)}
+				>
 					{copy.title}
 					{item.tag && !item.done ? (
 						<span className="rounded-capsule bg-muted px-sm text-caption text-label-secondary">
@@ -117,16 +138,27 @@ function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolea
 }
 
 export function SetupChecklist({
+	id,
 	items,
 	emailSkipped,
+	folded = false,
 }: {
+	id?: string
 	items: SetupItem[]
 	emailSkipped: boolean
+	/** Show only the next open row below the desktop width. */
+	folded?: boolean
 }) {
+	const next = items.find((item) => !item.done)?.id
 	return (
-		<ul className="[&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
+		<ul id={id}>
 			{items.map((item) => (
-				<ItemRow key={item.id} item={item} emailSkipped={emailSkipped} />
+				<ItemRow
+					key={item.id}
+					item={item}
+					emailSkipped={emailSkipped}
+					folded={folded && item.id !== next}
+				/>
 			))}
 		</ul>
 	)

@@ -125,7 +125,7 @@ async function mount(
 		// Like the route on desktop: the meal being read sits beside the list.
 		const [slotId, dishId] = current.read?.split(":") ?? []
 		return (
-			<div className="grid grid-cols-2">
+			<div className={slotId ? "grid grid-cols-2" : undefined}>
 				<PlanScreen
 					search={current}
 					onSearch={onSearch}
@@ -315,7 +315,7 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 		.toBeVisible()
 })
 
-test("the instance owner's unfinished setup tops Upcoming, above Today, and stays off History", async () => {
+test("the instance owner's unfinished setup tops Upcoming, folded on a phone, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
 	await mount(
@@ -329,6 +329,25 @@ test("the instance owner's unfinished setup tops Upcoming, above Today, and stay
 	expect(
 		card.element().compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
 	).toBeTruthy()
+	// On a phone the card folds to its progress and the next step, so tonight is above the fold.
+	const setup = page.getByRole("region", { name: "Set up this Buna" })
+	await expect.element(setup.getByText(/^Turn on Ask Buna and planning/)).toBeVisible()
+	await expect.element(setup.getByText("You own this Buna")).not.toBeVisible()
+	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
+	expect(today.getBoundingClientRect().top).toBeLessThan(window.innerHeight)
+	const more = setup.getByRole("button", { name: "Show every step" })
+	await expect.element(more).toHaveAttribute("aria-expanded", "false")
+	await more.click()
+	await expect.element(more).toHaveAttribute("aria-expanded", "true")
+	await expect.element(setup.getByText("You own this Buna")).toBeVisible()
+	await expect.element(setup.getByText("Invite your household")).toBeVisible()
+	await more.click()
+	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
+	// A wide window has the room: every step shows and there is nothing to unfold.
+	await page.viewport(1440, 900)
+	await expect.element(setup.getByText("Turn on voice")).toBeVisible()
+	await expect.element(setup.getByText("You own this Buna")).toBeVisible()
+	await expect.poll(() => more.elements().length).toBe(0) // hidden from the accessibility tree too
 	await page.getByRole("tab", { name: "History" }).click()
 	await expect
 		.poll(() => page.getByRole("heading", { name: "Set up this Buna" }).elements())
