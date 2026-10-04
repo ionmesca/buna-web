@@ -97,9 +97,12 @@ export interface SeededChat {
 /** Seeds two sittings: yesterday's (filed by time) and today's open one. `now` anchors the clock. */
 export function seedChat(db: FakeDb, household: SeededHousehold, now: number): SeededChat {
 	const lentil = seedLentil(db, household.householdId, now - 20 * HOUR)
+	// Filed when today's sitting opened, as the backend does: one open sitting per household.
 	const earlier = db.insert("agentSessions", {
 		startedAt: now - 20 * HOUR,
 		lastMessageAt: now - 20 * HOUR,
+		filedAt: now - 2 * HOUR,
+		filedReason: "new-day",
 	})
 	const today = db.insert("agentSessions", {
 		startedAt: now - 2 * HOUR,

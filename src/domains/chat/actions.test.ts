@@ -148,8 +148,8 @@ test("New chat files the open sitting to History and leaves an empty room", asyn
 	const result = await runner.run("new_chat", {}, { source: "pointer" })
 	expect(result).toMatchObject({ ok: true, data: { filed: true } })
 	expect(thread()).toEqual([])
-	const filed = fake.db.all("agentSessions").filter((s) => s.filedAt !== undefined)
-	expect(filed).toHaveLength(1)
+	const open = fake.db.all("agentSessions").filter((s) => s.filedAt === undefined)
+	expect(open).toEqual([])
 
 	await runner.run("ask_buna", { message: "Hello" }, { source: "pointer" })
 	await settle()
