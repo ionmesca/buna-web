@@ -3,8 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <link rel="icon" href="data:," />
     <title>Buna</title>
+    <meta name="description" content="Plan meals with your agent, then shop and cook." />
+    <!-- Installable (docs/decisions/2026-10-04-int-pwa.md). Icons and manifest: scripts/pwa. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/icons/buna.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- Browser chrome takes the page ground (--color-background); a forced theme rewrites both
+         (design-system/theme.ts). The iOS status bar stays opaque and takes this colour. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF7F2" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1714" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Buna" />
     <!-- Runtime config first: self-hosters overwrite /config.js without rebuilding (ADR 0003). -->
     <script src="/config.js"></script>
   </head>

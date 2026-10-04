@@ -22,3 +22,5 @@ once, brand moments only, never chrome); reduced motion shows it drawn.
 (`role="img"`). The tile is one SVG, so it also serialises as a favicon.
 
 **Paths**: `src/design-system/components/BeetMark.tsx`; native `BunaNative/Components/BeetMark.swift`.
+The installable app's icons (`scripts/pwa/art.ts`: favicon, touch icon, manifest icons) are drawn
+from the same geometry; `scripts/pwa/pwa.test.ts` measures the rule on their pixels.

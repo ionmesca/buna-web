@@ -4,7 +4,7 @@
 // `set_single_letter_shortcuts`, never by writing storage itself; its route
 // file reads the current values with `useShellPreferences` (a domain cannot import the shell).
 import { useSyncExternalStore } from "react"
-import { applyTheme, type ThemePreference } from "@/design-system/theme"
+import { applyTheme, syncThemeColor, type ThemePreference } from "@/design-system/theme"
 
 export interface ShellPreferences {
 	theme: ThemePreference
@@ -59,7 +59,9 @@ export const shellPreferences = {
 	/** Applies the stored theme before the first paint (main.tsx calls it once). */
 	applyStored() {
 		const { theme } = shellPreferences.get()
-		if (theme !== "system") document.documentElement.dataset.theme = theme
+		if (theme === "system") return
+		document.documentElement.dataset.theme = theme
+		syncThemeColor(theme)
 	},
 }
 
