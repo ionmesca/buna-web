@@ -1,0 +1,75 @@
+// The shell's own UI state: which overlay is up and whether Chat is on screen. Ephemeral by design
+// (ADR 0006: the palette, the + sheet and the Shortcuts sheet stay out of the URL). One small
+// external store, so the navigation actions (src/shell/actions.ts) and the frame read one truth.
+import { useEffect, useSyncExternalStore } from "react"
+
+export interface ShellUi {
+	palette: boolean
+	plus: boolean
+	shortcuts: boolean
+	/** Opened from the keyboard or the palette: appears at once, no motion (motion.md §1.4). */
+	instant: boolean
+	/** How many Chat surfaces are mounted (the Chat route, an open Ask panel or sheet). */
+	chatMounted: number
+}
+
+const INITIAL: ShellUi = {
+	palette: false,
+	plus: false,
+	shortcuts: false,
+	instant: false,
+	chatMounted: 0,
+}
+
+let state: ShellUi = INITIAL
+const listeners = new Set<() => void>()
+
+function set(next: Partial<ShellUi>) {
+	state = { ...state, ...next }
+	for (const listener of [...listeners]) listener()
+}
+
+export type Overlay = "palette" | "plus" | "shortcuts"
+
+export const shellUi = {
+	get: () => state,
+	subscribe(listener: () => void) {
+		listeners.add(listener)
+		return () => listeners.delete(listener)
+	},
+	/** Opens one overlay and closes the others: the shell shows one at a time. */
+	open(overlay: Overlay, instant = false) {
+		set({ palette: false, plus: false, shortcuts: false, instant, [overlay]: true })
+	},
+	close(overlay: Overlay) {
+		if (state[overlay]) set({ [overlay]: false })
+	},
+	closeAll() {
+		if (state.palette || state.plus || state.shortcuts)
+			set({ palette: false, plus: false, shortcuts: false })
+	},
+	/** Marks a Chat surface on screen until the returned function runs. */
+	markChat(): () => void {
+		set({ chatMounted: state.chatMounted + 1 })
+		let done = false
+		return () => {
+			if (done) return
+			done = true
+			set({ chatMounted: state.chatMounted - 1 })
+		}
+	},
+	/** Tests only: back to nothing open. */
+	reset() {
+		state = INITIAL
+		for (const listener of [...listeners]) listener()
+	},
+}
+
+export function useShellUi(): ShellUi {
+	return useSyncExternalStore(shellUi.subscribe, shellUi.get, shellUi.get)
+}
+
+/** A Chat surface calls this while mounted: success toasts stand down (the reply's receipt speaks). */
+export function useChatOnScreen() {
+	useEffect(() => shellUi.markChat(), [])
+}
