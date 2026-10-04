@@ -5,6 +5,7 @@
 import { createRegistry, undoRun } from "@/actions"
 import { cookActions } from "@/domains/cook"
 import { householdActions } from "@/domains/household"
+import { onboardingActions } from "@/domains/onboarding"
 import { planActions } from "@/domains/plan"
 import { sessionActions } from "@/domains/session"
 import { settingsActions } from "@/domains/settings"
@@ -16,6 +17,7 @@ export const catalog = [
 	undoRun,
 	...cookActions,
 	...householdActions,
+	...onboardingActions,
 	...planActions,
 	...sessionActions,
 	...settingsActions,
