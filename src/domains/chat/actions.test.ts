@@ -90,6 +90,13 @@ test("a sent message streams a reply with a receipt, the durable rows take over,
 	).toHaveLength(1)
 })
 
+test("every seeded receipt's Undo works, so the demo never answers nothing to undo", async () => {
+	const { runner, store, fake } = await setup()
+	expect(await undoChatRun(run(runner), store, CHAT_RUNS.basil)).toMatchObject({ ok: true })
+	expect(fake.db.all("shoppingItems").find((i) => i.name === "basil")?.archivedAt).toBeDefined()
+	expect(await undoChatRun(run(runner), store, CHAT_RUNS.twoDinners)).toMatchObject({ ok: true })
+})
+
 test("an Undo already taken elsewhere still settles the card as undone", async () => {
 	const { runner, store, thread } = await setup()
 	await undoChatRun(run(runner), store, CHAT_RUNS.twoDinners)
@@ -108,10 +115,11 @@ test("accepting a recommendation plans it, lists its groceries, and takes one Un
 	expect(accepted).toMatchObject({ ok: true, summary: "Added to the plan" })
 	const runId = accepted.ok ? (accepted.runId ?? "") : ""
 	expect(runId).toMatch(/^accept_/)
+	// The seed's basil is already on the list; the curry adds its own three.
 	const groceries = () =>
 		fake.db
 			.all("shoppingItems")
-			.filter((i) => i.archivedAt === undefined)
+			.filter((i) => i.archivedAt === undefined && i.name !== "basil")
 			.map((i) => i.name)
 	expect(groceries()).toEqual(["red lentils", "coconut milk", "coriander"])
 	await settle()

@@ -120,6 +120,21 @@ export function seedChat(db: FakeDb, household: SeededHousehold, now: number): S
 		})
 		return id
 	}
+	// Basil on the open list, which its receipt's Undo takes off again.
+	const list = db.all("shoppingLists").find((l) => l.status !== "done")
+	const basil = db.insert("shoppingItems", {
+		...(list ? { listId: list._id } : {}),
+		name: "basil",
+		category: "Produce",
+		checked: false,
+		source: "agent",
+	})
+	db.insert("changeRows", {
+		runId: CHAT_RUNS.basil,
+		entityId: basil,
+		before: { archivedAt: now },
+		undone: false,
+	})
 	const slots = {
 		tue: slot("2026-10-06", "Chickpea tray bake"),
 		wed: slot("2026-10-07", "Miso salmon with greens"),
