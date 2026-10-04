@@ -67,6 +67,10 @@ describe.skipIf(skip !== null)("shopping and pantry writes on the local backend"
 	afterAll(() => app?.close())
 
 	const unique = (name: string) => `${name} ${Date.now().toString(36)}`
+	// The backend stores names folded to lower case (normalizeShoppingName) and keeps what was
+	// typed only as an optional display name, so a row is found by its folded name.
+	const named = (name: string) => (row: { name: string; displayName?: string }) =>
+		[row.name, row.displayName].some((value) => value?.toLowerCase() === name.toLowerCase())
 	const run = (name: string, input: unknown) => app.runner.run(name, input, { source: "test" })
 	const list = async () =>
 		activeListSchema.parse(await app.client.query(api.shoppingLists.getActiveListByHousehold, {}))
@@ -81,7 +85,7 @@ describe.skipIf(skip !== null)("shopping and pantry writes on the local backend"
 		const name = unique("Contract oats")
 		const added = await run("add_shopping_item", { name })
 		expect(added).toMatchObject({ ok: true, runId: added.operationId })
-		const row = (await list())?.items.find((item) => item.name === name)
+		const row = (await list())?.items.find(named(name))
 		if (!row) throw new Error("the added item is not on the list")
 		expect(await run("toggle_shopping_item", { itemId: row._id, checked: true })).toMatchObject({
 			ok: true,
@@ -99,7 +103,7 @@ describe.skipIf(skip !== null)("shopping and pantry writes on the local backend"
 	test("a pantry item is added, re-graded and removed, and Undo brings it back", async () => {
 		const name = unique("Contract tahini")
 		expect(await run("add_pantry_items", { items: [{ name }] })).toMatchObject({ ok: true })
-		const row = (await pantry()).find((item) => item.name === name || item.displayName === name)
+		const row = (await pantry()).find(named(name))
 		if (!row) throw new Error("the added pantry item is missing")
 		expect(
 			await run("update_pantry_item", { itemId: row._id, patch: { confidence: "staple" } }),
