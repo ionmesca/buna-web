@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { findDistViolations, readCanaries } from "./check-dist.ts"
+import { findDistViolations, INITIAL_JS_BUDGET, initialLoad, readCanaries } from "./check-dist.ts"
 
 const html = (...preloads: string[]) =>
 	`<script type="module" crossorigin src="/assets/index.js"></script>${preloads
@@ -9,8 +9,22 @@ const chunk = (path: string, sources: string[], code = "export{}", names: string
 	{ path, text: code },
 	{ path: `${path}.map`, text: JSON.stringify({ version: 3, sources, names }) },
 ]
-const rules = (files: Array<{ path: string; text: string }>, canaries: string[] = []) =>
-	findDistViolations(files, canaries).map((v) => `${v.rule} ${v.file}`)
+const rules = (
+	files: Array<{ path: string; text: string }>,
+	canaries: string[] = [],
+	options?: { initialJsBudget: number },
+) => findDistViolations(files, canaries, options).map((v) => `${v.rule} ${v.file}`)
+
+/** `length` characters of seeded hex noise: gzip cannot shrink it below half, so sizes are known. */
+function noise(seed: number, length: number): string {
+	let state = seed
+	let out = ""
+	while (out.length < length) {
+		state = (state * 1103515245 + 12345) % 2 ** 31
+		out += (state >>> 8).toString(16).padStart(6, "0")
+	}
+	return out.slice(0, length)
+}
 
 describe("check-dist", () => {
 	test("a build of app code only is clean", () => {
@@ -123,6 +137,70 @@ describe("check-dist", () => {
 			]),
 		]
 		expect(rules(files)).toEqual([])
+	})
+
+	test("the first load is the entry plus its modulepreloads, gzipped at -9, against the budget", () => {
+		const files = [
+			{ path: "index.html", text: html("assets/vendor.js") },
+			...chunk("assets/index.js", ["../../src/main.tsx"], noise(1, 3000)),
+			...chunk("assets/vendor.js", ["../../node_modules/react-dom/index.js"], noise(2, 3000)),
+		]
+		const load = initialLoad(files)
+		expect(load.chunks.map((c) => c.path)).toEqual(["assets/index.js", "assets/vendor.js"])
+		// Hex noise compresses to a bit over half; both chunks count, nothing else does.
+		expect(load.gzipBytes).toBeGreaterThan(3000)
+		expect(load.gzipBytes).toBeLessThan(4000)
+		expect(rules(files, [], { initialJsBudget: 4000 })).toEqual([])
+		expect(rules(files, [], { initialJsBudget: 3000 })).toEqual([
+			"initial-js-budget dist/index.html",
+		])
+	})
+
+	test("lazy chunks do not count toward the first load", () => {
+		const files = [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../src/main.tsx"], noise(1, 1000)),
+			...chunk(
+				"assets/CookScreen.js",
+				["../../src/domains/cook/ui/CookScreen.tsx"],
+				noise(2, 9000),
+			),
+		]
+		expect(rules(files, [], { initialJsBudget: 1000 })).toEqual([])
+	})
+
+	test("an over-budget first load names the total, the budget and its largest contributors", () => {
+		// One line, two sources: the first 2000 bytes map to react-dom, the next 1000 to our code.
+		const code = noise(3, 3000)
+		const files = [
+			{ path: "index.html", text: html() },
+			{ path: "assets/index.js", text: code },
+			{
+				path: "assets/index.js.map",
+				text: JSON.stringify({
+					version: 3,
+					sources: [
+						"../../node_modules/react-dom/cjs/react-dom-client.production.js",
+						"../../src/shell/AppShell.tsx",
+					],
+					names: [],
+					// "AAAA": column 0, source 0. "g9DCAA": column +2000, source +1.
+					mappings: "AAAA,g9DCAA",
+				}),
+			},
+		]
+		const [violation] = findDistViolations(files, [], { initialJsBudget: 1024 })
+		expect(violation?.rule).toBe("initial-js-budget")
+		expect(violation?.message).toMatch(/^first load \d+\.\d KB gzip, over the 1\.0 KB budget/)
+		const contributors = initialLoad(files).contributors
+		expect(contributors.map((c) => c.name)).toEqual(["react-dom", "src/shell"])
+		expect(contributors[0]?.gzipBytes).toBeCloseTo(2 * (contributors[1]?.gzipBytes ?? 0), 0)
+		expect(violation?.message).toContain("react-dom")
+		expect(violation?.message).toContain("assets/index.js")
+	})
+
+	test("the shipped budget is 220 KB", () => {
+		expect(INITIAL_JS_BUDGET).toBe(220 * 1024)
 	})
 
 	test("canaries are read from .env.test lines whose name says CANARY", () => {

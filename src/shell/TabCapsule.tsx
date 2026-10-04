@@ -6,9 +6,9 @@ import { useLocation } from "@tanstack/react-router"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { PlusMobile } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { NavLink } from "./NavLink"
-import { PlusMobile } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { useShellUi } from "./ui-store"
@@ -57,7 +57,9 @@ function Tab({
 export function TabCapsule({ deep = false }: { deep?: boolean }) {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
 	const ui = useShellUi()
-	const covered = ui.plus
+	// The sheet loads on its first open (after-paint.ts): the bar steps aside once it can draw.
+	const sheetReady = PlusMobile.useReady()
+	const covered = ui.plus && sheetReady
 	const askOpen = useAskOpen()
 	const ask = useRunAction("open_ask")
 	const plus = usePlusPress()
@@ -122,7 +124,7 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 			>
 				{VoiceFace && plus.live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
 			</button>
-			<PlusMobile />
+			<PlusMobile when={ui.plus} />
 		</div>
 	)
 }

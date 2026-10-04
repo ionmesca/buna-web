@@ -17,6 +17,18 @@ export default defineConfig({
 		// prove which modules are in each chunk (no fakes, no lazy rooms in the first chunk).
 		// The maps carry file names and mappings only, never the source text itself.
 		sourcemap: true,
-		rolldownOptions: { output: { sourcemapExcludeSources: true } },
+		rolldownOptions: {
+			output: {
+				sourcemapExcludeSources: true,
+				codeSplitting: {
+					groups: [
+						{
+							name: "framework",
+							test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|zod|cn)[\\/]/,
+						},
+					],
+				},
+			},
+		},
 	},
 })

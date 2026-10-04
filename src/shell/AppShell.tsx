@@ -6,14 +6,14 @@ import { useLocation } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
-import { AskPanel, AskSheet } from "./AskHost"
+import { AskPanel } from "./AskHost"
+import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
-import { CommandPalette } from "./CommandPalette"
+import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
 import { placeOf } from "./rooms"
-import { ShortcutsSheet } from "./ShortcutsSheet"
 import { Sidebar } from "./Sidebar"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
@@ -65,16 +65,20 @@ function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean })
 				{children}
 			</main>
 			<TabCapsule deep={deep} />
-			<AskSheet open={askOpen} />
+			<AskSheet when={askOpen} open={askOpen} />
 		</div>
 	)
 }
 
+/** The palette and the Shortcuts sheet load after first paint (after-paint.ts): when idle, or on
+ *  their first open, whichever comes first. */
 function Overlays() {
+	const ui = useShellUi()
+	useIdlePreload(AFTER_PAINT[useFrame()])
 	return (
 		<>
-			<CommandPalette />
-			<ShortcutsSheet />
+			<CommandPalette when={ui.palette} />
+			<ShortcutsSheet when={ui.shortcuts} />
 			<ReconnectPill />
 		</>
 	)

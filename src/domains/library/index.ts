@@ -33,10 +33,6 @@ import {
 	openNewCollection,
 	reviewImport,
 } from "./navigation"
-import { ActivityScreen } from "./ui/ActivityScreen"
-import { CollectionScreen } from "./ui/CollectionScreen"
-import { ImportsScreen } from "./ui/ImportsScreen"
-import { LibraryScreen } from "./ui/LibraryScreen"
 
 export { useImportJob, useImports } from "./data"
 export { readImportJob } from "./reads"
@@ -70,10 +66,7 @@ export const libraryActions = [
 	openActivity,
 ] as const
 
-/** The Library's pages, for its routes: the Library, a collection, Imports and Activity. */
-export const libraryScreens = {
-	Library: LibraryScreen,
-	Collection: CollectionScreen,
-	Imports: ImportsScreen,
-	Activity: ActivityScreen,
-}
+/** The Library's pages, for its routes: the Library, a collection, Imports and Activity. A
+ *  namespace of re-exports, never an object built here: an object would make every screen part of
+ *  this module, which the catalogue loads up front. */
+export * as libraryScreens from "./screens"

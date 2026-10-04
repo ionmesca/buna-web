@@ -3,11 +3,16 @@
 // no-household recovery; onboarding for a household that hasn't started. Redirects replace history,
 // so Back never returns to a page that would only redirect again.
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
-import { type ReactNode, useCallback, useEffect } from "react"
+import { lazy, type ReactNode, Suspense, useCallback, useEffect } from "react"
 import { useSessionGate } from "../data"
 import { type Gate, SIGN_IN_PATH } from "../rules"
 import { Splash } from "./Splash"
-import { ZeroHouseholdScreen } from "./ZeroHouseholdScreen"
+
+// The no-household recovery is rare, and its forms would put the field primitives in every first
+// load (docs/decisions/2026-10-04-int-bundle.md): it loads when the gate needs it, behind the splash.
+const ZeroHouseholdScreen = lazy(() =>
+	import("./ZeroHouseholdScreen").then((module) => ({ default: module.ZeroHouseholdScreen })),
+)
 
 /** Where a redirecting gate sends the person; null for a gate that renders in place. */
 export function redirectFor(gate: Gate): string | null {
@@ -34,7 +39,12 @@ export function GateView({
 		if (redirect) go(redirect)
 	}, [redirect, go])
 	if (gate.kind === "enter") return children
-	if (gate.kind === "noHousehold") return <ZeroHouseholdScreen go={go} />
+	if (gate.kind === "noHousehold")
+		return (
+			<Suspense fallback={<Splash />}>
+				<ZeroHouseholdScreen go={go} />
+			</Suspense>
+		)
 	return <Splash />
 }
 

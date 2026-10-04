@@ -10,6 +10,7 @@ import { useScreenContextStore } from "@/context"
 import { Icon } from "@/design-system/icons/Icon"
 import { Kbd } from "./Kbd"
 import { PHASE_GROUP, PHASE_ORDER } from "./keys"
+import { takeEarlyQuery, takeEarlyReturn } from "./PaletteEarly"
 import { shellUi, useShellUi } from "./ui-store"
 
 const SELF = "open_palette"
@@ -59,7 +60,8 @@ function Results({ query }: { query: string }) {
 
 export function CommandPalette() {
 	const ui = useShellUi()
-	const [query, setQuery] = useState("")
+	// Opened before this chunk had loaded: it starts from what was typed meanwhile (PaletteEarly).
+	const [query, setQuery] = useState(takeEarlyQuery)
 	const input = useRef<HTMLInputElement>(null)
 	return (
 		<DialogPrimitive.Root
@@ -75,6 +77,7 @@ export function CommandPalette() {
 				<DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-overlay-scrim" />
 				<DialogPrimitive.Popup
 					initialFocus={input}
+					finalFocus={takeEarlyReturn}
 					aria-label="Search and commands"
 					data-shell="palette"
 					className="fixed inset-x-sm top-[max(var(--spacing-lg),env(safe-area-inset-top))] z-50 mx-auto max-w-[40rem] overflow-hidden rounded-panel bg-background text-label-primary shadow-[var(--shadow-hairline),var(--shadow-pop)] outline-none desktop:top-[18dvh]"

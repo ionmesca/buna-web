@@ -1,0 +1,58 @@
+// The + sheet on a phone (native PlusMenu): the page dims (black 22%), the panel rises above the
+// bar, and the bar becomes the Ask field with a ✕ where the + was. Its own module so the dialog
+// loads after first paint (src/shell/deferred.tsx); the doors and the field live in PlusSheet.tsx.
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { useRef } from "react"
+import { cn } from "@/design-system/cn"
+import { PlusPanel } from "@/design-system/components/PlusTile"
+import { Icon } from "@/design-system/icons/Icon"
+import { AskField, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
+import { shellUi, useShellUi } from "./ui-store"
+
+/** Phone: the panel over the dimmed page and the Ask bar where the tabs were. */
+export function PlusMobile() {
+	const ui = useShellUi()
+	const heading = useRef<HTMLHeadingElement>(null)
+	const { title, doors, onKeyDown } = usePlus()
+	return (
+		<DialogPrimitive.Root
+			open={ui.plus}
+			onOpenChange={(open) => {
+				if (!open) shellUi.close("plus")
+			}}
+		>
+			<DialogPrimitive.Portal>
+				<DialogPrimitive.Backdrop
+					data-instant={ui.instant ? "" : undefined}
+					className="fixed inset-0 z-40 bg-overlay-scrim transition-opacity duration-(--dur-press) ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:duration-0"
+				/>
+				<DialogPrimitive.Popup
+					initialFocus={heading}
+					onKeyDown={onKeyDown}
+					aria-label={title}
+					data-instant={ui.instant ? "" : undefined}
+					data-shell="plus"
+					className={cn(
+						"fixed inset-x-(--chrome-edge-inset) z-50 flex flex-col gap-(--chrome-stack-gap) outline-none",
+						"bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] origin-bottom-right",
+						PANEL_MOTION,
+					)}
+				>
+					<Heading title={title} headingRef={heading} />
+					{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
+					<div className="flex items-center gap-(--chrome-gap)">
+						<div className="material-chrome flex min-h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]">
+							<AskField inBar />
+						</div>
+						<DialogPrimitive.Close
+							aria-label="Close"
+							className="material-chrome grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+						>
+							<Icon name="close" size="lg" />
+						</DialogPrimitive.Close>
+					</div>
+				</DialogPrimitive.Popup>
+			</DialogPrimitive.Portal>
+		</DialogPrimitive.Root>
+	)
+}

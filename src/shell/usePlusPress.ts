@@ -6,6 +6,8 @@ import { useRunner } from "@/actions"
 import { useVoiceStatus } from "@/domains/voice"
 import { createPlusPress, plusLabel } from "./plus-press"
 
+export type PlusPress = ReturnType<typeof usePlusPress>
+
 export function usePlusPress() {
 	const runner = useRunner()
 	const voice = useVoiceStatus()

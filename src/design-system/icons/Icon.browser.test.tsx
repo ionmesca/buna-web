@@ -1,9 +1,12 @@
 import "../styles/app.css"
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import { render } from "vitest-browser-react"
-import { Icon } from "./Icon"
+import { Icon, iconsReady } from "./Icon"
 
 describe("<Icon>", () => {
+	// Only the frame's icons ship in the first chunk; these tests read art from the catalogue too.
+	beforeAll(() => iconsReady())
+
 	it("is decorative unless labelled", async () => {
 		const { container } = await render(
 			<p>
@@ -41,6 +44,13 @@ describe("<Icon>", () => {
 		const [text, chrome] = container.querySelectorAll("svg")
 		expect(text?.getBoundingClientRect().width).toBeCloseTo(26, 0)
 		expect(chrome?.getBoundingClientRect().width).toBe(28)
+	})
+
+	it("draws icons from the loaded catalogue, not only the frame's own", async () => {
+		const { container } = await render(<Icon name="delete" size="chrome" />)
+		const svg = container.querySelector("svg")
+		expect(svg?.getBoundingClientRect().width).toBe(28)
+		expect(svg?.querySelectorAll("path").length).toBeGreaterThan(0)
 	})
 
 	it("applies the optical scale inside the viewBox", async () => {

@@ -1,17 +1,17 @@
 // Ask Buna's frames (S8 fills them with AskContent). Desktop: a 384 px panel docked beside the main
 // column from 1100 px, floating over its right edge below that; it appears and goes at once (it is
-// toggled by a key many times a day). Phone: a bottom sheet. Open while `?ask=1` is in the URL;
-// while open, Chat counts as on screen, so success toasts stand down (the reply's receipt speaks).
+// toggled by a key many times a day). Phone: a bottom sheet (AskSheet.tsx, loaded after first
+// paint). Open while `?ask=1` is in the URL; while open, Chat counts as on screen, so success toasts
+// stand down (the reply's receipt speaks).
 import { useEffect, useRef } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import type { AskContentProps } from "./slots"
 import { useShellSlots } from "./slots-context"
 import { shellUi } from "./ui-store"
 
-function Content(props: AskContentProps) {
+export function Content(props: AskContentProps) {
 	const { AskContent } = useShellSlots()
 	useEffect(() => shellUi.markChat(), [])
 	if (AskContent) return <AskContent {...props} />
@@ -23,7 +23,7 @@ function Content(props: AskContentProps) {
 	)
 }
 
-function useClose() {
+export function useClose() {
 	const { run } = useRunAction("open_ask")
 	return () => void run({ open: false })
 }
@@ -80,24 +80,5 @@ export function AskPanel() {
 			</header>
 			<Content frame="panel" onClose={close} />
 		</aside>
-	)
-}
-
-export function AskSheet({ open }: { open: boolean }) {
-	const close = useClose()
-	return (
-		<Drawer
-			open={open}
-			onOpenChange={(next) => {
-				if (!next) close()
-			}}
-		>
-			<DrawerContent className="h-[calc(100dvh-var(--spacing-xxl)*2)]">
-				<DrawerHeader>
-					<DrawerTitle>Ask Buna</DrawerTitle>
-				</DrawerHeader>
-				{open ? <Content frame="sheet" onClose={close} /> : null}
-			</DrawerContent>
-		</Drawer>
 	)
 }
