@@ -29,6 +29,10 @@ import {
 import { type ScriptedReply, type SeededChat, scriptedTurns, seedChat } from "./chat"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
+/** `loading`, handed over only once `until` settles. */
+const held = <T,>(loading: Promise<T>, until: Promise<unknown>): Promise<T> =>
+	Promise.all([loading, until]).then(([loaded]) => loaded)
+
 export interface ChatWorldOptions {
 	/** Seed the two sittings (default true); false is a household that never chatted. */
 	seed?: boolean
@@ -42,8 +46,8 @@ export interface ChatWorldOptions {
 	signals?: Array<{ id: string; kind: string; message: string; suggestedPrompt: string }>
 	/** Where in-app links go (default: recorded, not followed). */
 	navigate?: (to: string) => void
-	/** ask_buna's code loads only once this settles (a slow network on a first send). */
-	askLoads?: Promise<unknown>
+	/** These actions' code starts loading at once but arrives only once `until` settles (a slow first use). */
+	holdLoads?: { actions: string[]; until: Promise<unknown> }
 }
 
 export interface ChatWorld {
@@ -87,14 +91,16 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 	}
 	const screen = createScreenContext()
 	const acks: Ack[] = []
-	const { askLoads } = options
+	const { holdLoads } = options
 	const runner = createRunner({
-		registry: askLoads
+		registry: holdLoads
 			? createRegistry(
 					registry
 						.list()
 						.map((def) =>
-							def.name === "ask_buna" ? { ...def, load: () => askLoads.then(def.load) } : def,
+							holdLoads.actions.includes(def.name)
+								? { ...def, load: () => held(def.load(), holdLoads.until) }
+								: def,
 						),
 				)
 			: registry,

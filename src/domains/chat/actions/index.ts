@@ -1,7 +1,9 @@
 // Chat's actions (metadata only; handlers load on first use, so the catalogue never pulls Chat into
 // the first chunk). Names: ask_buna, stop_reply and new_chat are web verbs (the MCP surface has no
-// chat tool); accept_recommendation runs the backend action a recommendation card carries.
+// chat tool); accept_recommendation runs the backend action a recommendation card carries. Each
+// run belongs to the person and household it began with (inChatScope).
 import { defineAction } from "@/actions"
+import { inChatScope } from "../status"
 import { acceptRecommendationInput, askBunaInput, noInput } from "./inputs"
 
 export const askBuna = defineAction({
@@ -16,7 +18,7 @@ export const askBuna = defineAction({
 	confirm: "none",
 	idempotent: "key",
 	untrusted: true,
-	load: () => import("../handlers/ask-buna"),
+	load: inChatScope(() => import("../handlers/ask-buna")),
 })
 
 export const stopReply = defineAction({
@@ -30,7 +32,7 @@ export const stopReply = defineAction({
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
-	load: () => import("../handlers/stop-reply"),
+	load: inChatScope(() => import("../handlers/stop-reply")),
 })
 
 export const newChat = defineAction({
@@ -44,7 +46,7 @@ export const newChat = defineAction({
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
-	load: () => import("../handlers/new-chat"),
+	load: inChatScope(() => import("../handlers/new-chat")),
 })
 
 export const acceptRecommendation = defineAction({
@@ -58,7 +60,7 @@ export const acceptRecommendation = defineAction({
 	risk: "benign-write",
 	confirm: "undo",
 	idempotent: "natural",
-	load: () => import("../handlers/accept-recommendation"),
+	load: inChatScope(() => import("../handlers/accept-recommendation")),
 })
 
 export const chatActionList = [askBuna, stopReply, newChat, acceptRecommendation] as const

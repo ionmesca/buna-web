@@ -22,7 +22,10 @@
     words back, a call's words do not reach the draft, a late Undo marks nothing and New chat
     does not cut the next room (`captureChatScope`). A run Chat starts (`runForChat`: a send, a
     Use, an Undo) is cancelled if Chat moves on before it leaves, so a first send whose code is
-    still loading never reaches the model for the next household.
+    still loading never reaches the model for the next household. Chat's actions also hold
+    their own runs to the scope they began in (`inChatScope` on each action's code), so New chat
+    or a send asked from the palette or by an agent, whose code arrives after a switch, sends
+    nothing. The runner itself starts no handler for a run let go while its code loaded.
   - A voice call outlives a household switch (S9's), so the keeper notes the scope a call began
     in, and the words it hands back at its end reach the draft only if Chat is still there.
   - "No household" counts only once the backend names the person (`users:getCurrentUser`), the
@@ -37,6 +40,7 @@
     signing out and back in.
 - Consequence: Anything new Chat keeps on the page or the device must follow the scope
   (`followChatScope`, `scopedKey`), anything that writes Chat state after an await checks it
-  first (`captureChatScope`), and Chat's own runs go through `runForChat`. Whether a live call
-  should end when the household changes is voice's call (S9), not Chat's. A household switch in another tab drops this tab's Chat too.
+  first (`captureChatScope`), Chat's own runs go through `runForChat`, and a new Chat action's
+  code loads through `inChatScope`. Whether a live call should end when the household changes is
+  voice's call (S9), not Chat's. A household switch in another tab drops this tab's Chat too.
   For the web rebuild: the same rule applies wherever Chat state outlives a route.

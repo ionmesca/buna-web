@@ -8,7 +8,7 @@
 //     their list, with Undo while the run can be reversed. It lasts until it is dismissed, undone,
 //     replaced by a newer receipt, or its room is left.
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react"
-import { useRunner } from "@/actions"
+import { type ActionHandler, useRunner } from "@/actions"
 import { type AuthPort, api, querySpec, useBackend, useBackendQuery, useSession } from "@/backend"
 import { currentUserSchema } from "@/backend/schemas/session"
 import { useHousehold } from "@/domains/household"
@@ -51,6 +51,26 @@ let call: { at: ChatScope | undefined } | null = null
 export function noteVoiceCall(calling: boolean): void {
 	if (!calling) call = null
 	else call ??= { at: scope }
+}
+
+/**
+ * A Chat action's code, held to the scope its run began in. A first use waits for that code; a run
+ * that finds Chat moved to someone else or another household by then sends nothing, whoever asked
+ * (Chat, the palette, an agent).
+ */
+export function inChatScope<I>(
+	load: () => Promise<{ default: ActionHandler<I> }>,
+): () => Promise<{ default: ActionHandler<I> }> {
+	return async () => {
+		const stillHere = captureChatScope()
+		const { default: handler } = await load()
+		const left = { ok: false, code: "cancelled", message: "Nothing was sent." } as const
+		return {
+			default: {
+				run: (ctx, input) => (stillHere() ? handler.run(ctx, input) : Promise.resolve(left)),
+			},
+		}
+	}
 }
 
 /**

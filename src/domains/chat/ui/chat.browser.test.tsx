@@ -549,6 +549,25 @@ describe("Chat", () => {
 			expect(storedWith("Half a thought")).toEqual([])
 		})
 
+		test("New chat asked from the palette in Ana's kitchen, its code still loading at a switch, cuts nothing", async () => {
+			let release = () => {}
+			const until = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			const { world } = await mount({ holdLoads: { actions: ["new_chat"], until } }, surfaces)
+			const switchHousehold = allotment(world)
+			await expect.element(said("Basil is on the list for Saturday.")).toBeVisible()
+			const asked = world.runner.run("new_chat", {}, { source: "palette" })
+			await switchHousehold()
+			await world.settle()
+			release()
+			expect(await asked).toMatchObject({ ok: false, code: "cancelled" })
+			expect(boundChatStore()?.read().cutAt).toBeUndefined()
+			expect(Object.keys(localStorage).filter((key) => key.startsWith("buna.chat.cutAt"))).toEqual(
+				[],
+			)
+		})
+
 		test("a send whose code is still loading when Ana switches household is never sent", async () => {
 			let release = () => {}
 			const askLoads = new Promise<void>((resolve) => {
@@ -561,7 +580,10 @@ describe("Chat", () => {
 					return new Promise(() => {})
 				},
 			}
-			const { world } = await mount({ transport, askLoads }, surfaces)
+			const { world } = await mount(
+				{ transport, holdLoads: { actions: ["ask_buna"], until: askLoads } },
+				surfaces,
+			)
 			const switchHousehold = allotment(world)
 			const field = page.getByRole("textbox", { name: "Ask Buna" })
 			await userEvent.fill(field, "Something only Ana asks")
