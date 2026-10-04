@@ -151,8 +151,12 @@ async function pickUnits(
 	await expect.element(screen.getByRole("button", { name: `Units, ${label}` })).toBeVisible()
 }
 
-test("amounts read as written, then through Metric and US, and scale with the serves stepper", async () => {
+test("amounts read in the household's system, as written, then in US, and scale with the serves stepper", async () => {
 	const screen = await open(harness.recipes.stew)
+	// Nobody on this device has picked: Ana's Kitchen measures in metric.
+	await expect.element(screen.getByRole("button", { name: "Units, Metric" })).toBeVisible()
+	await expect.element(row(screen, /^Vegetable stock, 240 ml$/)).toBeVisible()
+	await pickUnits(screen, "Original")
 	await expect.element(row(screen, /^Vegetable stock, 1 cup$/)).toBeVisible()
 	await expect.element(row(screen, /^Spinach, 200 g$/)).toBeVisible()
 	await expect.element(row(screen, /^Olive oil, 2 tbsp$/)).toBeVisible()

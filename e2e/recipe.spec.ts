@@ -39,6 +39,8 @@ async function timesMade(page: Page): Promise<number> {
 
 test("amounts read as written, then under Metric and US", async ({ page }) => {
 	await open(page)
+	// The household's system is the default until this device picks; start from the recipe's own.
+	await pickUnits(page, "Original")
 	await expect(ingredient(page, /^Vegetable stock, 1 cup$/)).toBeVisible()
 	await expect(ingredient(page, /^Spinach, 200 g$/)).toBeVisible()
 	await pickUnits(page, "Metric")
