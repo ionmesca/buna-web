@@ -31,7 +31,7 @@ import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
 import { addDays, dayOf } from "../days"
-import { PlanScreen, planActions } from "../index"
+import { MealRead, PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 
 const TODAY = dayOf(Date.now())
@@ -60,7 +60,14 @@ const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string
 
 async function mount(
 	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
-	world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void,
+	{
+		readBeside = false,
+		world,
+	}: {
+		readBeside?: boolean
+		/** More of the household's world before the Plan mounts. */
+		world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void
+	} = {},
 ) {
 	const fake = createFakeBackend({
 		handlers: {
@@ -112,13 +119,27 @@ async function mount(
 						Object.entries({ ...prev, ...patch }).filter(([, value]) => value !== undefined),
 					) as PlanSearch,
 			)
+		// Like the route on desktop: the meal being read sits beside the list.
+		const [slotId, dishId] = current.read?.split(":") ?? []
 		return (
-			<PlanScreen
-				search={current}
-				onSearch={onSearch}
-				navigate={(to) => navigations.push(to)}
-				askAgent={() => navigations.push("ask")}
-			/>
+			<div className="grid grid-cols-2">
+				<PlanScreen
+					search={current}
+					onSearch={onSearch}
+					navigate={(to) => navigations.push(to)}
+					askAgent={() => navigations.push("ask")}
+					readBeside={readBeside}
+				/>
+				{slotId ? (
+					<MealRead
+						key={current.read}
+						slotId={slotId}
+						dishId={dishId}
+						layout="pane"
+						onClose={() => onSearch({ read: undefined })}
+					/>
+				) : null}
+			</div>
 		)
 	}
 	await render(
@@ -294,7 +315,10 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 test("the instance owner's unfinished setup tops Upcoming, above Today, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
-	await mount({}, (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }))
+	await mount(
+		{},
+		{ world: (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }) },
+	)
 	const card = page.getByRole("heading", { name: "Set up this Buna" })
 	await expect.element(card).toBeVisible()
 	await expect.element(meal("Lentil and squash soup")).toBeVisible()
@@ -306,4 +330,25 @@ test("the instance owner's unfinished setup tops Upcoming, above Today, and stay
 	await expect
 		.poll(() => page.getByRole("heading", { name: "Set up this Buna" }).elements())
 		.toHaveLength(0)
+})
+
+test("beside the list, a meal's recipe reads in the pane with the meal's verbs, and its row is current", async () => {
+	await page.viewport(1440, 900)
+	const { navigations } = await mount({}, { readBeside: true })
+	const soup = page.getByRole("link", { name: /^Lentil and squash soup, / })
+	await soup.click()
+	expect(navigations).toEqual([])
+	await expect.element(soup).toHaveAttribute("aria-current", "true")
+	const pane = page.getByRole("article")
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Lentil and squash soup" }))
+		.toBeVisible()
+	await expect.element(pane.getByText("Dinner", { exact: true })).toBeVisible()
+	await pane.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await pane.getByRole("button", { name: "Close" }).click()
+	await expect.element(pane).not.toBeInTheDocument()
+	await expect.element(soup).not.toHaveAttribute("aria-current")
 })

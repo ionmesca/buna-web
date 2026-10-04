@@ -90,7 +90,7 @@ export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
 				data-meal={row.key}
 				className={cn(
 					"group/row flex items-center rounded-row transition-[background-color] duration-(--dur-hover)",
-					"min-[700px]:hover:bg-fill-hover",
+					"min-[700px]:hover:bg-fill-hover has-[[aria-current=true]]:bg-muted",
 					row.dishGroup === "first" && "mt-xs",
 					row.dishGroup === "last" && "mb-xs",
 				)}

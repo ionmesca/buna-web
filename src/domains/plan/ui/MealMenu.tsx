@@ -13,7 +13,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/design-system/primitives/dropdown-menu"
-import { recipeHref } from "../links"
 import type { PlanMeal } from "../rows"
 import { type MenuEntry, mealMenu } from "../rules"
 import { usePlanHost } from "./context"
@@ -34,10 +33,7 @@ export function MealMenu({ row, open, onOpenChange, label, className }: MealMenu
 	const choose = (entry: MenuEntry) => {
 		if (entry.kind === "action") void host.run(entry.action, entry.input)
 		else if (entry.kind === "swap") host.openSwap(row)
-		else {
-			const href = recipeHref(row)
-			if (href) host.navigate(href)
-		}
+		else host.openRecipe(row)
 	}
 	return (
 		<DropdownMenu open={open} onOpenChange={onOpenChange}>

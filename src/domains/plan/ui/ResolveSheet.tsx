@@ -186,7 +186,7 @@ export function ResolveSheet({ row, onClose }: { row: PlanMeal; onClose(): void 
 				<Zone key={row.status} row={row} close={onClose} />
 				{recipe ? (
 					<DrawerSection>
-						<Button variant="row" onClick={() => host.navigate(recipe)}>
+						<Button variant="row" onClick={() => host.openRecipe(row)}>
 							View recipe
 							<Icon name="chevronRight" className="text-label-secondary" />
 						</Button>
