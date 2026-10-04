@@ -10,7 +10,7 @@ function Settings() {
 	const frame = useFrame()
 	const device = useShellPreferences()
 	return (
-		<ScreenFrame title="Settings">
+		<ScreenFrame title="Settings" avatar={false}>
 			<Suspense fallback={null}>
 				<SettingsScreen section={null} frame={frame} device={device} />
 			</Suspense>
