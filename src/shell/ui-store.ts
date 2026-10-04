@@ -2,6 +2,7 @@
 // (ADR 0006: the palette, the + sheet and the Shortcuts sheet stay out of the URL). One small
 // external store, so the navigation actions (src/shell/actions.ts) and the frame read one truth.
 import { useEffect, useSyncExternalStore } from "react"
+import type { VoiceHostProps } from "./slots"
 
 export interface ShellUi {
 	palette: boolean
@@ -63,6 +64,11 @@ export const shellUi = {
 		state = INITIAL
 		for (const listener of [...listeners]) listener()
 	},
+}
+
+/** What Voice's host is told about the screen (src/shell/slots.ts › VoiceHostProps). */
+export function voiceHostProps(ui: ShellUi): VoiceHostProps {
+	return { chatOnScreen: ui.chatMounted > 0, plusOpen: ui.plus }
 }
 
 export function useShellUi(): ShellUi {
