@@ -76,6 +76,11 @@
   alone; the "Couldn't load the rest of your library" Retry is covered by a component test
   instead. A per-page failure switch belongs to the fake backend's owner, not to S5.
 
+- Astra's third review (P3, the menu swap) asked the Library's browser tests to register the
+  recipe actions and prove Mark as made from a card. That action and its Undo belong to S6 and
+  are proven on the seeded lane in `e2e/recipe.spec.ts`; the Library's fixture app registers the
+  Library's actions only, so the shared menu leaves that row out there by design.
+
 ## Consequence
 
 The web's Library matches native's flows and copy; the differences above are the web's honest
