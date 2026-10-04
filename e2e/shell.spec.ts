@@ -30,9 +30,12 @@ async function hold(page: Page, name: string, ms: number) {
 }
 
 /** Every running animation, named, so a failure says what moved. */
+// The palette and the frame never animate. A room's loading placeholders (the skeleton shimmer) are
+// content, not chrome, and may still be running when ⌘K lands on a cold Plan.
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
-		document.getAnimations().map((animation) => {
+		document.getAnimations().flatMap((animation) => {
+			if ((animation as Animation & { animationName?: string }).animationName === "shimmer") return []
 			const named = animation as Animation & { transitionProperty?: string; animationName?: string }
 			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
 			return `${named.transitionProperty ?? named.animationName ?? "?"} on ${target?.getAttribute("data-shell") ?? target?.tagName ?? "?"}`
