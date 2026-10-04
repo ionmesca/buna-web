@@ -48,7 +48,7 @@ export function ReadFailed({ onRetry }: { onRetry(): void }) {
 export function ReadNotFound({ back }: { back?: ReadBack }) {
 	return (
 		<EmptyState
-			icon="noRecipeFound"
+			doodle="plate-done"
 			title="Couldn't load this recipe"
 			message="We couldn't find that recipe."
 			action={
