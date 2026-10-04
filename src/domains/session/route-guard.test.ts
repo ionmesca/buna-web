@@ -19,6 +19,7 @@ function authWorld(initial: ReturnType<SessionAtom["get"]>) {
 	}
 	const auth: AuthPort = {
 		...sessionStore(atom),
+		signInSocial: async () => ({ ok: true }),
 		signInEmail: async () => ({ ok: true }),
 		signOut: async () => emit({ data: null, isPending: false }),
 		getToken: async () => null,

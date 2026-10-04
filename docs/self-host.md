@@ -10,8 +10,13 @@ own Convex cloud project; a Docker path comes later), then any static host.
    window.BUNA_CONFIG = {
      convexUrl: "https://<your-deployment>.convex.cloud",
      convexSiteUrl: "https://<your-deployment>.convex.site",
+     appUrl: window.location.origin,
    }
    ```
+
+   The shipped `config.js` defaults `appUrl` to the page origin and leaves backend URLs unset.
+   You can replace `appUrl` with an explicit app URL; runtime values still win over build-time env.
+   The current page origin remains trusted for in-app agent links.
 
 3. Serve `dist/` with every unknown path falling back to `index.html` (see `vercel.json` for the rules
    this repo uses). Serve `config.js` without long caching.

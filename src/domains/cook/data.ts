@@ -8,17 +8,20 @@ import {
 	cookRecipeAnswer,
 	upcomingCalendarSchema,
 } from "@/backend/schemas/cook"
+import { recipeQuery } from "@/domains/recipe"
 import { addDays, localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
 
 export type { CookRecipe }
 
 /** The recipe to cook; ready with null when it is missing or not this household's. */
-export function useCookRecipe(recipeId: string): Loadable<CookRecipe | null> {
-	return useBackendQuery(
-		querySpec(api.recipes.getById, { id: recipeId as Id<"recipes"> }, (raw) =>
-			cookRecipeAnswer.parse(raw),
-		),
-	)
+export function useCookRecipe(param: string): Loadable<CookRecipe | null> {
+	const spec = recipeQuery(param)
+	return useBackendQuery({
+		...spec,
+		// Cook excludes archived recipes even though Read can still show them.
+		args: "id" in spec.args ? { id: spec.args.id } : spec.args,
+		parse: (raw) => cookRecipeAnswer.parse(raw),
+	})
 }
 
 /** How far around today Cook looks for the meal it was opened from. */
@@ -29,7 +32,7 @@ const MEAL_WINDOW_DAYS = 14
  * undefined for a Library cook, a single dish, or a meal outside two weeks either side of today.
  */
 export function useMealQueue(
-	recipeId: string,
+	recipeId: string | undefined,
 	meal: MealAddress | undefined,
 ): Loadable<MealQueue | undefined> {
 	const { clock } = useBackend()
@@ -37,31 +40,34 @@ export function useMealQueue(
 	// The query parses only the calendar: the shared hook keeps one parse per arguments, and the
 	// arguments stay the same when the next dish of the dinner opens. The queue is worked out from
 	// the dish on screen at every render.
-	const spec = meal
-		? querySpec(
-				api.mealSlots.listUpcomingCalendar,
-				{ from: addDays(today, -MEAL_WINDOW_DAYS), to: addDays(today, MEAL_WINDOW_DAYS) },
-				(raw) => upcomingCalendarSchema.parse(raw).slots,
-			)
-		: "skip"
+	const spec =
+		meal && recipeId
+			? querySpec(
+					api.mealSlots.listUpcomingCalendar,
+					{ from: addDays(today, -MEAL_WINDOW_DAYS), to: addDays(today, MEAL_WINDOW_DAYS) },
+					(raw) => upcomingCalendarSchema.parse(raw).slots,
+				)
+			: "skip"
 	const loaded = useBackendQuery(spec)
-	if (!meal) return { status: "ready", data: undefined, reconnecting: false }
+	if (!meal || !recipeId) return { status: "ready", data: undefined, reconnecting: false }
 	if (loaded.status !== "ready") return loaded
 	const slot = loaded.data.find((s) => s._id === meal.slotId)
 	return { ...loaded, data: mealQueue(slot, recipeId, meal.dishId) }
 }
 
 /** The newest note the household left on this recipe ("From last time", "Last time: …"). */
-export function useLastNote(recipeId: string): Loadable<string | undefined> {
+export function useLastNote(recipeId: string | undefined): Loadable<string | undefined> {
 	return useBackendQuery(
-		querySpec(
-			api.cookLogs.listCookLogs,
-			{ recipeId: recipeId as Id<"recipes">, limit: 30 },
-			(raw) =>
-				cookLogsSchema
-					.parse(raw)
-					.events.map((event) => event.note?.trim())
-					.find((note) => !!note),
-		),
+		recipeId
+			? querySpec(
+					api.cookLogs.listCookLogs,
+					{ recipeId: recipeId as Id<"recipes">, limit: 30 },
+					(raw) =>
+						cookLogsSchema
+							.parse(raw)
+							.events.map((event) => event.note?.trim())
+							.find((note) => !!note),
+				)
+			: "skip",
 	)
 }

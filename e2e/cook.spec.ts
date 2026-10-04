@@ -127,3 +127,25 @@ test("a planned lunch of two dishes: rice hands off to the curry, Done saves on 
 		await clearLunch()
 	}
 })
+
+test("a recipe slug opens Cook at its step, then Done saves against the real recipe", async ({
+	page,
+}) => {
+	const { pancakes } = await cookFixtures(session, { suffix: suffix() })
+	await openCook(page, `/recipes/${pancakes.slug}/cook?step=4&servings=2`, /serve warm/)
+	await page.getByRole("button", { name: "I cooked it" }).click()
+	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.slug}/done$`))
+	await expect(page.getByText("your 1st time")).toBeVisible()
+	await page.reload()
+	await expect(page.getByRole("heading", { name: "Nicely done" })).toBeVisible()
+	const note = page.getByRole("textbox", { name: "Note" })
+	await note.fill("Slug cook")
+	await expect(note).toHaveValue("Slug cook")
+	await page.getByRole("button", { name: "Done", exact: true }).click()
+	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.slug}$`))
+	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
+		recipeId: pancakes.id,
+		limit: 5,
+	})
+	expect(logs.events.filter((event) => event.note === "Slug cook")).toHaveLength(1)
+})

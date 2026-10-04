@@ -52,8 +52,9 @@ function DoneSkeleton() {
 
 export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 	const recipe = useCookRecipe(recipeId)
-	const queue = useMealQueue(recipeId, meal)
-	const note = useLastNote(recipeId)
+	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
+	const queue = useMealQueue(resolvedId, meal)
+	const note = useLastNote(resolvedId)
 	if (recipe.status === "error")
 		return (
 			<StateFrame onClose={onLeave}>
@@ -70,10 +71,10 @@ export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps)
 				</StateFrame>
 			) : (
 				<DoneView
-					recipeId={recipeId}
+					recipeId={recipe.data._id}
 					title={recipe.data.title}
 					count={countFor(
-						recipeId,
+						recipe.data._id,
 						meal,
 						recipe.data.timesMade,
 						queue.status === "ready" ? queue.data : undefined,

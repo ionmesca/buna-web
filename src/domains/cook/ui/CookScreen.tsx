@@ -22,8 +22,9 @@ export interface CookScreenProps {
 export default function CookScreen(props: CookScreenProps) {
 	const { recipeId, meal, onClose } = props
 	const recipe = useCookRecipe(recipeId)
-	const queue = useMealQueue(recipeId, meal)
-	const note = useLastNote(recipeId)
+	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
+	const queue = useMealQueue(resolvedId, meal)
+	const note = useLastNote(resolvedId)
 	if (recipe.status === "error")
 		return (
 			<StateFrame onClose={onClose}>
@@ -43,7 +44,7 @@ export default function CookScreen(props: CookScreenProps) {
 				</StateFrame>
 			) : (
 				<CookView
-					key={`${recipeId}/${meal?.dishId ?? ""}`}
+					key={`${recipe.data._id}/${meal?.dishId ?? ""}`}
 					recipe={recipe.data}
 					meal={meal}
 					queue={queue.status === "ready" ? queue.data : undefined}

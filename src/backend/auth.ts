@@ -23,6 +23,7 @@ export interface AuthPort {
 	getSnapshot(): Session
 	subscribe(listener: () => void): () => void
 	signInEmail(input: { email: string; password: string }): Promise<AuthAnswer>
+	signInSocial(input: { provider: "apple" | "google"; next: string }): Promise<AuthAnswer>
 	signOut(): Promise<void>
 	/** The Convex JWT for HTTP routes (the chat stream); null when signed out. */
 	getToken(): Promise<string | null>
@@ -123,6 +124,26 @@ export function createBetterAuth(siteUrl: string): {
 		async signInEmail(input) {
 			try {
 				return authAnswerFrom(await authClient.signIn.email(input))
+			} catch {
+				return authAnswerFrom({ error: { status: 0 } })
+			}
+		},
+		async signInSocial({ provider, next }) {
+			// Return to the public gate while ConvexBetterAuthProvider exchanges the one-time
+			// token. Only then does SignInScreen follow the sanitised next path.
+			const callback = new URL("/sign-in", window.location.origin)
+			callback.searchParams.set("next", next)
+			const errorCallback = new URL(callback)
+			errorCallback.searchParams.set("authError", "1")
+			try {
+				return authAnswerFrom(
+					await authClient.signIn.social({
+						provider,
+						callbackURL: callback.href,
+						newUserCallbackURL: callback.href,
+						errorCallbackURL: errorCallback.href,
+					}),
+				)
 			} catch {
 				return authAnswerFrom({ error: { status: 0 } })
 			}

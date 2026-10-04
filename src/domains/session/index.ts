@@ -10,6 +10,7 @@ import {
 	claimOwner,
 	joinHousehold,
 	signIn,
+	signInSocial,
 	signOut,
 	startFreshHousehold,
 } from "./actions"
@@ -18,6 +19,7 @@ import {
 export const sessionActions = [
 	claimOwner,
 	signIn,
+	signInSocial,
 	signOut,
 	joinHousehold,
 	acceptInvite,

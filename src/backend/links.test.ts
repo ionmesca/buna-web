@@ -1,7 +1,7 @@
 // Links the backend hands us (plan 1.7): ids become in-app routes; heybuna.com paths we know are
 // rewritten to this app; other web links open outside, safely; anything else is plain text.
 import { readFileSync } from "node:fs"
-import { expect, test } from "vitest"
+import { afterEach, expect, test, vi } from "vitest"
 import { type ChatEvent, createChatStreamParser } from "./chat-stream"
 import { linkFor, resolveHref } from "./links"
 
@@ -42,7 +42,7 @@ test("heybuna.com paths we know are rewritten to this app, including a configure
 	expect(resolveHref("https://www.heybuna.com/plan")).toEqual({ kind: "internal", to: "/plan" })
 	expect(resolveHref("https://heybuna.com/shopping?x=1")).toEqual({
 		kind: "internal",
-		to: "/shopping",
+		to: "/shopping?x=1",
 	})
 	expect(resolveHref("/library")).toEqual({ kind: "internal", to: "/library" })
 	expect(
@@ -76,4 +76,37 @@ test("script, data and file links, look-alike hosts and unknown app paths render
 		"not a url",
 	])
 		expect(resolveHref(href), href).toEqual({ kind: "inert", text: href })
+})
+
+afterEach(() => vi.unstubAllGlobals())
+
+test("links to the current app origin stay in the app without configuration", () => {
+	vi.stubGlobal("window", { location: { origin: "https://app.heybuna.com" } })
+	expect(resolveHref("https://app.heybuna.com/recipes/lentil-curry")).toEqual({
+		kind: "internal",
+		to: "/recipes/lentil-curry",
+	})
+	expect(resolveHref("https://heybuna.com.evil.example/recipes/lentil-curry")).toMatchObject({
+		kind: "inert",
+	})
+})
+
+test("legacy Library and Chat links open their current rooms", () => {
+	expect(resolveHref("https://heybuna.com/recipes")).toEqual({ kind: "internal", to: "/library" })
+	expect(resolveHref("/agent")).toEqual({ kind: "internal", to: "/chat" })
+	expect(resolveHref("/chat")).toEqual({ kind: "internal", to: "/chat" })
+})
+
+test("recipe links keep cooking addresses and the query and anchor a person follows", () => {
+	expect(
+		resolveHref("https://heybuna.com/recipes/lentil-curry/cook?step=2&servings=4#ingredients"),
+	).toEqual({ kind: "internal", to: "/recipes/lentil-curry/cook?step=2&servings=4#ingredients" })
+	expect(resolveHref("/recipes/lentil-curry/done?slot=s1&dish=d2")).toEqual({
+		kind: "internal",
+		to: "/recipes/lentil-curry/done?slot=s1&dish=d2",
+	})
+	expect(resolveHref("/recipes/lentil-curry?servings=6&from=chat")).toEqual({
+		kind: "internal",
+		to: "/recipes/lentil-curry?servings=6&from=chat",
+	})
 })

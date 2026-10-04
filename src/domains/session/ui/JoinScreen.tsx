@@ -10,6 +10,7 @@ import { type InviteDetails, useInstance, useInvite, useLinkedAuth } from "../da
 import { closedInvite, SIGN_IN_PATH } from "../rules"
 import { AuthLoadFailed, AuthNotice, AuthPage } from "./AuthPage"
 import { AppAnchor, BusyButton, FormAlert } from "./fields"
+import { SocialSignIn } from "./SocialSignIn"
 import { Splash } from "./Splash"
 import { SignUpForm } from "./sign-up-form"
 
@@ -27,6 +28,7 @@ const signInThen = (to: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(to
 
 export function JoinScreen({ token, go }: JoinScreenProps) {
 	useLinkedAuth()
+	const [socialPending, setSocialPending] = useState(false)
 	const session = useSession()
 	const instance = useInstance()
 	const invite = useInvite(token?.trim() || undefined)
@@ -80,15 +82,24 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 			</AuthPage>
 		)
 
+	const hosted = instance.status === "ready" && instance.data.edition === "cloud"
 	const passwordJoin = instance.status === "ready" && instance.data.edition === "self_host"
 	return (
 		<AuthPage title={`Join ${details.householdName}`} lede={lede}>
 			{passwordJoin ? (
 				<PasswordJoin details={details} here={here} go={go} signInLink={signInLink} />
 			) : (
-				<Button variant="affirmative" className="w-full" onClick={() => go(signInThen(here))}>
-					Sign in to join
-				</Button>
+				<div className="flex flex-col gap-lg">
+					{hosted ? <SocialSignIn next={here} onPendingChange={setSocialPending} /> : null}
+					<Button
+						variant={hosted ? "quiet" : "affirmative"}
+						disabled={socialPending}
+						className="w-full"
+						onClick={() => go(signInThen(here))}
+					>
+						Sign in to join
+					</Button>
+				</div>
 			)}
 		</AuthPage>
 	)

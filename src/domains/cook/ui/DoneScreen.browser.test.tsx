@@ -111,6 +111,21 @@ describe("the count", () => {
 })
 
 describe("saving the cook", () => {
+	test("a slug uses the real recipe's count, last note and save target", async () => {
+		const { app, onLeave } = await mount((app) => {
+			app.fake.db.patch(app.cook.recipes.pancakes, { slug: "banana-pancakes" })
+			noteCount(app.cook.recipes.pancakes, undefined, 12)
+			app.fake.db.patch(app.cook.recipes.pancakes, { timesMade: 12 })
+			return { recipeId: "banana-pancakes" }
+		})
+		await expect.element(page.getByText("your 12th time")).toBeVisible()
+		await expect.element(page.getByText(/Kids asked for extra blueberries/)).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Done" }))
+		await vi.waitFor(() => expect(onLeave).toHaveBeenCalled())
+		expect(manualLogs(app, app.cook.recipes.pancakes)).toHaveLength(2)
+		expect(app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(13)
+	})
+
 	test("Save writes one cook with the thumb and the note, then leaves", async () => {
 		const { app, onLeave } = await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
 		await userEvent.click(page.getByRole("button", { name: "Liked it" }))

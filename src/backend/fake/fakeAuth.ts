@@ -34,6 +34,9 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 			signIn(user)
 			return { ok: true }
 		},
+		async signInSocial() {
+			return { ok: false, code: "auth_failed", message: AUTH_COPY.generic }
+		},
 		async signOut() {
 			set({ status: "signedOut" })
 		},
