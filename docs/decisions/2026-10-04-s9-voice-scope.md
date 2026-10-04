@@ -38,5 +38,12 @@
   call on /settings/account outlived the person's last membership. Fixed as above, with a browser
   test that keeps the host mounted while the household goes from one to a confirmed none. Third
   review (on the fix): no P0 to P2, MERGE; its P3 (the reads belong in voice's data.ts) is done.
+- Whole-release review (P2): a Talk pressed in one household while its code still loads must not
+  start in the next. The action notes the scope when it is pressed (when the runner asks for its
+  code, `actions/scope-changes.ts`, up front with the metadata) and the handler ends the run as
+  the runner's own cancelled run does (`cancelled`, nothing sent, no acknowledgement) if the
+  scope has changed since. The runner's abort-after-load check needs a signal from the caller,
+  and Talk's callers outside voice (the + long-press, Chat's Ask field, the palette) pass none,
+  so the check sits in the action's own load instead.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
-  helper should replace both once S8's ChatScope lands on release.
+  helper should replace both, now that S8's ChatScope is on release (2eb1df3).

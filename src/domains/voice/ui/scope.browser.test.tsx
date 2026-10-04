@@ -6,11 +6,14 @@ import "@/design-system/styles/app.css"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { render } from "vitest-browser-react"
-import { useRunAction } from "@/actions"
+import { type Ack, createRegistry, createRunner, useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import type { FakeTransport } from "@/backend/fake/voice-transport"
 import type { LiveTurn } from "@/backend/voice-live"
+import { createScreenContext } from "@/context"
+import { useHousehold } from "@/domains/household"
 import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
+import { talkToBuna } from "../actions"
 import { voiceSurface } from "../actions/status"
 import { voiceController } from "../room"
 import { VoiceHost } from "./VoiceHost"
@@ -128,6 +131,63 @@ describe("a call belongs to one person in one household", () => {
 		await app.loseHousehold()
 		await endedQuietly(app, call, handedBack)
 		expect(document.querySelector('[role="status"]'), "the host is still mounted").not.toBeNull()
+	})
+
+	test("a Talk pressed in one household, its code still loading, never starts in the next", async () => {
+		const app = createVoiceApp()
+		const switchHousehold = app.otherHousehold()
+		function HouseholdName() {
+			const household = useHousehold()
+			return <p>{household.status === "ready" ? household.data?.name : "loading"}</p>
+		}
+		const screen = await render(
+			<app.Providers>
+				<HouseholdName />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		// The Talk handler's code arrives only when let in: a first use on a slow connection.
+		const shown: Ack[] = []
+		let letIn = () => {}
+		const slowTalk = {
+			...talkToBuna,
+			load: () => {
+				const code = talkToBuna.load()
+				return new Promise<void>((resolve) => (letIn = resolve)).then(() => code)
+			},
+		}
+		const runner = createRunner({
+			registry: createRegistry([slowTalk]),
+			client: app.runtime.client,
+			screen: createScreenContext(),
+			acks: { show: (ack) => shown.push(ack) },
+		})
+		// Pressed and let in within one household, it starts: the slow code alone stops nothing.
+		const first = runner.run("talk_to_buna", {}, { source: "pointer" })
+		letIn()
+		expect(await first).toMatchObject({ ok: true })
+		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+		voiceController()?.stop()
+		await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
+		const startsBefore = app.voice.starts.length
+		const transportsBefore = app.voice.transports.length
+		shown.length = 0
+		// Pressed in Ana's Kitchen; the household switches before the code arrives.
+		const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
+		await switchHousehold()
+		await expect.element(screen.getByText("The Allotment")).toBeVisible()
+		letIn()
+		expect(await pressed).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(app.voice.transports.length, "the mic never opens").toBe(transportsBefore)
+		expect(app.voice.starts.length, "no call starts in the next household").toBe(startsBefore)
+		expect(voiceSurface.get()).toMatchObject({
+			status: { state: "idle" },
+			consentRequested: false,
+		})
+		expect(shown, "it ends quietly").toEqual([])
 	})
 
 	test("an unanswered consent question is not left for whoever comes next", async () => {
