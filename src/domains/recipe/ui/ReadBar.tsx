@@ -95,7 +95,7 @@ export function DesktopReadBar(props: {
 		<div
 			role="toolbar"
 			aria-label="Recipe"
-			className="material-chrome sticky top-0 z-10 flex h-12 shrink-0 items-center gap-[6px] border-b-(length:--hairline) border-divider px-md"
+			className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-[6px] border-b-(length:--hairline) border-divider bg-background px-lg"
 		>
 			<div className="flex min-w-0 flex-1 items-center">{props.leading}</div>
 			{model?.markCooked ? (

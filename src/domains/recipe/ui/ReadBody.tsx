@@ -13,7 +13,7 @@ import { SCREEN_KEY } from "../screen"
 import { History, Nutrition } from "./Extras"
 import { Ingredients } from "./Ingredients"
 import { type BarModel, PhoneReadBar } from "./ReadBar"
-import { BackButton, CloseButton, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
+import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
 import { ReadHeader } from "./ReadHeader"
 import { FramedHero, PhoneHero } from "./ReadHero"
 import { RecipeMenu } from "./RecipeMenu"
@@ -44,13 +44,8 @@ function PhoneLayout({ props, parts }: { props: Props; parts: Parts }) {
 		<PhonePage
 			hero={<PhoneHero title={recipe.title} imageUrl={recipe.imageUrl} />}
 			back={
-				props.onBack ? (
-					<BackButton
-						circle
-						overPhoto={Boolean(recipe.imageUrl)}
-						label={props.backLabel}
-						onClick={props.onBack}
-					/>
+				props.back ? (
+					<BackLink circle overPhoto={Boolean(recipe.imageUrl)} back={props.back} />
 				) : undefined
 			}
 			menu={parts.menu}
@@ -72,13 +67,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 		<DesktopPage
 			model={parts.model}
 			menu={parts.menu}
-			leading={
-				pane ? (
-					<span className="truncate text-subtitle-strong text-label-primary">{recipe.title}</span>
-				) : props.onBack ? (
-					<BackButton label={props.backLabel} onClick={props.onBack} />
-				) : null
-			}
+			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_42%] @min-[900px]/read:gap-x-10">
@@ -139,7 +128,7 @@ export function ReadBody(props: Props) {
 					...(props.onAddToPlan ? { "add-to-plan": props.onAddToPlan } : {}),
 					share: actions.share,
 				}}
-				onLeave={props.onClose ?? props.onBack}
+				onLeave={props.onClose ?? props.back?.go}
 				removeCopy={plan?.removeCopy}
 			/>
 		),

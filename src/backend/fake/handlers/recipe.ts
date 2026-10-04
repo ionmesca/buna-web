@@ -8,7 +8,7 @@ const live = (doc: FakeDoc | null) => (doc && doc.deletedAt === undefined ? doc 
 
 function getById(ctx: FakeContext, args: { id: string; includeDeleted?: boolean }) {
 	const doc = ctx.db.get(args.id)
-	if (!doc || !doc._id.startsWith("recipes_")) return null
+	if (!doc?._id.startsWith("recipes_")) return null
 	return args.includeDeleted ? doc : live(doc)
 }
 

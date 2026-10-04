@@ -1,6 +1,12 @@
 // The Read page's props, apart from the component so its parts can share them without a cycle.
 import type { ReadPlan } from "./read-actions"
 
+export interface ReadBack {
+	label: string
+	href: string
+	go(): void
+}
+
 export interface ReadPageProps {
 	/** The route's `$recipeId`: a recipe id, or a slug from a heybuna.com link. */
 	recipe: string
@@ -13,9 +19,8 @@ export interface ReadPageProps {
 	/** The serves stepper, when the route keeps it in the URL. */
 	servings?: number
 	onServingsChange?(servings: number): void
-	/** Where back goes ("Library", "Plan") and going there. */
-	backLabel?: string
-	onBack?(): void
+	/** Where back goes: the room's name ("Library", "Plan"), its address, and going there. */
+	back?: ReadBack
 	/** Close the pane; also after the recipe leaves (archived, removed from the plan). */
 	onClose?(): void
 	/** Add to plan, when the host can show the when-picker. */

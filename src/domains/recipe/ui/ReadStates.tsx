@@ -4,6 +4,7 @@
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock, SkeletonRow, SkeletonText } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
+import type { ReadBack } from "./read-page-props"
 
 export function ReadSkeleton({ titled }: { titled: boolean }) {
 	return (
@@ -44,16 +45,16 @@ export function ReadFailed({ onRetry }: { onRetry(): void }) {
 	)
 }
 
-export function ReadNotFound({ onBack, backLabel }: { onBack?: () => void; backLabel?: string }) {
+export function ReadNotFound({ back }: { back?: ReadBack }) {
 	return (
 		<EmptyState
 			icon="noRecipeFound"
 			title="Couldn't load this recipe"
 			message="We couldn't find that recipe."
 			action={
-				onBack ? (
-					<Button variant="ordinary" onClick={onBack}>
-						{backLabel ? `Back to ${backLabel}` : "Go back"}
+				back ? (
+					<Button variant="ordinary" onClick={back.go}>
+						{`Back to ${back.label}`}
 					</Button>
 				) : undefined
 			}

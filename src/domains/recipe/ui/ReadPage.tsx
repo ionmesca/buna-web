@@ -8,7 +8,7 @@ import { useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { useRecipe } from "../data"
 import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
-import { BackButton, CloseButton, DesktopPage, PhonePage } from "./ReadChrome"
+import { BackLink, CloseButton, Crumb, DesktopPage, PhonePage } from "./ReadChrome"
 import { PhoneHero } from "./ReadHero"
 import { ReadFailed, ReadNotFound, ReadSkeleton } from "./ReadStates"
 import type { ReadPageProps } from "./read-page-props"
@@ -23,7 +23,7 @@ export function ReadPage(props: ReadPageProps) {
 	let body: ReactNode = null
 	if (loading) body = late ? <ReadSkeleton titled={Boolean(props.seed)} /> : null
 	else if (loaded.status === "error") body = <ReadFailed onRetry={loaded.retry} />
-	else body = <ReadNotFound onBack={props.onBack} backLabel={props.backLabel} />
+	else body = <ReadNotFound back={props.back} />
 	const title =
 		props.seed && loading ? (
 			<h1 className="mb-xxl text-title text-label-primary">{props.seed.title}</h1>
@@ -40,13 +40,8 @@ export function ReadPage(props: ReadPageProps) {
 					)
 				}
 				back={
-					props.onBack ? (
-						<BackButton
-							circle
-							overPhoto={Boolean(props.seed?.imageUrl)}
-							label={props.backLabel}
-							onClick={props.onBack}
-						/>
+					props.back ? (
+						<BackLink circle overPhoto={Boolean(props.seed?.imageUrl)} back={props.back} />
 					) : undefined
 				}
 			>
@@ -57,11 +52,7 @@ export function ReadPage(props: ReadPageProps) {
 	return (
 		<DesktopPage
 			busy={loading}
-			leading={
-				props.onBack && props.layout !== "pane" ? (
-					<BackButton label={props.backLabel} onClick={props.onBack} />
-				) : null
-			}
+			leading={<Crumb back={props.back} title={props.seed?.title} />}
 			trailing={
 				props.layout === "pane" && props.onClose ? <CloseButton onClick={props.onClose} /> : null
 			}

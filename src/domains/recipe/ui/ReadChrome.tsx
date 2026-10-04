@@ -1,11 +1,12 @@
 // The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
 // circle over a photo, the calm card circle over a plate), the body clearing the floating bar.
 // Desktop: the sticky 48 px bar and a body measured from the page's own width.
-import type { ReactNode } from "react"
+import type { MouseEvent, ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type BarModel, DesktopReadBar } from "./ReadBar"
+import type { ReadBack } from "./read-page-props"
 
 const CIRCLE =
 	"grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
@@ -14,29 +15,58 @@ const circleFace = (overPhoto: boolean) =>
 		? "bg-scrim-photo text-ink-on-solid"
 		: "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 
-export function BackButton(props: {
-	label?: string
-	onClick(): void
+/** Back to the room: a real link (new tab, copy address) whose plain click runs the host's go. */
+export function BackLink({
+	back,
+	circle,
+	overPhoto,
+}: {
+	back: ReadBack
 	circle?: boolean
 	overPhoto?: boolean
 }) {
-	const name = props.label ? `Back to ${props.label}` : "Back"
-	if (props.circle)
+	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+			return
+		event.preventDefault()
+		back.go()
+	}
+	if (circle)
 		return (
-			<button
-				type="button"
-				aria-label={name}
-				onClick={props.onClick}
-				className={cn(CIRCLE, circleFace(Boolean(props.overPhoto)))}
+			<a
+				href={back.href}
+				onClick={onClick}
+				aria-label={`Back to ${back.label}`}
+				className={cn(CIRCLE, circleFace(Boolean(overPhoto)))}
 			>
 				<Icon name="chevronLeft" size="lg" />
-			</button>
+			</a>
 		)
 	return (
-		<Button variant="quiet" size="sm" aria-label={name} onClick={props.onClick} className="-ml-xs">
-			<Icon name="chevronLeft" />
-			{props.label ?? "Back"}
-		</Button>
+		<a
+			href={back.href}
+			onClick={onClick}
+			className="shrink-0 rounded-chip text-label-secondary [@media(hover:hover)]:hover:text-label-primary"
+		>
+			{back.label}
+		</a>
+	)
+}
+
+/** The desktop bar's leading crumb (the shell's deep-page header): "Library › Lemony chickpea stew". */
+export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
+	return (
+		<p className="flex min-w-0 items-center gap-xs text-subtitle-strong text-label-primary">
+			{back ? (
+				<>
+					<BackLink back={back} />
+					<span aria-hidden className="text-label-secondary">
+						›
+					</span>
+				</>
+			) : null}
+			{title ? <span className="truncate">{title}</span> : null}
+		</p>
 	)
 }
 
