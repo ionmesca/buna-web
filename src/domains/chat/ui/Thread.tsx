@@ -116,6 +116,7 @@ export function Thread({
 	useEffect(() => {
 		const watched = scroll === "page" ? document.body : scroller.current
 		if (!watched || typeof ResizeObserver === "undefined") return
+		seenHeight.current = scroller.current?.clientHeight ?? 0
 		const observer = new ResizeObserver(() => {
 			const el = target()
 			if (el && pinned.current) el.scrollTop = el.scrollHeight
