@@ -2,16 +2,26 @@
 // acknowledgements wait for it rather than vanish: the host is asked for again when the connection
 // returns, and the newest waiting acknowledgement then shows with its Undo still working.
 import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type Runner, UNDO_ACTION } from "@/actions"
 import { createScreenContext } from "@/context"
 import { createShellHosts } from "./hosts"
+import { clearLoadTrouble, LoadTrouble } from "./LoadTrouble"
 
 const nowOnline = () => window.dispatchEvent(new Event("online"))
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+	vi.restoreAllMocks()
+	clearLoadTrouble()
+})
 
 describe("the acknowledgement host", () => {
 	it("asks for its chunk again when the connection returns; the waiting Undo still works", async () => {
@@ -70,5 +80,40 @@ describe("the acknowledgement host", () => {
 
 		shell.hosts.acks.show({ kind: "success", operationId: "op-next", message: "Saved" })
 		await vi.waitFor(() => expect(loads).toBeGreaterThan(settled))
+	})
+
+	it("one only a reload can mend says so, again for a later acknowledgement after a dismiss", async () => {
+		// A production toast chunk is shared with the screens: Chromium's fresh copy of it holds
+		// build names, not `Toaster` (any module without it stands in here).
+		const url = new URL("./rooms.ts", import.meta.url).href
+		const shell = createShellHosts(
+			() => {},
+			createScreenContext(),
+			async () => {
+				throw new TypeError(`Failed to fetch dynamically imported module: ${url}`)
+			},
+		)
+		const root = createRootRoute({
+			component: () => (
+				<>
+					<shell.View />
+					<LoadTrouble />
+				</>
+			),
+		})
+		const router = createRouter({
+			routeTree: root,
+			history: createMemoryHistory({ initialEntries: ["/plan"] }),
+		})
+		const screen = await render(<RouterProvider router={router} />)
+		const line = screen.getByRole("alert").getByText("Buna has been updated")
+
+		shell.hosts.acks.show({ kind: "success", operationId: "op-1", message: "Tacos removed" })
+		await expect.element(line, { timeout: 4000 }).toBeVisible()
+		await userEvent.click(screen.getByRole("button", { name: "Dismiss" }))
+		await expect.element(line).not.toBeInTheDocument()
+
+		shell.hosts.acks.show({ kind: "success", operationId: "op-2", message: "Soup removed" })
+		await expect.element(line).toBeVisible()
 	})
 })

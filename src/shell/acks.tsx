@@ -41,19 +41,20 @@ export function createToastHost(loadToasts: () => Promise<ToastModule>) {
 			return <Toaster />
 		}
 	})
-	const reloadOnly = couldNotOpen(() => {})
+	// A host only a reload can mend says so once for each acknowledgement it cannot show, whichever
+	// asked last: the host's own retry, or the acknowledgement itself.
+	const sayReload = couldNotOpen(() => {})
+	const told = new WeakSet<object>()
+	const cannotShow = (error: unknown) => {
+		if (!onlyReloadMends(error) || [...waiting].every((work) => told.has(work))) return
+		for (const work of waiting) told.add(work)
+		sayReload(error)
+	}
 	return {
 		Host,
 		View() {
 			const wanted = useSyncExternalStore(subscribe, () => waiting.size > 0)
-			return (
-				<Host
-					when={wanted}
-					onLoadError={(error) => {
-						if (onlyReloadMends(error)) reloadOnly(error)
-					}}
-				/>
-			)
+			return <Host when={wanted} onLoadError={cannotShow} />
 		},
 		/** Runs `work` once the host is up. The returned function drops it while it still waits. */
 		withToasts(work: (module: ToastModule) => void): () => void {
@@ -63,7 +64,7 @@ export function createToastHost(loadToasts: () => Promise<ToastModule>) {
 			}
 			waiting.add(work)
 			changed()
-			Host.preload().catch(() => undefined)
+			Host.preload().catch(cannotShow)
 			return () => {
 				if (waiting.delete(work)) changed()
 			}

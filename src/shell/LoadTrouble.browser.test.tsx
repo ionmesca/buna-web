@@ -67,6 +67,22 @@ describe("the could-not-open line", () => {
 		await expect.element(trigger).toHaveFocus()
 	})
 
+	it("says a second failure without taking the focus off its own buttons", async () => {
+		const screen = await render(
+			<RouterProvider router={appAt("/plan", <button type="button">Search</button>)} />,
+		)
+		await userEvent.click(screen.getByRole("button", { name: "Search" }))
+		paletteFailed(chunkGone)
+		await userEvent.tab()
+		const reload = screen.getByRole("button", { name: "Reload" })
+		await expect.element(reload).toHaveFocus()
+		const said = screen.getByText("Buna has been updated").element()
+		paletteFailed(chunkGone)
+		// Said afresh (new words in the alert), while the focused button stays.
+		await expect.poll(() => screen.getByText("Buna has been updated").element() !== said).toBe(true)
+		await expect.element(reload).toHaveFocus()
+	})
+
 	it("stands clear of an acknowledgement, so Reload and Undo both stay reachable", async () => {
 		const screen = await render(<RouterProvider router={appAt("/plan", <Toaster />)} />)
 		paletteFailed(chunkGone)

@@ -62,7 +62,6 @@ export function LoadTrouble() {
 	return (
 		<div className="pointer-events-none fixed inset-x-lg bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+2*var(--chrome-stack-gap)+--spacing(12)+env(safe-area-inset-bottom))] z-50 grid justify-items-center desktop:bottom-[calc(var(--spacing-xxl)+var(--chrome-stack-gap)+--spacing(12))]">
 			<div
-				key={now.said}
 				role="alert"
 				onFocus={(event: FocusEvent<HTMLDivElement>) => {
 					const from = event.relatedTarget
@@ -71,7 +70,12 @@ export function LoadTrouble() {
 				}}
 				className="material-chrome pointer-events-auto inline-flex min-h-12 max-w-full items-center gap-xs rounded-capsule pr-xs pl-lg [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
 			>
-				<span className="min-w-0 flex-1 truncate py-sm text-subtitle text-label-primary">
+				{/* New words for each saying, so it is announced again; the buttons (and a focus on
+				    them) stay. */}
+				<span
+					key={now.said}
+					className="min-w-0 flex-1 truncate py-sm text-subtitle text-label-primary"
+				>
 					{LOAD_TROUBLE[now.kind]}
 				</span>
 				<button
