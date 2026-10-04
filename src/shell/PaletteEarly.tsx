@@ -22,7 +22,8 @@ export function takeEarlyReturn(): HTMLElement | true {
 
 /** Takes the focus from wherever it was, remembering that place (once, when the field mounts). */
 function holdFocus(node: HTMLInputElement | null) {
-	if (!node) return
+	// StrictMode attaches a ref twice; the second time the field already has the focus.
+	if (!node || document.activeElement === node) return
 	const active = document.activeElement
 	early.returnTo = active instanceof HTMLElement && active !== document.body ? active : null
 	node.focus({ preventScroll: true })
