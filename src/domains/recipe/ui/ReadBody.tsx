@@ -146,7 +146,6 @@ export function ReadBody(props: Props) {
 					share: actions.share,
 				}}
 				onLeave={props.onClose ?? props.back?.go}
-				removeCopy={plan?.removeCopy}
 			/>
 		),
 		header: (

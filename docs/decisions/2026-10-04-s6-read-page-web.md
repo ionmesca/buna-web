@@ -25,8 +25,10 @@
    collection (S5 owns the picker and the trial collection) and Edit recipe (no web editor yet).
 5. **Acknowledgements.** Mark as made and Add missing are `confirm: "undo"` so they acknowledge as
    native toasts do ("Marked as made"; "Added 5 to shopping list" with Undo, which runs `undo_run`).
-6. **Confirms.** Archive and Remove from plan ask first in native copy (Remove from plan also keeps
-   Plan's Undo). Delete forever is Library's `confirm: "dialog"`, asked by the shell.
+6. **Confirms.** Archive asks first in native copy. Remove from plan follows the Plan (Lead ruling
+   2026-10-04, S3's "Removing a meal is undone, not confirmed"): it takes effect at once and the
+   toast's Undo brings it back, with no dialog. Delete forever is Library's `confirm: "dialog"`,
+   asked by the shell.
 7. **FactTable lives in the recipe domain** until a second surface needs it; then the design system
    takes it unchanged.
 8. **Units.** `UnitsMenu` lives in `domains/measure` (Shopping opens the same choices with its own
@@ -53,8 +55,7 @@
     Plan's `MealRead` reads the calendar from as far back as History shows (45 days) to the end of
     the horizon and picks the meal by `slot` and `dish`; `readPlanOf` turns it into the page's
     `plan`: status, today/past/future, swaps, one-of-many, the day and meal ("Tomorrow · Dinner"),
-    the agent's reason, and native's dish remove confirm ("This dish leaves the meal. The rest of
-    the dinner stays."), and its day, which Remove passes so the plan finds the meal however far
+    the agent's reason, and its day, which Remove passes so the plan finds the meal however far
     back. The full page (`?slot=&dish=`) and the pane both use it. Until the meal is read the page
     offers nothing that could count it twice. Once read, a meal outside that window, gone, or now
     holding another recipe than the page shows (a stale link after a swap) leaves the page as just

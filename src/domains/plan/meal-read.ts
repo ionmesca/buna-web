@@ -37,10 +37,8 @@ export function useMealRow(address: MealAddress, today: Day): Loadable<PlanMeal 
 	return { ...loaded, data: findMealRow(loaded.data, address) }
 }
 
-/** The meal as the Read page takes it: its state for the verbs, its words for the header and the
- *  remove confirm (native Meal.removeConfirmTitle/Message: one dish of several says the rest stays). */
+/** The meal as the Read page takes it: its state for the verbs, its words for the header. */
 export function readPlanOf(row: PlanMeal, today: Day): ReadPlan {
-	const oneOfMany = row.dishCount > 1
 	return {
 		slotId: row.slotId,
 		...(row.dishId ? { dishId: row.dishId } : {}),
@@ -49,17 +47,9 @@ export function readPlanOf(row: PlanMeal, today: Day): ReadPlan {
 			status: row.status,
 			when: row.date < today ? "past" : row.date === today ? "today" : "future",
 			alternatives: row.alternatives.length,
-			oneOfMany,
+			oneOfMany: row.dishCount > 1,
 		},
 		subtitle: subtitleOf(row, today, true),
 		...(row.reason ? { reason: row.reason } : {}),
-		...(oneOfMany
-			? {
-					removeCopy: {
-						title: "Remove this dish?",
-						message: `This dish leaves the meal. The rest of the ${row.mealType} stays.`,
-					},
-				}
-			: {}),
 	}
 }

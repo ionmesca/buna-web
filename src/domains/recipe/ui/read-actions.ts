@@ -21,8 +21,6 @@ export interface ReadPlan {
 	/** "Tomorrow · Dinner". */
 	subtitle?: string
 	reason?: string
-	/** Remove-from-plan's confirm in the meal's words (one dish of several says the rest stays). */
-	removeCopy?: { title: string; message: string }
 }
 
 async function share(recipe: Recipe) {

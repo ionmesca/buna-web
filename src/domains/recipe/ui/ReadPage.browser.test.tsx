@@ -234,10 +234,10 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip" }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	// Remove follows the Plan: it takes effect at once (its Undo is the toast), no dialog first.
 	await page.getByRole("menuitem", { name: "Remove from plan" }).click()
-	await expect.element(page.getByRole("alertdialog", { name: "Remove from plan?" })).toBeVisible()
-	await page.getByRole("button", { name: "Remove", exact: true }).click()
 	await expect.poll(() => harness.calls.at(-1)).toEqual(["remove_slot", { slotId: "slot_dinner" }])
+	expect(page.getByRole("alertdialog").elements()).toHaveLength(0)
 	await expect.poll(() => went).toEqual(["back"])
 })
 

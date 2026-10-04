@@ -21,7 +21,7 @@ const row = (over: Partial<PlanMeal> = {}): PlanMeal => ({
 })
 const alt = { index: 0, recipeId: "r9", title: "Tofu bowl" }
 
-test("tonight's planned dinner reads as today's, with its swaps and the plain remove confirm", () => {
+test("tonight's planned dinner reads as today's, with its swaps and its reason", () => {
 	expect(readPlanOf(row({ alternatives: [alt], reason: "Uses the squash" }), TODAY)).toEqual({
 		slotId: "s1",
 		date: TODAY,
@@ -31,7 +31,7 @@ test("tonight's planned dinner reads as today's, with its swaps and the plain re
 	})
 })
 
-test("a suggestion ahead names its day; one dish of several says the rest of the meal stays", () => {
+test("a suggestion ahead names its day; one dish of several says so", () => {
 	const plan = readPlanOf(
 		row({ status: "suggested", date: "2026-10-06", dishId: "d2", dishCount: 2, dishOrder: 1 }),
 		TODAY,
@@ -40,10 +40,6 @@ test("a suggestion ahead names its day; one dish of several says the rest of the
 		dishId: "d2",
 		meal: { status: "suggested", when: "future", oneOfMany: true },
 		subtitle: "Tomorrow · Dinner",
-		removeCopy: {
-			title: "Remove this dish?",
-			message: "This dish leaves the meal. The rest of the dinner stays.",
-		},
 	})
 	expect(readPlanOf(row({ date: "2026-10-04" }), TODAY).meal?.when).toBe("past")
 })

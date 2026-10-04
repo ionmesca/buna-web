@@ -2,7 +2,8 @@
 // `recipeMenuItems`, in native order, as a bottom drawer on the phone and an anchored menu on the
 // desktop. One domain reads unlabelled; a plan meal's verbs and the recipe's get their headers.
 // A row whose action no package has registered yet, or whose sheet this host cannot open, is left
-// out rather than offered dead. Archive and Remove from plan ask first, in native words.
+// out rather than offered dead. Archive asks first, in native words; Remove from plan follows the
+// Plan and takes effect at once, its Undo on the toast.
 import { type ReactElement, useState } from "react"
 import { useRunner } from "@/actions"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
@@ -45,8 +46,6 @@ export interface RecipeMenuProps {
 	onOpen?: Partial<Record<Opens, () => void>>
 	/** The page is gone after this write (archived, removed from the plan): go back. */
 	onLeave?: () => void
-	/** Remove-from-plan's confirm, in the meal's own words. */
-	removeCopy?: { title: string; message: string }
 }
 
 const ARCHIVE = {
@@ -55,14 +54,7 @@ const ARCHIVE = {
 	confirmLabel: "Archive",
 	tone: "affirmative" as const,
 }
-const REMOVE = {
-	title: "Remove from plan?",
-	message: "This meal is deleted from your plan, not skipped. Your agent can plan it again later.",
-	confirmLabel: "Remove",
-	tone: "destructive" as const,
-}
-
-type Asking = { item: RecipeMenuItem; copy: typeof ARCHIVE | typeof REMOVE }
+type Asking = { item: RecipeMenuItem; copy: typeof ARCHIVE }
 
 function useMenuRows({ context, onOpen }: Pick<RecipeMenuProps, "context" | "onOpen">) {
 	const runner = useRunner()
@@ -90,8 +82,6 @@ export function RecipeMenu(props: RecipeMenuProps) {
 	const choose = (item: RecipeMenuItem) => {
 		if (item.opens) return onOpen?.[item.opens]?.()
 		if (item.key === "archive") return setAsking({ item, copy: ARCHIVE })
-		if (item.key === "remove-from-plan")
-			return setAsking({ item, copy: { ...REMOVE, ...props.removeCopy } })
 		void run(item)
 	}
 
