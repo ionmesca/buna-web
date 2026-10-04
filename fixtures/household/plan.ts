@@ -1,6 +1,7 @@
 // Ana's Kitchen's Plan around a given day: a cooked breakfast and a planned dinner today, the agent's
 // suggestions ahead (with alternatives), a dinner of two dishes, a skipped night, an empty second
-// week and a dinner party in week three; behind, cooked, skipped and one meal nobody marked.
+// week and a dinner party in week three; behind, cooked, skipped and yesterday's dinner of two
+// dishes that nobody marked.
 // Recipes have no photos on purpose: photoless recipes show their plate.
 import type { FakeDb } from "../../src/backend/fake"
 import type { FakeContext, FakeHandlers } from "../../src/backend/fake/live-queries"
@@ -94,7 +95,7 @@ export function seedPlan(db: FakeDb, { householdId }: SeededHousehold, today: st
 		pastSkipped: slot(-3, "dinner", "skipped", [{ recipe: "pizza" }]),
 		pastCooked: slot(-2, "dinner", "cooked", [{ recipe: "ragu" }]),
 		yesterdayLunch: slot(-1, "lunch", "cooked", [{ recipe: "bowl" }]),
-		yesterdayDinner: slot(-1, "dinner", "accepted", [{ recipe: "chicken" }]),
+		yesterdayDinner: slot(-1, "dinner", "accepted", [{ recipe: "chicken" }, { recipe: "rice" }]),
 		todayBreakfast: slot(0, "breakfast", "cooked", [{ recipe: "yoghurt" }]),
 		todayDinner: slot(0, "dinner", "accepted", [{ recipe: "soup" }], alts("salmon", "tofu")),
 		tomorrowDinner: slot(1, "dinner", "proposed", [{ recipe: "salmon" }], {
