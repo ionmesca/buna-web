@@ -41,7 +41,7 @@ export function CopyField({
 			<code
 				className={cn(
 					"min-w-0 flex-1 font-mono text-subtitle text-label-primary",
-					multiline ? "whitespace-pre-wrap break-words pr-sm" : "break-all py-sm",
+					multiline ? "whitespace-pre-wrap break-words pr-sm" : "py-sm [overflow-wrap:anywhere]",
 					scrolls && "max-h-44 overflow-y-auto rounded-row outline-offset-2",
 				)}
 				// A scrolling box takes focus so a keyboard can scroll it.
