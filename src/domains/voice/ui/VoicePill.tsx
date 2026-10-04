@@ -26,6 +26,10 @@ const TONE = {
 	error: "text-error-ink",
 } as const
 
+/** Under reduced motion the level is a dot at the pill's leading inset (16 px, the glow's stand-in);
+ *  the line then starts a gutter later, so the dot never touches the first letter. */
+const DOT_X = 16
+
 function moodOf(phase: VoicePhase): GlowMood {
 	if (phase.kind === "endingSoon") return "quiet"
 	if (phase.kind === "working") return "working"
@@ -74,7 +78,7 @@ export function VoicePillView(props: VoicePillViewProps) {
 		ref,
 		(frame) => {
 			drawPillGlow(frame, mood, still ? 0 : level())
-			if (still && live) drawLevelDot(frame, level(), 14, frame.height / 2)
+			if (still && live) drawLevelDot(frame, level(), DOT_X, frame.height / 2)
 		},
 		{ running: true, still },
 	)
@@ -95,7 +99,9 @@ export function VoicePillView(props: VoicePillViewProps) {
 		<div
 			data-voice-pill={phase.kind}
 			className={cn(
-				"material-chrome relative isolate flex h-(--chrome-height) min-w-0 items-center gap-xs rounded-capsule pr-xs pl-lg",
+				"material-chrome relative isolate flex h-(--chrome-height) min-w-0 items-center gap-xs rounded-capsule pr-xs",
+				// The gutter is kept for the whole call, so the line does not jump when the dot appears.
+				still ? "pl-[calc(var(--spacing-lg)+var(--spacing-md))]" : "pl-lg",
 				"[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]",
 				props.className,
 			)}
