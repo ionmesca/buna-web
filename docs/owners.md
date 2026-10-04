@@ -39,7 +39,7 @@ any other function its tests pass test-local fakes (`createFakeBackend({ handler
 
 | Convex function | Owner |
 |---|---|
-| `users:getCurrentUser`, `selfHost:*`, `householdInvites:acceptInvite` | S1 session |
+| `users:getCurrentUser`, `users:ensureMyHousehold`, `selfHost:*` (fake world: `instance` + `instanceClaim` tables), `householdInvites:acceptInvite` | S1 session |
 | `agent/onboarding:*` | S2 onboarding |
 | `mealSlots:*`, `recipeSearch:searchForPlanning` | S3 plan |
 | `shoppingLists:*`, `shoppingItems:*`, `pantryItems:*`, `mealShoppingSync:*` | S4 shopping |
