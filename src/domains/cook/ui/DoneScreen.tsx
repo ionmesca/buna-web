@@ -61,15 +61,17 @@ export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps)
 				<CookFailed onRetry={recipe.retry} />
 			</StateFrame>
 		)
+	if (recipe.status === "ready" && !recipe.data)
+		return (
+			<StateFrame onClose={onLeave}>
+				<CookNotFound onClose={onLeave} />
+			</StateFrame>
+		)
 	const loading =
 		recipe.status === "loading" || queue.status === "loading" || note.status === "loading"
 	return (
 		<SkeletonGate loading={loading} skeleton={<DoneSkeleton />}>
-			{recipe.status !== "ready" ? null : !recipe.data ? (
-				<StateFrame onClose={onLeave}>
-					<CookNotFound onClose={onLeave} />
-				</StateFrame>
-			) : (
+			{recipe.status !== "ready" || !recipe.data ? null : (
 				<DoneView
 					recipeId={recipe.data._id}
 					title={recipe.data.title}

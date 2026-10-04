@@ -269,3 +269,48 @@ describe("layers open from their controls", () => {
 		expect(props.onClose).not.toHaveBeenCalled()
 	})
 })
+
+describe("unavailable recipes", () => {
+	test.each([
+		["missing", "id"],
+		["missing", "slug"],
+		["archived", "id"],
+		["archived", "slug"],
+		["inaccessible", "id"],
+		["inaccessible", "slug"],
+	] as const)("%s %s shows the not-found state and can leave", async (state, address) => {
+		const app = cookTestApp(
+			state === "inaccessible"
+				? {
+						handlers: {
+							"recipes:getById": () => null,
+							"recipes:getBySlug": () => null,
+						},
+					}
+				: {},
+		)
+		const id = app.cook.recipes.pancakes
+		app.fake.db.patch(id, {
+			slug: "banana-pancakes",
+			...(state === "archived" ? { deletedAt: app.clock.now() } : {}),
+		})
+		const recipeId =
+			state === "missing"
+				? address === "id"
+					? "recipes_99999"
+					: "missing-recipe"
+				: address === "id"
+					? id
+					: "banana-pancakes"
+		const onLeave = vi.fn<() => void>()
+		await render(
+			<app.Providers>
+				<CookScreen recipeId={recipeId} onClose={onLeave} onDone={vi.fn()} onNextDish={vi.fn()} />
+			</app.Providers>,
+		)
+		await expect.element(page.getByText("We couldn't find that recipe.")).toBeVisible()
+		expect(document.querySelector("[aria-busy='true']")).toBeNull()
+		await userEvent.click(page.getByRole("button", { name: "Go back" }))
+		expect(onLeave).toHaveBeenCalled()
+	})
+})

@@ -21,6 +21,14 @@ export interface SignInScreenProps {
 	go(to: string): void
 }
 
+const orDivider = (
+	<p className="flex items-center gap-md text-footnote text-label-secondary">
+		<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
+		<span>or</span>
+		<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
+	</p>
+)
+
 type Errors = { email?: string; password?: string }
 
 function check(email: string, password: string): Errors {
@@ -69,9 +77,10 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 	const instance = useInstance()
 	const target = safeNext(next)
 	const [socialPending, setSocialPending] = useState(false)
+	const verifying = session.status === "loading" && session.socialReturn === "verifying"
+	const unfinished = session.status === "signedOut" && session.socialReturn === "failed"
 	const { form, email, password, editEmail, editPassword, errors, alert, pending, submit } =
-		useSignInForm(socialPending)
-
+		useSignInForm(socialPending || verifying)
 	useEffect(() => {
 		if (session.status === "signedIn") go(target)
 	}, [session.status, go, target])
@@ -79,22 +88,22 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 	const selfHost = instance.status === "ready" && instance.data.edition === "self_host"
 	const hosted = instance.status === "ready" && instance.data.edition === "cloud"
 	const unclaimed = selfHost && instance.status === "ready" && !instance.data.claimed
-
 	return (
 		<AuthPage title="Buna" lede="Your kitchen, planned." drawMark>
-			{authError ? (
+			{unfinished || authError ? (
 				<div className="mb-lg">
-					<FormAlert>{AUTH_COPY.generic}</FormAlert>
+					<FormAlert>{unfinished ? AUTH_COPY.unfinished : AUTH_COPY.generic}</FormAlert>
 				</div>
 			) : null}
 			{hosted ? (
 				<div className="mb-lg flex flex-col gap-lg">
-					<SocialSignIn next={target} disabled={pending} onPendingChange={setSocialPending} />
-					<p className="flex items-center gap-md text-footnote text-label-secondary">
-						<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
-						<span>or</span>
-						<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
-					</p>
+					<SocialSignIn
+						next={target}
+						disabled={pending}
+						verifying={verifying}
+						onPendingChange={setSocialPending}
+					/>
+					{orDivider}
 				</div>
 			) : null}
 			<form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-lg">
@@ -107,6 +116,7 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 				<Field
 					label="Email"
 					name="email"
+					disabled={verifying}
 					type="email"
 					inputMode="email"
 					autoComplete="username"
@@ -119,6 +129,7 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 				<PasswordField
 					label="Password"
 					name="password"
+					disabled={verifying}
 					autoComplete="current-password"
 					value={password}
 					onChange={editPassword}
@@ -126,7 +137,7 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 				/>
 				<BusyButton
 					type="submit"
-					busy={pending || socialPending}
+					busy={pending || socialPending || verifying}
 					label="Sign in"
 					busyLabel="Signing in…"
 					className="mt-xs"

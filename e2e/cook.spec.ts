@@ -149,3 +149,19 @@ test("a recipe slug opens Cook at its step, then Done saves against the real rec
 	})
 	expect(logs.events.filter((event) => event.note === "Slug cook")).toHaveLength(1)
 })
+
+for (const state of ["missing", "archived"] as const) {
+	test(`${state} recipe links show not found in Cook and Done by id and slug`, async ({ page }) => {
+		const { pancakes } = await cookFixtures(session, { suffix: suffix() })
+		await session.mutation("recipes:remove", { id: pancakes.id })
+		if (state === "missing") await session.mutation("recipes:destroy", { id: pancakes.id })
+		for (const address of [pancakes.id, pancakes.slug]) {
+			for (const room of ["cook", "done"]) {
+				await page.goto(`/recipes/${address}/${room}`)
+				await expect(page.getByText("We couldn't find that recipe.")).toBeVisible()
+				await expect(page.locator("[aria-busy='true']")).toHaveCount(0)
+				await expect(page.getByRole("button", { name: "Go back" })).toBeVisible()
+			}
+		}
+	})
+}

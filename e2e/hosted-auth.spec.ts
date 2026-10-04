@@ -2,6 +2,7 @@
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { expect, test } from "@playwright/test"
+import { LANES } from "./support/backend.ts"
 import { hostedEdition, localInvite, localSocialReturn } from "./support/hosted-auth.ts"
 
 const SIGNED_OUT = { cookies: [], origins: [] }
@@ -52,6 +53,66 @@ test("provider cancellation keeps the invite destination and gives a retry", asy
 	await expect(page).toHaveURL(new RegExp(`/join\\?token=${invite.token}$`))
 	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
 })
+
+test("an expired return stays busy, explains the failure and retries the same invite", async ({
+	page,
+}) => {
+	const invite = await localInvite()
+	const next = `/join?token=${encodeURIComponent(invite.token)}`
+	await hostedEdition(page)
+	let release: () => void = () => {}
+	const held = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	const verify = `${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`
+	await page.route(verify, async (route) => {
+		await held
+		await route.fulfill({ status: 401, json: { code: "EXPIRED" } })
+	})
+	try {
+		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-expired`)
+		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
+		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled()
+		await expect(page.getByRole("button", { name: "Signing in…" })).toBeDisabled()
+		await expect(page.getByLabel("Email", { exact: true })).toBeDisabled()
+		await expect(page.getByLabel("Password", { exact: true })).toBeDisabled()
+		await expect(page.getByRole("button", { name: "Show password" })).toBeDisabled()
+	} finally {
+		release()
+	}
+	await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+	await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(next)}`)
+	await page.unroute(verify)
+	await localSocialReturn(page, "google", next)
+	await page.getByRole("button", { name: "Continue with Google" }).click()
+	await expect(page).toHaveURL(new RegExp(`/join\\?token=${invite.token}$`))
+	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
+})
+
+for (const failure of ["empty", "network", "session"] as const) {
+	test(`a ${failure} return failure offers a retry with next intact`, async ({ page }) => {
+		await hostedEdition(page)
+		await page.route(
+			`${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`,
+			async (route) => {
+				if (failure === "network") return route.abort("failed")
+				await route.fulfill({
+					json: failure === "empty" ? {} : { session: { token: "local-invalid" } },
+				})
+			},
+		)
+		if (failure === "session")
+			await page.route(`${LANES.seeded.site}/api/auth/get-session`, async (route) => {
+				await route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } })
+			})
+		await page.goto("/sign-in?next=%2Flibrary&ott=local-failed")
+		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+		await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
+		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
+		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+		await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled()
+	})
+}
 
 test("self-host sign-in and invite keep their existing password forms", async ({ page }) => {
 	await page.goto("/sign-in")
@@ -125,6 +186,43 @@ test("hosted auth visual review frames", async ({ browser }, info) => {
 			}
 		} finally {
 			await context.close()
+		}
+	}
+})
+
+test("hosted failed-return visual review frames", async ({ page }, info) => {
+	const destination = process.env.HOSTED_AUTH_SHOTS_DIR
+	test.skip(!destination || info.project.name !== "desktop-chromium", "Opt-in Lead review frames")
+	if (!destination) return
+	mkdirSync(destination, { recursive: true })
+	await hostedEdition(page)
+	await page.route(
+		`${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`,
+		async (route) => {
+			await route.fulfill({ status: 401, json: { code: "EXPIRED" } })
+		},
+	)
+	for (const viewport of [
+		{ width: 390, height: 844 },
+		{ width: 1280, height: 800 },
+	]) {
+		await page.setViewportSize(viewport)
+		for (const scheme of ["light", "dark"] as const) {
+			await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" })
+			await page.goto("/sign-in?next=%2Fjoin%3Ftoken%3Dfixture-invite&ott=local-expired")
+			await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+			await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
+			await page.evaluate(async () => {
+				await document.fonts.ready
+				window.scrollTo(0, 0)
+			})
+			await page.screenshot({
+				path: join(
+					destination,
+					`sign-in-hosted-error-${viewport.width}x${viewport.height}-${scheme}.png`,
+				),
+				animations: "disabled",
+			})
 		}
 	}
 })

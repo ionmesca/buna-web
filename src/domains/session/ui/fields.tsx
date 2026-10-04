@@ -70,6 +70,7 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
 			trailing={
 				<button
 					type="button"
+					disabled={props.disabled}
 					onClick={() => setShown((value) => !value)}
 					aria-label={shown ? "Hide password" : "Show password"}
 					aria-pressed={shown}

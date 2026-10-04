@@ -49,15 +49,17 @@ const googleLogo = (
 export function SocialSignIn({
 	next,
 	disabled = false,
+	verifying = false,
 	onPendingChange,
 }: {
 	next: string
 	disabled?: boolean
+	verifying?: boolean
 	onPendingChange?(pending: boolean): void
 }) {
 	const { run, pending } = useRunAction("sign_in_social")
 	const [redirecting, setRedirecting] = useState(false)
-	const busy = pending || redirecting
+	const busy = pending || redirecting || verifying
 	useEffect(() => {
 		onPendingChange?.(busy)
 	}, [busy, onPendingChange])
@@ -79,7 +81,7 @@ export function SocialSignIn({
 				variant="apple"
 				className="w-full gap-sm"
 				disabled={disabled || busy}
-				aria-busy={busy && provider === "apple" ? true : undefined}
+				aria-busy={verifying || (busy && provider === "apple") ? true : undefined}
 				onClick={() => void start("apple")}
 			>
 				{appleLogo}
@@ -90,7 +92,7 @@ export function SocialSignIn({
 				variant="google"
 				className="w-full gap-sm"
 				disabled={disabled || busy}
-				aria-busy={busy && provider === "google" ? true : undefined}
+				aria-busy={verifying || (busy && provider === "google") ? true : undefined}
 				onClick={() => void start("google")}
 			>
 				{googleLogo}

@@ -112,8 +112,13 @@ async function show(
 	ui: (go: (to: string) => void) => ReactNode,
 	container?: HTMLElement,
 	social?: AuthPort["signInSocial"],
+	returned?: AuthPort["getSnapshot"],
 ) {
-	const auth = { ...fakeAuthOver(fake.db), ...(social ? { signInSocial: social } : {}) }
+	const auth = {
+		...fakeAuthOver(fake.db),
+		...(social ? { signInSocial: social } : {}),
+		...(returned ? { getSnapshot: returned } : {}),
+	}
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
@@ -274,6 +279,45 @@ describe("hosted social sign-in", () => {
 		await expect.element(screen.getByRole("button", { name: "Sign in to join" })).toBeEnabled()
 		await screen.getByRole("button", { name: "Sign in to join" }).click()
 		expect(await went).toBe(`/sign-in?next=${encodeURIComponent(`/join?token=${INVITE_TOKEN}`)}`)
+	})
+
+	test("a returning sign-in disables controls while its session is verified", async () => {
+		const returning = { status: "loading", socialReturn: "verifying" } as const
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen next="/join?token=fixture-invite" go={go} />,
+			undefined,
+			undefined,
+			() => returning,
+		)
+		await expect.element(screen.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Google" }))
+			.toBeDisabled()
+		await expect.element(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled()
+		await expect.element(field(screen, "Email")).toBeDisabled()
+		await expect.element(field(screen, "Password")).toBeDisabled()
+	})
+
+	test("a failed returning sign-in shows its inline error and retries the same invite", async () => {
+		const failed = { status: "signedOut", socialReturn: "failed" } as const
+		const sent = deferred<{ provider: string; next?: string }>()
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen next="/join?token=fixture-invite" go={go} />,
+			undefined,
+			async (input) => {
+				sent.resolve(input)
+				return { ok: true }
+			},
+			() => failed,
+		)
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("That sign-in didn't finish. Try again.")
+		await screen.getByRole("button", { name: "Continue with Google" }).click()
+		expect(await sent.promise).toEqual({ provider: "google", next: "/join?token=fixture-invite" })
+		await expectNoAxeViolations(screen.container)
 	})
 
 	test("provider callback refusal is explained on sign-in", async () => {

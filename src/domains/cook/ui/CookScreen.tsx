@@ -31,14 +31,16 @@ export default function CookScreen(props: CookScreenProps) {
 				<CookFailed onRetry={recipe.retry} />
 			</StateFrame>
 		)
+	if (recipe.status === "ready" && !recipe.data)
+		return (
+			<StateFrame onClose={onClose}>
+				<CookNotFound onClose={onClose} />
+			</StateFrame>
+		)
 	const loading = recipe.status === "loading" || queue.status === "loading"
 	return (
 		<SkeletonGate loading={loading} skeleton={<CookSkeleton />}>
-			{recipe.status !== "ready" ? null : !recipe.data ? (
-				<StateFrame onClose={onClose}>
-					<CookNotFound onClose={onClose} />
-				</StateFrame>
-			) : recipe.data.steps.length === 0 ? (
+			{recipe.status !== "ready" || !recipe.data ? null : recipe.data.steps.length === 0 ? (
 				<StateFrame onClose={onClose}>
 					<NoSteps onClose={onClose} />
 				</StateFrame>

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect } from "storybook/test"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
-import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
+import { BackendProvider, type BackendRuntime, realClock, type Session } from "@/backend"
 import { createFakeBackend, fakeHandlers } from "@/backend/fake"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext } from "@/context/screen-context"
@@ -19,7 +19,15 @@ import { sessionActions } from "../index"
 import { JoinScreen } from "./JoinScreen"
 import { SignInScreen } from "./SignInScreen"
 
-function AuthStory({ edition, join = false }: { edition: "cloud" | "self_host"; join?: boolean }) {
+function AuthStory({
+	edition,
+	join = false,
+	returned,
+}: {
+	edition: "cloud" | "self_host"
+	join?: boolean
+	returned?: Session
+}) {
 	const [{ runtime, runner }] = useState(() => {
 		const fake = createFakeBackend({ handlers: { ...fakeHandlers, ...sessionReadFakes } })
 		const household = seedHousehold(fake.db)
@@ -29,7 +37,7 @@ function AuthStory({ edition, join = false }: { edition: "cloud" | "self_host"; 
 		const runtime: BackendRuntime = {
 			mode: "fake",
 			client: fake.client,
-			auth: fakeAuthOver(fake.db),
+			auth: { ...fakeAuthOver(fake.db), ...(returned ? { getSnapshot: () => returned } : {}) },
 			chat: {} as BackendRuntime["chat"],
 			clock: realClock,
 			connection: observeConnection(fake.client, { clock: realClock }),
@@ -82,5 +90,27 @@ export const SelfHostJoin: Story = {
 	render: () => <AuthStory edition="self_host" join />,
 	play: async ({ canvas }) => {
 		await expect(await canvas.findByLabelText("Your name")).toBeVisible()
+	},
+}
+
+export const HostedError: Story = {
+	render: () => (
+		<AuthStory edition="cloud" returned={{ status: "signedOut", socialReturn: "failed" }} />
+	),
+	play: async ({ canvas }) => {
+		await expect(await canvas.findByRole("alert")).toHaveTextContent(
+			"That sign-in didn't finish. Try again.",
+		)
+		await expect(await canvas.findByRole("button", { name: "Continue with Google" })).toBeEnabled()
+	},
+}
+export const HostedVerifying: Story = {
+	render: () => (
+		<AuthStory edition="cloud" returned={{ status: "loading", socialReturn: "verifying" }} />
+	),
+	play: async ({ canvas }) => {
+		await expect(await canvas.findByRole("button", { name: "Continue with Apple" })).toBeDisabled()
+		await expect(await canvas.findByRole("button", { name: "Continue with Google" })).toBeDisabled()
+		await expect(await canvas.findByRole("button", { name: "Signing in…" })).toBeDisabled()
 	},
 }

@@ -13,8 +13,8 @@ export interface SessionUser {
 }
 
 export type Session =
-	| { status: "loading" }
-	| { status: "signedOut" }
+	| { status: "loading"; socialReturn?: "verifying" }
+	| { status: "signedOut"; socialReturn?: "failed" }
 	| { status: "signedIn"; user: SessionUser }
 
 export type AuthAnswer = { ok: true } | { ok: false; code: string; message: string }
@@ -34,6 +34,7 @@ export const AUTH_COPY = {
 	tooMany: "Too many tries. Wait a minute and try again.",
 	unreachable: "We couldn't reach Buna. Check your connection and try again.",
 	generic: "Signing in didn't work, so try again in a minute.",
+	unfinished: "That sign-in didn't finish. Try again.",
 } as const
 
 const record = (v: unknown): Record<string, unknown> | undefined =>
@@ -83,24 +84,34 @@ export interface SessionAtom {
  * The session as a store: one subscription to the atom while anyone listens, one shared snapshot,
  * and every listener told when it changes. Unobserved reads stay current during lazy route loading.
  */
-export function sessionStore(atom: SessionAtom): Pick<AuthPort, "getSnapshot" | "subscribe"> {
+export function sessionStore(atom: SessionAtom) {
+	let socialReturn: "verifying" | "failed" | undefined
 	let snapshot = sessionFrom(atom.get())
 	const listeners = new Set<() => void>()
 	let stop: (() => void) | undefined
 	const read = () => {
-		const next = sessionFrom(atom.get())
+		const next: Session =
+			socialReturn === "verifying"
+				? { status: "loading", socialReturn }
+				: socialReturn === "failed"
+					? { status: "signedOut", socialReturn }
+					: sessionFrom(atom.get())
 		if (JSON.stringify(next) === JSON.stringify(snapshot)) return
 		snapshot = next
 		for (const listener of [...listeners]) listener()
 	}
 	return {
+		setSocialReturn(next: typeof socialReturn) {
+			socialReturn = next
+			read()
+		},
 		getSnapshot() {
 			// The route guard can finish before SessionGate mounts. Auth may change in that gap;
 			// refresh from its source before the gate can admit children, retaining snapshot identity.
 			if (!stop) read()
 			return snapshot
 		},
-		subscribe(listener) {
+		subscribe(listener: () => void) {
 			listeners.add(listener)
 			stop ??= atom.subscribe(read)
 			return () => {
@@ -113,24 +124,77 @@ export function sessionStore(atom: SessionAtom): Pick<AuthPort, "getSnapshot" | 
 	}
 }
 
+/** Own the one-time return before mounting the provider, so it cannot exchange the token twice. */
+async function restoreSocialReturn(
+	authClient: BetterAuthClient,
+	session: ReturnType<typeof sessionStore>,
+) {
+	if (typeof window === "undefined" || !window.location.href) return
+	const url = new URL(window.location.href)
+	if (!url.searchParams.has("ott")) return
+	const token = url.searchParams.get("ott") ?? ""
+	url.searchParams.delete("ott")
+	window.history.replaceState(window.history.state, "", url)
+	session.setSocialReturn("verifying")
+	try {
+		const verified = await authClient.$fetch<{ session?: { token?: string } }>(
+			"/cross-domain/one-time-token/verify",
+			{ method: "POST", body: { token } },
+		)
+		const sessionToken = verified.data?.session?.token
+		if (verified.error || !sessionToken) throw new Error("Incomplete sign-in")
+		const restored = await authClient.getSession({
+			fetchOptions: {
+				headers: { Authorization: `Bearer ${sessionToken}` },
+				throw: false,
+			},
+		})
+		if (restored.error || sessionFrom(restored).status !== "signedIn")
+			throw new Error("Incomplete sign-in")
+		// refetch publishes the session atom, as the provider's updateSession signal does, but
+		// lets the public gate keep controls busy until that refresh has actually completed.
+		const atom = authClient.$store.atoms.session
+		if (!atom) throw new Error("Incomplete sign-in")
+		await atom.get().refetch()
+		// Focus or reconnect can supersede that request. Wait for the current refresh as well.
+		if (atom.get().isPending || atom.get().isRefetching)
+			await new Promise<void>((resolve) => {
+				const stop = atom.listen((value) => {
+					if (value.isPending || value.isRefetching) return
+					stop()
+					resolve()
+				})
+			})
+		const refreshed = atom.get()
+		if (refreshed.error || sessionFrom(refreshed).status !== "signedIn")
+			throw new Error("Incomplete sign-in")
+		session.setSocialReturn(undefined)
+	} catch {
+		session.setSocialReturn("failed")
+	}
+}
+
 export function createBetterAuth(siteUrl: string): {
 	port: AuthPort
 	authClient: BetterAuthClient
 } {
 	const authClient = makeAuthClient(siteUrl)
 	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
+	void restoreSocialReturn(authClient, session)
 	const port: AuthPort = {
 		...session,
 		async signInEmail(input) {
 			try {
-				return authAnswerFrom(await authClient.signIn.email(input))
+				const answer = authAnswerFrom(await authClient.signIn.email(input))
+				if (answer.ok) session.setSocialReturn(undefined)
+				return answer
 			} catch {
 				return authAnswerFrom({ error: { status: 0 } })
 			}
 		},
 		async signInSocial({ provider, next }) {
-			// Return to the public gate while ConvexBetterAuthProvider exchanges the one-time
-			// token. Only then does SignInScreen follow the sanitised next path.
+			// Return to the public gate while the auth seam exchanges the one-time token.
+			// Only then does SignInScreen follow the sanitised next path.
 			const callback = new URL("/sign-in", window.location.origin)
 			callback.searchParams.set("next", next)
 			const errorCallback = new URL(callback)
