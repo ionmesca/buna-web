@@ -2,7 +2,7 @@
 // its chat seeded (or empty), a scripted model that plays replies through the real stream parser
 // and persists them like the backend's chat worker, the app's real runner and catalogue, and the
 // providers a Chat surface needs. Nothing here reaches a network. The Chat package owns this file.
-import { createElement, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { ActionsProvider, createRunner, type Runner } from "../../src/actions"
 import { registry } from "../../src/app/catalog"
 import { BackendProvider, type BackendRuntime, type ChatTransport } from "../../src/backend"
@@ -89,13 +89,12 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 			await Promise.all(script.persisted)
 			await fake.settle()
 		},
-		wrap: (children) =>
-			createElement(BackendProvider, {
-				runtime,
-				children: createElement(ScreenContextProvider, {
-					store: screen,
-					children: createElement(ActionsProvider, { runner, children }),
-				}),
-			}),
+		wrap: (children) => (
+			<BackendProvider runtime={runtime}>
+				<ScreenContextProvider store={screen}>
+					<ActionsProvider runner={runner}>{children}</ActionsProvider>
+				</ScreenContextProvider>
+			</BackendProvider>
+		),
 	}
 }
