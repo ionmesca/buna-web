@@ -14,6 +14,7 @@ import {
 	fakeDomainError,
 	fakeHandlers,
 } from "../../src/backend/fake"
+import { recordChange } from "../../src/backend/fake/handlers/change-log"
 
 const DOC_KINDS = ["safety", "people", "household", "now"] as const
 type DocKind = (typeof DOC_KINDS)[number]
@@ -104,57 +105,137 @@ function listMessages(ctx: FakeContext, args: { limit?: number }) {
 	}
 }
 
-/** The accepted dinner's groceries land on the active list, as the backend's shopping sync does. */
-function addGroceries(ctx: FakeContext, recipe: FakeDoc) {
-	let list = ctx.db.all("shoppingLists").find((row) => row.status !== "done")
-	if (!list) list = ctx.db.get(ctx.db.insert("shoppingLists", { status: "active" })) as FakeDoc
-	for (const item of (recipe.ingredients as Array<{ raw: string }> | undefined) ?? [])
-		ctx.db.insert("shoppingItems", {
-			listId: list._id,
-			name: item.raw,
-			checked: false,
-			recipeSources: [{ recipeId: recipe._id, recipeTitle: recipe.title }],
-		})
+// agent/proposals:acceptRecommendation: a copy of S8's registered fake (pkg/s8 505674f,
+// src/backend/fake/handlers/chat-proposals.ts), so the swap at merge is drop-in.
+type Raw = Record<string, unknown>
+
+const refuse = (error: string) => new ConvexError({ error })
+const str = (value: unknown) => (typeof value === "string" && value ? value : undefined)
+
+function receiptOf(row: FakeDoc, fields: { date?: string; mealType?: string; slotId?: string }) {
+	const date = fields.date ?? str(row.intendedDate)
+	const mealType = fields.mealType ?? str(row.intendedMealType) ?? "dinner"
+	return {
+		summary: `${mealType} ${date ?? ""}: ${String(row.title)}`,
+		kind: "plan_slot",
+		operation: "add",
+		date,
+		mealType,
+		recipeTitle: row.title,
+		status: "accepted",
+		imageUrl: str(row.imageUrl),
+		slotId: fields.slotId ?? str(row.acceptedSlotId),
+	}
 }
 
-function markCardAccepted(ctx: FakeContext, recommendation: FakeDoc) {
-	const message = ctx.db
+/** The reply that offered the card: card accepted, its accept door gone, the receipt added once. */
+function persistReceipt(ctx: FakeContext, row: FakeDoc, runId: string, receipt: Raw) {
+	const reply = ctx.db
 		.all("agentChatMessages")
-		.find((row) => row.runId === recommendation.runId && row.role === "assistant")
-	if (!message) return
-	const results = (message.results as Array<Record<string, unknown>>).map((card) =>
-		card.id === recommendation._id ? { ...card, state: "accepted" } : card,
+		.find((m) => m.runId === row.runId && m.role === "assistant")
+	if (!reply) return
+	const results = ((reply.results as Raw[] | undefined) ?? []).map((card) =>
+		card.id === row._id
+			? {
+					...card,
+					state: "accepted",
+					allowedActions: ((card.allowedActions as string[] | undefined) ?? []).filter(
+						(a) => a !== "accept",
+					),
+					actions: ((card.actions as Raw[] | undefined) ?? []).filter(
+						(a) => a.id !== "accept" && a.kind !== "accept",
+					),
+				}
+			: card,
 	)
-	ctx.db.patch(message._id, { results })
+	const applied = (reply.appliedActions as Raw[] | undefined) ?? []
+	const recorded = applied.some((a) => a.runId === runId)
+	ctx.db.patch(reply._id, {
+		results,
+		appliedActions: recorded ? applied : [...applied, { ...receipt, runId }],
+	})
 }
+
+/** The dinner's groceries on the active list (a list is started when there is none). */
+function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
+	let list = ctx.db.all("shoppingLists").find((l) => l.status !== "done")
+	if (!list) {
+		const household = ctx.db.all("households")[0]
+		const id = ctx.db.insert("shoppingLists", {
+			householdId: household?._id ?? "",
+			status: "active",
+			name: "Groceries",
+		})
+		list = ctx.db.get(id) as FakeDoc
+	}
+	const listId = list._id
+	const onList = new Set(
+		ctx.db
+			.all("shoppingItems")
+			.filter((i) => i.listId === listId && i.archivedAt === undefined && !i.rejectedAt)
+			.map((i) => String(i.name).toLowerCase()),
+	)
+	for (const ingredient of (recipe.ingredients as Raw[] | undefined) ?? []) {
+		const name = str(ingredient.name) ?? str(ingredient.raw)
+		if (!name || onList.has(name.toLowerCase())) continue
+		onList.add(name.toLowerCase())
+		const itemId = ctx.db.insert("shoppingItems", {
+			listId,
+			name,
+			category: str(ingredient.category) ?? "other",
+			checked: false,
+			source: "meal",
+			sources: [],
+		})
+		ctx.db.patch(itemId, {
+			sources: [
+				{ itemId, origin: { kind: "recipe", recipeId: recipe._id, recipeTitle: recipe.title } },
+			],
+		})
+		recordChange(ctx, runId, itemId, { archivedAt: ctx.now() })
+	}
+}
+
+let acceptCounter = 0
 
 function acceptRecommendation(
 	ctx: FakeContext,
 	args: { recommendationId: string; date?: string; mealType?: string },
 ) {
-	const row = ctx.db.get(args.recommendationId)
-	if (!row) throw new ConvexError({ error: "recommendation_not_found" })
-	if (row.status === "accepted") return { runId: row.acceptedRunId, applied: [] }
-	if (row.status !== "recommended")
-		throw new ConvexError({ error: "recommendation_not_acceptable" })
+	const found = ctx.db.get(args.recommendationId)
+	const row = found?._id.startsWith("agentRecommendations_") ? found : null
+	if (!row) throw refuse("recommendation_not_found")
+	if (row.status === "accepted") {
+		const slotId = str(row.acceptedSlotId)
+		const slot = slotId ? ctx.db.get(slotId) : null
+		const runId = str(row.acceptedRunId)
+		if (runId && slot && slot.deletedAt === undefined) {
+			const receipt = receiptOf(row, { date: str(slot.date), mealType: str(slot.mealType) })
+			persistReceipt(ctx, row, runId, receipt)
+			return { runId, applied: [receipt] }
+		}
+		// Accepted before, but that slot was undone or removed since: apply it afresh.
+	} else if (row.status !== "recommended") throw refuse("recommendation_not_acceptable")
 	const recipe = ctx.db.get(String(row.recipeId))
-	if (!recipe || recipe.deletedAt !== undefined)
-		throw new ConvexError({ error: "recipe_not_found" })
-	const date = args.date ?? String(row.intendedDate)
-	const mealType = args.mealType ?? String(row.intendedMealType ?? "dinner")
-	const runId = nextRun("accept")
+	if (!recipe || recipe.deletedAt !== undefined) throw refuse("recipe_not_found")
+	const date = args.date ?? str(row.intendedDate)
+	if (!date) throw refuse("missing_recommendation_date")
+	const mealType = args.mealType ?? str(row.intendedMealType) ?? "dinner"
+	acceptCounter += 1
+	const runId = `accept_${acceptCounter}`
 	const slotId = ctx.db.insert("mealSlots", {
 		date,
 		mealType,
 		status: "accepted",
 		recipeId: recipe._id,
-		title: recipe.title,
+		title: row.title,
 	})
+	recordChange(ctx, runId, slotId, { deletedAt: ctx.now() })
+	addGroceries(ctx, recipe, runId)
 	ctx.db.patch(row._id, { status: "accepted", acceptedRunId: runId, acceptedSlotId: slotId })
-	markCardAccepted(ctx, row)
-	addGroceries(ctx, recipe)
-	const summary = `${mealType} ${date}: ${String(recipe.title)}`
-	return { runId, applied: [{ summary, kind: "plan_slot", date, mealType, slotId }] }
+	const receipt = receiptOf(row, { date, mealType, slotId })
+	persistReceipt(ctx, row, runId, receipt)
+	return { runId, applied: [receipt] }
 }
 
 const notOwned: FakeHandlers = {
