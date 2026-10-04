@@ -2,6 +2,7 @@
 // as Ana (who claimed this self-hosted install), its Shopping list, a scripted chat and the real
 // clock. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
+import { seedPlan } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { seedShopping } from "../../../fixtures/household/shopping"
 import { realClock } from "../clock"
@@ -18,6 +19,8 @@ export function createDemoRuntime(): BackendRuntime {
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
 	seedShopping(fake.db, household)
+	// The Plan around the local day ("en-CA" formats a date as YYYY-MM-DD).
+	seedPlan(fake.db, household, new Date().toLocaleDateString("en-CA"))
 	const ana = HOUSEHOLD.members[0]
 	return {
 		mode: "fake",
