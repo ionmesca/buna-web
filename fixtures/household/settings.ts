@@ -69,7 +69,7 @@ export function seedSettings(
 		createdAt: now - 8 * DAY,
 	})
 
-	// Another household (the Lindqvists' Table) that invited Chris by email: an offer for him.
+	// Another household (Lindqvist Table) that invited Chris by email: an offer for him.
 	const otherHouseholdId = db.insert("households", { name: "Lindqvist Table", defaultServings: 4 })
 	const sam = db.insert("users", { name: "Sam", email: "sam@example.com" })
 	db.insert("householdMembers", { householdId: otherHouseholdId, userId: sam, role: "owner" })
