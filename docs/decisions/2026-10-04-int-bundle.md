@@ -22,6 +22,8 @@
   | Review fixes: the sidebar collections icon at first paint, retries, the early palette field | 218.6 KB |
   | After the INT lead and PWA merges (the boot failure page's Button) | 224.3 KB, over |
   | Setup and the boot failure page load when boot needs them (plain words if even that fails) | 218.8 KB |
+  | After INT wiring (79f4d7e), plus the root error page's small eager part | 219.8 KB |
+  | The sidebar's Shopping count reads its number without the list's mapping (rules.ts) | 217.3 KB |
 
   `check-dist` gained `initial-js-budget`: the sum must stay at or under `INITIAL_JS_BUDGET`
   (220 KB, one constant in `scripts/check-dist.ts`), and a failure names the largest chunks and
@@ -82,12 +84,15 @@
     confirmation whose dialog cannot load is a no: nothing is sent.
   - An acknowledgement that arrives before the toast host has loaded waits for it; a newer one,
     or its run's dismiss, drops the older one (one at a time, as before).
-  - Headroom is 1.2 KB. Next levers, largest first, none taken tonight: `cn build` (the same
-    package's build-time tables instead of compiling the merge config in the browser; an estimated
-    5 to 8 KB and a faster start, but class names built at runtime must be safelisted); a landing
-    route preload (a small inline script in index.html that adds modulepreload links for the
-    current URL's route chunks, so Plan's second wave starts with the first; it does not change
-    the budget, it removes the waterfall); the chat transport created on first use (about 1 KB);
-    the Shopping count reading the count without the aisle table (about 2 KB). `LazyMotion` is no
-    longer needed for the budget (motion is not in the first load) but would shrink Plan's and
-    Cook's chunks.
+  - A route that cannot draw shows the root route's error page (`src/shell/RouteError.tsx`): "Buna
+    has been updated" with Reload when a chunk will not load (a tab left open across a deploy),
+    "Something went wrong" with Reload otherwise. Its full page shares the boot pages' chunk; after
+    a deploy that chunk is usually gone too, so the same words, mark and Reload are in the first
+    load in plain parts (about 0.4 KB).
+  - Headroom is 2.7 KB. Next levers, largest first, not taken: `cn build` (the same package's
+    build-time tables instead of compiling the merge config in the browser; an estimated 5 to 8 KB
+    and a faster start, but class names built at runtime must be safelisted); a landing route
+    preload (a small inline script in index.html that adds modulepreload links for the current
+    URL's route chunks, so Plan's second wave starts with the first; it removes the waterfall, not
+    bytes); the chat transport created on first use (about 1 KB). `LazyMotion` is no longer needed
+    for the budget (motion is not in the first load) but would shrink Plan's and Cook's chunks.
