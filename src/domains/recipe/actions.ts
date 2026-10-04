@@ -1,5 +1,6 @@
 // The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` is the MCP
-// tool of that name (Mark as made, off the plan). The rest are web verbs: add the missing
+// tool of that name (Mark as made, off the plan). Both writes are acknowledged like native's toasts
+// ("Marked as made", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
 // ingredients to the list, open a recipe, open the add-to-plan sheet. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
 import { defineAction } from "@/actions"
@@ -15,7 +16,7 @@ export const addCookLog = defineAction({
 	input: addCookLogInput,
 	effect: "write",
 	risk: "benign-write",
-	confirm: "none",
+	confirm: "undo",
 	idempotent: "none",
 	load: () => import("./handlers/add-cook-log"),
 })
@@ -29,7 +30,7 @@ export const addMissingToList = defineAction({
 	input: addMissingToListInput,
 	effect: "write",
 	risk: "benign-write",
-	confirm: "none",
+	confirm: "undo",
 	idempotent: "natural",
 	available: ({ screen }) => {
 		const recipe = recipeOnScreen(screen)

@@ -1,0 +1,147 @@
+// The Read page's action bar (native FloatingGlassBar+Recipe): the primary (Cook, or Add to plan
+// for a suggested meal), then Mark as cooked and Swap for a plan meal whose turn allows them, and
+// the cart's "+N" only for a recipe with no meal behind it (a planned meal's ingredients are already
+// on the list). On the phone it is the floating glass capsule where the tabs were, beside the +; on
+// the desktop it is a sticky 48 px bar at the top of the page (decision 2026-10-04-s6-read-page-web).
+import type { ReactNode } from "react"
+import { cn } from "@/design-system/cn"
+import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
+
+export interface BarModel {
+	primary: { kind: "cook" | "accept"; run(): void; shortcut?: string }
+	markCooked?: () => void
+	swap?: () => void
+	cart?: { count: number; run(): void }
+}
+
+const PRIMARY = {
+	cook: { label: "Cook", spoken: "Start cooking", icon: "play" },
+	accept: { label: "Add to plan", spoken: "Add to plan", icon: "check" },
+} as const
+
+const cartLabel = (count: number) =>
+	`Add ${count} ${count === 1 ? "ingredient" : "ingredients"} to shopping list`
+
+const PHONE_CONTROL =
+	"grid h-[46px] shrink-0 cursor-pointer grid-flow-col place-items-center gap-xs rounded-capsule px-sm text-label-secondary transition-[scale,background-color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome) active:bg-chrome-press-wash"
+
+/** The phone's floating capsule, standing where the tabs were (they recede on a deep page). */
+export function PhoneReadBar({ model }: { model: BarModel }) {
+	const primary = PRIMARY[model.primary.kind]
+	return (
+		<div
+			role="toolbar"
+			aria-label="Recipe"
+			className="material-chrome fixed right-[calc(var(--chrome-edge-inset)+var(--chrome-orb-diameter)+var(--chrome-gap))] bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] left-(--chrome-edge-inset) z-30 flex h-(--chrome-height) items-center gap-xs rounded-capsule p-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
+		>
+			<button
+				type="button"
+				aria-label={primary.spoken}
+				onClick={model.primary.run}
+				className="flex h-[46px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-sm rounded-capsule bg-action-affirmative px-md text-row-title text-ink-on-solid transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+			>
+				<Icon name={primary.icon} active={model.primary.kind === "cook"} />
+				<span className="truncate">{primary.label}</span>
+			</button>
+			{model.markCooked ? (
+				<button
+					type="button"
+					aria-label="Mark as cooked"
+					onClick={model.markCooked}
+					className={PHONE_CONTROL}
+				>
+					<Icon name="done" size="lg" />
+				</button>
+			) : null}
+			{model.swap ? (
+				<button
+					type="button"
+					aria-label="Swap this meal"
+					onClick={model.swap}
+					className={PHONE_CONTROL}
+				>
+					<Icon name="swap" size={model.markCooked ? "lg" : "text"} />
+					{model.markCooked ? null : (
+						<span className="text-subtitle-strong text-label-primary">Swap</span>
+					)}
+				</button>
+			) : null}
+			{model.cart ? (
+				<button
+					type="button"
+					aria-label={cartLabel(model.cart.count)}
+					onClick={model.cart.run}
+					className={cn(PHONE_CONTROL, "px-md")}
+				>
+					<Icon name="addToShopping" size="lg" />
+					<span className="text-subtitle-strong tabular">{model.cart.count}</span>
+				</button>
+			) : null}
+		</div>
+	)
+}
+
+/** The desktop's sticky bar: where you came from on the left, the verbs and the menu on the right. */
+export function DesktopReadBar(props: {
+	model?: BarModel
+	leading: ReactNode
+	menu?: ReactNode
+	trailing?: ReactNode
+}) {
+	const { model } = props
+	const primary = model ? PRIMARY[model.primary.kind] : undefined
+	return (
+		<div
+			role="toolbar"
+			aria-label="Recipe"
+			className="material-chrome sticky top-0 z-10 flex h-12 shrink-0 items-center gap-[6px] border-b-(length:--hairline) border-divider px-md"
+		>
+			<div className="flex min-w-0 flex-1 items-center">{props.leading}</div>
+			{model?.markCooked ? (
+				<Button variant="chrome" size="sm" onClick={model.markCooked}>
+					<Icon name="done" />
+					Mark as cooked
+				</Button>
+			) : null}
+			{model?.swap ? (
+				<Button variant="chrome" size="sm" aria-label="Swap this meal" onClick={model.swap}>
+					<Icon name="swap" />
+					Swap
+				</Button>
+			) : null}
+			{model?.cart ? (
+				<Button
+					variant="chrome"
+					size="sm"
+					aria-label={cartLabel(model.cart.count)}
+					onClick={model.cart.run}
+				>
+					<Icon name="addToShopping" />
+					<span className="tabular">{model.cart.count}</span>
+				</Button>
+			) : null}
+			{props.menu}
+			{model && primary ? (
+				<Button
+					variant="affirmative"
+					size="sm"
+					aria-label={primary.spoken}
+					onClick={model.primary.run}
+				>
+					<Icon name={primary.icon} active={model.primary.kind === "cook"} />
+					{primary.label}
+					{model.primary.shortcut ? (
+						<kbd
+							aria-hidden
+							className="ml-xs rounded-xs bg-ink-on-solid/20 px-xs font-sans text-caption uppercase"
+						>
+							{model.primary.shortcut}
+						</kbd>
+					) : null}
+				</Button>
+			) : null}
+			{props.trailing}
+		</div>
+	)
+}

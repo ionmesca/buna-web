@@ -209,3 +209,46 @@ export function mealGates(meal: MealState) {
 		primary: meal.status === "suggested" ? ("accept" as const) : ("cook" as const),
 	}
 }
+
+// The backend's free-form category onto native's aisle set, as the aisle's glyph.
+const AISLES: ReadonlyArray<readonly [string, string]> = [
+	["produce", "produce|fruit|fruits|vegetables|veg|fruits & vegetables|herbs|herb"],
+	["bakery", "bakery|bread|breads"],
+	["forkKnife", "meat|poultry|deli"],
+	["seafood", "seafood|fish"],
+	["dairy", "dairy|eggs|dairy & eggs|cheese"],
+	[
+		"packaged",
+		"pantry|baking|canned|condiments|spices|dry goods|grains|grain|oils|snacks|legumes|legume|nuts|nut",
+	],
+	["frozen", "frozen"],
+	["coffee", "beverages|drinks|beverage"],
+	["basket", "household|cleaning|paper goods|home"],
+]
+
+/** An ingredient with no photo wears its aisle's glyph (native GroceryCategory(backend:).symbol). */
+export function aisleIcon(category: string | undefined): string {
+	const word = category?.trim().toLowerCase() ?? ""
+	return AISLES.find(([, words]) => words.split("|").includes(word))?.[0] ?? "bag"
+}
+
+/** "Weeknight Pantry", "@soupnights", "example.com" or "Original recipe": never a raw URL. */
+export function sourceName(source: { url?: string; label?: string; authorHandle?: string }) {
+	if (source.label) return source.label
+	if (source.authorHandle) return source.authorHandle
+	try {
+		if (source.url) return new URL(source.url).host.replace(/^www\./, "")
+	} catch {
+		// Not a URL: fall through to the plain name.
+	}
+	return "Original recipe"
+}
+
+/** The platform mark beside the source name (native PlatformGlyph): YouTube, Instagram, a video, or the web. */
+export function sourceGlyph(source: { platform?: string; embedUrl?: string }): string {
+	const platform = source.platform?.toLowerCase()
+	if (platform === "youtube") return "youtube"
+	if (platform === "instagram") return "instagram"
+	if (platform === "tiktok" || source.embedUrl) return "video"
+	return "globe"
+}

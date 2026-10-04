@@ -1,0 +1,105 @@
+// What the Read page's controls do, as actions by name (every user action goes through the
+// runner). The bar's verbs follow native's gates (RecipeReadPlanContext + the shell's bar rules):
+// a suggestion's primary accepts it, a meal whose turn has come can be marked cooked, an unresolved
+// upcoming meal with alternatives can be swapped, and the cart shows only with no meal behind it.
+import { useRunner } from "@/actions"
+import { showToast } from "@/design-system/components/Toast"
+import type { Recipe } from "../data"
+import { type MealState, mealGates } from "../rules"
+import type { BarModel } from "./ReadBar"
+import type { ReadState } from "./read-state"
+
+export interface ReadPlan {
+	slotId: string
+	dishId?: string
+	meal: MealState
+	/** "Tomorrow · Dinner". */
+	subtitle: string
+	reason?: string
+	/** Remove-from-plan's confirm in the meal's words (one dish of several says the rest stays). */
+	removeCopy?: { title: string; message: string }
+}
+
+async function share(recipe: Recipe) {
+	const url = recipe.source?.url ?? recipe.source?.embedUrl
+	if (!url) return
+	try {
+		if (typeof navigator.share === "function") {
+			await navigator.share({ title: recipe.title, url })
+			return
+		}
+		await navigator.clipboard.writeText(url)
+		showToast({ message: "Link copied" })
+	} catch {
+		// The person closed the share sheet, or the clipboard said no: nothing to report.
+	}
+}
+
+export function useReadActions(input: {
+	recipe: Recipe
+	plan?: ReadPlan
+	state: ReadState
+	missing: number | undefined
+}) {
+	const runner = useRunner()
+	const { recipe, plan, state } = input
+	const has = (name: string) => runner.registry.get(name) !== undefined
+	const run = (name: string, args: unknown) => runner.run(name, args, { source: "pointer" })
+	const meal = plan
+		? { slotIds: [plan.slotId], ...(plan.dishId ? { dishId: plan.dishId } : {}) }
+		: undefined
+	const gates = plan ? mealGates(plan.meal) : undefined
+	const cook = {
+		recipeId: recipe.id,
+		...(plan ? { slotId: plan.slotId, dishId: plan.dishId } : {}),
+	}
+
+	const primary: BarModel["primary"] =
+		gates?.primary === "accept" && meal
+			? { kind: "accept", run: () => void run("set_slot_status", { ...meal, action: "accept" }) }
+			: {
+					kind: "cook",
+					run: () => void run("start_cook", cook),
+					shortcut: runner.registry.get("start_cook")?.shortcut?.key,
+				}
+	const addMissing = async () => {
+		state.setAdded(true)
+		const result = await run("add_missing_to_list", {
+			recipeId: recipe.id,
+			servings: state.servings,
+		})
+		if (!result.ok) state.setAdded(false)
+	}
+	const missing = input.missing ?? 0
+	const model: BarModel = {
+		primary,
+		markCooked:
+			gates?.cookedAlready && meal && has("set_slot_status")
+				? () => void run("set_slot_status", { ...meal, action: "cook" })
+				: undefined,
+		swap:
+			gates?.swap && plan && has("swap_slot_alternative")
+				? () =>
+						void run("swap_slot_alternative", {
+							slotId: plan.slotId,
+							...(plan.dishId ? { dishId: plan.dishId } : {}),
+						})
+				: undefined,
+		cart:
+			!plan &&
+			primary.kind === "cook" &&
+			!state.added &&
+			missing > 0 &&
+			recipe.archivedAt === undefined
+				? { count: missing, run: () => void addMissing() }
+				: undefined,
+	}
+	return {
+		model,
+		share: () => void share(recipe),
+		planIt: has("plan_recipe") ? () => void run("plan_recipe", { recipeId: recipe.id }) : undefined,
+		restore: has("restore_recipe")
+			? () => void run("restore_recipe", { id: recipe.id })
+			: undefined,
+	}
+}

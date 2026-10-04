@@ -1,0 +1,122 @@
+// The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
+// circle over a photo, the calm card circle over a plate), the body clearing the floating bar.
+// Desktop: the sticky 48 px bar and a body measured from the page's own width.
+import type { ReactNode } from "react"
+import { cn } from "@/design-system/cn"
+import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
+import { type BarModel, DesktopReadBar } from "./ReadBar"
+
+const CIRCLE =
+	"grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
+const circleFace = (overPhoto: boolean) =>
+	overPhoto
+		? "bg-scrim-photo text-ink-on-solid"
+		: "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
+
+export function BackButton(props: {
+	label?: string
+	onClick(): void
+	circle?: boolean
+	overPhoto?: boolean
+}) {
+	const name = props.label ? `Back to ${props.label}` : "Back"
+	if (props.circle)
+		return (
+			<button
+				type="button"
+				aria-label={name}
+				onClick={props.onClick}
+				className={cn(CIRCLE, circleFace(Boolean(props.overPhoto)))}
+			>
+				<Icon name="chevronLeft" size="lg" />
+			</button>
+		)
+	return (
+		<Button variant="quiet" size="sm" aria-label={name} onClick={props.onClick} className="-ml-xs">
+			<Icon name="chevronLeft" />
+			{props.label ?? "Back"}
+		</Button>
+	)
+}
+
+/** The ⋯ that opens the recipe menu: a circle on the phone, a chrome chip on the desktop. */
+export function MenuTrigger({ circle, overPhoto }: { circle?: boolean; overPhoto?: boolean }) {
+	if (circle)
+		return (
+			<button
+				type="button"
+				aria-label="Recipe actions"
+				className={cn(CIRCLE, circleFace(Boolean(overPhoto)))}
+			>
+				<Icon name="more" size="lg" />
+			</button>
+		)
+	return (
+		<Button variant="chrome" size="icon-sm" aria-label="Recipe actions">
+			<Icon name="more" />
+		</Button>
+	)
+}
+
+export function PhonePage(props: {
+	hero: ReactNode
+	back?: ReactNode
+	menu?: ReactNode
+	bar?: ReactNode
+	busy?: boolean
+	children: ReactNode
+}) {
+	return (
+		<article
+			aria-busy={props.busy || undefined}
+			className="@container/read relative min-h-dvh bg-background"
+		>
+			<div className="pointer-events-none sticky top-0 z-20 h-0">
+				<div className="flex items-center justify-between px-xl pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
+					{props.back ?? <span />}
+					{props.menu}
+				</div>
+			</div>
+			{props.hero}
+			<div className="px-xl pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
+				{props.children}
+			</div>
+			{props.bar}
+		</article>
+	)
+}
+
+export function DesktopPage(props: {
+	leading: ReactNode
+	trailing?: ReactNode
+	menu?: ReactNode
+	model?: BarModel
+	busy?: boolean
+	children: ReactNode
+}) {
+	return (
+		<article
+			aria-busy={props.busy || undefined}
+			className="@container/read relative flex min-h-full flex-col bg-background"
+		>
+			<DesktopReadBar
+				model={props.model}
+				leading={props.leading}
+				menu={props.menu}
+				trailing={props.trailing}
+			/>
+			<div className="mx-auto w-full max-w-[616px] px-[28px] pt-[28px] pb-[72px] @min-[900px]/read:max-w-[1120px] @min-[900px]/read:px-10 @min-[900px]/read:pt-10 @min-[900px]/read:pb-24">
+				{props.children}
+			</div>
+		</article>
+	)
+}
+
+export function CloseButton({ onClick }: { onClick(): void }) {
+	return (
+		<Button variant="quiet" size="icon-sm" aria-label="Close" onClick={onClick}>
+			<Icon name="close" />
+		</Button>
+	)
+}
