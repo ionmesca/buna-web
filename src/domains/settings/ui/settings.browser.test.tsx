@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
+import { fakeDomainError } from "@/backend/fake"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
@@ -178,6 +179,34 @@ describe("household", () => {
 		await expect
 			.element(screen.getByRole("status").filter({ hasText: "default household" }))
 			.toHaveTextContent("Lindqvist Table is now your default household.")
+	})
+
+	test("a refused Make default puts the button back, and focus with it", async () => {
+		const { world, screen } = await open("account", {
+			signedInAs: "chris",
+			latencyMs: 150,
+			before: (w) =>
+				w.fake.db.insert("householdMembers", {
+					householdId: w.settings.otherHouseholdId,
+					userId: w.seeded.userIds.chris,
+					role: "member",
+				}),
+		})
+		world.fake.failNext(
+			"householdMembers:setDefaultHousehold",
+			fakeDomainError("forbidden", "You can't switch to that household."),
+		)
+		const households = screen.getByRole("region", { name: "Households" })
+		const makeLindqvist = households.getByRole("button", {
+			name: "Make Lindqvist Table the default",
+		})
+		await makeLindqvist.click()
+		// The switch shows at once and the new Default label takes focus while it saves…
+		await expect
+			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
+			.toBeVisible()
+		// …then the refusal puts the button back, and focus returns to it.
+		await expect.element(makeLindqvist).toHaveFocus()
 	})
 })
 

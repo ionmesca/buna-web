@@ -32,6 +32,13 @@ function ExportData() {
  */
 type SwitchFocus = { id: string; on: "label" | "button" } | null
 
+/** Focus is still this switch's: on its label or button, or lost when one of them went away. */
+function focusStaysWith(householdId: string) {
+	const active = document.activeElement
+	if (!active || active === document.body) return true
+	return active instanceof HTMLElement && active.dataset.switchFocus === householdId
+}
+
 function HouseholdLine({
 	household,
 	focus,
@@ -114,8 +121,9 @@ function Households() {
 		setFocus({ id, on: "label" })
 		const result = await run({ householdId: id })
 		if (result.ok) setSaid(`${household.name} is now your default household.`)
-		// The button stays: it takes focus back, unless focus has moved on meanwhile.
-		else setFocus((now) => (now?.id === id ? { id, on: "button" } : now))
+		// Refused: the label the switch showed at once goes back to a button, which takes focus back
+		// unless the person has moved on meanwhile.
+		else if (focusStaysWith(id)) setFocus({ id, on: "button" })
 	}
 	return (
 		<Loaded value={households} rows={1}>
