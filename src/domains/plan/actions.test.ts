@@ -199,6 +199,12 @@ test("removing a meal hides it, removing one dish keeps the rest, and cooked mea
 			.filter((r) => r.slotId === plan.slots.twoDishDinner)
 			.map((r) => r.title),
 	).toEqual(["Fish tacos"])
+	// The same removal again (a stale menu, a retry) leaves the surviving dish alone.
+	expect(
+		await run("remove_slot", { slotId: plan.slots.twoDishDinner, dishId: rice?.dishId }),
+	).toMatchObject({ ok: false, code: "not_found" })
+	await fake.settle()
+	expect(rows().some((r) => r.slotId === plan.slots.twoDishDinner)).toBe(true)
 	expect(
 		await run("remove_slot", { slotId: plan.slots.todayBreakfast, date: TODAY }),
 	).toMatchObject({ ok: false, code: "cooked_protected" })

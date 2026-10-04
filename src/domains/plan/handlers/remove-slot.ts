@@ -12,6 +12,11 @@ type Input = z.output<typeof removeSlotInput>
 const COOKED_MEAL = "That meal's already cooked, so it can't be removed."
 const COOKED_DISH = "That dish is already cooked, so it can't be removed."
 const UNSAFE = "Couldn't remove that dish. Refresh and try again."
+const NOT_ON_PLAN: Done = {
+	ok: false,
+	code: "not_found",
+	message: "That dish is no longer on the plan.",
+}
 
 /** One dish of several: rewrite the meal with the others, echoing them by id. */
 async function removeDish(
@@ -21,8 +26,7 @@ async function removeDish(
 	for (let attempt = 0; attempt < 2; attempt++) {
 		const rows = await readSlot(ctx, input.slotId, input.date)
 		const row = rows.find((r) => r.dishId === input.dishId)
-		if (!row)
-			return { ok: false, code: "not_found", message: "That dish is no longer on the plan." }
+		if (!row) return NOT_ON_PLAN
 		const call = removeDishCall(row, rows)
 		if (!call) return { ok: false, code: "not_addressable", message: UNSAFE }
 		const raw = await ctx.backend.mutation(
@@ -49,8 +53,12 @@ async function removeDish(
 const handler: ActionHandler<Input> = {
 	run: (ctx, input) =>
 		onSlot(input.slotId, async (): Promise<Done> => {
-			const rows = input.dishId ? await readSlot(ctx, input.slotId, input.date) : []
-			if (input.dishId && (rows[0]?.dishCount ?? 1) > 1) return removeDish(ctx, input)
+			if (input.dishId) {
+				// A dish that is already gone must not take the meal's other dish with it.
+				const rows = await readSlot(ctx, input.slotId, input.date)
+				if (!rows.some((r) => r.dishId === input.dishId)) return NOT_ON_PLAN
+				if ((rows[0]?.dishCount ?? 1) > 1) return removeDish(ctx, input)
+			}
 			const raw = await ctx.backend.mutation(
 				api.mealSlots.deleteSlot,
 				{
