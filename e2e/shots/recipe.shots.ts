@@ -1,5 +1,5 @@
 /**
- * The Read page's review shots on the seeded lane (e2e/seed/recipe.ts): `bun run shots -- recipe`.
+ * The Read page's review shots on the seeded lane (e2e/seed/recipe.ts): `bun run shots recipe`.
  * The fuller set (pane, plan meal, nutrition, archived, failed, loading) renders from fixtures in
  * the S6 browser harness, since the seeded backend has no nutrition estimate, no plan meal and no
  * archived slug to open.
