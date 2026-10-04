@@ -47,4 +47,28 @@ describe("the acknowledgement host", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Undo" }))
 		expect(run).toHaveBeenCalledWith(UNDO_ACTION, { runId: "op-remove" }, { source: "pointer" })
 	})
+
+	it("stops asking once nothing waits (the run took its line down), and asks again for the next", async () => {
+		let loads = 0
+		const shell = createShellHosts(
+			() => {},
+			createScreenContext(),
+			async () => {
+				loads++
+				throw new TypeError("Importing a module script failed.")
+			},
+		)
+		await render(<shell.View />)
+		shell.hosts.acks.show({ kind: "pending", operationId: "op-slow", message: "Saving…" })
+		await vi.waitFor(() => expect(loads).toBeGreaterThan(0))
+		shell.hosts.acks.dismiss?.("op-slow")
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		const settled = loads
+		// A backoff retry would have come after one second.
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+		expect(loads).toBe(settled)
+
+		shell.hosts.acks.show({ kind: "success", operationId: "op-next", message: "Saved" })
+		await vi.waitFor(() => expect(loads).toBeGreaterThan(settled))
+	})
 })

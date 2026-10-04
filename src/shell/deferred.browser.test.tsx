@@ -2,7 +2,7 @@
 // with the failure, and asked for again while still wanted; and a placeholder that draws the
 // trigger keeps it (and the focus on it) until the part is first wanted, however early the idle
 // preload lands.
-import { useState } from "react"
+import { type ComponentType, useState } from "react"
 import { describe, expect, it } from "vitest"
 import { render } from "vitest-browser-react"
 import { deferred } from "./deferred"
@@ -58,5 +58,47 @@ describe("deferred", () => {
 
 		await screen.rerender(<Plus when />)
 		await expect.element(screen.getByRole("button", { name: "Loaded +" })).toBeVisible()
+	})
+
+	it("asks Chromium for the module afresh, by the URL its failure named", async () => {
+		// Chromium remembers the failed fetch: asking `load` again would fail at once.
+		const url = new URL("./route-error-copy.ts", import.meta.url).href
+		const Sheet = deferred(
+			async (): Promise<Record<string, unknown>> => {
+				throw new TypeError(`Failed to fetch dynamically imported module: ${url}`)
+			},
+			(module) =>
+				module.isChunkLoadError
+					? function Loaded() {
+							return <p>Loaded afresh</p>
+						}
+					: undefined,
+		)
+		const screen = await render(<Sheet when />)
+		await expect.element(screen.getByText("Loaded afresh"), { timeout: 3000 }).toBeVisible()
+	})
+
+	it("gives up on a fresh copy that holds other exports (a chunk shared under build names)", async () => {
+		const url = new URL("./ask-state.ts", import.meta.url).href
+		let loads = 0
+		const Sheet = deferred(
+			async (): Promise<Record<string, unknown>> => {
+				loads++
+				throw new TypeError(`Failed to fetch dynamically imported module: ${url}`)
+			},
+			(module) => module.Sheet as ComponentType<object> | undefined,
+		)
+		const fetchedAfresh = () =>
+			performance
+				.getEntriesByType("resource")
+				.filter((entry) => entry.name.startsWith(`${url}?retry=`)).length
+		await expect(Sheet.preload()).rejects.toThrow()
+		// The fresh copy loads, but the part is not in it: that is a failure, said like one.
+		await expect(Sheet.preload()).rejects.toThrow(/dynamically imported module/)
+		expect(fetchedAfresh()).toBe(1)
+		// Only a reload can mend it now, so nothing is fetched again.
+		await expect(Sheet.preload()).rejects.toThrow(/dynamically imported module/)
+		expect(fetchedAfresh()).toBe(1)
+		expect(loads).toBe(1)
 	})
 })

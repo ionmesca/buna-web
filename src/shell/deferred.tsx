@@ -39,15 +39,22 @@ const retryDelay = (failures: number) => 1000 * 2 ** Math.min(failures, 3)
 const failedModule = (error: unknown) =>
 	String(error).match(/dynamically imported module: (\S+)/)?.[1] ?? null
 
+const reloadOnly = new WeakSet<object>()
+/** A failure only a reload can mend: asking again fails at once, without the network. */
+export const onlyReloadMends = (error: unknown) =>
+	typeof error === "object" && error !== null && reloadOnly.has(error)
+
 /**
- * `load` imports the part's module and `pick` takes the part from it. Chromium remembers a failed
- * module fetch for the page's life, so asking `load` again would fail at once: a retry asks for
- * the URL the failure named with a query added instead (a module that never loaded has no first
- * copy to clash with). Safari names no URL, and simply fetches again.
+ * `load` imports the part's module and `pick` takes the part from it (or nothing, from a module
+ * that does not hold it). Chromium remembers a failed module fetch for the page's life, so asking
+ * `load` again would fail at once: a retry asks for the URL the failure named with a query added.
+ * That fresh copy counts only if the part is in it under its own name, as in a part's own chunk.
+ * A chunk shared with other code exports build names, and a second copy of it would split shared
+ * code, so then only a reload mends it. Safari names no URL and fetches again (vite.config.ts).
  */
 export function deferred<M, P extends object>(
 	load: () => Promise<M>,
-	pick: (module: M) => ComponentType<P>,
+	pick: (module: M) => ComponentType<P> | undefined,
 	Placeholder?: ComponentType<P>,
 	{ holdUntilWanted = false }: { holdUntilWanted?: boolean } = {},
 ): Deferred<P> {
@@ -55,13 +62,25 @@ export function deferred<M, P extends object>(
 	let loading: Promise<void> | null = null
 	let failedUrl: string | null = null
 	let retries = 0
+	let gone: Error | null = null
 	const listeners = new Set<() => void>()
-	const fetchModule = (): Promise<M> =>
-		failedUrl ? import(/* @vite-ignore */ `${failedUrl}?retry=${++retries}`) : load()
+	const fetchPart = async (): Promise<ComponentType<P>> => {
+		if (gone) throw gone
+		if (!failedUrl) {
+			const found = pick(await load())
+			if (!found) throw new Error("deferred: the module `load` gave does not hold the part")
+			return found
+		}
+		const found = pick(await import(/* @vite-ignore */ `${failedUrl}?retry=${++retries}`))
+		if (found) return found
+		gone = new TypeError(`Failed to fetch dynamically imported module: ${failedUrl}`)
+		reloadOnly.add(gone)
+		throw gone
+	}
 	const preload = () => {
-		loading ??= fetchModule().then(
-			(module) => {
-				part = pick(module)
+		loading ??= fetchPart().then(
+			(found) => {
+				part = found
 				for (const listener of [...listeners]) listener()
 			},
 			(error: unknown) => {
@@ -91,6 +110,7 @@ export function deferred<M, P extends object>(
 			preload().catch((error: unknown) => {
 				if (!live) return
 				failed(error)
+				if (onlyReloadMends(error)) return
 				timer = setTimeout(again, retryDelay(failures))
 				window.addEventListener("online", again)
 			})
