@@ -38,6 +38,31 @@ export function seedClaim(
 	})
 }
 
+/**
+ * An install Ana already claimed (the demo's and Settings' world), with the provider keys given in
+ * `keys` set on the deployment (the `instanceEnv` row `selfHost:setupStatus` reads).
+ */
+export function seedClaimedInstance(
+	db: FakeDb,
+	household: SeededHousehold,
+	options: {
+		now: number
+		keys?: Partial<
+			Record<"agentKeySet" | "voiceKeySet" | "emailKeySet" | "webSearchKeySet", boolean>
+		>
+	},
+): void {
+	db.insert("instance", { edition: "self_host" })
+	db.insert("instanceClaim", {
+		state: "claimed",
+		token: CLAIM_TOKEN,
+		expiresAt: options.now + DAY,
+		claimedBy: household.userIds.ana,
+		emailNorm: "ana@example.com",
+	})
+	db.insert("instanceEnv", { ...options.keys })
+}
+
 /** An invite to Ana's Kitchen from Ana. */
 export function seedInvite(
 	db: FakeDb,

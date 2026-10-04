@@ -14,6 +14,7 @@ import {
 	INVITE_TOKEN,
 	seedAccounts,
 	seedClaim,
+	seedClaimedInstance,
 	seedInvite,
 	sessionReadFakes,
 	setViewer,
@@ -267,4 +268,24 @@ test("start_fresh_household gives an account with no household a new one", async
 	expect(await fake.client.query(api.householdMembers.listHouseholdsForUser, {})).toEqual([])
 	expect(await run("start_fresh_household", {})).toMatchObject({ ok: true })
 	expect(await fake.client.query(api.householdMembers.listHouseholdsForUser, {})).toHaveLength(1)
+})
+
+test("only the instance owner reads the setup checklist, with the keys the deployment has", async () => {
+	const household = seedHousehold(fake.db)
+	seedClaimedInstance(fake.db, household, { now: NOW, keys: { agentKeySet: true } })
+	setViewer(fake.db, household.userIds.ana)
+	expect(await fake.client.query(api.selfHost.setupStatus, {})).toEqual({
+		ok: true,
+		claimed: true,
+		agentKeySet: true,
+		voiceKeySet: false,
+		emailKeySet: false,
+		webSearchKeySet: false,
+		invitesSent: false,
+	})
+	setViewer(fake.db, household.userIds.chris)
+	expect(await fake.client.query(api.selfHost.setupStatus, {})).toEqual({
+		ok: false,
+		code: "forbidden",
+	})
 })

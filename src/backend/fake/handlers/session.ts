@@ -152,17 +152,37 @@ function acceptInvite(ctx: FakeContext, args: { token: string }) {
 	}
 }
 
+function isInstanceOwner(ctx: FakeContext): boolean {
+	const claim = first(ctx, "instanceClaim")
+	const viewer = viewerId(ctx)
+	return Boolean(claim?.state === "claimed" && viewer && claim.claimedBy === viewer)
+}
+
+/**
+ * The instance owner's setup checklist. The backend reads which provider keys are set on the
+ * deployment; the fake reads the same booleans from an `instanceEnv` row (absent: none set).
+ */
+function setupStatus(ctx: FakeContext) {
+	if (!isInstanceOwner(ctx)) return { ok: false, code: "forbidden" }
+	const env = first(ctx, "instanceEnv")
+	const me = viewerId(ctx)
+	return {
+		ok: true,
+		claimed: true,
+		agentKeySet: env?.agentKeySet === true,
+		voiceKeySet: env?.voiceKeySet === true,
+		emailKeySet: env?.emailKeySet === true,
+		webSearchKeySet: env?.webSearchKeySet === true,
+		invitesSent: ctx.db.all("householdInvites").some((row) => row.invitedBy === me),
+	}
+}
+
 export const sessionHandlers: FakeHandlers = {
 	"selfHost:instanceStatus": (ctx: FakeContext) => {
-		const claim = first(ctx, "instanceClaim")
-		const claimed = claim?.state === "claimed"
-		const viewer = viewerId(ctx)
-		return {
-			claimed,
-			isInstanceOwner: Boolean(claimed && viewer && claim?.claimedBy === viewer),
-			edition: edition(ctx),
-		}
+		const claimed = first(ctx, "instanceClaim")?.state === "claimed"
+		return { claimed, isInstanceOwner: isInstanceOwner(ctx), edition: edition(ctx) }
 	},
+	"selfHost:setupStatus": setupStatus,
 	"selfHost:claimOwner": claimOwner,
 	"selfHost:acceptInviteWithPassword": acceptInviteWithPassword,
 	"householdInvites:acceptInvite": acceptInvite,
