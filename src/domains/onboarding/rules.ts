@@ -202,3 +202,14 @@ export function nextPlanMove(state: {
 	if (asked && turn) return anything ? { kind: "none_fit" } : { kind: "bring" }
 	return anything ? { kind: "suggest" } : { kind: "bring" }
 }
+
+/** The onboarding steps, in order, as the URL names them (`/onboarding/$step`). */
+export const ONBOARDING_STEPS = ["welcome", "table", "cooking", "plan", "list"] as const
+
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number]
+
+/** The plain stepper's position: Welcome has none; the table and its details share step one. */
+export function stepperPosition(step: OnboardingStep): { at: number; of: 3 } | null {
+	if (step === "welcome") return null
+	return { at: step === "plan" ? 2 : step === "list" ? 3 : 1, of: 3 }
+}
