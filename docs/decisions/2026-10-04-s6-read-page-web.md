@@ -77,7 +77,8 @@
     of importing Plan's handler, since Plan reads Recipe. A plan meal's page offers no Add to plan;
     a suggestion's primary keeps it on the plan as before. Opening the sheet on the Plan (the +
     tile, the palette) now keeps the Plan as it is, its view and the Read pane with its servings,
-    as the Plan's own Add buttons and closing the sheet already did.
+    as the Plan's own Add buttons and closing the sheet already did; a meal's open sheet gives way
+    to it, one sheet at a time.
 
 ## Consequences
 
