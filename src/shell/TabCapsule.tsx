@@ -1,0 +1,118 @@
+// The phone's floating bar (native FloatingGlassBar): a glass capsule of four icon tabs (Plan,
+// Shopping, Library, Ask Buna) and the detached + circle beside it. While a call is live the circle
+// wears Voice's face (S9's slot). Rooms switch instantly; the bar never animates a route.
+import { useLocation } from "@tanstack/react-router"
+import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { useVoiceStatus } from "@/domains/voice"
+import { useAskOpen } from "./ask-state"
+import { NavLink } from "./NavLink"
+import { PlusMobile } from "./PlusSheet"
+import { placeOf, type Room } from "./rooms"
+import { useShellSlots } from "./slots-context"
+
+const GLASS =
+	"material-chrome [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
+const TAB = cn(
+	"grid h-full min-w-0 flex-1 cursor-pointer place-items-center rounded-capsule text-label-secondary",
+	"transition-[background-color,scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome) active:bg-chrome-press-wash",
+	"aria-[current=page]:text-label-primary aria-pressed:text-label-primary",
+)
+
+function Tab({
+	room,
+	icon,
+	label,
+	path,
+	action,
+	current,
+}: {
+	room: Room
+	icon: IconName
+	label: string
+	path: string
+	action: string
+	current: Room | null
+}) {
+	const here = current === room
+	return (
+		<NavLink
+			href={path}
+			action={action}
+			aria-label={label}
+			aria-current={here ? "page" : undefined}
+			className={TAB}
+		>
+			<Icon name={icon} active={here} size="lg" />
+		</NavLink>
+	)
+}
+
+/** On a deep page the tabs recede (native DeepPageNav); the + stays for the page's own doors. */
+export function TabCapsule({ deep = false }: { deep?: boolean }) {
+	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
+	const askOpen = useAskOpen()
+	const ask = useRunAction("open_ask")
+	const plus = useRunAction("open_plus")
+	const { VoiceFace } = useShellSlots()
+	const voice = useVoiceStatus()
+	const live = voice.state === "live" || voice.state === "connecting"
+	return (
+		<div
+			data-shell="tab-bar"
+			className="pointer-events-none [view-transition-name:chrome-bottom] fixed inset-x-(--chrome-edge-inset) bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] z-30 flex items-center gap-(--chrome-gap)"
+		>
+			<nav
+				aria-label="Rooms"
+				aria-hidden={deep || undefined}
+				inert={deep}
+				className={cn(
+					GLASS,
+					"pointer-events-auto flex h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule p-xs",
+					"transition-[opacity,translate] duration-(--dur-snappy-selection) ease-snappy",
+					deep && "pointer-events-none translate-y-(--rise-md) opacity-0",
+				)}
+			>
+				<Tab room="plan" icon="plan" label="Plan" path="/plan" action="go_plan" current={current} />
+				<Tab
+					room="shopping"
+					icon="shopping"
+					label="Shopping"
+					path="/shopping"
+					action="go_shopping"
+					current={current}
+				/>
+				<Tab
+					room="library"
+					icon="library"
+					label="Library"
+					path="/library"
+					action="go_library"
+					current={current}
+				/>
+				<button
+					type="button"
+					aria-label="Ask Buna"
+					aria-pressed={askOpen}
+					className={TAB}
+					onClick={() => void ask.run({})}
+				>
+					<Icon name="chat" active={askOpen} size="lg" />
+				</button>
+			</nav>
+			<button
+				type="button"
+				aria-label="Add or ask"
+				onClick={() => void plus.run({})}
+				className={cn(
+					GLASS,
+					"pointer-events-auto grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)",
+				)}
+			>
+				{VoiceFace && live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
+			</button>
+			<PlusMobile />
+		</div>
+	)
+}

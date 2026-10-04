@@ -1,0 +1,102 @@
+// The app frame (ADR 0014). Public pages render bare; everything else passes S1's SessionGate,
+// then gets the desktop frame (sidebar, main column, Ask panel) or the phone frame (large titles,
+// floating tab capsule with the detached +, Ask sheet). The one shortcut listener is installed here
+// while a signed-in page is up, and leaving a page closes the + sheet (native).
+import { useLocation } from "@tanstack/react-router"
+import { type ReactNode, useEffect } from "react"
+import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { AskPanel, AskSheet } from "./AskHost"
+import { useAskOpen } from "./ask-state"
+import { CommandPalette } from "./CommandPalette"
+import { currentFrame, useFrame } from "./frame"
+import { shellPreferences } from "./preferences"
+import { ReconnectPill } from "./ReconnectPill"
+import { placeOf } from "./rooms"
+import { ShortcutsSheet } from "./ShortcutsSheet"
+import { Sidebar } from "./Sidebar"
+import { useShellSlots } from "./slots-context"
+import { TabCapsule } from "./TabCapsule"
+import { shellUi } from "./ui-store"
+
+const GLOBAL: ReadonlySet<string> = new Set(["global"])
+
+function useShortcuts(on: boolean) {
+	const runner = useRunner()
+	useEffect(() => {
+		if (!on) return
+		return installShortcuts(window, {
+			table: shortcutTable(runner.registry),
+			enabled: () => shellPreferences.get().singleKeys,
+			desktop: () => currentFrame() === "desktop",
+			activeScopes: () => GLOBAL,
+			run: (name) => void runner.run(name, {}, { source: "keyboard" }),
+		})
+	}, [on, runner])
+}
+
+function DesktopFrame({ children }: { children: ReactNode }) {
+	const askOpen = useAskOpen()
+	return (
+		<div data-shell="desktop" className="flex h-dvh overflow-hidden bg-background">
+			<Sidebar />
+			<main id="main" className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto">
+				{children}
+			</main>
+			{askOpen ? <AskPanel /> : null}
+		</div>
+	)
+}
+
+function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean }) {
+	const askOpen = useAskOpen()
+	return (
+		<div
+			data-shell="mobile"
+			className="min-h-dvh bg-background pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
+		>
+			<main id="main" className="@container/main flex flex-col [view-transition-name:page]">
+				{children}
+			</main>
+			<TabCapsule deep={deep} />
+			<AskSheet open={askOpen} />
+		</div>
+	)
+}
+
+function Overlays() {
+	return (
+		<>
+			<CommandPalette />
+			<ShortcutsSheet />
+			<ReconnectPill />
+		</>
+	)
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+	const pathname = useLocation({ select: (location) => location.pathname })
+	const place = placeOf(pathname)
+	const frame = useFrame()
+	const { SessionGate } = useShellSlots()
+	useShortcuts(place.layer !== "bare")
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the + sheet and the palette
+	useEffect(() => shellUi.closeAll(), [pathname])
+	if (place.layer === "bare") return children
+	if (place.layer === "cover")
+		return (
+			<SessionGate>
+				{children}
+				<Overlays />
+			</SessionGate>
+		)
+	return (
+		<SessionGate>
+			{frame === "desktop" ? (
+				<DesktopFrame>{children}</DesktopFrame>
+			) : (
+				<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
+			)}
+			<Overlays />
+		</SessionGate>
+	)
+}

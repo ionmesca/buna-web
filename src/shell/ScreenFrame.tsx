@@ -1,0 +1,124 @@
+// One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
+// own controls). Phone: the native large title with the avatar door to Settings, and a small title
+// that appears in the top bar once the large one scrolls away; a deep page gets ‹ back instead.
+// Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
+// header and the body stay in step without sharing state.
+import { type ReactNode, useEffect, useRef, useState } from "react"
+import { useSession } from "@/backend"
+import { cn } from "@/design-system/cn"
+import { useFrame } from "./frame"
+import { NavLink } from "./NavLink"
+
+export interface ScreenFrameProps {
+	title: string
+	/** The screen's own header controls (tabs, view toggle, ⋯). */
+	actions?: ReactNode
+	/** A deep page: where ‹ goes, and the action that takes it there. */
+	back?: { href: string; action: string; label: string }
+	children: ReactNode
+}
+
+function Avatar() {
+	const session = useSession()
+	const initial = session.status === "signedIn" ? session.user.name.slice(0, 1).toUpperCase() : ""
+	return (
+		<NavLink
+			href="/settings"
+			action="go_settings"
+			aria-label="Account and settings"
+			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full"
+		>
+			<span className="grid size-8 place-items-center rounded-full bg-muted text-subtitle-strong text-label-secondary">
+				{initial}
+			</span>
+		</NavLink>
+	)
+}
+
+function useScrolledPast(px: number) {
+	const sentinel = useRef<HTMLDivElement>(null)
+	const [past, setPast] = useState(false)
+	useEffect(() => {
+		const node = sentinel.current
+		if (!node) return
+		const observer = new IntersectionObserver(([entry]) => setPast(!entry?.isIntersecting), {
+			rootMargin: `-${px}px 0px 0px 0px`,
+		})
+		observer.observe(node)
+		return () => observer.disconnect()
+	}, [px])
+	return { sentinel, past }
+}
+
+function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
+	const { sentinel, past } = useScrolledPast(44)
+	return (
+		<>
+			<div
+				className={cn(
+					"sticky top-0 z-10 flex h-(--bar-secondary) items-center gap-xs px-xs pt-[env(safe-area-inset-top)]",
+					past && "material-chrome",
+				)}
+			>
+				{back ? (
+					<NavLink
+						href={back.href}
+						action={back.action}
+						aria-label={`Back to ${back.label}`}
+						className="relative z-10 flex min-h-(--touch-target) items-center px-sm text-body text-label-primary"
+					>
+						<span aria-hidden="true">‹ {back.label}</span>
+					</NavLink>
+				) : null}
+				<span
+					aria-hidden={!past}
+					className={cn(
+						"pointer-events-none absolute inset-x-0 text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
+						past ? "opacity-100" : "opacity-0",
+					)}
+				>
+					{title}
+				</span>
+			</div>
+			<div className="flex items-center gap-sm px-lg pb-sm">
+				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
+				{actions}
+				{back ? null : <Avatar />}
+			</div>
+			<div ref={sentinel} aria-hidden="true" />
+			{children}
+		</>
+	)
+}
+
+function DesktopScreen({ title, actions, back, children }: ScreenFrameProps) {
+	return (
+		<>
+			<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
+				<h1 className="flex min-w-0 flex-1 items-center gap-xs truncate text-subtitle-strong text-label-primary">
+					{back ? (
+						<>
+							<NavLink
+								href={back.href}
+								action={back.action}
+								className="rounded-chip text-label-secondary hover:text-label-primary"
+							>
+								{back.label}
+							</NavLink>
+							<span aria-hidden="true" className="text-label-secondary">
+								›
+							</span>
+						</>
+					) : null}
+					<span className="truncate">{title}</span>
+				</h1>
+				{actions}
+			</header>
+			{children}
+		</>
+	)
+}
+
+export function ScreenFrame(props: ScreenFrameProps) {
+	return useFrame() === "desktop" ? <DesktopScreen {...props} /> : <MobileScreen {...props} />
+}

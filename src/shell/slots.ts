@@ -30,4 +30,8 @@ export interface ShellSlots {
 	VoiceFace?: ComponentType<VoiceFaceProps>
 	/** S10: the instance owner's setup pill in the sidebar footer. */
 	SetupPill?: ComponentType
+	/** S4: the unchecked count beside Shopping in the sidebar (a number, nothing when zero). */
+	ShoppingCount?: ComponentType
+	/** S5: the Collections rows under the sidebar nav. */
+	SidebarCollections?: ComponentType
 }
