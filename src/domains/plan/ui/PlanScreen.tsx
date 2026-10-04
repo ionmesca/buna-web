@@ -145,7 +145,7 @@ export function PlanScreen({ search, onSearch, navigate }: PlanScreenProps) {
 						/>
 					) : null}
 				</div>
-				<PlanLead />
+				<PlanLead upcoming={tab === "upcoming"} />
 				{tab === "history" ? (
 					<PlanHistory />
 				) : (
