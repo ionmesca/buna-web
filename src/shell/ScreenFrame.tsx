@@ -28,7 +28,7 @@ function Avatar() {
 			aria-label="Account and settings"
 			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full"
 		>
-			<span className="grid size-8 place-items-center rounded-full bg-muted text-subtitle-strong text-label-secondary">
+			<span className="grid size-8 place-items-center rounded-full bg-monogram-wash text-subtitle-strong text-monogram-ink">
 				{initial}
 			</span>
 		</NavLink>

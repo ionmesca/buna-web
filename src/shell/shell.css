@@ -2,10 +2,14 @@
  * Route motion on the phone frame only (scout motion.md §3; nav-motion.ts picks the type). The base
  * is instant: only the type-keyed rules switch motion on. The floating bar keeps its place.
  */
-::view-transition-old(chrome-bottom) {
+::view-transition-old(chrome-tabs),
+::view-transition-old(chrome-plus),
+::view-transition-old(chrome-dissolve) {
 	display: none;
 }
-::view-transition-new(chrome-bottom) {
+::view-transition-new(chrome-tabs),
+::view-transition-new(chrome-plus),
+::view-transition-new(chrome-dissolve) {
 	animation: none;
 }
 ::view-transition-group(page) {

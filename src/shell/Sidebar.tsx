@@ -25,7 +25,9 @@ const ITEM = cn(
 	"text-left text-row-title text-label-primary outline-offset-[-2px] select-none",
 	// Only the pointer's hover fades; a room switch (often a key) changes the highlight at once.
 	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
-	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted aria-pressed:bg-muted",
+	// The row fill marks the current page only; a pressed toggle (Ask open over a page) shows its
+	// filled icon alone, so the sidebar never shows two current pages (F87).
+	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted",
 )
 
 function Item({
@@ -86,7 +88,7 @@ function Me() {
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
 			<span
 				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-micro text-label-secondary"
+				className="grid size-6 shrink-0 place-items-center rounded-full bg-monogram-wash text-micro text-monogram-ink"
 			>
 				{name.slice(0, 1).toUpperCase()}
 			</span>
@@ -159,13 +161,15 @@ function Rooms({ current }: { current: Room | null }) {
 				action="go_library"
 				current={current}
 			/>
+			{/* Current on the Chat page; pressed while Ask is open over another page (F36). */}
 			<button
 				type="button"
 				className={ITEM}
-				aria-pressed={askOpen}
+				aria-current={current === "chat" ? "page" : undefined}
+				aria-pressed={current === "chat" ? undefined : askOpen}
 				onClick={() => void ask.run({})}
 			>
-				<Item icon="chat" label="Ask Buna" active={askOpen} />
+				<Item icon="chat" label="Ask Buna" active={current === "chat" || askOpen} />
 			</button>
 		</nav>
 	)
