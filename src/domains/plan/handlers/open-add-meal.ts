@@ -4,13 +4,14 @@ import type { openAddMealInput } from "../inputs"
 
 type Input = z.output<typeof openAddMealInput>
 
-/** The sheet's own keys: opening it sets them anew, as closing it clears them. */
-const SHEET_KEYS = ["sheet", "date", "slot", "recipe"] as const
+/** The sheet's own keys, set anew on opening as closing clears them, and the meal's sheet, which
+ *  gives way to it (one sheet at a time). */
+const SHEET_KEYS = ["sheet", "date", "slot", "recipe", "meal"] as const
 
 /**
  * Where the add-meal sheet opens. On the Plan it opens over the Plan as it is (its view, filters,
- * and the Read pane beside the list with its servings), as the Plan's own Add buttons do; from any
- * other room it opens a fresh Plan.
+ * and the Read pane beside the list with its servings), as the Plan's own Add buttons and closing
+ * the sheet keep them; from any other room it opens a fresh Plan.
  */
 export function addMealAddress(input: Input, here?: { pathname: string; search: string }) {
 	const search = new URLSearchParams(here?.pathname === "/plan" ? here.search : "")

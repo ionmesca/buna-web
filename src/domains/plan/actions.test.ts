@@ -348,7 +348,11 @@ test("the + tile opens the add-meal sheet over the Plan, preset when asked, a re
 })
 
 test("opened on the Plan, the add-meal sheet keeps the Plan as it is: the Read pane, its servings, the view", () => {
-	const plan = { pathname: "/plan", search: "?view=grid&read=s1%3Ad1&servings=2&date=2026-10-01" }
+	// The meal's sheet gives way to the add-meal sheet: one sheet at a time.
+	const plan = {
+		pathname: "/plan",
+		search: "?view=grid&read=s1%3Ad1&servings=2&date=2026-10-01&meal=s2",
+	}
 	expect(addMealAddress({ mealType: "lunch" }, plan)).toBe(
 		"/plan?view=grid&read=s1%3Ad1&servings=2&sheet=add-meal&slot=lunch",
 	)
