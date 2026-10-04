@@ -5,6 +5,7 @@
 import { z } from "zod"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
 import type { ThemePreference } from "@/design-system/theme"
+import { seedAskDraft } from "@/domains/chat"
 import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
 import { type Overlay, shellUi } from "./ui-store"
@@ -89,21 +90,37 @@ export const goSettings = defineAction({
 	load: async () => ({ default: go("/settings", "Settings") }),
 })
 
+/** The backend's limit for one chat message (Chat's MESSAGE_LIMIT). */
+const DRAFT_LIMIT = 2000
+
 const askInput = z
 	.object({
 		open: z
 			.boolean()
 			.optional()
 			.describe("true opens Ask Buna, false closes it; leave out to toggle."),
+		draft: z
+			.string()
+			.trim()
+			.min(1)
+			.max(DRAFT_LIMIT)
+			.optional()
+			.describe(
+				"Words for the Ask field, replacing what was typed. Never sent by themselves: the person sends them. Opens Ask Buna.",
+			),
 	})
 	.strict()
+	.refine((input) => !(input.draft && input.open === false), {
+		message: "A draft opens Ask Buna, so it cannot come with open: false.",
+	})
 
 const askHandler: ActionHandler<z.output<typeof askInput>> = {
 	async run(ctx, input): Promise<Done> {
 		const url = new URL(window.location.href)
 		const isOpen = url.searchParams.get("ask") === "1"
-		const next = input.open ?? !isOpen
+		const next = input.draft ? true : (input.open ?? !isOpen)
 		shellUi.closeAll()
+		if (input.draft) await seedAskDraft(input.draft)
 		if (next === isOpen) return { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
 		if (next) url.searchParams.set("ask", "1")
 		else url.searchParams.delete("ask")
@@ -119,7 +136,7 @@ export const openAsk = defineAction({
 	name: "open_ask",
 	title: "Ask Buna",
 	description:
-		"Use when the person wants to type to Buna from where they are: opens the Ask panel on desktop or the Ask sheet on a phone, without leaving the page.",
+		"Use when the person wants to type to Buna from where they are: opens the Ask panel on desktop or the Ask sheet on a phone, without leaving the page. A draft puts an ask in the field for them to send.",
 	shortcut: { ...ROOM, key: "a" },
 	load: async () => ({ default: askHandler }),
 })

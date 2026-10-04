@@ -22,9 +22,13 @@ export interface PlanScreenProps {
 	/** Merge into the URL's search (undefined removes a key). */
 	onSearch(patch: PlanSearchPatch): void
 	navigate(to: string): void
-	/** Opens Ask with "Plan my week". */
-	askAgent(): void
+	/** No longer read: the Plan opens Ask itself, with its ask typed in (PLAN_AHEAD). The route
+	 *  stops passing it in its next edit. */
+	askAgent?(): void
 }
+
+/** What "Let's plan your week" and "Plan ahead" type into Ask (native AppTabView onPlanAhead). */
+const PLAN_AHEAD = "Plan the next few days"
 
 const DESKTOP = "(min-width: 700px)"
 
@@ -46,7 +50,7 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 function useScreenHost(
 	today: string,
 	setSwapKey: (key: string) => void,
-	{ onSearch, navigate, askAgent }: Omit<PlanScreenProps, "search">,
+	{ onSearch, navigate }: Omit<PlanScreenProps, "search">,
 ): PlanHost {
 	const runner = useRunner()
 	return useMemo<PlanHost>(
@@ -58,9 +62,10 @@ function useScreenHost(
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
 			navigate,
-			askAgent,
+			askAgent: () =>
+				void runner.run("open_ask", { open: true, draft: PLAN_AHEAD }, { source: "pointer" }),
 		}),
-		[today, setSwapKey, onSearch, runner, navigate, askAgent],
+		[today, setSwapKey, onSearch, runner, navigate],
 	)
 }
 
@@ -93,7 +98,7 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
-export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenProps) {
+export function PlanScreen({ search, onSearch, navigate }: PlanScreenProps) {
 	const today = useToday()
 	const desktop = useDesktop()
 	const plan = usePlanWindow(today)
@@ -104,7 +109,7 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 	const tab = search.tab ?? "upcoming"
 	const view = desktop && search.view === "grid" ? "grid" : "list"
 
-	const host = useScreenHost(today, setSwapKey, { onSearch, navigate, askAgent })
+	const host = useScreenHost(today, setSwapKey, { onSearch, navigate })
 	const ready = plan.status === "ready" ? plan.data : null
 	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []

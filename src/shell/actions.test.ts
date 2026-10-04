@@ -84,6 +84,29 @@ test("a stray field is refused, never silently dropped", async () => {
 	})
 })
 
+test("open_ask with a draft opens Ask with the words typed in, and sends nothing", async () => {
+	const stored = new Map<string, string>()
+	vi.stubGlobal("window", {
+		location: { href: "https://buna.test/plan" },
+		localStorage: {
+			getItem: (key: string) => stored.get(key) ?? null,
+			setItem: (key: string, value: string) => void stored.set(key, value),
+			removeItem: (key: string) => void stored.delete(key),
+		},
+	})
+	const { runner, visited } = harness()
+	const draft = "Plan the next few days"
+	expect(await runner.run("open_ask", { draft }, { source: "pointer" })).toMatchObject({ ok: true })
+	expect(visited).toEqual(["/plan?ask=1"])
+	// Chat's one draft, kept on this device (docs/decisions/2026-10-04-s8-draft-out-of-interface.md).
+	expect(stored.get("buna.chat.draft")).toBe(draft)
+	expect(await runner.run("open_ask", { open: false, draft }, { source: "webmcp" })).toMatchObject({
+		ok: false,
+		code: "invalid_input",
+		outcome: "not_sent",
+	})
+})
+
 test("the theme and single-letter shortcuts are per-device preferences", async () => {
 	const { runner } = harness()
 	await runner.run("set_single_letter_shortcuts", { enabled: false }, { source: "pointer" })
