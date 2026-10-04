@@ -15,6 +15,23 @@ export function CallPill() {
 	return <VoicePill className="mb-xs" />
 }
 
+/** Every composer stack on screen (the room and a panel can both be up for a moment). */
+const stacks = new Set<HTMLElement>()
+
+/** Publishes the highest reach of any mounted composer, or drops the variable when none is left. */
+function publish() {
+	const root = document.documentElement
+	if (stacks.size === 0) {
+		root.style.removeProperty(CLEAR)
+		return
+	}
+	const reach = Math.max(
+		0,
+		...[...stacks].map((el) => window.innerHeight - el.getBoundingClientRect().top),
+	)
+	root.style.setProperty(CLEAR, `${Math.round(reach)}px`)
+}
+
 /** How far `stack` (the composer and anything on it) reaches up from the viewport's bottom. */
 export function useComposerClearance(stack: RefObject<HTMLElement | null>) {
 	// Measured again when a note arrives: the phone sheet slides in, so its first reading is low.
@@ -23,19 +40,16 @@ export function useComposerClearance(stack: RefObject<HTMLElement | null>) {
 	useLayoutEffect(() => {
 		const el = stack.current
 		if (!el) return
-		const root = document.documentElement
-		const measure = () => {
-			const clear = Math.max(0, window.innerHeight - el.getBoundingClientRect().top)
-			root.style.setProperty(CLEAR, `${Math.round(clear)}px`)
-		}
-		measure()
-		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure)
+		stacks.add(el)
+		publish()
+		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish)
 		observer?.observe(el)
-		window.addEventListener("resize", measure)
+		window.addEventListener("resize", publish)
 		return () => {
 			observer?.disconnect()
-			window.removeEventListener("resize", measure)
-			root.style.removeProperty(CLEAR)
+			window.removeEventListener("resize", publish)
+			stacks.delete(el)
+			publish()
 		}
 	}, [stack, notice])
 }
