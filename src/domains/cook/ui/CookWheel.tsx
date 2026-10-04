@@ -1,6 +1,6 @@
 // The wheel of steps with its two scrims (recipe-proto v1 .ck-wheel, .ck-topscrim, .ck-bscrim):
-// the top one is opaque behind the chrome and fades out above the reading line, so no line of text
-// is half covered at rest; the bottom one is opaque behind the dock and Next, then fades over 56 px.
+// the top one is opaque behind the chrome (on desktop, a 32 px band under the progress bar) and
+// fades out above the reading line, so no line of text or chip is half covered at rest; the bottom one is opaque behind the dock and Next, then fades over 56 px.
 import type { RefObject } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
@@ -70,10 +70,7 @@ export function CookWheel(props: CookWheelProps) {
 				className="pointer-events-none absolute inset-x-0 top-0 z-[4]"
 				style={
 					desktop
-						? {
-								height: 40,
-								backgroundImage: "linear-gradient(var(--color-background), transparent)",
-							}
+						? { height: 56, backgroundImage: FADE_DOWN }
 						: { height: (chromeBottom ?? 0) + 28, backgroundImage: FADE_DOWN }
 				}
 			/>
