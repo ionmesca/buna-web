@@ -117,13 +117,18 @@ export function findDistViolations(
 }
 
 /** The chunks this chunk imports dynamically and also lists in that import's preloads (Vite's
- *  `__vite__mapDeps`: one files list per chunk, then each import's indexes into it). */
+ *  `__vite__mapDeps`: one files list per chunk, then each import's indexes into it). The preload
+ *  call follows its import within the same loader: `import(…)`, `import(…).then(e=>e.t)` for a
+ *  shared chunk, or an awaited destructure. */
 function selfPreloads(code: string): string[] {
 	const list = code.match(/m\.f=(\[[^\]]*\])/)?.[1]
 	if (!list) return []
 	const files = JSON.parse(list) as string[]
-	return [...code.matchAll(/import\((["'`])\.\/([^"'`]+\.js)\1\),__vite__mapDeps\(\[([\d,]*)\]\)/g)]
-		.map(([, , file = "", deps = ""]) => ({ file: `assets/${file}`, deps: deps.split(",") }))
+	const loaders = code.matchAll(
+		/import\((["'`])\.\/([^"'`]+\.js)\1\)((?:(?!import\(|__vite__mapDeps)[\s\S]){0,200})__vite__mapDeps\(\[([\d,]*)\]\)/g,
+	)
+	return [...loaders]
+		.map(([, , file = "", , deps = ""]) => ({ file: `assets/${file}`, deps: deps.split(",") }))
 		.filter(({ file, deps }) => deps.some((i) => files[Number(i)] === file))
 		.map(({ file }) => file)
 }

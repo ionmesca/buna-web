@@ -200,17 +200,25 @@ describe("check-dist", () => {
 	})
 
 	test("a dynamic import never modulepreloads its own chunk, so a failed one can be fetched again", () => {
-		// What Vite emits: the files list once per chunk, then each import with its preload indexes.
-		const loader = (deps: number[]) =>
-			`const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Sheet-a1.js","assets/framework-b2.js"])))=>i.map(i=>d[i]);` +
-			`const Sheet=()=>x(()=>import(\`./Sheet-a1.js\`),__vite__mapDeps([${deps.join(",")}]))`
-		const build = (deps: number[]) => [
+		// What Vite emits: the files list once per chunk, then each import with its preload indexes,
+		// in the three shapes it takes (a chunk of its own, a shared chunk's namespace, an awaited
+		// destructure).
+		const files = `const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Sheet-a1.js","assets/framework-b2.js","assets/Toast-c3.js","assets/plan-d4.js"])))=>i.map(i=>d[i]);`
+		const loaders = (sheet: number[], toast: number[], plan: number[]) =>
+			files +
+			`const Sheet=()=>x(()=>import(\`./Sheet-a1.js\`),__vite__mapDeps([${sheet.join(",")}]));` +
+			`const Toast=()=>x(()=>import(\`./Toast-c3.js\`).then(e=>e.t),__vite__mapDeps([${toast.join(",")}]));` +
+			`const plan=()=>x(async()=>{let{planRecipe:e}=await import(\`./plan-d4.js\`);return{planRecipe:e}},__vite__mapDeps([${plan.join(",")}]))`
+		const build = (sheet: number[], toast: number[], plan: number[]) => [
 			{ path: "index.html", text: html() },
-			...chunk("assets/index.js", ["../../src/main.tsx"], loader(deps)),
-			...chunk("assets/Sheet-a1.js", ["../../src/shell/Sheet.tsx"]),
+			...chunk("assets/index.js", ["../../src/main.tsx"], loaders(sheet, toast, plan)),
 		]
-		expect(rules(build([1]))).toEqual([])
-		expect(rules(build([0, 1]))).toEqual(["dynamic-import-preloads-itself dist/assets/index.js"])
+		expect(rules(build([1], [1], [1]))).toEqual([])
+		expect(rules(build([0, 1], [2, 1], [1, 3]))).toEqual([
+			"dynamic-import-preloads-itself dist/assets/index.js",
+			"dynamic-import-preloads-itself dist/assets/index.js",
+			"dynamic-import-preloads-itself dist/assets/index.js",
+		])
 	})
 
 	test("the shipped budget is 220 KB", () => {
