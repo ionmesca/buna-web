@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { BarePlaceholder } from "@/shell/RoutePlaceholder"
+import { createFileRoute, redirect } from "@tanstack/react-router"
 
-// Stub (P1). The instance setup page (S10).
+// /setup (URL contract): the instance owner's setup lives in Settings › Setup (S10).
 export const Route = createFileRoute("/setup")({
-	component: () => <BarePlaceholder title="Set up this Buna" />,
+	beforeLoad: () => {
+		throw redirect({ to: "/settings/$section", params: { section: "setup" }, replace: true })
+	},
 })
