@@ -13,6 +13,9 @@ import { AppAnchor, BusyButton, FormAlert } from "./fields"
 import { Splash } from "./Splash"
 import { SignUpForm } from "./sign-up-form"
 
+/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
+const INLINE = { failureShown: "inline" } as const
+
 export interface JoinScreenProps {
 	/** The invite token from the link. */
 	token?: string
@@ -163,7 +166,7 @@ function AcceptInvite({
 	const join = async () => {
 		if (accept.pending) return
 		setAlert(null)
-		const result = await accept.run({ token: details.token })
+		const result = await accept.run({ token: details.token }, INLINE)
 		if (result.ok) go(HOME)
 		else setAlert(result.message)
 	}

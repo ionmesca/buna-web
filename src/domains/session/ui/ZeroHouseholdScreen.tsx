@@ -8,6 +8,9 @@ import { useLinkedAuth } from "../data"
 import { AuthPage } from "./AuthPage"
 import { BusyButton, FormAlert } from "./fields"
 
+/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
+const INLINE = { failureShown: "inline" } as const
+
 export const ACCOUNT_SETTINGS = "/settings/account"
 
 export function ZeroHouseholdScreen({ go }: { go(to: string): void }) {
@@ -18,7 +21,7 @@ export function ZeroHouseholdScreen({ go }: { go(to: string): void }) {
 	const startFresh = async () => {
 		if (pending) return
 		setAlert(null)
-		const result = await run({})
+		const result = await run({}, INLINE)
 		if (!result.ok) setAlert(result.message)
 	}
 
