@@ -27,8 +27,10 @@
     their own runs to the scope they began in (`inChatScope` on each action's code), so New chat
     or a send asked from the palette or by an agent, whose code arrives after a switch, sends
     nothing. The runner itself starts no handler for a run let go while its code loaded.
-  - A voice call outlives a household switch (S9's), so the keeper notes the scope a call began
-    in, and the words it hands back at its end reach the draft only if Chat is still there. A
+  - Voice ends a call quietly when the person or household changes (S9,
+    `src/domains/voice/ui/use-voice-scope.ts`), and the words it hands back as it ends must not
+    reach the next draft, so the keeper notes the scope a call began in, and those words reach
+    the draft only if Chat is still there. A
     call is up only while it connects, talks or ends: a failed or unavailable call has already
     handed its words back, so a retry in the next household begins there.
   - "No household" counts only once the backend names the person (`users:getCurrentUser`), the
@@ -44,6 +46,7 @@
 - Consequence: Anything new Chat keeps on the page or the device must follow the scope
   (`followChatScope`, `scopedKey`), anything that writes Chat state after an await checks it
   first (`captureChatScope`), Chat's own runs go through `runForChat`, and a new Chat action's
-  code loads through `inChatScope`. Whether a live call should end when the household changes is
-  voice's call (S9), not Chat's. A household switch in another tab drops this tab's Chat too.
+  code loads through `inChatScope`. Ending a live call on a change is voice's (S9); Chat and
+  voice each read the change through the session gate's rule, and one shared scope helper for
+  both is a later lift. A household switch in another tab drops this tab's Chat too.
   For the web rebuild: the same rule applies wherever Chat state outlives a route.
