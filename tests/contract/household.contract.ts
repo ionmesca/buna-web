@@ -63,12 +63,10 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 		const jwt = await signIn()
 		client = connectClient(LOCAL_CLOUD, async () => jwt)
 		// Dialog actions answer yes here: the contract is the write, not the question.
-		runner = createRunner({
-			registry,
-			client,
-			screen: createScreenContext(),
-			confirm: async () => true,
-		})
+		// As if Settings › Household were on screen: invite_member runs where its list is.
+		const screen = createScreenContext()
+		screen.publish("settings", { phase: "orient", value: { section: "household" } })
+		runner = createRunner({ registry, client, screen, confirm: async () => true })
 	})
 	afterAll(() => client?.close())
 

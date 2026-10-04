@@ -9,28 +9,13 @@ import { Group, Monogram, Row, SectionLinkRow } from "./parts"
 import { SIGN_OUT } from "./shell-actions"
 import { Loaded } from "./states"
 
-/** Saves the export file the backend prepared (a short-lived link). */
-function download(url: string) {
-	const link = document.createElement("a")
-	link.href = url
-	link.download = "buna-export.json"
-	link.rel = "noopener"
-	document.body.append(link)
-	link.click()
-	link.remove()
-}
-
 function ExportData() {
 	const { run, pending } = useRunAction("export_data")
-	const exportNow = async () => {
-		const result = await run({})
-		if (result.ok) download((result.data as { url: string }).url)
-	}
 	return (
 		<Button
 			variant="row"
 			disabled={pending}
-			onClick={exportNow}
+			onClick={() => void run({})}
 			className="min-h-13 justify-start gap-md text-body"
 		>
 			<Icon name="download" size="md" className="text-label-secondary" />

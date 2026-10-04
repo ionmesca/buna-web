@@ -36,9 +36,15 @@ function setup(options: { signedInAs?: MemberKey; answer?: boolean } = {}) {
 	return { fake, seeded, settings, asked, screen, run, members }
 }
 
+/** Household on screen: where an invite link is made (its list shows and copies it). */
+const onHousehold = (screen: ReturnType<typeof createScreenContext>) =>
+	screen.publish(SETTINGS_CONTEXT_KEY, { phase: "orient", value: { section: "household" } })
+
 describe("invites", () => {
 	test("an owner's invite link opens this app's join page and waits in the pending list", async () => {
-		const { fake, seeded, run } = setup()
+		const { fake, seeded, screen, run } = setup()
+		expect(await run("invite_member")).toMatchObject({ ok: false, code: "unavailable" })
+		onHousehold(screen)
 		const result = await run("invite_member")
 		if (!result.ok) throw new Error(result.message)
 		const { inviteUrl } = result.data as { inviteUrl: string }
@@ -64,7 +70,8 @@ describe("invites", () => {
 	})
 
 	test("a member cannot invite; the backend's refusal comes back as copy", async () => {
-		const { run } = setup({ signedInAs: "chris" })
+		const { screen, run } = setup({ signedInAs: "chris" })
+		onHousehold(screen)
 		expect(await run("invite_member")).toMatchObject({
 			ok: false,
 			code: "forbidden",
@@ -133,6 +140,16 @@ describe("members", () => {
 		const { seeded, run, members } = setup()
 		expect(await run("remove_member", { userId: seeded.userIds.mia })).toMatchObject({ ok: true })
 		expect((await members()).map((m) => m.userId)).not.toContain(seeded.userIds.mia)
+	})
+
+	test("the only owner cannot leave, from any surface; nothing changes", async () => {
+		const { run, members } = setup()
+		expect(await run("leave_household")).toMatchObject({
+			ok: false,
+			code: "sole_owner",
+			message: "You're the only owner. Make someone else an owner before you leave.",
+		})
+		expect(await members()).toHaveLength(3)
 	})
 
 	test("a member can leave; the household keeps the rest", async () => {
