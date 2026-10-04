@@ -9,7 +9,7 @@
 // doors; every screen loads on first use.
 import { type ComponentType, lazy, Suspense } from "react"
 import { chatActionList } from "./actions"
-import { callBeganHere, captureChatScope, useChatScopeKeeper, useReceiptStrip } from "./status"
+import { callBeganHere, captureChatScope } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
 import type { ChatRoomProps } from "./ui/ChatRoom"
 import type { PlusAskFieldProps } from "./ui/PlusAskField"
@@ -17,13 +17,12 @@ import type { PlusAskFieldProps } from "./ui/PlusAskField"
 /** Every Chat action, for the catalogue (src/app/catalog.ts). */
 export const chatActions = chatActionList
 
-export type { AskContentProps, ChatRoomProps, PlusAskFieldProps }
-
 /**
  * Plan and Shopping: the receipt just opened from Chat, as the first row of the list:
  * `{strip ? <ReceiptStrip key={strip.id} {...strip} /> : null}` (design-system ReceiptStrip).
  */
-export { useReceiptStrip }
+export { useReceiptStrip } from "./receipt-strip"
+export type { AskContentProps, ChatRoomProps, PlusAskFieldProps }
 
 /**
  * The shell's `open_ask { draft }`: the words go into the Ask draft in place of what was typed,
@@ -39,12 +38,10 @@ export async function seedAskDraft(text: string): Promise<void> {
 /**
  * The shell's ChatScope slot, rendered once inside the session gate: Chat's turns, draft, New chat
  * cut and an opened receipt belong to the signed-in person in their current household, and a
- * sign-out, another person or a household switch drops them.
+ * sign-out, another person or a household switch drops them. Eager and small, from status.ts (the
+ * one file besides the interface and action metadata a lazy room may load up front).
  */
-export function ChatScope() {
-	useChatScopeKeeper()
-	return null
-}
+export { ChatScopeKeeper as ChatScope } from "./status"
 
 /**
  * Voice's hand-back (`BindOptions.onHandBack`, passed by src/app/slots.ts): words a call heard but no

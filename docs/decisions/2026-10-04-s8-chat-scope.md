@@ -10,7 +10,8 @@
   - Chat's page state belongs to a scope: the signed-in person in their current (default)
     household. That covers the live turns and their streams, the Undo state, the draft, the New
     chat cut, an opened receipt strip and the runs a strip undid.
-  - `ChatScope` (a shell slot, rendered once inside the session gate) reads the session and
+  - `ChatScope` (a shell slot, rendered once inside the session gate; `ChatScopeKeeper` in
+    `status.ts`, re-exported by the index) reads the session and
     `useHousehold()` and moves Chat to the new scope when either changes. A sign-out unmounts the
     gate's children before they see it, so the keeper also leaves a listener on the auth port for
     the page: the moment the signed-in person changes or signs out, Chat drops everything.
@@ -43,6 +44,10 @@
     the unscoped keys earlier builds wrote, so a sign-out leaves no draft on the device. Other
     scopes' cuts stay: they are timestamps, and keeping them means a person's New chat survives
     signing out and back in.
+  - The keeper is in the first load, so `status.ts` holds only the scope. What follows it (the
+    store, the draft, the receipt strip) loads with Chat, Plan or Shopping and registers with
+    `followChatScope` when it is first used; until then there is nothing of it to drop. The
+    keeper reads only whether the backend names the person, so no user schema loads up front.
 - Consequence: Anything new Chat keeps on the page or the device must follow the scope
   (`followChatScope`, `scopedKey`), anything that writes Chat state after an await checks it
   first (`captureChatScope`), Chat's own runs go through `runForChat`, and a new Chat action's

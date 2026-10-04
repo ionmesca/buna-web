@@ -5,10 +5,11 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { type ActionResult, type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { useChatPage } from "../data"
+import { readStripUndone, subscribeReceipts } from "../receipt-strip"
 import { type ChatRow, threadRows } from "../rows"
 import type { ChatResult } from "../rules"
 import { bindChatStore, type ChatStore, undoChatRun } from "../session"
-import { followChatScope, readStripUndone, subscribeReceipts } from "../status"
+import { followChatScope } from "../status"
 
 /** The page's store, bound to the runtime's transport (also what ask_buna reaches). */
 export function useChatStore(): ChatStore {

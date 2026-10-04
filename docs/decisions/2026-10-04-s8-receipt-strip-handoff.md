@@ -5,7 +5,8 @@
   an in-place Undo). The rooms (Plan, S3; Shopping, S4) are not S8's, and the shell's store is
   P1's, so S8 cannot draw the strip in them.
 - Decision: Tapping a receipt that opens Plan or Shopping hands `{id, summary, runId, room}` to a
-  tiny store in `src/domains/chat/status.ts` (it loads up front, as check-dist allows). The rooms
+  tiny store in `src/domains/chat/receipt-strip.ts`, which loads with Chat, Plan or Shopping,
+  never up front (the first-load budget, `2026-10-04-int-bundle.md`). The rooms
   call `useReceiptStrip("plan" | "shopping")` from `@/domains/chat` and draw
   `{strip ? <ReceiptStrip key={strip.id} {...strip} /> : null}` as the first row of their list.
   The summary is native's `chipSummary` word for word ("Fri dinner · Lentil curry", "Added
