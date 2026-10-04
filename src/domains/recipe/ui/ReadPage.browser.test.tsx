@@ -60,6 +60,8 @@ function standIn(name: string, calls: Call[], effect: "navigate" | "write" = "wr
 
 const SIBLINGS = [
 	"start_cook",
+	"file_recipes",
+	"unfile_recipes",
 	"set_slot_status",
 	"remove_slot",
 	"swap_slot_alternative",
@@ -118,10 +120,12 @@ const PHONE = { width: 390, height: 844 }
 
 let harness: ReturnType<typeof readHarness>
 const went: string[] = []
+const picked: Array<{ id: string; title: string }> = []
 const back = { label: "Library", href: "/library", go: () => went.push("back") }
 
 beforeEach(async () => {
 	went.length = 0
+	picked.length = 0
 	harness = readHarness()
 	await page.viewport(DESKTOP.width, DESKTOP.height)
 })
@@ -187,11 +191,34 @@ const menuRows = async () => {
 	return items.map((item) => item.textContent?.trim())
 }
 
-test("from the Library the menu offers the recipe's verbs, and Mark as made writes one cook log", async () => {
-	const screen = await open(harness.recipes.stew)
+/** The Library's part of the menu, as its host hands it over: Want to Try and the picker. */
+const filing = (filed = false) => ({
+	trial: () => ({ collectionId: "c_trial", filed }),
+	pickCollections: (recipe: { id: string; title: string }) => picked.push(recipe),
+})
+
+test("from the Library the menu is the card's menu in native order, and Mark as made writes one cook log", async () => {
+	const screen = await open(harness.recipes.stew, { filing: filing() })
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Mark as made" })).toBeVisible()
-	expect(await menuRows()).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
+	// The same rows as a Library card (native RecipeMenu.swift, owner ruling BUN-369).
+	expect(await menuRows()).toEqual([
+		"Add to plan",
+		"Add to Want to Try",
+		"Add to collection",
+		"Mark as made",
+		"Share recipe",
+		"Archive",
+	])
+	// Want to Try files it with the Library's action; Add to collection opens the Library's picker.
+	await page.getByRole("menuitem", { name: "Add to Want to Try" }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["file_recipes", { collectionId: "c_trial", recipeIds: [harness.recipes.stew] }])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	expect(picked).toEqual([{ id: harness.recipes.stew, title: "Lemony chickpea stew" }])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	expect(page.getByRole("group", { name: "This meal" }).elements()).toHaveLength(0)
 	await page.getByRole("menuitem", { name: "Mark as made" }).click()
 	await expect
@@ -221,15 +248,19 @@ const PLANNED = {
 test("from a plan meal the menu puts the meal's verbs above the recipe's, in native order", async () => {
 	const screen = await open(harness.recipes.stew, {
 		plan: PLANNED,
+		filing: filing(true),
 		back: { label: "Plan", href: "/plan", go: () => went.push("back") },
 	})
 	await expect.element(screen.getByText("Today · Dinner")).toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
+	// The recipe's group keeps every verb but the two the meal already says (plan it, mark it made).
 	expect(await menuRows()).toEqual([
 		"I cooked it already",
 		"Skip this meal",
 		"Remove from plan",
+		"In Want to Try",
+		"Add to collection",
 		"Share recipe",
 		"Archive",
 	])

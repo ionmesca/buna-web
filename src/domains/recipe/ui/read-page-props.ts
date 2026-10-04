@@ -1,10 +1,21 @@
 // The Read page's props, apart from the component so its parts can share them without a cycle.
+import type { ReactNode } from "react"
 import type { ReadPlan } from "./read-actions"
 
 export interface ReadBack {
 	label: string
 	href: string
 	go(): void
+}
+
+/** The Library's part of the recipe menu, handed over by the host (Recipe cannot import the
+ *  Library, which reads Recipe): the household's Want to Try for this recipe, and its collection
+ *  picker (opened by `pickCollections`, drawn by the page as `picker`). Without it the menu leaves
+ *  those rows out rather than offering them dead. */
+export interface ReadFiling {
+	trial?(recipeId: string): { collectionId: string; filed: boolean } | undefined
+	pickCollections?(recipe: { id: string; title: string }): void
+	picker?: ReactNode
 }
 
 export interface ReadPageProps {
@@ -25,6 +36,8 @@ export interface ReadPageProps {
 	onClose?(): void
 	/** Swap, when the host can show the meal's alternatives to choose from (Plan's swap drawer). */
 	onSwap?(): void
+	/** Want to Try and Add to collection, when the host carries the Library's (its card menu's). */
+	filing?: ReadFiling
 	/** The clock for "last cooked" (tests pin it). */
 	now?: number
 }

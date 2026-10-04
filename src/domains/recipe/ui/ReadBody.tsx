@@ -89,8 +89,9 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 	)
 }
 
-function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
-	return {
+function menuContext(recipe: Recipe, plan: Props["plan"], filing: Props["filing"]) {
+	const trial = filing?.trial?.(recipe.id)
+	const context: RecipeMenuContext = {
 		recipeId: recipe.id,
 		from: plan ? "plan" : "read",
 		slotId: plan?.slotId,
@@ -100,7 +101,9 @@ function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
 		meal: plan?.meal,
 		archived: recipe.archivedAt !== undefined,
 		sourceUrl: recipe.source?.url ?? recipe.source?.embedUrl,
+		...(trial ? { trial } : {}),
 	}
+	return context
 }
 
 /** The recipe on screen, for the + doors and the C key (Cook), at the stepper's servings. */
@@ -124,6 +127,12 @@ function usePublishRecipe(
 	)
 }
 
+/** Add to collection opens the Library's picker, when the host carries it. */
+const pickerOf = (recipe: Recipe, filing: Props["filing"]) => {
+	const pick = filing?.pickCollections
+	return pick ? { collections: () => pick({ id: recipe.id, title: recipe.title }) } : {}
+}
+
 const remembered = (recipe: Recipe) =>
 	recipe.timesMade > 0 || recipe.feedback.up + recipe.feedback.down > 0
 
@@ -137,14 +146,18 @@ export function ReadBody(props: Props) {
 	usePublishRecipe(recipe, plan, state, missing)
 	const parts: Parts = {
 		model: actions.model,
+		// The Library's picker (a sheet) rides with the menu that opens it.
 		menu: (
-			<RecipeMenu
-				context={menuContext(recipe, plan)}
-				desktop={desktop}
-				trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
-				onOpen={{ share: actions.share }}
-				onLeave={props.onClose ?? props.back?.go}
-			/>
+			<>
+				<RecipeMenu
+					context={menuContext(recipe, plan, props.filing)}
+					desktop={desktop}
+					trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
+					onOpen={{ share: actions.share, ...pickerOf(recipe, props.filing) }}
+					onLeave={props.onClose ?? props.back?.go}
+				/>
+				{props.filing?.picker}
+			</>
 		),
 		header: (
 			<ReadHeader
