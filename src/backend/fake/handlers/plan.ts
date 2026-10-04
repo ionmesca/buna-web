@@ -1,6 +1,7 @@
 // Fake Plan reads (mealSlots:*), shaped like the backend: the calendar reads hydrate recipes, list
-// a slot's dishes only when it has several, and keep alternatives by position. `recipes:list`
-// (lean) and `recipes:search` serve the add-meal picker. The writes live in ./plan-writes.ts.
+// a slot's dishes only when it has several, and keep alternatives by position. The writes live in
+// ./plan-writes.ts. The add-meal picker's `recipes:list` and `recipes:search` are the Library's to
+// fake (docs/owners.md); Plan's tests use `pickerRecipeFakes` from fixtures/household/plan.ts.
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import {
@@ -88,19 +89,4 @@ export const planHandlers: FakeHandlers = {
 	"mealSlots:swapSlotAlternative": swapSlotAlternative,
 	"mealSlots:deleteSlot": deleteSlot,
 	"mealSlots:replaceSlot": replaceSlot,
-	"recipes:list": (ctx: FakeContext, args: { limit?: number }) => {
-		const rows = ctx.db.all("recipes").filter((r) => r.deletedAt === undefined)
-		return {
-			recipes: rows.slice(0, args.limit ?? 50),
-			hasMore: rows.length > (args.limit ?? 50),
-			cursor: null,
-		}
-	},
-	"recipes:search": (ctx: FakeContext, args: { query: string; limit?: number }) => {
-		const needle = args.query.trim().toLowerCase()
-		return ctx.db
-			.all("recipes")
-			.filter((r) => r.deletedAt === undefined && String(r.title).toLowerCase().includes(needle))
-			.slice(0, args.limit ?? 20)
-	},
 }

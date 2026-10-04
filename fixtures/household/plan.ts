@@ -3,6 +3,7 @@
 // week and a dinner party in week three; behind, cooked, skipped and one meal nobody marked.
 // Recipes have no photos on purpose: photoless recipes show their plate.
 import type { FakeDb } from "../../src/backend/fake"
+import type { FakeContext, FakeHandlers } from "../../src/backend/fake/live-queries"
 import type { SeededHousehold } from "./index"
 
 const RECIPES = {
@@ -106,4 +107,24 @@ export function seedPlan(db: FakeDb, { householdId }: SeededHousehold, today: st
 		weekThree: slot(16, "dinner", "accepted", [{ recipe: "lamb" }]),
 	}
 	return { recipes, slots }
+}
+
+/**
+ * Test-local stand-ins for the Library's `recipes:list` (lean) and `recipes:search`, which the
+ * add-meal picker reads. The Library package owns the real fakes (docs/owners.md); Plan's tests
+ * pass these with `createFakeBackend({ handlers: { ...fakeHandlers, ...pickerRecipeFakes } })`.
+ */
+export const pickerRecipeFakes: FakeHandlers = {
+	"recipes:list": (ctx: FakeContext, args: { limit?: number }) => {
+		const rows = ctx.db.all("recipes").filter((r) => r.deletedAt === undefined)
+		const limit = args.limit ?? 50
+		return { recipes: rows.slice(0, limit), hasMore: rows.length > limit, cursor: null }
+	},
+	"recipes:search": (ctx: FakeContext, args: { query: string; limit?: number }) => {
+		const needle = args.query.trim().toLowerCase()
+		return ctx.db
+			.all("recipes")
+			.filter((r) => r.deletedAt === undefined && String(r.title).toLowerCase().includes(needle))
+			.slice(0, args.limit ?? 20)
+	},
 }
