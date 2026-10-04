@@ -1,6 +1,6 @@
 // The Plan's sheets, each opened by state: the meal's sheet from `?meal=`, the add-meal sheet from
-// `?sheet=add-meal&date=&slot=` (preset by the caller, else dinner tonight or tomorrow), and the
-// swap drawer from the screen. A meal that has left the plan closes its sheet.
+// `?sheet=add-meal&date=&slot=&recipe=` (preset by the caller, else dinner tonight or tomorrow; with
+// a recipe, it is chosen), and the swap drawer from the screen. A meal that has left the plan closes its sheet.
 
 import { findMeal } from "../links"
 import type { PlanMeal } from "../rows"
@@ -46,7 +46,10 @@ export function PlanSheets({
 						date: search.date && search.date >= today ? search.date : fallback.date,
 						mealType: search.slot ?? fallback.mealType,
 					}}
-					onClose={() => onSearch({ sheet: undefined, date: undefined, slot: undefined })}
+					recipeId={search.recipe}
+					onClose={() =>
+						onSearch({ sheet: undefined, date: undefined, slot: undefined, recipe: undefined })
+					}
 					onAdded={onAdded}
 				/>
 			) : null}

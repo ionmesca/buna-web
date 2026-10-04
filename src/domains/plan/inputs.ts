@@ -84,5 +84,10 @@ export const openAddMealInput = z
 	.object({
 		date: day.optional(),
 		mealType: mealType.optional(),
+		recipeId: z
+			.string()
+			.min(1)
+			.optional()
+			.describe("Open with this recipe already chosen, so the person picks only the day and meal."),
 	})
 	.strict()

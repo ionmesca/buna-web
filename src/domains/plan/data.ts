@@ -3,10 +3,11 @@
 // back with Retry when a wider window fails. Every query passes local days, because the backend's
 // own default is UTC (native PlanDate).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { api, type Loadable, querySpec, useBackend, useBackendQuery } from "@/backend"
+import { api, type Id, type Loadable, querySpec, useBackend, useBackendQuery } from "@/backend"
 import {
 	calendarHistorySchema,
 	type PickableRecipe,
+	pickableRecipeSchema,
 	recipePageSchema,
 	recipeSearchSchema,
 	upcomingCalendarSchema,
@@ -172,4 +173,17 @@ export function useMealPicker(
 		...browse,
 		data: { recent: cooked, library: browse.data.recipes.filter((r) => !recentIds.has(r._id)) },
 	}
+}
+
+/** The recipe a Read page sent to the add-meal sheet; null when it is gone from the library. */
+export function useChosenRecipe(recipeId: string): Loadable<PickableRecipe | null> {
+	return useBackendQuery(
+		useMemo(
+			() =>
+				querySpec(api.recipes.getById, { id: recipeId as Id<"recipes"> }, (raw) =>
+					raw === null ? null : pickableRecipeSchema.parse(raw),
+				),
+			[recipeId],
+		),
+	)
 }

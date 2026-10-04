@@ -86,7 +86,7 @@ export const openAddMeal = defineAction({
 	name: "open_add_meal",
 	title: "Add a meal",
 	description:
-		"Use when the person wants to choose a recipe or type a quick meal for a day of the plan. Opens the add-meal sheet.",
+		"Use when the person wants to choose a recipe or type a quick meal for a day of the plan, or to put a known recipe on the plan (give its recipeId; they pick the day and meal). Opens the add-meal sheet.",
 	phase: "plan",
 	input: openAddMealInput,
 	effect: "navigate",
