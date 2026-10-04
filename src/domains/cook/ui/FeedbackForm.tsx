@@ -42,7 +42,8 @@ export function FeedbackForm(props: FeedbackFormProps) {
 				onClick={() => onSentiment(on ? null : value)}
 				className={cn(TILE, on ? tint : "bg-muted text-label-secondary hover:bg-fill-press")}
 			>
-				<Icon name={value === "up" ? "thumbsUp" : "thumbsDown"} active={on} size="lg" />
+				{/* Native draws the thumbs as 22 pt type; a web icon's box is 1.3 × its type, so 28 px. */}
+				<Icon name={value === "up" ? "thumbsUp" : "thumbsDown"} active={on} size="chrome" />
 			</button>
 		)
 	}
