@@ -20,7 +20,11 @@
     known stay, and are kept for that person.
   - An answer that lands after Chat moved on touches nothing: a refused send does not put its
     words back, a call's words do not reach the draft, a late Undo marks nothing and New chat
-    does not cut the next room (`captureChatScope`).
+    does not cut the next room (`captureChatScope`). A run Chat starts (`runForChat`: a send, a
+    Use, an Undo) is cancelled if Chat moves on before it leaves, so a first send whose code is
+    still loading never reaches the model for the next household.
+  - A voice call outlives a household switch (S9's), so the keeper notes the scope a call began
+    in, and the words it hands back at its end reach the draft only if Chat is still there.
   - A household read that answers none keeps Chat where it is. The backend answers none for a
     moment after sign-in, before it knows who asks; treating that as "no one" erased the saved
     draft on a first load. A person with truly no household has no Chat to reach, and their
@@ -31,6 +35,7 @@
     scopes' cuts stay: they are timestamps, and keeping them means a person's New chat survives
     signing out and back in.
 - Consequence: Anything new Chat keeps on the page or the device must follow the scope
-  (`followChatScope`, `scopedKey`), and anything that writes Chat state after an await checks it
-  first (`captureChatScope`). A household switch in another tab drops this tab's Chat too.
+  (`followChatScope`, `scopedKey`), anything that writes Chat state after an await checks it
+  first (`captureChatScope`), and Chat's own runs go through `runForChat`. Whether a live call
+  should end when the household changes is voice's call (S9), not Chat's. A household switch in another tab drops this tab's Chat too.
   For the web rebuild: the same rule applies wherever Chat state outlives a route.

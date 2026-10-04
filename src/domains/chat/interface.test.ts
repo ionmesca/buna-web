@@ -3,7 +3,7 @@
 import { expect, test } from "vitest"
 import { createChatDraft, handBack, sharedChatDraft } from "./draft"
 import { handBackToDraft } from "./index"
-import { enterChatScope } from "./status"
+import { enterChatScope, noteVoiceCall } from "./status"
 
 test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
 	const draft = createChatDraft()
@@ -89,6 +89,25 @@ test("words a call heard in one household never land in the next one's draft", a
 	await settled()
 	expect(sharedChatDraft().get()).toBe("")
 	handBackToDraft("add lemons")
+	await settled()
+	expect(sharedChatDraft().get()).toBe("add lemons")
+})
+
+test("a call that began in one household hands nothing to the next one's draft, even ending after the switch", async () => {
+	const settled = () => new Promise((resolve) => setTimeout(resolve, 10))
+	const kitchen = { ...ana, household: "households_kitchen_2" }
+	enterChatScope(kitchen)
+	sharedChatDraft().clear()
+	noteVoiceCall(true)
+	enterChatScope({ ...kitchen, household: "households_allotment_2" })
+	handBackToDraft("Remind me to buy basil")
+	noteVoiceCall(false)
+	await settled()
+	expect(sharedChatDraft().get()).toBe("")
+	// The next call, begun here, hands its words back as before.
+	noteVoiceCall(true)
+	handBackToDraft("add lemons")
+	noteVoiceCall(false)
 	await settled()
 	expect(sharedChatDraft().get()).toBe("add lemons")
 })

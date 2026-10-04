@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "reac
 import { useRunner } from "@/actions"
 import { type AuthPort, useBackend, useSession } from "@/backend"
 import { useHousehold } from "@/domains/household"
+import { useVoiceStatus } from "@/domains/voice"
 
 /** One person in one household, or no one (signed out). */
 export type ChatScope = { user: string; household: string } | null
@@ -41,6 +42,21 @@ export function captureChatScope(): () => boolean {
 	const at = scope
 	return () => scope === at
 }
+
+/** The scope a live voice call began in, or null while no call is up. */
+let call: { at: ChatScope | undefined } | null = null
+
+/** The keeper's note that a voice call is up (true) or over (false). */
+export function noteVoiceCall(calling: boolean): void {
+	if (!calling) call = null
+	else call ??= { at: scope }
+}
+
+/**
+ * Whether words a call heard belong in Chat now: the call began in this scope (or before the page
+ * knew who was here). A call outlives a household switch; its words stay behind with it.
+ */
+export const callBeganHere = (): boolean => !call || call.at === undefined || call.at === scope
 
 /** What a scope change must reset (the live store, the draft); returns the way to stop. */
 export function followChatScope(follower: (next: ChatScope) => void): () => void {
@@ -111,6 +127,8 @@ export function useChatScopeKeeper(): void {
 	const session = useSession()
 	const household = useHousehold()
 	useLayoutEffect(() => dropOnSignOut(auth), [auth])
+	const calling = useVoiceStatus().state !== "idle"
+	useLayoutEffect(() => noteVoiceCall(calling), [calling])
 	const user = session.status === "signedIn" ? session.user.id : null
 	const householdId = household.status === "ready" ? (household.data?.id ?? null) : undefined
 	useLayoutEffect(() => {

@@ -9,7 +9,7 @@
 // doors; every screen loads on first use.
 import { type ComponentType, lazy, Suspense } from "react"
 import { chatActionList } from "./actions"
-import { captureChatScope, useChatScopeKeeper, useReceiptStrip } from "./status"
+import { callBeganHere, captureChatScope, useChatScopeKeeper, useReceiptStrip } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
 import type { ChatRoomProps } from "./ui/ChatRoom"
 import type { PlusAskFieldProps } from "./ui/PlusAskField"
@@ -49,7 +49,9 @@ export function ChatScope() {
  * request carried go into the Ask draft. The draft loads with Chat, not with this file.
  */
 export function handBackToDraft(words: string): void {
-	// Heard in this scope: if Chat moves on before the draft loads, the words go with the old one.
+	// Words from a call begun with someone else or in another household stay with that call; and if
+	// Chat moves on before the draft loads, the words go with the old scope.
+	if (!callBeganHere()) return
 	const stillHere = captureChatScope()
 	void import("./draft").then((m) => {
 		if (stillHere()) m.handBack(m.sharedChatDraft(), words)

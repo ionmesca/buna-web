@@ -3,7 +3,13 @@
 // and persists them like the backend's chat worker, the app's real runner and catalogue, and the
 // providers a Chat surface needs. Nothing here reaches a network. The Chat package owns this file.
 import type { ReactNode } from "react"
-import { type Ack, ActionsProvider, createRunner, type Runner } from "../../src/actions"
+import {
+	type Ack,
+	ActionsProvider,
+	createRegistry,
+	createRunner,
+	type Runner,
+} from "../../src/actions"
 import { registry } from "../../src/app/catalog"
 import { BackendProvider, type BackendRuntime, type ChatTransport } from "../../src/backend"
 import {
@@ -36,6 +42,8 @@ export interface ChatWorldOptions {
 	signals?: Array<{ id: string; kind: string; message: string; suggestedPrompt: string }>
 	/** Where in-app links go (default: recorded, not followed). */
 	navigate?: (to: string) => void
+	/** ask_buna's code loads only once this settles (a slow network on a first send). */
+	askLoads?: Promise<unknown>
 }
 
 export interface ChatWorld {
@@ -79,8 +87,17 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 	}
 	const screen = createScreenContext()
 	const acks: Ack[] = []
+	const { askLoads } = options
 	const runner = createRunner({
-		registry,
+		registry: askLoads
+			? createRegistry(
+					registry
+						.list()
+						.map((def) =>
+							def.name === "ask_buna" ? { ...def, load: () => askLoads.then(def.load) } : def,
+						),
+				)
+			: registry,
 		client: fake.client,
 		screen,
 		clock,

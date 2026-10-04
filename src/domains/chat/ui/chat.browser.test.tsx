@@ -518,6 +518,33 @@ describe("Chat", () => {
 			await expect.element(field).toHaveValue("")
 			expect(storedWith("Something only Ana asks")).toEqual([])
 		})
+
+		test("a send whose code is still loading when Ana switches household is never sent", async () => {
+			let release = () => {}
+			const askLoads = new Promise<void>((resolve) => {
+				release = resolve
+			})
+			const sent: string[] = []
+			const transport: ChatTransport = {
+				send: (request) => {
+					sent.push(request.message)
+					return new Promise(() => {})
+				},
+			}
+			const { world } = await mount({ transport, askLoads }, surfaces)
+			const switchHousehold = allotment(world)
+			const field = page.getByRole("textbox", { name: "Ask Buna" })
+			await userEvent.fill(field, "Something only Ana asks")
+			await userEvent.keyboard("{Enter}")
+			await expect.element(field).toHaveValue("")
+			await switchHousehold()
+			await world.settle()
+			release()
+			await new Promise((resolve) => setTimeout(resolve, 200))
+			expect(sent, "nothing reaches the model for the new household").toEqual([])
+			await expect.element(said("Something only Ana asks")).not.toBeInTheDocument()
+			await expect.element(field).toHaveValue("")
+		})
 	})
 
 	test("Use puts a suggestion on the plan and the card says so, not a toast", async () => {

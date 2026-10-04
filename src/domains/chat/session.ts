@@ -107,6 +107,13 @@ function refusal(turn: LiveTurn, end: ChatTurnEnd): SendAnswer {
 	return { admitted: false, code, message, outcome: admitted ? "unknown" : "rejected" }
 }
 
+const NOT_SENT: SendAnswer = {
+	admitted: false,
+	code: "cancelled",
+	message: "Nothing was sent.",
+	outcome: "not_sent",
+}
+
 /** A turn dropped while it streamed (Chat moved to someone else): its send answers, quietly. */
 const dropped = (end: ChatTurnEnd): SendAnswer => ({
 	admitted: false,
@@ -192,6 +199,8 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 			return () => listeners.delete(listener)
 		},
 		send(message, clientTurnId, signal) {
+			// Cancelled before it left (Chat moved on while the action loaded): nothing is sent.
+			if (signal?.aborted) return Promise.resolve(NOT_SENT)
 			const controller = new AbortController()
 			signal?.addEventListener("abort", () => controller.abort(), { once: true })
 			controllers.set(clientTurnId, controller)

@@ -2,13 +2,13 @@
 // chat store bound to the runtime's transport, the durable thread, the rows to draw, and the acts,
 // each through the runner (ask_buna, stop_reply, undo_run, accept_recommendation, new_chat).
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { useRunner } from "@/actions"
+import { type ActionResult, type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { useChatPage } from "../data"
 import { type ChatRow, threadRows } from "../rows"
 import type { ChatResult } from "../rules"
 import { bindChatStore, type ChatStore, undoChatRun } from "../session"
-import { readStripUndone, subscribeReceipts } from "../status"
+import { followChatScope, readStripUndone, subscribeReceipts } from "../status"
 
 /** The page's store, bound to the runtime's transport (also what ask_buna reaches). */
 export function useChatStore(): ChatStore {
@@ -89,6 +89,26 @@ export function reached(store: ChatStore, result: { ok: boolean; operationId: st
 	return result.ok || store.read().turns.some((turn) => turn.clientTurnId === result.operationId)
 }
 
+/**
+ * Runs an action for Chat, tied to Chat's scope: if Chat moves to someone else or another household
+ * before the run is sent (its code may still be loading on a first send), it is cancelled and
+ * nothing leaves. Once it has resolved, the tie lets go.
+ */
+export async function runForChat(
+	runner: Runner,
+	name: string,
+	input: unknown,
+	options: Parameters<Runner["run"]>[2],
+): Promise<ActionResult> {
+	const tie = new AbortController()
+	const untie = followChatScope(() => tie.abort())
+	try {
+		return await runner.run(name, input, { ...options, signal: tie.signal })
+	} finally {
+		untie()
+	}
+}
+
 export interface ChatActs {
 	/** True once the words are in the thread (sent, or failed there with a retry). */
 	send(message: string): Promise<boolean>
@@ -109,7 +129,7 @@ export function useChatActs(store: ChatStore): ChatActs {
 	const runner = useRunner()
 	const run = useCallback(
 		(name: string, input: unknown, operationId?: string) =>
-			runner.run(name, input, {
+			runForChat(runner, name, input, {
 				source: "pointer",
 				shownIn: "chat",
 				...(operationId ? { operationId } : {}),
