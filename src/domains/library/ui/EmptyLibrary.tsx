@@ -13,14 +13,14 @@ export function EmptyLibrary({ onImport }: { onImport(mode: ImportMode): void })
 			title="Bring a recipe you love"
 			message="Paste a link or tell it the recipe. Your book lives here, and the agent plans from it."
 			action={
-				<div className="flex w-full max-w-xs flex-col gap-sm">
-					<Button variant="affirmative" onClick={() => onImport("link")}>
+				<div className="flex w-[min(calc(100vw-4*var(--spacing-lg)),22rem)] flex-col gap-sm">
+					<Button variant="affirmative" className="w-full" onClick={() => onImport("link")}>
 						Paste a link
 					</Button>
-					<Button variant="ordinary" onClick={() => onImport("many")}>
+					<Button variant="ordinary" className="w-full" onClick={() => onImport("many")}>
 						Paste many at once
 					</Button>
-					<Button variant="quiet" onClick={() => onImport("text")}>
+					<Button variant="ordinary" className="w-full" onClick={() => onImport("text")}>
 						No link? Tell it to me
 					</Button>
 				</div>
