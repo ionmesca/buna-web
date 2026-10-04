@@ -7,9 +7,15 @@
 
 import { defineAction } from "@/actions"
 import { endVoiceInput, muteVoiceInput, silenceVoiceInput, talkToBunaInput } from "./inputs"
+import { voiceSurface } from "./status"
 import { voiceEnabled } from "./switch"
 
 const available = () => voiceEnabled()
+
+/** End, mute and silence apply only while a call is up (connecting, live, failing or closing), so
+ *  the palette never offers them with no call (POL F82). */
+const CALL_UP = new Set(["connecting", "live", "error", "ending"])
+const inCall = () => voiceEnabled() && CALL_UP.has(voiceSurface.get().status.state)
 
 export const talkToBuna = defineAction({
 	name: "talk_to_buna",
@@ -39,7 +45,7 @@ export const endVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: inCall,
 	load: () => import("../handlers/end-voice"),
 })
 
@@ -55,7 +61,7 @@ export const muteVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: inCall,
 	load: () => import("../handlers/mute-voice"),
 })
 
@@ -71,6 +77,6 @@ export const silenceVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: inCall,
 	load: () => import("../handlers/silence-voice"),
 })
