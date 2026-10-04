@@ -16,6 +16,7 @@ import { planActions } from "@/domains/plan"
 import { seedHousehold } from "../../../fixtures/household"
 import { cookFixtureHandlers, seedCook } from "../../../fixtures/household/cook"
 import { cookActions } from "./index"
+import { addDays } from "./rules"
 
 function setup(handlers: FakeHandlers = {}) {
 	const fake = createFakeBackend({
@@ -219,6 +220,21 @@ describe.skipIf(!planBuilt)("a cook of a planned meal", () => {
 		)
 		expect(result).toMatchObject({ ok: true })
 		expect(dish(curryNight, cook.dishes.rice)?.status).toBe("cooked")
+	})
+
+	test("a meal from Plan's History, weeks back, still cooks", async () => {
+		const { fake, runner, cook, dish } = setup()
+		const old = fake.db.insert("mealSlots", {
+			date: addDays(cook.today, -44),
+			mealType: "dinner",
+			status: "accepted",
+			dishes: [{ dishId: "dish_old", recipeId: cook.recipes.rice, status: "accepted" }],
+		})
+		const result = await runner.run(
+			...finish({ recipeId: cook.recipes.rice, slotId: old, dishId: "dish_old" }),
+		)
+		expect(result).toMatchObject({ ok: true })
+		expect(dish(old, "dish_old")?.status).toBe("cooked")
 	})
 
 	test("a lost feedback answer is retried without cooking the dish a second time", async () => {

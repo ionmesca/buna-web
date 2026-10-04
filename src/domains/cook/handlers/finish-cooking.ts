@@ -38,12 +38,17 @@ const GONE: Done = {
 	message: "That dish is no longer on the plan, so it wasn't marked cooked.",
 }
 
-/** The meal as it stands now. There is no by-id read: two weeks back to the end of the horizon. */
+/** How far back a cook can start from: Plan's History shows 45 days, each with Start cooking. */
+const HISTORY_DAYS = 45
+/** How far ahead Plan's horizon reaches. */
+const HORIZON_DAYS = 182
+
+/** The meal as it stands now. There is no by-id read: Plan's History to the end of the horizon. */
 async function readMeal(ctx: ActionContext, slotId: string) {
 	const today = localDay(Date.now())
 	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, {
-		from: addDays(today, -14),
-		to: addDays(today, 182),
+		from: addDays(today, -HISTORY_DAYS),
+		to: addDays(today, HORIZON_DAYS),
 	})
 	return upcomingCalendarSchema.parse(raw).slots.find((slot) => slot._id === slotId)
 }
