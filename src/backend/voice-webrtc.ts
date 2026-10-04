@@ -101,16 +101,22 @@ class WebRtcTransport implements VoiceTransport {
 		const getUserMedia =
 			this.options.getUserMedia ??
 			((c: MediaStreamConstraints) => navigator.mediaDevices.getUserMedia(c))
+		let stream: MediaStream
 		try {
-			this.stream = await getUserMedia({
+			stream = await getUserMedia({
 				audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
 			})
 		} catch (error) {
 			throw micProblem(error)
 		}
-		const mic = this.track()
-		if (!mic) throw new MicError("micNotFound")
+		const mic = stream.getAudioTracks()[0]
+		// A call ended while the permission prompt was open: the late grant must not leave the mic on.
+		if (this.closed || !mic) {
+			for (const t of stream.getTracks()) t.stop()
+			throw this.closed ? new Error(CLOSED_WHILE_CONNECTING) : new MicError("micNotFound")
+		}
 		mic.enabled = false
+		this.stream = stream
 	}
 
 	async connect(exchangeOffer: (sdp: string) => Promise<string>): Promise<void> {

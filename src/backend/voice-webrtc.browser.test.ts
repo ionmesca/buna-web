@@ -229,6 +229,19 @@ describe("WebRTC transport against a loopback GPT-Live", () => {
 		expect(exchange).not.toHaveBeenCalled()
 	})
 
+	test("a call ended while the permission prompt is open releases the mic once it is granted", async () => {
+		const mic = await tone(440)
+		let grant: (stream: MediaStream) => void = () => {}
+		const transport = createWebRtcTransport({
+			getUserMedia: () => new Promise<MediaStream>((resolve) => (grant = resolve)),
+		})
+		const opening = transport.openMic()
+		transport.close()
+		grant(mic)
+		await expect(opening).rejects.toThrow("closed while connecting")
+		expect(mic.getAudioTracks().every((t) => t.readyState === "ended")).toBe(true)
+	})
+
 	test("microphone refusals map to the native reasons", async () => {
 		const cases: Array<[string, string]> = [
 			["NotAllowedError", "micBlocked"],
