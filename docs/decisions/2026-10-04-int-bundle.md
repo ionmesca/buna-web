@@ -1,0 +1,72 @@
+# The first load has a 220 KB budget, and how domains stay out of it
+
+- Date: 2026-10-04 (INT bundle, for the Lead and every screen package)
+- Context: PLAN INT asks for a first load (index.html's entry script plus every modulepreload,
+  gzip -9) of at most 220 KB, with Cook, Voice, Chat, Settings and Onboarding lazy. On
+  `release/web-v1` at d8c9328 it was 427.6 KB in 40 files: the catalogue imports every domain's
+  index for its action metadata, and each index re-exported its screens, so every screen, the
+  whole icon catalogue, the doodles, Base UI's overlays, motion and cmdk loaded before the app
+  could start. S4 had found the cause (`2026-10-04-s4-entry-bundle.md`).
+- Decision: seven changes, each measured, plus a rule that keeps the result.
+
+  | Change | First load (gzip -9, Bun) |
+  |---|---|
+  | Before (d8c9328) | 427.6 KB, 40 files |
+  | `"sideEffects": ["*.css", "./src/main.tsx"]` in package.json: an index's unused re-exports drop | 346.6 KB |
+  | Shell parts closed at first paint load after it (`src/shell/deferred.tsx`): palette (cmdk), Shortcuts sheet, phone Ask sheet and + sheet, desktop + popover, confirm dialog, toast host (with AckBar's motion) | 239.1 KB |
+  | The first chunk carries only the nine icons the frame draws (`first-paint.gen.ts`); `<Icon>` loads the catalogue as soon as it runs | 223.8 KB |
+  | One `framework` chunk for the packages the app cannot start without (same modules, fewer files compressing on their own) | 220.9 KB |
+  | The no-household recovery screen loads when the gate needs it (it pulled the form primitives in) | 211.1 KB |
+  | After S5 and S8 merged | 336.6 KB |
+  | `libraryScreens` became a namespace of re-exports (`export * as`), not an object built in the index | 218.1 KB, 33 files |
+
+  `check-dist` gained `initial-js-budget`: the sum must stay at or under `INITIAL_JS_BUDGET`
+  (220 KB, one constant in `scripts/check-dist.ts`), and a failure names the largest chunks and
+  the packages or app folders inside them (shared out by source map). It prints the size on success.
+
+  What the first load holds now: React DOM about 60 KB, zod 26, cn 21 (both attributions inflated
+  by sharing one chunk), Convex 19, the router 21, better-auth 8, then the shell, the backend glue,
+  the session gate, every domain's action metadata and the sidebar slots (about 57 KB together).
+
+- The pattern every package follows (S5, S8 and later work):
+  1. A domain's `index.ts` is in the first load, because the catalogue imports it. It only
+     re-exports: `export { X } from "./ui/X"`, or `export * as xScreens from "./screens"` where
+     `screens.ts` holds nothing but re-exports. An object, wrapper or HOC built in the index makes
+     everything it names part of the first load (`libraryScreens` cost 118 KB this way).
+  2. Route files import the screen through the index as before; TanStack's `autoCodeSplitting`
+     puts each route in its own chunk, and the screen follows it there.
+  3. A slot drawn at first paint (`ShoppingCount`, `SidebarCollections`, `SetupPill`) stays small
+     and imports no screen. A slot that is not (`AskContent`, `PlusAskField`, Voice's host) is a
+     `lazy()` component exported by the index (Chat and Voice do this).
+  4. A shell part closed at first paint goes through `deferred()` and is listed in
+     `src/shell/after-paint.ts`, so the idle preload covers it. A part with a visible trigger takes
+     a placeholder that draws the same trigger with the same press (the sidebar +).
+  5. An icon the frame (`src/shell`) names is added to `FIRST_PAINT_ICONS` in
+     `scripts/tokens/icons.generator.ts`; `icons.test.ts` fails until it is.
+  6. When `check-dist` fails the budget, read its contributor list first: a screen-sized package
+     or folder in it is a leak through an index, not a reason to raise the budget.
+
+- Consequence:
+  - Every public page (sign-in, claim, join, a shared list) starts on 218 KB instead of 428. In a
+    throttled run (about 200 KB/s, 150 ms RTT, 4x CPU, fake backend) the sign-in page drew at
+    2.6 s instead of 3.5 s.
+  - Landing on Plan downloads the first load, then Plan's route chunks (about 154 KB) and the
+    icon catalogue (17 KB) in a second wave as the router resolves the route, a little less in
+    total than before (about 381 KB against 426). In the same throttled run the frame drew at
+    3.59 s against 3.53 s, and the full list at 4.15 s against 4.14 s: even, within noise. Nothing
+    flashes: the timeline is blank, then the frame with the title and its loading line, then the
+    rows, as before, and no icon is ever drawn as an empty box.
+  - A closed overlay opened before the page went idle waits for its chunk on that first open
+    (milliseconds on a local network). A keyboard-opened + popover in that window mounts open,
+    without its enter motion; after the idle preload everything behaves exactly as before.
+  - An acknowledgement that arrives before the toast host has loaded waits for it; a newer one,
+    or its run's dismiss, drops the older one (one at a time, as before).
+  - Headroom is 1.9 KB. Next levers, largest first, none taken tonight: `cn build` (the same
+    package's build-time tables instead of compiling the merge config in the browser; an estimated
+    5 to 8 KB and a faster start, but class names built at runtime must be safelisted); a landing
+    route preload (a small inline script in index.html that adds modulepreload links for the
+    current URL's route chunks, so Plan's second wave starts with the first; it does not change
+    the budget, it removes the waterfall); the chat transport created on first use (about 1 KB);
+    the Shopping count reading the count without the aisle table (about 2 KB). `LazyMotion` is no
+    longer needed for the budget (motion is not in the first load) but would shrink Plan's and
+    Cook's chunks.
