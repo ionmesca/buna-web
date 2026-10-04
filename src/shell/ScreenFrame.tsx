@@ -57,7 +57,10 @@ function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
 			<div
 				className={cn(
 					"sticky top-0 z-10 flex h-(--bar-secondary) items-center gap-xs px-xs pt-[env(safe-area-inset-top)]",
-					past && "material-chrome",
+					// Scrolled rows go under the page's own cream, not the card-white chrome: native's
+					// header veil holds near-opaque (a faint ghost at most) and closes fully under Reduce
+					// Transparency, which is the warm material (cream 94% over blur; solid when reduced).
+					past && "material-sheet",
 				)}
 			>
 				{back ? (
