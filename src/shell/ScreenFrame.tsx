@@ -90,7 +90,8 @@ function MobileScreen({ title, actions, back, avatar = true, children }: ScreenF
 					</span>
 				)}
 			</div>
-			<div className="flex items-center gap-sm px-lg pb-sm">
+			{/* At least the avatar's height, so a title sits at the same place with or without it. */}
+			<div className="flex min-h-[calc(var(--touch-target)+var(--spacing-sm))] items-center gap-sm px-lg pb-sm">
 				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
 				{actions}
 				{back || !avatar ? null : <Avatar />}
