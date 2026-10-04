@@ -9,22 +9,16 @@ import { CopyField } from "./copy"
 import { Lede } from "./parts"
 import { Loaded } from "./states"
 
-function StatusPill({ set, covered }: { set: boolean; covered?: string }) {
-	if (covered)
-		return (
-			<span className="flex shrink-0 items-center gap-xs rounded-capsule bg-success-surface px-sm py-0.5 text-caption text-success-ink">
-				<Icon name="done" active />
-				{covered}
-			</span>
-		)
-	return set ? (
+/** What the server says about the key itself: set, not set, or (when it reports two together) unknown. */
+function StatusPill({ state }: { state: KeyCard["state"] }) {
+	return state === "set" ? (
 		<span className="flex shrink-0 items-center gap-xs rounded-capsule bg-success-surface px-sm py-0.5 text-caption text-success-ink">
 			<Icon name="done" active />
 			Set on the server
 		</span>
 	) : (
 		<span className="shrink-0 rounded-capsule bg-muted px-sm py-0.5 text-caption text-label-secondary">
-			Not set
+			{state === "unknown" ? "Unknown" : "Not set"}
 		</span>
 	)
 }
@@ -43,7 +37,7 @@ function KeyCardView({ card }: { card: KeyCard }) {
 					</h3>
 					<p className="text-subtitle text-label-secondary text-pretty">{card.job}</p>
 				</div>
-				<StatusPill set={card.set} covered={card.covered?.pill} />
+				<StatusPill state={card.state} />
 			</div>
 			<p className="flex flex-wrap items-center gap-xs text-subtitle text-label-secondary">
 				<span>Unlocks</span>
@@ -58,8 +52,8 @@ function KeyCardView({ card }: { card: KeyCard }) {
 			</p>
 			<div className="flex flex-col gap-sm">
 				<p className="text-subtitle text-label-secondary text-pretty">
-					{card.covered
-						? card.covered.line
+					{card.line
+						? card.line
 						: card.set
 							? `From ${card.envName} in your Convex deployment. To change it, run this where you deployed Buna.`
 							: "Run this where you deployed Buna, with your key in place of the placeholder."}

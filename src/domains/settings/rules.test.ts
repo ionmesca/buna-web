@@ -124,16 +124,18 @@ describe("key cards (status only)", () => {
 			],
 		)
 	})
-	test("with OpenAI set, the OpenRouter card says Ask Buna runs, not that its own key is set", () => {
+	test("with OpenAI set, the OpenRouter card says its own key is unknown, and that Ask Buna is on", () => {
+		// The server reports OpenRouter and OpenAI together, so with OpenAI set this key could be
+		// either. The badge describes the key, like its siblings; the line says what runs.
 		const both = { ...status, agentKeySet: true, voiceKeySet: true }
 		const [agent] = keyCards(both)
-		expect(agent).toMatchObject({ id: "agent", set: false, covered: { pill: "Ask Buna is on" } })
+		expect(agent).toMatchObject({ id: "agent", set: false, state: "unknown" })
+		expect(agent?.line).toMatch(/^Ask Buna is on, using your OpenAI key\./)
 		expect(keyCards({ ...status, agentKeySet: true, voiceKeySet: false })[0]).toMatchObject({
 			set: true,
+			state: "set",
 		})
-		expect(
-			keyCards({ ...status, agentKeySet: true, voiceKeySet: false })[0]?.covered,
-		).toBeUndefined()
+		expect(keyCards({ ...status, agentKeySet: false })[0]).toMatchObject({ state: "not-set" })
 	})
 	test("email is its own card, with the sender and the live switch the backend also needs", () => {
 		const card = emailCard(status)
