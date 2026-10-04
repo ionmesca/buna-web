@@ -16,11 +16,12 @@ import {
 	seedFirstSession,
 	seedHouseholdRecipes,
 } from "../../../fixtures/household/onboarding"
+import { onboardingTestHandlers } from "../../../fixtures/household/onboarding-fakes"
 import { firstPlanTurnSpec, onboardingStateSpec } from "./data"
 import { onboardingActions } from "./index"
 
 function setup() {
-	const fake = createFakeBackend()
+	const fake = createFakeBackend({ handlers: onboardingTestHandlers })
 	const household = seedFirstSession(fake.db)
 	const runner = createRunner({
 		registry: createRegistry([...onboardingActions, undoRun]),

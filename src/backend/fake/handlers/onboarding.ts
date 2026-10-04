@@ -1,9 +1,8 @@
-// Fake first plan, shaped like the backend's: agent/onboarding.ts (getState, submitStructuredTurn),
-// agent/proposals.ts acceptRecommendation (idempotent per card; the dinner's groceries reach the
-// active list), and agent/chat.ts listMessages (where the cards are read back). One household per
-// fake, as everywhere in the fake. Tables use the backend's names so other packages' fakes read the
-// same rows. The context documents and counts it leans on are in onboarding-context.ts.
-import { ConvexError } from "convex/values"
+// Fake first plan, shaped like the backend's: agent/onboarding.ts (getState, submitStructuredTurn)
+// and catalog.ts stats. One household per fake, as everywhere in the fake. Tables use
+// the backend's names so other packages' fakes read the same rows (Chat's messages, the Plan's
+// slots, the Shopping list). What onboarding borrows from other owners is test-local
+// (fixtures/household/onboarding-fakes.ts).
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -153,59 +152,6 @@ function submitStructuredTurn(ctx: FakeContext, args: QuickSet) {
 	return { enabled: true, runId, reply, results, quickSet: quick }
 }
 
-/** The accepted dinner's groceries land on the active list, as the backend's shopping sync does. */
-function addGroceries(ctx: FakeContext, recipe: FakeDoc) {
-	let list = ctx.db.all("shoppingLists").find((row) => row.status !== "done")
-	if (!list) list = ctx.db.get(ctx.db.insert("shoppingLists", { status: "active" })) as FakeDoc
-	for (const item of (recipe.ingredients as Array<{ raw: string }> | undefined) ?? [])
-		ctx.db.insert("shoppingItems", {
-			listId: list._id,
-			name: item.raw,
-			checked: false,
-			recipeSources: [{ recipeId: recipe._id, recipeTitle: recipe.title }],
-		})
-}
-
-function markCardAccepted(ctx: FakeContext, recommendation: FakeDoc) {
-	const message = ctx.db
-		.all("agentChatMessages")
-		.find((row) => row.runId === recommendation.runId && row.role === "assistant")
-	if (!message) return
-	const results = (message.results as Array<Record<string, unknown>>).map((card) =>
-		card.id === recommendation._id ? { ...card, state: "accepted" } : card,
-	)
-	ctx.db.patch(message._id, { results })
-}
-
-function acceptRecommendation(
-	ctx: FakeContext,
-	args: { recommendationId: string; date?: string; mealType?: string },
-) {
-	const row = ctx.db.get(args.recommendationId)
-	if (!row) throw new ConvexError({ error: "recommendation_not_found" })
-	if (row.status === "accepted") return { runId: row.acceptedRunId, applied: [] }
-	if (row.status !== "recommended")
-		throw new ConvexError({ error: "recommendation_not_acceptable" })
-	const recipe = ctx.db.get(String(row.recipeId))
-	if (!recipe || recipe.deletedAt !== undefined)
-		throw new ConvexError({ error: "recipe_not_found" })
-	const date = args.date ?? String(row.intendedDate)
-	const mealType = args.mealType ?? String(row.intendedMealType ?? "dinner")
-	const runId = nextRun("accept")
-	const slotId = ctx.db.insert("mealSlots", {
-		date,
-		mealType,
-		status: "accepted",
-		recipeId: recipe._id,
-		title: recipe.title,
-	})
-	ctx.db.patch(row._id, { status: "accepted", acceptedRunId: runId, acceptedSlotId: slotId })
-	markCardAccepted(ctx, row)
-	addGroceries(ctx, recipe)
-	const summary = `${mealType} ${date}: ${String(recipe.title)}`
-	return { runId, applied: [{ summary, kind: "plan_slot", date, mealType, slotId }] }
-}
-
 export const onboardingHandlers: FakeHandlers = {
 	"agent/onboarding:getState": (ctx: FakeContext) => {
 		const profile = ctx.db.all("agentOnboardingProfiles")[0]
@@ -223,22 +169,9 @@ export const onboardingHandlers: FakeHandlers = {
 		}
 	},
 	"agent/onboarding:submitStructuredTurn": submitStructuredTurn,
-	"agent/proposals:acceptRecommendation": acceptRecommendation,
-	"agent/chat:listMessages": (ctx: FakeContext, args: { limit?: number }) => {
-		const rows = [...ctx.db.all("agentChatMessages")].sort(
-			(a, b) => Number(a.createdAt) - Number(b.createdAt),
-		)
-		return {
-			messages: rows.slice(-(args.limit ?? 100)).map((row) => ({
-				id: row._id,
-				role: row.role,
-				content: row.content,
-				results: row.results ?? [],
-				appliedActions: row.appliedActions ?? [],
-				runId: row.runId,
-				model: row.model,
-				createdAt: row.createdAt,
-			})),
-		}
-	},
+	"catalog:stats": (ctx: FakeContext) => ({
+		total: ctx.db
+			.all("catalogEntries")
+			.filter((row) => row.status === "approved" && row.mealType === "dinner").length,
+	}),
 }
