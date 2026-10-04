@@ -69,6 +69,12 @@
     a frame later, so its first open keeps the enter motion. Measured against `release/web-v1` in
     the same build mode: the + popover, the phone + and Ask sheets, the Shortcuts sheet, the
     palette and a toast open on the same curves, early and after idle.
+  - A screen draws its icons from the catalogue, so the root route's loader waits for it
+    (`src/routes/__root.tsx`): no route renders an icon-only control empty. The catalogue is asked
+    for before any route chunk and is far smaller, so in the throttled run the frame still drew at
+    3.8 s against the release's 3.9 s; only a catalogue artificially slower than the route chunks
+    holds the page. A failed catalogue never holds it (the loader swallows the failure; icons fill
+    in on the retry).
   - A chunk that fails to load (offline, a flaky network) is asked for again while wanted; Safari
     fetches it again, but Chromium remembers a failed module fetch until reload, so there a closed
     overlay stays unavailable until the page reloads (the router reloads once for a failed route
