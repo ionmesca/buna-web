@@ -4,6 +4,7 @@ import { changeLogHandlers } from "./change-log"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
 import { onboardingHandlers } from "./onboarding"
+import { onboardingContextHandlers } from "./onboarding-context"
 import { sessionHandlers } from "./session"
 import { settingsHandlers } from "./settings"
 import { shoppingHandlers } from "./shopping"
@@ -12,6 +13,7 @@ import { voiceHandlers } from "./voice"
 export const fakeHandlers: FakeHandlers = {
 	...changeLogHandlers,
 	...onboardingHandlers,
+	...onboardingContextHandlers,
 	...sessionHandlers,
 	...householdHandlers,
 	...householdInviteHandlers,
