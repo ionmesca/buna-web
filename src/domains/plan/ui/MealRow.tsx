@@ -77,6 +77,9 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	)
 }
 
+/** How long after a change its row still pulls itself into view. */
+const FRESH_MS = 2000
+
 const Suggested = ({ className }: { className?: string }) => (
 	<span
 		className={cn(
@@ -140,9 +143,10 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 	)
 	const label = spokenRow(row, host.today, withDay)
 	const ref = useRef<HTMLDivElement>(null)
-	// A change that lands off screen (an add under the fold) comes into view before it glows.
+	// A change that lands off screen (an add under the fold) comes into view before it glows. Only
+	// while it is fresh: a row remounted later (a filter, History and back) never scrolls again.
 	useEffect(() => {
-		if (changedAt == null) return
+		if (changedAt == null || Date.now() - changedAt > FRESH_MS) return
 		ref.current?.scrollIntoView({
 			block: "center",
 			behavior: prefersReducedMotion() ? "instant" : "smooth",
