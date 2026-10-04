@@ -14,16 +14,21 @@ import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { recordChatTurn } from "@/backend/fake/handlers/chat"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
-import { useReceiptStrip } from "../status"
+import { forgetReceipts, useReceiptStrip } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
+import { ResultCard } from "./Results"
 
 const SHOTS = import.meta.env.VITE_S8_SHOTS as string | undefined
 
 async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
+	// Each test starts clean: no New chat cut from an earlier test, no strip handed over.
+	localStorage.removeItem("buna.chat.cutAt")
+	forgetReceipts()
 	const world = chatWorld(options)
 	const screen = await render(
 		world.wrap(
@@ -35,6 +40,9 @@ async function mount(options: ChatWorldOptions = {}, node?: ReactNode) {
 	await world.settle()
 	return { world, screen }
 }
+
+/** What the thread last read out to a screen reader. */
+const announced = () => document.querySelector("p[aria-live]")?.textContent ?? ""
 
 /** The conversation, not the screen-reader announcement beside it. */
 const conversation = () => page.getByRole("list", { name: "Conversation" })
@@ -106,6 +114,7 @@ describe("Chat", () => {
 		await expect.element(page.getByRole("button", { name: "Undo this" })).toBeVisible()
 		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
 		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
+		expect(announced(), "history is not read out").toBe("")
 		await shot("thread")
 	})
 
@@ -164,6 +173,15 @@ describe("Chat", () => {
 		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
 	})
 
+	test("words a check refuses before sending come back to the field", async () => {
+		await mount()
+		const field = page.getByRole("textbox", { name: "Ask Buna" })
+		const long = "a".repeat(2001)
+		await userEvent.fill(field, long)
+		await userEvent.keyboard("{Enter}")
+		await expect.element(field).toHaveValue(long)
+	})
+
 	test("Stop takes the send slot while a reply streams, and leaves it interrupted", async () => {
 		await mount({ transport: endlessTransport() })
 		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Plan Friday")
@@ -176,6 +194,57 @@ describe("Chat", () => {
 		await expect
 			.element(page.getByRole("button", { name: "Stop response" }))
 			.not.toBeInTheDocument()
+	})
+
+	test("a send whose fate is unknown retries under the same turn id", async () => {
+		const ids: string[] = []
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				ids.push(request.clientTurnId)
+				onEvent({ type: "start" })
+				if (ids.length === 1) throw new Error("socket closed")
+				const turn = { runId: `run_${request.clientTurnId}`, clientTurnId: request.clientTurnId }
+				onEvent({ type: "turn", ...turn })
+				onEvent({ type: "text", id: "t0", delta: "Friday is lentil curry." })
+				return { status: "finished" }
+			},
+		}
+		await mount({ transport })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Plan Friday")
+		await userEvent.keyboard("{Enter}")
+		await page.getByRole("button", { name: "Try again" }).click()
+		await expect.element(said("Friday is lentil curry.")).toBeVisible()
+		expect(ids).toHaveLength(2)
+		expect(ids[1]).toBe(ids[0])
+		await expect.element(page.getByRole("button", { name: "Try again" })).not.toBeInTheDocument()
+	})
+
+	test("a queued turn is done once its saved reply lands, so New chat leaves it behind", async () => {
+		let clientTurnId = ""
+		const transport: ChatTransport = {
+			async send(request, { onEvent }) {
+				clientTurnId = request.clientTurnId
+				onEvent({ type: "start" })
+				onEvent({ type: "queued", runId: "run_q", clientTurnId })
+				return { status: "finished" }
+			},
+		}
+		const { world } = await mount({ transport })
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Saturday?")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByText("Waiting for the reply before it")).toBeVisible()
+		await recordChatTurn(world.fake.client, {
+			message: "And Saturday?",
+			clientTurnId,
+			runId: "run_q",
+			reply: "Saturday is pasta.",
+		})
+		await expect.element(said("Saturday is pasta.")).toBeVisible()
+		// It never streamed here, and a screen reader still hears it.
+		await expect.poll(announced).toBe("Buna, Saturday is pasta.")
+		await world.runner.run("new_chat", {}, { source: "pointer" })
+		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(conversation()).not.toBeInTheDocument()
 	})
 
 	test("off: a member learns who can turn it on; the owner gets the door", async () => {
@@ -228,6 +297,9 @@ describe("Chat", () => {
 		await expect.element(strip).toBeVisible()
 		await strip.getByRole("button", { name: "Undo" }).click()
 		await expect.element(strip).not.toBeInTheDocument()
+		// Back in Chat, the same run reads as undone.
+		history.push("/")
+		await expect.element(page.getByRole("button", { name: "Undone" })).toBeDisabled()
 	})
 
 	test("Use puts a suggestion on the plan and the card says so", async () => {
@@ -237,6 +309,18 @@ describe("Chat", () => {
 		await expect
 			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
 			.not.toBeInTheDocument()
+	})
+
+	test("an accepted import says Imported, not On the plan", async () => {
+		const imported = {
+			id: "r1",
+			kind: "recipe_import",
+			state: "accepted" as const,
+			title: "Tomato rice",
+		}
+		await mount({}, <ResultCard result={imported} />)
+		await expect.element(page.getByText("Imported", { exact: true })).toBeVisible()
+		await expect.element(page.getByText("On the plan")).not.toBeInTheDocument()
 	})
 
 	test("links: a heybuna.com recipe stays in the app; a script link is only text", async () => {

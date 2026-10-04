@@ -82,12 +82,15 @@ test("a sent message streams a reply with a receipt, the durable rows take over,
 	expect(landed[0]).toMatchObject({ pending: false })
 	expect(landed[1]).toMatchObject({ text: "Milk is on the list." })
 
+	const milk = () =>
+		fake.db.all("shoppingItems").filter((i) => i.name === "milk" && i.archivedAt === undefined)
+	expect(milk(), "the receipt's milk is on the list").toHaveLength(1)
+	expect(fake.db.all("mealSlots").filter((s) => s.title === undefined)).toEqual([])
+
 	const undone = await undoChatRun(run(runner), store, "run_ct_milk")
 	expect(undone).toMatchObject({ ok: true })
 	expect(thread().at(-1)).toMatchObject({ kind: "changes", undone: true, undoing: false })
-	expect(
-		fake.db.all("changeRows").filter((r) => r.runId === "run_ct_milk" && r.undone),
-	).toHaveLength(1)
+	expect(milk(), "Undo takes it off again").toEqual([])
 })
 
 test("every seeded receipt's Undo works, so the demo never answers nothing to undo", async () => {

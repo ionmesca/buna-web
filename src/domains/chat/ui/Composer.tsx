@@ -15,7 +15,7 @@ import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
-import { useChatDraft } from "../draft"
+import { sharedChatDraft, useChatDraft } from "../draft"
 
 const MAX_LINES = 5
 
@@ -106,7 +106,8 @@ function Trailing({
 
 export interface ComposerProps {
 	streaming: boolean
-	onSend(message: string): void
+	/** Resolves false when the words never reached the thread, so the field gives them back. */
+	onSend(message: string): Promise<boolean>
 	onStop(): void
 	/** Focus the field on mount (the room and the Ask panel; not the phone sheet's first frame). */
 	autoFocus?: boolean
@@ -131,8 +132,13 @@ export function Composer({
 
 	const send = () => {
 		if (!text || disabled) return
-		onSend(text)
 		setDraft("")
+		void Promise.resolve(onSend(text)).then((reached) => {
+			// A check refused the words before they were sent: put them back, unless something new
+			// was typed meanwhile.
+			const draft = sharedChatDraft()
+			if (reached === false && draft.get() === "") draft.set(text)
+		})
 	}
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
@@ -148,7 +154,10 @@ export function Composer({
 			}}
 			className={cn(
 				"flex items-end gap-xs rounded-[24px] bg-card py-1 ps-lg pe-1 shadow-hairline",
-				"focus-within:shadow-[var(--shadow-hairline),0_0_0_1px_var(--color-separator)]",
+				// The text field's focus treatment (primitives/input.tsx: the global ring plus an inner
+				// line), drawn on the capsule rather than the bare field inside it.
+				"has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus-ring",
+				"has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]",
 				className,
 			)}
 		>

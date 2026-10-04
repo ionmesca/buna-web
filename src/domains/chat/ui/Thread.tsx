@@ -43,22 +43,25 @@ function rowView(row: ChatRow, acts: ChatActs, readOnly: boolean): ReactNode {
 	}
 }
 
-/** The reply that just finished streaming, read once ("Buna, …"). */
+/**
+ * Each new reply, read once when it is complete ("Buna, …"): one that streamed here, and one that
+ * lands already finished (a queued turn's answer). Replies present at the first load are history.
+ */
 function useAnnouncement(rows: ChatRow[]): string {
 	const [said, setSaid] = useState("")
-	const streamingKey = useRef<string | null>(null)
+	const heard = useRef<Set<string> | null>(null)
 	useEffect(() => {
 		const replies = rows.filter((r) => r.kind === "reply")
-		const live = replies.find((r) => r.streaming)
-		if (live) {
-			streamingKey.current = live.key
+		const done = replies.filter((r) => !r.streaming && r.text)
+		if (heard.current === null) {
+			if (rows.length > 0) heard.current = new Set(done.map((r) => r.key))
 			return
 		}
-		const done = replies.find((r) => r.key === streamingKey.current)
-		if (done?.kind === "reply" && done.text) {
-			setSaid(`Buna, ${plainText(done.text)}`)
-			streamingKey.current = null
-		}
+		const known = heard.current
+		const fresh = done.filter((r) => !known.has(r.key))
+		for (const reply of fresh) known.add(reply.key)
+		const last = fresh.at(-1)
+		if (last?.kind === "reply") setSaid(`Buna, ${plainText(last.text)}`)
 	}, [rows])
 	return said
 }

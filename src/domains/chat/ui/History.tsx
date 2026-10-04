@@ -69,7 +69,7 @@ export function HistoryDialog({
 }
 
 const READ_ONLY: ChatActs = {
-	send: () => {},
+	send: async () => false,
 	stop: () => {},
 	undo: () => {},
 	accept: async () => {},

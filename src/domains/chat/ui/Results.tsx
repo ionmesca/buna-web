@@ -1,5 +1,5 @@
 // Result cards (native AgentResultCard for recommendations and proposals; agentCards snapshot): an
-// eyebrow for the state ("I'd suggest", "On the plan", "Not using this"), the dish, why, and a
+// eyebrow for the decision ("I'd suggest", "On the plan", "Imported"), the dish, why, and a
 // "Use" row only when the backend offered an accept door. Tapping the card opens the recipe's Read
 // page in the app; it never navigates by itself.
 import { useState } from "react"
@@ -11,19 +11,30 @@ import type { ChatResult } from "../rules"
 import { useOpenInApp } from "./ChatLink"
 import { ENTER } from "./motion"
 
-const EYEBROW: Record<ChatResult["state"], string | undefined> = {
-	recommended: "I'd suggest",
-	proposed: "I'd suggest",
-	accepted: "On the plan",
-	rejected: "Not using this",
-	other: undefined,
+/**
+ * The decision the card reports (native AgentResultCard.eyebrow). An accepted import went to the
+ * Library, not the plan, so it says "Imported".
+ */
+export function eyebrowOf(result: Pick<ChatResult, "kind" | "state">): string {
+	switch (result.state) {
+		case "recommended":
+			return "I'd suggest"
+		case "proposed":
+			return "Suggested"
+		case "rejected":
+			return "Not using this"
+		case "accepted":
+			return result.kind === "recipe_import" ? "Imported" : "On the plan"
+		default:
+			return "Suggestion"
+	}
 }
 
-function Mark({ state }: { state: ChatResult["state"] }) {
+function Mark({ state, label }: { state: ChatResult["state"]; label: string }) {
 	if (state === "accepted")
 		return (
 			<span className="grid size-6 shrink-0 place-items-center rounded-full bg-status-success text-ink-on-solid">
-				<Icon name="check" size="xs" label="On the plan" />
+				<Icon name="check" size="xs" label={label} />
 			</span>
 		)
 	if (state === "rejected")
@@ -51,21 +62,19 @@ export function ResultCard({
 	const to = useTarget(result)
 	const open = useOpenInApp()
 	const [accepting, setAccepting] = useState(false)
-	const eyebrow = EYEBROW[result.state]
+	const eyebrow = eyebrowOf(result)
 	const detail = [result.subtitle, result.reason].filter(Boolean).join(" · ")
 	const body = (
 		<>
 			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" dish={result.title} />
 			<span className="flex min-w-0 flex-1 flex-col text-left">
-				{eyebrow ? (
-					<span className="text-subtitle-strong text-label-secondary">{eyebrow}</span>
-				) : null}
+				<span className="text-subtitle-strong text-label-secondary">{eyebrow}</span>
 				<span className="truncate text-row-title text-label-primary">{result.title}</span>
 				{detail ? (
 					<span className="line-clamp-2 text-subtitle text-label-secondary">{detail}</span>
 				) : null}
 			</span>
-			<Mark state={result.state} />
+			<Mark state={result.state} label={eyebrow} />
 		</>
 	)
 	return (

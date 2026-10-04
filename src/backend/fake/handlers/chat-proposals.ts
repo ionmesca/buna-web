@@ -59,19 +59,21 @@ function persistReceipt(ctx: FakeContext, row: FakeDoc, runId: string, receipt: 
 	})
 }
 
+/** The active shopping list's id; one is started when there is none (S4's shapes). */
+export function activeListId(ctx: FakeContext): string {
+	const list = ctx.db.all("shoppingLists").find((l) => l.status !== "done")
+	if (list) return list._id
+	const household = ctx.db.all("households")[0]
+	return ctx.db.insert("shoppingLists", {
+		householdId: household?._id ?? "",
+		status: "active",
+		name: "Groceries",
+	})
+}
+
 /** The dinner's groceries on the active list (a list is started when there is none). */
 function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
-	let list = ctx.db.all("shoppingLists").find((l) => l.status !== "done")
-	if (!list) {
-		const household = ctx.db.all("households")[0]
-		const id = ctx.db.insert("shoppingLists", {
-			householdId: household?._id ?? "",
-			status: "active",
-			name: "Groceries",
-		})
-		list = ctx.db.get(id) as FakeDoc
-	}
-	const listId = list._id
+	const listId = activeListId(ctx)
 	const onList = new Set(
 		ctx.db
 			.all("shoppingItems")

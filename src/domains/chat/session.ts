@@ -41,6 +41,8 @@ export interface ChatStore {
 	undoEnded(runId: string, undone: boolean): void
 	/** New chat: the room hides everything up to now. */
 	cut(at: number): void
+	/** Saved replies landed for these runs: a queued or repeated turn waiting on one is done. */
+	settle(answeredRuns: ReadonlySet<string>): void
 }
 
 const CUT_KEY = "buna.chat.cutAt"
@@ -199,6 +201,14 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 		cut(at) {
 			writeCut(at)
 			commit({ cutAt: at, turns: snapshot.turns.filter(isActive) })
+		},
+		settle(answeredRuns) {
+			const waiting = (t: LiveTurn) =>
+				(t.phase === "queued" || t.phase === "duplicate") && !!t.runId && answeredRuns.has(t.runId)
+			if (!snapshot.turns.some(waiting)) return
+			commit({
+				turns: snapshot.turns.map((t) => (waiting(t) ? { ...t, phase: "finished" as const } : t)),
+			})
 		},
 	}
 }

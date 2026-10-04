@@ -24,7 +24,16 @@ export type ChatRow =
 			interrupted: boolean
 	  } & Gap)
 	| ({ kind: "working"; key: string; label?: string; queued: boolean } & Gap)
-	| ({ kind: "failed"; key: string; message: string; retry?: string; turnId?: string } & Gap)
+	| ({
+			kind: "failed"
+			key: string
+			message: string
+			/** The words to send again, when nothing ran. */
+			retry?: string
+			/** The live turn to drop on retry, and to resend under the same id when `resend`. */
+			turnId?: string
+			resend?: boolean
+	  } & Gap)
 	| ({ kind: "results"; key: string; results: ChatResult[] } & Gap)
 	| ({ kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean } & Gap)
 	| { kind: "fresh-start"; key: string }
@@ -161,7 +170,13 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
 			key: `${key}:failed`,
 			message: turn.failure.message,
 			gap: false,
-			...(turn.failure.admitted ? {} : { retry: turn.message }),
+			...(turn.failure.admitted
+				? {}
+				: {
+						retry: turn.message,
+						turnId: turn.clientTurnId,
+						...(turn.failure.uncertain ? { resend: true } : {}),
+					}),
 		})
 	return rows
 }

@@ -51,8 +51,12 @@ export interface LiveTurn {
 	tool?: string
 	changes: ChatChange[]
 	results: ChatResult[]
-	/** Why it failed. `admitted` false means the backend never ran it: nothing changed. */
-	failure?: { code: string; message: string; admitted: boolean }
+	/**
+	 * Why it failed. `admitted` false means the backend never ran it: nothing changed. `uncertain`
+	 * means the line dropped before the backend said either way, so a retry resends the same turn id
+	 * and the backend's idempotency answers instead of running it twice.
+	 */
+	failure?: { code: string; message: string; admitted: boolean; uncertain?: boolean }
 	lastTextId?: string
 }
 
@@ -171,10 +175,12 @@ export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {
 	if (turn.phase === "stopped") return rest
 	if (end.status === "aborted") return { ...rest, phase: "stopped" }
 	if (end.status === "failed") {
+		const unknown = end.outcome === "unknown"
 		const failure = turn.failure ?? {
 			code: end.code,
 			message: end.message,
-			admitted: end.outcome === "unknown" && admitted(turn),
+			admitted: unknown && admitted(turn),
+			...(unknown && !admitted(turn) ? { uncertain: true } : {}),
 		}
 		return { ...rest, phase: "failed", failure }
 	}

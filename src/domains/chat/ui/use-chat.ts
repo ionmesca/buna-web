@@ -8,6 +8,7 @@ import { useChatPage } from "../data"
 import { type ChatRow, threadRows } from "../rows"
 import type { ChatResult } from "../rules"
 import { bindChatStore, type ChatStore, undoChatRun } from "../session"
+import { readStripUndone, subscribeReceipts } from "../status"
 
 /** The page's store, bound to the runtime's transport (also what ask_buna reaches). */
 export function useChatStore(): ChatStore {
@@ -48,17 +49,27 @@ export function useChatThread(): ChatThread {
 	const page = useChatPage()
 	const now = useMinute()
 	const data = page.status === "ready" ? page.data : null
+	// A queued turn's reply arrives only as a saved row; once it has, the turn is no longer waiting
+	// (or a New chat would keep it and show it waiting again).
+	useEffect(() => {
+		if (!data) return
+		const answered = data.messages.flatMap((m) =>
+			m.role === "assistant" && m.runId ? [m.runId] : [],
+		)
+		store.settle(new Set(answered))
+	}, [data, store])
+	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
 	const rows = useMemo(
 		() =>
 			threadRows({
 				page: data,
 				live: snapshot.turns,
-				undone: snapshot.undone,
+				undone: stripUndone.size ? new Set([...snapshot.undone, ...stripUndone]) : snapshot.undone,
 				undoing: snapshot.undoing,
 				...(snapshot.cutAt !== undefined ? { cutAt: snapshot.cutAt } : {}),
 				now,
 			}),
-		[data, snapshot, now],
+		[data, snapshot, stripUndone, now],
 	)
 	return {
 		store,
@@ -71,12 +82,19 @@ export function useChatThread(): ChatThread {
 	}
 }
 
+/** Whether a send's words reached the thread: sent, or a live turn that shows its own failure. */
+export function reached(store: ChatStore, result: { ok: boolean; operationId: string }): boolean {
+	return result.ok || store.read().turns.some((turn) => turn.clientTurnId === result.operationId)
+}
+
 export interface ChatActs {
-	send(message: string): void
+	/** True once the words are in the thread (sent, or failed there with a retry). */
+	send(message: string): Promise<boolean>
 	stop(): void
 	undo(runId: string): void
 	accept(result: ChatResult): Promise<unknown>
-	retry(message: string, clientTurnId?: string): void
+	/** Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown. */
+	retry(message: string, clientTurnId?: string, resend?: boolean): void
 	newChat(): void
 }
 
@@ -84,21 +102,22 @@ export interface ChatActs {
 export function useChatActs(store: ChatStore): ChatActs {
 	const runner = useRunner()
 	const run = useCallback(
-		(name: string, input: unknown) => runner.run(name, input, { source: "pointer" }),
+		(name: string, input: unknown, operationId?: string) =>
+			runner.run(name, input, { source: "pointer", ...(operationId ? { operationId } : {}) }),
 		[runner],
 	)
 	return useMemo(
 		() => ({
-			send: (message) => void run("ask_buna", { message }),
+			send: async (message) => reached(store, await run("ask_buna", { message })),
 			stop: () => void run("stop_reply", {}),
 			undo: (runId) => void undoChatRun(run, store, runId),
 			accept: async (result) => {
 				if (!result.accept) return
 				await run("accept_recommendation", { recommendationId: result.accept.recommendationId })
 			},
-			retry: (message, clientTurnId) => {
+			retry: (message, clientTurnId, resend) => {
 				if (clientTurnId) store.dismiss(clientTurnId)
-				void run("ask_buna", { message })
+				void run("ask_buna", { message }, resend ? clientTurnId : undefined)
 			},
 			newChat: () => void run("new_chat", {}),
 		}),

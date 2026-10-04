@@ -2,7 +2,7 @@
 // Buna, opens Ask so the reply has somewhere to land, and closes the "+" sheet.
 import { useRunner } from "@/actions"
 import { Composer } from "./Composer"
-import { useChatStore } from "./use-chat"
+import { reached, useChatStore } from "./use-chat"
 
 export interface PlusAskFieldProps {
 	onSubmitted(): void
@@ -10,15 +10,16 @@ export interface PlusAskFieldProps {
 
 export default function PlusAskField({ onSubmitted }: PlusAskFieldProps) {
 	const runner = useRunner()
-	useChatStore()
+	const store = useChatStore()
 	return (
 		<Composer
 			streaming={false}
 			onStop={() => {}}
-			onSend={(message) => {
-				void runner.run("ask_buna", { message }, { source: "plus" })
+			onSend={async (message) => {
+				const asked = runner.run("ask_buna", { message }, { source: "plus" })
 				void runner.run("open_ask", { open: true }, { source: "plus" })
 				onSubmitted()
+				return reached(store, await asked)
 			}}
 		/>
 	)

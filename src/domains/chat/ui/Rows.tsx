@@ -90,7 +90,7 @@ export function Failed({
 	onRetry,
 }: {
 	row: RowOf<"failed">
-	onRetry(message: string, turnId?: string): void
+	onRetry(message: string, turnId?: string, resend?: boolean): void
 }) {
 	return (
 		<div className="flex flex-col items-start gap-xs">
@@ -99,7 +99,11 @@ export function Failed({
 				<span>{row.message}</span>
 			</p>
 			{row.retry ? (
-				<Button variant="ordinary" size="sm" onClick={() => onRetry(row.retry ?? "", row.turnId)}>
+				<Button
+					variant="ordinary"
+					size="sm"
+					onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend)}
+				>
 					<Icon name="retry" size="sm" />
 					Try again
 				</Button>

@@ -19,6 +19,8 @@ export interface OpenedReceipt {
 }
 
 let opened: OpenedReceipt | null = null
+/** Runs undone from a strip, so Chat shows them Undone too (its own Undo state is per page). */
+let undoneFromStrip: ReadonlySet<string> = new Set()
 const listeners = new Set<() => void>()
 const mounted: Record<ReceiptRoom, number> = { plan: 0, shopping: 0 }
 
@@ -28,7 +30,16 @@ export function openReceipt(receipt: OpenedReceipt | null): void {
 	for (const listener of listeners) listener()
 }
 
-function subscribe(listener: () => void) {
+/** Drops the open strip and what strips undid (a new world in tests; a different person). */
+export function forgetReceipts(): void {
+	undoneFromStrip = new Set()
+	openReceipt(null)
+}
+
+/** Chat reads the runs a strip undid, alongside its own. */
+export const readStripUndone = (): ReadonlySet<string> => undoneFromStrip
+
+export function subscribeReceipts(listener: () => void) {
 	listeners.add(listener)
 	return () => {
 		listeners.delete(listener)
@@ -59,7 +70,7 @@ export interface ReceiptStripState {
 /** The strip `room` shows as the first row of its list, or null. */
 export function useReceiptStrip(room: ReceiptRoom): ReceiptStripState | null {
 	const receipt = useSyncExternalStore(
-		subscribe,
+		subscribeReceipts,
 		() => opened,
 		() => null,
 	)
@@ -75,7 +86,10 @@ export function useReceiptStrip(room: ReceiptRoom): ReceiptStripState | null {
 		const result = await runner.run("undo_run", { runId: receipt.runId }, { source: "pointer" })
 		setUndoing(false)
 		// A failure keeps the strip; the acknowledgement says what went wrong.
-		if (result.ok) dismiss()
+		if (!result.ok) return
+		undoneFromStrip = new Set([...undoneFromStrip, receipt.runId])
+		if (opened === receipt) openReceipt(null)
+		else for (const listener of listeners) listener()
 	}
 	return {
 		id: receipt.id,
