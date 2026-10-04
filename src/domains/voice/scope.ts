@@ -32,6 +32,13 @@ export function householdSeen(
 }
 
 /**
+ * The page knows right now whose call this would be: no one, or a person whose household has
+ * answered (or is confirmed none). A household that was known but is not answering now does not
+ * count: a switch can land unseen while it is quiet.
+ */
+export const scopeKnown = (scope: VoiceScope): boolean => scope === null || scope.household !== null
+
+/**
  * The rule. `was` is undefined until the page learns who is here: learning that ends nothing.
  * From then on another person or no one ends the call at once, even while a household is still
  * loading; for the same person, another known household (or a confirmed none) ends it, and a

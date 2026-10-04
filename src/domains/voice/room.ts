@@ -1,16 +1,26 @@
 // The voice room: the app's one call controller, bound to the backend runtime by <VoiceHost>, and
 // the start path every entry uses (the + sheet, a long-press on +, the palette, a retry). Loaded
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
-// kill switch and the consent sheet (native VoiceControllerBox.start + AppTabView.startVoice).
-import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
+// kill switch, whether a call may start now (whose page this is, the connection), and the consent
+// sheet (native VoiceControllerBox.start + AppTabView.startVoice).
+import { type AuthPort, api, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
+import { noteScope, scopeChanges } from "./actions/scope-changes"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
 import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
-import { nextScope, type VoiceScope } from "./scope"
+import { nextScope, scopeKnown, type VoiceScope } from "./scope"
 
 let controller: VoiceController | null = null
+/** The backend connection is up now (set by bindVoice from the runtime's client). */
+let connected: () => boolean = () => true
+/** The person's memberships as this tab holds them now, optimistic updates included (bindVoice). */
+let membershipsHere: () => unknown = () => undefined
+/** The household document as this tab holds it now, ahead of the screen by a render (bindVoice). */
+let householdHere: () => unknown = () => undefined
+/** Writes this tab sent that have not landed in its reads yet (bindVoice). */
+let writesOnTheirWay: () => boolean = () => false
 
 export function voiceController(): VoiceController | null {
 	return controller
@@ -80,11 +90,19 @@ export async function bindVoice(
 	if (!voiceEnabled()) return () => {}
 	const adapters = await (options.adapters ?? adaptersFor(runtime))
 	if (controller || signal?.aborted) return () => {}
+	connected = () => runtime.client.connectionState().isWebSocketConnected
+	const memberships = runtime.client.watchQuery(api.householdMembers.listHouseholdsForUser, {})
+	membershipsHere = () => memberships.localQueryResult()
+	const household = runtime.client.watchQuery(api.households.getHousehold, {})
+	householdHere = () => household.localQueryResult()
+	// The client counts a mutation until its effects are in the reads (Convex's request manager).
+	writesOnTheirWay = () => runtime.client.connectionState().inflightMutations > 0
 	const bound = createVoiceController({
 		backend: adapters.backend,
 		makeTransport: adapters.makeTransport,
 		clock: runtime.clock,
 		hasConsent: () => hasVoiceConsent(),
+		mayStart: mayStartRequest,
 		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
 		...(options.timing ? { timing: options.timing } : {}),
 	})
@@ -154,16 +172,22 @@ function watchPage(bound: VoiceController, runtime: BackendRuntime, options: Bin
 let scope: VoiceScope | undefined
 
 /**
- * The page is now `next`'s. When that is another person, another household or no one, a call that
+ * The page is now `seen`'s. When that is another person, another household or no one, a call that
  * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
- * note and unanswered consent question go with it.
+ * note and unanswered consent question go with it. While the household is not answering, a switch
+ * can land unseen: nothing new starts (`startVoice`), the consent question closes, and a start
+ * request already on its way waits for the household (lifecycle.ts, `mayStart`); a live call
+ * carries on.
  */
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
 	scope = step.scope
-	if (!step.ends) return
-	controller?.leave()
-	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
+	const known = scopeKnown(seen)
+	noteScope(step.ends, known)
+	if (step.ends) {
+		controller?.leave()
+		voiceSurface.set({ consentRequested: false, reply: null, notice: null })
+	} else if (!known) voiceSurface.set({ consentRequested: false })
 }
 
 const watched = new WeakSet<AuthPort>()
@@ -185,9 +209,61 @@ export function leaveOnSignOut(auth: AuthPort): void {
 
 export type StartAnswer = "started" | "consent" | "disabled" | "unready"
 
-/** The one start path: kill switch, then consent, then the call. */
+/**
+ * A call may start now: voice knows whose page this is (actions/scope-changes.ts), the connection
+ * is up, and no household switch made in this tab is on its way. The backend picks the household
+ * when a start lands: a start sent offline waits in the client's queue for whichever household is
+ * current when it returns, and one sent behind a switch lands in the new household.
+ */
+function mayStart(): boolean {
+	return scopeChanges() !== null && connected() && !switchOnItsWay() && !householdMoved()
+}
+
+/**
+ * Where a start request leaves (lifecycle.ts): also not while a write from this tab is on its way.
+ * Joining or leaving a household moves it with no flag to move first, and a start sent behind
+ * such a write lands after it; once it has landed, the household it moved is in the reads.
+ */
+function mayStartRequest(): boolean {
+	return mayStart() && !writesOnTheirWay()
+}
+
+/** This tab already holds another household than voice's: the screen follows on its next render. */
+function householdMoved(): boolean {
+	let doc: unknown
+	try {
+		doc = householdHere()
+	} catch {
+		return true
+	}
+	const id = (doc as { householdId?: unknown } | null | undefined)?.householdId
+	return typeof id === "string" && id !== scope?.household
+}
+
+/**
+ * Settings' Make default moves the Default flag at once (its optimistic update), before the
+ * household on screen follows. The backend sets that flag only for a stored default, and a stored
+ * default is the household it serves, so a flag naming another household than voice's is a switch
+ * on its way. Memberships that cannot be read count as one too (the household is unknown then).
+ */
+function switchOnItsWay(): boolean {
+	let rows: unknown
+	try {
+		rows = membershipsHere()
+	} catch {
+		return true
+	}
+	if (!Array.isArray(rows)) return false
+	// One flag is a signal; none (no stored default) or several (data the backend would not write)
+	// say nothing, and the household on screen decides.
+	const flagged = rows.filter((row) => row?.isDefault === true)
+	return flagged.length === 1 && flagged[0].householdId !== scope?.household
+}
+
+/** The one start path: kill switch, then whether a call may start now, then consent, then the call. */
 export function startVoice(): StartAnswer {
 	if (!voiceEnabled()) return "disabled"
+	if (!mayStart()) return "unready"
 	if (!hasVoiceConsent()) {
 		voiceSurface.set({ consentRequested: true })
 		return "consent"

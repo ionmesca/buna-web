@@ -11,6 +11,7 @@ import { voiceSurface } from "../actions/status"
 import {
 	BACKGROUND_END_NOTE,
 	bindVoice,
+	enterVoiceScope,
 	HIDDEN_GRACE_MS,
 	startVoice,
 	voiceController,
@@ -60,6 +61,8 @@ async function liveCall(touch: boolean) {
 	const clock = createFakeClock()
 	const runtime = { ...app.runtime, clock }
 	unbinds.push(await bindVoice(runtime, { touch, adapters: app.voice }))
+	// Whose page this is, as the host would report it (this suite binds the room without one).
+	enterVoiceScope({ user: "ana", household: "kitchen" })
 	expect(startVoice()).toBe("started")
 	await expect.poll(() => voiceSurface.get().status.state).toBe("live")
 	return { app, clock }

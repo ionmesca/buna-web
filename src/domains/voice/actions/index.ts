@@ -7,6 +7,7 @@
 
 import { defineAction } from "@/actions"
 import { endVoiceInput, muteVoiceInput, silenceVoiceInput, talkToBunaInput } from "./inputs"
+import { scopeChanges } from "./scope-changes"
 import { voiceEnabled } from "./switch"
 
 const available = () => voiceEnabled()
@@ -24,7 +25,12 @@ export const talkToBuna = defineAction({
 	idempotent: "natural",
 	agent: false,
 	available,
-	load: () => import("../handlers/talk-to-buna"),
+	// The runner asks for the code when Talk is pressed: the scope is noted then, and a run whose
+	// code arrives after a switch or a sign-out ends quietly instead of starting in the next scope.
+	load: () => {
+		const pressedAt = scopeChanges()
+		return import("../handlers/talk-to-buna").then((m) => ({ default: m.talkPressedAt(pressedAt) }))
+	},
 })
 
 export const endVoice = defineAction({

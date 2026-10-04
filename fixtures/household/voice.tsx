@@ -5,6 +5,7 @@
 import type { ReactNode } from "react"
 import { z } from "zod"
 import {
+	type AckSink,
 	ActionsProvider,
 	createRegistry,
 	createRunner,
@@ -52,6 +53,27 @@ export interface VoiceApp {
 	otherHousehold(): () => Promise<unknown>
 	/** Removes Ana's only membership elsewhere: the backend now confirms she has no household. */
 	loseHousehold(): Promise<void>
+	/**
+	 * Ana's household read stops answering, so the page knows her but not her household (the read
+	 * fails until let through, which voice reads like one still loading); the call it returns lets
+	 * the read answer.
+	 */
+	holdHousehold(): () => Promise<void>
+	/**
+	 * A runner with Talk alone, whose code arrives only when let in (a first use on a slow
+	 * connection): `letIn` hands the oldest waiting press its code.
+	 */
+	slowTalk(acks?: AckSink): { runner: Runner; letIn(): void }
+	/** The connection to the backend drops; the call it returns brings it back. */
+	offline(): () => void
+	/**
+	 * Gives Ana a second household and makes it her default from this tab, as Settings' Make default
+	 * does: the Default flag moves at once (its optimistic update) and the write waits on its way;
+	 * the call it returns lets it land.
+	 */
+	switchHere(): Promise<() => Promise<void>>
+	/** This tab's writes wait on their way (sent, not yet landed); the call it returns lets them land. */
+	holdWrites(): () => void
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -115,5 +137,87 @@ export function createVoiceApp(): VoiceApp {
 			.mutation(api.householdMembers.setDefaultHousehold, { householdId: seeded.householdId })
 			.catch(() => {})
 	}
-	return { voice, runner, runtime, openedAsk, Providers, otherHousehold, loseHousehold }
+	// Any write makes the fake answer its live reads again; this one is refused (not a member).
+	const reread = () =>
+		fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: "nowhere" }).then(
+			() => {},
+			() => {},
+		)
+	function holdHousehold() {
+		fake.failQuery("households:getHousehold", new Error("Not answered yet"))
+		void reread()
+		return () => {
+			fake.failQuery("households:getHousehold", undefined)
+			return reread()
+		}
+	}
+	function slowTalk(acks?: AckSink) {
+		const [talk] = voiceActions
+		const waiting: Array<() => void> = []
+		const slow = {
+			...talk,
+			load: () => {
+				const code = talk.load()
+				return new Promise<void>((resolve) => waiting.push(resolve)).then(() => code)
+			},
+		}
+		return {
+			runner: createRunner({
+				registry: createRegistry([slow]),
+				client: fake.client,
+				screen: createScreenContext(),
+				acks,
+			}),
+			letIn: () => waiting.shift()?.(),
+		}
+	}
+	async function switchHere() {
+		const householdId = fake.db.insert("households", { name: "The Allotment", defaultServings: 2 })
+		fake.db.insert("householdMembers", { householdId, userId: seeded.userIds.ana, role: "owner" })
+		// Her list shows it first, as it would for her to pick it.
+		await reread()
+		const release = fake.hold()
+		const landed = fake.client.mutation(
+			api.householdMembers.setDefaultHousehold,
+			{ householdId },
+			{
+				optimisticUpdate: (store, args) => {
+					const ref = api.householdMembers.listHouseholdsForUser
+					for (const query of store.getAllQueries(ref)) {
+						if (!Array.isArray(query.value)) continue
+						store.setQuery(
+							ref,
+							query.args,
+							query.value.map((row) => ({
+								...row,
+								isDefault: row.householdId === args.householdId,
+							})),
+						)
+					}
+				},
+			},
+		)
+		return async () => {
+			release()
+			await landed
+		}
+	}
+	function offline() {
+		fake.setConnection("disconnected")
+		return () => fake.setConnection("connected")
+	}
+	return {
+		voice,
+		runner,
+		runtime,
+		openedAsk,
+		Providers,
+		otherHousehold,
+		loseHousehold,
+		holdHousehold,
+		slowTalk,
+		offline,
+		switchHere,
+		holdWrites: () => fake.hold(),
+	}
 }

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Locator, type Page, test } from "@playwright/test"
 
 // S9 journey on the seeded lane: sign-in, the shell and the household are the real local backend;
 // the call runs on the FAKE voice pair (window.__bunaVoice: a scripted GPT-Live transport and fake
@@ -46,14 +46,24 @@ async function holdPlus(page: Page, ms: number) {
 	await page.mouse.up()
 }
 
+/**
+ * Holds the "+" until voice hears it. Until the page knows whose it is (the person and their
+ * household's first answer), a hold answers "still loading" and is held again.
+ */
+async function holdToTalk(page: Page, heard: Locator) {
+	await expect(async () => {
+		await holdPlus(page, 600)
+		await expect(heard).toBeVisible({ timeout: 1500 })
+	}).toPass({ timeout: 10_000 })
+}
+
 const face = (page: Page) => page.locator("[data-voice-face]").first()
 
 test.describe("voice, fake-tested", () => {
 	test("consent, start in place, a delegated request, working, speaking, end", async ({ page }) => {
 		await visit(page, "/plan")
-		await holdPlus(page, 600)
 		const sheet = page.getByRole("dialog", { name: "Talking to Buna" })
-		await expect(sheet).toBeVisible()
+		await holdToTalk(page, sheet)
 		await expect(page).toHaveURL(/\/plan$/)
 		await sheet.getByRole("button", { name: "Start talking" }).click()
 		await expect(sheet).toBeHidden()
@@ -195,9 +205,15 @@ test.describe("voice, fake-tested", () => {
 		)
 		expect(answer).toMatchObject({ ok: false, code: "unavailable" })
 		await visit(page, "/plan?voice=on")
-		const again = await page.evaluate(() =>
-			(window as VoiceWindow).__buna?.actions.run("talk_to_buna", {}),
-		)
-		expect(again?.ok).toBe(true)
+		// Until voice knows whose page this is, a press answers "still loading"; then it starts.
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					(window as VoiceWindow).__buna?.actions
+						.run("talk_to_buna", {})
+						.then((answer) => answer.ok),
+				),
+			)
+			.toBe(true)
 	})
 })

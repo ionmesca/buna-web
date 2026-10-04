@@ -55,7 +55,7 @@ function createGate(latencyMs: number, inflight: () => number) {
 		hasEverConnected: true,
 		connectionCount: 1,
 		connectionRetries: 0,
-		inflightMutations: 0,
+		inflightMutations: inflight(),
 		inflightActions: 0,
 	})
 	return {

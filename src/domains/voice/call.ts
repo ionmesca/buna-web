@@ -15,6 +15,13 @@ export interface CallDeps {
 	hasConsent(): boolean
 	/** Words the person said that no request carried, handed back to the chat draft on an end. */
 	onHandBack?(words: string): void
+	/**
+	 * A start request may leave now (room.ts): the page knows whose it is (the person and their
+	 * household answering) and the connection is up. The backend picks the household when the
+	 * request lands, and one sent offline waits in the client's queue for whichever household is
+	 * current on return, so a start request waits while this is false. Absent: always.
+	 */
+	mayStart?(): boolean
 }
 
 export interface CallHooks {
