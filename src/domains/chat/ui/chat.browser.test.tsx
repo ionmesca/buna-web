@@ -549,6 +549,16 @@ describe("Chat", () => {
 			expect(storedWith("Half a thought")).toEqual([])
 		})
 
+		test("an Ask link's words (open_ask with a draft) are typed into Ana's field, unsent, and kept for her here", async () => {
+			const { world } = await mount({}, surfaces)
+			const words = "Plan the next few days"
+			const opened = await world.runner.run("open_ask", { draft: words }, { source: "pointer" })
+			expect(opened).toMatchObject({ ok: true })
+			await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveValue(words)
+			await expect.element(said(words)).not.toBeInTheDocument()
+			expect(storedWith(words)).toEqual([expect.stringMatching(/^buna\.chat\.draft:[^:]+:[^:]+$/)])
+		})
+
 		test("New chat asked from the palette in Ana's kitchen, its code still loading at a switch, cuts nothing", async () => {
 			let release = () => {}
 			const until = new Promise<void>((resolve) => {
