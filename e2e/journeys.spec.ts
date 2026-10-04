@@ -268,11 +268,11 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 	await expect(rows).toHaveCount(planned - 1)
 })
 
-test.fixme("3b. a message sent the moment Ask opens on a fresh load still reaches Buna", async ({
+test("3b. a message sent the moment Ask opens on a fresh load still reaches Buna", async ({
 	page,
 }) => {
-	// FIXME(INT): a send made before Chat learns its household is cancelled before it leaves and
-	// sits in the thread as sent, with no reply and no error (journeys report, bug 4).
+	// A send made while Chat is still learning its household goes out once it knows (S8 r2/r3;
+	// first-send.browser.test.tsx holds the race open deterministically).
 	await page.goto("/plan?ask=1")
 	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
 	const message = `Add lemons to the shopping list (${suffix().trim()})`
