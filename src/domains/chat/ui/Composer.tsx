@@ -124,6 +124,8 @@ export interface ComposerProps {
 	/** Focus the field on mount (the room and the Ask panel; not the phone sheet's first frame). */
 	autoFocus?: boolean
 	disabled?: boolean
+	/** No capsule of its own: something around it is the capsule (the phone's "+" bar). */
+	bare?: boolean
 	className?: string
 }
 
@@ -134,6 +136,7 @@ export function Composer({
 	onTalk,
 	autoFocus,
 	disabled,
+	bare = false,
 	className,
 }: ComposerProps) {
 	const [draft, setDraft] = useChatDraft()
@@ -166,11 +169,12 @@ export function Composer({
 				send()
 			}}
 			className={cn(
-				"flex items-end gap-xs rounded-[24px] bg-card py-1 ps-lg pe-1 shadow-hairline",
+				"flex items-end gap-xs rounded-[24px] py-1 ps-lg pe-1",
 				// The text field's focus treatment (primitives/input.tsx: the global ring plus an inner
 				// line), drawn on the capsule rather than the bare field inside it.
 				"has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus-ring",
-				"has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]",
+				!bare &&
+					"bg-card shadow-hairline has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]",
 				className,
 			)}
 		>

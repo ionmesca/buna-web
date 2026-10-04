@@ -7,13 +7,17 @@ import { reached, useChatStore } from "./use-chat"
 
 export interface PlusAskFieldProps {
 	onSubmitted(): void
+	/** In the phone's bar, which is the capsule already: the field draws none of its own. */
+	inBar?: boolean
 }
 
-export default function PlusAskField({ onSubmitted }: PlusAskFieldProps) {
+export default function PlusAskField({ onSubmitted, inBar = false }: PlusAskFieldProps) {
 	const runner = useRunner()
 	const store = useChatStore()
 	return (
 		<Composer
+			bare={inBar}
+			className="w-full"
 			streaming={false}
 			onStop={() => {}}
 			onTalk={onSubmitted}
