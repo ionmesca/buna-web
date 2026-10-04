@@ -4,7 +4,14 @@
 // Writes that announce their result without an Undo use `confirm: "undo"` with no run id: the
 // action layer shows the summary line and no button (docs/decisions/2026-10-04-s10-confirm-copy.md).
 import { defineAction } from "@/actions"
-import { householdName, memberName, tokenLabel, withConfirmCopy } from "./confirm-copy"
+import {
+	householdName,
+	memberName,
+	showingSection,
+	tokenLabel,
+	tokenWhich,
+	withConfirmCopy,
+} from "./confirm-copy"
 import {
 	createTokenInput,
 	deleteAccountInput,
@@ -28,6 +35,8 @@ export const inviteMember = defineAction({
 	confirm: "undo",
 	idempotent: "none",
 	agent: false,
+	// The new link is shown and copied from Household's invite list, so it runs where that list is.
+	available: ({ screen }) => showingSection(screen, "household"),
 	load: () => import("../handlers/invite-member"),
 })
 
@@ -161,7 +170,7 @@ export const revokeToken = withConfirmCopy(
 	}),
 	(input, screen) => ({
 		title: `Revoke ${tokenLabel(screen, input.tokenId)}?`,
-		description: "Anything using it stops working at once. This can't be undone.",
+		description: `${tokenWhich(screen, input.tokenId)}Anything using it stops working at once. This can't be undone.`,
 		confirmLabel: "Revoke",
 		tone: "destructive",
 	}),
@@ -171,7 +180,7 @@ export const exportData = defineAction({
 	name: "export_data",
 	title: "Export my data",
 	description:
-		"Use when the person wants a copy of their household's data as one JSON file. Returns a download link.",
+		"Use when the person wants a copy of their household's data as one JSON file. The file downloads in this browser.",
 	phase: "orient",
 	input: noInput,
 	effect: "read",

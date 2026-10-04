@@ -23,8 +23,9 @@ export type ConfirmCopyFn = (
 export const SETTINGS_CONTEXT_KEY = "settings"
 
 interface Published {
+	section?: string
 	household?: { name?: string; members?: Array<{ userId: string; name: string }> }
-	tokens?: Array<{ tokenId: string; label: string }>
+	tokens?: Array<{ tokenId: string; label: string; household?: string; prefix?: string }>
 }
 
 const published = (screen: ScreenContextReader): Published => {
@@ -32,14 +33,33 @@ const published = (screen: ScreenContextReader): Published => {
 	return value && typeof value === "object" && !Array.isArray(value) ? (value as Published) : {}
 }
 
+/** Whether the Settings section on screen is `section` (what an action may need in view). */
+export const showingSection = (screen: ScreenContextReader, section: string) =>
+	published(screen).section === section
+
 export const memberName = (screen: ScreenContextReader, userId: unknown, fallback: string) =>
 	published(screen).household?.members?.find((member) => member.userId === userId)?.name ?? fallback
 
 export const householdName = (screen: ScreenContextReader) =>
 	published(screen).household?.name ?? "this household"
 
+const tokenOf = (screen: ScreenContextReader, tokenId: unknown) =>
+	published(screen).tokens?.find((token) => token.tokenId === tokenId)
+
 export const tokenLabel = (screen: ScreenContextReader, tokenId: unknown) =>
-	published(screen).tokens?.find((token) => token.tokenId === tokenId)?.label ?? "this token"
+	tokenOf(screen, tokenId)?.label ?? "this token"
+
+/** "buna_ab12… for Ana's Kitchen. ": which token and whose access, when the screen knows. */
+export const tokenWhich = (screen: ScreenContextReader, tokenId: unknown) => {
+	const token = tokenOf(screen, tokenId)
+	if (!token) return ""
+	const parts = [
+		token.prefix ? `${token.prefix}…` : null,
+		token.household ? `for ${token.household}` : null,
+	]
+	const which = parts.filter(Boolean).join(" ")
+	return which ? `${which.charAt(0).toUpperCase()}${which.slice(1)}. ` : ""
+}
 
 /** Attaches dialog copy to an action (a field the action layer does not declare yet; see decision). */
 export function withConfirmCopy<D extends ActionDef>(def: D, confirmCopy: ConfirmCopyFn) {

@@ -20,14 +20,23 @@ function TokenRow({ token }: { token: ConnectedToken }) {
 	const revoke = useRunAction("revoke_token")
 	const access = token.access === "readonly" ? "Read-only" : "Full access"
 	const used = token.lastUsedAt ? `used ${day.format(token.lastUsedAt)}` : "never used"
+	// Which token (its listed prefix) and whose access, so two "Home dashboard"s read apart.
+	const which = [token.prefix ? `${token.prefix}…` : null, token.householdName]
+		.filter(Boolean)
+		.join(" · ")
 	return (
 		<Row
 			leading={<Icon name="key" size="md" className="text-label-secondary" />}
 			title={token.label}
-			detail={`${access} · ${used}`}
+			detail={
+				<>
+					<span className="block">{`${access} · ${used}`}</span>
+					{which ? <span className="block">{which}</span> : null}
+				</>
+			}
 			trailing={
 				<IconButton
-					aria-label={`Revoke ${token.label}`}
+					aria-label={`Revoke ${token.label}${token.prefix ? `, ${token.prefix}…` : ""}`}
 					icon="close"
 					register="content"
 					onClick={() => void revoke.run({ tokenId: token.id })}
@@ -40,7 +49,12 @@ function TokenRow({ token }: { token: ConnectedToken }) {
 function Tokens({ tokens }: { tokens: ConnectedToken[] }) {
 	useScreenContext(SETTINGS_CONTEXT_KEY, "orient", {
 		section: "connected-apps",
-		tokens: tokens.map((token) => ({ tokenId: token.id, label: token.label })),
+		tokens: tokens.map((token) => ({
+			tokenId: token.id,
+			label: token.label,
+			...(token.householdName ? { household: token.householdName } : {}),
+			...(token.prefix ? { prefix: token.prefix } : {}),
+		})),
 	})
 	if (tokens.length === 0)
 		return (

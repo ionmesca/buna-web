@@ -155,7 +155,8 @@ describe("connected apps", () => {
 		expect(token).toMatch(/^buna_fake_/)
 		expect(document.body.textContent).not.toContain(token)
 		await page.getByRole("button", { name: "Done" }).click()
-		await screen.getByRole("button", { name: "Revoke Home dashboard" }).click()
+		// The row's button names the token's prefix too, so two of the same name read apart.
+		await screen.getByRole("button", { name: /^Revoke Home dashboard, buna_/ }).click()
 		await expect.element(page.getByText("Revoke Home dashboard?")).toBeVisible()
 		await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click()
 		await expect.element(screen.getByText("Home dashboard")).not.toBeInTheDocument()

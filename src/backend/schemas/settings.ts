@@ -24,6 +24,7 @@ export const connectedTokenSchema = z
 		label: z.string(),
 		tokenClass: z.enum(["full", "readonly"]).catch("full"),
 		householdName: z.string().optional(),
+		tokenPrefix: z.string().optional(),
 		createdAt: z.number(),
 		lastUsedAt: z.number().optional(),
 		expiresAt: z.number().optional(),
@@ -33,6 +34,8 @@ export const connectedTokenSchema = z
 		label: row.label,
 		access: row.tokenClass,
 		householdName: row.householdName ?? null,
+		/** The token's first characters (not secret: the backend stores and lists them). */
+		prefix: row.tokenPrefix ?? null,
 		createdAt: row.createdAt,
 		lastUsedAt: row.lastUsedAt ?? null,
 		expiresAt: row.expiresAt ?? null,
