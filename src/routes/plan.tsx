@@ -1,5 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router"
 import { useCallback } from "react"
+import { useRecipeFiling } from "@/domains/library"
 import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
 import { useFrame } from "@/shell/frame"
 import { ListDetail } from "@/shell/ListDetail"
@@ -36,10 +37,12 @@ function PlanRoute() {
 	)
 	// The pane is a desktop place; a phone opens a meal's recipe as its own page.
 	const [slotId, dishId] = (desktop && search.read?.split(":")) || []
+	const filing = useRecipeFiling()
 	const read = slotId ? (
 		<MealRead
 			key={search.read}
 			{...{ slotId, dishId }}
+			filing={filing}
 			layout="pane"
 			onClose={closeRead}
 			servings={search.servings}

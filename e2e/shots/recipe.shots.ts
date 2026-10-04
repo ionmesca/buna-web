@@ -20,7 +20,11 @@ export const shots: Shot[] = [
 		path: STEW,
 		setup: async (page) => {
 			await page.getByRole("heading", { level: 1 }).waitFor()
-			await page.getByRole("heading", { name: "Steps" }).scrollIntoViewIfNeeded()
+			// The page's lower half: History centred, the foot below it, and on the phone rows under
+			// the top dissolve. scrollIntoViewIfNeeded would not move at 1440, where History peeks in.
+			await page
+				.getByRole("heading", { name: "History" })
+				.evaluate((heading) => heading.scrollIntoView({ block: "center" }))
 		},
 	},
 	{ name: "no-photo-plate", path: "/recipes/tomato-soup-with-toast" },

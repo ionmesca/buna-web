@@ -2,7 +2,8 @@
 // for a suggested meal), then Mark as cooked and Swap for a plan meal whose turn allows them, and
 // the cart's "+N" only for a recipe with no meal behind it (a planned meal's ingredients are already
 // on the list). On the phone it is the floating glass capsule where the tabs were, beside the +; on
-// the desktop it is a sticky 48 px bar at the top of the page (decision 2026-10-04-s6-read-page-web).
+// the desktop it is a sticky 48 px bar at the top of the page (decision 2026-10-04-s6-read-page-web),
+// where the cart reads "Add 5 to shopping list" in full.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
@@ -111,14 +112,12 @@ export function DesktopReadBar(props: {
 				</Button>
 			) : null}
 			{model?.cart ? (
-				<Button
-					variant="chrome"
-					size="sm"
-					aria-label={cartLabel(model.cart.count)}
-					onClick={model.cart.run}
-				>
+				// The bar has the room the phone's capsule lacks: native's own label, which is its name.
+				<Button variant="chrome" size="sm" onClick={model.cart.run}>
 					<Icon name="addToShopping" />
-					<span className="tabular">{model.cart.count}</span>
+					<span>
+						Add <span className="tabular">{model.cart.count}</span> to shopping list
+					</span>
 				</Button>
 			) : null}
 			{props.menu}

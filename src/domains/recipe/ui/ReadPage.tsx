@@ -4,14 +4,32 @@
 // from its own width (<560 / 560 to 899 / 900 and up), so it reads the same as a page or as a pane
 // beside a list. States: a seeded loading face from the row you tapped, failed, not found, archived.
 import { type ReactNode, useState } from "react"
+import { useScreenContext } from "@/context"
 import { useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { type Recipe, useRecipe } from "../data"
+import { SCREEN_KEY } from "../screen"
 import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
 import { BackLink, CloseButton, Crumb, DesktopPage, PhonePage } from "./ReadChrome"
 import { PhoneHero } from "./ReadHero"
 import { ReadFailed, ReadNotFound, ReadSkeleton } from "./ReadStates"
 import type { ReadPageProps } from "./read-page-props"
+
+/** While the recipe loads, the row it was opened from already names it, so C (Cook) and the + doors
+ *  act on it rather than on nothing; the loaded page then publishes the whole record. */
+function SeedOnScreen({ recipeId, title, plan, servings }: SeedOnScreenProps) {
+	const value: Record<string, string | number> = { recipeId, title, missing: 0 }
+	if (plan) value.slotId = plan.slotId
+	if (plan?.dishId) value.dishId = plan.dishId
+	if (servings !== undefined) value.servings = servings
+	useScreenContext(SCREEN_KEY, "cook", value, { untrusted: true })
+	return null
+}
+
+type SeedOnScreenProps = { recipeId: string; title: string } & Pick<
+	ReadPageProps,
+	"plan" | "servings"
+>
 
 export function ReadPage(props: ReadPageProps) {
 	const loaded = useRecipe(props.recipe)
@@ -33,10 +51,20 @@ export function ReadPage(props: ReadPageProps) {
 	if (loading) body = late ? <ReadSkeleton titled={Boolean(props.seed)} /> : null
 	else if (loaded.status === "error") body = <ReadFailed onRetry={loaded.retry} />
 	else body = <ReadNotFound back={props.back} />
-	const title =
-		props.seed && loading ? (
-			<h1 className="mb-xxl text-title text-label-primary">{props.seed.title}</h1>
-		) : null
+	const seed = loading ? props.seed : undefined
+	const title = seed ? (
+		<>
+			<h1 className="mb-xxl text-display text-balance text-label-primary">{seed.title}</h1>
+			{seed.recipeId ? (
+				<SeedOnScreen
+					recipeId={seed.recipeId}
+					title={seed.title}
+					plan={props.plan}
+					servings={props.servings}
+				/>
+			) : null}
+		</>
+	) : null
 	if (!desktop)
 		return (
 			<PhonePage

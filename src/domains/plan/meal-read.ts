@@ -7,9 +7,9 @@ import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import type { ReadPlan } from "@/domains/recipe"
 import { HISTORY_DAYS } from "./data"
-import { addDays, type Day } from "./days"
+import { addDays, type Day, dayLabel } from "./days"
 import { HORIZON } from "./machine"
-import { type PlanMeal, rowsFromSlot, subtitleOf } from "./rows"
+import { mealTypeLabel, type PlanMeal, rowsFromSlot } from "./rows"
 
 /** A meal by its slot, and the dish when the meal has several. */
 export interface MealAddress {
@@ -37,6 +37,14 @@ export function useMealRow(address: MealAddress, today: Day): Loadable<PlanMeal 
 	return { ...loaded, data: findMealRow(loaded.data, address) }
 }
 
+/** The meal's words where no Plan day header is above it (native Meal.contextSubtitle): always its
+ *  day, and which dish it is of a meal of several, since no neighbouring row says so. */
+function contextSubtitle(row: PlanMeal, today: Day): string {
+	const context = `${dayLabel(row.date, today)} · ${mealTypeLabel(row.mealType)}`
+	if (row.dishCount < 2) return context
+	return `${context} · ${row.dishOrder + 1} of ${row.dishCount} dishes`
+}
+
 /** The meal as the Read page takes it: its state for the verbs, its words for the header. */
 export function readPlanOf(row: PlanMeal, today: Day): ReadPlan {
 	return {
@@ -50,7 +58,7 @@ export function readPlanOf(row: PlanMeal, today: Day): ReadPlan {
 			alternatives: row.alternatives.length,
 			oneOfMany: row.dishCount > 1,
 		},
-		subtitle: subtitleOf(row, today, true),
+		subtitle: contextSubtitle(row, today),
 		...(row.reason ? { reason: row.reason } : {}),
 	}
 }

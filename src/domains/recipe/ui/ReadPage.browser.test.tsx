@@ -23,6 +23,7 @@ import { createFakeBackend, type FakeHandlers, fakeHandlers } from "@/backend/fa
 import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
+import { libraryActions, useRecipeFiling } from "@/domains/library"
 import { seedHousehold } from "../../../../fixtures/household"
 import { seedRecipes } from "../../../../fixtures/household/recipe"
 import { recipeActions } from "../index"
@@ -60,6 +61,8 @@ function standIn(name: string, calls: Call[], effect: "navigate" | "write" = "wr
 
 const SIBLINGS = [
 	"start_cook",
+	"file_recipes",
+	"unfile_recipes",
 	"set_slot_status",
 	"remove_slot",
 	"swap_slot_alternative",
@@ -68,7 +71,9 @@ const SIBLINGS = [
 	"destroy_recipe",
 ]
 
-function readHarness(options: { handlers?: FakeHandlers; latencyMs?: number } = {}) {
+function readHarness(
+	options: { handlers?: FakeHandlers; latencyMs?: number; realFiling?: boolean } = {},
+) {
 	const fake = createFakeBackend({
 		now: () => NOW,
 		handlers: options.handlers ?? withRecipeNeighbours(fakeHandlers),
@@ -79,11 +84,19 @@ function readHarness(options: { handlers?: FakeHandlers; latencyMs?: number } = 
 	const acks: Ack[] = []
 	const confirms: ConfirmRequest[] = []
 	const screen = createScreenContext()
+	const filingActions = options.realFiling
+		? libraryActions.filter((action) =>
+				["file_recipes", "unfile_recipes", "create_collection"].includes(action.name),
+			)
+		: []
 	const runner = createRunner({
 		registry: createRegistry([
 			...recipeActions,
 			undoRun,
-			...SIBLINGS.map((name) => standIn(name, calls, name === "start_cook" ? "navigate" : "write")),
+			...filingActions,
+			...SIBLINGS.filter((name) => !filingActions.some((action) => action.name === name)).map(
+				(name) => standIn(name, calls, name === "start_cook" ? "navigate" : "write"),
+			),
 		]),
 		client: fake.client,
 		screen,
@@ -118,10 +131,12 @@ const PHONE = { width: 390, height: 844 }
 
 let harness: ReturnType<typeof readHarness>
 const went: string[] = []
+const picked: Array<{ id: string; title: string }> = []
 const back = { label: "Library", href: "/library", go: () => went.push("back") }
 
 beforeEach(async () => {
 	went.length = 0
+	picked.length = 0
 	harness = readHarness()
 	await page.viewport(DESKTOP.width, DESKTOP.height)
 })
@@ -187,11 +202,34 @@ const menuRows = async () => {
 	return items.map((item) => item.textContent?.trim())
 }
 
-test("from the Library the menu offers the recipe's verbs, and Mark as made writes one cook log", async () => {
-	const screen = await open(harness.recipes.stew)
+/** The Library's part of the menu, as its host hands it over: Want to Try and the picker. */
+const filing = (filed = false) => ({
+	trial: () => ({ collectionId: "c_trial", filed }),
+	pickCollections: (recipe: { id: string; title: string }) => picked.push(recipe),
+})
+
+test("from the Library the menu is the card's menu in native order, and Mark as made writes one cook log", async () => {
+	const screen = await open(harness.recipes.stew, { filing: filing() })
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Mark as made" })).toBeVisible()
-	expect(await menuRows()).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
+	// The same rows as a Library card (native RecipeMenu.swift, owner ruling BUN-369).
+	expect(await menuRows()).toEqual([
+		"Add to plan",
+		"Add to Want to Try",
+		"Add to collection",
+		"Mark as made",
+		"Share recipe",
+		"Archive",
+	])
+	// Want to Try files it with the Library's action; Add to collection opens the Library's picker.
+	await page.getByRole("menuitem", { name: "Add to Want to Try" }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["file_recipes", { collectionId: "c_trial", recipeIds: [harness.recipes.stew] }])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	expect(picked).toEqual([{ id: harness.recipes.stew, title: "Lemony chickpea stew" }])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	expect(page.getByRole("group", { name: "This meal" }).elements()).toHaveLength(0)
 	await page.getByRole("menuitem", { name: "Mark as made" }).click()
 	await expect
@@ -211,6 +249,60 @@ test("from the Library the menu offers the recipe's verbs, and Mark as made writ
 		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
 })
 
+/** Like routes/plan: filing survives while the keyed Read pane closes and opens. */
+function HostedRead({ recipe }: { recipe: string | null }) {
+	const filing = useRecipeFiling()
+	return recipe ? (
+		<ReadPage key={recipe} recipe={recipe} filing={filing} layout="pane" back={back} now={NOW} />
+	) : null
+}
+
+test("leaving A's collection picker behind never reopens it over B or files A from B", async () => {
+	harness = readHarness({ realFiling: true })
+	const collectionId = harness.fake.db.insert("recipeCollections", {
+		name: "Weeknight",
+		createdAt: NOW,
+	})
+	const members = () =>
+		harness.fake.db
+			.all("collectionMembers")
+			.filter((member) => member.collectionId === collectionId && member.removedAt === undefined)
+			.map((member) => member.recipeId)
+	const screen = await render(harness.wrap(<HostedRead recipe={harness.recipes.stew} />))
+	await expect.element(screen.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	const picker = page.getByRole("dialog", { name: "Add to collection" })
+	await expect.element(picker.getByText("Lemony chickpea stew", { exact: true })).toBeVisible()
+	await expect.element(picker.getByRole("button", { name: /^Weeknight/ })).toBeVisible()
+	// Back clears the route's read key: unmount only the pane, keeping the filing host alive.
+	// Do not dismiss the picker first, which would hide the retained-recipe regression.
+	await screen.rerender(harness.wrap(<HostedRead recipe={null} />))
+	await expect.element(picker).not.toBeInTheDocument()
+	await screen.rerender(harness.wrap(<HostedRead recipe={harness.recipes.soup} />))
+	await expect
+		.poll(() => harness.screen.read().data.recipe)
+		.toMatchObject({ recipeId: harness.recipes.soup, title: "Tomato soup with toast" })
+	await expect.element(picker).not.toBeInTheDocument()
+	await expect
+		.element(screen.getByRole("heading", { name: "Tomato soup with toast" }))
+		.toBeVisible()
+	await expect.element(page.getByRole("button", { name: /^Weeknight/ })).not.toBeInTheDocument()
+	expect(members()).toEqual([])
+	// Opening B's own picker must target B, through the real filing action and backend seam.
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await expect.element(picker.getByText("Tomato soup with toast", { exact: true })).toBeVisible()
+	await expect
+		.element(picker.getByText("Lemony chickpea stew", { exact: true }))
+		.not.toBeInTheDocument()
+	await picker.getByRole("button", { name: /^Weeknight/ }).click()
+	await expect.poll(members).toEqual([harness.recipes.soup])
+	await expect
+		.element(picker.getByRole("button", { name: /^Weeknight/ }))
+		.toHaveAttribute("aria-pressed", "true")
+})
+
 const PLANNED = {
 	slotId: "slot_dinner",
 	version: 77,
@@ -221,15 +313,19 @@ const PLANNED = {
 test("from a plan meal the menu puts the meal's verbs above the recipe's, in native order", async () => {
 	const screen = await open(harness.recipes.stew, {
 		plan: PLANNED,
+		filing: filing(true),
 		back: { label: "Plan", href: "/plan", go: () => went.push("back") },
 	})
 	await expect.element(screen.getByText("Today · Dinner")).toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
+	// The recipe's group keeps every verb but the two the meal already says (plan it, mark it made).
 	expect(await menuRows()).toEqual([
 		"I cooked it already",
 		"Skip this meal",
 		"Remove from plan",
+		"In Want to Try",
+		"Add to collection",
 		"Share recipe",
 		"Archive",
 	])
@@ -266,8 +362,10 @@ test("a plan meal's bar cooks it at the stepper's servings or marks it cooked, a
 
 test("the cart adds what the pantry lacks, then stands down; the recipe is on screen for C and +", async () => {
 	const screen = await open(harness.recipes.stew)
-	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	// The desktop bar has the room to say what the cart does, and says it in its name too.
+	const cart = screen.getByRole("button", { name: "Add 5 to shopping list" })
 	await expect.element(cart).toBeVisible()
+	await expect.element(cart).toHaveTextContent("Add 5 to shopping list")
 	expect(harness.screen.read().data.recipe).toEqual({
 		recipeId: harness.recipes.stew,
 		title: "Lemony chickpea stew",
@@ -281,6 +379,22 @@ test("the cart adds what the pantry lacks, then stands down; the recipe is on sc
 	await expect.element(cart).not.toBeInTheDocument()
 	expect(harness.fake.db.all("shoppingItems").map((item) => item.name)).toHaveLength(5)
 	expect(harness.screen.read().data.recipe).toMatchObject({ missing: 0 })
+})
+
+test("while it loads, the row it was opened from already names it, so C cooks it rather than nothing", async () => {
+	harness = readHarness({ latencyMs: 400 })
+	const seed = { title: "Lemony chickpea stew", recipeId: harness.recipes.stew }
+	const screen = await open(harness.recipes.stew, { seed, plan: PLANNED, servings: 2 })
+	expect(screen.getByRole("button", { name: "Start cooking" }).elements()).toHaveLength(0)
+	expect(harness.screen.read().data.recipe).toEqual({
+		...seed,
+		slotId: "slot_dinner",
+		missing: 0,
+		servings: 2,
+	})
+	// Loaded, the page's own record takes over (the same recipe and meal).
+	await expect.element(screen.getByRole("button", { name: "Start cooking" })).toBeVisible()
+	expect(harness.screen.read().data.recipe).toMatchObject({ ...seed, slotId: "slot_dinner" })
 })
 
 test("an add that stops partway, and can't be taken back, keeps the cart for the rest", async () => {
@@ -297,7 +411,7 @@ test("an add that stops partway, and can't be taken back, keeps the cart for the
 	}
 	harness = readHarness({ handlers })
 	const screen = await open(harness.recipes.stew)
-	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	const cart = screen.getByRole("button", { name: "Add 5 to shopping list" })
 	await cart.click()
 	await expect
 		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
@@ -344,7 +458,10 @@ test("an archived recipe says so and offers only Restore and Delete forever", as
 
 test("a recipe the household doesn't have is not found; a failed read offers Retry", async () => {
 	const missing = await render(harness.wrap(<ReadPage recipe="no-such-recipe" back={back} />))
-	await expect.element(missing.getByText("We couldn't find that recipe.")).toBeVisible()
+	// Not found is not a failure to load: it says the recipe isn't here, and why it might not be.
+	await expect.element(missing.getByText("This recipe isn't here")).toBeVisible()
+	await expect.element(missing.getByText("It may have been archived or deleted.")).toBeVisible()
+	expect(missing.getByText("Couldn't load this recipe").elements()).toHaveLength(0)
 	await missing.getByRole("button", { name: "Back to Library" }).click()
 	expect(went).toEqual(["back"])
 	await missing.unmount()

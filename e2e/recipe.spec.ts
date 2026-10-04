@@ -71,9 +71,25 @@ test("Mark as made from the menu writes one cook log", async ({ page }) => {
 	expect(await timesMade(page)).toBe(before + 1)
 })
 
+test("the Read menu is the Library card's menu: Want to Try and Add to collection are there", async ({
+	page,
+}) => {
+	// The Library makes sure Want to Try exists (native does it on appear); then read a recipe.
+	await page.goto("/library")
+	await expect(page.getByText("Want to Try").first()).toBeVisible()
+	await open(page)
+	await page.getByRole("button", { name: "Recipe actions" }).click()
+	await expect(choice(page, /^(Add to|In) Want to Try$/)).toBeVisible()
+	await choice(page, "Add to collection").click()
+	const picker = page.getByRole("dialog", { name: "Add to collection" })
+	await expect(picker.getByText("Lemony chickpea stew")).toBeVisible()
+	await page.keyboard.press("Escape")
+	await expect(picker).toHaveCount(0)
+})
+
 test("a slug the household doesn't have is not found, with a way back", async ({ page }) => {
 	await page.goto("/recipes/no-such-recipe-anywhere")
-	await expect(page.getByText("We couldn't find that recipe.")).toBeVisible()
+	await expect(page.getByText("This recipe isn't here")).toBeVisible()
 	await page.getByRole("button", { name: "Back to Library" }).click()
 	await expect(page).toHaveURL(/\/library$/)
 })

@@ -49,8 +49,8 @@ export function ReadNotFound({ back }: { back?: ReadBack }) {
 	return (
 		<EmptyState
 			icon="noRecipeFound"
-			title="Couldn't load this recipe"
-			message="We couldn't find that recipe."
+			title="This recipe isn't here"
+			message="It may have been archived or deleted."
 			action={
 				back ? (
 					<Button variant="ordinary" onClick={back.go}>

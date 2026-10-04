@@ -13,6 +13,7 @@ import {
 	Drawer,
 	DrawerClose,
 	DrawerContent,
+	DrawerDescription,
 	DrawerFooter,
 	DrawerHeader,
 	DrawerSection,
@@ -46,6 +47,9 @@ export interface RecipeMenuProps {
 	onOpen?: Partial<Record<Opens, () => void>>
 	/** The page is gone after this write (archived, removed from the plan): go back. */
 	onLeave?: () => void
+	/** The recipe's name, for the phone sheet's head when it opens over a card or row (which it
+	 *  covers); a Read page shows its own title and leaves it out. */
+	title?: string
 }
 
 const ARCHIVE = {
@@ -101,7 +105,13 @@ export function RecipeMenu(props: RecipeMenuProps) {
 	const Rows = desktop ? DesktopMenu : PhoneMenu
 	return (
 		<>
-			<Rows trigger={trigger} sections={sections} labelled={labelled} choose={choose} />
+			<Rows
+				trigger={trigger}
+				sections={sections}
+				labelled={labelled}
+				choose={choose}
+				title={props.title}
+			/>
 			{confirm}
 		</>
 	)
@@ -113,6 +123,7 @@ interface RowsProps {
 	sections: Group[]
 	labelled: boolean
 	choose(item: RecipeMenuItem): void
+	title?: string
 }
 
 function DesktopMenu({ trigger, sections, labelled, choose }: RowsProps) {
@@ -145,13 +156,18 @@ function DesktopMenu({ trigger, sections, labelled, choose }: RowsProps) {
 	)
 }
 
-function PhoneMenu({ trigger, sections, labelled, choose }: RowsProps) {
+function PhoneMenu({ trigger, sections, labelled, choose, title }: RowsProps) {
 	return (
 		<Drawer>
 			<DrawerTrigger render={trigger} />
 			<DrawerContent>
 				<DrawerHeader>
 					<DrawerTitle className="sr-only">Recipe actions</DrawerTitle>
+					{title ? (
+						<DrawerDescription className="truncate text-subtitle-strong text-label-primary">
+							{title}
+						</DrawerDescription>
+					) : null}
 				</DrawerHeader>
 				{sections.map((group) => (
 					<section

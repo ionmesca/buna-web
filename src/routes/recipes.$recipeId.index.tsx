@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 import { useRunAction } from "@/actions"
+import { useRecipeFiling } from "@/domains/library"
 import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
 
@@ -35,8 +36,11 @@ function RecipeRoute() {
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
 	const go = useRunAction(room.action ?? "go_library")
 	const goBack = () => (room.action ? void go.run({}) : void navigate({ to: room.href as "/chat" }))
+	// The menu's Want to Try and Add to collection are the Library's, as on its cards.
+	const filing = useRecipeFiling()
 	const page = {
 		recipe: recipeId,
+		filing,
 		servings,
 		onServingsChange: (next: number) =>
 			void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true }),

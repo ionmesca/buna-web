@@ -1,6 +1,6 @@
 // The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
-// circle over a photo, the calm card circle over a plate and once the photo has scrolled away),
-// the body clearing the floating bar. Desktop: the sticky 48 px bar and a body measured from the
+// circle over a photo, the calm card circle over a plate and once the photo has scrolled away, over
+// a top dissolve the rows melt into), the body clearing the floating bar. Desktop: the sticky 48 px bar and a body measured from the
 // page's own width.
 import {
 	type ComponentProps,
@@ -104,6 +104,41 @@ export function MenuTrigger({
 	)
 }
 
+/** Native RecipeReadView's chrome-pinned top dissolve (EdgeScrim top, 120 pt, plateau 0.45): solid
+ *  cream under the status bar, then a smoothstep ramp to clear, so rows resolve into the page under
+ *  the circles with no hard line. The cream is opaque, so the same ramp masks the frost by alpha. */
+const VEIL = (() => {
+	const plateau = 45
+	const cream = (alpha: number) =>
+		`color-mix(in oklab, var(--color-background) ${(alpha * 100).toFixed(1)}%, transparent)`
+	const ramp = Array.from({ length: 9 }, (_, i) => {
+		const t = i / 8
+		return `${cream(1 - t * t * (3 - 2 * t))} ${(plateau + t * (100 - plateau)).toFixed(1)}%`
+	})
+	return `linear-gradient(to bottom, ${cream(1)} 0%, ${ramp.join(", ")})`
+})()
+
+/** Shown once the hero has scrolled away (native shows it only then): a frost masked by the ramp
+ *  under the cream wash. Under Reduce Transparency the frost goes and the cream alone hides, as
+ *  native's does; the fade is a plain opacity change, short under Reduce Motion too. */
+function TopDissolve() {
+	const strip =
+		"pointer-events-none absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+120px)] opacity-0 transition-opacity duration-(--dur-color) ease-out group-data-[past]/nav:opacity-100"
+	return (
+		<>
+			<div
+				aria-hidden
+				className={cn(
+					strip,
+					"backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:hidden",
+				)}
+				style={{ maskImage: VEIL, WebkitMaskImage: VEIL }}
+			/>
+			<div aria-hidden className={strip} style={{ backgroundImage: VEIL }} />
+		</>
+	)
+}
+
 /** Whether the hero's photo has scrolled out from under the circles (whichever element scrolls). */
 function usePastHero() {
 	const sentinel = useRef<HTMLDivElement>(null)
@@ -141,7 +176,8 @@ export function PhonePage(props: {
 				data-past={past || undefined}
 				className="group/nav pointer-events-none sticky top-0 z-20 h-0"
 			>
-				<div className="flex items-center justify-between px-xl pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
+				<TopDissolve />
+				<div className="relative flex items-center justify-between px-xl pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
 					{props.back ?? <span />}
 					{props.menu}
 				</div>

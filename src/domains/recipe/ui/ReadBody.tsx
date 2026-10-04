@@ -1,7 +1,7 @@
 // A loaded Read page (native RecipeBody inside RecipeReadView): header, ingredients, steps, good to
 // know, nutrition and history, with the bar and the menu. Publishes the recipe on screen, so the
 // "+" doors and the C key (Cook) act on it.
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect } from "react"
 import { realClock } from "@/backend"
 import { useScreenContext } from "@/context"
 import { Button } from "@/design-system/primitives/button"
@@ -75,7 +75,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:items-center @min-[900px]/read:gap-x-10">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:gap-x-10">
 				{parts.header}
 				<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} className="justify-self-end" />
 			</div>
@@ -89,8 +89,9 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 	)
 }
 
-function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
-	return {
+function menuContext(recipe: Recipe, plan: Props["plan"], filing: Props["filing"]) {
+	const trial = filing?.trial?.(recipe.id)
+	const context: RecipeMenuContext = {
 		recipeId: recipe.id,
 		from: plan ? "plan" : "read",
 		slotId: plan?.slotId,
@@ -100,7 +101,9 @@ function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
 		meal: plan?.meal,
 		archived: recipe.archivedAt !== undefined,
 		sourceUrl: recipe.source?.url ?? recipe.source?.embedUrl,
+		...(trial ? { trial } : {}),
 	}
+	return context
 }
 
 /** The recipe on screen, for the + doors and the C key (Cook), at the stepper's servings. */
@@ -124,6 +127,12 @@ function usePublishRecipe(
 	)
 }
 
+/** Add to collection opens the Library's picker, when the host carries it. */
+const pickerOf = (recipe: Recipe, filing: Props["filing"]) => {
+	const pick = filing?.pickCollections
+	return pick ? { collections: () => pick({ id: recipe.id, title: recipe.title }) } : {}
+}
+
 const remembered = (recipe: Recipe) =>
 	recipe.timesMade > 0 || recipe.feedback.up + recipe.feedback.down > 0
 
@@ -135,16 +144,24 @@ export function ReadBody(props: Props) {
 	const history = useCookHistory(remembered(recipe) ? recipe.id : undefined)
 	const actions = useReadActions({ recipe, plan, state, missing, onSwap: props.onSwap })
 	usePublishRecipe(recipe, plan, state, missing)
+	// The Library's picker lives in the host: it closes when this page leaves (hosts key the page by
+	// its recipe, so another recipe is another page).
+	const dismiss = props.filing?.dismiss
+	useEffect(() => () => dismiss?.(), [dismiss])
 	const parts: Parts = {
 		model: actions.model,
+		// The Library's picker (a sheet) rides with the menu that opens it.
 		menu: (
-			<RecipeMenu
-				context={menuContext(recipe, plan)}
-				desktop={desktop}
-				trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
-				onOpen={{ share: actions.share }}
-				onLeave={props.onClose ?? props.back?.go}
-			/>
+			<>
+				<RecipeMenu
+					context={menuContext(recipe, plan, props.filing)}
+					desktop={desktop}
+					trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
+					onOpen={{ share: actions.share, ...pickerOf(recipe, props.filing) }}
+					onLeave={props.onClose ?? props.back?.go}
+				/>
+				{props.filing?.picker}
+			</>
 		),
 		header: (
 			<ReadHeader

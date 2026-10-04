@@ -52,13 +52,21 @@ export function UnitsMenu({ scope, lens, onPick, desktop, trigger }: UnitsMenuPr
 		return (
 			<DropdownMenu>
 				<DropdownMenuTrigger render={trigger} />
-				<DropdownMenuContent align="end" className="w-72">
+				{/* Drops from the trigger's own edge into the page, never back over the sidebar; each
+				    two-line choice is its own padded row with a gap, so the three don't read as one block. */}
+				<DropdownMenuContent align="start" className="w-[300px]">
 					<DropdownMenuRadioGroup
+						className="flex flex-col gap-[2px]"
 						value={lens}
 						onValueChange={(value) => onPick(value as UnitsLens)}
 					>
 						{options.map((option) => (
-							<DropdownMenuRadioItem key={option.lens} value={option.lens} closeOnClick>
+							<DropdownMenuRadioItem
+								key={option.lens}
+								value={option.lens}
+								closeOnClick
+								className="py-sm"
+							>
 								<Choice label={option.label} detail={option.detail} />
 							</DropdownMenuRadioItem>
 						))}
