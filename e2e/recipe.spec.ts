@@ -112,6 +112,23 @@ test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to p
 	await expect(page.getByRole("button", { name: "Add to plan" })).toBeVisible()
 })
 
+test("Swap on a meal's Read page chooses among the agent's alternatives, and the page follows", async ({
+	page,
+}) => {
+	await readFromPlan(page, /^Miso glazed salmon, Tomorrow/, "Miso glazed salmon")
+	await page.getByRole("button", { name: "Swap this meal" }).click()
+	const drawer = page.getByTestId("swap-drawer")
+	await drawer.getByRole("button", { name: /Crispy tofu bowl/ }).click()
+	await expect(page.getByRole("heading", { level: 1, name: "Crispy tofu bowl" })).toBeVisible()
+	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?.*slot=/ : /\/plan\?read=/)
+	// Undo puts the suggestion back, as the seeded lane expects it.
+	await toast(page, "Shopping list updated").getByRole("button", { name: "Undo" }).click()
+	await page.goto("/plan")
+	await expect(
+		page.getByRole("link", { name: /^Miso glazed salmon, Tomorrow, Dinner, Suggested$/ }),
+	).toBeVisible()
+})
+
 test("C opens Cook on a Read, from the Library and from a plan meal", async ({ page }) => {
 	await open(page)
 	// Single letters are a desktop accelerator; the phone has the bar's Cook.

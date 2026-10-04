@@ -50,20 +50,22 @@
     "Couldn't refresh this recipe." and Retry.
 
 12. **A plan meal's Read page reads its meal (2026-10-04, after S3).** There is no by-id read, so
-    Plan's `MealRead` reads the calendar from two weeks back to the end of the horizon (the window
-    `remove_slot` finds a meal in) and picks the meal by `slot` and `dish`; `readPlanOf` turns it
-    into the page's `plan`: status, today/past/future, swaps, one-of-many, the day and meal
-    ("Tomorrow · Dinner"), the agent's reason, and native's dish remove confirm ("This dish leaves
-    the meal. The rest of the dinner stays."). Both the full page (`?slot=&dish=`) and the pane use
-    it. A meal outside that window, or gone, reads as no meal: no meal verbs, nothing counted twice.
-    On desktop a meal's recipe opens beside Plan's list as `/plan?read=<slotId>[:<dishId>]` (the
-    row stays a real link to its page, for a new tab); from 1000 px of main the pane sits beside the
-    list (`ListDetail`, shell), narrower it takes the panel until ✕. The phone opens the page. The
-    row being read shows as current. Add to plan stays off: `open_add_meal` takes only
-    `{ date?, mealType? }`. It needs `recipeId: z.string().optional()`; with it the add-meal sheet
-    opens on its when-picker with that recipe chosen and writes `replace_slot { date, mealType,
-    recipeId }`, and `plan_recipe` becomes `open_add_meal { recipeId }` (native's "from recipe"
-    sheet).
+    Plan's `MealRead` reads the calendar from as far back as History shows (45 days) to the end of
+    the horizon and picks the meal by `slot` and `dish`; `readPlanOf` turns it into the page's
+    `plan`: status, today/past/future, swaps, one-of-many, the day and meal ("Tomorrow · Dinner"),
+    the agent's reason, and native's dish remove confirm ("This dish leaves the meal. The rest of
+    the dinner stays."). The full page (`?slot=&dish=`) and the pane both use it. A meal outside
+    that window, gone, or now holding another recipe than the page shows (a stale link after a
+    swap) reads as no meal: no meal verbs, nothing counted twice. Swap opens Plan's swap drawer
+    (native's chooser), never a blind swap; once the swap lands a page moves to the meal's new
+    recipe and the pane follows the meal. On desktop a meal's recipe opens beside Plan's list as
+    `/plan?read=<slotId>[:<dishId>]&servings=` (the row stays a real link to its page, for a new
+    tab); from 1000 px of main the pane sits beside the list (`ListDetail`, shell), narrower it
+    takes the panel until ✕. The phone opens the page and leaves `read` unread. The row being read
+    shows as current. Add to plan stays off: `open_add_meal` takes only `{ date?, mealType? }`. It
+    needs `recipeId: z.string().optional()`; with it the add-meal sheet opens on its when-picker
+    with that recipe chosen and writes `replace_slot { date, mealType, recipeId }`, and
+    `plan_recipe` becomes `open_add_meal { recipeId }` (native's "from recipe" sheet).
 
 ## Consequences
 
