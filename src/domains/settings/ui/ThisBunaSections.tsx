@@ -56,6 +56,15 @@ function KeyCardView({ card }: { card: KeyCard }) {
 						: "Run this where you deployed Buna, with your key in place of the placeholder."}
 				</p>
 				<CopyField text={card.command} label={`Copy the ${card.provider} command`} />
+				{card.also?.map((step, index) => (
+					<div key={step.command} className="flex flex-col gap-sm pt-xs">
+						<p className="text-subtitle text-label-secondary text-pretty">{step.note}</p>
+						<CopyField
+							text={step.command}
+							label={`Copy the ${card.provider} command ${index + 2}`}
+						/>
+					</div>
+				))}
 				{card.set ? null : (
 					<a
 						href={card.getKeyAt}

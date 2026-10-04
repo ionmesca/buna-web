@@ -102,6 +102,8 @@ export interface KeyCard {
 	getKeyAt: string
 	optional: boolean
 	set: boolean
+	/** More server settings the provider needs, each with why (the backend reports only the key). */
+	also?: { note: string; command: string }[]
 }
 
 const card = (fields: Omit<KeyCard, "command" | "set">, set: boolean): KeyCard => ({
@@ -166,6 +168,16 @@ export function emailCard(flags: KeyFlags): KeyCard {
 			envName: "RESEND_API_KEY",
 			getKeyAt: "https://resend.com/api-keys",
 			optional: true,
+			also: [
+				{
+					note: "Then the address mail comes from, on a domain you verified in Resend.",
+					command: 'npx convex env set RESEND_FROM "Buna <hello@mail.example.com>"',
+				},
+				{
+					note: "And turn sending on. Until then, Resend only delivers to its test addresses.",
+					command: "npx convex env set RESEND_LIVE true",
+				},
+			],
 		},
 		flags.emailKeySet,
 	)

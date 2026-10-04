@@ -124,7 +124,12 @@ describe("key cards (status only)", () => {
 			],
 		)
 	})
-	test("email is its own card", () => {
-		expect(emailCard(status)).toMatchObject({ id: "email", set: false, envName: "RESEND_API_KEY" })
+	test("email is its own card, with the sender and the live switch the backend also needs", () => {
+		const card = emailCard(status)
+		expect(card).toMatchObject({ id: "email", set: false, envName: "RESEND_API_KEY" })
+		expect(card.also?.map((step) => step.command.split(" ")[4])).toEqual([
+			"RESEND_FROM",
+			"RESEND_LIVE",
+		])
 	})
 })

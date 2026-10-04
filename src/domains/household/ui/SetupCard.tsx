@@ -1,6 +1,6 @@
 // "Set up this Buna": the instance owner's checklist (self-host only, ADR 0011: status only, keys
 // are set on the server). On Plan it sits at the top until every row is done, and can be hidden on
-// this device; in Settings › Setup it stays, with a done line once everything is set.
+// this device; in Settings › Setup it stays, every row showing what was done once all are.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -38,19 +38,8 @@ function HideButton() {
 	)
 }
 
-function AllSet() {
-	return (
-		<section className={cn(CARD, "flex items-center gap-md px-lg py-md")}>
-			<Icon name="done" active size="md" className="text-success-ink" />
-			<p className="text-body text-label-primary text-pretty">
-				This Buna is set up. Keys and email stay in Settings, under This Buna.
-			</p>
-		</section>
-	)
-}
-
 export interface SetupCardProps {
-	/** plan: hideable, gone once done. settings: always there, with a done line. */
+	/** plan: hideable, gone once done. settings: always there, done rows and all. */
 	placement?: "plan" | "settings"
 	className?: string
 }
@@ -79,7 +68,8 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 	if (!status) return null
 	const items = setupChecklist(status, { emailSkipped: device.emailSkipped })
 	const done = items.filter((item) => item.done).length
-	if (done === items.length) return inSettings ? <AllSet /> : null
+	const allDone = done === items.length
+	if (allDone && !inSettings) return null
 	if (!inSettings && device.planCardHidden) return null
 	const titleId = `setup-title-${placement}`
 	return (
@@ -88,7 +78,7 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 				<ProgressRing done={done} total={items.length} scale="section" />
 				<div className="flex min-w-0 flex-1 flex-col">
 					<h2 id={titleId} className="text-row-title text-label-primary">
-						Set up this Buna
+						{allDone ? "This Buna is set up" : "Set up this Buna"}
 					</h2>
 					<p className="text-subtitle text-label-secondary">
 						{done} of {items.length} done. Only you can see this.
