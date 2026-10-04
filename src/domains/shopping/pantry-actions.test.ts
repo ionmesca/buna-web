@@ -72,6 +72,16 @@ describe("I'm out of a staple", () => {
 		await run("pantry_out", { pantryItemId: seeded.pantry.oil })
 		expect(await run("pantry_out", { pantryItemId: seeded.pantry.oil })).toMatchObject({ ok: true })
 	})
+
+	test("a lost answer is not retried into a success without Undo; the chip's fate shows live", async () => {
+		const { fake, seeded, run, chips, list } = setup()
+		fake.dropNextAnswer("mealShoppingSync:pantryOut")
+		const moved = await run("pantry_out", { pantryItemId: seeded.pantry.oil, name: "Olive oil" })
+		expect(moved).toMatchObject({ ok: false, outcome: "unknown" })
+		await fake.settle()
+		expect(chips()).not.toContain("Olive oil")
+		expect(list()).toContain("Olive oil")
+	})
 })
 
 describe("the pantry", () => {

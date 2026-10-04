@@ -129,7 +129,9 @@ export const pantryOut = defineAction({
 	effect: "write",
 	risk: "consequential-write",
 	confirm: "undo",
-	idempotent: "natural",
+	// Setting state, but never retried: the backend mints a fresh run id per call, so a retry after
+	// a lost answer lands as "already out" with no run id, and the toast would lose its Undo.
+	idempotent: "none",
 	load: () => import("./handlers/pantry-out"),
 })
 

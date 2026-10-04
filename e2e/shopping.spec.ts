@@ -6,9 +6,9 @@ import { expect, type Page, test } from "@playwright/test"
 // it found it, so the seeded lane stays shared.
 //
 // Lanes: the seeded lane once S1's sign-in lands; until then the fake build (VITE_FAKE_BACKEND=1
-// VITE_E2E=1, docs/decisions/2026-10-04-p1-e2e-lane.md). The pantry notice needs planned meals that
-// lean on a staple, which the seeded lane gets from the plan's own sync; a run with no notice says
-// so instead of passing quietly (see docs/decisions/2026-10-04-s4-seed.md).
+// VITE_E2E=1, docs/decisions/2026-10-04-p1-e2e-lane.md). The pantry notice is live from the plan:
+// on the seeded lane it comes from S3's planned meal with olive oil meeting S4's Olive oil staple
+// (docs/decisions/2026-10-04-s4-seed.md), so a missing notice is a failure, never a skip.
 
 function watchErrors(page: Page) {
 	const errors: string[] = []
@@ -71,10 +71,7 @@ test("a pantry staple moves to the list, and Undo puts it back", async ({ page }
 	await page.goto("/shopping")
 	await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible()
 	const panel = page.getByRole("region", { name: "Already in your pantry" })
-	test.skip(
-		(await panel.count()) === 0,
-		"No pantry notice on this lane: no planned meal leans on a staple yet",
-	)
+	await expect(panel).toBeVisible()
 	const chip = panel.getByRole("listitem").first().getByRole("button")
 	const staple = (await chip.textContent())?.trim() ?? ""
 	expect(staple).not.toBe("")

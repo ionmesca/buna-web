@@ -26,7 +26,12 @@ export const shoppingActions = [
 	actions.openFromRecipe,
 ] as const
 
-export { parseShoppingSearch, type ShoppingSearch, type ShoppingTab } from "./search"
+export {
+	parseShoppingSearch,
+	patchShoppingSearch,
+	type ShoppingSearch,
+	type ShoppingTab,
+} from "./search"
 export { SharedListScreen } from "./ui/SharedListScreen"
 export { ShoppingCount } from "./ui/ShoppingCount"
 export { ShoppingScreen, type ShoppingScreenProps } from "./ui/ShoppingScreen"

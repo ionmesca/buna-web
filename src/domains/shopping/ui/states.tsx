@@ -63,7 +63,7 @@ export function GroceriesEmpty({ reveal }: { reveal?: boolean }) {
 		<EmptyState
 			doodle="tote"
 			title="Nothing to buy"
-			message="The agent fills this from the week's meals."
+			message="The agent fills this from your planned meals."
 			reveal={reveal}
 		/>
 	)

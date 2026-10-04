@@ -5,15 +5,18 @@ import { type ReactNode, useState } from "react"
 import { beforeEach, describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { z } from "zod"
 import {
 	type Ack,
+	type ActionDef,
 	ActionsProvider,
 	createRegistry,
 	createRunner,
+	defineAction,
 	type Runner,
 	undoRun,
 } from "@/actions"
-import { BackendProvider, type BackendRuntime } from "@/backend"
+import { api, BackendProvider, type BackendRuntime, type Id } from "@/backend"
 import { realClock } from "@/backend/clock"
 import { createFakeBackend, createScriptedChat, type FakeBackend } from "@/backend/fake"
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
@@ -79,6 +82,8 @@ interface MountOptions {
 	screen?: "list" | "shared"
 	/** Runs after the seed, before anything renders. */
 	prepare?: (fake: FakeBackend, seeded: SeededShopping | undefined) => void
+	/** Other domains' actions the catalogue would carry (open_recipe is the Read page's). */
+	actions?: ActionDef[]
 }
 
 async function mount(options: MountOptions = {}) {
@@ -106,7 +111,7 @@ async function mount(options: MountOptions = {}) {
 		},
 	}
 	runner = createRunner({
-		registry: createRegistry([...shoppingActions, undoRun]),
+		registry: createRegistry([...shoppingActions, undoRun, ...(options.actions ?? [])]),
 		client: fake.client,
 		screen: createScreenContext(),
 		acks,
@@ -146,6 +151,29 @@ async function mount(options: MountOptions = {}) {
 	/** A fresh screen over the same backend, as after a reload. */
 	const remount = () => view.rerender(tree(++generation))
 	return { fake, seeded, searches, remount }
+}
+
+/** The Read page's open_recipe as the catalogue will carry it, recording where it was sent. */
+function openRecipeStub(opened: string[]) {
+	return defineAction({
+		name: "open_recipe",
+		title: "Open a recipe",
+		description: "Use when the person wants to read a recipe.",
+		phase: "shop",
+		input: z.object({ recipeId: z.string() }),
+		effect: "navigate",
+		risk: "read",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({
+			default: {
+				run: async (_ctx, input) => {
+					opened.push(input.recipeId)
+					return { ok: true, summary: "" }
+				},
+			},
+		}),
+	}) as unknown as ActionDef
 }
 
 const row = (name: string | RegExp) => page.getByRole("button", { name })
@@ -234,6 +262,11 @@ describe("Groceries", () => {
 		const chicken = page.getByRole("button", { name: /^Lemon herb chicken, / })
 		await chicken.click()
 		const drawer = page.getByRole("dialog")
+		// No open_recipe in this catalogue, so no View recipe that would go nowhere.
+		await expect.element(drawer.getByRole("button", { name: "Remove all items" })).toBeVisible()
+		await expect
+			.element(drawer.getByRole("button", { name: "View recipe" }))
+			.not.toBeInTheDocument()
 		await drawer.getByRole("button", { name: "Remove all items" }).click()
 		await expect.element(page.getByRole("dialog", { name: "Remove all items" })).toBeVisible()
 		await expect
@@ -246,6 +279,31 @@ describe("Groceries", () => {
 		// The section stays: Limes and Garlic are still needed for it, and for another meal.
 		await expect.element(page.getByRole("heading", { name: "Lemon herb chicken" })).toBeVisible()
 		await expect.element(row(/^Limes/).first()).toBeVisible()
+	})
+
+	test("View recipe opens the section's recipe once the catalogue can", async () => {
+		const opened: string[] = []
+		await mount({ search: { group: "recipe" }, actions: [openRecipeStub(opened)] })
+		await page.getByRole("button", { name: /^Lemon herb chicken, / }).click()
+		await page.getByRole("dialog").getByRole("button", { name: "View recipe" }).click()
+		await expect.poll(() => opened).toEqual(["recipes_lemon_chicken"])
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	test("a regroup under an open section drawer retires its verbs", async () => {
+		const { fake, seeded } = await mount()
+		await page.getByRole("button", { name: "Produce, 0 of 4 checked. Section actions." }).click()
+		await expect
+			.element(page.getByRole("dialog").getByRole("button", { name: "Mark all checked" }))
+			.toBeVisible()
+		await fake.client.mutation(api.shoppingLists.updateList, {
+			listId: seeded?.listId as Id<"shoppingLists">,
+			layoutConfig: { groupBy: "recipe" },
+		})
+		await expect.element(page.getByText("This section isn't on your list any more.")).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Mark all checked" }))
+			.not.toBeInTheDocument()
 	})
 
 	test("the grouping switch writes the URL and regroups", async () => {
@@ -337,7 +395,7 @@ describe("states", () => {
 		await mount({ seed: false })
 		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
 		await expect
-			.element(page.getByText("The agent fills this from the week's meals."))
+			.element(page.getByText("The agent fills this from your planned meals."))
 			.toBeVisible()
 	})
 

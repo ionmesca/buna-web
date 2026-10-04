@@ -26,3 +26,15 @@ export function parseShoppingSearch(raw: Record<string, unknown>): ShoppingSearc
 	if (sheet) search.sheet = sheet
 	return search
 }
+
+/**
+ * The URL's next search after a Shopping change: the patch applied and checked, every key that is
+ * not Shopping's kept as it was (the shell's `?ask=1` must survive a tab switch).
+ */
+export function patchShoppingSearch(
+	current: Record<string, unknown>,
+	patch: Partial<ShoppingSearch>,
+): ShoppingSearch & Record<string, unknown> {
+	const { tab: _tab, group: _group, sheet: _sheet, ...others } = current
+	return { ...others, ...parseShoppingSearch({ ...current, ...patch }) }
+}

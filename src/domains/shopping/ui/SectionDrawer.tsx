@@ -3,7 +3,7 @@
 // it stands at the moment of the tap. Remove all items steps to a confirm that counts what it takes
 // live and explains what stays; a section with nothing of its own to remove is not offered it.
 import { useState } from "react"
-import { useRunAction } from "@/actions"
+import { useRunAction, useRunner } from "@/actions"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -77,22 +77,65 @@ function useSectionVerbs(section: Section | undefined, close: () => void) {
 	}
 }
 
+function ActionsStep({
+	section,
+	isRecipe,
+	verbs,
+	onRemoveAll,
+}: {
+	section: Section
+	isRecipe: boolean
+	verbs: ReturnType<typeof useSectionVerbs>
+	onRemoveAll(): void
+}) {
+	return (
+		<>
+			<DrawerSection>
+				{isRecipe ? <Row label="View recipe" icon="bookOpen" onClick={verbs.viewRecipe} /> : null}
+				<Row label="Mark all checked" icon="done" onClick={verbs.markAll} />
+				{section.done > 0 ? (
+					<>
+						<Row label="Uncheck all" icon="circle" onClick={verbs.uncheckAll} />
+						<Row label="Clear checked" icon="archive" onClick={verbs.clearChecked} />
+					</>
+				) : null}
+				{section.removableIds.length > 0 ? (
+					<Row label="Remove all items" icon="delete" destructive onClick={onRemoveAll} />
+				) : null}
+			</DrawerSection>
+			{section.removableIds.length === 0 ? (
+				<p className="px-lg text-footnote text-label-secondary">{NOTHING_TO_REMOVE}</p>
+			) : null}
+		</>
+	)
+}
+
 export function SectionDrawer({
 	open,
 	target,
 	lines,
+	grouping,
 	onClose,
 }: {
 	open: boolean
 	target: SectionRef | null
 	lines: Grocery[]
+	/** The grouping on screen now. If it changed under the drawer (someone regrouped the list), the
+	 *  section it opened on is gone and its verbs with it, as native invalidates its sheet. */
+	grouping: Grouping
 	onClose(): void
 }) {
 	const [step, setStep] = useState<"actions" | "remove">("actions")
-	const section = target ? findSection(lines, target.grouping, target.id) : undefined
+	const section =
+		target && target.grouping === grouping
+			? findSection(lines, target.grouping, target.id)
+			: undefined
 	const verbs = useSectionVerbs(section, onClose)
 	const title = step === "remove" ? "Remove all items" : (section?.title ?? target?.title ?? "")
-	const isRecipe = section ? opensRecipe(section) : false
+	// open_recipe belongs to the Read page (S6); until the catalogue carries it, the verb stays away
+	// rather than closing the drawer and going nowhere.
+	const canOpenRecipe = useRunner().registry.get("open_recipe") !== undefined
+	const isRecipe = section && canOpenRecipe ? opensRecipe(section) : false
 	const copy = section ? removeAllCopy(section) : { button: null, note: GONE }
 	return (
 		<Drawer
@@ -107,32 +150,20 @@ export function SectionDrawer({
 						<DrawerDescription>{copy.note}</DrawerDescription>
 					) : null}
 				</DrawerHeader>
-				{step === "actions" ? (
+				{!section ? (
 					<>
 						<DrawerSection>
-							{isRecipe ? (
-								<Row label="View recipe" icon="bookOpen" onClick={verbs.viewRecipe} />
-							) : null}
-							<Row label="Mark all checked" icon="done" onClick={verbs.markAll} />
-							{section && section.done > 0 ? (
-								<>
-									<Row label="Uncheck all" icon="circle" onClick={verbs.uncheckAll} />
-									<Row label="Clear checked" icon="archive" onClick={verbs.clearChecked} />
-								</>
-							) : null}
-							{section && section.removableIds.length > 0 ? (
-								<Row
-									label="Remove all items"
-									icon="delete"
-									destructive
-									onClick={() => setStep("remove")}
-								/>
-							) : null}
+							<Row label="Close" onClick={onClose} />
 						</DrawerSection>
-						{section && section.removableIds.length === 0 ? (
-							<p className="px-lg text-footnote text-label-secondary">{NOTHING_TO_REMOVE}</p>
-						) : null}
+						<p className="px-lg text-footnote text-label-secondary">{GONE}</p>
 					</>
+				) : step === "actions" ? (
+					<ActionsStep
+						section={section}
+						isRecipe={isRecipe}
+						verbs={verbs}
+						onRemoveAll={() => setStep("remove")}
+					/>
 				) : (
 					<>
 						<DrawerSection>

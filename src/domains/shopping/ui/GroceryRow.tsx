@@ -77,12 +77,9 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 					ROW_GUTTER,
 				)}
 			>
-				<span
-					className={cn(
-						"flex min-w-0 flex-1 items-center gap-row-gap transition-opacity duration-(--dur-cross-off) ease-out",
-						checked && "opacity-80",
-					)}
-				>
+				{/* Checked recedes through the chip's dim, the secondary ink and the strike, never a
+				    layer opacity: dimmed secondary text would fall under 4.5:1. */}
+				<span className="flex min-w-0 flex-1 items-center gap-row-gap">
 					<IngredientChip aisle={line.aisle} imageUrl={line.imageUrl} dimmed={checked} />
 					<span
 						className={cn(

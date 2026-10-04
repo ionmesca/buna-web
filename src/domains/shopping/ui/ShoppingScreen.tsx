@@ -70,7 +70,13 @@ function Drawers({
 }) {
 	return (
 		<>
-			<SectionDrawer open={drawer === "section"} target={section} lines={lines} onClose={close} />
+			<SectionDrawer
+				open={drawer === "section"}
+				target={section}
+				lines={lines}
+				grouping={grouping}
+				onClose={close}
+			/>
 			<GroupingDrawer
 				open={drawer === "grouping"}
 				value={grouping}

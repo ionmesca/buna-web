@@ -21,9 +21,7 @@ function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 				ROW_GUTTER,
 			)}
 		>
-			<span
-				className={cn("flex min-w-0 flex-1 items-center gap-row-gap", line.checked && "opacity-80")}
-			>
+			<span className="flex min-w-0 flex-1 items-center gap-row-gap">
 				<IngredientChip aisle={line.aisle} imageUrl={line.imageUrl} dimmed={line.checked} />
 				<span
 					className={cn(

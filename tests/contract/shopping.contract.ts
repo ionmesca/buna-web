@@ -115,4 +115,21 @@ describe.skipIf(skip !== null)("shopping and pantry writes on the local backend"
 		expect((await pantry()).find((item) => item._id === row._id)?.confidence).toBe("staple")
 		await run("remove_pantry_item", { itemId: row._id })
 	})
+
+	test("I'm out moves a staple to the list under one run, and Undo puts both back", async () => {
+		const name = unique("Contract saffron")
+		expect(
+			await run("add_pantry_items", { items: [{ name, confidence: "staple" }] }),
+		).toMatchObject({ ok: true })
+		const staple = (await pantry()).find(named(name))
+		if (!staple) throw new Error("the staple is missing")
+		const moved = await run("pantry_out", { pantryItemId: staple._id, name })
+		expect(moved).toMatchObject({ ok: true, summary: `Moved ${name} to your list` })
+		expect((await pantry()).some((item) => item._id === staple._id)).toBe(false)
+		expect((await list())?.items.some(named(name))).toBe(true)
+		expect(await undo(moved)).toMatchObject({ ok: true })
+		expect((await pantry()).some((item) => item._id === staple._id)).toBe(true)
+		expect((await list())?.items.some(named(name))).toBe(false)
+		await run("remove_pantry_item", { itemId: staple._id })
+	})
 })

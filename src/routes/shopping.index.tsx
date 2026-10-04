@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { parseShoppingSearch, ShoppingScreen, type ShoppingSearch } from "@/domains/shopping"
+import {
+	parseShoppingSearch,
+	patchShoppingSearch,
+	ShoppingScreen,
+	type ShoppingSearch,
+} from "@/domains/shopping"
 import { useFrame } from "@/shell/frame"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
@@ -18,7 +23,7 @@ function Shopping() {
 			search={search}
 			onSearch={(patch) =>
 				void navigate({
-					search: (current) => parseShoppingSearch({ ...current, ...patch }),
+					search: (current) => patchShoppingSearch(current, patch),
 					replace: true,
 				})
 			}

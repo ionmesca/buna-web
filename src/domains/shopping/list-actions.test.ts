@@ -1,5 +1,6 @@
 // The list's writes end to end through the runner on the fake backend: what the person sees at
 // once, what lands, and that one Undo takes back exactly one run.
+
 import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
@@ -162,6 +163,40 @@ describe("a section's bulk actions", () => {
 		await undo(removed)
 		await fake.settle()
 		expect(names()).toEqual(expect.arrayContaining(["Corn tortillas", "Kitchen paper"]))
+	})
+
+	test("a line that fails partway keeps the Undo for the ones already removed", async () => {
+		const fake = createFakeBackend()
+		const seeded = seedShopping(fake.db, seedHousehold(fake.db))
+		// Remove all writes only deleteItem, one per line: the second write is the second line.
+		let writes = 0
+		const client = {
+			...fake.client,
+			mutation: ((ref, args, options) => {
+				if (++writes === 2) return Promise.reject(new Error("Connection lost"))
+				return fake.client.mutation(ref, args, options)
+			}) as typeof fake.client.mutation,
+		}
+		const runner = createRunner({
+			registry: createRegistry([...shoppingActions, undoRun]),
+			client,
+			screen: createScreenContext(),
+		})
+		const removed = await runner.run(
+			"remove_shopping_items",
+			{ itemIds: [seeded.items.tortillas, seeded.items.paper] },
+			{ source: "pointer" },
+		)
+		expect(removed).toMatchObject({ ok: true, summary: "Removed 1 of 2 items" })
+		if (!removed.ok || !removed.runId) throw new Error("the partial removal lost its Undo")
+		const items = async () =>
+			activeListSchema
+				.parse(await fake.client.query(api.shoppingLists.getActiveListByHousehold, {}))
+				?.items.map((item) => item.name) ?? []
+		expect(await items()).toContain("Kitchen paper")
+		expect(await items()).not.toContain("Corn tortillas")
+		await runner.run("undo_run", { runId: removed.runId }, { source: "pointer" })
+		expect(await items()).toEqual(expect.arrayContaining(["Corn tortillas", "Kitchen paper"]))
 	})
 })
 

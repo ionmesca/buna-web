@@ -14,3 +14,11 @@
   keep native's 60. A pantry row's menu opens under its name.
 - Consequence: The grouping glyph is outside the capsule, unlike native. If the shell later gives
   domains a header row, the tab row can move up without changing its parts.
+
+# The empty list says "planned meals", not "the week's meals"
+
+- Date: 2026-10-04 (S4)
+- Context: Native's empty Groceries reads "The agent fills this from the week's meals." The web's
+  rule 10 makes the plan a rolling horizon and never weeks as a unit.
+- Decision: The web reads "The agent fills this from your planned meals."
+- Consequence: A copy difference from native, in native's favour to adopt.
