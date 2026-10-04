@@ -1,5 +1,6 @@
 // Buna text field: Base UI Input on a card with a hairline. 44 px on touch, 36 px with a mouse.
-// Focus keeps the global ring and adds an inner line; invalid fields draw it in error.
+// Focus is one quiet inner line, not the global ring as well (two rings read as a heavy double
+// border, POL F7/F88); buttons and rows keep the ring. Invalid fields draw the line in error.
 import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn, type WithClassName } from "../cn"
 
@@ -7,7 +8,7 @@ import { cn, type WithClassName } from "../cn"
 export const FIELD = [
 	"w-full min-w-0 rounded-row bg-card px-md text-body text-label-primary shadow-hairline",
 	"placeholder:text-placeholder transition-[box-shadow] duration-(--dur-hover) ease-out",
-	"focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)] focus-visible:duration-0",
+	"focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)] focus-visible:duration-0",
 	"aria-invalid:shadow-[inset_0_0_0_1.5px_var(--color-status-error)]",
 	"disabled:cursor-not-allowed disabled:opacity-40",
 ].join(" ")
