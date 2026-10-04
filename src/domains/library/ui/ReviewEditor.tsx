@@ -37,13 +37,18 @@ function SourceCredit({ url }: { url?: string }) {
 	return (
 		<p className="flex items-center gap-xs text-subtitle text-label-secondary">
 			<Icon name="link" />
-			<span>Imported from</span>
+			<span className="shrink-0">Imported from</span>
 			{link.kind === "external" ? (
-				<a href={link.href} rel={link.rel} target={link.target} className="truncate underline">
+				<a
+					href={link.href}
+					rel={link.rel}
+					target={link.target}
+					className="min-w-0 truncate underline"
+				>
 					{label}
 				</a>
 			) : (
-				<span className="truncate">{label}</span>
+				<span className="min-w-0 truncate">{label}</span>
 			)}
 		</p>
 	)

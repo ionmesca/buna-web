@@ -54,7 +54,7 @@ function LineRow({ name, line, doubt, hint, multiline, onEdit, onRemove, onEnter
 					{...shared}
 					rows={2}
 					onChange={(event) => onEdit(event.target.value)}
-					className={cn(look, "min-h-(--touch-target) resize-y")}
+					className={cn(look, "min-h-(--touch-target) resize-none [field-sizing:content]")}
 				/>
 			) : (
 				<input

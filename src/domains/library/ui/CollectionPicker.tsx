@@ -3,7 +3,6 @@
 // Undo). "New collection" turns into a field in place: Create makes it and files the recipe there.
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
-import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -52,35 +51,40 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 	const toggle = (collection: Collection, filed: boolean) =>
 		void (filed ? unfile : file).run({ collectionId: collection.id, recipeIds: [recipeId] })
 	return (
-		<>
-			<DrawerSection>
-				{collections.data.map((collection) => {
-					const filed = collection.recipeIds.includes(recipeId)
-					return (
-						<Button
-							key={collection.id}
-							variant="row"
-							aria-pressed={filed}
-							aria-description={filed ? "In this collection" : "Not in this collection"}
-							onClick={() => toggle(collection, filed)}
-						>
-							<span className="flex min-w-0 flex-col">
-								<span className="truncate">{collection.name}</span>
-								<span className="text-caption text-label-secondary">
-									{recipeCountLine(collection.count)}
-								</span>
+		<DrawerSection>
+			{collections.data.map((collection) => {
+				const filed = collection.recipeIds.includes(recipeId)
+				return (
+					<Button
+						key={collection.id}
+						variant="row"
+						aria-pressed={filed}
+						aria-description={filed ? "In this collection" : "Not in this collection"}
+						onClick={() => toggle(collection, filed)}
+					>
+						<span className="flex min-w-0 flex-col">
+							<span className="truncate">{collection.name}</span>
+							<span className="text-caption text-label-secondary">
+								{recipeCountLine(collection.count)}
 							</span>
-							<span
-								className={cn("text-[1.25rem]", filed ? "text-label-primary" : "text-placeholder")}
-							>
-								<Icon name={filed ? "done" : "circle"} active={filed} />
-							</span>
-						</Button>
-					)
-				})}
-			</DrawerSection>
+						</span>
+						<Mark filed={filed} />
+					</Button>
+				)
+			})}
 			<NewCollectionRow recipeId={recipeId} collections={collections.data} />
-		</>
+		</DrawerSection>
+	)
+}
+
+/** Native's marks: a green disc with a check when filed, a quiet ring when not. */
+function Mark({ filed }: { filed: boolean }) {
+	return filed ? (
+		<span className="grid size-7 shrink-0 place-items-center rounded-full bg-selection-solid text-selection-on-solid">
+			<Icon name="check" size="sm" />
+		</span>
+	) : (
+		<span className="size-7 shrink-0 rounded-full border-[1.5px] border-separator" />
 	)
 }
 
@@ -99,7 +103,7 @@ function NewCollectionRow({
 	const problem = collectionNameProblem(name, collections)
 	if (!naming)
 		return (
-			<Button variant="ordinary" className="self-start" onClick={() => setNaming(true)}>
+			<Button variant="row" className="justify-start gap-md" onClick={() => setNaming(true)}>
 				<Icon name="add" />
 				New collection
 			</Button>
@@ -117,7 +121,7 @@ function NewCollectionRow({
 		setName("")
 	}
 	return (
-		<form onSubmit={submit} className="flex items-start gap-sm">
+		<form onSubmit={submit} className="flex items-start gap-sm px-md py-sm">
 			<label htmlFor={id} className="sr-only">
 				Name the collection
 			</label>

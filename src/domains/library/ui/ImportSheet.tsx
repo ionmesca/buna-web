@@ -54,15 +54,33 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 		<Drawer open={open} onOpenChange={onOpenChange}>
 			<DrawerContent>
 				{open ? (
-					<ImportForm
-						key={mode}
-						mode={mode}
-						sourceUrl={sourceUrl}
-						onDone={() => onOpenChange(false)}
-					/>
+					<SwitchingForm mode={mode} sourceUrl={sourceUrl} onDone={() => onOpenChange(false)} />
 				) : null}
 			</DrawerContent>
 		</Drawer>
+	)
+}
+
+/** The link sheet can turn into the told-recipe one ("No link? Tell it to me"). */
+function SwitchingForm({
+	mode,
+	sourceUrl,
+	onDone,
+}: {
+	mode: ImportMode
+	sourceUrl?: string
+	onDone(): void
+}) {
+	const [current, setCurrent] = useState(mode)
+	return (
+		<>
+			<ImportForm key={current} mode={current} sourceUrl={sourceUrl} onDone={onDone} />
+			{current === "link" ? (
+				<Button variant="quiet" onClick={() => setCurrent("text")}>
+					No link? Tell it to me
+				</Button>
+			) : null}
+		</>
 	)
 }
 
