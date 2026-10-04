@@ -31,6 +31,13 @@
    takes it unchanged.
 8. **Units.** `UnitsMenu` lives in `domains/measure` (Shopping opens the same choices with its own
    trigger): a drawer on the phone, a radio menu on the desktop, the spoons caveat under it.
+9. **Two small departures from native's words.** The household line counts in English ("Made 1
+   time"; native prints "Made 1 times"), and a pantry match folds slug dashes to spaces, so
+   "olive-oil" meets "Olive oil" (native compares them raw and misses). Both are worth fixing on
+   native too.
+10. **Back is a link.** The ‹ circle and the desktop crumb ("Library › Lemony chickpea stew") are
+    real links to the room the page was opened from (`?from=`, else Plan for a meal, else Library),
+    so they open in a new tab; a plain click runs the room's go action.
 
 ## Consequences
 

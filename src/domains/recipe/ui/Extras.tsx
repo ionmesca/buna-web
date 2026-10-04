@@ -1,7 +1,7 @@
 // Below the steps (native RecipeBody.detailsSection / historySection): the Nutrition row that opens
 // the per-serving facts (a drawer on the phone, a dialog on the desktop), and the household's
 // History of this recipe.
-import type { ReactElement } from "react"
+import type { ComponentProps, ReactElement } from "react"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import {
 	Dialog,
@@ -39,9 +39,12 @@ function NutritionPanel({
 	)
 }
 
-function NutritionRowButton({ line }: { line: string }) {
+// A Base UI trigger renders through this element and passes its handlers, ref and aria, so it
+// spreads them.
+function NutritionRowButton({ line, ...props }: { line: string } & ComponentProps<"button">) {
 	return (
 		<button
+			{...props}
 			type="button"
 			className="-mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] cursor-pointer items-center gap-sm rounded-row px-sm py-md text-left [@media(hover:hover)]:hover:bg-fill-hover active:bg-muted"
 		>

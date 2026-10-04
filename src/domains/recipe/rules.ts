@@ -61,11 +61,13 @@ interface HistorySource {
 export function householdLine(recipe: HistorySource, now: number) {
 	const { timesMade, lastMadeAt, feedback } = recipe
 	if (timesMade === 0 && feedback.up === 0 && feedback.down === 0) return null
-	const times = `${timesMade}${NBSP}times`
+	// Native says "Made 1 times"; the web counts in English (decision 2026-10-04-s6-read-page-web).
+	const unit = timesMade === 1 ? "time" : "times"
+	const times = `${timesMade}${NBSP}${unit}`
 	const when = lastMadeAt === undefined ? undefined : relativePast(lastMadeAt, now)
 	const spoken = [
 		timesMade > 0
-			? `Made ${timesMade} times${when ? ` · last cooked ${when.replaceAll(NBSP, " ")}` : ""}`
+			? `Made ${timesMade} ${unit}${when ? ` · last cooked ${when.replaceAll(NBSP, " ")}` : ""}`
 			: "Not cooked yet",
 		...(feedback.up > 0 ? [`${feedback.up} liked`] : []),
 		...(feedback.down > 0 ? [`${feedback.down} didn't`] : []),

@@ -1,7 +1,7 @@
 // The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
 // circle over a photo, the calm card circle over a plate), the body clearing the floating bar.
 // Desktop: the sticky 48 px bar and a body measured from the page's own width.
-import type { MouseEvent, ReactNode } from "react"
+import type { ComponentProps, MouseEvent, ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -70,11 +70,17 @@ export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
 	)
 }
 
-/** The ⋯ that opens the recipe menu: a circle on the phone, a chrome chip on the desktop. */
-export function MenuTrigger({ circle, overPhoto }: { circle?: boolean; overPhoto?: boolean }) {
+/** The ⋯ that opens the recipe menu: a circle on the phone, a chrome chip on the desktop. The
+ *  menu's trigger renders through it, so its handlers, ref and aria are spread on. */
+export function MenuTrigger({
+	circle,
+	overPhoto,
+	...props
+}: { circle?: boolean; overPhoto?: boolean } & ComponentProps<"button">) {
 	if (circle)
 		return (
 			<button
+				{...props}
 				type="button"
 				aria-label="Recipe actions"
 				className={cn(CIRCLE, circleFace(Boolean(overPhoto)))}
@@ -83,7 +89,7 @@ export function MenuTrigger({ circle, overPhoto }: { circle?: boolean; overPhoto
 			</button>
 		)
 	return (
-		<Button variant="chrome" size="icon-sm" aria-label="Recipe actions">
+		<Button {...props} variant="chrome" size="icon-sm" aria-label="Recipe actions">
 			<Icon name="more" />
 		</Button>
 	)

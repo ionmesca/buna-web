@@ -59,6 +59,9 @@ describe("the household line", () => {
 			"Not cooked yet, 1 liked",
 		)
 		expect(householdLine({ timesMade: 0, feedback: { up: 0, down: 0 } }, NOW)).toBeNull()
+		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.spoken).toBe(
+			"Made 1 time",
+		)
 	})
 })
 

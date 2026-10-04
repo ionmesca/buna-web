@@ -1,7 +1,7 @@
 // Ingredients (native RecipeBody.ingredientsSection): the label, the units lens and the serves
 // stepper on one row while they fit, then one row per ingredient. A tap crosses an ingredient off
 // as gathered (the check pops in, the name dims and strikes); amounts follow the lens and servings.
-
+import type { ComponentProps } from "react"
 import { cn } from "@/design-system/cn"
 import { ImageFrame } from "@/design-system/components/DishPlate"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
@@ -21,17 +21,19 @@ export function amountText(ingredient: Ingredient, lens: UnitsLens, scale: numbe
 	return formatAmount(amount, { lens, scale })
 }
 
-function UnitsLensButton(props: { lens: UnitsLens }) {
-	// Sized for the longest label, so picking a lens moves the amounts and nothing else.
+function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProps<"button">) {
+	// Sized for the longest label, so picking a lens moves the amounts and nothing else. The menu's
+	// trigger renders through it, so its handlers, ref and aria are spread on.
 	return (
 		<button
+			{...props}
 			type="button"
-			aria-label={`Units, ${UNIT_LABEL[props.lens]}`}
+			aria-label={`Units, ${UNIT_LABEL[lens]}`}
 			className="inline-flex h-(--touch-target) shrink-0 cursor-pointer items-center gap-xs rounded-capsule bg-muted px-md text-subtitle-strong text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity) desktop:h-8"
 		>
 			<span className="grid">
 				<span className="invisible col-start-1 row-start-1">Original</span>
-				<span className="col-start-1 row-start-1">{UNIT_LABEL[props.lens]}</span>
+				<span className="col-start-1 row-start-1">{UNIT_LABEL[lens]}</span>
 			</span>
 			<span className="text-caption text-label-secondary">
 				<Icon name="chevronUpDown" />
