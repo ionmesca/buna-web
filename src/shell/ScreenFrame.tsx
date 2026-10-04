@@ -55,11 +55,28 @@ function useScrolledPast(px: number) {
 
 function MobileScreen({ title, actions, pinActions, back, children }: ScreenFrameProps) {
 	const { sentinel, past } = useScrolledPast(44)
+	// A room's large title condenses into the bar; a deep page keeps only its back link (native
+	// DeepPageNav: no inline bar title).
+	const barTitle = back ? null : (
+		<span
+			aria-hidden={!past}
+			className={cn(
+				"pointer-events-none text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
+				// Beside pinned controls the title takes the middle column and truncates rather than
+				// run under them; centred while the bar has room.
+				pinActions ? "min-w-0 truncate" : "absolute inset-x-0",
+				past ? "opacity-100" : "opacity-0",
+			)}
+		>
+			{title}
+		</span>
+	)
 	return (
 		<>
 			<div
 				className={cn(
-					"sticky top-0 z-10 flex h-(--bar-secondary) items-center gap-xs px-xs pt-[env(safe-area-inset-top)]",
+					"sticky top-0 z-10 h-(--bar-secondary) items-center gap-xs px-xs pt-[env(safe-area-inset-top)]",
+					pinActions ? "grid grid-cols-[1fr_auto_1fr]" : "flex",
 					// Scrolled rows go under the page's own cream, not the card-white chrome: native's
 					// header veil holds near-opaque (a faint ghost at most) and closes fully under Reduce
 					// Transparency, which is the warm material (cream 94% over blur; solid when reduced).
@@ -75,22 +92,12 @@ function MobileScreen({ title, actions, pinActions, back, children }: ScreenFram
 					>
 						<span aria-hidden="true">‹ {back.label}</span>
 					</NavLink>
+				) : pinActions ? (
+					<span />
 				) : null}
-				{/* A room's large title condenses into the bar; a deep page keeps only its back link
-				    (native DeepPageNav: no inline bar title). */}
-				{back ? null : (
-					<span
-						aria-hidden={!past}
-						className={cn(
-							"pointer-events-none absolute inset-x-0 text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
-							past ? "opacity-100" : "opacity-0",
-						)}
-					>
-						{title}
-					</span>
-				)}
+				{barTitle ?? (pinActions ? <span /> : null)}
 				{pinActions ? (
-					<div className="relative z-10 ms-auto flex items-center gap-sm pe-md">
+					<div className="relative z-10 flex items-center gap-sm justify-self-end pe-md">
 						{actions}
 						{back ? null : <Avatar />}
 					</div>
