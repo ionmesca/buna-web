@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
 import { z } from "zod"
-import { CookScreen, cookPath, mealFromSearch, readPath } from "@/domains/cook"
+import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
+import { recipePath } from "@/domains/recipe"
 
 // /recipes/$recipeId/cook?slot=&dish=&servings=&step= (S7). `slot`/`dish` name the planned dish
 // being cooked (the Read page's own address for it); `servings` scales the amounts as Read showed
@@ -34,7 +35,7 @@ function CookRoute() {
 				onStepChange={(next) =>
 					go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
 				}
-				onClose={() => go(readPath(recipeId, { meal, servings }))}
+				onClose={() => go(recipePath(recipeId, meal, servings))}
 				onDone={() => go(cookPath(recipeId, { meal, done: true }))}
 				onNextDish={(next) =>
 					go(

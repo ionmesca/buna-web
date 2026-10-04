@@ -139,12 +139,6 @@ export function cookPath(
 	return `/recipes/${encodeURIComponent(recipeId)}/${page}${query ? `?${query}` : ""}`
 }
 
-/** The Read page Cook and Done return to: `/recipes/$id` with the meal and the servings it showed. */
-export function readPath(recipeId: string, options: { meal?: MealAddress; servings?: number }) {
-	const back = cookPath(recipeId, { meal: options.meal, servings: options.servings })
-	return back.replace(/\/cook(?=\?|$)/, "")
-}
-
 export type CookKeyIntent = "next" | "previous" | "timer" | "ingredients" | "escape"
 
 /**

@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
 import { z } from "zod"
-import { DoneScreen, mealFromSearch, readPath } from "@/domains/cook"
+import { DoneScreen, mealFromSearch } from "@/domains/cook"
+import { recipePath } from "@/domains/recipe"
 
 // /recipes/$recipeId/done?slot=&dish= (S7): Done for the cook just finished. `slot`/`dish` name
 // the planned dish it was cooked for; without them it was a cook from the Library. Save or Skip
@@ -26,7 +27,7 @@ function DoneRoute() {
 			<DoneScreen
 				recipeId={recipeId}
 				meal={meal}
-				onLeave={() => void navigate({ href: readPath(recipeId, { meal }), replace: true })}
+				onLeave={() => void navigate({ href: recipePath(recipeId, meal), replace: true })}
 			/>
 		</Suspense>
 	)

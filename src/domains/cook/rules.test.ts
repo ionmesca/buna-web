@@ -15,7 +15,6 @@ import {
 	nextCookCount,
 	ordinal,
 	plannedDish,
-	readPath,
 	stepTimers,
 	timerName,
 } from "./rules"
@@ -133,10 +132,6 @@ describe("the cook URL", () => {
 		expect(
 			cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, servings: 6, step: 2, done: true }),
 		).toBe("/recipes/r1/done?slot=s1&dish=d2")
-		expect(readPath("r1", { meal: { slotId: "s1", dishId: "d2" }, servings: 6 })).toBe(
-			"/recipes/r1?slot=s1&dish=d2&servings=6",
-		)
-		expect(readPath("cook", {})).toBe("/recipes/cook")
 	})
 })
 
