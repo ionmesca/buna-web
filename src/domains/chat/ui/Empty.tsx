@@ -1,0 +1,92 @@
+// The empty room (native AgentChatView's empty state) and the gates. Empty: the sparkle, "Ask
+// Buna", one teaching line, and today's nudges as ready-to-send prompts when the backend has any.
+// Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
+// owner gets the door to Settings, everyone else learns who can open it.
+import { EmptyState } from "@/design-system/components/EmptyState"
+import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
+import { useInstanceStatus } from "@/domains/household"
+import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../data"
+import { useOpenInApp } from "./ChatLink"
+
+export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
+	const signals = useProactiveSignals(false)
+	const nudges: ProactiveSignal[] = signals.status === "ready" ? signals.data : []
+	return (
+		<div className="flex flex-col items-center gap-xl pb-xl">
+			<EmptyState
+				icon="sparkles"
+				title="Ask Buna"
+				message="Plan meals, build the list, ask what's for dinner."
+				className="pt-16"
+			/>
+			{nudges.length > 0 ? (
+				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
+					{nudges.map((nudge) => (
+						<li key={nudge.id}>
+							<button
+								type="button"
+								onClick={() => onAsk(nudge.suggestedPrompt)}
+								className="flex min-h-(--touch-target) w-full cursor-pointer items-center gap-sm rounded-card bg-card px-lg py-sm text-left text-subtitle text-label-primary shadow-hairline transition-[scale] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale)"
+							>
+								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
+								<span className="flex-1">{nudge.message}</span>
+							</button>
+						</li>
+					))}
+				</ul>
+			) : null}
+		</div>
+	)
+}
+
+interface GateCopy {
+	title: string
+	owner: string
+	member: string
+}
+
+const GATES: Record<Exclude<ChatGate, "open">, GateCopy> = {
+	off: {
+		title: "Ask Buna isn't on yet",
+		owner:
+			"Ask Buna needs an OpenRouter key. Once it has one, it can plan meals and change the list for you.",
+		member: "Whoever runs this Buna can turn it on in Settings.",
+	},
+	quota: {
+		title: "Ask Buna has used this month's messages",
+		owner: "It's back when the allowance resets, or with a bigger plan in Settings.",
+		member: "It's back when the allowance resets. Everything else keeps working.",
+	},
+	not_entitled: {
+		title: "Ask Buna isn't part of this plan",
+		owner: "Change the plan in Settings to use it.",
+		member: "Whoever runs this Buna can change that in Settings.",
+	},
+}
+
+/** Whether this person runs the install (S10's read; member copy until it answers). */
+export function useRunsThisBuna(): boolean {
+	const instance = useInstanceStatus()
+	return instance.status === "ready" && instance.data.isInstanceOwner
+}
+
+export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {
+	const open = useOpenInApp()
+	const copy = GATES[gate]
+	return (
+		<EmptyState
+			icon="sparkles"
+			title={copy.title}
+			message={owner ? copy.owner : copy.member}
+			className="pt-16"
+			action={
+				owner ? (
+					<Button variant="affirmative" onClick={() => open("/settings")}>
+						{gate === "off" ? "Set up Ask Buna" : "Open Settings"}
+					</Button>
+				) : undefined
+			}
+		/>
+	)
+}

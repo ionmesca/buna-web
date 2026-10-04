@@ -1,6 +1,7 @@
-// The shared draft's behaviour, through the domain interface.
+// The shared draft (the room, the Ask panel and the "+" field type into one draft). It stays out of
+// the interface: index.tsx may hold only metadata and lazy doors (scripts/check-dist.ts).
 import { expect, test } from "vitest"
-import { createChatDraft } from "./index"
+import { createChatDraft } from "./draft"
 
 test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
 	const draft = createChatDraft()
