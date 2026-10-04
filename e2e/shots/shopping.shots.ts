@@ -1,7 +1,7 @@
 // Shopping shots on the seeded lane ("Ana's Kitchen": a list grouped by aisle with one line checked,
 // and a pantry of staples and usuals). `bun run shots -- shopping`. Selectors are by role and
 // shape, not by seeded names, so the set survives the seed growing.
-import type { Page } from "@playwright/test"
+import { type Page, test } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
 
 const firstSectionDoor = (page: Page) =>
@@ -11,8 +11,13 @@ const firstSectionDoor = (page: Page) =>
 		.click()
 const firstLine = (page: Page) => page.locator("button[data-line]").first()
 
+// The runner shoots a whole domain inside one test, under Playwright's default 30 s. Thirteen
+// shots in four frames need about ninety seconds, so the first setup gives this test room (the
+// runner-level fix is logged in docs/decisions/2026-10-04-s4-shots-timeout.md).
+const room = async () => test.setTimeout(240_000)
+
 export const shots: Shot[] = [
-	{ name: "groceries-aisle", path: "/shopping" },
+	{ name: "groceries-aisle", path: "/shopping", setup: room },
 	{ name: "groceries-recipe", path: "/shopping?group=recipe" },
 	{
 		name: "checked-state",
