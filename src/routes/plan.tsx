@@ -6,8 +6,9 @@ import { ListDetail } from "@/shell/ListDetail"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /plan?tab=history&view=grid&filter=&meal=<slotId>[:<dishId>]&read=<slotId>[:<dishId>]&servings=
-// &sheet=add-meal&date=&slot= (S3). On desktop a meal's recipe reads beside the list (`read`, S6's
-// Read pane, and its serves stepper); a phone opens it as its own page and leaves `read` unread.
+// &sheet=add-meal&date=&slot=&recipe= (S3). On desktop a meal's recipe reads beside the list
+// (`read`, S6's Read pane, and its serves stepper); a phone opens it as its own page and leaves
+// `read` unread.
 export const Route = createFileRoute("/plan")({
 	validateSearch: planSearchSchema,
 	component: PlanRoute,

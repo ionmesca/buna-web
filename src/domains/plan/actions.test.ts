@@ -331,12 +331,17 @@ test("a cooked meal's dish is refused before anything is cleared, so a reserve f
 	expect(fake.db.get(reserve)?.deletedAt).toBeUndefined()
 })
 
-test("the + tile opens the add-meal sheet over the Plan, preset when asked", async () => {
+test("the + tile opens the add-meal sheet over the Plan, preset when asked, a recipe chosen when given", async () => {
 	const { run, navigations } = setup()
 	await run("open_add_meal", {})
 	await run("open_add_meal", { date: "2026-10-07", mealType: "lunch" })
+	// From a recipe's Read page: the what is chosen, the sheet asks only when.
+	await run("open_add_meal", { recipeId: "recipes_9" })
+	await run("open_add_meal", { recipeId: "recipes_9", date: "2026-10-07", mealType: "lunch" })
 	expect(navigations).toEqual([
 		"/plan?sheet=add-meal",
 		"/plan?sheet=add-meal&date=2026-10-07&slot=lunch",
+		"/plan?sheet=add-meal&recipe=recipes_9",
+		"/plan?sheet=add-meal&date=2026-10-07&slot=lunch&recipe=recipes_9",
 	])
 })

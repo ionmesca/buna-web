@@ -2,7 +2,8 @@
 // one tap adds. Recent and From your library while the field is empty; typing searches, and the
 // typed words are always one tap from a quick meal (`Add "Leftovers"`). From the tap until the
 // answer the sheet holds a neutral "Adding…" (no green, nothing landed yet); the toast with Undo
-// and the glow where the row lands come from the Plan once the backend answers.
+// and the glow where the row lands come from the Plan once the backend answers. Opened with a recipe
+// (a Read page's Add to plan), the list drops away: when-bar, the recipe, and Add to plan.
 import { type ReactNode, useDeferredValue, useId, useState } from "react"
 import type { PickableRecipe } from "@/backend/schemas/plan"
 import { Thumb } from "@/design-system/components/Thumb"
@@ -14,6 +15,7 @@ import { useMealPicker } from "../data"
 import { type Day, relativeDay } from "../days"
 import { type MealType, mealTypeLabel, pickerMeta } from "../rows"
 import { usePlanHost } from "./context"
+import { ScheduleRecipe } from "./ScheduleRecipe"
 import { WhenBar } from "./WhenBar"
 
 export interface MealTargetChoice {
@@ -155,10 +157,13 @@ function Picker({ onPick }: { onPick(choice: { recipeId?: string; title: string 
 
 export function AddMealSheet({
 	initial,
+	recipeId,
 	onClose,
 	onAdded,
 }: {
 	initial: MealTargetChoice
+	/** Already chosen (from its Read page): the sheet asks only when. */
+	recipeId?: string | undefined
 	onClose(): void
 	/** The add landed: the Plan lights the row where it went. */
 	onAdded(target: MealTargetChoice): void
@@ -178,7 +183,11 @@ export function AddMealSheet({
 	const day = relativeDay(when.date, host.today)
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
-			<DrawerContent data-testid="add-meal-sheet" className="min-[700px]:min-h-[min(70dvh,640px)]">
+			<DrawerContent
+				data-testid="add-meal-sheet"
+				// The list keeps its height as results change; a chosen recipe needs only its rows.
+				className={recipeId ? undefined : "min-[700px]:min-h-[min(70dvh,640px)]"}
+			>
 				<DrawerHeader>
 					<DrawerTitle>Add a meal</DrawerTitle>
 				</DrawerHeader>
@@ -201,7 +210,15 @@ export function AddMealSheet({
 				) : (
 					<>
 						<WhenBar today={host.today} {...when} onChange={setWhen} />
-						<Picker onPick={(choice) => void commit(choice)} />
+						{recipeId ? (
+							<ScheduleRecipe
+								recipeId={recipeId}
+								when={`${day}, ${mealTypeLabel(when.mealType)}`}
+								onAdd={(choice) => void commit(choice)}
+							/>
+						) : (
+							<Picker onPick={(choice) => void commit(choice)} />
+						)}
 					</>
 				)}
 			</DrawerContent>

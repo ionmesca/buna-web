@@ -394,3 +394,23 @@ test("a page link whose meal now holds another recipe offers none of the meal's 
 	await fake.settle()
 	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
 })
+
+test("opened with a recipe, the add-meal sheet asks only when, and Add to plan puts it there", async () => {
+	await page.viewport(390, 844)
+	await mount((plan) => ({ sheet: "add-meal", recipe: plan.recipes.lamb }))
+	const sheet = page.getByTestId("add-meal-sheet")
+	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
+	await expect.element(sheet.getByText("Choose a day and meal")).toBeVisible()
+	// The when-picker, and no list to choose a recipe from.
+	await expect.element(sheet.getByRole("button", { name: /^Day: / })).toBeVisible()
+	expect(sheet.getByRole("textbox").elements()).toHaveLength(0)
+	await sheet.getByRole("button", { name: /^Meal type: / }).click()
+	await sheet.getByRole("button", { name: "Lunch", exact: true }).click()
+	await sheet.getByRole("button", { name: "Add to plan" }).click()
+	await expect.poll(() => page.getByTestId("add-meal-sheet").elements().length).toBe(0)
+	await expect
+		.element(
+			page.getByRole("link", { name: /^Slow roast lamb shoulder, .*Lunch, Planned$/ }).first(),
+		)
+		.toBeVisible()
+})
