@@ -1,6 +1,8 @@
 // The no-backend demo (VITE_FAKE_BACKEND=1, dev and stories only): the fictional household signed in
-// as Ana, its Shopping list, a scripted chat and the real clock. Never in a production build.
+// as Ana (who claimed this self-hosted install), its Shopping list, a scripted chat and the real
+// clock. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
+import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { seedShopping } from "../../../fixtures/household/shopping"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
@@ -13,7 +15,9 @@ const DEMO_PASSWORD = "demo-password"
 
 export function createDemoRuntime(): BackendRuntime {
 	const fake = createFakeBackend({ latencyMs: 120 })
-	seedShopping(fake.db, seedHousehold(fake.db))
+	const household = seedHousehold(fake.db)
+	seedClaimedInstance(fake.db, household, { now: Date.now() })
+	seedShopping(fake.db, household)
 	const ana = HOUSEHOLD.members[0]
 	return {
 		mode: "fake",

@@ -1,7 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { BarePlaceholder } from "@/shell/RoutePlaceholder"
+import { z } from "zod"
+import { JoinScreen, useGo } from "@/domains/session"
 
-// Stub (P1). S1 takes this route: /join?token=
+// /join?token= : an invite link to a household.
+const searchText = z.union([z.string(), z.number()]).transform(String).optional().catch(undefined)
+
 export const Route = createFileRoute("/join")({
-	component: () => <BarePlaceholder title="Join a household" />,
+	validateSearch: z.object({ token: searchText }),
+	component: JoinRoute,
 })
+
+function JoinRoute() {
+	const { token } = Route.useSearch()
+	return <JoinScreen token={token} go={useGo("/join")} />
+}
