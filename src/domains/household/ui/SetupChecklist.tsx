@@ -21,7 +21,7 @@ const COPY: Record<SetupItemId, ItemCopy> = {
 	agent: {
 		title: "Turn on Ask Buna and planning",
 		detail: "Add an OpenRouter key. It runs Ask Buna, planning and recipe import.",
-		doneDetail: "OpenRouter key, set on the server.",
+		doneDetail: "On. A key is set on the server.",
 		section: "keys",
 		verb: "Add key",
 	},
@@ -71,11 +71,14 @@ function SkipEmail() {
 			})
 	}
 	return (
-		<Button variant="quiet" size="sm" onClick={skip}>
+		<Button variant="quiet" size="sm" className={PHONE_TARGET} onClick={skip}>
 			Skip
 		</Button>
 	)
 }
+
+/** 44 px on a phone, the compact 32 px on desktop. */
+const PHONE_TARGET = "min-h-(--touch-target) desktop:min-h-8"
 
 function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolean }) {
 	const copy = COPY[item.id]
@@ -103,7 +106,7 @@ function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolea
 					{item.id === "email" ? <SkipEmail /> : null}
 					<SectionLink
 						section={copy.section}
-						className={cn(buttonVariants({ variant: "ordinary", size: "sm" }))}
+						className={cn(buttonVariants({ variant: "ordinary", size: "sm" }), PHONE_TARGET)}
 					>
 						{copy.verb}
 					</SectionLink>

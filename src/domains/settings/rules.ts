@@ -102,6 +102,11 @@ export interface KeyCard {
 	getKeyAt: string
 	optional: boolean
 	set: boolean
+	/**
+	 * The job runs on another provider's key, so this key's own state is unknown (Ask Buna falls
+	 * back to OpenAI when OpenRouter is unset; setupStatus reports the two together).
+	 */
+	covered?: { pill: string; line: string }
 	/** More server settings the provider needs, each with why (the backend reports only the key). */
 	also?: { note: string; command: string }[]
 }
@@ -117,19 +122,32 @@ const card = (fields: Omit<KeyCard, "command" | "set">, set: boolean): KeyCard =
  * server or not; the browser never sees a key, a prefix or a masked value.
  */
 export function keyCards(flags: KeyFlags): KeyCard[] {
+	// `agentKeySet` is OpenRouter OR OpenAI: with OpenAI unset it can only be OpenRouter.
+	const openRouterKnown = flags.agentKeySet && !flags.voiceKeySet
+	const onOpenAi = flags.agentKeySet && flags.voiceKeySet
 	return [
-		card(
-			{
-				id: "agent",
-				provider: "OpenRouter",
-				job: "Runs Ask Buna, planning and recipe import.",
-				unlocks: ["Ask Buna", "Planning", "Recipe import"],
-				envName: "OPENROUTER_API_KEY",
-				getKeyAt: "https://openrouter.ai/keys",
-				optional: false,
-			},
-			flags.agentKeySet,
-		),
+		{
+			...card(
+				{
+					id: "agent",
+					provider: "OpenRouter",
+					job: "Runs Ask Buna, planning and recipe import.",
+					unlocks: ["Ask Buna", "Planning", "Recipe import"],
+					envName: "OPENROUTER_API_KEY",
+					getKeyAt: "https://openrouter.ai/keys",
+					optional: false,
+				},
+				openRouterKnown,
+			),
+			...(onOpenAi
+				? {
+						covered: {
+							pill: "Ask Buna is on",
+							line: "Ask Buna runs on OpenRouter when its key is set, otherwise on your OpenAI key. To use OpenRouter, run this where you deployed Buna.",
+						},
+					}
+				: {}),
+		},
 		card(
 			{
 				id: "voice",

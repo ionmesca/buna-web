@@ -124,6 +124,17 @@ describe("key cards (status only)", () => {
 			],
 		)
 	})
+	test("with OpenAI set, the OpenRouter card says Ask Buna runs, not that its own key is set", () => {
+		const both = { ...status, agentKeySet: true, voiceKeySet: true }
+		const [agent] = keyCards(both)
+		expect(agent).toMatchObject({ id: "agent", set: false, covered: { pill: "Ask Buna is on" } })
+		expect(keyCards({ ...status, agentKeySet: true, voiceKeySet: false })[0]).toMatchObject({
+			set: true,
+		})
+		expect(
+			keyCards({ ...status, agentKeySet: true, voiceKeySet: false })[0]?.covered,
+		).toBeUndefined()
+	})
 	test("email is its own card, with the sender and the live switch the backend also needs", () => {
 		const card = emailCard(status)
 		expect(card).toMatchObject({ id: "email", set: false, envName: "RESEND_API_KEY" })
