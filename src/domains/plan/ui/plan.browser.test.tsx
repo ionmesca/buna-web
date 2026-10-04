@@ -2,9 +2,9 @@
 // it: every menu and sheet opens from the control a person clicks, and a failed widening of the
 // window keeps the rows on screen, says so, and Retry carries on to week three.
 import "@/design-system/styles/app.css"
-import { useState } from "react"
-import { afterEach, expect, test } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { act, StrictMode, useState } from "react"
+import { afterEach, expect, test, vi } from "vitest"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import {
 	type Ack,
@@ -62,10 +62,12 @@ async function mount(
 	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
 	{
 		readBeside = false,
+		strict = false,
 		pageRecipe,
 		world,
 	}: {
 		readBeside?: boolean
+		strict?: boolean
 		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
 		pageRecipe?: (plan: SeededPlan) => string
 		/** More of the household's world before the Plan mounts. */
@@ -112,6 +114,7 @@ async function mount(
 		acks,
 	})
 	const navigations: string[] = []
+	let patchSearch: (patch: PlanSearchPatch) => void
 	function Screen() {
 		const [current, setSearch] = useState<PlanSearch>(search)
 		// Like the route: merge the patch, and an undefined value removes the key.
@@ -122,6 +125,7 @@ async function mount(
 						Object.entries({ ...prev, ...patch }).filter(([, value]) => value !== undefined),
 					) as PlanSearch,
 			)
+		patchSearch = onSearch
 		// Like the route on desktop: the meal being read sits beside the list.
 		const [slotId, dishId] = current.read?.split(":") ?? []
 		return (
@@ -155,8 +159,18 @@ async function mount(
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>,
+		{ wrapper: strict ? StrictMode : undefined },
 	)
-	return { fake, plan, navigations, screen }
+	return {
+		fake,
+		plan,
+		navigations,
+		screen,
+		// A route search change keeps PlanScreen alive while its keyed rows remount.
+		reroute: async (patch: PlanSearchPatch) => {
+			await act(() => patchSearch(patch))
+		},
+	}
 }
 
 const meal = (title: string) => page.getByRole("button", { name: `Meal options, ${title}` }).first()
@@ -553,23 +567,89 @@ test("tonight's planned dinner offers Start cooking, quietly, after its decision
 	])
 })
 
-test("a meal added below the fold scrolls into view where it lands", async () => {
-	await page.viewport(390, 844)
-	const later = addDays(TODAY, 4)
-	await mount(
-		(plan) => ({ sheet: "add-meal", date: later, slot: "lunch", recipe: plan.recipes.lamb }),
-		{ world: (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }) },
-	)
-	await page.getByTestId("add-meal-sheet").getByRole("button", { name: "Add to plan" }).click()
-	const added = page.getByRole("link", { name: /^Slow roast lamb shoulder, .*Lunch, Planned$/ })
-	await expect.element(added).toBeInTheDocument()
-	await expect
-		.poll(() => {
-			const box = added.element().getBoundingClientRect()
-			return box.top >= 0 && box.bottom <= window.innerHeight
+for (const strict of [false, true])
+	for (const reduced of [false, true])
+		test(`a meal added below the fold scrolls once across a quick remount, and the next add scrolls (${strict ? "StrictMode" : "ordinary effects"}, ${reduced ? "reduced motion" : "full motion"})`, async () => {
+			await page.viewport(390, 844)
+			await cdp().send("Emulation.setEmulatedMedia", {
+				features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
+			})
+			// Only Date is frozen: scrolling, effects and cleanup timers still run in real Chromium.
+			vi.useFakeTimers({ toFake: ["Date"] })
+			const firstAt = Date.now()
+			const nativeScroll = Element.prototype.scrollIntoView
+			const scrollBehavior = new WeakMap<Element, ScrollBehavior | undefined>()
+			vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
+				this: Element,
+				options,
+			) {
+				if (typeof options === "object") scrollBehavior.set(this, options.behavior)
+				nativeScroll.call(this, options)
+			})
+			try {
+				const later = addDays(TODAY, 4)
+				const { plan, reroute } = await mount(
+					(plan) => ({ sheet: "add-meal", date: later, slot: "lunch", recipe: plan.recipes.lamb }),
+					{
+						strict,
+						world: (fake, household) =>
+							seedClaimedInstance(fake.db, household, { now: Date.now() }),
+					},
+				)
+				const add = () =>
+					page.getByTestId("add-meal-sheet").getByRole("button", { name: "Add to plan" }).click()
+				const inView = (element: Element) => {
+					const box = element.getBoundingClientRect()
+					return box.top >= 0 && box.bottom <= window.innerHeight
+				}
+				await add()
+				const added = page.getByRole("link", {
+					name: /^Slow roast lamb shoulder, .*Lunch, Planned$/,
+				})
+				await expect.element(added).toBeInTheDocument()
+				await expect.poll(() => inView(added.element())).toBe(true)
+				const before = added.element().closest("[data-meal]") as HTMLElement
+				expect(scrollBehavior.get(before)).toBe(reduced ? "instant" : "smooth")
+				// Finish the first smooth scroll before the person deliberately scrolls away.
+				await new Promise((resolve) => setTimeout(resolve, 600))
+				window.scrollTo({ top: 64, behavior: "instant" })
+				const away = window.scrollY
+				expect(inView(added.element())).toBe(false)
+				vi.setSystemTime(firstAt + 1000)
+				// All statuses keep the same rows and layout, but a new filter key remounts them.
+				await reroute({ filter: "status:suggested,status:planned,status:cooked,status:skipped" })
+				expect(before.isConnected).toBe(false)
+				await expect.element(added).toBeInTheDocument()
+				// Observe a whole scroll animation, not an eventual assertion that can pass early.
+				const positions: number[] = []
+				for (let frame = 0; frame < 45; frame++) {
+					await new Promise(requestAnimationFrame)
+					positions.push(window.scrollY)
+				}
+				expect(new Set(positions)).toEqual(new Set([away]))
+				expect(inView(added.element())).toBe(false)
+				// A distinct later change must still bring its own row into view.
+				vi.setSystemTime(firstAt + 3000)
+				await reroute({
+					filter: undefined,
+					sheet: "add-meal",
+					date: addDays(TODAY, 6),
+					slot: "lunch",
+					recipe: plan.recipes.salmon,
+				})
+				await add()
+				const second = page.getByRole("link", { name: /^Miso glazed salmon, .*Lunch, Planned$/ })
+				await expect.element(second).toBeInTheDocument()
+				await expect.poll(() => inView(second.element())).toBe(true)
+				expect(scrollBehavior.get(second.element().closest("[data-meal]") as HTMLElement)).toBe(
+					reduced ? "instant" : "smooth",
+				)
+			} finally {
+				vi.restoreAllMocks()
+				vi.useRealTimers()
+				await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+			}
 		})
-		.toBe(true)
-})
 
 test("filtered to today's matches alone, a wide window keeps its bands and asks nothing", async () => {
 	await page.viewport(1440, 900)
