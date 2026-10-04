@@ -32,3 +32,6 @@ export interface CookFeedback {
 
 export type { Day } from "./days"
 export type { MealStatus, MealType, PlanMeal } from "./rows"
+export { planSearchSchema } from "./search"
+export { FeedbackControl, type FeedbackControlProps } from "./ui/FeedbackControl"
+export { PlanScreen } from "./ui/PlanScreen"
