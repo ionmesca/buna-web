@@ -22,8 +22,10 @@ import {
 	type ChatWorldOptions,
 	chatWorld,
 } from "../../../../fixtures/household/chat-world"
+import { sharedChatDraft } from "../draft"
 import { ChatScope } from "../index"
 import type { ChatRow } from "../rows"
+import { boundChatStore } from "../session"
 import { enterChatScope, forgetReceipts, openReceipt, useReceiptStrip } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
@@ -517,6 +519,34 @@ describe("Chat", () => {
 			await new Promise((resolve) => setTimeout(resolve, 100))
 			await expect.element(field).toHaveValue("")
 			expect(storedWith("Something only Ana asks")).toEqual([])
+		})
+
+		test("Ana's last household goes while the shell stays (she is on Settings): her turn, stream, Undo, draft and receipt go too", async () => {
+			let aborted = false
+			const transport = endlessTransport(() => {
+				aborted = true
+			})
+			const { world } = await mount({ transport }, surfaces)
+			const { householdId, userIds } = world.household
+			// The backend knows who asks, membership or not.
+			world.fake.db.insert("fakeSession", { userId: userIds.ana })
+			await anasChat(world)
+			boundChatStore()?.undoStarted("run_ana")
+			const membership = world.fake.db
+				.all("householdMembers")
+				.find((m) => m.userId === userIds.ana && m.householdId === householdId)
+			if (!membership) throw new Error("Ana is a member")
+			// Removed elsewhere; any write makes the fake answer again (this one is refused).
+			world.fake.db.delete(membership._id)
+			await world.fake.client
+				.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+				.catch(() => {})
+			await world.settle()
+			await expect.poll(() => aborted, { timeout: 10_000 }).toBe(true)
+			expect(boundChatStore()?.read()).toMatchObject({ turns: [], undoing: new Set() })
+			expect(sharedChatDraft().get()).toBe("")
+			await expect.element(page.getByRole("group", { name: /^Change: / })).not.toBeInTheDocument()
+			expect(storedWith("Half a thought")).toEqual([])
 		})
 
 		test("a send whose code is still loading when Ana switches household is never sent", async () => {

@@ -25,10 +25,11 @@
     still loading never reaches the model for the next household.
   - A voice call outlives a household switch (S9's), so the keeper notes the scope a call began
     in, and the words it hands back at its end reach the draft only if Chat is still there.
-  - A household read that answers none keeps Chat where it is. The backend answers none for a
-    moment after sign-in, before it knows who asks; treating that as "no one" erased the saved
-    draft on a first load. A person with truly no household has no Chat to reach, and their
-    next household moves Chat on.
+  - "No household" counts only once the backend names the person (`users:getCurrentUser`), the
+    session gate's own rule. The backend answers none for a moment after sign-in, before it knows
+    who asks; treating that as "no one" erased the saved draft on a first load, so Chat stays
+    where it was. A confirmed none (the last household left or removed while Settings stays
+    open) drops Chat like a sign-out.
   - Storage keys carry the scope (`buna.chat.draft:<user>:<household>`,
     `buna.chat.cutAt:<user>:<household>`). Entering a scope deletes every other stored draft and
     the unscoped keys earlier builds wrote, so a sign-out leaves no draft on the device. Other

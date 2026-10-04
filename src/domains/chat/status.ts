@@ -9,7 +9,8 @@
 //     replaced by a newer receipt, or its room is left.
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react"
 import { useRunner } from "@/actions"
-import { type AuthPort, useBackend, useSession } from "@/backend"
+import { type AuthPort, api, querySpec, useBackend, useBackendQuery, useSession } from "@/backend"
+import { currentUserSchema } from "@/backend/schemas/session"
 import { useHousehold } from "@/domains/household"
 import { useVoiceStatus } from "@/domains/voice"
 
@@ -115,12 +116,15 @@ function dropOnSignOut(auth: AuthPort) {
 	})
 }
 
+const meSpec = querySpec(api.users.getCurrentUser, {}, (raw) => currentUserSchema.parse(raw))
+
 /**
  * Keeps Chat in the signed-in person's current household (the shell renders it once inside the
- * session gate). While the session or the household is still loading, Chat stays where it was. So
- * it does while no household is answered: the backend answers none for a moment after sign-in,
- * before it knows who asks (session/rules.ts membershipFrom), and a person with truly none has no
- * Chat to reach (the gate shows the no-household screen); their next household moves Chat on.
+ * session gate). While the session or the household is still loading, Chat stays where it was.
+ * "No household" counts only once the backend names the person, the session gate's rule
+ * (session/rules.ts membershipFrom): for a moment after sign-in it answers none before it knows
+ * who asks, and that must not erase anything. A confirmed none (the last household left or removed
+ * while Settings stays open) drops Chat like a sign-out does.
  */
 export function useChatScopeKeeper(): void {
 	const { auth } = useBackend()
@@ -130,11 +134,16 @@ export function useChatScopeKeeper(): void {
 	const calling = useVoiceStatus().state !== "idle"
 	useLayoutEffect(() => noteVoiceCall(calling), [calling])
 	const user = session.status === "signedIn" ? session.user.id : null
-	const householdId = household.status === "ready" ? (household.data?.id ?? null) : undefined
+	const me = useBackendQuery(user ? meSpec : "skip")
+	const named = me.status === "ready" && me.data !== null
+	// The household's id; null once there is confirmed to be none; undefined while not known.
+	const householdId =
+		household.status !== "ready" ? undefined : (household.data?.id ?? (named ? null : undefined))
 	useLayoutEffect(() => {
 		if (session.status === "loading") return
 		if (!user) return enterChatScope(null)
-		if (householdId) enterChatScope({ user, household: householdId })
+		if (householdId === undefined) return
+		enterChatScope(householdId ? { user, household: householdId } : null)
 	}, [session.status, user, householdId])
 }
 
