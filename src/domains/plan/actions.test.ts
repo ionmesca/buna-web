@@ -11,6 +11,7 @@ import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedPlan } from "../../../fixtures/household/plan"
 import { addDays, dayOf } from "./days"
+import { addMealAddress } from "./handlers/open-add-meal"
 import { planActions } from "./index"
 import { rowsFromSlot } from "./rows"
 
@@ -344,4 +345,15 @@ test("the + tile opens the add-meal sheet over the Plan, preset when asked, a re
 		"/plan?sheet=add-meal&recipe=recipes_9",
 		"/plan?sheet=add-meal&date=2026-10-07&slot=lunch&recipe=recipes_9",
 	])
+})
+
+test("opened on the Plan, the add-meal sheet keeps the Plan as it is: the Read pane, its servings, the view", () => {
+	const plan = { pathname: "/plan", search: "?view=grid&read=s1%3Ad1&servings=2&date=2026-10-01" }
+	expect(addMealAddress({ mealType: "lunch" }, plan)).toBe(
+		"/plan?view=grid&read=s1%3Ad1&servings=2&sheet=add-meal&slot=lunch",
+	)
+	// From any other room it opens a fresh Plan.
+	expect(
+		addMealAddress({ recipeId: "recipes_9" }, { pathname: "/library", search: "?q=soup" }),
+	).toBe("/plan?sheet=add-meal&recipe=recipes_9")
 })
