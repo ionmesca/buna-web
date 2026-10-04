@@ -120,6 +120,16 @@ describe("a call belongs to one person in one household", () => {
 		expect(call.sentOf("session.commentary.append")).toEqual([])
 	})
 
+	test("losing the last household elsewhere ends the call, the host still mounted", async () => {
+		// As on /settings/account, which the session gate keeps for a person with no household.
+		const app = createVoiceApp()
+		const handedBack: string[] = []
+		const { call } = await anaMidCall(app, handedBack)
+		await app.loseHousehold()
+		await endedQuietly(app, call, handedBack)
+		expect(document.querySelector('[role="status"]'), "the host is still mounted").not.toBeNull()
+	})
+
 	test("an unanswered consent question is not left for whoever comes next", async () => {
 		enableVoice({ consented: false })
 		const app = createVoiceApp()

@@ -5,18 +5,37 @@
 //
 // Lift-later: Chat keeps the same scope from the same signal (S8, fix/s8-full ChatScope). One shared
 // scope helper should replace both listeners once it lands on release.
+import type { Loadable } from "@/backend"
+
+/** The backend confirmed the person has no household (their last membership went). */
+export const NO_HOUSEHOLD: unique symbol = Symbol("no household")
 
 /**
- * Who is here, as far as the page knows: one person and their household (null while it loads, or
- * for the moment after sign-in when the backend answers none), or no one (signed out).
+ * Who is here, as far as the page knows: one person and their household (an id, NO_HOUSEHOLD once
+ * the backend confirms there is none, null while that is unknown), or no one (signed out).
  */
-export type VoiceScope = { user: string; household: string | null } | null
+export type VoiceScope = { user: string; household: string | typeof NO_HOUSEHOLD | null } | null
+
+/**
+ * The household as the session gate reads it (session/rules.ts membershipFrom): the memberships
+ * read answers none both for a person with none and for a request the backend could not tie to
+ * anyone yet (the moment after sign-in), so none counts only once `users:getCurrentUser` names the
+ * person. Anything loading or failed is unknown.
+ */
+export function householdSeen(
+	household: Loadable<{ id: string } | null>,
+	named: Loadable<unknown>,
+): string | typeof NO_HOUSEHOLD | null {
+	if (household.status !== "ready") return null
+	if (household.data) return household.data.id
+	return named.status === "ready" && named.data ? NO_HOUSEHOLD : null
+}
 
 /**
  * The rule. `was` is undefined until the page learns who is here: learning that ends nothing.
  * From then on another person or no one ends the call at once, even while a household is still
- * loading; for the same person, another known household ends it, and a household not known yet
- * keeps the one that was.
+ * loading; for the same person, another known household (or a confirmed none) ends it, and a
+ * household not known yet keeps the one that was.
  */
 export function nextScope(
 	was: VoiceScope | undefined,
