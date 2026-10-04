@@ -18,5 +18,7 @@ export const onboardingActions = [
 	skipOnboarding,
 ] as const
 
-export { type KeepOffPick, keepOffWrites } from "./allergens"
-export { ONBOARDING_STEPS, type OnboardingStep, readHouse, stepperPosition } from "./rules"
+export { ONBOARDING_STEPS, type OnboardingStep, stepperPosition } from "./status"
+
+/** The onboarding screens, loaded with the room (never in the first chunk). */
+export const loadOnboardingScreen = () => import("./ui/OnboardingScreen")
