@@ -50,7 +50,7 @@ void boot().then((booted) => {
 		<StrictMode>
 			<AppProviders runtime={booted.runtime} runner={runner} screen={screen}>
 				<ShellSlotsProvider slots={slots}>
-					<RouterProvider router={router} />
+					<RouterProvider router={router} context={{ auth: booted.runtime.auth }} />
 					<shell.View />
 				</ShellSlotsProvider>
 			</AppProviders>
