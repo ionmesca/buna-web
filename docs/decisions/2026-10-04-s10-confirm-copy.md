@@ -12,7 +12,7 @@
   description, confirmLabel, tone }` in native copy and reads names from what the Settings screen
   publishes into screen context under the key `settings` (ids next to names), so the input stays
   ids only. A host that ignores the field still shows a generic dialog, so nothing breaks.
-  (2) One-tap writes that native announces (`invite_member`, `join_household`, `create_token`) use
+  (2) One-tap writes that native announces (`invite_member`, `accept_invite_offer`, `create_token`) use
   `confirm: "undo"`; their backend answers carry no run id, so the acknowledgement is the summary
   line with no Undo button.
 - Consequence: For the Lead/P1: the confirm host should render `ConfirmDialog` from

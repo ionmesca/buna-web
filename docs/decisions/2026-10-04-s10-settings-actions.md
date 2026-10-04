@@ -4,7 +4,7 @@
 - Context: None of Settings' writes has a backend MCP tool of the same job except
   `update_household`. S1 owns `accept_invite` (the signed-out `/join` path). Plan 1.8 keeps
   claim, sign-in and out, tokens, keys and account deletion from browser agents.
-- Decision: Web verbs: `invite_member`, `revoke_invite`, `join_household` (accepting an offer
+- Decision: Web verbs: `invite_member`, `revoke_invite`, `accept_invite_offer` (accepting an offer
   waiting in Settings, distinct from S1's `accept_invite`), `transfer_ownership`, `remove_member`,
   `leave_household`, `create_token`, `revoke_token`, `export_data`, `delete_account`, plus the
   household's `set_measurement_system`. `agent: false` on everything that grants or removes

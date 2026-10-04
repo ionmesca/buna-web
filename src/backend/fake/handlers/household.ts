@@ -1,7 +1,8 @@
 // Fake household functions: the current household and its members, with the backend's owner
-// checks and refusals (households.ts, householdMembers.ts). Invites and the self-host instance are
-// in household-invites.ts. The fake has no auth, so "who is asking" is a convention: the `fakeSession` row's
-// userId, else the first owner on record (see fixtures/household/settings.ts). Owner: S10.
+// checks and refusals (households.ts, householdMembers.ts). Invites are in household-invites.ts.
+// The fake has no auth, so "who is asking" is the one fake convention (S1 shares it): the
+// `fakeSession` row's userId (fixtures
+// set it), else the first owner on record. Owner: S10 (docs/owners.md, fake backend table).
 import type { FakeDb, FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"

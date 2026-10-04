@@ -1,7 +1,7 @@
-// Fake Settings functions: the signed-in user, connected-app tokens, billing status, the agent's
-// preflight, data export and account deletion. Shapes follow the backend (bearerAuth.ts,
-// billing.ts, agent/preflight.ts, dataExport.ts, users.ts). The raw token exists only in the
-// create answer, as on the backend. Owner: S10.
+// Fake Settings functions: connected-app tokens, billing status, the agent's preflight, data export
+// and account deletion. Shapes follow the backend (bearerAuth.ts, billing.ts, agent/preflight.ts,
+// dataExport.ts, users.ts). The raw token exists only in the create answer, as on the backend.
+// `users:getCurrentUser` is S1's fake (docs/owners.md). Owner: S10.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -45,12 +45,6 @@ function tokenRow(ctx: FakeContext, row: FakeDoc) {
 }
 
 export const settingsHandlers: FakeHandlers = {
-	"users:getCurrentUser": (ctx: FakeContext) => {
-		const me = callerId(ctx.db)
-		const user = me ? ctx.db.get(me) : null
-		if (!user) return null
-		return { _id: user._id, name: user.name ?? null, email: user.email ?? null, image: null }
-	},
 	"bearerAuth:listMyTokens": (ctx: FakeContext) =>
 		ctx.db
 			.all("bearerTokens")

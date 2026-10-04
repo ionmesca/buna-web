@@ -9,11 +9,11 @@
  * Owner: S10. Words: CONTEXT.md.
  */
 import {
+	acceptInviteOffer,
 	createToken,
 	deleteAccount,
 	exportData,
 	inviteMember,
-	joinHousehold,
 	leaveHousehold,
 	removeMember,
 	revokeInvite,
@@ -27,7 +27,7 @@ export type { ConfirmCopy } from "./actions/confirm-copy"
 export const settingsActions = [
 	inviteMember,
 	revokeInvite,
-	joinHousehold,
+	acceptInviteOffer,
 	transferOwnership,
 	removeMember,
 	leaveHousehold,

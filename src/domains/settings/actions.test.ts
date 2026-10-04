@@ -7,13 +7,14 @@ import { createFakeBackend } from "@/backend/fake"
 import { createScreenContext } from "@/context/screen-context"
 import { type MemberKey, seedHousehold } from "../../../fixtures/household"
 import { seedSettings } from "../../../fixtures/household/settings"
+import { settingsWorldHandlers } from "../../../fixtures/household/settings-fakes"
 import { SETTINGS_CONTEXT_KEY } from "./actions/confirm-copy"
 import { settingsActions } from "./index"
 
 type CopyOf = { confirmCopy?: (input: Record<string, unknown>, screen: unknown) => unknown }
 
 function setup(options: { signedInAs?: MemberKey; answer?: boolean } = {}) {
-	const fake = createFakeBackend()
+	const fake = createFakeBackend({ handlers: settingsWorldHandlers })
 	const seeded = seedHousehold(fake.db)
 	const settings = seedSettings(fake.db, seeded, { signedInAs: options.signedInAs })
 	const asked: ConfirmRequest[] = []
@@ -73,7 +74,7 @@ describe("invites", () => {
 
 	test("joining an offer makes that household the person's own and names it", async () => {
 		const { fake, settings, run } = setup({ signedInAs: "chris" })
-		expect(await run("join_household", { token: settings.offerToken })).toMatchObject({
+		expect(await run("accept_invite_offer", { token: settings.offerToken })).toMatchObject({
 			ok: true,
 			summary: "You joined Lindqvist Table",
 		})

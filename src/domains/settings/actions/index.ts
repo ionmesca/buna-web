@@ -43,8 +43,8 @@ export const revokeInvite = defineAction({
 	load: () => import("../handlers/revoke-invite"),
 })
 
-export const joinHousehold = defineAction({
-	name: "join_household",
+export const acceptInviteOffer = defineAction({
+	name: "accept_invite_offer",
 	title: "Join a household you were invited to",
 	description:
 		"Use when the person accepts an invite waiting for them (an invite addressed to their email). They become a member, and it becomes their household in this app.",
@@ -55,7 +55,7 @@ export const joinHousehold = defineAction({
 	confirm: "undo",
 	idempotent: "natural",
 	agent: false,
-	load: () => import("../handlers/join-household"),
+	load: () => import("../handlers/accept-invite-offer"),
 })
 
 export const transferOwnership = withConfirmCopy(

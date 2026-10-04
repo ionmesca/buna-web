@@ -33,12 +33,12 @@ export function seedSettings(
 	const now = options.now ?? Date.now()
 	const { householdId, userIds } = seeded
 	db.insert("fakeSession", { userId: userIds[options.signedInAs ?? "ana"] })
+	db.insert("instance", { edition: options.edition ?? "self_host" })
 	const claimedBy = options.claimedBy === undefined ? "ana" : options.claimedBy
 	if (claimedBy)
 		db.insert("instanceClaim", {
 			state: "claimed",
-			claimedByUserId: userIds[claimedBy],
-			edition: options.edition ?? "self_host",
+			claimedBy: userIds[claimedBy],
 		})
 	const keys = options.keys ?? {}
 	db.insert("instanceEnv", {
@@ -53,7 +53,7 @@ export function seedSettings(
 	db.insert("householdInvites", {
 		token: pendingInviteToken,
 		householdId,
-		invitedByUserId: userIds.ana,
+		invitedBy: userIds.ana,
 		role: "member",
 		status: "pending",
 		expiresAt: now + 6 * DAY + 3_600_000,
@@ -62,7 +62,7 @@ export function seedSettings(
 	db.insert("householdInvites", {
 		token: "invite_expired_0a1b2c3d",
 		householdId,
-		invitedByUserId: userIds.ana,
+		invitedBy: userIds.ana,
 		role: "member",
 		status: "pending",
 		expiresAt: now - DAY,
@@ -77,7 +77,7 @@ export function seedSettings(
 	db.insert("householdInvites", {
 		token: offerToken,
 		householdId: otherHouseholdId,
-		invitedByUserId: sam,
+		invitedBy: sam,
 		inviteeEmail: "chris@example.com",
 		role: "member",
 		status: "pending",

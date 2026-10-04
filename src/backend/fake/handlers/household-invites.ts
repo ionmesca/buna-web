@@ -1,53 +1,15 @@
-// Fake invites and the self-host instance (householdInvites.ts, selfHost.ts): owner-only invite
-// lists and writes, offers addressed to the signed-in person's email, and the instance claim with
-// its owner-only setup status (booleans only). Owner: S10.
+// Fake invites (householdInvites.ts): owner-only invite lists and writes, and offers addressed to
+// the signed-in person's email. `acceptInvite` and `selfHost:*` are S1's fakes (docs/owners.md);
+// Settings tests stand them in from fixtures/household/settings-fakes.ts. Owner: S10.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
-import { callerId, membershipIn, requireOwner, setDefault, userName } from "./household"
+import { callerId, membershipIn, requireOwner, userName } from "./household"
 
 const INVITE_TTL_MS = 7 * 24 * 3_600_000
 
 const inviteStatus = (invite: FakeDoc, now: number) =>
 	invite.status === "pending" && (invite.expiresAt as number) <= now ? "expired" : invite.status
-
-function acceptInvite(ctx: FakeContext, args: { token: string }) {
-	const invite = ctx.db.all("householdInvites").find((row) => row.token === args.token)
-	if (!invite) throw fakeDomainError("not_found", "Invite not found")
-	const status = inviteStatus(invite, ctx.now())
-	if (status === "expired") throw fakeDomainError("gone", "Invite expired. Ask for a new one.")
-	if (status === "revoked") throw fakeDomainError("gone", "This invite was revoked.")
-	if (status === "accepted") throw fakeDomainError("conflict", "Invite already accepted.")
-	const me = callerId(ctx.db)
-	if (!me) throw fakeDomainError("unauthenticated", "Sign in first.")
-	const householdId = String(invite.householdId)
-	if (!membershipIn(ctx.db, householdId, me))
-		ctx.db.insert("householdMembers", {
-			householdId,
-			userId: me,
-			role: invite.role,
-			joinedAt: ctx.now(),
-		})
-	setDefault(ctx.db, me, householdId)
-	ctx.db.patch(invite._id, { status: "accepted", acceptedByUserId: me, acceptedAt: ctx.now() })
-	return { householdId, membershipCreated: true, alreadyMember: false, defaultChanged: true }
-}
-
-function setupStatus(ctx: FakeContext) {
-	const claim = ctx.db.all("instanceClaim")[0]
-	const me = callerId(ctx.db)
-	if (!claim || !me || claim.claimedByUserId !== me) return { ok: false, code: "forbidden" }
-	const env: Partial<FakeDoc> = ctx.db.all("instanceEnv")[0] ?? {}
-	return {
-		ok: true,
-		claimed: true,
-		agentKeySet: env.agentKeySet === true,
-		voiceKeySet: env.voiceKeySet === true,
-		emailKeySet: env.emailKeySet === true,
-		webSearchKeySet: env.webSearchKeySet === true,
-		invitesSent: ctx.db.all("householdInvites").some((row) => row.invitedByUserId === me),
-	}
-}
 
 export const householdInviteHandlers: FakeHandlers = {
 	"householdInvites:listHouseholdInvites": (
@@ -87,7 +49,7 @@ export const householdInviteHandlers: FakeHandlers = {
 				token: row.token,
 				householdId: row.householdId,
 				householdName: ctx.db.get(String(row.householdId))?.name ?? row.householdId,
-				inviterName: userName(ctx.db, row.invitedByUserId),
+				inviterName: userName(ctx.db, row.invitedBy ?? row.invitedByUserId),
 				role: row.role,
 				expiresAt: row.expiresAt,
 				createdAt: row.createdAt,
@@ -101,7 +63,7 @@ export const householdInviteHandlers: FakeHandlers = {
 		const expiresAt = ctx.now() + INVITE_TTL_MS
 		const id = ctx.db.insert("householdInvites", {
 			householdId: args.householdId,
-			invitedByUserId: callerId(ctx.db),
+			invitedBy: callerId(ctx.db),
 			role: args.role,
 			status: "pending",
 			expiresAt,
@@ -121,15 +83,4 @@ export const householdInviteHandlers: FakeHandlers = {
 		ctx.db.patch(invite._id, { status: "revoked" })
 		return { revoked: true, householdId: invite.householdId, token: invite.token }
 	},
-	"householdInvites:acceptInvite": acceptInvite,
-	"selfHost:instanceStatus": (ctx: FakeContext) => {
-		const claim = ctx.db.all("instanceClaim")[0]
-		const claimed = claim?.state === "claimed"
-		return {
-			claimed,
-			isInstanceOwner: claimed && claim?.claimedByUserId === callerId(ctx.db),
-			edition: claim?.edition === "cloud" ? "cloud" : "self_host",
-		}
-	},
-	"selfHost:setupStatus": setupStatus,
 }
