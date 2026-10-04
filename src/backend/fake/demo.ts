@@ -2,7 +2,7 @@
 // as Ana (who claimed this self-hosted install), its Shopping list, a scripted chat and the real
 // clock. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
-import { seedPlan } from "../../../fixtures/household/plan"
+import { pickerRecipeFakes, seedPlan } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { seedShopping } from "../../../fixtures/household/shopping"
 import { realClock } from "../clock"
@@ -10,12 +10,17 @@ import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
+import { fakeHandlers } from "./handlers"
 import { createScriptedChat, sseTurn } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
 
 export function createDemoRuntime(): BackendRuntime {
-	const fake = createFakeBackend({ latencyMs: 120 })
+	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
+	const fake = createFakeBackend({
+		latencyMs: 120,
+		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
+	})
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
 	seedShopping(fake.db, household)
