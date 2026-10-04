@@ -239,3 +239,30 @@ export const claimRefusal = (code: string, serverMessage: string): Refusal =>
 /** What the join form says for a `selfHost:acceptInviteWithPassword` refusal code. */
 export const inviteRefusal = (code: string, serverMessage: string): Refusal =>
 	refusal(INVITE_COPY, code, serverMessage)
+
+/**
+ * Where a refused claim or join shows its message (already worded by the action): beside the field
+ * it names, or over the whole form, and whether "Sign in" goes with it.
+ */
+export function placeRefusal(kind: "claim" | "invite", code: string, message: string): Refusal {
+	const known =
+		code === "invalid_input"
+			? invalidInput(message)
+			: (kind === "claim" ? CLAIM_COPY : INVITE_COPY)[code]
+	return {
+		message,
+		...(known?.field ? { field: known.field } : {}),
+		...(known?.signIn ? { signIn: true as const } : {}),
+	}
+}
+
+/** Why an invite can't be used any more, by its status; null while it is pending. */
+export function closedInvite(
+	status: "pending" | "accepted" | "expired" | "revoked",
+): Refusal | null {
+	if (status === "pending") return null
+	const code = { accepted: "invite_used", expired: "invite_expired", revoked: "invite_revoked" }[
+		status
+	]
+	return INVITE_COPY[code] ?? null
+}

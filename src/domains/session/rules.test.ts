@@ -4,10 +4,12 @@ import { describe, expect, test } from "vitest"
 import {
 	checkSignUp,
 	claimRefusal,
+	closedInvite,
 	gateFor,
 	inviteRefusal,
 	membershipFrom,
 	onboardingFrom,
+	placeRefusal,
 	safeNext,
 } from "./rules"
 
@@ -287,4 +289,34 @@ describe("invite refusals", () => {
 			field: "email",
 		})
 	})
+})
+
+describe("placing a refusal the action already worded", () => {
+	test("keeps the words and finds the field and the sign-in offer", () => {
+		const message = "An account with this email already exists here. Sign in instead."
+		expect(placeRefusal("claim", "claim_email_in_use", message)).toEqual({
+			message,
+			field: "email",
+			signIn: true,
+		})
+		expect(placeRefusal("invite", "invalid_input", "Enter a valid email address.")).toEqual({
+			message: "Enter a valid email address.",
+			field: "email",
+		})
+	})
+
+	test("a code the forms don't know (no auth, a dropped connection) covers the whole form", () => {
+		expect(placeRefusal("claim", "auth_unavailable", "Signing in isn't ready yet.")).toEqual({
+			message: "Signing in isn't ready yet.",
+		})
+	})
+})
+
+test("an invite that was used, expired or withdrawn says so before anyone types", () => {
+	expect(closedInvite("pending")).toBeNull()
+	expect(closedInvite("accepted")?.message).toBe(
+		"This invite has already been used. Sign in instead.",
+	)
+	expect(closedInvite("expired")?.message).toBe("This invite has expired. Ask for a new one.")
+	expect(closedInvite("revoked")?.message).toBe("This invite was withdrawn. Ask for a new one.")
 })
