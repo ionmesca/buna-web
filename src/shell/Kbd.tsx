@@ -21,7 +21,7 @@ export function Kbd({
 				{caps.map((cap) => (
 					<kbd
 						key={cap}
-						className="grid h-5 min-w-5 place-items-center rounded-[5px] bg-muted px-[5px] font-sans text-micro text-label-secondary shadow-hairline"
+						className="grid h-5 min-w-5 place-items-center rounded-[5px] bg-card px-[5px] font-sans text-micro text-label-secondary shadow-hairline"
 					>
 						{cap}
 					</kbd>

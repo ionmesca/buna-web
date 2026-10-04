@@ -1,14 +1,8 @@
-// How a shortcut key reads on screen: ⌘ on Apple keyboards, Ctrl elsewhere; letters in capitals.
-export const isApple = () =>
-	typeof navigator !== "undefined" &&
-	/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+// Shortcut keys as they read on screen live in src/lib/keys.ts (one platform test for every
+// surface); the shell adds how the palette groups actions.
+import type { PaletteItem } from "@/actions"
 
-/** "mod+k" → ["⌘", "K"] (or ["Ctrl", "K"]); "p" → ["P"]; "?" → ["?"]. */
-export function keyCaps(key: string, apple = isApple()): string[] {
-	const [mod, rest] = key.startsWith("mod+") ? [true, key.slice(4)] : [false, key]
-	const cap = rest.length === 1 ? rest.toUpperCase() : rest
-	return mod ? [apple ? "⌘" : "Ctrl", cap] : [cap]
-}
+export { isApple, keyCaps } from "@/lib/keys"
 
 /** Phases as the palette groups them. */
 export const PHASE_GROUP: Record<string, string> = {
@@ -20,4 +14,18 @@ export const PHASE_GROUP: Record<string, string> = {
 	review: "Review",
 }
 
-export const PHASE_ORDER = ["ui", "orient", "plan", "shop", "cook", "review"]
+/** Go to first, so Enter on an empty query moves somewhere; the screen-less actions come last. */
+export const PHASE_ORDER = ["orient", "plan", "shop", "cook", "review", "ui"]
+
+/** Account-wide actions sit at the end of their group, never where Enter lands by default. */
+export const PALETTE_LAST: ReadonlySet<string> = new Set(["sign_out", "start_fresh_household"])
+
+/** The palette's groups in order, each in registry order with the account actions last. */
+export function paletteGroups(items: readonly PaletteItem[]) {
+	const late = (item: PaletteItem) => (PALETTE_LAST.has(item.name) ? 1 : 0)
+	return PHASE_ORDER.map((phase) => ({
+		phase,
+		heading: PHASE_GROUP[phase] ?? phase,
+		items: items.filter((item) => item.phase === phase).sort((a, b) => late(a) - late(b)),
+	})).filter((group) => group.items.length > 0)
+}

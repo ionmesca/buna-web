@@ -9,7 +9,7 @@ import { paletteItems, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { Icon } from "@/design-system/icons/Icon"
 import { Kbd } from "./Kbd"
-import { PHASE_GROUP, PHASE_ORDER } from "./keys"
+import { paletteGroups } from "./keys"
 import { takeEarlyQuery, takeEarlyReturn } from "./PaletteEarly"
 import { shellUi, useShellUi } from "./ui-store"
 
@@ -22,10 +22,7 @@ function Results({ query }: { query: string }) {
 		() => paletteItems(runner.registry, { screen, query }).filter((item) => item.name !== SELF),
 		[runner, screen, query],
 	)
-	const groups = PHASE_ORDER.map((phase) => ({
-		phase,
-		items: items.filter((item) => item.phase === phase),
-	})).filter((group) => group.items.length > 0)
+	const groups = paletteGroups(items)
 	const pick = (name: string) => {
 		shellUi.close("palette")
 		void runner.run(name, {}, { source: "palette" })
@@ -38,7 +35,7 @@ function Results({ query }: { query: string }) {
 			{groups.map((group) => (
 				<Command.Group
 					key={group.phase}
-					heading={PHASE_GROUP[group.phase] ?? group.phase}
+					heading={group.heading}
 					className="[&_[cmdk-group-heading]]:px-md [&_[cmdk-group-heading]]:pt-sm [&_[cmdk-group-heading]]:pb-xs [&_[cmdk-group-heading]]:text-group-label [&_[cmdk-group-heading]]:text-label-secondary"
 				>
 					{group.items.map((item) => (
