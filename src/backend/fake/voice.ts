@@ -172,11 +172,13 @@ export function createFakeVoice(script: Partial<TransportScript> = {}): FakeVoic
 
 /**
  * The fake for an e2e build or the demo: GPT-Live starts on its own, and Playwright drives the
- * rest through `window.__bunaVoice` (the same object).
+ * rest through `window.__bunaVoice` (the same object). One per page: StrictMode (the dev server)
+ * loads the adapters twice, and a second fake would leave Playwright holding a pair no call uses.
  */
 export function installFakeVoice(): FakeVoice {
+	const page = typeof window === "undefined" ? null : (window as { __bunaVoice?: FakeVoice })
+	if (page?.__bunaVoice) return page.__bunaVoice
 	const fake = createFakeVoice({ autoStart: true })
-	if (typeof window !== "undefined")
-		(window as unknown as Record<string, unknown>).__bunaVoice = fake
+	if (page) page.__bunaVoice = fake
 	return fake
 }
