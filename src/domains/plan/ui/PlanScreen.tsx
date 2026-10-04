@@ -1,12 +1,12 @@
 // The Plan room: Upcoming (a list, or day columns on desktop) and History, the filters, and the
 // meal's sheet, the swap drawer and the add-meal sheet. Every addressable state is a search param
 // (ADR 0006) owned by the route; this screen reads `search` and asks for changes with `onSearch`.
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import { useRunner } from "@/actions"
 import { useScreenContext } from "@/context"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
-import { usePlanHistory, usePlanWindow, useToday } from "../data"
-import { mealParam } from "../links"
+import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
+import { findMeal, mealParam } from "../links"
 import type { MealType, PlanMeal } from "../rows"
 import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
 import type { PlanSearch, PlanSearchPatch } from "../search"
@@ -77,22 +77,37 @@ function useGlow(justAdded: JustAdded) {
 	)
 }
 
-/** What the agent's read tools see of the Plan: the view and up to twelve meals, ids by names. */
+/** What the agent's read tools see of the Plan: the view and up to twelve of the meals on screen,
+ *  ids by names. Titles can come from imported recipes, so the snapshot is marked untrusted. */
 function usePublishPlan(
 	view: { tab: string; view: string; today: string; filters: FilterId[] },
 	rows: PlanMeal[],
 ) {
-	useScreenContext("plan", "plan", {
-		...view,
-		meals: rows.slice(0, 12).map((r) => ({
-			slotId: r.slotId,
-			dishId: r.dishId ?? null,
-			title: r.title,
-			date: r.date,
-			mealType: r.mealType,
-			status: r.status,
-		})),
-	})
+	useScreenContext(
+		"plan",
+		"plan",
+		{
+			...view,
+			meals: rows.slice(0, 12).map((r) => ({
+				slotId: r.slotId,
+				dishId: r.dishId ?? null,
+				title: r.title,
+				date: r.date,
+				mealType: r.mealType,
+				status: r.status,
+			})),
+		},
+		{ untrusted: true },
+	)
+}
+
+/** A meal link beyond the loaded days widens the window until the meal is there (26 weeks at most),
+ *  so `?meal=` reopens its sheet after a reload wherever the meal is. */
+function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: PlanWindow | null) {
+	const missing = Boolean(param) && !findMeal(rows, param)
+	useEffect(() => {
+		if (missing && window?.canReach && !window.extending && !window.reachFailed) window.reach()
+	}, [missing, window])
 }
 
 export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenProps) {
@@ -113,7 +128,9 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 	const glow = useGlow(justAdded)
 	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
 	const suggested = allRows.filter((r) => r.status === "suggested").length
-	usePublishPlan({ tab, view, today, filters }, allRows)
+	const shown = applyFilters(allRows, filters)
+	usePublishPlan({ tab, view, today, filters }, tab === "history" ? pastRows : shown)
+	useReachForMeal(search.meal, [...allRows, ...pastRows], ready)
 
 	return (
 		<PlanHostProvider host={host}>
@@ -144,8 +161,10 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 					<PlanHistory />
 				) : (
 					<WeekView
+						// A new filter starts the grid back at today, where its matches begin.
+						key={search.filter ?? ""}
 						window={plan}
-						rows={applyFilters(allRows, filters)}
+						rows={shown}
 						pastRows={pastRows}
 						filtered={filters.length > 0}
 						view={view}

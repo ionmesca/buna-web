@@ -28,7 +28,7 @@ import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
 import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
 import { seedHousehold } from "../../../../fixtures/household"
-import { pickerRecipeFakes, seedPlan } from "../../../../fixtures/household/plan"
+import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { addDays, dayOf } from "../days"
 import { PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
@@ -57,7 +57,7 @@ function runtimeFor(fake: FakeBackend): BackendRuntime {
 const widening = { fails: false }
 const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string }) => unknown
 
-async function mount(search: PlanSearch = {}) {
+async function mount(initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {}) {
 	const fake = createFakeBackend({
 		handlers: {
 			...pickerRecipeFakes,
@@ -68,8 +68,10 @@ async function mount(search: PlanSearch = {}) {
 			},
 		},
 	})
-	seedPlan(fake.db, seedHousehold(fake.db), TODAY)
+	const plan = seedPlan(fake.db, seedHousehold(fake.db), TODAY)
+	const search = typeof initial === "function" ? initial(plan) : initial
 	let runner: Runner
+	const screen = createScreenContext()
 	const toasts = createToastManager()
 	const acks = {
 		show(ack: Ack) {
@@ -113,9 +115,9 @@ async function mount(search: PlanSearch = {}) {
 			/>
 		)
 	}
-	await render(
+	const view = await render(
 		<BackendProvider runtime={runtimeFor(fake)}>
-			<ScreenContextProvider store={createScreenContext()}>
+			<ScreenContextProvider store={screen}>
 				<ActionsProvider runner={runner}>
 					<Toaster toastManager={toasts}>
 						<Screen />
@@ -124,7 +126,7 @@ async function mount(search: PlanSearch = {}) {
 			</ScreenContextProvider>
 		</BackendProvider>,
 	)
-	return { fake, navigations }
+	return { fake, plan, navigations, screen, unmount: () => view.unmount() }
 }
 
 const meal = (title: string) => page.getByRole("button", { name: `Meal options, ${title}` }).first()
@@ -215,4 +217,55 @@ test("in the grid, Left and Right move to the same place in the day beside", asy
 	expect(day()).toMatch(/^Tomorrow/)
 	await userEvent.keyboard("{ArrowLeft}")
 	expect(day()).toMatch(/^Today/)
+})
+
+test("a failed read after the Plan loaded says so, and Retry brings the meals back", async () => {
+	await page.viewport(390, 844)
+	const { fake } = await mount()
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+	// The live read runs again and fails: not a widening, so the Plan says so.
+	fake.failQuery(UPCOMING, new Error("Network went away"))
+	await expect.element(page.getByText("Couldn't load your plan")).toBeVisible()
+	fake.failQuery(UPCOMING, undefined)
+	await page.getByRole("button", { name: "Retry" }).click()
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+})
+
+test("a link to a meal weeks ahead widens the Plan until its sheet can open", async () => {
+	await page.viewport(390, 844)
+	await mount((plan) => ({ meal: plan.slots.weekThree }))
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
+})
+
+test("a filter after paging the grid shows the days that match, not an empty page", async () => {
+	await page.viewport(1100, 900)
+	await mount({ view: "grid" })
+	const card = (title: string) =>
+		page.getByRole("button", { name: new RegExp(`^Meal options, ${title}`) })
+	await expect.element(card("Lentil and squash soup")).toBeVisible()
+	await page.getByRole("button", { name: "Later days" }).click()
+	await page.getByRole("button", { name: "Later days" }).click()
+	await page.getByRole("button", { name: "Filters" }).click()
+	await page.getByRole("menuitemcheckbox", { name: "Cooked" }).click()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(card("Yoghurt and berry bowls")).toBeVisible()
+})
+
+/** The meal titles the Plan publishes for the agent's read tools. */
+const published = (screen: ReturnType<typeof createScreenContext>) =>
+	((screen.read().data as { plan?: { meals: Array<{ title: string }> } }).plan?.meals ?? []).map(
+		(m) => m.title,
+	)
+
+test("the agent reads the meals the person sees: History's on History, only matches when filtered", async () => {
+	await page.viewport(390, 844)
+	const history = await mount({ tab: "history" })
+	await expect.poll(() => published(history.screen)).toContain("Pizza night")
+	expect(published(history.screen)).not.toContain("Miso glazed salmon")
+	// Titles can come from imported recipes.
+	expect(history.screen.read().untrusted).toBe(true)
+	history.unmount()
+	const filtered = await mount({ filter: "slot:breakfast" })
+	await expect.poll(() => published(filtered.screen)).toEqual(["Yoghurt and berry bowls"])
 })

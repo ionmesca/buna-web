@@ -151,14 +151,16 @@ export function PlanGrid({
 }) {
 	const host = usePlanHost()
 	const { ref, count } = useColumnCount()
-	const [start, setStart] = useState(0)
+	const [page, setPage] = useState(0)
 	const columns = gridColumns(rows, host.today)
+	// A filter can shorten the run of days under a later page: never page past the last day.
+	const start = Math.min(page, Math.max(0, columns.length - count + 1))
 	const atEnd = start + count >= columns.length
 	const visible = columns.slice(start, start + count)
 	const planned = new Set(rows.filter((r) => r.date >= host.today).map((r) => r.date)).size
 	const later = () => {
 		if (atEnd && window.canReach) window.reach()
-		setStart((s) => Math.min(s + count, Math.max(0, columns.length - count + 1)))
+		setPage(Math.min(start + count, Math.max(0, columns.length - count + 1)))
 	}
 	return (
 		<div ref={ref} className="flex flex-col gap-md px-lg pb-xxl">
@@ -173,7 +175,7 @@ export function PlanGrid({
 				<Button size="sm" variant="quiet" onClick={host.askAgent}>
 					Plan ahead
 				</Button>
-				<Button size="sm" variant="quiet" disabled={start === 0} onClick={() => setStart(0)}>
+				<Button size="sm" variant="quiet" disabled={start === 0} onClick={() => setPage(0)}>
 					Today
 				</Button>
 				<Button
@@ -181,7 +183,7 @@ export function PlanGrid({
 					variant="quiet"
 					aria-label="Earlier days"
 					disabled={start === 0}
-					onClick={() => setStart((s) => Math.max(0, s - count))}
+					onClick={() => setPage(Math.max(0, start - count))}
 				>
 					<Icon name="chevronLeft" />
 				</Button>

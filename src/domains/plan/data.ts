@@ -107,7 +107,9 @@ export function usePlanWindow(today: Day): Loadable<PlanWindow> {
 		setHorizon((h) => requestUserReach(h, shown.current?.rows.upcoming.length ?? 0).state)
 	}, [])
 
-	if (result.status === "error" && !shown.current) return result
+	// Only a failed widening keeps the last rows (and offers Retry at the end); any other failure
+	// is the whole Plan's, with its own Retry.
+	if (result.status === "error" && (!shown.current || !horizon.extending)) return result
 	const current =
 		result.status === "ready" ? { rows: result.data, days: horizon.days } : shown.current
 	if (!current) return { status: "loading" }
