@@ -17,6 +17,10 @@ let controller: VoiceController | null = null
 let connected: () => boolean = () => true
 /** The person's memberships as this tab holds them now, optimistic updates included (bindVoice). */
 let membershipsHere: () => unknown = () => undefined
+/** The household document as this tab holds it now, ahead of the screen by a render (bindVoice). */
+let householdHere: () => unknown = () => undefined
+/** Writes this tab sent that have not landed in its reads yet (bindVoice). */
+let writesOnTheirWay: () => boolean = () => false
 
 export function voiceController(): VoiceController | null {
 	return controller
@@ -89,12 +93,16 @@ export async function bindVoice(
 	connected = () => runtime.client.connectionState().isWebSocketConnected
 	const memberships = runtime.client.watchQuery(api.householdMembers.listHouseholdsForUser, {})
 	membershipsHere = () => memberships.localQueryResult()
+	const household = runtime.client.watchQuery(api.households.getHousehold, {})
+	householdHere = () => household.localQueryResult()
+	// The client counts a mutation until its effects are in the reads (Convex's request manager).
+	writesOnTheirWay = () => runtime.client.connectionState().inflightMutations > 0
 	const bound = createVoiceController({
 		backend: adapters.backend,
 		makeTransport: adapters.makeTransport,
 		clock: runtime.clock,
 		hasConsent: () => hasVoiceConsent(),
-		mayStart,
+		mayStart: mayStartRequest,
 		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
 		...(options.timing ? { timing: options.timing } : {}),
 	})
@@ -208,7 +216,28 @@ export type StartAnswer = "started" | "consent" | "disabled" | "unready"
  * current when it returns, and one sent behind a switch lands in the new household.
  */
 function mayStart(): boolean {
-	return scopeChanges() !== null && connected() && !switchOnItsWay()
+	return scopeChanges() !== null && connected() && !switchOnItsWay() && !householdMoved()
+}
+
+/**
+ * Where a start request leaves (lifecycle.ts): also not while a write from this tab is on its way.
+ * Joining or leaving a household moves it with no flag to move first, and a start sent behind
+ * such a write lands after it; once it has landed, the household it moved is in the reads.
+ */
+function mayStartRequest(): boolean {
+	return mayStart() && !writesOnTheirWay()
+}
+
+/** This tab already holds another household than voice's: the screen follows on its next render. */
+function householdMoved(): boolean {
+	let doc: unknown
+	try {
+		doc = householdHere()
+	} catch {
+		return true
+	}
+	const id = (doc as { householdId?: unknown } | null | undefined)?.householdId
+	return typeof id === "string" && id !== scope?.household
 }
 
 /**

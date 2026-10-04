@@ -72,6 +72,8 @@ export interface VoiceApp {
 	 * the call it returns lets it land.
 	 */
 	switchHere(): Promise<() => Promise<void>>
+	/** This tab's writes wait on their way (sent, not yet landed); the call it returns lets them land. */
+	holdWrites(): () => void
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -216,5 +218,6 @@ export function createVoiceApp(): VoiceApp {
 		slowTalk,
 		offline,
 		switchHere,
+		holdWrites: () => fake.hold(),
 	}
 }

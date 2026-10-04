@@ -409,6 +409,33 @@ describe("a call belongs to one person in one household", () => {
 			expect(app.voice.starts, "no call starts in the next household").toEqual([])
 		})
 
+		test("any write from here that moves the household holds back a start until it lands", async () => {
+			const app = createVoiceApp()
+			// A switch with no Default flag to move first, as joining or leaving a household is.
+			const switchHousehold = app.otherHousehold()
+			const screen = await inKitchen(app)
+			const { runner, letIn } = app.slowTalk()
+			const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
+			const land = app.holdWrites()
+			const switched = switchHousehold()
+			letIn()
+			expect(await pressed).toMatchObject({ ok: true })
+			// The call gets as far as the microphone; its start request waits for the write.
+			await expect.poll(() => app.voice.transports[0]?.micOpen).toBe(true)
+			await settle()
+			expect(app.voice.starts, "nothing sent while the write is on its way").toEqual([])
+			land()
+			await switched
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await expect.poll(connection).toBe("idle")
+			await settle()
+			expect(app.voice.starts, "no call starts in the next household").toEqual([])
+			expect(
+				app.voice.transports.map((t) => t.micOpen),
+				"the mic is let go",
+			).toEqual([false])
+		})
+
 		test("offline, nothing goes to wait in the queue for whichever household is current on return", async () => {
 			const app = createVoiceApp()
 			await inKitchen(app)
