@@ -2,10 +2,13 @@
 // mark per cook (the newest draws on), "Nicely done", "<title> · your Nth time", then how it went.
 // Save and Skip are the same one write, finish_cooking, under this sitting's one operation id, so
 // Retry, a double tap or a reload cannot count the cook twice; Skip never loses the cook.
-// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion.
+// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion. As the
+// newest mark lands, "your Nth time" turns over from the last cook's number to this one's.
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { useRunner } from "@/actions"
+import { cn } from "@/design-system/cn"
 import { TallyTag } from "@/design-system/components/TallyTag"
+import { useReducedMotion } from "@/design-system/motion"
 import { type MealAddress, ordinal } from "../rules"
 import { FeedbackForm, type Sentiment } from "./FeedbackForm"
 import { DESKTOP, useMatches } from "./media"
@@ -79,7 +82,7 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 				<div className={GROUP} style={{ transitionDelay: "60ms" }}>
 					<h1 className="mt-xl text-title text-label-primary">Nicely done</h1>
 					<p className="mt-xs text-subtitle text-label-secondary">
-						{title} · <b className="font-bold text-status-success">your {ordinal(count)} time</b>
+						{title} · <CookCount count={count} />
 					</p>
 				</div>
 				<div className={`${GROUP} mt-xxl`} style={{ transitionDelay: "120ms" }}>
@@ -98,5 +101,52 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 				</div>
 			</div>
 		</main>
+	)
+}
+
+/** The roll starts as the tag's newest mark lands (its draw: 200 ms in, 350 ms long). */
+const ROLL =
+	"col-start-1 row-start-1 transition-[translate,opacity] duration-(--dur-color) ease-snappy delay-400"
+const ROLL_DONE_MS = 700
+
+/**
+ * "your Nth time". The number rolls once (motion plan: number roll, 200 ms snappy): the last cook's
+ * leaves upwards, hidden from speech, and this one's rises in; then only this one is left. A first
+ * cook has nothing to roll from, and with reduced motion the number is simply this cook's.
+ */
+function CookCount({ count }: { count: number }) {
+	const reduced = useReducedMotion()
+	const [rolling, setRolling] = useState(() => count > 1 && !reduced)
+	useEffect(() => {
+		if (!rolling) return
+		const settled = setTimeout(() => setRolling(false), ROLL_DONE_MS)
+		return () => clearTimeout(settled)
+	}, [rolling])
+	return (
+		<b className="font-bold text-status-success">
+			your{" "}
+			<span className="inline-grid overflow-hidden">
+				{rolling ? (
+					<span
+						aria-hidden
+						className={cn(
+							ROLL,
+							"-translate-y-[40%] opacity-0 starting:translate-y-0 starting:opacity-100",
+						)}
+					>
+						{ordinal(count - 1)}
+					</span>
+				) : null}
+				<span
+					className={cn(
+						rolling && ROLL,
+						rolling && "starting:translate-y-[40%] starting:opacity-0",
+					)}
+				>
+					{ordinal(count)}
+				</span>
+			</span>{" "}
+			time
+		</b>
 	)
 }
