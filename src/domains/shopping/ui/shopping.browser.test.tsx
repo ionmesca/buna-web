@@ -1,0 +1,436 @@
+// Shopping and the Pantry in real Chromium on the fake backend: the screens a person uses, driven
+// through the runner like the app drives them, with the acknowledgement host the shell will mount.
+import "@/design-system/styles/app.css"
+import { type ReactNode, useState } from "react"
+import { beforeEach, describe, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { z } from "zod"
+import {
+	type Ack,
+	type ActionDef,
+	ActionsProvider,
+	createRegistry,
+	createRunner,
+	defineAction,
+	type Runner,
+	undoRun,
+} from "@/actions"
+import { api, BackendProvider, type BackendRuntime, type Id } from "@/backend"
+import { realClock } from "@/backend/clock"
+import { createFakeBackend, createScriptedChat, type FakeBackend } from "@/backend/fake"
+import { createFakeAuth } from "@/backend/fake/fakeAuth"
+import { observeConnection } from "@/backend/query"
+import { createScreenContext, ScreenContextProvider } from "@/context"
+import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { seedHousehold } from "../../../../fixtures/household"
+import {
+	type SeededShopping,
+	SHARE_TOKEN,
+	seedShopping,
+} from "../../../../fixtures/household/shopping"
+import {
+	parseShoppingSearch,
+	SharedListScreen,
+	ShoppingCount,
+	ShoppingScreen,
+	type ShoppingSearch,
+	shoppingActions,
+} from "../index"
+
+function Frame({
+	title,
+	actions,
+	children,
+}: {
+	title: string
+	actions?: ReactNode
+	children: ReactNode
+}) {
+	return (
+		<main className="@container/main">
+			<header className="flex items-center">
+				<h1 className="flex-1">{title}</h1>
+				{actions}
+			</header>
+			{children}
+		</main>
+	)
+}
+
+function runtimeFor(fake: FakeBackend): BackendRuntime {
+	return {
+		mode: "fake",
+		client: fake.client,
+		auth: createFakeAuth({
+			users: [{ email: "ana@example.com", password: "x", name: "Ana" }],
+			signedInAs: "ana@example.com",
+		}),
+		chat: createScriptedChat(() => {
+			throw new Error("no chat here")
+		}),
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	}
+}
+
+interface MountOptions {
+	search?: ShoppingSearch
+	seed?: boolean
+	latencyMs?: number
+	screen?: "list" | "shared"
+	/** Runs after the seed, before anything renders. */
+	prepare?: (fake: FakeBackend, seeded: SeededShopping | undefined) => void
+	/** Other domains' actions the catalogue would carry (open_recipe is the Read page's). */
+	actions?: ActionDef[]
+}
+
+async function mount(options: MountOptions = {}) {
+	const fake = createFakeBackend({ latencyMs: options.latencyMs ?? 0 })
+	const household = seedHousehold(fake.db)
+	const seeded = options.seed === false ? undefined : seedShopping(fake.db, household)
+	options.prepare?.(fake, seeded)
+	let runner: Runner
+	// A manager per mount, so no toast (or its Undo) outlives the test that raised it.
+	const toasts = createToastManager()
+	const acks = {
+		show(ack: Ack) {
+			if (ack.kind === "pending") return
+			const undo = ack.undo
+			showToast(
+				{
+					message: ack.message,
+					actionLabel: undo ? "Undo" : undefined,
+					onAction: undo
+						? () => void runner.run(undo.name, undo.input, { source: "pointer" })
+						: undefined,
+				},
+				toasts,
+			)
+		},
+	}
+	runner = createRunner({
+		registry: createRegistry([...shoppingActions, undoRun, ...(options.actions ?? [])]),
+		client: fake.client,
+		screen: createScreenContext(),
+		acks,
+	})
+	const searches: ShoppingSearch[] = []
+	function Screen() {
+		const [search, setSearch] = useState<ShoppingSearch>(options.search ?? {})
+		const onSearch = (patch: Partial<ShoppingSearch>) =>
+			setSearch((current) => {
+				const next = parseShoppingSearch({ ...current, ...patch })
+				searches.push(next)
+				return next
+			})
+		return <ShoppingScreen search={search} onSearch={onSearch} frame="mobile" Frame={Frame} />
+	}
+	const runtime = runtimeFor(fake)
+	const tree = (key: number) => (
+		<BackendProvider key={key} runtime={runtime}>
+			<ScreenContextProvider store={createScreenContext()}>
+				<ActionsProvider runner={runner}>
+					<Toaster toastManager={toasts}>
+						{options.screen === "shared" ? (
+							<SharedListScreen shareToken={SHARE_TOKEN} />
+						) : (
+							<Screen />
+						)}
+						<output data-testid="count">
+							<ShoppingCount />
+						</output>
+					</Toaster>
+				</ActionsProvider>
+			</ScreenContextProvider>
+		</BackendProvider>
+	)
+	const view = await render(tree(0))
+	let generation = 0
+	/** A fresh screen over the same backend, as after a reload. */
+	const remount = () => view.rerender(tree(++generation))
+	return { fake, seeded, searches, remount }
+}
+
+/** The Read page's open_recipe as the catalogue will carry it, recording where it was sent. */
+function openRecipeStub(opened: string[]) {
+	return defineAction({
+		name: "open_recipe",
+		title: "Open a recipe",
+		description: "Use when the person wants to read a recipe.",
+		phase: "shop",
+		input: z.object({ recipeId: z.string() }),
+		effect: "navigate",
+		risk: "read",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({
+			default: {
+				run: async (_ctx, input) => {
+					opened.push(input.recipeId)
+					return { ok: true, summary: "" }
+				},
+			},
+		}),
+	}) as unknown as ActionDef
+}
+
+const row = (name: string | RegExp) => page.getByRole("button", { name })
+const toast = (message: string) => page.getByText(message, { exact: true })
+
+beforeEach(() => {
+	try {
+		window.localStorage.clear()
+	} catch {}
+})
+
+describe("Groceries", () => {
+	test("by aisle, in store-walk order, each section with its count and its door", async () => {
+		await mount()
+		await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+		const headings = page
+			.getByRole("heading", { level: 2 })
+			.elements()
+			.map((h) => h.textContent)
+		expect(headings.slice(0, 4)).toEqual(["Produce", "Bakery", "Meat", "Seafood"])
+		await expect
+			.element(page.getByRole("button", { name: "Produce, 0 of 4 checked. Section actions." }))
+			.toBeVisible()
+		await expect.element(row("Chicken thighs, 800 g")).toHaveAttribute("aria-pressed", "false")
+		await expect.element(row("Cod fillets, 500 g")).toHaveAttribute("aria-pressed", "true")
+		await expect.element(page.getByTestId("count")).toHaveTextContent("9")
+	})
+
+	test("a tap checks in place at once, and rapid taps end in the last state", async () => {
+		const { fake } = await mount()
+		const limes = row("Limes, 4")
+		await expect.element(limes).toBeVisible()
+		const release = fake.hold()
+		await limes.click()
+		await expect.element(limes).toHaveAttribute("aria-pressed", "true")
+		await limes.click()
+		await limes.click()
+		release()
+		await fake.settle()
+		await expect.element(limes).toHaveAttribute("aria-pressed", "true")
+		await expect.element(page.getByRole("button", { name: "Clear 4 checked items" })).toBeVisible()
+		// Checking never moves a row: Limes is still the first line under Produce.
+		expect(page.getByRole("listitem").elements()[0]?.textContent).toContain("Limes")
+	})
+
+	test("Clear checked takes the checked lines away and Undo brings them back, still checked", async () => {
+		const { fake } = await mount()
+		await page.getByRole("button", { name: "Clear 3 checked items" }).click()
+		await expect.element(toast("Cleared 3 items")).toBeVisible()
+		await expect.element(row(/^Cod fillets/)).not.toBeInTheDocument()
+		await page.getByRole("button", { name: "Undo" }).click()
+		await fake.settle()
+		await expect.element(row("Cod fillets, 500 g")).toHaveAttribute("aria-pressed", "true")
+	})
+
+	test("one line goes from its menu, and Undo returns it", async () => {
+		await mount()
+		await row("Corn tortillas, 8").click({ button: "right" })
+		await page.getByRole("menuitem", { name: "Remove" }).click()
+		await expect.element(row("Corn tortillas, 8")).not.toBeInTheDocument()
+		await expect.element(toast("Removed Corn tortillas")).toBeVisible()
+		await page.getByRole("button", { name: "Undo" }).click()
+		await expect.element(row("Corn tortillas, 8")).toBeVisible()
+	})
+
+	test("the section ring opens named actions; Mark all checked checks only that section", async () => {
+		await mount()
+		await page.getByRole("button", { name: "Produce, 0 of 4 checked. Section actions." }).click()
+		const drawer = page.getByRole("dialog", { name: "Produce" })
+		await expect.element(drawer).toBeVisible()
+		await expect
+			.element(drawer.getByRole("button", { name: "Uncheck all" }))
+			.not.toBeInTheDocument()
+		await drawer.getByRole("button", { name: "Mark all checked" }).click()
+		await expect
+			.element(page.getByRole("button", { name: "Produce, 4 of 4 checked. Section actions." }))
+			.toBeVisible()
+		await expect.element(row("Chicken thighs, 800 g")).toHaveAttribute("aria-pressed", "false")
+	})
+
+	test("By recipe: a shared line stays when its section is removed, and the confirm says why", async () => {
+		await mount({ search: { group: "recipe" } })
+		await expect
+			.element(page.getByRole("heading", { name: "Fish tacos with lime slaw" }))
+			.toBeVisible()
+		const chicken = page.getByRole("button", { name: /^Lemon herb chicken, / })
+		await chicken.click()
+		const drawer = page.getByRole("dialog")
+		// No open_recipe in this catalogue, so no View recipe that would go nowhere.
+		await expect.element(drawer.getByRole("button", { name: "Remove all items" })).toBeVisible()
+		await expect
+			.element(drawer.getByRole("button", { name: "View recipe" }))
+			.not.toBeInTheDocument()
+		await drawer.getByRole("button", { name: "Remove all items" }).click()
+		await expect.element(page.getByRole("dialog", { name: "Remove all items" })).toBeVisible()
+		await expect
+			.element(page.getByText("2 items are also needed for another meal, so they stay."))
+			.toBeVisible()
+		await page.getByRole("button", { name: "Remove 1 item" }).click()
+		await expect
+			.element(page.getByRole("button", { name: "Chicken thighs, 800 g" }))
+			.not.toBeInTheDocument()
+		// The section stays: Limes and Garlic are still needed for it, and for another meal.
+		await expect.element(page.getByRole("heading", { name: "Lemon herb chicken" })).toBeVisible()
+		await expect.element(row(/^Limes/).first()).toBeVisible()
+	})
+
+	test("View recipe opens the section's recipe once the catalogue can", async () => {
+		const opened: string[] = []
+		await mount({ search: { group: "recipe" }, actions: [openRecipeStub(opened)] })
+		await page.getByRole("button", { name: /^Lemon herb chicken, / }).click()
+		await page.getByRole("dialog").getByRole("button", { name: "View recipe" }).click()
+		await expect.poll(() => opened).toEqual(["recipes_lemon_chicken"])
+		await expect.element(page.getByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	test("a regroup under an open section drawer retires its verbs", async () => {
+		const { fake, seeded } = await mount()
+		await page.getByRole("button", { name: "Produce, 0 of 4 checked. Section actions." }).click()
+		await expect
+			.element(page.getByRole("dialog").getByRole("button", { name: "Mark all checked" }))
+			.toBeVisible()
+		await fake.client.mutation(api.shoppingLists.updateList, {
+			listId: seeded?.listId as Id<"shoppingLists">,
+			layoutConfig: { groupBy: "recipe" },
+		})
+		await expect.element(page.getByText("This section isn't on your list any more.")).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: "Mark all checked" }))
+			.not.toBeInTheDocument()
+	})
+
+	test("the grouping switch writes the URL and regroups", async () => {
+		const { searches } = await mount()
+		await page.getByRole("button", { name: "Group by: By aisle" }).click()
+		await page.getByRole("button", { name: "By recipe" }).click()
+		await expect.element(page.getByRole("heading", { name: "Added by you" })).toBeVisible()
+		expect(searches.at(-1)).toEqual({ group: "recipe" })
+	})
+
+	test("Add item from the + tile's sheet lands the line and offers Undo", async () => {
+		const { searches } = await mount({ search: { sheet: "add-item" } })
+		const field = page.getByRole("textbox", { name: "Item" })
+		await expect.element(field).toHaveFocus()
+		await userEvent.type(field, "Oat milk{Enter}")
+		expect(searches.at(-1)).toEqual({})
+		await expect.element(row("Oat milk")).toBeVisible()
+		await expect.element(toast("Added Oat milk")).toBeVisible()
+	})
+})
+
+describe("Already in your pantry", () => {
+	test("a chip moves the staple to the list at once, and Undo puts it back", async () => {
+		const { fake } = await mount()
+		const panel = page.getByRole("region", { name: "Already in your pantry" })
+		await expect.element(panel).toBeVisible()
+		await panel.getByRole("button", { name: "Olive oil" }).click()
+		await expect.element(panel.getByRole("button", { name: "Olive oil" })).not.toBeInTheDocument()
+		await expect.element(toast("Moved Olive oil to your list")).toBeVisible()
+		// The list row (it carries aria-pressed), not the chip of the same name.
+		const line = () => document.querySelector('[aria-pressed][aria-label="Olive oil"]')
+		await expect.poll(line).not.toBeNull()
+		await page.getByRole("button", { name: "Undo" }).click()
+		await fake.settle()
+		await expect.element(panel.getByRole("button", { name: "Olive oil" })).toBeVisible()
+		await expect.poll(line).toBeNull()
+	})
+
+	test("dismissed, it stays away for the same staples", async () => {
+		const { remount } = await mount()
+		await page.getByRole("button", { name: "Dismiss pantry notice" }).click()
+		await expect
+			.element(page.getByRole("region", { name: "Already in your pantry" }))
+			.not.toBeInTheDocument()
+		await remount()
+		await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+		await expect
+			.element(page.getByRole("region", { name: "Already in your pantry" }))
+			.not.toBeInTheDocument()
+	})
+})
+
+describe("Pantry", () => {
+	test("Staples and Usually have, and a row's menu re-grades it", async () => {
+		await mount({ search: { tab: "pantry" } })
+		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
+		await expect.element(page.getByRole("heading", { name: "Usually have" })).toBeVisible()
+		await page.getByRole("button", { name: /^Honey, / }).click()
+		await page.getByRole("menuitem", { name: "Mark as staple" }).click()
+		const staples = page.getByRole("region", { name: "Staples" })
+		await expect.element(staples.getByRole("button", { name: /^Honey, / })).toBeVisible()
+	})
+})
+
+describe("states", () => {
+	test("loading shows the rows' shape after the grace and claims no count", async () => {
+		await mount({ latencyMs: 1500 })
+		await expect
+			.element(page.getByRole("status", { name: "Loading your list…" }))
+			.toBeInTheDocument()
+		expect(document.querySelector("[data-skeleton]")).toBeNull()
+		await expect.poll(() => document.querySelector("[data-skeleton]")).not.toBeNull()
+		await expect.element(page.getByRole("button", { name: /^Clear/ })).not.toBeInTheDocument()
+		expect(page.getByTestId("count").element().textContent).toBe("")
+	})
+
+	test("a failed load says so in native words and Retry recovers", async () => {
+		const { fake: live } = await mount({
+			prepare: (fake) =>
+				fake.failQuery("shoppingLists:getActiveListByHousehold", new Error("server exploded")),
+		})
+		await expect.element(page.getByText("Couldn't load your list")).toBeVisible()
+		live.failQuery("shoppingLists:getActiveListByHousehold", undefined)
+		await page.getByRole("button", { name: "Retry" }).click()
+		await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+	})
+
+	test("an empty list teaches the agent's role", async () => {
+		await mount({ seed: false })
+		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
+		await expect
+			.element(page.getByText("The agent fills this from your planned meals."))
+			.toBeVisible()
+	})
+
+	test("a list that stopped keeping up says when", async () => {
+		await mount({
+			prepare: (fake, seeded) =>
+				fake.db.patch(seeded?.listId ?? "", { syncStaleSince: Date.now() - 2 * 3_600_000 }),
+		})
+		await expect
+			.element(page.getByText("This list may be out of date. It stopped updating 2 hours ago."))
+			.toBeVisible()
+	})
+})
+
+describe("the shared list", () => {
+	test("reads the list behind the link, with nothing to press", async () => {
+		await mount({ screen: "shared" })
+		await expect.element(page.getByRole("heading", { name: "Shopping list" })).toBeVisible()
+		await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+		await expect.element(page.getByText(/^Cod fillets/)).toBeVisible()
+		expect([...document.querySelectorAll("main button")].map((button) => button.outerHTML)).toEqual(
+			[],
+		)
+	})
+})
+
+// Last in the file: the lens is one store per device (Measure), so it outlives a single test.
+test("the units drawer switches this device's lens, and amounts convert where they honestly can", async () => {
+	await mount()
+	await page.getByRole("button", { name: "Units: Original" }).click()
+	await expect
+		.element(page.getByText("Spoons stay spoons. A tablespoon is the same in every system."))
+		.toBeVisible()
+	await page.getByRole("button", { name: /^US/ }).click()
+	await expect.element(page.getByRole("button", { name: "Units: US" })).toBeVisible()
+	await expect.element(row("Chicken thighs, 1.8 lb")).toBeVisible()
+	await expect.element(row("Black beans, 2 tins")).toBeVisible()
+})
