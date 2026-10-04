@@ -10,21 +10,33 @@ import { isChunkLoadError, ROUTE_ERROR } from "./route-error-copy"
 
 type Screen = ComponentType<{ updated: boolean }>
 
-export function RouteError({ error }: ErrorComponentProps) {
-	const updated = isChunkLoadError(error)
-	const [page, setPage] = useState<{ Screen: Screen } | "waiting" | "plain">("waiting")
-	useEffect(() => {
-		const settle = (next: { Screen: Screen } | "plain") =>
-			setPage((now) => (now === "waiting" ? next : now))
-		const timer = setTimeout(() => settle("plain"), 2000)
-		import("./SetupScreen").then(
-			(module) => settle({ Screen: module.RouteErrorScreen }),
-			() => settle("plain"),
-		)
-		return () => clearTimeout(timer)
-	}, [])
-	if (page === "waiting") return null
-	if (page !== "plain") return <page.Screen updated={updated} />
+/** The error page over a way to load its full version (tests pass one that fails or stalls). */
+export function routeErrorWith(
+	loadPage: () => Promise<{ RouteErrorScreen: Screen }>,
+	waitMs = 2000,
+): (props: ErrorComponentProps) => React.JSX.Element | null {
+	return function RouteError({ error }) {
+		const updated = isChunkLoadError(error)
+		const [page, setPage] = useState<{ Screen: Screen } | "waiting" | "plain">("waiting")
+		useEffect(() => {
+			const settle = (next: { Screen: Screen } | "plain") =>
+				setPage((now) => (now === "waiting" ? next : now))
+			const timer = setTimeout(() => settle("plain"), waitMs)
+			loadPage().then(
+				(module) => settle({ Screen: module.RouteErrorScreen }),
+				() => settle("plain"),
+			)
+			return () => clearTimeout(timer)
+		}, [])
+		if (page === "waiting") return null
+		if (page !== "plain") return <page.Screen updated={updated} />
+		return <PlainPage updated={updated} />
+	}
+}
+
+export const RouteError = routeErrorWith(() => import("./SetupScreen"))
+
+function PlainPage({ updated }: { updated: boolean }) {
 	const copy = updated ? ROUTE_ERROR.updated : ROUTE_ERROR.other
 	return (
 		<main
