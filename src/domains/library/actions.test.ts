@@ -249,6 +249,14 @@ describe("imports", () => {
 		expect(saved).toMatchObject({ ok: true })
 		const recipeId = saved.ok ? (saved.data as { recipeId?: string }).recipeId : undefined
 		expect(fake.db.get(String(recipeId))?.householdId).toBe(home)
+
+		// A job that names no household belongs to none, as on the backend: never read or listed.
+		const stray = fake.db.insert("importJobs", { status: "review", createdAt: 0, updatedAt: 0 })
+		await expect(
+			fake.client.query(api.importJobs.getJob, { jobId: stray as never, householdId: home }),
+		).rejects.toMatchObject({ data: { code: "not_found" } })
+		const listed = await fake.client.query(api.importJobs.getVisibleJobs, { householdId: home })
+		expect((listed as Array<{ _id: string }>).some((job) => job._id === stray)).toBe(false)
 	})
 
 	test("stopping an import takes it off the list; a failed one can be tried again", async () => {

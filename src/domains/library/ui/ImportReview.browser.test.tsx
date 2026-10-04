@@ -108,6 +108,20 @@ describe("import cards and review", () => {
 		expect(app.fake.db.get(String(app.library?.imports.ready))?.status).toBe("review")
 	})
 
+	test("when the household can't be read, the review says so, and Retry opens it", async () => {
+		const app = createLibraryApp()
+		app.fake.failQuery("households:getHousehold", new Error("offline"))
+		const screen = await render(
+			<app.Providers>
+				<ReviewDialog jobId={String(app.library?.imports.ready)} onClose={() => {}} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByText("Couldn't open this import")).toBeVisible()
+		app.fake.failQuery("households:getHousehold", undefined)
+		await screen.getByRole("button", { name: "Retry" }).click()
+		await expect.element(screen.getByLabelText("Title")).toHaveValue("Lentil curry")
+	})
+
 	test("closing with edits asks first, by Close or Escape; closing untouched does not", async () => {
 		const app = createLibraryApp()
 		const screen = await render(

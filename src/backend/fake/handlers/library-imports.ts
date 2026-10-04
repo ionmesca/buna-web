@@ -133,7 +133,7 @@ function reviewPayload(job: FakeDoc) {
 function jobOf(ctx: FakeContext, jobId: unknown, householdId?: unknown) {
 	const job = ctx.db.get(String(jobId))
 	const household = householdFor(ctx, householdId)
-	if (!job || (job.householdId !== undefined && job.householdId !== household))
+	if (!job || job.householdId !== household)
 		throw fakeDomainError("not_found", "Import job not found")
 	return job
 }
@@ -184,7 +184,7 @@ export const libraryImportHandlers: FakeHandlers = {
 		const household = householdFor(ctx, args.householdId)
 		return ctx.db
 			.all("importJobs")
-			.filter((job) => job.householdId === undefined || job.householdId === household)
+			.filter((job) => job.householdId === household)
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||

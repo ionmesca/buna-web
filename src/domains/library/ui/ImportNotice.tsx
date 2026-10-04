@@ -1,5 +1,7 @@
 // The import sheet's one line under the field: not a link, already in the Library (with the way to
-// it), the household changed in another tab, or the links that didn't import and why.
+// it), the household changed in another tab, no household to import to (Retry when the lookup
+// failed), or the links that didn't import and why.
+import { Button } from "@/design-system/primitives/button"
 import { ActionLink, recipeHref } from "./ActionLink"
 import type { ImportNotice, RejectedLink } from "./import-submit"
 
@@ -45,6 +47,17 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 			</p>
 		)
 	if (notice.kind === "rejected") return <RejectedLinks links={notice.links} />
+	if (notice.kind === "household")
+		return (
+			<div role="alert" className="flex items-center justify-between gap-sm px-xs">
+				<p className="text-subtitle text-error-ink text-pretty">{notice.message}</p>
+				{notice.retry ? (
+					<Button variant="quiet" size="sm" onClick={notice.retry}>
+						Retry
+					</Button>
+				) : null}
+			</div>
+		)
 	return (
 		<p role="status" className="flex items-center justify-between gap-sm px-xs text-subtitle">
 			Already in your Library.

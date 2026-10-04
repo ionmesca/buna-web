@@ -61,6 +61,7 @@
     sheet (link, many links, told text) and the review capture the household the first time it
     is known and send it as `householdId`. Nothing leaves before then: Import stays disabled and
     the review's read waits (starting unscoped and re-reading scoped would remount the editor).
+    If the household can't be read, both say so with Retry instead of waiting forever.
     The sheet runs `import_into_household` (people only, `agent: false`, `householdId` required),
     because the MCP-named `import_recipe` must keep the MCP tool's own fields
     (src/app/catalog.test.ts); `save_import` has no MCP twin and takes `householdId` itself. If
@@ -68,7 +69,8 @@
     what was typed: "You switched to {to} in another tab, so nothing was imported. Close this and
     open it again to import into {to}." / "…so this wasn't saved. Switch back to {from} to save
     it." Agents use `import_recipe` in the current household, as the MCP tool does. The fake
-    backend scopes jobs, reads, saves, stops and retries to the named or default household.
+    backend scopes jobs, reads, saves, stops, retries and the list to the named or default
+    household, strictly: a job that names no household belongs to none.
 15. **Links a bulk import refused stay in the sheet** (release review 2, P2). The sheet stays
     open with only those links in the field and each one's own reason under it ("1 link wasn't
     imported. It's still here to try again."); the rest import as before.
@@ -77,7 +79,7 @@
     open, Back, Forward or a link away is blocked at once and the editor asks its own "Discard
     your edits?"; Cancel stays, Discard edits makes the asked-for move past the blocker. The
     blocker never waits on the answer, so a second Back while the question is up cannot tangle
-    history. The Library's own Save, Close and Discard pass by. Closing or reloading the tab with
+    history; a jump of several entries is replayed as the same jump, a link as the same link. The Library's own Save, Close and Discard pass by. Closing or reloading the tab with
     edits gets the browser's own prompt.
 
 ## Gaps

@@ -93,6 +93,42 @@ test("Back from an edited review asks first, pressed twice too; Cancel stays, Di
 	await expect(page).toHaveURL(/\/library$/)
 })
 
+test("a jump of several entries or a link away asks too, and Discard keeps history whole", async ({
+	page,
+}) => {
+	// History: ?sheet=import, then /library (the sheet closed), then the review.
+	await tellARecipe(page)
+	const card = page.getByRole("button", { name: /^Review\./ }).first()
+	const title = page.getByLabel("Title")
+	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	await card.click()
+	await title.fill(`Jumped ${suffix()}`)
+	await page.evaluate(() => history.go(-2))
+	await expect(ask).toBeVisible()
+	await expect(page).toHaveURL(/review=/)
+	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await expect(page).toHaveURL(/\/library\?sheet=import$/)
+	// The entries in between are still there: Forward lands on the plain Library.
+	await page.evaluate(() => history.forward())
+	await expect(page).toHaveURL(/\/library$/)
+
+	await card.click()
+	await title.fill(`Left ${suffix()}`)
+	await page.evaluate(() =>
+		(
+			window as unknown as {
+				__buna: { actions: { run(name: string, input: unknown): Promise<unknown> } }
+			}
+		).__buna.actions.run("go_plan", {}),
+	)
+	await expect(ask).toBeVisible()
+	await expect(page).toHaveURL(/review=/)
+	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await expect(page).toHaveURL(/\/plan/)
+	await back(page)
+	await expect(page).toHaveURL(/\/library\?review=/)
+})
+
 test("Back from an edited review opened on Imports asks first too", async ({ page }) => {
 	await tellARecipe(page)
 	await page.goto("/library/imports")

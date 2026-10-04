@@ -17,6 +17,7 @@ export type ImportNotice =
 	| { kind: "exists"; recipeId: string }
 	| { kind: "moved"; to: string }
 	| { kind: "rejected"; links: RejectedLink[] }
+	| { kind: "household"; message: string; retry?: () => void }
 
 export interface ImportSubmitOptions {
 	mode: ImportMode
@@ -73,8 +74,10 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		if (result.ok) onDone()
 	}
 
+	// No household could be fixed: say why (and offer Retry) rather than leave Import dead.
+	const failed = household.failed
 	return {
-		notice,
+		notice: failed ? { kind: "household" as const, ...failed } : notice,
 		clear: () => setNotice(null),
 		submit,
 		empty,

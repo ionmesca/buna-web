@@ -51,6 +51,22 @@ export function ImportReview({
 	// editor and lose the first edits.
 	const household = useOpenedHousehold()
 	const review = useImportReview(household.id ? jobId : null, household.id)
+	if (household.failed)
+		return (
+			<EmptyState
+				icon="warning"
+				title="Couldn't open this import"
+				message={household.failed.message}
+				action={
+					household.failed.retry ? (
+						<Button onClick={household.failed.retry}>Retry</Button>
+					) : (
+						<Button onClick={onClose}>Close</Button>
+					)
+				}
+				className="pt-xl"
+			/>
+		)
 	if (review.status === "loading")
 		return (
 			<div aria-busy className="flex flex-col gap-lg py-lg">

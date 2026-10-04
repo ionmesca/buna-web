@@ -177,6 +177,23 @@ describe("Library", () => {
 		expect(job?.householdId).toBe(householdId)
 	})
 
+	test("when the household can't be read, the sheet says so, and Retry lets it import", async () => {
+		const app = createLibraryApp()
+		app.fake.failQuery("households:getHousehold", new Error("offline"))
+		const screen = await render(
+			<app.Providers>
+				<ImportSheet open mode="text" onOpenChange={() => {}} />
+			</app.Providers>,
+		)
+		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		const importButton = screen.getByRole("button", { name: "Import", exact: true })
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect.element(importButton).toBeDisabled()
+		app.fake.failQuery("households:getHousehold", undefined)
+		await screen.getByRole("button", { name: "Retry" }).click()
+		await expect.element(importButton).toBeEnabled()
+	})
+
 	test("many links: the ones refused stay in the sheet with why, the rest import", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await screen.getByRole("button", { name: "Paste many at once" }).click()
