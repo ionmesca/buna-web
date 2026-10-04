@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { createRegistry, createRunner } from "@/actions"
 import { type AuthPort, api } from "@/backend"
-import { createFakeBackend, type FakeBackend } from "@/backend/fake"
+import { createFakeBackend, type FakeBackend, fakeHandlers } from "@/backend/fake"
 import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import {
@@ -15,6 +15,7 @@ import {
 	seedAccounts,
 	seedClaim,
 	seedInvite,
+	sessionReadFakes,
 	setViewer,
 } from "../../../fixtures/household/session"
 import { linkAuth, sessionActions } from "./index"
@@ -37,7 +38,7 @@ function runner() {
 const run = (name: string, input: unknown) => runner().run(name, input, { source: "pointer" })
 
 beforeEach(() => {
-	fake = createFakeBackend({ now: () => NOW })
+	fake = createFakeBackend({ now: () => NOW, handlers: { ...fakeHandlers, ...sessionReadFakes } })
 	auth = fakeAuthOver(fake.db)
 	unlink = linkAuth(auth)
 })

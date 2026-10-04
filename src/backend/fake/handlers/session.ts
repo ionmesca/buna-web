@@ -1,10 +1,12 @@
-// Fake Session functions: the owner claim, password invites, invite details and acceptance, the
-// signed-in person's households, and the zero-household self-heal. Same answers and codes as
-// convex/selfHost.ts, householdInvites.ts, householdMembers.ts and users.ts, minus the leases (a
-// fake action runs in one step, so a claim is never left half way unless a test seeds it so).
+// Fake Session functions (docs/owners.md: `selfHost:*`, `users:getCurrentUser`,
+// `householdInvites:acceptInvite`, and the zero-household self-heal `users:ensureMyHousehold`): the
+// owner claim, password invites, invite acceptance, the current person. Same answers and codes as
+// convex/selfHost.ts, householdInvites.ts and users.ts, minus the leases (a fake action runs in one
+// step, so a claim is never left half way unless a test seeds it so).
 //
-// The fake is a single-viewer world: the row in `viewer` is the person the backend sees as signed
-// in. Auth is a separate seam (fakeAuth); tests and fixtures set the viewer (fixtures/household/session.ts).
+// Who is asking follows the fake's one convention (S10's household fakes): the `fakeSession` row's
+// userId, else the first owner on record. Auth is a separate seam (fakeAuth); tests move the caller
+// with fixtures/household/session.ts.
 
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
@@ -15,7 +17,12 @@ type Coded = { ok: true; [key: string]: unknown } | { ok: false; code: string; m
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/
 
 const first = (ctx: FakeContext, table: string): FakeDoc | undefined => ctx.db.all(table)[0]
-const viewerId = (ctx: FakeContext) => first(ctx, "viewer")?.userId as string | undefined
+function viewerId(ctx: FakeContext): string | undefined {
+	const session = first(ctx, "fakeSession")?.userId
+	if (typeof session === "string") return session
+	const owner = ctx.db.all("householdMembers").find((row) => row.role === "owner")?.userId
+	return typeof owner === "string" ? owner : undefined
+}
 const edition = (ctx: FakeContext) =>
 	(first(ctx, "instance")?.edition as "self_host" | "cloud" | undefined) ?? "self_host"
 const userByEmail = (ctx: FakeContext, email: string) =>
@@ -159,34 +166,6 @@ export const sessionHandlers: FakeHandlers = {
 	"selfHost:claimOwner": claimOwner,
 	"selfHost:acceptInviteWithPassword": acceptInviteWithPassword,
 	"householdInvites:acceptInvite": acceptInvite,
-	"householdInvites:getInviteDetails": (ctx: FakeContext, args: { token: string }) => {
-		const invite = inviteByToken(ctx, args.token)
-		if (!invite) return null
-		const household = ctx.db.get(String(invite.householdId))
-		const inviter = ctx.db.get(String(invite.invitedBy))
-		return {
-			token: invite.token,
-			householdId: invite.householdId,
-			householdName: String(household?.name ?? invite.householdId),
-			inviterName: String(inviter?.name ?? "New Member"),
-			inviteeEmail: invite.inviteeEmail ?? null,
-			role: invite.role,
-			status: inviteStatus(ctx, invite),
-			expiresAt: invite.expiresAt,
-			acceptedAt: null,
-		}
-	},
-	"householdMembers:listHouseholdsForUser": (ctx: FakeContext) => {
-		const userId = viewerId(ctx)
-		if (!userId) return []
-		return membershipsOf(ctx, userId).map((row) => ({
-			userId,
-			householdId: row.householdId,
-			name: String(ctx.db.get(String(row.householdId))?.name ?? row.householdId),
-			role: row.role,
-			isDefault: Boolean(row.isDefault),
-		}))
-	},
 	"users:getCurrentUser": (ctx: FakeContext) => {
 		const userId = viewerId(ctx)
 		const user = userId ? ctx.db.get(userId) : null
@@ -204,9 +183,4 @@ export const sessionHandlers: FakeHandlers = {
 		ctx.db.insert("householdMembers", { householdId, userId, role: "owner", isDefault: true })
 		return null
 	},
-	"agent/onboarding:getState": (ctx: FakeContext) => ({
-		isFirstSession:
-			ctx.db.all("mealSlots").length === 0 && ctx.db.all("agentChatMessages").length === 0,
-		quickSet: first(ctx, "agentOnboardingProfiles") ?? null,
-	}),
 }
