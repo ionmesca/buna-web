@@ -16,6 +16,7 @@ import { defineConfig, devices } from "@playwright/test"
 // Each web server owns its port (no silent fallback): the backend only allows that origin.
 const lane = process.env.E2E_LANE === "pristine" ? "pristine" : "seeded"
 const shots = process.env.E2E_SHOTS === "1"
+if (shots && lane === "pristine") throw new Error("Shots run on the seeded lane (E2E_LANE=seeded)")
 const LANE = {
 	seeded: { port: 5173, cloud: "http://127.0.0.1:3210", site: "http://127.0.0.1:3211" },
 	pristine: { port: 5174, cloud: "http://127.0.0.1:3310", site: "http://127.0.0.1:3311" },
