@@ -13,7 +13,7 @@ import type { LiveTurn } from "@/backend/voice-live"
 import { useHousehold } from "@/domains/household"
 import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
 import { voiceSurface } from "../actions/status"
-import { voiceController } from "../room"
+import { startVoice, voiceController } from "../room"
 import { VoiceHost } from "./VoiceHost"
 
 function TalkButton() {
@@ -206,6 +206,81 @@ describe("a call belongs to one person in one household", () => {
 		expect(shown, "it ends quietly").toEqual([])
 	})
 
+	test("while the household is not answering, an open consent question closes and starts nothing", async () => {
+		enableVoice({ consented: false })
+		const app = createVoiceApp()
+		const switchHousehold = app.otherHousehold()
+		const screen = await render(
+			<app.Providers>
+				<HouseholdName />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+			ok: true,
+		})
+		const sheet = screen.getByRole("dialog", { name: "Talking to Buna" })
+		await expect.element(sheet).toBeVisible()
+		// Her household read stops answering and the switch lands then.
+		const answerHousehold = app.holdHousehold()
+		await switchHousehold()
+		await expect.element(screen.getByText("loading")).toBeVisible()
+		await expect.element(sheet).not.toBeInTheDocument()
+		// A start already on its way (the sheet's Start, a retry) starts nothing either.
+		expect(startVoice()).toBe("unready")
+		await answerHousehold()
+		await expect.element(screen.getByText("The Allotment")).toBeVisible()
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(app.voice.transports, "the mic never opens").toEqual([])
+		expect(app.voice.starts, "no call starts in the next household").toEqual([])
+	})
+
+	test("while the household is not answering, a start still waiting on the microphone stands down", async () => {
+		const app = createVoiceApp()
+		const switchHousehold = app.otherHousehold()
+		// The browser's microphone prompt waits for the person.
+		let allowMic = () => {}
+		const micAnswered = new Promise<void>((resolve) => (allowMic = resolve))
+		const adapters = {
+			backend: app.voice.backend,
+			makeTransport: () => {
+				const transport = app.voice.makeTransport()
+				const open = transport.openMic.bind(transport)
+				transport.openMic = () => micAnswered.then(open)
+				return transport
+			},
+		}
+		const screen = await render(
+			<app.Providers>
+				<HouseholdName />
+				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={adapters} />
+			</app.Providers>,
+		)
+		await expect.poll(() => voiceController()).not.toBeNull()
+		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+			ok: true,
+		})
+		await expect.poll(() => voiceController()?.getSnapshot().connection.state).toBe("requestingMic")
+		// Her household read stops answering and the switch lands then.
+		const answerHousehold = app.holdHousehold()
+		await switchHousehold()
+		await expect.element(screen.getByText("loading")).toBeVisible()
+		// She allows the microphone, and the new household answers only a moment later.
+		allowMic()
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		await answerHousehold()
+		await expect.element(screen.getByText("The Allotment")).toBeVisible()
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(app.voice.starts, "no call starts in the next household").toEqual([])
+		expect(
+			app.voice.transports.map((transport) => transport.micOpen),
+			"the mic is not left open",
+		).toEqual([false])
+		expect(voiceSurface.get().status.state).toBe("idle")
+	})
 	test("an unanswered consent question is not left for whoever comes next", async () => {
 		enableVoice({ consented: false })
 		const app = createVoiceApp()

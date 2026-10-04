@@ -49,13 +49,17 @@
   answered as voice still loading ("Voice is still loading. Try again in a moment."), as a press
   before the room binds already was (review of the fix, P2). The same holds whenever the page
   knows the person but their household is not answering: before its first answer, or a known one
-  gone quiet. A switch can land unseen then, so Talk stays "still loading" until the household
-  answers or is confirmed none, and a press from before ends quietly when its code arrives
-  (second and third reviews of the fix, P2). The household known before still decides whether
-  the scope changed; it no longer makes Talk ready. A person change still counts at once.
-  Residual: the backend picks the household when the call starts, so a switch sent in the same
-  instant as a ready Talk can still start the call there; the scope keeper ends it as soon as the
-  new household answers. Closing that needs the start request to name its household, a backend
-  change.
+  gone quiet. A switch can land unseen then, and the backend picks the household when a call
+  starts, so nothing may start: `startVoice` (every start path, the consent sheet's Start
+  included) answers "still loading", a start still asking for the microphone or connecting
+  stands down quietly, and an open consent question closes. A call already live carries on until
+  the household answers. A press from before the quiet ends quietly if its code arrives during
+  it, and proceeds if the same household answers again first (second to fourth reviews of the
+  fix, P2). The household known before still decides whether the scope changed; it no longer
+  makes Talk ready. A person change still counts at once.
+  Residual: between the client's last check and the backend choosing the household there is
+  still a moment (a switch sent from elsewhere as the start request leaves); the scope keeper
+  ends such a call as soon as the new household answers. Closing it needs the start request to
+  name its household, a backend change.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).

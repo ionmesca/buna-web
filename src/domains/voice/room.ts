@@ -1,10 +1,11 @@
 // The voice room: the app's one call controller, bound to the backend runtime by <VoiceHost>, and
 // the start path every entry uses (the + sheet, a long-press on +, the palette, a retry). Loaded
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
-// kill switch and the consent sheet (native VoiceControllerBox.start + AppTabView.startVoice).
+// kill switch, whose page this is, and the consent sheet (native VoiceControllerBox.start +
+// AppTabView.startVoice).
 import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
-import { noteScope } from "./actions/scope-changes"
+import { noteScope, scopeChanges } from "./actions/scope-changes"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
@@ -155,17 +156,31 @@ function watchPage(bound: VoiceController, runtime: BackendRuntime, options: Bin
 let scope: VoiceScope | undefined
 
 /**
- * The page is now `next`'s. When that is another person, another household or no one, a call that
+ * The page is now `seen`'s. When that is another person, another household or no one, a call that
  * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
- * note and unanswered consent question go with it.
+ * note and unanswered consent question go with it. While the household is not answering, a switch
+ * can land unseen and the backend picks the household when a call starts: a start still under way
+ * stands down the same quiet way and the consent question closes; a call already live carries on
+ * until the household answers.
  */
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
 	scope = step.scope
-	noteScope(step.ends, scopeKnown(seen))
-	if (!step.ends) return
-	controller?.leave()
-	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
+	const known = scopeKnown(seen)
+	noteScope(step.ends, known)
+	if (step.ends) {
+		controller?.leave()
+		voiceSurface.set({ consentRequested: false, reply: null, notice: null })
+	} else if (!known) {
+		if (controller && starting(controller)) controller.leave()
+		voiceSurface.set({ consentRequested: false })
+	}
+}
+
+/** Asking for the microphone or connecting a first start (a rebuild keeps the call live). */
+function starting(active: VoiceController): boolean {
+	const { state } = active.getSnapshot().connection
+	return state === "requestingMic" || state === "connecting"
 }
 
 const watched = new WeakSet<AuthPort>()
@@ -187,9 +202,13 @@ export function leaveOnSignOut(auth: AuthPort): void {
 
 export type StartAnswer = "started" | "consent" | "disabled" | "unready"
 
-/** The one start path: kill switch, then consent, then the call. */
+/**
+ * The one start path: kill switch, then whose page this is (nothing starts while voice cannot
+ * tell, actions/scope-changes.ts), then consent, then the call.
+ */
 export function startVoice(): StartAnswer {
 	if (!voiceEnabled()) return "disabled"
+	if (scopeChanges() === null) return "unready"
 	if (!hasVoiceConsent()) {
 		voiceSurface.set({ consentRequested: true })
 		return "consent"
