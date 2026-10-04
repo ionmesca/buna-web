@@ -3,6 +3,7 @@
 // a domain's actions loads metadata only; each handler loads on first use.
 // Lead-owned after G0: a domain package adds its `<domain>Actions` export here when it lands.
 import { createRegistry, undoRun } from "@/actions"
+import { cookActions } from "@/domains/cook"
 import { householdActions } from "@/domains/household"
 import { planActions } from "@/domains/plan"
 import { sessionActions } from "@/domains/session"
@@ -13,6 +14,7 @@ import { shellActions } from "@/shell/actions"
 
 export const catalog = [
 	undoRun,
+	...cookActions,
 	...householdActions,
 	...planActions,
 	...sessionActions,
