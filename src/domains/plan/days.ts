@@ -1,0 +1,81 @@
+// Plan's calendar days (pure). The backend stores meals on bare "YYYY-MM-DD" days, and the Plan
+// reads them on the person's local wall clock (native PlanDate): Today is the local day, and
+// queries always pass an explicit local range, because the backend's own default is UTC. Day
+// arithmetic runs on calendar fields at UTC noon, so a daylight-saving change never adds or loses
+// a day.
+
+/** A calendar day, "YYYY-MM-DD", in the household's local reading. */
+export type Day = string
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+const MONTHS = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+]
+
+const pad = (n: number) => String(n).padStart(2, "0")
+
+/** The local calendar day an instant falls on. */
+export function dayOf(ms: number): Day {
+	const date = new Date(ms)
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+function noonUtc(day: Day): Date {
+	const [y, m, d] = day.split("-").map(Number)
+	return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12))
+}
+
+export function addDays(day: Day, n: number): Day {
+	const date = noonUtc(day)
+	date.setUTCDate(date.getUTCDate() + n)
+	return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+}
+
+/** Whole days from `a` to `b` (negative when `b` is earlier). */
+export function daysBetween(a: Day, b: Day): number {
+	return Math.round((noonUtc(b).getTime() - noonUtc(a).getTime()) / 86_400_000)
+}
+
+const weekday = (day: Day) => WEEKDAYS[noonUtc(day).getUTCDay()] ?? ""
+
+/** "Today", "Tomorrow", "Yesterday", else the weekday ("Thursday"). */
+export function relativeDay(day: Day, today: Day): string {
+	switch (daysBetween(today, day)) {
+		case 0:
+			return "Today"
+		case 1:
+			return "Tomorrow"
+		case -1:
+			return "Yesterday"
+		default:
+			return weekday(day)
+	}
+}
+
+/** "Mon 5 October": the Today group's date line. */
+export function dayDate(day: Day): string {
+	const date = noonUtc(day)
+	return `${weekday(day).slice(0, 3)} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`
+}
+
+/** "5 October": a History day's subtitle (its title already names the weekday). */
+export function monthDay(day: Day): string {
+	const date = noonUtc(day)
+	return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`
+}
+
+/** "Sat 10": a grid column's date. */
+export function shortDay(day: Day): string {
+	return `${weekday(day).slice(0, 3)} ${noonUtc(day).getUTCDate()}`
+}

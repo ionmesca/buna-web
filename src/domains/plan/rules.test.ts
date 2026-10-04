@@ -1,0 +1,179 @@
+// Plan rules: what a row's state lets a person do (relaxed marks, the circle opens the meal), the
+// meal menu per status, the filter algebra, the empty-state variants and the add-meal default.
+import { expect, test } from "vitest"
+import type { PlanMeal } from "./rows"
+import {
+	addMealDefault,
+	applyFilters,
+	filterOptions,
+	mealMenu,
+	parseFilters,
+	rowState,
+	serializeFilters,
+	weekState,
+} from "./rules"
+
+const TODAY = "2026-10-05"
+const YESTERDAY = "2026-10-04"
+const TOMORROW = "2026-10-06"
+
+const row = (over: Partial<PlanMeal> = {}): PlanMeal => ({
+	key: "s1",
+	slotId: "s1",
+	dishId: "d1",
+	dishCount: 1,
+	dishOrder: 0,
+	title: "Lentil soup",
+	mealType: "dinner",
+	status: "planned",
+	date: TODAY,
+	alternatives: [],
+	...over,
+})
+const alt = { index: 0, recipeId: "r9", title: "Tofu bowl" }
+
+test("a past day nobody marked recedes like a cooked or skipped one, and nothing asks", () => {
+	expect(rowState(row({ date: YESTERDAY }), TODAY)).toMatchObject({
+		recedes: true,
+		unconfirmed: true,
+		opensRecipe: false,
+	})
+	expect(rowState(row({ status: "cooked" }), TODAY)).toMatchObject({
+		recedes: true,
+		unconfirmed: false,
+	})
+	expect(rowState(row({ status: "skipped", date: TOMORROW }), TODAY).recedes).toBe(true)
+	expect(rowState(row({ date: TOMORROW }), TODAY)).toMatchObject({
+		recedes: false,
+		opensRecipe: true,
+	})
+})
+
+test("swap is offered only on an unresolved meal still ahead that has another option", () => {
+	expect(rowState(row({ alternatives: [alt] }), TODAY).canSwap).toBe(true)
+	expect(rowState(row({ alternatives: [] }), TODAY).canSwap).toBe(false)
+	expect(rowState(row({ alternatives: [alt], date: YESTERDAY }), TODAY).canSwap).toBe(false)
+	expect(rowState(row({ alternatives: [alt], status: "skipped" }), TODAY).canSwap).toBe(false)
+})
+
+const labels = (r: PlanMeal) => mealMenu(r, TODAY).map((entry) => entry.label)
+
+test("the meal menu offers each status its own verbs, View recipe always, Remove except cooked", () => {
+	expect(labels(row({ status: "cooked" }))).toEqual(["View recipe"])
+	expect(labels(row({ status: "skipped" }))).toEqual([
+		"Cooked it after all",
+		"Back to plan",
+		"View recipe",
+		"Remove from plan",
+	])
+	expect(labels(row({ status: "skipped", date: YESTERDAY }))).toEqual([
+		"Cooked it after all",
+		"View recipe",
+		"Remove from plan",
+	])
+	expect(labels(row({ date: YESTERDAY }))).toEqual([
+		"I made it",
+		"Skipped",
+		"View recipe",
+		"Remove from plan",
+	])
+	expect(labels(row({ alternatives: [alt] }))).toEqual([
+		"I cooked it already",
+		"Skip this meal",
+		"Swap this meal",
+		"View recipe",
+		"Remove from plan",
+	])
+	expect(labels(row({ status: "suggested", date: TOMORROW }))).toEqual([
+		"Keep this meal",
+		"Skip this meal",
+		"View recipe",
+		"Remove from plan",
+	])
+})
+
+test("one dish of several is skipped and removed as a dish, and every write names it", () => {
+	const dish = row({ key: "s1#d2", dishId: "d2", dishCount: 2, dishOrder: 1 })
+	const menu = mealMenu(dish, TODAY)
+	expect(menu.map((e) => e.label)).toContain("Skip this dish")
+	expect(menu.map((e) => e.label)).toContain("Remove this dish")
+	expect(menu.find((e) => e.label === "Skip this dish")).toMatchObject({
+		action: "set_slot_status",
+		input: { slotIds: ["s1"], action: "skip", dishId: "d2" },
+	})
+	expect(menu.find((e) => e.label === "Remove this dish")).toMatchObject({
+		action: "remove_slot",
+		input: { slotId: "s1", dishId: "d2", date: TODAY },
+		destructive: true,
+	})
+})
+
+test("filters: options come from what is in view; OR within a group, AND across groups", () => {
+	const rows = [
+		row({ key: "a", mealType: "dinner", status: "planned" }),
+		row({ key: "b", mealType: "lunch", status: "suggested" }),
+		row({ key: "c", mealType: "dinner", status: "suggested" }),
+		row({ key: "d", mealType: "breakfast", status: "cooked" }),
+	]
+	expect(filterOptions(rows)).toEqual({
+		slot: ["breakfast", "lunch", "dinner"],
+		status: ["suggested", "planned", "cooked"],
+	})
+	const keys = (ids: string[]) => applyFilters(rows, parseFilters(ids.join(","))).map((r) => r.key)
+	expect(keys([])).toEqual(["a", "b", "c", "d"])
+	expect(keys(["slot:dinner"])).toEqual(["a", "c"])
+	expect(keys(["slot:dinner", "slot:lunch"])).toEqual(["a", "b", "c"])
+	expect(keys(["slot:dinner", "status:suggested"])).toEqual(["c"])
+})
+
+test("the filter parameter drops anything it does not know and writes back in a stable order", () => {
+	const parsed = parseFilters("status:cooked,slot:dinner,slot:brunch,nonsense,slot:dinner")
+	expect(parsed).toEqual(["slot:dinner", "status:cooked"])
+	expect(serializeFilters(parsed)).toBe("slot:dinner,status:cooked")
+	expect(serializeFilters([])).toBeUndefined()
+})
+
+test("the Week's empty states: nothing planned, loose ends, nothing ahead, filtered", () => {
+	const past = [row({ key: "p", date: YESTERDAY })]
+	expect(weekState({ today: [], upcoming: [], recentPast: [], filtered: false }).kind).toBe("empty")
+	expect(weekState({ today: [], upcoming: [], recentPast: past, filtered: false })).toEqual({
+		kind: "looseEnds",
+		looseEnds: past,
+	})
+	expect(weekState({ today: [row()], upcoming: [], recentPast: [], filtered: false }).kind).toBe(
+		"nothingAhead",
+	)
+	expect(weekState({ today: [], upcoming: [], recentPast: past, filtered: true }).kind).toBe(
+		"filteredEmpty",
+	)
+	expect(
+		weekState({
+			today: [row()],
+			upcoming: [row({ date: TOMORROW })],
+			recentPast: [],
+			filtered: false,
+		}).kind,
+	).toBe("meals")
+})
+
+test("loose ends are only past meals nobody marked", () => {
+	const recentPast = [
+		row({ key: "a", date: YESTERDAY }),
+		row({ key: "b", date: YESTERDAY, status: "cooked" }),
+	]
+	const state = weekState({ today: [], upcoming: [], recentPast, filtered: false })
+	expect(state.kind === "looseEnds" && state.looseEnds.map((r) => r.key)).toEqual(["a"])
+})
+
+test("adding a meal starts at tonight's dinner, or tomorrow's when tonight is spoken for", () => {
+	expect(addMealDefault([], TODAY)).toEqual({ date: TODAY, mealType: "dinner" })
+	expect(addMealDefault([row({ status: "skipped" })], TODAY)).toEqual({
+		date: TODAY,
+		mealType: "dinner",
+	})
+	expect(addMealDefault([row()], TODAY)).toEqual({ date: TOMORROW, mealType: "dinner" })
+	expect(addMealDefault([row({ mealType: "lunch" })], TODAY)).toEqual({
+		date: TODAY,
+		mealType: "dinner",
+	})
+})

@@ -1,0 +1,164 @@
+// Plan rules (pure; native Meal.swift, MealResolveSheet.swift, ThisWeekView.swift). Marks are
+// relaxed: a past meal nobody marked recedes and nothing asks. The circle always opens the meal;
+// the row body opens the recipe while the meal is still ahead and unresolved.
+import { addDays, type Day } from "./days"
+import type { MealStatus, MealType, PlanMeal } from "./rows"
+
+export interface RowState {
+	isPast: boolean
+	isToday: boolean
+	resolved: boolean
+	/** Planned or suggested on a day that has passed. */
+	unconfirmed: boolean
+	/** Cooked, skipped, or past and unmarked: the photo greys and the title mutes. */
+	recedes: boolean
+	canSwap: boolean
+	/** Where the row body goes: the recipe while still ahead and unresolved, else the meal sheet. */
+	opensRecipe: boolean
+}
+
+export function rowState(row: PlanMeal, today: Day): RowState {
+	const isPast = row.date !== "" && row.date < today
+	const resolved = row.status === "cooked" || row.status === "skipped"
+	const unconfirmed = !resolved && isPast
+	return {
+		isPast,
+		isToday: row.date === today || row.date === "",
+		resolved,
+		unconfirmed,
+		recedes: resolved || unconfirmed,
+		canSwap: !isPast && !resolved && row.alternatives.length > 0,
+		opensRecipe: !isPast && !resolved,
+	}
+}
+
+export const skipTitle = (row: PlanMeal) =>
+	row.dishCount > 1 ? "Skip this dish" : "Skip this meal"
+export const removeTitle = (row: PlanMeal) =>
+	row.dishCount > 1 ? "Remove this dish" : "Remove from plan"
+
+export type MenuEntry =
+	| {
+			kind: "action"
+			label: string
+			icon: string
+			action: "set_slot_status" | "remove_slot"
+			input: Record<string, unknown>
+			destructive?: true
+	  }
+	| { kind: "swap"; label: string; icon: string }
+	| { kind: "view"; label: string; icon: string }
+
+const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
+	slotIds: [row.slotId],
+	action,
+	...(row.dishId ? { dishId: row.dishId } : {}),
+})
+
+/** The meal's verbs, in the order the menu and the resolve sheet show them. */
+export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
+	const state = rowState(row, today)
+	const status = (label: string, icon: string, action: "accept" | "skip" | "cook") => ({
+		kind: "action" as const,
+		label,
+		icon,
+		action: "set_slot_status" as const,
+		input: decide(row, action),
+	})
+	const entries: MenuEntry[] = []
+	if (row.status === "skipped") {
+		entries.push(status("Cooked it after all", "done", "cook"))
+		if (!state.isPast) entries.push(status("Back to plan", "undo", "accept"))
+	} else if (row.status !== "cooked" && state.isPast) {
+		entries.push(status("I made it", "done", "cook"), status("Skipped", "skip", "skip"))
+	} else if (row.status !== "cooked") {
+		if (row.status === "suggested") entries.push(status("Keep this meal", "check", "accept"))
+		if (row.status === "planned" && state.isToday)
+			entries.push(status("I cooked it already", "done", "cook"))
+		entries.push(status(skipTitle(row), "skip", "skip"))
+		if (state.canSwap) entries.push({ kind: "swap", label: "Swap this meal", icon: "swap" })
+	}
+	entries.push({ kind: "view", label: "View recipe", icon: "bookOpen" })
+	if (row.status !== "cooked")
+		entries.push({
+			kind: "action",
+			label: removeTitle(row),
+			icon: "delete",
+			action: "remove_slot",
+			input: { slotId: row.slotId, ...(row.dishId ? { dishId: row.dishId } : {}), date: row.date },
+			destructive: true,
+		})
+	return entries
+}
+
+// Filters (native meal-inbox filters): axes Slot and Status, ids `group:value`, options derived
+// from what is in view, OR within a group, AND across groups.
+const SLOTS: readonly MealType[] = ["breakfast", "lunch", "dinner", "snack"]
+const STATUSES: readonly MealStatus[] = ["suggested", "planned", "cooked", "skipped"]
+export type FilterId = `slot:${MealType}` | `status:${MealStatus}`
+const ALL_FILTERS: readonly FilterId[] = [
+	...SLOTS.map((s) => `slot:${s}` as const),
+	...STATUSES.map((s) => `status:${s}` as const),
+]
+
+export function filterOptions(rows: PlanMeal[]): { slot: MealType[]; status: MealStatus[] } {
+	return {
+		slot: SLOTS.filter((s) => rows.some((r) => r.mealType === s)),
+		status: STATUSES.filter((s) => rows.some((r) => r.status === s)),
+	}
+}
+
+export function parseFilters(param: string | undefined): FilterId[] {
+	const wanted = new Set((param ?? "").split(","))
+	return ALL_FILTERS.filter((id) => wanted.has(id))
+}
+
+export function serializeFilters(ids: FilterId[]): string | undefined {
+	const known = ALL_FILTERS.filter((id) => ids.includes(id))
+	return known.length ? known.join(",") : undefined
+}
+
+export function applyFilters(rows: PlanMeal[], ids: FilterId[]): PlanMeal[] {
+	const slots = ids.filter((id) => id.startsWith("slot:")).map((id) => id.slice(5))
+	const statuses = ids.filter((id) => id.startsWith("status:")).map((id) => id.slice(7))
+	return rows.filter(
+		(r) =>
+			(slots.length === 0 || slots.includes(r.mealType)) &&
+			(statuses.length === 0 || statuses.includes(r.status)),
+	)
+}
+
+export type WeekState =
+	| { kind: "meals" }
+	| { kind: "nothingAhead" }
+	| { kind: "empty" }
+	| { kind: "looseEnds"; looseEnds: PlanMeal[] }
+	| { kind: "filteredEmpty" }
+
+/** Which Week the person sees (native zero states; never a manual-meal button in any of them). */
+export function weekState(input: {
+	today: PlanMeal[]
+	upcoming: PlanMeal[]
+	/** Recent past meals (History rows), to find the ones nobody marked. */
+	recentPast: PlanMeal[]
+	filtered: boolean
+}): WeekState {
+	const { today, upcoming, filtered } = input
+	if (today.length === 0 && upcoming.length === 0) {
+		if (filtered) return { kind: "filteredEmpty" }
+		const looseEnds = input.recentPast.filter(
+			(r) => r.status === "planned" || r.status === "suggested",
+		)
+		return looseEnds.length ? { kind: "looseEnds", looseEnds } : { kind: "empty" }
+	}
+	return upcoming.length === 0 && !filtered ? { kind: "nothingAhead" } : { kind: "meals" }
+}
+
+/** Dinner tonight, unless tonight's dinner is already spoken for: then tomorrow's. */
+export function addMealDefault(
+	todayRows: PlanMeal[],
+	today: Day,
+): { date: Day; mealType: MealType } {
+	const taken = todayRows.some((r) => r.mealType === "dinner" && r.status !== "skipped")
+	return { date: taken ? addDays(today, 1) : today, mealType: "dinner" }
+}
