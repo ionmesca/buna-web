@@ -202,12 +202,16 @@ const BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
 
 type ContentProps = WithClassName<DrawerPrimitive.Popup.Props>
 
-/** Desktop: the centred dialog over the scrim. */
-function DialogSheet({ className, children, ...props }: ContentProps) {
+/** Desktop: the centred dialog over the scrim. Like the phone sheet, it takes focus itself unless
+ *  the caller names a field, so no ring lands on the ✕ at rest. */
+function DialogSheet({ className, children, initialFocus, ...props }: ContentProps) {
+	const popup = useRef<HTMLDivElement>(null)
 	return (
 		<DialogPrimitive.Portal>
 			<DrawerOverlay />
 			<DialogPrimitive.Popup
+				ref={popup}
+				initialFocus={initialFocus ?? popup}
 				data-slot="drawer-content"
 				data-shape="dialog"
 				className={cn(DIALOG_SHEET, className)}
