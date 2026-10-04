@@ -1,6 +1,6 @@
 // How receipts read (native AgentReceiptPresentation.swift, word for word).
 import { expect, test } from "vitest"
-import { receiptOf } from "./receipts"
+import { chipSummary, receiptOf } from "./receipts"
 import { changeFromWire } from "./rules"
 
 const read = (raw: Record<string, unknown>, undone?: boolean) =>
@@ -73,4 +73,31 @@ test("an undone change reads as undone, whatever it was", () => {
 
 test("a slug summary never reaches the title", () => {
 	expect(read({ kind: "plan_slot", summary: "plan_slot_added" }).title).toBe("Updated your plan")
+})
+
+test("the strip's one line: the day and meal before a planned dish, a verb before items", () => {
+	const chip = (raw: Record<string, unknown>, undone?: boolean) =>
+		chipSummary(changeFromWire(raw, "run_1"), undone)
+	expect(
+		chip({
+			kind: "plan_slot",
+			recipeTitle: "Lentil curry",
+			mealType: "Dinner",
+			date: "2026-06-26",
+		}),
+	).toBe("Fri dinner · Lentil curry")
+	expect(chip({ kind: "add_shopping_items", shoppingItems: [{ name: "a lemon" }] })).toBe(
+		"Added Lemon",
+	)
+	expect(
+		chip({ kind: "add_shopping_items", shoppingItems: [{ name: "basil" }, { name: "feta" }] }),
+	).toBe("Added 2 items")
+	expect(
+		chip({ kind: "update_shopping_items", shoppingItems: [{ name: "milk", checked: true }] }),
+	).toBe("Bought Milk")
+	expect(
+		chip({ kind: "update_shopping_items", shoppingItems: [{ name: "milk", checked: false }] }),
+	).toBe("Still needed · Milk")
+	expect(chip({ kind: "plan_slot", recipeTitle: "Lentil curry" }, true)).toBe("Undone")
+	expect(chip({ kind: "clear_shopping_list" })).toBe("Cleared your list")
 })

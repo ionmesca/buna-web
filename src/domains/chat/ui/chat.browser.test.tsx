@@ -2,12 +2,21 @@
 // seeded thread, a turn from Enter to Undone, Stop, the gates, the empty room's nudges, Use, links
 // and the composer. With VITE_S8_SHOTS=<dir> it also writes the component shots for review.
 import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { ChatTransport, ChatTurnEnd } from "@/backend"
+import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { type ChatWorldOptions, chatWorld } from "../../../../fixtures/household/chat-world"
+import { useReceiptStrip } from "../status"
 import { ChatRoomActions } from "./ChatRoom"
 import { ChatSurface } from "./ChatSurface"
 import { Gate } from "./Empty"
@@ -66,6 +75,26 @@ function endlessTransport(): ChatTransport {
 			)
 		},
 	}
+}
+
+/** The panel at "/", inside a router, so a tapped receipt really moves to its room. */
+function routed(node: ReactNode) {
+	const root = createRootRoute()
+	const routes = ["/", "/shopping", "/plan"].map((path) =>
+		createRoute({
+			getParentRoute: () => root,
+			path,
+			component: () => (path === "/" ? node : <p>{path}</p>),
+		}),
+	)
+	const history = createMemoryHistory({ initialEntries: ["/"] })
+	return { history, router: createRouter({ routeTree: root.addChildren(routes), history }) }
+}
+
+/** What Plan draws as the first row of its list (S3 owns the room; this is the contract). */
+function PlanStrip() {
+	const strip = useReceiptStrip("plan")
+	return strip ? <ReceiptStrip key={strip.id} {...strip} /> : null
 }
 
 describe("Chat", () => {
@@ -182,6 +211,23 @@ describe("Chat", () => {
 		await shot("empty")
 		await page.getByRole("button", { name: "Next week has no dinners yet" }).click()
 		await expect.element(said("Plan dinners for next week")).toBeVisible()
+	})
+
+	test("a tapped receipt opens its room, which shows it as a strip with Undo", async () => {
+		const { history, router } = routed(<ChatSurface frame="panel" />)
+		await mount(
+			{},
+			<>
+				<RouterProvider router={router} />
+				<PlanStrip />
+			</>,
+		)
+		await page.getByRole("button", { name: /^Chickpea tray bake/ }).click()
+		expect(history.location.pathname).toBe("/plan")
+		const strip = page.getByRole("group", { name: "Change: Tue dinner · Chickpea tray bake" })
+		await expect.element(strip).toBeVisible()
+		await strip.getByRole("button", { name: "Undo" }).click()
+		await expect.element(strip).not.toBeInTheDocument()
 	})
 
 	test("Use puts a suggestion on the plan and the card says so", async () => {

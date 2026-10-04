@@ -9,6 +9,7 @@
 // doors; every screen loads on first use.
 import { type ComponentType, lazy, Suspense } from "react"
 import { chatActionList } from "./actions"
+import { type ReceiptRoom, type ReceiptStripState, useReceiptStrip } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
 import type { ChatRoomProps } from "./ui/ChatRoom"
 import type { PlusAskFieldProps } from "./ui/PlusAskField"
@@ -16,7 +17,13 @@ import type { PlusAskFieldProps } from "./ui/PlusAskField"
 /** Every Chat action, for the catalogue (src/app/catalog.ts). */
 export const chatActions = chatActionList
 
-export type { AskContentProps, ChatRoomProps, PlusAskFieldProps }
+export type { AskContentProps, ChatRoomProps, PlusAskFieldProps, ReceiptRoom, ReceiptStripState }
+
+/**
+ * Plan and Shopping: the receipt just opened from Chat, as the first row of the list:
+ * `{strip ? <ReceiptStrip key={strip.id} {...strip} /> : null}` (design-system ReceiptStrip).
+ */
+export { useReceiptStrip }
 
 function door<P extends object>(load: () => Promise<{ default: ComponentType<P> }>) {
 	const Lazy = lazy(load)

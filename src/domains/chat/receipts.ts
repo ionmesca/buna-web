@@ -242,6 +242,32 @@ function status(change: ChatChange, family: Family, undone: boolean): [ReceiptSt
 	return ["applied", "Applied"]
 }
 
+/** The one line a room's ReceiptStrip carries once the receipt is opened (native chipSummary). */
+export function chipSummary(change: ChatChange, undone = change.undone): string {
+	const family = familyOf(change)
+	const op = operationOf(change)
+	const heading = title(change, family, op, undone)
+	if (undone || op === "failed") return heading
+	const { items } = change
+	if (family === "shopping" && change.kind === "add_shopping_items") {
+		const [only] = items
+		if (items.length === 1 && only) return `Added ${itemTitle(only)}`
+		if (items.length > 1) return `Added ${items.length} items`
+	}
+	if (family === "shopping" && change.kind === "update_shopping_items" && items.length > 0) {
+		const names = itemNames(items)
+		if (items.every((item) => item.checked === true)) return `Bought ${names}`
+		if (items.every((item) => item.checked === false)) return `Still needed · ${names}`
+		return names
+	}
+	if (family === "slot" && (op === "add" || op === "update" || op === "swap")) {
+		const day = change.date ? shortDay(change.date) : ""
+		const prefix = [day, change.mealType?.toLowerCase() ?? ""].filter(Boolean).join(" ")
+		return prefix ? `${prefix} · ${heading}` : heading
+	}
+	return heading
+}
+
 /** How one change reads on its card. `undone` is the run's state (the backend's flag, or this page's Undo). */
 export function receiptOf(change: ChatChange, undone = change.undone): Receipt {
 	const family = familyOf(change)

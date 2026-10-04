@@ -6,8 +6,9 @@ import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
-import { type Receipt, receiptOf } from "../receipts"
+import { chipSummary, type Receipt, receiptOf } from "../receipts"
 import type { ChangeGroup, ChatChange } from "../rules"
+import { type OpenedReceipt, openReceipt, type ReceiptRoom } from "../status"
 import { useOpenInApp } from "./ChatLink"
 import { ENTER } from "./motion"
 
@@ -60,13 +61,33 @@ function Words({ receipt }: { receipt: Receipt }) {
 	)
 }
 
+const roomOf = (to: string): ReceiptRoom | undefined =>
+	to.startsWith("/plan") ? "plan" : to.startsWith("/shopping") ? "shopping" : undefined
+
+/** What the room it opens shows as its strip (native ShellCoordinator.openAgentChange). */
+function stripFor(change: ChatChange, runId: string, undone: boolean, to: string) {
+	const room = roomOf(to)
+	if (!room) return undefined
+	const reversible = runId !== "" && !undone
+	const strip: OpenedReceipt = {
+		id: runId || change.id,
+		summary: chipSummary(change, undone),
+		runId: reversible ? runId : "",
+		room,
+	}
+	return strip
+}
+
 /** A card or row that is a button only when it has somewhere to open. */
 function Tappable({
 	to,
+	strip,
 	className,
 	children,
 }: {
 	to: string | undefined
+	/** Handed to the room it opens, which shows it as its ReceiptStrip. */
+	strip?: OpenedReceipt
 	className: string
 	children: ReactNode
 }) {
@@ -75,7 +96,10 @@ function Tappable({
 	return (
 		<button
 			type="button"
-			onClick={() => open(to)}
+			onClick={() => {
+				if (strip) openReceipt(strip)
+				open(to)
+			}}
 			className={cn(
 				className,
 				"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale)",
@@ -86,11 +110,22 @@ function Tappable({
 	)
 }
 
-function PrimaryCard({ change, undone }: { change: ChatChange; undone: boolean }) {
-	const receipt = receiptOf(change, undone || change.undone)
+function PrimaryCard({
+	change,
+	runId,
+	undone,
+}: {
+	change: ChatChange
+	runId: string
+	undone: boolean
+}) {
+	const gone = undone || change.undone
+	const receipt = receiptOf(change, gone)
+	const to = placeOf(change, receipt)
 	return (
 		<Tappable
-			to={placeOf(change, receipt)}
+			to={to}
+			strip={to ? stripFor(change, runId, gone, to) : undefined}
 			className="flex w-full items-center gap-md rounded-card bg-card p-sm pe-md shadow-hairline"
 		>
 			{receipt.imageUrl ? (
@@ -108,17 +143,22 @@ function PrimaryCard({ change, undone }: { change: ChatChange; undone: boolean }
 
 function QuietRow({
 	change,
+	runId,
 	undone,
 	tinted,
 }: {
 	change: ChatChange
+	runId: string
 	undone: boolean
 	tinted: boolean
 }) {
-	const receipt = receiptOf(change, undone || change.undone)
+	const gone = undone || change.undone
+	const receipt = receiptOf(change, gone)
+	const to = placeOf(change, receipt)
 	return (
 		<Tappable
-			to={placeOf(change, receipt)}
+			to={to}
+			strip={to ? stripFor(change, runId, gone, to) : undefined}
 			className={cn(
 				"flex w-full items-start gap-sm py-sm",
 				tinted ? "rounded-card bg-muted px-md" : "px-xs",
@@ -141,16 +181,18 @@ export interface ReceiptGroupProps {
 
 export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupProps) {
 	const label = undone ? "Undone" : undoing ? "Undoing" : group.undoLabel
+	// The run the strip may undo: none for an undo receipt, or a past sitting's read-only card.
+	const runId = group.showsUndo && onUndo ? group.runId : ""
 	return (
 		<div className={cn("flex flex-col gap-sm", ENTER)}>
 			{group.primary.map((change) => (
-				<PrimaryCard key={change.id} change={change} undone={undone} />
+				<PrimaryCard key={change.id} change={change} runId={runId} undone={undone} />
 			))}
 			{group.detail.map((change) => (
-				<QuietRow key={change.id} change={change} undone={undone} tinted />
+				<QuietRow key={change.id} change={change} runId={runId} undone={undone} tinted />
 			))}
 			{group.background.map((change) => (
-				<QuietRow key={change.id} change={change} undone={undone} tinted={false} />
+				<QuietRow key={change.id} change={change} runId={runId} undone={undone} tinted={false} />
 			))}
 			{group.showsUndo && onUndo ? (
 				<button
