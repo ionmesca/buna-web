@@ -404,6 +404,21 @@ describe("reconnect, usage and ending", () => {
 		expect(h.handedBack).toEqual(["Remind me to buy"])
 	})
 
+	test("leaving the scope hangs up as stop does, and hands no words back", async () => {
+		const h = harness()
+		await h.start()
+		const transport = h.transport()
+		transport.input("Remind me to buy", 0, 600)
+		h.controller.leave()
+		expect(h.state()).toMatchObject({ connection: { state: "idle" }, draft: "" })
+		expect(h.handedBack).toEqual([])
+		expect(transport.sentOf("session.close")).toHaveLength(1)
+		transport.serverClosed("close_requested", 9)
+		await flush()
+		expect(h.voice.usage).toMatchObject([{ seconds: 9, final: true, endReason: "user_stop" }])
+		expect(transport.closed).toBe(true)
+	})
+
 	test("a closing page sends session.close and a keepalive bill", async () => {
 		const h = harness()
 		await h.start()

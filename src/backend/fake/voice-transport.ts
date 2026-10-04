@@ -81,6 +81,10 @@ export class ScriptedTransport implements FakeTransport {
 	setMuted(next: boolean) {
 		this.isMuted = next
 	}
+	releaseMic() {
+		this.isMuted = true
+		this.micIsOpen = false
+	}
 	setRemoteAudioEnabled(enabled: boolean) {
 		this.remoteOn = enabled
 	}

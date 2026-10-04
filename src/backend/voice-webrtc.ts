@@ -158,6 +158,11 @@ class WebRtcTransport implements VoiceTransport {
 		if (mic) mic.enabled = !muted
 	}
 
+	releaseMic(): void {
+		this.setMuted(true)
+		for (const t of this.stream?.getAudioTracks() ?? []) t.stop()
+	}
+
 	setRemoteAudioEnabled(enabled: boolean): void {
 		if (this.audio) this.audio.muted = !enabled
 	}

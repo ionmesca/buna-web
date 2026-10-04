@@ -2,12 +2,13 @@
 // the start path every entry uses (the + sheet, a long-press on +, the palette, a retry). Loaded
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
 // kill switch and the consent sheet (native VoiceControllerBox.start + AppTabView.startVoice).
-import { type BackendRuntime, runtimeConfig } from "@/backend"
+import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
 import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
+import { scopeChanged, type VoiceScope } from "./scope"
 
 let controller: VoiceController | null = null
 
@@ -99,7 +100,8 @@ export async function bindVoice(
 	return () => {
 		stopLifecycle()
 		stopPublishing()
-		bound.stop()
+		// The host leaves with the signed-in frame (a sign-out): no words go to the next scope.
+		bound.leave()
 		if (controller === bound) controller = null
 		voiceSurface.set({ status: { state: "idle" }, reply: null })
 	}
@@ -141,6 +143,39 @@ function watchPage(bound: VoiceController, runtime: BackendRuntime, options: Bin
 		window.removeEventListener("pagehide", onPageHide)
 		document.removeEventListener("visibilitychange", onVisibility)
 	}
+}
+
+/** Whose call it would be now: undefined until the page learns who is here. */
+let scope: VoiceScope | undefined
+
+/**
+ * The page is now `next`'s. When that is another person, another household or no one, a call that
+ * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
+ * note and unanswered consent question go with it.
+ */
+export function enterVoiceScope(next: VoiceScope): void {
+	const was = scope
+	scope = next
+	if (!scopeChanged(was, next)) return
+	controller?.leave()
+	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
+}
+
+const watched = new WeakSet<AuthPort>()
+
+/**
+ * A sign-out ends the call at once, from the auth state itself: the signed-in frame (and the host
+ * in it) may be gone by then, so this listener stays for the page.
+ */
+export function leaveOnSignOut(auth: AuthPort): void {
+	if (watched.has(auth)) return
+	watched.add(auth)
+	auth.subscribe(() => {
+		const session = auth.getSnapshot()
+		if (session.status === "loading") return
+		const user = session.status === "signedIn" ? session.user.id : null
+		if (scope && scope.user !== user) enterVoiceScope(null)
+	})
 }
 
 export type StartAnswer = "started" | "consent" | "disabled" | "unready"
