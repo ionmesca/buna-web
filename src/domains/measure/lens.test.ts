@@ -92,6 +92,26 @@ test("another tab's pick reaches a mounted reader, and one that returns after mi
 	expect(seen).toEqual([])
 })
 
+test("a pick whose save failed survives the reader leaving and coming back", () => {
+	let stored: string | null = "us"
+	const storage: LensStorage = {
+		getItem: () => stored,
+		setItem: () => {
+			throw new Error("quota")
+		},
+	}
+	const tab = otherTab({ getItem: () => stored, setItem: (_key, value) => (stored = value) })
+	const store = createUnitsLensStore(storage, tab.events)
+	const stop = store.subscribe(() => {})
+	store.pick("metric")
+	stop()
+	store.subscribe(() => {})()
+	expect(store.get()).toBe("metric")
+	tab.write("original")
+	store.subscribe(() => {})
+	expect(store.get()).toBe("original")
+})
+
 test("storage that refuses still lets the pick hold for the visit", () => {
 	const broken: LensStorage = {
 		getItem: () => {

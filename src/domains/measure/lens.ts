@@ -54,6 +54,9 @@ export function createUnitsLensStore(
 	// Before the household answers, the only honest drawing is the amounts as written.
 	let lens: UnitsLens = stored ?? "original"
 	let explicit = stored !== undefined
+	// What storage held when this store last read or wrote it. A returning reader adopts storage
+	// only when it moved since (another tab), so a pick whose save failed is not undone by it.
+	let seen = stored
 	const listeners = new Set<() => void>()
 	const set = (next: UnitsLens) => {
 		if (next === lens) return
@@ -62,6 +65,7 @@ export function createUnitsLensStore(
 	}
 	const adopt = (raw: string | null) => {
 		if (!isLens(raw)) return
+		seen = raw
 		explicit = true
 		set(raw)
 	}
@@ -74,7 +78,7 @@ export function createUnitsLensStore(
 			if (listeners.size === 0) {
 				// Nobody was listening: catch up on what another tab wrote meanwhile, then listen.
 				const now = read()
-				if (now !== undefined) adopt(now)
+				if (now !== undefined && now !== seen) adopt(now)
 				events?.addEventListener("storage", onStorage)
 			}
 			listeners.add(listener)
@@ -89,6 +93,7 @@ export function createUnitsLensStore(
 			explicit = true
 			try {
 				storage?.setItem(LENS_STORAGE_KEY, next)
+				seen = next
 			} catch {
 				// Private mode or a full disk: the pick still holds for this visit.
 			}
