@@ -1,7 +1,7 @@
 // Where a path sits in the app frame (pure; no React, no router): which room it belongs to, how deep
 // it is, and which + tiles that room offers. The frame, the + sheet, the nav highlight and the
 // mobile push motion all read the same answer, so they cannot disagree.
-import type { ActionDef, PlusTile, Registry } from "@/actions"
+import { type ActionDef, type PlusTile, plusTileIn, type Registry } from "@/actions"
 import type { ScreenContextReader } from "@/context"
 
 export type Room = "plan" | "shopping" | "library" | "chat" | "settings"
@@ -71,8 +71,8 @@ export function plusTilesFor(
 	if (!room) return []
 	return registry
 		.list()
-		.filter((def) => def.plusTile?.room === room && (!def.available || def.available({ screen })))
-		.sort((a, b) => (a.plusTile?.order ?? 0) - (b.plusTile?.order ?? 0))
+		.filter((def) => plusTileIn(def, room) && (!def.available || def.available({ screen })))
+		.sort((a, b) => (plusTileIn(a, room)?.order ?? 0) - (plusTileIn(b, room)?.order ?? 0))
 		.slice(0, PLUS_TILE_LIMIT)
 }
 

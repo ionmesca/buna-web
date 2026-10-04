@@ -2,7 +2,7 @@
 // takes a backend MCP tool's name does that tool's job with a compatible input, so a browser agent
 // meets the words and shapes it already knows.
 import { describe, expect, test } from "vitest"
-import { ACTION_NAME, inputSchemaOf } from "@/actions"
+import { ACTION_NAME, inputSchemaOf, plusTilesOf } from "@/actions"
 import { MCP_VOCABULARY, RETIRED_MCP_TOOLS } from "@/actions/mcp-vocabulary.gen"
 import { catalog, registry } from "./catalog"
 
@@ -94,12 +94,15 @@ test("shortcuts and + tiles are plain data and never collide", () => {
 			}
 			expect(JSON.parse(JSON.stringify(def.shortcut))).toEqual(def.shortcut)
 		}
-		if (def.plusTile) {
-			const tile = `${def.plusTile.room}:${def.plusTile.order}`
+		for (const plusTile of plusTilesOf(def)) {
+			const tile = `${plusTile.room}:${plusTile.order}`
 			expect(tiles.has(tile), `${tile} is taken`).toBe(false)
 			tiles.add(tile)
-			expect(JSON.parse(JSON.stringify(def.plusTile))).toEqual(def.plusTile)
+			expect(JSON.parse(JSON.stringify(plusTile))).toEqual(plusTile)
 		}
+		// One door per room: a room never lists the same action twice.
+		const rooms = plusTilesOf(def).map((tile) => tile.room)
+		expect(new Set(rooms).size, `${def.name} has two doors in one room`).toBe(rooms.length)
 	}
 })
 

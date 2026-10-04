@@ -15,6 +15,8 @@ export {
 	inputSchemaOf,
 	type Phase,
 	type PlusTile,
+	plusTileIn,
+	plusTilesOf,
 	type Risk,
 } from "./define"
 export { type PaletteItem, paletteItems } from "./palette"
