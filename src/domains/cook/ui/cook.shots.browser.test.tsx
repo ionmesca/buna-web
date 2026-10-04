@@ -116,13 +116,19 @@ const scenes: Scene[] = [
 	},
 	{
 		name: "cook-handoff",
-		ready: /Rest off the heat/,
+		ready: /Simmer, covered/,
 		ui: (app) =>
 			cook(app.cook.recipes.rice, {
-				step: 3,
+				step: 2,
 				meal: { slotId: app.cook.slots.curryNight, dishId: app.cook.dishes.rice },
 			}),
-		act: async () => click("Steamed rice done"),
+		act: async (app) => {
+			await click(/^Start .* timer/)
+			app.clock.advance(95_000)
+			await click("Next step")
+			await settle()
+			await click("Steamed rice done")
+		},
 	},
 	{
 		name: "cook-no-steps",
