@@ -7,15 +7,17 @@ import { householdActions } from "@/domains/household"
 import { planActions } from "@/domains/plan"
 import { settingsActions } from "@/domains/settings"
 import { shoppingActions } from "@/domains/shopping"
+import { voiceActions } from "@/domains/voice"
 import { shellActions } from "@/shell/actions"
 
 export const catalog = [
 	undoRun,
-	...shellActions,
-	...planActions,
-	...shoppingActions,
 	...householdActions,
+	...planActions,
 	...settingsActions,
+	...shellActions,
+	...shoppingActions,
+	...voiceActions,
 ] as const
 
 export const registry = createRegistry(catalog)

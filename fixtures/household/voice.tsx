@@ -1,0 +1,100 @@
+// Voice on the fake backend, for browser tests and shots: Ana's Kitchen signed in, the real runner
+// with the voice actions and a stand-in `open_ask` (P1's, recorded), and the fake voice pair
+// (`createFakeVoice`) in place of GPT-Live and `agent/live:*`. No microphone, network or model.
+// Turns voice on for the build (`window.BUNA_CONFIG.voice`) and clears this device's voice keys.
+import type { ReactNode } from "react"
+import { z } from "zod"
+import {
+	ActionsProvider,
+	createRegistry,
+	createRunner,
+	defineAction,
+	type Runner,
+} from "../../src/actions"
+import { BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
+import { createFakeBackend, createScriptedChat, sseTurn } from "../../src/backend/fake"
+import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
+import { createFakeVoice, type FakeVoice } from "../../src/backend/fake/voice"
+import { observeConnection } from "../../src/backend/query"
+import { createScreenContext, ScreenContextProvider } from "../../src/context"
+import { voiceActions } from "../../src/domains/voice"
+import { HOUSEHOLD, seedHousehold } from "./index"
+
+const openAskStandIn = (opened: boolean[]) =>
+	defineAction({
+		name: "open_ask",
+		title: "Open Ask Buna",
+		description: "Use when the person wants the chat with Buna open.",
+		phase: "orient",
+		input: z.strictObject({ open: z.boolean().optional().describe("true opens, false closes.") }),
+		effect: "navigate",
+		risk: "read",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({
+			default: {
+				async run(_ctx, input: { open?: boolean }) {
+					opened.push(input.open ?? true)
+					return { ok: true as const, summary: "Opened" }
+				},
+			},
+		}),
+	})
+
+export interface VoiceApp {
+	voice: FakeVoice
+	runner: Runner
+	runtime: BackendRuntime
+	/** Each `open_ask` the voice surfaces ran. */
+	openedAsk: boolean[]
+	Providers(props: { children: ReactNode }): ReactNode
+}
+
+/** Voice on for this page; consent given or not; device kill switch cleared. */
+export function enableVoice({ consented = false }: { consented?: boolean } = {}): void {
+	window.BUNA_CONFIG = { voice: "on", convexUrl: "http://127.0.0.1:3210" }
+	localStorage.removeItem("buna.voice.disabled")
+	if (consented) localStorage.setItem("buna.voice.consent.acceptedAt", "1759536000000")
+	else localStorage.removeItem("buna.voice.consent.acceptedAt")
+}
+
+export function createVoiceApp(): VoiceApp {
+	const fake = createFakeBackend({ latencyMs: 0 })
+	seedHousehold(fake.db)
+	const ana = HOUSEHOLD.members[0]
+	const runtime: BackendRuntime = {
+		mode: "fake",
+		client: fake.client,
+		auth: createFakeAuth({
+			users: [{ email: ana.email, password: "test-password", name: ana.name }],
+			signedInAs: ana.email,
+		}),
+		chat: createScriptedChat((request) =>
+			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "", "Nothing was changed."),
+		),
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	}
+	const openedAsk: boolean[] = []
+	const screen = createScreenContext()
+	const runner = createRunner({
+		registry: createRegistry([...voiceActions, openAskStandIn(openedAsk)]),
+		client: fake.client,
+		screen,
+		confirm: async () => true,
+		navigate: () => {},
+		acks: { show() {} },
+	})
+	const voice = createFakeVoice({ autoStart: true })
+	function Providers({ children }: { children: ReactNode }) {
+		return (
+			<BackendProvider runtime={runtime}>
+				<ScreenContextProvider store={screen}>
+					<ActionsProvider runner={runner}>{children}</ActionsProvider>
+				</ScreenContextProvider>
+			</BackendProvider>
+		)
+	}
+	return { voice, runner, runtime, openedAsk, Providers }
+}

@@ -5,11 +5,13 @@ import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
 import { settingsHandlers } from "./settings"
 import { shoppingHandlers } from "./shopping"
+import { voiceHandlers } from "./voice"
 
 export const fakeHandlers: FakeHandlers = {
 	...changeLogHandlers,
-	...shoppingHandlers,
 	...householdHandlers,
 	...householdInviteHandlers,
 	...settingsHandlers,
+	...shoppingHandlers,
+	...voiceHandlers,
 }
