@@ -1,0 +1,375 @@
+// The Read page in real Chromium over the fake backend: Ana's Kitchen with its recipes, the recipe
+// actions, and stand-ins for the sibling verbs the page calls by name (Cook, the plan's meal verbs,
+// archive and restore), which record what they were asked. Native behaviour: amounts through both
+// unit systems and the serves stepper, the one menu in library and plan contexts, Mark as made,
+// Add missing, gather, and the not-found, failed and archived states.
+import "@/design-system/styles/app.css"
+import type { ReactNode } from "react"
+import { afterEach, beforeEach, expect, test } from "vitest"
+import { page } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { z } from "zod"
+import {
+	type Ack,
+	ActionsProvider,
+	type ConfirmRequest,
+	createRegistry,
+	createRunner,
+	defineAction,
+	undoRun,
+} from "@/actions"
+import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
+import { createFakeBackend, type FakeHandlers, fakeHandlers } from "@/backend/fake"
+import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
+import { observeConnection } from "@/backend/query"
+import { createScreenContext, ScreenContextProvider } from "@/context"
+import { seedHousehold } from "../../../../fixtures/household"
+import { seedRecipes } from "../../../../fixtures/household/recipe"
+import { recipeActions } from "../index"
+import { ReadPage } from "./ReadPage"
+import type { ReadPageProps } from "./read-page-props"
+
+const NOW = new Date(2026, 9, 4, 18, 0).getTime()
+
+type Call = [name: string, input: unknown]
+
+function standIn(name: string, calls: Call[], effect: "navigate" | "write" = "write") {
+	return defineAction({
+		name,
+		title: `Stand-in ${name}`,
+		description: "Use when a test needs a sibling package's verb.",
+		phase: "plan",
+		// Any input: the stand-in only records it (the real schemas live on the siblings' branches).
+		input: z.object({}).catchall(z.unknown()) as unknown as Parameters<
+			typeof defineAction
+		>[0]["input"],
+		effect,
+		risk: "benign-write",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({
+			default: {
+				run: async (_ctx, input) => {
+					calls.push([name, input])
+					return { ok: true as const, summary: name }
+				},
+			},
+		}),
+	})
+}
+
+const SIBLINGS = [
+	"start_cook",
+	"set_slot_status",
+	"remove_slot",
+	"swap_slot_alternative",
+	"delete_recipe",
+	"restore_recipe",
+	"destroy_recipe",
+]
+
+function readHarness(options: { handlers?: FakeHandlers; latencyMs?: number } = {}) {
+	const fake = createFakeBackend({
+		now: () => NOW,
+		handlers: options.handlers ?? withRecipeNeighbours(fakeHandlers),
+		latencyMs: options.latencyMs,
+	})
+	const recipes = seedRecipes(fake.db, seedHousehold(fake.db), NOW)
+	const calls: Call[] = []
+	const acks: Ack[] = []
+	const confirms: ConfirmRequest[] = []
+	const screen = createScreenContext()
+	const runner = createRunner({
+		registry: createRegistry([
+			...recipeActions,
+			undoRun,
+			...SIBLINGS.map((name) => standIn(name, calls, name === "start_cook" ? "navigate" : "write")),
+		]),
+		client: fake.client,
+		screen,
+		acks: { show: (ack) => acks.push(ack) },
+		confirm: async (request) => {
+			confirms.push(request)
+			return true
+		},
+		navigate: (to) => calls.push(["navigate", to]),
+	})
+	const runtime = {
+		mode: "fake",
+		client: fake.client,
+		auth: {} as BackendRuntime["auth"],
+		chat: {} as BackendRuntime["chat"],
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	} satisfies BackendRuntime
+	const wrap = (ui: ReactNode) => (
+		<BackendProvider runtime={runtime}>
+			<ScreenContextProvider store={screen}>
+				<ActionsProvider runner={runner}>{ui}</ActionsProvider>
+			</ScreenContextProvider>
+		</BackendProvider>
+	)
+	return { fake, recipes, calls, acks, confirms, screen, runner, wrap }
+}
+
+const DESKTOP = { width: 1440, height: 900 }
+const PHONE = { width: 390, height: 844 }
+
+let harness: ReturnType<typeof readHarness>
+const went: string[] = []
+const back = { label: "Library", href: "/library", go: () => went.push("back") }
+
+beforeEach(async () => {
+	went.length = 0
+	harness = readHarness()
+	await page.viewport(DESKTOP.width, DESKTOP.height)
+})
+
+afterEach(async () => {
+	// The units lens is the device's: leave it on Original for the next test.
+	localStorage.removeItem("buna.unitsLens")
+})
+
+async function open(recipe: string, props: Partial<ReadPageProps> = {}) {
+	const screen = await render(
+		harness.wrap(<ReadPage recipe={recipe} back={back} now={NOW} {...props} />),
+	)
+	await expect.element(screen.getByRole("heading", { level: 1 })).toBeVisible()
+	return screen
+}
+
+const row = (screen: Awaited<ReturnType<typeof open>>, name: RegExp) =>
+	screen.getByRole("button", { name })
+
+async function pickUnits(
+	screen: Awaited<ReturnType<typeof open>>,
+	label: "Original" | "Metric" | "US",
+) {
+	await screen.getByRole("button", { name: /^Units, / }).click()
+	await page.getByRole("menuitemradio", { name: new RegExp(`^${label}`) }).click()
+	await expect.element(screen.getByRole("button", { name: `Units, ${label}` })).toBeVisible()
+}
+
+test("amounts read in the household's system, as written, then in US, and scale with the serves stepper", async () => {
+	const screen = await open(harness.recipes.stew)
+	// Nobody on this device has picked: Ana's Kitchen measures in metric.
+	await expect.element(screen.getByRole("button", { name: "Units, Metric" })).toBeVisible()
+	await expect.element(row(screen, /^Vegetable stock, 240 ml$/)).toBeVisible()
+	await pickUnits(screen, "Original")
+	await expect.element(row(screen, /^Vegetable stock, 1 cup$/)).toBeVisible()
+	await expect.element(row(screen, /^Spinach, 200 g$/)).toBeVisible()
+	await expect.element(row(screen, /^Olive oil, 2 tbsp$/)).toBeVisible()
+	await pickUnits(screen, "Metric")
+	await expect.element(row(screen, /^Vegetable stock, 240 ml$/)).toBeVisible()
+	await expect.element(row(screen, /^Olive oil, 2 tbsp$/)).toBeVisible()
+	await pickUnits(screen, "US")
+	await expect.element(row(screen, /^Spinach, 7\.1 oz$/)).toBeVisible()
+	await expect.element(row(screen, /^Vegetable stock, 1 cup$/)).toBeVisible()
+	await pickUnits(screen, "Original")
+	await screen.getByRole("button", { name: "More servings" }).click()
+	await expect.element(screen.getByText("5 serves")).toBeVisible()
+	await expect.element(row(screen, /^Spinach, 250 g$/)).toBeVisible()
+	await expect.element(row(screen, /^Chickpeas, drained and rinsed, 2½ cans$/)).toBeVisible()
+})
+
+test("a tapped ingredient is gathered and crossed off, and a second tap brings it back", async () => {
+	const screen = await open(harness.recipes.stew)
+	const onion = row(screen, /^Onion, diced, 1$/)
+	await onion.click()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	await onion.click()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "false")
+})
+
+const menuRows = async () => {
+	const items = page.getByRole("menuitem").elements()
+	return items.map((item) => item.textContent?.trim())
+}
+
+test("from the Library the menu offers the recipe's verbs, and Mark as made writes one cook log", async () => {
+	const screen = await open(harness.recipes.stew, { onAddToPlan: () => went.push("add-to-plan") })
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "Mark as made" })).toBeVisible()
+	expect(await menuRows()).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
+	expect(page.getByRole("group", { name: "This meal" }).elements()).toHaveLength(0)
+	await page.getByRole("menuitem", { name: "Mark as made" }).click()
+	await expect
+		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
+		.toBe("Marked as made")
+	const manual = harness.fake.db
+		.all("cookLogs")
+		.filter((log) => log.recipeId === harness.recipes.stew && log.eventType === "manual")
+	expect(manual).toHaveLength(3)
+	expect(harness.fake.db.get(harness.recipes.stew)?.timesMade).toBe(4)
+	await expect.element(screen.getByText(/^Made 4 times · last cooked today/)).toBeInTheDocument()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to plan" }).click()
+	expect(went).toEqual(["add-to-plan"])
+})
+
+const PLANNED = {
+	slotId: "slot_dinner",
+	meal: { status: "planned" as const, when: "today" as const },
+	subtitle: "Today · Dinner",
+}
+
+test("from a plan meal the menu puts the meal's verbs above the recipe's, in native order", async () => {
+	const screen = await open(harness.recipes.stew, {
+		plan: PLANNED,
+		back: { label: "Plan", href: "/plan", go: () => went.push("back") },
+	})
+	await expect.element(screen.getByText("Today · Dinner")).toBeVisible()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
+	expect(await menuRows()).toEqual([
+		"I cooked it already",
+		"Skip this meal",
+		"Remove from plan",
+		"Share recipe",
+		"Archive",
+	])
+	await page.getByRole("menuitem", { name: "Skip this meal" }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip" }])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Remove from plan" }).click()
+	await expect.element(page.getByRole("alertdialog", { name: "Remove from plan?" })).toBeVisible()
+	await page.getByRole("button", { name: "Remove", exact: true }).click()
+	await expect.poll(() => harness.calls.at(-1)).toEqual(["remove_slot", { slotId: "slot_dinner" }])
+	await expect.poll(() => went).toEqual(["back"])
+})
+
+test("a plan meal's bar cooks it or marks it cooked, and has no cart", async () => {
+	const screen = await open(harness.recipes.stew, { plan: PLANNED })
+	await screen.getByRole("button", { name: "Mark as cooked" }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "cook" }])
+	await screen.getByRole("button", { name: "Start cooking" }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toMatchObject(["start_cook", { recipeId: harness.recipes.stew, slotId: "slot_dinner" }])
+	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
+})
+
+test("the cart adds what the pantry lacks, then stands down; the recipe is on screen for C and +", async () => {
+	const screen = await open(harness.recipes.stew)
+	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	await expect.element(cart).toBeVisible()
+	expect(harness.screen.read().data.recipe).toEqual({
+		recipeId: harness.recipes.stew,
+		title: "Lemony chickpea stew",
+		missing: 5,
+		servings: 4,
+	})
+	await cart.click()
+	await expect
+		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
+		.toBe("Added 5 to shopping list")
+	await expect.element(cart).not.toBeInTheDocument()
+	expect(harness.fake.db.all("shoppingItems").map((item) => item.name)).toHaveLength(5)
+	expect(harness.screen.read().data.recipe).toMatchObject({ missing: 0 })
+})
+
+test("an add that stops partway, and can't be taken back, keeps the cart for the rest", async () => {
+	const handlers = withRecipeNeighbours(fakeHandlers)
+	const addItem = handlers["shoppingItems:addItem"]
+	let adds = 0
+	handlers["shoppingItems:addItem"] = (ctx, args) => {
+		adds += 1
+		if (adds === 3) throw new Error("The list is unreachable.")
+		return addItem?.(ctx, args)
+	}
+	handlers["changeLog:undoRunPublic"] = () => {
+		throw new Error("The change log is unreachable.")
+	}
+	harness = readHarness({ handlers })
+	const screen = await open(harness.recipes.stew)
+	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	await cart.click()
+	await expect
+		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
+		.toBe("Added 2 of 5 to shopping list")
+	await expect.element(cart).toBeVisible()
+	expect(harness.fake.db.all("shoppingItems")).toHaveLength(2)
+})
+
+test("on the phone the menu is a drawer with the same rows, over the hero's circles and the bar", async () => {
+	await page.viewport(PHONE.width, PHONE.height)
+	const screen = await open(harness.recipes.stew)
+	await expect.element(screen.getByRole("link", { name: "Back to Library" })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: "Start cooking" })).toBeVisible()
+	await expect
+		.element(screen.getByRole("button", { name: "Add 5 ingredients to shopping list" }))
+		.toBeVisible()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	const drawer = page.getByRole("dialog", { name: "Recipe actions" })
+	await expect.element(drawer.getByRole("button", { name: "Mark as made" })).toBeVisible()
+	const labels = drawer
+		.getByRole("button")
+		.elements()
+		.map((item) => item.textContent?.trim())
+		.filter(Boolean)
+	expect(labels).toEqual(["Mark as made", "Share recipe", "Archive"])
+	await drawer.getByRole("button", { name: "Archive" }).click()
+	await expect
+		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
+		.toBeVisible()
+	await page.getByRole("button", { name: "Archive", exact: true }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["delete_recipe", { id: harness.recipes.stew }])
+	await expect.poll(() => went).toEqual(["back"])
+})
+
+test("an archived recipe says so and offers only Restore and Delete forever", async () => {
+	const screen = await open(harness.recipes.risotto)
+	await expect.element(screen.getByText("In your archive.")).toBeVisible()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "Restore" })).toBeVisible()
+	expect(await menuRows()).toEqual(["Restore", "Delete forever"])
+})
+
+test("a recipe the household doesn't have is not found; a failed read offers Retry", async () => {
+	const missing = await render(harness.wrap(<ReadPage recipe="no-such-recipe" back={back} />))
+	await expect.element(missing.getByText("We couldn't find that recipe.")).toBeVisible()
+	await missing.getByRole("button", { name: "Back to Library" }).click()
+	expect(went).toEqual(["back"])
+	await missing.unmount()
+	harness.fake.failQuery("recipes:getById", new Error("offline"))
+	const failed = await render(harness.wrap(<ReadPage recipe={harness.recipes.stew} back={back} />))
+	await expect.element(failed.getByText("Couldn't load this recipe")).toBeVisible()
+	harness.fake.failQuery("recipes:getById", undefined)
+	await failed.getByRole("button", { name: "Retry" }).click()
+	await expect.element(failed.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
+})
+
+test("a meal link whose meal isn't read yet offers nothing that would count the meal twice", async () => {
+	const screen = await open(harness.recipes.stew, { plan: { slotId: "slot_dinner" } })
+	await expect.element(screen.getByRole("button", { name: "Start cooking" })).toBeVisible()
+	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "Share recipe" })).toBeVisible()
+	expect(await menuRows()).toEqual(["Share recipe", "Archive"])
+	expect(harness.screen.read().data.recipe).toMatchObject({ slotId: "slot_dinner", servings: 4 })
+})
+
+test("a read that fails after the page loaded keeps the page, its progress and a Retry", async () => {
+	const screen = await open(harness.recipes.stew)
+	const onion = row(screen, /^Onion, diced, 1$/)
+	await onion.click()
+	harness.fake.failQuery("recipes:getById", new Error("offline"))
+	await harness.runner.run("add_cook_log", { recipeId: harness.recipes.stew }, { source: "test" })
+	await expect.element(screen.getByText("Couldn't refresh this recipe.")).toBeVisible()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	harness.fake.failQuery("recipes:getById", undefined)
+	const release = harness.fake.hold()
+	await screen.getByRole("button", { name: "Retry" }).click()
+	// While the retry reloads, the page and its progress stay.
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	release()
+	await expect.element(screen.getByText("Couldn't refresh this recipe.")).not.toBeInTheDocument()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+})

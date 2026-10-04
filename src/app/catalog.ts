@@ -7,6 +7,7 @@ import { cookActions } from "@/domains/cook"
 import { householdActions } from "@/domains/household"
 import { onboardingActions } from "@/domains/onboarding"
 import { planActions } from "@/domains/plan"
+import { recipeActions } from "@/domains/recipe"
 import { sessionActions } from "@/domains/session"
 import { settingsActions } from "@/domains/settings"
 import { shoppingActions } from "@/domains/shopping"
@@ -19,6 +20,7 @@ export const catalog = [
 	...householdActions,
 	...onboardingActions,
 	...planActions,
+	...recipeActions,
 	...sessionActions,
 	...settingsActions,
 	...shellActions,

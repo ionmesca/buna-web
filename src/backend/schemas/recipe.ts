@@ -1,0 +1,223 @@
+// Edge parse for the Read page's reads: `recipes:getById` / `getBySlug` (a recipe row), the
+// `cookLogs:listCookLogs` page and the compact `pantryItems:listItems`. Tolerant like native's
+// RecipeDetailDTO.swift: every field is optional and a field of the wrong type reads as absent, so
+// one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
+import { z } from "zod"
+import type { ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
+
+export type { Recipe } from "./recipe-model"
+
+const opt = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined)
+const str = opt(z.string())
+const num = opt(z.number())
+const strings = z
+	.array(z.unknown())
+	.catch([])
+	.transform((list) =>
+		list.filter((item): item is string => typeof item === "string" && item.trim().length > 0),
+	)
+/** Each element parsed on its own; one that cannot parse reads as an empty object. */
+const each = <T extends z.ZodType>(schema: T) =>
+	z
+		.array(z.unknown())
+		.catch([])
+		.transform((list) => list.map((item) => schema.catch(schema.parse({})).parse(item)))
+
+/** Slug or raw name to the sentence-case voice: "olive-oil" → "Olive oil". */
+export function humanizeName(raw: string): string {
+	const spaced = raw.replace(/[-_]/g, " ").replace(/\s+/g, " ").trim()
+	return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+const ingredient = z
+	.looseObject({
+		raw: str,
+		name: str,
+		displayName: str,
+		amount: num,
+		unit: str,
+		notes: str,
+		imageUrl: str,
+		category: str,
+		ingredientId: str,
+		unitNormalized: str,
+		unitKind: str,
+		unitSystem: str,
+		amountCanonical: num,
+		unitCanonical: str,
+	})
+	.catch({})
+
+const timer = z.looseObject({ id: str, label: str, durationMinutes: num }).catch({})
+
+const step = z
+	.looseObject({
+		text: str,
+		timerMinutes: num,
+		timers: each(timer),
+		ingredientIndices: z.array(z.unknown()).catch([]),
+		equipment: strings,
+		tip: str,
+		imageUrl: str,
+	})
+	.catch({ timers: [], ingredientIndices: [], equipment: [] })
+
+const perServing = z
+	.looseObject({
+		calories: num,
+		proteinG: num,
+		carbsG: num,
+		fatG: num,
+		saturatedFatG: num,
+		fiberG: num,
+		sugarG: num,
+		sodiumMg: num,
+	})
+	.catch({})
+
+const record = z.looseObject({
+	_id: z.string(),
+	slug: str,
+	title: str,
+	imageUrl: str,
+	cuisine: str,
+	importReadiness: str,
+	servings: num,
+	times: opt(z.looseObject({ prep: num, cook: num, total: num })),
+	skillLevel: opt(z.looseObject({ level: str })),
+	nutritionSummary: opt(
+		z.looseObject({ perServing: opt(perServing), confidence: str, source: str }),
+	),
+	ingredients: each(ingredient),
+	steps: each(step),
+	preparation: opt(z.looseObject({})),
+	preparationStatus: opt(
+		z.looseObject({
+			available: opt(z.boolean()),
+			valid: opt(z.boolean()),
+			stale: opt(z.boolean()),
+		}),
+	),
+	tips: strings,
+	source: opt(z.looseObject({ url: str, label: str })),
+	sourceMeta: opt(
+		z.looseObject({ platform: str, embedUrl: str, authorHandle: str, thumbnailUrl: str }),
+	),
+	lastMadeAt: num,
+	timesMade: num,
+	feedbackSummary: opt(z.looseObject({ upCount: num, downCount: num })),
+	deletedAt: num,
+})
+
+const READINESS: readonly ImportReadiness[] = ["extracted", "needs_review", "cook_ready"]
+const SKILLS = { easy: "Easy", medium: "Medium", hard: "Hard" } as const
+const CONFIDENCE = ["high", "medium", "low", "none"] as const
+
+type Record_ = z.output<typeof record>
+
+function readTimers(raw: z.output<typeof step>, index: number, trusted: boolean): RecipeTimer[] {
+	if (!trusted) return []
+	const timers = (raw.timers ?? []).flatMap((t) =>
+		t.id && t.label && t.durationMinutes && t.durationMinutes > 0
+			? [{ id: t.id, label: t.label, minutes: t.durationMinutes }]
+			: [],
+	)
+	if (timers.length > 0 || !raw.timerMinutes || raw.timerMinutes <= 0) return timers
+	return [
+		{ id: `step-${index}-legacy`, label: timerName(raw.text ?? ""), minutes: raw.timerMinutes },
+	]
+}
+
+/** A timer's calm self-name from its step: the first short clause, never ending on a connective. */
+export function timerName(text: string): string {
+	const clause = text.split(/[,.]/)[0] ?? text
+	const words = clause.split(" ").filter(Boolean).slice(0, 4)
+	const danglers = new Set(["and", "or", "with", "the", "a", "an", "to", "of", "in"])
+	while (words.length > 1 && danglers.has(words.at(-1)?.toLowerCase() ?? "")) words.pop()
+	return words.join(" ")
+}
+
+function readNutrition(raw: Record_["nutritionSummary"]): Nutrition | undefined {
+	if (!raw) return undefined
+	const confidence = CONFIDENCE.find((c) => c === raw.confidence) ?? "none"
+	const source = raw.source === "imported" || raw.source === "computed" ? raw.source : "other"
+	const per = raw.perServing ?? {}
+	return {
+		calories: per.calories === undefined ? undefined : Math.trunc(per.calories),
+		proteinG: per.proteinG,
+		carbsG: per.carbsG,
+		fatG: per.fatG,
+		saturatedFatG: per.saturatedFatG,
+		fiberG: per.fiberG,
+		sugarG: per.sugarG,
+		sodiumMg: per.sodiumMg,
+		source,
+		confidence,
+	}
+}
+
+function toRecipe(raw: Record_): Recipe {
+	const importReadiness = READINESS.find((r) => r === raw.importReadiness)
+	const trusted = importReadiness === undefined || importReadiness === "cook_ready"
+	const usablePrep =
+		raw.preparationStatus?.available === true &&
+		raw.preparationStatus.valid === true &&
+		raw.preparationStatus.stale === false
+	const hasSource = raw.source !== undefined || raw.sourceMeta !== undefined
+	const level = raw.skillLevel?.level?.toLowerCase() as keyof typeof SKILLS | undefined
+	return {
+		id: raw._id,
+		slug: raw.slug,
+		title: raw.title?.trim() || "Recipe",
+		imageUrl: raw.imageUrl || undefined,
+		cuisine: raw.cuisine,
+		times: {
+			prep: raw.times?.prep,
+			cook: raw.times?.cook,
+			total: raw.times?.total === undefined ? undefined : Math.trunc(raw.times.total),
+		},
+		servings: raw.servings === undefined ? 1 : Math.max(1, Math.trunc(raw.servings)),
+		hasSourceServings: raw.servings !== undefined,
+		skill: level ? SKILLS[level] : undefined,
+		importReadiness,
+		nutrition: readNutrition(raw.nutritionSummary),
+		ingredients: raw.ingredients.map((i, index) => {
+			const name = i.name ?? i.raw ?? "Ingredient"
+			const label = i.displayName?.trim() ? i.displayName : humanizeName(name)
+			const { raw: _raw, displayName: _display, ...rest } = i
+			return { ...rest, index, name, label, notes: i.notes?.trim() || undefined }
+		}),
+		steps: raw.steps.map((s, index) => ({
+			index,
+			text: s.text ?? "",
+			timers: readTimers(s, index, trusted),
+			ingredientIndices: (s.ingredientIndices ?? []).filter(
+				(n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0,
+			),
+			equipment: s.equipment ?? [],
+			tip: s.tip?.trim() || undefined,
+			imageUrl: s.imageUrl || undefined,
+		})),
+		preparation: usablePrep ? raw.preparation : undefined,
+		tips: raw.tips,
+		source: hasSource
+			? {
+					url: raw.source?.url,
+					label: raw.source?.label,
+					platform: raw.sourceMeta?.platform,
+					authorHandle: raw.sourceMeta?.authorHandle,
+					embedUrl: raw.sourceMeta?.embedUrl,
+				}
+			: undefined,
+		timesMade: Math.max(0, Math.trunc(raw.timesMade ?? 0)),
+		lastMadeAt: raw.lastMadeAt,
+		feedback: {
+			up: Math.trunc(raw.feedbackSummary?.upCount ?? 0),
+			down: Math.trunc(raw.feedbackSummary?.downCount ?? 0),
+		},
+		archivedAt: raw.deletedAt,
+	}
+}
+
+/** A recipe row, or null when the backend has none for this household. */
+export const recipeSchema = record.transform(toRecipe).nullable()

@@ -17,3 +17,4 @@ export {
 	type UnitsLensOption,
 	unitsLensOptions,
 } from "./rules"
+export { UnitsMenu, type UnitsMenuProps } from "./ui/UnitsMenu"

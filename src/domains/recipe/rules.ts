@@ -1,0 +1,256 @@
+// The Read page's rules (pure): what the facts and household lines say, which nutrition rows show,
+// which cook-log rows are history, what is still missing from the pantry, and which plan verbs a
+// meal earns. Mirrors native RecipeBody.swift, RecipeReadView.swift (RecipeReadPlanContext),
+// RecipeDetailStore.swift and PantryMatcher.swift. Types are structural so this file stays free
+// of the backend (.dependency-cruiser.cjs › rules-are-pure).
+
+const NBSP = " "
+
+/** A route param is a Convex id, a fake-backend id, or a recipe slug (heybuna.com/recipes/<slug>). */
+export function recipeKey(param: string): { id: string } | { slug: string } {
+	const looksLikeId = /^[0-9a-z]{30,40}$/.test(param) || /^[a-zA-Z]+_\d+$/.test(param)
+	return looksLikeId && !param.includes("-") ? { id: param } : { slug: param }
+}
+
+/** "25 min", "1 hr", "1 hr 5 min". */
+export function formatDuration(minutes: number): string {
+	if (minutes < 60) return `${minutes} min`
+	const h = Math.floor(minutes / 60)
+	const m = minutes % 60
+	return m === 0 ? `${h} hr` : `${h} hr ${m} min`
+}
+
+/** "today", "yesterday", "3 days ago", "a week ago", "2 weeks ago", "3 months ago", "over a year ago". */
+export function relativePast(at: number, now: number): string {
+	const startOf = (ms: number) => new Date(new Date(ms).toDateString()).getTime()
+	const days = Math.round((startOf(now) - startOf(at)) / 86_400_000)
+	const phrase = (words: string) => words.replaceAll(" ", NBSP)
+	if (days < 1) return "today"
+	if (days === 1) return "yesterday"
+	if (days < 7) return phrase(`${days} days ago`)
+	if (days < 14) return phrase("a week ago")
+	if (days < 61) return phrase(`${Math.floor(days / 7)} weeks ago`)
+	if (days < 365) return phrase(`${Math.max(2, Math.floor(days / 30))} months ago`)
+	return phrase("over a year ago")
+}
+
+interface FactsSource {
+	times: { total?: number }
+	skill?: string
+	nutrition?: { calories?: number; confidence: string }
+}
+
+/** The facts under the title: total time, skill, and kcal only when there is an estimate. */
+export function factParts(recipe: FactsSource): string[] {
+	const parts: string[] = []
+	if (recipe.times.total !== undefined && recipe.times.total > 0)
+		parts.push(formatDuration(recipe.times.total))
+	if (recipe.skill) parts.push(recipe.skill)
+	const n = recipe.nutrition
+	if (n && n.confidence !== "none" && n.calories !== undefined) parts.push(`${n.calories} kcal`)
+	return parts
+}
+
+interface HistorySource {
+	timesMade: number
+	lastMadeAt?: number
+	feedback: { up: number; down: number }
+}
+
+/** The household line, or null when the recipe was never cooked and never rated. */
+export function householdLine(recipe: HistorySource, now: number) {
+	const { timesMade, lastMadeAt, feedback } = recipe
+	if (timesMade === 0 && feedback.up === 0 && feedback.down === 0) return null
+	// Native says "Made 1 times"; the web counts in English (decision 2026-10-04-s6-read-page-web).
+	const unit = timesMade === 1 ? "time" : "times"
+	const times = `${timesMade}${NBSP}${unit}`
+	const when = lastMadeAt === undefined ? undefined : relativePast(lastMadeAt, now)
+	const spoken = [
+		timesMade > 0
+			? `Made ${timesMade} ${unit}${when ? ` · last cooked ${when.replaceAll(NBSP, " ")}` : ""}`
+			: "Not cooked yet",
+		...(feedback.up > 0 ? [`${feedback.up} liked`] : []),
+		...(feedback.down > 0 ? [`${feedback.down} didn't`] : []),
+	].join(", ")
+	return { timesMade, times, when, up: feedback.up, down: feedback.down, spoken }
+}
+
+interface NutritionSource {
+	calories?: number
+	fatG?: number
+	saturatedFatG?: number
+	carbsG?: number
+	sugarG?: number
+	fiberG?: number
+	proteinG?: number
+	sodiumMg?: number
+	source: string
+	confidence: string
+}
+
+const grams = (value: number) => {
+	const rounded = Math.round(value * 10) / 10
+	return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} g`
+}
+
+/** UK label order; saturates and sugars sit under their parent. Absent hides a row, 0 shows. */
+export function nutritionRows(n: NutritionSource) {
+	const rows: Array<{ label: string; value: string; subordinate: boolean }> = []
+	const add = (label: string, value: string | undefined, subordinate = false) => {
+		if (value !== undefined) rows.push({ label, value, subordinate })
+	}
+	add("Calories", n.calories === undefined ? undefined : `${n.calories} kcal`)
+	add("Fat", n.fatG === undefined ? undefined : grams(n.fatG))
+	add("Saturated fat", n.saturatedFatG === undefined ? undefined : grams(n.saturatedFatG), true)
+	add("Carbohydrates", n.carbsG === undefined ? undefined : grams(n.carbsG))
+	add("Sugars", n.sugarG === undefined ? undefined : grams(n.sugarG), true)
+	add("Fibre", n.fiberG === undefined ? undefined : grams(n.fiberG))
+	add("Protein", n.proteinG === undefined ? undefined : grams(n.proteinG))
+	add("Sodium", n.sodiumMg === undefined ? undefined : `${Math.trunc(n.sodiumMg)} mg`)
+	return rows
+}
+
+/** The Nutrition row's summary, its panel's footnote, or nothing when there is nothing to show. */
+export function nutritionSummary(n: NutritionSource | undefined) {
+	if (!n || nutritionRows(n).length === 0) return null
+	const caption =
+		n.source === "imported"
+			? "As published by the recipe's source."
+			: n.confidence !== "high"
+				? "An estimate from the recipe's ingredients."
+				: undefined
+	const line = n.calories === undefined ? "Per serving" : `${n.calories} kcal per serving`
+	return { line, caption, rows: nutritionRows(n) }
+}
+
+/** Only `needs_review` says anything on the Read page (an `extracted` import says nothing). */
+export const readinessNote = (readiness: string | undefined) =>
+	readiness === "needs_review" ? "Cook details need review. Timers are hidden." : undefined
+
+interface CookEvent {
+	eventType?: string
+	sentiment: "up" | "down" | "none"
+	note?: string
+}
+
+/** History keeps feedback, and Library cooks that carry a note or a feeling; bare marks are skipped. */
+export function historyEntries<E extends CookEvent>(events: readonly E[]): E[] {
+	return events.filter(
+		(e) =>
+			e.eventType === "feedback" ||
+			(e.eventType === "manual" && (e.note !== undefined || e.sentiment !== "none")),
+	)
+}
+
+// Slug dashes fold to spaces too, so a taxonomy slug ("olive-oil") meets the pantry's display name
+// ("Olive oil"); native compares them raw and misses (decision 2026-10-04-s6-read-page-web).
+const normalizeName = (s: string) =>
+	s.replace(/[-_]/g, " ").trim().toLowerCase().replace(/\s+/g, " ")
+const QUALIFIERS =
+	"extra virgin |fresh |organic |large |small |medium |whole |raw |dried |frozen |canned ".split(
+		"|",
+	)
+/** The backend's plural fold, once: "-ies"→"-y", "-oes"→"-o", "-ses"/"-ches" kept, "-es"/"-s" off. */
+function singular(value: string): string {
+	if (value.endsWith("ies")) return `${value.slice(0, -3)}y`
+	if (value.endsWith("oes")) return value.slice(0, -2)
+	if (value.endsWith("ses") || value.endsWith("ches")) return value
+	if (value.endsWith("es")) return value.slice(0, -2)
+	if (value.endsWith("s") && !value.endsWith("ss")) return value.slice(0, -1)
+	return value
+}
+
+function dedupName(s: string): string {
+	const value = normalizeName(s)
+	const qualifier = QUALIFIERS.find((q) => value.startsWith(q))
+	return normalizeName(singular(qualifier ? value.slice(qualifier.length) : value))
+}
+
+interface PantryEntry {
+	name: string
+	ingredientId?: string
+}
+
+/** On hand by taxonomy id, then exact name, then the qualifier-and-plural fold (backend order). */
+export function onHand(item: PantryEntry, pantry: readonly PantryEntry[]): boolean {
+	if (item.ingredientId && pantry.some((p) => p.ingredientId === item.ingredientId)) return true
+	const exact = normalizeName(item.name)
+	if (exact && pantry.some((p) => normalizeName(p.name) === exact)) return true
+	const fuzzy = dedupName(item.name)
+	return fuzzy !== "" && pantry.some((p) => dedupName(p.name) === fuzzy)
+}
+
+/** Ingredients with a quantity that the pantry does not already hold: the cart's "+N". */
+export function missingIngredients<I extends PantryEntry & { amount?: number }>(
+	ingredients: readonly I[],
+	pantry: readonly PantryEntry[],
+): I[] {
+	return ingredients.filter((i) => i.amount !== undefined && !onHand(i, pantry))
+}
+
+/** Where the meal sits in time and how it was decided, as the Read page needs it. */
+export interface MealState {
+	status: "suggested" | "planned" | "cooked" | "skipped"
+	when: "past" | "today" | "future"
+	/** Agent alternatives a swap can pick from. */
+	alternatives?: number
+	/** One dish of a meal with several. */
+	oneOfMany?: boolean
+}
+
+/** Which plan verbs a meal earns on its Read page (native RecipeReadPlanContext + shell gates). */
+export function mealGates(meal: MealState) {
+	const resolved = meal.status === "cooked" || meal.status === "skipped"
+	const turnCame = meal.when !== "future"
+	return {
+		cookedAlready: meal.status === "planned" && turnCame,
+		skip: !resolved && meal.when !== "past",
+		remove: meal.status !== "cooked",
+		swap: !resolved && meal.when !== "past" && (meal.alternatives ?? 0) > 0,
+		/** A suggested meal's primary is "Add to plan" (accept); everything else cooks. */
+		primary: meal.status === "suggested" ? ("accept" as const) : ("cook" as const),
+	}
+}
+
+// The backend's free-form category onto native's aisle set, as the aisle's glyph.
+const AISLES: ReadonlyArray<readonly [string, string]> = [
+	["produce", "produce|fruit|fruits|vegetables|veg|fruits & vegetables|herbs|herb"],
+	["bakery", "bakery|bread|breads"],
+	["forkKnife", "meat|poultry|deli"],
+	["seafood", "seafood|fish"],
+	["dairy", "dairy|eggs|dairy & eggs|cheese"],
+	[
+		"packaged",
+		"pantry|baking|canned|condiments|spices|dry goods|grains|grain|oils|snacks|legumes|legume|nuts|nut",
+	],
+	["frozen", "frozen"],
+	["coffee", "beverages|drinks|beverage"],
+	["basket", "household|cleaning|paper goods|home"],
+]
+
+/** An ingredient with no photo wears its aisle's glyph (native GroceryCategory(backend:).symbol). */
+export function aisleIcon(category: string | undefined): string {
+	const word = category?.trim().toLowerCase() ?? ""
+	return AISLES.find(([, words]) => words.split("|").includes(word))?.[0] ?? "bag"
+}
+
+/** "Weeknight Pantry", "@soupnights", "example.com" or "Original recipe": never a raw URL. */
+export function sourceName(source: { url?: string; label?: string; authorHandle?: string }) {
+	if (source.label) return source.label
+	if (source.authorHandle) return source.authorHandle
+	try {
+		if (source.url) return new URL(source.url).host.replace(/^www\./, "")
+	} catch {
+		// Not a URL: fall through to the plain name.
+	}
+	return "Original recipe"
+}
+
+/** The platform mark beside the source name (native PlatformGlyph): YouTube, Instagram, a video, or the web. */
+export function sourceGlyph(source: { platform?: string; embedUrl?: string }): string {
+	const platform = source.platform?.toLowerCase()
+	if (platform === "youtube") return "youtube"
+	if (platform === "instagram") return "instagram"
+	if (platform === "tiktok" || source.embedUrl) return "video"
+	return "globe"
+}

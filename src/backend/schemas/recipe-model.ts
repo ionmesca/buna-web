@@ -1,0 +1,88 @@
+// The recipe as the Read page, Cook and Done read it: what `recipeSchema` (recipe.ts) makes of a
+// `recipes` row. Shapes follow native RecipeDetail.swift.
+
+export type ImportReadiness = "extracted" | "needs_review" | "cook_ready"
+
+export interface RecipeIngredient {
+	/** 0-based; what steps point at. */
+	index: number
+	/** As stored (often a taxonomy slug); the shopping dedup key. */
+	name: string
+	/** What to show: the resolved display name, else the humanized name. */
+	label: string
+	notes?: string
+	amount?: number
+	unit?: string
+	imageUrl?: string
+	category?: string
+	ingredientId?: string
+	unitNormalized?: string
+	unitKind?: string
+	unitSystem?: string
+	amountCanonical?: number
+	unitCanonical?: string
+}
+
+export interface RecipeTimer {
+	id: string
+	label: string
+	minutes: number
+}
+
+export interface RecipeStep {
+	index: number
+	text: string
+	/** Runnable timers; empty unless the recipe's cook details are trusted (cook_ready or never imported). */
+	timers: RecipeTimer[]
+	ingredientIndices: number[]
+	equipment: string[]
+	tip?: string
+	imageUrl?: string
+}
+
+export interface Nutrition {
+	calories?: number
+	proteinG?: number
+	carbsG?: number
+	fatG?: number
+	saturatedFatG?: number
+	fiberG?: number
+	sugarG?: number
+	sodiumMg?: number
+	source: "imported" | "computed" | "other"
+	confidence: "high" | "medium" | "low" | "none"
+}
+
+export interface RecipeSource {
+	url?: string
+	label?: string
+	platform?: string
+	authorHandle?: string
+	embedUrl?: string
+}
+
+export interface Recipe {
+	id: string
+	slug?: string
+	title: string
+	imageUrl?: string
+	cuisine?: string
+	times: { prep?: number; cook?: number; total?: number }
+	/** At least 1; 1 when the source gave none (`hasSourceServings` false). */
+	servings: number
+	hasSourceServings: boolean
+	skill?: "Easy" | "Medium" | "Hard"
+	importReadiness?: ImportReadiness
+	nutrition?: Nutrition
+	ingredients: RecipeIngredient[]
+	steps: RecipeStep[]
+	/** The preparation graph as stored, only when it is usable (available, valid, not stale). */
+	preparation?: Record<string, unknown>
+	tips: string[]
+	source?: RecipeSource
+	timesMade: number
+	lastMadeAt?: number
+	feedback: { up: number; down: number }
+	/** Set when the recipe is archived. */
+	archivedAt?: number
+}

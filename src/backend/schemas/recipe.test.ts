@@ -1,0 +1,115 @@
+import { expect, test } from "vitest"
+import { recipeSchema } from "./recipe"
+import { cookLogsSchema, pantryEntriesSchema } from "./recipe-household"
+
+test("a recipe row reads tolerantly: odd fields read as absent, indexes stay put", () => {
+	const recipe = recipeSchema.parse({
+		_id: "recipes_1",
+		title: "  ",
+		servings: "four",
+		times: { total: 35.6 },
+		skillLevel: { level: "EASY" },
+		ingredients: [
+			{ name: "olive-oil", amount: 2, unit: "tbsp" },
+			42,
+			{ displayName: "Fresh basil", name: "basil", amount: "a lot" },
+		],
+		steps: [{ text: "Stir.", ingredientIndices: [0, "2", 2.5, -1, 2] }],
+		tips: ["Keep it warm.", 3, ""],
+		feedbackSummary: { upCount: 2 },
+	})
+	expect(recipe).toMatchObject({
+		id: "recipes_1",
+		title: "Recipe",
+		servings: 1,
+		hasSourceServings: false,
+		times: { total: 35 },
+		skill: "Easy",
+		tips: ["Keep it warm."],
+		feedback: { up: 2, down: 0 },
+		timesMade: 0,
+	})
+	expect(recipe?.ingredients.map((i) => [i.index, i.label, i.amount])).toEqual([
+		[0, "Olive oil", 2],
+		[1, "Ingredient", undefined],
+		[2, "Fresh basil", undefined],
+	])
+	expect(recipe?.steps[0]?.ingredientIndices).toEqual([0, 2])
+	expect(recipeSchema.parse(null)).toBeNull()
+})
+
+test("timers run only for trusted cook details; a legacy timer names itself from its step", () => {
+	const step = {
+		text: "Add the mince and brown it, stirring.",
+		timerMinutes: 8,
+		timers: [{ id: "t", label: "Brown", durationMinutes: 0 }],
+	}
+	const trusted = recipeSchema.parse({ _id: "r", steps: [step] })
+	expect(trusted?.steps[0]?.timers).toEqual([
+		{ id: "step-0-legacy", label: "Add the mince", minutes: 8 },
+	])
+	const review = recipeSchema.parse({ _id: "r", importReadiness: "needs_review", steps: [step] })
+	expect(review?.steps[0]?.timers).toEqual([])
+	expect(review?.importReadiness).toBe("needs_review")
+})
+
+test("nutrition, source and archive read as the page shows them", () => {
+	const recipe = recipeSchema.parse({
+		_id: "r",
+		nutritionSummary: {
+			perServing: { calories: 380.7, fatG: 0 },
+			confidence: "weird",
+			source: "imported",
+		},
+		source: { url: "https://example.com/a" },
+		sourceMeta: { platform: "youtube", embedUrl: "https://example.com/embed" },
+		deletedAt: 5,
+	})
+	expect(recipe?.nutrition).toMatchObject({
+		calories: 380,
+		fatG: 0,
+		confidence: "none",
+		source: "imported",
+	})
+	expect(recipe?.source).toEqual({
+		url: "https://example.com/a",
+		label: undefined,
+		platform: "youtube",
+		authorHandle: undefined,
+		embedUrl: "https://example.com/embed",
+	})
+	expect(recipe?.archivedAt).toBe(5)
+})
+
+test("cook logs keep readable rows and find a Library cook's feeling in its metadata", () => {
+	expect(
+		cookLogsSchema.parse({
+			events: [
+				{ _id: "a", eventType: "feedback", sentiment: "up", note: " Lovely " },
+				{ _id: "b", eventType: "manual", metadata: { sentiment: "down" } },
+				{ _id: "c", eventType: "manual", metadata: "odd" },
+				{ eventType: "manual" },
+			],
+		}),
+	).toEqual([
+		{ id: "a", eventType: "feedback", occurredAt: undefined, sentiment: "up", note: "Lovely" },
+		{ id: "b", eventType: "manual", occurredAt: undefined, sentiment: "down", note: undefined },
+		{ id: "c", eventType: "manual", occurredAt: undefined, sentiment: "none", note: undefined },
+	])
+	expect(cookLogsSchema.parse(null)).toEqual([])
+})
+
+test("pantry rows read by their warmest name", () => {
+	expect(
+		pantryEntriesSchema.parse({
+			items: [
+				{ name: "olive-oil", displayName: "Olive oil", ingredientId: "t1" },
+				{ name: "salt", ingredientVisual: { displayName: "Sea salt" } },
+				{ notAName: true },
+			],
+		}),
+	).toEqual([
+		{ name: "Olive oil", ingredientId: "t1" },
+		{ name: "Sea salt", ingredientId: undefined },
+	])
+})
