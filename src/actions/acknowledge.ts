@@ -37,11 +37,13 @@ export function acknowledgesSuccess(def: ActionDef, chatShowsIt: boolean): boole
 export function acknowledgement(
 	def: ActionDef,
 	result: ActionResult,
-	{ chatShowsIt }: { chatShowsIt: boolean },
+	{ chatShowsIt, failureInline = false }: { chatShowsIt: boolean; failureInline?: boolean },
 ): Ack | null {
 	const { operationId } = result
 	if (!result.ok) {
 		if (result.outcome === "not_sent" && result.code === "cancelled") return null
+		// The form already says it, in place.
+		if (failureInline) return null
 		return { kind: "failure", operationId, message: result.message }
 	}
 	if (!acknowledgesSuccess(def, chatShowsIt)) return null

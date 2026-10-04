@@ -3,7 +3,7 @@
 // import a mutation.
 import { createContext, type ReactNode, useCallback, useContext, useState } from "react"
 import type { ActionResult, ActionSource } from "./define"
-import type { Runner } from "./runner"
+import type { Runner, RunOptions } from "./runner"
 
 const RunnerContext = createContext<Runner | null>(null)
 
@@ -19,7 +19,7 @@ export function useRunner(): Runner {
 
 export type RunAction = (
 	input: unknown,
-	options?: { source?: ActionSource; signal?: AbortSignal },
+	options?: Pick<RunOptions, "signal" | "failureShown"> & { source?: ActionSource },
 ) => Promise<ActionResult>
 
 /**
@@ -36,6 +36,7 @@ export function useRunAction(name: string, source: ActionSource = "pointer") {
 				return await runner.run(name, input, {
 					source: options?.source ?? source,
 					signal: options?.signal,
+					failureShown: options?.failureShown,
 				})
 			} finally {
 				setInFlight((n) => n - 1)
