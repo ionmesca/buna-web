@@ -110,10 +110,22 @@
     "Something went wrong" with Reload otherwise. Its full page shares the boot pages' chunk; after
     a deploy that chunk is usually gone too, so the same words, mark and Reload are in the first
     load in plain parts (about 0.4 KB).
-  - Headroom is 1.9 KB. Next levers, largest first, not taken: `cn build` (the same package's
+  - Headroom then was 1.9 KB. Next levers, largest first, not taken then: `cn build` (the same package's
     build-time tables instead of compiling the merge config in the browser; an estimated 5 to 8 KB
     and a faster start, but class names built at runtime must be safelisted); a landing route
     preload (a small inline script in index.html that adds modulepreload links for the current
     URL's route chunks, so Plan's second wave starts with the first; it removes the waterfall, not
     bytes); the chat transport created on first use (about 1 KB). `LazyMotion` is no longer needed
     for the budget (motion is not in the first load) but would shrink Plan's and Cook's chunks.
+
+## Headroom (fix/first-load, from 964f574)
+
+- First load: **219.1 KB → 214.1 KB** gzip -9 (224,353 → 219,250 bytes), a **5.0 KB** saving.
+  The budget stays 220.0 KB; headroom is now **5.9 KB**.
+- The existing token generator compiles the full `cn` configuration, including every class group
+  and Buna's theme names, into `cn-tables.gen.ts`. The browser imports `cn/engine` and these tables;
+  the default configuration and compiler run only during generation. No subset or safelist is
+  involved, so runtime-built classes keep their rules. No UI, copy or interaction changes.
+- Existing token merge tests plus variant, arbitrary-value, important and conditional-input cases
+  pin the behavior. Generated drift checks keep the tables synchronized with the token inputs;
+  `check-dist` rejects `cn` config/compiler code in any shipped chunk.

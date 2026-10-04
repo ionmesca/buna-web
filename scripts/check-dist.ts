@@ -68,9 +68,12 @@ export function findDistViolations(
 				!/^assets\/(rolldown-runtime|preload-helper)-[\w-]+\.js$/.test(file.path)
 			)
 				flag("source-map-missing", "no source map; build.sourcemap must stay on.")
-			for (const source of sourcesOf(file.path))
+			for (const source of sourcesOf(file.path)) {
 				if (NOT_SHIPPED.test(source))
 					flag("test-code-shipped", `${source} is in a production chunk.`)
+				if (/node_modules\/cn\/dist\/(config|compiler)(2)?\.[cm]?js$/.test(source))
+					flag("cn-compiler-shipped", `${source} belongs in token generation, not the browser.`)
+			}
 			if (mapOf(file.path).sourcesContent?.some((content) => content))
 				flag(
 					"source-content-shipped",

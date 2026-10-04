@@ -19,6 +19,26 @@ const roles = names("text")
 const pairs = (list: string[]) => list.slice(1).map((b, i) => [list[i] as string, b] as const)
 
 describe("cn knows the Buna tokens", () => {
+	it.each([
+		["hover:p-xl hover:p-sm", "hover:p-sm"],
+		["md:rounded-card md:rounded-capsule", "md:rounded-capsule"],
+		["p-2 px-4 p-[13px]", "p-[13px]"],
+		["text-[length:13px] text-label-primary", "text-[length:13px] text-label-primary"],
+		["text-body/6 leading-8", "text-body/6 leading-8"],
+		["p-2! p-4! p-6", "p-4! p-6"],
+		["mask-type-alpha mask-type-luminance", "mask-type-luminance"],
+		["custom-one custom-two", "custom-one custom-two"],
+	])("full compiled rules preserve %s", (input, expected) => {
+		expect(cn(input)).toBe(expected)
+	})
+
+	it("merges runtime-built values and nested conditional inputs", () => {
+		const amount = 37
+		expect(cn("p-xl", [false, `p-[${amount}px]`], { "rounded-card": true })).toBe(
+			"p-[37px] rounded-card",
+		)
+	})
+
 	it("found the namespaces it checks", () => {
 		expect(roles).toContain("row-title")
 		expect(names("shadow")).toContain("hairline")

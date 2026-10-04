@@ -2,22 +2,11 @@
 // rules read `text-row-title` as a colour, so `text-row-title text-label-primary` lost the type role,
 // and never merged `p-xl` with `p-lg` or `rounded-capsule` with `rounded-chip`. The names come from
 // the generated tokens, so a new token merges correctly without touching this file.
-import { createCn } from "cn/config"
-import { themeNames } from "./tokens/tokens.gen"
+import { createCn } from "cn/engine"
+import tables from "./cn-tables.gen"
 
-export const cn = createCn({
-	extend: {
-		theme: {
-			text: [...themeNames.text],
-			spacing: [...themeNames.spacing],
-			radius: [...themeNames.radius],
-			shadow: [...themeNames.shadow],
-			ease: [...themeNames.ease],
-			leading: [...themeNames.leading],
-			animate: [...themeNames.animate],
-		},
-	},
-})
+// Compile the full config during generation, so the browser needs only the merge engine.
+export const cn = createCn(tables)
 
 /** Base UI parts also accept a state function as `className`; Buna wrappers take a plain string so
  *  the token classes always merge. */
