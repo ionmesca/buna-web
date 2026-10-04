@@ -3,24 +3,24 @@
 // dims (black 22%), the panel rises above the bar, and the bar becomes the Ask field with a ✕ where
 // the + was. Tiles come from the registry (actions that declare a `plusTile` for this room); number
 // keys 1 to 4 pick them while single-letter shortcuts are on. Opened from the keyboard or the
-// palette, it appears at once.
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
+// palette, it appears at once. The popover (PlusDesktop.tsx) and the phone's sheet (PlusMobile.tsx)
+// load after first paint (after-paint.ts); until then the sidebar shows the same + button, and a
+// tap on it loads and opens the popover.
 import { useLocation } from "@tanstack/react-router"
-import { type ComponentProps, type KeyboardEvent, useRef } from "react"
+import type { ComponentProps, KeyboardEvent } from "react"
 import { type ActionDef, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
-import { type PlusAction, PlusPanel } from "@/design-system/components/PlusTile"
+import type { PlusAction } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { shellPreferences } from "./preferences"
 import { placeOf, plusTilesFor } from "./rooms"
 import { useShellSlots } from "./slots-context"
-import { shellUi, useShellUi } from "./ui-store"
-import { HOLDABLE, usePlusPress } from "./usePlusPress"
+import { shellUi } from "./ui-store"
+import { HOLDABLE, type PlusPress } from "./usePlusPress"
 
-function usePlus() {
+export function usePlus() {
 	const runner = useRunner()
 	const screen = useScreenContextStore()
 	const place = placeOf(useLocation({ select: (l) => l.pathname }))
@@ -53,7 +53,7 @@ function usePlus() {
 }
 
 /** `inBar`: the phone's bar is the field's capsule already, so the field draws no capsule of its own. */
-function AskField({ inBar = false }: { inBar?: boolean }) {
+export function AskField({ inBar = false }: { inBar?: boolean }) {
 	const { PlusAskField } = useShellSlots()
 	const runner = useRunner()
 	if (PlusAskField) return <PlusAskField inBar={inBar} onSubmitted={() => shellUi.close("plus")} />
@@ -75,7 +75,7 @@ function AskField({ inBar = false }: { inBar?: boolean }) {
 	)
 }
 
-function Heading({
+export function Heading({
 	title,
 	headingRef,
 }: {
@@ -89,7 +89,7 @@ function Heading({
 	)
 }
 
-const PANEL_MOTION = [
+export const PANEL_MOTION = [
 	"transition-[opacity,scale,translate] duration-(--dur-snappy-expand) ease-snappy",
 	"data-starting-style:translate-y-(--rise-md) data-starting-style:scale-(--press-scale) data-starting-style:opacity-0",
 	"data-ending-style:scale-(--press-scale-chrome) data-ending-style:opacity-0 data-ending-style:duration-(--dur-press) data-ending-style:ease-out",
@@ -99,7 +99,7 @@ const PANEL_MOTION = [
 
 /** The sidebar +: the chrome's icon button, or Voice's face while a call is live. Open shows as
  *  the chrome's selected wash; the + glyph stays (its Fill art is a square). */
-function DesktopTrigger({
+export function DesktopTrigger({
 	live,
 	label,
 	className,
@@ -137,93 +137,17 @@ function DesktopTrigger({
 	)
 }
 
-/** Desktop: the sidebar + and its popover. The trigger's press goes through usePlusPress: a tap
- *  opens the popover (Chat while a call is live), a held press talks to Buna and opens nothing. */
-export function PlusDesktop() {
-	const ui = useShellUi()
-	const press = usePlusPress()
-	const heading = useRef<HTMLHeadingElement>(null)
-	const { title, doors, onKeyDown } = usePlus()
+/** The sidebar + before its popover has loaded: the same button and the same press, so a tap or a
+ *  hold works at once (a tap opens the + sheet, which loads the popover). */
+export function PlusDesktopPlaceholder({ press }: { press: PlusPress }) {
 	return (
-		<PopoverPrimitive.Root
-			open={ui.plus}
-			onOpenChange={(open, details) => {
-				if (!open) return shellUi.close("plus")
-				press.click({ detail: (details.event as UIEvent).detail ?? 0 })
-			}}
-		>
-			<PopoverPrimitive.Trigger
-				{...press.handlers}
-				render={(props) => <DesktopTrigger {...props} live={press.live} label={press.label} />}
-			/>
-			<PopoverPrimitive.Portal>
-				<PopoverPrimitive.Positioner side="bottom" align="start" sideOffset={8} className="z-50">
-					<PopoverPrimitive.Popup
-						initialFocus={heading}
-						onKeyDown={onKeyDown}
-						aria-label={title}
-						data-instant={ui.instant ? "" : undefined}
-						data-shell="plus"
-						className={cn(
-							"flex w-[22.5rem] flex-col gap-sm rounded-panel bg-background p-sm outline-none",
-							"shadow-[var(--shadow-hairline),var(--shadow-pop)] origin-(--transform-origin)",
-							PANEL_MOTION,
-						)}
-					>
-						<Heading title={title} headingRef={heading} />
-						{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
-						<AskField />
-					</PopoverPrimitive.Popup>
-				</PopoverPrimitive.Positioner>
-			</PopoverPrimitive.Portal>
-		</PopoverPrimitive.Root>
-	)
-}
-
-/** Phone: the panel over the dimmed page and the Ask bar where the tabs were. */
-export function PlusMobile() {
-	const ui = useShellUi()
-	const heading = useRef<HTMLHeadingElement>(null)
-	const { title, doors, onKeyDown } = usePlus()
-	return (
-		<DialogPrimitive.Root
-			open={ui.plus}
-			onOpenChange={(open) => {
-				if (!open) shellUi.close("plus")
-			}}
-		>
-			<DialogPrimitive.Portal>
-				<DialogPrimitive.Backdrop
-					data-instant={ui.instant ? "" : undefined}
-					className="fixed inset-0 z-40 bg-overlay-scrim transition-opacity duration-(--dur-press) ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:duration-0"
-				/>
-				<DialogPrimitive.Popup
-					initialFocus={heading}
-					onKeyDown={onKeyDown}
-					aria-label={title}
-					data-instant={ui.instant ? "" : undefined}
-					data-shell="plus"
-					className={cn(
-						"fixed inset-x-(--chrome-edge-inset) z-50 flex flex-col gap-(--chrome-stack-gap) outline-none",
-						"bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] origin-bottom-right",
-						PANEL_MOTION,
-					)}
-				>
-					<Heading title={title} headingRef={heading} />
-					{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
-					<div className="flex items-center gap-(--chrome-gap)">
-						<div className="material-chrome flex min-h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]">
-							<AskField inBar />
-						</div>
-						<DialogPrimitive.Close
-							aria-label="Close"
-							className="material-chrome grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"
-						>
-							<Icon name="close" size="lg" />
-						</DialogPrimitive.Close>
-					</div>
-				</DialogPrimitive.Popup>
-			</DialogPrimitive.Portal>
-		</DialogPrimitive.Root>
+		<DesktopTrigger
+			{...press.handlers}
+			onClick={(event) => press.click(event)}
+			aria-haspopup="dialog"
+			aria-expanded={false}
+			live={press.live}
+			label={press.label}
+		/>
 	)
 }

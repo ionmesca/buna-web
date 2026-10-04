@@ -9,11 +9,13 @@ import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { PlusDesktop } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { NavLink } from "./NavLink"
-import { PlusDesktop } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
+import { useShellUi } from "./ui-store"
+import { usePlusPress } from "./usePlusPress"
 
 const ITEM = cn(
 	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
@@ -92,6 +94,8 @@ function Me() {
 
 function ProductRow() {
 	const palette = useRunAction("open_palette")
+	const ui = useShellUi()
+	const press = usePlusPress()
 	return (
 		<div className="flex items-center gap-xs">
 			<NavLink
@@ -110,7 +114,7 @@ function ProductRow() {
 				size="desktop"
 				onClick={() => void palette.run({})}
 			/>
-			<PlusDesktop />
+			<PlusDesktop when={ui.plus} press={press} />
 		</div>
 	)
 }

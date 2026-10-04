@@ -6,9 +6,9 @@ import { useLocation } from "@tanstack/react-router"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { PlusMobile } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { NavLink } from "./NavLink"
-import { PlusMobile } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { useShellUi } from "./ui-store"
@@ -122,7 +122,7 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 			>
 				{VoiceFace && plus.live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
 			</button>
-			<PlusMobile />
+			<PlusMobile when={ui.plus} />
 		</div>
 	)
 }
