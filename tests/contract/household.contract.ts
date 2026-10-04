@@ -136,7 +136,8 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 
 	test("a token's value comes back once and never in the list; revoke removes it", async () => {
 		const label = `Contract ${Date.now()}`
-		const created = await run("create_token", { label, access: "readonly" })
+		const mine = await household()
+		const created = await run("create_token", { householdId: mine?.id, label, access: "readonly" })
 		if (!created.ok) throw new Error(created.message)
 		const { token, tokenId } = created.data as { token: string; tokenId: string }
 		const raw = await client.query(api.bearerAuth.listMyTokens, {})

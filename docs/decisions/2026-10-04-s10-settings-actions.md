@@ -53,8 +53,12 @@
   raised them, and the handler acts on exactly that id. The Leave confirm names the household only
   when the screen shows that same id ("this household" otherwise). Audit of the rest:
   `revoke_invite` and `revoke_token` are bound to their token; `delete_account` is account-wide;
-  `invite_member`, `create_token` and `export_data` are not destructive and act on the current
-  household at run time, which is the one their screen shows (it follows a switch live).
+  `invite_member` and `export_data` are not destructive and run on the click itself, with nothing
+  open in between, so they act on the current household at run time (the one their screen shows).
+  `create_token` does take `householdId` (whole-app review): its form stays open while the person
+  types, so the household is fixed when the form opens, named in it ("For Ana's Kitchen"), and
+  submitted with it. A switch in another tab meanwhile no longer hands the token to the other
+  household.
 - Consequence: `leave_household` now needs input, so the palette no longer lists it (it lists only
   actions that need none). Make default keeps keyboard focus (the new Default label takes it) and
   says the switch in a status region. That focus is used once and dropped as soon as focus moves

@@ -242,9 +242,31 @@ async function switchElsewhere(
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 
 describe("connected apps", () => {
+	test("a token is made for the household its form named, even after a switch in another tab", async () => {
+		const { world, screen } = await open("connected-apps", {
+			before: (w) =>
+				w.fake.db.insert("householdMembers", {
+					householdId: w.settings.otherHouseholdId,
+					userId: w.seeded.userIds.ana,
+					role: "member",
+				}),
+		})
+		await screen.getByRole("button", { name: "Create manual token" }).click()
+		await page.getByLabelText("Name").fill("Home dashboard")
+		await world.fake.client.mutation(api.householdMembers.setDefaultHousehold, {
+			householdId: world.settings.otherHouseholdId,
+		})
+		await page.getByRole("button", { name: "Create token" }).click()
+		await expect.element(page.getByText("Manual token created")).toBeVisible()
+		const made = world.fake.db.all("bearerTokens").filter((row) => row.label === "Home dashboard")
+		expect(made.map((row) => row.householdId)).toEqual([world.seeded.householdId])
+	})
+
 	test("a manual token is copied once and never shown in full; revoking asks first", async () => {
 		const { screen } = await open("connected-apps")
 		await screen.getByRole("button", { name: "Create manual token" }).click()
+		// The form names the household the token will open, fixed when it opened.
+		await expect.element(page.getByText("For Ana's Kitchen")).toBeVisible()
 		await page.getByLabelText("Name").fill("Home dashboard")
 		await page.getByRole("button", { name: "Create token" }).click()
 		await expect.element(page.getByText("Manual token created")).toBeVisible()
