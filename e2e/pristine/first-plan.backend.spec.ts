@@ -105,6 +105,8 @@ test("an empty instance: bring three recipes, then plan the next three days", as
 	pristine,
 }) => {
 	const session = await claimAndSignIn(pristine)
+	// The three days, fixed once so a run that crosses midnight UTC still compares like with like.
+	const days = [0, 1, 2].map((offset) => utcDate(offset))
 	expect(await session.query("selfHost:instanceStatus")).toEqual({
 		claimed: true,
 		isInstanceOwner: true,
@@ -115,7 +117,7 @@ test("an empty instance: bring three recipes, then plan the next three days", as
 	const empty = await session.mutation<Turn>("agent/onboarding:submitStructuredTurn", {
 		headcount: 3,
 		horizonDays: 3,
-		fromDate: utcDate(0),
+		fromDate: days[0],
 	})
 	expect(empty.results).toEqual([])
 	const preflight = await session.query<{ webSearch: { configured: boolean } }>(
@@ -138,12 +140,12 @@ test("an empty instance: bring three recipes, then plan the next three days", as
 	const turn = await session.mutation<Turn>("agent/onboarding:submitStructuredTurn", {
 		headcount: 3,
 		horizonDays: 3,
-		fromDate: utcDate(0),
+		fromDate: days[0],
 	})
 	expect(Object.fromEntries(turn.results.map((card) => [card.title, card.recipeId]))).toEqual(
 		imported,
 	)
-	expect(turn.results.map((card) => card.date).sort()).toEqual([0, 1, 2].map(utcDate))
+	expect(turn.results.map((card) => card.date).sort()).toEqual(days)
 
 	await acceptAll(session, turn.results)
 	await expectPlanned(session, turn.results)

@@ -62,9 +62,16 @@ async function signInThroughTheApp(baseURL: string) {
 		await page.getByLabel(/^password/i).fill(TEST_OWNER.password)
 		await page.getByRole("button", { name: /sign in/i }).click()
 		await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 20_000 })
+		// The web auth client (Better Auth cross-domain) keeps its cookies in localStorage under
+		// `<prefix>_cookie`; a signed-in browser has a session token there (signed out: "{}").
 		const state = await page.context().storageState({ path: OWNER_STATE })
 		const holdsSession =
-			state.cookies.length > 0 || state.origins.some((origin) => origin.localStorage.length > 0)
+			state.cookies.some((cookie) => cookie.name.includes("session_token")) ||
+			state.origins.some((origin) =>
+				origin.localStorage.some(
+					(item) => item.name.endsWith("_cookie") && item.value.includes("session_token"),
+				),
+			)
 		if (!holdsSession) throw new Error("global-setup: signed in, but the browser holds no session")
 	} finally {
 		await browser.close()
