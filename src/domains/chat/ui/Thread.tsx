@@ -90,6 +90,8 @@ export function Thread({
 }) {
 	const scroller = useRef<HTMLDivElement>(null)
 	const pinned = useRef(true)
+	/** The scroller's height when the observer last answered a resize. */
+	const seenHeight = useRef(0)
 	const announcement = useAnnouncement(rows)
 	// The phone room scrolls the page itself; the panel, the sheet and the desktop room scroll here.
 	const target = (): HTMLElement | null =>
@@ -117,6 +119,7 @@ export function Thread({
 		const observer = new ResizeObserver(() => {
 			const el = target()
 			if (el && pinned.current) el.scrollTop = el.scrollHeight
+			seenHeight.current = scroller.current?.clientHeight ?? 0
 		})
 		observer.observe(watched)
 		return () => observer.disconnect()
@@ -127,6 +130,9 @@ export function Thread({
 			onScroll={(event) => {
 				if (scroll === "page") return
 				const el = event.currentTarget
+				// Chrome reports a scroll when the scroller shrinks, before the observer runs: that is
+				// the stack growing, not the reader leaving the end, so the observer answers it.
+				if (seenHeight.current !== 0 && el.clientHeight !== seenHeight.current) return
 				pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
 			}}
 			className={cn(
