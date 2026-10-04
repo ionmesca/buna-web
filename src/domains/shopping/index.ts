@@ -5,7 +5,23 @@
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
  * Owner: S4. Words: CONTEXT.md.
  */
-import { toggleShoppingItem } from "./actions"
+import * as actions from "./actions"
 
 /** Every Shopping action, for the catalogue (src/app/catalog.ts). */
-export const shoppingActions = [toggleShoppingItem] as const
+export const shoppingActions = [
+	actions.toggleShoppingItem,
+	actions.addShoppingItem,
+	actions.deleteShoppingItem,
+	actions.clearCheckedShoppingItems,
+	actions.clearCheckedItems,
+	actions.checkShoppingItems,
+	actions.removeShoppingItems,
+	actions.setShoppingGrouping,
+	actions.pantryOut,
+	actions.addPantryItems,
+	actions.updatePantryItem,
+	actions.removePantryItem,
+	actions.openAddItem,
+	actions.openAddPantry,
+	actions.openFromRecipe,
+] as const
