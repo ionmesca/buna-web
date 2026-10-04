@@ -77,8 +77,9 @@
     imported. It's still here to try again."); the rest import as before. A link whose answer was
     lost on the way back (outcome `unknown`) may already be in, so it is not offered again as a
     refusal: the notice lists it under "We lost the answer for 1 link, so it may have been
-    imported. Check Imports before you try it again." with an Open Imports link, and the field
-    keeps only the confirmed refusals.
+    imported. Check Imports before you try it again.", and the field keeps only the confirmed
+    refusals. Its Open Imports link shows only once no refusal waits in the field, because
+    following it closes the sheet and would drop them.
 16. **Back never drops review edits silently** (release review 2, P2), on `/library` and
     `/library/imports` alike (`libraryScreens.useReviewLeaveGuard`). While an edited review is
     open, Back, Forward or a link away is blocked at once and the editor asks its own "Discard

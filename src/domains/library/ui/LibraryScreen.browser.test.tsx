@@ -225,6 +225,15 @@ describe("Library", () => {
 		const lost = screen.getByRole("listitem").filter({ hasText: "example.com/recipes/green-curry" })
 		await expect.element(lost).toBeVisible()
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs + 2)
+		// No way off the sheet while a refused link waits in the field: leaving would drop it.
+		expect(screen.getByRole("link", { name: "Open Imports" }).query()).toBeNull()
+
+		// With nothing left to try again, a lost answer points straight to Imports.
+		await userEvent.clear(links)
+		await userEvent.type(links, "https://www.example.com/recipes/laksa")
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect.element(links).toHaveValue("")
 		await screen.getByRole("link", { name: "Open Imports" }).click()
 		expect(app.navigations).toEqual(["/library/imports"])
 	})

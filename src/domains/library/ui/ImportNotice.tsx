@@ -35,8 +35,11 @@ function RejectedLinks({ links }: { links: RejectedLink[] }) {
 	)
 }
 
-/** Links sent whose answer never came back: they may be in, so check before sending again. */
-function UnsureLinks({ links }: { links: string[] }) {
+/**
+ * Links sent whose answer never came back: they may be in, so check before sending again. The way
+ * to Imports shows only when no refused link waits in the field, since leaving would drop it.
+ */
+function UnsureLinks({ links, linkOut }: { links: string[]; linkOut: boolean }) {
 	if (links.length === 0) return null
 	return (
 		<>
@@ -52,13 +55,15 @@ function UnsureLinks({ links }: { links: string[] }) {
 					</li>
 				))}
 			</ul>
-			<ActionLink
-				href="/library/imports"
-				action="open_imports"
-				className="self-start text-subtitle-strong underline"
-			>
-				Open Imports
-			</ActionLink>
+			{linkOut ? (
+				<ActionLink
+					href="/library/imports"
+					action="open_imports"
+					className="self-start text-subtitle-strong underline"
+				>
+					Open Imports
+				</ActionLink>
+			) : null}
 		</>
 	)
 }
@@ -81,7 +86,7 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 		return (
 			<div role="alert" className="flex flex-col gap-sm px-xs">
 				<RejectedLinks links={notice.rejected} />
-				<UnsureLinks links={notice.unsure} />
+				<UnsureLinks links={notice.unsure} linkOut={notice.rejected.length === 0} />
 			</div>
 		)
 	if (notice.kind === "household")
