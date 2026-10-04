@@ -92,6 +92,10 @@ describe("Library", () => {
 	test("a card's menu files it into a collection and archives it, with Undo", async () => {
 		const { screen } = await open()
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		// The sheet covers the card, so it names the recipe it acts on.
+		await expect
+			.element(screen.getByRole("dialog", { name: "Recipe actions" }))
+			.toHaveAccessibleDescription("Greek salad")
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
 		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()

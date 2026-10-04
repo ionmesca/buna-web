@@ -59,6 +59,7 @@ export function RecipeMenu({
 	return (
 		<OneRecipeMenu
 			context={{ recipeId, from: "library", ...context }}
+			title={title}
 			desktop={desktop}
 			trigger={
 				<button type="button" aria-label={`Recipe actions, ${title}`} className={TRIGGER[on]}>
