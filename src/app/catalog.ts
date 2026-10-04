@@ -5,8 +5,15 @@
 import { createRegistry, undoRun } from "@/actions"
 import { planActions } from "@/domains/plan"
 import { shoppingActions } from "@/domains/shopping"
+import { voiceActions } from "@/domains/voice"
 import { shellActions } from "@/shell/actions"
 
-export const catalog = [undoRun, ...shellActions, ...planActions, ...shoppingActions] as const
+export const catalog = [
+	undoRun,
+	...shellActions,
+	...planActions,
+	...shoppingActions,
+	...voiceActions,
+] as const
 
 export const registry = createRegistry(catalog)
