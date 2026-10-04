@@ -49,10 +49,13 @@ function SeatControl({
 	seats,
 	seat,
 	onSeat,
+	me,
 }: {
 	seats: string[]
 	seat: string
 	onSeat: (seat: string) => void
+	/** The owner's name: the You seat shows their initial, as their row above does. */
+	me?: string
 }) {
 	const group = useId()
 	return (
@@ -80,7 +83,9 @@ function SeatControl({
 								onChange={() => onSeat(name)}
 								className="sr-only"
 							/>
-							{name === EVERYONE ? null : <Monogram name={name} size={22} />}
+							{name === EVERYONE ? null : (
+								<Monogram name={name === "You" && me ? me : name} size={22} />
+							)}
 							{name}
 						</label>
 					)
@@ -140,9 +145,11 @@ export interface KeepOffProps {
 	seats: string[]
 	picks: KeepOffPick[]
 	onPicks: (picks: KeepOffPick[]) => void
+	/** The signed-in owner's name, for the You seat's initial. */
+	me?: string
 }
 
-export function KeepOff({ seats, picks, onPicks }: KeepOffProps) {
+export function KeepOff({ seats, picks, onPicks, me }: KeepOffProps) {
 	const [seat, setSeat] = useState(EVERYONE)
 	const [moreOpen, setMoreOpen] = useState(false)
 	const [typing, setTyping] = useState(false)
@@ -156,7 +163,7 @@ export function KeepOff({ seats, picks, onPicks }: KeepOffProps) {
 				<span className="text-body text-label-secondary">Optional</span>
 			</div>
 			<div className="mt-md">
-				<SeatControl seats={seats} seat={current} onSeat={setSeat} />
+				<SeatControl seats={seats} seat={current} onSeat={setSeat} me={me} />
 			</div>
 			<p className="mt-md text-body text-label-secondary">{seatHelp(current)}</p>
 			<div className="mt-md flex flex-wrap gap-sm">

@@ -93,7 +93,7 @@ export function CookingStep({
 					<PersonRow key={seatName(person)} person={person} picks={picks} me={me} />
 				))}
 			</ul>
-			<KeepOff seats={people.map(seatName)} picks={picks} onPicks={onPicks} />
+			<KeepOff seats={people.map(seatName)} picks={picks} onPicks={onPicks} me={me} />
 		</Frame>
 	)
 }
