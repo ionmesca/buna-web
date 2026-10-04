@@ -33,10 +33,20 @@ const conversation = () => page.getByRole("list", { name: "Conversation" })
 const said = (text: string) =>
 	conversation().getByText(new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
 
+/** Lets entrances and colour changes land (the dots and the caret loop forever, so not those). */
+const settledMotion = () =>
+	Promise.all(
+		document
+			.getAnimations()
+			.filter((a) => a.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+			.map((a) => a.finished.catch(() => undefined)),
+	)
+
 async function shot(name: string) {
 	if (!SHOTS) return
 	for (const theme of ["light", "dark"] as const) {
 		document.documentElement.dataset.theme = theme
+		await settledMotion()
 		await page.screenshot({ path: `${SHOTS}/component-${name}-${theme}.png` })
 	}
 	document.documentElement.dataset.theme = "light"
