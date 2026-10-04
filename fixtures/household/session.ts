@@ -2,7 +2,7 @@
 // backend sees as signed in (the `fakeSession` row), fake auth over the accounts the fake backend
 // made, and test-local fakes for the reads Session uses but other packages own (docs/owners.md).
 // Test values only (reserved example domain), never a real account.
-import type { AuthPort } from "../../src/backend"
+import type { AuthPort } from "../../src/backend/auth"
 import type { FakeContext, FakeDb, FakeHandlers } from "../../src/backend/fake"
 import { createFakeAuth, type FakeAuthUser } from "../../src/backend/fake/fakeAuth"
 import { HOUSEHOLD, type SeededHousehold } from "./index"
