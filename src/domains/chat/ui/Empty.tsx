@@ -31,7 +31,7 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 	// place of the teaching line when there are any (never both, never the line for a blink first).
 	const teach = signals.status !== "loading" && nudges.length === 0
 	return (
-		<div className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
+		<div data-chat-empty className="flex flex-1 flex-col items-center justify-center gap-xl py-xl">
 			<div className="flex flex-col items-center gap-sm px-xl text-center">
 				{/* Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font. */}
 				<span className="text-[calc(32px/1.3)] text-label-secondary">
