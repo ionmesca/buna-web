@@ -1,9 +1,12 @@
 // The Groceries tab's body: the list in its state (skeleton after the grace, failure with Retry,
 // the taught empty, or the sections), then "Already in your pantry". Below a 780 px main column the
 // panel closes the list; at 780 and wider it rides a sticky right rail (the prototype's shop-rail).
+// A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
 import { useId } from "react"
 import type { Loadable } from "@/backend"
 import { cn } from "@/design-system/cn"
+import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
+import { useReceiptStrip } from "@/domains/chat"
 import type { UnitsLens } from "@/domains/measure"
 import { type GroceryList as List, usePantryExclusions } from "../data"
 import type { Grouping, Section } from "../rules"
@@ -25,6 +28,7 @@ export function GroceriesBody({
 	lens: UnitsLens
 	onOpenSection(section: Section): void
 }) {
+	const strip = useReceiptStrip("shopping")
 	const exclusions = usePantryExclusions()
 	const notice = usePantryNotice(exclusions)
 	const id = useId()
@@ -48,6 +52,11 @@ export function GroceriesBody({
 	return (
 		<div className={cn(notice.visible && RAIL)}>
 			<div className="min-w-0 pb-xl">
+				{strip ? (
+					<div className="px-lg pt-xs pb-sm">
+						<ReceiptStrip key={strip.id} {...strip} />
+					</div>
+				) : null}
 				{list.data.lines.length ? (
 					<GroceryList
 						list={list.data}
