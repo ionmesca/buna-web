@@ -46,7 +46,8 @@
     `useImportJob`; the status label is the card's business.
 12. **Activity** (`/library/activity`, native `ActivityListView`): reached from a history button in
     the Library's header (native's top-bar Activity). `activityFeed:getHouseholdActivity`, 50 a
-    page, Load more on request (never automatic), day groups (Today, Yesterday, weekday, date),
+    page, Load more on request (it skips ahead by itself only past up to three pages with nothing
+   readable, as native does), day groups (Today, Yesterday, weekday, date),
     "actor · 5 min ago", a quiet reason line, and Restore only on a deleted collection the feed
     marks restorable (it undoes the deleting run when the row names one, else
     `restore_collection`). Actors show as the feed names them (`system`, `e2e-seed` on the lane),
@@ -62,6 +63,13 @@
   row is proven only on the fake backend.
 - Photo and PDF imports, "Remove from Imports" and a server-side search remain follow-ups (core
   doc).
+
+## Declined from review
+
+- Astra's second review (P3) asked for a test that fails only the Library's second page at the
+  backend seam. The fake's `failQuery` fails every run of a query, so it cannot fail page two
+  alone; the "Couldn't load the rest of your library" Retry is covered by a component test
+  instead. A per-page failure switch belongs to the fake backend's owner, not to S5.
 
 ## Consequence
 
