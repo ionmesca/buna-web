@@ -12,15 +12,93 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router"
 import { useEffect } from "react"
-import { expect, test } from "vitest"
+import { afterEach, expect, test } from "vitest"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
 import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
+import { PlusAskField } from "@/domains/chat"
+import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
 import { shellActions } from "./actions"
+import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
+import { shellUi } from "./ui-store"
+
+afterEach(async () => {
+	shellUi.reset()
+	document.documentElement.removeAttribute("data-theme")
+	await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+	await page.viewport(414, 896)
+})
+
+async function phoneShell(theme: "light" | "dark") {
+	await page.viewport(390, 844)
+	document.documentElement.dataset.theme = theme
+	const world = chatWorld({ seed: false })
+	const root = createRootRoute({
+		component: () => (
+			<ShellSlotsProvider slots={{ SessionGate: PassThroughGate, PlusAskField }}>
+				<AppShell>
+					<h1>Plan</h1>
+				</AppShell>
+			</ShellSlotsProvider>
+		),
+	})
+	const plan = createRoute({ getParentRoute: () => root, path: "/plan" })
+	const router = createRouter({
+		routeTree: root.addChildren([plan]),
+		history: createMemoryHistory({ initialEntries: ["/plan"] }),
+	})
+	const view = await render(world.wrap(<RouterProvider router={router} />))
+	await expect.element(view.getByRole("navigation", { name: "Rooms" })).toBeVisible()
+	return view
+}
+
+for (const theme of ["light", "dark"] as const) {
+	test(`the phone Ask field shows its focus line when focused (${theme})`, async () => {
+		const view = await phoneShell(theme)
+		shellUi.open("plus", true)
+		const field = view.getByRole("textbox", { name: "Ask Buna" })
+		await expect.element(field).toBeVisible()
+		const bar = field.element().closest(".material-chrome")
+		if (!bar) throw new Error("Ask field has no capsule")
+		const shadow = () => getComputedStyle(bar).boxShadow
+		expect(shadow()).not.toContain("1.5px")
+		await userEvent.click(field)
+		await expect.element(field).toHaveFocus()
+		expect(shadow()).toContain("1.5px")
+		expect(shadow()).toContain("inset")
+		await userEvent.keyboard("{Tab}")
+		expect(shadow()).not.toContain("1.5px")
+	})
+
+	test(`the phone tab capsule and gaps go solid under reduced transparency (${theme})`, async () => {
+		const view = await phoneShell(theme)
+		const tabs = view.getByRole("navigation", { name: "Rooms" }).element()
+		const plus = view.getByRole("button", { name: "Add or ask" }).element()
+		const edge = document.querySelector("[data-shell='edge-dissolve']")
+		if (!edge) throw new Error("No edge dissolve")
+		expect(getComputedStyle(tabs).backdropFilter).not.toBe("none")
+		expect(getComputedStyle(edge).backgroundImage).not.toContain("transparent 0px")
+		await cdp().send("Emulation.setEmulatedMedia", {
+			features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
+		})
+		expect(window.matchMedia("(prefers-reduced-transparency: reduce)").matches).toBe(true)
+		for (const capsule of [tabs, plus]) {
+			const style = getComputedStyle(capsule)
+			expect(style.backdropFilter).toBe("none")
+			expect(style.backgroundColor).toBe(
+				theme === "light" ? "rgb(255, 255, 255)" : "rgb(46, 41, 32)",
+			)
+		}
+		// The solid ground reaches 64 px: the bar's 8 px inset plus its 56 px height,
+		// including the space between the tabs and the detached + circle.
+		expect(getComputedStyle(edge).backgroundImage).toMatch(/64px, .* 0px\)$/)
+	})
+}
 
 test("leaving a cover keeps it drawn once, unframed, until the next page is ready", async () => {
 	const fake = createFakeBackend()

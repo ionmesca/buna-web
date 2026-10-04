@@ -4,10 +4,12 @@
 // source "palette".
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { Command } from "cmdk"
-import { useMemo, useRef, useState } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { paletteItems, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { Icon } from "@/design-system/icons/Icon"
+import { useChatStore } from "@/domains/chat"
+import { useVoiceStatus } from "@/domains/voice"
 import { Kbd } from "./Kbd"
 import { paletteGroups } from "./keys"
 import { takeEarlyQuery, takeEarlyReturn } from "./PaletteEarly"
@@ -18,9 +20,13 @@ const SELF = "open_palette"
 function Results({ query }: { query: string }) {
 	const runner = useRunner()
 	const screen = useScreenContextStore()
-	const items = useMemo(
-		() => paletteItems(runner.registry, { screen, query }).filter((item) => item.name !== SELF),
-		[runner, screen, query],
+	// Availability reads these same live stores. Re-evaluate while the palette is open, even
+	// when the person leaves the query alone as a reply finishes or a call changes state.
+	const chat = useChatStore()
+	useSyncExternalStore(chat.subscribe, chat.read, chat.read)
+	useVoiceStatus()
+	const items = paletteItems(runner.registry, { screen, query }).filter(
+		(item) => item.name !== SELF,
 	)
 	const groups = paletteGroups(items)
 	const pick = (name: string) => {
