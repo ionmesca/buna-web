@@ -26,7 +26,9 @@ function useShortcuts(on: boolean) {
 		if (!on) return
 		return installShortcuts(window, {
 			table: shortcutTable(runner.registry),
-			enabled: () => shellPreferences.get().singleKeys,
+			// While the palette is up a letter is a search, even in the instant before its field
+			// takes focus (a fast "⌘K lib" must not leave for Library on the "l").
+			enabled: () => shellPreferences.get().singleKeys && !shellUi.get().palette,
 			desktop: () => currentFrame() === "desktop",
 			activeScopes: () => GLOBAL,
 			run: (name) => void runner.run(name, {}, { source: "keyboard" }),
