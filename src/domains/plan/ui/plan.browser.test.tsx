@@ -414,3 +414,30 @@ test("opened with a recipe, the add-meal sheet asks only when, and Add to plan p
 		)
 		.toBeVisible()
 })
+
+test("I cooked it already on a meal's Read page cooks only the dish it shows: a swap that lands first is refused", async () => {
+	await page.viewport(1440, 900)
+	const { fake, plan } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
+		readBeside: true,
+	})
+	const pane = page.getByRole("article")
+	await pane.getByRole("button", { name: "Recipe actions" }).click()
+	const release = fake.hold()
+	await page.getByRole("menuitem", { name: "I cooked it already" }).click()
+	// Another member swaps tonight's soup for the salmon before this write lands.
+	const before = fake.db.get(plan.slots.todayDinner)
+	const [dish] = (before?.dishes ?? []) as Array<{ dishId: string; recipeId: string }>
+	fake.db.patch(plan.slots.todayDinner, {
+		dishes: [{ ...dish, recipeId: plan.recipes.salmon }],
+		recipeId: plan.recipes.salmon,
+		updatedAt: Date.now() + 1000,
+	})
+	release()
+	await expect
+		.element(page.getByText("Someone changed this dish on the plan, so it wasn't marked cooked."))
+		.toBeVisible()
+	await fake.settle()
+	const after = fake.db.get(plan.slots.todayDinner)
+	expect(after?.status).toBe("accepted")
+	expect(fake.db.get(plan.recipes.salmon)?.timesMade ?? 0).toBe(0)
+})

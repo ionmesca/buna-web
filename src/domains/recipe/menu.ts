@@ -14,6 +14,8 @@ export interface RecipeMenuContext {
 	dishId?: string
 	/** The meal's day (YYYY-MM-DD), when known: Remove finds the meal by it, however far back. */
 	date?: string
+	/** The meal's version as read: its status verbs send it, so a swap after the read is refused. */
+	version?: number
 	/** The meal's state; without it a plan context offers the recipe verbs only. */
 	meal?: MealState
 	/** The recipe is archived: only Restore and Delete forever. */
@@ -50,13 +52,14 @@ export interface RecipeMenuItem {
 export const MENU_SECTIONS = { meal: "This meal", recipe: "Recipe" } as const
 
 function mealItems(context: RecipeMenuContext): RecipeMenuItem[] {
-	const { slotId, dishId, date, meal } = context
+	const { slotId, dishId, date, version, meal } = context
 	if (context.from !== "plan" || !slotId || !meal) return []
 	const gates = mealGates(meal)
 	const decide = (action: "cook" | "skip") => ({
 		slotIds: [slotId],
 		action,
 		...(dishId ? { dishId } : {}),
+		...(version !== undefined ? { expectedVersion: version } : {}),
 	})
 	const rows: RecipeMenuItem[] = []
 	if (gates.cookedAlready)

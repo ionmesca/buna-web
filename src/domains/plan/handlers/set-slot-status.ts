@@ -7,6 +7,9 @@ import { onSlot } from "./slot-queue"
 
 type Input = z.output<typeof setSlotStatusInput>
 
+/** A cook refused because the meal changed after it was read (a swap): Cook's words (S7). */
+const COOK_CHANGED = "Someone changed this dish on the plan, so it wasn't marked cooked."
+
 const SUMMARY: Record<Input["action"], string> = {
 	accept: "On the plan",
 	skip: "Skipped",
@@ -63,7 +66,10 @@ const handler: ActionHandler<Input> = {
 				},
 			),
 		)
-		return fromWrite(raw, SUMMARY[input.action])
+		const done = fromWrite(raw, SUMMARY[input.action])
+		if (!done.ok && done.code === "version_conflict" && input.action === "cook")
+			return { ...done, message: COOK_CHANGED }
+		return done
 	},
 }
 
