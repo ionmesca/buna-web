@@ -48,7 +48,7 @@ export function findDistViolations(files: SourceFile[], canaries: string[]): Vio
 			// The bundler's own runtime helpers carry no source of ours, so they have nothing to map.
 			if (
 				!byPath.has(`${file.path}.map`) &&
-				!/^assets\/rolldown-runtime-[\w-]+\.js$/.test(file.path)
+				!/^assets\/(rolldown-runtime|preload-helper)-[\w-]+\.js$/.test(file.path)
 			)
 				flag("source-map-missing", "no source map; build.sourcemap must stay on.")
 			for (const source of sourcesOf(file.path))

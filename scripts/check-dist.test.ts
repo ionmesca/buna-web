@@ -78,12 +78,13 @@ describe("check-dist", () => {
 		).toEqual(["source-map-missing dist/assets/index.js"])
 	})
 
-	test("the bundler's own runtime chunk has no source of ours, so it needs no map", () => {
+	test("the bundler's own runtime and preload helpers have no source of ours, so they need no map", () => {
 		expect(
 			rules([
 				{ path: "index.html", text: html() },
 				...chunk("assets/index.js", ["../../src/main.tsx"]),
 				{ path: "assets/rolldown-runtime-CbXtAM7H.js", text: "" },
+				{ path: "assets/preload-helper-DjzSQ1t3.js", text: "" },
 			]),
 		).toEqual([])
 	})
