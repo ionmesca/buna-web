@@ -2,11 +2,12 @@
 // then gets the desktop frame (sidebar, main column, Ask panel) or the phone frame (large titles,
 // floating tab capsule with the detached +, Ask sheet). The one shortcut listener is installed here
 // while a signed-in page is up, and leaving a page closes the + sheet (native).
-import { useLocation } from "@tanstack/react-router"
+import { useLocation, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { AskPanel } from "./AskHost"
+import { bindCurrentHref } from "./actions"
 import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
@@ -98,11 +99,22 @@ function Voice() {
 	return <VoiceHost {...voiceHostProps(ui)} />
 }
 
+/** The shell's actions read where the router is (it moves at once), not the address bar it writes a
+ *  microtask later (src/shell/actions.ts `currentHref`). */
+function useRouterHref() {
+	const router = useRouter()
+	useEffect(() => {
+		bindCurrentHref(() => new URL(router.history.location.href, window.location.origin).href)
+		return () => bindCurrentHref(null)
+	}, [router])
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useLocation({ select: (location) => location.pathname })
 	const place = placeOf(pathname)
 	const frame = useFrame()
 	const { SessionGate } = useShellSlots()
+	useRouterHref()
 	useShortcuts(place.layer !== "bare")
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the + sheet and the palette
 	useEffect(() => shellUi.closeAll(), [pathname])

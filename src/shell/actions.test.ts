@@ -5,7 +5,7 @@ import { z } from "zod"
 import { createRegistry, createRunner, defineAction } from "@/actions"
 import { createFakeBackend } from "@/backend/fake"
 import { createScreenContext } from "@/context"
-import { shellActions } from "./actions"
+import { bindCurrentHref, shellActions } from "./actions"
 import { createPlusPress, LONG_PRESS_MS } from "./plus-press"
 import { shellPreferences } from "./preferences"
 import { shellUi, voiceHostProps } from "./ui-store"
@@ -46,6 +46,7 @@ function harness() {
 }
 
 afterEach(() => {
+	bindCurrentHref(null)
 	shellUi.reset()
 	vi.useRealTimers()
 	vi.unstubAllGlobals()
@@ -105,6 +106,23 @@ test("open_ask with a draft opens Ask, and a draft never comes with open: false"
 		code: "invalid_input",
 		outcome: "not_sent",
 	})
+})
+
+test("closing Ask reads where the app is, so it never takes back a navigation that already left", async () => {
+	// A receipt tapped in the phone's Ask sheet closes the sheet, then opens its meal. The router is
+	// on the meal at once; the address bar still says ?ask=1 for a moment. Closing from the address
+	// bar would send the person back to the bare Plan and lose the meal.
+	vi.stubGlobal("window", { location: { href: "https://buna.test/plan?ask=1" } })
+	const { runner, visited } = harness()
+	bindCurrentHref(() => "https://buna.test/plan?meal=slot1")
+	expect(await runner.run("open_ask", { open: false }, { source: "pointer" })).toMatchObject({
+		ok: true,
+	})
+	expect(visited).toEqual([])
+	// Still on Ask: closing it leaves the page as it is.
+	bindCurrentHref(() => "https://buna.test/plan?tab=history&ask=1")
+	await runner.run("open_ask", { open: false }, { source: "pointer" })
+	expect(visited).toEqual(["/plan?tab=history"])
 })
 
 test("the theme and single-letter shortcuts are per-device preferences", async () => {
