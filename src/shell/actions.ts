@@ -114,9 +114,22 @@ const askInput = z
 		message: "A draft opens Ask Buna, so it cannot come with open: false.",
 	})
 
+/**
+ * Where the app is now. The router moves its location the moment it navigates and writes the
+ * address bar a microtask later, so a handler reading `window.location` can act on a page the app
+ * has already left (a receipt in the phone's Ask sheet closes the sheet, then opens its meal; a
+ * close read from the address bar sent the person back to the bare page). The shell binds the
+ * router's reading (AppShell); until then, and in unit tests, the address bar.
+ */
+let currentHref: () => string = () => window.location.href
+
+export function bindCurrentHref(read: (() => string) | null): void {
+	currentHref = read ?? (() => window.location.href)
+}
+
 const askHandler: ActionHandler<z.output<typeof askInput>> = {
 	async run(ctx, input): Promise<Done> {
-		const url = new URL(window.location.href)
+		const url = new URL(currentHref())
 		const isOpen = url.searchParams.get("ask") === "1"
 		const next = input.draft ? true : (input.open ?? !isOpen)
 		shellUi.closeAll()
