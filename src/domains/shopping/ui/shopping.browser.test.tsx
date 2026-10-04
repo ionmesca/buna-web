@@ -84,6 +84,8 @@ interface MountOptions {
 	prepare?: (fake: FakeBackend, seeded: SeededShopping | undefined) => void
 	/** Other domains' actions the catalogue would carry (open_recipe is the Read page's). */
 	actions?: ActionDef[]
+	/** The shell's frame; the phone unless a test says otherwise. */
+	frame?: "desktop" | "mobile"
 }
 
 async function mount(options: MountOptions = {}) {
@@ -125,7 +127,14 @@ async function mount(options: MountOptions = {}) {
 				searches.push(next)
 				return next
 			})
-		return <ShoppingScreen search={search} onSearch={onSearch} frame="mobile" Frame={Frame} />
+		return (
+			<ShoppingScreen
+				search={search}
+				onSearch={onSearch}
+				frame={options.frame ?? "mobile"}
+				Frame={Frame}
+			/>
+		)
 	}
 	const runtime = runtimeFor(fake)
 	const tree = (key: number) => (
@@ -357,6 +366,36 @@ describe("Already in your pantry", () => {
 })
 
 describe("Pantry", () => {
+	test("its header carries neither Share nor Units: both belong to the grocery list", async () => {
+		await mount()
+		await expect.element(page.getByRole("button", { name: "Share list" })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: /^Units: / })).toBeVisible()
+		await page.getByRole("tab", { name: "Pantry" }).click()
+		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Share list" })).not.toBeInTheDocument()
+		await expect.element(page.getByRole("button", { name: /^Units: / })).not.toBeInTheDocument()
+		await expect
+			.element(page.getByRole("group", { name: "Shopping actions" }))
+			.not.toBeInTheDocument()
+	})
+
+	test("on the desktop a row's menu drops from its end, under the ⋯ that says it opens one", async () => {
+		await page.viewport(1280, 800)
+		try {
+			await mount({ search: { tab: "pantry" }, frame: "desktop" })
+			const honey = page.getByRole("button", { name: /^Honey, / })
+			await honey.click()
+			const menu = page.getByRole("menu")
+			await expect.element(menu.getByRole("menuitem", { name: "Mark as staple" })).toBeVisible()
+			const rowBox = honey.element().getBoundingClientRect()
+			const menuBox = menu.element().getBoundingClientRect()
+			expect(rowBox.right - menuBox.right).toBeLessThan(24)
+			expect(menuBox.top).toBeGreaterThanOrEqual(rowBox.bottom)
+		} finally {
+			await page.viewport(414, 896)
+		}
+	})
+
 	test("Staples and Usually have, and a row's menu re-grades it", async () => {
 		await mount({ search: { tab: "pantry" } })
 		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
@@ -420,6 +459,13 @@ describe("the shared list", () => {
 			[],
 		)
 	})
+})
+
+test("on the desktop the units control names its lens in words", async () => {
+	await mount({ frame: "desktop" })
+	await expect
+		.element(page.getByRole("button", { name: "Units: Metric" }))
+		.toHaveTextContent("Metric")
 })
 
 // Last in the file: the lens is one store per device (Measure), so it outlives a single test.

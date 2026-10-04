@@ -47,6 +47,19 @@ export function IngredientChip({
 // The row's trailing inset hands the ring's 44 px slot the page gutter: the 28 px circle lands on
 // the same line as the section ring above it.
 export const ROW_GUTTER = "pl-xl pr-[calc(var(--spacing-xl)-(var(--touch-target)-28px)/2)]"
+/** The same trailing inset on the desktop only (the Pantry's ⋯ lane, where the phone has none). */
+export const LANE_END = "desktop:pr-[calc(var(--spacing-xl)-(var(--touch-target)-28px)/2)]"
+
+/** A desktop section band (the prototype's .band): 34 px and sticky under the header, on the band
+ *  fill, so it reads as a header over the 44 px rows. On the phone a band is native's plain marker. */
+export const BAND =
+	"desktop:sticky desktop:top-(--header-height) desktop:z-[1] desktop:h-(--band-height) desktop:items-center desktop:bg-bg-band desktop:py-0"
+
+/** The band's hairlines: below always, above from the second band on (the first meets the tabs). */
+export const bandRules = (index: number) =>
+	index > 0
+		? "desktop:shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]"
+		: "desktop:shadow-[inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]"
 
 export interface GroceryRowProps {
 	row: Row
@@ -121,22 +134,18 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 /** The section marker: title, the exact count, and the ring that opens the section's actions. */
 export function SectionHeader({
 	section,
+	index,
 	headingId,
 	onOpenActions,
 }: {
 	section: Section
+	/** Its place in the list: the first band draws no hairline above. */
+	index: number
 	headingId: string
 	onOpenActions(): void
 }) {
 	return (
-		<div
-			className={cn(
-				"flex items-center gap-sm pt-md pb-xs",
-				"desktop:sticky desktop:top-(--header-height) desktop:z-[1] desktop:bg-bg-band desktop:py-0",
-				"desktop:shadow-[inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
-				ROW_GUTTER,
-			)}
-		>
+		<div className={cn("flex items-center gap-sm pt-md pb-xs", BAND, bandRules(index), ROW_GUTTER)}>
 			<h2
 				id={headingId}
 				className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"
@@ -152,7 +161,14 @@ export function SectionHeader({
 				onClick={onOpenActions}
 				className="grid shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale)"
 			>
-				<ProgressRing done={section.done} total={section.total} scale="section" />
+				{/* The 44 px lane keeps its width (the circle stays over the rows' rings); the band
+				    is 34 px tall, so the slot is too. */}
+				<ProgressRing
+					done={section.done}
+					total={section.total}
+					scale="section"
+					className="desktop:h-(--band-height)"
+				/>
 			</button>
 		</div>
 	)

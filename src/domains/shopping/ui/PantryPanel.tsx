@@ -67,7 +67,9 @@ export function PantryPanel({
 						Already in your pantry
 					</h2>
 					<p className="pl-[calc(1.3em+var(--spacing-sm))] text-footnote text-label-secondary">
-						Tap one if you're running low
+						{/* Nobody taps on a desktop: the prototype's panel says "Pick". */}
+						<span className="desktop:hidden">Tap one</span>
+						<span className="hidden desktop:inline">Pick one</span> if you're running low
 					</p>
 				</div>
 				<button

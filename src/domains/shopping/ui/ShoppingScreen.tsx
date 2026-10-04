@@ -13,7 +13,7 @@ import type { ShoppingSearch } from "../search"
 import { AddDrawer } from "./AddDrawer"
 import { GroupingDrawer, UnitsDrawer } from "./ChoiceDrawers"
 import { type Frame, HeaderControls, StaleHint, TabRow } from "./Controls"
-import { GroceriesBody } from "./GroceriesBody"
+import { GroceriesBody, usePantryNoticeState } from "./GroceriesBody"
 import { PantryList } from "./PantryTab"
 import { SectionDrawer, type SectionRef } from "./SectionDrawer"
 import { ListLoading, LoadFailure, PantryEmpty } from "./states"
@@ -29,7 +29,7 @@ export interface ShoppingScreenProps {
 	now?: () => number
 }
 
-function PantryBody() {
+function PantryBody({ frame }: { frame: Frame }) {
 	const pantry = usePantry()
 	if (pantry.status === "loading") return <ListLoading label="Loading your pantry…" />
 	if (pantry.status === "error")
@@ -40,7 +40,7 @@ function PantryBody() {
 				onRetry={pantry.retry}
 			/>
 		)
-	return pantry.data.length ? <PantryList items={pantry.data} /> : <PantryEmpty />
+	return pantry.data.length ? <PantryList items={pantry.data} frame={frame} /> : <PantryEmpty />
 }
 
 type Drawer = "units" | "grouping" | "section" | null
@@ -119,9 +119,11 @@ export function ShoppingScreen({
 	const clear = useRunAction("clear_checked_shopping_items")
 	const [drawer, setDrawer] = useState<Drawer>(null)
 	const [section, setSection] = useState<SectionRef | null>(null)
+	const pantry = usePantryNoticeState()
 	const header = (
 		<HeaderControls
 			frame={frame}
+			tab={tab}
 			shareUrl={shareUrl}
 			lens={lens}
 			onUnits={() => setDrawer("units")}
@@ -136,17 +138,19 @@ export function ShoppingScreen({
 				onGrouping={() => setDrawer("grouping")}
 				checked={tab === "groceries" ? checked : 0}
 				onClear={() => void clear.run({})}
+				rail={tab === "groceries" && ready !== null && pantry.notice.visible}
 			/>
 			{tab === "groceries" && ready && ready.staleSince !== undefined ? (
 				<StaleHint message={staleLine(ready.staleSince, now())} />
 			) : null}
 			{tab === "pantry" ? (
-				<PantryBody />
+				<PantryBody frame={frame} />
 			) : (
 				<GroceriesBody
 					list={list}
 					grouping={grouping}
 					lens={lens}
+					pantry={pantry}
 					onOpenSection={(open) => {
 						setSection({ grouping, id: open.id, title: open.title })
 						setDrawer("section")
