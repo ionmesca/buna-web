@@ -70,12 +70,22 @@ describe("filtering the library", () => {
 	})
 })
 
-test("shelves group cooked (latest first) and archived recipes", () => {
+test("shelves group cooked (latest first, then most made) and archived recipes", () => {
 	const older = recipe({ title: "Soup", timesMade: 1, lastMadeAt: 10 })
 	const newer = recipe({ title: "Pie", timesMade: 3, lastMadeAt: 20 })
+	const datedOnly = recipe({ title: "Stew", timesMade: 0, lastMadeAt: 15 })
+	const undatedOnce = recipe({ title: "Dal", timesMade: 1 })
+	const undatedTwice = recipe({ title: "Curry", timesMade: 2 })
 	const gone = recipe({ title: "Gone", archived: true, timesMade: 4 })
-	const [cooked, archived] = virtualShelves([older, newer, gone])
-	expect(cooked?.recipes.map((r) => r.title)).toEqual(["Pie", "Soup"])
+	const [cooked, archived] = virtualShelves([
+		older,
+		undatedOnce,
+		newer,
+		datedOnly,
+		undatedTwice,
+		gone,
+	])
+	expect(cooked?.recipes.map((r) => r.title)).toEqual(["Pie", "Stew", "Soup", "Curry", "Dal"])
 	expect(archived?.recipes.map((r) => r.title)).toEqual(["Gone"])
 })
 

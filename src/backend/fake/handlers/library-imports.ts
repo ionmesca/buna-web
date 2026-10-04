@@ -119,6 +119,10 @@ function save(ctx: FakeContext, args: { jobId: string; editedData: Record<string
 	const data = args.editedData
 	const title = String(data.title ?? "").trim()
 	if (!title) throw fakeDomainError("invalid_request", "A recipe needs a title")
+	// The real editedData validator wants at least one ingredient and one step.
+	const lines = (value: unknown) => (Array.isArray(value) ? value.length : 0)
+	if (lines(data.ingredients) === 0 || lines(data.steps) === 0)
+		throw fakeDomainError("invalid_request", "A recipe needs an ingredient and a step")
 	const slug = title
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")

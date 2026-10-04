@@ -62,14 +62,16 @@ test("a draft seeds the edited fields without blank rows, each line knowing its 
 	expect(draftFromExtraction({ title: "x", servings: null }).servings).toBeNull()
 })
 
-test("saving needs a title and an ingredient, as native", () => {
+test("saving needs a title, an ingredient and a step, as native and the backend", () => {
 	const draft = draftFromExtraction(extraction)
 	expect(draftProblem(draft)).toBeNull()
 	expect(draftProblem({ ...draft, title: " " })).toBe("Give the recipe a title")
 	expect(draftProblem({ ...draft, ingredients: [{ text: " ", from: null }] })).toBe(
 		"Add at least one ingredient",
 	)
-	expect(draftProblem({ ...draft, steps: [] })).toBeNull()
+	expect(draftProblem({ ...draft, steps: [{ text: "", from: null }] })).toBe(
+		"Add at least one step",
+	)
 })
 
 test("edited text replaces the extraction's while the photo, source, tips and timers ride along", () => {

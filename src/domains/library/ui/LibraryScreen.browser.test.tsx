@@ -113,6 +113,17 @@ describe("Library", () => {
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).toBeVisible()
 	})
 
+	test("the link sheet says when a paste is not a link, and opens many links at once", async () => {
+		const { screen } = await open({}, { sheet: "import" })
+		await userEvent.type(screen.getByLabelText("Link", { exact: true }), "not a link")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect
+			.element(screen.getByText("That doesn't look like a link. Paste a recipe URL."))
+			.toBeVisible()
+		await screen.getByRole("button", { name: "Paste many at once" }).click()
+		await expect.element(screen.getByLabelText("Links", { exact: true })).toBeVisible()
+	})
+
 	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {
 		const { app, screen } = await open({ noImports: true })
 		for (const id of Object.values(app.library?.recipes ?? {}))

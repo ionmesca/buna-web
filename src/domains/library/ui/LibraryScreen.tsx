@@ -1,7 +1,7 @@
 // The Library (native CookbookView): search and filters, the rail of shelves, then Everything,
 // newest first, with imports in flight at its head. Searching or filtering hides the rail. Loads
 // as a skeleton after a short grace; an empty Library shows its doors. The route owns the URL
-// (`view`, `q`, `sheet`, `review`) and passes it in; filters and the picker stay local.
+// (view, query, filters, sheet, review) and passes it in; only the picker stays local.
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -12,7 +12,6 @@ import {
 	filterCount,
 	filterFacets,
 	type LibraryFilter,
-	NO_FILTER,
 	visibleRecipes,
 } from "../browse"
 import { useCollections, useImports, useLibrary } from "../data"
@@ -23,7 +22,7 @@ import { LibrarySheets } from "./LibrarySheets"
 import { LibraryToolbar } from "./LibraryToolbar"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import { Shelves } from "./Shelves"
-import type { LibrarySearch } from "./search"
+import { cleanSearch, filterOf, filterSearch, type LibrarySearch } from "./search"
 
 export type { LibrarySearch }
 
@@ -32,12 +31,6 @@ export interface LibraryScreenProps {
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
 }
-
-/** Drops defaults so the URL stays short. */
-const clean = (search: LibrarySearch): LibrarySearch =>
-	Object.fromEntries(
-		Object.entries(search).filter(([, v]) => v !== undefined && v !== "" && v !== "grid"),
-	)
 
 /** Want to Try always exists once the Library opens (native ensures it on appear). */
 function useEnsureTrial() {
@@ -50,11 +43,12 @@ function useEnsureTrial() {
 export function LibraryScreen({ search, onSearch }: LibraryScreenProps) {
 	useEnsureTrial()
 	const library = useLibrary()
-	const [filter, setFilter] = useState<LibraryFilter>(NO_FILTER)
 	const [filtersOpen, setFiltersOpen] = useState(false)
 	const [importMode, setImportMode] = useState<ImportMode>("link")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
-	const set = (patch: LibrarySearch) => onSearch(clean({ ...search, ...patch }))
+	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
+	const filter = filterOf(search)
+	const setFilter = (next: LibraryFilter) => set(filterSearch(next))
 	const items = library.status === "ready" ? library.items : []
 	const facets = useMemo(() => filterFacets(items), [items])
 	const openImport = (mode: ImportMode) => {

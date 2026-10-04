@@ -99,6 +99,26 @@ describe("collection page", () => {
 	})
 })
 
+describe("collection page when collections fail to load", () => {
+	test("says so with Retry instead of calling the collection gone", async () => {
+		const app = createLibraryApp()
+		const weeknight = app.library?.collections.weeknight ?? ""
+		app.fake.failQuery("collections:list", new Error("network"))
+		const screen = await render(
+			<app.Providers>
+				<CollectionScreen collectionId={weeknight} Frame={Frame} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByText("Couldn't load this collection")).toBeVisible()
+		await expect.element(screen.getByText("This collection isn't here")).not.toBeInTheDocument()
+		app.fake.failQuery("collections:list", undefined)
+		await screen.getByRole("button", { name: "Retry" }).click()
+		await expect
+			.element(screen.getByRole("heading", { name: "Weeknight favourites" }))
+			.toBeVisible()
+	})
+})
+
 describe("imports page", () => {
 	test("groups by who owes the next move; stop one, try a failed one again", async () => {
 		const app = createLibraryApp()

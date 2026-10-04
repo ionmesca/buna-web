@@ -4,12 +4,13 @@
 // and an archived recipe's menu offers Restore and Delete forever.
 import { type ReactNode, useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
-import { EmptyState } from "@/design-system/components/EmptyState"
+import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import { useCollections, useLibrary } from "../data"
+import { type LibraryPages, useCollections, useLibrary } from "../data"
 import { recipeCountLine } from "../rules"
-import { shelfCards } from "../shelves"
+import { type ShelfCard, shelfCards } from "../shelves"
+import type { Collection } from "../types"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionPicker } from "./CollectionPicker"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
@@ -41,6 +42,51 @@ const EMPTY: Record<string, { title: string; message: string }> = {
 	},
 }
 
+/** A page with no shelf to show: why, and Retry when it may come back. */
+function Notice({ Frame, ...state }: { Frame: FrameComponent } & EmptyStateProps) {
+	return (
+		<Frame title="Collection" back={BACK}>
+			<EmptyState {...state} />
+		</Frame>
+	)
+}
+
+/** The shelf's count line, then its recipes (or why it has none), then any page that failed. */
+function ShelfContents({
+	shelf,
+	trial,
+	collection,
+	library,
+	onPick,
+}: {
+	shelf: ShelfCard
+	trial?: Collection
+	collection?: Collection
+	library: LibraryPages
+	onPick(recipe: { id: string; title: string }): void
+}) {
+	const empty = EMPTY[shelf.system ?? "collection"] ?? EMPTY.collection
+	return (
+		<div className="flex flex-col gap-xl">
+			<p className="text-subtitle text-label-secondary">{recipeCountLine(shelf.count)}</p>
+			{shelf.members.length === 0 ? (
+				<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
+			) : (
+				<RecipeGrid
+					recipes={shelf.members}
+					view="grid"
+					now={Date.now()}
+					trial={trial}
+					collection={collection ? { id: collection.id, name: collection.name } : undefined}
+					onReview={() => {}}
+					onPickCollections={onPick}
+				/>
+			)}
+			<RestOfLibrary library={library} />
+		</div>
+	)
+}
+
 export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps) {
 	const library = useLibrary()
 	const collections = useCollections()
@@ -52,22 +98,30 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 	const recipes = library.status === "ready" ? library.items : []
 	const shelf = shelfCards(recipes, live).find((card) => card.id === collectionId)
 	const collection = live.find((c) => c.id === collectionId)
-	if (!loading && !shelf)
+	if (collections.status === "error")
 		return (
-			<Frame title="Collection" back={BACK}>
-				<EmptyState
-					icon="stack"
-					title="This collection isn't here"
-					message="It may have been deleted. Your recipes are still in the Library."
-				/>
-			</Frame>
+			<Notice
+				Frame={Frame}
+				icon="warning"
+				title="Couldn't load this collection"
+				message={collections.error.message}
+				action={<Button onClick={collections.retry}>Retry</Button>}
+			/>
+		)
+	if (!loading && library.status === "ready" && !shelf)
+		return (
+			<Notice
+				Frame={Frame}
+				icon="stack"
+				title="This collection isn't here"
+				message="It may have been deleted. Your recipes are still in the Library."
+			/>
 		)
 	const onDelete = async () => {
 		if (!collection) return
 		const result = await deleting.run({ collectionId: collection.id })
 		if (result.ok) void runner.run("go_library", {}, { source: "pointer" })
 	}
-	const empty = EMPTY[shelf?.system ?? "collection"] ?? EMPTY.collection
 	return (
 		<Frame
 			title={shelf?.name ?? ""}
@@ -89,25 +143,13 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				) : (
 					<SkeletonGate loading={loading} skeleton={<GridSkeleton />}>
 						{shelf ? (
-							<div className="flex flex-col gap-xl">
-								<p className="text-subtitle text-label-secondary">{recipeCountLine(shelf.count)}</p>
-								{shelf.members.length === 0 ? (
-									<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
-								) : (
-									<RecipeGrid
-										recipes={shelf.members}
-										view="grid"
-										now={Date.now()}
-										trial={live.find((c) => c.isTrial)}
-										collection={
-											collection ? { id: collection.id, name: collection.name } : undefined
-										}
-										onReview={() => {}}
-										onPickCollections={setPicking}
-									/>
-								)}
-								<RestOfLibrary library={library} />
-							</div>
+							<ShelfContents
+								shelf={shelf}
+								trial={live.find((c) => c.isTrial)}
+								collection={collection}
+								library={library}
+								onPick={setPicking}
+							/>
 						) : null}
 					</SkeletonGate>
 				)}

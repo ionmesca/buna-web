@@ -105,11 +105,14 @@ export interface Shelf {
 	recipes: LibraryRecipe[]
 }
 
-/** Cooked (made at least once, most recent first) and Archived, from the loaded library. */
+/**
+ * Cooked (made at least once or given a made date; most recent first, then by cook count, as
+ * native) and Archived, from the loaded library.
+ */
 export function virtualShelves(recipes: LibraryRecipe[]): Shelf[] {
 	const cooked = recipes
-		.filter((recipe) => !recipe.archived && recipe.timesMade > 0)
-		.sort((a, b) => (b.lastMadeAt ?? 0) - (a.lastMadeAt ?? 0))
+		.filter((recipe) => !recipe.archived && (recipe.timesMade > 0 || recipe.lastMadeAt != null))
+		.sort((a, b) => (b.lastMadeAt ?? 0) - (a.lastMadeAt ?? 0) || b.timesMade - a.timesMade)
 	const archived = recipes.filter((recipe) => recipe.archived)
 	return [
 		{ id: "cooked", name: "Cooked", recipes: cooked },

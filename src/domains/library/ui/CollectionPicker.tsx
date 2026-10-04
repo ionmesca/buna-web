@@ -3,6 +3,7 @@
 // Undo). "New collection" turns into a field in place: Create makes it and files the recipe there.
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
+import { EmptyState } from "@/design-system/components/EmptyState"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -47,6 +48,15 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 	const collections = useCollections()
 	const file = useRunAction("file_recipes")
 	const unfile = useRunAction("unfile_recipes")
+	if (collections.status === "error")
+		return (
+			<EmptyState
+				icon="warning"
+				title="Couldn't load your collections"
+				message={collections.error.message}
+				action={<Button onClick={collections.retry}>Retry</Button>}
+			/>
+		)
 	if (collections.status !== "ready") return <div className="h-24" aria-busy />
 	const toggle = (collection: Collection, filed: boolean) =>
 		void (filed ? unfile : file).run({ collectionId: collection.id, recipeIds: [recipeId] })

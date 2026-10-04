@@ -61,7 +61,7 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 	)
 }
 
-/** The link sheet can turn into the told-recipe one ("No link? Tell it to me"). */
+/** The link sheet can turn into the many-links one or the told-recipe one. */
 function SwitchingForm({
 	mode,
 	sourceUrl,
@@ -76,9 +76,14 @@ function SwitchingForm({
 		<>
 			<ImportForm key={current} mode={current} sourceUrl={sourceUrl} onDone={onDone} />
 			{current === "link" ? (
-				<Button variant="quiet" onClick={() => setCurrent("text")}>
-					No link? Tell it to me
-				</Button>
+				<div className="flex flex-col">
+					<Button variant="quiet" onClick={() => setCurrent("many")}>
+						Paste many at once
+					</Button>
+					<Button variant="quiet" onClick={() => setCurrent("text")}>
+						No link? Tell it to me
+					</Button>
+				</div>
 			) : null}
 		</>
 	)
@@ -176,7 +181,7 @@ function ImportForm({
 		"aria-describedby": `${id}-prompt`,
 	}
 	return (
-		<form onSubmit={submit} className="flex flex-col gap-lg">
+		<form noValidate onSubmit={submit} className="flex flex-col gap-lg">
 			<DrawerHeader>
 				<DrawerTitle>{copy.title}</DrawerTitle>
 				<DrawerDescription id={`${id}-prompt`}>{copy.prompt}</DrawerDescription>

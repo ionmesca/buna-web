@@ -3,10 +3,15 @@ import { z } from "zod"
 import { LibraryScreen } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// /library?view=list&q=&sheet=import|collection&review=<job> (S5). Defaults are stripped.
+// /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job> (S5).
+// Defaults are stripped.
+const words = z.array(z.string().max(80)).max(30).optional().catch(undefined)
 const search = z.object({
 	view: z.enum(["grid", "list"]).optional().catch(undefined),
 	q: z.string().max(200).optional().catch(undefined),
+	tags: words,
+	cuisines: words,
+	time: z.array(z.number().int().min(1).max(600)).max(4).optional().catch(undefined),
 	sheet: z.enum(["import", "collection"]).optional().catch(undefined),
 	review: z.string().max(64).optional().catch(undefined),
 })
@@ -23,8 +28,14 @@ function Library() {
 		<ScreenFrame title="Library">
 			<LibraryScreen
 				search={current}
-				// Typing a search replaces the entry; opening a sheet is a step Back can undo.
-				onSearch={(next) => void navigate({ search: next, replace: next.q !== current.q })}
+				// Opening a sheet or a review is a step Back can undo; typing, filtering and the view
+				// toggle replace the entry.
+				onSearch={(next) =>
+					void navigate({
+						search: next,
+						replace: next.sheet === current.sheet && next.review === current.review,
+					})
+				}
 			/>
 		</ScreenFrame>
 	)
