@@ -1,12 +1,13 @@
-# What Chat shows until S9 and S10 land
+# What Chat took from S9 and S10
 
 - Date: 2026-10-04 (S8, Chat and Ask)
 - Context: The composer's trailing slot is Stop > Send > Mute > voice, and the gates differ for
   the instance owner. Mute needs S9's live call state, the owner check needs S10's
-  `useInstanceStatus`, and the key lives in S10's Settings section.
-- Decision: The composer shows Stop, then Send, then "Talk to Buna" (`talk_to_buna`, when S9
-  registers it and it is available), then a disabled Send. Mute is not drawn. The gate asks
-  `useInstanceStatus().isInstanceOwner` and shows member copy until it answers, and the owner's
-  button opens `/settings`.
-- Consequence: Once S9 publishes call state, Mute joins the slot between Send and voice. Once S10
-  lands, the owner sees "Set up Ask Buna"; point it at S10's Ask section when that has a URL.
+  `useInstanceStatus`, and the model key lives in S10's Settings.
+- Decision: The composer shows Stop, then Send, then Talk to Buna (`talk_to_buna`, when it is
+  registered and available and no call is up), then a disabled Send. During a call Mute is on S9's
+  pill, right above the composer (docs/decisions/2026-10-04-s8-voice-in-chat.md). The gate asks
+  `useInstanceStatus().isInstanceOwner` and shows member copy until it answers. The owner's
+  "Set up Ask Buna" opens `/settings/keys` (AI and keys, where the OpenRouter key goes); "Open
+  Settings" for an allowance or a plan opens `/settings`.
+- Consequence: If Settings grows a billing or plan section, point the quota and plan gates at it.
