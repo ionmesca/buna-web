@@ -1,13 +1,18 @@
 # ProgressRing
 
 **Purpose.** The one check indicator on the Shopping list: a line's own check (`row`) and a section's share
-(`section`). Native `ProgressRing`.
+(`section`). Native `ProgressRing`. Also the count of a checklist's steps (`steps`: Set up this Buna).
 
-**Props/data.** `done`, `total`, `scale: "row" | "section"`, `label?` (names it as a progressbar), `className`.
+**Props/data.** `done`, `total`, `scale: "row" | "section" | "steps"`, `fit: "slot" | "icon"`, `label?`
+(names it as a progressbar), `className`.
 
 **States.** Empty: 2 px outline. Partial: the same outline with a neutral `action-quiet` arc from 12 o'clock.
 Complete: the one green disc (`status-success`) with a white check, at 80% (row) or 50% (section). Section also
-lightens its track to 45%. A 28 px circle centred in a 44 px slot, always.
+lightens its track to 45%. Steps draws a `status-success` arc on a `divider` track and a full-strength disc, so
+a part-done count reads at a glance (the quiet section arc read as empty there, in dark mode most of all).
+Fit `slot` (default): a 28 px circle centred in a 44 px slot. Fit `icon`: the ring fills an icon's box
+(`--icon-sm`, or the size `className` gives it) with a heavier stroke, for a row that lines up with icon rows
+(the sidebar's setup pill, the Plan card's header over its checks).
 
 **Actions.** None of its own; hosts wrap it in their button.
 
