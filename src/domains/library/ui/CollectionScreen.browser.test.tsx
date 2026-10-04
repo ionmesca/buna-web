@@ -1,0 +1,119 @@
+// A collection's page and the Imports page on the fake backend: members past the Library's first
+// page, rename, delete with its question and Undo, the shelves the Library keeps, and an import
+// stopped and one tried again.
+import "@/design-system/styles/app.css"
+import type { ReactNode } from "react"
+import { describe, expect, test } from "vitest"
+import { userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { api } from "@/backend"
+import { createLibraryApp } from "../../../../fixtures/household/library-app"
+import { readCollections } from "../reads"
+import { CollectionScreen } from "./CollectionScreen"
+import { ImportsScreen } from "./ImportsScreen"
+
+function Frame({
+	title,
+	actions,
+	children,
+}: {
+	title: string
+	actions?: ReactNode
+	children: ReactNode
+}) {
+	return (
+		<main>
+			<header className="flex items-center gap-sm px-lg">
+				<h1 className="flex-1 text-title">{title}</h1>
+				{actions}
+			</header>
+			{children}
+		</main>
+	)
+}
+
+describe("collection page", () => {
+	test("a collection holding a recipe past the Library's first page shows it", async () => {
+		const app = createLibraryApp({ extra: 60 })
+		const weeknight = app.library?.collections.weeknight ?? ""
+		await app.runner.run(
+			"file_recipes",
+			{ collectionId: weeknight, recipeIds: [app.library?.recipes["Family recipe 1"]] },
+			{ source: "test" },
+		)
+		const screen = await render(
+			<app.Providers>
+				<CollectionScreen collectionId={weeknight} Frame={Frame} />
+			</app.Providers>,
+		)
+		await expect
+			.element(screen.getByRole("heading", { name: "Weeknight favourites" }))
+			.toBeVisible()
+		await expect.element(screen.getByText("5 recipes")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Family recipe 1/ })).toBeVisible()
+	})
+
+	test("rename, then delete with its question; Undo brings it back", async () => {
+		const app = createLibraryApp()
+		const weeknight = app.library?.collections.weeknight ?? ""
+		const screen = await render(
+			<app.Providers>
+				<CollectionScreen collectionId={weeknight} Frame={Frame} />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: "Collection actions" }).click()
+		await screen.getByRole("menuitem", { name: "Rename" }).click()
+		await userEvent.fill(screen.getByLabelText("Name"), "Fast dinners")
+		await screen.getByRole("button", { name: "Rename" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Fast dinners" })).toBeVisible()
+
+		await screen.getByRole("button", { name: "Collection actions" }).click()
+		await screen.getByRole("menuitem", { name: "Delete" }).click()
+		await expect.element(screen.getByText("Delete Fast dinners?")).toBeVisible()
+		await screen.getByRole("button", { name: "Delete collection" }).click()
+		await expect.element(screen.getByText("Deleted Fast dinners")).toBeVisible()
+		expect(app.navigations).toContain("/library")
+		await screen.getByRole("button", { name: "Undo" }).click()
+		await expect
+			.poll(async () =>
+				readCollections(await app.fake.client.query(api.collections.list, {})).map((c) => c.name),
+			)
+			.toContain("Fast dinners")
+	})
+
+	test("Archived offers Restore and Delete forever; Cooked shows its empty words when empty", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<CollectionScreen collectionId="archived" Frame={Frame} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByRole("heading", { name: "Archived" })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Collection actions" }))
+			.not.toBeInTheDocument()
+		await screen.getByRole("button", { name: "Recipe actions, Old-school lasagne" }).click()
+		await screen.getByRole("menuitem", { name: "Delete forever" }).click()
+		expect(app.confirms).toEqual(["destroy_recipe"])
+		await expect.element(screen.getByText("Nothing archived")).toBeVisible()
+	})
+})
+
+describe("imports page", () => {
+	test("groups by who owes the next move; stop one, try a failed one again", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<ImportsScreen onReview={() => {}} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByRole("heading", { name: "Needs you" })).toBeVisible()
+		await expect.element(screen.getByRole("heading", { name: "Working" })).toBeVisible()
+		await screen.getByRole("button", { name: /slow-roast/ }).click()
+		await screen.getByRole("button", { name: "Stop this import" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Working" })).not.toBeInTheDocument()
+		await screen.getByRole("button", { name: /our-holiday/ }).click()
+		await screen.getByRole("button", { name: "Try again" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Working" })).toBeVisible()
+	})
+})

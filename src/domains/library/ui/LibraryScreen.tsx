@@ -62,7 +62,7 @@ export function LibraryScreen({ search, onSearch }: LibraryScreenProps) {
 		set({ sheet: "import" })
 	}
 	return (
-		<div className="flex flex-col gap-lg">
+		<div className="flex flex-col gap-lg px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
 			<LibraryToolbar
 				query={search.q ?? ""}
 				onQuery={(q) => set({ q })}

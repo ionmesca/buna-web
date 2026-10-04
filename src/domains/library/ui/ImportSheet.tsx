@@ -16,7 +16,7 @@ import { Textarea } from "@/design-system/primitives/textarea"
 import { MAX_LINKS_AT_ONCE, splitIntake } from "../browse"
 import { ActionLink, recipeHref } from "./ActionLink"
 
-export type ImportMode = "link" | "many" | "text"
+export type ImportMode = "link" | "many" | "text" | "caption"
 
 const COPY: Record<ImportMode, { title: string; prompt: string; placeholder: string }> = {
 	link: {
@@ -29,6 +29,11 @@ const COPY: Record<ImportMode, { title: string; prompt: string; placeholder: str
 		prompt: `One link per line, up to ${MAX_LINKS_AT_ONCE}. Each one imports on its own.`,
 		placeholder: "https://…",
 	},
+	caption: {
+		title: "Paste the caption",
+		prompt: "Open the post, copy its caption, and paste it here. The recipe is usually all there.",
+		placeholder: "The caption…",
+	},
 	text: {
 		title: "Tell it to me",
 		prompt: "Paste or type the recipe: its name, what goes in, and how to make it.",
@@ -39,14 +44,23 @@ const COPY: Record<ImportMode, { title: string; prompt: string; placeholder: str
 export interface ImportSheetProps {
 	open: boolean
 	mode: ImportMode
+	/** Caption mode: the post the caption belongs to. */
+	sourceUrl?: string
 	onOpenChange(open: boolean): void
 }
 
-export function ImportSheet({ open, mode, onOpenChange }: ImportSheetProps) {
+export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheetProps) {
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
 			<DrawerContent>
-				{open ? <ImportForm key={mode} mode={mode} onDone={() => onOpenChange(false)} /> : null}
+				{open ? (
+					<ImportForm
+						key={mode}
+						mode={mode}
+						sourceUrl={sourceUrl}
+						onDone={() => onOpenChange(false)}
+					/>
+				) : null}
 			</DrawerContent>
 		</Drawer>
 	)
@@ -55,16 +69,20 @@ export function ImportSheet({ open, mode, onOpenChange }: ImportSheetProps) {
 type Notice = { kind: "invalid" } | { kind: "exists"; recipeId: string }
 
 /** Runs the import(s) for what was pasted; says when a link is not one or is already saved. */
-function useImportSubmit(mode: ImportMode, value: string, onDone: () => void) {
+function useImportSubmit(mode: ImportMode, value: string, onDone: () => void, sourceUrl?: string) {
 	const [notice, setNotice] = useState<Notice | null>(null)
 	const importRecipe = useRunAction("import_recipe")
 	const intake = splitIntake(value)
-	const empty = mode === "text" ? !intake.text && intake.links.length === 0 : !value.trim()
+	const told = mode === "text" || mode === "caption"
+	const empty = told ? !intake.text && intake.links.length === 0 : !value.trim()
 	const submit = async (event: FormEvent) => {
 		event.preventDefault()
 		if (empty || importRecipe.pending) return
-		if (mode === "text") {
-			const result = await importRecipe.run({ preExtractedText: value.trim() })
+		if (told) {
+			const result = await importRecipe.run({
+				preExtractedText: value.trim(),
+				...(sourceUrl ? { url: sourceUrl } : {}),
+			})
 			if (result.ok) onDone()
 			return
 		}
@@ -89,49 +107,9 @@ function useImportSubmit(mode: ImportMode, value: string, onDone: () => void) {
 	}
 }
 
-function ImportForm({ mode, onDone }: { mode: ImportMode; onDone(): void }) {
-	const id = useId()
-	const copy = COPY[mode]
-	const [value, setValue] = useState("")
-	const { notice, clear, submit, empty, intake, pending } = useImportSubmit(mode, value, onDone)
-	const field = {
-		id,
-		value,
-		placeholder: copy.placeholder,
-		"aria-invalid": notice?.kind === "invalid" ? true : undefined,
-		"aria-describedby": `${id}-prompt`,
-	}
+function NoticeLine({ notice }: { notice: Notice | null }) {
 	return (
-		<form onSubmit={submit} className="flex flex-col gap-lg">
-			<DrawerHeader>
-				<DrawerTitle>{copy.title}</DrawerTitle>
-				<DrawerDescription id={`${id}-prompt`}>{copy.prompt}</DrawerDescription>
-			</DrawerHeader>
-			<label htmlFor={id} className="sr-only">
-				{mode === "text" ? "The recipe" : mode === "many" ? "Links" : "Link"}
-			</label>
-			{mode === "link" ? (
-				<Input
-					{...field}
-					type="url"
-					inputMode="url"
-					autoFocus
-					onValueChange={(next) => {
-						setValue(next)
-						clear()
-					}}
-				/>
-			) : (
-				<Textarea
-					{...field}
-					autoFocus
-					rows={mode === "text" ? 8 : 5}
-					onChange={(event) => {
-						setValue(event.target.value)
-						clear()
-					}}
-				/>
-			)}
+		<>
 			{notice?.kind === "invalid" ? (
 				<p role="alert" className="px-xs text-subtitle text-error-ink">
 					That doesn't look like a link. Paste a recipe URL.
@@ -150,6 +128,73 @@ function ImportForm({ mode, onDone }: { mode: ImportMode; onDone(): void }) {
 					</ActionLink>
 				</p>
 			) : null}
+		</>
+	)
+}
+
+function ImportForm({
+	mode,
+	sourceUrl,
+	onDone,
+}: {
+	mode: ImportMode
+	sourceUrl?: string
+	onDone(): void
+}) {
+	const id = useId()
+	const copy = COPY[mode]
+	const [value, setValue] = useState("")
+	const { notice, clear, submit, empty, intake, pending } = useImportSubmit(
+		mode,
+		value,
+		onDone,
+		sourceUrl,
+	)
+	const field = {
+		id,
+		value,
+		placeholder: copy.placeholder,
+		"aria-invalid": notice?.kind === "invalid" ? true : undefined,
+		"aria-describedby": `${id}-prompt`,
+	}
+	return (
+		<form onSubmit={submit} className="flex flex-col gap-lg">
+			<DrawerHeader>
+				<DrawerTitle>{copy.title}</DrawerTitle>
+				<DrawerDescription id={`${id}-prompt`}>{copy.prompt}</DrawerDescription>
+			</DrawerHeader>
+			<label htmlFor={id} className="sr-only">
+				{mode === "text"
+					? "The recipe"
+					: mode === "caption"
+						? "The caption"
+						: mode === "many"
+							? "Links"
+							: "Link"}
+			</label>
+			{mode === "link" ? (
+				<Input
+					{...field}
+					type="url"
+					inputMode="url"
+					autoFocus
+					onValueChange={(next) => {
+						setValue(next)
+						clear()
+					}}
+				/>
+			) : (
+				<Textarea
+					{...field}
+					autoFocus
+					rows={mode === "many" ? 5 : 8}
+					onChange={(event) => {
+						setValue(event.target.value)
+						clear()
+					}}
+				/>
+			)}
+			<NoticeLine notice={notice} />
 			<Button type="submit" variant="affirmative" disabled={empty || pending}>
 				{mode === "many" && intake.links.length > 1 ? `Import ${intake.links.length}` : "Import"}
 			</Button>

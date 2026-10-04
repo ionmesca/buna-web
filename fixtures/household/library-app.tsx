@@ -48,6 +48,27 @@ const openRecipeStandIn = defineAction({
 	}),
 })
 
+/** The shell's `go_library` (P1), recorded like any navigation. */
+const goLibraryStandIn = defineAction({
+	name: "go_library",
+	title: "Library",
+	description: "Use when the person wants the Library.",
+	phase: "orient",
+	input: z.strictObject({}),
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	load: async () => ({
+		default: {
+			async run(ctx) {
+				ctx.navigate("/library")
+				return { ok: true as const, summary: "Opened" }
+			},
+		},
+	}),
+})
+
 export interface LibraryApp {
 	fake: FakeBackend
 	library: SeededLibrary | undefined
@@ -102,7 +123,7 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 	const toasts = createToastManager()
 	const screen = createScreenContext()
 	const runner: Runner = createRunner({
-		registry: createRegistry([...libraryActions, undoRun, openRecipeStandIn]),
+		registry: createRegistry([...libraryActions, undoRun, openRecipeStandIn, goLibraryStandIn]),
 		client: fake.client,
 		screen,
 		confirm: async (request) => {

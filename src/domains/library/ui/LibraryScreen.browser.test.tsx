@@ -14,7 +14,7 @@ import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
 function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 	const [search, setSearch] = useState<LibrarySearch>(initial)
 	return (
-		<div className="mx-auto max-w-5xl p-lg">
+		<div className="mx-auto max-w-5xl">
 			<LibraryScreen search={search} onSearch={setSearch} />
 		</div>
 	)
