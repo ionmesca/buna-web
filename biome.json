@@ -11,6 +11,7 @@
       "**",
       "!**/*.gen.*",
       "!**/routeTree.gen.ts",
+      "!public/manifest.webmanifest",
       "!inputs",
       "!fixtures/wire",
       "!fixtures/sse",
