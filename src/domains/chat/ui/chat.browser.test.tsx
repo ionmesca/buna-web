@@ -196,6 +196,19 @@ describe("Chat", () => {
 		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
 	})
 
+	test("the field takes focus on arrival without scrolling what holds it", async () => {
+		// The desktop frame once scrolled up 240 px when a focus() reached for a field off-screen.
+		const frame = (
+			<div data-testid="holder" className="h-[400px] overflow-hidden">
+				<div className="h-[1200px]" />
+				<ChatSurface frame="panel" />
+			</div>
+		)
+		await mount({}, frame)
+		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).toHaveFocus()
+		expect(page.getByTestId("holder").element().scrollTop).toBe(0)
+	})
+
 	test("words a check refuses before sending come back to the field", async () => {
 		await mount()
 		const field = page.getByRole("textbox", { name: "Ask Buna" })
