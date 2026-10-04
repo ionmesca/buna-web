@@ -298,7 +298,9 @@ describe("claim", () => {
 })
 
 describe("join by invite", () => {
-	const invited = (options: { inviteeEmail?: string; expiresAt?: number } = {}) =>
+	const invited = (
+		options: { inviteeEmail?: string; expiresAt?: number; status?: "accepted" } = {},
+	) =>
 		world((db) => {
 			const household = seedHousehold(db)
 			db.insert("instance", { edition: "self_host" })
@@ -341,17 +343,38 @@ describe("join by invite", () => {
 		expect(fake.db.all("householdMembers").filter((row) => row.userId === sam)).toHaveLength(1)
 	})
 
-	test("an expired invite and an unknown link say so before anyone types", async () => {
-		const a = await show(invited({ expiresAt: now() - 1 }), (go) => (
-			<JoinScreen token={INVITE_TOKEN} go={go} />
-		))
+	test("a closed invite or an unknown link says so before anyone types, with a way on", async () => {
+		const expired = invited({ expiresAt: now() - 1 })
+		const sam = expired.db.insert("users", { name: "Sam", email: "sam@example.com" })
+		expired.db.insert("authAccounts", {
+			userId: sam,
+			email: "sam@example.com",
+			password: FIXTURE_PASSWORD,
+		})
+		const a = await show(expired, (go) => <JoinScreen token={INVITE_TOKEN} go={go} />)
 		await expect
 			.element(a.screen.getByRole("alert"))
 			.toHaveTextContent("This invite has expired. Ask for a new one.")
+		await a.auth.signInEmail({ email: "sam@example.com", password: FIXTURE_PASSWORD })
+		await a.screen.getByRole("link", { name: "Open Buna" }).click()
+		expect(a.go).toHaveBeenCalledWith("/")
 		await a.screen.unmount()
-		const b = await show(invited(), (go) => <JoinScreen token="not-an-invite" go={go} />)
+
+		// A used invite sends a signed-out visitor to sign in, never back to the same dead link.
+		const b = await show(invited({ status: "accepted" }), (go) => (
+			<JoinScreen token={INVITE_TOKEN} go={go} />
+		))
+		const used = b.screen.getByRole("alert")
 		await expect
-			.element(b.screen.getByRole("heading", { name: "This invite link doesn't work" }))
+			.element(used.getByText("This invite has already been used.", { exact: false }))
+			.toBeVisible()
+		await used.getByRole("link", { name: "Sign in" }).click()
+		expect(b.go).toHaveBeenCalledWith("/sign-in")
+		await b.screen.unmount()
+
+		const c = await show(invited(), (go) => <JoinScreen token="not-an-invite" go={go} />)
+		await expect
+			.element(c.screen.getByRole("heading", { name: "This invite link doesn't work" }))
 			.toBeVisible()
 	})
 
@@ -374,7 +397,7 @@ function Probe({ path }: { path: string }) {
 }
 
 describe("the gate", () => {
-	test("signed out, needs onboarding, done, or no household", async () => {
+	test("signed out, needs onboarding, done, or no household, kept through a failed read", async () => {
 		let sam = ""
 		const fake = world((db) => {
 			seedAccounts(db, seedHousehold(db))
@@ -395,6 +418,14 @@ describe("the gate", () => {
 		await auth.signOut()
 		await auth.signInEmail({ email: "sam@example.com", password: FIXTURE_PASSWORD })
 		await expect.element(screen.getByRole("status")).toHaveTextContent("noHousehold")
+
+		// A failed membership read keeps the confirmed no-household answer (native does the same).
+		fake.failQuery("householdMembers:listHouseholdsForUser", new Error("Server Error"))
+		fake.failNext("users:ensureMyHousehold", new Error("Server Error")) // writes nothing, re-runs reads
+		await fake.client.mutation(api.users.ensureMyHousehold, {}).catch(() => undefined)
+		await fake.settle()
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(screen.container.textContent).toBe("noHousehold")
 	})
 
 	test("redirects replace the page; no household offers a fresh one or account deletion", async () => {

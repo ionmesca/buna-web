@@ -65,7 +65,9 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 	if (closed)
 		return (
 			<AuthPage title={`Join ${details.householdName}`}>
-				<FormAlert action={closed.signIn ? signInLink : undefined}>{closed.message}</FormAlert>
+				<FormAlert action={closedExit(closed.signIn, session.status === "signedIn", go)}>
+					{closed.message}
+				</FormAlert>
 			</AuthPage>
 		)
 	if (session.status === "signedIn")
@@ -86,6 +88,25 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 				</Button>
 			)}
 		</AuthPage>
+	)
+}
+
+/**
+ * The way out of an invite that can't be used: into the app when signed in, else sign in (and then
+ * the app, never this invite again).
+ */
+function closedExit(signIn: boolean | undefined, signedIn: boolean, go: (to: string) => void) {
+	if (signedIn)
+		return (
+			<AppAnchor to={HOME} go={go} className="self-start">
+				Open Buna
+			</AppAnchor>
+		)
+	if (!signIn) return undefined
+	return (
+		<AppAnchor to={SIGN_IN_PATH} go={go} className="self-start">
+			Sign in
+		</AppAnchor>
 	)
 }
 
