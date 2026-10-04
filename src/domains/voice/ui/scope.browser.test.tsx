@@ -392,6 +392,23 @@ describe("a call belongs to one person in one household", () => {
 			expect(connection()).toBe("idle")
 		})
 
+		test("a switch made here and still on its way holds back a Talk pressed before it", async () => {
+			const app = createVoiceApp()
+			const screen = await inKitchen(app)
+			const { runner, letIn } = app.slowTalk()
+			const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
+			// She makes The Allotment her default here: the Default flag moves at once, the write is
+			// on its way, and the household on screen is still Ana's Kitchen.
+			const land = await app.switchHere()
+			letIn()
+			expect(await pressed).toMatchObject({ ok: false, outcome: "not_sent" })
+			await land()
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await settle()
+			expect(app.voice.transports, "the mic never opens").toEqual([])
+			expect(app.voice.starts, "no call starts in the next household").toEqual([])
+		})
+
 		test("offline, nothing goes to wait in the queue for whichever household is current on return", async () => {
 			const app = createVoiceApp()
 			await inKitchen(app)

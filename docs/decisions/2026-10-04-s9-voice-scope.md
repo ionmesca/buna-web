@@ -54,19 +54,24 @@
   sheet's Start included) answers "still loading"; an open consent question closes; and a start
   request already on its way (a first start past the microphone, or a rebuild) waits for the
   household, up to the start timeout per attempt. If another household or person answers, the
-  call ends quietly as any scope change does; if the same one answers, it goes ahead. Offline is
-  treated the same way, read from the socket itself rather than the "reconnecting" flag (which
-  waits out a grace period): the start request travels over the backend connection, and one
-  sent offline would wait in the client's queue and land in whichever household is current when
-  the connection returns. Leaving the page stops a waiting start, or a rebuild between attempts,
+  call ends quietly as any scope change does; if the same one answers, it goes ahead. Two more
+  states hold starts back the same way (an open consent sheet stays, but its Start answers "still
+  loading"). Offline, read from the socket itself rather than the "reconnecting" flag, which
+  waits out a grace period: the start request travels over the backend connection, and one sent
+  offline would wait in the client's queue and land in whichever household is current when the
+  connection returns. And a switch made in this tab and still on its way: Settings' Make default
+  moves the Default flag at once (its optimistic update) while the household on screen follows
+  only when the backend answers, so a single Default flag naming another household than voice's
+  holds starts back (the backend flags only a stored default, which is the household it serves). Leaving the page stops a waiting start, or a rebuild between attempts,
   for good and lets go of its microphone (neither has a session row to bill). A live call carries
   on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
-  the same household answers again first (second to seventh reviews of the fix, P2). The household
+  the same household answers again first (second to eighth reviews of the fix, P2). The household
   known before still decides whether the scope changed; it no longer makes Talk ready. A person
   change still counts at once.
   Residual: a switch made on another device can still reach the backend first while the start
   request is on its way, or in the moment after a reconnect before the household read has
-  refreshed. The scope keeper ends such a call as soon as the new household answers. Closing it
+  refreshed; so can a switch from another tab of this browser, which this tab learns of only
+  from the backend. The scope keeper ends such a call as soon as the new household answers. Closing it
   needs the start request to name its household and the backend to refuse a mismatch, a backend
   change.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope

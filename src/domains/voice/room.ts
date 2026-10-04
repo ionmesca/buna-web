@@ -3,7 +3,7 @@
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
 // kill switch, whether a call may start now (whose page this is, the connection), and the consent
 // sheet (native VoiceControllerBox.start + AppTabView.startVoice).
-import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
+import { type AuthPort, api, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
 import { noteScope, scopeChanges } from "./actions/scope-changes"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
@@ -15,6 +15,8 @@ import { nextScope, scopeKnown, type VoiceScope } from "./scope"
 let controller: VoiceController | null = null
 /** The backend connection is up now (set by bindVoice from the runtime's client). */
 let connected: () => boolean = () => true
+/** The person's memberships as this tab holds them now, optimistic updates included (bindVoice). */
+let membershipsHere: () => unknown = () => undefined
 
 export function voiceController(): VoiceController | null {
 	return controller
@@ -85,6 +87,8 @@ export async function bindVoice(
 	const adapters = await (options.adapters ?? adaptersFor(runtime))
 	if (controller || signal?.aborted) return () => {}
 	connected = () => runtime.client.connectionState().isWebSocketConnected
+	const memberships = runtime.client.watchQuery(api.householdMembers.listHouseholdsForUser, {})
+	membershipsHere = () => memberships.localQueryResult()
 	const bound = createVoiceController({
 		backend: adapters.backend,
 		makeTransport: adapters.makeTransport,
@@ -198,12 +202,33 @@ export function leaveOnSignOut(auth: AuthPort): void {
 export type StartAnswer = "started" | "consent" | "disabled" | "unready"
 
 /**
- * A call may start now: voice knows whose page this is (actions/scope-changes.ts) and the
- * connection is up. The backend picks the household when a start lands, and a start sent offline
- * waits in the client's queue for whichever household is current when it returns.
+ * A call may start now: voice knows whose page this is (actions/scope-changes.ts), the connection
+ * is up, and no household switch made in this tab is on its way. The backend picks the household
+ * when a start lands: a start sent offline waits in the client's queue for whichever household is
+ * current when it returns, and one sent behind a switch lands in the new household.
  */
 function mayStart(): boolean {
-	return scopeChanges() !== null && connected()
+	return scopeChanges() !== null && connected() && !switchOnItsWay()
+}
+
+/**
+ * Settings' Make default moves the Default flag at once (its optimistic update), before the
+ * household on screen follows. The backend sets that flag only for a stored default, and a stored
+ * default is the household it serves, so a flag naming another household than voice's is a switch
+ * on its way. Memberships that cannot be read count as one too (the household is unknown then).
+ */
+function switchOnItsWay(): boolean {
+	let rows: unknown
+	try {
+		rows = membershipsHere()
+	} catch {
+		return true
+	}
+	if (!Array.isArray(rows)) return false
+	// One flag is a signal; none (no stored default) or several (data the backend would not write)
+	// say nothing, and the household on screen decides.
+	const flagged = rows.filter((row) => row?.isDefault === true)
+	return flagged.length === 1 && flagged[0].householdId !== scope?.household
 }
 
 /** The one start path: kill switch, then whether a call may start now, then consent, then the call. */

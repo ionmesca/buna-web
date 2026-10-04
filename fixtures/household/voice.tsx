@@ -66,6 +66,12 @@ export interface VoiceApp {
 	slowTalk(acks?: AckSink): { runner: Runner; letIn(): void }
 	/** The connection to the backend drops; the call it returns brings it back. */
 	offline(): () => void
+	/**
+	 * Gives Ana a second household and makes it her default from this tab, as Settings' Make default
+	 * does: the Default flag moves at once (its optimistic update) and the write waits on its way;
+	 * the call it returns lets it land.
+	 */
+	switchHere(): Promise<() => Promise<void>>
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -163,6 +169,37 @@ export function createVoiceApp(): VoiceApp {
 			letIn: () => waiting.shift()?.(),
 		}
 	}
+	async function switchHere() {
+		const householdId = fake.db.insert("households", { name: "The Allotment", defaultServings: 2 })
+		fake.db.insert("householdMembers", { householdId, userId: seeded.userIds.ana, role: "owner" })
+		// Her list shows it first, as it would for her to pick it.
+		await reread()
+		const release = fake.hold()
+		const landed = fake.client.mutation(
+			api.householdMembers.setDefaultHousehold,
+			{ householdId },
+			{
+				optimisticUpdate: (store, args) => {
+					const ref = api.householdMembers.listHouseholdsForUser
+					for (const query of store.getAllQueries(ref)) {
+						if (!Array.isArray(query.value)) continue
+						store.setQuery(
+							ref,
+							query.args,
+							query.value.map((row) => ({
+								...row,
+								isDefault: row.householdId === args.householdId,
+							})),
+						)
+					}
+				},
+			},
+		)
+		return async () => {
+			release()
+			await landed
+		}
+	}
 	function offline() {
 		fake.setConnection("disconnected")
 		return () => fake.setConnection("connected")
@@ -178,5 +215,6 @@ export function createVoiceApp(): VoiceApp {
 		holdHousehold,
 		slowTalk,
 		offline,
+		switchHere,
 	}
 }
