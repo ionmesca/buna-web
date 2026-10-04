@@ -18,7 +18,13 @@ Buna web: the open-source web app for Buna, a household meal-planning agent. A s
 - `bun run test <path>`: one unit test file while you work (watch mode)
 - `bun run test:browser`: `*.browser.test.tsx` in real Chromium
 - `bun run check:ds`: design-system stories as tests, with axe (after any shared UI change)
-- `bun run test:e2e`: Playwright journeys (desktop Chromium, iPhone WebKit) on a LOCAL backend
+- `bun run test:e2e`: Playwright journeys (desktop Chromium, iPhone WebKit) on the seeded LOCAL backend
+  lane, fake model, under the shared e2e lock (one run at a time across worktrees). Needs a signed-in
+  setup; `E2E_SIGNED_OUT=1` for runs that test signed-out pages only
+- `bun run test:e2e:pristine`: the same on a fresh, unclaimed local backend (claim, onboarding, first plan)
+- `bun run shots -- <domain>`: screenshots of `e2e/shots/<domain>.shots.ts` into the ignored `shots/<domain>/`
+- `bun run test:contract`: domain contract tests against the local backend (under the lock)
+- `bun run test:visual`: design-system visual baselines (under the lock)
 - `bun run check-dist`: production build, then what may ship (no fakes, no test hooks, lazy rooms)
 - `bun run gen`: regenerate every generated file from committed inputs
 - `bun run storybook`: shared UI on :6006

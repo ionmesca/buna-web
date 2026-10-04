@@ -10,6 +10,8 @@
 #     lib/dotenv-peek.ts parses them with the same grammar and never prints a secret value)
 #   - `convex deploy`, `env list` (prints multiline secrets), and every caller-chosen deployment flag
 #     (--prod, --deployment[=…], --deployment-name, --preview-name, --url, --admin-key, --env-file, …)
+#   - a local backend's admin file (the one --env-file the scripts pass themselves) holding anything
+#     but its loopback URL and one admin key (guard_check_self_hosted_envfile)
 #
 # Requires: BACKEND_DIR (default: the web-v1 backend worktree), bun, Node 22.
 
@@ -94,6 +96,31 @@ guard_check_local_only() {
 		[[ -z "$deployment" || "$deployment" =~ ^anonymous:anonymous-[a-z0-9-]+$ ]] ||
 			guard_die "$f names '$deployment'; a local backend starts only from an anonymous deployment"
 	done
+	return 0
+}
+
+# guard_check_self_hosted_envfile <file> <expected-loopback-url>: the admin file of a throwaway local
+# backend, which the CLI reads with --env-file. dotenv lets the last assignment win and a deploy key
+# beats the self-hosted pair, so nothing but these two exact lines, once each, may be in it:
+#   CONVEX_SELF_HOSTED_URL=<expected-loopback-url>
+#   CONVEX_SELF_HOSTED_ADMIN_KEY=<instance>|<hex>
+# Refusals name the line number, never its content (the key is a credential).
+guard_check_self_hosted_envfile() {
+	local file="$1" expected="$2" line n=0 url=0 key=0
+	[[ "$expected" =~ ^http://127\.0\.0\.1:[0-9]+$ ]] || guard_die "a self-hosted target must be loopback, got '$expected'"
+	[[ -f "$file" && ! -L "$file" ]] || guard_die "$file is missing or a symlink"
+	while IFS= read -r line || [[ -n "$line" ]]; do
+		n=$((n + 1))
+		if [[ "$line" == "CONVEX_SELF_HOSTED_URL=$expected" ]]; then
+			url=$((url + 1))
+		elif [[ "${line%%=*}" == CONVEX_SELF_HOSTED_ADMIN_KEY && "${line#*=}" =~ ^[A-Za-z0-9_-]+\|[0-9a-f]+$ ]]; then
+			key=$((key + 1))
+		else
+			guard_die "$file line $n is not one of the two settings a local admin file may hold"
+		fi
+	done <"$file"
+	[[ $url -eq 1 && $key -eq 1 ]] ||
+		guard_die "$file must set CONVEX_SELF_HOSTED_URL=$expected and an admin key exactly once each"
 	return 0
 }
 

@@ -73,6 +73,46 @@ describe("convex-guard env files", () => {
 		).toBe(0)
 	})
 
+	test("a self-hosted admin file holds exactly a loopback URL and an admin key, once each", () => {
+		const check = (text: string, expected = "http://127.0.0.1:3310") =>
+			guard(`guard_check_self_hosted_envfile "${backend}/admin.env" "${expected}"`, {
+				"admin.env": text,
+			})
+		const url = "CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3310"
+		const key = "CONVEX_SELF_HOSTED_ADMIN_KEY=fake-instance|01ab"
+		expect(check(`${url}\n${key}\n`)).toBe(0)
+		// dotenv lets the last assignment win, so a second URL line retargets the CLI.
+		expect(check(`${url}\n${key}\nCONVEX_SELF_HOSTED_URL=https://example.convex.cloud\n`)).toBe(64)
+		expect(check(`${url}\n${url}\n${key}\n`)).toBe(64)
+		// A deploy key in the file wins over the self-hosted pair.
+		expect(check(`${url}\n${key}\nCONVEX_DEPLOY_KEY=dev:quiet-heron-42|abc\n`)).toBe(64)
+		expect(check(`${url}\n${key}\nCONVEX_DEPLOYMENT=dev:quiet-heron-42\n`)).toBe(64)
+		expect(check(`${url}\nexport ${key}\n`)).toBe(64)
+		expect(check(`${url}\nCONVEX_SELF_HOSTED_ADMIN_KEY=dev:quiet-heron-42|abc\n`)).toBe(64)
+		expect(check(`${url}\n`)).toBe(64)
+		expect(check(`${key}\n`)).toBe(64)
+		expect(check(`${url}\n${key}\n`, "https://example.convex.cloud")).toBe(64)
+	})
+
+	test("a refused admin file is reported without its key", () => {
+		writeFileSync(
+			join(backend, "admin.env"),
+			"CONVEX_SELF_HOSTED_URL=http://127.0.0.1:3310\nCONVEX_SELF_HOSTED_ADMIN_KEY=fake-instance|0badc0de\nCONVEX_DEPLOY_KEY=x\n",
+		)
+		const lib = join(import.meta.dirname, "convex-guard.sh")
+		const run = spawnSync(
+			"bash",
+			[
+				"-c",
+				`source "${lib}"; guard_check_self_hosted_envfile "${backend}/admin.env" http://127.0.0.1:3310`,
+			],
+			{ env: { ...process.env, BACKEND_DIR: backend }, encoding: "utf8" },
+		)
+		expect(run.status).toBe(64)
+		expect(run.stderr).toContain("REFUSED")
+		expect(`${run.stdout}${run.stderr}`).not.toContain("0badc0de")
+	})
+
 	test("callers cannot pick the target with CLI flags", () => {
 		expect(guard("guard_check_args run fn --env-file other.env")).toBe(64)
 		expect(guard("guard_check_args run --deployment=quiet-heron-42 '{}'")).toBe(64)
