@@ -57,7 +57,9 @@ function Tab({
 export function TabCapsule({ deep = false }: { deep?: boolean }) {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
 	const ui = useShellUi()
-	const covered = ui.plus
+	// The sheet loads on its first open (after-paint.ts): the bar steps aside once it can draw.
+	const sheetReady = PlusMobile.useReady()
+	const covered = ui.plus && sheetReady
 	const askOpen = useAskOpen()
 	const ask = useRunAction("open_ask")
 	const plus = usePlusPress()

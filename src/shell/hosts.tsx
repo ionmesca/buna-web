@@ -118,6 +118,7 @@ function createConfirmHost(screen: ScreenContextReader) {
 		return (
 			<ConfirmDialog
 				when
+				onLoadError={() => current.answer(false)}
 				open
 				onOpenChange={(open) => {
 					if (!open) current.answer(false)
