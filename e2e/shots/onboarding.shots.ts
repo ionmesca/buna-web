@@ -9,7 +9,21 @@ import type { Shot } from "../shots.spec.ts"
 
 const TABLE = "Me, Sam, Mia and Leo. Sam’s late on Thursdays."
 
+/**
+ * The runner reuses one tab for every frame and scheme, and the draft lives in the tab's session,
+ * so each shot first forgets what the last one said (else a second pass toggles its picks off).
+ */
+async function fresh(page: Page) {
+	await page.evaluate(() => {
+		for (const key of Object.keys(sessionStorage))
+			if (key.startsWith("buna.onboarding.draft")) sessionStorage.removeItem(key)
+	})
+	await page.reload()
+	await page.getByRole("heading", { level: 1 }).waitFor()
+}
+
 async function sayTheTable(page: Page) {
+	await fresh(page)
 	await page.getByRole("textbox", { name: "Tell Buna who’s at the table" }).fill(TABLE)
 }
 
@@ -21,7 +35,7 @@ async function onToCooking(page: Page) {
 
 export const shots: Shot[] = [
 	{ name: "onboarding-welcome", path: "/onboarding/welcome" },
-	{ name: "onboarding-table", path: "/onboarding/table" },
+	{ name: "onboarding-table", path: "/onboarding/table", setup: fresh },
 	{ name: "onboarding-table-typed", path: "/onboarding/table", setup: sayTheTable },
 	{ name: "onboarding-cooking", path: "/onboarding/table", setup: onToCooking },
 	{
