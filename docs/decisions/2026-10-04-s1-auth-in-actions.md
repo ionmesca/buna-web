@@ -11,3 +11,8 @@
 - Consequence: For the Lead or P0.3 to lift later: add `auth?: AuthPort` to `RunnerDeps` and
   `ActionContext` (`createAppRunner` passes `runtime.auth`), then the session handlers read
   `ctx.auth` and `auth-link.ts` goes. Tests link a fake auth (`fixtures/household/session.ts`).
+- Known gap (Astra review, P2, declined for S1): because the auth call goes around the runner, the
+  runner never learns a request was sent. Cancelling a sign-in after it left reports "Nothing was
+  sent" though the sign-in can still land. The fix is the same lift: with `ctx.auth`, the runner
+  tracks the dispatch and a late cancel reports an unknown outcome. Not patched inside S1, since it
+  needs `src/actions`.

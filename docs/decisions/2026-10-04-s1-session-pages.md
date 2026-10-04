@@ -24,6 +24,9 @@
      (8 to 128 character password, shown as the hint "At least 8 characters").
   5. Session navigation replaces history (gate redirects, sign-in to `next`, claim to onboarding,
      join to Plan), so Back never returns to a page that would redirect again.
+  6. An invite that can no longer be used (used, expired, withdrawn) never sends anyone back to
+     itself: signed in, it offers "Open Buna"; signed out and used, "Sign in" goes to plain
+     /sign-in, so signing in lands in the app, not on the same notice.
 - Consequence: Every signed-out page reads as one family. The two-tab race gives the losing tab
-  the "just claimed" page whether it had sent or not, and whichever refusal it heard first. If an eye glyph joins the catalogue, item 2 is
-  a one-line swap in `ui/fields.tsx`.
+  the "just claimed" page whether it had sent or not, and whichever refusal it heard first. If an
+  eye glyph joins the catalogue, item 2 is a one-line swap in `ui/fields.tsx`.
