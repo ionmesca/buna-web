@@ -12,6 +12,7 @@ import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
 import { PlanHistory } from "./PlanHistory"
+import { PlanLead } from "./PlanLead"
 import { PlanSheets } from "./PlanSheets"
 import { PlanToolbar } from "./PlanToolbar"
 import { WeekView } from "./WeekView"
@@ -139,6 +140,7 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 						/>
 					) : null}
 				</div>
+				<PlanLead />
 				{tab === "history" ? (
 					<PlanHistory />
 				) : (

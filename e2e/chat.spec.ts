@@ -84,6 +84,27 @@ test("a turn: the reply brings its receipt, Undo puts it back, and a receipt ope
 	await expect(after.getByText("Reverted")).toBeVisible()
 })
 
+test("a plan receipt leads the Plan as its strip, and the strip's Undo takes the meal back", async ({
+	page,
+}) => {
+	await page.goto("/chat")
+	const after = await ask(page, `Plan dinner for tomorrow (${suffix()})`)
+	const receipt = after
+		.getByRole("button", { name: /dinner/i })
+		.filter({ hasNotText: /^Undo/ })
+		.first()
+	await expect(receipt).toBeVisible()
+	await receipt.click()
+	await expect(page).toHaveURL(/\/plan\?meal=/)
+	const strip = page.getByLabel(/^Change: /)
+	await expect(strip).toBeVisible()
+	// The link opened the meal's sheet; the strip stays on the Plan underneath it.
+	await page.keyboard.press("Escape")
+	await expect(page).toHaveURL(/\/plan$/)
+	await strip.getByRole("button", { name: "Undo" }).click()
+	await expect(strip).toHaveCount(0)
+})
+
 test("a heybuna.com recipe link in a reply opens the in-app Read page", async ({ page }) => {
 	test.skip(
 		!FAKE_BUILD,
