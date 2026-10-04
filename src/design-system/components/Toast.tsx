@@ -106,7 +106,9 @@ function Toaster({
 				<ToastPrimitive.Viewport
 					data-slot="toast-viewport"
 					className={cn(
-						"pointer-events-none fixed inset-x-lg z-50 grid justify-items-center outline-none",
+						// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's
+						// unwrapped width, so a long toast ran off a phone instead of truncating.
+						"pointer-events-none fixed inset-x-lg z-50 grid grid-cols-1 justify-items-center outline-none",
 						"bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
 						"desktop:bottom-xxl",
 						className,
