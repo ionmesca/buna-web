@@ -96,7 +96,9 @@ describe("the voice pill", () => {
 		expect(getComputedStyle(words.element().parentElement as Element).fontStyle).toBe("italic")
 	})
 
-	test("lost and failed retry; a household without voice does not offer it", async () => {
+	// One render per test: unmounting and rendering again inside a test leaves vitest-browser-react's
+	// later renders empty for the rest of the file.
+	test("a lost line retries; mute goes away", async () => {
 		const h = handlers()
 		const lost = await render(<Pill reading={find("lost")} handlers={h} />)
 		await lost.getByRole("button", { name: "Lost connection. Tap to retry." }).click()
@@ -104,8 +106,10 @@ describe("the voice pill", () => {
 		await expect
 			.element(lost.getByRole("button", { name: "Mute microphone" }))
 			.not.toBeInTheDocument()
-		lost.unmount()
-		const off = await render(<Pill reading={find("unavailable")} handlers={h} />)
+	})
+
+	test("a household without voice reads the reason and is not offered a retry", async () => {
+		const off = await render(<Pill reading={find("unavailable")} handlers={handlers()} />)
 		await expect
 			.element(off.getByText("Voice isn't enabled for this household yet.", { exact: true }).last())
 			.toBeVisible()
