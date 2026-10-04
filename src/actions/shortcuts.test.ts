@@ -115,3 +115,43 @@ test("stopping removes the one listener", () => {
 	keys.stop()
 	expect(keys.listening()).toBe(false)
 })
+
+test("two actions on one key: the one that only applies on some screens wins there and steps aside elsewhere", () => {
+	const shared = createRegistry([
+		def("open_plus", { key: "c", scope: "global" }),
+		{ ...def("start_cook", { key: "c", scope: "global" }), available: () => true },
+	])
+	const run = (onRead: boolean) => {
+		let listener: ((event: KeyLike) => void) | undefined
+		const ran: string[] = []
+		installShortcuts(
+			{
+				addEventListener: (_type, fn) => {
+					listener = fn as (event: KeyLike) => void
+				},
+				removeEventListener: () => {},
+			},
+			{
+				table: shortcutTable(shared),
+				enabled: () => true,
+				desktop: () => true,
+				activeScopes: () => new Set(["global"]),
+				available: (name) => name !== "start_cook" || onRead,
+				run: (name) => ran.push(name),
+			},
+		)
+		listener?.({
+			key: "c",
+			metaKey: false,
+			ctrlKey: false,
+			altKey: false,
+			isComposing: false,
+			defaultPrevented: false,
+			target: { tagName: "BODY", isContentEditable: false },
+			preventDefault: () => {},
+		})
+		return ran
+	}
+	expect(run(true)).toEqual(["start_cook"])
+	expect(run(false)).toEqual(["open_plus"])
+})

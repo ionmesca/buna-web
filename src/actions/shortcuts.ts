@@ -8,6 +8,8 @@ import type { Registry } from "./registry"
 
 export interface ShortcutBinding extends Shortcut {
 	name: string
+	/** The action applies only on some screens (it declares `available`). */
+	conditional: boolean
 }
 
 /** The subset of KeyboardEvent the listener reads. */
@@ -34,13 +36,25 @@ export interface ShortcutOptions {
 	/** A desktop frame with a keyboard; phones get modified keys only. */
 	desktop(): boolean
 	activeScopes(): ReadonlySet<string>
+	/** Whether the named action applies right now (the registry's `available`); omitted = always. */
+	available?(name: string): boolean
 	run(name: string): void
 }
 
+/**
+ * Every action's binding. Two actions may share a key when one applies only on some screens (C is
+ * Cook on an open recipe and "+" everywhere else): conditional bindings come first, so the narrower
+ * action wins where it applies and steps aside elsewhere.
+ */
 export function shortcutTable(registry: Registry): ShortcutBinding[] {
-	return registry
+	const all = registry
 		.list()
-		.flatMap((def) => (def.shortcut ? [{ ...def.shortcut, name: def.name }] : []))
+		.flatMap((def) =>
+			def.shortcut
+				? [{ ...def.shortcut, name: def.name, conditional: def.available !== undefined }]
+				: [],
+		)
+	return [...all.filter((b) => b.conditional), ...all.filter((b) => !b.conditional)]
 }
 
 function inTextField(target: unknown): boolean {
@@ -66,7 +80,8 @@ export function matchShortcut(event: KeyLike, options: ShortcutOptions): Shortcu
 	if (!modified && (!options.enabled() || !options.desktop() || inTextField(event.target)))
 		return null
 	const scopes = options.activeScopes()
-	return options.table.find((b) => b.key === key && scopes.has(b.scope)) ?? null
+	const applies = (b: ShortcutBinding) => !b.conditional || (options.available?.(b.name) ?? true)
+	return options.table.find((b) => b.key === key && scopes.has(b.scope) && applies(b)) ?? null
 }
 
 /** Listens for shortcut keys on `target` (the window); returns the function that stops it. */
