@@ -23,11 +23,24 @@ import { registry } from "./catalog"
 export type Boot =
 	| { status: "setup"; missing: Extract<BunaConfig, { status: "missing" }>["missing"] }
 	| { status: "ready"; runtime: BackendRuntime }
+	| { status: "failed"; message: string }
 
-export async function boot(): Promise<Boot> {
-	const config = runtimeConfig()
+interface BootDeps {
+	config(): BunaConfig
+	create(config: Exclude<BunaConfig, { status: "missing" }>): Promise<BackendRuntime>
+}
+
+/** Never a blank page: missing config opens Setup, and a backend that won't start says so. */
+export async function boot(
+	deps: BootDeps = { config: runtimeConfig, create: createBackendRuntime },
+): Promise<Boot> {
+	const config = deps.config()
 	if (config.status === "missing") return { status: "setup", missing: config.missing }
-	return { status: "ready", runtime: await createBackendRuntime(config) }
+	try {
+		return { status: "ready", runtime: await deps.create(config) }
+	} catch (error) {
+		return { status: "failed", message: error instanceof Error ? error.message : String(error) }
+	}
 }
 
 /** What the shell supplies to the runner. */
