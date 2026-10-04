@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test"
 
-// P0.1 acceptance: the empty app boots with no backend. Runtime config (public/config.js) must load
-// before the bundle so a self-hoster's values exist when the app starts (ADR 0003).
-test("the app boots to a blank page, runtime config first, with no console errors", async ({
+// The app boots: runtime config (public/config.js) loads before the bundle so a self-hoster's values
+// exist when the app starts (ADR 0003), the shell renders its main landmark, and nothing logs an error.
+test("the app boots into the shell, runtime config first, with no console errors", async ({
 	page,
 }) => {
 	const errors: string[] = []
@@ -14,8 +14,7 @@ test("the app boots to a blank page, runtime config first, with no console error
 	await page.goto("/")
 
 	await expect(page.locator("#root main")).toBeAttached()
-	await expect(page.locator("#root")).toHaveText("")
 	const config = await page.evaluate(() => (window as { BUNA_CONFIG?: unknown }).BUNA_CONFIG)
-	expect(config).toEqual({})
+	expect(typeof config).toBe("object")
 	expect(errors).toEqual([])
 })

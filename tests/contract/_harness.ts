@@ -1,12 +1,13 @@
 // Contract tests run our real adapters (Convex client, runner, actions) against the LOCAL backend
 // that B1's scripts/e2e-backend.sh starts on 127.0.0.1:3210/3211, never anything else. They skip,
-// with a reason, when that backend is down or no local test account is provided. Run them with
-// `bun run test:contract` after `scripts/e2e-backend.sh up`, exporting the local test account as
-// BUNA_CONTRACT_EMAIL and BUNA_CONTRACT_PASSWORD (never printed, never a cloud account).
+// with a reason, when that backend is down. Run them with `bun run test:contract` after
+// `scripts/e2e-backend.sh up`. They sign in as the seeded lane's local owner (e2e/support/backend.ts),
+// or as BUNA_CONTRACT_EMAIL / BUNA_CONTRACT_PASSWORD when set (never a cloud account).
 import { createRunner, type Runner } from "@/actions"
 import { registry } from "@/app/catalog"
 import { type BackendClient, connectClient } from "@/backend"
 import { createScreenContext } from "@/context"
+import { TEST_OWNER } from "../../e2e/support/backend"
 
 export const LOCAL_CLOUD = "http://127.0.0.1:3210"
 export const LOCAL_SITE = "http://127.0.0.1:3211"
@@ -24,8 +25,6 @@ async function localBackendUp(): Promise<boolean> {
 /** Why contract tests cannot run here, or null when they can. */
 export async function contractSkipReason(): Promise<string | null> {
 	if (!(await localBackendUp())) return `no local backend on ${LOCAL_CLOUD}`
-	if (!process.env.BUNA_CONTRACT_EMAIL || !process.env.BUNA_CONTRACT_PASSWORD)
-		return "BUNA_CONTRACT_EMAIL / BUNA_CONTRACT_PASSWORD not set"
 	return null
 }
 
@@ -35,8 +34,8 @@ export async function signIn(): Promise<string> {
 		method: "POST",
 		headers: { "content-type": "application/json", origin: ORIGIN },
 		body: JSON.stringify({
-			email: process.env.BUNA_CONTRACT_EMAIL,
-			password: process.env.BUNA_CONTRACT_PASSWORD,
+			email: process.env.BUNA_CONTRACT_EMAIL ?? TEST_OWNER.email,
+			password: process.env.BUNA_CONTRACT_PASSWORD ?? TEST_OWNER.password,
 		}),
 	})
 	if (!response.ok) throw new Error(`local sign-in returned ${response.status}`)
