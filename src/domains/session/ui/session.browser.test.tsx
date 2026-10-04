@@ -2,6 +2,16 @@
 // form, two tabs racing, link copy), joining by invite, the no-household recovery and the gate.
 // Each screen also runs axe.
 import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	Outlet,
+	RouterProvider,
+	redirect,
+	useLocation,
+} from "@tanstack/react-router"
 import axe from "axe-core"
 import type { ReactNode } from "react"
 import { describe, expect, test, vi } from "vitest"
@@ -29,7 +39,7 @@ import { useSessionGate } from "../data"
 import { sessionActions } from "../index"
 import { ClaimScreen } from "./ClaimScreen"
 import { JoinScreen } from "./JoinScreen"
-import { GateView } from "./SessionGate"
+import { GateView, useGo } from "./SessionGate"
 import { SignInScreen } from "./SignInScreen"
 
 const now = () => Date.now()
@@ -428,5 +438,73 @@ describe("the gate", () => {
 				1,
 			),
 		)
+	})
+})
+
+describe("navigation", () => {
+	// On the real lane, signing in from /sign-in once looped "/" ⇄ "/plan" forever: the sign-in page,
+	// still mounted while /plan loaded, asked to leave again, and each ask restarted the navigation.
+	// The route-bound `go` drops a call once the router has left the page that made it.
+	function Frame() {
+		const { pathname } = useLocation()
+		return pathname.startsWith("/sign-in") ? (
+			<Outlet />
+		) : (
+			<section>
+				<Outlet />
+			</section>
+		)
+	}
+
+	test("signing in leaves /sign-in once, however often the page asks while /plan loads", async () => {
+		let leave: (to: string) => void = () => {}
+		const root = createRootRoute({ component: Frame })
+		const routes = [
+			createRoute({
+				getParentRoute: () => root,
+				path: "/",
+				beforeLoad: () => {
+					throw redirect({ to: "/plan" })
+				},
+			}),
+			createRoute({
+				getParentRoute: () => root,
+				path: "/plan",
+				// A route that takes a moment (a lazy chunk, a loader) keeps the navigation pending.
+				loader: () => new Promise((resolve) => setTimeout(resolve, 300)),
+				component: () => <p>The plan</p>,
+			}),
+			createRoute({
+				getParentRoute: () => root,
+				path: "/sign-in",
+				component: function SignInRoute() {
+					const go = useGo("/sign-in")
+					leave = go
+					return <SignInScreen go={go} />
+				},
+			}),
+		]
+		const router = createRouter({
+			routeTree: root.addChildren(routes),
+			history: createMemoryHistory({ initialEntries: ["/sign-in"] }),
+		})
+		let navigations = 0
+		router.history.subscribe(() => {
+			navigations++
+		})
+		const { screen } = await show(
+			world((db) => seedAccounts(db, seedHousehold(db))),
+			() => <RouterProvider router={router} />,
+		)
+		await field(screen, "Email").fill("ana@example.com")
+		await field(screen, "Password").fill(FIXTURE_PASSWORD)
+		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
+		for (let ask = 0; ask < 5; ask++) {
+			leave("/")
+			await new Promise((resolve) => setTimeout(resolve, 20))
+		}
+		await expect.element(screen.getByText("The plan")).toBeVisible()
+		expect(router.state.location.pathname).toBe("/plan")
+		expect(navigations).toBeLessThanOrEqual(2)
 	})
 })

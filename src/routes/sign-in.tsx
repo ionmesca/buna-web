@@ -12,5 +12,5 @@ export const Route = createFileRoute("/sign-in")({
 
 function SignInRoute() {
 	const { next } = Route.useSearch()
-	return <SignInScreen next={next} go={useGo()} />
+	return <SignInScreen next={next} go={useGo("/sign-in")} />
 }

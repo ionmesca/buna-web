@@ -12,5 +12,5 @@ export const Route = createFileRoute("/claim")({
 
 function ClaimRoute() {
 	const { token } = Route.useSearch()
-	return <ClaimScreen token={token} go={useGo()} />
+	return <ClaimScreen token={token} go={useGo("/claim")} />
 }

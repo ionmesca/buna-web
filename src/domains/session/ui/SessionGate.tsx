@@ -2,7 +2,7 @@
 // splash while a saved session restores; sign-in (with the way back) when signed out; native's
 // no-household recovery; onboarding for a household that hasn't started. Redirects replace history,
 // so Back never returns to a page that would only redirect again.
-import { useLocation, useNavigate } from "@tanstack/react-router"
+import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useCallback, useEffect } from "react"
 import { useSessionGate } from "../data"
 import { type Gate, SIGN_IN_PATH } from "../rules"
@@ -40,9 +40,8 @@ export function GateView({
 
 export function SessionGate({ children }: { children: ReactNode }) {
 	const location = useLocation()
-	const navigate = useNavigate()
 	const gate = useSessionGate(location.pathname, location.href)
-	const go = useCallback((href: string) => void navigate({ href, replace: true }), [navigate])
+	const go = useGo()
 	return (
 		<GateView gate={gate} go={go}>
 			{children}
@@ -50,8 +49,23 @@ export function SessionGate({ children }: { children: ReactNode }) {
 	)
 }
 
-/** A router-bound `go` for the session screens' route files: replaces, never stacks. */
-export function useGo(): (to: string) => void {
+/**
+ * A router-bound `go`: replaces, never stacks, and never navigates twice. A call is dropped when the
+ * router is already at (or heading to) `href`, or, with `from`, when the router has already left
+ * that page. The shell re-parents a route's element while a navigation is pending, so a screen that
+ * redirects on mount (sign-in, signed in already) can mount again mid-navigation; without the guard
+ * its second redirect restarts the first, forever.
+ */
+export function useGo(from?: string): (to: string) => void {
+	const router = useRouter()
 	const navigate = useNavigate()
-	return useCallback((href: string) => void navigate({ href, replace: true }), [navigate])
+	return useCallback(
+		(href: string) => {
+			const latest = router.latestLocation
+			if (latest.href === href) return
+			if (from && latest.pathname !== from) return
+			void navigate({ href, replace: true })
+		},
+		[router, navigate, from],
+	)
 }

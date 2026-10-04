@@ -12,5 +12,5 @@ export const Route = createFileRoute("/join")({
 
 function JoinRoute() {
 	const { token } = Route.useSearch()
-	return <JoinScreen token={token} go={useGo()} />
+	return <JoinScreen token={token} go={useGo("/join")} />
 }
