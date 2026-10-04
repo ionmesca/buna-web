@@ -155,7 +155,7 @@ export function PlanScreen(props: PlanScreenProps) {
 				</div>
 				<PlanLead upcoming={tab === "upcoming"} />
 				{tab === "history" ? (
-					<PlanHistory />
+					<PlanHistory bands={desktop} />
 				) : (
 					<WeekView
 						// A new filter starts the grid back at today, where its matches begin.
@@ -165,6 +165,7 @@ export function PlanScreen(props: PlanScreenProps) {
 						pastRows={pastRows}
 						filtered={filters.length > 0}
 						view={view}
+						bands={desktop}
 						glow={glow}
 						clearFilters={() => setFilters([])}
 					/>

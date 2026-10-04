@@ -15,6 +15,7 @@ export function WeekView({
 	pastRows,
 	filtered,
 	view,
+	bands,
 	glow,
 	clearFilters,
 }: {
@@ -24,6 +25,8 @@ export function WeekView({
 	pastRows: PlanMeal[]
 	filtered: boolean
 	view: "list" | "grid"
+	/** A wide window: the list under day bands. */
+	bands: boolean
 	glow(row: PlanMeal): number | null
 	clearFilters(): void
 }) {
@@ -53,5 +56,14 @@ export function WeekView({
 			{failed}
 		</>
 	)
-	return <PlanList window={window.data} rows={rows} glow={glow} empty={empty} />
+	return (
+		<PlanList
+			window={window.data}
+			rows={rows}
+			glow={glow}
+			empty={empty}
+			bands={bands}
+			filtered={filtered}
+		/>
+	)
 }

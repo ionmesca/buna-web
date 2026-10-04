@@ -1,6 +1,7 @@
-// Upcoming as a list (native ThisWeekView › Week): Today, then Upcoming ("Next N days"). Reaching
-// the end widens the window by a week, every time it is reached (a gap week never stops it); a
-// failed widening keeps the rows and offers Retry. Shared pieces: GroupHeader and RowList.
+// Upcoming as a list (native ThisWeekView › Week): Today, then Upcoming ("Next N days"); a wide
+// window lists the same rows under day bands (DayBands). Reaching the end widens the window by a
+// week, every time it is reached (a gap week never stops it); a failed widening keeps the rows and
+// offers Retry. Shared pieces: GroupHeader and RowList.
 import { type ReactNode, useEffect, useRef } from "react"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
@@ -8,6 +9,7 @@ import type { PlanWindow } from "../data"
 import { dayDate } from "../days"
 import { markDishGroups, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
+import { UpcomingBands } from "./DayBands"
 import { MealRow } from "./MealRow"
 
 export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id?: string }) {
@@ -19,7 +21,9 @@ export function GroupHeader({ title, sub, id }: { title: string; sub?: string; i
 	)
 }
 
-export const Divider = () => <hr className="mx-xl mt-md border-0 border-t border-divider" />
+export const Divider = () => (
+	<hr className="mx-xl mt-md border-0 border-t border-divider min-[700px]:mx-lg" />
+)
 
 export function RowList({
 	rows,
@@ -104,6 +108,8 @@ export function PlanList({
 	rows,
 	glow,
 	empty,
+	bands = false,
+	filtered = false,
 }: {
 	window: PlanWindow
 	/** The window's rows after filters, today and upcoming together. */
@@ -111,6 +117,10 @@ export function PlanList({
 	glow?: (row: PlanMeal) => number | null
 	/** What shows when nothing is ahead (the zero states). */
 	empty: ReactNode
+	/** A wide window: day bands instead of the Today and Upcoming groups. */
+	bands?: boolean
+	/** Filters are on: no empty days and no end note, only the days with matches. */
+	filtered?: boolean
 }) {
 	const { today } = usePlanHost()
 	// The "Same dinner" whisper is marked after filtering, so a hidden dish leaves no dangling one.
@@ -120,6 +130,16 @@ export function PlanList({
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
 	useShownMeals([...split.today, ...split.upcoming])
+	if (bands && split.upcoming.length)
+		return (
+			<UpcomingBands
+				today={split.today}
+				upcoming={split.upcoming}
+				filtered={filtered}
+				glow={glow}
+				after={<Reach window={window} />}
+			/>
+		)
 	return (
 		<div className="flex flex-col pb-xxl">
 			{split.today.length ? (

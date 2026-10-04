@@ -30,7 +30,7 @@ import { createToastManager, showToast, Toaster } from "@/design-system/componen
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
-import { addDays, dayOf } from "../days"
+import { addDays, dayOf, relativeDay } from "../days"
 import { MealRead, PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 
@@ -502,3 +502,40 @@ for (const [width, height] of [
 		await expect.element(sheet.getByText("A quick meal, no recipe needed")).toBeVisible()
 		expect(await settledTop()).toBe(before)
 	})
+
+test("a wide window lists the days ahead as bands: a count, an add for each day, the empty days, and an end note", async () => {
+	await page.viewport(1440, 900)
+	const { navigations } = await mount()
+	const upcoming = page.getByRole("region", { name: "Upcoming" })
+	const tomorrow = upcoming.getByRole("heading", { name: /^Tomorrow/ })
+	await expect.element(tomorrow).toBeVisible()
+	// One line per dish: the slot sits in its own column, the day is the band's.
+	await expect
+		.element(upcoming.getByRole("list", { name: "Tomorrow" }).getByText("Dinner"))
+		.toBeVisible()
+	expect(page.getByText("Tomorrow · Dinner").elements()).toHaveLength(0)
+	const twoDishDay = relativeDay(addDays(TODAY, 2), TODAY)
+	await expect.element(upcoming.getByText("2 dishes")).toBeVisible()
+	await expect
+		.element(upcoming.getByRole("list", { name: twoDishDay }).getByText("Same dinner"))
+		.toBeVisible()
+	// Day five has nothing on it yet: it says so, and adds a meal on that day.
+	const quiet = relativeDay(addDays(TODAY, 5), TODAY)
+	await expect.element(upcoming.getByText("Nothing planned", { exact: true })).toBeVisible()
+	await upcoming
+		.getByRole("button", { name: `Add a meal on ${quiet}` })
+		.first()
+		.click()
+	const sheet = page.getByTestId("add-meal-sheet")
+	await expect.element(sheet.getByRole("button", { name: `Day: ${quiet}` })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(() => page.getByTestId("add-meal-sheet").elements().length).toBe(0)
+	// Every band has its own add.
+	await upcoming.getByRole("button", { name: "Add a meal on Tomorrow" }).click()
+	await expect
+		.element(page.getByTestId("add-meal-sheet").getByRole("button", { name: "Day: Tomorrow" }))
+		.toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByRole("button", { name: "Ask Buna to plan ahead" })).toBeVisible()
+	expect(navigations).toEqual([])
+})

@@ -2,17 +2,21 @@
 // mark. Two targets: the body opens the recipe while the meal is ahead and undecided, the meal's
 // sheet otherwise; the status circle always opens the meal's sheet. Settled and unmarked past meals
 // recede (desaturated photo, muted title); nothing asks to be filed. Desktop adds the "Suggested"
-// tag, the duration column and a "⋯" menu (also on right-click).
+// tag, the duration column and a "⋯" menu (also on right-click). Under a day band (`dense`, web
+// prototype mealRowD) the row is one 44 px line: slot column, small photo, title, tag, time.
+// Hover, the pane's current row and the change wash share one inset, rounded shape.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
+import { Icon } from "@/design-system/icons/Icon"
 import { dayLabel } from "../days"
 import { recipeHref } from "../links"
-import { durationLabel, type PlanMeal, STATUS_WORD, subtitleOf } from "../rows"
+import { durationLabel, mealTypeLabel, type PlanMeal, STATUS_WORD, subtitleOf } from "../rows"
 import { rowState } from "../rules"
 import { MealBody, usePlanHost } from "./context"
 import { MealMenu } from "./MealMenu"
+import { MEAL_ICON } from "./meal-icon"
 import { StatusMark } from "./StatusMark"
 
 export interface MealRowProps {
@@ -21,6 +25,8 @@ export interface MealRowProps {
 	withDay?: boolean
 	/** A new value lights the "just changed" wash (an add landed here). */
 	changedAt?: number | null
+	/** One line under a day band (desktop): the day is the band's, the slot has its own column. */
+	dense?: boolean
 }
 
 /** "Fish tacos, Wednesday, Dinner, dish 1 of 2, Planned": the folded row, spoken. */
@@ -61,11 +67,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 					{subtitleOf(row, today, withDay || undefined)}
 				</span>
 			</span>
-			{row.status === "suggested" ? (
-				<span className="hidden shrink-0 rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink min-[700px]:inline">
-					Suggested
-				</span>
-			) : null}
+			{row.status === "suggested" ? <Suggested className="hidden min-[700px]:inline" /> : null}
 			<span className="tabular hidden w-24 shrink-0 text-right text-subtitle text-label-secondary min-[700px]:block">
 				{duration ?? ""}
 			</span>
@@ -73,14 +75,66 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	)
 }
 
-export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
+const Suggested = ({ className }: { className?: string }) => (
+	<span
+		className={cn(
+			"shrink-0 rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink",
+			className,
+		)}
+	>
+		Suggested
+	</span>
+)
+
+/** The slot column narrows to its glyph when the list does (the Read pane open beside it). */
+function BandFace({ row }: { row: PlanMeal }) {
+	const { today } = usePlanHost()
+	const recedes = rowState(row, today).recedes
+	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
+	return (
+		<>
+			<span className="flex w-5 shrink-0 items-center gap-sm text-subtitle text-label-secondary @2xl/plan:w-28">
+				{sameMeal ? (
+					<span className="size-4 shrink-0" />
+				) : (
+					<Icon name={MEAL_ICON[row.mealType]} size="sm" />
+				)}
+				<span className="hidden truncate @2xl/plan:inline">
+					{sameMeal ? `Same ${row.mealType}` : mealTypeLabel(row.mealType)}
+				</span>
+			</span>
+			<Thumb
+				src={row.imageUrl}
+				alt=""
+				dish={row.title}
+				size={28}
+				className={cn("size-7", recedes && "opacity-55 grayscale-60")}
+			/>
+			<span
+				className={cn(
+					"min-w-0 truncate text-body font-medium",
+					recedes ? "text-label-secondary" : "text-label-primary",
+				)}
+			>
+				{row.title}
+			</span>
+			{row.status === "suggested" ? <Suggested /> : null}
+			<span className="grow" />
+			<span className="tabular w-[90px] shrink-0 text-right text-subtitle text-label-secondary">
+				{durationLabel(row.totalMinutes) ?? ""}
+			</span>
+		</>
+	)
+}
+
+export function MealRow({ row, withDay = false, changedAt, dense = false }: MealRowProps) {
 	const host = usePlanHost()
 	const [menuOpen, setMenuOpen] = useState(false)
 	const state = rowState(row, host.today)
 	const href = state.opensRecipe ? recipeHref(row) : undefined
 	const bodyClass = cn(
-		"flex min-w-0 flex-1 cursor-pointer items-center gap-row-gap py-md pl-xl text-left outline-offset-[-2px]",
-		"min-[700px]:py-sm min-[700px]:pl-lg",
+		"flex min-w-0 flex-1 cursor-pointer items-center text-left outline-offset-[-2px]",
+		dense ? "h-11 gap-md pl-sm" : "gap-row-gap py-md pl-xl min-[700px]:py-sm min-[700px]:pl-sm",
 	)
 	const label = spokenRow(row, host.today, withDay)
 	return (
@@ -90,9 +144,9 @@ export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
 				data-meal={row.key}
 				className={cn(
 					"group/row flex items-center rounded-row transition-[background-color] duration-(--dur-hover)",
-					"min-[700px]:hover:bg-fill-hover has-[[aria-current=true]]:bg-muted",
-					row.dishGroup === "first" && "mt-xs",
-					row.dishGroup === "last" && "mb-xs",
+					"min-[700px]:mx-sm min-[700px]:hover:bg-fill-hover has-[[aria-current=true]]:bg-muted",
+					!dense && row.dishGroup === "first" && "mt-xs",
+					!dense && row.dishGroup === "last" && "mb-xs",
 				)}
 				onContextMenu={(event) => {
 					event.preventDefault()
@@ -100,7 +154,7 @@ export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
 				}}
 			>
 				<MealBody row={row} href={href} label={label} className={bodyClass}>
-					<RowFace row={row} withDay={withDay} />
+					{dense ? <BandFace row={row} /> : <RowFace row={row} withDay={withDay} />}
 				</MealBody>
 				<MealMenu
 					row={row}
@@ -119,9 +173,12 @@ export function MealRow({ row, withDay = false, changedAt }: MealRowProps) {
 					data-testid="meal-status"
 					onClick={() => host.openMeal(row)}
 					className={cn(
-						"relative grid min-h-(--touch-target) shrink-0 cursor-pointer place-items-center py-md pr-xl pl-row-gap",
+						"relative grid shrink-0 cursor-pointer place-items-center",
 						"before:absolute before:inset-1.5 before:-z-10 before:rounded-full before:transition-[background-color]",
-						"hover:before:bg-fill-hover min-[700px]:py-sm min-[700px]:pr-lg",
+						"hover:before:bg-fill-hover",
+						dense
+							? "h-11 pr-xs pl-md"
+							: "min-h-(--touch-target) py-md pr-xl pl-row-gap min-[700px]:py-sm min-[700px]:pr-sm",
 					)}
 				>
 					<StatusMark status={row.status} />
