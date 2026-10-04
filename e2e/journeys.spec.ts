@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
 import { cookFixtures } from "./seed/cook.ts"
-import { type Session, signIn } from "./support/backend.ts"
+import { type Session, signIn, utcDate } from "./support/backend.ts"
+import { cleanupPlanningTurn, reportPlanningCleanupFailure } from "./support/planning-turn.ts"
 
 // INT journeys on the seeded lane: the paths a person takes ACROSS rooms, each package's screens
 // reached through the others (Library → Read → Cook → Done → Plan; a Library card → Plan; a chat
@@ -20,6 +21,32 @@ const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 let session: Session
 test.beforeAll(async () => {
 	session = await signIn("seeded")
+})
+
+let planningTurn: { message: string; date: string; submitted: boolean } | undefined
+
+test.afterEach(async ({ page: _page }, info) => {
+	const turn = planningTurn
+	planningTurn = undefined
+	if (!turn) return
+	const errors: unknown[] = []
+	if (turn.submitted) {
+		try {
+			await cleanupPlanningTurn(session, { message: turn.message })
+		} catch (error) {
+			errors.push(error)
+		}
+	}
+	try {
+		await clearLunch(turn.date)
+	} catch (error) {
+		errors.push(error)
+	}
+	if (errors.length)
+		await reportPlanningCleanupFailure(
+			errors.length === 1 ? errors[0] : new AggregateError(errors, "Planning cleanup failed"),
+			info,
+		)
 })
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700
@@ -96,8 +123,9 @@ type Slot = {
 }
 
 /**
- * Today's lunch is journey 1's (no seed or other spec plans one): removed before and after, since an
- * upsert never replaces an accepted lunch, and a cooked one is uncooked before it can go.
+ * Today's lunch is journey 1's; lunch at UTC today +30 is journey 3's. No seed or other
+ * spec/shot targets either address. Remove before and after, since an upsert never replaces
+ * an accepted lunch, and a cooked one is uncooked before it can go.
  */
 async function clearLunch(date: string) {
 	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
@@ -230,74 +258,62 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 	page,
 }) => {
 	test.setTimeout(60_000)
-	const message = `Plan dinner for tomorrow (${suffix().trim()})`
-	let submitted = false
+	// Other lunch targets are -1, 0, +1, +5, +6, +12 and +13; reserve +30 for this journey.
+	const date = utcDate(30)
+	const title = `Journey receipt lunch${suffix()}`
+	const message = `Plan lunch on ${date}. Recipe: ${title}`
+	const turn = { message, date, submitted: false }
+	planningTurn = turn
+	await clearLunch(date)
+	await session.mutation("recipes:create", {
+		title,
+		servings: 3,
+		times: { total: 15 },
+		ingredients: [{ raw: "1 radish" }],
+		steps: [{ text: "Slice the radish and serve." }],
+	})
 	page.on("request", (request) => {
 		if (request.url().endsWith("/agent/chat/stream") && request.postDataJSON()?.message === message)
-			submitted = true
+			turn.submitted = true
 	})
-	try {
-		await page.goto("/plan")
-		await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
-		const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
-		const after = await ask(frame, message)
-		const receipt = after
-			.getByRole("button", { name: /dinner/i })
-			.filter({ hasNotText: /^Undo/ })
-			.first()
-		// Admission and the fake model can take longer than the default five seconds.
-		await expect(receipt).toBeVisible({ timeout: 15_000 })
-		// The change is made, and nothing walks anywhere by itself (owner ruling): the Plan and its Ask
-		// stay as they were until the tap.
-		await page.waitForTimeout(1000)
-		await expect(page).toHaveURL(/\/plan\?ask=1$/)
-		await expect(frame).toBeVisible()
-		await expect(page.getByTestId("resolve-sheet")).toHaveCount(0)
-		await expect(page.getByLabel(/^Change: /)).toHaveCount(0)
+	await page.goto("/plan")
+	await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
+	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
+	const after = await ask(frame, message)
+	const receipt = after
+		.getByRole("button", { name: /lunch/i })
+		.filter({ hasNotText: /^Undo/ })
+		.first()
+	// Admission and the fake model can take longer than the default five seconds.
+	await expect(receipt).toBeVisible({ timeout: 15_000 })
+	// The change is made, and nothing walks anywhere by itself (owner ruling): the Plan and its Ask
+	// stay as they were until the tap.
+	await page.waitForTimeout(1000)
+	await expect(page).toHaveURL(/\/plan\?ask=1$/)
+	await expect(frame).toBeVisible()
+	await expect(page.getByTestId("resolve-sheet")).toHaveCount(0)
+	await expect(page.getByLabel(/^Change: /)).toHaveCount(0)
 
-		await receipt.click()
-		await expect(page).toHaveURL(/\/plan\?meal=/)
-		// The tap opens that meal (its sheet, titled by the dish) with the receipt's strip on the Plan.
-		const sheet = page.getByTestId("resolve-sheet")
-		await expect(sheet).toBeVisible()
-		const dish = (await sheet.getByRole("heading").first().textContent())?.trim() ?? ""
-		expect(dish).not.toBe("")
-		const strip = page.getByLabel(/^Change: /)
-		await expect(strip).toBeAttached()
-		// The sheet is modal; once it closes, the Plan underneath reads the strip for that same meal.
-		await page.keyboard.press("Escape")
-		await expect(page).toHaveURL(/\/plan$/)
-		await expect(strip).toHaveAccessibleName(new RegExp(`dinner · ${literal(dish)}$`))
-		const rows = page.locator("[data-meal]").filter({ hasText: dish })
-		const planned = await rows.count()
-		expect(planned).toBeGreaterThan(0)
-		// The strip's Undo takes the meal back off the plan (and leaves the shared lane as it was).
-		await strip.getByRole("button", { name: "Undo" }).click()
-		await expect(strip).toHaveCount(0)
-		await expect(rows).toHaveCount(planned - 1)
-	} finally {
-		// A failed assertion must not leave tomorrow's seeded suggestion replaced. Wait for this
-		// exact turn to settle before Undo, so a late write cannot land after cleanup.
-		type Message = { role: string; content: string; runId?: string; executionState?: string }
-		const readTurn = async () => {
-			const thread = await session.query<{ messages: Message[] }>("agent/chat:listMessages")
-			return thread.messages.find((row) => row.role === "user" && row.content === message)
-		}
-		let turn: Message | undefined
-		if (submitted) {
-			await expect
-				.poll(
-					async () => {
-						turn = await readTurn()
-						return turn?.executionState ?? "not_admitted"
-					},
-					{ timeout: 15_000 },
-				)
-				.toMatch(/^(settled|failed)$/)
-			expect(turn?.runId).toBeDefined()
-			await session.mutation("changeLog:undoRunPublic", { runId: turn?.runId })
-		}
-	}
+	await receipt.click()
+	await expect(page).toHaveURL(/\/plan\?meal=/)
+	// The tap opens that meal (its sheet, titled by the dish) with the receipt's strip on the Plan.
+	const sheet = page.getByTestId("resolve-sheet")
+	await expect(sheet).toBeVisible()
+	const dish = (await sheet.getByRole("heading").first().textContent())?.trim() ?? ""
+	expect(dish).toBe(title)
+	const strip = page.getByLabel(/^Change: /)
+	await expect(strip).toBeAttached()
+	// The sheet is modal; once it closes, the Plan underneath reads the strip for that same meal.
+	await page.keyboard.press("Escape")
+	await expect(page).toHaveURL(/\/plan$/)
+	await expect(strip).toHaveAccessibleName(new RegExp(`lunch · ${literal(dish)}$`))
+	const rows = page.locator("[data-meal]").filter({ hasText: dish })
+	const planned = await rows.count()
+	expect(planned).toBeGreaterThan(0)
+	// The strip's Undo takes the meal back off the plan (and leaves the shared lane as it was).
+	await strip.getByRole("button", { name: "Undo" }).click()
+	await expect(strip).toHaveCount(0)
+	await expect(rows).toHaveCount(planned - 1)
 	await expect(planRow(page, "Miso glazed salmon")).toHaveAccessibleName(
 		/Tomorrow, Dinner, Suggested$/,
 	)

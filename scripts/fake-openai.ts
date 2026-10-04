@@ -9,7 +9,8 @@
  * Script (keyed on the latest user message, lower-cased):
  *   - mentions "shopping" or "list"  -> step 1: addShoppingItems(lemons x2); step 2: text receipt
  *   - mentions "plan" or "dinner"    -> step 1: searchRecipes; step 2: planMeal(first hit, tomorrow
- *                                       dinner); step 3: text. No recipe found -> text says so.
+ *                                       dinner); explicit dated lunches name their own recipe.
+ *                                       Step 3: text. No recipe found -> text says so.
  *   - anything else                   -> one canned text reply
  * Structured-output requests (text.format json_schema) get "{}" and are logged.
  *
@@ -106,10 +107,15 @@ export function decide(
 		return { kind: "text", text: "Added 2 lemons to your shopping list." }
 	}
 	if (/\bplan\b|dinner/.test(lastUser)) {
+		const lunchDate = lastUser.match(/\bplan lunch on (\d{4}-\d{2}-\d{2})\b/)?.[1]
+		const date = lunchDate ?? tomorrow()
+		const mealType = lunchDate ? "lunch" : "dinner"
+		const query = lunchDate ? lastUserRaw.match(/\bRecipe:\s*([^\n]+)/i)?.[1]?.trim() : undefined
 		const search = outputs.find((o) => o.name === "searchRecipes")
 		const planAttempts = outputs.filter((o) => o.name === "planMeal")
 		const planned = planAttempts.at(-1)
-		if (!search) return { kind: "call", name: "searchRecipes", args: { query: "dinner", limit: 5 } }
+		if (!search)
+			return { kind: "call", name: "searchRecipes", args: { query: query ?? "dinner", limit: 5 } }
 		// The safety gate answers the first planMeal with recipe_review_required + ingredients; retry once.
 		const needsRetry =
 			planAttempts.length === 1 && /recipe_review_required/.test(planned?.output ?? "")
@@ -121,8 +127,8 @@ export function decide(
 				kind: "call",
 				name: "planMeal",
 				args: {
-					date: tomorrow(),
-					mealType: "dinner",
+					date,
+					mealType,
 					recipeId: hit.id,
 					title: hit.title,
 					reason: "Picked by the fake model",
@@ -132,7 +138,7 @@ export function decide(
 		}
 		if (/"applied"\s*:\s*false|"error"\s*:/.test(planned.output))
 			return { kind: "text", text: "I could not plan that meal." }
-		return { kind: "text", text: `Planned dinner for ${tomorrow()}.` }
+		return { kind: "text", text: `Planned ${mealType} for ${date}.` }
 	}
 	return { kind: "text", text: CANNED_TEXT }
 }
