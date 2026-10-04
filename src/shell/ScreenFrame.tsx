@@ -1,6 +1,7 @@
 // One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
-// own controls). Phone: the native large title with the avatar door to Settings, and a small title
-// that appears in the top bar once the large one scrolls away; a deep page gets ‹ back instead.
+// own controls). Phone: the native large title with the avatar door to Settings (not in Settings
+// itself), and a small title that appears in the top bar once the large one scrolls away; a deep
+// page gets ‹ back instead.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
 import { type ReactNode, useEffect, useRef, useState } from "react"
@@ -15,6 +16,8 @@ export interface ScreenFrameProps {
 	actions?: ReactNode
 	/** A deep page: where ‹ goes, and the action that takes it there. */
 	back?: { href: string; action: string; label: string }
+	/** The phone's avatar door to Settings; Settings itself turns it off (POL F54). */
+	avatar?: boolean
 	children: ReactNode
 }
 
@@ -50,7 +53,7 @@ function useScrolledPast(px: number) {
 	return { sentinel, past }
 }
 
-function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
+function MobileScreen({ title, actions, back, avatar = true, children }: ScreenFrameProps) {
 	const { sentinel, past } = useScrolledPast(44)
 	return (
 		<>
@@ -90,7 +93,7 @@ function MobileScreen({ title, actions, back, children }: ScreenFrameProps) {
 			<div className="flex items-center gap-sm px-lg pb-sm">
 				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
 				{actions}
-				{back ? null : <Avatar />}
+				{back || !avatar ? null : <Avatar />}
 			</div>
 			<div ref={sentinel} aria-hidden="true" />
 			{children}
