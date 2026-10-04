@@ -1,25 +1,27 @@
-// Household and Settings against the local backend, as the signed-in test account (the claimed
+// Household and Settings against the local backend, as the seeded lane's owner (the claimed
 // instance owner, owner of its household): reads parse at the edge, preference writes land and are
 // put back, an invite link is minted and revoked, a token is shown once and revoked, and setup
-// status answers booleans only. With a member account exported too, setup status refuses them.
-// Leaves the household as it found it.
+// status answers booleans only. A member who joins by invite link (a throwaway account on the local
+// lane) is refused setup status, then removed. Leaves the household as it found it.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { createRunner, type Runner } from "@/actions"
 import { registry } from "@/app/catalog"
 import { api, type BackendClient, connectClient } from "@/backend"
-import { householdDocSchema, invitesSchema } from "@/backend/schemas/household"
+import { householdDocSchema, invitesSchema, membersSchema } from "@/backend/schemas/household"
 import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { createScreenContext } from "@/context"
 import { readHousehold } from "@/domains/household"
-import { contractSkipReason, LOCAL_CLOUD, LOCAL_SITE } from "./_harness"
+import { contractSkipReason, LOCAL_CLOUD, LOCAL_SITE, signIn } from "./_harness"
 
 const skip = await contractSkipReason()
 if (skip) console.info(`household contract skipped: ${skip}`)
 
+const ORIGIN = "http://localhost:5173"
+
 async function jwtFor(email: string, password: string): Promise<string> {
 	const response = await fetch(`${LOCAL_SITE}/api/auth/sign-in/email`, {
 		method: "POST",
-		headers: { "content-type": "application/json", origin: "http://localhost:5173" },
+		headers: { "content-type": "application/json", origin: ORIGIN },
 		body: JSON.stringify({ email, password }),
 	})
 	if (!response.ok) throw new Error(`local sign-in returned ${response.status}`)
@@ -31,6 +33,26 @@ async function jwtFor(email: string, password: string): Promise<string> {
 	return jwt
 }
 
+/** The anonymous `/join` call: a password account made from an invite link, on the local lane. */
+async function joinByLink(inviteToken: string, email: string, password: string) {
+	const response = await fetch(`${LOCAL_CLOUD}/api/action`, {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({
+			path: "selfHost:acceptInviteWithPassword",
+			args: { inviteToken, email, password, name: "Chris" },
+			format: "json",
+		}),
+	})
+	const body = (await response.json()) as {
+		status: string
+		value?: { ok: boolean; code?: string }
+		errorMessage?: string
+	}
+	if (body.status !== "success" || !body.value?.ok)
+		throw new Error(`join by link failed: ${body.value?.code ?? body.errorMessage ?? body.status}`)
+}
+
 describe.skipIf(skip !== null)("household and settings on the local backend", () => {
 	let client: BackendClient
 	let runner: Runner
@@ -38,10 +60,7 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 		runner.run(name, input, { source: "test", operationId: `contract-${name}-${Date.now()}` })
 
 	beforeAll(async () => {
-		const jwt = await jwtFor(
-			process.env.BUNA_CONTRACT_EMAIL ?? "",
-			process.env.BUNA_CONTRACT_PASSWORD ?? "",
-		)
+		const jwt = await signIn()
 		client = connectClient(LOCAL_CLOUD, async () => jwt)
 		// Dialog actions answer yes here: the contract is the write, not the question.
 		runner = createRunner({
@@ -138,24 +157,41 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 		for (const value of Object.values(setup)) expect(typeof value).toBe("boolean")
 	})
 
-	const memberEmail = process.env.BUNA_CONTRACT_MEMBER_EMAIL
-	const memberPassword = process.env.BUNA_CONTRACT_MEMBER_PASSWORD
-	test.skipIf(!memberEmail || !memberPassword)(
-		"a member who is not the instance owner is refused setup status",
-		async () => {
-			const jwt = await jwtFor(memberEmail ?? "", memberPassword ?? "")
-			const member = connectClient(LOCAL_CLOUD, async () => jwt)
-			try {
-				expect(await member.query(api.selfHost.setupStatus, {})).toEqual({
-					ok: false,
-					code: "forbidden",
-				})
-				expect(await member.query(api.selfHost.instanceStatus, {})).toMatchObject({
-					isInstanceOwner: false,
-				})
-			} finally {
-				await member.close()
-			}
-		},
-	)
+	test("a member who joined by link is refused setup status and does not own this Buna", async () => {
+		const created = await run("invite_member")
+		if (!created.ok) throw new Error(created.message)
+		const inviteToken =
+			new URL((created.data as { inviteUrl: string }).inviteUrl, ORIGIN).searchParams.get(
+				"token",
+			) ?? ""
+		const mine = await household()
+		const listMembers = async () =>
+			membersSchema.parse(
+				await client.query(api.householdMembers.listHouseholdMembers, {
+					householdId: mine?.id ?? "",
+				}),
+			)
+		const before = new Set((await listMembers()).map((row) => row.userId))
+		// A throwaway account on the local lane only; the password never leaves this test.
+		const email = `member-${crypto.randomUUID().slice(0, 8)}@example.test`
+		const password = crypto.randomUUID()
+		await joinByLink(inviteToken, email, password)
+		const joined = (await listMembers()).find((row) => !before.has(row.userId))
+		expect(joined).toBeDefined()
+		const jwt = await jwtFor(email, password)
+		const member = connectClient(LOCAL_CLOUD, async () => jwt)
+		try {
+			expect(await member.query(api.selfHost.setupStatus, {})).toEqual({
+				ok: false,
+				code: "forbidden",
+			})
+			expect(await member.query(api.selfHost.instanceStatus, {})).toMatchObject({
+				isInstanceOwner: false,
+			})
+		} finally {
+			await member.close()
+			expect(await run("remove_member", { userId: joined?.userId })).toMatchObject({ ok: true })
+		}
+		expect((await listMembers()).map((row) => row.userId)).not.toContain(joined?.userId)
+	})
 })
