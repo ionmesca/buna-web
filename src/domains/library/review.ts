@@ -37,11 +37,10 @@ export function draftFromExtraction(extraction: Extraction): ImportDraft {
 
 const kept = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean)
 
-/** Why Save is off, or null when the draft can be saved (a title, one ingredient, one step). */
+/** Why Save is off, or null when the draft can be saved (a title and one ingredient, as native). */
 export function draftProblem(draft: ImportDraft): string | null {
 	if (!draft.title.trim()) return "Give the recipe a title"
 	if (kept(draft.ingredients).length === 0) return "Add at least one ingredient"
-	if (kept(draft.steps).length === 0) return "Add at least one step"
 	return null
 }
 

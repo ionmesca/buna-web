@@ -197,7 +197,16 @@ export const restoreRecipe = defineAction({
 	load: () => recipes().then((m) => ({ default: m.restore })),
 })
 
-export const destroyRecipe = defineAction({
+/** The dialog's own words (native ArchivedShelf); the shell's confirm host reads `confirmCopy`
+ *  (S10's decision 2026-10-04-s10-confirm-copy) until the field joins ActionDef. */
+const DELETE_FOREVER = {
+	title: "Delete forever?",
+	description: "This permanently deletes the recipe. It can't be undone.",
+	confirmLabel: "Delete forever",
+	tone: "destructive" as const,
+}
+
+const destroy = defineAction({
 	name: "destroy_recipe",
 	title: "Delete a recipe forever",
 	description: "Use when the person wants an archived recipe gone for good. It cannot be undone.",
@@ -211,41 +220,4 @@ export const destroyRecipe = defineAction({
 	load: () => recipes().then((m) => ({ default: m.destroy })),
 })
 
-/** Opens a Library sheet (the + tiles): the sheet itself collects the input and runs the write. */
-const opens = (path: string) => async () => ({
-	default: {
-		run: async (ctx: { navigate(to: string): void }) => {
-			ctx.navigate(path)
-			return { ok: true as const, summary: "Opened" }
-		},
-	},
-})
-
-export const openImport = defineAction({
-	name: "open_import",
-	title: "Import from a link",
-	description:
-		"Use when the person wants to bring recipes in from one link or many, or by pasting the recipe text.",
-	phase: "plan",
-	input: noInput,
-	effect: "navigate",
-	risk: "read",
-	confirm: "none",
-	idempotent: "natural",
-	plusTile: { room: "library", order: 1, icon: "link", label: "From a link" },
-	load: opens("/library?sheet=import"),
-})
-
-export const openNewCollection = defineAction({
-	name: "open_new_collection",
-	title: "New collection",
-	description: "Use when the person wants to name a new collection for their recipes.",
-	phase: "plan",
-	input: noInput,
-	effect: "navigate",
-	risk: "read",
-	confirm: "none",
-	idempotent: "natural",
-	plusTile: { room: "library", order: 2, icon: "stack", label: "Collection" },
-	load: opens("/library?sheet=collection"),
-})
+export const destroyRecipe = Object.assign(destroy, { confirmCopy: () => DELETE_FOREVER })

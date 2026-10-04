@@ -17,8 +17,6 @@ import {
 	ensureTrialCollection,
 	fileRecipes,
 	importRecipe,
-	openImport,
-	openNewCollection,
 	renameCollection,
 	restoreCollection,
 	restoreRecipe,
@@ -26,10 +24,19 @@ import {
 	saveImport,
 	unfileRecipes,
 } from "./actions"
+import {
+	openCollection,
+	openImport,
+	openImports,
+	openNewCollection,
+	reviewImport,
+} from "./navigation"
 
 export { useImportJob, useImports } from "./data"
 export { readImportJob } from "./reads"
 export type { ImportJob, ImportStatus } from "./types"
+export { ImportCard } from "./ui/ImportCard"
+export { ImportReview } from "./ui/ImportReview"
 
 /** Every Library action, for the catalogue (src/app/catalog.ts). */
 export const libraryActions = [
@@ -49,4 +56,7 @@ export const libraryActions = [
 	deleteRecipe,
 	restoreRecipe,
 	destroyRecipe,
+	openCollection,
+	openImports,
+	reviewImport,
 ] as const

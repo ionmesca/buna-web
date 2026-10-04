@@ -68,7 +68,7 @@ export const saveImportInput = z
 			.min(1)
 			.max(200)
 			.describe("Ingredient lines, quantity first, in order."),
-		steps: z.array(z.string().max(5000)).min(1).max(100).describe("Step texts, in order."),
+		steps: z.array(z.string().max(5000)).max(100).describe("Step texts, in order; may be empty."),
 	})
 	.strict()
 
