@@ -3,7 +3,7 @@
 // the meal's verbs in the meal's words, and Swap opens the agent's alternatives to choose from.
 // Until the meal is read the page offers nothing that would count it twice; once read, a meal that
 // has left the plan or now holds another recipe than the page shows leaves the page as just the
-// recipe, so Cook never marks the wrong dish. A later reload or failed read keeps the last verdict.
+// recipe, so Cook never marks the wrong dish. A reload keeps the last verdict; a failed read says so.
 // Hosts key it by its address (slot, dish), so a swap still landing from another meal moves nothing.
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -28,7 +28,7 @@ const holds = (row: PlanMeal, recipe: string) =>
 export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: MealReadProps) {
 	const today = useToday()
 	const meal = useMealRow({ slotId, dishId }, today)
-	// The last read that landed: a reload (the day turned, a Retry) or a failed read keeps its verdict.
+	// The last read that landed: a reload (the day turned, a Retry) keeps its verdict.
 	const [settled, setSettled] = useState<{ data: PlanMeal | undefined }>()
 	if (meal.status === "ready" && (!settled || settled.data !== meal.data))
 		setSettled({ data: meal.data })
@@ -43,7 +43,9 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 	const last = meal.status === "ready" ? meal : settled
 	const row = last?.data && (!recipe || holds(last.data, recipe)) ? last.data : undefined
 	const key = recipe ?? row?.recipeSlug ?? row?.recipeId
-	if (!key) return <MealMissing meal={meal} onClose={page.onClose} />
+	// A failed read offers Retry (and the way out) rather than a meal's verbs it cannot vouch for.
+	if (!key || meal.status === "error")
+		return <MealMissing meal={meal} onClose={page.onClose} back={page.back} />
 	// Read and not this page's meal (gone, or now another recipe): the page is just the recipe, so
 	// Cook carries no meal to mark. Until it is read, the address rides along without the meal's verbs.
 	const plan = row
@@ -76,14 +78,14 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 function MealMissing({
 	meal,
 	onClose,
-}: {
-	meal: ReturnType<typeof useMealRow>
-	onClose?: () => void
-}) {
+	back,
+}: Pick<MealReadProps, "onClose" | "back"> & { meal: ReturnType<typeof useMealRow> }) {
 	if (meal.status === "loading") return <div aria-busy="true" className="min-h-full" />
-	const close = onClose ? (
-		<Button variant={meal.status === "error" ? "quiet" : "ordinary"} onClick={onClose}>
-			Close
+	// The pane closes; a full page goes back to the room it came from.
+	const leave = onClose ?? back?.go
+	const close = leave ? (
+		<Button variant={meal.status === "error" ? "quiet" : "ordinary"} onClick={leave}>
+			{onClose || !back ? "Close" : `Back to ${back.label}`}
 		</Button>
 	) : null
 	return meal.status === "error" ? (

@@ -381,11 +381,17 @@ test("a page link whose meal now holds another recipe offers none of the meal's 
 	// Cook (the button and the C key) reads the recipe on screen: no meal rides with it.
 	await expect.poll(() => screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
 	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
-	// A later read that fails keeps the verdict: the meal never rides with Cook again.
+	// A later read that fails says so with a Retry, and the meal never rides with Cook again.
 	fake.failQuery(UPCOMING, new Error("Network went away"))
 	await fake.client.mutation(api.users.ensureMyHousehold, {}) // a no-op write: queries re-run
-	await expect.element(page.getByText("Couldn't load your plan")).toBeVisible()
+	await expect.element(page.getByText("Couldn't load this meal")).toBeVisible()
+	expect(screen.read().data.recipe ?? {}).not.toHaveProperty("slotId")
+	fake.failQuery(UPCOMING, undefined)
+	await page.getByRole("button", { name: "Retry" }).last().click() // the pane's, after the list's
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Miso glazed salmon" }))
+		.toBeVisible()
+	await expect.element(pane.getByRole("button", { name: "Mark as cooked" })).not.toBeInTheDocument()
 	await fake.settle()
-	expect(screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
 	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
 })
