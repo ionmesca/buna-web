@@ -100,12 +100,20 @@ export interface ChatActs {
 	newChat(): void
 }
 
-/** The thread's acts, all through the runner so the agent and the person share one path. */
+/**
+ * The thread's acts, all through the runner so the agent and the person share one path. Chat shows
+ * what they did (a card says it's on the plan, a group says Undone), so their successes say
+ * nothing more while Chat is open.
+ */
 export function useChatActs(store: ChatStore): ChatActs {
 	const runner = useRunner()
 	const run = useCallback(
 		(name: string, input: unknown, operationId?: string) =>
-			runner.run(name, input, { source: "pointer", ...(operationId ? { operationId } : {}) }),
+			runner.run(name, input, {
+				source: "pointer",
+				shownIn: "chat",
+				...(operationId ? { operationId } : {}),
+			}),
 		[runner],
 	)
 	return useMemo(

@@ -356,27 +356,51 @@ test("an undoable write is acknowledged with Undo bound to undo_run, and running
 	expect(again).toMatchObject({ ok: false, code: "nothing_to_undo", outcome: "rejected" })
 })
 
-test("while Chat is mounted, success acknowledgements stand down; failures still show", async () => {
+test("while Chat is mounted, only a run Chat shows stands down on success; a change made elsewhere keeps its Undo; failures always show", async () => {
 	let chatMounted = true
 	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], {
 		chatMounted: () => chatMounted,
 	})
-	await runner.run("check_item", { itemId: items.limes, checked: true }, { source: "voice" })
-	expect(acks).toEqual([])
+	// Ask docked beside the list, and the person changes the list itself: Undo is offered.
+	await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-list" },
+	)
+	expect(acks).toEqual([
+		{
+			kind: "success",
+			operationId: "op-list",
+			message: "Checked off",
+			undo: { name: "undo_run", input: { runId: "op-list" } },
+		},
+	])
+	// A run Chat shows (a card's Use, a receipt's Undo): the thread says it.
+	await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: false },
+		{ source: "pointer", shownIn: "chat" },
+	)
+	expect(acks).toHaveLength(1)
 	fake.failNext("shoppingItems:toggleItem", fakeDomainError("not_found", "That item is gone."))
 	await runner.run(
 		"check_item",
 		{ itemId: items.tortillas, checked: true },
-		{ source: "pointer", operationId: "op-fail" },
+		{ source: "pointer", operationId: "op-fail", shownIn: "chat" },
 	)
-	expect(acks).toEqual([{ kind: "failure", operationId: "op-fail", message: "That item is gone." }])
+	expect(acks.at(-1)).toEqual({
+		kind: "failure",
+		operationId: "op-fail",
+		message: "That item is gone.",
+	})
+	// Chat closed before the answer came: nothing on screen says it, so the acknowledgement does.
 	chatMounted = false
 	await runner.run(
 		"check_item",
-		{ itemId: items.limes, checked: false },
-		{ source: "pointer", operationId: "op-back" },
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", operationId: "op-closed", shownIn: "chat" },
 	)
-	expect(acks.at(-1)).toMatchObject({ kind: "success", operationId: "op-back" })
+	expect(acks.at(-1)).toMatchObject({ kind: "success", operationId: "op-closed" })
 })
 
 test("a slow acknowledged write shows a neutral pending line, then its answer; a quick one shows only the answer", async () => {

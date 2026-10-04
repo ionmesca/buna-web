@@ -154,6 +154,8 @@ describe("Chat", () => {
 		await page.getByRole("button", { name: "Undo this" }).last().click()
 		const undone = page.getByRole("button", { name: "Undone" })
 		await expect.element(undone).toBeDisabled()
+		const successes = world.acks.filter((ack) => ack.kind === "success")
+		expect(successes, "Undone says it; no toast says it again").toEqual([])
 		await shot("undone")
 	})
 
@@ -481,13 +483,14 @@ describe("Chat", () => {
 		})
 	})
 
-	test("Use puts a suggestion on the plan and the card says so", async () => {
-		await mount()
+	test("Use puts a suggestion on the plan and the card says so, not a toast", async () => {
+		const { world } = await mount()
 		await page.getByRole("button", { name: "Use: add Lentil curry to the plan" }).click()
 		await expect.element(page.getByText("On the plan", { exact: true })).toBeVisible()
 		await expect
 			.element(page.getByRole("button", { name: "Use: add Lentil curry to the plan" }))
 			.not.toBeInTheDocument()
+		expect(world.acks.filter((ack) => ack.kind === "success")).toEqual([])
 	})
 
 	test("an accepted import says Imported, not On the plan", async () => {

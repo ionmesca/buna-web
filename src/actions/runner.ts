@@ -54,6 +54,11 @@ export interface RunOptions {
 	signal?: AbortSignal
 	/** Reuse to retry the same intent; a new one is minted otherwise. */
 	operationId?: string
+	/**
+	 * Where the run's outcome already shows. A run Chat shows (a card's Use, a receipt group's
+	 * Undo) says nothing more on success while Chat is mounted; any other run is acknowledged.
+	 */
+	shownIn?: "chat"
 }
 
 export interface Runner {
@@ -179,9 +184,9 @@ export function createRunner(deps: RunnerDeps): Runner {
 					...refusal("unknown_action", `No action is named ${name}.`, "not_sent"),
 					operationId,
 				}
-			const chatMounted = deps.chatMounted?.() ?? false
+			const chatShowsIt = () => options.shownIn === "chat" && (deps.chatMounted?.() ?? false)
 			let pending = false
-			const cancelPending = acknowledgesSuccess(def, chatMounted)
+			const cancelPending = acknowledgesSuccess(def, chatShowsIt())
 				? clock.after(PENDING_AFTER_MS, () => {
 						pending = true
 						deps.acks?.show({ kind: "pending", operationId, message: PENDING_COPY })
@@ -192,7 +197,8 @@ export function createRunner(deps: RunnerDeps): Runner {
 			const result: ActionResult = ending.ok
 				? { ...ending, operationId }
 				: { ...ending, operationId, outcome: "outcome" in ending ? ending.outcome : "rejected" }
-			const ack = acknowledgement(def, result, { chatMounted })
+			// Asked again at the answer: Chat may have closed meanwhile, and then nothing else says it.
+			const ack = acknowledgement(def, result, { chatShowsIt: chatShowsIt() })
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)
 			return result
