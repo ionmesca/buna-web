@@ -235,11 +235,11 @@ function setupWithLateWrite() {
 	return { ...app, late }
 }
 
-/** A dated reserve (the bench) at the evening's dinner: the Plan's rows leave it out. */
-const benchAt = (date: string, recipeId: string) => ({
+/** A dated reserve (the bench) at a day's meal: the Plan's rows leave it out. */
+const benchAt = (date: string, recipeId: string, mealType = "dinner") => ({
 	role: "reserve",
 	date,
-	mealType: "dinner",
+	mealType,
 	status: "proposed",
 	recipeId,
 	dishes: [{ dishId: "bench", recipeId }],
@@ -310,6 +310,24 @@ test("a dated reserve filed during the removal goes with the meal, is named, and
 	await run("undo_run", { runId: gone.runId })
 	await fake.settle()
 	expect(row(slotId)?.title).toBe("Pesto pasta salad")
+	expect(fake.db.get(reserve)?.deletedAt).toBeUndefined()
+})
+
+test("a cooked meal's dish is refused before anything is cleared, so a reserve filed then stays", async () => {
+	const { fake, plan, run, row, late } = setupWithLateWrite()
+	await fake.settle()
+	const slotId = plan.slots.todayBreakfast
+	const yoghurt = row(slotId)
+	if (!yoghurt?.dishId) throw new Error("the seeded meal has no dish id")
+	let reserve = ""
+	late.write = (ctx) => {
+		reserve = ctx.db.insert("mealSlots", benchAt(TODAY, plan.recipes.lamb, "breakfast"))
+	}
+	expect(await run("remove_slot", { slotId, dishId: yoghurt.dishId, date: TODAY })).toMatchObject({
+		ok: false,
+		code: "cooked_protected",
+	})
+	expect(fake.db.get(slotId)?.deletedAt).toBeUndefined()
 	expect(fake.db.get(reserve)?.deletedAt).toBeUndefined()
 })
 

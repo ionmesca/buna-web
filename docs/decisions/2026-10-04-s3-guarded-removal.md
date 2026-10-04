@@ -13,6 +13,8 @@
     The revision mirrors the backend's `calendarSlotRevision`
     (`src/backend/schemas/calendar-revision.ts`); the contract test proves they agree and that a
     stale one is refused.
+  - A cooked meal is refused before any clear is sent (the clear skips a cooked meal and would
+    take only a reserve filed beside it), and success requires the meal itself among the removed.
   - The only dish beside a dated reserve: refused ("Couldn't remove that meal here. Ask your agent
     to remove it."), since no removal there is both exact and guarded.
   - A dated reserve filed in the instant between the read and the clear goes with the meal. The

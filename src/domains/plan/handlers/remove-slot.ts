@@ -77,11 +77,13 @@ async function removeOnly(
 		{ optimisticUpdate: (store) => showOnCalendar(store, slotId, { kind: "remove" }) },
 	)
 	if ((raw.conflicts ?? []).length > 0) return STALE
-	if (raw.removed === 0)
+	const removed = (raw.removedSlots as Array<{ slotId?: unknown }>).map((s) => s.slotId)
+	// Unreachable once a cooked meal is refused before the clear (its revision pins it uncooked).
+	if (!removed.includes(slotId))
 		return Number(raw.cookedSkipped) > 0
 			? { ok: false, code: "cooked_protected", message: COOKED_MEAL }
 			: UNADDRESSABLE
-	const others = (raw.removedSlots as Array<{ slotId?: unknown }>).some((s) => s.slotId !== slotId)
+	const others = removed.some((id) => id !== slotId)
 	const summary = others
 		? "Removed from plan, along with a saved meal for the same time"
 		: "Removed from plan"
@@ -114,6 +116,10 @@ async function removeDishById(
 		// A dish that is already gone must not take the meal's other dish with it.
 		const row = rows.find((r) => r.dishId === input.dishId)
 		if (!row) return NOT_ON_PLAN
+		// Cooked stays (the backend skips it), so the clear is never sent: it could take only a
+		// reserve filed beside it meanwhile.
+		if ((row.dishCount ?? 1) === 1 && row.status === "cooked")
+			return { ok: false, code: "cooked_protected", message: COOKED_MEAL }
 		const done =
 			(row.dishCount ?? 1) > 1
 				? await removeOneOf(ctx, row, rows)
