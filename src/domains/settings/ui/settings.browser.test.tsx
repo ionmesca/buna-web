@@ -73,7 +73,7 @@ describe("household", () => {
 		await vi.waitFor(() => expect(clipboard[0]).toMatch(/\/join\?token=invite_/))
 		const token = new URL(clipboard[0] ?? "").searchParams.get("token") ?? ""
 		await expect.element(invites.getByText(`…${token.slice(-8)}`)).toBeVisible()
-		await invites.getByRole("button", { name: "Revoke invite" }).first().click()
+		await invites.getByRole("button", { name: `Revoke invite ending ${token.slice(-8)}` }).click()
 		await expect.element(invites.getByText(`…${token.slice(-8)}`)).not.toBeInTheDocument()
 	})
 

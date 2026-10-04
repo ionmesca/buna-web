@@ -35,6 +35,8 @@ function CreateInvite() {
 
 function InviteLine({ invite, now }: { invite: InviteRow; now: number }) {
 	const revoke = useRunAction("revoke_invite")
+	// Each row's buttons name their link, so a list of them reads apart.
+	const ending = `ending ${invite.token.slice(-8)}`
 	return (
 		<Row
 			leading={<Icon name="link" size="md" className="text-label-secondary" />}
@@ -43,13 +45,13 @@ function InviteLine({ invite, now }: { invite: InviteRow; now: number }) {
 			trailing={
 				<span className="flex shrink-0 items-center">
 					<IconButton
-						aria-label="Copy invite link"
+						aria-label={`Copy invite link ${ending}`}
 						icon="copy"
 						register="content"
 						onClick={() => void copyText(linkFor(invite.token), "Invite link copied")}
 					/>
 					<IconButton
-						aria-label="Revoke invite"
+						aria-label={`Revoke invite ${ending}`}
 						icon="close"
 						register="content"
 						onClick={() => void revoke.run({ token: invite.token })}
