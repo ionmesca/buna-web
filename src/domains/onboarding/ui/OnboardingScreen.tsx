@@ -81,6 +81,8 @@ function StepView({
 	const [draft, update] = useDraft()
 	const go = (to: OnboardingStep) => onNavigate(`/onboarding/${to}`)
 	const looksRight = useLooksRight(() => go("plan"))
+	const session = useSession()
+	const me = session.status === "signedIn" ? session.user.name : undefined
 	const house = readHouse(draft.text)
 	const skipping = skip.pending
 	switch (step) {
@@ -95,6 +97,7 @@ function StepView({
 					onBack={() => go("welcome")}
 					onSkip={skip.run}
 					skipping={skipping}
+					me={me}
 				/>
 			)
 		case "cooking":
@@ -105,6 +108,9 @@ function StepView({
 					onPicks={(picks) => update({ picks })}
 					onConfirm={looksRight.run}
 					onBack={() => go("table")}
+					onSkip={skip.run}
+					skipping={skipping}
+					me={me}
 					saving={looksRight.saving}
 					error={looksRight.error}
 				/>

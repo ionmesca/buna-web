@@ -58,7 +58,12 @@ function JobRows({ ids, onReview }: { ids: string[]; onReview: (jobId: string) =
 						</span>
 					</span>
 					{job.status === "review" ? (
-						<Button variant="ordinary" size="sm" onClick={() => onReview(job.id)}>
+						<Button
+							variant="ordinary"
+							size="sm"
+							className="pointer-coarse:min-h-(--touch-target)"
+							onClick={() => onReview(job.id)}
+						>
 							Review
 						</Button>
 					) : null}

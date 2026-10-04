@@ -40,7 +40,13 @@ function CardControl({
 		)
 	if (status === "failed")
 		return (
-			<Button variant="ordinary" size="sm" onClick={onRetry} disabled={retrying}>
+			<Button
+				variant="ordinary"
+				size="sm"
+				className="pointer-coarse:min-h-(--touch-target)"
+				onClick={onRetry}
+				disabled={retrying}
+			>
 				Retry
 			</Button>
 		)
@@ -49,6 +55,7 @@ function CardControl({
 		<Button
 			variant="quiet"
 			size="sm"
+			className="pointer-coarse:min-h-(--touch-target)"
 			aria-pressed={!kept}
 			aria-label={kept ? `Leave out ${card.title}` : `Keep ${card.title}`}
 			onClick={onToggle}

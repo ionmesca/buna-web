@@ -15,9 +15,11 @@ export interface TableStepProps {
 	onBack: () => void
 	onSkip: () => void
 	skipping?: boolean
+	/** The signed-in person's name, for their own disc. */
+	me?: string
 }
 
-function TableFaces({ text }: { text: string }) {
+function TableFaces({ text, me }: { text: string; me?: string }) {
 	const people = readHouse(text).people
 	const solo = people.length === 1
 	return (
@@ -27,7 +29,7 @@ function TableFaces({ text }: { text: string }) {
 					key={person.you ? "you" : person.name}
 					className="flex flex-col items-center gap-xs transition-[opacity,translate] duration-(--dur-color) ease-out starting:translate-y-(--rise-xs) starting:opacity-0 motion-reduce:starting:translate-y-0"
 				>
-					<Monogram name={person.you ? "You" : person.name} size={solo ? 88 : 56} />
+					<Monogram name={person.you ? me || "You" : person.name} size={solo ? 88 : 56} />
 					<span className="text-subtitle-strong text-label-secondary">
 						{person.you ? "You" : person.name}
 					</span>
@@ -37,7 +39,7 @@ function TableFaces({ text }: { text: string }) {
 	)
 }
 
-export function TableStep({ text, onText, onSend, onBack, onSkip, skipping }: TableStepProps) {
+export function TableStep({ text, onText, onSend, onBack, onSkip, skipping, me }: TableStepProps) {
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
 			event.preventDefault()
@@ -58,7 +60,7 @@ export function TableStep({ text, onText, onSend, onBack, onSkip, skipping }: Ta
 			skipping={skipping}
 			primary={<PrimaryButton onClick={onSend}>Send</PrimaryButton>}
 		>
-			<TableFaces text={text} />
+			<TableFaces text={text} me={me} />
 			<div className="mt-xxl">
 				<Textarea
 					value={text}

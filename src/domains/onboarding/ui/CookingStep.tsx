@@ -13,12 +13,12 @@ import { Monogram } from "./Monogram"
 
 export const seatName = (person: Person) => (person.you ? "You" : person.name)
 
-function PersonRow({ person, picks }: { person: Person; picks: KeepOffPick[] }) {
+function PersonRow({ person, picks, me }: { person: Person; picks: KeepOffPick[]; me?: string }) {
 	const name = seatName(person)
 	const echo = echoFor(picks, name)
 	return (
 		<li className="flex min-h-15 items-center gap-md py-xs">
-			<Monogram name={name} size={40} />
+			<Monogram name={person.you && me ? me : name} size={40} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="text-row-title text-label-primary">{name}</span>
 				{person.note ? (
@@ -47,6 +47,10 @@ export interface CookingStepProps {
 	onPicks: (picks: KeepOffPick[]) => void
 	onConfirm: () => void
 	onBack: () => void
+	onSkip: () => void
+	skipping?: boolean
+	/** The signed-in person's name, for their own disc. */
+	me?: string
 	saving?: boolean
 	/** The calm sentence from a failed save, shown above the button. */
 	error?: string | null
@@ -58,6 +62,9 @@ export function CookingStep({
 	onPicks,
 	onConfirm,
 	onBack,
+	onSkip,
+	skipping,
+	me,
 	saving,
 	error,
 }: CookingStepProps) {
@@ -66,6 +73,8 @@ export function CookingStep({
 			title={tableTitle(people.length)}
 			step={{ at: 1, of: 3 }}
 			onBack={onBack}
+			onSkip={onSkip}
+			skipping={skipping}
 			primary={
 				<>
 					{error ? (
@@ -81,7 +90,7 @@ export function CookingStep({
 		>
 			<ul aria-label="At the table" className={cn("flex flex-col")}>
 				{people.map((person) => (
-					<PersonRow key={seatName(person)} person={person} picks={picks} />
+					<PersonRow key={seatName(person)} person={person} picks={picks} me={me} />
 				))}
 			</ul>
 			<KeepOff seats={people.map(seatName)} picks={picks} onPicks={onPicks} />
