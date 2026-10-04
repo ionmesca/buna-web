@@ -106,25 +106,28 @@ export interface MealAddress {
 	dishId?: string
 }
 
-/** Reads "slot" or "slot:dish" (Plan's `meal=` convention). */
-export function parseMealParam(value: string | undefined): MealAddress | undefined {
-	if (!value) return undefined
-	const [slotId, dishId] = value.split(":", 2)
-	if (!slotId) return undefined
-	return dishId ? { slotId, dishId } : { slotId }
+/**
+ * The meal a cook belongs to, from the URL's `slot` and `dish` (the Read page's shape, so the menu,
+ * Cook and Done agree on the dish). A dish without its meal means nothing and is dropped.
+ */
+export function mealFromSearch(search: {
+	slot?: string | undefined
+	dish?: string | undefined
+}): MealAddress | undefined {
+	if (!search.slot) return undefined
+	return search.dish ? { slotId: search.slot, dishId: search.dish } : { slotId: search.slot }
 }
 
-export function mealParam(meal: MealAddress): string {
-	return meal.dishId ? `${meal.slotId}:${meal.dishId}` : meal.slotId
-}
-
-/** `/recipes/$id/cook` (or `/done`) with the meal and the 1-based step when given. */
+/** `/recipes/$id/cook` (or `/done`) with `slot`, `dish` and the 1-based `step` when given. */
 export function cookPath(
 	recipeId: string,
 	options: { meal?: MealAddress; step?: number; done?: boolean },
 ): string {
 	const search = new URLSearchParams()
-	if (options.meal) search.set("slot", mealParam(options.meal))
+	if (options.meal) {
+		search.set("slot", options.meal.slotId)
+		if (options.meal.dishId) search.set("dish", options.meal.dishId)
+	}
 	if (options.step !== undefined && !options.done) search.set("step", String(options.step))
 	const query = search.toString()
 	const page = options.done ? "done" : "cook"

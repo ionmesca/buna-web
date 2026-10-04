@@ -10,10 +10,10 @@ import {
 	formatClock,
 	formatDuration,
 	localDay,
+	mealFromSearch,
 	mealQueue,
 	nextCookCount,
 	ordinal,
-	parseMealParam,
 	stepTimers,
 	timerName,
 } from "./rules"
@@ -112,20 +112,25 @@ describe("timers", () => {
 })
 
 describe("the cook URL", () => {
-	test("a meal is addressed as slot, or slot and dish, like Plan's meal parameter", () => {
-		expect(parseMealParam("slot_1")).toEqual({ slotId: "slot_1" })
-		expect(parseMealParam("slot_1:dish_b")).toEqual({ slotId: "slot_1", dishId: "dish_b" })
-		expect(parseMealParam("")).toBeUndefined()
-		expect(parseMealParam(":dish")).toBeUndefined()
-		expect(parseMealParam(undefined)).toBeUndefined()
+	test("a meal is addressed by slot, and by dish within it, like the Read page", () => {
+		expect(mealFromSearch({ slot: "slot_1" })).toEqual({ slotId: "slot_1" })
+		expect(mealFromSearch({ slot: "slot_1", dish: "dish_b" })).toEqual({
+			slotId: "slot_1",
+			dishId: "dish_b",
+		})
+		expect(mealFromSearch({ slot: "" })).toBeUndefined()
+		expect(mealFromSearch({ dish: "dish_b" })).toBeUndefined()
+		expect(mealFromSearch({})).toBeUndefined()
 	})
 
 	test("cook paths carry the meal and the 1-based step, and nothing when they are absent", () => {
 		expect(cookPath("r 1", {})).toBe("/recipes/r%201/cook")
 		expect(cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, step: 3 })).toBe(
-			"/recipes/r1/cook?slot=s1%3Ad2&step=3",
+			"/recipes/r1/cook?slot=s1&dish=d2&step=3",
 		)
-		expect(cookPath("r1", { meal: { slotId: "s1" }, done: true })).toBe("/recipes/r1/done?slot=s1")
+		expect(cookPath("r1", { meal: { slotId: "s1", dishId: "d2" }, step: 2, done: true })).toBe(
+			"/recipes/r1/done?slot=s1&dish=d2",
+		)
 	})
 })
 

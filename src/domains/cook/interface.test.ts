@@ -26,7 +26,7 @@ test("start_cook opens Cook for the planned dish, and a dish without its meal is
 		{ source: "palette" },
 	)
 	expect(opened).toMatchObject({ ok: true })
-	expect(visited).toEqual(["/recipes/recipes_1/cook?slot=slot_1%3Adish_2"])
+	expect(visited).toEqual(["/recipes/recipes_1/cook?slot=slot_1&dish=dish_2"])
 	const refused = await runner.run(
 		"start_cook",
 		{ recipeId: "recipes_1", dishId: "dish_2" },
