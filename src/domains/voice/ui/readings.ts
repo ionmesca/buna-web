@@ -110,8 +110,17 @@ export function readingAnnouncement(phase: VoicePhase): string {
 }
 
 /** Off Chat, a failure reads as its plain message; the capsule's door says what to do. */
-export function problemOf(phase: VoicePhase): { text: string; retry: boolean } | null {
+export function problemOf(
+	phase: VoicePhase,
+	microphonePermission?: PermissionState,
+): { text: string; retry: boolean } | null {
 	if (phase.kind === "lost") return { text: VOICE_ERROR_COPY.connectionLost, retry: true }
 	if (phase.kind !== "failed") return null
-	return { text: VOICE_ERROR_COPY[phase.reason], retry: retryHelps(phase.reason) }
+	return {
+		text:
+			phase.reason === "micBlocked" && microphonePermission === "denied"
+				? phaseLine(phase, microphonePermission)
+				: VOICE_ERROR_COPY[phase.reason],
+		retry: phaseRetries(phase, microphonePermission) && retryHelps(phase.reason),
+	}
 }
