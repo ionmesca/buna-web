@@ -23,6 +23,7 @@ import { createFakeBackend, type FakeHandlers, fakeHandlers } from "@/backend/fa
 import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
+import { libraryActions, useRecipeFiling } from "@/domains/library"
 import { seedHousehold } from "../../../../fixtures/household"
 import { seedRecipes } from "../../../../fixtures/household/recipe"
 import { recipeActions } from "../index"
@@ -70,7 +71,9 @@ const SIBLINGS = [
 	"destroy_recipe",
 ]
 
-function readHarness(options: { handlers?: FakeHandlers; latencyMs?: number } = {}) {
+function readHarness(
+	options: { handlers?: FakeHandlers; latencyMs?: number; realFiling?: boolean } = {},
+) {
 	const fake = createFakeBackend({
 		now: () => NOW,
 		handlers: options.handlers ?? withRecipeNeighbours(fakeHandlers),
@@ -81,11 +84,19 @@ function readHarness(options: { handlers?: FakeHandlers; latencyMs?: number } = 
 	const acks: Ack[] = []
 	const confirms: ConfirmRequest[] = []
 	const screen = createScreenContext()
+	const filingActions = options.realFiling
+		? libraryActions.filter((action) =>
+				["file_recipes", "unfile_recipes", "create_collection"].includes(action.name),
+			)
+		: []
 	const runner = createRunner({
 		registry: createRegistry([
 			...recipeActions,
 			undoRun,
-			...SIBLINGS.map((name) => standIn(name, calls, name === "start_cook" ? "navigate" : "write")),
+			...filingActions,
+			...SIBLINGS.filter((name) => !filingActions.some((action) => action.name === name)).map(
+				(name) => standIn(name, calls, name === "start_cook" ? "navigate" : "write"),
+			),
 		]),
 		client: fake.client,
 		screen,
@@ -126,7 +137,6 @@ const back = { label: "Library", href: "/library", go: () => went.push("back") }
 beforeEach(async () => {
 	went.length = 0
 	picked.length = 0
-	dismissed = 0
 	harness = readHarness()
 	await page.viewport(DESKTOP.width, DESKTOP.height)
 })
@@ -193,13 +203,9 @@ const menuRows = async () => {
 }
 
 /** The Library's part of the menu, as its host hands it over: Want to Try and the picker. */
-let dismissed = 0
 const filing = (filed = false) => ({
 	trial: () => ({ collectionId: "c_trial", filed }),
 	pickCollections: (recipe: { id: string; title: string }) => picked.push(recipe),
-	dismiss: () => {
-		dismissed += 1
-	},
 })
 
 test("from the Library the menu is the card's menu in native order, and Mark as made writes one cook log", async () => {
@@ -241,11 +247,60 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
-	// The host's picker outlives the page (it lives in the route): leaving closes it, so the next
-	// recipe opened there never inherits this one's picker.
-	expect(dismissed).toBe(0)
-	await screen.unmount()
-	expect(dismissed).toBe(1)
+})
+
+/** Like routes/plan: filing survives while the keyed Read pane closes and opens. */
+function HostedRead({ recipe }: { recipe: string | null }) {
+	const filing = useRecipeFiling()
+	return recipe ? (
+		<ReadPage key={recipe} recipe={recipe} filing={filing} layout="pane" back={back} now={NOW} />
+	) : null
+}
+
+test("leaving A's collection picker behind never reopens it over B or files A from B", async () => {
+	harness = readHarness({ realFiling: true })
+	const collectionId = harness.fake.db.insert("recipeCollections", {
+		name: "Weeknight",
+		createdAt: NOW,
+	})
+	const members = () =>
+		harness.fake.db
+			.all("collectionMembers")
+			.filter((member) => member.collectionId === collectionId && member.removedAt === undefined)
+			.map((member) => member.recipeId)
+	const screen = await render(harness.wrap(<HostedRead recipe={harness.recipes.stew} />))
+	await expect.element(screen.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	const picker = page.getByRole("dialog", { name: "Add to collection" })
+	await expect.element(picker.getByText("Lemony chickpea stew", { exact: true })).toBeVisible()
+	await expect.element(picker.getByRole("button", { name: /^Weeknight/ })).toBeVisible()
+	// Back clears the route's read key: unmount only the pane, keeping the filing host alive.
+	// Do not dismiss the picker first, which would hide the retained-recipe regression.
+	await screen.rerender(harness.wrap(<HostedRead recipe={null} />))
+	await expect.element(picker).not.toBeInTheDocument()
+	await screen.rerender(harness.wrap(<HostedRead recipe={harness.recipes.soup} />))
+	await expect
+		.poll(() => harness.screen.read().data.recipe)
+		.toMatchObject({ recipeId: harness.recipes.soup, title: "Tomato soup with toast" })
+	await expect.element(picker).not.toBeInTheDocument()
+	await expect
+		.element(screen.getByRole("heading", { name: "Tomato soup with toast" }))
+		.toBeVisible()
+	await expect.element(page.getByRole("button", { name: /^Weeknight/ })).not.toBeInTheDocument()
+	expect(members()).toEqual([])
+	// Opening B's own picker must target B, through the real filing action and backend seam.
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await expect.element(picker.getByText("Tomato soup with toast", { exact: true })).toBeVisible()
+	await expect
+		.element(picker.getByText("Lemony chickpea stew", { exact: true }))
+		.not.toBeInTheDocument()
+	await picker.getByRole("button", { name: /^Weeknight/ }).click()
+	await expect.poll(members).toEqual([harness.recipes.soup])
+	await expect
+		.element(picker.getByRole("button", { name: /^Weeknight/ }))
+		.toHaveAttribute("aria-pressed", "true")
 })
 
 const PLANNED = {
