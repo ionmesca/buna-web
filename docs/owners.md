@@ -30,3 +30,27 @@ its `index.ts` (enforced by `.dependency-cruiser.cjs`).
 - A missing shadcn primitive: check `release/web-v1` first, add it with the shadcn CLI restyled the way P0.2 restyled
   the others, one primitive per `feat(design-system):` commit, with a story.
 - Dependencies: one separate `deps:` commit listing the exact commands; the Lead re-runs them on merge.
+
+## Fake backend: one owner per Convex function
+
+`src/backend/fake/handlers/index.ts` spreads every domain's handlers, and a later spread wins, so two domains faking
+the same function silently replace each other. A domain registers fakes only for the functions it owns below; for
+any other function its tests pass test-local fakes (`createFakeBackend({ handlers: { ...ownerFakes, ...local } })`).
+
+| Convex function | Owner |
+|---|---|
+| `users:getCurrentUser`, `selfHost:*`, `householdInvites:acceptInvite` | S1 session |
+| `agent/onboarding:*` | S2 onboarding |
+| `mealSlots:*`, `recipeSearch:searchForPlanning` | S3 plan |
+| `shoppingLists:*`, `shoppingItems:*`, `pantryItems:*`, `mealShoppingSync:*` | S4 shopping |
+| `recipes:list`, `recipes:search`, `collections:*`, `importJobs:*`, `activityFeed:*` | S5 library |
+| `recipes:getById`, `recipes:getBySlug`, `ingredients:*` | S6 recipe |
+| `cookLogs:*` | S7 cook |
+| `agent/chat:*`, `agent/sessions:*`, `agent/proactive:*` | S8 chat |
+| `agent/live:*` | S9 voice |
+| `households:*`, `householdMembers:*`, `householdInvites:*` (except `acceptInvite`), `bearerAuth:*`, `billing:*`, `agent/preflight:*`, `context/docs:*` | S10 settings + household |
+
+## Action names held by one package
+
+`join_household` (new account through an invite link) and `accept_invite` (signed in, invite link) are S1's.
+Settings' "Waiting for you" offer is `accept_invite_offer` (S10).
