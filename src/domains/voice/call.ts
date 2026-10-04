@@ -16,11 +16,12 @@ export interface CallDeps {
 	/** Words the person said that no request carried, handed back to the chat draft on an end. */
 	onHandBack?(words: string): void
 	/**
-	 * The page knows whose it is right now (room.ts: the person and their household answering).
-	 * The backend picks the household when a call starts, so a start request waits while it is not.
-	 * Absent: always known.
+	 * A start request may leave now (room.ts): the page knows whose it is (the person and their
+	 * household answering) and the connection is up. The backend picks the household when the
+	 * request lands, and one sent offline waits in the client's queue for whichever household is
+	 * current on return, so a start request waits while this is false. Absent: always.
 	 */
-	scopeKnown?(): boolean
+	mayStart?(): boolean
 }
 
 export interface CallHooks {

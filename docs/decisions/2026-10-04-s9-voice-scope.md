@@ -54,15 +54,20 @@
   sheet's Start included) answers "still loading"; an open consent question closes; and a start
   request already on its way (a first start past the microphone, or a rebuild) waits for the
   household, up to the start timeout per attempt. If another household or person answers, the
-  call ends quietly as any scope change does; if the same one answers, it goes ahead. Leaving the
-  page stops a waiting start for good and lets go of its microphone (it has no session row to
-  bill yet). A live call carries on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
-  the same household answers again first (second to sixth reviews of the fix, P2). The household
+  call ends quietly as any scope change does; if the same one answers, it goes ahead. Offline is
+  treated the same way, read from the socket itself rather than the "reconnecting" flag (which
+  waits out a grace period): the start request travels over the backend connection, and one
+  sent offline would wait in the client's queue and land in whichever household is current when
+  the connection returns. Leaving the page stops a waiting start, or a rebuild between attempts,
+  for good and lets go of its microphone (neither has a session row to bill). A live call carries
+  on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
+  the same household answers again first (second to seventh reviews of the fix, P2). The household
   known before still decides whether the scope changed; it no longer makes Talk ready. A person
   change still counts at once.
-  Residual: between the client's last check and the backend choosing the household there is
-  still a moment (a switch sent from elsewhere as the start request leaves); the scope keeper
-  ends such a call as soon as the new household answers. Closing it needs the start request to
-  name its household, a backend change.
+  Residual: a switch made on another device can still reach the backend first while the start
+  request is on its way, or in the moment after a reconnect before the household read has
+  refreshed. The scope keeper ends such a call as soon as the new household answers. Closing it
+  needs the start request to name its household and the backend to refuse a mismatch, a backend
+  change.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).

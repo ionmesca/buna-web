@@ -78,13 +78,14 @@ export async function openSession(call: Call, gen: number, rebuilding = false): 
 
 async function exchange(call: Call, gen: number, sdp: string, replacing: string | null) {
 	// The backend picks the household when a call starts (a rebuild too): while the page cannot tell
-	// whose it is, the request waits, bounded. Another household or person answering ends the call
-	// meanwhile (room.ts), which moves the generation; the same one answering lets it go.
-	await untilScopeKnown(call, gen)
+	// whose it is, or is offline, the request waits, bounded (CallDeps.mayStart). Another household
+	// or person answering ends the call meanwhile (room.ts), which moves the generation; the same
+	// one answering, or the connection returning, lets it go.
+	await untilMayStart(call, gen)
 	// A start the person already left must not reach the server: every new start ends the person's
 	// other Live rows, so it would end the call that replaced it.
 	if (call.gen !== gen) throw new Error("cancelled")
-	if (!scopeKnown(call)) throw new Error("Whose page this is stayed unknown")
+	if (!mayStart(call)) throw new Error("The start could not be sent in time")
 	const consent = call.deps.hasConsent()
 	const result = await call.deps.backend.startLiveSession({
 		sdp,
@@ -118,11 +119,11 @@ async function exchange(call: Call, gen: number, sdp: string, replacing: string 
 	return result.answerSdp
 }
 
-const scopeKnown = (call: Call) => call.deps.scopeKnown?.() ?? true
+const mayStart = (call: Call) => call.deps.mayStart?.() ?? true
 
-async function untilScopeKnown(call: Call, gen: number): Promise<void> {
+async function untilMayStart(call: Call, gen: number): Promise<void> {
 	const deadline = call.now() + call.deps.timing.sessionReadyTimeout
-	while (!scopeKnown(call) && call.gen === gen && call.now() < deadline) await call.sleep(50)
+	while (!mayStart(call) && call.gen === gen && call.now() < deadline) await call.sleep(50)
 }
 
 function armReadyTimeout(call: Call, gen: number): void {

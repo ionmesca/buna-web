@@ -64,6 +64,8 @@ export interface VoiceApp {
 	 * connection): `letIn` hands the oldest waiting press its code.
 	 */
 	slowTalk(acks?: AckSink): { runner: Runner; letIn(): void }
+	/** The connection to the backend drops; the call it returns brings it back. */
+	offline(): () => void
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -161,6 +163,10 @@ export function createVoiceApp(): VoiceApp {
 			letIn: () => waiting.shift()?.(),
 		}
 	}
+	function offline() {
+		fake.setConnection("disconnected")
+		return () => fake.setConnection("connected")
+	}
 	return {
 		voice,
 		runner,
@@ -171,5 +177,6 @@ export function createVoiceApp(): VoiceApp {
 		loseHousehold,
 		holdHousehold,
 		slowTalk,
+		offline,
 	}
 }

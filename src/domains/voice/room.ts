@@ -1,8 +1,8 @@
 // The voice room: the app's one call controller, bound to the backend runtime by <VoiceHost>, and
 // the start path every entry uses (the + sheet, a long-press on +, the palette, a retry). Loaded
 // with the room, never in the first chunk. `startVoice()` is the single enforcement point for the
-// kill switch, whose page this is, and the consent sheet (native VoiceControllerBox.start +
-// AppTabView.startVoice).
+// kill switch, whether a call may start now (whose page this is, the connection), and the consent
+// sheet (native VoiceControllerBox.start + AppTabView.startVoice).
 import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
 import { noteScope, scopeChanges } from "./actions/scope-changes"
@@ -13,6 +13,8 @@ import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
 import { nextScope, scopeKnown, type VoiceScope } from "./scope"
 
 let controller: VoiceController | null = null
+/** The backend connection is up now (set by bindVoice from the runtime's client). */
+let connected: () => boolean = () => true
 
 export function voiceController(): VoiceController | null {
 	return controller
@@ -82,12 +84,13 @@ export async function bindVoice(
 	if (!voiceEnabled()) return () => {}
 	const adapters = await (options.adapters ?? adaptersFor(runtime))
 	if (controller || signal?.aborted) return () => {}
+	connected = () => runtime.client.connectionState().isWebSocketConnected
 	const bound = createVoiceController({
 		backend: adapters.backend,
 		makeTransport: adapters.makeTransport,
 		clock: runtime.clock,
 		hasConsent: () => hasVoiceConsent(),
-		scopeKnown: () => scopeChanges() !== null,
+		mayStart,
 		...(options.onHandBack ? { onHandBack: options.onHandBack } : {}),
 		...(options.timing ? { timing: options.timing } : {}),
 	})
@@ -161,7 +164,8 @@ let scope: VoiceScope | undefined
  * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
  * note and unanswered consent question go with it. While the household is not answering, a switch
  * can land unseen: nothing new starts (`startVoice`), the consent question closes, and a start
- * request already on its way waits for the household (lifecycle.ts); a live call carries on.
+ * request already on its way waits for the household (lifecycle.ts, `mayStart`); a live call
+ * carries on.
  */
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
@@ -194,12 +198,18 @@ export function leaveOnSignOut(auth: AuthPort): void {
 export type StartAnswer = "started" | "consent" | "disabled" | "unready"
 
 /**
- * The one start path: kill switch, then whose page this is (nothing starts while voice cannot
- * tell, actions/scope-changes.ts), then consent, then the call.
+ * A call may start now: voice knows whose page this is (actions/scope-changes.ts) and the
+ * connection is up. The backend picks the household when a start lands, and a start sent offline
+ * waits in the client's queue for whichever household is current when it returns.
  */
+function mayStart(): boolean {
+	return scopeChanges() !== null && connected()
+}
+
+/** The one start path: kill switch, then whether a call may start now, then consent, then the call. */
 export function startVoice(): StartAnswer {
 	if (!voiceEnabled()) return "disabled"
-	if (scopeChanges() === null) return "unready"
+	if (!mayStart()) return "unready"
 	if (!hasVoiceConsent()) {
 		voiceSurface.set({ consentRequested: true })
 		return "consent"

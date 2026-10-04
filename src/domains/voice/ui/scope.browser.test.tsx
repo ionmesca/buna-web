@@ -13,6 +13,7 @@ import type { LiveTurn, VoiceAdapters } from "@/backend/voice-live"
 import { useHousehold } from "@/domains/household"
 import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
 import { voiceSurface } from "../actions/status"
+import type { VoiceTiming } from "../machine"
 import { startVoice, voiceController } from "../room"
 import { VoiceHost } from "./VoiceHost"
 
@@ -30,12 +31,23 @@ function HouseholdName() {
 	return <p>{household.status === "ready" ? household.data?.name : "loading"}</p>
 }
 
-/** Ana in Ana's Kitchen with the voice host up, its calls on `adapters`. */
-async function inKitchen(app: VoiceApp, adapters: VoiceAdapters = app.voice) {
+/** Ana in Ana's Kitchen with the voice host up, its calls on `adapters` (the fake pair). */
+async function inKitchen(
+	app: VoiceApp,
+	{
+		adapters = app.voice,
+		timing,
+	}: { adapters?: VoiceAdapters; timing?: Partial<VoiceTiming> } = {},
+) {
 	const screen = await render(
 		<app.Providers>
 			<HouseholdName />
-			<VoiceHost chatOnScreen={false} plusOpen={false} adapters={adapters} />
+			<VoiceHost
+				chatOnScreen={false}
+				plusOpen={false}
+				adapters={adapters}
+				{...(timing ? { timing } : {})}
+			/>
 		</app.Providers>,
 	)
 	await expect.poll(() => voiceController()).not.toBeNull()
@@ -214,7 +226,7 @@ describe("a call belongs to one person in one household", () => {
 		expect(shown, "it ends quietly").toEqual([])
 	})
 
-	describe("while the household is not answering (a switch can land unseen)", () => {
+	describe("while voice cannot tell whose page this is (a switch can land unseen)", () => {
 		test("a Talk whose code arrives then ends quietly, even once the next household answers", async () => {
 			const app = createVoiceApp()
 			const switchHousehold = app.otherHousehold()
@@ -263,7 +275,7 @@ describe("a call belongs to one person in one household", () => {
 			const app = createVoiceApp()
 			const switchHousehold = app.otherHousehold()
 			const mic = heldMic(app)
-			const screen = await inKitchen(app, mic.adapters)
+			const screen = await inKitchen(app, { adapters: mic.adapters })
 			await talk(app)
 			await expect.poll(connection).toBe("requestingMic")
 			const answerHousehold = app.holdHousehold()
@@ -322,7 +334,7 @@ describe("a call belongs to one person in one household", () => {
 		test("leaving the page lets go of a first start that waits, for good", async () => {
 			const app = createVoiceApp()
 			const mic = heldMic(app)
-			const screen = await inKitchen(app, mic.adapters)
+			const screen = await inKitchen(app, { adapters: mic.adapters })
 			await talk(app)
 			await expect.poll(connection).toBe("requestingMic")
 			const answerHousehold = app.holdHousehold()
@@ -356,6 +368,52 @@ describe("a call belongs to one person in one household", () => {
 			await settle()
 			expect(app.voice.starts, "no rebuild without another tap").toHaveLength(1)
 			expect(connection()).toBe("idle")
+		})
+
+		test("leaving the page between rebuild attempts stops the next one", async () => {
+			const app = createVoiceApp()
+			// A short wait for the household, a long pause before the next attempt.
+			const screen = await inKitchen(app, {
+				timing: { sessionReadyTimeout: 150, reconnectDelay: 600 },
+			})
+			await talk(app)
+			await expect.poll(connection).toBe("live")
+			const answerHousehold = app.holdHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			app.voice.transports[0]?.drop()
+			// The rebuild's wait runs out; the next attempt is due after the pause.
+			await expect.poll(() => app.voice.transports[1]?.closed).toBe(true)
+			window.dispatchEvent(new Event("pagehide"))
+			await answerHousehold()
+			await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+			await settle(900)
+			expect(app.voice.transports, "no next attempt").toHaveLength(2)
+			expect(app.voice.starts, "no rebuild without another tap").toHaveLength(1)
+			expect(connection()).toBe("idle")
+		})
+
+		test("offline, nothing goes to wait in the queue for whichever household is current on return", async () => {
+			const app = createVoiceApp()
+			await inKitchen(app)
+			// Talk while the connection is down answers as still loading.
+			let online = app.offline()
+			expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+				ok: false,
+				code: "voice_unready",
+			})
+			online()
+			await settle()
+			expect(app.voice.starts, "nothing was queued").toEqual([])
+			// A live call that drops while the connection is down rebuilds once it is back.
+			await talk(app)
+			await expect.poll(connection).toBe("live")
+			online = app.offline()
+			app.voice.transports[0]?.drop()
+			await settle(300)
+			expect(app.voice.starts, "the rebuild waits for the connection").toHaveLength(1)
+			online()
+			await expect.poll(() => app.voice.starts).toHaveLength(2)
+			await expect.poll(connection).toBe("live")
 		})
 	})
 

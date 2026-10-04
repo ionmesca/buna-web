@@ -187,10 +187,12 @@ class LiveVoiceController implements VoiceController {
 		const call = this.call
 		const session = call.session
 		const transport = call.transport
-		if (!transport) return
-		// Only a session the server opened is closed and billed; a start still on its way (waiting on
-		// the microphone or for the household, lifecycle.ts) has no row yet, and just stops.
-		if (session) {
+		const { state } = call.connection
+		if (!transport && (state === "idle" || state === "error")) return
+		// Only a session the server opened is closed and billed. A start still on its way (waiting on
+		// the microphone or for the household, lifecycle.ts) has no row yet, and a rebuild between
+		// attempts has no transport either: both just stop.
+		if (session && transport) {
 			call.sendNow({ type: "session.close" })
 			const elapsed = (call.now() - session.openedAt) / 1000
 			const floor = call.deps.timing.minimumBilledSeconds
@@ -214,8 +216,10 @@ class LiveVoiceController implements VoiceController {
 		call.serverClosed = null
 		call.awaitingStart = false
 		call.signaling = false
-		transport.onEvent = null
-		transport.close()
+		if (transport) {
+			transport.onEvent = null
+			transport.close()
+		}
 		this.resetConversation()
 		call.reconnecting = false
 		call.connection = { state: "idle" }
