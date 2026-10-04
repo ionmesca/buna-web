@@ -1,0 +1,80 @@
+// Where a path sits in the app frame (pure; no React, no router): which room it belongs to, how deep
+// it is, and which + tiles that room offers. The frame, the + sheet, the nav highlight and the
+// mobile push motion all read the same answer, so they cannot disagree.
+import type { ActionDef, PlusTile, Registry } from "@/actions"
+import type { ScreenContextReader } from "@/context"
+
+export type Room = "plan" | "shopping" | "library" | "chat" | "settings"
+
+export interface Place {
+	/** The top-level place the path belongs to; null outside the app frame (sign-in, claim, Cook). */
+	room: Room | null
+	/** The + sheet's room: a Read page offers the recipe's doors, not its room's. */
+	plusRoom: PlusTile["room"] | null
+	/** 0 for a room, 1 for a deep page under it (Read, a collection, a Settings section). */
+	depth: number
+	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, onboarding).
+	 *  `bare`: public pages (sign-in, claim, join, a shared list, setup). */
+	layer: "frame" | "cover" | "bare"
+	/** The place's name, for the + sheet and the page title. */
+	title: string
+}
+
+export const ROOM_TITLE: Record<Room, string> = {
+	plan: "Plan",
+	shopping: "Shopping",
+	library: "Library",
+	chat: "Chat",
+	settings: "Settings",
+}
+
+const BARE: Place = { room: null, plusRoom: null, depth: 0, layer: "bare", title: "Buna" }
+
+function framed(room: Room, depth: number, plusRoom: Place["plusRoom"] = null): Place {
+	return { room, plusRoom, depth, layer: "frame", title: ROOM_TITLE[room] }
+}
+
+/** The place for a pathname ("/library/collections/abc"). Unknown paths are bare. */
+export function placeOf(pathname: string): Place {
+	const parts = pathname.split("/").filter(Boolean)
+	const [head, second, third] = parts
+	switch (head) {
+		case "plan":
+			return framed("plan", 0, "plan")
+		case "shopping":
+			// A shared list (/shopping/<token>) is a public page, outside the frame.
+			return second ? BARE : framed("shopping", 0, "shopping")
+		case "library":
+			return framed("library", second ? 1 : 0, "library")
+		case "recipes":
+			if (third === "cook" || third === "done")
+				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Cook" }
+			return { ...framed("library", 1, "recipe"), title: "Recipe" }
+		case "chat":
+			return framed("chat", 0)
+		case "settings":
+			return framed("settings", second ? 1 : 0)
+		case "onboarding":
+			// Signed in, but before the household has a frame to stand in.
+			return { room: null, plusRoom: null, depth: 0, layer: "cover", title: "Welcome" }
+		default:
+			return BARE
+	}
+}
+
+/** The + sheet's doors for a room: actions that declare a tile there and are available, main first. */
+export function plusTilesFor(
+	registry: Registry,
+	room: PlusTile["room"] | null,
+	screen: ScreenContextReader,
+): ActionDef[] {
+	if (!room) return []
+	return registry
+		.list()
+		.filter((def) => def.plusTile?.room === room && (!def.available || def.available({ screen })))
+		.sort((a, b) => (a.plusTile?.order ?? 0) - (b.plusTile?.order ?? 0))
+		.slice(0, PLUS_TILE_LIMIT)
+}
+
+/** Native shows at most four doors; number keys 1 to 4 pick them. */
+export const PLUS_TILE_LIMIT = 4
