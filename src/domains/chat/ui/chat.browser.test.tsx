@@ -236,6 +236,30 @@ describe("Chat", () => {
 		await expect.element(page.getByRole("textbox", { name: "Ask Buna" })).not.toHaveFocus()
 	})
 
+	test("a message stopped before it left says Not sent, and Try again sends the same words", async () => {
+		let leave = () => {}
+		await mount({
+			replies: [{ reply: "Lemons are on the list." }],
+			holdTransport: new Promise<void>((resolve) => {
+				leave = resolve
+			}),
+		})
+		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "Add lemons")
+		await userEvent.keyboard("{Enter}")
+		await expect.element(said("Add lemons")).toBeVisible()
+		await page.getByRole("button", { name: "Stop response" }).click()
+		// Stopped (its code loads on first use) while the request still waits to leave.
+		await expect
+			.element(page.getByRole("button", { name: "Stop response" }))
+			.not.toBeInTheDocument()
+		leave()
+		await expect.element(page.getByText("Not sent")).toBeVisible()
+		await page.getByRole("button", { name: "Try again" }).click()
+		await expect.element(said("Lemons are on the list.")).toBeVisible()
+		await expect.element(page.getByText("Not sent")).not.toBeInTheDocument()
+		await expect.element(said("Add lemons")).toBeVisible()
+	})
+
 	test("a send whose fate is unknown retries under the same turn id", async () => {
 		const ids: string[] = []
 		const transport: ChatTransport = {
