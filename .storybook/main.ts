@@ -1,9 +1,13 @@
 import type { StorybookConfig } from "@storybook/react-vite"
 
-// Storybook covers shared UI only: src/design-system (ADR 0007). Screens are tested by domain
-// tests and e2e journeys, not stories.
+// Shared UI remains the normal story surface (ADR 0007). The migration also requests the four
+// auth screen stories for hosted/self-host visual review.
 const config: StorybookConfig = {
-	stories: ["../src/design-system/**/*.mdx", "../src/design-system/**/*.stories.@(ts|tsx)"],
+	stories: [
+		"../src/design-system/**/*.mdx",
+		"../src/design-system/**/*.stories.@(ts|tsx)",
+		"../src/domains/session/ui/*.stories.tsx",
+	],
 	addons: ["@storybook/addon-vitest", "@storybook/addon-a11y", "@storybook/addon-docs"],
 	framework: "@storybook/react-vite",
 	core: { disableTelemetry: true },

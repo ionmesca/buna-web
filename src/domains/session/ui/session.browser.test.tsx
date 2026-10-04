@@ -19,6 +19,7 @@ import { type Locator, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
 import {
+	type AuthPort,
 	api,
 	BackendProvider,
 	type BackendRuntime,
@@ -110,8 +111,14 @@ async function show(
 	fake: Fake,
 	ui: (go: (to: string) => void) => ReactNode,
 	container?: HTMLElement,
+	social?: AuthPort["signInSocial"],
+	returned?: AuthPort["getSnapshot"],
 ) {
-	const auth = fakeAuthOver(fake.db)
+	const auth = {
+		...fakeAuthOver(fake.db),
+		...(social ? { signInSocial: social } : {}),
+		...(returned ? { getSnapshot: returned } : {}),
+	}
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
@@ -150,6 +157,190 @@ async function expectNoAxeViolations(element: HTMLElement) {
 type Scope = Pick<Locator, "getByLabelText">
 
 const field = (screen: Scope, label: string) => screen.getByLabelText(label, { exact: true })
+
+describe("hosted social sign-in", () => {
+	const hosted = (invite = false) =>
+		world((db) => {
+			db.insert("instance", { edition: "cloud" })
+			if (invite) seedInvite(db, seedHousehold(db), { now: now() })
+		})
+
+	test("hosted sign-in puts Apple then Google before the existing password form", async () => {
+		const { screen } = await show(hosted(), (go) => <SignInScreen go={go} />)
+		await expect.element(screen.getByRole("button", { name: "Continue with Apple" })).toBeVisible()
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+		const labels = Array.from(screen.container.querySelectorAll("button")).map(
+			(button) => button.textContent,
+		)
+		expect(labels.slice(0, 2)).toEqual(["Continue with Apple", "Continue with Google"])
+		await expect.element(screen.getByText("or", { exact: true })).toBeVisible()
+		await expect.element(field(screen, "Email")).toBeVisible()
+		await expectNoAxeViolations(screen.container)
+	})
+
+	test("hosted signed-out invite offers both providers and keeps the email sign-in return", async () => {
+		const { screen, went } = await show(hosted(true), (go) => (
+			<JoinScreen token={INVITE_TOKEN} go={go} />
+		))
+		await expect.element(screen.getByRole("button", { name: "Continue with Apple" })).toBeVisible()
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+		await screen.getByRole("button", { name: "Sign in to join" }).click()
+		expect(await went).toBe(`/sign-in?next=${encodeURIComponent(`/join?token=${INVITE_TOKEN}`)}`)
+		await expectNoAxeViolations(screen.container)
+	})
+
+	test("a provider waits without a competing sign-in, then shows an inline error and can retry", async () => {
+		const sent = deferred<{ provider: string; next?: string }>()
+		const answer = deferred<Awaited<ReturnType<AuthPort["signInSocial"]>>>()
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen next="/library" go={go} />,
+			undefined,
+			async (input) => {
+				sent.resolve(input)
+				return answer.promise
+			},
+		)
+		await screen.getByRole("button", { name: "Continue with Apple" }).click()
+		expect(await sent.promise).toEqual({ provider: "apple", next: "/library" })
+		await expect
+			.element(screen.getByRole("button", { name: "Continuing with Apple…" }))
+			.toBeDisabled()
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Google" }))
+			.toBeDisabled()
+		await expect.element(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled()
+		answer.resolve({
+			ok: false,
+			code: "unreachable",
+			message: "We couldn't reach Buna. Check your connection and try again.",
+		})
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("We couldn't reach Buna. Check your connection and try again.")
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+		await screen.getByRole("button", { name: "Continue with Google" }).click()
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("We couldn't reach Buna. Check your connection and try again.")
+		await expectNoAxeViolations(screen.container)
+	})
+
+	test.each(["apple", "google"] as const)(
+		"%s keeps the invite return during social sign-in",
+		async (provider) => {
+			const sent = deferred<{ provider: string; next?: string }>()
+			const { screen } = await show(
+				hosted(true),
+				(go) => <JoinScreen token={INVITE_TOKEN} go={go} />,
+				undefined,
+				async (input) => {
+					sent.resolve(input)
+					return { ok: true }
+				},
+			)
+			await screen
+				.getByRole("button", {
+					name: provider === "apple" ? "Continue with Apple" : "Continue with Google",
+				})
+				.click()
+			expect(await sent.promise).toEqual({ provider, next: `/join?token=${INVITE_TOKEN}` })
+			await expect
+				.element(
+					screen.getByRole("button", {
+						name: provider === "apple" ? "Continuing with Apple…" : "Continuing with Google…",
+					}),
+				)
+				.toBeDisabled()
+		},
+	)
+
+	test("an invite waits for its provider before offering email sign-in again", async () => {
+		const answer = deferred<Awaited<ReturnType<AuthPort["signInSocial"]>>>()
+		const { screen, went } = await show(
+			hosted(true),
+			(go) => <JoinScreen token={INVITE_TOKEN} go={go} />,
+			undefined,
+			async () => answer.promise,
+		)
+		try {
+			await screen.getByRole("button", { name: "Continue with Google" }).click()
+			await expect
+				.element(screen.getByRole("button", { name: "Continuing with Google…" }))
+				.toBeDisabled()
+			await expect.element(screen.getByRole("button", { name: "Sign in to join" })).toBeDisabled()
+		} finally {
+			answer.resolve({
+				ok: false,
+				code: "auth_failed",
+				message: "Signing in didn't work, so try again in a minute.",
+			})
+		}
+		await expect.element(screen.getByRole("button", { name: "Sign in to join" })).toBeEnabled()
+		await screen.getByRole("button", { name: "Sign in to join" }).click()
+		expect(await went).toBe(`/sign-in?next=${encodeURIComponent(`/join?token=${INVITE_TOKEN}`)}`)
+	})
+
+	test("a returning sign-in disables controls while its session is verified", async () => {
+		const returning = { status: "loading", socialReturn: "verifying" } as const
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen next="/join?token=fixture-invite" go={go} />,
+			undefined,
+			undefined,
+			() => returning,
+		)
+		await expect.element(screen.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Google" }))
+			.toBeDisabled()
+		await expect.element(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled()
+		await expect.element(field(screen, "Email")).toBeDisabled()
+		await expect.element(field(screen, "Password")).toBeDisabled()
+	})
+
+	test("a failed returning sign-in shows its inline error and retries the same invite", async () => {
+		const failed = { status: "signedOut", socialReturn: "failed" } as const
+		const sent = deferred<{ provider: string; next?: string }>()
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen next="/join?token=fixture-invite" go={go} />,
+			undefined,
+			async (input) => {
+				sent.resolve(input)
+				return { ok: true }
+			},
+			() => failed,
+		)
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("That sign-in didn't finish. Try again.")
+		await screen.getByRole("button", { name: "Continue with Google" }).click()
+		expect(await sent.promise).toEqual({ provider: "google", next: "/join?token=fixture-invite" })
+		await expectNoAxeViolations(screen.container)
+	})
+
+	test("provider callback refusal is explained on sign-in", async () => {
+		const { screen } = await show(hosted(), (go) => <SignInScreen authError go={go} />)
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("Signing in didn't work, so try again in a minute.")
+	})
+
+	test("self-host sign-in and join keep their password doors without social buttons", async () => {
+		const fake = world((db) => {
+			db.insert("instance", { edition: "self_host" })
+			seedInvite(db, seedHousehold(db), { now: now() })
+		})
+		const signIn = await show(fake, (go) => <SignInScreen go={go} />)
+		await expect.element(field(signIn.screen, "Email")).toBeVisible()
+		expect(signIn.screen.container.textContent).not.toContain("Continue with")
+		await signIn.screen.unmount()
+		const join = await show(fake, (go) => <JoinScreen token={INVITE_TOKEN} go={go} />)
+		await expect.element(field(join.screen, "Your name")).toBeVisible()
+		expect(join.screen.container.textContent).not.toContain("Continue with")
+	})
+})
 
 describe("sign in", () => {
 	const seeded = () => world((db) => seedAccounts(db, seedHousehold(db)))

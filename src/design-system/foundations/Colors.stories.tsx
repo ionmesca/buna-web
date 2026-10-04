@@ -14,6 +14,7 @@ const GROUPS: Array<[string, RegExp]> = [
 	["Actions and selection", /^(action-|selection-|brand|logo|fill-|chrome-|rank-|monogram-)/],
 	["Status", /^(status-|success-|attention-|warning-|error-|sentiment-)/],
 	["Voice", /^voice-/],
+	["Provider branding", /^sign-in-/],
 	["Overlays and photo", /^(scrim-|sheen|image-outline|overlay-|tooltip-)/],
 ]
 

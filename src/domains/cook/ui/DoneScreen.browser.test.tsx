@@ -111,6 +111,21 @@ describe("the count", () => {
 })
 
 describe("saving the cook", () => {
+	test("a slug uses the real recipe's count, last note and save target", async () => {
+		const { app, onLeave } = await mount((app) => {
+			app.fake.db.patch(app.cook.recipes.pancakes, { slug: "banana-pancakes" })
+			noteCount(app.cook.recipes.pancakes, undefined, 12)
+			app.fake.db.patch(app.cook.recipes.pancakes, { timesMade: 12 })
+			return { recipeId: "banana-pancakes" }
+		})
+		await expect.element(page.getByText("your 12th time")).toBeVisible()
+		await expect.element(page.getByText(/Kids asked for extra blueberries/)).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "Done" }))
+		await vi.waitFor(() => expect(onLeave).toHaveBeenCalled())
+		expect(manualLogs(app, app.cook.recipes.pancakes)).toHaveLength(2)
+		expect(app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(13)
+	})
+
 	test("Save writes one cook with the thumb and the note, then leaves", async () => {
 		const { app, onLeave } = await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
 		await userEvent.click(page.getByRole("button", { name: "Liked it" }))
@@ -170,5 +185,50 @@ describe("saving the cook", () => {
 		expect(calls).toBe(3)
 		expect(manualLogs(app, recipeId)).toMatchObject([{ metadata: { sentiment: "down" } }])
 		expect(app.fake.db.get(recipeId)?.timesMade).toBe(3)
+	})
+})
+
+describe("unavailable recipes", () => {
+	test.each([
+		["missing", "id"],
+		["missing", "slug"],
+		["archived", "id"],
+		["archived", "slug"],
+		["inaccessible", "id"],
+		["inaccessible", "slug"],
+	] as const)("%s %s shows the not-found state and can leave", async (state, address) => {
+		const app = cookTestApp(
+			state === "inaccessible"
+				? {
+						handlers: {
+							"recipes:getById": () => null,
+							"recipes:getBySlug": () => null,
+						},
+					}
+				: {},
+		)
+		const id = app.cook.recipes.pancakes
+		app.fake.db.patch(id, {
+			slug: "banana-pancakes",
+			...(state === "archived" ? { deletedAt: app.clock.now() } : {}),
+		})
+		const recipeId =
+			state === "missing"
+				? address === "id"
+					? "recipes_99999"
+					: "missing-recipe"
+				: address === "id"
+					? id
+					: "banana-pancakes"
+		const onLeave = vi.fn<() => void>()
+		await render(
+			<app.Providers>
+				<DoneScreen recipeId={recipeId} onLeave={onLeave} />
+			</app.Providers>,
+		)
+		await expect.element(page.getByText("We couldn't find that recipe.")).toBeVisible()
+		expect(document.querySelector("[aria-busy='true']")).toBeNull()
+		await userEvent.click(page.getByRole("button", { name: "Go back" }))
+		expect(onLeave).toHaveBeenCalled()
 	})
 })

@@ -59,6 +59,20 @@ export const SWIFT_COLOR_NAMES: Record<string, string> = {
 }
 
 export const WEB_COLORS: Record<string, WebColor> = {
+	"sign-in-apple-surface": {
+		light: { hex: "#000000" },
+		dark: { hex: "#FFFFFF" },
+		reason: "Apple Sign in with Apple HIG: black on light, white on dark.",
+	},
+	"sign-in-apple-ink": {
+		light: { hex: "#FFFFFF" },
+		dark: { hex: "#000000" },
+		reason: "Apple's required contrasting label and logo on its sign-in button.",
+	},
+	"sign-in-google-blue": both({ hex: "#4285F4" }, "Google's standard multicolour G brand asset."),
+	"sign-in-google-green": both({ hex: "#34A853" }, "Google's standard multicolour G brand asset."),
+	"sign-in-google-yellow": both({ hex: "#FBBC05" }, "Google's standard multicolour G brand asset."),
+	"sign-in-google-red": both({ hex: "#EA4335" }, "Google's standard multicolour G brand asset."),
 	"bg-shell": {
 		light: ref("surface"),
 		dark: { mix: [ref("background"), 70, { hex: "#000000" }] },

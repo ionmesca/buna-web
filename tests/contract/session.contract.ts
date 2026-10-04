@@ -27,6 +27,7 @@ const PASSWORD = "local contract only"
 const quietAuth: AuthPort = {
 	getSnapshot: () => ({ status: "signedOut" }),
 	subscribe: () => () => {},
+	signInSocial: async () => ({ ok: true }),
 	signInEmail: async () => ({ ok: true }),
 	signOut: async () => {},
 	getToken: async () => null,

@@ -1,5 +1,5 @@
-// Backend URL → app route (plan 1.7). Backend results carry `appUrl`s built on the hard-coded
-// https://heybuna.com, and agent replies may contain heybuna.com links. The web never sends people
+// Backend URL → app route (plan 1.7). Backend results carry `appUrl`s on a configured origin or the
+// legacy heybuna.com host, and agent replies may contain either. The web never sends people
 // there for something this app shows: structured ids win (recipe id, then slug, then slot), then
 // known app paths on heybuna.com (or this install's own URL) are rewritten, then other http(s)
 // links open outside with `noopener noreferrer`. Everything else (script, data and file links,
@@ -23,15 +23,17 @@ const segment = (v: string) => encodeURIComponent(v)
 
 /** The in-app route for a backend path we recognise, or null. */
 function routeFor(pathname: string): string | null {
-	const recipe = pathname.match(/^\/recipes\/([^/]+)\/?$/)
+	const recipe = pathname.match(/^\/recipes\/([^/]+)(\/(?:cook|done))?\/?$/)
 	if (recipe?.[1]) {
 		try {
-			return `/recipes/${segment(decodeURIComponent(recipe[1]))}`
+			return `/recipes/${segment(decodeURIComponent(recipe[1]))}${recipe[2] ?? ""}`
 		} catch {
 			return null
 		}
 	}
-	const room = pathname.match(/^\/(plan|shopping|library)\/?$/)
+	if (/^\/recipes\/?$/.test(pathname)) return "/library"
+	if (/^\/agent\/?$/.test(pathname)) return "/chat"
+	const room = pathname.match(/^\/(plan|shopping|library|chat)\/?$/)
 	return room?.[1] ? `/${room[1]}` : null
 }
 
@@ -49,10 +51,11 @@ export function resolveHref(href: string, options: LinkOptions = {}): AppLink {
 	}
 	const relative = url.origin === BASE
 	if (relative && !href.startsWith("/")) return inert(href)
-	const origins = new Set([...HEYBUNA, ...(options.appOrigins ?? [])])
+	const pageOrigin = typeof window === "undefined" ? [] : [window.location.origin]
+	const origins = new Set([...HEYBUNA, ...pageOrigin, ...(options.appOrigins ?? [])])
 	if (relative || origins.has(url.origin)) {
 		const to = routeFor(url.pathname)
-		if (to) return { kind: "internal", to }
+		if (to) return { kind: "internal", to: `${to}${url.search}${url.hash}` }
 		if (relative) return inert(href)
 	}
 	if (url.protocol !== "https:" && url.protocol !== "http:") return inert(href)

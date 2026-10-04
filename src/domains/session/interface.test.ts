@@ -289,3 +289,49 @@ test("only the instance owner reads the setup checklist, with the keys the deplo
 		code: "forbidden",
 	})
 })
+
+describe("sign_in_social", () => {
+	test("starts Apple sign-in with the presented invite as its return path", async () => {
+		unlink()
+		unlink = linkAuth({
+			...auth,
+			signInSocial: async (input) => {
+				expect(input).toEqual({ provider: "apple", next: "/join?token=fixture-invite" })
+				return { ok: true }
+			},
+		})
+		expect(
+			await run("sign_in_social", { provider: "apple", next: "/join?token=fixture-invite" }),
+		).toMatchObject({ ok: true })
+	})
+
+	test("sanitises an external next path before handing it to Google", async () => {
+		unlink()
+		unlink = linkAuth({
+			...auth,
+			signInSocial: async (input) => {
+				expect(input).toEqual({ provider: "google", next: "/" })
+				return {
+					ok: false,
+					code: "auth_failed",
+					message: "Signing in didn't work, so try again in a minute.",
+				}
+			},
+		})
+		expect(
+			await run("sign_in_social", { provider: "google", next: "//elsewhere.test" }),
+		).toMatchObject({ ok: false, code: "auth_failed" })
+	})
+
+	test("without a linked auth, social sign-in says it is not ready", async () => {
+		unlink()
+		expect(await run("sign_in_social", { provider: "apple" })).toMatchObject({
+			ok: false,
+			code: "auth_unavailable",
+		})
+	})
+
+	test("refuses unsupported providers before sending a request", async () => {
+		expect(await run("sign_in_social", { provider: "other" })).toMatchObject({ ok: false })
+	})
+})

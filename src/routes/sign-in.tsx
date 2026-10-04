@@ -6,11 +6,11 @@ import { SignInScreen, useGo } from "@/domains/session"
 const searchText = z.union([z.string(), z.number()]).transform(String).optional().catch(undefined)
 
 export const Route = createFileRoute("/sign-in")({
-	validateSearch: z.object({ next: searchText }),
+	validateSearch: z.object({ next: searchText, authError: searchText }),
 	component: SignInRoute,
 })
 
 function SignInRoute() {
-	const { next } = Route.useSearch()
-	return <SignInScreen next={next} go={useGo("/sign-in")} />
+	const { next, authError } = Route.useSearch()
+	return <SignInScreen next={next} authError={authError === "1"} go={useGo("/sign-in")} />
 }

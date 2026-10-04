@@ -22,28 +22,31 @@ export interface CookScreenProps {
 export default function CookScreen(props: CookScreenProps) {
 	const { recipeId, meal, onClose } = props
 	const recipe = useCookRecipe(recipeId)
-	const queue = useMealQueue(recipeId, meal)
-	const note = useLastNote(recipeId)
+	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
+	const queue = useMealQueue(resolvedId, meal)
+	const note = useLastNote(resolvedId)
 	if (recipe.status === "error")
 		return (
 			<StateFrame onClose={onClose}>
 				<CookFailed onRetry={recipe.retry} />
 			</StateFrame>
 		)
+	if (recipe.status === "ready" && !recipe.data)
+		return (
+			<StateFrame onClose={onClose}>
+				<CookNotFound onClose={onClose} />
+			</StateFrame>
+		)
 	const loading = recipe.status === "loading" || queue.status === "loading"
 	return (
 		<SkeletonGate loading={loading} skeleton={<CookSkeleton />}>
-			{recipe.status !== "ready" ? null : !recipe.data ? (
-				<StateFrame onClose={onClose}>
-					<CookNotFound onClose={onClose} />
-				</StateFrame>
-			) : recipe.data.steps.length === 0 ? (
+			{recipe.status !== "ready" || !recipe.data ? null : recipe.data.steps.length === 0 ? (
 				<StateFrame onClose={onClose}>
 					<NoSteps onClose={onClose} />
 				</StateFrame>
 			) : (
 				<CookView
-					key={`${recipeId}/${meal?.dishId ?? ""}`}
+					key={`${recipe.data._id}/${meal?.dishId ?? ""}`}
 					recipe={recipe.data}
 					meal={meal}
 					queue={queue.status === "ready" ? queue.data : undefined}

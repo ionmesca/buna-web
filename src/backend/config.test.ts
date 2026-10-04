@@ -1,5 +1,7 @@
 // Runtime config (ADR 0003, plan 1.4): config.js wins over build env; the site URL is derived when
 // absent; anything missing or malformed opens Setup instead of crashing.
+import { readFileSync } from "node:fs"
+import { runInNewContext } from "node:vm"
 import { expect, test } from "vitest"
 import { deriveSiteUrl, readConfig } from "./config"
 
@@ -67,4 +69,25 @@ test("the HTTP actions address in the deployment field opens Setup instead of a 
 			env: {},
 		}),
 	).toEqual({ status: "missing", missing: ["convexUrl"] })
+})
+
+test("shipped config uses the page origin and leaves backend selection to the install", () => {
+	const window = { location: { origin: "https://buna.example.com" }, BUNA_CONFIG: undefined }
+	runInNewContext(readFileSync(new URL("../../public/config.js", import.meta.url), "utf8"), {
+		window,
+	})
+	expect(window.BUNA_CONFIG).toEqual({ appUrl: "https://buna.example.com" })
+})
+
+test("shipped config preserves explicit app and backend overrides", () => {
+	const config = {
+		appUrl: "https://custom.example.com",
+		convexUrl: "https://a-1.convex.cloud",
+		convexSiteUrl: "https://api.example.com",
+	}
+	const window = { location: { origin: "https://buna.example.com" }, BUNA_CONFIG: config }
+	runInNewContext(readFileSync(new URL("../../public/config.js", import.meta.url), "utf8"), {
+		window,
+	})
+	expect(window.BUNA_CONFIG).toEqual(config)
 })

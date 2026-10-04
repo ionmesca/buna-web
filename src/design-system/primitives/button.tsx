@@ -17,6 +17,9 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
+				/** Provider branding is prescribed by Apple and Google. */
+				apple: "bg-sign-in-apple-surface text-sign-in-apple-ink hover:after:bg-fill-hover",
+				google: "bg-surface text-label-primary shadow-hairline hover:after:bg-fill-hover",
 				/** The one act that commits or completes (Send, Add to plan, Start cooking). */
 				affirmative: "bg-action-affirmative text-ink-on-solid hover:bg-action-affirmative-hover",
 				/** Reversible everyday actions (Undo, Retry, Save an edit). The default. */

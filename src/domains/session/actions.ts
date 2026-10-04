@@ -8,6 +8,7 @@ import {
 	claimOwnerInput,
 	joinHouseholdInput,
 	signInInput,
+	signInSocialInput,
 	signOutInput,
 	startFreshHouseholdInput,
 } from "./inputs"
@@ -39,6 +40,21 @@ export const signIn = defineAction({
 	idempotent: "natural",
 	agent: false,
 	load: () => import("./handlers/sign-in"),
+})
+
+export const signInSocial = defineAction({
+	name: "sign_in_social",
+	title: "Continue with a sign-in provider",
+	description:
+		"Use when the person chooses Apple or Google to sign in to hosted Buna, keeping their destination or invite.",
+	phase: "ui",
+	input: signInSocialInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("./handlers/sign-in-social"),
 })
 
 export const signOut = defineAction({

@@ -27,6 +27,13 @@ export const claimOwnerInput = z
 
 export const signInInput = z.object({ email, password }).strict()
 
+export const signInSocialInput = z
+	.object({
+		provider: z.enum(["apple", "google"]).describe("The sign-in provider chosen by the person."),
+		next: z.string().optional().describe("The app path to return to after signing in."),
+	})
+	.strict()
+
 export const signOutInput = z.object({}).strict()
 
 export const joinHouseholdInput = z

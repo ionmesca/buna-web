@@ -12,13 +12,23 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const variants = ["affirmative", "ordinary", "quiet", "destructive", "chrome"] as const
+const variants = [
+	"affirmative",
+	"ordinary",
+	"quiet",
+	"destructive",
+	"chrome",
+	"apple",
+	"google",
+] as const
 const labels = {
 	affirmative: "Add to plan",
 	ordinary: "Undo",
 	quiet: "Not now",
 	destructive: "Remove",
 	chrome: "Cook",
+	apple: "Continue with Apple",
+	google: "Continue with Google",
 } as const
 
 /** Every register at both sizes, at rest and disabled, plus the icon buttons. */

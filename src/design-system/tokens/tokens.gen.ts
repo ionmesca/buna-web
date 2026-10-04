@@ -373,6 +373,66 @@ export const colors = {
 			"alpha": 0.12
 		}
 	},
+	"sign-in-apple-surface": {
+		"light": {
+			"hex": "#000000",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		}
+	},
+	"sign-in-apple-ink": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#000000",
+			"alpha": 1
+		}
+	},
+	"sign-in-google-blue": {
+		"light": {
+			"hex": "#4285F4",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#4285F4",
+			"alpha": 1
+		}
+	},
+	"sign-in-google-green": {
+		"light": {
+			"hex": "#34A853",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#34A853",
+			"alpha": 1
+		}
+	},
+	"sign-in-google-yellow": {
+		"light": {
+			"hex": "#FBBC05",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FBBC05",
+			"alpha": 1
+		}
+	},
+	"sign-in-google-red": {
+		"light": {
+			"hex": "#EA4335",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#EA4335",
+			"alpha": 1
+		}
+	},
 	"bg-shell": {
 		"light": {
 			"hex": "#F2EDE5",

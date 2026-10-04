@@ -52,28 +52,31 @@ function DoneSkeleton() {
 
 export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 	const recipe = useCookRecipe(recipeId)
-	const queue = useMealQueue(recipeId, meal)
-	const note = useLastNote(recipeId)
+	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
+	const queue = useMealQueue(resolvedId, meal)
+	const note = useLastNote(resolvedId)
 	if (recipe.status === "error")
 		return (
 			<StateFrame onClose={onLeave}>
 				<CookFailed onRetry={recipe.retry} />
 			</StateFrame>
 		)
+	if (recipe.status === "ready" && !recipe.data)
+		return (
+			<StateFrame onClose={onLeave}>
+				<CookNotFound onClose={onLeave} />
+			</StateFrame>
+		)
 	const loading =
 		recipe.status === "loading" || queue.status === "loading" || note.status === "loading"
 	return (
 		<SkeletonGate loading={loading} skeleton={<DoneSkeleton />}>
-			{recipe.status !== "ready" ? null : !recipe.data ? (
-				<StateFrame onClose={onLeave}>
-					<CookNotFound onClose={onLeave} />
-				</StateFrame>
-			) : (
+			{recipe.status !== "ready" || !recipe.data ? null : (
 				<DoneView
-					recipeId={recipeId}
+					recipeId={recipe.data._id}
 					title={recipe.data.title}
 					count={countFor(
-						recipeId,
+						recipe.data._id,
 						meal,
 						recipe.data.timesMade,
 						queue.status === "ready" ? queue.data : undefined,
