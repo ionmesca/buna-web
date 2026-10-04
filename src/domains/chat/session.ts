@@ -162,15 +162,17 @@ function streamTurn(
 	})
 }
 
+/** Nothing live yet, under `scope`'s New chat cut. */
+const emptySnapshot = (scope: ChatScope | undefined): ChatSnapshot => ({
+	turns: [],
+	undone: new Set(),
+	undoing: new Set(),
+	cutAt: readCut(scope),
+})
+
 export function createChatStore(transport: ChatTransport, now: () => number = Date.now): ChatStore {
 	let scope = currentChatScope()
-	const empty = (): ChatSnapshot => ({
-		turns: [],
-		undone: new Set(),
-		undoing: new Set(),
-		cutAt: readCut(scope),
-	})
-	let snapshot = empty()
+	let snapshot = emptySnapshot(scope)
 	const listeners = new Set<() => void>()
 	const controllers = new Map<string, AbortController>()
 	const commit = (next: Partial<ChatSnapshot>) => {
@@ -240,7 +242,7 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 			if (unknown) return commit({ cutAt: readCut(next) })
 			for (const controller of controllers.values()) controller.abort()
 			controllers.clear()
-			commit(empty())
+			commit(emptySnapshot(next))
 		},
 	}
 }
