@@ -18,9 +18,20 @@ export const DRAFT_KEY = "buna.chat.draft"
 /** Where Chat keeps a scope's New chat cut. */
 export const CUT_KEY = "buna.chat.cutAt"
 
-/** Unknown until the page learns who is signed in; null once no one is. */
+/** Unknown until the page learns who is signed in and where; null while no one is, or nowhere. */
 let scope: ChatScope | undefined
-const followers = new Set<(next: ChatScope) => void>()
+/**
+ * The signed-in person as far as the page knows (null: no one), known before their household is.
+ * What Chat holds while no household is known is theirs.
+ */
+let holder: string | null | undefined
+/** Moves on each time Chat drops what it holds; a check taken before then no longer holds. */
+let era = 0
+
+/** A scope change to follow. `carried`: the same person just learned where they are, so what Chat
+ *  held is theirs and stays; otherwise it all goes. */
+export type ScopeFollower = (next: ChatScope, carried: boolean) => void
+const followers = new Set<ScopeFollower>()
 
 /** The scope Chat is in now; undefined while the page doesn't know yet. */
 export const currentChatScope = (): ChatScope | undefined => scope
@@ -31,17 +42,17 @@ export function scopedKey(base: string, at: ChatScope | undefined): string | nul
 }
 
 /**
- * Notes Chat's scope now. The check it returns says whether Chat is still there: an answer that
- * lands after a sign-out or a household switch (a refused send, a call's words, an Undo, New chat)
- * must not touch the next scope.
+ * Notes where Chat is now. The check it returns says whether Chat still holds the same things: an
+ * answer that lands after a sign-out, another person or a household switch (a refused send, a
+ * call's words, an Undo, New chat) must not touch what came next.
  */
 export function captureChatScope(): () => boolean {
-	const at = scope
-	return () => scope === at
+	const at = era
+	return () => era === at
 }
 
-/** The scope a live voice call began in, or null while no call is up. */
-let call: { at: ChatScope | undefined } | null = null
+/** When a live voice call began, or null while no call is up. */
+let call: { era: number } | null = null
 
 type VoiceState = ReturnType<typeof useVoiceStatus>["state"]
 
@@ -51,7 +62,7 @@ type VoiceState = ReturnType<typeof useVoiceStatus>["state"]
  */
 export function noteVoiceCall(state: VoiceState): void {
 	if (state !== "connecting" && state !== "live" && state !== "ending") call = null
-	else call ??= { at: scope }
+	else call ??= { era }
 }
 
 /**
@@ -75,13 +86,13 @@ export function inChatScope<I>(
 }
 
 /**
- * Whether words a call heard belong in Chat now: the call began in this scope (or before the page
- * knew who was here). A call outlives a household switch; its words stay behind with it.
+ * Whether words a call heard belong in Chat now: the call began with what Chat holds now (the same
+ * person, here, or before they knew where). Words of a call begun before a drop stay behind.
  */
-export const callBeganHere = (): boolean => !call || call.at === undefined || call.at === scope
+export const callBeganHere = (): boolean => !call || call.era === era
 
 /** What a scope change must reset (the live store, the draft); returns the way to stop. */
-export function followChatScope(follower: (next: ChatScope) => void): () => void {
+export function followChatScope(follower: ScopeFollower): () => void {
 	followers.add(follower)
 	return () => {
 		followers.delete(follower)
@@ -108,15 +119,33 @@ function dropStoredDrafts(keep: string | null) {
 const same = (a: ChatScope | undefined, b: ChatScope) =>
 	a === b || (!!a && !!b && a.user === b.user && a.household === b.household)
 
+function settle(next: ChatScope, carried: boolean) {
+	scope = next
+	if (!carried) era += 1
+	dropStoredDrafts(scopedKey(DRAFT_KEY, next))
+	for (const follow of [...followers]) follow(next, carried)
+}
+
 /**
  * Moves Chat to `next`. Anything another scope left (a live turn, a draft, an open receipt, what a
- * strip undid) is dropped before it can show; only `next`'s own stored draft and cut are read.
+ * strip undid) is dropped before it can show; only `next`'s own stored draft and cut are read. What
+ * the holder had before any household was known (or while there was none) stays theirs.
  */
 export function enterChatScope(next: ChatScope): void {
 	if (same(scope, next)) return
-	scope = next
-	dropStoredDrafts(scopedKey(DRAFT_KEY, next))
-	for (const follow of [...followers]) follow(next)
+	settle(next, !scope && next !== null && next.user === holder)
+}
+
+/**
+ * The person signed in now, as the page learns it (null: no one). Another person, or no one, drops
+ * everything Chat holds, whether or not a household was ever confirmed (a restored session can
+ * sign out before its household lookup answers).
+ */
+function notePerson(user: string | null) {
+	if (holder === user) return
+	const knew = holder !== undefined
+	holder = user
+	if (knew) settle(null, false)
 }
 
 const watched = new WeakSet<AuthPort>()
@@ -131,8 +160,7 @@ function dropOnSignOut(auth: AuthPort) {
 	auth.subscribe(() => {
 		const session = auth.getSnapshot()
 		if (session.status === "loading") return
-		const user = session.status === "signedIn" ? session.user.id : null
-		if (scope && scope.user !== user) enterChatScope(null)
+		notePerson(session.status === "signedIn" ? session.user.id : null)
 	})
 }
 
@@ -167,6 +195,7 @@ export function ChatScopeKeeper(): null {
 		household.status !== "ready" ? undefined : (household.data?.id ?? (named ? null : undefined))
 	useLayoutEffect(() => {
 		if (session.status === "loading") return
+		notePerson(user)
 		if (!user) return enterChatScope(null)
 		if (householdId === undefined) return
 		enterChatScope(householdId ? { user, household: householdId } : null)

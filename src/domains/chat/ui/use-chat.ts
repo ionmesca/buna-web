@@ -102,7 +102,9 @@ export async function runForChat(
 	options: Parameters<Runner["run"]>[2],
 ): Promise<ActionResult> {
 	const tie = new AbortController()
-	const untie = followChatScope(() => tie.abort())
+	const untie = followChatScope((_next, carried) => {
+		if (!carried) tie.abort()
+	})
 	try {
 		return await runner.run(name, input, { ...options, signal: tie.signal })
 	} finally {

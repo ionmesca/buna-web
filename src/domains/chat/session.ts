@@ -48,9 +48,10 @@ export interface ChatStore {
 	settle(answeredRuns: ReadonlySet<string>): void
 	/**
 	 * Follows Chat to `next` (another person, another household, no one): every stream is let go
-	 * and the live turns and Undo state are dropped; `next`'s own New chat cut is read.
+	 * and the live turns and Undo state are dropped; `next`'s own New chat cut is read. `carried`:
+	 * the same person just learned where they are, so the turns stay.
 	 */
-	rescope(next: ChatScope): void
+	rescope(next: ChatScope, carried: boolean): void
 }
 
 /** The scope's New chat cut, kept on this device. */
@@ -244,11 +245,9 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 				turns: snapshot.turns.map((t) => (waiting(t) ? { ...t, phase: "finished" as const } : t)),
 			})
 		},
-		rescope(next) {
-			const unknown = scope === undefined
+		rescope(next, carried) {
 			scope = next
-			// Learning who is here for the first time takes nothing away: no one else was.
-			if (unknown) return commit({ cutAt: readCut(next) })
+			if (carried) return commit({ cutAt: readCut(next) })
 			for (const controller of controllers.values()) controller.abort()
 			controllers.clear()
 			commit(emptySnapshot(next))
@@ -258,7 +257,7 @@ export function createChatStore(transport: ChatTransport, now: () => number = Da
 
 const stores = new WeakMap<ChatTransport, ChatStore>()
 let bound: ChatStore | undefined
-followChatScope((next) => bound?.rescope(next))
+followChatScope((next, carried) => bound?.rescope(next, carried))
 
 /** The page's store for a transport, made once; also the one the ask_buna handler reaches. */
 export function bindChatStore(transport: ChatTransport, now?: () => number): ChatStore {
