@@ -2,7 +2,7 @@
 // the end widens the window by a week, every time it is reached (a gap week never stops it); a
 // failed widening keeps the rows and offers Retry. Shared pieces: GroupHeader and RowList.
 import { type ReactNode, useEffect, useRef } from "react"
-import { SkeletonRow } from "@/design-system/components/Skeleton"
+import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
 import { dayDate } from "../days"
@@ -62,6 +62,8 @@ function Reach({ window }: { window: PlanWindow }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const { reach, canReach, extending, reachFailed, through } = window
 	const live = canReach && !extending && !reachFailed
+	// Native shows nothing while a week loads; a placeholder row appears only if it is slow.
+	const slow = useSkeletonGrace(extending)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `through` re-arms the sentinel
 	useEffect(() => {
 		const sentinel = ref.current
@@ -83,7 +85,7 @@ function Reach({ window }: { window: PlanWindow }) {
 		)
 	return (
 		<>
-			{extending ? (
+			{slow ? (
 				<div className="px-xl" aria-hidden="true">
 					<SkeletonRow />
 				</div>

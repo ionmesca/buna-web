@@ -1,7 +1,8 @@
 // The meal's own sheet (native MealResolveSheet, recipe-surfaces.md › Resolve sheet): which dish,
 // which day, then the one zone its state needs. Ahead: I cooked it already (planned today), Keep
 // this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
-// this". Cooked: "How was it?" (FeedbackControl). Then View recipe, and Remove apart (not cooked).
+// this". Cooked: "How was it?" (FeedbackControl). Then View recipe, and Remove apart below it, as a
+// centred destructive line (not on a cooked meal).
 // Decisions show at once (optimistic); marking cooked keeps the sheet open on the feedback zone.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
@@ -183,32 +184,30 @@ export function ResolveSheet({ row, onClose }: { row: PlanMeal; onClose(): void 
 					</div>
 				</DrawerHeader>
 				<Zone key={row.status} row={row} close={onClose} />
-				{recipe || row.status !== "cooked" ? (
+				{recipe ? (
 					<DrawerSection>
-						{recipe ? (
-							<Button variant="row" onClick={() => host.navigate(recipe)}>
-								View recipe
-								<Icon name="chevronRight" className="text-label-secondary" />
-							</Button>
-						) : null}
-						{row.status !== "cooked" ? (
-							<Button
-								variant="row"
-								className="text-error-ink"
-								onClick={() => {
-									void host.run("remove_slot", {
-										slotId: row.slotId,
-										...(row.dishId ? { dishId: row.dishId } : {}),
-										date: row.date,
-									})
-									onClose()
-								}}
-							>
-								{removeTitle(row)}
-								<Icon name="delete" />
-							</Button>
-						) : null}
+						<Button variant="row" onClick={() => host.navigate(recipe)}>
+							View recipe
+							<Icon name="chevronRight" className="text-label-secondary" />
+						</Button>
 					</DrawerSection>
+				) : null}
+				{row.status !== "cooked" ? (
+					<Button
+						variant="destructive"
+						className="mx-auto mt-sm"
+						onClick={() => {
+							void host.run("remove_slot", {
+								slotId: row.slotId,
+								...(row.dishId ? { dishId: row.dishId } : {}),
+								date: row.date,
+							})
+							onClose()
+						}}
+					>
+						<Icon name="delete" />
+						{removeTitle(row)}
+					</Button>
 				) : null}
 			</DrawerContent>
 		</Drawer>
