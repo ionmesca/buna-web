@@ -2,7 +2,7 @@
 // reply only while the reader is already at the bottom (within 80 px, motion.md §4.9), so reading
 // back is never yanked. A finished reply is announced once to screen readers ("Buna, …").
 import "./chat.css"
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { type ReactNode, type UIEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { plainText } from "../markdown"
 import type { ChatRow } from "../rows"
@@ -67,6 +67,57 @@ function useAnnouncement(rows: ChatRow[]): string {
 	return said
 }
 
+/**
+ * Follows the end of the thread while the reader is there (within 80 px), and holds it when the
+ * scroller shrinks or the page lengthens under a taller composer stack (a call's pill arriving).
+ * The phone room scrolls the page itself; the panel, the sheet and the desktop room scroll here.
+ */
+function useFollowEnd(rows: ChatRow[], scroll: "self" | "page") {
+	const scroller = useRef<HTMLDivElement>(null)
+	const pinned = useRef(true)
+	/** The scroller's height when the observer last answered a resize. */
+	const seenHeight = useRef(0)
+	const target = (): HTMLElement | null =>
+		scroll === "page" ? (document.scrollingElement as HTMLElement | null) : scroller.current
+	useEffect(() => {
+		if (scroll !== "page") return
+		const onScroll = () => {
+			const el = document.scrollingElement
+			if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
+		}
+		window.addEventListener("scroll", onScroll, { passive: true })
+		return () => window.removeEventListener("scroll", onScroll)
+	}, [scroll])
+	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the rows as they change
+	useLayoutEffect(() => {
+		const el = target()
+		if (el && pinned.current && rows.length > 0) el.scrollTop = el.scrollHeight
+	}, [rows])
+	// A resize comes without a scroll of its own: hold the end for a reader who was there.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: target() reads the same scroll mode
+	useEffect(() => {
+		const watched = scroll === "page" ? document.body : scroller.current
+		if (!watched || typeof ResizeObserver === "undefined") return
+		seenHeight.current = scroller.current?.clientHeight ?? 0
+		const observer = new ResizeObserver(() => {
+			const el = target()
+			if (el && pinned.current) el.scrollTop = el.scrollHeight
+			seenHeight.current = scroller.current?.clientHeight ?? 0
+		})
+		observer.observe(watched)
+		return () => observer.disconnect()
+	}, [scroll])
+	const onScroll = (event: UIEvent<HTMLDivElement>) => {
+		if (scroll === "page") return
+		const el = event.currentTarget
+		// Chrome reports a scroll when the scroller shrinks, before the observer runs: that is the
+		// stack growing, not the reader leaving the end, so the observer answers it.
+		if (seenHeight.current !== 0 && el.clientHeight !== seenHeight.current) return
+		pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
+	}
+	return { scroller, onScroll }
+}
+
 export function Thread({
 	rows,
 	acts,
@@ -88,54 +139,12 @@ export function Thread({
 	/** Above the rows, scrolling with them (the room's title on a phone). */
 	header?: ReactNode
 }) {
-	const scroller = useRef<HTMLDivElement>(null)
-	const pinned = useRef(true)
-	/** The scroller's height when the observer last answered a resize. */
-	const seenHeight = useRef(0)
+	const { scroller, onScroll } = useFollowEnd(rows, scroll)
 	const announcement = useAnnouncement(rows)
-	// The phone room scrolls the page itself; the panel, the sheet and the desktop room scroll here.
-	const target = (): HTMLElement | null =>
-		scroll === "page" ? (document.scrollingElement as HTMLElement | null) : scroller.current
-	useEffect(() => {
-		if (scroll !== "page") return
-		const onScroll = () => {
-			const el = document.scrollingElement
-			if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
-		}
-		window.addEventListener("scroll", onScroll, { passive: true })
-		return () => window.removeEventListener("scroll", onScroll)
-	}, [scroll])
-	// biome-ignore lint/correctness/useExhaustiveDependencies: follow the rows as they change
-	useLayoutEffect(() => {
-		const el = target()
-		if (el && pinned.current && rows.length > 0) el.scrollTop = el.scrollHeight
-	}, [rows])
-	// A taller composer stack (a call's pill arriving) shrinks this scroller, or lengthens the page,
-	// without a scroll event: hold the end for a reader who was there, so the newest row stays seen.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: target() reads the same scroll mode
-	useEffect(() => {
-		const watched = scroll === "page" ? document.body : scroller.current
-		if (!watched || typeof ResizeObserver === "undefined") return
-		seenHeight.current = scroller.current?.clientHeight ?? 0
-		const observer = new ResizeObserver(() => {
-			const el = target()
-			if (el && pinned.current) el.scrollTop = el.scrollHeight
-			seenHeight.current = scroller.current?.clientHeight ?? 0
-		})
-		observer.observe(watched)
-		return () => observer.disconnect()
-	}, [scroll])
 	return (
 		<div
 			ref={scroller}
-			onScroll={(event) => {
-				if (scroll === "page") return
-				const el = event.currentTarget
-				// Chrome reports a scroll when the scroller shrinks, before the observer runs: that is
-				// the stack growing, not the reader leaving the end, so the observer answers it.
-				if (seenHeight.current !== 0 && el.clientHeight !== seenHeight.current) return
-				pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_WITHIN
-			}}
+			onScroll={onScroll}
 			className={cn(
 				scroll === "self" && "min-h-0 flex-1 overflow-y-auto overscroll-contain",
 				className,
