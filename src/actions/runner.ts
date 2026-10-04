@@ -161,6 +161,8 @@ async function execute(
 	} catch {
 		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
 	}
+	// A first use waits for the handler's code; a run let go meanwhile never starts.
+	if (base.signal.aborted) return CANCELLED
 	const first = await attempt(deps, handler, input, base)
 	const unknown = !first.ok && "outcome" in first && first.outcome === "unknown"
 	if (!unknown || base.signal.aborted || def.idempotent === "none") return first

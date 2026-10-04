@@ -356,6 +356,39 @@ test("an undoable write is acknowledged with Undo bound to undo_run, and running
 	expect(again).toMatchObject({ ok: false, code: "nothing_to_undo", outcome: "rejected" })
 })
 
+test("an abort while a handler's code loads cancels the run before the handler starts", async () => {
+	let release = () => {}
+	const loaded = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	let started = false
+	const { runner, items } = setup([
+		toggleDef({
+			load: async () => {
+				await loaded
+				return {
+					default: {
+						async run() {
+							started = true
+							return { ok: true as const, summary: "Checked off" }
+						},
+					},
+				}
+			},
+		}),
+	])
+	const controller = new AbortController()
+	const running = runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", signal: controller.signal },
+	)
+	controller.abort()
+	release()
+	expect(await running).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+	expect(started).toBe(false)
+})
+
 test("while Chat is mounted, only a run Chat shows stands down on success; a change made elsewhere keeps its Undo; failures always show", async () => {
 	let chatMounted = true
 	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], {
