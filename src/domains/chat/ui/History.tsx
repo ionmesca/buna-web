@@ -3,6 +3,7 @@
 // without Undo or Use: those belong to the live room.
 import { useMemo } from "react"
 import { useBackend } from "@/backend"
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -76,7 +77,15 @@ const READ_ONLY: ChatActs = {
 	newChat: () => {},
 }
 
-export function PastSession({ sessionId, onBack }: { sessionId: string; onBack(): void }) {
+export function PastSession({
+	sessionId,
+	onBack,
+	className,
+}: {
+	sessionId: string
+	onBack(): void
+	className?: string
+}) {
 	const detail = useSession(sessionId)
 	const { clock } = useBackend()
 	const data = detail.status === "ready" ? detail.data : null
@@ -111,7 +120,7 @@ export function PastSession({ sessionId, onBack }: { sessionId: string; onBack()
 			<EmptyState icon="history" title="Couldn't open this chat" action={back} className="pt-16" />
 		)
 	return (
-		<div className="flex min-h-0 flex-1 flex-col">
+		<div className={cn("flex min-h-0 flex-1 flex-col", className)}>
 			<Thread rows={rows} acts={READ_ONLY} readOnly />
 			<div className="flex shrink-0 justify-center px-md pt-xs pb-md">{back}</div>
 		</div>

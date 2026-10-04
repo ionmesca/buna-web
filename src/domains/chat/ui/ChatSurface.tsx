@@ -2,7 +2,14 @@
 // when Ask can't take a message, the empty room or the thread, and the composer. A link opened from
 // the sheet closes it first. While mounted it tells screen context the room is open, so an agent
 // knows Chat is on screen (the shell's own flag stands success toasts down).
-import type { ReactNode } from "react"
+import {
+	type CSSProperties,
+	type ReactNode,
+	type RefObject,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -16,6 +23,30 @@ import { useChatActs, useChatThread } from "./use-chat"
 
 export type ChatFrame = "room" | "panel" | "sheet"
 
+/**
+ * The phone room scrolls the page, so a short thread or the empty room would leave the composer
+ * floating under it. This stretches the surface to the bottom of the viewport, above the tab bar,
+ * so the composer rests where it sits once the thread is long.
+ */
+function useFillViewport(root: RefObject<HTMLElement | null>, on: boolean): CSSProperties {
+	const [top, setTop] = useState<number | null>(null)
+	useLayoutEffect(() => {
+		if (!on) return
+		const measure = () => {
+			const el = root.current
+			if (el) setTop(el.getBoundingClientRect().top + window.scrollY)
+		}
+		measure()
+		void document.fonts?.ready.then(measure)
+		window.addEventListener("resize", measure)
+		return () => window.removeEventListener("resize", measure)
+	}, [on, root])
+	if (!on || top === null) return {}
+	return {
+		minHeight: `calc(100dvh - ${top}px - var(--chrome-height) - var(--chrome-bottom-inset) - var(--chrome-rest-breath) - env(safe-area-inset-bottom))`,
+	}
+}
+
 export function ChatSurface({
 	frame,
 	onClose,
@@ -28,6 +59,8 @@ export function ChatSurface({
 	/** "page" for the phone room: the page scrolls and the composer stays above the tab bar. */
 	scroll?: "self" | "page"
 }) {
+	const root = useRef<HTMLDivElement>(null)
+	const fill = useFillViewport(root, scroll === "page")
 	const status = useChatStatus()
 	const owner = useRunsThisBuna()
 	const thread = useChatThread()
@@ -52,7 +85,7 @@ export function ChatSurface({
 	if (!scrolls) body = <Thread rows={thread.rows} acts={acts} scroll={scroll} inset={!sheet} />
 	return (
 		<ChatLinkScope onBeforeOpen={frame === "sheet" ? onClose : undefined}>
-			<div className={cn("flex min-h-0 flex-1 flex-col", className)}>
+			<div ref={root} style={fill} className={cn("flex min-h-0 flex-1 flex-col", className)}>
 				{/* The thread scrolls itself (it follows the reply); the other bodies scroll here. */}
 				<div
 					className={cn(
