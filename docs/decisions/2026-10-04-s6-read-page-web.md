@@ -21,8 +21,8 @@
 3. **Menus and sheets.** Phone: bottom drawers (recipe menu, units, nutrition). Desktop: the menu
    and units drop from their trigger; Nutrition is a dialog.
 4. **Rows nobody can serve are left out.** A menu row whose action is not registered, or whose
-   sheet the host cannot open, is not drawn (never a dead row). Today that hides Want to Try, Add to
-   collection (S5 owns the picker and the trial collection) and Edit recipe (no web editor yet).
+   sheet the host cannot open, is not drawn (never a dead row). Today that hides only Edit recipe
+   (no web editor yet). Want to Try and Add to collection come from the Library (POL F58, below).
 5. **Acknowledgements.** Mark as made and Add missing are `confirm: "undo"` so they acknowledge as
    native toasts do ("Marked as made"; "Added 5 to shopping list" with Undo, which runs `undo_run`).
 6. **Confirms.** Archive asks first in native copy. Remove from plan follows the Plan (Lead ruling
@@ -33,10 +33,12 @@
    takes it unchanged.
 8. **Units.** `UnitsMenu` lives in `domains/measure` (Shopping opens the same choices with its own
    trigger): a drawer on the phone, a radio menu on the desktop, the spoons caveat under it.
-9. **Two small departures from native's words.** The household line counts in English ("Made 1
+9. **Small departures from native's words.** The household line counts in English ("Made 1
    time"; native prints "Made 1 times"), and a pantry match folds slug dashes to spaces, so
-   "olive-oil" meets "Olive oil" (native compares them raw and misses). Both are worth fixing on
-   native too.
+   "olive-oil" meets "Olive oil" (native compares them raw and misses). A recipe the household
+   doesn't have reads "This recipe isn't here" / "It may have been archived or deleted.", as the
+   web's collection page does, not native's "Couldn't load this recipe" (which reads as a network
+   failure; a failed read keeps it, with Retry). All are worth carrying to native.
 10. **Back is a link.** The ‹ circle and the desktop crumb ("Library › Lemony chickpea stew") are
     real links to the room the page was opened from (`?from=`, else Plan for a meal, else Library),
     so they open in a new tab; a plain click runs the room's go action (Chat has no go action, so
@@ -84,6 +86,22 @@
     as the Plan's own Add buttons and closing the sheet already did; a meal's open sheet gives way
     to it, one sheet at a time.
 
+14. **Read's menu is the Library card's menu (POL F58, 2026-10-04).** Native's RecipeMenu is one
+    menu wherever a recipe is: Add to plan, Want to Try, Add to collection, Mark as made, Share,
+    Archive for a recipe; a plan meal's verbs above the same recipe group. Recipe cannot import the
+    Library (it reads Recipe), so the host hands the page a `ReadFiling` from the Library's
+    `useRecipeFiling()`: the household's Want to Try state for the recipe (run with the Library's
+    `file_recipes` / `unfile_recipes`) and its collection picker, which the page draws with its
+    menu. Without a host that carries it, or before the collections load, those rows are left out
+    (native's `Trial` is nil then too). The phone sheet names its recipe when it covers a card.
+15. **Polish (POL F61, F69, F74, F75, 2026-10-04).** The phone page dissolves rows into cream under
+    the ‹ and ⋯ circles once the hero has scrolled away (native's 120 pt EdgeScrim, plateau 0.45;
+    frost dropped under Reduce Transparency). The desktop title is native's 28 (the display role;
+    the compact title role is 24) and sits level with the top of the picture. A plan meal's line
+    always names its day and, for one dish of several, which one ("Today · Dinner · 2 of 2 dishes",
+    native's `contextSubtitle`). The desktop cart reads "Add 5 to shopping list" (native's label);
+    the phone keeps the icon and count. While a pane loads from a plan row, C already cooks it.
+
 ## Consequences
 
 - Plan hosts the pane (`/plan?read=`); S5 hosts `ReadPage layout="pane"` the same way, inside
@@ -96,3 +114,4 @@
 - The recipe on screen (`recipe` screen context) carries `servings`, the stepper's count: Add
   missing scales to it, the C key's `start_cook` reads it, and the Cook button passes it, so two
   serves on the page are two serves in Cook.
+- Cook and Done return to Read through `recipePath(id, meal, servings)`; cook's `readPath` is gone.
