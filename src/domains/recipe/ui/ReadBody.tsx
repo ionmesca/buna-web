@@ -141,10 +141,7 @@ export function ReadBody(props: Props) {
 				context={menuContext(recipe, plan)}
 				desktop={desktop}
 				trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
-				onOpen={{
-					...(props.onAddToPlan ? { "add-to-plan": props.onAddToPlan } : {}),
-					share: actions.share,
-				}}
+				onOpen={{ share: actions.share }}
 				onLeave={props.onClose ?? props.back?.go}
 			/>
 		),

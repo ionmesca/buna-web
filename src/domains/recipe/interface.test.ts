@@ -116,12 +116,10 @@ test("a collection page adds its remove row; the archived shelf has Restore and 
 	])
 })
 
-test("the recipe actions are available to run, except Add to plan until its picker exists", () => {
+test("the recipe actions are all available to run with no recipe on screen", () => {
 	const screen = createScreenContext()
 	const available = recipeActions
 		.filter((def) => def.available?.({ screen }) ?? true)
 		.map((def) => def.name)
-	expect(available).toEqual(
-		recipeActions.map((def) => def.name).filter((name) => name !== "plan_recipe"),
-	)
+	expect(available).toEqual(recipeActions.map((def) => def.name))
 })

@@ -167,8 +167,32 @@ test("opening a recipe goes to its Read page, with the meal it came from", async
 		{ source: "pointer" },
 	)
 	expect(visited).toEqual(["/recipes/recipes_7?slot=s1&dish=d1"])
-	// Add to plan stays off until its when-picker exists, rather than opening nothing.
+})
+
+test("Add to plan opens Plan's add-meal sheet (open_add_meal) with the recipe's id chosen", async () => {
+	const { recipes, screen, runner, visited } = setup()
 	expect(
 		await runner.run("plan_recipe", { recipeId: "recipes_7" }, { source: "pointer" }),
-	).toMatchObject({ ok: false, code: "unavailable" })
+	).toMatchObject({ ok: true })
+	// The + tile reads the recipe on screen: its id, never the slug a link may carry.
+	const stop = screen.publish("recipe", {
+		phase: "cook",
+		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", missing: 5, servings: 4 },
+	})
+	expect(await runner.run("plan_recipe", {}, { source: "plus" })).toMatchObject({ ok: true })
+	expect(visited).toEqual([
+		"/plan?sheet=add-meal&recipe=recipes_7",
+		`/plan?sheet=add-meal&recipe=${recipes.stew}`,
+	])
+	// A recipe that is already a plan meal is the plan's to move: no Add to plan.
+	stop()
+	screen.publish("recipe", {
+		phase: "cook",
+		value: { recipeId: recipes.stew, title: "Lemony chickpea stew", slotId: "s1", missing: 0 },
+	})
+	expect(await runner.run("plan_recipe", {}, { source: "plus" })).toMatchObject({
+		ok: false,
+		code: "unavailable",
+	})
+	expect(visited).toHaveLength(2)
 })

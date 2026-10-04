@@ -1,7 +1,7 @@
 // The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` is the MCP
 // tool of that name (Mark as made, off the plan). Both writes are acknowledged like native's toasts
 // ("Marked as made", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
-// ingredients to the list, open a recipe, open the add-to-plan sheet. The menu's other rows run
+// ingredients to the list, open a recipe, open Plan's add-meal sheet with it. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
 import { defineAction } from "@/actions"
 import { addCookLogInput, addMissingToListInput, openRecipeInput, planRecipeInput } from "./inputs"
@@ -58,16 +58,15 @@ export const planRecipe = defineAction({
 	name: "plan_recipe",
 	title: "Add to plan",
 	description:
-		"Use when the person wants to put a recipe on the plan. Opens the day and meal picker for it.",
+		"Use when the person wants to put a recipe on the plan. Opens the Plan's add-meal sheet with it chosen, to pick the day and meal.",
 	phase: "plan",
 	input: planRecipeInput,
 	effect: "navigate",
 	risk: "read",
 	confirm: "none",
 	idempotent: "natural",
-	// Off until the when-picker (`?sheet=add-to-plan`) is built: the tile would open nothing. Then:
-	// available unless the recipe on screen is already a plan meal (recipeOnScreen(screen).slotId).
-	available: () => false,
+	// A recipe that is already a plan meal is the plan's to move (its sheet, Swap), not to add again.
+	available: ({ screen }) => recipeOnScreen(screen)?.slotId === undefined,
 	plusTile: { room: "recipe", order: 1, icon: "addToPlan", label: "Add to plan" },
 	load: async () => ({ default: (await import("./handlers/navigate")).planRecipe }),
 })

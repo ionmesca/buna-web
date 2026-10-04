@@ -188,7 +188,7 @@ const menuRows = async () => {
 }
 
 test("from the Library the menu offers the recipe's verbs, and Mark as made writes one cook log", async () => {
-	const screen = await open(harness.recipes.stew, { onAddToPlan: () => went.push("add-to-plan") })
+	const screen = await open(harness.recipes.stew)
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Mark as made" })).toBeVisible()
 	expect(await menuRows()).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
@@ -203,9 +203,12 @@ test("from the Library the menu offers the recipe's verbs, and Mark as made writ
 	expect(manual).toHaveLength(3)
 	expect(harness.fake.db.get(harness.recipes.stew)?.timesMade).toBe(4)
 	await expect.element(screen.getByText(/^Made 4 times · last cooked today/)).toBeInTheDocument()
+	// Add to plan opens Plan's add-meal sheet with this recipe (by id) chosen.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await page.getByRole("menuitem", { name: "Add to plan" }).click()
-	expect(went).toEqual(["add-to-plan"])
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
 })
 
 const PLANNED = {
@@ -318,7 +321,7 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		.elements()
 		.map((item) => item.textContent?.trim())
 		.filter(Boolean)
-	expect(labels).toEqual(["Mark as made", "Share recipe", "Archive"])
+	expect(labels).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
 	await drawer.getByRole("button", { name: "Archive" }).click()
 	await expect
 		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))

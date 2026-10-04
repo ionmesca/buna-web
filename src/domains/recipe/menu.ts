@@ -39,7 +39,7 @@ export interface RecipeMenuItem {
 	action?: string
 	input: Record<string, unknown>
 	/** A row that opens something instead of writing. */
-	opens?: "add-to-plan" | "collections" | "share" | "edit"
+	opens?: "collections" | "share" | "edit"
 	destructive?: boolean
 	selected?: boolean
 	/** Also on a card's long-press menu (everything but Share and Edit). */
@@ -128,7 +128,7 @@ function recipeItems(context: RecipeMenuContext): RecipeMenuItem[] {
 		item: Omit<RecipeMenuItem, "section" | "input" | "accelerator"> & Partial<RecipeMenuItem>,
 	) => rows.push({ section: "recipe", input: { recipeId }, accelerator: true, ...item })
 	if (offPlan)
-		row({ key: "add-to-plan", label: "Add to plan", icon: "addToPlan", opens: "add-to-plan" })
+		row({ key: "add-to-plan", label: "Add to plan", icon: "addToPlan", action: "plan_recipe" })
 	if (trial && trial.collectionId !== collection?.id)
 		row({
 			key: "want-to-try",

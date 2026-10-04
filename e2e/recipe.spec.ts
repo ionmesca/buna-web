@@ -114,6 +114,49 @@ test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to p
 	await expect(page.getByRole("button", { name: "Add to plan" })).toBeVisible()
 })
 
+test("Add to plan from a recipe's Read page opens Plan's sheet with it chosen, and puts it there", async ({
+	page,
+}) => {
+	await open(page)
+	await page.getByRole("button", { name: "Recipe actions" }).click()
+	await choice(page, "Add to plan").click()
+	// The sheet reads the recipe by its id, never the slug the page was opened by.
+	await expect(page).toHaveURL(/\/plan\?sheet=add-meal&recipe=(?!lemony)[^&]+$/)
+	const sheet = page.getByTestId("add-meal-sheet")
+	await expect(sheet.getByText("Lemony chickpea stew")).toBeVisible()
+	await expect(sheet.getByText("Choose a day and meal")).toBeVisible()
+	await sheet.getByRole("button", { name: /^Meal type: / }).click()
+	await sheet.getByRole("button", { name: "Snack", exact: true }).click()
+	await sheet.getByRole("button", { name: "Add to plan" }).click()
+	const added = page
+		.locator("[data-slot=toast-viewport]")
+		.getByRole("dialog")
+		.filter({
+			hasText: /^Added to /,
+		})
+	await expect(added).toBeVisible()
+	await expect(sheet).toHaveCount(0)
+	// The seeded lane is shared: Undo takes it back off the plan.
+	await added.getByRole("button", { name: "Undo" }).click()
+	await expect(toast(page, "Undone")).toBeVisible()
+})
+
+test("beside Plan's list, opening the add-meal sheet keeps the Read pane", async ({ page }) => {
+	test.skip(phone(page), "the pane is a desktop place")
+	await readFromPlan(page, /^Lentil and squash soup, /, "Lentil and squash soup")
+	// The + sheet's tile runs open_add_meal (Plan's own Add buttons merge into the Plan's search).
+	await page.getByRole("button", { name: "Add or ask" }).click()
+	await page.locator("[data-shell=plus]").getByRole("button", { name: "Add a meal" }).click()
+	await expect(page.getByTestId("add-meal-sheet")).toBeVisible()
+	await expect(page).toHaveURL(/[?&]read=/)
+	await page.keyboard.press("Escape")
+	await expect(page.getByTestId("add-meal-sheet")).toHaveCount(0)
+	await expect(page).toHaveURL(/[?&]read=/)
+	await expect(
+		page.getByRole("heading", { level: 1, name: "Lentil and squash soup" }),
+	).toBeVisible()
+})
+
 test("Swap on a meal's Read page chooses among the agent's alternatives, and the page follows", async ({
 	page,
 }) => {
