@@ -27,6 +27,21 @@ function noise(seed: number, length: number): string {
 }
 
 describe("check-dist", () => {
+	test("cn config and compiler stay in generation, even out of the first load", () => {
+		const files = [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../node_modules/cn/dist/engine.js"]),
+			...chunk("assets/later.js", [
+				"../../node_modules/cn/dist/config2.js",
+				"../../node_modules/cn/dist/compiler2.js",
+			]),
+		]
+		expect(rules(files)).toEqual([
+			"cn-compiler-shipped dist/assets/later.js",
+			"cn-compiler-shipped dist/assets/later.js",
+		])
+	})
+
 	test("a build of app code only is clean", () => {
 		expect(
 			rules([
