@@ -17,14 +17,12 @@ interface Pair {
 const clean = (unit: string | undefined) => (unit ?? "").trim()
 const fold = (unit: string) => unit.trim().toLowerCase()
 
-const fromMetric: Record<string, (n: number) => Pair> = {}
-const fromUs: Record<string, (n: number) => Pair> = {}
-const add = (
-	table: Record<string, (n: number) => Pair>,
-	words: string,
-	to: (n: number) => Pair,
-) => {
-	for (const word of words.split("|")) table[word] = to
+// Maps, not plain objects: a unit is free text from an import, and "constructor" or "__proto__"
+// must read as an unknown unit, never as a prototype member.
+const fromMetric = new Map<string, (n: number) => Pair>()
+const fromUs = new Map<string, (n: number) => Pair>()
+const add = (table: Map<string, (n: number) => Pair>, words: string, to: (n: number) => Pair) => {
+	for (const word of words.split("|")) table.set(word, to)
 }
 const snap = (value: number, limit: number, small: string, big: string, factor: number): Pair =>
 	value >= limit ? { amount: value / factor, unit: big } : { amount: value, unit: small }
@@ -53,13 +51,13 @@ add(fromUs, "gal|gallon|gallons", (n) => ({ amount: n * 3.78541, unit: "l" }))
  */
 export function convert(amount: number, unit: string, to: UnitSystem): Pair | undefined {
 	const table = to === "us" ? fromMetric : fromUs
-	return table[fold(unit)]?.(amount)
+	return table.get(fold(unit))?.(amount)
 }
 
 /** Which system a unit belongs to; undefined for counts and the cook's spoons. */
 export function systemOf(unit: string): UnitSystem | undefined {
-	if (fromMetric[fold(unit)]) return "metric"
-	if (fromUs[fold(unit)]) return "us"
+	if (fromMetric.has(fold(unit))) return "metric"
+	if (fromUs.has(fold(unit))) return "us"
 	return undefined
 }
 
@@ -70,9 +68,24 @@ const SPOONS = new Set(
 /** A teaspoon and a tablespoon read the same in every system, so they never convert. */
 export const isSpoon = (unit: string) => SPOONS.has(fold(unit))
 
+/**
+ * `value.toFixed(decimals)`, except that an exact tie rounds to even, as native's
+ * `String(format: "%.2f")` does (0.125 → "0.12", 1.25 → "1.2"). toFixed rounds ties up; for every
+ * other value both read the same exact binary value and agree.
+ */
+function fixed(value: number, decimals: number): string {
+	// A double is an exact tie at `decimals` only when value × 2^(decimals+1) is an odd integer
+	// (multiplying by a power of two is exact), so 1.45, stored a hair above, is never one.
+	const halves = value * 2 ** (decimals + 1)
+	if (!Number.isInteger(halves) || halves % 2 === 0) return value.toFixed(decimals)
+	const factor = 10 ** decimals
+	const floor = Math.floor(value * factor)
+	return (floor % 2 === 0 ? floor / factor : (floor + 1) / factor).toFixed(decimals)
+}
+
 /** At most `maxDecimals` decimals, trailing zeros trimmed (0.3333 → "0.33", 2.0 → "2"). */
 export function formatDecimal(value: number, maxDecimals = 2): string {
-	const text = value.toFixed(maxDecimals)
+	const text = fixed(value, maxDecimals)
 	return text.includes(".") ? text.replace(/0+$/, "").replace(/\.$/, "") : text
 }
 

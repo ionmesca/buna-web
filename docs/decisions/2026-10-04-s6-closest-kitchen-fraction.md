@@ -7,6 +7,7 @@
 - Decision: The web keeps native's glyph set, tolerance and unspaced mixed numbers ("1½ tbsp"), but
   picks the closest fraction within tolerance (2.66 → "2⅔"). Everything else in the measure domain
   (conversion table, snapping thresholds, spoons never convert, canonical pair first, count units,
-  one decimal for converted amounts) mirrors native exactly.
+  one decimal for converted amounts, exact ties rounding to even like `String(format:)`) mirrors
+  native exactly.
 - Consequence: A handful of amounts between two fractions read differently from the phone, always
   closer to the true value. Worth porting to native (`RecipeAmount.pretty`).

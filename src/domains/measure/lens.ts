@@ -1,7 +1,9 @@
 // The units lens, live: one store the Read page, Cook and Shopping all read, so a pick on one is
 // what the others show at once (native `UnitLensStore`). Per device and sticky: it starts at the
 // household's measurement system and NEVER writes it back; once someone picks, the household
-// preference is only history. Picks persist in localStorage and follow across tabs.
+// preference is only history. Picks persist in localStorage and follow across tabs: the store
+// listens for other tabs while anyone reads it, and re-reads storage when a reader returns, so a
+// pick made in another tab while nothing here was mounted is not missed.
 import { useEffect, useSyncExternalStore } from "react"
 import { useHousehold } from "@/domains/household"
 import type { UnitSystem, UnitsLens } from "./rules"
@@ -17,6 +19,14 @@ export interface LensStorage {
 	setItem(key: string, value: string): void
 }
 
+type StorageListener = (event: { key: string | null; newValue: string | null }) => void
+
+/** Where other tabs' writes arrive (the window's `storage` event); tests pass their own. */
+export interface LensEvents {
+	addEventListener(type: "storage", listener: StorageListener): void
+	removeEventListener(type: "storage", listener: StorageListener): void
+}
+
 export interface UnitsLensStore {
 	get(): UnitsLens
 	subscribe(listener: () => void): () => void
@@ -28,7 +38,10 @@ export interface UnitsLensStore {
 	adopt(raw: string | null): void
 }
 
-export function createUnitsLensStore(storage: LensStorage | null): UnitsLensStore {
+export function createUnitsLensStore(
+	storage: LensStorage | null,
+	events: LensEvents | null = null,
+): UnitsLensStore {
 	const read = () => {
 		try {
 			const raw = storage?.getItem(LENS_STORAGE_KEY)
@@ -47,11 +60,28 @@ export function createUnitsLensStore(storage: LensStorage | null): UnitsLensStor
 		lens = next
 		for (const listener of listeners) listener()
 	}
+	const adopt = (raw: string | null) => {
+		if (!isLens(raw)) return
+		explicit = true
+		set(raw)
+	}
+	const onStorage: StorageListener = (event) => {
+		if (event.key === LENS_STORAGE_KEY) adopt(event.newValue)
+	}
 	return {
 		get: () => lens,
 		subscribe(listener) {
+			if (listeners.size === 0) {
+				// Nobody was listening: catch up on what another tab wrote meanwhile, then listen.
+				const now = read()
+				if (now !== undefined) adopt(now)
+				events?.addEventListener("storage", onStorage)
+			}
 			listeners.add(listener)
-			return () => listeners.delete(listener)
+			return () => {
+				listeners.delete(listener)
+				if (listeners.size === 0) events?.removeEventListener("storage", onStorage)
+			}
 		},
 		pick(next) {
 			// Recorded even when it is the lens already shown: tapping Original while the household
@@ -67,11 +97,7 @@ export function createUnitsLensStore(storage: LensStorage | null): UnitsLensStor
 		seed(system) {
 			if (!explicit) set(system)
 		},
-		adopt(raw) {
-			if (!isLens(raw)) return
-			explicit = true
-			set(raw)
-		},
+		adopt,
 	}
 }
 
@@ -85,7 +111,10 @@ function browserStorage(): LensStorage | null {
 
 let shared: UnitsLensStore | undefined
 const sharedStore = () => {
-	shared ??= createUnitsLensStore(browserStorage())
+	shared ??= createUnitsLensStore(
+		browserStorage(),
+		typeof window === "undefined" ? null : (window as unknown as LensEvents),
+	)
 	return shared
 }
 
@@ -101,12 +130,5 @@ export function useUnits(): [UnitsLens, (lens: UnitsLens) => void] {
 	useEffect(() => {
 		if (system) store.seed(system)
 	}, [store, system])
-	useEffect(() => {
-		const onStorage = (event: StorageEvent) => {
-			if (event.key === LENS_STORAGE_KEY) store.adopt(event.newValue)
-		}
-		window.addEventListener("storage", onStorage)
-		return () => window.removeEventListener("storage", onStorage)
-	}, [store])
 	return [lens, store.pick]
 }

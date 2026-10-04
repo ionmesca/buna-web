@@ -2,7 +2,7 @@
 // and RecipeIngredient.amountText). Every expectation is a literal a cook would read.
 import { describe, expect, test } from "vitest"
 import { formatAmount } from "./amounts"
-import { formatGroceryAmount, formatQuantity } from "./rules"
+import { formatDecimal, formatGroceryAmount, formatQuantity, systemOf } from "./rules"
 
 describe("kitchen fractions", () => {
 	test.each([
@@ -37,6 +37,25 @@ describe("a Shopping line through the lens", () => {
 		[1.5, "cup", "original", "1.5 cup"],
 	] as const)("%s %s under %s reads %s", (amount, unit, lens, expected) => {
 		expect(formatGroceryAmount(amount, unit, lens)).toBe(expected)
+	})
+
+	test("a unit named like an object member is an unknown unit, never a crash", () => {
+		for (const unit of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+			expect(formatGroceryAmount(1, unit, "metric")).toBe(`1 ${unit}`)
+			expect(formatGroceryAmount(1, unit, "us")).toBe(`1 ${unit}`)
+			expect(systemOf(unit)).toBeUndefined()
+			expect(formatAmount({ value: 2, unit }, { lens: "metric" })).toBe(`2 ${unit}`)
+		}
+	})
+
+	test("an exact tie rounds to even, like native's printf", () => {
+		expect(formatDecimal(0.125)).toBe("0.12")
+		expect(formatDecimal(0.375)).toBe("0.38")
+		expect(formatDecimal(1.25, 1)).toBe("1.2")
+		expect(formatDecimal(1.45, 1)).toBe("1.4")
+		expect(formatDecimal(1.55, 1)).toBe("1.6")
+		expect(formatDecimal(2.5, 0)).toBe("2")
+		expect(formatGroceryAmount(0.125, "cup", "original")).toBe("0.12 cup")
 	})
 
 	test("a line with no number or no unit reads what it has", () => {

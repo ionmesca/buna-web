@@ -1,6 +1,6 @@
 // The units lens store: per device, seeded by the household until someone picks, never written back.
 import { expect, test } from "vitest"
-import { createUnitsLensStore, LENS_STORAGE_KEY, type LensStorage } from "./lens"
+import { createUnitsLensStore, LENS_STORAGE_KEY, type LensEvents, type LensStorage } from "./lens"
 
 function memory(initial?: string): LensStorage & { value(): string | null } {
 	let stored: string | null = initial ?? null
@@ -11,6 +11,21 @@ function memory(initial?: string): LensStorage & { value(): string | null } {
 		},
 		value: () => stored,
 	}
+}
+
+/** Another tab writing the shared storage: the value changes, and listening tabs hear of it. */
+function otherTab(storage: LensStorage) {
+	type Listener = Parameters<LensEvents["addEventListener"]>[1]
+	const listeners = new Set<Listener>()
+	const events: LensEvents = {
+		addEventListener: (_type, listener) => listeners.add(listener),
+		removeEventListener: (_type, listener) => listeners.delete(listener),
+	}
+	const write = (value: string) => {
+		storage.setItem(LENS_STORAGE_KEY, value)
+		for (const listener of listeners) listener({ key: LENS_STORAGE_KEY, newValue: value })
+	}
+	return { events, write, listening: () => listeners.size }
 }
 
 test("reads the recipe as written until the household answers, then the household's system", () => {
@@ -53,6 +68,28 @@ test("another tab's pick is adopted; junk from another tab is ignored", () => {
 	store.adopt("gallons")
 	store.seed("metric")
 	expect(seen).toEqual(["us"])
+})
+
+test("another tab's pick reaches a mounted reader, and one that returns after missing it", () => {
+	const storage = memory()
+	const tab = otherTab(storage)
+	const store = createUnitsLensStore(storage, tab.events)
+	store.seed("metric")
+	expect(tab.listening()).toBe(0)
+	const stop = store.subscribe(() => {})
+	expect(tab.listening()).toBe(1)
+	tab.write("us")
+	expect(store.get()).toBe("us")
+	stop()
+	expect(tab.listening()).toBe(0)
+	tab.write("original")
+	expect(store.get()).toBe("us")
+	const seen: string[] = []
+	store.subscribe(() => seen.push(store.get()))
+	expect(store.get()).toBe("original")
+	store.seed("metric")
+	expect(store.get()).toBe("original")
+	expect(seen).toEqual([])
 })
 
 test("storage that refuses still lets the pick hold for the visit", () => {
