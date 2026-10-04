@@ -2,7 +2,16 @@
 // across local midnight and a daylight-saving change (Europe/Bucharest leaves summer time on
 // 2026-10-25).
 import { afterAll, beforeAll, expect, test } from "vitest"
-import { addDays, dayDate, dayOf, daysBetween, monthDay, relativeDay, shortDay } from "./days"
+import {
+	addDays,
+	dayDate,
+	dayLabel,
+	dayOf,
+	daysBetween,
+	monthDay,
+	relativeDay,
+	shortDay,
+} from "./days"
 
 let previousTz: string | undefined
 beforeAll(() => {
@@ -50,4 +59,9 @@ test("date lines read the way the native Plan writes them", () => {
 	expect(dayDate("2026-10-05")).toBe("Mon 5 October")
 	expect(monthDay("2026-10-05")).toBe("5 October")
 	expect(shortDay("2026-10-10")).toBe("Sat 10")
+})
+
+test("a row's day is relative within a week and a date beyond it", () => {
+	expect(dayLabel("2026-10-07", "2026-10-05")).toBe("Wednesday")
+	expect(dayLabel("2026-10-21", "2026-10-05")).toBe("Wed 21 October")
 })

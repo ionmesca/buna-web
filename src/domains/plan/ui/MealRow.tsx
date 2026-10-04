@@ -7,7 +7,7 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
-import { relativeDay } from "../days"
+import { dayLabel } from "../days"
 import { recipeHref } from "../links"
 import { durationLabel, type PlanMeal, STATUS_WORD, subtitleOf } from "../rows"
 import { rowState } from "../rules"
@@ -26,7 +26,7 @@ export interface MealRowProps {
 /** "Fish tacos, Wednesday, Dinner, dish 1 of 2, Planned": the folded row, spoken. */
 export function spokenRow(row: PlanMeal, today: string, withDay: boolean): string {
 	const parts = [row.title]
-	if (withDay || row.date > today) parts.push(relativeDay(row.date, today))
+	if (withDay || row.date > today) parts.push(dayLabel(row.date, today))
 	parts.push(row.mealType[0]?.toUpperCase() + row.mealType.slice(1))
 	if (row.dishCount > 1) parts.push(`dish ${row.dishOrder + 1} of ${row.dishCount}`)
 	parts.push(STATUS_WORD[row.status])
@@ -58,7 +58,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 					{row.title}
 				</span>
 				<span className="truncate text-subtitle text-label-secondary">
-					{subtitleOf(row, today, withDay)}
+					{subtitleOf(row, today, withDay || undefined)}
 				</span>
 			</span>
 			{row.status === "suggested" ? (

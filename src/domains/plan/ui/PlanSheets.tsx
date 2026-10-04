@@ -14,6 +14,7 @@ import { SwapDrawer } from "./SwapDrawer"
 export function PlanSheets({
 	search,
 	rows,
+	loaded,
 	swapKey,
 	closeSwap,
 	onSearch,
@@ -21,6 +22,8 @@ export function PlanSheets({
 }: {
 	search: PlanSearch
 	rows: PlanMeal[]
+	/** Today's meals have loaded, so the add sheet's default ("tonight unless taken") is right. */
+	loaded: boolean
 	swapKey: string | null
 	closeSwap(): void
 	onSearch(patch: PlanSearchPatch): void
@@ -37,7 +40,7 @@ export function PlanSheets({
 		<>
 			{meal ? <ResolveSheet row={meal} onClose={() => onSearch({ meal: undefined })} /> : null}
 			{swap && swap.alternatives.length ? <SwapDrawer row={swap} onClose={closeSwap} /> : null}
-			{search.sheet === "add-meal" ? (
+			{search.sheet === "add-meal" && (loaded || search.date) ? (
 				<AddMealSheet
 					initial={{
 						date: search.date && search.date >= today ? search.date : fallback.date,

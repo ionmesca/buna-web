@@ -157,6 +157,7 @@ export function PlanScreen({ search, onSearch, navigate, askAgent }: PlanScreenP
 			<PlanSheets
 				search={search}
 				rows={[...allRows, ...pastRows]}
+				loaded={ready !== null}
 				swapKey={swapKey}
 				closeSwap={() => setSwapKey(null)}
 				onSearch={onSearch}

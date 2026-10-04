@@ -2,7 +2,7 @@
 // a slot of several dishes is several rows. A bench (`reserve`) slot, a slot with nothing to name,
 // and a dish whose recipe is gone show no row. Rows keep the backend's version and dish ids, so a
 // write built from them can echo exactly what it read.
-import { type Day, monthDay, relativeDay } from "./days"
+import { type Day, dayLabel, monthDay, relativeDay } from "./days"
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack"
 export type MealStatus = "suggested" | "planned" | "cooked" | "skipped"
@@ -250,7 +250,7 @@ export const mealTypeLabel = (type: MealType) => type[0]?.toUpperCase() + type.s
 export function subtitleOf(row: PlanMeal, today: Day, withDay = row.date > today): string {
 	if (row.dishGroup === "middle" || row.dishGroup === "last") return `Same ${row.mealType}`
 	if (!withDay || row.date === today) return mealTypeLabel(row.mealType)
-	return `${relativeDay(row.date, today)} · ${mealTypeLabel(row.mealType)}`
+	return `${dayLabel(row.date, today)} · ${mealTypeLabel(row.mealType)}`
 }
 
 /** "35 min", "2 hr", "2 hr 20 min" (durations only: never a clock time or a deadline). */

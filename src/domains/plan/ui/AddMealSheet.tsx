@@ -7,6 +7,7 @@ import { type ReactNode, useDeferredValue, useId, useState } from "react"
 import type { PickableRecipe } from "@/backend/schemas/plan"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import { useMealPicker } from "../data"
@@ -102,6 +103,14 @@ function Picker({ onPick }: { onPick(choice: { recipeId?: string; title: string 
 				/>
 			</div>
 			<div className="-mx-lg flex flex-col" aria-busy={picker.status === "loading" || undefined}>
+				{picker.status === "error" ? (
+					<div role="status" className="flex items-center justify-between gap-md px-lg py-md">
+						<span className="text-subtitle text-label-secondary">Couldn't load your recipes</span>
+						<Button size="sm" onClick={picker.retry}>
+							Retry
+						</Button>
+					</div>
+				) : null}
 				{needle ? (
 					<>
 						{recipes.library.length ? (

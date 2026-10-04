@@ -6,7 +6,7 @@ import { SkeletonRow } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
 import { dayDate } from "../days"
-import type { PlanMeal } from "../rows"
+import { markDishGroups, type PlanMeal } from "../rows"
 import { usePlanHost } from "./context"
 import { MealRow } from "./MealRow"
 
@@ -107,9 +107,10 @@ export function PlanList({
 	empty: ReactNode
 }) {
 	const { today } = usePlanHost()
+	// The "Same dinner" whisper is marked after filtering, so a hidden dish leaves no dangling one.
 	const split = {
-		today: rows.filter((r) => r.date === today),
-		upcoming: rows.filter((r) => r.date > today),
+		today: markDishGroups(rows.filter((r) => r.date === today)),
+		upcoming: markDishGroups(rows.filter((r) => r.date > today)),
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
 	return (

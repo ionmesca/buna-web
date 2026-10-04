@@ -79,3 +79,11 @@ export function monthDay(day: Day): string {
 export function shortDay(day: Day): string {
 	return `${weekday(day).slice(0, 3)} ${noonUtc(day).getUTCDate()}`
 }
+
+/**
+ * A meal's day in a row's subtitle: the relative word within a week, the date beyond it ("Tue 20
+ * October"), since the web's window reaches 26 weeks and a bare weekday would be ambiguous.
+ */
+export function dayLabel(day: Day, today: Day): string {
+	return Math.abs(daysBetween(today, day)) < 7 ? relativeDay(day, today) : dayDate(day)
+}

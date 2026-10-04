@@ -5,7 +5,7 @@
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import type { PlanMeal } from "../rows"
+import { markDishGroups, type PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
 import { Divider, GroupHeader, PlanYourWeek, RowList } from "./PlanList"
 
@@ -80,7 +80,7 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 		<div className="flex flex-col pb-xxl">
 			<section aria-labelledby="plan-loose-ends">
 				<GroupHeader id="plan-loose-ends" title="The last few days" sub={String(rows.length)} />
-				<RowList rows={rows} label="The last few days" withDay />
+				<RowList rows={markDishGroups(rows)} label="The last few days" withDay />
 			</section>
 			<Divider />
 			<div className="flex flex-col items-center gap-md px-xl pt-lg pb-sm">
