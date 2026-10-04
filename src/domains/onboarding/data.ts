@@ -6,6 +6,8 @@ import {
 	catalogStatsSchema,
 	chatMessagesSchema,
 	FIRST_PLAN_MODEL,
+	type HouseListItem,
+	houseListSchema,
 	type OnboardingState,
 	onboardingStateSchema,
 	preflightSchema,
@@ -14,7 +16,7 @@ import {
 } from "@/backend/schemas/onboarding"
 import type { PlanSources } from "./rules"
 
-export type { OnboardingState, RecommendationCard }
+export type { HouseListItem, OnboardingState, RecommendationCard }
 
 export interface FirstPlanTurn {
 	runId: string
@@ -96,4 +98,12 @@ export function usePlanSources(): Loadable<PlanSources> {
 		data: { householdRecipes, catalogDinners, webSearch: search },
 		reconnecting: all.reconnecting,
 	}
+}
+
+const houseListSpec = () =>
+	querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) => houseListSchema.parse(raw))
+
+/** The household's active Shopping list, as the last step shows it. */
+export function useHouseList(): Loadable<HouseListItem[]> {
+	return useBackendQuery(houseListSpec())
 }

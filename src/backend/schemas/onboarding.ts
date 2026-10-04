@@ -95,3 +95,34 @@ export const preflightSchema = z.looseObject({
 
 /** `catalog:stats`: how many approved dinners the shared catalog holds. */
 export const catalogStatsSchema = z.looseObject({ total: z.number().default(0) })
+
+const sourceTitle = z
+	.looseObject({
+		recipeTitle: z.string().optional(),
+		origin: z.looseObject({ recipeTitle: z.string().optional() }).optional(),
+	})
+	.transform((source) => source.recipeTitle ?? source.origin?.recipeTitle)
+
+const houseListItemSchema = z
+	.looseObject({
+		_id: z.string(),
+		name: z.string(),
+		displayName: z.string().optional(),
+		checked: z.boolean().default(false),
+		recipeSources: z.array(sourceTitle).default([]),
+		sources: z.array(sourceTitle).default([]),
+	})
+	.transform((item) => ({
+		id: item._id,
+		name: item.displayName ?? item.name,
+		checked: item.checked,
+		recipes: [...new Set([...item.recipeSources, ...item.sources].filter(Boolean))] as string[],
+	}))
+
+/** `shoppingLists:getActiveListByHousehold`, as far as the "One list for the house" step reads it. */
+export const houseListSchema = z
+	.looseObject({ items: z.array(houseListItemSchema).default([]) })
+	.nullable()
+	.transform((answer) => answer?.items ?? [])
+
+export type HouseListItem = z.output<typeof houseListItemSchema>

@@ -1,0 +1,76 @@
+// "Who's at the table?" (prototype v5 › tell): the table is the hero, the composer sits under it,
+// and the faces follow the names as they are typed (readHouse, the same parser that writes them).
+// Enter sends, Shift+Enter adds a line. Only Send is pinned to the bottom.
+import type { KeyboardEvent } from "react"
+import { cn } from "@/design-system/cn"
+import { Textarea } from "@/design-system/primitives/textarea"
+import { readHouse } from "../rules"
+import { Frame, PrimaryButton } from "./Frame"
+import { Monogram } from "./Monogram"
+
+export interface TableStepProps {
+	text: string
+	onText: (text: string) => void
+	onSend: () => void
+	onBack: () => void
+	onSkip: () => void
+	skipping?: boolean
+}
+
+function TableFaces({ text }: { text: string }) {
+	const people = readHouse(text).people
+	const solo = people.length === 1
+	return (
+		<ul aria-label="At the table" className="flex flex-wrap gap-x-lg gap-y-md">
+			{people.map((person) => (
+				<li
+					key={person.you ? "you" : person.name}
+					className="flex flex-col items-center gap-xs transition-[opacity,translate] duration-(--dur-color) ease-out starting:translate-y-(--rise-xs) starting:opacity-0 motion-reduce:starting:translate-y-0"
+				>
+					<Monogram name={person.you ? "You" : person.name} size={solo ? 88 : 56} />
+					<span className="text-subtitle-strong text-label-secondary">
+						{person.you ? "You" : person.name}
+					</span>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+export function TableStep({ text, onText, onSend, onBack, onSkip, skipping }: TableStepProps) {
+	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+		if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+			event.preventDefault()
+			onSend()
+		}
+	}
+	return (
+		<Frame
+			title={
+				<>
+					Who’s at the <span className="text-brand">table</span>?
+				</>
+			}
+			titleText="Who’s at the table?"
+			step={{ at: 1, of: 3 }}
+			onBack={onBack}
+			onSkip={onSkip}
+			skipping={skipping}
+			primary={<PrimaryButton onClick={onSend}>Send</PrimaryButton>}
+		>
+			<TableFaces text={text} />
+			<div className="mt-xxl">
+				<Textarea
+					value={text}
+					onChange={(event) => onText(event.target.value)}
+					onKeyDown={onKeyDown}
+					placeholder="Me, Sam, Mia and Leo…"
+					aria-label="Tell Buna who’s at the table"
+					enterKeyHint="send"
+					rows={2}
+					className={cn("min-h-28 rounded-card px-lg py-md text-row-title")}
+				/>
+			</div>
+		</Frame>
+	)
+}
