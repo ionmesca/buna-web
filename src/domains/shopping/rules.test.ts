@@ -13,7 +13,6 @@ import {
 	removeAllCopy,
 	sectionsFor,
 	staleLine,
-	unitsGlyph,
 } from "./rules"
 
 const recipe = (id: string, title: string, amount?: number, unit?: string): GrocerySource => ({
@@ -208,10 +207,4 @@ test("the pantry notice's dismissal is about one set of staples, in any order", 
 	expect(exclusionDigest(["b", "a"])).toBe(exclusionDigest(["a", "b"]))
 	expect(exclusionDigest(["a", "b"])).not.toBe(exclusionDigest(["a", "b", "c"]))
 	expect(exclusionDigest(["a"])).toMatch(/^[0-9a-f]+$/)
-})
-
-test("the units control names the lens in force", () => {
-	expect(unitsGlyph("original")).toBe("mix")
-	expect(unitsGlyph("metric")).toBe("g")
-	expect(unitsGlyph("us")).toBe("oz")
 })

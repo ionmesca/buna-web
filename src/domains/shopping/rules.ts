@@ -276,8 +276,3 @@ export function staleLine(since: number | undefined, now: number): string {
 	const base = "This list may be out of date."
 	return since === undefined ? base : `${base} It stopped updating ${relativeTime(since, now)}.`
 }
-
-/** The Shopping units control's face: the lens in force is the icon. */
-export function unitsGlyph(lens: "original" | "metric" | "us"): string {
-	return lens === "original" ? "mix" : lens === "metric" ? "g" : "oz"
-}
