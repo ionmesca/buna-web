@@ -53,21 +53,21 @@ describe("a call's scope", () => {
 	})
 })
 
-describe("reading the household (session/rules.ts membershipFrom, as the gate reads it)", () => {
+describe("reading the household (the session gate's membershipFrom answer)", () => {
 	const ready = <T>(data: T) => ({ status: "ready" as const, data, reconnecting: false })
 	const kitchen = { id: "households_kitchen" }
 
 	test("an answered household is that household", () => {
-		expect(householdSeen(ready(kitchen), ready({ id: "users_ana" }))).toBe("households_kitchen")
+		expect(householdSeen(ready(kitchen), "present")).toBe("households_kitchen")
 	})
 
-	test("none counts once the backend names the person", () => {
-		expect(householdSeen(ready(null), ready({ id: "users_ana" }))).toBe(NO_HOUSEHOLD)
+	test("a none the gate confirms is no household", () => {
+		expect(householdSeen(ready(null), "none")).toBe(NO_HOUSEHOLD)
 	})
 
-	test("none before the backend knows who asks, or anything still loading, is unknown", () => {
-		expect(householdSeen(ready(null), ready(null))).toBeNull()
-		expect(householdSeen(ready(null), { status: "loading" })).toBeNull()
-		expect(householdSeen({ status: "loading" }, ready({ id: "users_ana" }))).toBeNull()
+	test("anything the gate does not yet know, or still loading, is unknown", () => {
+		expect(householdSeen(ready(null), "unknown")).toBeNull()
+		expect(householdSeen({ status: "loading" }, "unknown")).toBeNull()
+		expect(householdSeen({ status: "loading" }, "present")).toBeNull()
 	})
 })

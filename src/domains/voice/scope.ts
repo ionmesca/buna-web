@@ -6,6 +6,7 @@
 // Lift-later: Chat keeps the same scope from the same signal (S8, fix/s8-full ChatScope). One shared
 // scope helper should replace both listeners once it lands on release.
 import type { Loadable } from "@/backend"
+import type { membershipFrom } from "@/domains/session"
 
 /** The backend confirmed the person has no household (their last membership went). */
 export const NO_HOUSEHOLD: unique symbol = Symbol("no household")
@@ -17,18 +18,17 @@ export const NO_HOUSEHOLD: unique symbol = Symbol("no household")
 export type VoiceScope = { user: string; household: string | typeof NO_HOUSEHOLD | null } | null
 
 /**
- * The household as the session gate reads it (session/rules.ts membershipFrom): the memberships
- * read answers none both for a person with none and for a request the backend could not tie to
- * anyone yet (the moment after sign-in), so none counts only once `users:getCurrentUser` names the
- * person. Anything loading or failed is unknown.
+ * The household for the rule: the current one when it has answered; NO_HOUSEHOLD when the session
+ * gate's own reading (session `membershipFrom`) confirms there is none, which it does only once
+ * `users:getCurrentUser` names the person, so the empty answer of the moment after sign-in stays
+ * unknown; otherwise unknown (null). Chat reads household loss the same way.
  */
 export function householdSeen(
 	household: Loadable<{ id: string } | null>,
-	named: Loadable<unknown>,
+	membership: ReturnType<typeof membershipFrom>,
 ): string | typeof NO_HOUSEHOLD | null {
-	if (household.status !== "ready") return null
-	if (household.data) return household.data.id
-	return named.status === "ready" && named.data ? NO_HOUSEHOLD : null
+	if (household.status === "ready" && household.data) return household.data.id
+	return membership === "none" ? NO_HOUSEHOLD : null
 }
 
 /**

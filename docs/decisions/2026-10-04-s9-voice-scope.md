@@ -14,9 +14,10 @@
   (`ui/use-voice-scope.ts`). Learning whose page it is ends nothing. The person counts as soon as
   the session knows them, so another person ends a call even while the household loads. A
   household still loading, or none answered before the backend names the person (the moment after
-  sign-in), keeps the one known before; a none the backend confirms (the gate's reading,
-  session/rules.ts membershipFrom) is a change and ends the call, which matters where the gate
-  keeps the frame for a person with none (/settings/account). Consent stays as it is: stored per
+  sign-in), keeps the one known before; a none the backend confirms is a change and ends the
+  call, which matters where the gate keeps the frame for a person with none (/settings/account).
+  "Confirmed" is the session gate's own rule, `membershipFrom` (exported from
+  `@/domains/session` for this, in its own commit), read in voice's `data.ts`, as Chat reads it. Consent stays as it is: stored per
   device (plan 1.9), and an unanswered consent question is withdrawn when the scope changes or
   the host unmounts.
 - Also: every hang-up now stops the mic track before waiting for the server's close
@@ -35,6 +36,7 @@
   quietly.
 - Second review (gpt-6-astra on ecbc57a): P1, a confirmed "no household" read as loading, so a
   call on /settings/account outlived the person's last membership. Fixed as above, with a browser
-  test that keeps the host mounted while the household goes from one to a confirmed none.
+  test that keeps the host mounted while the household goes from one to a confirmed none. Third
+  review (on the fix): no P0 to P2, MERGE; its P3 (the reads belong in voice's data.ts) is done.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both once S8's ChatScope lands on release.
