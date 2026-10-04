@@ -46,7 +46,8 @@ function usePlus() {
 	return { title: place.title, doors, onKeyDown }
 }
 
-function AskField() {
+/** `inBar`: the phone's bar is the field's capsule already, so the field draws no capsule of its own. */
+function AskField({ inBar = false }: { inBar?: boolean }) {
 	const { PlusAskField } = useShellSlots()
 	const runner = useRunner()
 	if (PlusAskField) return <PlusAskField onSubmitted={() => shellUi.close("plus")} />
@@ -55,7 +56,12 @@ function AskField() {
 		<button
 			type="button"
 			onClick={() => void runner.run("open_ask", { open: true }, { source: "plus" })}
-			className="flex min-h-(--touch-target) w-full cursor-pointer items-center gap-sm rounded-capsule bg-card px-lg text-left text-body text-label-secondary shadow-hairline transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome)"
+			className={cn(
+				"flex min-h-(--touch-target) w-full cursor-pointer items-center gap-sm rounded-capsule px-lg text-left text-body text-label-secondary",
+				inBar
+					? "active:bg-chrome-press-wash"
+					: "bg-card shadow-hairline transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome)",
+			)}
 		>
 			<Icon name="chat" />
 			<span className="min-w-0 flex-1 truncate">Ask Buna</span>
@@ -157,7 +163,7 @@ export function PlusMobile() {
 					{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
 					<div className="flex items-center gap-(--chrome-gap)">
 						<div className="material-chrome flex h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]">
-							<AskField />
+							<AskField inBar />
 						</div>
 						<DialogPrimitive.Close
 							aria-label="Close"

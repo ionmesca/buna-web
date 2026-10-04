@@ -14,11 +14,10 @@ import { NavLink } from "./NavLink"
 import { PlusDesktop } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
-import { useShellUi } from "./ui-store"
 
 const ITEM = cn(
 	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
-	"text-row-title text-label-primary outline-offset-[-2px] select-none",
+	"text-left text-row-title text-label-primary outline-offset-[-2px] select-none",
 	// Only the pointer's hover fades; a room switch (often a key) changes the highlight at once.
 	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
 	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted aria-pressed:bg-muted",
@@ -92,7 +91,6 @@ function Me() {
 }
 
 function ProductRow() {
-	const ui = useShellUi()
 	const palette = useRunAction("open_palette")
 	return (
 		<div className="flex items-center gap-xs">
@@ -114,12 +112,13 @@ function ProductRow() {
 			/>
 			<PlusDesktop
 				trigger={
+					// Open shows as the chrome's selected wash; the + glyph stays (its Fill art is a square).
 					<IconButton
 						icon="add"
 						aria-label="Add or ask"
 						register="chrome"
 						size="desktop"
-						active={ui.plus}
+						className="data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash"
 					/>
 				}
 			/>

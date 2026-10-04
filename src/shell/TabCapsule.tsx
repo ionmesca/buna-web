@@ -11,6 +11,7 @@ import { NavLink } from "./NavLink"
 import { PlusMobile } from "./PlusSheet"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
+import { useShellUi } from "./ui-store"
 
 const GLASS =
 	"material-chrome [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
@@ -49,9 +50,13 @@ function Tab({
 	)
 }
 
-/** On a deep page the tabs recede (native DeepPageNav); the + stays for the page's own doors. */
+/** On a deep page the tabs recede (native DeepPageNav); the + stays for the page's own doors. While
+ *  the + sheet is up its Ask bar and ✕ stand where the tabs and the + were, so both step aside (the
+ *  glass is translucent; anything left under it would show through). */
 export function TabCapsule({ deep = false }: { deep?: boolean }) {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
+	const ui = useShellUi()
+	const covered = ui.plus
 	const askOpen = useAskOpen()
 	const ask = useRunAction("open_ask")
 	const plus = useRunAction("open_plus")
@@ -72,6 +77,8 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 					"pointer-events-auto flex h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule p-xs",
 					"transition-[opacity,translate] duration-(--dur-snappy-selection) ease-snappy",
 					deep && "pointer-events-none translate-y-(--rise-md) opacity-0",
+					covered && "opacity-0",
+					covered && ui.instant && "duration-0",
 				)}
 			>
 				<Tab room="plan" icon="plan" label="Plan" path="/plan" action="go_plan" current={current} />
@@ -108,6 +115,7 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 				className={cn(
 					GLASS,
 					"pointer-events-auto grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)",
+					covered && "opacity-0",
 				)}
 			>
 				{VoiceFace && live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
