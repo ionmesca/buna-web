@@ -107,7 +107,14 @@ function Drawer({ desktop = "dialog", anchor, align = "start", ...props }: Drawe
 			) : shape === "dialog" ? (
 				<DialogPrimitive.Root data-slot="drawer" {...(props as DialogPrimitive.Root.Props)} />
 			) : (
-				<PopoverPrimitive.Root data-slot="drawer" {...(props as PopoverPrimitive.Root.Props)} />
+				// A picker opened by the caller's own button has no Base UI trigger to hand Tab back to,
+				// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
+				// closes it; focus returns to the control that was focused).
+				<PopoverPrimitive.Root
+					data-slot="drawer"
+					modal="trap-focus"
+					{...(props as PopoverPrimitive.Root.Props)}
+				/>
 			)}
 		</SheetContext.Provider>
 	)
@@ -253,6 +260,10 @@ function PopoverSheet({ className, children, ...props }: ContentProps) {
 					<div data-slot="drawer-body" className={cn(BODY, "gap-md p-md")}>
 						{children as ReactNode}
 					</div>
+					{/* A held popover needs a way out for touch screen readers; keyboards use Esc. */}
+					<PopoverPrimitive.Close tabIndex={-1} className="sr-only">
+						Close
+					</PopoverPrimitive.Close>
 				</PopoverPrimitive.Popup>
 			</PopoverPrimitive.Positioner>
 		</PopoverPrimitive.Portal>
