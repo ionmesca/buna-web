@@ -3,6 +3,7 @@
 // and a confirm).
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type HouseholdSummary, useCurrentUser, useHouseholds } from "../data"
@@ -154,12 +155,18 @@ function Households() {
 	)
 }
 
+/** Leads with its icon, like the rows around it, so their labels share one column. */
 export function SignOutButton({ className }: { className?: string }) {
 	const { run, pending } = useRunAction(SIGN_OUT)
 	return (
-		<Button variant="row" disabled={pending} onClick={() => void run({})} className={className}>
-			<span className="flex-1">Sign out</span>
+		<Button
+			variant="row"
+			disabled={pending}
+			onClick={() => void run({})}
+			className={cn("justify-start gap-md", className)}
+		>
 			<Icon name="signOut" size="md" className="text-label-secondary" />
+			<span className="flex-1">Sign out</span>
 		</Button>
 	)
 }
