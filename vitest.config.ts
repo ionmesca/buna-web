@@ -3,6 +3,11 @@ import { playwright } from "@vitest/browser-playwright"
 import { configDefaults, defineConfig, mergeConfig } from "vitest/config"
 import viteConfig from "./vite.config.ts"
 
+// Browser projects re-bundle their dependencies on every start. Vite keys its cache on the
+// lockfile, so a merge that adds an import (not a package) would otherwise be discovered mid-run,
+// re-bundled, and loaded twice ("two copies of React"), failing whichever file loads first.
+const freshDeps = { force: true }
+
 const chromium = {
 	enabled: true,
 	headless: true,
@@ -32,6 +37,7 @@ export default mergeConfig(
 				},
 				{
 					extends: true,
+					optimizeDeps: freshDeps,
 					test: {
 						name: "browser",
 						include: ["src/**/*.browser.test.{ts,tsx}"],
@@ -52,6 +58,7 @@ export default mergeConfig(
 				{
 					extends: true,
 					plugins: [storybookTest({ configDir: ".storybook" })],
+					optimizeDeps: freshDeps,
 					test: {
 						name: "storybook",
 						browser: chromium,
