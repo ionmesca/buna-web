@@ -297,8 +297,10 @@ test("a plan meal's bar cooks it at the stepper's servings or marks it cooked, a
 
 test("the cart adds what the pantry lacks, then stands down; the recipe is on screen for C and +", async () => {
 	const screen = await open(harness.recipes.stew)
-	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	// The desktop bar has the room to say what the cart does, and says it in its name too.
+	const cart = screen.getByRole("button", { name: "Add 5 to shopping list" })
 	await expect.element(cart).toBeVisible()
+	await expect.element(cart).toHaveTextContent("Add 5 to shopping list")
 	expect(harness.screen.read().data.recipe).toEqual({
 		recipeId: harness.recipes.stew,
 		title: "Lemony chickpea stew",
@@ -328,7 +330,7 @@ test("an add that stops partway, and can't be taken back, keeps the cart for the
 	}
 	harness = readHarness({ handlers })
 	const screen = await open(harness.recipes.stew)
-	const cart = screen.getByRole("button", { name: "Add 5 ingredients to shopping list" })
+	const cart = screen.getByRole("button", { name: "Add 5 to shopping list" })
 	await cart.click()
 	await expect
 		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
