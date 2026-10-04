@@ -213,6 +213,7 @@ test("from the Library the menu offers the recipe's verbs, and Mark as made writ
 
 const PLANNED = {
 	slotId: "slot_dinner",
+	version: 77,
 	meal: { status: "planned" as const, when: "today" as const },
 	subtitle: "Today · Dinner",
 }
@@ -235,7 +236,7 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 	await page.getByRole("menuitem", { name: "Skip this meal" }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
-		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip" }])
+		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip", expectedVersion: 77 }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	// Remove follows the Plan: it takes effect at once (its Undo is the toast), no dialog first.
 	await page.getByRole("menuitem", { name: "Remove from plan" }).click()
@@ -249,7 +250,7 @@ test("a plan meal's bar cooks it at the stepper's servings or marks it cooked, a
 	await screen.getByRole("button", { name: "Mark as cooked" }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
-		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "cook" }])
+		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "cook", expectedVersion: 77 }])
 	// Two serves on the page are two serves in Cook (the stew is written for four).
 	await screen.getByRole("button", { name: "Fewer servings" }).click()
 	await screen.getByRole("button", { name: "Fewer servings" }).click()

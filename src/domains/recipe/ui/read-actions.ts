@@ -15,6 +15,9 @@ export interface ReadPlan {
 	dishId?: string
 	/** The meal's day, when the host read it (Remove finds the meal by it). */
 	date?: string
+	/** The meal's version as read: its verbs send it as expectedVersion, so a swap after the read is
+	 *  refused rather than deciding a dish the page does not show (S7's finish_cooking does the same). */
+	version?: number
 	/** Absent until the host has read the meal (a `?slot=` deep link before S3's read): the page
 	 *  then offers no meal verbs, and none of the recipe's own (Mark as made, Add missing) either. */
 	meal?: MealState
@@ -53,7 +56,11 @@ export function useReadActions(input: {
 	const has = (name: string) => runner.registry.get(name) !== undefined
 	const run = (name: string, args: unknown) => runner.run(name, args, { source: "pointer" })
 	const meal = plan
-		? { slotIds: [plan.slotId], ...(plan.dishId ? { dishId: plan.dishId } : {}) }
+		? {
+				slotIds: [plan.slotId],
+				...(plan.dishId ? { dishId: plan.dishId } : {}),
+				...(plan.version !== undefined ? { expectedVersion: plan.version } : {}),
+			}
 		: undefined
 	const gates = plan?.meal ? mealGates(plan.meal) : undefined
 	// Cook at the serves the page shows (the C key reads the same count off the screen context).

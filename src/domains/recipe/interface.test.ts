@@ -6,18 +6,20 @@ import { recipeActions, recipeMenuItems } from "./index"
 
 const labels = (items: ReturnType<typeof recipeMenuItems>) => items.map((item) => item.label)
 
-test("a planned dish's menu can mark it cooked, and every entry names an action or what it opens", () => {
+test("a planned dish's menu can mark it cooked at the version read, and every entry names an action or what it opens", () => {
 	const items = recipeMenuItems({
 		recipeId: "r1",
 		from: "plan",
 		slotId: "s1",
 		dishId: "d1",
+		version: 77,
 		meal: { status: "planned", when: "today" },
 	})
+	// The meal as read: a swap after the read is refused, so the dish shown is the dish cooked.
 	expect(items).toContainEqual(
 		expect.objectContaining({
 			action: "set_slot_status",
-			input: { slotIds: ["s1"], action: "cook", dishId: "d1" },
+			input: { slotIds: ["s1"], action: "cook", dishId: "d1", expectedVersion: 77 },
 		}),
 	)
 	for (const item of items) {

@@ -21,10 +21,13 @@ const row = (over: Partial<PlanMeal> = {}): PlanMeal => ({
 })
 const alt = { index: 0, recipeId: "r9", title: "Tofu bowl" }
 
-test("tonight's planned dinner reads as today's, with its swaps and its reason", () => {
-	expect(readPlanOf(row({ alternatives: [alt], reason: "Uses the squash" }), TODAY)).toEqual({
+test("tonight's planned dinner reads as today's, with its swaps, its reason and its version", () => {
+	expect(
+		readPlanOf(row({ alternatives: [alt], reason: "Uses the squash", version: 77 }), TODAY),
+	).toEqual({
 		slotId: "s1",
 		date: TODAY,
+		version: 77,
 		meal: { status: "planned", when: "today", alternatives: 1, oneOfMany: false },
 		subtitle: "Dinner",
 		reason: "Uses the squash",

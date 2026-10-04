@@ -43,6 +43,7 @@ export function readPlanOf(row: PlanMeal, today: Day): ReadPlan {
 		slotId: row.slotId,
 		...(row.dishId ? { dishId: row.dishId } : {}),
 		...(row.date ? { date: row.date } : {}),
+		...(row.version !== undefined ? { version: row.version } : {}),
 		meal: {
 			status: row.status,
 			when: row.date < today ? "past" : row.date === today ? "today" : "future",

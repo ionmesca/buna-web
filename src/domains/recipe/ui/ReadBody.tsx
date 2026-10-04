@@ -96,6 +96,7 @@ function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
 		slotId: plan?.slotId,
 		dishId: plan?.dishId,
 		date: plan?.date,
+		version: plan?.version,
 		meal: plan?.meal,
 		archived: recipe.archivedAt !== undefined,
 		sourceUrl: recipe.source?.url ?? recipe.source?.embedUrl,

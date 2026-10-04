@@ -55,7 +55,11 @@
     the horizon and picks the meal by `slot` and `dish`; `readPlanOf` turns it into the page's
     `plan`: status, today/past/future, swaps, one-of-many, the day and meal ("Tomorrow · Dinner"),
     the agent's reason, and its day, which Remove passes so the plan finds the meal however far
-    back. The full page (`?slot=&dish=`) and the pane both use it. Until the meal is read the page
+    back, and its version: the meal's status verbs (Mark as cooked, I cooked it already, Skip,
+    a suggestion's Add to plan) send it as `expectedVersion` with the dish, so a swap that lands
+    after the read is refused, never deciding a dish the page does not show; a refused cook says
+    Cook's words, "Someone changed this dish on the plan, so it wasn't marked cooked." (release
+    review 2, as S7's `finish_cooking` guards Cook's Done). The full page (`?slot=&dish=`) and the pane both use it. Until the meal is read the page
     offers nothing that could count it twice. Once read, a meal outside that window, gone, or now
     holding another recipe than the page shows (a stale link after a swap) leaves the page as just
     the recipe, so Cook never marks the wrong dish; a reload (the day turning, a Retry) keeps that
