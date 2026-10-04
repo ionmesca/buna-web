@@ -34,18 +34,21 @@ export function useMealQueue(
 ): Loadable<MealQueue | undefined> {
 	const { clock } = useBackend()
 	const today = localDay(clock.now())
+	// The query parses only the calendar: the shared hook keeps one parse per arguments, and the
+	// arguments stay the same when the next dish of the dinner opens. The queue is worked out from
+	// the dish on screen at every render.
 	const spec = meal
 		? querySpec(
 				api.mealSlots.listUpcomingCalendar,
 				{ from: addDays(today, -MEAL_WINDOW_DAYS), to: addDays(today, MEAL_WINDOW_DAYS) },
-				(raw) => {
-					const slot = upcomingCalendarSchema.parse(raw).slots.find((s) => s._id === meal.slotId)
-					return mealQueue(slot, recipeId, meal.dishId)
-				},
+				(raw) => upcomingCalendarSchema.parse(raw).slots,
 			)
 		: "skip"
 	const loaded = useBackendQuery(spec)
-	return meal ? loaded : { status: "ready", data: undefined, reconnecting: false }
+	if (!meal) return { status: "ready", data: undefined, reconnecting: false }
+	if (loaded.status !== "ready") return loaded
+	const slot = loaded.data.find((s) => s._id === meal.slotId)
+	return { ...loaded, data: mealQueue(slot, recipeId, meal.dishId) }
 }
 
 /** The newest note the household left on this recipe ("From last time", "Last time: …"). */

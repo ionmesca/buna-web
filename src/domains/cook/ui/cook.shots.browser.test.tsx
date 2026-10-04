@@ -122,7 +122,7 @@ const scenes: Scene[] = [
 				step: 3,
 				meal: { slotId: app.cook.slots.curryNight, dishId: app.cook.dishes.rice },
 			}),
-		act: async () => click("Finish this dish"),
+		act: async () => click("Steamed rice done"),
 	},
 	{
 		name: "cook-no-steps",

@@ -1,11 +1,15 @@
 // Cook in a real browser on the fake household and a fake clock: Next and the keys move the step
 // and report it 1-based, T starts the step's timer, a timer that runs out is announced and waits
 // to be cleared, Esc asks "Stop cooking?" only while a timer counts, the last step of a Library
-// cook goes to Done without writing, and the first dish of a dinner hands off to the next.
+// cook goes to Done without writing, a planned dish whose cook fails stays put, and (once Plan's
+// actions are built) a dinner's first dish is cooked and hands off, Not yet going to its Done.
 import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { fakeDomainError } from "@/backend/fake"
+import { createScreenContext } from "@/context"
+import { planActions } from "@/domains/plan"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
 import CookScreen, { type CookScreenProps } from "./CookScreen"
 
@@ -102,25 +106,61 @@ describe("leaving", () => {
 	test("the last step of a Library cook goes to Done and writes nothing yet", async () => {
 		const { app, props } = await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
 		const before = writes(app)
-		await userEvent.click(page.getByRole("button", { name: "Finish cooking" }))
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
 		expect(props.onDone).toHaveBeenCalledTimes(1)
 		expect(writes(app)).toBe(before)
 	})
 
-	test("the first dish of a dinner hands off; Start next dish opens the next one", async () => {
+	test("a planned dish whose cook is not written stays on its last step, and says why", async () => {
 		const { app, props } = await mount((app) => ({
-			recipeId: app.cook.recipes.rice,
-			step: 3,
-			meal: { slotId: app.cook.slots.curryNight, dishId: app.cook.dishes.rice },
+			recipeId: app.cook.recipes.pancakes,
+			step: 5,
+			meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
 		}))
-		await userEvent.click(page.getByRole("button", { name: "Finish this dish" }))
+		app.fake.failNext("mealSlots:setSlotStatus", fakeDomainError("server_busy", "Try again."))
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		await vi.waitFor(() => expect(app.acks.some((ack) => ack.kind === "failure")).toBe(true))
+		expect(props.onDone).not.toHaveBeenCalled()
+		await expect.element(page.getByRole("button", { name: "I cooked it" })).toBeVisible()
+	})
+})
+
+const planBuilt = planActions.every(
+	(def) => def.available?.({ screen: createScreenContext() }) ?? true,
+)
+if (!planBuilt)
+	console.info("Cook's two-dish journey skipped: Plan's actions are not built yet (S3)")
+
+describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
+	const riceLastStep = (app: CookTestApp) => ({
+		recipeId: app.cook.recipes.rice,
+		step: 3,
+		meal: { slotId: app.cook.slots.curryNight, dishId: app.cook.dishes.rice },
+	})
+
+	test("finishing the first dish cooks it and hands off, timers in reach", async () => {
+		const { app, props } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
 		await expect.element(page.getByRole("heading", { name: "Steamed rice, done" })).toBeVisible()
 		await expect.element(page.getByText("Next: Chicken katsu curry")).toBeVisible()
+		const dishes = app.fake.db.get(app.cook.slots.curryNight)?.dishes as Array<{
+			status: string
+		}>
+		expect(dishes.map((d) => d.status)).toEqual(["cooked", "accepted"])
+		await expect.element(page.getByRole("button", { name: "Next step" })).not.toBeInTheDocument()
 		await userEvent.click(page.getByRole("button", { name: "Start next dish" }))
 		expect(props.onDone).not.toHaveBeenCalled()
 		expect(props.onNextDish).toHaveBeenCalledWith(
 			expect.objectContaining({ dishId: app.cook.dishes.curry, recipeId: app.cook.recipes.curry }),
 		)
+	})
+
+	test("Not yet, or Esc, opens Done for the dish just finished", async () => {
+		const { props } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
+		await userEvent.click(page.getByRole("button", { name: "Not yet" }))
+		expect(props.onDone).toHaveBeenCalledTimes(1)
+		expect(props.onClose).not.toHaveBeenCalled()
 	})
 })
 

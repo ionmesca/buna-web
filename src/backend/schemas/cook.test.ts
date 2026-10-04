@@ -1,5 +1,6 @@
 // Cook's edge parse is lenient where native is: an unknown readiness reads as none instead of
-// failing the page, a malformed timer or implicit supply is dropped alone, and a missing recipe is null.
+// failing the page, a malformed timer or preparation use is dropped alone, a preparation graph
+// counts only while its status says fresh, and a missing recipe is null.
 import { expect, test } from "vitest"
 import { cookLogsSchema, cookRecipeAnswer, upcomingCalendarSchema } from "./cook"
 
@@ -13,13 +14,17 @@ test("a recipe parses with defaults, dropping only what is malformed", () => {
 			{},
 		],
 		preparation: { implicitUses: [{ name: "Cooking water", stepIndex: 1 }, { stepIndex: 2 }] },
+		preparationStatus: { available: true, valid: true, stale: false },
 		extra: "kept",
 	})
 	expect(recipe).toMatchObject({
 		title: "Banana pancakes",
 		importReadiness: undefined,
 		ingredients: [],
-		implicitUses: [{ name: "Cooking water", stepIndex: 1 }],
+		preparation: {
+			ingredientUses: [],
+			implicitUses: [{ name: "Cooking water", stepIndex: 1 }],
+		},
 		extra: "kept",
 	})
 	expect(recipe?.steps.map((s) => [s.text, s.timers.length])).toEqual([
@@ -27,6 +32,17 @@ test("a recipe parses with defaults, dropping only what is malformed", () => {
 		["", 0],
 	])
 	expect(cookRecipeAnswer.parse(null)).toBeNull()
+})
+
+test("a stale, invalid or unreported preparation graph is set aside", () => {
+	const graph = { implicitUses: [{ name: "Oil", stepIndex: 0 }] }
+	const parse = (preparationStatus?: unknown) =>
+		cookRecipeAnswer.parse({ _id: "r", preparation: graph, preparationStatus })?.preparation
+	expect(parse({ available: true, valid: true, stale: false })).toBeDefined()
+	expect(parse({ available: true, valid: true, stale: true })).toBeUndefined()
+	expect(parse({ available: true, valid: false, stale: false })).toBeUndefined()
+	expect(parse(undefined)).toBeUndefined()
+	expect(parse("junk")).toBeUndefined()
 })
 
 test("calendar slots and cook logs keep the rows that parse", () => {

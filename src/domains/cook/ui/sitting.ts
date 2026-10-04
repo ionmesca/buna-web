@@ -71,14 +71,18 @@ export function sittingFor(
 	return fresh
 }
 
-/** The finish press: remember the count before the write can land and move it. */
+/**
+ * The finish press: remember the count before the write can land and move it. The first press
+ * wins: a press again after a lost answer must not count the cook that already landed.
+ */
 export function noteCount(
 	recipeId: string,
 	meal: MealAddress | undefined,
 	count: number,
 	store: Store = session,
 ): Sitting {
-	const sitting = { ...sittingFor(recipeId, meal, store), count }
+	const known = sittingFor(recipeId, meal, store)
+	const sitting = { ...known, count: known.count ?? count }
 	store.set(sittingKey(recipeId, meal), JSON.stringify(sitting))
 	return sitting
 }

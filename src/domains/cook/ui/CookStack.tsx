@@ -12,11 +12,12 @@ import { TimerDock, type TimerDockProps } from "./TimerDock"
 
 export interface CookStackProps {
 	stackRef: Ref<HTMLDivElement>
-	dock: TimerDockProps
+	/** Absent between dishes: the handoff shows the timers. */
+	dock: TimerDockProps | undefined
 	last: boolean
 	finishLabel: string
-	/** Finishing this dish hands off to another (the button's spoken name says so). */
-	hasNext: boolean
+	/** The finish is being written; a second press waits for it. */
+	finishing: boolean
 	desktop: boolean
 	instant: boolean
 	onNext: () => void
@@ -24,7 +25,7 @@ export interface CookStackProps {
 }
 
 export function CookStack(props: CookStackProps) {
-	const { stackRef, dock, last, finishLabel, hasNext, desktop, instant, onNext, onFinish } = props
+	const { stackRef, dock, last, finishLabel, finishing, desktop, instant, onNext, onFinish } = props
 	return (
 		<div
 			ref={stackRef}
@@ -35,7 +36,7 @@ export function CookStack(props: CookStackProps) {
 					: "inset-x-xl bottom-[max(25px,env(safe-area-inset-bottom))]",
 			)}
 		>
-			<TimerDock {...dock} />
+			{dock ? <TimerDock {...dock} /> : null}
 			<div className="pointer-events-none flex h-14 items-center justify-end">
 				<MotionConfig
 					reducedMotion="user"
@@ -45,7 +46,11 @@ export function CookStack(props: CookStackProps) {
 						layout
 						type="button"
 						onClick={last ? onFinish : onNext}
-						aria-label={last ? (hasNext ? "Finish this dish" : "Finish cooking") : "Next step"}
+						// The finish pill's words are its name ("I cooked it", "Rice done"), so speech
+						// can say what it sees; Next's name only adds a word.
+						aria-label={last ? undefined : "Next step"}
+						aria-busy={last && finishing ? true : undefined}
+						aria-disabled={last && finishing ? true : undefined}
 						className={cn(
 							"pointer-events-auto inline-flex items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule font-semibold",
 							"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",

@@ -1,5 +1,5 @@
-// What Cook shows of a recipe's ingredients: the chips on a step (linked ingredients with their
-// amounts, then preparation uses as text), the rail's rows, the "Serves 4 · In metric" line and a
+// What Cook shows of a recipe's ingredients: the chips on a step (the preparation graph's uses
+// with their own amounts when it is fresh, else the step's linked ingredients), the rail's rows, the "Serves 4 · In metric" line and a
 // glyph per grocery category. Amounts come from Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe } from "@/backend/schemas/cook"
@@ -48,42 +48,98 @@ export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) 
 	return formatAmount({ value: ing.amount, unit: ing.unit }, { lens, scale }) || undefined
 }
 
-/** The chips a step carries: never animated, never "gathered" (motion plan MOT-28). */
+type Preparation = NonNullable<CookRecipe["preparation"]>
+type IngredientUse = Preparation["ingredientUses"][number]
+
+/** Lower case, each word without a plural s ("Garlic cloves" → "garlic clove"). */
+const fold = (text: string) =>
+	text
+		.trim()
+		.toLowerCase()
+		.split(/\s+/)
+		.map((word) => word.replace(/s$/, ""))
+		.join(" ")
+
+/** One preparation use of a listed ingredient (native preparationChips): its own amount, scaled. */
+function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, scale: number): Chip {
+	const label = ingredientName(ing)
+	const base = { key: `use-${use.id}`, icon: categoryIcon(ing.category) }
+	const optional = (name: string) => (use.role === "optional" ? `${name} (optional)` : name)
+	if ((use.form === "yolks" || use.form === "whites") && use.amount !== undefined) {
+		const count = use.amount * scale
+		const part = use.form === "yolks" ? "yolk" : "white"
+		const amount = formatAmount({ value: count }, { lens, scale: 1 })
+		return { ...base, amount, name: `egg ${count === 1 ? part : `${part}s`}` }
+	}
+	if (use.amount === undefined) {
+		if (use.form) return { ...base, name: `${label} ${use.form}` }
+		if (use.role === "season") return { ...base, name: `${label}, to taste` }
+		return { ...base, name: optional(label) }
+	}
+	const number = formatAmount({ value: use.amount }, { lens, scale })
+	const unit = use.unit?.trim()
+	const name = fold(ing.name ?? label)
+	// The unit belongs with the number ("400 g"), the ingredient with the name, except when the
+	// unit only repeats the ingredient ("1 egg"), where it is the name, or is a word of it
+	// ("2" garlic cloves).
+	if (unit && fold(unit) === name)
+		return { ...base, amount: number, name: use.amount * scale === 1 ? unit : label }
+	if (unit && !name.split(/\s+/).includes(fold(unit)))
+		return {
+			...base,
+			amount: formatAmount({ value: use.amount, unit }, { lens, scale }) || number,
+			name: optional(label),
+		}
+	return { ...base, amount: number, name: optional(label) }
+}
+
+/**
+ * The chips a step carries (never animated, never "gathered", motion plan MOT-28). A fresh
+ * preparation graph speaks first: each ingredient use with its own amount, then the components
+ * the step touches, then implicit supplies, the last two as text. Without one, the step's linked
+ * ingredients with their whole amounts.
+ */
 export function stepChips(
 	recipe: CookRecipe,
 	stepIndex: number,
 	lens: UnitsLens,
 	scale: number,
 ): Chip[] {
-	const step = recipe.steps[stepIndex]
-	const linked = (step?.ingredientIndices ?? []).flatMap((index) => {
+	const prep = recipe.preparation
+	if (prep) {
+		const uses = prep.ingredientUses.flatMap((use) => {
+			const ing = recipe.ingredients[use.ingredientIndex]
+			return use.stepIndex === stepIndex && ing ? [chipForUse(use, ing, lens, scale)] : []
+		})
+		const components = prep.componentUses.flatMap((cu) => {
+			const component = prep.components.find((c) => c.id === cu.componentId)
+			if (cu.stepIndex !== stepIndex || !component) return []
+			return [{ key: `component-${component.id}`, name: component.name }]
+		})
+		const implicit = prep.implicitUses
+			.filter((use) => use.stepIndex === stepIndex)
+			.map((use, n) => ({ key: `implicit-${use.id ?? n}`, name: use.name }))
+		return [...uses, ...components, ...implicit]
+	}
+	return (recipe.steps[stepIndex]?.ingredientIndices ?? []).flatMap((index) => {
 		const ing = recipe.ingredients[index]
 		if (!ing) return []
+		const amount = amountText(ing, lens, scale)
 		return [
-			{
-				key: `i${index}`,
-				name: ingredientName(ing),
-				amount: amountText(ing, lens, scale),
-				icon: categoryIcon(ing.category),
-			},
+			{ key: `i${index}`, name: ingredientName(ing), amount, icon: categoryIcon(ing.category) },
 		]
 	})
-	const uses = recipe.implicitUses
-		.filter((use) => use.stepIndex === stepIndex)
-		.map((use, n) => ({
-			key: `u${n}`,
-			name: use.name,
-			amount:
-				use.amount === undefined
-					? undefined
-					: formatAmount({ value: use.amount, unit: use.unit }, { lens, scale }) || undefined,
-		}))
-	return [...linked, ...uses]
 }
 
-/** The ingredients the current step links, for the rail's highlight. */
+/** The ingredients the current step uses, for the rail's highlight. */
 export const linkedIndices = (recipe: CookRecipe, stepIndex: number) =>
-	new Set(recipe.steps[stepIndex]?.ingredientIndices ?? [])
+	new Set(
+		recipe.preparation
+			? recipe.preparation.ingredientUses
+					.filter((use) => use.stepIndex === stepIndex)
+					.map((use) => use.ingredientIndex)
+			: (recipe.steps[stepIndex]?.ingredientIndices ?? []),
+	)
 
 const LENS_LINE: Record<UnitsLens, string> = {
 	original: "As written",

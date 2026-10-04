@@ -31,6 +31,8 @@ export type CookLayoutProps = Omit<CookViewProps, "onClose"> & {
 	onSelect: (step: number) => void
 	onNext: () => void
 	onFinish: () => void
+	/** The planned dish's cook is being written. */
+	finishing: boolean
 	finishLabel: string
 	dock: TimerDockProps
 }
@@ -66,10 +68,10 @@ export function CookLayout(props: CookLayoutProps) {
 		stack: (
 			<CookStack
 				stackRef={stackRef}
-				dock={props.dock}
+				dock={state.phase === "handoff" ? undefined : props.dock}
 				last={state.step >= recipe.steps.length - 1}
 				finishLabel={props.finishLabel}
-				hasNext={!!queue?.next}
+				finishing={props.finishing}
 				desktop={desktop}
 				instant={props.byKey}
 				onNext={props.onNext}

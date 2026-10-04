@@ -51,8 +51,38 @@ const implicitUseSchema = z.looseObject({
 	id: z.string().optional(),
 	name: z.string(),
 	stepIndex: num,
+})
+
+const ingredientUseSchema = z.looseObject({
+	id: z.string(),
+	ingredientIndex: num,
+	stepIndex: num,
 	amount: num.optional(),
 	unit: z.string().optional(),
+	form: z.string().optional(),
+	role: z.string().optional(),
+})
+
+const componentSchema = z.looseObject({ id: z.string(), name: z.string() })
+const componentUseSchema = z.looseObject({ componentId: z.string(), stepIndex: num })
+
+/** Keeps the entries that parse; one malformed use never hides the rest. */
+const each = <T extends z.ZodType>(schema: T) =>
+	z
+		.array(z.unknown())
+		.optional()
+		.transform((list) =>
+			(list ?? []).flatMap((item) => {
+				const parsed = schema.safeParse(item)
+				return parsed.success ? [parsed.data as z.output<T>] : []
+			}),
+		)
+
+const preparationSchema = z.looseObject({
+	ingredientUses: each(ingredientUseSchema),
+	components: each(componentSchema),
+	componentUses: each(componentUseSchema),
+	implicitUses: each(implicitUseSchema),
 })
 
 export const cookRecipeSchema = z
@@ -65,17 +95,24 @@ export const cookRecipeSchema = z
 		timesMade: num.optional(),
 		steps: z.array(stepSchema).default([]),
 		ingredients: z.array(ingredientSchema).default([]),
-		preparation: z
-			.looseObject({ implicitUses: z.array(z.unknown()).optional() })
+		preparation: preparationSchema.optional().catch(undefined),
+		preparationStatus: z
+			.looseObject({
+				available: z.boolean().optional(),
+				valid: z.boolean().optional(),
+				stale: z.boolean().optional(),
+			})
 			.optional()
 			.catch(undefined),
 	})
-	.transform(({ preparation, ...recipe }) => ({
+	.transform(({ preparation, preparationStatus: status, ...recipe }) => ({
 		...recipe,
-		implicitUses: (preparation?.implicitUses ?? []).flatMap((use) => {
-			const parsed = implicitUseSchema.safeParse(use)
-			return parsed.success ? [parsed.data] : []
-		}),
+		// Native usesFreshPreparation: the graph counts only while it is available, valid and not
+		// stale against the recipe's text; otherwise a step falls back to its ingredientIndices.
+		preparation:
+			preparation && status?.available === true && status.valid === true && status.stale === false
+				? preparation
+				: undefined,
 	}))
 
 export type CookRecipe = z.output<typeof cookRecipeSchema>

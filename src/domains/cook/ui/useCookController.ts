@@ -44,6 +44,7 @@ export function useCookController(props: CookViewProps) {
 		session,
 		confirm: moves.confirm,
 		requestClose: moves.requestClose,
+		notYet: moves.notYet,
 		layout: {
 			...props,
 			state,
@@ -58,7 +59,8 @@ export function useCookController(props: CookViewProps) {
 			onStep: (step: number) => send({ type: "goto", step }),
 			onSelect: (step: number) => moves.go("pointer", { type: "goto", step }),
 			onNext: () => moves.go("pointer", { type: "next" }),
-			onFinish: moves.finish,
+			onFinish: () => void moves.finish(),
+			finishing: moves.finishing,
 			finishLabel: labelFor(props),
 			dock: dockFor(
 				{ state, dishKey, startable, desktop, byKey: moves.byKey, pulse: session.pulse },
@@ -87,6 +89,7 @@ function useCookMoves(
 	const origin = useRef<MoveOrigin>("pointer")
 	const [byKey, setByKey] = useState(false)
 	const [confirm, setConfirm] = useState(false)
+	const [finishing, setFinishing] = useState(false)
 	const go = (how: MoveOrigin, event: CookEvent) => {
 		origin.current = how
 		setByKey(how === "key")
@@ -98,14 +101,28 @@ function useCookMoves(
 		setByKey(how === "key")
 		send({ type: "startTimer", timer, now: clock.now() })
 	}
-	const finish = () => {
-		writeCook(runner, recipe, meal)
+	// A planned dish is cooked before Cook moves on: if the write fails, the runner's toast says
+	// why and the dish stays on its last step, where finishing again retries under the same id.
+	const finish = async () => {
+		if (finishing) return
+		const write = writeCook(runner, recipe, meal)
+		if (write) {
+			setFinishing(true)
+			const result = await write
+			setFinishing(false)
+			if (!result.ok) return
+		}
 		send({ type: "finish", hasNext: !!queue?.next })
 		if (queue?.next) return
 		session.end()
 		props.onDone()
 	}
 	const requestClose = () => (hasLiveTimer(state, clock.now()) ? setConfirm(true) : props.onClose())
+	// Not yet, between dishes (native CookHandoff onStop): Done for the dish just finished.
+	const notYet = () => {
+		session.end()
+		props.onDone()
+	}
 	const cooking = state.phase === "cooking"
 	const last = state.step >= recipe.steps.length - 1
 	const keys = useCookKeys(ctx.rootRef, {
@@ -113,7 +130,7 @@ function useCookMoves(
 		previous: () => cooking && go("key", { type: "previous" }),
 		timer: () => cooking && startable[0] && startTimer(startable[0], "key"),
 		ingredients: () => ctx.desktop && ctx.setSheet((open) => !open),
-		escape: requestClose,
+		escape: () => (state.phase === "handoff" ? notYet() : requestClose()),
 	})
 	const onConfirm = () => {
 		session.end()
@@ -123,7 +140,9 @@ function useCookMoves(
 		go,
 		startTimer,
 		finish,
+		finishing,
 		requestClose,
+		notYet,
 		keys,
 		origin,
 		byKey,
@@ -164,8 +183,8 @@ function startableTimers(recipe: CookRecipe, state: CookState, dishKey: string) 
  */
 function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress | undefined) {
 	const { operationId } = noteCount(recipe._id, meal, nextCookCount(recipe.timesMade))
-	if (!meal) return
-	void runner.run(
+	if (!meal) return undefined
+	return runner.run(
 		"finish_cooking",
 		{ recipeId: recipe._id, slotId: meal.slotId, dishId: meal.dishId },
 		{ source: "pointer", operationId },

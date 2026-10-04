@@ -1,6 +1,8 @@
 // Between the dishes of one dinner (native CookHandoff, recipe-proto v1 .ho): "Rice, done", what is
-// next, Start next dish, Not yet. No tally, no haptic, no feedback: those wait for the last dish
-// (decision one-dish-at-a-time). Rises in once, 400 ms snappy; a fade with reduced motion.
+// next, Start next dish, Not yet (Done for the dish just finished, native onStop). The timers stay
+// in reach at the bottom, as native keeps its dock. No tally or feedback here: Done has them.
+// Rises in once, 400 ms snappy; a fade with reduced motion.
+import type { ReactNode } from "react"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { Kbd } from "./Kbd"
@@ -9,11 +11,13 @@ export interface HandoffProps {
 	title: string
 	next: string
 	desktop: boolean
+	/** The dinner's timer dock. */
+	dock: ReactNode
 	onStart: () => void
 	onNotYet: () => void
 }
 
-export function Handoff({ title, next, desktop, onStart, onNotYet }: HandoffProps) {
+export function Handoff({ title, next, desktop, dock, onStart, onNotYet }: HandoffProps) {
 	return (
 		<section
 			aria-label={`${title}, done`}
@@ -37,6 +41,9 @@ export function Handoff({ title, next, desktop, onStart, onNotYet }: HandoffProp
 					Not yet
 					{desktop ? <Kbd>Esc</Kbd> : null}
 				</Button>
+			</div>
+			<div className="absolute inset-x-xl bottom-[max(25px,env(safe-area-inset-bottom))] desktop:bottom-xxl desktop:left-1/2 desktop:w-[min(720px,calc(100%-48px))] desktop:-translate-x-1/2">
+				{dock}
 			</div>
 		</section>
 	)

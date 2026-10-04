@@ -42,8 +42,14 @@ export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHand
 		},
 		[root, on],
 	)
-	const onKeyUp = useCallback((event: KeyboardEvent<HTMLElement>) => {
-		if (event.key === " " && !isField(event.target as HTMLElement)) event.preventDefault()
-	}, [])
+	const onKeyUp = useCallback(
+		(event: KeyboardEvent<HTMLElement>) => {
+			const target = event.target as HTMLElement
+			// A sheet's or popover's own buttons keep Space (their keys bubble here through React).
+			if (!root.current?.contains(target)) return
+			if (event.key === " " && !isField(target)) event.preventDefault()
+		},
+		[root],
+	)
 	return { onKeyDown, onKeyUp }
 }
