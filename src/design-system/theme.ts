@@ -13,7 +13,29 @@ export function applyTheme(
 	else root.dataset.theme = preference
 	// Force a style flush with transitions off, then let them run again on the next frame.
 	void getComputedStyle(root).color
+	syncThemeColor(preference, root)
 	requestAnimationFrame(() => root.removeAttribute("data-theme-switching"))
+}
+
+/**
+ * The browser chrome (address bar, installed app's title and status bar) takes the page ground.
+ * index.html ships one theme-color meta per scheme; a forced theme points both at its ground, and
+ * System puts back what index.html shipped. Call after the theme attribute is set.
+ */
+export function syncThemeColor(
+	preference: ThemePreference,
+	root: HTMLElement = document.documentElement,
+) {
+	const ground =
+		preference === "system"
+			? undefined
+			: getComputedStyle(root).getPropertyValue("--color-background").trim()
+	for (const meta of root.ownerDocument.querySelectorAll<HTMLMetaElement>(
+		'meta[name="theme-color"]',
+	)) {
+		meta.dataset.shipped ??= meta.content
+		meta.content = ground || meta.dataset.shipped
+	}
 }
 
 export type Density = "comfortable" | "compact"
