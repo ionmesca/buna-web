@@ -18,7 +18,6 @@ export const libraryRecipeSchema = z.looseObject({
 	times: z
 		.looseObject({ prep: optionalNumber, cook: optionalNumber, total: optionalNumber })
 		.nullish(),
-	skillLevel: optionalString,
 	tags: z.array(z.string()).nullish(),
 	timesMade: optionalNumber,
 	lastMadeAt: optionalNumber,
