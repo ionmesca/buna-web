@@ -81,11 +81,11 @@ function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolea
 	const copy = COPY[item.id]
 	const skipped = item.id === "email" && emailSkipped && item.done
 	return (
-		<li className="flex items-start gap-md px-lg py-md">
-			<span className="pt-0.5">
+		<li className="grid grid-cols-[auto_1fr] items-start gap-x-md gap-y-sm px-lg py-md desktop:grid-cols-[auto_1fr_auto] desktop:items-center">
+			<span className="pt-0.5 desktop:self-start">
 				<Mark done={item.done} />
 			</span>
-			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+			<div className="flex min-w-0 flex-col gap-0.5">
 				<span className="flex flex-wrap items-center gap-sm text-body text-label-primary">
 					{copy.title}
 					{item.tag && !item.done ? (
@@ -99,7 +99,7 @@ function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolea
 				</span>
 			</div>
 			{!item.done && copy.section ? (
-				<div className="flex shrink-0 items-center gap-xs">
+				<div className="col-start-2 flex items-center gap-xs desktop:col-start-3">
 					{item.id === "email" ? <SkipEmail /> : null}
 					<SectionLink
 						section={copy.section}

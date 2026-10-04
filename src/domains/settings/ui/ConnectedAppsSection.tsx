@@ -76,7 +76,7 @@ export function ConnectedAppsSection() {
 			<Group label="Advanced" footer="Only for tools that cannot open a browser.">
 				<Button
 					variant="row"
-					className="min-h-13 justify-start gap-md"
+					className="min-h-13 justify-start gap-md text-body"
 					onClick={() => setCreating(true)}
 				>
 					<Icon name="key" size="md" className="text-label-secondary" />

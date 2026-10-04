@@ -101,7 +101,7 @@ export function SettingsScreen({ section, frame, device }: SettingsScreenProps) 
 						progress={progress}
 					/>
 				) : (
-					<div className="px-lg pb-xxl">{body}</div>
+					<div className="px-lg pt-sm pb-xxl">{body}</div>
 				)}
 			</div>
 		)

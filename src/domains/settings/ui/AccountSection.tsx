@@ -30,7 +30,7 @@ function ExportData() {
 			variant="row"
 			disabled={pending}
 			onClick={exportNow}
-			className="min-h-13 justify-start gap-md"
+			className="min-h-13 justify-start gap-md text-body"
 		>
 			<Icon name="download" size="md" className="text-label-secondary" />
 			<span className="flex-1">{pending ? "Preparing…" : "Export my data"}</span>
@@ -67,7 +67,7 @@ export function AccountSection() {
 				<ExportData />
 			</Group>
 			<Group>
-				<SignOutButton className="min-h-13" />
+				<SignOutButton className="min-h-13 text-body" />
 			</Group>
 			<Group>
 				<SectionLinkRow section="delete-account" title="Delete account & all data" icon="delete" />

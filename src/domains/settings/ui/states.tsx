@@ -48,7 +48,10 @@ export function Loaded<T>({
 		return <LoadError message={value.error.message} retry={value.retry} />
 	return (
 		<SkeletonGate loading={value.status === "loading"} skeleton={<GroupSkeleton rows={rows} />}>
-			{value.status === "ready" ? children(value.data) : null}
+			{/* Groups inside one read keep the section's spacing, whatever wrapper the gate adds. */}
+			<div className="flex flex-col gap-xl">
+				{value.status === "ready" ? children(value.data) : null}
+			</div>
 		</SkeletonGate>
 	)
 }

@@ -71,9 +71,7 @@ export function ConnectAgent({ url }: { url: string }) {
 				footer="Works with any assistant. It sets itself up, then asks you to approve. No passwords inside."
 			>
 				<div className="p-md">
-					<div className="max-h-56 overflow-y-auto rounded-row">
-						<CopyField text={prompt} label="Copy setup for my assistant" multiline />
-					</div>
+					<CopyField text={prompt} label="Copy setup for my assistant" multiline scrolls />
 				</div>
 			</Group>
 			<section aria-labelledby="pick-assistant" className="flex flex-col gap-sm">

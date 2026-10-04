@@ -22,23 +22,40 @@ export function CopyField({
 	text,
 	label,
 	multiline = false,
+	scrolls = false,
 }: {
 	text: string
 	/** Names the Copy button for assistive tech ("Copy the address"). */
 	label: string
 	multiline?: boolean
+	/** A long text scrolls inside a short box; the Copy button stays put above it. */
+	scrolls?: boolean
 }) {
 	return (
-		<div className="flex items-start gap-sm rounded-row bg-muted py-xs pr-xs pl-md">
+		<div
+			className={cn(
+				"flex gap-sm rounded-row bg-muted py-xs pr-xs pl-md",
+				multiline ? "flex-col-reverse items-stretch pb-md" : "items-start",
+			)}
+		>
 			<code
 				className={cn(
-					"min-w-0 flex-1 py-sm font-mono text-subtitle text-label-primary",
-					multiline ? "whitespace-pre-wrap break-words" : "truncate",
+					"min-w-0 flex-1 font-mono text-subtitle text-label-primary",
+					multiline ? "whitespace-pre-wrap break-words pr-sm" : "truncate py-sm",
+					scrolls && "max-h-44 overflow-y-auto rounded-row outline-offset-2",
 				)}
+				// A scrolling box takes focus so a keyboard can scroll it.
+				tabIndex={scrolls ? 0 : undefined}
 			>
 				{text}
 			</code>
-			<Button variant="quiet" size="sm" aria-label={label} onClick={() => void copyText(text)}>
+			<Button
+				variant="quiet"
+				size="sm"
+				aria-label={label}
+				className={multiline ? "self-end" : undefined}
+				onClick={() => void copyText(text)}
+			>
 				<Icon name="copy" />
 				Copy
 			</Button>

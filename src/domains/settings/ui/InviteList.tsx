@@ -25,7 +25,7 @@ function CreateInvite() {
 			variant="row"
 			onClick={create}
 			disabled={pending}
-			className="min-h-13 justify-start gap-md"
+			className="min-h-13 justify-start gap-md text-body"
 		>
 			<Icon name="link" size="md" className="text-label-secondary" />
 			<span className="flex-1">Create invite link</span>

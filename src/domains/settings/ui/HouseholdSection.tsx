@@ -23,7 +23,7 @@ function LeaveHousehold() {
 				variant="row"
 				disabled={pending}
 				onClick={() => void run({})}
-				className="min-h-13 text-error-ink"
+				className="min-h-13 text-body text-error-ink"
 			>
 				Leave household
 			</Button>

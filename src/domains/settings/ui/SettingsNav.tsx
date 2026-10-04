@@ -23,12 +23,10 @@ export function SettingsNav({
 	progress: SetupProgress | null
 }) {
 	return (
-		<nav aria-label="Settings sections" className="flex flex-col gap-px">
+		<nav aria-label="Settings sections" className="flex flex-col gap-lg">
 			{groups.map((group) => (
 				<div key={group.label} className="flex flex-col gap-px">
-					<p className="px-sm pt-lg pb-xs text-group-label text-label-secondary first:pt-0">
-						{group.label}
-					</p>
+					<p className="px-sm pb-xs text-group-label text-label-secondary">{group.label}</p>
 					{group.sections.map((section) => {
 						const active = section === current
 						return (
@@ -112,7 +110,7 @@ export function SettingsRoot({
 				</Group>
 			))}
 			<Group>
-				<SignOutButton className="min-h-13" />
+				<SignOutButton className="min-h-13 text-body" />
 			</Group>
 		</div>
 	)

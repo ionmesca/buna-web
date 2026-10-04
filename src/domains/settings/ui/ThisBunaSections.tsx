@@ -63,7 +63,7 @@ function KeyCardView({ card }: { card: KeyCard }) {
 						rel="noopener noreferrer"
 						className="flex items-center gap-xs self-start text-subtitle text-label-primary underline underline-offset-2"
 					>
-						Get a {card.provider} key
+						Get {/^[AEIOU]/.test(card.provider) ? "an" : "a"} {card.provider} key
 						<Icon name="external" />
 					</a>
 				)}

@@ -197,9 +197,9 @@ export const deleteAccount = withConfirmCopy(
 		load: () => import("../handlers/delete-account"),
 	}),
 	() => ({
-		title: "Delete your account?",
+		title: "Delete account?",
 		description: "This permanently erases your account and all your data and can't be undone.",
-		confirmLabel: "Delete account",
+		confirmLabel: "Delete everything",
 		tone: "destructive",
 	}),
 )
