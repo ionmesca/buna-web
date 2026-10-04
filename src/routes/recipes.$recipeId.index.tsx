@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 import { useRunAction } from "@/actions"
+import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
 
 // /recipes/$recipeId?from=&slot=&dish=&servings=&sheet= (S6). The id may be a slug from a
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
-// Library); `slot`/`dish` carry the plan meal it was opened from (its state arrives with S3's meal
-// read; until then the page offers no verbs that would count the meal twice); `servings` is the
-// stepper.
+// Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
+// the page offers no verbs that would count the meal twice); `servings` is the stepper.
 const search = z.object({
 	from: z.enum(["plan", "library", "shopping", "chat"]).optional().catch(undefined),
 	slot: z.string().min(1).optional().catch(undefined),
@@ -36,16 +36,14 @@ function RecipeRoute() {
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
 	const go = useRunAction(room.action ?? "go_library")
 	const goBack = () => (room.action ? void go.run({}) : void navigate({ to: room.href as "/chat" }))
-	return (
-		<ReadPage
-			key={recipeId}
-			recipe={recipeId}
-			plan={slot ? { slotId: slot, ...(dish ? { dishId: dish } : {}) } : undefined}
-			servings={servings}
-			onServingsChange={(next) =>
-				void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true })
-			}
-			back={{ label: room.label, href: room.href, go: goBack }}
-		/>
-	)
+	const page = {
+		recipe: recipeId,
+		servings,
+		onServingsChange: (next: number) =>
+			void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true }),
+		back: { label: room.label, href: room.href, go: goBack },
+	}
+	// A plan link reads its meal (Plan's), so the page offers the meal's verbs.
+	if (slot) return <MealRead key={recipeId} slotId={slot} dishId={dish} {...page} />
+	return <ReadPage key={recipeId} {...page} />
 }
