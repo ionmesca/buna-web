@@ -4,7 +4,7 @@
 // kill switch and the consent sheet (native VoiceControllerBox.start + AppTabView.startVoice).
 import { type AuthPort, type BackendRuntime, runtimeConfig } from "@/backend"
 import { loadVoiceAdapters, type VoiceAdapters } from "@/backend/voice-live"
-import { countScopeChange } from "./actions/scope-changes"
+import { noteScope } from "./actions/scope-changes"
 import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
@@ -162,8 +162,8 @@ let scope: VoiceScope | undefined
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
 	scope = step.scope
+	noteScope(step.ends)
 	if (!step.ends) return
-	countScopeChange()
 	controller?.leave()
 	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
 }

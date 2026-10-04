@@ -44,6 +44,9 @@
   the runner's own cancelled run does (`cancelled`, nothing sent, no acknowledgement) if the
   scope has changed since. The runner's abort-after-load check needs a signal from the caller,
   and Talk's callers outside voice (the + long-press, Chat's Ask field, the palette) pass none,
-  so the check sits in the action's own load instead.
+  so the check sits in the action's own load instead. A press made before voice knew whose page
+  it was (its host still loading) cannot see a switch made before the host mounts, so it is
+  answered as voice still loading ("Voice is still loading. Try again in a moment."), as a press
+  before the room binds already was (review of the fix, P2).
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).

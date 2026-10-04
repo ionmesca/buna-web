@@ -195,9 +195,15 @@ test.describe("voice, fake-tested", () => {
 		)
 		expect(answer).toMatchObject({ ok: false, code: "unavailable" })
 		await visit(page, "/plan?voice=on")
-		const again = await page.evaluate(() =>
-			(window as VoiceWindow).__buna?.actions.run("talk_to_buna", {}),
-		)
-		expect(again?.ok).toBe(true)
+		// Until voice knows whose page this is, a press answers "still loading"; then it starts.
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					(window as VoiceWindow).__buna?.actions
+						.run("talk_to_buna", {})
+						.then((answer) => answer.ok),
+				),
+			)
+			.toBe(true)
 	})
 })
