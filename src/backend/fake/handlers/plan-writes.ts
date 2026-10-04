@@ -5,6 +5,7 @@ import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
+import { recordCookEvents } from "./plan-cook-log"
 
 type Action = "accept" | "skip" | "cook" | "uncook"
 interface Dish {
@@ -98,11 +99,24 @@ const STATUS: Record<Action, (slot: FakeDoc) => string> = {
 	uncook: (slot) => (slot.selectedAlternativeIndex !== undefined ? "swapped" : "accepted"),
 }
 
-function decide(ctx: FakeContext, slot: FakeDoc, action: Action, runId: string, dishId?: string) {
+function decide(
+	ctx: FakeContext,
+	slot: FakeDoc,
+	action: Action,
+	runId: string,
+	dishId?: string,
+	requestId?: string,
+) {
 	const status = STATUS[action](slot)
 	const dishes = dishesOf(slot)
 	if (dishId !== undefined && !dishes.some((d) => d.dishId === dishId))
 		throw fakeDomainError("not_found", "That dish is no longer part of this meal.")
+	if (action === "cook" || action === "uncook") {
+		const decided = dishes.filter((d) => dishId === undefined || d.dishId === dishId)
+		const counted =
+			decided.length > 0 ? decided : [{ dishId: "slot", recipeId: slot.recipeId as string }]
+		recordCookEvents(ctx, slot._id, counted, action, requestId)
+	}
 	const next = dishes.map((d) =>
 		dishId === undefined || d.dishId === dishId ? { ...d, status } : d,
 	)
@@ -120,22 +134,24 @@ export function setSlotStatus(
 		dishId?: string
 		expectedVersion?: number
 		changeRunId?: string
+		requestId?: string
 	},
 ) {
 	const slot = requireSlot(ctx, args.slotId)
 	if (args.expectedVersion !== undefined && args.expectedVersion !== versionOf(slot))
 		return conflict(slot)
 	const runId = runIdFor(args.changeRunId)
-	const status = decide(ctx, slot, args.action, runId, args.dishId)
+	const status = decide(ctx, slot, args.action, runId, args.dishId, args.requestId)
 	return { success: true, status, receipt: receipt(runId) }
 }
 
 export function batchSetSlotStatus(
 	ctx: FakeContext,
-	args: { slotIds: string[]; action: Action; changeRunId?: string },
+	args: { slotIds: string[]; action: Action; changeRunId?: string; requestId?: string },
 ) {
 	const runId = runIdFor(args.changeRunId)
-	for (const id of args.slotIds) decide(ctx, requireSlot(ctx, id), args.action, runId)
+	for (const id of args.slotIds)
+		decide(ctx, requireSlot(ctx, id), args.action, runId, undefined, args.requestId)
 	return {
 		success: true,
 		updated: args.slotIds.length,

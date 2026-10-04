@@ -39,7 +39,7 @@ function setup() {
 		rows().find((r) => r.slotId === slotId && r.dishOrder === dishOrder)
 	const run = (name: string, input: Record<string, unknown>) =>
 		runner.run(name, input, { source: "pointer" })
-	return { fake, plan, run, rows, row, navigations }
+	return { fake, plan, run, runner, rows, row, navigations }
 }
 
 test("skipping shows at once, before the backend answers, and stays once it lands", async () => {
@@ -94,6 +94,19 @@ test("cooking one dish of a dinner leaves the other dish as it was, and Undo rev
 	expect(await run("undo_run", { runId: cooked.runId })).toMatchObject({ ok: true })
 	await fake.settle()
 	expect(row(slot, 0)?.status).toBe("planned")
+})
+
+test("a cook moves the recipe's count once per operation, as the backend's cook log does", async () => {
+	const { fake, plan, runner } = setup()
+	const slot = plan.slots.todayDinner
+	const soup = () => fake.db.get(plan.recipes.soup)?.timesMade
+	expect(soup()).toBe(4)
+	const input = { slotIds: [slot], action: "cook" }
+	await runner.run("set_slot_status", input, { source: "pointer", operationId: "op-1" })
+	await runner.run("set_slot_status", input, { source: "pointer", operationId: "op-1" })
+	expect(soup()).toBe(5)
+	await runner.run("set_slot_status", { slotIds: [slot], action: "uncook" }, { source: "pointer" })
+	expect(soup()).toBe(4)
 })
 
 test("feedback before the dish is cooked is refused; queued right after the cook it lands", async () => {
