@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
-import { createFakeBackend, fakeDomainError } from "@/backend/fake"
+import { createFakeBackend, type FakeHandlers, fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { createScreenContext } from "@/context/screen-context"
 import {
 	enableWebSearch,
@@ -20,8 +20,8 @@ import { onboardingTestHandlers } from "../../../fixtures/household/onboarding-f
 import { firstPlanTurnSpec, onboardingStateSpec } from "./data"
 import { onboardingActions } from "./index"
 
-function setup() {
-	const fake = createFakeBackend({ handlers: onboardingTestHandlers })
+function setup(handlers: FakeHandlers = onboardingTestHandlers) {
+	const fake = createFakeBackend({ handlers })
 	const household = seedFirstSession(fake.db)
 	const runner = createRunner({
 		registry: createRegistry([...onboardingActions, undoRun]),
@@ -57,6 +57,12 @@ describe("set_up_household", () => {
 			people: "## Ana\n\n## Chris\nLate on Thursdays\n\n## Mia",
 			safety: "- Mia: no peanuts\n- Household: no molluscs",
 		})
+	})
+
+	test("the registered fakes alone carry it, as the demo build runs it (Looks right)", async () => {
+		const { run, docs } = setup(fakeHandlers)
+		expect(await run("set_up_household", TABLE)).toMatchObject({ ok: true })
+		expect((await docs()).safety).toBe("- Mia: no peanuts\n- Household: no molluscs")
 	})
 
 	test("running it again adds nothing; a new pick adds one line", async () => {
