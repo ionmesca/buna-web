@@ -2,7 +2,7 @@
 // then gets the desktop frame (sidebar, main column, Ask panel) or the phone frame (large titles,
 // floating tab capsule with the detached +, Ask sheet). The one shortcut listener is installed here
 // while a signed-in page is up, and leaving a page closes the + sheet (native).
-import { useLocation, useRouter } from "@tanstack/react-router"
+import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
@@ -111,7 +111,12 @@ function useRouterHref() {
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useLocation({ select: (location) => location.pathname })
-	const place = placeOf(pathname)
+	// The frame follows the page on screen. The router's location moves the moment a navigation
+	// starts, while the page it leaves stays drawn until the next one is ready; framing by it would
+	// draw the leaving page again in the other layer (Cook inside the frame), and a page that writes
+	// its address on arrival would undo the navigation.
+	const drawn = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? pathname })
+	const place = placeOf(drawn)
 	const frame = useFrame()
 	const { SessionGate } = useShellSlots()
 	useRouterHref()
