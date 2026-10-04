@@ -197,12 +197,15 @@ export interface ScriptedReply {
  */
 export function scriptedTurns(
 	client: Parameters<typeof recordChatTurn>[0],
-	replies: ScriptedReply[],
+	replies: ScriptedReply[] | ((message: string) => ScriptedReply),
 ): ChatScript & { persisted: Array<Promise<unknown>> } {
-	const queue = [...replies]
+	const queue = Array.isArray(replies) ? [...replies] : []
 	const persisted: Array<Promise<unknown>> = []
 	const script = (request: { message: string; clientTurnId: string }) => {
-		const next = queue.shift() ?? { reply: "Done." }
+		const next =
+			typeof replies === "function"
+				? replies(request.message)
+				: (queue.shift() ?? { reply: "Done." })
 		const runId = `run_${request.clientTurnId}`
 		const half = Math.ceil(next.reply.length / 2)
 		const turn: FakeTurn = {
@@ -229,4 +232,41 @@ export function scriptedTurns(
 		])
 	}
 	return Object.assign(script, { persisted })
+}
+
+/**
+ * The demo build's model (VITE_FAKE_BACKEND=1), keyed on the message like the local lane's fake
+ * OpenAI: the list gets lemons, a plan gets Friday's lentil curry (with a heybuna.com link that
+ * opens the in-app Read page), anything else is told nothing changed.
+ */
+export function demoReply(message: string): ScriptedReply {
+	const asked = message.toLowerCase()
+	if (/shopping|list|buy/.test(asked))
+		return {
+			reply: "Lemons are on the list.",
+			changes: [
+				{
+					kind: "add_shopping_items",
+					operation: "add",
+					summary: "Added lemons",
+					shoppingItems: [{ name: "lemons", amount: 2 }],
+				},
+			],
+		}
+	if (/plan|dinner|cook|recipe/.test(asked))
+		return {
+			reply:
+				"Friday is [lentil curry](https://heybuna.com/recipes/lentil-curry). It's quick and uses what's in the pantry.",
+			changes: [
+				{
+					kind: "plan_slot",
+					operation: "add",
+					date: "2026-10-09",
+					mealType: "dinner",
+					recipeTitle: "Lentil curry",
+					status: "accepted",
+				},
+			],
+		}
+	return { reply: "This is the demo. Nothing was changed." }
 }

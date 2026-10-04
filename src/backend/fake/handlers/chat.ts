@@ -112,17 +112,25 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 			sessionId,
 		})
 	if (turn.reply === undefined) return null
-	for (const action of turn.appliedActions ?? []) {
-		const slotId = ctx.db.insert("mealSlots", { title: action.recipeTitle, date: action.date })
+	// Each applied change gets a real row under its run, so undo_run reverses it; a plan change
+	// carries the slot it wrote, as the backend's receipts do.
+	const appliedActions = (turn.appliedActions ?? []).map((action) => {
+		const slotId = ctx.db.insert("mealSlots", {
+			title: action.recipeTitle,
+			date: action.date,
+			mealType: action.mealType ?? "dinner",
+			status: "accepted",
+		})
 		recordChange(ctx, typeof action.runId === "string" ? action.runId : runId, slotId, {
 			deletedAt: at,
 		})
-	}
+		return action.kind === "plan_slot" && !action.slotId ? { ...action, slotId } : action
+	})
 	ctx.db.insert(MESSAGES, {
 		role: "assistant",
 		content: turn.reply,
 		reasoning: turn.reasoning,
-		appliedActions: turn.appliedActions ?? [],
+		appliedActions,
 		results: turn.results ?? [],
 		runId,
 		createdAt: at + 1,
