@@ -25,6 +25,7 @@ export const sessionActions = [
 ] as const
 
 export { linkAuth } from "./auth-link"
+export * as sessionRouting from "./route-guard"
 export { membershipFrom, ONBOARDING_ENTRY, SIGN_IN_PATH, safeNext } from "./rules"
 export { ClaimScreen } from "./ui/ClaimScreen"
 export { JoinScreen } from "./ui/JoinScreen"

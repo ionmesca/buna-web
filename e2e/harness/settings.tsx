@@ -56,7 +56,7 @@ createRoot(container).render(
 			</main>
 		) : (
 			<ShellSlotsProvider slots={slots}>
-				<RouterProvider router={router} />
+				<RouterProvider router={router} context={{ auth: world.runtime.auth }} />
 			</ShellSlotsProvider>
 		)}
 	</world.Providers>,
