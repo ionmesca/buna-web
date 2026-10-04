@@ -8,11 +8,13 @@ import { describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner, undoRun } from "@/actions"
-import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
+import { api, BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import {
 	createFakeBackend,
 	createScriptedChat,
 	type FakeBackend,
+	type FakeContext,
+	type FakeHandlers,
 	fakeDomainError,
 	sseTurn,
 } from "@/backend/fake"
@@ -26,6 +28,7 @@ import {
 	SAFE_DISHES,
 	seedCatalog,
 	seedFirstSession,
+	seedHouseholdRecipes,
 } from "../../../../fixtures/household/onboarding"
 import { onboardingTestHandlers } from "../../../../fixtures/household/onboarding-fakes"
 import { onboardingActions } from "../index"
@@ -57,8 +60,17 @@ function runtimeFor(fake: FakeBackend): BackendRuntime {
 	}
 }
 
+/** An import saved in the Library (S5's to fake for real): the three safe dishes become the
+ * household's own recipes. */
+const savedImport: FakeHandlers = {
+	"importJobs:saveImportedRecipe": (ctx: FakeContext) => {
+		seedHouseholdRecipes(ctx.db, SAFE_DISHES)
+		return { outcome: "saved" }
+	},
+}
+
 async function mount({ step, seed, draft }: Setup) {
-	const fake = createFakeBackend({ handlers: onboardingTestHandlers })
+	const fake = createFakeBackend({ handlers: { ...onboardingTestHandlers, ...savedImport } })
 	seedFirstSession(fake.db)
 	seed?.(fake)
 	const runtime = runtimeFor(fake)
@@ -149,6 +161,22 @@ describe("the first plan from the catalog", () => {
 })
 
 describe("an empty instance", () => {
+	test("Bring a few recipes stays up while recipes arrive; Plan my meals then offers them", async () => {
+		const { fake, screen } = await mount({
+			step: "cooking",
+			draft: { text: "Me and Sam" },
+		})
+		await screen.getByRole("button", { name: "Looks right" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+		// Saved elsewhere (the Library's review): the step must not swap itself out underneath.
+		await fake.client.mutation(api.importJobs.saveImportedRecipe, {} as never)
+		await expect.element(screen.getByRole("button", { name: "Plan my meals" })).toBeVisible()
+		expect(screen.getByText("Nothing here fits", { exact: false }).query()).toBeNull()
+		await screen.getByRole("button", { name: "Plan my meals" }).click()
+		const cards = screen.getByRole("list", { name: "Suggested dinners" })
+		await expect.element(cards.getByText("Baked potatoes")).toBeVisible()
+	})
+
 	test("asks for a few recipes; the web-search door shows only when the agent can search", async () => {
 		const first = await mount({ step: "plan", draft: { text: "Me", asked: true } })
 		await expect

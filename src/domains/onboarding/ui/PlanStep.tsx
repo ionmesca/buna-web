@@ -98,19 +98,25 @@ function PlanPrimary({
 	)
 }
 
+/** Why "Bring a few recipes" is up: nothing to plan from, or the person chose it after nothing
+ * fit. Once up it stays until they ask for the plan: a recipe saved meanwhile changes the move
+ * (bring becomes none_fit) and must not swap the screen out from under them. */
+type Bringing = null | "needed" | "chosen"
+
 export function PlanStep(props: PlanStepProps) {
 	const flow = useFirstPlan(props)
-	const [bringing, setBringing] = useState(false)
+	const [bringing, setBringing] = useState<Bringing>(null)
 	const [retrying, setRetrying] = useState<string | null>(null)
 	const { move, cards } = flow
 	const leftOut = props.leftOut
+	if (move?.kind === "bring" && bringing === null) setBringing("needed")
 	if (move?.kind === "bring" || bringing)
 		return (
 			<BringStep
 				{...props}
-				onBack={bringing ? () => setBringing(false) : props.onBack}
+				onBack={bringing === "chosen" ? () => setBringing(null) : props.onBack}
 				onRecipes={() => {
-					setBringing(false)
+					setBringing(null)
 					props.onAsked(false)
 				}}
 			/>
@@ -125,7 +131,11 @@ export function PlanStep(props: PlanStepProps) {
 			onSkip={props.onSkip}
 			skipping={props.skipping}
 			primary={
-				<PlanPrimary flow={flow} onPlanned={props.onPlanned} onBring={() => setBringing(true)} />
+				<PlanPrimary
+					flow={flow}
+					onPlanned={props.onPlanned}
+					onBring={() => setBringing("chosen")}
+				/>
 			}
 			secondary={
 				move?.kind === "none_fit" ? (
