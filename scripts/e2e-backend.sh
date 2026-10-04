@@ -227,19 +227,38 @@ pristine_admin_key() {
 	sed -nE 's/^CONVEX_SELF_HOSTED_ADMIN_KEY=(.+)$/\1/p' "$PRISTINE_ENVFILE"
 }
 
+# The seeded lane's $BACKEND_DIR/.env.local, around a pristine CLI call: `convex dev` rewrites it to
+# name the backend it just pushed to, which pristine-down then deletes. It is put back exactly as it
+# was (content, empty, or absent) after the call, and by on_exit if the script stops mid-call.
+ENVLOCAL="$BACKEND_DIR/.env.local"
+ENVLOCAL_SAVED="" # while a call is in flight: a copy of the file, or "absent"
+envlocal_save() {
+	if [[ -f "$ENVLOCAL" ]]; then
+		ENVLOCAL_SAVED="$(mktemp "$STATE/env.local.XXXXXX")"
+		cp -p "$ENVLOCAL" "$ENVLOCAL_SAVED"
+	else
+		ENVLOCAL_SAVED=absent
+	fi
+}
+envlocal_restore() {
+	case "$ENVLOCAL_SAVED" in
+	"") return 0 ;;
+	absent) rm -f "$ENVLOCAL" ;;
+	*) cp -p "$ENVLOCAL_SAVED" "$ENVLOCAL" && rm -f "$ENVLOCAL_SAVED" ;;
+	esac
+	ENVLOCAL_SAVED=""
+}
+
 # Convex CLI against the pristine backend. Every call re-checks the admin file, and every call but the
-# read-only `function-spec` first proves the CLI resolves that file to $PRISTINE_CLOUD. `dev` rewrites
-# $BACKEND_DIR/.env.local (the seeded lane's file), so it is saved and restored whatever happens.
+# read-only `function-spec` first proves the CLI resolves that file to $PRISTINE_CLOUD.
 pconvex() {
 	guard_check_args "$@"
 	pristine_check_envfile
 	[[ "${1:-}" == function-spec ]] || pristine_verify_target
-	local backup rc=0
-	backup="$(mktemp)"
-	cp "$BACKEND_DIR/.env.local" "$backup" 2>/dev/null || : >"$backup"
+	local rc=0
+	envlocal_save
 	(cd "$BACKEND_DIR" && env -u CONVEX_DEPLOYMENT -u CONVEX_AGENT_MODE bunx convex "$@" --env-file "$PRISTINE_ENVFILE") || rc=$?
-	if [[ -s "$backup" ]]; then cp "$backup" "$BACKEND_DIR/.env.local"; fi
-	rm -f "$backup"
+	envlocal_restore
 	return "$rc"
 }
 
@@ -258,9 +277,11 @@ pristine_down() {
 }
 
 # Set while a pristine backend this process started must not outlive it: a failed or interrupted
-# pristine-up, and the whole of `proof`. The EXIT trap below stops it and deletes its data.
+# pristine-up, and the whole of `proof`. The EXIT trap below stops it and deletes its data, after
+# putting back the seeded lane's .env.local if a CLI call was cut short.
 PRISTINE_TEARDOWN=""
 on_exit() {
+	envlocal_restore || echo "e2e-backend: could not restore $ENVLOCAL (copy kept in $STATE)" >&2
 	[[ -n "$PRISTINE_TEARDOWN" ]] || return 0
 	PRISTINE_TEARDOWN=""
 	(pristine_down) || echo "e2e-backend: could not stop the pristine backend; run: scripts/e2e-backend.sh pristine-down" >&2
