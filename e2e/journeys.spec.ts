@@ -1,8 +1,6 @@
-import { rmSync } from "node:fs"
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import globalSetup, { OWNER_STATE } from "./global-setup.ts"
 import { cookFixtures } from "./seed/cook.ts"
-import { type Session, signIn } from "./support/backend.ts"
+import { type Session, signIn, utcDate } from "./support/backend.ts"
 import { cleanupPlanningTurn, reportPlanningCleanupFailure } from "./support/planning-turn.ts"
 
 // INT journeys on the seeded lane: the paths a person takes ACROSS rooms, each package's screens
@@ -27,44 +25,28 @@ test.beforeAll(async () => {
 
 let planningTurn: { message: string; date: string; submitted: boolean } | undefined
 
-test.afterEach(async ({ page }, info) => {
+test.afterEach(async ({ page: _page }, info) => {
 	const turn = planningTurn
 	planningTurn = undefined
-	if (!turn?.submitted) return
-	try {
-		await cleanupPlanningTurn(session, {
-			...turn,
-			invalidate: () => rmSync(OWNER_STATE, { force: true }),
-			recover: async () => {
-				// Stop late writes by rebuilding the locked LOCAL lane, not just its meal row.
-				// Missing owner state blocks later contexts if recovery cannot finish.
-				info.setTimeout(12 * 60_000)
-				rmSync(OWNER_STATE, { force: true })
-				await page
-					.context()
-					.close()
-					.catch(() => {})
-				const previous = {
-					E2E_RESET: process.env.E2E_RESET,
-					E2E_SIGNED_OUT: process.env.E2E_SIGNED_OUT,
-				}
-				process.env.E2E_RESET = "1"
-				process.env.E2E_SIGNED_OUT = "0"
-				try {
-					await globalSetup(info.config)
-					session = await signIn("seeded")
-					return session
-				} finally {
-					for (const [key, value] of Object.entries(previous)) {
-						if (value === undefined) delete process.env[key]
-						else process.env[key] = value
-					}
-				}
-			},
-		})
-	} catch (error) {
-		await reportPlanningCleanupFailure(error, info)
+	if (!turn) return
+	const errors: unknown[] = []
+	if (turn.submitted) {
+		try {
+			await cleanupPlanningTurn(session, { message: turn.message })
+		} catch (error) {
+			errors.push(error)
+		}
 	}
+	try {
+		await clearLunch(turn.date)
+	} catch (error) {
+		errors.push(error)
+	}
+	if (errors.length)
+		await reportPlanningCleanupFailure(
+			errors.length === 1 ? errors[0] : new AggregateError(errors, "Planning cleanup failed"),
+			info,
+		)
 })
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700
@@ -141,8 +123,9 @@ type Slot = {
 }
 
 /**
- * Today's lunch is journey 1's (no seed or other spec plans one): removed before and after, since an
- * upsert never replaces an accepted lunch, and a cooked one is uncooked before it can go.
+ * Today's lunch is journey 1's; lunch at UTC today +30 is journey 3's. No seed or other
+ * spec/shot targets either address. Remove before and after, since an upsert never replaces
+ * an accepted lunch, and a cooked one is uncooked before it can go.
  */
 async function clearLunch(date: string) {
 	const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
@@ -275,9 +258,20 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 	page,
 }) => {
 	test.setTimeout(60_000)
-	const message = `Plan dinner for tomorrow (${suffix().trim()})`
-	const turn = { message, date: day(1), submitted: false }
+	// Other lunch targets are -1, 0, +1, +5, +6, +12 and +13; reserve +30 for this journey.
+	const date = utcDate(30)
+	const title = `Journey receipt lunch${suffix()}`
+	const message = `Plan lunch on ${date}. Recipe: ${title}`
+	const turn = { message, date, submitted: false }
 	planningTurn = turn
+	await clearLunch(date)
+	await session.mutation("recipes:create", {
+		title,
+		servings: 3,
+		times: { total: 15 },
+		ingredients: [{ raw: "1 radish" }],
+		steps: [{ text: "Slice the radish and serve." }],
+	})
 	page.on("request", (request) => {
 		if (request.url().endsWith("/agent/chat/stream") && request.postDataJSON()?.message === message)
 			turn.submitted = true
@@ -287,7 +281,7 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
 	const after = await ask(frame, message)
 	const receipt = after
-		.getByRole("button", { name: /dinner/i })
+		.getByRole("button", { name: /lunch/i })
 		.filter({ hasNotText: /^Undo/ })
 		.first()
 	// Admission and the fake model can take longer than the default five seconds.
@@ -306,13 +300,13 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 	const sheet = page.getByTestId("resolve-sheet")
 	await expect(sheet).toBeVisible()
 	const dish = (await sheet.getByRole("heading").first().textContent())?.trim() ?? ""
-	expect(dish).not.toBe("")
+	expect(dish).toBe(title)
 	const strip = page.getByLabel(/^Change: /)
 	await expect(strip).toBeAttached()
 	// The sheet is modal; once it closes, the Plan underneath reads the strip for that same meal.
 	await page.keyboard.press("Escape")
 	await expect(page).toHaveURL(/\/plan$/)
-	await expect(strip).toHaveAccessibleName(new RegExp(`dinner · ${literal(dish)}$`))
+	await expect(strip).toHaveAccessibleName(new RegExp(`lunch · ${literal(dish)}$`))
 	const rows = page.locator("[data-meal]").filter({ hasText: dish })
 	const planned = await rows.count()
 	expect(planned).toBeGreaterThan(0)

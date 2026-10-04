@@ -5,12 +5,10 @@ import {
 	type PlanningSession,
 	reportPlanningCleanupFailure,
 } from "../../e2e/support/planning-turn.ts"
-import { seedHousehold } from "../../fixtures/household"
-import { seedPlan } from "../../fixtures/household/plan"
 import { createFakeBackend, fakeHandlers } from "../../src/backend/fake"
 
-const MESSAGE = "Plan dinner for tomorrow (cleanup-test)"
-const DATE = "2026-10-05"
+const MESSAGE = "Plan lunch on 2026-11-03. Recipe: Journey receipt lunch"
+const DATE = "2026-11-03"
 
 async function world(executionState = "settled") {
 	const fake = createFakeBackend({
@@ -21,7 +19,6 @@ async function world(executionState = "settled") {
 			}),
 		},
 	})
-	const plan = seedPlan(fake.db, seedHousehold(fake.db), "2026-10-04")
 	const session: PlanningSession = {
 		query: <T>(path: string, args: unknown = {}) =>
 			fake.client.query(
@@ -34,130 +31,32 @@ async function world(executionState = "settled") {
 				args as Record<string, unknown>,
 			) as Promise<T>,
 	}
-	const replace = () =>
-		session.mutation("mealSlots:replaceSlot", {
-			slotId: plan.slots.tomorrowDinner,
-			slot: { date: DATE, mealType: "dinner", recipeId: plan.recipes.tofu, status: "accepted" },
-			changeRunId: "planning-test",
-		})
-	return { fake, session, replace }
-}
-
-async function suggestion(session: PlanningSession) {
-	const calendar = await session.query<{
-		slots: Array<{ status: string; recipe: { title: string } }>
-	}>("mealSlots:listUpcomingCalendar", { from: DATE, to: DATE })
-	return calendar.slots.map((slot) => ({ title: slot.recipe.title, status: slot.status }))
-}
-
-test.each(["queued", "running", "failed"])(
-	"a %s turn rebuilds the seed before reporting failure",
-	async (state) => {
-		let active = await world(state)
-		const stale = active
-		await stale.replace()
-		const cleanup = cleanupPlanningTurn(stale.session, {
-			message: MESSAGE,
-			date: DATE,
-			timeoutMs: 10,
-			recover: async () => {
-				active = await world()
-				return active.session
-			},
-		})
-		await expect(cleanup).rejects.toThrow()
-		// A late write in the old backend cannot reach the rebuilt lane.
-		await stale.replace()
-		expect(await suggestion(active.session)).toEqual([
-			{ title: "Miso glazed salmon", status: "proposed" },
-		])
-	},
-)
-
-test.each(["query", "undo"])(
-	"a rejected %s still restores the seed and reports cleanup failure",
-	async (fault) => {
-		let active = await world()
-		await active.replace()
-		const failure = new Error(`${fault} failed`)
-		if (fault === "query") active.fake.failQuery("agent/chat:listMessages", failure)
-		else active.fake.failNext("changeLog:undoRunPublic", failure)
-		await expect(
-			cleanupPlanningTurn(active.session, {
-				message: MESSAGE,
-				date: DATE,
-				timeoutMs: 10,
-				recover: async () => {
-					active = await world()
-					return active.session
-				},
-			}),
-		).rejects.toThrow()
-		expect(await suggestion(active.session)).toEqual([
-			{ title: "Miso glazed salmon", status: "proposed" },
-		])
-	},
-)
-
-test("settled turns undo only their own write and restore the suggestion", async () => {
-	const active = await world()
-	await active.replace()
-	await cleanupPlanningTurn(active.session, {
-		message: MESSAGE,
-		date: DATE,
-		recover: async () => {
-			throw new Error("Unexpected lane rebuild")
-		},
+	await session.mutation("mealSlots:replaceSlot", {
+		slot: { date: DATE, mealType: "lunch", title: "Journey receipt lunch", status: "accepted" },
+		changeRunId: "planning-test",
 	})
-	expect(await suggestion(active.session)).toEqual([
-		{ title: "Miso glazed salmon", status: "proposed" },
-	])
-})
+	return { fake, session }
+}
 
-test("a hanging Undo is bounded and rebuilds the seed", async () => {
-	let active = await world()
-	await active.replace()
-	const hanging: PlanningSession = {
-		query: active.session.query,
-		mutation: () => new Promise(() => {}),
-	}
+async function lunch(session: PlanningSession) {
+	return session.query<{ slots: unknown[] }>("mealSlots:listUpcomingCalendar", {
+		from: DATE,
+		to: DATE,
+	})
+}
+
+test.each(["queued", "running"])("a %s timeout still attempts Undo", async (state) => {
+	const active = await world(state)
 	await expect(
-		cleanupPlanningTurn(hanging, {
-			message: MESSAGE,
-			date: DATE,
-			timeoutMs: 10,
-			recover: async () => {
-				active = await world()
-				return active.session
-			},
-		}),
+		cleanupPlanningTurn(active.session, { message: MESSAGE, timeoutMs: 10 }),
 	).rejects.toThrow()
-	expect(await suggestion(active.session)).toEqual([
-		{ title: "Miso glazed salmon", status: "proposed" },
-	])
+	expect((await lunch(active.session)).slots).toEqual([])
 })
 
-test("failed recovery blocks the lane and retains both cleanup and recovery errors", async () => {
-	const active = await world()
-	const queryError = new Error("query failed")
-	const recoveryError = new Error("rebuild failed")
-	active.fake.failQuery("agent/chat:listMessages", queryError)
-	let lane = "ready"
-	const failure = await cleanupPlanningTurn(active.session, {
-		message: MESSAGE,
-		date: DATE,
-		timeoutMs: 10,
-		recover: async () => {
-			throw recoveryError
-		},
-		invalidate: () => {
-			lane = "blocked"
-		},
-	}).catch((error) => error)
-	expect(lane).toBe("blocked")
-	expect(failure).toBeInstanceOf(AggregateError)
-	expect(failure.errors).toContain(queryError)
-	expect(failure.errors).toContain(recoveryError)
+test.each(["settled", "failed"])("a %s turn undoes its own isolated lunch", async (state) => {
+	const active = await world(state)
+	await cleanupPlanningTurn(active.session, { message: MESSAGE })
+	expect((await lunch(active.session)).slots).toEqual([])
 })
 
 test.each(["query rejection", "settlement timeout", "Undo rejection"])(
