@@ -11,6 +11,7 @@ import {
 	inviteTokenInput,
 	memberInput,
 	noInput,
+	openSectionInput,
 	revokeTokenInput,
 } from "./inputs"
 
@@ -202,3 +203,17 @@ export const deleteAccount = withConfirmCopy(
 		tone: "destructive",
 	}),
 )
+
+export const openSettingsSection = defineAction({
+	name: "open_settings_section",
+	title: "Open a settings section",
+	description:
+		"Use when the person wants one part of Settings: theme and units, keyboard, their account, household members and invites, cooking preferences, connected apps, or this Buna's setup, keys and email.",
+	phase: "orient",
+	input: openSectionInput,
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	load: () => import("../handlers/open-section"),
+})

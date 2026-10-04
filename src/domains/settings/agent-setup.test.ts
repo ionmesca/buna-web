@@ -1,0 +1,64 @@
+import { describe, expect, test } from "vitest"
+import { AGENT_CLIENTS, agentSetupPrompt, clientSetup, maskToken } from "./agent-setup"
+
+const URL = "https://api.example.org/mcp"
+
+describe("the paste-first prompt", () => {
+	test("names the server, the address and the commands, and asks for no secret", () => {
+		const prompt = agentSetupPrompt(URL)
+		expect(prompt).toContain(`URL: ${URL}`)
+		expect(prompt).toContain(`claude mcp add --transport http --scope user buna ${URL}`)
+		expect(prompt).toContain(`codex mcp add buna --url ${URL}`)
+		expect(prompt).toContain("No token or secret is needed here.")
+		expect(prompt).not.toMatch(/—|!/)
+	})
+})
+
+describe("each assistant's card", () => {
+	test("five assistants, in native order", () => {
+		expect(AGENT_CLIENTS.map((client) => client.title)).toEqual([
+			"ChatGPT",
+			"Claude",
+			"Claude Code",
+			"Codex",
+			"Cursor",
+		])
+	})
+
+	test("Claude Code installs for the user, so Buna is there in every folder", () => {
+		expect(clientSetup("claudeCode", URL)).toMatchObject({
+			kind: "commands",
+			text: `claude mcp add --transport http --scope user buna ${URL}`,
+			note: "Inside Claude Code, run /mcp, choose buna, then Authenticate.",
+		})
+	})
+
+	test("Codex adds then logs in", () => {
+		expect(clientSetup("codex", URL)).toMatchObject({
+			kind: "commands",
+			text: `codex mcp add buna --url ${URL}\ncodex mcp login buna`,
+		})
+	})
+
+	test("Cursor's link carries the address as base64 config", () => {
+		const card = clientSetup("cursor", URL)
+		if (card.kind !== "handoff") throw new Error("cursor is a handoff")
+		const config = new URLSearchParams(card.copies.split("?")[1]).get("config") ?? ""
+		expect(
+			card.copies.startsWith("cursor://anysphere.cursor-deeplink/mcp/install?name=buna&"),
+		).toBe(true)
+		expect(JSON.parse(atob(config))).toEqual({ url: URL })
+		expect(card.address).toBe(URL)
+	})
+
+	test("ChatGPT is steps and the address", () => {
+		expect(clientSetup("chatgpt", URL)).toMatchObject({ kind: "steps", address: URL })
+	})
+})
+
+describe("a created token on screen", () => {
+	test("shows its start and end only", () => {
+		expect(maskToken("buna_live_abcdefghijklmnop1234")).toBe("buna_l••••••••1234")
+		expect(maskToken("short")).toBe("••••••••")
+	})
+})

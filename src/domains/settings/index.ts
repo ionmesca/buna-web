@@ -8,6 +8,7 @@
  * them up front; reads, handlers and screens load with the room (scripts/check-dist.ts).
  * Owner: S10. Words: CONTEXT.md.
  */
+import { lazy } from "react"
 import {
 	acceptInviteOffer,
 	createToken,
@@ -15,6 +16,7 @@ import {
 	exportData,
 	inviteMember,
 	leaveHousehold,
+	openSettingsSection,
 	removeMember,
 	revokeInvite,
 	revokeToken,
@@ -22,6 +24,15 @@ import {
 } from "./actions"
 
 export type { ConfirmCopy } from "./actions/confirm-copy"
+export {
+	type DevicePreferences,
+	isSettingsSection,
+	type SettingsSection,
+	settingsSectionTitle,
+} from "./actions/sections"
+
+/** The Settings screen, loaded with the room on first visit. Route files wrap it in the frame. */
+export const SettingsScreen = lazy(() => import("./ui/SettingsScreen"))
 
 /** Every Settings action, for the catalogue (src/app/catalog.ts). */
 export const settingsActions = [
@@ -35,4 +46,5 @@ export const settingsActions = [
 	revokeToken,
 	exportData,
 	deleteAccount,
+	openSettingsSection,
 ] as const

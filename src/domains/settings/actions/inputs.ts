@@ -1,6 +1,7 @@
 // Settings action inputs (Zod, strict). Kept apart from actions.ts so a handler can import its input
 // type without importing the metadata that lazy-loads it.
 import { z } from "zod"
+import { SETTINGS_SECTIONS } from "./sections"
 
 const id = (what: string) => z.string().min(1).describe(what)
 
@@ -35,5 +36,15 @@ export const revokeTokenInput = z
 export const deleteAccountInput = z
 	.object({
 		confirmation: z.literal("DELETE").describe("The word DELETE, typed by the person."),
+	})
+	.strict()
+
+export const openSectionInput = z
+	.object({
+		section: z
+			.enum(SETTINGS_SECTIONS)
+			.describe(
+				"Which part: general, keyboard, account, household, preferences, connected-apps; setup, keys or email for the owner only.",
+			),
 	})
 	.strict()

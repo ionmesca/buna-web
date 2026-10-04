@@ -1,7 +1,7 @@
 // Settings reads: the signed-in person, the household's members and invites, offers waiting for
 // this person, connected-app tokens, the household's cooking preferences as stored (unset stays
 // unset: native "settings reports, never invents"), and whether billing may show at all.
-import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { api, type Loadable, querySpec, runtimeConfig, useBackendQuery } from "@/backend"
 import {
 	householdDocSchema,
 	inviteOffersSchema,
@@ -9,7 +9,7 @@ import {
 	membersSchema,
 } from "@/backend/schemas/household"
 import { connectedTokensSchema, currentUserSchema } from "@/backend/schemas/settings"
-import { billingVisible } from "./rules"
+import { billingVisible, mcpAddress } from "./rules"
 
 export type { InviteOfferRow, InviteRow, MemberRow } from "@/backend/schemas/household"
 export type { ConnectedToken, CurrentUser } from "@/backend/schemas/settings"
@@ -92,4 +92,10 @@ const billingSpec = querySpec(api.billing.getStatus, {}, (raw) => billingVisible
 /** Whether any billing UI may show (never on a self-hosted install). */
 export function useBillingVisible(): Loadable<boolean> {
 	return useBackendQuery(billingSpec)
+}
+
+/** Where agents connect: this backend's `/mcp` (a placeholder on the fake backend). */
+export function useMcpAddress(): string {
+	const config = runtimeConfig()
+	return mcpAddress(config.status === "ready" ? config.convexSiteUrl : "https://api.example.org")
 }
