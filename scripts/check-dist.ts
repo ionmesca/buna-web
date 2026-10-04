@@ -14,7 +14,7 @@ import { repoRoot, report, type SourceFile, type Violation } from "./lib/repo.ts
 
 const TEST_HOOKS = ["__buna", "VITE_E2E", "VITE_FAKE_BACKEND"]
 const NOT_SHIPPED =
-	/(^|\/)(src\/backend\/fake|fixtures|e2e|tests)\/|\.(test|browser\.test|stories)\.tsx?$/
+	/(^|\/)(src\/backend\/fake|fixtures|e2e|tests)\/|(^|\/)src\/actions\/test-hook\.ts$|\.(test|browser\.test|stories)\.tsx?$/
 export const LAZY_ROOMS = ["cook", "chat", "voice", "settings", "onboarding"] as const
 const LAZY_ROOM_SOURCE = new RegExp(`(^|/)src/domains/(${LAZY_ROOMS.join("|")})/(.+)$`)
 /** What a lazy room may put in the first chunk: its interface and its action metadata (PLAN 1.8). */
