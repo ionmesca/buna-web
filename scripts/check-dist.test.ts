@@ -199,6 +199,20 @@ describe("check-dist", () => {
 		expect(violation?.message).toContain("assets/index.js")
 	})
 
+	test("a dynamic import never modulepreloads its own chunk, so a failed one can be fetched again", () => {
+		// What Vite emits: the files list once per chunk, then each import with its preload indexes.
+		const loader = (deps: number[]) =>
+			`const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/Sheet-a1.js","assets/framework-b2.js"])))=>i.map(i=>d[i]);` +
+			`const Sheet=()=>x(()=>import(\`./Sheet-a1.js\`),__vite__mapDeps([${deps.join(",")}]))`
+		const build = (deps: number[]) => [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../src/main.tsx"], loader(deps)),
+			...chunk("assets/Sheet-a1.js", ["../../src/shell/Sheet.tsx"]),
+		]
+		expect(rules(build([1]))).toEqual([])
+		expect(rules(build([0, 1]))).toEqual(["dynamic-import-preloads-itself dist/assets/index.js"])
+	})
+
 	test("the shipped budget is 220 KB", () => {
 		expect(INITIAL_JS_BUDGET).toBe(220 * 1024)
 	})

@@ -10,6 +10,8 @@
 //     catalogue imports eagerly. Screens (ui/), handlers/ and engines load with the room.
 //   - the first load (entry + modulepreloads, gzip -9) fits INITIAL_JS_BUDGET (PLAN INT); over it,
 //     the report names the largest chunks and packages (docs/decisions/2026-10-04-int-bundle.md)
+//   - no dynamic import modulepreloads its own chunk (vite.config.ts): a module fetch that failed
+//     through a preload link stays failed for the page's life, and import() can ask again
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join, relative } from "node:path"
 import { gzipSync } from "node:zlib"
@@ -75,6 +77,12 @@ export function findDistViolations(
 					"the map embeds source text; keep sourcemapExcludeSources on.",
 				)
 		}
+		if (file.path.endsWith(".js"))
+			for (const chunk of selfPreloads(file.text))
+				flag(
+					"dynamic-import-preloads-itself",
+					`import() of ${chunk} also preloads it; keep build.modulePreload.resolveDependencies.`,
+				)
 		if (/\.(js|html|map)$/.test(file.path))
 			for (const hook of TEST_HOOKS)
 				if (file.text.includes(hook))
@@ -106,6 +114,18 @@ export function findDistViolations(
 			message: `first load ${kb(load.gzipBytes)} gzip, over the ${kb(options.initialJsBudget)} budget. ${describeLoad(load)}`,
 		})
 	return violations
+}
+
+/** The chunks this chunk imports dynamically and also lists in that import's preloads (Vite's
+ *  `__vite__mapDeps`: one files list per chunk, then each import's indexes into it). */
+function selfPreloads(code: string): string[] {
+	const list = code.match(/m\.f=(\[[^\]]*\])/)?.[1]
+	if (!list) return []
+	const files = JSON.parse(list) as string[]
+	return [...code.matchAll(/import\((["'`])\.\/([^"'`]+\.js)\1\),__vite__mapDeps\(\[([\d,]*)\]\)/g)]
+		.map(([, , file = "", deps = ""]) => ({ file: `assets/${file}`, deps: deps.split(",") }))
+		.filter(({ file, deps }) => deps.some((i) => files[Number(i)] === file))
+		.map(({ file }) => file)
 }
 
 /** The entry script and every modulepreload in index.html: what a first visit downloads up front. */
