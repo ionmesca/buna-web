@@ -33,6 +33,22 @@ function moodOf(phase: VoicePhase): GlowMood {
 	return "live"
 }
 
+/** The ✕ in its ring (native x-circle): ends the call. */
+function EndButton({ onEnd }: { onEnd(): void }) {
+	return (
+		<button
+			type="button"
+			aria-label="End voice session"
+			onClick={onEnd}
+			className="grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome)"
+		>
+			<span className="grid size-7 place-items-center rounded-full border-2 border-current">
+				<Icon name="close" size="xs" />
+			</span>
+		</button>
+	)
+}
+
 export interface VoicePillViewProps {
 	phase: VoicePhase
 	/** Mute shows only while the connection is live. */
@@ -118,16 +134,7 @@ export function VoicePillView(props: VoicePillViewProps) {
 					onClick={props.onToggleMute}
 				/>
 			) : null}
-			<button
-				type="button"
-				aria-label="End voice session"
-				onClick={props.onEnd}
-				className="grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale-chrome)"
-			>
-				<span className="grid size-7 place-items-center rounded-full border-2 border-current">
-					<Icon name="close" size="xs" />
-				</span>
-			</button>
+			<EndButton onEnd={props.onEnd} />
 		</div>
 	)
 }
