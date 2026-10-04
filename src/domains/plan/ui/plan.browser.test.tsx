@@ -473,3 +473,32 @@ test("a skipped meal still ahead goes back to the plan, and never claims it was 
 		.element(page.getByRole("link", { name: /^Charred broccoli grain bowl, .*Planned$/ }).first())
 		.toBeVisible()
 })
+
+for (const [width, height] of [
+	[390, 844],
+	[1440, 900],
+] as const)
+	test(`typing in Add a meal never moves the field, whatever the results (${width} px)`, async () => {
+		await page.viewport(width, height)
+		await mount({ sheet: "add-meal" })
+		const sheet = page.getByTestId("add-meal-sheet")
+		await expect.element(sheet.getByText("From your library")).toBeVisible()
+		const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
+		// Read once the sheet has finished rising.
+		const settledTop = async () => {
+			let last = Number.NaN
+			await expect
+				.poll(() => {
+					const now = field.element().getBoundingClientRect().top
+					const still = now === last
+					last = now
+					return still
+				})
+				.toBe(true)
+			return last
+		}
+		const before = await settledTop()
+		await field.fill("zzzz")
+		await expect.element(sheet.getByText("A quick meal, no recipe needed")).toBeVisible()
+		expect(await settledTop()).toBe(before)
+	})
