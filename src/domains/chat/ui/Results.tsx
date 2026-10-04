@@ -7,6 +7,7 @@ import { linkFor, useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { resultDetail } from "../card-detail"
 import type { ChatResult } from "../rules"
 import { useOpenInApp } from "./ChatLink"
 import { ENTER } from "./motion"
@@ -63,7 +64,7 @@ export function ResultCard({
 	const open = useOpenInApp()
 	const [accepting, setAccepting] = useState(false)
 	const eyebrow = eyebrowOf(result)
-	const detail = [result.subtitle, result.reason].filter(Boolean).join(" · ")
+	const detail = resultDetail(result)
 	const body = (
 		<>
 			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" dish={result.title} />

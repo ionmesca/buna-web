@@ -1,5 +1,6 @@
 // Change and result decoding, and per-run grouping (agent-result-card.md › Grouping and Undo).
 import { describe, expect, test } from "vitest"
+import { resultDetail } from "./card-detail"
 import { changeFromWire, groupChanges, resultFromWire } from "./rules"
 
 describe("a change from the wire", () => {
@@ -135,4 +136,17 @@ describe("a result card from the wire", () => {
 			state: "proposed",
 		})
 	})
+})
+
+test("a card's detail line: the backend's words, a day on the wire as a weekday, the meal when none", () => {
+	expect(
+		resultDetail({ subtitle: "Dinner · 2026-10-04 · A grounded place to start tonight" }, "en-GB"),
+	).toBe("Dinner · Sun · A grounded place to start tonight")
+	expect(resultDetail({ mealType: "dinner", date: "2026-10-09", reason: "Quick" }, "en-GB")).toBe(
+		"Dinner Fri · Quick",
+	)
+	expect(resultDetail({ subtitle: "Order 2026-13-40" }, "en-GB"), "not a day").toBe(
+		"Order 2026-13-40",
+	)
+	expect(resultDetail({}, "en-GB")).toBe("")
 })
