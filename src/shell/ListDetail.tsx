@@ -6,7 +6,12 @@ import { cn } from "@/design-system/cn"
 
 export function ListDetail({ detail, children }: { detail?: ReactNode; children: ReactNode }) {
 	return (
-		<div className="@min-[1000px]/main:grid @min-[1000px]/main:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+		<div
+			className={cn(
+				detail &&
+					"@min-[1000px]/main:grid @min-[1000px]/main:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]",
+			)}
+		>
 			<div className={cn("min-w-0", detail ? "@max-[999px]/main:hidden" : undefined)}>
 				{children}
 			</div>

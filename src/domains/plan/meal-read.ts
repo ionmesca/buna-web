@@ -1,11 +1,12 @@
 // One meal, read for the Read page that opens from it (S6's ReadPage takes it as `plan`), so the page
-// offers the meal's verbs in the meal's words. There is no by-id read: the calendar is read from two
-// weeks back to the end of the horizon, the window remove_slot finds a meal in (handlers/read-day.ts),
-// and the meal is picked by slot and dish.
+// offers the meal's verbs in the meal's words. There is no by-id read: the calendar is read from as
+// far back as History shows to the end of the horizon (every meal Plan can link from), and the meal
+// is picked by slot and dish.
 import { useMemo } from "react"
 import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import type { ReadPlan } from "@/domains/recipe"
+import { HISTORY_DAYS } from "./data"
 import { addDays, type Day } from "./days"
 import { HORIZON } from "./machine"
 import { type PlanMeal, rowsFromSlot, subtitleOf } from "./rows"
@@ -19,7 +20,7 @@ export interface MealAddress {
 function mealWindowSpec(today: Day) {
 	return querySpec(
 		api.mealSlots.listUpcomingCalendar,
-		{ from: addDays(today, -14), to: addDays(today, HORIZON.max) },
+		{ from: addDays(today, -HISTORY_DAYS), to: addDays(today, HORIZON.max) },
 		(raw) => upcomingCalendarSchema.parse(raw).slots.flatMap(rowsFromSlot),
 	)
 }

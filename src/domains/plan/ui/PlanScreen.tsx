@@ -62,8 +62,9 @@ function useScreenHost(
 			// Beside the list, the meal's sheet (if open) gives way to its recipe in one step.
 			openRecipe: (row) => {
 				const href = recipeHref(row)
-				if (readBeside) onSearch({ read: mealParam(row), meal: undefined })
-				else if (href) navigate(href)
+				if (!href) return
+				if (readBeside) onSearch({ read: mealParam(row), meal: undefined, servings: undefined })
+				else navigate(href)
 			},
 			reading: search.read,
 			openSwap: (row) => setSwapKey(row.key),

@@ -6,9 +6,9 @@ import { useFrame } from "@/shell/frame"
 import { ListDetail } from "@/shell/ListDetail"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// /plan?tab=history&view=grid&filter=&meal=<slotId>[:<dishId>]&read=<slotId>[:<dishId>]
+// /plan?tab=history&view=grid&filter=&meal=<slotId>[:<dishId>]&read=<slotId>[:<dishId>]&servings=
 // &sheet=add-meal&date=&slot= (S3). On desktop a meal's recipe reads beside the list (`read`, S6's
-// Read pane); on a phone it opens its own page.
+// Read pane, and its serves stepper); a phone opens it as its own page and leaves `read` unread.
 export const Route = createFileRoute("/plan")({
 	validateSearch: planSearchSchema,
 	component: PlanRoute,
@@ -32,16 +32,20 @@ function PlanRoute() {
 	)
 	const go = useCallback((to: string) => router.history.push(to), [router])
 	const askAgent = useCallback(() => void ask.run({ open: true }), [ask.run])
-	const closeRead = useCallback(() => onSearch({ read: undefined }), [onSearch])
-	const [slotId, dishId] = search.read?.split(":") ?? []
+	const closeRead = useCallback(
+		() => onSearch({ read: undefined, servings: undefined }),
+		[onSearch],
+	)
+	// The pane is a desktop place; a phone opens a meal's recipe as its own page.
+	const [slotId, dishId] = (desktop && search.read?.split(":")) || []
 	const read = slotId ? (
 		<MealRead
 			key={search.read}
-			slotId={slotId}
-			dishId={dishId}
+			{...{ slotId, dishId }}
 			layout="pane"
 			onClose={closeRead}
-			back={desktop ? undefined : { label: "Plan", href: "/plan", go: closeRead }}
+			servings={search.servings}
+			onServingsChange={(next) => onSearch({ servings: String(next) })}
 		/>
 	) : undefined
 	return (

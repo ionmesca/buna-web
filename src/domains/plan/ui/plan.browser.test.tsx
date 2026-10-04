@@ -62,9 +62,12 @@ async function mount(
 	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
 	{
 		readBeside = false,
+		pageRecipe,
 		world,
 	}: {
 		readBeside?: boolean
+		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
+		pageRecipe?: (plan: SeededPlan) => string
 		/** More of the household's world before the Plan mounts. */
 		world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void
 	} = {},
@@ -135,6 +138,7 @@ async function mount(
 						key={current.read}
 						slotId={slotId}
 						dishId={dishId}
+						recipe={pageRecipe?.(plan)}
 						layout="pane"
 						onClose={() => onSearch({ read: undefined })}
 					/>
@@ -348,7 +352,30 @@ test("beside the list, a meal's recipe reads in the pane with the meal's verbs, 
 	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
 	await userEvent.keyboard("{Escape}")
+	// Swap is a choice: the agent's alternatives open, nothing is swapped yet.
+	await pane.getByRole("button", { name: "Swap this meal" }).click()
+	await expect.element(page.getByTestId("swap-drawer")).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByTestId("swap-drawer")).not.toBeInTheDocument()
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Lentil and squash soup" }))
+		.toBeVisible()
 	await pane.getByRole("button", { name: "Close" }).click()
 	await expect.element(pane).not.toBeInTheDocument()
 	await expect.element(soup).not.toHaveAttribute("aria-current")
+})
+
+test("a page link whose meal now holds another recipe offers none of the meal's verbs", async () => {
+	await page.viewport(1440, 900)
+	// The link names the salmon, but tonight's dinner (the link's meal) holds the soup.
+	await mount((plan) => ({ read: plan.slots.todayDinner }), {
+		pageRecipe: (plan) => plan.recipes.salmon,
+	})
+	const pane = page.getByRole("article")
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Miso glazed salmon" }))
+		.toBeVisible()
+	await expect.element(pane.getByRole("button", { name: "Mark as cooked" })).not.toBeInTheDocument()
+	await expect.element(pane.getByRole("button", { name: "Swap this meal" })).not.toBeInTheDocument()
+	await expect.element(pane.getByText("Dinner", { exact: true })).not.toBeInTheDocument()
 })
