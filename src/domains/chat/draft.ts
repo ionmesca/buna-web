@@ -12,10 +12,10 @@ export interface ChatDraft {
 	clear(): void
 	subscribe(listener: () => void): () => void
 	/**
-	 * Follows Chat to `next`: the text becomes `next`'s stored draft. Words typed before the page
-	 * knew who was here stay, and are kept for `next`.
+	 * Follows Chat to `next`: the text becomes `next`'s stored draft. `carried`: the same person
+	 * just learned where they are, so words typed before then stay, and are kept for `next`.
 	 */
-	rescope(next: ChatScope): void
+	rescope(next: ChatScope, carried: boolean): void
 }
 
 /** Where a draft keeps its text between page loads; absent keeps it in memory only. */
@@ -60,10 +60,9 @@ export function createChatDraft(storage?: DraftStorage, at?: ChatScope): ChatDra
 		get: () => text,
 		set: write,
 		clear: () => write(""),
-		rescope(next) {
-			const unknown = scope === undefined
+		rescope(next, carried) {
 			scope = next
-			if (unknown && next && text) keep()
+			if (carried && text) keep()
 			else text = read()
 			notify()
 		},

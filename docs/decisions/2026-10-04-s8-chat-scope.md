@@ -15,10 +15,14 @@
     `useHousehold()` and moves Chat to the new scope when either changes. A sign-out unmounts the
     gate's children before they see it, so the keeper also leaves a listener on the auth port for
     the page: the moment the signed-in person changes or signs out, Chat drops everything.
+  - Chat follows the person before it knows their household (`holder` in `status.ts`): what it
+    holds while no household is known is that person's. A sign-out or another person drops it
+    whether or not a household was ever confirmed (release review 2: on a restored session whose
+    household lookup was pending or failing, the next person inherited the draft and live turns).
   - On a scope change the bound store lets go of every stream (its send answers `cancelled`,
-    quietly) and starts empty, the draft becomes the new scope's, and receipts are forgotten.
-    Learning the scope the first time on a page takes nothing away: words typed before it was
-    known stay, and are kept for that person.
+    quietly) and starts empty, the draft becomes the new scope's, and receipts are forgotten. The
+    one exception is the same person learning where they are: words typed and turns started
+    before that stay, and are kept for them (the change is `carried` to every follower).
   - An answer that lands after Chat moved on touches nothing: a refused send does not put its
     words back, a call's words and words an Ask link seeds (`open_ask { draft }`) do not reach
     the next draft, a late Undo marks nothing and New chat

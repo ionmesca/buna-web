@@ -35,22 +35,26 @@ test("a draft is one person's in one household: a reload there brings it back, n
 	expect(createChatDraft(storage, { ...ana, household: "households_allotment" }).get()).toBe("")
 
 	const draft = createChatDraft(storage, ana)
-	draft.rescope({ ...ana, household: "households_allotment" })
+	draft.rescope({ ...ana, household: "households_allotment" }, false)
 	expect(draft.get()).toBe("")
 	draft.set("For the allotment")
-	draft.rescope(null)
+	draft.rescope(null, false)
 	expect(draft.get()).toBe("")
 	draft.set("Typed while signed out")
 	expect([...storage.store.values()]).not.toContain("Typed while signed out")
 })
 
-test("words typed before the page knows who is here stay, and are kept for that person", () => {
+test("words typed before the person's household is known stay, kept for them; anyone else's go", () => {
 	const storage = memoryStorage()
 	const draft = createChatDraft(storage)
 	draft.set("Quick question")
-	draft.rescope(ana)
+	draft.rescope(ana, true)
 	expect(draft.get()).toBe("Quick question")
 	expect(createChatDraft(storage, ana).get()).toBe("Quick question")
+	const next = createChatDraft(storage)
+	next.set("Someone else's question")
+	next.rescope({ ...ana, user: "users_chris" }, false)
+	expect(next.get()).toBe("")
 })
 
 test("a blocked storage keeps the draft in memory", () => {

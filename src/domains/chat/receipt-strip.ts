@@ -32,7 +32,9 @@ let following = false
 /** Hands a tapped receipt to its room, replacing any earlier one; null clears it. */
 export function openReceipt(receipt: OpenedReceipt | null): void {
 	if (!following) {
-		followChatScope(forgetReceipts)
+		followChatScope((_next, carried) => {
+			if (!carried) forgetReceipts()
+		})
 		following = true
 	}
 	opened = receipt
