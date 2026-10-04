@@ -12,6 +12,7 @@ import {
 	createLibraryApp,
 	type LibraryAppOptions,
 } from "../../../../fixtures/household/library-app"
+import { ImportSheet } from "./ImportSheet"
 import { LibraryScreen, type LibrarySearch } from "./LibraryScreen"
 import { RestOfLibrary } from "./RecipeGrid"
 
@@ -142,6 +143,38 @@ describe("Library", () => {
 			.toBeVisible()
 		await expect.element(told).toHaveValue("Buttered toast. 2 slices bread. Toast and butter.")
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("the sheet imports nothing until it knows its household, then imports there", async () => {
+		const app = createLibraryApp()
+		const { householdId, userIds } = app.household
+		// The moment before the backend answers whose household this is.
+		const membership = app.fake.db
+			.all("householdMembers")
+			.find((m) => m.userId === userIds.ana && m.householdId === householdId)
+		if (!membership) throw new Error("Ana is a member")
+		app.fake.db.delete(membership._id)
+		const screen = await render(
+			<app.Providers>
+				<ImportSheet open mode="text" onOpenChange={() => {}} />
+			</app.Providers>,
+		)
+		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		const importButton = screen.getByRole("button", { name: "Import", exact: true })
+		await expect.element(importButton).toBeDisabled()
+		app.fake.db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
+		await app.fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId })
+		await expect.element(importButton).toBeEnabled()
+		await importButton.click()
+		await expect
+			.poll(() =>
+				app.fake.db.all("importJobs").filter((job) => job.preExtractedText === "Toast. Butter it."),
+			)
+			.toHaveLength(1)
+		const job = app.fake.db
+			.all("importJobs")
+			.find((row) => row.preExtractedText === "Toast. Butter it.")
+		expect(job?.householdId).toBe(householdId)
 	})
 
 	test("many links: the ones refused stay in the sheet with why, the rest import", async () => {

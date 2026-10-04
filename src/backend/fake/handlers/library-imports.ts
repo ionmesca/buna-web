@@ -129,18 +129,23 @@ function reviewPayload(job: FakeDoc) {
 	}
 }
 
-function jobOf(ctx: FakeContext, jobId: unknown) {
+/** The job, if it belongs to the household the call named (else the default), as the backend checks. */
+function jobOf(ctx: FakeContext, jobId: unknown, householdId?: unknown) {
 	const job = ctx.db.get(String(jobId))
-	if (!job) throw fakeDomainError("not_found", "Import job not found")
+	const household = householdFor(ctx, householdId)
+	if (!job || (job.householdId !== undefined && job.householdId !== household))
+		throw fakeDomainError("not_found", "Import job not found")
 	return job
 }
+
+type JobArgs = { jobId: string; householdId?: string }
 
 function save(
 	ctx: FakeContext,
 	args: { jobId: string; householdId?: string; editedData: Record<string, unknown> },
 ) {
-	const job = jobOf(ctx, args.jobId)
-	const householdId = householdFor(ctx, args.householdId ?? job.householdId)
+	const job = jobOf(ctx, args.jobId, args.householdId)
+	const householdId = householdFor(ctx, args.householdId)
 	if (job.status === "saved" && job.recipeId) return { outcome: "saved", recipeId: job.recipeId }
 	if (job.status !== "review")
 		throw fakeDomainError("invalid_request", "Import job is not ready to save")
@@ -174,10 +179,12 @@ function save(
 }
 
 export const libraryImportHandlers: FakeHandlers = {
-	"importJobs:getVisibleJobs": (ctx: FakeContext) => {
+	"importJobs:getVisibleJobs": (ctx: FakeContext, args: { householdId?: string }) => {
 		const since = ctx.now() - WEEK_MS
+		const household = householdFor(ctx, args.householdId)
 		return ctx.db
 			.all("importJobs")
+			.filter((job) => job.householdId === undefined || job.householdId === household)
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||
@@ -185,18 +192,18 @@ export const libraryImportHandlers: FakeHandlers = {
 			)
 			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
 	},
-	"importJobs:getJob": (ctx: FakeContext, args: { jobId: string }) =>
-		reviewPayload(jobOf(ctx, args.jobId)),
+	"importJobs:getJob": (ctx: FakeContext, args: JobArgs) =>
+		reviewPayload(jobOf(ctx, args.jobId, args.householdId)),
 	"importJobs:createJob": startJob,
-	"importJobs:cancelJob": (ctx: FakeContext, args: { jobId: string }) => {
-		const job = jobOf(ctx, args.jobId)
+	"importJobs:cancelJob": (ctx: FakeContext, args: JobArgs) => {
+		const job = jobOf(ctx, args.jobId, args.householdId)
 		if (!ACTIVE.has(String(job.status)))
 			return { outcome: "already_terminal", jobId: job._id, status: job.status }
 		ctx.db.patch(job._id, { status: "cancelled", settledAt: ctx.now(), updatedAt: ctx.now() })
 		return { outcome: "cancelled", jobId: job._id }
 	},
-	"importJobs:retryJob": (ctx: FakeContext, args: { jobId: string }) => {
-		const job = jobOf(ctx, args.jobId)
+	"importJobs:retryJob": (ctx: FakeContext, args: JobArgs) => {
+		const job = jobOf(ctx, args.jobId, args.householdId)
 		if (job.status !== "failed")
 			throw fakeDomainError("invalid_request", "Only failed import jobs can be retried")
 		ctx.db.patch(job._id, {

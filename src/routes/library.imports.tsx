@@ -14,6 +14,8 @@ export const Route = createFileRoute("/library/imports")({
 function Imports() {
 	const { review } = Route.useSearch()
 	const navigate = Route.useNavigate()
+	// As on the Library: leaving an edited review asks first; the screen's own steps pass by.
+	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(review))
 	return (
 		<ScreenFrame
 			title="Imports"
@@ -21,7 +23,8 @@ function Imports() {
 		>
 			<libraryScreens.Imports
 				review={review}
-				onReview={(next) => void navigate({ search: { review: next } })}
+				leaveGuard={leaveGuard}
+				onReview={(next) => void navigate({ search: { review: next }, ignoreBlocker: true })}
 			/>
 		</ScreenFrame>
 	)

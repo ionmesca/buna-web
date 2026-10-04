@@ -1,7 +1,8 @@
 // The Library on the seeded lane (S5), reached only by deep links: a told recipe through review to
 // the Library under the person's title; a collection whose member is on the Library's last page; a
 // collection's whole life with Undo; a search that finds recipes past page one; an import stopped
-// while it pulls. Every name a spec makes carries a unique suffix.
+// while it pulls; Back from an edited review, on the Library and on Imports, asks first. Every name
+// a spec makes carries a unique suffix.
 import { expect, type Page, test } from "@playwright/test"
 import { LONG_SHELF, OLDEST_TITLE } from "./seed/library.ts"
 
@@ -47,8 +48,8 @@ test("a told recipe goes through review, the title is edited, and it lands in th
 	await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible()
 })
 
-test("Back from an edited review asks before it throws the edits away", async ({ page }) => {
-	const edited = `Edited toast ${suffix()}`
+/** A told recipe, imported and ready to review (its card is on the Library). */
+async function tellARecipe(page: Page) {
 	await openLibrary(page, "?sheet=import")
 	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
 	await page
@@ -57,21 +58,57 @@ test("Back from an edited review asks before it throws the edits away", async ({
 			"Recipe name: Toast. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.",
 		)
 	await page.getByRole("button", { name: "Import", exact: true }).click()
-	const card = page.getByRole("button", { name: /^Review\./ }).first()
-	await expect(card).toBeVisible({ timeout: 30_000 })
-	await card.click()
+	await expect(page.getByRole("button", { name: /^Review\./ }).first()).toBeVisible({
+		timeout: 30_000,
+	})
+}
+
+const back = (page: Page) => page.evaluate(() => history.back())
+
+test("Back from an edited review asks first, pressed twice too; Cancel stays, Discard goes", async ({
+	page,
+}) => {
+	const edited = `Edited toast ${suffix()}`
+	await tellARecipe(page)
+	await page
+		.getByRole("button", { name: /^Review\./ })
+		.first()
+		.click()
 	const title = page.getByLabel("Title")
 	await title.fill(edited)
 	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
-	await page.evaluate(() => history.back())
+	await back(page)
 	await expect(ask).toBeVisible()
+	// A second Back while the question is up stays put too, and leaves history whole.
+	await back(page)
+	await expect(page).toHaveURL(/review=/)
 	await ask.getByRole("button", { name: "Cancel" }).click()
 	await expect(title).toHaveValue(edited)
 	await expect(page).toHaveURL(/review=/)
-	await page.evaluate(() => history.back())
+	await back(page)
+	await expect(ask).toBeVisible()
 	await ask.getByRole("button", { name: "Discard edits" }).click()
 	await expect(page.getByRole("heading", { name: "Review recipe" })).toHaveCount(0)
 	await expect(page).not.toHaveURL(/review=/)
+	await expect(page).toHaveURL(/\/library$/)
+})
+
+test("Back from an edited review opened on Imports asks first too", async ({ page }) => {
+	await tellARecipe(page)
+	await page.goto("/library/imports")
+	await page
+		.getByRole("button", { name: /Review$/ })
+		.first()
+		.click()
+	const title = page.getByLabel("Title")
+	await title.fill(`Edited on Imports ${suffix()}`)
+	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	await back(page)
+	await expect(ask).toBeVisible()
+	await expect(page).toHaveURL(/\/library\/imports\?review=/)
+	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await expect(page.getByRole("heading", { name: "Review recipe" })).toHaveCount(0)
+	await expect(page).toHaveURL(/\/library\/imports$/)
 })
 
 test("a collection deep link shows a member from past the Library's first page", async ({

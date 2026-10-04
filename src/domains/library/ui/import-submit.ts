@@ -5,7 +5,7 @@
 import { type FormEvent, useState } from "react"
 import { useRunAction } from "@/actions"
 import { splitIntake } from "../browse"
-import { householdField, type OpenedHousehold } from "./opened-household"
+import type { OpenedHousehold } from "./opened-household"
 
 export type ImportMode = "link" | "many" | "text" | "caption"
 
@@ -36,14 +36,13 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 	const intake = splitIntake(value)
 	const told = mode === "text" || mode === "caption"
 	const empty = told ? !intake.text && intake.links.length === 0 : !value.trim()
-	const scope = householdField(household)
 
-	const submitLinks = async () => {
+	const submitLinks = async (householdId: string) => {
 		if (intake.links.length === 0) return setNotice({ kind: "invalid" })
 		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
 		const rejected: RejectedLink[] = []
 		for (const url of links) {
-			const result = await importRecipe.run({ url, ...scope })
+			const result = await importRecipe.run({ url, householdId })
 			if (!result.ok) {
 				if (mode === "link") return
 				rejected.push({ url, reason: result.message })
@@ -60,13 +59,16 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 
 	const submit = async (event: FormEvent) => {
 		event.preventDefault()
-		if (empty || importRecipe.pending) return
+		// Nothing leaves before the household is known: an unscoped import would follow whichever
+		// household is current at the moment it lands.
+		const householdId = household.id
+		if (empty || importRecipe.pending || !householdId) return
 		if (household.moved) return setNotice({ kind: "moved", to: household.moved.to })
-		if (!told) return submitLinks()
+		if (!told) return submitLinks(householdId)
 		const result = await importRecipe.run({
 			preExtractedText: value.trim(),
 			...(sourceUrl ? { url: sourceUrl } : {}),
-			...scope,
+			householdId,
 		})
 		if (result.ok) onDone()
 	}
@@ -77,6 +79,8 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		submit,
 		empty,
 		intake,
+		/** Import waits, disabled, until the sheet knows its household. */
+		ready: household.id !== undefined,
 		pending: importRecipe.pending,
 	}
 }

@@ -11,6 +11,7 @@ import type { ImportJob } from "../types"
 import { ReviewDialog } from "./ImportReview"
 import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
 import { ImportSheet } from "./ImportSheet"
+import type { LeaveGuard } from "./ReviewEditor"
 
 const GROUPS: Array<{ id: ImportGroup; title: string }> = [
 	{ id: "needs_you", title: "Needs you" },
@@ -21,6 +22,8 @@ const GROUPS: Array<{ id: ImportGroup; title: string }> = [
 export interface ImportsScreenProps {
 	/** The import under review (the route's `review`). */
 	review?: string
+	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
+	leaveGuard?: LeaveGuard
 	onReview(jobId: string | undefined): void
 }
 
@@ -62,7 +65,7 @@ function ImportGroups({
 	)
 }
 
-export function ImportsScreen({ review, onReview }: ImportsScreenProps) {
+export function ImportsScreen({ review, onReview, leaveGuard }: ImportsScreenProps) {
 	const imports = useImports()
 	const [open, setOpen] = useState<string | null>(null)
 	const [pasting, setPasting] = useState<string | null>(null)
@@ -113,7 +116,11 @@ export function ImportsScreen({ review, onReview }: ImportsScreenProps) {
 				sourceUrl={pasting || undefined}
 				onOpenChange={(next) => (next ? null : setPasting(null))}
 			/>
-			<ReviewDialog jobId={review ?? null} onClose={() => onReview(undefined)} />
+			<ReviewDialog
+				jobId={review ?? null}
+				onClose={() => onReview(undefined)}
+				leaveGuard={leaveGuard}
+			/>
 		</div>
 	)
 }

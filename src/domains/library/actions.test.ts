@@ -8,7 +8,7 @@ import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedLibrary, seedSecondHousehold } from "../../../fixtures/household/library"
 import { libraryActions } from "./index"
-import { readCollections, readImportJobs, readRecipePage } from "./reads"
+import { readCollections, readImportJobs, readImportReview, readRecipePage } from "./reads"
 
 function setup(options: { confirm?: boolean; seed?: boolean } = {}) {
 	const fake = createFakeBackend()
@@ -211,9 +211,11 @@ describe("imports", () => {
 	test("an import and its save go to the household the form named, after a switch elsewhere", async () => {
 		const { fake, household, library, run } = setup()
 		const home = household.householdId
+		const ready = String(library?.imports.ready)
 		const cabin = seedSecondHousehold(fake.db, household)
-		// Another tab switches Ana to the cabin while the form for her kitchen is open.
+		// Another tab switches Ana to the cabin while the forms for her kitchen are open.
 		await fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: cabin })
+
 		const told = await run("import_into_household", {
 			preExtractedText: "Toast\n2 slices bread\nToast the bread.",
 			householdId: home,
@@ -221,23 +223,32 @@ describe("imports", () => {
 		expect(told).toMatchObject({ ok: true })
 		const jobId = told.ok ? (told.data as { jobId?: string }).jobId : undefined
 		expect(fake.db.get(String(jobId))?.householdId).toBe(home)
-		const saved = await run("save_import", {
-			jobId: library?.imports.ready,
-			householdId: home,
+		// The sheet's import never leaves without its household; a stranger's is refused.
+		expect(await run("import_into_household", { preExtractedText: "Toast" })).toMatchObject({
+			ok: false,
+			code: "invalid_input",
+		})
+		expect(
+			await run("import_into_household", { preExtractedText: "Toast", householdId: "nope" }),
+		).toMatchObject({ ok: false })
+
+		// The kitchen's job reads only in the kitchen now that the cabin is current.
+		const read = (args: { householdId?: string }) =>
+			fake.client.query(api.importJobs.getJob, { jobId: ready as never, ...args })
+		await expect(read({})).rejects.toMatchObject({ data: { code: "not_found" } })
+		expect(readImportReview(await read({ householdId: home })).status).toBe("review")
+
+		const edits = {
+			jobId: ready,
 			title: "Coconut lentil curry",
 			ingredients: ["200 g red lentils"],
 			steps: ["Simmer 20 minutes."],
-		})
+		}
+		expect(await run("save_import", edits)).toMatchObject({ ok: false })
+		const saved = await run("save_import", { ...edits, householdId: home })
 		expect(saved).toMatchObject({ ok: true })
 		const recipeId = saved.ok ? (saved.data as { recipeId?: string }).recipeId : undefined
 		expect(fake.db.get(String(recipeId))?.householdId).toBe(home)
-		// A household the person doesn't belong to is refused, never written.
-		expect(
-			await run("import_into_household", {
-				preExtractedText: "Toast",
-				householdId: "households_nope",
-			}),
-		).toMatchObject({ ok: false })
 	})
 
 	test("stopping an import takes it off the list; a failed one can be tried again", async () => {

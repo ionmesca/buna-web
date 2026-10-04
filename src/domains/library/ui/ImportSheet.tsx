@@ -113,7 +113,7 @@ function ImportForm({
 	const id = useId()
 	const copy = COPY[mode]
 	const [value, setValue] = useState("")
-	const { notice, clear, submit, empty, intake, pending } = useImportSubmit({
+	const { notice, clear, submit, empty, intake, ready, pending } = useImportSubmit({
 		mode,
 		value,
 		setValue,
@@ -166,7 +166,7 @@ function ImportForm({
 				/>
 			)}
 			<ImportNoticeLine notice={notice} />
-			<Button type="submit" variant="affirmative" disabled={empty || pending}>
+			<Button type="submit" variant="affirmative" disabled={empty || pending || !ready}>
 				{mode === "many" && intake.links.length > 1 ? `Import ${intake.links.length}` : "Import"}
 			</Button>
 		</form>

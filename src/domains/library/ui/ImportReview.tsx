@@ -46,9 +46,11 @@ export function ImportReview({
 	closeGuard,
 	leaveGuard,
 }: ImportReviewProps) {
-	// Read and saved in the household the review opened in, whatever another tab switches to.
+	// Read and saved in the household the review opened in, whatever another tab switches to. The
+	// read waits for that household: starting unscoped and re-reading scoped would remount the
+	// editor and lose the first edits.
 	const household = useOpenedHousehold()
-	const review = useImportReview(jobId, household.id)
+	const review = useImportReview(household.id ? jobId : null, household.id)
 	if (review.status === "loading")
 		return (
 			<div aria-busy className="flex flex-col gap-lg py-lg">

@@ -33,10 +33,7 @@ export const recipeInput = z.object({ id: recipeId }).strict()
 const householdId = z
 	.string()
 	.min(1)
-	.optional()
-	.describe(
-		"The household this is for, fixed when its form opened; omit for the person's current household.",
-	)
+	.describe("The household this is for, fixed when its form opened.")
 
 const importFields = {
 	url: z
@@ -77,7 +74,9 @@ const lineOrigins = z.array(z.number().int().min(0).nullable())
 export const saveImportInput = z
 	.object({
 		jobId,
-		householdId,
+		householdId: householdId
+			.optional()
+			.describe("The household the review opened in; omit for the person's current household."),
 		title: z.string().trim().min(1).max(200).describe("The recipe's title."),
 		servings: z
 			.number()

@@ -1,17 +1,18 @@
 // Edits never vanish without the person saying so. Close, Escape and an outside click ask through
 // the CloseGuard the sheet around the editor holds; Back, Forward and any link that leaves the
 // review ask through the LeaveGuard the route's blocker holds. Both ask the same "Discard your
-// edits?"; untouched, nothing asks.
+// edits?"; Discard then closes, or makes the move the person asked for. Untouched, nothing asks.
 import { type RefObject, useEffect, useRef, useState } from "react"
 
 /** Asked before the sheet around the editor closes: false while the discard question is up. */
 export type CloseGuard = RefObject<(() => boolean) | null>
 
 /**
- * Asked before the route leaves the review (Back, a link elsewhere): resolves true when leaving
- * loses nothing or the person chose to discard, false when they kept editing.
+ * Held by the route's blocker (review-blocker.ts): whether leaving now would lose edits, and the
+ * question to ask when it would. The blocker never waits on the person: it stays put and hands
+ * `ask` the move to make if they discard.
  */
-export type LeaveGuard = RefObject<(() => Promise<boolean>) | null>
+export type LeaveGuard = RefObject<{ dirty(): boolean; ask(leave: () => void): void } | null>
 
 export interface DiscardGuardOptions {
 	edited: boolean
@@ -22,13 +23,8 @@ export interface DiscardGuardOptions {
 
 export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: DiscardGuardOptions) {
 	const [asking, setAsking] = useState(false)
-	// A leave waiting on the answer; settled once, by Discard (true) or by keeping on (false).
-	const leaving = useRef<((leave: boolean) => void) | null>(null)
-	const settle = (leave: boolean) => {
-		const resolve = leaving.current
-		leaving.current = null
-		resolve?.(leave)
-	}
+	// The move a blocked Back or link asked for; the latest one wins. Discard makes it.
+	const leave = useRef<(() => void) | null>(null)
 
 	useEffect(() => {
 		if (!closeGuard) return
@@ -43,28 +39,17 @@ export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: Di
 
 	useEffect(() => {
 		if (!leaveGuard) return
-		leaveGuard.current = () => {
-			if (!edited) return Promise.resolve(true)
-			// A second Back while the question is up replaces the first; the first stays put.
-			leaving.current?.(false)
-			setAsking(true)
-			return new Promise<boolean>((resolve) => {
-				leaving.current = resolve
-			})
+		leaveGuard.current = {
+			dirty: () => edited,
+			ask(move) {
+				leave.current = move
+				setAsking(true)
+			},
 		}
 		return () => {
 			leaveGuard.current = null
 		}
 	}, [leaveGuard, edited])
-
-	// Gone (saved, or the page moved on): nothing is left to hold a leave for.
-	useEffect(
-		() => () => {
-			leaving.current?.(true)
-			leaving.current = null
-		},
-		[],
-	)
 
 	return {
 		requestClose: () => (edited ? setAsking(true) : onClose()),
@@ -72,11 +57,13 @@ export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: Di
 			open: asking,
 			onOpenChange(open: boolean) {
 				setAsking(open)
-				if (!open) settle(false)
+				if (!open) leave.current = null
 			},
-			// Confirming runs before the dialog reports itself closed, so a waiting leave goes ahead.
+			// Confirming runs before the dialog reports itself closed, so the asked-for move survives.
 			onConfirm() {
-				if (leaving.current) settle(true)
+				const move = leave.current
+				leave.current = null
+				if (move) move()
 				else onClose()
 			},
 		},
