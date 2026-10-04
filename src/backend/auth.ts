@@ -1,10 +1,8 @@
-// The auth seam (ADR 0004, 0012): email and password through better-auth on the Convex site URL,
-// with the cross-domain plugin (the app and the backend live on different origins) and the Convex
-// plugin (it mints the JWT the Convex client and the chat stream send). The app sees an AuthPort:
-// a session snapshot to subscribe to, sign in, sign out, and a token for HTTP routes.
-import { convexClient, crossDomainClient } from "@convex-dev/better-auth/client/plugins"
-import type { BetterAuthClientPlugin } from "better-auth"
-import { createAuthClient } from "better-auth/react"
+// Auth seam (ADR 0004, 0012): Better Auth on the Convex site, cross-domain cookies and Convex JWTs.
+// The app gets sessions, email/social sign-in, sign-out and HTTP tokens through AuthPort.
+import { type BetterAuthClient, makeAuthClient } from "./auth-client"
+
+export type { BetterAuthClient } from "./auth-client"
 
 export interface SessionUser {
 	id: string
@@ -37,6 +35,10 @@ export const AUTH_COPY = {
 	unfinished: "That sign-in didn't finish. Try again.",
 } as const
 
+export const SOCIAL_RETURN_TIMEOUT_MS = 15_000
+
+type ReturnIdentity = { userId: string; sessionId: string }
+
 const record = (v: unknown): Record<string, unknown> | undefined =>
 	v && typeof v === "object" ? (v as Record<string, unknown>) : undefined
 
@@ -64,18 +66,9 @@ export function authAnswerFrom(result: {
 	return { ok: false, code: "auth_failed", message: AUTH_COPY.generic }
 }
 
-function makeAuthClient(siteUrl: string) {
-	// The cross-domain plugin's declared fetch types lag better-auth 1.6's by a generic; it is the
-	// same plugin at runtime (session cookie kept in storage and sent as a header across origins).
-	const crossDomain = crossDomainClient() as unknown as BetterAuthClientPlugin
-	return createAuthClient({ baseURL: siteUrl, plugins: [convexClient(), crossDomain] })
-}
-
-export type BetterAuthClient = ReturnType<typeof makeAuthClient>
-
 /** better-auth's session atom, as far as the store reads it (a nanostores atom). */
 export interface SessionAtom {
-	get(): { data?: unknown; isPending?: boolean }
+	get(): { data?: unknown; error?: unknown; isPending?: boolean; isRefetching?: boolean }
 	/** Calls the listener at once and on every change; returns the unsubscribe. */
 	subscribe(listener: () => void): () => void
 }
@@ -86,10 +79,24 @@ export interface SessionAtom {
  */
 export function sessionStore(atom: SessionAtom) {
 	let socialReturn: "verifying" | "failed" | undefined
+	let lateSession: ReturnIdentity | undefined
 	let snapshot = sessionFrom(atom.get())
 	const listeners = new Set<() => void>()
 	let stop: (() => void) | undefined
 	const read = () => {
+		const value = atom.get()
+		if (
+			socialReturn === "failed" &&
+			lateSession &&
+			!value.error &&
+			!value.isPending &&
+			!value.isRefetching &&
+			record(record(value.data)?.user)?.id === lateSession.userId &&
+			record(record(value.data)?.session)?.id === lateSession.sessionId
+		) {
+			socialReturn = undefined
+			lateSession = undefined
+		}
 		const next: Session =
 			socialReturn === "verifying"
 				? { status: "loading", socialReturn }
@@ -101,7 +108,11 @@ export function sessionStore(atom: SessionAtom) {
 		for (const listener of [...listeners]) listener()
 	}
 	return {
-		setSocialReturn(next: typeof socialReturn) {
+		cancelLateReturn() {
+			lateSession = undefined
+		},
+		setSocialReturn(next: typeof socialReturn, expected?: ReturnIdentity) {
+			lateSession = expected
 			socialReturn = next
 			read()
 		},
@@ -124,6 +135,30 @@ export function sessionStore(atom: SessionAtom) {
 	}
 }
 
+/** Publish the refreshed SDK session, including a focus/reconnect replacement, within the deadline. */
+async function refreshReturnedSession(authClient: BetterAuthClient, signal: AbortSignal) {
+	const atom = authClient.$store.atoms.session
+	if (!atom) throw new Error("Incomplete sign-in")
+	await atom.get().refetch()
+	signal.throwIfAborted()
+	if (atom.get().isPending || atom.get().isRefetching)
+		await new Promise<void>((resolve, reject) => {
+			const abort = () => {
+				stop()
+				reject(signal.reason)
+			}
+			const stop = atom.listen((value) => {
+				if (value.isPending || value.isRefetching) return
+				signal.removeEventListener("abort", abort)
+				stop()
+				resolve()
+			})
+			signal.addEventListener("abort", abort, { once: true })
+		})
+	signal.throwIfAborted()
+	return atom.get()
+}
+
 /** Own the one-time return before mounting the provider, so it cannot exchange the token twice. */
 async function restoreSocialReturn(
 	authClient: BetterAuthClient,
@@ -136,41 +171,59 @@ async function restoreSocialReturn(
 	url.searchParams.delete("ott")
 	window.history.replaceState(window.history.state, "", url)
 	session.setSocialReturn("verifying")
-	try {
+	const controller = new AbortController()
+	const { signal } = controller
+	let expected: ReturnIdentity | undefined
+	let timer: ReturnType<typeof setTimeout> | undefined
+	const deadline = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => {
+			controller.abort()
+			reject(signal.reason)
+		}, SOCIAL_RETURN_TIMEOUT_MS)
+	})
+	const restore = async () => {
 		const verified = await authClient.$fetch<{ session?: { token?: string } }>(
 			"/cross-domain/one-time-token/verify",
-			{ method: "POST", body: { token } },
+			{ method: "POST", body: { token }, signal },
 		)
+		signal.throwIfAborted()
 		const sessionToken = verified.data?.session?.token
 		if (verified.error || !sessionToken) throw new Error("Incomplete sign-in")
 		const restored = await authClient.getSession({
 			fetchOptions: {
+				signal,
 				headers: { Authorization: `Bearer ${sessionToken}` },
 				throw: false,
 			},
 		})
-		if (restored.error || sessionFrom(restored).status !== "signedIn")
+		signal.throwIfAborted()
+		const restoredSession = record(record(restored.data)?.session)
+		const restoredUser = sessionFrom(restored)
+		if (
+			restored.error ||
+			restoredUser.status !== "signedIn" ||
+			typeof restoredSession?.id !== "string"
+		)
 			throw new Error("Incomplete sign-in")
-		// refetch publishes the session atom, as the provider's updateSession signal does, but
-		// lets the public gate keep controls busy until that refresh has actually completed.
-		const atom = authClient.$store.atoms.session
-		if (!atom) throw new Error("Incomplete sign-in")
-		await atom.get().refetch()
-		// Focus or reconnect can supersede that request. Wait for the current refresh as well.
-		if (atom.get().isPending || atom.get().isRefetching)
-			await new Promise<void>((resolve) => {
-				const stop = atom.listen((value) => {
-					if (value.isPending || value.isRefetching) return
-					stop()
-					resolve()
-				})
-			})
-		const refreshed = atom.get()
-		if (refreshed.error || sessionFrom(refreshed).status !== "signedIn")
+		expected = { userId: restoredUser.user.id, sessionId: restoredSession.id }
+		const refreshed = await refreshReturnedSession(authClient, signal)
+		if (
+			refreshed.error ||
+			sessionFrom(refreshed).status !== "signedIn" ||
+			record(record(refreshed.data)?.user)?.id !== expected.userId ||
+			record(record(refreshed.data)?.session)?.id !== expected.sessionId
+		)
 			throw new Error("Incomplete sign-in")
+	}
+	try {
+		await Promise.race([restore(), deadline])
 		session.setSocialReturn(undefined)
 	} catch {
-		session.setSocialReturn("failed")
+		// A late SDK refresh may succeed only for this server-confirmed user and session.
+		session.setSocialReturn("failed", signal.aborted ? expected : undefined)
+	} finally {
+		clearTimeout(timer)
+		controller.abort()
 	}
 }
 
@@ -184,15 +237,26 @@ export function createBetterAuth(siteUrl: string): {
 	const port: AuthPort = {
 		...session,
 		async signInEmail(input) {
+			const current = session.getSnapshot()
+			const retrying = current.status === "signedOut" && current.socialReturn === "failed"
+			session.cancelLateReturn()
 			try {
 				const answer = authAnswerFrom(await authClient.signIn.email(input))
-				if (answer.ok) session.setSocialReturn(undefined)
+				if (answer.ok) {
+					const atom = authClient.$store.atoms.session
+					if (retrying && atom) {
+						atom.set({ ...atom.get(), data: null, error: null, isPending: true })
+						void atom.get().refetch()
+					}
+					session.setSocialReturn(undefined)
+				}
 				return answer
 			} catch {
 				return authAnswerFrom({ error: { status: 0 } })
 			}
 		},
 		async signInSocial({ provider, next }) {
+			session.cancelLateReturn()
 			// Return to the public gate while the auth seam exchanges the one-time token.
 			// Only then does SignInScreen follow the sanitised next path.
 			const callback = new URL("/sign-in", window.location.origin)
@@ -213,6 +277,7 @@ export function createBetterAuth(siteUrl: string): {
 			}
 		},
 		async signOut() {
+			session.cancelLateReturn()
 			await authClient.signOut().catch(() => undefined)
 		},
 		async getToken() {

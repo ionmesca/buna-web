@@ -89,6 +89,43 @@ test("an expired return stays busy, explains the failure and retries the same in
 	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
 })
 
+test("a stalled return releases the controls after 15 seconds and can retry the invite", async ({
+	page,
+}) => {
+	const invite = await localInvite()
+	const next = `/join?token=${encodeURIComponent(invite.token)}`
+	await hostedEdition(page)
+	await page.clock.install()
+	const verify = `${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`
+	let release: () => void = () => {}
+	const held = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	await page.route(verify, async (route) => {
+		await held
+		await route.fulfill({ status: 401, json: { code: "EXPIRED" } }).catch(() => {})
+	})
+	try {
+		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-stalled`)
+		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
+		await page.clock.fastForward(15_000)
+		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
+		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+		await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled()
+		await expect(page.getByLabel("Email", { exact: true })).toBeEnabled()
+		await expect(page.getByLabel("Password", { exact: true })).toBeEnabled()
+		await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(next)}`)
+	} finally {
+		release()
+	}
+	await page.unroute(verify)
+	await localSocialReturn(page, "apple", next)
+	await page.getByRole("button", { name: "Continue with Apple" }).click()
+	await expect(page).toHaveURL(new RegExp(`/join\\?token=${invite.token}$`))
+	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
+})
+
 for (const failure of ["empty", "network", "session"] as const) {
 	test(`a ${failure} return failure offers a retry with next intact`, async ({ page }) => {
 		await hostedEdition(page)
