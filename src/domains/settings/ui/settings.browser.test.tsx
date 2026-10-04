@@ -207,6 +207,23 @@ describe("household", () => {
 			.toBeVisible()
 		// …then the refusal puts the button back, and focus returns to it.
 		await expect.element(makeLindqvist).toHaveFocus()
+
+		// Once the person has moved on, a refusal leaves focus alone, even where focus then fell back
+		// to the page (a control that disables itself while it works, say).
+		world.fake.failNext(
+			"householdMembers:setDefaultHousehold",
+			fakeDomainError("forbidden", "You can't switch to that household."),
+		)
+		await makeLindqvist.click()
+		await expect
+			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
+			.toBeVisible()
+		const exportData = screen.getByRole("button", { name: "Export my data" }).element()
+		exportData.focus()
+		exportData.blur()
+		await expect.element(makeLindqvist).toBeVisible()
+		await settle()
+		expect(document.activeElement).toBe(document.body)
 	})
 })
 

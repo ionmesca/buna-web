@@ -32,13 +32,6 @@ function ExportData() {
  */
 type SwitchFocus = { id: string; on: "label" | "button" } | null
 
-/** Focus is still this switch's: on its label or button, or lost when one of them went away. */
-function focusStaysWith(householdId: string) {
-	const active = document.activeElement
-	if (!active || active === document.body) return true
-	return active instanceof HTMLElement && active.dataset.switchFocus === householdId
-}
-
 function HouseholdLine({
 	household,
 	focus,
@@ -106,24 +99,30 @@ function Households() {
 	const [focus, setFocus] = useState<SwitchFocus>(null)
 	const [said, setSaid] = useState("")
 	const focusTaken = useCallback(() => setFocus(null), [])
+	// The household whose switch still holds keyboard focus: set on press, given up for good the
+	// moment focus moves to anything other than that household's label or button.
+	const holder = useRef<string | null>(null)
 	useEffect(() => {
-		if (!focus) return
 		const moved = (event: FocusEvent) => {
-			const target = event.target instanceof HTMLElement ? event.target : null
-			if (target?.dataset.switchFocus !== focus.id) setFocus(null)
+			const to = event.target instanceof HTMLElement ? event.target.dataset.switchFocus : undefined
+			if (to !== holder.current) holder.current = null
+			setFocus((now) => (now && now.id !== to ? null : now))
 		}
 		document.addEventListener("focusin", moved)
 		return () => document.removeEventListener("focusin", moved)
-	}, [focus])
+	}, [])
 	const makeDefault = async (household: HouseholdSummary) => {
 		const id = household.householdId
 		setSaid("")
+		holder.current = id
 		setFocus({ id, on: "label" })
 		const result = await run({ householdId: id })
+		const held = holder.current === id
+		holder.current = null
 		if (result.ok) setSaid(`${household.name} is now your default household.`)
 		// Refused: the label the switch showed at once goes back to a button, which takes focus back
-		// unless the person has moved on meanwhile.
-		else if (focusStaysWith(id)) setFocus({ id, on: "button" })
+		// if the switch still holds it.
+		else if (held) setFocus({ id, on: "button" })
 	}
 	return (
 		<Loaded value={households} rows={1}>
