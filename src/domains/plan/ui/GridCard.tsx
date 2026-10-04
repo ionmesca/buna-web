@@ -33,7 +33,7 @@ function CardFace({ row }: { row: PlanMeal }) {
 				<Icon name={MEAL_ICON[row.mealType]} />
 				{sameMeal ? `Same ${row.mealType}` : mealTypeLabel(row.mealType)}
 				{row.status === "suggested" ? (
-					<span className="ml-auto rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink">
+					<span className="-my-0.5 ml-auto rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink">
 						Suggested
 					</span>
 				) : null}
