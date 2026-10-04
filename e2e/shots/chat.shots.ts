@@ -4,7 +4,7 @@
 // there is no past sitting, so History's shot files today's first. Streaming, the gates and the
 // nudges are component shots in src/domains/chat/ui/chat.browser.test.tsx (VITE_S8_SHOTS), since a
 // fake model answers at once.
-import { expect, type Page } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
 
 const thread = (page: Page) => page.getByRole("list", { name: "Conversation" })
@@ -41,7 +41,16 @@ async function history(page: Page) {
 	return dialog
 }
 
-export const shots: Shot[] = [
+/** Every shot runs in four frames inside one runner test; each frame buys itself time. */
+const timed = (shot: Shot): Shot => ({
+	...shot,
+	setup: async (page) => {
+		test.info().setTimeout(test.info().timeout + 10_000)
+		await shot.setup?.(page)
+	},
+})
+
+const views: Shot[] = [
 	{ name: "chat-room", path: "/chat", setup: settled },
 	{
 		name: "chat-undone",
@@ -61,6 +70,14 @@ export const shots: Shot[] = [
 		name: "ask-over-plan",
 		path: "/plan?ask=1",
 		setup: settled,
+	},
+	{
+		name: "plus-ask",
+		path: "/plan",
+		setup: async (page) => {
+			await page.getByRole("button", { name: "Add or ask" }).first().click()
+			await expect(page.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
+		},
 	},
 	{
 		name: "chat-voice",
@@ -107,3 +124,5 @@ export const shots: Shot[] = [
 		},
 	},
 ]
+
+export const shots: Shot[] = views.map(timed)
