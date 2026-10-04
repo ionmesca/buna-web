@@ -6,10 +6,15 @@
 //   recipes:markMade, which would count the cook twice (native RecipeDetailStore.recordCook).
 // Retries reuse the operation id: the Library log uses it as its idempotency key, Plan's writes get
 // ids derived from it, and a cook that already landed under this id is not sent again.
+// A planned dish is read again before it is cooked: another member may have swapped it for another
+// recipe while Cook was open, and the write carries the meal's version, so a swap after the read is
+// refused too. Either way nothing is written and the person is told why.
 import type { z } from "zod"
 import { type ActionContext, type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api, type Id } from "@/backend"
+import { upcomingCalendarSchema } from "@/backend/schemas/cook"
 import type { finishCookingInput } from "../actions/inputs"
+import { addDays, localDay, plannedDish } from "../rules"
 import { runPlanAction } from "./nested"
 
 type Input = z.output<typeof finishCookingInput>
@@ -22,18 +27,65 @@ const remember = (operationId: string) => {
 		cookedOperations.delete(cookedOperations.values().next().value ?? "")
 }
 
+const CHANGED: Done = {
+	ok: false,
+	code: "dish_changed",
+	message: "Someone changed this dish on the plan, so it wasn't marked cooked.",
+}
+const GONE: Done = {
+	ok: false,
+	code: "not_found",
+	message: "That dish is no longer on the plan, so it wasn't marked cooked.",
+}
+
+/** How far back a cook can start from: Plan's History shows 45 days, each with Start cooking. */
+const HISTORY_DAYS = 45
+/** How far ahead Plan's horizon reaches. */
+const HORIZON_DAYS = 182
+
+/** The meal as it stands now. There is no by-id read: Plan's History to the end of the horizon. */
+async function readMeal(ctx: ActionContext, slotId: string) {
+	const today = localDay(Date.now())
+	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, {
+		from: addDays(today, -HISTORY_DAYS),
+		to: addDays(today, HORIZON_DAYS),
+	})
+	return upcomingCalendarSchema.parse(raw).slots.find((slot) => slot._id === slotId)
+}
+
+/**
+ * Cooks the dish only while the meal still holds this recipe there, at the version just read. An
+ * unrelated change to the meal in between is read once more; a swap is refused.
+ */
+async function cookPlannedDish(ctx: ActionContext, input: Input & { slotId: string }) {
+	let result: Done = CHANGED
+	for (let attempt = 0; attempt < 2; attempt++) {
+		const dish = plannedDish(await readMeal(ctx, input.slotId), input.recipeId, input.dishId)
+		if (dish.kind === "gone") return GONE
+		if (dish.kind === "changed") return CHANGED
+		result = await runPlanAction(
+			ctx,
+			"set_slot_status",
+			{
+				slotIds: [input.slotId],
+				action: "cook",
+				dishId: dish.dishId ?? input.dishId,
+				...(dish.version !== undefined ? { expectedVersion: dish.version } : {}),
+			},
+			"cook",
+		)
+		if (result.ok || result.code !== "version_conflict") return result
+	}
+	return result
+}
+
 async function finishPlannedDish(
 	ctx: ActionContext,
 	input: Input & { slotId: string },
 	feedback: { sentiment: "up" | "down" | "none"; note?: string } | undefined,
 ): Promise<Done> {
 	if (!cookedOperations.has(ctx.operationId)) {
-		const cooked = await runPlanAction(
-			ctx,
-			"set_slot_status",
-			{ slotIds: [input.slotId], action: "cook", dishId: input.dishId },
-			"cook",
-		)
+		const cooked = await cookPlannedDish(ctx, input)
 		if (!cooked.ok) return cooked
 		remember(ctx.operationId)
 	}

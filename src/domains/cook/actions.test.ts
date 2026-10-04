@@ -4,15 +4,24 @@
 // The Plan branch needs Plan's handlers (S3); until they are built it is skipped, by name.
 import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
-import { createFakeBackend, fakeDomainError, fakeHandlers } from "@/backend/fake"
+import {
+	createFakeBackend,
+	type FakeDb,
+	type FakeHandlers,
+	fakeDomainError,
+	fakeHandlers,
+} from "@/backend/fake"
 import { createScreenContext } from "@/context"
 import { planActions } from "@/domains/plan"
 import { seedHousehold } from "../../../fixtures/household"
 import { cookFixtureHandlers, seedCook } from "../../../fixtures/household/cook"
 import { cookActions } from "./index"
+import { addDays } from "./rules"
 
-function setup() {
-	const fake = createFakeBackend({ handlers: { ...fakeHandlers, ...cookFixtureHandlers } })
+function setup(handlers: FakeHandlers = {}) {
+	const fake = createFakeBackend({
+		handlers: { ...fakeHandlers, ...cookFixtureHandlers, ...handlers },
+	})
 	const cook = seedCook(fake.db, seedHousehold(fake.db), Date.now())
 	const runner = createRunner({
 		registry: createRegistry([...cookActions, ...planActions, undoRun]),
@@ -141,6 +150,93 @@ describe.skipIf(!planBuilt)("a cook of a planned meal", () => {
 		expect(dish(curryNight, cook.dishes.curry)?.status).toBe("accepted")
 	})
 
+	test("a dish another member swapped while Cook was open is refused, and nothing is written", async () => {
+		const { fake, runner, cook, timesMade, dish } = setup()
+		const { curryNight } = cook.slots
+		swapDish(fake.db, curryNight, cook.dishes.rice, cook.recipes.pancakes)
+		const result = await runner.run(
+			...finish({
+				recipeId: cook.recipes.rice,
+				slotId: curryNight,
+				dishId: cook.dishes.rice,
+				sentiment: "up",
+			}),
+		)
+		expect(result).toMatchObject({
+			ok: false,
+			code: "dish_changed",
+			message: "Someone changed this dish on the plan, so it wasn't marked cooked.",
+		})
+		expect(dish(curryNight, cook.dishes.rice)).toEqual({
+			dishId: cook.dishes.rice,
+			recipeId: cook.recipes.pancakes,
+			status: "accepted",
+		})
+		expect(timesMade(cook.recipes.pancakes)).toBe(11)
+		expect(timesMade(cook.recipes.rice)).toBe(4)
+	})
+
+	test("a swap that lands between Cook's read and its write is refused by the meal's version", async () => {
+		const ids: { slot?: string; dish?: string; recipe?: string } = {}
+		const cookSlot = cookFixtureHandlers["mealSlots:setSlotStatus"]
+		const { runner, cook, timesMade, dish } = setup({
+			"mealSlots:setSlotStatus": (ctx, args) => {
+				if (ids.slot) swapDish(ctx.db, ids.slot, ids.dish ?? "", ids.recipe ?? "")
+				ids.slot = undefined
+				return cookSlot?.(ctx, args)
+			},
+		})
+		Object.assign(ids, {
+			slot: cook.slots.curryNight,
+			dish: cook.dishes.rice,
+			recipe: cook.recipes.pancakes,
+		})
+		const result = await runner.run(
+			...finish({
+				recipeId: cook.recipes.rice,
+				slotId: cook.slots.curryNight,
+				dishId: cook.dishes.rice,
+			}),
+		)
+		expect(result).toMatchObject({ ok: false, code: "dish_changed" })
+		expect(dish(cook.slots.curryNight, cook.dishes.rice)?.status).toBe("accepted")
+		expect(timesMade(cook.recipes.pancakes)).toBe(11)
+	})
+
+	test("an unrelated edit to the meal between read and write is read again, and the dish cooked", async () => {
+		let touched = false
+		const cookSlot = cookFixtureHandlers["mealSlots:setSlotStatus"]
+		const { runner, cook, dish } = setup({
+			"mealSlots:setSlotStatus": (ctx, args) => {
+				const { slotId } = args as { slotId: string }
+				if (!touched) ctx.db.patch(slotId, { notes: "Extra rice", updatedAt: Date.now() + 60_000 })
+				touched = true
+				return cookSlot?.(ctx, args)
+			},
+		})
+		const { curryNight } = cook.slots
+		const result = await runner.run(
+			...finish({ recipeId: cook.recipes.rice, slotId: curryNight, dishId: cook.dishes.rice }),
+		)
+		expect(result).toMatchObject({ ok: true })
+		expect(dish(curryNight, cook.dishes.rice)?.status).toBe("cooked")
+	})
+
+	test("a meal from Plan's History, weeks back, still cooks", async () => {
+		const { fake, runner, cook, dish } = setup()
+		const old = fake.db.insert("mealSlots", {
+			date: addDays(cook.today, -44),
+			mealType: "dinner",
+			status: "accepted",
+			dishes: [{ dishId: "dish_old", recipeId: cook.recipes.rice, status: "accepted" }],
+		})
+		const result = await runner.run(
+			...finish({ recipeId: cook.recipes.rice, slotId: old, dishId: "dish_old" }),
+		)
+		expect(result).toMatchObject({ ok: true })
+		expect(dish(old, "dish_old")?.status).toBe("cooked")
+	})
+
 	test("a lost feedback answer is retried without cooking the dish a second time", async () => {
 		const { fake, runner, cook, timesMade, dish } = setup()
 		const { tonight } = cook.slots
@@ -153,3 +249,12 @@ describe.skipIf(!planBuilt)("a cook of a planned meal", () => {
 		expect(dish(tonight, cook.dishes.pancakes)).toMatchObject({ feedback: { sentiment: "down" } })
 	})
 })
+
+/** Another member swaps a dish for another recipe: the dish keeps its id, the meal a new version. */
+function swapDish(db: FakeDb, slotId: string, dishId: string, recipeId: string) {
+	const dishes = (db.get(slotId)?.dishes ?? []) as Array<Record<string, unknown>>
+	db.patch(slotId, {
+		dishes: dishes.map((d) => (d.dishId === dishId ? { ...d, recipeId } : d)),
+		updatedAt: Date.now() + 120_000,
+	})
+}

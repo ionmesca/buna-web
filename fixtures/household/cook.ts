@@ -2,7 +2,8 @@
 // dish and one of two dishes (rice, then katsu curry), and the household's last note. Also the
 // fake recipe and meal-slot functions Cook's tests and stories run against, modelled on the
 // backend's rules (convex/mealSlots.ts): a dish is cooked one at a time, feedback before cooked is
-// refused, and a repeated cook under the same request id records one cook.
+// refused, a stale expectedVersion is refused, and a repeated cook under the same request id
+// records one cook.
 // The Cook package owns this file; the Plan and Recipe packages own their own fakes of these
 // functions, so Cook passes these explicitly instead of registering them.
 import type { Ack, Registry } from "../../src/actions"
@@ -198,12 +199,32 @@ interface StatusArgs {
 	slotId: string
 	action: "accept" | "skip" | "cook" | "uncook"
 	dishId?: string
+	expectedVersion?: number
 	requestId?: string
 	changeRunId?: string
 }
 
+/** The backend's in-band refusal when the meal moved on since the version the caller read. */
+function versionConflict(slot: Record<string, unknown>) {
+	const currentVersion = (slot.updatedAt ?? slot._creationTime) as number
+	return {
+		ok: false,
+		currentVersion,
+		error: {
+			code: "version_conflict",
+			message: "This meal changed since you read it.",
+			details: { currentVersion },
+		},
+	}
+}
+
 function setSlotStatus(ctx: FakeContext, args: StatusArgs) {
 	const slot = slotOf(ctx, args.slotId)
+	if (
+		args.expectedVersion !== undefined &&
+		args.expectedVersion !== (slot.updatedAt ?? slot._creationTime)
+	)
+		return versionConflict(slot)
 	const dishes = dishesOf(slot)
 	const index = dishIndex(dishes, args.dishId, false)
 	const next = { accept: "accepted", skip: "skipped", cook: "cooked", uncook: "accepted" }[
