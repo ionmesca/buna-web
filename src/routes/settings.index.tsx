@@ -1,12 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { RoutePlaceholder } from "@/shell/RoutePlaceholder"
+import { Suspense } from "react"
+import { SettingsScreen } from "@/domains/settings"
+import { useFrame } from "@/shell/frame"
+import { useShellPreferences } from "@/shell/preferences"
+import { ScreenFrame } from "@/shell/ScreenFrame"
 
-// Stub (P1). S10 takes this route.
-export const Route = createFileRoute("/settings/")({
-	component: () => (
-		<RoutePlaceholder
-			title="Settings"
-			note="General, household, connected apps and your account."
-		/>
-	),
-})
+// /settings: the grouped list on a phone; General beside the section nav on desktop (S10).
+function Settings() {
+	const frame = useFrame()
+	const device = useShellPreferences()
+	return (
+		<ScreenFrame title="Settings">
+			<Suspense fallback={null}>
+				<SettingsScreen section={null} frame={frame} device={device} />
+			</Suspense>
+		</ScreenFrame>
+	)
+}
+
+export const Route = createFileRoute("/settings/")({ component: Settings })

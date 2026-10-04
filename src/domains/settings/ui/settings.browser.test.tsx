@@ -1,0 +1,237 @@
+// Settings in a real browser on the fake world: who sees what (instance owner, household owner,
+// member), invites by link, member management through the confirm dialog, tokens shown once and
+// never on screen, device preferences, preferences, account deletion and setup.
+import "../../../design-system/styles/app.css"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import {
+	createSettingsWorld,
+	type SettingsWorldOptions,
+} from "../../../../fixtures/household/settings-world"
+import type { SettingsSection } from "../actions/sections"
+import { SettingsScreen } from "./SettingsScreen"
+
+const DEVICE = { theme: "system", singleKeys: true } as const
+let clipboard: string[] = []
+
+beforeEach(async () => {
+	clipboard = []
+	vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text) => {
+		clipboard.push(text)
+	})
+	localStorage.clear()
+	await page.viewport(1280, 900)
+})
+afterEach(() => vi.restoreAllMocks())
+
+async function open(
+	section: SettingsSection | null,
+	options: SettingsWorldOptions & {
+		frame?: "desktop" | "mobile"
+		/** Seeds more before the first render (direct db writes don't wake live queries). */
+		before?: (world: ReturnType<typeof createSettingsWorld>) => void
+	} = {},
+) {
+	const world = createSettingsWorld(options)
+	options.before?.(world)
+	const screen = await render(
+		<world.Providers>
+			<SettingsScreen section={section} frame={options.frame ?? "desktop"} device={DEVICE} />
+		</world.Providers>,
+	)
+	return { world, screen }
+}
+
+describe("who sees This Buna", () => {
+	test("the instance owner gets Setup, AI and keys and Email in the nav", async () => {
+		const { screen } = await open("general")
+		const nav = screen.getByRole("navigation", { name: "Settings sections" })
+		await expect.element(nav.getByRole("link", { name: /AI and keys/ })).toBeVisible()
+		await expect.element(nav.getByRole("link", { name: /Setup/ }).getByText("2 of 5")).toBeVisible()
+	})
+
+	test("a member sees no This Buna, and a deep link says it is not theirs", async () => {
+		const { screen } = await open("setup", { signedInAs: "chris" })
+		await expect.element(screen.getByText("Only the owner of this Buna can see this")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /AI and keys/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByText("Set up this Buna")).not.toBeInTheDocument()
+	})
+
+	test("keys are status only, with the command that sets them", async () => {
+		const { screen } = await open("keys", { keys: { agent: true } })
+		const openRouter = screen.getByRole("region", { name: "OpenRouter" })
+		await expect.element(openRouter.getByText("Set on the server")).toBeVisible()
+		const openAi = screen.getByRole("region", { name: "OpenAI" })
+		await expect.element(openAi.getByText("Not set")).toBeVisible()
+		await openAi.getByRole("button", { name: "Copy the OpenAI command" }).click()
+		expect(clipboard).toEqual(["npx convex env set OPENAI_API_KEY <your key>"])
+	})
+})
+
+describe("household", () => {
+	test("an owner creates an invite link, which is copied and listed, then revokes it", async () => {
+		const { screen } = await open("household")
+		const invites = screen.getByRole("region", { name: "Invites" })
+		await expect.element(invites.getByText("…51820c77")).toBeVisible()
+		await invites.getByRole("button", { name: "Create invite link" }).click()
+		await vi.waitFor(() => expect(clipboard[0]).toMatch(/\/join\?token=invite_/))
+		const token = new URL(clipboard[0] ?? "").searchParams.get("token") ?? ""
+		await expect.element(invites.getByText(`…${token.slice(-8)}`)).toBeVisible()
+		await invites.getByRole("button", { name: `Revoke invite ending ${token.slice(-8)}` }).click()
+		await expect.element(invites.getByText(`…${token.slice(-8)}`)).not.toBeInTheDocument()
+	})
+
+	test("making a member an owner asks with their name, then shows them as an owner", async () => {
+		const { screen } = await open("household")
+		await screen.getByRole("button", { name: "Chris options" }).click()
+		await page.getByRole("menuitem", { name: "Make owner" }).click()
+		const dialog = page.getByRole("alertdialog")
+		await expect.element(dialog.getByText("Make Chris an owner?")).toBeVisible()
+		await dialog.getByRole("button", { name: "Make owner" }).click()
+		const members = screen.getByRole("region", { name: "Members" })
+		await vi.waitFor(async () => expect(members.getByText("Owner").elements()).toHaveLength(2))
+	})
+
+	test("a member sees the household but no invites, no ⋯, and can leave", async () => {
+		const { screen } = await open("household", { signedInAs: "chris" })
+		await expect.element(screen.getByText("(you)")).toBeVisible()
+		await expect.element(screen.getByRole("region", { name: "Invites" })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: /options$/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Leave household" })).toBeVisible()
+	})
+
+	test("an invite waiting for this person joins on Join", async () => {
+		const { world, screen } = await open("household", { signedInAs: "chris" })
+		await screen.getByRole("button", { name: "Join Lindqvist Table" }).click()
+		await vi.waitFor(() =>
+			expect(
+				world.fake.db
+					.all("householdMembers")
+					.some(
+						(m) =>
+							m.householdId === world.settings.otherHouseholdId &&
+							m.userId === world.seeded.userIds.chris,
+					),
+			).toBe(true),
+		)
+	})
+
+	test("Account lists every household; Make default moves the one Buna opens on", async () => {
+		const { world, screen } = await open("account", {
+			signedInAs: "chris",
+			before: (w) =>
+				w.fake.db.insert("householdMembers", {
+					householdId: w.settings.otherHouseholdId,
+					userId: w.seeded.userIds.chris,
+					role: "member",
+				}),
+		})
+		const households = screen.getByRole("region", { name: "Households" })
+		await households.getByRole("button", { name: "Make Lindqvist Table the default" }).click()
+		await expect
+			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
+			.toBeVisible()
+		const lindqvist = world.fake.db
+			.all("householdMembers")
+			.find(
+				(m) =>
+					m.householdId === world.settings.otherHouseholdId &&
+					m.userId === world.seeded.userIds.chris,
+			)
+		expect(lindqvist?.isDefault).toBe(true)
+	})
+})
+
+describe("connected apps", () => {
+	test("a manual token is copied once and never shown in full; revoking asks first", async () => {
+		const { screen } = await open("connected-apps")
+		await screen.getByRole("button", { name: "Create manual token" }).click()
+		await page.getByLabelText("Name").fill("Home dashboard")
+		await page.getByRole("button", { name: "Create token" }).click()
+		await expect.element(page.getByText("Manual token created")).toBeVisible()
+		await page.getByRole("button", { name: "Copy token" }).click()
+		const token = clipboard[0] ?? ""
+		expect(token).toMatch(/^buna_fake_/)
+		expect(document.body.textContent).not.toContain(token)
+		await page.getByRole("button", { name: "Done" }).click()
+		// The row's button names the token's prefix too, so two of the same name read apart.
+		await screen.getByRole("button", { name: /^Revoke Home dashboard, buna_/ }).click()
+		await expect.element(page.getByText("Revoke Home dashboard?")).toBeVisible()
+		await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click()
+		await expect.element(screen.getByText("Home dashboard")).not.toBeInTheDocument()
+	})
+
+	test("the paste-first prompt carries the MCP address and no secret", async () => {
+		const { screen } = await open("connected-apps")
+		await screen.getByRole("button", { name: "Copy setup for my assistant" }).click()
+		expect(clipboard[0]).toContain("URL: https://api.example.org/mcp")
+		await screen.getByRole("button", { name: "Claude Code" }).click()
+		await screen.getByRole("button", { name: "Copy Claude Code setup" }).click()
+		expect(clipboard[1]).toBe(
+			"claude mcp add --transport http --scope user buna https://api.example.org/mcp",
+		)
+	})
+})
+
+describe("this device and the household's preferences", () => {
+	test("theme and single-letter shortcuts go through the shell's actions", async () => {
+		const { world, screen } = await open("general")
+		await screen.getByRole("tab", { name: "Dark" }).click()
+		await vi.waitFor(() => expect(world.device.get().theme).toBe("dark"))
+		expect(document.documentElement.dataset.theme).toBe("dark")
+		const keyboard = (await open("keyboard")).screen
+		await keyboard.getByRole("switch", { name: "Single-letter shortcuts" }).click()
+		await vi.waitFor(() => expect(world.device.get().singleKeys).toBe(false))
+		world.device.reset()
+	})
+
+	test("servings step and a time limit is picked; no dinner time anywhere", async () => {
+		const { world, screen } = await open("preferences")
+		await screen.getByRole("button", { name: "More servings" }).click()
+		await expect
+			.element(screen.getByRole("group", { name: "Default servings" }))
+			.toHaveTextContent("4")
+		await screen.getByRole("button", { name: "Weeknight max, 30 min" }).click()
+		await page.getByRole("menuitemradio", { name: "45 min" }).click()
+		await expect
+			.element(screen.getByRole("button", { name: "Weeknight max, 45 min" }))
+			.toBeVisible()
+		const household = world.fake.db.get(world.seeded.householdId)
+		expect(household?.schedule).toEqual({ weeknightMaxMinutes: 45, weekendMaxMinutes: 90 })
+		expect(document.body.textContent).not.toMatch(/dinner time/i)
+	})
+})
+
+describe("account and setup", () => {
+	test("delete needs DELETE typed, then the confirm, then signs out", async () => {
+		const { world, screen } = await open("delete-account")
+		const button = screen.getByRole("button", { name: "Delete account & all data" })
+		await expect.element(button).toBeDisabled()
+		await screen.getByLabelText("Type DELETE to confirm").fill("DELETE")
+		await button.click()
+		await expect.element(page.getByText("Delete account?")).toBeVisible()
+		await page.getByRole("button", { name: "Delete everything" }).click()
+		await vi.waitFor(() => expect(world.fake.db.get(world.seeded.userIds.ana)).toBeNull())
+	})
+
+	test("skipping email counts it done, and Undo brings it back", async () => {
+		const { screen } = await open("setup")
+		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+		await screen.getByRole("button", { name: "Skip" }).click()
+		await expect.element(screen.getByText("3 of 5 done. Only you can see this.")).toBeVisible()
+		await page.getByRole("button", { name: "Undo" }).click()
+		await expect.element(screen.getByText("2 of 5 done. Only you can see this.")).toBeVisible()
+	})
+
+	test("the phone list names the household and links each section", async () => {
+		await page.viewport(390, 844)
+		const { screen } = await open(null, { frame: "mobile" })
+		await expect
+			.element(screen.getByRole("link", { name: /Household.*Ana's Kitchen/ }))
+			.toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Keyboard/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Sign out" })).toBeVisible()
+		await userEvent.click(screen.getByRole("link", { name: /Connected apps/ }))
+	})
+})

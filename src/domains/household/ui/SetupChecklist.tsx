@@ -1,0 +1,133 @@
+// The five rows of "Set up this Buna" (web prototype selfhost.js): done rows tick, open rows say
+// what to add and link to where it is done. Email can be skipped on this device, with Undo.
+import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
+import { showToast } from "@/design-system/components/Toast"
+import { Icon } from "@/design-system/icons/Icon"
+import { Button, buttonVariants } from "@/design-system/primitives/button"
+import type { SetupItem, SetupItemId } from "../rules"
+import { SectionLink } from "./SectionLink"
+
+interface ItemCopy {
+	title: string
+	detail?: string
+	doneDetail?: string
+	section?: string
+	verb?: string
+}
+
+const COPY: Record<SetupItemId, ItemCopy> = {
+	own: { title: "You own this Buna", doneDetail: "Keys, email and setup are yours to manage." },
+	agent: {
+		title: "Turn on Ask Buna and planning",
+		detail: "Add an OpenRouter key. It runs Ask Buna, planning and recipe import.",
+		doneDetail: "On. A key is set on the server.",
+		section: "keys",
+		verb: "Add key",
+	},
+	voice: {
+		title: "Turn on voice",
+		detail: "Add an OpenAI key. It also lets Ask Buna read photos.",
+		doneDetail: "OpenAI key, set on the server.",
+		section: "keys",
+		verb: "Add key",
+	},
+	email: {
+		title: "Send emails",
+		detail:
+			"Add a Resend key and a sender address. Without it, invites are links you share yourself.",
+		doneDetail: "Resend key, set on the server. Invites go out by email.",
+		section: "email",
+		verb: "Set up",
+	},
+	invite: {
+		title: "Invite your household",
+		detail: "Invite the people you cook for, so they share the plan and the list.",
+		doneDetail: "Invites sent.",
+		section: "household",
+		verb: "Invite",
+	},
+}
+
+const SKIPPED = "Skipped. Invites are links you share yourself."
+
+function Mark({ done }: { done: boolean }) {
+	return done ? (
+		<Icon name="done" active size="md" label="Done" className="text-success-ink" />
+	) : (
+		<Icon name="circle" size="md" label="Not done" className="text-placeholder" />
+	)
+}
+
+function SkipEmail() {
+	const { run } = useRunAction("skip_email_setup")
+	const skip = async () => {
+		const result = await run({ skipped: true })
+		if (result.ok)
+			showToast({
+				message: "Skipped email. Invites are links you share.",
+				actionLabel: "Undo",
+				onAction: () => void run({ skipped: false }),
+			})
+	}
+	return (
+		<Button variant="quiet" size="sm" className={PHONE_TARGET} onClick={skip}>
+			Skip
+		</Button>
+	)
+}
+
+/** 44 px on a phone, the compact 32 px on desktop. */
+const PHONE_TARGET = "min-h-(--touch-target) desktop:min-h-8"
+
+function ItemRow({ item, emailSkipped }: { item: SetupItem; emailSkipped: boolean }) {
+	const copy = COPY[item.id]
+	const skipped = item.id === "email" && emailSkipped && item.done
+	return (
+		<li className="grid grid-cols-[auto_1fr] items-start gap-x-md gap-y-sm px-lg py-md desktop:grid-cols-[auto_1fr_auto] desktop:items-center">
+			<span className="pt-0.5 desktop:self-start">
+				<Mark done={item.done} />
+			</span>
+			<div className="flex min-w-0 flex-col gap-0.5">
+				<span className="flex flex-wrap items-center gap-sm text-body text-label-primary">
+					{copy.title}
+					{item.tag && !item.done ? (
+						<span className="rounded-capsule bg-muted px-sm text-caption text-label-secondary">
+							{item.tag}
+						</span>
+					) : null}
+				</span>
+				<span className="text-subtitle text-label-secondary text-pretty">
+					{skipped ? SKIPPED : item.done ? copy.doneDetail : copy.detail}
+				</span>
+			</div>
+			{!item.done && copy.section ? (
+				<div className="col-start-2 flex items-center gap-xs desktop:col-start-3">
+					{item.id === "email" ? <SkipEmail /> : null}
+					<SectionLink
+						section={copy.section}
+						className={cn(buttonVariants({ variant: "ordinary", size: "sm" }), PHONE_TARGET)}
+					>
+						{copy.verb}
+					</SectionLink>
+				</div>
+			) : null}
+		</li>
+	)
+}
+
+export function SetupChecklist({
+	items,
+	emailSkipped,
+}: {
+	items: SetupItem[]
+	emailSkipped: boolean
+}) {
+	return (
+		<ul className="[&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
+			{items.map((item) => (
+				<ItemRow key={item.id} item={item} emailSkipped={emailSkipped} />
+			))}
+		</ul>
+	)
+}
