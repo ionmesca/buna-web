@@ -1,7 +1,7 @@
 // Plan actions against the local backend: add a quick meal to an empty evening far ahead, cook it,
 // save feedback (refused before the cook), add a second dish, remove that dish, Undo, remove the
 // only dish (which takes the meal, guarded by its revision), Undo, again beside a dated reserve
-// (by id, the reserve stays), Undo, then remove the meal. The real answers must match what the
+// (refused, both stay), then remove the meal. The real answers must match what the
 // fake promises: run ids for Undo, the cooked-first refusal, expectAbsent on a taken evening, the
 // one-dish rewrite, and a clear refused on a stale revision computed the web's way. Leaves the
 // plan as it found it.
@@ -118,24 +118,24 @@ describe.skipIf(skip !== null)("plan on the local backend", () => {
 		await run("undo_run", { runId: only.runId })
 		expect((await evening()).map((r) => r.title)).toEqual([title])
 
-		// A dated reserve filed at the same snack shares its address, so the meal goes by id alone.
+		// A dated reserve filed at the same snack shares its address: no removal there is both exact
+		// and guarded, so the dish is refused and the meal and the reserve both stay.
 		const bench = await app.client.mutation(api.mealSlots.upsertCalendarSlots, {
 			slots: [{ role: "reserve", date, mealType: "snack", title: `Bench ${suffix}` }],
 		})
 		const benchId = (bench.slotIds as Array<{ slotId?: string }>)[0]?.slotId
 		if (!benchId) throw new Error("the reserve did not land")
-		const besideBench = await run("remove_slot", { slotId: meal.slotId, dishId: meal.dishId, date })
-		expect(besideBench).toMatchObject({ ok: true, summary: "Removed from plan" })
-		expect(await evening()).toEqual([])
-		const left = await app.client.query(api.mealSlots.listUpcomingCalendar, {
+		expect(
+			await run("remove_slot", { slotId: meal.slotId, dishId: meal.dishId, date }),
+		).toMatchObject({ ok: false, code: "not_addressable" })
+		const atAddress = await app.client.query(api.mealSlots.listUpcomingCalendar, {
 			from: date,
 			to: date,
 		})
-		expect((left.slots as Array<{ _id: string }>).map((s) => s._id)).toEqual([benchId])
+		expect((atAddress.slots as Array<{ _id: string }>).map((s) => s._id).sort()).toEqual(
+			[meal.slotId, benchId].sort(),
+		)
 		await app.client.mutation(api.mealSlots.deleteSlot, { slotId: benchId as never })
-		if (!besideBench.ok || !besideBench.runId) throw new Error("no run id")
-		await run("undo_run", { runId: besideBench.runId })
-		expect((await evening()).map((r) => r.title)).toEqual([title])
 
 		const gone = await run("remove_slot", { slotId: meal.slotId, date })
 		expect(gone).toMatchObject({ ok: true })

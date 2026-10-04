@@ -20,6 +20,12 @@ const NOT_ON_PLAN: Done = {
 }
 const CHANGED: Done = { ok: false, code: "version_conflict", message: MOVED }
 const UNADDRESSABLE: Done = { ok: false, code: "not_addressable", message: UNSAFE }
+/** Beside a dated reserve no removal is both exact and guarded, so none is tried. */
+const SHARED: Done = {
+	ok: false,
+	code: "not_addressable",
+	message: "Couldn't remove that meal here. Ask your agent to remove it.",
+}
 /** The meal changed since it was read: read it again and decide again. */
 const STALE = "stale" as const
 type Attempt = Promise<Done | typeof STALE>
@@ -47,9 +53,9 @@ async function removeOneOf(ctx: ActionContext, row: PlanMeal, rows: PlanMeal[]):
 /**
  * The meal's only dish: remove the meal, but only as it was read. A clear of its address with the
  * read's revision as a precondition is atomic, so a dish another member adds in between makes it
- * refuse rather than take that dish too (deleteSlot has no such guard). The clear is by address,
- * so a dated reserve filed there in between would go with it: that is put back at once (Undo of
- * this run) and the person asked to try again, when the read finds the reserve and deletes by id.
+ * refuse rather than take that dish too (deleteSlot has no such guard). The clear is by address:
+ * a dated reserve filed there in the instant between the read and the clear goes with it. That is
+ * said, and the run's Undo brings both back; undoing it unasked could overwrite a newer meal.
  */
 async function removeOnly(
 	ctx: ActionContext,
@@ -71,18 +77,15 @@ async function removeOnly(
 		{ optimisticUpdate: (store) => showOnCalendar(store, slotId, { kind: "remove" }) },
 	)
 	if ((raw.conflicts ?? []).length > 0) return STALE
-	if ((raw.removedSlots as Array<{ slotId?: unknown }>).some((s) => s.slotId !== slotId)) {
-		await ctx.backend.mutation(api.changeLog.undoRunPublic, {
-			runId: ctx.operationId,
-			reason: "A removal reached a reserve filed at the same meal.",
-		})
-		return CHANGED
-	}
 	if (raw.removed === 0)
 		return Number(raw.cookedSkipped) > 0
 			? { ok: false, code: "cooked_protected", message: COOKED_MEAL }
 			: UNADDRESSABLE
-	return { ok: true, summary: "Removed from plan", runId: ctx.operationId }
+	const others = (raw.removedSlots as Array<{ slotId?: unknown }>).some((s) => s.slotId !== slotId)
+	const summary = others
+		? "Removed from plan, along with a saved meal for the same time"
+		: "Removed from plan"
+	return { ok: true, summary, runId: ctx.operationId }
 }
 
 /** The whole meal by id, whatever it holds now (deleteSlot is exact in scope but unguarded). */
@@ -99,14 +102,15 @@ async function deleteMeal(ctx: ActionContext, slotId: string): Promise<Done> {
 
 /**
  * A dish named by id: one of several goes alone, the only one takes its meal as it was read. A meal
- * sharing its day and meal with a dated reserve has no address of its own, so it goes by id.
+ * sharing its day and meal with a dated reserve is refused: by address the reserve would go too,
+ * and by id (deleteSlot) a dish added meanwhile would.
  */
 async function removeDishById(
 	ctx: ActionContext,
 	input: Input & { dishId: string },
 ): Promise<Done> {
 	for (let attempt = 0; attempt < 2; attempt++) {
-		const { rows, guard } = await readSlot(ctx, input.slotId, input.date)
+		const { rows, guard, shared } = await readSlot(ctx, input.slotId, input.date)
 		// A dish that is already gone must not take the meal's other dish with it.
 		const row = rows.find((r) => r.dishId === input.dishId)
 		if (!row) return NOT_ON_PLAN
@@ -115,7 +119,9 @@ async function removeDishById(
 				? await removeOneOf(ctx, row, rows)
 				: guard
 					? await removeOnly(ctx, guard, input.slotId)
-					: await deleteMeal(ctx, input.slotId)
+					: shared
+						? SHARED
+						: UNADDRESSABLE
 		if (done !== STALE) return done
 	}
 	return CHANGED

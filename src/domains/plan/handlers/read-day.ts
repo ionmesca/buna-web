@@ -15,12 +15,14 @@ export async function readDay(ctx: ActionContext, date: Day): Promise<PlanMeal[]
 }
 
 /**
- * A meal as the backend holds it now: its rows and, when it alone holds its day and meal (no dated
- * reserve beside it), its address and revision, so a guarded clear of the address clears only it.
+ * A meal as the backend holds it now: its rows and, when it alone holds its day and meal, its
+ * address and revision, so a guarded clear of the address clears only it. `shared` says a dated
+ * reserve sits at the same address, where no clear is the meal's alone.
  */
 export interface ReadMeal {
 	rows: PlanMeal[]
 	guard?: { date: Day; mealType: MealType; revision: string }
+	shared?: boolean
 }
 
 /**
@@ -50,7 +52,7 @@ export async function readSlot(
 	const shared = all.some(
 		(s) => s._id !== slotId && s.date === slot.date && s.mealType === slot.mealType,
 	)
-	if (shared) return { rows }
+	if (shared) return { rows, shared }
 	return {
 		rows,
 		guard: { date: row.date, mealType: row.mealType, revision: calendarSlotRevision(slot) },
