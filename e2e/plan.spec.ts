@@ -1,8 +1,10 @@
 import { expect, type Page, test } from "@playwright/test"
 
 // S3 journeys on the Plan, reached by deep link and seeded state (the household's Plan around
-// today: fixtures/household/plan.ts on the fake lane, e2e/seed on the local backend lane). Every
-// decision goes through the screen, as a person would; the copy is native's.
+// today: fixtures/household/plan.ts on the fake lane, e2e/seed/plan.ts on the local backend lane).
+// Every decision goes through the screen, as a person would; the copy is native's. The seeded lane
+// keeps writes and both projects share it, so each journey ends with the toast's Undo, which puts
+// the seeded meal back (and proves Undo).
 
 const DAY = 86_400_000
 const day = (offset: number) => new Date(Date.now() + offset * DAY).toLocaleDateString("en-CA")
@@ -23,6 +25,10 @@ const row = (page: Page, title: string) =>
 
 /** The shared toast is a Base UI toast: a non-modal dialog named by its message. */
 const toasts = (page: Page) => page.getByRole("dialog")
+
+/** Takes the last decision back with its toast's Undo. */
+const undo = (page: Page, message: string) =>
+	toasts(page).filter({ hasText: message }).getByRole("button", { name: "Undo" }).click()
 
 const openMeal = (page: Page, title: string) =>
 	page
@@ -48,6 +54,8 @@ test("keeping the agent's suggestion puts it on the plan", async ({ page }) => {
 	await openMeal(page, "Miso glazed salmon")
 	await page.getByRole("button", { name: "Keep this meal" }).click()
 	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Tomorrow, Dinner, Planned$/)
+	await undo(page, "On the plan")
+	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Suggested$/)
 })
 
 test("skipping tonight's dinner recedes it as skipped", async ({ page }) => {
@@ -55,6 +63,8 @@ test("skipping tonight's dinner recedes it as skipped", async ({ page }) => {
 	await openMeal(page, "Lentil and squash soup")
 	await page.getByRole("button", { name: "Skip this meal" }).click()
 	await expect(row(page, "Lentil and squash soup")).toHaveAccessibleName(/Dinner, Skipped$/)
+	await undo(page, "Skipped")
+	await expect(row(page, "Lentil and squash soup")).toHaveAccessibleName(/Dinner, Planned$/)
 })
 
 test("a swap puts the chosen alternative on the plan", async ({ page }) => {
@@ -69,6 +79,8 @@ test("a swap puts the chosen alternative on the plan", async ({ page }) => {
 	await drawer.getByRole("button", { name: /Crispy tofu bowl/ }).click()
 	await expect(row(page, "Crispy tofu bowl")).toHaveAccessibleName(/Tomorrow, Dinner, Planned$/)
 	await expect(page.locator("[data-meal]").filter({ hasText: "Miso glazed salmon" })).toHaveCount(0)
+	await undo(page, "Shopping list updated")
+	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Suggested$/)
 })
 
 test("marking one dish of yesterday's dinner cooked asks how it was, and saves it for that dish", async ({
@@ -102,6 +114,10 @@ test("marking one dish of yesterday's dinner cooked asks how it was, and saves i
 	await expect(toasts(page)).toHaveCount(1)
 	await expect(toasts(page)).toHaveAccessibleName("Marked cooked")
 	expect(failures).toEqual([])
+	await undo(page, "Marked cooked")
+	await expect(row(page, "Roast chicken and potatoes")).toHaveAccessibleName(
+		/dish 1 of 2, Planned$/,
+	)
 })
 
 test("scrolling past an empty second week reaches the dinner in week three", async ({ page }) => {
