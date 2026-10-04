@@ -95,6 +95,7 @@ function menuContext(recipe: Recipe, plan: Props["plan"]): RecipeMenuContext {
 		from: plan ? "plan" : "read",
 		slotId: plan?.slotId,
 		dishId: plan?.dishId,
+		date: plan?.date,
 		meal: plan?.meal,
 		archived: recipe.archivedAt !== undefined,
 		sourceUrl: recipe.source?.url ?? recipe.source?.embedUrl,
@@ -131,7 +132,7 @@ export function ReadBody(props: Props) {
 	const state = useReadState(recipe.servings, props)
 	const missing = useMissing(recipe, !plan && recipe.archivedAt === undefined)
 	const history = useCookHistory(remembered(recipe) ? recipe.id : undefined)
-	const actions = useReadActions({ recipe, plan, state, missing })
+	const actions = useReadActions({ recipe, plan, state, missing, onSwap: props.onSwap })
 	usePublishRecipe(recipe, plan, state, missing)
 	const parts: Parts = {
 		model: actions.model,
@@ -145,7 +146,6 @@ export function ReadBody(props: Props) {
 					share: actions.share,
 				}}
 				onLeave={props.onClose ?? props.back?.go}
-				removeCopy={plan?.removeCopy}
 			/>
 		),
 		header: (

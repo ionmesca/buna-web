@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
 import { useRunAction } from "@/actions"
+import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
 
 // /recipes/$recipeId?from=&slot=&dish=&servings=&sheet= (S6). The id may be a slug from a
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
-// Library); `slot`/`dish` carry the plan meal it was opened from (its state arrives with S3's meal
-// read; until then the page offers no verbs that would count the meal twice); `servings` is the
-// stepper.
+// Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
+// the page offers no verbs that would count the meal twice); `servings` is the stepper.
 const search = z.object({
 	from: z.enum(["plan", "library", "shopping", "chat"]).optional().catch(undefined),
 	slot: z.string().min(1).optional().catch(undefined),
@@ -36,16 +36,18 @@ function RecipeRoute() {
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
 	const go = useRunAction(room.action ?? "go_library")
 	const goBack = () => (room.action ? void go.run({}) : void navigate({ to: room.href as "/chat" }))
-	return (
-		<ReadPage
-			key={recipeId}
-			recipe={recipeId}
-			plan={slot ? { slotId: slot, ...(dish ? { dishId: dish } : {}) } : undefined}
-			servings={servings}
-			onServingsChange={(next) =>
-				void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true })
-			}
-			back={{ label: room.label, href: room.href, go: goBack }}
-		/>
-	)
+	const page = {
+		recipe: recipeId,
+		servings,
+		onServingsChange: (next: number) =>
+			void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true }),
+		back: { label: room.label, href: room.href, go: goBack },
+	}
+	// A plan link reads its meal (Plan's), keyed by recipe and meal so a swap still landing from the
+	// last meal moves nothing; a swap from the page moves it to the meal's new recipe.
+	const follow = (id: string) =>
+		void navigate({ params: { recipeId: id }, search: true, replace: true })
+	const meal = slot && { slotId: slot, dishId: dish, onRecipeChange: follow }
+	if (meal) return <MealRead key={`${recipeId}:${slot}:${dish ?? ""}`} {...page} {...meal} />
+	return <ReadPage key={recipeId} {...page} />
 }

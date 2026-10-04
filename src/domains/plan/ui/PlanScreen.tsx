@@ -6,7 +6,7 @@ import { useRunner } from "@/actions"
 import { useScreenContext } from "@/context"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
-import { findMeal, mealParam } from "../links"
+import { findMeal, mealParam, recipeHref } from "../links"
 import type { MealType, PlanMeal } from "../rows"
 import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
 import type { PlanSearch, PlanSearchPatch } from "../search"
@@ -25,6 +25,8 @@ export interface PlanScreenProps {
 	/** No longer read: the Plan opens Ask itself, with its ask typed in (PLAN_AHEAD). The route
 	 *  stops passing it in its next edit. */
 	askAgent?(): void
+	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
+	readBeside?: boolean
 }
 
 /** What "Let's plan your week" and "Plan ahead" type into Ask (native AppTabView onPlanAhead). */
@@ -50,13 +52,21 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 function useScreenHost(
 	today: string,
 	setSwapKey: (key: string) => void,
-	{ onSearch, navigate }: Omit<PlanScreenProps, "search">,
+	{ search, onSearch, navigate, readBeside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
 	return useMemo<PlanHost>(
 		() => ({
 			today,
 			openMeal: (row) => onSearch({ meal: mealParam(row) }),
+			// Beside the list, the meal's sheet (if open) gives way to its recipe in one step.
+			openRecipe: (row) => {
+				const href = recipeHref(row)
+				if (!href) return
+				if (readBeside) onSearch({ read: mealParam(row), meal: undefined, servings: undefined })
+				else navigate(href)
+			},
+			reading: search.read,
 			openSwap: (row) => setSwapKey(row.key),
 			openAddMeal: (target) =>
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
@@ -65,7 +75,7 @@ function useScreenHost(
 			askAgent: () =>
 				void runner.run("open_ask", { open: true, draft: PLAN_AHEAD }, { source: "pointer" }),
 		}),
-		[today, setSwapKey, onSearch, runner, navigate],
+		[today, setSwapKey, search.read, onSearch, runner, navigate, readBeside],
 	)
 }
 
@@ -98,7 +108,8 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
-export function PlanScreen({ search, onSearch, navigate }: PlanScreenProps) {
+export function PlanScreen(props: PlanScreenProps) {
+	const { search, onSearch } = props
 	const today = useToday()
 	const desktop = useDesktop()
 	const plan = usePlanWindow(today)
@@ -109,7 +120,7 @@ export function PlanScreen({ search, onSearch, navigate }: PlanScreenProps) {
 	const tab = search.tab ?? "upcoming"
 	const view = desktop && search.view === "grid" ? "grid" : "list"
 
-	const host = useScreenHost(today, setSwapKey, { onSearch, navigate })
+	const host = useScreenHost(today, setSwapKey, props)
 	const ready = plan.status === "ready" ? plan.data : null
 	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []

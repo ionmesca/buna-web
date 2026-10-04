@@ -12,12 +12,17 @@ import type { ActionResult } from "@/actions"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import type { Day } from "../days"
+import { mealParam } from "../links"
 import type { PlanMeal } from "../rows"
 
 export interface PlanHost {
 	today: Day
 	/** The resolve sheet for this meal (`?meal=`). */
 	openMeal(row: PlanMeal): void
+	/** The meal's recipe: its Read page, or the pane beside the list on desktop (`?read=`). */
+	openRecipe(row: PlanMeal): void
+	/** The meal whose recipe the pane reads (`<slotId>[:<dishId>]`), so its row shows as current. */
+	reading?: string
 	openSwap(row: PlanMeal): void
 	/** The add-meal sheet, preset to a day and meal when given. */
 	openAddMeal(target?: { date?: Day; mealType?: PlanMeal["mealType"] }): void
@@ -44,16 +49,24 @@ export function usePlanHost(): PlanHost {
 /** An in-app link: a real anchor (new tab, copy link) that moves without a reload on a plain click. */
 export function PlanLink({
 	href,
+	onOpen,
 	className,
 	children,
 	...rest
-}: { href: string; className?: string; children: ReactNode } & Omit<ComponentProps<"a">, "href">) {
+}: {
+	href: string
+	/** What a plain click does instead of moving to `href` (new tab and copy link keep the address). */
+	onOpen?(): void
+	className?: string
+	children: ReactNode
+} & Omit<ComponentProps<"a">, "href">) {
 	const { navigate } = usePlanHost()
 	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return
 		event.preventDefault()
-		navigate(href)
+		if (onOpen) onOpen()
+		else navigate(href)
 	}
 	return (
 		<a href={href} onClick={onClick} className={cn(className)} {...rest}>
@@ -82,7 +95,13 @@ export function MealBody({
 	const host = usePlanHost()
 	if (href)
 		return (
-			<PlanLink href={href} className={className} aria-label={label}>
+			<PlanLink
+				href={href}
+				onOpen={() => host.openRecipe(row)}
+				className={className}
+				aria-label={label}
+				aria-current={host.reading === mealParam(row) ? "true" : undefined}
+			>
 				{children}
 			</PlanLink>
 		)

@@ -14,7 +14,7 @@ import {
 	type Runner,
 	undoRun,
 } from "@/actions"
-import { BackendProvider, type BackendRuntime } from "@/backend"
+import { api, BackendProvider, type BackendRuntime } from "@/backend"
 import { realClock } from "@/backend/clock"
 import {
 	createFakeBackend,
@@ -31,7 +31,7 @@ import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
 import { addDays, dayOf } from "../days"
-import { PlanScreen, planActions } from "../index"
+import { MealRead, PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 
 const TODAY = dayOf(Date.now())
@@ -60,7 +60,17 @@ const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string
 
 async function mount(
 	initial: PlanSearch | ((plan: SeededPlan) => PlanSearch) = {},
-	world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void,
+	{
+		readBeside = false,
+		pageRecipe,
+		world,
+	}: {
+		readBeside?: boolean
+		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
+		pageRecipe?: (plan: SeededPlan) => string
+		/** More of the household's world before the Plan mounts. */
+		world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void
+	} = {},
 ) {
 	const fake = createFakeBackend({
 		handlers: {
@@ -112,13 +122,28 @@ async function mount(
 						Object.entries({ ...prev, ...patch }).filter(([, value]) => value !== undefined),
 					) as PlanSearch,
 			)
+		// Like the route on desktop: the meal being read sits beside the list.
+		const [slotId, dishId] = current.read?.split(":") ?? []
 		return (
-			<PlanScreen
-				search={current}
-				onSearch={onSearch}
-				navigate={(to) => navigations.push(to)}
-				askAgent={() => navigations.push("ask")}
-			/>
+			<div className="grid grid-cols-2">
+				<PlanScreen
+					search={current}
+					onSearch={onSearch}
+					navigate={(to) => navigations.push(to)}
+					askAgent={() => navigations.push("ask")}
+					readBeside={readBeside}
+				/>
+				{slotId ? (
+					<MealRead
+						key={current.read}
+						slotId={slotId}
+						dishId={dishId}
+						recipe={pageRecipe?.(plan)}
+						layout="pane"
+						onClose={() => onSearch({ read: undefined })}
+					/>
+				) : null}
+			</div>
 		)
 	}
 	await render(
@@ -294,7 +319,10 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 test("the instance owner's unfinished setup tops Upcoming, above Today, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
-	await mount({}, (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }))
+	await mount(
+		{},
+		{ world: (fake, household) => seedClaimedInstance(fake.db, household, { now: Date.now() }) },
+	)
 	const card = page.getByRole("heading", { name: "Set up this Buna" })
 	await expect.element(card).toBeVisible()
 	await expect.element(meal("Lentil and squash soup")).toBeVisible()
@@ -306,4 +334,64 @@ test("the instance owner's unfinished setup tops Upcoming, above Today, and stay
 	await expect
 		.poll(() => page.getByRole("heading", { name: "Set up this Buna" }).elements())
 		.toHaveLength(0)
+})
+
+test("beside the list, a meal's recipe reads in the pane with the meal's verbs, and its row is current", async () => {
+	await page.viewport(1440, 900)
+	const { navigations } = await mount({}, { readBeside: true })
+	const soup = page.getByRole("link", { name: /^Lentil and squash soup, / })
+	await soup.click()
+	expect(navigations).toEqual([])
+	await expect.element(soup).toHaveAttribute("aria-current", "true")
+	const pane = page.getByRole("article")
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Lentil and squash soup" }))
+		.toBeVisible()
+	await expect.element(pane.getByText("Dinner", { exact: true })).toBeVisible()
+	await pane.getByRole("button", { name: "Recipe actions" }).click()
+	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	// Swap is a choice: the agent's alternatives open, nothing is swapped yet.
+	await pane.getByRole("button", { name: "Swap this meal" }).click()
+	await expect.element(page.getByTestId("swap-drawer")).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByTestId("swap-drawer")).not.toBeInTheDocument()
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Lentil and squash soup" }))
+		.toBeVisible()
+	await pane.getByRole("button", { name: "Close" }).click()
+	await expect.element(pane).not.toBeInTheDocument()
+	await expect.element(soup).not.toHaveAttribute("aria-current")
+})
+
+test("a page link whose meal now holds another recipe offers none of the meal's verbs", async () => {
+	await page.viewport(1440, 900)
+	// The link names the salmon, but tonight's dinner (the link's meal) holds the soup.
+	const { screen, fake } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
+		pageRecipe: (plan) => plan.recipes.salmon,
+	})
+	const pane = page.getByRole("article")
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Miso glazed salmon" }))
+		.toBeVisible()
+	await expect.element(pane.getByRole("button", { name: "Mark as cooked" })).not.toBeInTheDocument()
+	await expect.element(pane.getByRole("button", { name: "Swap this meal" })).not.toBeInTheDocument()
+	await expect.element(pane.getByText("Dinner", { exact: true })).not.toBeInTheDocument()
+	// Cook (the button and the C key) reads the recipe on screen: no meal rides with it.
+	await expect.poll(() => screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
+	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
+	// A later read that fails says so with a Retry, and the meal never rides with Cook again.
+	fake.failQuery(UPCOMING, new Error("Network went away"))
+	await fake.client.mutation(api.users.ensureMyHousehold, {}) // a no-op write: queries re-run
+	await expect.element(page.getByText("Couldn't load this meal")).toBeVisible()
+	expect(screen.read().data.recipe ?? {}).not.toHaveProperty("slotId")
+	fake.failQuery(UPCOMING, undefined)
+	await page.getByRole("button", { name: "Retry" }).last().click() // the pane's, after the list's
+	await expect
+		.element(pane.getByRole("heading", { level: 1, name: "Miso glazed salmon" }))
+		.toBeVisible()
+	await expect.element(pane.getByRole("button", { name: "Mark as cooked" })).not.toBeInTheDocument()
+	await fake.settle()
+	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
 })

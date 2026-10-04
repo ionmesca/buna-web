@@ -1,14 +1,12 @@
-// Plan's own links. The Read page lives at /recipes/<slug or id>, told which meal it was opened
-// from (?slot=&dish=) so its menu can decide that meal. Swap for the Recipe domain's recipePath
-// once that lands (S6 owns the shape).
+// Plan's own links. The Read page's address is the Recipe domain's (recipePath: /recipes/<slug or
+// id>?slot=&dish=, so its menu can decide that meal). Cook's address stays spelled out here: the Cook
+// domain reads Plan, so Plan importing Cook's cookPath would be a cycle.
+import { recipePath } from "@/domains/recipe"
 import type { PlanMeal } from "./rows"
 
 export function recipeHref(row: PlanMeal): string | undefined {
 	const key = row.recipeSlug ?? row.recipeId
-	if (!key) return undefined
-	const query = new URLSearchParams({ slot: row.slotId })
-	if (row.dishId) query.set("dish", row.dishId)
-	return `/recipes/${encodeURIComponent(key)}?${query}`
+	return key ? recipePath(key, row) : undefined
 }
 
 /** Cook mode for this meal's recipe (S7's route), told which meal it cooks. */

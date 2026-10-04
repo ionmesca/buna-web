@@ -69,7 +69,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: right-click is an accelerator; the ⋯ button is the keyboard door to the same menu */}
 			<div
 				data-meal={row.key}
-				className="group/card flex flex-col rounded-card p-xs hover:bg-fill-hover"
+				className="group/card flex flex-col rounded-card p-xs hover:bg-fill-hover has-[[aria-current=true]]:bg-muted"
 				onContextMenu={(event) => {
 					event.preventDefault()
 					setMenuOpen(true)

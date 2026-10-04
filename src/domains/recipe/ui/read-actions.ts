@@ -1,7 +1,8 @@
 // What the Read page's controls do, as actions by name (every user action goes through the
 // runner). The bar's verbs follow native's gates (RecipeReadPlanContext + the shell's bar rules):
 // a suggestion's primary accepts it, a meal whose turn has come can be marked cooked, an unresolved
-// upcoming meal with alternatives can be swapped, and the cart shows only with no meal behind it.
+// upcoming meal with alternatives can be swapped (the host shows the alternatives to choose from),
+// and the cart shows only with no meal behind it.
 import { useRunner } from "@/actions"
 import { showToast } from "@/design-system/components/Toast"
 import type { Recipe } from "../data"
@@ -12,14 +13,14 @@ import type { ReadState } from "./read-state"
 export interface ReadPlan {
 	slotId: string
 	dishId?: string
+	/** The meal's day, when the host read it (Remove finds the meal by it). */
+	date?: string
 	/** Absent until the host has read the meal (a `?slot=` deep link before S3's read): the page
 	 *  then offers no meal verbs, and none of the recipe's own (Mark as made, Add missing) either. */
 	meal?: MealState
 	/** "Tomorrow · Dinner". */
 	subtitle?: string
 	reason?: string
-	/** Remove-from-plan's confirm in the meal's words (one dish of several says the rest stays). */
-	removeCopy?: { title: string; message: string }
 }
 
 async function share(recipe: Recipe) {
@@ -45,6 +46,7 @@ export function useReadActions(input: {
 	plan?: ReadPlan
 	state: ReadState
 	missing: number | undefined
+	onSwap?: () => void
 }) {
 	const runner = useRunner()
 	const { recipe, plan, state } = input
@@ -54,9 +56,11 @@ export function useReadActions(input: {
 		? { slotIds: [plan.slotId], ...(plan.dishId ? { dishId: plan.dishId } : {}) }
 		: undefined
 	const gates = plan?.meal ? mealGates(plan.meal) : undefined
+	// Cook at the serves the page shows (the C key reads the same count off the screen context).
 	const cook = {
 		recipeId: recipe.id,
 		...(plan ? { slotId: plan.slotId, dishId: plan.dishId } : {}),
+		servings: state.servings,
 	}
 
 	const primary: BarModel["primary"] =
@@ -83,14 +87,8 @@ export function useReadActions(input: {
 			gates?.cookedAlready && meal && has("set_slot_status")
 				? () => void run("set_slot_status", { ...meal, action: "cook" })
 				: undefined,
-		swap:
-			gates?.swap && plan && has("swap_slot_alternative")
-				? () =>
-						void run("swap_slot_alternative", {
-							slotId: plan.slotId,
-							...(plan.dishId ? { dishId: plan.dishId } : {}),
-						})
-				: undefined,
+		// Swap is a choice among the agent's alternatives (native's swap drawer): the host shows it.
+		swap: gates?.swap ? input.onSwap : undefined,
 		cart:
 			!plan &&
 			primary.kind === "cook" &&

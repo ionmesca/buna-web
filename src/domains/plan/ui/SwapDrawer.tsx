@@ -2,6 +2,7 @@
 // picking one IS the decision. One to three photo rows (thumb, title, time, the agent's reason in
 // two lines at most), and a caption, not a button: skipping is how to ask for something else. The
 // row sends the backend's own index, so the choice survives any reordering on screen.
+import { useRunner } from "@/actions"
 import { Thumb } from "@/design-system/components/Thumb"
 import {
 	Drawer,
@@ -11,17 +12,34 @@ import {
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
 import { durationLabel, type PlanMeal } from "../rows"
-import { usePlanHost } from "./context"
 
-export function SwapDrawer({ row, onClose }: { row: PlanMeal; onClose(): void }) {
-	const host = usePlanHost()
+export function SwapDrawer({
+	row,
+	onClose,
+	onSwapped,
+}: {
+	row: PlanMeal
+	onClose(): void
+	/** The swap landed: the meal now holds this recipe (a Read page follows it). */
+	onSwapped?(recipeId: string): void
+}) {
+	const runner = useRunner()
 	const options = row.alternatives.slice(0, 3)
 	const swap = (index: number) => {
-		void host.run("swap_slot_alternative", {
-			slotId: row.slotId,
-			alternativeIndex: index,
-			...(row.dishId ? { dishId: row.dishId } : {}),
-		})
+		const chosen = row.alternatives.find((option) => option.index === index)
+		void runner
+			.run(
+				"swap_slot_alternative",
+				{
+					slotId: row.slotId,
+					alternativeIndex: index,
+					...(row.dishId ? { dishId: row.dishId } : {}),
+				},
+				{ source: "pointer" },
+			)
+			.then((result) => {
+				if (result.ok && chosen?.recipeId) onSwapped?.(chosen.recipeId)
+			})
 		onClose()
 	}
 	return (

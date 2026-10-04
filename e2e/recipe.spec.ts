@@ -78,7 +78,70 @@ test("a slug the household doesn't have is not found, with a way back", async ({
 	await expect(page).toHaveURL(/\/library$/)
 })
 
-// Needs S3: the when-picker's write (`replace_slot`) and the meal read behind `?slot=`.
-test.fixme("from a plan meal the menu leads with the meal's verbs; Add to plan plans it", () => {})
-// Needs S7: `start_cook` declaring `shortcut {key: "c"}` (P1 routes C to it on a Read).
-test.fixme("C opens Cook on a Read", () => {})
+/** The phone opens a meal's recipe as its own page; the desktop reads it beside the list. */
+const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700
+
+async function readFromPlan(page: Page, row: RegExp, title: string) {
+	await page.goto("/plan")
+	await page.getByRole("link", { name: row }).click()
+	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?slot=/ : /\/plan\?read=/)
+	await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible()
+	// The heading shows from the meal's row at once; the menu means the recipe itself has loaded.
+	await expect(page.getByRole("button", { name: "Recipe actions" })).toBeVisible()
+}
+
+const toast = (page: Page, message: string) =>
+	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
+
+test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to plan plans it", async ({
+	page,
+}) => {
+	await readFromPlan(page, /^Lentil and squash soup, /, "Lentil and squash soup")
+	await page.getByRole("button", { name: "Recipe actions" }).click()
+	await expect(choice(page, "I cooked it already")).toBeVisible()
+	await expect(choice(page, "Skip this meal")).toBeVisible()
+	// The meal counts through its slot: no Mark as made beside it.
+	await expect(choice(page, "Mark as made")).toHaveCount(0)
+	await page.keyboard.press("Escape")
+
+	// The agent's suggestion for tomorrow: its page's primary keeps it on the plan, and Undo takes
+	// it back (the seeded lane is shared, so the journey leaves the suggestion as it found it).
+	await readFromPlan(page, /^Miso glazed salmon, Tomorrow/, "Miso glazed salmon")
+	await page.getByRole("button", { name: "Add to plan" }).click()
+	await expect(toast(page, "On the plan")).toBeVisible()
+	await expect(page.getByRole("button", { name: "Add to plan" })).toHaveCount(0)
+	await toast(page, "On the plan").getByRole("button", { name: "Undo" }).click()
+	await expect(page.getByRole("button", { name: "Add to plan" })).toBeVisible()
+})
+
+test("Swap on a meal's Read page chooses among the agent's alternatives, and the page follows", async ({
+	page,
+}) => {
+	await readFromPlan(page, /^Miso glazed salmon, Tomorrow/, "Miso glazed salmon")
+	await page.getByRole("button", { name: "Swap this meal" }).click()
+	const drawer = page.getByTestId("swap-drawer")
+	await drawer.getByRole("button", { name: /Crispy tofu bowl/ }).click()
+	await expect(page.getByRole("heading", { level: 1, name: "Crispy tofu bowl" })).toBeVisible()
+	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?.*slot=/ : /\/plan\?read=/)
+	// Undo puts the suggestion back, as the seeded lane expects it.
+	await toast(page, "Shopping list updated").getByRole("button", { name: "Undo" }).click()
+	// Leaving before the undo lands would cut it off: wait for its own acknowledgement.
+	await expect(toast(page, "Undone")).toBeVisible()
+	await page.goto("/plan")
+	await expect(
+		page.getByRole("link", { name: /^Miso glazed salmon, Tomorrow, Dinner, Suggested$/ }),
+	).toBeVisible()
+})
+
+test("C opens Cook on a Read, from the Library and from a plan meal", async ({ page }) => {
+	await open(page)
+	// Single letters are a desktop accelerator; the phone has the bar's Cook.
+	if (phone(page)) await page.getByRole("button", { name: "Start cooking" }).click()
+	else await page.keyboard.press("c")
+	await expect(page).toHaveURL(/\/recipes\/[^/]+\/cook/)
+	await expect(page.getByText(/Warm the olive oil/).first()).toBeVisible()
+	if (phone(page)) return
+	await readFromPlan(page, /^Lentil and squash soup, /, "Lentil and squash soup")
+	await page.keyboard.press("c")
+	await expect(page).toHaveURL(/\/recipes\/[^/]+\/cook\?slot=/)
+})
