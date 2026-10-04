@@ -2,6 +2,7 @@
 // ← ↑ K back, T starts the current step's first timer, I toggles the ingredients sheet, Esc peels
 // one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the button
 // would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
+// A handled key goes no further than the surface.
 import { type KeyboardEvent, type RefObject, useCallback } from "react"
 import { cookKeyIntent } from "../rules"
 
@@ -30,7 +31,10 @@ export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHand
 				modified,
 			})
 			if (intent) {
+				// Stopped here too: a layer this key opens (Stop cooking?) mounts before the key
+				// reaches the document, and would otherwise close at once on the same Esc.
 				event.preventDefault()
+				event.stopPropagation()
 				on[intent]()
 				return
 			}
