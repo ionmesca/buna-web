@@ -2,7 +2,7 @@
 // the interface: index.tsx may hold only metadata and lazy doors (scripts/check-dist.ts).
 import { expect, test } from "vitest"
 import { createChatDraft, handBack, sharedChatDraft } from "./draft"
-import { handBackToDraft } from "./index"
+import { handBackToDraft, seedAskDraft } from "./index"
 import { enterChatScope, noteVoiceCall } from "./status"
 
 test("one draft is shared: what one composer types, the other shows, until it is sent", () => {
@@ -126,4 +126,17 @@ test("a call that failed in one household and was retried in the next hands its 
 	noteVoiceCall("idle")
 	await settled()
 	expect(sharedChatDraft().get()).toBe("add lemons")
+})
+
+test("words an Ask link seeds while Chat moves to another household stay out of that household's draft", async () => {
+	const kitchen = { ...ana, household: "households_kitchen_4" }
+	enterChatScope(kitchen)
+	sharedChatDraft().clear()
+	const seeding = seedAskDraft("What goes with the lentil soup?")
+	enterChatScope({ ...kitchen, household: "households_allotment_4" })
+	await seeding
+	expect(sharedChatDraft().get()).toBe("")
+	// Seeded where Chat still is, the words are typed in as before.
+	await seedAskDraft("What goes with the lentil soup?")
+	expect(sharedChatDraft().get()).toBe("What goes with the lentil soup?")
 })

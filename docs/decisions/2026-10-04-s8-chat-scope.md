@@ -19,7 +19,8 @@
     Learning the scope the first time on a page takes nothing away: words typed before it was
     known stay, and are kept for that person.
   - An answer that lands after Chat moved on touches nothing: a refused send does not put its
-    words back, a call's words do not reach the draft, a late Undo marks nothing and New chat
+    words back, a call's words and words an Ask link seeds (`open_ask { draft }`) do not reach
+    the next draft, a late Undo marks nothing and New chat
     does not cut the next room (`captureChatScope`). A run Chat starts (`runForChat`: a send, a
     Use, an Undo) is cancelled if Chat moves on before it leaves, so a first send whose code is
     still loading never reaches the model for the next household. Chat's actions also hold

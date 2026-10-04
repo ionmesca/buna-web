@@ -30,8 +30,10 @@ export { useReceiptStrip }
  * ready to send and never sent by themselves (native askBuna(draft:)).
  */
 export async function seedAskDraft(text: string): Promise<void> {
+	// Asked for in this scope: if Chat moves on before the draft loads, the words go with the old one.
+	const stillHere = captureChatScope()
 	const { sharedChatDraft } = await import("./draft")
-	sharedChatDraft().set(text)
+	if (stillHere()) sharedChatDraft().set(text)
 }
 
 /**
