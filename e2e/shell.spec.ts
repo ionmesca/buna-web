@@ -13,6 +13,12 @@ function watchErrors(page: Page) {
 	return errors
 }
 
+/** Opens a page and waits for the frame, so the shortcut listener is installed before any key. */
+async function visit(page: Page, path: string) {
+	await page.goto(path)
+	await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
+}
+
 /** Every running animation, named, so a failure says what moved. */
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
@@ -31,7 +37,7 @@ test.describe("desktop frame", () => {
 		page,
 	}) => {
 		const errors = watchErrors(page)
-		await page.goto("/")
+		await visit(page, "/")
 		await expect(page).toHaveURL(/\/plan$/)
 		const nav = page.getByRole("complementary", { name: "Navigation" })
 		await expect(nav.getByRole("link", { name: "Buna, go to Plan" })).toBeVisible()
@@ -45,7 +51,7 @@ test.describe("desktop frame", () => {
 	})
 
 	test("P, S, L and A move between rooms and toggle Ask Buna", async ({ page }) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await page.keyboard.press("s")
 		await expect(page).toHaveURL(/\/shopping$/)
 		await page.keyboard.press("l")
@@ -63,7 +69,7 @@ test.describe("desktop frame", () => {
 	test("⌘K opens the palette with zero animations; Enter runs a command; Esc closes", async ({
 		page,
 	}) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await page.keyboard.press("ControlOrMeta+k")
 		const palette = page.getByRole("dialog", { name: "Search and commands" })
 		await expect(palette).toBeVisible()
@@ -89,7 +95,7 @@ test.describe("desktop frame", () => {
 			["/library", "Library"],
 			["/recipes/r1", "Recipe"],
 		] as const) {
-			await page.goto(path)
+			await visit(page, path)
 			await page.keyboard.press("c")
 			const sheet = page.getByRole("dialog", { name: title })
 			await expect(sheet).toBeVisible()
@@ -102,7 +108,7 @@ test.describe("desktop frame", () => {
 	})
 
 	test("the + button opens the same sheet by pointer", async ({ page }) => {
-		await page.goto("/shopping")
+		await visit(page, "/shopping")
 		await page.getByRole("button", { name: "Add or ask" }).click()
 		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
@@ -110,7 +116,7 @@ test.describe("desktop frame", () => {
 	test("? opens the Shortcuts sheet; single letters can be turned off; ⌘K still works", async ({
 		page,
 	}) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await page.keyboard.press("?")
 		const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" })
 		await expect(sheet).toBeVisible()
@@ -130,7 +136,7 @@ test.describe("desktop frame", () => {
 	})
 
 	test("sidebar links are real links that run the room actions", async ({ page }) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		const library = page.getByRole("link", { name: "Library", exact: true })
 		await expect(library).toHaveAttribute("href", "/library")
 		await library.click()
@@ -144,7 +150,7 @@ test.describe("phone frame", () => {
 
 	test("renders a large title, the tab capsule and the detached +", async ({ page }) => {
 		const errors = watchErrors(page)
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible()
 		const tabs = page.getByRole("navigation", { name: "Rooms" })
 		await expect(tabs.getByRole("link", { name: "Plan" })).toHaveAttribute("aria-current", "page")
@@ -154,7 +160,7 @@ test.describe("phone frame", () => {
 	})
 
 	test("tabs switch rooms; the avatar opens Settings", async ({ page }) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		const tabs = page.getByRole("navigation", { name: "Rooms" })
 		await tabs.getByRole("link", { name: "Shopping" }).tap()
 		await expect(page).toHaveURL(/\/shopping$/)
@@ -167,7 +173,7 @@ test.describe("phone frame", () => {
 	test("+ opens the sheet over the dimmed page with the Ask field and a close", async ({
 		page,
 	}) => {
-		await page.goto("/library")
+		await visit(page, "/library")
 		await page.getByRole("button", { name: "Add or ask" }).tap()
 		const sheet = page.getByRole("dialog", { name: "Library" })
 		await expect(sheet).toBeVisible()
@@ -177,7 +183,7 @@ test.describe("phone frame", () => {
 	})
 
 	test("Ask Buna opens as a sheet and closes back to the page", async ({ page }) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await page
 			.getByRole("navigation", { name: "Rooms" })
 			.getByRole("button", { name: "Ask Buna" })
@@ -190,7 +196,7 @@ test.describe("phone frame", () => {
 	})
 
 	test("single letters do nothing on a phone", async ({ page }) => {
-		await page.goto("/plan")
+		await visit(page, "/plan")
 		await page.keyboard.press("s")
 		await expect(page).toHaveURL(/\/plan$/)
 	})
