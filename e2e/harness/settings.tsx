@@ -18,7 +18,9 @@ const as = (query.get("as") ?? "ana") as "ana" | "chris" | "mia"
 const claimedBy = query.get("claimedBy")
 const keys = new Set((query.get("keys") ?? "").split(",").filter(Boolean))
 const theme = query.get("theme")
-shellPreferences.set({ theme: theme === "dark" || theme === "light" ? theme : "system" })
+// A shot names its theme; without one the page keeps this device's stored choice, like the app.
+if (theme === "dark" || theme === "light" || theme === "system") shellPreferences.set({ theme })
+else shellPreferences.applyStored()
 localStorage.removeItem("buna.setup.device")
 
 const history = createMemoryHistory({ initialEntries: [query.get("path") ?? "/settings"] })
