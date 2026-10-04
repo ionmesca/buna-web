@@ -123,6 +123,23 @@ function bandDays(today: Day, meals: Map<Day, PlanMeal[]>, filtered: boolean): D
 	return [...new Set([...near, ...meals.keys()])].filter((day) => day > today).sort()
 }
 
+/** Under the last day: nothing is planned after it, and the agent can plan ahead. */
+function PlanAheadNote({ after }: { after: string }) {
+	const { askAgent } = usePlanHost()
+	return (
+		<EndNote>
+			<span className="text-label-secondary">Nothing planned after {after}</span>
+			<button
+				type="button"
+				onClick={askAgent}
+				className="cursor-pointer text-action-ordinary underline underline-offset-2"
+			>
+				Ask Buna to plan ahead
+			</button>
+		</EndNote>
+	)
+}
+
 export function UpcomingBands({
 	today: todayRows,
 	upcoming,
@@ -137,8 +154,7 @@ export function UpcomingBands({
 	/** Under the last day: widening the window, or its Retry. */
 	after: ReactNode
 }) {
-	const host = usePlanHost()
-	const { today } = host
+	const { today } = usePlanHost()
 	const meals = byDay(upcoming)
 	const days = bandDays(today, meals, filtered)
 	const last = days.at(-1)
@@ -186,20 +202,7 @@ export function UpcomingBands({
 						</section>
 					)
 				})}
-				{last && !filtered ? (
-					<EndNote>
-						<span className="text-label-secondary">
-							Nothing planned after {dayLabel(last, today)}
-						</span>
-						<button
-							type="button"
-							onClick={host.askAgent}
-							className="cursor-pointer text-action-ordinary underline underline-offset-2"
-						>
-							Ask Buna to plan ahead
-						</button>
-					</EndNote>
-				) : null}
+				{last && !filtered ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
 				{after}
 			</section>
 		</div>
