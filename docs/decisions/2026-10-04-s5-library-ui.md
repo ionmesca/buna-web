@@ -57,6 +57,24 @@
 13. **The routes render `libraryScreens`** (`Library`, `Collection`, `Imports`, `Activity`), one
     export instead of four, so the domain index stays within its 12. Each screen takes the shell's
     `ScreenFrame` as `Frame`.
+14. **An import belongs to the household its form opened in** (release review 2, P1). The import
+    sheet (link, many links, told text) and the review capture the household the first time it
+    is known and send it as `householdId`; the review also reads its job in that household. The
+    sheet runs `import_into_household` (people only, `agent: false`), because the MCP-named
+    `import_recipe` must keep the MCP tool's own fields (src/app/catalog.test.ts); `save_import`
+    has no MCP twin and takes `householdId` itself. If the person's current household changes in another tab,
+    the form refuses in words and keeps what was typed: "You switched to {to} in another tab, so
+    nothing was imported. Close this and open it again to import into {to}." / "…so this wasn't
+    saved. Switch back to {from} to save it." Agents that omit `householdId` get the current
+    household, as before.
+15. **Links a bulk import refused stay in the sheet** (release review 2, P2). The sheet stays
+    open with only those links in the field and each one's own reason under it ("1 link wasn't
+    imported. It's still here to try again."); the rest import as before.
+16. **Back never drops review edits silently** (release review 2, P2). The Library route holds a
+    router blocker while a review is open: Back, Forward or a link away from an edited review
+    asks the editor's own "Discard your edits?"; Cancel stays, Discard edits completes the
+    navigation. The Library's own Save, Close and Discard already asked, so they pass the blocker
+    by. No unload prompt.
 
 ## Gaps
 

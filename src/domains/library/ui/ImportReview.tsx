@@ -8,7 +8,8 @@ import { Button } from "@/design-system/primitives/button"
 import { Dialog, DialogContent, DialogTitle } from "@/design-system/primitives/dialog"
 import { useImportReview } from "../data"
 import type { Extraction } from "../review"
-import { type CloseGuard, ReviewEditor } from "./ReviewEditor"
+import { useOpenedHousehold } from "./opened-household"
+import { type CloseGuard, type LeaveGuard, ReviewEditor } from "./ReviewEditor"
 
 export interface ImportReviewProps {
 	jobId: string
@@ -17,6 +18,8 @@ export interface ImportReviewProps {
 	onSaved?(saved: { recipeId: string; slug: string | null }): void
 	/** Lets a surrounding sheet ask before an Escape or outside click throws edits away. */
 	closeGuard?: CloseGuard
+	/** Lets the route ask before Back or a link leaves the review with edits. */
+	leaveGuard?: LeaveGuard
 }
 
 const NOT_READY: Record<string, { title: string; message: string }> = {
@@ -36,8 +39,16 @@ const NOT_READY: Record<string, { title: string; message: string }> = {
 	},
 }
 
-export function ImportReview({ jobId, onClose, onSaved, closeGuard }: ImportReviewProps) {
-	const review = useImportReview(jobId)
+export function ImportReview({
+	jobId,
+	onClose,
+	onSaved,
+	closeGuard,
+	leaveGuard,
+}: ImportReviewProps) {
+	// Read and saved in the household the review opened in, whatever another tab switches to.
+	const household = useOpenedHousehold()
+	const review = useImportReview(jobId, household.id)
 	if (review.status === "loading")
 		return (
 			<div aria-busy className="flex flex-col gap-lg py-lg">
@@ -73,9 +84,11 @@ export function ImportReview({ jobId, onClose, onSaved, closeGuard }: ImportRevi
 		<ReviewEditor
 			key={data.jobId}
 			review={{ ...data, extracted: data.extracted as Extraction }}
+			household={household}
 			onClose={onClose}
 			onSaved={onSaved}
 			closeGuard={closeGuard}
+			leaveGuard={leaveGuard}
 		/>
 	)
 }
@@ -86,7 +99,7 @@ export interface ReviewDialogProps extends Omit<ImportReviewProps, "jobId"> {
 }
 
 /** The review as a sheet over the page (a phone sheet, a wide centred panel on desktop). */
-export function ReviewDialog({ jobId, onClose, onSaved }: ReviewDialogProps) {
+export function ReviewDialog({ jobId, onClose, onSaved, leaveGuard }: ReviewDialogProps) {
 	const closeGuard: CloseGuard = useRef(null)
 	return (
 		<Dialog
@@ -98,7 +111,13 @@ export function ReviewDialog({ jobId, onClose, onSaved }: ReviewDialogProps) {
 			<DialogContent className="desktop:max-w-2xl top-[max(var(--spacing-sm),env(safe-area-inset-top))] desktop:top-1/2 desktop:max-h-[calc(100dvh-var(--spacing-xxl)*2)]">
 				<DialogTitle className="sr-only">Review recipe</DialogTitle>
 				{jobId ? (
-					<ImportReview jobId={jobId} onClose={onClose} onSaved={onSaved} closeGuard={closeGuard} />
+					<ImportReview
+						jobId={jobId}
+						onClose={onClose}
+						onSaved={onSaved}
+						closeGuard={closeGuard}
+						leaveGuard={leaveGuard}
+					/>
 				) : null}
 			</DialogContent>
 		</Dialog>

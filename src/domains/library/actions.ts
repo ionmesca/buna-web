@@ -6,6 +6,7 @@ import {
 	collectionInput,
 	createCollectionInput,
 	fileRecipesInput,
+	importIntoHouseholdInput,
 	importJobInput,
 	importRecipeInput,
 	noInput,
@@ -126,6 +127,23 @@ export const importRecipe = defineAction({
 	confirm: "undo",
 	idempotent: "none",
 	untrusted: true,
+	load: () => imports().then((m) => ({ default: m.start })),
+})
+
+/** The import sheet's import: held to the household the sheet opened in. People only. */
+export const importIntoHousehold = defineAction({
+	name: "import_into_household",
+	title: "Import a recipe into a household",
+	description:
+		"Use when the import sheet submits a link or a told recipe: import_recipe's job, for the household the sheet opened in, so a switch in another tab never moves it.",
+	phase: "plan",
+	input: importIntoHouseholdInput,
+	effect: "write",
+	risk: "destructive-write",
+	confirm: "undo",
+	idempotent: "none",
+	untrusted: true,
+	agent: false,
 	load: () => imports().then((m) => ({ default: m.start })),
 })
 

@@ -6,6 +6,7 @@ import { CollectionPicker } from "./CollectionPicker"
 import { ReviewDialog } from "./ImportReview"
 import { type ImportMode, ImportSheet } from "./ImportSheet"
 import { NameDrawer } from "./NameDrawer"
+import type { LeaveGuard } from "./ReviewEditor"
 import type { LibrarySearch } from "./search"
 
 export interface LibrarySheetsProps {
@@ -14,6 +15,8 @@ export interface LibrarySheetsProps {
 	importMode: ImportMode
 	picking: { id: string; title: string } | null
 	onPicked(): void
+	/** The route's blocker asks this before Back or a link leaves a review with edits. */
+	leaveGuard?: LeaveGuard
 }
 
 export function LibrarySheets({
@@ -22,6 +25,7 @@ export function LibrarySheets({
 	importMode,
 	picking,
 	onPicked,
+	leaveGuard,
 }: LibrarySheetsProps) {
 	const collections = useCollections()
 	return (
@@ -36,7 +40,11 @@ export function LibrarySheets({
 				onOpenChange={(open) => onSearch({ sheet: open ? "collection" : undefined })}
 				collections={collections.status === "ready" ? collections.data : []}
 			/>
-			<ReviewDialog jobId={search.review ?? null} onClose={() => onSearch({ review: undefined })} />
+			<ReviewDialog
+				jobId={search.review ?? null}
+				onClose={() => onSearch({ review: undefined })}
+				leaveGuard={leaveGuard}
+			/>
 			<CollectionPicker recipe={picking} onClose={onPicked} />
 		</>
 	)

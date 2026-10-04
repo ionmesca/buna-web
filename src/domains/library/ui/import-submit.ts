@@ -1,0 +1,82 @@
+// Submitting the import sheet: one link, many links (each its own import), or the recipe told as
+// text, all for the household the sheet opened in. What comes back as a notice: a paste that is
+// not a link, a link the Library already has, a household switched in another tab (nothing is
+// imported), and links the backend refused (the field keeps only those, ready to try again).
+import { type FormEvent, useState } from "react"
+import { useRunAction } from "@/actions"
+import { splitIntake } from "../browse"
+import { householdField, type OpenedHousehold } from "./opened-household"
+
+export type ImportMode = "link" | "many" | "text" | "caption"
+
+/** A link the backend did not take, and its own sentence why. */
+export type RejectedLink = { url: string; reason: string }
+
+export type ImportNotice =
+	| { kind: "invalid" }
+	| { kind: "exists"; recipeId: string }
+	| { kind: "moved"; to: string }
+	| { kind: "rejected"; links: RejectedLink[] }
+
+export interface ImportSubmitOptions {
+	mode: ImportMode
+	value: string
+	setValue(next: string): void
+	household: OpenedHousehold
+	/** Caption mode: the post the caption belongs to. */
+	sourceUrl?: string
+	onDone(): void
+}
+
+export function useImportSubmit(options: ImportSubmitOptions) {
+	const { mode, value, setValue, household, sourceUrl, onDone } = options
+	const [notice, setNotice] = useState<ImportNotice | null>(null)
+	// The sheet's own import, held to its household; agents use import_recipe (the current one).
+	const importRecipe = useRunAction("import_into_household")
+	const intake = splitIntake(value)
+	const told = mode === "text" || mode === "caption"
+	const empty = told ? !intake.text && intake.links.length === 0 : !value.trim()
+	const scope = householdField(household)
+
+	const submitLinks = async () => {
+		if (intake.links.length === 0) return setNotice({ kind: "invalid" })
+		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
+		const rejected: RejectedLink[] = []
+		for (const url of links) {
+			const result = await importRecipe.run({ url, ...scope })
+			if (!result.ok) {
+				if (mode === "link") return
+				rejected.push({ url, reason: result.message })
+				continue
+			}
+			const data = result.data as { outcome?: string; recipeId?: string } | undefined
+			if (mode === "link" && data?.outcome === "exists" && data.recipeId)
+				return setNotice({ kind: "exists", recipeId: data.recipeId })
+		}
+		if (rejected.length === 0) return onDone()
+		setValue(rejected.map((link) => link.url).join("\n"))
+		setNotice({ kind: "rejected", links: rejected })
+	}
+
+	const submit = async (event: FormEvent) => {
+		event.preventDefault()
+		if (empty || importRecipe.pending) return
+		if (household.moved) return setNotice({ kind: "moved", to: household.moved.to })
+		if (!told) return submitLinks()
+		const result = await importRecipe.run({
+			preExtractedText: value.trim(),
+			...(sourceUrl ? { url: sourceUrl } : {}),
+			...scope,
+		})
+		if (result.ok) onDone()
+	}
+
+	return {
+		notice,
+		clear: () => setNotice(null),
+		submit,
+		empty,
+		intake,
+		pending: importRecipe.pending,
+	}
+}

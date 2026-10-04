@@ -47,6 +47,33 @@ test("a told recipe goes through review, the title is edited, and it lands in th
 	await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible()
 })
 
+test("Back from an edited review asks before it throws the edits away", async ({ page }) => {
+	const edited = `Edited toast ${suffix()}`
+	await openLibrary(page, "?sheet=import")
+	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
+	await page
+		.getByLabel("The recipe", { exact: true })
+		.fill(
+			"Recipe name: Toast. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.",
+		)
+	await page.getByRole("button", { name: "Import", exact: true }).click()
+	const card = page.getByRole("button", { name: /^Review\./ }).first()
+	await expect(card).toBeVisible({ timeout: 30_000 })
+	await card.click()
+	const title = page.getByLabel("Title")
+	await title.fill(edited)
+	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	await page.evaluate(() => history.back())
+	await expect(ask).toBeVisible()
+	await ask.getByRole("button", { name: "Cancel" }).click()
+	await expect(title).toHaveValue(edited)
+	await expect(page).toHaveURL(/review=/)
+	await page.evaluate(() => history.back())
+	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await expect(page.getByRole("heading", { name: "Review recipe" })).toHaveCount(0)
+	await expect(page).not.toHaveURL(/review=/)
+})
+
 test("a collection deep link shows a member from past the Library's first page", async ({
 	page,
 }) => {

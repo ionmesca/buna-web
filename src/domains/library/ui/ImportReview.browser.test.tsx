@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
+import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import { createLibraryApp } from "../../../../fixtures/household/library-app"
 import { useImports } from "../data"
 import { readRecipePage } from "../reads"
@@ -79,6 +80,32 @@ describe("import cards and review", () => {
 		).items
 		expect(recipes.map((r) => r.title)).toContain("Coconut lentil curry")
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).not.toBeInTheDocument()
+	})
+
+	test("a review opened in one household is not saved after another tab switches; edits stay", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		const title = screen.getByLabelText("Title")
+		await expect.element(title).toHaveValue("Lentil curry")
+		const cabin = seedSecondHousehold(app.fake.db, app.household)
+		await app.fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: cabin })
+		await userEvent.clear(title)
+		await userEvent.type(title, "Coconut lentil curry")
+		await screen.getByRole("button", { name: "Save" }).click()
+		await expect
+			.element(
+				screen.getByText(
+					"You switched to The cabin in another tab, so this wasn't saved. Switch back to Ana's Kitchen to save it.",
+				),
+			)
+			.toBeVisible()
+		await expect.element(title).toHaveValue("Coconut lentil curry")
+		expect(app.fake.db.get(String(app.library?.imports.ready))?.status).toBe("review")
 	})
 
 	test("closing with edits asks first, by Close or Escape; closing untouched does not", async () => {

@@ -2,10 +2,13 @@
 // payload, start / stop / try again, and save. The fake extracts at once and deterministically:
 // a job lands in review with a small recipe read from the pasted text or the link's last path
 // segment. A link whose path contains `/fail` fails as "no recipe"; one containing `/slow` stays
-// pending, so stories and tests can reach every state without a model.
+// pending; one containing `/limit` is refused as over the daily limit, so stories and tests can
+// reach every state without a model. A job and its saved recipe belong to the household the call
+// named (the caller must be a member), else the caller's default, as on the backend.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { callerId, defaultMembership, membershipIn } from "./household"
 
 const ACTIVE = new Set(["pending", "extracting", "review"])
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -48,11 +51,31 @@ export function fakeExtraction(source: { url?: string; text?: string }) {
 	}
 }
 
+/** The household a call writes to: the one it named (a member's only), else the default. */
+function householdFor(ctx: FakeContext, named: unknown): string {
+	if (typeof named === "string") {
+		if (!membershipIn(ctx.db, named, callerId(ctx.db)))
+			throw fakeDomainError("forbidden", "You are not a member of this household.")
+		return named
+	}
+	const membership = defaultMembership(ctx.db)
+	if (!membership) throw fakeDomainError("forbidden", "No household for this account.")
+	return String(membership.householdId)
+}
+
+const DAILY_LIMIT = {
+	outcome: "rate_limited",
+	code: "rate_limited",
+	message: "You've reached today's import limit. Try again tomorrow.",
+}
+
 function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 	const url = args.url?.trim()
 	const text = args.preExtractedText?.trim()
 	if (!url && !text)
 		throw fakeDomainError("invalid_request", "url, preExtractedText, or attachments are required")
+	const householdId = householdFor(ctx, args.householdId)
+	if (url?.includes("/limit")) return DAILY_LIMIT
 	if (url) {
 		const saved = ctx.db
 			.all("recipes")
@@ -67,6 +90,7 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 	const slow = url?.includes("/slow")
 	const fails = url?.includes("/fail")
 	const jobId = ctx.db.insert("importJobs", {
+		householdId,
 		url,
 		status: slow ? "pending" : fails ? "failed" : "review",
 		platform: url ? "blog" : "unknown",
@@ -111,8 +135,12 @@ function jobOf(ctx: FakeContext, jobId: unknown) {
 	return job
 }
 
-function save(ctx: FakeContext, args: { jobId: string; editedData: Record<string, unknown> }) {
+function save(
+	ctx: FakeContext,
+	args: { jobId: string; householdId?: string; editedData: Record<string, unknown> },
+) {
 	const job = jobOf(ctx, args.jobId)
+	const householdId = householdFor(ctx, args.householdId ?? job.householdId)
 	if (job.status === "saved" && job.recipeId) return { outcome: "saved", recipeId: job.recipeId }
 	if (job.status !== "review")
 		throw fakeDomainError("invalid_request", "Import job is not ready to save")
@@ -128,6 +156,7 @@ function save(ctx: FakeContext, args: { jobId: string; editedData: Record<string
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "")
 	const recipeId = ctx.db.insert("recipes", {
+		householdId,
 		title,
 		slug,
 		imageUrl: data.imageUrl,
