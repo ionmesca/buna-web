@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router"
 import { iconsReady } from "@/design-system/icons/Icon"
 import { AppShell } from "@/shell/AppShell"
+import { RouteError } from "@/shell/RouteError"
 import { BarePlaceholder } from "@/shell/RoutePlaceholder"
 
 // The app frame wraps every route; routes stay thin (AGENTS.md › Shape).
@@ -15,6 +16,8 @@ export const Route = createRootRoute({
 			<Outlet />
 		</AppShell>
 	),
+	// A route that cannot draw (a chunk gone after a deploy, or any other error): a calm page, Reload.
+	errorComponent: RouteError,
 	notFoundComponent: () => (
 		<BarePlaceholder
 			title="Nothing here"
