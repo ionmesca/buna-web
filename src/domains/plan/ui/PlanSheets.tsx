@@ -39,7 +39,7 @@ export function PlanSheets({
 	return (
 		<>
 			{meal ? <ResolveSheet row={meal} onClose={() => onSearch({ meal: undefined })} /> : null}
-			{swap && swap.alternatives.length ? <SwapDrawer row={swap} onClose={closeSwap} /> : null}
+			{swap?.alternatives.length ? <SwapDrawer row={swap} onClose={closeSwap} /> : null}
 			{search.sheet === "add-meal" && (loaded || search.date) ? (
 				<AddMealSheet
 					initial={{
