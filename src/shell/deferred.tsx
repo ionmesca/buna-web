@@ -5,7 +5,8 @@
 // renders nothing (these parts are closed at first paint), or its placeholder: the same trigger
 // with the same press for a part with a visible one. A placeholder that draws a trigger stays until
 // the part is first wanted (`holdUntilWanted`), so an idle load never swaps a button out from under
-// a pointer or the keyboard focus.
+// a pointer or the keyboard focus. A load that fails is told to whoever wanted the part (an overlay
+// closes and says so, LoadTrouble.tsx) and asked for again while it is still wanted.
 import {
 	type ComponentType,
 	useEffect,
@@ -18,7 +19,7 @@ interface WhenProps {
 	/** Asks for the part now (an open sheet, a pending question). */
 	when?: boolean
 	/** Told each time a load it asked for fails (a question that cannot be shown is a no). */
-	onLoadError?: () => void
+	onLoadError?: (error: unknown) => void
 }
 
 export interface Deferred<P extends object> {
@@ -30,26 +31,42 @@ export interface Deferred<P extends object> {
 	useReady(): boolean
 }
 
-/** A failed load asked for again while still wanted: 1 s, 2 s, 4 s, then every 8 s. */
+/** A failed load asked for again while still wanted: 1 s, 2 s, 4 s, then every 8 s, and at once
+ *  when the connection returns. */
 const retryDelay = (failures: number) => 1000 * 2 ** Math.min(failures, 3)
 
-export function deferred<P extends object>(
-	load: () => Promise<ComponentType<P>>,
+/** The module a failed dynamic import named (Chromium's and Firefox's words; Safari names none). */
+const failedModule = (error: unknown) =>
+	String(error).match(/dynamically imported module: (\S+)/)?.[1] ?? null
+
+/**
+ * `load` imports the part's module and `pick` takes the part from it. Chromium remembers a failed
+ * module fetch for the page's life, so asking `load` again would fail at once: a retry asks for
+ * the URL the failure named with a query added instead (a module that never loaded has no first
+ * copy to clash with). Safari names no URL, and simply fetches again.
+ */
+export function deferred<M, P extends object>(
+	load: () => Promise<M>,
+	pick: (module: M) => ComponentType<P>,
 	Placeholder?: ComponentType<P>,
 	{ holdUntilWanted = false }: { holdUntilWanted?: boolean } = {},
 ): Deferred<P> {
 	let part: ComponentType<P> | null = null
 	let loading: Promise<void> | null = null
+	let failedUrl: string | null = null
+	let retries = 0
 	const listeners = new Set<() => void>()
+	const fetchModule = (): Promise<M> =>
+		failedUrl ? import(/* @vite-ignore */ `${failedUrl}?retry=${++retries}`) : load()
 	const preload = () => {
-		loading ??= load().then(
-			(loaded) => {
-				part = loaded
+		loading ??= fetchModule().then(
+			(module) => {
+				part = pick(module)
 				for (const listener of [...listeners]) listener()
 			},
 			(error: unknown) => {
-				// A failed chunk (offline, a flaky network) is asked for again: see Part's retry.
 				loading = null
+				failedUrl ??= failedModule(error)
 				throw error
 			},
 		)
@@ -65,19 +82,22 @@ export function deferred<P extends object>(
 		const [failures, setFailures] = useState(0)
 		const [wanted, setWanted] = useState(when)
 		if (when && !wanted) setWanted(true)
-		const failed = useEffectEvent(() => onLoadError?.())
+		const failed = useEffectEvent((error: unknown) => onLoadError?.(error))
 		useEffect(() => {
 			if (!when || Loaded) return
 			let timer: ReturnType<typeof setTimeout> | undefined
 			let live = true
-			preload().catch(() => {
+			const again = () => setFailures((n) => n + 1)
+			preload().catch((error: unknown) => {
 				if (!live) return
-				failed()
-				timer = setTimeout(() => setFailures((n) => n + 1), retryDelay(failures))
+				failed(error)
+				timer = setTimeout(again, retryDelay(failures))
+				window.addEventListener("online", again)
 			})
 			return () => {
 				live = false
 				clearTimeout(timer)
+				window.removeEventListener("online", again)
 			}
 		}, [when, Loaded, failures])
 		if (Loaded && (wanted || when || !holdUntilWanted)) return <Loaded {...(props as P)} />

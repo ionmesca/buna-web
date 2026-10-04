@@ -3,15 +3,18 @@
 // navigate, and whether Chat is on screen. Built once at boot, before the runner exists; the runner
 // is bound afterwards so Undo can run `undo_run` through it like any other caller. The dialog and
 // the toast host load after first paint (deferred.tsx): when idle, or on the first question or
-// acknowledgement, which then waits for them.
+// acknowledgement, which then waits for them. A question that cannot load is a no, and says so
+// (LoadTrouble.tsx).
 import { useEffect, useSyncExternalStore } from "react"
 import { type Ack, type AckSink, type ConfirmRequest, type Runner, UNDO_ACTION } from "@/actions"
 import type { ScreenContextReader } from "@/context"
 import { deferred, useIdlePreload } from "./deferred"
+import { couldNotOpen } from "./LoadTrouble"
 import { shellUi } from "./ui-store"
 
-const ConfirmDialog = deferred(() =>
-	import("@/design-system/components/ConfirmDialog").then((module) => module.ConfirmDialog),
+const ConfirmDialog = deferred(
+	() => import("@/design-system/components/ConfirmDialog"),
+	(module) => module.ConfirmDialog,
 )
 
 type ToastModule = typeof import("@/design-system/components/Toast")
@@ -22,17 +25,16 @@ type ToastModule = typeof import("@/design-system/components/Toast")
 function createToastHost() {
 	let ready: ToastModule | null = null
 	const waiting: Array<(module: ToastModule) => void> = []
-	const Host = deferred(() =>
-		import("@/design-system/components/Toast").then(
-			(module) =>
-				function ToastHost() {
-					useEffect(() => {
-						ready = module
-						for (const work of waiting.splice(0)) work(module)
-					}, [])
-					return <module.Toaster />
-				},
-		),
+	const Host = deferred(
+		() => import("@/design-system/components/Toast"),
+		(module) =>
+			function ToastHost() {
+				useEffect(() => {
+					ready = module
+					for (const work of waiting.splice(0)) work(module)
+				}, [])
+				return <module.Toaster />
+			},
 	)
 	return {
 		Host,
@@ -118,7 +120,7 @@ function createConfirmHost(screen: ScreenContextReader) {
 		return (
 			<ConfirmDialog
 				when
-				onLoadError={() => current.answer(false)}
+				onLoadError={couldNotOpen(() => current.answer(false))}
 				open
 				onOpenChange={(open) => {
 					if (!open) current.answer(false)

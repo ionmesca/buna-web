@@ -44,7 +44,8 @@ Buna web: the open-source web app for Buna, a household meal-planning agent. A s
   that is not drawn at first paint is a `lazy()` component. The first load has a budget, 220 KB gzip
   (`check-dist` names the largest contributors when it fails; docs/decisions/2026-10-04-int-bundle.md).
 - Shell parts closed at first paint (sheets, dialogs, popovers) load after it through
-  `src/shell/deferred.tsx`; register new ones in `src/shell/after-paint.ts`.
+  `src/shell/deferred.tsx`; register new ones in `src/shell/after-paint.ts`, and open them with
+  `onLoadError={couldNotOpen(close)}` (`src/shell/LoadTrouble.tsx`) so a failed load says so.
 - `src/actions`: the one way to change data. Generic; imports no domain.
 - `src/context`: read-only screen context that domains publish (for future agent read tools).
 - `src/backend`: the ONLY code that imports `convex/*`, `better-auth/*`, `@convex-dev/*`, calls `fetch`

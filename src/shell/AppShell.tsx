@@ -6,11 +6,12 @@ import { useLocation } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
-import { AskPanel } from "./AskHost"
+import { AskPanel, useClose } from "./AskHost"
 import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
+import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
 import { placeOf } from "./rooms"
@@ -56,6 +57,7 @@ function DesktopFrame({ children }: { children: ReactNode }) {
 
 function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean }) {
 	const askOpen = useAskOpen()
+	const closeAsk = useClose()
 	return (
 		<div
 			data-shell="mobile"
@@ -65,21 +67,25 @@ function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean })
 				{children}
 			</main>
 			<TabCapsule deep={deep} />
-			<AskSheet when={askOpen} open={askOpen} />
+			<AskSheet when={askOpen} onLoadError={couldNotOpen(closeAsk)} open={askOpen} />
 		</div>
 	)
 }
 
+const closePalette = couldNotOpen(() => shellUi.close("palette"))
+const closeShortcuts = couldNotOpen(() => shellUi.close("shortcuts"))
+
 /** The palette and the Shortcuts sheet load after first paint (after-paint.ts): when idle, or on
- *  their first open, whichever comes first. */
+ *  their first open, whichever comes first. One that cannot load says so (LoadTrouble). */
 function Overlays() {
 	const ui = useShellUi()
 	useIdlePreload(AFTER_PAINT[useFrame()])
 	return (
 		<>
-			<CommandPalette when={ui.palette} />
-			<ShortcutsSheet when={ui.shortcuts} />
+			<CommandPalette when={ui.palette} onLoadError={closePalette} />
+			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
 			<ReconnectPill />
+			<LoadTrouble />
 		</>
 	)
 }

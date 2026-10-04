@@ -8,11 +8,14 @@ import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { PlusMobile } from "./after-paint"
 import { useAskOpen } from "./ask-state"
+import { couldNotOpen } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
 import { placeOf, type Room } from "./rooms"
 import { useShellSlots } from "./slots-context"
-import { useShellUi } from "./ui-store"
+import { shellUi, useShellUi } from "./ui-store"
 import { HOLDABLE, usePlusPress } from "./usePlusPress"
+
+const closePlus = couldNotOpen(() => shellUi.close("plus"))
 
 const GLASS =
 	"material-chrome [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
@@ -124,7 +127,7 @@ export function TabCapsule({ deep = false }: { deep?: boolean }) {
 			>
 				{VoiceFace && plus.live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
 			</button>
-			<PlusMobile when={ui.plus} />
+			<PlusMobile when={ui.plus} onLoadError={closePlus} />
 		</div>
 	)
 }
