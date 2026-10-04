@@ -425,7 +425,9 @@ describe("the shared list", () => {
 // Last in the file: the lens is one store per device (Measure), so it outlives a single test.
 test("the units drawer switches this device's lens, and amounts convert where they honestly can", async () => {
 	await mount()
-	await page.getByRole("button", { name: "Units: Original" }).click()
+	// Until somebody picks, the lens follows the household, and a household reads as metric by default.
+	await expect.element(page.getByRole("button", { name: "Units: Metric" })).toBeVisible()
+	await page.getByRole("button", { name: "Units: Metric" }).click()
 	await expect
 		.element(page.getByText("Spoons stay spoons. A tablespoon is the same in every system."))
 		.toBeVisible()
