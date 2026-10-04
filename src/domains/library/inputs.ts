@@ -52,6 +52,8 @@ export const importRecipeInput = z
 
 export const importJobInput = z.object({ jobId }).strict()
 
+const lineOrigins = z.array(z.number().int().min(0).nullable())
+
 export const saveImportInput = z
 	.object({
 		jobId,
@@ -69,6 +71,16 @@ export const saveImportInput = z
 			.max(200)
 			.describe("Ingredient lines, quantity first, in order."),
 		steps: z.array(z.string().max(5000)).max(100).describe("Step texts, in order; may be empty."),
+		ingredientOrigins: lineOrigins
+			.max(200)
+			.optional()
+			.describe("For each ingredient line, the extracted line it came from; null for a new one."),
+		stepOrigins: lineOrigins
+			.max(100)
+			.optional()
+			.describe(
+				"For each step, the extracted step it came from (keeps its timers and tip); null for a new one.",
+			),
 	})
 	.strict()
 

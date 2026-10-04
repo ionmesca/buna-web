@@ -5,6 +5,7 @@ import { type KeyboardEvent, useId, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { FIELD } from "@/design-system/primitives/input"
+import type { DraftLine } from "../types"
 
 export const DOUBT_HINT = "Worth a check: we're less sure about this"
 
@@ -16,10 +17,11 @@ export interface ReviewLinesProps {
 	label: string
 	/** "Ingredient", "Step": names each row for assistive tech. */
 	noun: string
-	lines: string[]
+	lines: DraftLine[]
+	/** Extraction indexes it was unsure of; a line is marked by where it came from, not its place. */
 	doubted: Set<number>
 	multiline?: boolean
-	onChange(lines: string[]): void
+	onChange(lines: DraftLine[]): void
 }
 
 interface LineRowProps {
@@ -90,10 +92,10 @@ export function ReviewLines({
 			list.current?.querySelectorAll<HTMLElement>("[data-line]")[index]?.focus(),
 		)
 	const edit = (index: number, value: string) =>
-		onChange(lines.map((line, i) => (i === index ? value : line)))
+		onChange(lines.map((line, i) => (i === index ? { ...line, text: value } : line)))
 	const remove = (index: number) => onChange(lines.filter((_, i) => i !== index))
 	const add = (at = lines.length) => {
-		onChange([...lines.slice(0, at), "", ...lines.slice(at)])
+		onChange([...lines.slice(0, at), { text: "", from: null }, ...lines.slice(at)])
 		focusRow(at)
 	}
 	return (
@@ -110,8 +112,8 @@ export function ReviewLines({
 						// biome-ignore lint/suspicious/noArrayIndexKey: rows are positions being edited; a line's text is not stable while typed.
 						key={index}
 						name={`${noun} ${index + 1}`}
-						line={line}
-						doubt={doubted.has(index)}
+						line={line.text}
+						doubt={line.from !== null && doubted.has(line.from)}
 						hint={hint}
 						multiline={multiline}
 						onEdit={(value) => edit(index, value)}

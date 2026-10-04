@@ -3,7 +3,7 @@
 // `importJobs:saveImportedRecipe` takes. Only the title, servings, ingredient lines and step text
 // are edited; everything else the extraction found rides through untouched, so a saved import
 // keeps its photo, source credit, timers, tips and nutrition.
-import type { ImportDraft, ImportIssue } from "./types"
+import type { DraftLine, ImportDraft, ImportIssue } from "./types"
 
 /** The extraction as review reads it (a loose object; unknown fields are kept and sent back). */
 export interface Extraction {
@@ -23,6 +23,10 @@ export interface Extraction {
 const stepText = (step: NonNullable<Extraction["steps"]>[number]) =>
 	(typeof step === "string" ? step : (step.text ?? "")).trim()
 
+/** A list's non-blank lines, each remembering its index in the extraction. */
+const sourceLines = (texts: string[]): DraftLine[] =>
+	texts.flatMap((text, from) => (text.trim() ? [{ text: text.trim(), from }] : []))
+
 export function draftFromExtraction(extraction: Extraction): ImportDraft {
 	return {
 		title: (extraction.title ?? "").trim(),
@@ -30,47 +34,107 @@ export function draftFromExtraction(extraction: Extraction): ImportDraft {
 			typeof extraction.servings === "number" && extraction.servings > 0
 				? Math.max(1, Math.round(extraction.servings))
 				: null,
-		ingredients: (extraction.ingredients ?? []).map((line) => line.trim()).filter(Boolean),
-		steps: (extraction.steps ?? []).map(stepText).filter(Boolean),
+		ingredients: sourceLines(extraction.ingredients ?? []),
+		steps: sourceLines((extraction.steps ?? []).map(stepText)),
 	}
 }
 
-const kept = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean)
+/** The lines Save keeps: trimmed, blank ones dropped, each still knowing where it came from. */
+export const keptLines = (lines: DraftLine[]): DraftLine[] =>
+	lines.flatMap((line) => (line.text.trim() ? [{ text: line.text.trim(), from: line.from }] : []))
 
 /** Why Save is off, or null when the draft can be saved (a title and one ingredient, as native). */
 export function draftProblem(draft: ImportDraft): string | null {
 	if (!draft.title.trim()) return "Give the recipe a title"
-	if (kept(draft.ingredients).length === 0) return "Add at least one ingredient"
+	if (keptLines(draft.ingredients).length === 0) return "Add at least one ingredient"
 	return null
+}
+
+/** What `save_import` carries: the edited text, and (from review) where each line came from. */
+export interface ReviewEdit {
+	title: string
+	servings: number | null
+	ingredients: string[]
+	steps: string[]
+	ingredientOrigins?: Array<number | null>
+	stepOrigins?: Array<number | null>
+}
+
+/**
+ * Where each edited line came from, as indexes into the extraction's list. Review says so; a
+ * caller that doesn't (the agent) is matched by identical text, then by place when no line was
+ * added or removed. An index is used once and only for a non-blank source line.
+ */
+export function lineOrigins(
+	source: string[],
+	edited: string[],
+	given?: Array<number | null>,
+): Array<number | null> {
+	const used = new Set<number>()
+	const take = (from: number | null | undefined) => {
+		if (from == null || used.has(from) || !source[from]?.trim()) return null
+		used.add(from)
+		return from
+	}
+	if (given && given.length === edited.length) return given.map(take)
+	const byText = edited.map((text) =>
+		take(source.findIndex((line, index) => !used.has(index) && line.trim() === text.trim())),
+	)
+	const dense = sourceLines(source).map((line) => line.from as number)
+	const sameCount = edited.length === dense.length
+	return byText.map((from, index) => from ?? (sameCount ? take(dense[index]) : null))
+}
+
+/** True when the lines are the extraction's own, in place: none added, removed or moved. */
+const inPlace = (origins: Array<number | null>, source: string[]) =>
+	origins.length === sourceLines(source).length && origins.every((from, index) => from === index)
+
+/** Blank lines dropped, with the origins review gave for them dropped alongside. */
+function keptEdit(texts: string[], given?: Array<number | null>) {
+	const aligned = given && given.length === texts.length ? given : undefined
+	const kept = texts.flatMap((text, index) =>
+		text.trim() ? [{ text: text.trim(), from: aligned?.[index] ?? null }] : [],
+	)
+	return { texts: kept.map((line) => line.text), given: aligned && kept.map((line) => line.from) }
 }
 
 /** Fields whose meaning is an index into `ingredients` or `steps`. */
 const INDEXED_FIELDS = ["components", "componentUses", "implicitUses", "preparation"] as const
 
 /**
- * The `editedData` to save. Edited text replaces the extraction's; a step keeps its tip, timers
- * and photo when it is still at its place. When rows were added or removed, the index-addressed
- * graph (components, uses, preparation, step ingredient uses) no longer lines up, so it is dropped
- * rather than sent pointing at the wrong rows, and the recipe saves as one to check (native does
- * the same when its graph is not trustworthy).
+ * The `editedData` to save. Edited text replaces the extraction's; a step keeps the tip, timers
+ * and photo of the step it came from (never of the step that used to sit in its place). When a
+ * line was added, removed or moved, the index-addressed graph (components, uses, preparation, step
+ * ingredient uses) no longer lines up, so it is dropped rather than sent pointing at the wrong
+ * rows, and the recipe saves as one to check (native does the same when its graph is not
+ * trustworthy).
  */
-export function editedData(extraction: Extraction, draft: ImportDraft): Record<string, unknown> {
-	const ingredients = kept(draft.ingredients)
-	const stepTexts = kept(draft.steps)
-	const original = draftFromExtraction(extraction)
-	const sameShape =
-		ingredients.length === original.ingredients.length && stepTexts.length === original.steps.length
-	const sourceSteps = (extraction.steps ?? []).filter((step) => stepText(step) !== "")
-	const steps = stepTexts.map((text, index) => {
-		const source = sourceSteps[index]
+export function editedData(extraction: Extraction, edit: ReviewEdit): Record<string, unknown> {
+	const sourceIngredients = extraction.ingredients ?? []
+	const sourceSteps = extraction.steps ?? []
+	const sourceStepTexts = sourceSteps.map(stepText)
+	const ingredients = keptEdit(edit.ingredients, edit.ingredientOrigins)
+	const steps = keptEdit(edit.steps, edit.stepOrigins)
+	const ingredientFrom = lineOrigins(sourceIngredients, ingredients.texts, ingredients.given)
+	const stepFrom = lineOrigins(sourceStepTexts, steps.texts, steps.given)
+	const graphHolds =
+		inPlace(ingredientFrom, sourceIngredients) && inPlace(stepFrom, sourceStepTexts)
+	const savedSteps = steps.texts.map((text, index) => {
+		const from = stepFrom[index]
+		const source = from == null ? undefined : sourceSteps[from]
 		if (!source || typeof source === "string") return { text }
 		const { ingredientUses, ...rest } = source
-		return sameShape && ingredientUses ? { ...rest, text, ingredientUses } : { ...rest, text }
+		return graphHolds && ingredientUses ? { ...rest, text, ingredientUses } : { ...rest, text }
 	})
 	const { servings: _servings, confidence: _confidence, ...rest } = extraction
-	const data: Record<string, unknown> = { ...rest, title: draft.title.trim(), ingredients, steps }
-	if (draft.servings !== null) data.servings = draft.servings
-	if (!sameShape) for (const field of INDEXED_FIELDS) delete data[field]
+	const data: Record<string, unknown> = {
+		...rest,
+		title: edit.title.trim(),
+		ingredients: ingredients.texts,
+		steps: savedSteps,
+	}
+	if (edit.servings !== null) data.servings = edit.servings
+	if (!graphHolds) for (const field of INDEXED_FIELDS) delete data[field]
 	for (const [key, value] of Object.entries(data)) if (value === null) delete data[key]
 	return data
 }

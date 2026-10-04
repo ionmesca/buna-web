@@ -1,5 +1,5 @@
 // The import card and the review editor on the fake backend: a ready job opens review, the person
-// fixes the title and a doubtful ingredient, Save puts that recipe in the Library and says so.
+// fixes the title, removes a line (the doubt stays on its line), Save puts that recipe in the Library and says so.
 import "@/design-system/styles/app.css"
 import { useState } from "react"
 import { describe, expect, test } from "vitest"
@@ -64,6 +64,11 @@ describe("import cards and review", () => {
 		await expect
 			.element(screen.getByLabelText("Ingredient 3"))
 			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+		await screen.getByRole("button", { name: "Remove ingredient 1" }).click()
+		await expect
+			.element(screen.getByLabelText("Ingredient 2"))
+			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+		await expect.element(screen.getByLabelText("Ingredient 1")).not.toHaveAccessibleDescription()
 		await userEvent.clear(title)
 		await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
 		await userEvent.type(title, "Coconut lentil curry")
@@ -76,7 +81,7 @@ describe("import cards and review", () => {
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).not.toBeInTheDocument()
 	})
 
-	test("closing with edits asks first; closing untouched does not", async () => {
+	test("closing with edits asks first, by Close or Escape; closing untouched does not", async () => {
 		const app = createLibraryApp()
 		const screen = await render(
 			<app.Providers>
@@ -90,6 +95,9 @@ describe("import cards and review", () => {
 		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
 		await userEvent.type(screen.getByLabelText("Title"), " again")
 		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
+		await screen.getByRole("button", { name: "Cancel" }).click()
+		await userEvent.keyboard("{Escape}")
 		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
 		await screen.getByRole("button", { name: "Discard edits" }).click()
 		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()

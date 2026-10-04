@@ -85,11 +85,17 @@ export interface ImportIssue {
 }
 
 /** What the review editor edits, seeded from the extraction. */
+/** One line in review: its text and the extracted line it came from (null for one added). */
+export interface DraftLine {
+	text: string
+	from: number | null
+}
+
 export interface ImportDraft {
 	title: string
 	/** Null when the source gave no serving count; absence is kept on save. */
 	servings: number | null
-	/** Plain lines, quantity first ("2 tbsp olive oil"). */
-	ingredients: string[]
-	steps: string[]
+	/** Ingredient lines, quantity first ("2 tbsp olive oil"). */
+	ingredients: DraftLine[]
+	steps: DraftLine[]
 }

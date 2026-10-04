@@ -21,12 +21,7 @@ const handler: ActionHandler<Input> = {
 				code: "not_ready",
 				message: "This import isn't ready to save yet.",
 			}
-		const data = editedData(review.extracted, {
-			title: input.title,
-			servings: input.servings ?? null,
-			ingredients: input.ingredients,
-			steps: input.steps,
-		})
+		const data = editedData(review.extracted, { ...input, servings: input.servings ?? null })
 		const raw = (await ctx.backend.mutation(api.importJobs.saveImportedRecipe, {
 			jobId,
 			// The extraction's own fields ride through unchanged (validated by the backend).

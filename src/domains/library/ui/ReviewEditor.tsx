@@ -2,7 +2,7 @@
 // machine extraction before it joins the Library. Title, servings, ingredient lines and steps are
 // editable; the source is credited; what the extraction doubted is marked. Save runs `save_import`;
 // Close asks first only when there are edits to lose, and never touches the import itself.
-import { useId, useMemo, useState } from "react"
+import { type RefObject, useEffect, useId, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { resolveHref } from "@/backend"
 import { cn } from "@/design-system/cn"
@@ -16,6 +16,7 @@ import {
 	draftFromExtraction,
 	draftProblem,
 	type Extraction,
+	keptLines,
 	reviewIssues,
 } from "../review"
 import { shortLabel } from "../rules"
@@ -26,9 +27,11 @@ export interface ReviewEditorProps {
 	review: Omit<ImportReview, "extracted"> & { extracted: Extraction }
 	onClose(): void
 	onSaved?(saved: { recipeId: string; slug: string | null }): void
+	closeGuard?: CloseGuard
 }
 
-const kept = (lines: string[]) => lines.map((line) => line.trim()).filter(Boolean)
+/** Asked before the sheet around the editor closes: false while the discard question is up. */
+export type CloseGuard = RefObject<(() => boolean) | null>
 
 function SourceCredit({ url }: { url?: string }) {
 	if (!url) return null
@@ -145,12 +148,16 @@ function useReviewDraft({ review, onClose, onSaved }: ReviewEditorProps) {
 	const problem = draftProblem(draft)
 	const onSave = async () => {
 		if (problem || save.pending) return
+		const ingredients = keptLines(draft.ingredients)
+		const steps = keptLines(draft.steps)
 		const result = await save.run({
 			jobId: review.jobId,
 			title: draft.title.trim(),
 			...(draft.servings ? { servings: draft.servings } : {}),
-			ingredients: kept(draft.ingredients),
-			steps: kept(draft.steps),
+			ingredients: ingredients.map((line) => line.text),
+			ingredientOrigins: ingredients.map((line) => line.from),
+			steps: steps.map((line) => line.text),
+			stepOrigins: steps.map((line) => line.from),
 		})
 		if (!result.ok) return
 		const data = (result.data ?? {}) as { recipeId?: string; slug?: string | null }
@@ -171,18 +178,25 @@ export function ReviewEditor(props: ReviewEditorProps) {
 	const { review, onClose } = props
 	const { draft, set, edited, problem, saving, onSave } = useReviewDraft(props)
 	const [confirming, setConfirming] = useState(false)
+	const requestClose = () => (edited ? setConfirming(true) : onClose())
+	useEffect(() => {
+		const guard = props.closeGuard
+		if (!guard) return
+		guard.current = () => {
+			if (edited) setConfirming(true)
+			return !edited
+		}
+		return () => {
+			guard.current = null
+		}
+	}, [props.closeGuard, edited])
 	const extraction = review.extracted
 	const doubts = doubtfulRows(extraction)
 	const issues = reviewIssues({ extraction, gaps: review.gaps, readiness: review.readiness })
 	return (
 		<div className="flex min-h-0 flex-col gap-lg">
 			<header className="sticky top-0 z-10 -mx-lg grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background px-lg pb-sm">
-				<Button
-					variant="quiet"
-					size="sm"
-					className="justify-self-start"
-					onClick={() => (edited ? setConfirming(true) : onClose())}
-				>
+				<Button variant="quiet" size="sm" className="justify-self-start" onClick={requestClose}>
 					Close
 				</Button>
 				<h2 className="text-row-title text-label-primary">Review recipe</h2>
