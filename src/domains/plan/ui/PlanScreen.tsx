@@ -26,9 +26,6 @@ export interface PlanScreenProps {
 	readBeside?: boolean
 }
 
-/** What "Ask Buna to plan ahead" and "Plan ahead" type into Ask (native AppTabView onPlanAhead). */
-const PLAN_AHEAD = "Plan the next few days"
-
 const DESKTOP = "(min-width: 700px)"
 
 function useDesktop(): boolean {
@@ -69,8 +66,8 @@ function useScreenHost(
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
 			navigate,
-			askAgent: () =>
-				void runner.run("open_ask", { open: true, draft: PLAN_AHEAD }, { source: "pointer" }),
+			// Ask opens with "Plan the next few days" typed in: the shell's plan_ahead, as the + has it.
+			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
 		}),
 		[today, setSwapKey, search.read, onSearch, runner, navigate, readBeside],
 	)

@@ -84,7 +84,7 @@ test("a stray field is refused, never silently dropped", async () => {
 	})
 })
 
-test("open_ask with a draft opens Ask, and a draft never comes with open: false", async () => {
+test("open_ask with a draft opens Ask, plan_ahead is that ask, and a draft never comes with open: false", async () => {
 	const stored = new Map<string, string>()
 	vi.stubGlobal("window", {
 		location: { href: "https://buna.test/plan" },
@@ -100,6 +100,16 @@ test("open_ask with a draft opens Ask, and a draft never comes with open: false"
 	expect(visited).toEqual(["/plan?ask=1"])
 	// The words land in Chat's draft, kept for this person in this household: Chat's to show
 	// (src/domains/chat/ui/chat.browser.test.tsx, e2e/plan.spec.ts), so nothing is read back here.
+	// The Plan's + door to the agent (native PlusMenuPages.plan): the same ask, typed in, unsent.
+	expect(await runner.run("plan_ahead", {}, { source: "plus" })).toMatchObject({ ok: true })
+	expect(visited).toEqual(["/plan?ask=1", "/plan?ask=1"])
+	expect(shellActions.find((def) => def.name === "plan_ahead")?.plusTile).toEqual({
+		room: "plan",
+		order: 2,
+		icon: "sparkles",
+		label: "Plan ahead",
+		gate: "ai",
+	})
 	expect(await runner.run("open_ask", { open: false, draft }, { source: "webmcp" })).toMatchObject({
 		ok: false,
 		code: "invalid_input",

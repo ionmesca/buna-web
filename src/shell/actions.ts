@@ -141,6 +141,24 @@ export const openAsk = defineAction({
 	load: async () => ({ default: askHandler }),
 })
 
+/** What Plan ahead types into Ask (native AppTabView onPlanAhead): the days ahead, never a week. */
+const PLAN_AHEAD_ASK = "Plan the next few days"
+
+/** The Plan's door to the agent (native PlusMenuPages.plan "Plan ahead", a stand-in there too):
+ *  Ask opens with the ask typed in, for the person to send. Plan's own links run it by name. */
+export const planAhead = defineAction({
+	...navigation,
+	phase: "plan",
+	name: "plan_ahead",
+	title: "Plan ahead",
+	description:
+		"Use when the person wants Buna to plan the next few days: opens Ask Buna with that ask typed in, for them to send.",
+	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
+	load: async () => ({
+		default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) },
+	}),
+})
+
 export const openPlus = defineAction({
 	...navigation,
 	name: "open_plus",
@@ -235,6 +253,7 @@ export const shellActions = [
 	goLibrary,
 	goSettings,
 	openAsk,
+	planAhead,
 	openPlus,
 	openPalette,
 	showShortcuts,
