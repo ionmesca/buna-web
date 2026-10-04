@@ -149,6 +149,49 @@ test.describe("desktop frame", () => {
 		await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible()
 	})
 
+	test("the + sheet's number keys pick a tile only while single letters are on, never mid-composition", async ({
+		page,
+	}) => {
+		await visit(page, "/plan")
+		const sheet = page.getByRole("dialog", { name: "Plan" })
+		const open = async () => {
+			await page.getByRole("button", { name: "Add or ask" }).click()
+			// Keys reach the sheet once its heading holds focus.
+			await expect(sheet.getByRole("heading", { name: "Plan" })).toBeFocused()
+		}
+		/** A "1" that is part of an IME composition (a key event that types, not a shortcut). */
+		const composing1 = () =>
+			page.evaluate(() =>
+				document.activeElement?.dispatchEvent(
+					new KeyboardEvent("keydown", { key: "1", isComposing: true, bubbles: true }),
+				),
+			)
+		const shortcuts = async (button: string) => {
+			await page.getByRole("button", { name: "Shortcuts" }).click()
+			await page.getByRole("button", { name: button }).click()
+			await page.keyboard.press("Escape")
+		}
+
+		await open()
+		await composing1()
+		await page.waitForTimeout(250)
+		await expect(sheet).toBeVisible()
+		await page.keyboard.press("Escape")
+
+		await shortcuts("Turn off single letters")
+		await open()
+		await page.keyboard.press("1")
+		await page.waitForTimeout(250)
+		await expect(sheet).toBeVisible()
+		await page.keyboard.press("Escape")
+
+		// Back on for the next test's page (the preference lives on this device): 1 picks again.
+		await shortcuts("Turn on single letters")
+		await open()
+		await page.keyboard.press("1")
+		await expect(sheet).toHaveCount(0)
+	})
+
 	test("? opens the Shortcuts sheet; single letters can be turned off; ⌘K still works", async ({
 		page,
 	}) => {
