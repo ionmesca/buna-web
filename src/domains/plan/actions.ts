@@ -93,6 +93,6 @@ export const openAddMeal = defineAction({
 	risk: "read",
 	confirm: "none",
 	idempotent: "natural",
-	plusTile: { room: "plan", order: 1, icon: "addToPlan", label: "Add a meal" },
+	plusTile: { room: "plan", order: 1, icon: "add", label: "Add a meal" },
 	load: () => import("./handlers/open-add-meal"),
 })
