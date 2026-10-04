@@ -20,6 +20,7 @@ import {
 	removeMember,
 	revokeInvite,
 	revokeToken,
+	setDefaultHousehold,
 	transferOwnership,
 } from "./actions"
 
@@ -46,5 +47,6 @@ export const settingsActions = [
 	revokeToken,
 	exportData,
 	deleteAccount,
+	setDefaultHousehold,
 	openSettingsSection,
 ] as const

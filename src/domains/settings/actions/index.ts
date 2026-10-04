@@ -8,6 +8,7 @@ import { householdName, memberName, tokenLabel, withConfirmCopy } from "./confir
 import {
 	createTokenInput,
 	deleteAccountInput,
+	householdInput,
 	inviteTokenInput,
 	memberInput,
 	noInput,
@@ -203,6 +204,21 @@ export const deleteAccount = withConfirmCopy(
 		tone: "destructive",
 	}),
 )
+
+export const setDefaultHousehold = defineAction({
+	name: "set_default_household",
+	title: "Make a household the default",
+	description:
+		"Use when the person belongs to more than one household and wants another one to be the one this app opens on, plans for and shops for.",
+	phase: "orient",
+	input: householdInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("../handlers/set-default-household"),
+})
 
 export const openSettingsSection = defineAction({
 	name: "open_settings_section",

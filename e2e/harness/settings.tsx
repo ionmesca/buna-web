@@ -1,6 +1,6 @@
 // The Settings shots page (dev server only; never in the build): the real app frame and routes on
 // the fake Settings world, deep-linked and seeded from the query string:
-//   ?path=/settings/household&as=chris&claimedBy=ana&keys=agent,voice&theme=dark&card=plan
+//   ?path=/settings/household&as=chris&claimedBy=ana&keys=agent,voice&theme=dark&card=plan&households=2
 // `card=plan` shows the Plan setup card alone (Plan's route is S3's).
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router"
 import { createRoot } from "react-dom/client"
@@ -36,6 +36,14 @@ const world = createSettingsWorld({
 	},
 	navigate: (to) => void router.navigate({ href: to }),
 })
+
+// `households=2`: the signed-in person also belongs to Lindqvist Table (Account › Households).
+if (query.get("households") === "2")
+	world.fake.db.insert("householdMembers", {
+		householdId: world.settings.otherHouseholdId,
+		userId: world.seeded.userIds[as],
+		role: "member",
+	})
 
 const container = document.getElementById("root")
 if (!container) throw new Error("no #root")

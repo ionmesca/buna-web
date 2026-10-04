@@ -4,6 +4,7 @@
 import { api, type Loadable, querySpec, runtimeConfig, useBackendQuery } from "@/backend"
 import {
 	householdDocSchema,
+	householdSummariesSchema,
 	inviteOffersSchema,
 	invitesSchema,
 	membersSchema,
@@ -11,7 +12,12 @@ import {
 import { connectedTokensSchema, currentUserSchema } from "@/backend/schemas/settings"
 import { billingVisible, mcpAddress } from "./rules"
 
-export type { InviteOfferRow, InviteRow, MemberRow } from "@/backend/schemas/household"
+export type {
+	HouseholdSummary,
+	InviteOfferRow,
+	InviteRow,
+	MemberRow,
+} from "@/backend/schemas/household"
 export type { ConnectedToken, CurrentUser } from "@/backend/schemas/settings"
 
 const currentUserSpec = querySpec(api.users.getCurrentUser, {}, (raw) =>
@@ -44,6 +50,15 @@ export function useInvites(householdId: string | null, isOwner: boolean) {
 				)
 			: "skip",
 	)
+}
+
+const householdsSpec = querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
+	householdSummariesSchema.parse(raw),
+)
+
+/** Every household this person belongs to, the default one first (Account › Households). */
+export function useHouseholds() {
+	return useBackendQuery(householdsSpec)
 }
 
 const offersSpec = querySpec(api.householdInvites.listMyInviteOffers, {}, (raw) =>

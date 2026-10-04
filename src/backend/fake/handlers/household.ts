@@ -174,6 +174,15 @@ export const householdHandlers: FakeHandlers = {
 			joinedAt: m._creationTime,
 		}))
 	},
+	"householdMembers:setDefaultHousehold": (ctx: FakeContext, args: { householdId: string }) => {
+		const me = callerId(ctx.db)
+		const target = membershipIn(ctx.db, args.householdId, me)
+		if (!me || !target)
+			throw fakeDomainError("forbidden", "Not a member of the requested household")
+		for (const row of membershipsOf(ctx.db, me))
+			ctx.db.patch(row._id, { isDefault: row._id === target._id })
+		return args.householdId
+	},
 	"householdMembers:getMyDefaultHousehold": (ctx: FakeContext) =>
 		(defaultMembership(ctx.db)?.householdId as string | undefined) ?? null,
 	"householdMembers:listHouseholdMembers": (ctx: FakeContext, args: { householdId: string }) => {

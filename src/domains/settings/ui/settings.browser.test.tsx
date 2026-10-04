@@ -27,9 +27,14 @@ afterEach(() => vi.restoreAllMocks())
 
 async function open(
 	section: SettingsSection | null,
-	options: SettingsWorldOptions & { frame?: "desktop" | "mobile" } = {},
+	options: SettingsWorldOptions & {
+		frame?: "desktop" | "mobile"
+		/** Seeds more before the first render (direct db writes don't wake live queries). */
+		before?: (world: ReturnType<typeof createSettingsWorld>) => void
+	} = {},
 ) {
 	const world = createSettingsWorld(options)
+	options.before?.(world)
 	const screen = await render(
 		<world.Providers>
 			<SettingsScreen section={section} frame={options.frame ?? "desktop"} device={DEVICE} />
@@ -110,6 +115,31 @@ describe("household", () => {
 					),
 			).toBe(true),
 		)
+	})
+
+	test("Account lists every household; Make default moves the one Buna opens on", async () => {
+		const { world, screen } = await open("account", {
+			signedInAs: "chris",
+			before: (w) =>
+				w.fake.db.insert("householdMembers", {
+					householdId: w.settings.otherHouseholdId,
+					userId: w.seeded.userIds.chris,
+					role: "member",
+				}),
+		})
+		const households = screen.getByRole("region", { name: "Households" })
+		await households.getByRole("button", { name: "Make Lindqvist Table the default" }).click()
+		await expect
+			.element(households.getByRole("button", { name: "Make Ana's Kitchen the default" }))
+			.toBeVisible()
+		const lindqvist = world.fake.db
+			.all("householdMembers")
+			.find(
+				(m) =>
+					m.householdId === world.settings.otherHouseholdId &&
+					m.userId === world.seeded.userIds.chris,
+			)
+		expect(lindqvist?.isDefault).toBe(true)
 	})
 })
 

@@ -1,9 +1,10 @@
-// Account: who is signed in, a copy of the household's data, sign out, and the way to delete the
-// account (its own page, behind typed DELETE and a confirm).
+// Account: who is signed in, the households they belong to (one is the default), a copy of the
+// household's data, sign out, and the way to delete the account (its own page, behind typed DELETE
+// and a confirm).
 import { useRunAction } from "@/actions"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { useCurrentUser } from "../data"
+import { type HouseholdSummary, useCurrentUser, useHouseholds } from "../data"
 import { Group, Monogram, Row, SectionLinkRow } from "./parts"
 import { SIGN_OUT } from "./shell-actions"
 import { Loaded } from "./states"
@@ -38,6 +39,54 @@ function ExportData() {
 	)
 }
 
+function HouseholdLine({ household }: { household: HouseholdSummary }) {
+	const { run, pending } = useRunAction("set_default_household")
+	return (
+		<Row
+			leading={<Icon name="household" size="md" className="text-label-secondary" />}
+			title={household.name}
+			detail={household.role === "owner" ? "Owner" : "Member"}
+			trailing={
+				household.isDefault ? (
+					// A state, not an action: the Make default button on the other rows is.
+					<span className="shrink-0 text-caption text-label-secondary">Default</span>
+				) : (
+					<Button
+						variant="ordinary"
+						size="sm"
+						className="shrink-0"
+						disabled={pending}
+						aria-label={`Make ${household.name} the default`}
+						onClick={() => void run({ householdId: household.householdId })}
+					>
+						Make default
+					</Button>
+				)
+			}
+		/>
+	)
+}
+
+function Households() {
+	const households = useHouseholds()
+	return (
+		<Loaded value={households} rows={1}>
+			{(rows) =>
+				rows.length > 0 ? (
+					<Group
+						label="Households"
+						footer="The default is the one Buna opens on, plans for and shops for."
+					>
+						{rows.map((household) => (
+							<HouseholdLine key={household.householdId} household={household} />
+						))}
+					</Group>
+				) : null
+			}
+		</Loaded>
+	)
+}
+
 export function SignOutButton({ className }: { className?: string }) {
 	const { run, pending } = useRunAction(SIGN_OUT)
 	return (
@@ -63,6 +112,7 @@ export function AccountSection() {
 					</Group>
 				)}
 			</Loaded>
+			<Households />
 			<Group label="Data" footer="A copy of your household's recipes, plans, lists and context.">
 				<ExportData />
 			</Group>
