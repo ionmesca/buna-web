@@ -6,6 +6,7 @@ import {
 	claimRefusal,
 	closedInvite,
 	gateFor,
+	heldMembership,
 	inviteRefusal,
 	membershipFrom,
 	onboardingFrom,
@@ -57,6 +58,15 @@ describe("membership: zero households only once the person is known", () => {
 		expect(membershipFrom({ households: [], user: null })).toBe("unknown")
 		expect(membershipFrom({ households: [], user: undefined })).toBe("unknown")
 		expect(membershipFrom({ households: undefined, user: { id: "u1" } })).toBe("unknown")
+	})
+
+	test("a failed read keeps what was confirmed for the same account, and only on failure", () => {
+		const none = { account: "u1", membership: "none" } as const
+		expect(heldMembership("unknown", true, "u1", none)).toBe("none")
+		expect(heldMembership("unknown", false, "u1", none)).toBe("unknown")
+		expect(heldMembership("unknown", true, "u2", none)).toBe("unknown")
+		expect(heldMembership("present", true, "u1", none)).toBe("present")
+		expect(heldMembership("unknown", true, null, none)).toBe("unknown")
 	})
 })
 

@@ -77,6 +77,24 @@ export function membershipFrom(input: {
 	return input.user ? "none" : "unknown"
 }
 
+/** The last membership the backend confirmed for one account. */
+export type ConfirmedMembership = { account: string; membership: "present" | "none" }
+
+/**
+ * A failed read keeps the answer last confirmed for the same account (as native does), so a person
+ * on the no-household screen is not sent into household screens that cannot work. Without a failure,
+ * or for another account, the fresh answer stands.
+ */
+export function heldMembership(
+	fresh: Membership,
+	failed: boolean,
+	account: string | null,
+	last: ConfirmedMembership | null,
+): Membership {
+	if (fresh !== "unknown" || !failed || !account || last?.account !== account) return fresh
+	return last.membership
+}
+
 /**
  * `agent/onboarding:getState`: a first session (no meal, no chat message) with no onboarding
  * answers yet still needs onboarding. Any structured turn, Skip included, writes both an answer

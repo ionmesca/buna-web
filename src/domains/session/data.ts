@@ -1,7 +1,7 @@
 // Session reads. The gate combines the auth session with three live reads (memberships, the person
 // the backend sees, onboarding state) through the pure rules in rules.ts; the claim, sign-in and
 // join pages read instance status and invite details. Every read is skipped until it can answer.
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { api, type Loadable, querySpec, useBackend, useBackendQuery, useSession } from "@/backend"
 import {
 	currentUserSchema,
@@ -11,7 +11,15 @@ import {
 	onboardingStateSchema,
 } from "@/backend/schemas/session"
 import { linkAuth } from "./auth-link"
-import { type Gate, gateFor, type Membership, membershipFrom, onboardingFrom } from "./rules"
+import {
+	type ConfirmedMembership,
+	type Gate,
+	gateFor,
+	heldMembership,
+	type Membership,
+	membershipFrom,
+	onboardingFrom,
+} from "./rules"
 
 export type { InviteDetails }
 
@@ -24,8 +32,12 @@ export function useLinkedAuth(): void {
 	useEffect(() => linkAuth(auth), [auth])
 }
 
-/** The signed-in person's memberships, as the gate reads them. */
-function useMembership(signedIn: boolean): Membership {
+/**
+ * The signed-in person's memberships, as the gate reads them. A read that fails keeps the answer
+ * last confirmed for the same account (heldMembership).
+ */
+function useMembership(account: string | null): Membership {
+	const signedIn = account !== null
 	const households = useBackendQuery(
 		signedIn
 			? querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
@@ -38,7 +50,12 @@ function useMembership(signedIn: boolean): Membership {
 			? querySpec(api.users.getCurrentUser, {}, (raw) => currentUserSchema.parse(raw))
 			: "skip",
 	)
-	return membershipFrom({ households: dataOf(households), user: dataOf(user) })
+	const fresh = membershipFrom({ households: dataOf(households), user: dataOf(user) })
+	const [last, setLast] = useState<ConfirmedMembership | null>(null)
+	if (account && fresh !== "unknown" && (last?.account !== account || last.membership !== fresh))
+		setLast({ account, membership: fresh }) // derived state, adjusted while rendering
+	const failed = households.status === "error" || user.status === "error"
+	return heldMembership(fresh, failed, account, last)
 }
 
 /**
@@ -49,7 +66,7 @@ export function useSessionGate(path: string, href: string): Gate {
 	useLinkedAuth()
 	const session = useSession()
 	const signedIn = session.status === "signedIn"
-	const households = useMembership(signedIn)
+	const households = useMembership(signedIn ? session.user.id : null)
 	const onboarding = useBackendQuery(
 		signedIn && households === "present"
 			? querySpec(api.agent.onboarding.getState, {}, (raw) => onboardingStateSchema.parse(raw))
