@@ -408,6 +408,9 @@ test("5. desktop: C is the + on a room and Cook on a Read; ⌘K shows its groups
 	await palette.getByRole("option", { name: "Shopping", exact: true }).click()
 	await expect(page).toHaveURL(/\/shopping$/)
 	await expect(palette).toHaveCount(0)
+	// The URL can settle before the room does: Shopping is drawn and Cook is gone.
+	await expect(page.getByRole("heading", { level: 1, name: "Shopping" })).toBeVisible()
+	await expect(page.getByText(/Warm the olive oil/)).toHaveCount(0)
 })
 
 test("6. one units lens: a pick in Settings is what Shopping and a Read page show", async ({
