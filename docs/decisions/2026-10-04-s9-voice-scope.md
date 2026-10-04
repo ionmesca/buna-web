@@ -47,6 +47,9 @@
   so the check sits in the action's own load instead. A press made before voice knew whose page
   it was (its host still loading) cannot see a switch made before the host mounts, so it is
   answered as voice still loading ("Voice is still loading. Try again in a moment."), as a press
-  before the room binds already was (review of the fix, P2).
+  before the room binds already was (review of the fix, P2). The same holds while the page knows
+  the person but not yet their household: a switch then cannot be told apart from the household
+  arriving, so Talk stays "still loading" until the household answers or is confirmed none
+  (second review of the fix, P2). A person change still counts at once.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).

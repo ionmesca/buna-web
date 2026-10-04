@@ -52,6 +52,12 @@ export interface VoiceApp {
 	otherHousehold(): () => Promise<unknown>
 	/** Removes Ana's only membership elsewhere: the backend now confirms she has no household. */
 	loseHousehold(): Promise<void>
+	/**
+	 * Ana's household read gives no answer yet, so the page knows her but not her household (the
+	 * read fails until let through, which voice reads like one still loading); the call it returns
+	 * lets the read answer.
+	 */
+	holdHousehold(): () => Promise<void>
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -115,5 +121,24 @@ export function createVoiceApp(): VoiceApp {
 			.mutation(api.householdMembers.setDefaultHousehold, { householdId: seeded.householdId })
 			.catch(() => {})
 	}
-	return { voice, runner, runtime, openedAsk, Providers, otherHousehold, loseHousehold }
+	function holdHousehold() {
+		fake.failQuery("households:getHousehold", new Error("Not answered yet"))
+		return async () => {
+			fake.failQuery("households:getHousehold", undefined)
+			// Any write makes the fake answer its live reads again; this one is refused (not a member).
+			await fake.client
+				.mutation(api.householdMembers.setDefaultHousehold, { householdId: "nowhere" })
+				.catch(() => {})
+		}
+	}
+	return {
+		voice,
+		runner,
+		runtime,
+		openedAsk,
+		Providers,
+		otherHousehold,
+		loseHousehold,
+		holdHousehold,
+	}
 }

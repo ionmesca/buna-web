@@ -9,7 +9,7 @@ import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
 import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
-import { nextScope, type VoiceScope } from "./scope"
+import { nextScope, scopeKnown, type VoiceScope } from "./scope"
 
 let controller: VoiceController | null = null
 
@@ -162,7 +162,7 @@ let scope: VoiceScope | undefined
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
 	scope = step.scope
-	noteScope(step.ends)
+	noteScope(step.ends, scopeKnown(step.scope))
 	if (!step.ends) return
 	controller?.leave()
 	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
