@@ -81,6 +81,21 @@ describe("timers", () => {
 		await expect.element(done).not.toBeInTheDocument()
 	})
 
+	test("phone: two running timers share the dock's row, and nothing runs off the screen", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+		await userEvent.click(page.getByRole("button", { name: /Start First side timer/ }))
+		await userEvent.click(page.getByRole("button", { name: /Start Second side timer/ }))
+		const chips = () =>
+			[/First side timer, step 4/, /Second side timer, step 4/].map((name) =>
+				page.getByRole("button", { name }).element().getBoundingClientRect(),
+			)
+		// A started chip travels to its running place first; then both rest on one row.
+		await expect.poll(() => new Set(chips().map((chip) => Math.round(chip.top))).size).toBe(1)
+		expect(Math.max(...chips().map((chip) => chip.right))).toBeLessThanOrEqual(window.innerWidth)
+		const dock = page.getByRole("list", { name: "Timers" }).element()
+		expect(dock.scrollWidth).toBeLessThanOrEqual(dock.clientWidth)
+	})
+
 	test("a needs-review import has no timers to start", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.salmon }))
 		await expect.element(page.getByRole("list", { name: "Timers" })).not.toBeInTheDocument()
