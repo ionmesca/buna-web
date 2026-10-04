@@ -28,17 +28,24 @@ describe("the palette's order", () => {
 		phase,
 	})
 
-	it("puts Go to first and the account actions last, so Enter at rest moves somewhere", () => {
+	it("puts Go to first, the rooms at its head and the account actions last, so Enter at rest opens a room", () => {
 		const groups = paletteGroups([
 			item("sign_out", "ui"),
 			item("start_fresh_household", "ui"),
 			item("new_chat", "ui"),
+			item("open_imports", "orient"),
+			item("go_settings", "orient"),
 			item("go_plan", "orient"),
 			item("go_shopping", "orient"),
 			item("add_meal", "plan"),
 		])
 		expect(groups.map((group) => group.heading)).toEqual(["Go to", "Plan", "Actions"])
-		expect(groups[0]?.items[0]?.name).toBe("go_plan")
+		expect(groups[0]?.items.map((entry) => entry.name)).toEqual([
+			"go_plan",
+			"go_shopping",
+			"go_settings",
+			"open_imports",
+		])
 		expect(groups.at(-1)?.items.map((entry) => entry.name)).toEqual([
 			"new_chat",
 			"sign_out",

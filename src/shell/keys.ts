@@ -17,15 +17,24 @@ export const PHASE_GROUP: Record<string, string> = {
 /** Go to first, so Enter on an empty query moves somewhere; the screen-less actions come last. */
 export const PHASE_ORDER = ["orient", "plan", "shop", "cook", "review", "ui"]
 
+/** The rooms lead Go to, in the sidebar's order, so Enter at rest opens a room. */
+export const PALETTE_FIRST = ["go_plan", "go_shopping", "go_library", "go_settings"]
+
 /** Account-wide actions sit at the end of their group, never where Enter lands by default. */
 export const PALETTE_LAST: ReadonlySet<string> = new Set(["sign_out", "start_fresh_household"])
 
-/** The palette's groups in order, each in registry order with the account actions last. */
+function rank(item: PaletteItem): number {
+	const room = PALETTE_FIRST.indexOf(item.name)
+	if (room >= 0) return room - PALETTE_FIRST.length
+	return PALETTE_LAST.has(item.name) ? 1 : 0
+}
+
+/** The palette's groups in order, each in registry order with the rooms first and the account
+ *  actions last (the sort is stable). */
 export function paletteGroups(items: readonly PaletteItem[]) {
-	const late = (item: PaletteItem) => (PALETTE_LAST.has(item.name) ? 1 : 0)
 	return PHASE_ORDER.map((phase) => ({
 		phase,
 		heading: PHASE_GROUP[phase] ?? phase,
-		items: items.filter((item) => item.phase === phase).sort((a, b) => late(a) - late(b)),
+		items: items.filter((item) => item.phase === phase).sort((a, b) => rank(a) - rank(b)),
 	})).filter((group) => group.items.length > 0)
 }
