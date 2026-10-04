@@ -1,5 +1,5 @@
 // "Bring a few recipes" (PLAN 1.7a branch 3): nothing to plan from yet, so paste up to three links
-// or type one out. Each starts an import (S5's import_recipe, by name); the rows follow the jobs
+// or type one out. Each starts an import into the household this form opened in; rows follow jobs
 // live, and one ready for review opens the Library's review. Once the household has a recipe,
 // "Plan my meals" makes the first plan from it. "Let Buna find some" shows only when the agent can
 // search the web, and asks it (S8's ask_buna) to find and save three dinners.
@@ -7,7 +7,7 @@ import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { Button } from "@/design-system/primitives/button"
 import { Textarea } from "@/design-system/primitives/textarea"
-import { type ImportJob, useImports } from "@/domains/library"
+import { type ImportJob, libraryScreens, useImports } from "@/domains/library"
 import { type KeepOffPick, keepOffLines } from "../allergens"
 import { usePlanSources } from "../data"
 import { findAsk, splitBrought, stillToBring } from "./bring-ui"
@@ -75,18 +75,25 @@ function JobRows({ ids, onReview }: { ids: string[]; onReview: (jobId: string) =
 
 /** Starting imports and asking the agent, with the one calm failure line both share. */
 function useBring(picks: KeepOffPick[], onChat: () => void) {
-	const importRecipe = useRunAction("import_recipe")
+	const household = libraryScreens.useOpenedHousehold()
+	const importRecipe = useRunAction("import_into_household")
 	const askBuna = useRunAction("ask_buna")
 	const [text, setText] = useState("")
 	const [started, setStarted] = useState<string[]>([])
 	const [error, setError] = useState<string | null>(null)
 	const bring = async () => {
+		const householdId = household.id
+		if (importRecipe.pending || !householdId || !text.trim()) return
+		if (household.moved)
+			return setError(
+				`You switched to ${household.moved.to} in another tab, so nothing was imported. Close this and open it again to import into ${household.moved.to}.`,
+			)
 		setError(null)
 		const brought = splitBrought(text)
 		const ids: string[] = []
 		const failed: boolean[] = []
 		for (const input of brought) {
-			const result = await importRecipe.run(input)
+			const result = await importRecipe.run({ ...input, householdId }, { failureShown: "inline" })
 			failed.push(!result.ok)
 			if (!result.ok) {
 				setError(result.message)
@@ -109,7 +116,9 @@ function useBring(picks: KeepOffPick[], onChat: () => void) {
 		text,
 		setText,
 		started,
-		error,
+		error: household.failed?.message ?? error,
+		retryHousehold: household.failed?.retry,
+		ready: household.id !== undefined,
 		bring: () => void bring(),
 		find: () => void find(),
 		bringing: importRecipe.pending,
@@ -127,10 +136,11 @@ export function BringStep({
 	onReview,
 }: BringStepProps) {
 	const sources = usePlanSources()
-	const { text, setText, started, error, bring, find, bringing, finding } = useBring(picks, onChat)
+	const { text, setText, started, error, retryHousehold, ready, bring, find, bringing, finding } =
+		useBring(picks, onChat)
 	const have = sources.status === "ready" ? sources.data.householdRecipes : 0
 	const canSearch = sources.status === "ready" && sources.data.webSearch
-	const cannotBring = bringing || !text.trim()
+	const cannotBring = bringing || !text.trim() || !ready
 	return (
 		<Frame
 			title="Bring a few recipes"
@@ -141,9 +151,14 @@ export function BringStep({
 			primary={
 				<>
 					{error ? (
-						<p role="alert" className="pb-sm text-center text-body text-error-ink">
-							{error}
-						</p>
+						<div role="alert" className="pb-sm text-center text-body text-error-ink">
+							<p>{error}</p>
+							{retryHousehold ? (
+								<Button variant="quiet" size="sm" onClick={retryHousehold}>
+									Retry
+								</Button>
+							) : null}
+						</div>
 					) : null}
 					{have > 0 ? (
 						<PrimaryButton onClick={onRecipes}>Plan my meals</PrimaryButton>
