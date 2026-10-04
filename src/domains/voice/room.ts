@@ -8,7 +8,7 @@ import { type VoiceStatus, voiceSurface } from "./actions/status"
 import { acceptVoiceConsent, hasVoiceConsent, voiceEnabled } from "./actions/switch"
 import { createVoiceController, type VoiceController, type VoiceSnapshot } from "./controller"
 import { VOICE_ERROR_COPY, type VoiceTiming, voicePhase } from "./machine"
-import { scopeChanged, type VoiceScope } from "./scope"
+import { nextScope, type VoiceScope } from "./scope"
 
 let controller: VoiceController | null = null
 
@@ -103,7 +103,12 @@ export async function bindVoice(
 		// The host leaves with the signed-in frame (a sign-out): no words go to the next scope.
 		bound.leave()
 		if (controller === bound) controller = null
-		voiceSurface.set({ status: { state: "idle" }, reply: null })
+		voiceSurface.set({
+			status: { state: "idle" },
+			reply: null,
+			notice: null,
+			consentRequested: false,
+		})
 	}
 }
 
@@ -153,10 +158,10 @@ let scope: VoiceScope | undefined
  * is up ends quietly, as hanging up does (no note, no words handed back), and the old scope's reply,
  * note and unanswered consent question go with it.
  */
-export function enterVoiceScope(next: VoiceScope): void {
-	const was = scope
-	scope = next
-	if (!scopeChanged(was, next)) return
+export function enterVoiceScope(seen: VoiceScope): void {
+	const step = nextScope(scope, seen)
+	scope = step.scope
+	if (!step.ends) return
 	controller?.leave()
 	voiceSurface.set({ consentRequested: false, reply: null, notice: null })
 }
