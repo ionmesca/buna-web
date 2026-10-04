@@ -14,6 +14,9 @@ import {
 } from "../rules"
 import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
+/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
+const INLINE = { failureShown: "inline" } as const
+
 type Done = Extract<ActionResult, { ok: true }>
 
 export interface SignUpFormProps {
@@ -64,7 +67,7 @@ function useSignUp(props: SignUpFormProps) {
 		}
 		setErrors({})
 		props.onAttempt?.()
-		const result = await run({ ...props.extra, ...checked.value, attemptId })
+		const result = await run({ ...props.extra, ...checked.value, attemptId }, INLINE)
 		props.onSettled?.(result.ok)
 		if (result.ok) return props.onDone(result)
 		const placed = placeRefusal(props.kind, result.code, result.message)

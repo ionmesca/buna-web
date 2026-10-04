@@ -8,9 +8,17 @@
 import { defineAction } from "@/actions"
 import { endVoiceInput, muteVoiceInput, silenceVoiceInput, talkToBunaInput } from "./inputs"
 import { scopeChanges } from "./scope-changes"
+import { voiceSurface } from "./status"
 import { voiceEnabled } from "./switch"
 
 const available = () => voiceEnabled()
+
+/** End applies while a call or its notice is on screen (connecting, live, failed, unavailable or
+ *  closing; End is also how the notice is dismissed); Mute and Stop Buna talking only on a live
+ *  call. So the palette never offers them where they cannot act (POL F82). */
+const CALL_UP = new Set(["connecting", "live", "error", "unavailable", "ending"])
+const inCall = () => voiceEnabled() && CALL_UP.has(voiceSurface.get().status.state)
+const live = () => voiceEnabled() && voiceSurface.get().status.state === "live"
 
 export const talkToBuna = defineAction({
 	name: "talk_to_buna",
@@ -45,7 +53,7 @@ export const endVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: inCall,
 	load: () => import("../handlers/end-voice"),
 })
 
@@ -61,7 +69,7 @@ export const muteVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: live,
 	load: () => import("../handlers/mute-voice"),
 })
 
@@ -77,6 +85,6 @@ export const silenceVoice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
-	available,
+	available: live,
 	load: () => import("../handlers/silence-voice"),
 })

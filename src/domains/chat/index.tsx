@@ -22,7 +22,8 @@ export const chatActions = chatActionList
  * `{strip ? <ReceiptStrip key={strip.id} {...strip} /> : null}` (design-system ReceiptStrip).
  */
 export { useReceiptStrip } from "./receipt-strip"
-export type { AskContentProps, ChatRoomProps, PlusAskFieldProps }
+export { useChatStore } from "./ui/use-chat"
+export type { AskContentProps, PlusAskFieldProps }
 
 /**
  * The shell's `open_ask { draft }`: the words go into the Ask draft in place of what was typed,

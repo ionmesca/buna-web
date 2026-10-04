@@ -436,6 +436,24 @@ test("while Chat is mounted, only a run Chat shows stands down on success; a cha
 	expect(acks.at(-1)).toMatchObject({ kind: "success", operationId: "op-closed" })
 })
 
+test("a form that shows its own error says it once: no failure toast for that run, success unchanged", async () => {
+	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })])
+	fake.failNext("shoppingItems:toggleItem", fakeDomainError("not_found", "That item is gone."))
+	const failed = await runner.run(
+		"check_item",
+		{ itemId: items.tortillas, checked: true },
+		{ source: "pointer", failureShown: "inline" },
+	)
+	expect(failed).toMatchObject({ ok: false, message: "That item is gone." })
+	expect(acks).toEqual([])
+	await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer", failureShown: "inline" },
+	)
+	expect(acks.map((ack) => ack.kind)).toEqual(["success"])
+})
+
 test("a slow acknowledged write shows a neutral pending line, then its answer; a quick one shows only the answer", async () => {
 	const clock = createFakeClock()
 	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], { clock })

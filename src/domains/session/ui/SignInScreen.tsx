@@ -10,6 +10,9 @@ import { safeNext } from "../rules"
 import { AuthPage } from "./AuthPage"
 import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
+/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
+const INLINE = { failureShown: "inline" } as const
+
 export interface SignInScreenProps {
 	/** Where to go once signed in (any value; only a path on this app is followed). */
 	next?: string
@@ -41,7 +44,7 @@ function useSignInForm() {
 		setErrors(found)
 		setAlert(null)
 		if (found.email || found.password) return focusSoon(form)
-		const result = await run({ email, password })
+		const result = await run({ email, password }, INLINE)
 		if (result.ok) return
 		setAlert(result.message)
 		setPassword("")

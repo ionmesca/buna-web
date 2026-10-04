@@ -1,7 +1,8 @@
 // One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
-// own controls). Phone: the native large title with the avatar door to Settings, and a small title
-// that appears in the top bar once the large one scrolls away. A deep page (native DeepPageNav, one
-// layer below a tab) floats ‹ and its ⋯ as card circles over the veil, the title in the content.
+// own controls). Phone: the native large title with the avatar door to Settings (not in Settings
+// itself), and a small title that appears in the top bar once the large one scrolls away. A deep
+// page (native DeepPageNav, one layer below a tab) floats ‹ and its ⋯ as card circles over the
+// veil, the title in the content.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
 import { type ReactNode, useEffect, useRef, useState } from "react"
@@ -22,6 +23,8 @@ export interface ScreenFrameProps {
 	pinActions?: boolean
 	/** A deep page: where ‹ goes, and the action that takes it there. */
 	back?: { href: string; action: string; label: string }
+	/** The phone's avatar door to Settings; Settings itself turns it off (POL F54). */
+	avatar?: boolean
 	children: ReactNode
 }
 
@@ -35,7 +38,7 @@ function Avatar() {
 			aria-label="Account and settings"
 			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full"
 		>
-			<span className="grid size-8 place-items-center rounded-full bg-muted text-subtitle-strong text-label-secondary">
+			<span className="grid size-8 place-items-center rounded-full bg-monogram-wash text-subtitle-strong text-monogram-ink">
 				{initial}
 			</span>
 		</NavLink>
@@ -57,7 +60,14 @@ function useScrolledPast(px: number) {
 	return { sentinel, past }
 }
 
-function MobileScreen({ title, actions, pinActions, back, children }: ScreenFrameProps) {
+function MobileScreen({
+	title,
+	actions,
+	pinActions,
+	back,
+	avatar = true,
+	children,
+}: ScreenFrameProps) {
 	const { sentinel, past } = useScrolledPast(44)
 	// A room's large title condenses into the bar; a deep page keeps only its back link (native
 	// DeepPageNav: no inline bar title).
@@ -110,15 +120,16 @@ function MobileScreen({ title, actions, pinActions, back, children }: ScreenFram
 					{pinActions ? (
 						<div className="relative z-10 flex items-center gap-sm justify-self-end pe-md">
 							{actions}
-							<Avatar />
+							{avatar ? <Avatar /> : null}
 						</div>
 					) : null}
 				</div>
 			)}
-			<div className="flex items-center gap-sm px-lg pb-sm">
+			{/* At least the avatar's height, so a title sits at the same place with or without it. */}
+			<div className="flex min-h-[calc(var(--touch-target)+var(--spacing-sm))] items-center gap-sm px-lg pb-sm">
 				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
 				{back || pinActions ? null : actions}
-				{back || pinActions ? null : <Avatar />}
+				{back || pinActions || !avatar ? null : <Avatar />}
 			</div>
 			<div ref={sentinel} aria-hidden="true" />
 			{children}

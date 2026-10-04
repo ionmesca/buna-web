@@ -53,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function FilterDrawer({ open, onOpenChange, facets, filter, onChange }: FilterDrawerProps) {
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
+		<Drawer open={open} onOpenChange={onOpenChange} desktop="popover" align="end">
 			<DrawerContent>
 				<DrawerHeader>
 					<DrawerTitle>Filters</DrawerTitle>

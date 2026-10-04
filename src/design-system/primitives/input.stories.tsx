@@ -50,3 +50,33 @@ export const Typing: Story = {
 		await expect(field).toHaveValue("Lemons")
 	},
 }
+
+/** Tabbing between two invalid fields: the focused one still reads as focused (its error line
+ *  thickens), so the error colour never hides where the caret is. */
+export const InvalidFocus: Story = {
+	render: () => (
+		<div className="flex max-w-sm flex-col gap-lg">
+			<div className={label}>
+				<label htmlFor="first-invalid">Email</label>
+				<Input id="first-invalid" defaultValue="sam@example" aria-invalid />
+			</div>
+			<div className={label}>
+				<label htmlFor="second-invalid">Invite code</label>
+				<Input id="second-invalid" defaultValue="12" aria-invalid />
+			</div>
+		</div>
+	),
+	play: async ({ canvas, userEvent }) => {
+		const first = canvas.getByRole("textbox", { name: "Email" })
+		const second = canvas.getByRole("textbox", { name: "Invite code" })
+		const ring = (field: HTMLElement) => getComputedStyle(field).boxShadow
+		// Read at rest, before any focus: a field that just lost focus is still easing back.
+		const rest = ring(second)
+		await userEvent.tab()
+		await expect(first).toHaveFocus()
+		await expect(ring(first)).not.toBe(rest)
+		await userEvent.tab()
+		await expect(second).toHaveFocus()
+		await expect(ring(second)).not.toBe(rest)
+	},
+}

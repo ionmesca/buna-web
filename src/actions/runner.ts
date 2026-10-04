@@ -59,6 +59,9 @@ export interface RunOptions {
 	 * Undo) says nothing more on success while Chat is mounted; any other run is acknowledged.
 	 */
 	shownIn?: "chat"
+	/** The screen shows a failure itself (a form's inline error): no failure toast as well, so the
+	 *  same sentence never appears twice (POL F5). Success is acknowledged as usual. */
+	failureShown?: "inline"
 }
 
 export interface Runner {
@@ -200,7 +203,10 @@ export function createRunner(deps: RunnerDeps): Runner {
 				? { ...ending, operationId }
 				: { ...ending, operationId, outcome: "outcome" in ending ? ending.outcome : "rejected" }
 			// Asked again at the answer: Chat may have closed meanwhile, and then nothing else says it.
-			const ack = acknowledgement(def, result, { chatShowsIt: chatShowsIt() })
+			const ack = acknowledgement(def, result, {
+				chatShowsIt: chatShowsIt(),
+				failureInline: options.failureShown === "inline",
+			})
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)
 			return result

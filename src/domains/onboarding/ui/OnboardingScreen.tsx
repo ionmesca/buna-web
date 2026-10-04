@@ -15,6 +15,9 @@ import { PlanStep } from "./PlanStep"
 import { TableStep } from "./TableStep"
 import { WelcomeStep } from "./WelcomeStep"
 
+/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
+const INLINE = { failureShown: "inline" } as const
+
 /** Where onboarding sends the person outside itself. */
 export const ONBOARDING_EXITS = {
 	plan: "/plan",
@@ -49,7 +52,7 @@ function useSkip(onNavigate: (to: string) => void) {
 		setError(null)
 		const answered = state.status === "ready" && state.data.quickSet !== null
 		if (!answered) {
-			const result = await skip.run({})
+			const result = await skip.run({}, INLINE)
 			if (!result.ok) return setError(result.message)
 		}
 		finish()
@@ -82,12 +85,15 @@ function useLooksRight(onDone: () => void) {
 		const house = readHouse(draft.text)
 		const picks = picksForTable(draft.picks, house.people.map(seatName))
 		const input = toSetUpInput(house, owner, picks)
-		const saved = await setUp.run(input)
+		const saved = await setUp.run(input, INLINE)
 		if (!stillHere()) return
 		if (!saved.ok) return setError(saved.message)
 		// Always asked, even with nothing to plan from yet: the answer records the table, and an
 		// empty one sends the next step to "Bring a few recipes".
-		const asked = await suggest.run({ headcount: input.people.length, keepOff: input.keepOff })
+		const asked = await suggest.run(
+			{ headcount: input.people.length, keepOff: input.keepOff },
+			INLINE,
+		)
 		if (!stillHere()) return
 		if (!asked.ok) return setError(asked.message)
 		update({ picks, asked: true, leftOut: [] })

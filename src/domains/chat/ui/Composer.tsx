@@ -206,9 +206,9 @@ export function Composer({
 			}}
 			className={cn(
 				"flex items-end gap-xs rounded-[24px] py-1 ps-lg pe-1",
-				// The text field's focus treatment (primitives/input.tsx: the global ring plus an inner
-				// line), drawn on the capsule rather than the bare field inside it.
-				"has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-focus-ring",
+				// The text field's focus treatment (primitives/input.tsx: one inner line, no outer ring),
+				// drawn on the capsule rather than the bare field inside it. The composer takes focus
+				// on its own, so a ring would sit there at rest (POL F38).
 				!bare &&
 					"bg-card shadow-hairline has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]",
 				className,

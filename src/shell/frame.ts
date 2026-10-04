@@ -2,11 +2,10 @@
 // (comfortable type, native sizes). The root element carries both, so CSS, the shortcut listener and
 // the route motion read one answer.
 import { useEffect, useSyncExternalStore } from "react"
+import { DESKTOP_QUERY as DESKTOP } from "@/design-system/frame"
 import { applyDensity } from "@/design-system/theme"
 
 export type Frame = "desktop" | "mobile"
-
-const DESKTOP = "(min-width: 700px)"
 
 function subscribe(onChange: () => void) {
 	const query = window.matchMedia(DESKTOP)

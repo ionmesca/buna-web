@@ -51,6 +51,14 @@ export function captureChatScope(): () => boolean {
 	return () => era === at
 }
 
+/** Whether a typed reply is streaming now. Chat's live store (session.ts) answers once it loads;
+ *  until then nothing can be. Stop the reply is offered only while this holds. */
+let streaming: () => boolean = () => false
+export const replyStreaming = (): boolean => streaming()
+export function answerReplyStreaming(probe: () => boolean): void {
+	streaming = probe
+}
+
 /** When a live voice call began, or null while no call is up. */
 let call: { era: number } | null = null
 

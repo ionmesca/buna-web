@@ -142,6 +142,7 @@ export function SectionDrawer({
 			open={open}
 			onOpenChange={(next) => !next && onClose()}
 			onOpenChangeComplete={(next) => !next && setStep("actions")}
+			desktop="popover"
 		>
 			<DrawerContent>
 				<DrawerHeader>
