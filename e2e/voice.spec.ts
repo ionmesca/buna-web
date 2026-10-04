@@ -169,7 +169,9 @@ test.describe("voice, fake-tested", () => {
 			})
 			document.dispatchEvent(new Event("visibilitychange"))
 		})
-		await expect(page.getByText("Call ended when Buna went to the background")).toBeVisible()
+		const note = "Call ended when Buna went to the background"
+		await expect(page.locator("[data-voice-capsule=notice]")).toContainText(note)
+		await expect(page.getByRole("status").filter({ hasText: note })).toHaveCount(1)
 		await expect
 			.poll(
 				() =>

@@ -10,7 +10,7 @@ import { openSession, retire } from "./lifecycle"
 import { VOICE_TIMING, type VoiceConnection, type VoiceTiming, type VoiceTurn } from "./machine"
 import { cancelSessionWork, reconnect, wrapUpSpeech } from "./reconnect"
 import { endSpeaking, finishReply, refreshTurn } from "./speaking"
-import { createTimeline } from "./timeline"
+import { createFeedRelay, createTimeline } from "./timeline"
 
 export interface VoiceSnapshot {
 	connection: VoiceConnection
@@ -103,6 +103,9 @@ class LiveVoiceController implements VoiceController {
 		call.reconnectAttempts = 0
 		call.reconnectFrom = null
 		call.lastSessionRowId = null
+		// A fresh call is seeded from the thread: facts queued for the last one would contradict it.
+		// Only a reconnect keeps the relay (native start()).
+		call.feedRelay = createFeedRelay()
 		call.seen.clear()
 		call.reconnecting = false
 		call.hasBeenLive = false
@@ -188,10 +191,19 @@ class LiveVoiceController implements VoiceController {
 		})
 		call.gen += 1
 		cancelSessionWork(call)
+		for (const id of [...call.delegations.keys()]) forget(call, id)
+		// The page may come back from the back/forward cache: nothing of this call may reach the next.
 		call.session = null
 		call.transport = null
+		call.usageSeconds = null
+		call.lastUsageReportAt = null
+		call.serverClosed = null
+		call.awaitingStart = false
+		call.signaling = false
 		transport.onEvent = null
 		transport.close()
+		this.resetConversation()
+		call.reconnecting = false
 		call.connection = { state: "idle" }
 		this.publish()
 	}

@@ -2,13 +2,14 @@
 // Convex): consent, a call off Chat (face, capsule, Open chat), the Chat pill (mute, silence, end),
 // failures, the kill switch, reduced motion, and the hidden-page rule on touch devices.
 import "@/design-system/styles/app.css"
+import { StrictMode } from "react"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
 import { cdp } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { useRunAction } from "@/actions"
 import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
 import { voiceSurface } from "../actions/status"
-import { voiceController } from "../room"
+import { BACKGROUND_END_NOTE, voiceController } from "../room"
 import { VoiceFace } from "./VoiceFace"
 import { VoiceHost } from "./VoiceHost"
 import { VoicePill } from "./VoicePill"
@@ -117,6 +118,7 @@ describe("a call off Chat", () => {
 		await expect
 			.poll(() => voiceSurface.get().reply ?? "", { timeout: 4000 })
 			.toContain("Cherry tomatoes are on your list.")
+		await expect.element(screen.getByRole("status")).toBeEmptyDOMElement()
 		await capsule.click()
 		expect(app.openedAsk).toEqual([true])
 	})
@@ -127,8 +129,10 @@ describe("a call off Chat", () => {
 		const screen = await render(<Surfaces app={app} />)
 		await bound()
 		await screen.getByRole("button", { name: "Talk" }).click()
-		await expect.element(screen.getByText("Allow microphone")).toBeVisible()
-		await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: /Allow microphone.*Try again/ }))
+			.toBeVisible()
+		await expect.element(screen.getByRole("status")).toHaveTextContent("Allow microphone")
 		expect(app.voice.starts).toEqual([])
 		app.voice.script.micProblem = undefined
 		await screen.getByRole("button", { name: /Try again/ }).click()
@@ -141,9 +145,9 @@ describe("a call off Chat", () => {
 		const screen = await render(<Surfaces app={app} />)
 		await bound()
 		await screen.getByRole("button", { name: "Talk" }).click()
-		await expect
-			.element(screen.getByText("Voice isn't enabled for this household yet."))
-			.toBeVisible()
+		const reason = "Voice isn't enabled for this household yet."
+		await expect.element(screen.getByText(reason, { exact: true }).first()).toBeVisible()
+		await expect.element(screen.getByRole("status")).toHaveTextContent(reason)
 		await expect.element(screen.getByRole("button", { name: /Try again/ })).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Dismiss" }).click()
 		await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
@@ -176,6 +180,38 @@ describe("the Chat pill", () => {
 		await screen.getByRole("button", { name: "End voice session" }).click()
 		await expect.poll(() => app.voice.usage.some((u) => u.final), { timeout: 5000 }).toBe(true)
 		await expect.poll(() => voiceSurface.get().status.state, { timeout: 5000 }).toBe("idle")
+	})
+})
+
+describe("in Chat, and under StrictMode", () => {
+	beforeEach(() => enableVoice({ consented: true }))
+
+	test("a call that ended in the background still says so in Chat, and is announced", async () => {
+		const app = createVoiceApp()
+		const screen = await render(<Surfaces app={app} chat />)
+		await bound()
+		voiceSurface.set({ notice: BACKGROUND_END_NOTE })
+		await expect
+			.element(screen.getByText(BACKGROUND_END_NOTE, { exact: true }).first())
+			.toBeVisible()
+		await expect.element(screen.getByRole("status")).toHaveTextContent(BACKGROUND_END_NOTE)
+		await expect.element(screen.getByRole("button", { name: /Open chat/ })).not.toBeInTheDocument()
+		await screen.getByRole("button", { name: "Dismiss" }).click()
+		expect(voiceSurface.get().notice).toBeNull()
+	})
+
+	test("StrictMode's mount, cleanup and mount leaves one bound controller", async () => {
+		const app = createVoiceApp()
+		const screen = await render(
+			<StrictMode>
+				<Surfaces app={app} />
+			</StrictMode>,
+		)
+		await bound()
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(voiceController()).not.toBeNull()
+		await screen.getByRole("button", { name: "Talk" }).click()
+		await expect.poll(() => app.voice.starts.length).toBe(1)
 	})
 })
 

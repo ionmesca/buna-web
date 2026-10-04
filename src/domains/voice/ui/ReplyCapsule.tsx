@@ -1,8 +1,8 @@
 // What voice says off Chat (native VoiceReplyCapsule, voice-reply-capsule.md): Buna's reply as it
 // plays, two lines at most, lingering 2 s after; the whole capsule opens Chat. It also carries the
 // two things a person must not miss while away from Chat: a call that failed or is not available
-// (with Try again when trying helps), and a call the browser ended in the background. No live
-// region: the words are in the chat thread, which is the record.
+// (with Try again when trying helps), and a call the browser ended in the background. VoiceHost
+// announces those two through its own status line; the reply stays quiet (the chat thread keeps it).
 
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -10,7 +10,8 @@ import { Icon } from "@/design-system/icons/Icon"
 
 export type CapsuleContent =
 	| { kind: "reply"; text: string }
-	| { kind: "notice"; text: string }
+	/** `openChat` false in Chat itself, where the door would lead nowhere. */
+	| { kind: "notice"; text: string; openChat: boolean }
 	| { kind: "problem"; text: string; retry: boolean }
 
 export interface ReplyCapsuleViewProps {
@@ -40,7 +41,14 @@ export function ReplyCapsuleView({
 	onRetry,
 	onDismiss,
 }: ReplyCapsuleViewProps) {
-	const door = content.kind === "problem" ? (content.retry ? "Try again" : null) : "Open chat"
+	const door =
+		content.kind === "problem"
+			? content.retry
+				? "Try again"
+				: null
+			: content.kind === "notice" && !content.openChat
+				? null
+				: "Open chat"
 	const act = content.kind === "problem" ? onRetry : onOpenChat
 	const body = (
 		<>

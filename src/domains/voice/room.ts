@@ -67,11 +67,18 @@ export interface BindOptions {
 	timing?: Partial<VoiceTiming>
 }
 
-/** Builds the controller over the runtime's adapters. Returns the unbind. */
-export async function bindVoice(runtime: BackendRuntime, options: BindOptions = {}) {
-	if (controller || !voiceEnabled()) return () => {}
-	const adapters = options.adapters ?? (await adaptersFor(runtime))
-	if (controller) return () => {}
+/**
+ * Builds the controller over the runtime's adapters. Returns the unbind. Always settles after a
+ * turn, so a caller that cancels at once (a StrictMode remount) builds nothing.
+ */
+export async function bindVoice(
+	runtime: BackendRuntime,
+	options: BindOptions = {},
+	signal?: AbortSignal,
+) {
+	if (!voiceEnabled()) return () => {}
+	const adapters = await (options.adapters ?? adaptersFor(runtime))
+	if (controller || signal?.aborted) return () => {}
 	const bound = createVoiceController({
 		backend: adapters.backend,
 		makeTransport: adapters.makeTransport,

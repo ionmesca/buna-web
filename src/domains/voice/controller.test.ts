@@ -414,4 +414,27 @@ describe("reconnect, usage and ending", () => {
 		])
 		expect(h.state().connection).toEqual({ state: "idle" })
 	})
+
+	test("a page back from the cache starts clean: the next call bills only its own seconds", async () => {
+		const h = harness()
+		await h.start()
+		h.transport().usage(500)
+		await flush()
+		h.controller.unload()
+		await h.start()
+		h.controller.stop()
+		await h.tick(3000)
+		expect(h.voice.usage.at(-1)).toMatchObject({ sessionRowId: "row_2", seconds: 15, final: true })
+	})
+
+	test("a fresh call drops facts queued for the last one", async () => {
+		const h = harness()
+		await h.start()
+		h.voice.pushFeed({ lines: [{ key: "a", at: 1, text: "Friday is now pasta." }], cursorMs: 0 })
+		h.controller.stop()
+		await h.tick(3000)
+		await h.start()
+		await h.tick(1600)
+		expect(h.contents("session.thinking.append")).toEqual([])
+	})
 })

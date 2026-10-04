@@ -31,8 +31,16 @@ function isTouch(): boolean {
 }
 
 /** What the capsule shows now, given the surface and whether the last reply still lingers. */
-function capsuleFor(surface: VoiceSurface, lingering: boolean): CapsuleContent | null {
+function capsuleFor(
+	surface: VoiceSurface,
+	lingering: boolean,
+	chatOnScreen: boolean,
+): CapsuleContent | null {
 	const { status } = surface
+	// In Chat the pill carries the reply and any failure. The note about a call that ended by itself
+	// has nowhere else to go there: the pill leaves with the call.
+	if (chatOnScreen)
+		return surface.notice ? { kind: "notice", text: surface.notice, openChat: false } : null
 	if (status.state === "unavailable") return { kind: "problem", text: status.reason, retry: false }
 	if (status.state === "error") {
 		const problem = problemOf(status.phase)
@@ -40,7 +48,7 @@ function capsuleFor(surface: VoiceSurface, lingering: boolean): CapsuleContent |
 	}
 	const speaking = status.state === "live" && status.phase.kind === "speaking"
 	if ((speaking || lingering) && surface.reply) return { kind: "reply", text: surface.reply }
-	if (surface.notice) return { kind: "notice", text: surface.notice }
+	if (surface.notice) return { kind: "notice", text: surface.notice, openChat: true }
 	return null
 }
 
@@ -65,24 +73,33 @@ export function VoiceHost({ chatOnScreen, plusOpen, adapters, timing }: VoiceHos
 	const end = useRunAction("end_voice")
 	const lingering = useLingeringReply(surface)
 	useEffect(() => {
+		// StrictMode mounts, cleans up and mounts again at once: the first binding sees its cancel
+		// before it builds anything, so the second one owns the controller.
+		const cancel = new AbortController()
 		let unbind: (() => void) | undefined
-		let gone = false
-		void bindVoice(runtime, {
-			touch: isTouch(),
-			...(adapters ? { adapters } : {}),
-			...(timing ? { timing } : {}),
-		}).then((done) => {
-			if (gone) done()
+		void bindVoice(
+			runtime,
+			{ touch: isTouch(), ...(adapters ? { adapters } : {}), ...(timing ? { timing } : {}) },
+			cancel.signal,
+		).then((done) => {
+			if (cancel.signal.aborted) done()
 			else unbind = done
 		})
 		return () => {
-			gone = true
+			cancel.abort()
 			unbind?.()
 		}
 	}, [runtime, adapters, timing])
-	const content = chatOnScreen || plusOpen ? null : capsuleFor(surface, lingering)
+	const shown = capsuleFor(surface, lingering, chatOnScreen)
+	const content = plusOpen ? null : shown
+	// A failure or a note can land well after the tap that started the call, so it is announced; the
+	// reply is not (it plays aloud, and the chat thread keeps it).
+	const announcement = shown && shown.kind !== "reply" ? shown.text : ""
 	return (
 		<>
+			<p className="sr-only" role="status">
+				{announcement}
+			</p>
 			<ConsentSheet
 				open={surface.consentRequested}
 				onAccept={() => acceptConsentAndStart(Date.now())}
