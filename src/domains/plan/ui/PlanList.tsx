@@ -131,7 +131,8 @@ export function PlanList({
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
 	useShownMeals([...split.today, ...split.upcoming])
-	if (bands && split.upcoming.length)
+	// Bands carry their own empty days and plan-ahead note, today alone or filtered.
+	if (bands)
 		return (
 			<UpcomingBands
 				today={split.today}

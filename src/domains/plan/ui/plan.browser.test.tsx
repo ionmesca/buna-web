@@ -570,3 +570,14 @@ test("a meal added below the fold scrolls into view where it lands", async () =>
 		})
 		.toBe(true)
 })
+
+test("filtered to today's matches alone, a wide window keeps its bands and asks nothing", async () => {
+	await page.viewport(1440, 900)
+	// Only this morning's breakfast is cooked: nothing ahead matches.
+	await mount({ filter: "status:cooked" })
+	const todayBand = page.getByRole("heading", { level: 2, name: /^Today/ })
+	await expect.element(todayBand).toBeVisible()
+	await expect.element(page.getByText("1 dish", { exact: true })).toBeVisible()
+	expect(page.getByText("Nothing planned", { exact: true }).elements()).toHaveLength(0)
+	expect(page.getByRole("button", { name: "Ask Buna to plan ahead" }).elements()).toHaveLength(0)
+})
