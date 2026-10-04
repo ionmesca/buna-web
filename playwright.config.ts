@@ -69,9 +69,9 @@ export default defineConfig({
 						{
 							name: "iphone-webkit",
 							testIgnore: ["pristine/**", "shots.spec.ts"],
+							// One worker already keeps the two from running at once. No dependency on desktop:
+							// a dependency runs in full, so a one-file run would also run every desktop spec.
 							use: { ...iphone, storageState: OWNER_STATE },
-							// Desktop first, then the phone: the two never run at once.
-							dependencies: ["desktop-chromium"],
 						},
 					],
 	webServer: {
