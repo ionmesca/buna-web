@@ -229,43 +229,78 @@ async function ask(scope: Locator, message: string): Promise<Locator> {
 test("3. a chat receipt opens its meal only when tapped, and the Plan leads with its strip", async ({
 	page,
 }) => {
-	await page.goto("/plan")
-	await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
-	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
-	const after = await ask(frame, `Plan dinner for tomorrow (${suffix().trim()})`)
-	const receipt = after
-		.getByRole("button", { name: /dinner/i })
-		.filter({ hasNotText: /^Undo/ })
-		.first()
-	await expect(receipt).toBeVisible()
-	// The change is made, and nothing walks anywhere by itself (owner ruling): the Plan and its Ask
-	// stay as they were until the tap.
-	await page.waitForTimeout(1000)
-	await expect(page).toHaveURL(/\/plan\?ask=1$/)
-	await expect(frame).toBeVisible()
-	await expect(page.getByTestId("resolve-sheet")).toHaveCount(0)
-	await expect(page.getByLabel(/^Change: /)).toHaveCount(0)
+	test.setTimeout(60_000)
+	const message = `Plan dinner for tomorrow (${suffix().trim()})`
+	let submitted = false
+	page.on("request", (request) => {
+		if (request.url().endsWith("/agent/chat/stream") && request.postDataJSON()?.message === message)
+			submitted = true
+	})
+	try {
+		await page.goto("/plan")
+		await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
+		const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
+		const after = await ask(frame, message)
+		const receipt = after
+			.getByRole("button", { name: /dinner/i })
+			.filter({ hasNotText: /^Undo/ })
+			.first()
+		// Admission and the fake model can take longer than the default five seconds.
+		await expect(receipt).toBeVisible({ timeout: 15_000 })
+		// The change is made, and nothing walks anywhere by itself (owner ruling): the Plan and its Ask
+		// stay as they were until the tap.
+		await page.waitForTimeout(1000)
+		await expect(page).toHaveURL(/\/plan\?ask=1$/)
+		await expect(frame).toBeVisible()
+		await expect(page.getByTestId("resolve-sheet")).toHaveCount(0)
+		await expect(page.getByLabel(/^Change: /)).toHaveCount(0)
 
-	await receipt.click()
-	await expect(page).toHaveURL(/\/plan\?meal=/)
-	// The tap opens that meal (its sheet, titled by the dish) with the receipt's strip on the Plan.
-	const sheet = page.getByTestId("resolve-sheet")
-	await expect(sheet).toBeVisible()
-	const dish = (await sheet.getByRole("heading").first().textContent())?.trim() ?? ""
-	expect(dish).not.toBe("")
-	const strip = page.getByLabel(/^Change: /)
-	await expect(strip).toBeAttached()
-	// The sheet is modal; once it closes, the Plan underneath reads the strip for that same meal.
-	await page.keyboard.press("Escape")
-	await expect(page).toHaveURL(/\/plan$/)
-	await expect(strip).toHaveAccessibleName(new RegExp(`dinner · ${literal(dish)}$`))
-	const rows = page.locator("[data-meal]").filter({ hasText: dish })
-	const planned = await rows.count()
-	expect(planned).toBeGreaterThan(0)
-	// The strip's Undo takes the meal back off the plan (and leaves the shared lane as it was).
-	await strip.getByRole("button", { name: "Undo" }).click()
-	await expect(strip).toHaveCount(0)
-	await expect(rows).toHaveCount(planned - 1)
+		await receipt.click()
+		await expect(page).toHaveURL(/\/plan\?meal=/)
+		// The tap opens that meal (its sheet, titled by the dish) with the receipt's strip on the Plan.
+		const sheet = page.getByTestId("resolve-sheet")
+		await expect(sheet).toBeVisible()
+		const dish = (await sheet.getByRole("heading").first().textContent())?.trim() ?? ""
+		expect(dish).not.toBe("")
+		const strip = page.getByLabel(/^Change: /)
+		await expect(strip).toBeAttached()
+		// The sheet is modal; once it closes, the Plan underneath reads the strip for that same meal.
+		await page.keyboard.press("Escape")
+		await expect(page).toHaveURL(/\/plan$/)
+		await expect(strip).toHaveAccessibleName(new RegExp(`dinner · ${literal(dish)}$`))
+		const rows = page.locator("[data-meal]").filter({ hasText: dish })
+		const planned = await rows.count()
+		expect(planned).toBeGreaterThan(0)
+		// The strip's Undo takes the meal back off the plan (and leaves the shared lane as it was).
+		await strip.getByRole("button", { name: "Undo" }).click()
+		await expect(strip).toHaveCount(0)
+		await expect(rows).toHaveCount(planned - 1)
+	} finally {
+		// A failed assertion must not leave tomorrow's seeded suggestion replaced. Wait for this
+		// exact turn to settle before Undo, so a late write cannot land after cleanup.
+		type Message = { role: string; content: string; runId?: string; executionState?: string }
+		const readTurn = async () => {
+			const thread = await session.query<{ messages: Message[] }>("agent/chat:listMessages")
+			return thread.messages.find((row) => row.role === "user" && row.content === message)
+		}
+		let turn: Message | undefined
+		if (submitted) {
+			await expect
+				.poll(
+					async () => {
+						turn = await readTurn()
+						return turn?.executionState ?? "not_admitted"
+					},
+					{ timeout: 15_000 },
+				)
+				.toMatch(/^(settled|failed)$/)
+			expect(turn?.runId).toBeDefined()
+			await session.mutation("changeLog:undoRunPublic", { runId: turn?.runId })
+		}
+	}
+	await expect(planRow(page, "Miso glazed salmon")).toHaveAccessibleName(
+		/Tomorrow, Dinner, Suggested$/,
+	)
 })
 
 test("3b. a message sent the moment Ask opens on a fresh load still reaches Buna", async ({
