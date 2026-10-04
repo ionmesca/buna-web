@@ -5,6 +5,7 @@
 import type { ReactNode } from "react"
 import { z } from "zod"
 import {
+	type AckSink,
 	ActionsProvider,
 	createRegistry,
 	createRunner,
@@ -58,6 +59,11 @@ export interface VoiceApp {
 	 * lets the read answer.
 	 */
 	holdHousehold(): () => Promise<void>
+	/**
+	 * A runner with Talk alone, whose code arrives only when let in (a first use on a slow
+	 * connection): `letIn` hands the oldest waiting press its code.
+	 */
+	slowTalk(acks?: AckSink): { runner: Runner; letIn(): void }
 }
 
 /** Voice on for this page; consent given or not; device kill switch cleared. */
@@ -131,6 +137,26 @@ export function createVoiceApp(): VoiceApp {
 				.catch(() => {})
 		}
 	}
+	function slowTalk(acks?: AckSink) {
+		const [talk] = voiceActions
+		const waiting: Array<() => void> = []
+		const slow = {
+			...talk,
+			load: () => {
+				const code = talk.load()
+				return new Promise<void>((resolve) => waiting.push(resolve)).then(() => code)
+			},
+		}
+		return {
+			runner: createRunner({
+				registry: createRegistry([slow]),
+				client: fake.client,
+				screen: createScreenContext(),
+				acks,
+			}),
+			letIn: () => waiting.shift()?.(),
+		}
+	}
 	return {
 		voice,
 		runner,
@@ -140,5 +166,6 @@ export function createVoiceApp(): VoiceApp {
 		otherHousehold,
 		loseHousehold,
 		holdHousehold,
+		slowTalk,
 	}
 }

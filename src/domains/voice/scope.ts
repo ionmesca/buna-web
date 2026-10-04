@@ -31,7 +31,11 @@ export function householdSeen(
 	return membership === "none" ? NO_HOUSEHOLD : null
 }
 
-/** Whose call this would be is fully known: no one, or a person whose household has answered. */
+/**
+ * The page knows right now whose call this would be: no one, or a person whose household has
+ * answered (or is confirmed none). A household that was known but is not answering now does not
+ * count: a switch can land unseen while it is quiet.
+ */
 export const scopeKnown = (scope: VoiceScope): boolean => scope === null || scope.household !== null
 
 /**

@@ -5,11 +5,8 @@
 import "@/design-system/styles/app.css"
 import { expect, test } from "vitest"
 import { render } from "vitest-browser-react"
-import { createRegistry, createRunner } from "@/actions"
-import { createScreenContext } from "@/context"
 import { useHousehold } from "@/domains/household"
 import { createVoiceApp, enableVoice } from "../../../../fixtures/household/voice"
-import { talkToBuna } from "../actions"
 import { voiceSurface } from "../actions/status"
 import { voiceController } from "../room"
 import { VoiceHost } from "./VoiceHost"
@@ -24,19 +21,7 @@ test("a Talk pressed while voice loads, then a switch before it is ready, never 
 	const app = createVoiceApp()
 	const switchHousehold = app.otherHousehold()
 	// The Talk handler's code arrives only when let in: a first use on a slow connection.
-	let letIn = () => {}
-	const slowTalk = {
-		...talkToBuna,
-		load: () => {
-			const code = talkToBuna.load()
-			return new Promise<void>((resolve) => (letIn = resolve)).then(() => code)
-		},
-	}
-	const runner = createRunner({
-		registry: createRegistry([slowTalk]),
-		client: app.runtime.client,
-		screen: createScreenContext(),
-	})
+	const { runner, letIn } = app.slowTalk()
 	// Pressed in Ana's Kitchen before the voice host has mounted.
 	const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
 	await switchHousehold()

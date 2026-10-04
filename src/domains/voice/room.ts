@@ -162,7 +162,7 @@ let scope: VoiceScope | undefined
 export function enterVoiceScope(seen: VoiceScope): void {
 	const step = nextScope(scope, seen)
 	scope = step.scope
-	noteScope(step.ends, scopeKnown(step.scope))
+	noteScope(step.ends, scopeKnown(seen))
 	if (!step.ends) return
 	controller?.leave()
 	voiceSurface.set({ consentRequested: false, reply: null, notice: null })

@@ -47,9 +47,15 @@
   so the check sits in the action's own load instead. A press made before voice knew whose page
   it was (its host still loading) cannot see a switch made before the host mounts, so it is
   answered as voice still loading ("Voice is still loading. Try again in a moment."), as a press
-  before the room binds already was (review of the fix, P2). The same holds while the page knows
-  the person but not yet their household: a switch then cannot be told apart from the household
-  arriving, so Talk stays "still loading" until the household answers or is confirmed none
-  (second review of the fix, P2). A person change still counts at once.
+  before the room binds already was (review of the fix, P2). The same holds whenever the page
+  knows the person but their household is not answering: before its first answer, or a known one
+  gone quiet. A switch can land unseen then, so Talk stays "still loading" until the household
+  answers or is confirmed none, and a press from before ends quietly when its code arrives
+  (second and third reviews of the fix, P2). The household known before still decides whether
+  the scope changed; it no longer makes Talk ready. A person change still counts at once.
+  Residual: the backend picks the household when the call starts, so a switch sent in the same
+  instant as a ready Talk can still start the call there; the scope keeper ends it as soon as the
+  new household answers. Closing that needs the start request to name its household, a backend
+  change.
 - Consequence: lift-later. Voice and Chat each keep a listener on the same signal; one shared scope
   helper should replace both, now that S8's ChatScope is on release (2eb1df3).
