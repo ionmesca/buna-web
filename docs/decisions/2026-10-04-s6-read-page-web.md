@@ -40,7 +40,7 @@
     so they open in a new tab; a plain click runs the room's go action (Chat has no go action, so
     its back link navigates).
 11. **Honest gaps over dead controls.** Add to plan (`plan_recipe`, its + tile and menu row) stays
-    off until the when-picker exists. Add missing is all or nothing: a line that fails takes the
+    off until Plan's add-meal sheet can take a recipe (decision 12 names the input). Add missing is all or nothing: a line that fails takes the
     landed lines back under their run, since a failure carries no Undo; if they can't be taken
     back, it says "Added 2 of 5 to shopping list" with Undo and the cart stays for the rest (native
     brings the offer back on any failure; a re-tap restates what landed, BUN-383). After an Undo
@@ -49,12 +49,30 @@
     loaded keeps the page, its gathered rows and servings (also while Retry reloads), with
     "Couldn't refresh this recipe." and Retry.
 
+12. **A plan meal's Read page reads its meal (2026-10-04, after S3).** There is no by-id read, so
+    Plan's `MealRead` reads the calendar from two weeks back to the end of the horizon (the window
+    `remove_slot` finds a meal in) and picks the meal by `slot` and `dish`; `readPlanOf` turns it
+    into the page's `plan`: status, today/past/future, swaps, one-of-many, the day and meal
+    ("Tomorrow · Dinner"), the agent's reason, and native's dish remove confirm ("This dish leaves
+    the meal. The rest of the dinner stays."). Both the full page (`?slot=&dish=`) and the pane use
+    it. A meal outside that window, or gone, reads as no meal: no meal verbs, nothing counted twice.
+    On desktop a meal's recipe opens beside Plan's list as `/plan?read=<slotId>[:<dishId>]` (the
+    row stays a real link to its page, for a new tab); from 1000 px of main the pane sits beside the
+    list (`ListDetail`, shell), narrower it takes the panel until ✕. The phone opens the page. The
+    row being read shows as current. Add to plan stays off: `open_add_meal` takes only
+    `{ date?, mealType? }`. It needs `recipeId: z.string().optional()`; with it the add-meal sheet
+    opens on its when-picker with that recipe chosen and writes `replace_slot { date, mealType,
+    recipeId }`, and `plan_recipe` becomes `open_add_meal { recipeId }` (native's "from recipe"
+    sheet).
+
 ## Consequences
 
-- S3 and S5 host `ReadPage layout="pane"` beside their lists at 1000 px and wider, and pass `plan`
-  (a `ReadPlan` built from their `PlanMeal`) when a meal opened it.
-- The route `/recipes/$recipeId` renders the full page. `?slot=&dish=` passes the meal's ids
-  without its state until S3's meal read fills it: the page then offers Cook, Share and Archive,
-  never Mark as made or Add missing (they would count the meal twice) and no meal verbs yet.
+- Plan hosts the pane (`/plan?read=`); S5 hosts `ReadPage layout="pane"` the same way, inside
+  `ListDetail`, when the Library lands.
+- The route `/recipes/$recipeId` renders the full page; with `?slot=&dish=` it renders Plan's
+  `MealRead`. Until the meal is read the page offers Cook, Share and Archive, never Mark as made or
+  Add missing (they would count the meal twice) and no meal verbs.
+- Plan's recipe links come from `recipePath`. Its Cook links stay spelled out in Plan: Cook reads
+  Plan, so Plan importing Cook's `cookPath` would be a cycle.
 - The recipe on screen (`recipe` screen context) carries `servings`, the stepper's count: Add
   missing scales to it, and S7's `start_cook` can read it for Cook.
