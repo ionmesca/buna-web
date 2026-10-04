@@ -103,8 +103,8 @@ export interface KeyCard {
 	optional: boolean
 	set: boolean
 	/**
-	 * What the badge says about this key. "unknown" when the server cannot tell: Ask Buna falls back
-	 * to OpenAI when OpenRouter is unset, and setupStatus reports the two together.
+	 * What the badge says about this key. "unknown" when the server cannot tell: setupStatus reports
+	 * OpenRouter and OpenAI together (`agentKeySet`), so with OpenAI set this key could be either.
 	 */
 	state: "set" | "not-set" | "unknown"
 	/** Said in place of the usual line when the key's state needs explaining. */
@@ -145,7 +145,7 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 			...(onOpenAi
 				? {
 						state: "unknown" as const,
-						line: "Ask Buna is on, using your OpenAI key. Buna can't tell whether this key is set too; when it is, Ask Buna runs on it. To set it, run this where you deployed Buna.",
+						line: "Your OpenAI key is set, and the server reports the two together, so Buna can't tell whether this key is set too. To set it, run this where you deployed Buna.",
 					}
 				: {}),
 		},

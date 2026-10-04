@@ -70,12 +70,12 @@ describe("who sees This Buna", () => {
 		expect(clipboard).toEqual(["npx convex env set OPENAI_API_KEY <your key>"])
 	})
 
-	test("with OpenAI set, the OpenRouter badge says its key is unknown, not that Ask Buna is on", async () => {
+	test("with OpenAI set, the OpenRouter badge says its key is unknown, and the line says why", async () => {
 		const { screen } = await open("keys", { keys: { agent: true, voice: true } })
 		const openRouter = screen.getByRole("region", { name: "OpenRouter" })
 		await expect.element(openRouter.getByText("Unknown", { exact: true })).toBeVisible()
 		await expect
-			.element(openRouter.getByText(/^Ask Buna is on, using your OpenAI key\./))
+			.element(openRouter.getByText(/^Your OpenAI key is set, and the server reports the two/))
 			.toBeVisible()
 		await expect.element(openRouter.getByText("Set on the server")).not.toBeInTheDocument()
 	})
