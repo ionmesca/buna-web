@@ -14,7 +14,7 @@ import {
 	type Runner,
 	undoRun,
 } from "@/actions"
-import { BackendProvider, type BackendRuntime } from "@/backend"
+import { api, BackendProvider, type BackendRuntime } from "@/backend"
 import { realClock } from "@/backend/clock"
 import {
 	createFakeBackend,
@@ -368,7 +368,7 @@ test("beside the list, a meal's recipe reads in the pane with the meal's verbs, 
 test("a page link whose meal now holds another recipe offers none of the meal's verbs", async () => {
 	await page.viewport(1440, 900)
 	// The link names the salmon, but tonight's dinner (the link's meal) holds the soup.
-	const { screen } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
+	const { screen, fake } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
 		pageRecipe: (plan) => plan.recipes.salmon,
 	})
 	const pane = page.getByRole("article")
@@ -380,5 +380,12 @@ test("a page link whose meal now holds another recipe offers none of the meal's 
 	await expect.element(pane.getByText("Dinner", { exact: true })).not.toBeInTheDocument()
 	// Cook (the button and the C key) reads the recipe on screen: no meal rides with it.
 	await expect.poll(() => screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
+	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
+	// A later read that fails keeps the verdict: the meal never rides with Cook again.
+	fake.failQuery(UPCOMING, new Error("Network went away"))
+	await fake.client.mutation(api.users.ensureMyHousehold, {}) // a no-op write: queries re-run
+	await expect.element(page.getByText("Couldn't load your plan")).toBeVisible()
+	await fake.settle()
+	expect(screen.read().data.recipe).toMatchObject({ title: "Miso glazed salmon" })
 	expect(screen.read().data.recipe).not.toHaveProperty("slotId")
 })

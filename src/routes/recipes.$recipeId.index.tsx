@@ -43,10 +43,11 @@ function RecipeRoute() {
 			void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true }),
 		back: { label: room.label, href: room.href, go: goBack },
 	}
-	// A plan link reads its meal (Plan's); a swap from the page moves it to the meal's new recipe.
+	// A plan link reads its meal (Plan's), keyed by recipe and meal so a swap still landing from the
+	// last meal moves nothing; a swap from the page moves it to the meal's new recipe.
 	const follow = (id: string) =>
 		void navigate({ params: { recipeId: id }, search: true, replace: true })
 	const meal = slot && { slotId: slot, dishId: dish, onRecipeChange: follow }
-	if (meal) return <MealRead key={recipeId} {...page} {...meal} />
+	if (meal) return <MealRead key={`${recipeId}:${slot}:${dish ?? ""}`} {...page} {...meal} />
 	return <ReadPage key={recipeId} {...page} />
 }
