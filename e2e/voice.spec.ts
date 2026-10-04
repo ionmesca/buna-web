@@ -1,11 +1,12 @@
 import { expect, type Page, test } from "@playwright/test"
 
-// S9 journey: voice starts in place from the "+" and runs a whole call on the FAKE voice pair
-// (window.__bunaVoice: a scripted GPT-Live transport and fake `agent/live:*`), in an e2e build
-// (VITE_E2E=1 always fakes voice; no microphone, no OpenAI, no paid start). The person never leaves
-// the page: consent, listening, a delegated request, working, Buna speaking in the capsule, end.
-// On the phone project a hidden page ends the call with the note. Fake-tested only: the owner's
-// first real call is the end-to-end proof.
+// S9 journey on the seeded lane: sign-in, the shell and the household are the real local backend;
+// the call runs on the FAKE voice pair (window.__bunaVoice: a scripted GPT-Live transport and fake
+// `agent/live:*`), which every VITE_E2E=1 build installs, because the local backend holds only a
+// dummy OpenAI key (its free refusals are checked in tests/contract/voice.contract.ts). No
+// microphone, no OpenAI, no paid start. The person never leaves the page: consent, listening, a
+// delegated request, working, Buna speaking in the capsule, end. On the phone project a hidden
+// page ends the call with the note. Fake-tested only: the owner's first real call is the proof.
 
 interface ScriptedCall {
 	input(text: string, startMs: number, endMs: number): void

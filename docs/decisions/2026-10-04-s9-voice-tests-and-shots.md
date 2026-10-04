@@ -10,9 +10,11 @@
   `agent/live:*` runs on the fake Convex client (unit) and, free paths only, on the seeded local
   lane (`tests/contract/voice.contract.ts`, `consent: false`). (4) The surfaces are browser tests
   on the fake backend; the pill's readings are also saved as a gallery when `VITE_VOICE_SHOTS=1`.
-  (5) The journey (`e2e/voice.spec.ts`) and the shots (`e2e/shots/voice.shots.ts`) ran on a
-  fake-backend build (`VITE_FAKE_BACKEND=1 VITE_E2E=1 VITE_BUNA_VOICE=on`) with a Playwright
-  config outside the repo, as P1 did; an e2e build always fakes voice (`window.__bunaVoice`).
+  (5) The journey (`e2e/voice.spec.ts`) runs in `bun run test:e2e` on the seeded lane: the
+  real local backend for sign-in, shell and household, and the fake voice pair for the call (an
+  e2e build always installs it as `window.__bunaVoice`, once per page, so the dev server's
+  StrictMode double mount drives the same pair). The shots (`e2e/shots/voice.shots.ts`) were
+  taken on a fake-backend build before S1 landed.
 - Consequence: Voice is built and fake-tested, not verified end to end. Unproven until a real call:
   GPT-Live's real event timing and SDP, Safari's microphone prompt and autoplay, the keepalive
   final report reaching a real deployment, and echo on laptop speakers.
