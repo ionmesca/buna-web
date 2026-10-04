@@ -133,7 +133,13 @@ export function DesktopTop(
 	const multi = queue && queue.evening.length > 1
 	return (
 		<>
-			<div className="col-span-full flex h-14 items-center gap-md px-lg">
+			{/* With the rail, the row stops where the rail begins, so the title sits over the steps. */}
+			<div
+				className={cn(
+					"col-span-full flex h-14 items-center gap-md px-lg",
+					rail && "pr-[calc(340px+var(--spacing-lg))]",
+				)}
+			>
 				<Button
 					variant="quiet"
 					size="sm"
