@@ -221,22 +221,27 @@ test("removing a meal hides it, removing one dish keeps the rest, and cooked mea
 	expect(rows().some((r) => r.slotId === plan.slots.suggestedAhead)).toBe(true)
 })
 
-test("removing a meal's only dish keeps a dish another member added after it was read", async () => {
-	// Sam's add lands between the remove's read of the evening and its write.
-	let samAdds: ((ctx: FakeContext) => void) | undefined
-	const { fake, plan, run, rows, row } = setup({
+/** setup() with a write by someone else that lands right after the remove's read of one day. */
+function setupWithLateWrite() {
+	const late: { write?: (ctx: FakeContext) => void } = {}
+	const app = setup({
 		[UPCOMING]: (ctx: FakeContext, args: { from: string; to: string }) => {
 			const read = upcoming(ctx, args)
-			if (args.from === args.to) samAdds?.(ctx)
-			samAdds = undefined
+			if (args.from === args.to) late.write?.(ctx)
+			late.write = undefined
 			return read
 		},
 	})
+	return { ...app, late }
+}
+
+test("removing a meal's only dish keeps a dish another member added after it was read", async () => {
+	const { fake, plan, run, rows, row, late } = setupWithLateWrite()
 	await fake.settle()
 	const slotId = plan.slots.suggestedAhead
 	const pasta = row(slotId)
 	if (!pasta?.dishId) throw new Error("the seeded meal has no dish id")
-	samAdds = (ctx) => {
+	late.write = (ctx) => {
 		const slot = ctx.db.get(slotId)
 		const dishes = [
 			...((slot?.dishes as unknown[]) ?? []),
@@ -253,6 +258,38 @@ test("removing a meal's only dish keeps a dish another member added after it was
 			.filter((r) => r.slotId === slotId)
 			.map((r) => r.title),
 	).toEqual(["Crispy tofu bowl"])
+})
+
+test("removing a meal's only dish never takes a dated reserve at the same day and meal", async () => {
+	const { fake, plan, run, rows, row, late } = setupWithLateWrite()
+	await fake.settle()
+	const slotId = plan.slots.suggestedAhead
+	const pasta = row(slotId)
+	if (!pasta?.dishId) throw new Error("the seeded meal has no dish id")
+	// The bench is off the Plan's rows, but the backend files a dated one under the same evening.
+	let reserve = ""
+	late.write = (ctx) => {
+		reserve = ctx.db.insert("mealSlots", {
+			role: "reserve",
+			date: pasta.date,
+			mealType: pasta.mealType,
+			status: "proposed",
+			recipeId: plan.recipes.lamb,
+			dishes: [{ dishId: "bench", recipeId: plan.recipes.lamb }],
+			alternatives: [],
+		})
+	}
+	const input = { slotId, dishId: pasta.dishId, date: pasta.date }
+	// Landing during the removal, it is put back with the meal, and the person is asked to retry.
+	expect(await run("remove_slot", input)).toMatchObject({ ok: false, code: "version_conflict" })
+	await fake.settle()
+	expect(row(slotId)?.title).toBe("Pesto pasta salad")
+	expect(fake.db.get(reserve)?.deletedAt).toBeUndefined()
+	// Already there, the meal goes on its own.
+	expect(await run("remove_slot", input)).toMatchObject({ ok: true, summary: "Removed from plan" })
+	await fake.settle()
+	expect(rows().some((r) => r.slotId === slotId)).toBe(false)
+	expect(fake.db.get(reserve)?.deletedAt).toBeUndefined()
 })
 
 test("the + tile opens the add-meal sheet over the Plan, preset when asked", async () => {

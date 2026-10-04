@@ -14,7 +14,10 @@ export async function readDay(ctx: ActionContext, date: Day): Promise<PlanMeal[]
 		.filter((row) => row.date === date)
 }
 
-/** A meal as the backend holds it now: its rows, and its address and revision for a guarded clear. */
+/**
+ * A meal as the backend holds it now: its rows and, when it alone holds its day and meal (no dated
+ * reserve beside it), its address and revision, so a guarded clear of the address clears only it.
+ */
 export interface ReadMeal {
 	rows: PlanMeal[]
 	guard?: { date: Day; mealType: MealType; revision: string }
@@ -38,12 +41,16 @@ export async function readSlot(
 		.parse(raw)
 		.slots.flatMap(rowsFromSlot)
 		.filter((r) => r.slotId === slotId)
-	// The revision is the backend's, over the slot's stored fields, so it comes from the raw read.
-	const slot = (raw as { slots?: Array<Record<string, unknown>> }).slots?.find(
-		(s) => s._id === slotId,
-	)
+	// The revision is the backend's, over the slot's stored fields, so it comes from the raw read,
+	// which also holds the bench's dated reserves the rows leave out.
+	const all = (raw as { slots?: Array<Record<string, unknown>> }).slots ?? []
+	const slot = all.find((s) => s._id === slotId)
 	const row = rows[0]
 	if (!slot || !row) return { rows }
+	const shared = all.some(
+		(s) => s._id !== slotId && s.date === slot.date && s.mealType === slot.mealType,
+	)
+	if (shared) return { rows }
 	return {
 		rows,
 		guard: { date: row.date, mealType: row.mealType, revision: calendarSlotRevision(slot) },

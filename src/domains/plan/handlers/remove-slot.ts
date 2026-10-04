@@ -45,9 +45,11 @@ async function removeOneOf(ctx: ActionContext, row: PlanMeal, rows: PlanMeal[]):
 }
 
 /**
- * The meal's only dish: remove the meal, but only as it was read. A clear of its one address with
- * the read's revision as a precondition is atomic, so a dish another member adds in between makes
- * it refuse rather than take that dish too (deleteSlot has no such guard).
+ * The meal's only dish: remove the meal, but only as it was read. A clear of its address with the
+ * read's revision as a precondition is atomic, so a dish another member adds in between makes it
+ * refuse rather than take that dish too (deleteSlot has no such guard). The clear is by address,
+ * so a dated reserve filed there in between would go with it: that is put back at once (Undo of
+ * this run) and the person asked to try again, when the read finds the reserve and deletes by id.
  */
 async function removeOnly(
 	ctx: ActionContext,
@@ -69,6 +71,13 @@ async function removeOnly(
 		{ optimisticUpdate: (store) => showOnCalendar(store, slotId, { kind: "remove" }) },
 	)
 	if ((raw.conflicts ?? []).length > 0) return STALE
+	if ((raw.removedSlots as Array<{ slotId?: unknown }>).some((s) => s.slotId !== slotId)) {
+		await ctx.backend.mutation(api.changeLog.undoRunPublic, {
+			runId: ctx.operationId,
+			reason: "A removal reached a reserve filed at the same meal.",
+		})
+		return CHANGED
+	}
 	if (raw.removed === 0)
 		return Number(raw.cookedSkipped) > 0
 			? { ok: false, code: "cooked_protected", message: COOKED_MEAL }
@@ -76,7 +85,22 @@ async function removeOnly(
 	return { ok: true, summary: "Removed from plan", runId: ctx.operationId }
 }
 
-/** A dish named by id: one of several goes alone, the only one takes its meal, as it was read. */
+/** The whole meal by id, whatever it holds now (deleteSlot is exact in scope but unguarded). */
+async function deleteMeal(ctx: ActionContext, slotId: string): Promise<Done> {
+	const raw = await ctx.backend.mutation(
+		api.mealSlots.deleteSlot,
+		{ slotId: slotId as Id<"mealSlots">, changeRunId: ctx.operationId, requestId: ctx.operationId },
+		{ optimisticUpdate: (store, args) => showOnCalendar(store, args.slotId, { kind: "remove" }) },
+	)
+	if (raw.success === false) return { ok: false, code: "cooked_protected", message: COOKED_MEAL }
+	// deleteSlot answers without a receipt; it records the change under our run id.
+	return { ok: true, summary: "Removed from plan", runId: ctx.operationId }
+}
+
+/**
+ * A dish named by id: one of several goes alone, the only one takes its meal as it was read. A meal
+ * sharing its day and meal with a dated reserve has no address of its own, so it goes by id.
+ */
 async function removeDishById(
 	ctx: ActionContext,
 	input: Input & { dishId: string },
@@ -91,7 +115,7 @@ async function removeDishById(
 				? await removeOneOf(ctx, row, rows)
 				: guard
 					? await removeOnly(ctx, guard, input.slotId)
-					: UNADDRESSABLE
+					: await deleteMeal(ctx, input.slotId)
 		if (done !== STALE) return done
 	}
 	return CHANGED
@@ -101,23 +125,8 @@ const handler: ActionHandler<Input> = {
 	run: (ctx, input) =>
 		onSlot(input.slotId, async (): Promise<Done> => {
 			const { dishId } = input
-			if (dishId) return removeDishById(ctx, { ...input, dishId })
 			// No dish named: the whole meal goes, whatever it holds.
-			const raw = await ctx.backend.mutation(
-				api.mealSlots.deleteSlot,
-				{
-					slotId: input.slotId as Id<"mealSlots">,
-					changeRunId: ctx.operationId,
-					requestId: ctx.operationId,
-				},
-				{
-					optimisticUpdate: (store, args) => showOnCalendar(store, args.slotId, { kind: "remove" }),
-				},
-			)
-			if (raw.success === false)
-				return { ok: false, code: "cooked_protected", message: COOKED_MEAL }
-			// deleteSlot answers without a receipt; it records the change under our run id.
-			return { ok: true, summary: "Removed from plan", runId: ctx.operationId }
+			return dishId ? removeDishById(ctx, { ...input, dishId }) : deleteMeal(ctx, input.slotId)
 		}),
 }
 
