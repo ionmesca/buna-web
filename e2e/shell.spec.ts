@@ -139,7 +139,11 @@ test.describe("desktop frame", () => {
 		await hold(page, "Add or ask", 600)
 		// The release's click is the long press's own; give it time to (not) open the popover.
 		await page.waitForTimeout(250)
-		await expect(page.getByRole("dialog")).toHaveCount(0)
+		await expect(page.getByRole("dialog", { name: "Plan" })).toHaveCount(0)
+		// The hold is voice's: a first call asks for consent where the browser can talk at all.
+		const consent = page.getByRole("dialog", { name: "Talking to Buna" })
+		if (await consent.isVisible()) await consent.getByRole("button", { name: "Not now" }).click()
+		await expect(consent).toHaveCount(0)
 		await hold(page, "Add or ask", 80)
 		await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible()
 	})
