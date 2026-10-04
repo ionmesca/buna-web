@@ -3,7 +3,14 @@
 // The trailing slot shows one control by precedence: Stop while a reply streams, Send when there is
 // text, else Talk to Buna when voice is available here. The draft is shared with the "+" field and
 // survives a reload (draft.ts).
-import { type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from "react"
+import {
+	type KeyboardEvent,
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+} from "react"
 import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
@@ -38,6 +45,65 @@ function useVoiceDoor(): (() => void) | undefined {
 	return () => void runner.run("talk_to_buna", {}, { source: "pointer" })
 }
 
+/** One line to five, then the field scrolls. */
+function useAutoGrow(field: RefObject<HTMLTextAreaElement | null>, text: string) {
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the text changes
+	useLayoutEffect(() => {
+		const el = field.current
+		if (!el) return
+		const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22
+		const before = el.style.height
+		el.style.height = "auto"
+		const after = `${Math.min(el.scrollHeight, line * MAX_LINES)}px`
+		// Put the old height back and commit it, so growing and shrinking transition from it.
+		el.style.height = before || after
+		void el.offsetHeight
+		el.style.height = after
+	}, [field, text])
+}
+
+/** The one trailing control, by precedence: Stop, Send, Talk to Buna, then Send at rest. */
+function Trailing({
+	streaming,
+	canSend,
+	voice,
+	onStop,
+}: {
+	streaming: boolean
+	canSend: boolean
+	voice?: () => void
+	onStop(): void
+}) {
+	if (streaming)
+		return (
+			<Slot kind="stop">
+				<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
+			</Slot>
+		)
+	if (canSend)
+		return (
+			<Slot kind="send">
+				<IconButton
+					icon="send"
+					aria-label="Send"
+					type="submit"
+					className="bg-action-affirmative text-ink-on-solid"
+				/>
+			</Slot>
+		)
+	if (voice)
+		return (
+			<Slot kind="voice">
+				<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
+			</Slot>
+		)
+	return (
+		<Slot kind="idle">
+			<IconButton icon="send" aria-label="Send" type="submit" disabled />
+		</Slot>
+	)
+}
+
 export interface ComposerProps {
 	streaming: boolean
 	onSend(message: string): void
@@ -61,19 +127,7 @@ export function Composer({
 	const voice = useVoiceDoor()
 	const text = draft.trim()
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the text changes
-	useLayoutEffect(() => {
-		const el = field.current
-		if (!el) return
-		const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22
-		const before = el.style.height
-		el.style.height = "auto"
-		const after = `${Math.min(el.scrollHeight, line * MAX_LINES)}px`
-		// Put the old height back and commit it, so growing and shrinking transition from it.
-		el.style.height = before || after
-		void el.offsetHeight
-		el.style.height = after
-	}, [draft])
+	useAutoGrow(field, draft)
 
 	const send = () => {
 		if (!text || disabled) return
@@ -117,23 +171,12 @@ export function Composer({
 					"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
 				)}
 			/>
-			<Slot kind={streaming ? "stop" : text ? "send" : voice ? "voice" : "idle"}>
-				{streaming ? (
-					<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
-				) : text ? (
-					<IconButton
-						icon="send"
-						aria-label="Send"
-						type="submit"
-						disabled={disabled}
-						className="bg-action-affirmative text-ink-on-solid"
-					/>
-				) : voice ? (
-					<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
-				) : (
-					<IconButton icon="send" aria-label="Send" type="submit" disabled />
-				)}
-			</Slot>
+			<Trailing
+				streaming={streaming}
+				canSend={text !== "" && !disabled}
+				voice={voice}
+				onStop={onStop}
+			/>
 		</form>
 	)
 }

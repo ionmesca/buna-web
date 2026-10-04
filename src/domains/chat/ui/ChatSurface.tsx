@@ -13,11 +13,12 @@ import {
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { gateOf, useChatStatus } from "../data"
 import { ChatLinkScope } from "./ChatLink"
 import { Composer } from "./Composer"
-import { EmptyRoom, Gate, useRunsThisBuna } from "./Empty"
+import { EmptyRoom, Gate, ThreadSkeleton, useRunsThisBuna } from "./Empty"
 import { Thread } from "./Thread"
 import { useChatActs, useChatThread } from "./use-chat"
 
@@ -67,6 +68,9 @@ export function ChatSurface({
 	const acts = useChatActs(thread.store)
 	const gate = status.status === "ready" ? gateOf(status.data) : "open"
 	useScreenContext("chat", "ui", { open: true, frame, gate, rows: thread.rows.length })
+	const sheet = frame === "sheet"
+	// Nothing for 150 ms, then the thread's shape; never the empty room while it loads.
+	const skeleton = useSkeletonGrace(gate === "open" && thread.loading && thread.rows.length === 0)
 	let body: ReactNode
 	if (gate !== "open") body = <Gate gate={gate} owner={owner} />
 	else if (thread.error)
@@ -79,9 +83,13 @@ export function ChatSurface({
 				action={<Button onClick={thread.error.retry}>Try again</Button>}
 			/>
 		)
-	else if (!thread.loading && thread.rows.length === 0) body = <EmptyRoom onAsk={acts.send} />
-	const scrolls = !(gate === "open" && !thread.error && (thread.loading || thread.rows.length > 0))
-	const sheet = frame === "sheet"
+	else if (thread.rows.length === 0)
+		body = thread.loading ? (
+			skeleton && <ThreadSkeleton inset={!sheet} />
+		) : (
+			<EmptyRoom onAsk={acts.send} />
+		)
+	const scrolls = !(gate === "open" && !thread.error && thread.rows.length > 0)
 	if (!scrolls) body = <Thread rows={thread.rows} acts={acts} scroll={scroll} inset={!sheet} />
 	return (
 		<ChatLinkScope onBeforeOpen={frame === "sheet" ? onClose : undefined}>

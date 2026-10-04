@@ -2,12 +2,27 @@
 // Buna", one teaching line, and today's nudges as ready-to-send prompts when the backend has any.
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
+
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { useInstanceStatus } from "@/domains/household"
 import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../data"
 import { useOpenInApp } from "./ChatLink"
+
+/** A slow first load: the thread's shape (a question, a reply, again), never an empty claim. */
+export function ThreadSkeleton({ inset = true }: { inset?: boolean }) {
+	return (
+		<div aria-hidden="true" className={cn("flex flex-col gap-xl pt-md", inset && "px-lg")}>
+			<SkeletonBlock className="ms-auto h-11 w-3/5 rounded-[22px]" />
+			<SkeletonText lines={3} />
+			<SkeletonBlock className="ms-auto h-11 w-2/5 rounded-[22px]" />
+			<SkeletonText lines={2} />
+		</div>
+	)
+}
 
 export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 	const signals = useProactiveSignals(false)
