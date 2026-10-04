@@ -42,3 +42,19 @@ export const setMeasurementSystemInput = z
 			.describe("metric (g, kg, ml, l) or us (oz, lb, cups, fl oz)."),
 	})
 	.strict()
+
+export const skipEmailSetupInput = z
+	.object({
+		skipped: z
+			.boolean()
+			.describe(
+				"true marks email as skipped (invites stay links you share); false brings the step back.",
+			),
+	})
+	.strict()
+
+export const hideSetupCardInput = z
+	.object({
+		hidden: z.boolean().describe("true hides the setup card on Plan; false shows it again."),
+	})
+	.strict()

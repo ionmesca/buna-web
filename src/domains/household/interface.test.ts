@@ -1,6 +1,6 @@
 // The household interface's expected behaviour, on the backend's real shapes.
 import { expect, test } from "vitest"
-import { readHousehold, setupDone } from "./index"
+import { readHousehold } from "./index"
 
 const doc = {
 	householdId: "households_1",
@@ -56,16 +56,4 @@ test("a household that never chose servings or units reads the fallbacks", () =>
 
 test("no household reads as null", () => {
 	expect(readHousehold(null, [])).toBeNull()
-})
-
-test("setup is done once every key is set and someone was invited", () => {
-	expect(
-		setupDone({
-			agentKeySet: true,
-			emailKeySet: true,
-			voiceKeySet: true,
-			webSearchKeySet: true,
-			invitesSent: true,
-		}),
-	).toBe(true)
 })

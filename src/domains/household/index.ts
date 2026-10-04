@@ -6,7 +6,7 @@
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
  * Owner: S10. Words: CONTEXT.md.
  */
-import { setMeasurementSystem, updateHousehold } from "./actions"
+import { hideSetupCard, setMeasurementSystem, skipEmailSetup, updateHousehold } from "./actions"
 
 export {
 	type Household,
@@ -17,7 +17,14 @@ export {
 	useInstanceStatus,
 	useSetupStatus,
 } from "./data"
-export { setupDone } from "./rules"
+export { type SetupProgress, useSetupProgress } from "./progress"
+export { SetupCard } from "./ui/SetupCard"
+export { SetupPill } from "./ui/SetupPill"
 
-/** The household's preference writes, for the catalogue (src/app/catalog.ts). */
-export const householdActions = [updateHousehold, setMeasurementSystem] as const
+/** The household's preference writes and the owner's setup choices, for the catalogue. */
+export const householdActions = [
+	updateHousehold,
+	setMeasurementSystem,
+	skipEmailSetup,
+	hideSetupCard,
+] as const

@@ -2,7 +2,12 @@
 // name and does its job for the fields the web edits; the units preference has its own verb,
 // because the backend gives it its own door (`households:setMeasurementSystem`).
 import { defineAction } from "@/actions"
-import { setMeasurementSystemInput, updateHouseholdInput } from "./inputs"
+import {
+	hideSetupCardInput,
+	setMeasurementSystemInput,
+	skipEmailSetupInput,
+	updateHouseholdInput,
+} from "./inputs"
 
 export const updateHousehold = defineAction({
 	name: "update_household",
@@ -30,4 +35,33 @@ export const setMeasurementSystem = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	load: () => import("./handlers/set-measurement-system"),
+})
+
+/** Device-only (no backend): see device.ts. Owners of a self-hosted Buna only see these rows. */
+const deviceChoice = {
+	phase: "orient",
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+} as const
+
+export const skipEmailSetup = defineAction({
+	...deviceChoice,
+	name: "skip_email_setup",
+	title: "Skip email setup",
+	description:
+		"Use when the owner of a self-hosted Buna does not want to set up email now. Invites stay links they share themselves. This device only.",
+	input: skipEmailSetupInput,
+	load: () => import("./handlers/device-choices").then((m) => ({ default: m.skipEmail })),
+})
+
+export const hideSetupCard = defineAction({
+	...deviceChoice,
+	name: "hide_setup_card",
+	title: "Hide the setup card",
+	description:
+		"Use when the owner wants the 'Set up this Buna' card off the Plan page (it stays in Settings, under This Buna). This device only.",
+	input: hideSetupCardInput,
+	load: () => import("./handlers/device-choices").then((m) => ({ default: m.hideCard })),
 })
