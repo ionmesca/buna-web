@@ -39,6 +39,7 @@ function capsuleFor(
 	surface: VoiceSurface,
 	lingering: boolean,
 	chatOnScreen: boolean,
+	microphonePermission?: PermissionState,
 ): CapsuleContent | null {
 	const { status } = surface
 	// In Chat the pill carries the reply and any failure. The note about a call that ended by itself
@@ -47,7 +48,7 @@ function capsuleFor(
 		return surface.notice ? { kind: "notice", text: surface.notice, openChat: false } : null
 	if (status.state === "unavailable") return { kind: "problem", text: status.reason, retry: false }
 	if (status.state === "error") {
-		const problem = problemOf(status.phase)
+		const problem = problemOf(status.phase, microphonePermission)
 		return problem ? { kind: "problem", ...problem } : null
 	}
 	const speaking = status.state === "live" && status.phase.kind === "speaking"
@@ -69,6 +70,32 @@ function useLingeringReply(surface: VoiceSurface): boolean {
 	return spoke && !speaking
 }
 
+function useMicrophonePermission(blocked: boolean): PermissionState | undefined {
+	const [permission, setPermission] = useState<PermissionState>()
+	useEffect(() => {
+		setPermission(undefined)
+		if (!blocked || !navigator.permissions) return
+		let cancelled = false
+		let status: PermissionStatus | undefined
+		const update = () => setPermission(status?.state)
+		// Safari may expose Permissions but reject the microphone query: unknown stays retryable.
+		void navigator.permissions
+			.query({ name: "microphone" })
+			.then((answer) => {
+				if (cancelled) return
+				status = answer
+				status.addEventListener("change", update)
+				update()
+			})
+			.catch(() => {})
+		return () => {
+			cancelled = true
+			status?.removeEventListener("change", update)
+		}
+	}, [blocked])
+	return blocked ? permission : undefined
+}
+
 export function VoiceHost({
 	chatOnScreen,
 	plusOpen,
@@ -82,6 +109,11 @@ export function VoiceHost({
 	const talk = useRunAction("talk_to_buna")
 	const end = useRunAction("end_voice")
 	const lingering = useLingeringReply(surface)
+	const microphonePermission = useMicrophonePermission(
+		surface.status.state === "error" &&
+			surface.status.phase.kind === "failed" &&
+			surface.status.phase.reason === "micBlocked",
+	)
 	useVoiceScope()
 	useEffect(() => {
 		// StrictMode mounts, cleans up and mounts again at once: the first binding sees its cancel
@@ -106,7 +138,7 @@ export function VoiceHost({
 			unbind?.()
 		}
 	}, [runtime, onHandBack, adapters, timing])
-	const shown = capsuleFor(surface, lingering, chatOnScreen)
+	const shown = capsuleFor(surface, lingering, chatOnScreen, microphonePermission)
 	const content = plusOpen ? null : shown
 	// A failure or a note can land well after the tap that started the call, so it is announced; the
 	// reply is not (it plays aloud, and the chat thread keeps it).

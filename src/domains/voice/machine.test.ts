@@ -1,6 +1,20 @@
 // The call's pure rules: refusals, terminal failures, the turn plane and the bar's line.
 import { expect, test } from "vitest"
-import { deriveTurn, isTerminal, phaseLine, startError, voicePhase } from "./machine"
+import { deriveTurn, isTerminal, phaseLine, phaseRetries, startError, voicePhase } from "./machine"
+
+test.each([
+	["denied", "Buna can't hear you. Allow the microphone for this site in your browser.", false],
+	["prompt", "Allow microphone. Tap to retry.", true],
+	[undefined, "Allow microphone. Tap to retry.", true],
+	["granted", "Allow microphone.", false],
+] as const)(
+	"a blocked microphone with permission %s maps its next step",
+	(permission, text, retry) => {
+		const failed = { kind: "failed", reason: "micBlocked" } as const
+		expect(phaseLine(failed, permission)).toBe(text)
+		expect(phaseRetries(failed, permission)).toBe(retry)
+	},
+)
 
 test.each([
 	["not_entitled", "notEntitled"],

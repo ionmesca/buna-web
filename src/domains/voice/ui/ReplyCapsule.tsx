@@ -56,7 +56,8 @@ export function ReplyCapsuleView({
 		<>
 			<span
 				className={cn(
-					"line-clamp-2 text-subtitle",
+					"text-subtitle",
+					content.kind !== "problem" && "line-clamp-2",
 					content.kind === "problem" ? "text-error-ink" : "text-label-primary",
 				)}
 			>

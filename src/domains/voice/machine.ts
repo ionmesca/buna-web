@@ -166,7 +166,7 @@ export function voicePhase(input: {
 }
 
 /** The bar's one line of text. */
-export function phaseLine(phase: VoicePhase): string {
+export function phaseLine(phase: VoicePhase, microphonePermission?: PermissionState): string {
 	switch (phase.kind) {
 		case "connecting":
 			return "Connecting…"
@@ -185,11 +185,19 @@ export function phaseLine(phase: VoicePhase): string {
 		case "lost":
 			return "Lost connection. Tap to retry."
 		default: {
+			if (phase.reason === "micBlocked" && microphonePermission === "denied")
+				return "Buna can't hear you. Allow the microphone for this site in your browser."
 			const message = VOICE_ERROR_COPY[phase.reason]
-			return message.endsWith(".") ? message : `${message}. Tap to retry.`
+			if (message.endsWith(".")) return message
+			return phaseRetries(phase, microphonePermission) ? `${message}. Tap to retry.` : `${message}.`
 		}
 	}
 }
 
 /** A failed or lost call is retried by tapping the bar. */
-export const phaseRetries = (phase: VoicePhase) => phase.kind === "lost" || phase.kind === "failed"
+export const phaseRetries = (phase: VoicePhase, microphonePermission?: PermissionState) =>
+	phase.kind === "lost" ||
+	(phase.kind === "failed" &&
+		(phase.reason !== "micBlocked" ||
+			microphonePermission === undefined ||
+			microphonePermission === "prompt"))
