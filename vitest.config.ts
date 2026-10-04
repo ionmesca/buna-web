@@ -1,3 +1,6 @@
+import { rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import { playwright } from "@vitest/browser-playwright"
 import { configDefaults, defineConfig, mergeConfig } from "vitest/config"
@@ -7,6 +10,10 @@ import viteConfig from "./vite.config.ts"
 // lockfile, so a merge that adds an import (not a package) would otherwise be discovered mid-run,
 // re-bundled, and loaded twice ("two copies of React"), failing whichever file loads first.
 const freshDeps = { force: true }
+// Each run re-bundles into its own cache, removed on exit. A shared node_modules/.vite let two runs in
+// one worktree (a gate beside an agent's check) rebuild it under each other ("Invalid or unexpected token").
+const runCache = join(tmpdir(), `buna-vitest-${process.pid}`)
+process.on("exit", () => rmSync(runCache, { recursive: true, force: true }))
 
 const chromium = {
 	enabled: true,
@@ -37,6 +44,7 @@ export default mergeConfig(
 				},
 				{
 					extends: true,
+					cacheDir: join(runCache, "browser"),
 					optimizeDeps: freshDeps,
 					test: {
 						name: "browser",
@@ -58,6 +66,7 @@ export default mergeConfig(
 				{
 					extends: true,
 					plugins: [storybookTest({ configDir: ".storybook" })],
+					cacheDir: join(runCache, "storybook"),
 					optimizeDeps: freshDeps,
 					test: {
 						name: "storybook",
