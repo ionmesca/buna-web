@@ -157,6 +157,49 @@ function seedImports(db: FakeDb, householdId: string): SeededLibrary["imports"] 
 	}
 }
 
+const HOUR = 3_600_000
+
+/** A few days of Library activity, with a deleted collection the feed can still restore. */
+function seedActivity(db: FakeDb, householdId: string, collections: SeededLibrary["collections"]) {
+	const now = Date.now()
+	const deletedAt = now - 26 * HOUR
+	const roasts = db.insert("recipeCollections", { householdId, name: "Sunday roasts", deletedAt })
+	const log = (row: Record<string, unknown>) => db.insert("auditLog", { householdId, ...row })
+	log({
+		actor: "Ana",
+		action: "file",
+		summary: "Added Miso salmon to Weeknight favourites",
+		entityType: "collectionMember",
+		entityId: collections.weeknight,
+		createdAt: now - 2 * HOUR,
+	})
+	log({
+		actor: "agent",
+		action: "file",
+		summary: "Saved Shakshuka to Want to Try",
+		reason: "You asked for more vegetarian dinners",
+		entityType: "collectionMember",
+		entityId: collections.wantToTry,
+		createdAt: now - 5 * HOUR,
+	})
+	log({
+		actor: "Leo",
+		action: "delete",
+		summary: "Deleted the collection Sunday roasts",
+		entityType: "collection",
+		entityId: roasts,
+		createdAt: deletedAt,
+	})
+	log({
+		actor: "Ana",
+		action: "create",
+		summary: "Created the collection Weeknight favourites",
+		entityType: "collection",
+		entityId: collections.weeknight,
+		createdAt: now - 3 * 24 * HOUR,
+	})
+}
+
 export function seedLibrary(
 	db: FakeDb,
 	{ householdId }: SeededHousehold,
@@ -164,6 +207,7 @@ export function seedLibrary(
 ): SeededLibrary {
 	const recipes = seedRecipes(db, householdId, options.extra ?? 0)
 	const collections = seedCollections(db, householdId, recipes)
+	seedActivity(db, householdId, collections)
 	const imports =
 		options.imports === false ? ({} as SeededLibrary["imports"]) : seedImports(db, householdId)
 	return { recipes, collections, imports }

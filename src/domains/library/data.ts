@@ -14,6 +14,7 @@ import {
 } from "@/backend"
 import {
 	type ImportReview,
+	readActivityPage,
 	readCollectionPage,
 	readCollections,
 	readImportJobs,
@@ -21,7 +22,7 @@ import {
 	readImportSummary,
 	readRecipePage,
 } from "./reads"
-import type { Collection, ImportJob, LibraryRecipe } from "./types"
+import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types"
 
 /** Recipes per page: a multiple of the 2, 3, 4 and 6 column grids. */
 export const LIBRARY_PAGE = 48
@@ -93,4 +94,18 @@ export function useImportJob(jobId: string): Loadable<ImportJob | null> {
 /** The job with its extraction, for the review editor. */
 export function useImportReview(jobId: string | null): Loadable<ImportReview> {
 	return useBackendQuery(jobSpec(jobId, readImportReview))
+}
+
+const activityPages: PagedSpec<ActivityItem> = {
+	ref: api.activityFeed.getHouseholdActivity,
+	args: (cursor) => ({ limit: 50, ...(cursor ? { cursor } : {}) }),
+	page: readActivityPage,
+	id: (item) => item.id,
+}
+
+export type ActivityPages = Paged<ActivityItem> & { loadMore(): void }
+
+/** The household's activity, newest first; later pages load when the person asks (Load more). */
+export function useActivity(): ActivityPages {
+	return usePaginatedBackendQuery(activityPages, "activity")
 }

@@ -1,5 +1,6 @@
 // Library actions against the local backend (fake model only): a collection's life (create, rename,
-// file, delete, Undo), and a told recipe through import, review and save, then archive and Undo.
+// file, delete, Undo), the activity feed's shape, and a told recipe through import, review and
+// save, then archive and Undo.
 // Everything it makes carries a unique suffix; it archives what it saved.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { api, type Id } from "@/backend"
@@ -8,6 +9,7 @@ import {
 	importReviewSchema,
 	recipePageSchema,
 } from "@/backend/schemas/library"
+import { readActivityPage } from "@/domains/library/reads"
 import { type ContractApp, contractApp, contractSkipReason } from "./_harness"
 
 const skip = await contractSkipReason()
@@ -55,6 +57,13 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 		expect(await run("undo_run", { runId: deleted.runId })).toMatchObject({ ok: true })
 		expect((await collections()).some((c) => c.id === id)).toBe(true)
 		await run("delete_collection", { collectionId: id })
+	})
+
+	test("the activity feed reads, each row with an id and a time", async () => {
+		const page = readActivityPage(
+			await app.client.query(api.activityFeed.getHouseholdActivity, { limit: 50 }),
+		)
+		for (const item of page.items) expect(Number.isFinite(item.createdAt)).toBe(true)
 	})
 
 	test("a told recipe imports, saves with the person's title, archives, and Undo restores", async () => {

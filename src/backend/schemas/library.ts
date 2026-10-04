@@ -182,3 +182,23 @@ export const createJobResultSchema = z.union([
 ])
 
 export type CreateJobResult = z.output<typeof createJobResultSchema>
+
+/** One `activityFeed:getHouseholdActivity` row (the audit log and cook log, merged newest first). */
+export const activityRowSchema = z.looseObject({
+	id: optionalString,
+	actor: optionalString,
+	summary: optionalString,
+	entityType: optionalString,
+	entityId: optionalString,
+	createdAt: optionalNumber,
+	reason: optionalString,
+	runId: optionalString,
+	canRestore: z.boolean().nullish(),
+})
+
+/** A page of the activity feed; rows are checked one by one, so an odd row costs only itself. */
+export const activityPageSchema = z.looseObject({
+	items: z.array(z.unknown()),
+	hasMore: z.boolean().nullish(),
+	cursor: optionalString,
+})

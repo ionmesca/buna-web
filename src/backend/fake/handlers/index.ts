@@ -6,6 +6,7 @@ import { cookHandlers } from "./cook"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
 import { libraryHandlers } from "./library"
+import { libraryActivityHandlers } from "./library-activity"
 import { libraryImportHandlers } from "./library-imports"
 import { onboardingHandlers } from "./onboarding"
 import { planHandlers } from "./plan"
@@ -22,6 +23,7 @@ export const fakeHandlers: FakeHandlers = {
 	...planHandlers,
 	...recipeHandlers,
 	...libraryHandlers,
+	...libraryActivityHandlers,
 	...libraryImportHandlers,
 	...householdHandlers,
 	...householdInviteHandlers,

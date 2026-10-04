@@ -84,13 +84,13 @@ export interface ImportIssue {
 	message: string
 }
 
-/** What the review editor edits, seeded from the extraction. */
 /** One line in review: its text and the extracted line it came from (null for one added). */
 export interface DraftLine {
 	text: string
 	from: number | null
 }
 
+/** What the review editor edits, seeded from the extraction. */
 export interface ImportDraft {
 	title: string
 	/** Null when the source gave no serving count; absence is kept on save. */
@@ -98,4 +98,23 @@ export interface ImportDraft {
 	/** Ingredient lines, quantity first ("2 tbsp olive oil"). */
 	ingredients: DraftLine[]
 	steps: DraftLine[]
+}
+
+/** One line of the Library's Activity list (native ActivityItem). */
+export interface ActivityItem {
+	id: string
+	/** Who did it, as the feed names them. */
+	actor: string
+	/** What changed, in plain words. */
+	summary: string
+	entityType?: string
+	entityId?: string
+	/** When (ms). */
+	createdAt: number
+	/** Why, when the change came with one (an agent's reason). */
+	reason?: string
+	/** The change run that made it; Restore undoes this run when it is known. */
+	runId?: string
+	/** A deleted collection the backend says can still come back. */
+	canRestore: boolean
 }

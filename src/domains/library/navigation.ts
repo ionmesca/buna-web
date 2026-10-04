@@ -75,3 +75,14 @@ export const reviewImport = defineAction({
 	...navigation,
 	load: to((input) => `/library/imports?review=${encodeURIComponent(input.jobId ?? "")}`),
 })
+
+export const openActivity = defineAction({
+	name: "open_activity",
+	title: "Activity",
+	description:
+		"Use when the person wants to see what changed in their Library lately, who changed it, and to bring back a deleted collection.",
+	phase: "orient",
+	input: noInput,
+	...navigation,
+	load: to(() => "/library/activity"),
+})
