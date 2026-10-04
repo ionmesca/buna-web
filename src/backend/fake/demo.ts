@@ -14,13 +14,16 @@ import { createFakeAuth } from "./fakeAuth"
 import { createScriptedChat } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
+const HOUR = 3_600_000
 
 export function createDemoRuntime(): BackendRuntime {
 	const fake = createFakeBackend({ latencyMs: 120 })
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
 	seedShopping(fake.db, household)
-	seedChat(fake.db, household, Date.now())
+	// Anchored to the hour, so a reload reseeds the same times and the room's New chat cut (kept
+	// across reloads, docs/decisions/2026-10-04-s8-new-chat-cut.md) still covers the whole thread.
+	seedChat(fake.db, household, Math.floor(Date.now() / HOUR) * HOUR)
 	const ana = HOUSEHOLD.members[0]
 	return {
 		mode: "fake",
