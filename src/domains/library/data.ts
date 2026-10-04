@@ -1,7 +1,7 @@
 // Library reads. Every list is live; the Library pages through `recipes:list` (lean rows, archived
 // included for the Archived shelf) and keeps loading every page in the background, because native's
 // local search, filters and shelves work over the whole library (a page size is never a wall).
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import {
 	api,
 	type Id,
@@ -105,7 +105,28 @@ const activityPages: PagedSpec<ActivityItem> = {
 
 export type ActivityPages = Paged<ActivityItem> & { loadMore(): void }
 
-/** The household's activity, newest first; later pages load when the person asks (Load more). */
+/** Pages the list skips on its own while every row on them was unreadable (native: three). */
+const EMPTY_PAGE_HOPS = 3
+
+/**
+ * The household's activity, newest first; later pages load when the person asks (Load more). A
+ * page whose rows were all dropped advances on its own, at most three times, so "No activity yet"
+ * is never shown over older history (native ActivityStore).
+ */
 export function useActivity(): ActivityPages {
-	return usePaginatedBackendQuery(activityPages, "activity")
+	const pages = usePaginatedBackendQuery(activityPages, "activity")
+	const hops = useRef(0)
+	const stalled =
+		pages.status === "ready" &&
+		pages.items.length === 0 &&
+		pages.hasMore &&
+		!pages.loadingMore &&
+		!pages.moreError
+	const { loadMore } = pages
+	useEffect(() => {
+		if (!stalled || hops.current >= EMPTY_PAGE_HOPS) return
+		hops.current += 1
+		loadMore()
+	}, [stalled, loadMore])
+	return pages
 }

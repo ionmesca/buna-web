@@ -84,7 +84,12 @@ export function RestOfLibrary({ library }: { library: LibraryPages }) {
 	return (
 		<div role="alert" className="flex items-center justify-between gap-md px-0.5">
 			<p className="text-subtitle text-label-secondary">Couldn't load the rest of your library</p>
-			<Button variant="ordinary" size="sm" onClick={library.loadMore}>
+			<Button
+				variant="ordinary"
+				size="sm"
+				className="pointer-coarse:min-h-(--touch-target)"
+				onClick={library.loadMore}
+			>
 				Retry
 			</Button>
 		</div>

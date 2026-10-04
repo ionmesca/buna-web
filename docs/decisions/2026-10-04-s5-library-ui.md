@@ -44,13 +44,22 @@
     so the fake preview build and shots show a lived-in Library.
 11. **`ImportStatus` is not exported.** S2 reads `ImportCard`, `ImportReview`, `useImports` and
     `useImportJob`; the status label is the card's business.
+12. **Activity** (`/library/activity`, native `ActivityListView`): reached from a history button in
+    the Library's header (native's top-bar Activity). `activityFeed:getHouseholdActivity`, 50 a
+    page, Load more on request (never automatic), day groups (Today, Yesterday, weekday, date),
+    "actor · 5 min ago", a quiet reason line, and Restore only on a deleted collection the feed
+    marks restorable (it undoes the deleting run when the row names one, else
+    `restore_collection`). Actors show as the feed names them (`system`, `e2e-seed` on the lane),
+    as native does.
+13. **The routes render `libraryScreens`** (`Library`, `Collection`, `Imports`, `Activity`), one
+    export instead of four, so the domain index stays within its 12. Each screen takes the shell's
+    `ScreenFrame` as `Frame`.
 
 ## Gaps
 
-- Link imports on the seeded e2e lane need a loopback recipe page (B1); the failure path uses a
-  closed loopback port instead.
-- Signed-in e2e and the lane's shots wait for S1's `/sign-in`.
-- The Activity page (native's history list) is not built.
+- Link imports on the seeded e2e lane need a loopback recipe page (B1). The e2e stops a link
+  import that is still pulling (a closed loopback port never answers); "Try again" on a failed
+  row is proven only on the fake backend.
 - Photo and PDF imports, "Remove from Imports" and a server-side search remain follow-ups (core
   doc).
 

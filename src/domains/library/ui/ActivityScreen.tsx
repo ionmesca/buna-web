@@ -3,6 +3,7 @@
 // still bring back carries Restore. No badges, no unread state, no filters; older days load on
 // Load more.
 import { useRunner } from "@/actions"
+import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
@@ -35,6 +36,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 				<Button
 					variant="quiet"
 					size="sm"
+					className="pointer-coarse:min-h-(--touch-target)"
 					aria-label={`Restore: ${item.summary}`}
 					onClick={() => void restore()}
 				>
@@ -54,6 +56,7 @@ function LoadMore({ onLoadMore, busy }: { onLoadMore(): void; busy: boolean }) {
 }
 
 function ActivityList({ activity }: { activity: ActivityPages }) {
+	const { clock } = useBackend()
 	if (activity.status === "error")
 		return (
 			<EmptyState
@@ -82,7 +85,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 				message="Changes to your library show up here."
 			/>
 		)
-	const now = Date.now()
+	const now = clock.now()
 	return (
 		<div className="flex flex-col gap-xl">
 			{activityDays(activity.items, now).map((day) => (
@@ -115,7 +118,7 @@ export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
 	const activity = useActivity()
 	return (
 		<Frame title="Activity" back={BACK}>
-			<div className="px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+			<div className="px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
 				<SkeletonGate
 					loading={activity.status === "loading"}
 					skeleton={
