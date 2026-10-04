@@ -25,7 +25,11 @@ export const finishCookingInput = z
 
 export const startCookInput = z
 	.object({
-		recipeId: z.string().min(1).describe("The recipe to cook."),
+		recipeId: z
+			.string()
+			.min(1)
+			.optional()
+			.describe("The recipe to cook. Omit for the recipe open on screen, with its meal."),
 		slotId: z
 			.string()
 			.min(1)

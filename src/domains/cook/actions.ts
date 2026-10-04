@@ -3,8 +3,10 @@
 // Plan's set_slot_status, then, only when the person left a thumb or a note, saves it through
 // save_cook_feedback; from the Library it records one cook log with the note and thumbs. Done
 // keeps one operation id per screen, so a retry or a double tap records one cook.
-// start_cook opens Cook for a recipe (the Read page's Cook button, the palette, an agent).
+// start_cook opens Cook for the recipe open on the Read page (its Cook button, the C key, the
+// palette, an agent looking at it), with the meal the page was opened from.
 import { defineAction } from "@/actions"
+import { recipeOnRead } from "./actions/on-read"
 import { finishCookingInput, startCookInput } from "./inputs"
 
 export const finishCooking = defineAction({
@@ -25,12 +27,14 @@ export const startCook = defineAction({
 	name: "start_cook",
 	title: "Start cooking",
 	description:
-		"Use when the person wants to cook a recipe step by step. Opens Cook mode; pass the planned meal when cooking one, so finishing marks it cooked.",
+		"Use when the person wants to cook the recipe open on screen step by step. Opens Cook mode for it, with the planned meal it was opened from, so finishing marks that dish cooked.",
 	phase: "cook",
 	input: startCookInput,
 	effect: "navigate",
 	risk: "read",
 	confirm: "none",
 	idempotent: "natural",
+	available: ({ screen }) => recipeOnRead(screen) !== undefined,
+	shortcut: { key: "c", scope: "global" },
 	load: () => import("./handlers/start-cook"),
 })
