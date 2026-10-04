@@ -1,0 +1,206 @@
+// A typed turn while it streams (pure; no React, no backend). The stream's events fold into one
+// LiveTurn; the thread shows it until the durable rows from agent/chat:listMessages catch up, which
+// then win (rows.ts). Mirrors native AgentSessionViewModel's stream reduction: text and reasoning
+// accrete, changes and results arrive as cards, a refusal before admission changed nothing, and a
+// failure after admission may have changed things (the durable rows will say).
+import { type ChatChange, type ChatResult, changeFromWire, resultFromWire } from "./rules"
+
+type Raw = Record<string, unknown>
+
+/** The stream events a turn reacts to (structurally the backend's ChatEvent). */
+export type TurnEvent =
+	| { type: "start" | "finish" | "done" }
+	| { type: "turn" | "queued" | "duplicate"; runId: string; clientTurnId: string }
+	| { type: "admission-error"; code: string; recovery?: string; clientTurnId?: string }
+	| { type: "text" | "reasoning"; id: string; delta: string }
+	| { type: "tool"; state: "input" | "output"; toolCallId: string; toolName?: string }
+	| { type: "change"; change: Raw }
+	| { type: "result"; result: Raw }
+	| { type: "planning" | "lifecycle"; data: Raw }
+	| { type: "error"; message: string; code?: string }
+
+/** How the transport said the turn ended (structurally the backend's ChatTurnEnd). */
+export type TurnEnd =
+	| { status: "finished" }
+	| {
+			status: "failed"
+			code: string
+			message: string
+			outcome: "not_sent" | "rejected" | "unknown"
+	  }
+	| { status: "aborted"; sent: boolean }
+
+export type TurnPhase =
+	| "sending"
+	| "running"
+	| "queued"
+	| "duplicate"
+	| "finished"
+	| "failed"
+	| "stopped"
+
+export interface LiveTurn {
+	clientTurnId: string
+	message: string
+	sentAt: number
+	runId?: string
+	phase: TurnPhase
+	text: string
+	reasoning: string
+	/** The tool working right now, for the working line. */
+	tool?: string
+	changes: ChatChange[]
+	results: ChatResult[]
+	/** Why it failed. `admitted` false means the backend never ran it: nothing changed. */
+	failure?: { code: string; message: string; admitted: boolean }
+	lastTextId?: string
+}
+
+const ADMISSION_COPY: Record<string, string> = {
+	attachment_expired: "That photo is no longer ready to send.",
+	attachment_fingerprint_conflict:
+		"That message id belongs to a different photo. Nothing new was submitted.",
+}
+
+const RUNNING: ReadonlySet<TurnPhase> = new Set(["sending", "running", "queued"])
+
+/** Still waiting on Buna: streaming now, or queued behind another turn. */
+export const isActive = (turn: LiveTurn) => RUNNING.has(turn.phase)
+
+/** Streaming on this page now: the turn Stop lets go of (a queued turn has no Stop). */
+export const isStreaming = (turn: LiveTurn) => turn.phase === "sending" || turn.phase === "running"
+
+/** Whether the live turn shows anything the durable rows cannot yet. */
+export const hasLiveContent = (turn: LiveTurn) =>
+	isStreaming(turn) ||
+	turn.text.length > 0 ||
+	turn.reasoning.length > 0 ||
+	turn.changes.length > 0 ||
+	turn.results.length > 0 ||
+	turn.failure !== undefined
+
+const admitted = (turn: LiveTurn) =>
+	turn.runId !== undefined ||
+	turn.text.length > 0 ||
+	turn.reasoning.length > 0 ||
+	turn.changes.length > 0 ||
+	turn.results.length > 0
+
+export function startTurn(message: string, clientTurnId: string, now: number): LiveTurn {
+	return {
+		clientTurnId,
+		message,
+		sentAt: now,
+		phase: "sending",
+		text: "",
+		reasoning: "",
+		changes: [],
+		results: [],
+	}
+}
+
+/** Separate a new text block from the previous one, so two blocks never run together. */
+function appendText(turn: LiveTurn, id: string, delta: string): LiveTurn {
+	const joint =
+		turn.lastTextId !== undefined && turn.lastTextId !== id && turn.text && !/\s$/.test(turn.text)
+			? "\n\n"
+			: ""
+	return { ...turn, text: turn.text + joint + delta, lastTextId: id }
+}
+
+function upsertResult(results: ChatResult[], raw: Raw): ChatResult[] {
+	const result = resultFromWire(raw)
+	if (!result) return results
+	const at = results.findIndex((r) => r.id === result.id)
+	if (at < 0) return [...results, result]
+	return results.map((r, i) => (i === at ? result : r))
+}
+
+export function applyEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
+	if (turn.phase === "stopped") return turn
+	switch (event.type) {
+		case "turn":
+			return { ...turn, runId: event.runId, phase: "running" }
+		case "queued":
+			return { ...turn, runId: event.runId, phase: "queued" }
+		case "duplicate":
+			return { ...turn, runId: event.runId, phase: "duplicate" }
+		case "text": {
+			const next = appendText(turn, event.id, event.delta)
+			return turn.phase === "queued" ? { ...next, phase: "running" } : next
+		}
+		case "reasoning":
+			return { ...turn, reasoning: turn.reasoning + event.delta }
+		case "tool": {
+			const { tool: _tool, ...rest } = turn
+			return event.state === "input" && event.toolName ? { ...turn, tool: event.toolName } : rest
+		}
+		case "change": {
+			const change = changeFromWire(event.change, turn.runId)
+			if (turn.changes.some((c) => c.id === change.id)) return turn
+			return { ...turn, changes: [...turn.changes, change] }
+		}
+		case "result":
+			return { ...turn, results: upsertResult(turn.results, event.result) }
+		case "admission-error":
+			return {
+				...turn,
+				failure: {
+					code: event.code,
+					message: ADMISSION_COPY[event.code] ?? "Buna couldn't take that message.",
+					admitted: false,
+				},
+			}
+		case "error":
+			return {
+				...turn,
+				failure: {
+					code: event.code ?? turn.failure?.code ?? "agent_error",
+					message: event.message,
+					admitted: admitted(turn),
+				},
+			}
+		default:
+			return turn
+	}
+}
+
+/** The transport's last word on the turn. */
+export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {
+	const { tool: _tool, ...rest } = turn
+	if (turn.phase === "stopped") return rest
+	if (end.status === "aborted") return { ...rest, phase: "stopped" }
+	if (end.status === "failed") {
+		const failure = turn.failure ?? {
+			code: end.code,
+			message: end.message,
+			admitted: end.outcome === "unknown" && admitted(turn),
+		}
+		return { ...rest, phase: "failed", failure }
+	}
+	if (turn.failure) return { ...rest, phase: "failed" }
+	// A queued turn's stream closes at once; the backend runs it later and the rows will say.
+	return turn.phase === "duplicate" || turn.phase === "queued"
+		? rest
+		: { ...rest, phase: "finished" }
+}
+
+/** Stop pressed: the stream is let go; whatever the backend kept arrives in the durable rows. */
+export function stopTurn(turn: LiveTurn): LiveTurn {
+	const { tool: _tool, ...rest } = turn
+	return isStreaming(turn) ? { ...rest, phase: "stopped" } : turn
+}
+
+const WORKING: Array<[RegExp, string]> = [
+	[/pantry|staple/i, "Checking the pantry"],
+	[/shopping|list|grocer/i, "Checking the list"],
+	[/plan|meal|slot|calendar|swap/i, "Looking at the plan"],
+	[/recipe|search|catalog|import/i, "Looking through recipes"],
+	[/context|memory|remember/i, "Taking a note"],
+]
+
+/** A present-tense line for the tool at work; undefined before any tool runs. */
+export function workingLabel(tool: string | undefined): string | undefined {
+	if (!tool) return undefined
+	return WORKING.find(([pattern]) => pattern.test(tool))?.[1] ?? "Working on it"
+}
