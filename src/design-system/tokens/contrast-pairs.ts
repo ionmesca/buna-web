@@ -48,7 +48,7 @@ export const MUST_PASS: ContrastPair[] = [
 	{ fg: "label-primary", bg: "chrome-selected-wash", kind: "text", where: "selected tab pill" },
 	{
 		fg: "label-primary",
-		bg: "segment-thumb",
+		bg: "selection-thumb",
 		kind: "text",
 		where: "selected seat in a muted track",
 	},

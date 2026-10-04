@@ -74,7 +74,7 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { mix: [ref("surface"), 70, ref("background")] },
 		reason: "Sticky group header band in desktop lists.",
 	},
-	"segment-thumb": {
+	"selection-thumb": {
 		light: ref("card"),
 		dark: { mix: [{ hex: "#FFFFFF" }, 14, ref("muted")] },
 		reason:

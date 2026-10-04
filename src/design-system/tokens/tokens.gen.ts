@@ -403,7 +403,7 @@ export const colors = {
 			"alpha": 1
 		}
 	},
-	"segment-thumb": {
+	"selection-thumb": {
 		"light": {
 			"hex": "#FFFFFF",
 			"alpha": 1
