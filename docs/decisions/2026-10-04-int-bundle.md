@@ -19,6 +19,7 @@
   | The no-household recovery screen loads when the gate needs it (it pulled the form primitives in) | 211.1 KB |
   | After S5 and S8 merged | 336.6 KB |
   | `libraryScreens` became a namespace of re-exports (`export * as`), not an object built in the index | 218.1 KB, 33 files |
+  | Review fixes: the sidebar collections icon at first paint, retries, the early palette field | 218.6 KB |
 
   `check-dist` gained `initial-js-budget`: the sum must stay at or under `INITIAL_JS_BUDGET`
   (220 KB, one constant in `scripts/check-dist.ts`), and a failure names the largest chunks and
@@ -40,9 +41,11 @@
      `lazy()` component exported by the index (Chat and Voice do this).
   4. A shell part closed at first paint goes through `deferred()` and is listed in
      `src/shell/after-paint.ts`, so the idle preload covers it. A part with a visible trigger takes
-     a placeholder that draws the same trigger with the same press (the sidebar +).
-  5. An icon the frame (`src/shell`) names is added to `FIRST_PAINT_ICONS` in
-     `scripts/tokens/icons.generator.ts`; `icons.test.ts` fails until it is.
+     a placeholder that draws the same trigger with the same press, held until the part is first
+     wanted (`holdUntilWanted`, the sidebar +). A part that answers a pending request passes
+     `onLoadError` (the confirm host answers no when its dialog cannot load).
+  5. An icon the frame names (`src/shell`, and the slots `src/app/slots.ts` fills eagerly) is added
+     to `FIRST_PAINT_ICONS` in `scripts/tokens/icons.generator.ts`; `icons.test.ts` fails until it is.
   6. When `check-dist` fails the budget, read its contributor list first: a screen-sized package
      or folder in it is a leak through an index, not a reason to raise the budget.
 
@@ -57,11 +60,21 @@
     flashes: the timeline is blank, then the frame with the title and its loading line, then the
     rows, as before, and no icon is ever drawn as an empty box.
   - A closed overlay opened before the page went idle waits for its chunk on that first open
-    (milliseconds on a local network). A keyboard-opened + popover in that window mounts open,
-    without its enter motion; after the idle preload everything behaves exactly as before.
+    (milliseconds on a local network). Meanwhile the phone bar stays put until the + sheet can
+    draw, and ⌘K's typing waits in a hidden field named like the palette (Escape still closes, and
+    the focus goes back where it was). The sidebar + is the placeholder's button until the popover
+    is first opened, so the focus on it survives the idle load; the popover mounts closed and opens
+    a frame later, so its first open keeps the enter motion. Measured against `release/web-v1` in
+    the same build mode: the + popover, the phone + and Ask sheets, the Shortcuts sheet, the
+    palette and a toast open on the same curves, early and after idle.
+  - A chunk that fails to load (offline, a flaky network) is asked for again while wanted; Safari
+    fetches it again, but Chromium remembers a failed module fetch until reload, so there a closed
+    overlay stays unavailable until the page reloads (the router reloads once for a failed route
+    chunk). The icon catalogue retries with a fresh URL, so icons recover in every engine. A
+    confirmation whose dialog cannot load is a no: nothing is sent.
   - An acknowledgement that arrives before the toast host has loaded waits for it; a newer one,
     or its run's dismiss, drops the older one (one at a time, as before).
-  - Headroom is 1.9 KB. Next levers, largest first, none taken tonight: `cn build` (the same
+  - Headroom is 1.4 KB. Next levers, largest first, none taken tonight: `cn build` (the same
     package's build-time tables instead of compiling the merge config in the browser; an estimated
     5 to 8 KB and a faster start, but class names built at runtime must be safelisted); a landing
     route preload (a small inline script in index.html that adds modulepreload links for the
