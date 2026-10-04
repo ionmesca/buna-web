@@ -9,7 +9,7 @@ import { render } from "vitest-browser-react"
 import { type Ack, useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import type { FakeTransport } from "@/backend/fake/voice-transport"
-import type { LiveTurn } from "@/backend/voice-live"
+import type { LiveTurn, VoiceAdapters } from "@/backend/voice-live"
 import { useHousehold } from "@/domains/household"
 import { createVoiceApp, enableVoice, type VoiceApp } from "../../../../fixtures/household/voice"
 import { voiceSurface } from "../actions/status"
@@ -29,6 +29,44 @@ function HouseholdName() {
 	const household = useHousehold()
 	return <p>{household.status === "ready" ? household.data?.name : "loading"}</p>
 }
+
+/** Ana in Ana's Kitchen with the voice host up, its calls on `adapters`. */
+async function inKitchen(app: VoiceApp, adapters: VoiceAdapters = app.voice) {
+	const screen = await render(
+		<app.Providers>
+			<HouseholdName />
+			<VoiceHost chatOnScreen={false} plusOpen={false} adapters={adapters} />
+		</app.Providers>,
+	)
+	await expect.poll(() => voiceController()).not.toBeNull()
+	await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+	return screen
+}
+
+async function talk(app: VoiceApp) {
+	expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
+		ok: true,
+	})
+}
+
+/** The fake voice pair, its browser microphone prompt waiting for the person until `allow`. */
+function heldMic(app: VoiceApp) {
+	let allow = () => {}
+	const answered = new Promise<void>((resolve) => (allow = resolve))
+	const adapters: VoiceAdapters = {
+		backend: app.voice.backend,
+		makeTransport: () => {
+			const transport = app.voice.makeTransport()
+			const open = transport.openMic.bind(transport)
+			transport.openMic = () => answered.then(open)
+			return transport
+		},
+	}
+	return { adapters, allow: () => allow() }
+}
+
+const connection = () => voiceController()?.getSnapshot().connection.state
+const settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** The app's shape: the host lives in the signed-in frame, so a sign-out unmounts it. */
 function SignedIn({ children }: { children: ReactNode }) {
@@ -176,165 +214,149 @@ describe("a call belongs to one person in one household", () => {
 		expect(shown, "it ends quietly").toEqual([])
 	})
 
-	test("nor when the switch lands while the household read is not answering", async () => {
-		const app = createVoiceApp()
-		const switchHousehold = app.otherHousehold()
-		const screen = await render(
-			<app.Providers>
-				<HouseholdName />
-				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
-			</app.Providers>,
-		)
-		await expect.poll(() => voiceController()).not.toBeNull()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		const shown: Ack[] = []
-		const { runner, letIn } = app.slowTalk({ show: (ack) => shown.push(ack) })
-		// Pressed in Ana's Kitchen; her household read stops answering and the switch lands then.
-		const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
-		const answerHousehold = app.holdHousehold()
-		await switchHousehold()
-		await expect.element(screen.getByText("loading")).toBeVisible()
-		// The code arrives before the new household has answered.
-		letIn()
-		expect(await pressed).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
-		await answerHousehold()
-		await expect.element(screen.getByText("The Allotment")).toBeVisible()
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(app.voice.transports, "the mic never opens").toEqual([])
-		expect(app.voice.starts, "no call starts in the next household").toEqual([])
-		expect(voiceSurface.get().status.state).toBe("idle")
-		expect(shown, "it ends quietly").toEqual([])
-	})
+	describe("while the household is not answering (a switch can land unseen)", () => {
+		test("a Talk whose code arrives then ends quietly, even once the next household answers", async () => {
+			const app = createVoiceApp()
+			const switchHousehold = app.otherHousehold()
+			const screen = await inKitchen(app)
+			const shown: Ack[] = []
+			const { runner, letIn } = app.slowTalk({ show: (ack) => shown.push(ack) })
+			// Pressed in Ana's Kitchen; her household read stops answering and the switch lands then.
+			const pressed = runner.run("talk_to_buna", {}, { source: "pointer" })
+			const answerHousehold = app.holdHousehold()
+			await switchHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			// The code arrives before the new household has answered.
+			letIn()
+			expect(await pressed).toMatchObject({ ok: false, code: "cancelled", outcome: "not_sent" })
+			await answerHousehold()
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await settle()
+			expect(app.voice.transports, "the mic never opens").toEqual([])
+			expect(app.voice.starts, "no call starts in the next household").toEqual([])
+			expect(connection()).toBe("idle")
+			expect(shown, "it ends quietly").toEqual([])
+		})
 
-	test("while the household is not answering, an open consent question closes and starts nothing", async () => {
-		enableVoice({ consented: false })
-		const app = createVoiceApp()
-		const switchHousehold = app.otherHousehold()
-		const screen = await render(
-			<app.Providers>
-				<HouseholdName />
-				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
-			</app.Providers>,
-		)
-		await expect.poll(() => voiceController()).not.toBeNull()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
-			ok: true,
+		test("an open consent question closes and nothing starts", async () => {
+			enableVoice({ consented: false })
+			const app = createVoiceApp()
+			const switchHousehold = app.otherHousehold()
+			const screen = await inKitchen(app)
+			await talk(app)
+			const sheet = screen.getByRole("dialog", { name: "Talking to Buna" })
+			await expect.element(sheet).toBeVisible()
+			const answerHousehold = app.holdHousehold()
+			await switchHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			await expect.element(sheet).not.toBeInTheDocument()
+			// A start already on its way (the sheet's Start, a retry) starts nothing either.
+			expect(startVoice()).toBe("unready")
+			await answerHousehold()
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await settle()
+			expect(app.voice.transports, "the mic never opens").toEqual([])
+			expect(app.voice.starts, "no call starts in the next household").toEqual([])
 		})
-		const sheet = screen.getByRole("dialog", { name: "Talking to Buna" })
-		await expect.element(sheet).toBeVisible()
-		// Her household read stops answering and the switch lands then.
-		const answerHousehold = app.holdHousehold()
-		await switchHousehold()
-		await expect.element(screen.getByText("loading")).toBeVisible()
-		await expect.element(sheet).not.toBeInTheDocument()
-		// A start already on its way (the sheet's Start, a retry) starts nothing either.
-		expect(startVoice()).toBe("unready")
-		await answerHousehold()
-		await expect.element(screen.getByText("The Allotment")).toBeVisible()
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(app.voice.transports, "the mic never opens").toEqual([])
-		expect(app.voice.starts, "no call starts in the next household").toEqual([])
-	})
 
-	test("while the household is not answering, a start still waiting on the microphone stands down", async () => {
-		const app = createVoiceApp()
-		const switchHousehold = app.otherHousehold()
-		// The browser's microphone prompt waits for the person.
-		let allowMic = () => {}
-		const micAnswered = new Promise<void>((resolve) => (allowMic = resolve))
-		const adapters = {
-			backend: app.voice.backend,
-			makeTransport: () => {
-				const transport = app.voice.makeTransport()
-				const open = transport.openMic.bind(transport)
-				transport.openMic = () => micAnswered.then(open)
-				return transport
-			},
-		}
-		const screen = await render(
-			<app.Providers>
-				<HouseholdName />
-				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={adapters} />
-			</app.Providers>,
-		)
-		await expect.poll(() => voiceController()).not.toBeNull()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
-			ok: true,
+		test("a start waiting on the microphone never reaches the next household", async () => {
+			const app = createVoiceApp()
+			const switchHousehold = app.otherHousehold()
+			const mic = heldMic(app)
+			const screen = await inKitchen(app, mic.adapters)
+			await talk(app)
+			await expect.poll(connection).toBe("requestingMic")
+			const answerHousehold = app.holdHousehold()
+			await switchHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			// She allows the microphone, and the new household answers only a moment later.
+			mic.allow()
+			await settle()
+			await answerHousehold()
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await settle()
+			expect(app.voice.starts, "no call starts in the next household").toEqual([])
+			expect(
+				app.voice.transports.map((t) => t.micOpen),
+				"the mic is not left open",
+			).toEqual([false])
+			expect(connection()).toBe("idle")
 		})
-		await expect.poll(() => voiceController()?.getSnapshot().connection.state).toBe("requestingMic")
-		// Her household read stops answering and the switch lands then.
-		const answerHousehold = app.holdHousehold()
-		await switchHousehold()
-		await expect.element(screen.getByText("loading")).toBeVisible()
-		// She allows the microphone, and the new household answers only a moment later.
-		allowMic()
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		await answerHousehold()
-		await expect.element(screen.getByText("The Allotment")).toBeVisible()
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(app.voice.starts, "no call starts in the next household").toEqual([])
-		expect(
-			app.voice.transports.map((transport) => transport.micOpen),
-			"the mic is not left open",
-		).toEqual([false])
-		expect(voiceSurface.get().status.state).toBe("idle")
-	})
-	test("a call that drops while the household is not answering never rebuilds in the next", async () => {
-		const app = createVoiceApp()
-		const switchHousehold = app.otherHousehold()
-		const screen = await render(
-			<app.Providers>
-				<HouseholdName />
-				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
-			</app.Providers>,
-		)
-		await expect.poll(() => voiceController()).not.toBeNull()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
-			ok: true,
-		})
-		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
-		// Her household read stops answering, the switch lands, and then her connection drops.
-		const answerHousehold = app.holdHousehold()
-		await switchHousehold()
-		await expect.element(screen.getByText("loading")).toBeVisible()
-		app.voice.transports[0]?.drop()
-		await new Promise((resolve) => setTimeout(resolve, 600))
-		expect(app.voice.starts, "no rebuild while the household is unknown").toHaveLength(1)
-		await answerHousehold()
-		await expect.element(screen.getByText("The Allotment")).toBeVisible()
-		await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
-		await new Promise((resolve) => setTimeout(resolve, 100))
-		expect(app.voice.starts, "nor once the next household answers").toHaveLength(1)
-	})
 
-	test("a call that drops while the household is not answering rebuilds once the same one answers", async () => {
-		const app = createVoiceApp()
-		const screen = await render(
-			<app.Providers>
-				<HouseholdName />
-				<VoiceHost chatOnScreen={false} plusOpen={false} adapters={app.voice} />
-			</app.Providers>,
-		)
-		await expect.poll(() => voiceController()).not.toBeNull()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		expect(await app.runner.run("talk_to_buna", {}, { source: "pointer" })).toMatchObject({
-			ok: true,
+		test("a dropped call never rebuilds in the next household", async () => {
+			const app = createVoiceApp()
+			const switchHousehold = app.otherHousehold()
+			const screen = await inKitchen(app)
+			await talk(app)
+			await expect.poll(connection).toBe("live")
+			const answerHousehold = app.holdHousehold()
+			await switchHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			app.voice.transports[0]?.drop()
+			await settle(600)
+			expect(app.voice.starts, "no rebuild while the household is unknown").toHaveLength(1)
+			await answerHousehold()
+			await expect.element(screen.getByText("The Allotment")).toBeVisible()
+			await expect.poll(connection).toBe("idle")
+			await settle()
+			expect(app.voice.starts, "nor once the next household answers").toHaveLength(1)
 		})
-		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
-		// Her household read stops answering, and then her connection drops.
-		const answerHousehold = app.holdHousehold()
-		await expect.element(screen.getByText("loading")).toBeVisible()
-		app.voice.transports[0]?.drop()
-		await new Promise((resolve) => setTimeout(resolve, 600))
-		expect(app.voice.starts, "the rebuild waits").toHaveLength(1)
-		await answerHousehold()
-		await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
-		await expect.poll(() => app.voice.starts).toHaveLength(2)
-		expect(app.voice.starts[1]?.replacesSessionRowId, "the same call, rebuilt").toBeTruthy()
-		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
+
+		test("a dropped call rebuilds once the same household answers", async () => {
+			const app = createVoiceApp()
+			const screen = await inKitchen(app)
+			await talk(app)
+			await expect.poll(connection).toBe("live")
+			const answerHousehold = app.holdHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			app.voice.transports[0]?.drop()
+			await settle(600)
+			expect(app.voice.starts, "the rebuild waits").toHaveLength(1)
+			await answerHousehold()
+			await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+			await expect.poll(() => app.voice.starts).toHaveLength(2)
+			expect(app.voice.starts[1]?.replacesSessionRowId, "the same call, rebuilt").toBeTruthy()
+			await expect.poll(connection).toBe("live")
+		})
+
+		test("leaving the page lets go of a first start that waits, for good", async () => {
+			const app = createVoiceApp()
+			const mic = heldMic(app)
+			const screen = await inKitchen(app, mic.adapters)
+			await talk(app)
+			await expect.poll(connection).toBe("requestingMic")
+			const answerHousehold = app.holdHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			// Allowed, the start waits with the microphone held (muted) and no session yet.
+			mic.allow()
+			await expect.poll(() => app.voice.transports[0]?.micOpen).toBe(true)
+			window.dispatchEvent(new Event("pagehide"))
+			expect(app.voice.transports[0]?.micOpen, "the mic goes at once").toBe(false)
+			// The page stays (or comes back from the cache) and the same household answers.
+			await answerHousehold()
+			await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+			await settle()
+			expect(app.voice.starts, "nothing starts without another tap").toEqual([])
+			expect(connection()).toBe("idle")
+		})
+
+		test("leaving the page lets go of a rebuild that waits, for good", async () => {
+			const app = createVoiceApp()
+			const screen = await inKitchen(app)
+			await talk(app)
+			await expect.poll(connection).toBe("live")
+			const answerHousehold = app.holdHousehold()
+			await expect.element(screen.getByText("loading")).toBeVisible()
+			app.voice.transports[0]?.drop()
+			await expect.poll(() => app.voice.transports[1]?.micOpen).toBe(true)
+			window.dispatchEvent(new Event("pagehide"))
+			expect(app.voice.transports[1]?.micOpen, "the mic goes at once").toBe(false)
+			await answerHousehold()
+			await expect.element(screen.getByText("Ana's Kitchen")).toBeVisible()
+			await settle()
+			expect(app.voice.starts, "no rebuild without another tap").toHaveLength(1)
+			expect(connection()).toBe("idle")
+		})
 	})
 
 	test("an unanswered consent question is not left for whoever comes next", async () => {

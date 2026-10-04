@@ -187,18 +187,22 @@ class LiveVoiceController implements VoiceController {
 		const call = this.call
 		const session = call.session
 		const transport = call.transport
-		if (!session || !transport) return
-		call.sendNow({ type: "session.close" })
-		const elapsed = (call.now() - session.openedAt) / 1000
-		const floor = call.deps.timing.minimumBilledSeconds
-		call.deps.backend.reportOnUnload({
-			sessionRowId: session.rowId,
-			seconds: Math.max(call.usageSeconds ?? 0, elapsed, floor),
-			confirmed: false,
-			final: true,
-			endReason: "background",
-			closeReason: "connection_lost",
-		})
+		if (!transport) return
+		// Only a session the server opened is closed and billed; a start still on its way (waiting on
+		// the microphone or for the household, lifecycle.ts) has no row yet, and just stops.
+		if (session) {
+			call.sendNow({ type: "session.close" })
+			const elapsed = (call.now() - session.openedAt) / 1000
+			const floor = call.deps.timing.minimumBilledSeconds
+			call.deps.backend.reportOnUnload({
+				sessionRowId: session.rowId,
+				seconds: Math.max(call.usageSeconds ?? 0, elapsed, floor),
+				confirmed: false,
+				final: true,
+				endReason: "background",
+				closeReason: "connection_lost",
+			})
+		}
 		call.gen += 1
 		cancelSessionWork(call)
 		for (const id of [...call.delegations.keys()]) forget(call, id)

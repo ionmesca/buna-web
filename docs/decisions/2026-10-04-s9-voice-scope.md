@@ -53,10 +53,11 @@
   starts (a rebuild of a dropped call included), so: `startVoice` (every new start, the consent
   sheet's Start included) answers "still loading"; an open consent question closes; and a start
   request already on its way (a first start past the microphone, or a rebuild) waits for the
-  household, up to the start timeout. If another household or person answers, the call ends
-  quietly as any scope change does; if the same one answers, it goes ahead. A live call carries
-  on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
-  the same household answers again first (second to fifth reviews of the fix, P2). The household
+  household, up to the start timeout per attempt. If another household or person answers, the
+  call ends quietly as any scope change does; if the same one answers, it goes ahead. Leaving the
+  page stops a waiting start for good and lets go of its microphone (it has no session row to
+  bill yet). A live call carries on. A press from before the quiet ends quietly if its code arrives during it, and proceeds if
+  the same household answers again first (second to sixth reviews of the fix, P2). The household
   known before still decides whether the scope changed; it no longer makes Talk ready. A person
   change still counts at once.
   Residual: between the client's last check and the backend choosing the household there is
