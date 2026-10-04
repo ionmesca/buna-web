@@ -5,14 +5,48 @@
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
  * Owner: S5. Words: CONTEXT.md.
  *
- * Interface stub by P0.3: the signatures are the contract other packages build against; the
- * bodies are placeholders and interface.test.ts holds the expected behaviour as test.fails.
- * The owner implements the bodies and drops `.fails`.
+ * Onboarding's "Bring a few recipes" step (S2) uses `import_recipe` and `save_import` by name
+ * through the runner, `useImports` / `useImportJob` for the live cards, and the screens below.
  */
-export {
-	type ImportJob,
-	type ImportStatus,
-	readImportJob,
-	useImportJob,
-	useImports,
-} from "./imports"
+import {
+	cancelImport,
+	createCollection,
+	deleteCollection,
+	deleteRecipe,
+	destroyRecipe,
+	ensureTrialCollection,
+	fileRecipes,
+	importRecipe,
+	openImport,
+	openNewCollection,
+	renameCollection,
+	restoreCollection,
+	restoreRecipe,
+	retryImport,
+	saveImport,
+	unfileRecipes,
+} from "./actions"
+
+export { useImportJob, useImports } from "./data"
+export { readImportJob } from "./reads"
+export type { ImportJob, ImportStatus } from "./types"
+
+/** Every Library action, for the catalogue (src/app/catalog.ts). */
+export const libraryActions = [
+	openImport,
+	openNewCollection,
+	importRecipe,
+	cancelImport,
+	retryImport,
+	saveImport,
+	createCollection,
+	renameCollection,
+	deleteCollection,
+	restoreCollection,
+	fileRecipes,
+	unfileRecipes,
+	ensureTrialCollection,
+	deleteRecipe,
+	restoreRecipe,
+	destroyRecipe,
+] as const

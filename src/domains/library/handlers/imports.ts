@@ -1,0 +1,87 @@
+// Import writes: start one (a link or recipe text), stop one, try one again. `createJob` answers
+// in-band: a new or joined job, a recipe the Library already has, or a refusal (paused platform,
+// daily limit); refusals become failures with the backend's own calm sentence.
+import type { z } from "zod"
+import type { ActionHandler, Done } from "@/actions"
+import { api, type Id, type OptimisticLocalStore } from "@/backend"
+import { createJobResultSchema } from "@/backend/schemas/library"
+import type { importJobInput, importRecipeInput } from "../inputs"
+
+const visible = api.importJobs.getVisibleJobs
+type Row = Record<string, unknown> & { _id?: unknown }
+
+function editJobs(store: OptimisticLocalStore, edit: (rows: Row[]) => Row[]) {
+	for (const { args, value } of store.getAllQueries(visible)) {
+		if (!Array.isArray(value)) continue
+		store.setQuery(visible, args, edit(value as Row[]))
+	}
+}
+
+const asJob = (id: string) => id as Id<"importJobs">
+
+export const start: ActionHandler<z.output<typeof importRecipeInput>> = {
+	async run(ctx, input): Promise<Done> {
+		const raw = await ctx.backend.mutation(api.importJobs.createJob, {
+			url: input.url,
+			preExtractedText: input.preExtractedText,
+			...(input.url ? {} : { intakeContext: "manual_text" as const }),
+		})
+		const result = createJobResultSchema.safeParse(raw)
+		if (!result.success) return { ok: true, summary: "Importing" }
+		const answer = result.data
+		if (answer.outcome === "exists")
+			return {
+				ok: true,
+				summary: "Already in your Library",
+				data: { outcome: "exists", recipeId: answer.recipeId, slug: answer.slug ?? null },
+			}
+		if (answer.outcome === "paused" || answer.outcome === "rate_limited")
+			return { ok: false, code: answer.code, message: answer.message }
+		return {
+			ok: true,
+			summary: "Importing the recipe",
+			data: { outcome: String(answer.outcome), jobId: String(answer.jobId) },
+		}
+	},
+}
+
+export const cancel: ActionHandler<z.output<typeof importJobInput>> = {
+	async run(ctx, input) {
+		await ctx.backend.mutation(
+			api.importJobs.cancelJob,
+			{ jobId: asJob(input.jobId) },
+			{
+				// A stopped job leaves the visible list (it shows only active and failed jobs).
+				optimisticUpdate: (store, args) =>
+					editJobs(store, (rows) => rows.filter((row) => row._id !== args.jobId)),
+			},
+		)
+		return { ok: true, summary: "Stopped" }
+	},
+}
+
+export const retry: ActionHandler<z.output<typeof importJobInput>> = {
+	async run(ctx, input) {
+		const raw = (await ctx.backend.mutation(
+			api.importJobs.retryJob,
+			{ jobId: asJob(input.jobId) },
+			{
+				optimisticUpdate: (store, args) =>
+					editJobs(store, (rows) =>
+						rows.map((row) =>
+							row._id === args.jobId
+								? { ...row, status: "pending", error: undefined, failureKind: undefined }
+								: row,
+						),
+					),
+			},
+		)) as { outcome?: unknown; code?: unknown; message?: unknown }
+		if (raw?.outcome === "paused" || raw?.outcome === "rate_limited")
+			return {
+				ok: false,
+				code: String(raw.code ?? raw.outcome),
+				message: typeof raw.message === "string" ? raw.message : "Try again later.",
+			}
+		return { ok: true, summary: "Trying again" }
+	},
+}
