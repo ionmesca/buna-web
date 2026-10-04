@@ -185,8 +185,11 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 	})
 }
 
+/** Breakfast to snack; two meals of one type on a day stay whole (by slot), each in dish order. */
 const rhythm = (a: PlanMeal, b: PlanMeal) =>
-	MEAL_TYPES.indexOf(a.mealType) - MEAL_TYPES.indexOf(b.mealType) || a.dishOrder - b.dishOrder
+	MEAL_TYPES.indexOf(a.mealType) - MEAL_TYPES.indexOf(b.mealType) ||
+	(a.slotId === b.slotId ? 0 : a.slotId < b.slotId ? -1 : 1) ||
+	a.dishOrder - b.dishOrder
 export const byDayThenRhythm = (a: PlanMeal, b: PlanMeal) =>
 	a.date.localeCompare(b.date) || rhythm(a, b)
 
