@@ -54,9 +54,11 @@
     the horizon and picks the meal by `slot` and `dish`; `readPlanOf` turns it into the page's
     `plan`: status, today/past/future, swaps, one-of-many, the day and meal ("Tomorrow · Dinner"),
     the agent's reason, and native's dish remove confirm ("This dish leaves the meal. The rest of
-    the dinner stays."). The full page (`?slot=&dish=`) and the pane both use it. A meal outside
-    that window, gone, or now holding another recipe than the page shows (a stale link after a
-    swap) reads as no meal: no meal verbs, nothing counted twice. Swap opens Plan's swap drawer
+    the dinner stays."), and its day, which Remove passes so the plan finds the meal however far
+    back. The full page (`?slot=&dish=`) and the pane both use it. Until the meal is read the page
+    offers nothing that could count it twice. Once read, a meal outside that window, gone, or now
+    holding another recipe than the page shows (a stale link after a swap) leaves the page as just
+    the recipe, so Cook never marks the wrong dish. Swap opens Plan's swap drawer
     (native's chooser), never a blind swap; once the swap lands a page moves to the meal's new
     recipe and the pane follows the meal. On desktop a meal's recipe opens beside Plan's list as
     `/plan?read=<slotId>[:<dishId>]&servings=` (the row stays a real link to its page, for a new

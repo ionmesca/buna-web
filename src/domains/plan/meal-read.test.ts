@@ -24,6 +24,7 @@ const alt = { index: 0, recipeId: "r9", title: "Tofu bowl" }
 test("tonight's planned dinner reads as today's, with its swaps and the plain remove confirm", () => {
 	expect(readPlanOf(row({ alternatives: [alt], reason: "Uses the squash" }), TODAY)).toEqual({
 		slotId: "s1",
+		date: TODAY,
 		meal: { status: "planned", when: "today", alternatives: 1, oneOfMany: false },
 		subtitle: "Dinner",
 		reason: "Uses the squash",

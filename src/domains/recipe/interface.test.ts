@@ -59,9 +59,16 @@ test("one dish of several speaks for the dish; a cooked meal keeps only the reci
 		from: "plan",
 		slotId: "s1",
 		dishId: "d2",
+		date: "2026-09-01",
 		meal: { status: "suggested", when: "future", oneOfMany: true },
 	})
 	expect(labels(dish).slice(0, 2)).toEqual(["Skip this dish", "Remove this dish"])
+	// The meal's day rides with Remove, so the plan finds the meal however far back it is.
+	expect(dish.find((item) => item.key === "remove-from-plan")?.input).toEqual({
+		slotId: "s1",
+		dishId: "d2",
+		date: "2026-09-01",
+	})
 	const cooked = recipeMenuItems({
 		recipeId: "r1",
 		from: "plan",

@@ -13,6 +13,8 @@ import type { ReadState } from "./read-state"
 export interface ReadPlan {
 	slotId: string
 	dishId?: string
+	/** The meal's day, when the host read it (Remove finds the meal by it). */
+	date?: string
 	/** Absent until the host has read the meal (a `?slot=` deep link before S3's read): the page
 	 *  then offers no meal verbs, and none of the recipe's own (Mark as made, Add missing) either. */
 	meal?: MealState

@@ -1,9 +1,10 @@
 // A planned meal's recipe on its Read page (S6's ReadPage): a full page (/recipes/$id?slot=&dish=) or
 // the pane beside Plan's list. Plan reads the meal and hands the page its state, so the page offers
 // the meal's verbs in the meal's words, and Swap opens the agent's alternatives to choose from.
-// Until the meal is read, when it has left the plan, or when it now holds another recipe than the
-// page shows, the page offers nothing that would count the meal twice.
-import { type ComponentProps, useState } from "react"
+// Until the meal is read the page offers nothing that would count it twice; once read, a meal that
+// has left the plan or now holds another recipe than the page shows leaves the page as just the
+// recipe, so Cook never marks the wrong dish.
+import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Button } from "@/design-system/primitives/button"
 import { ReadPage } from "@/domains/recipe"
@@ -27,10 +28,24 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 	const today = useToday()
 	const meal = useMealRow({ slotId, dishId }, today)
 	const [swapping, setSwapping] = useState(false)
+	const here = useRef(true)
+	useEffect(() => {
+		here.current = true
+		return () => {
+			here.current = false
+		}
+	}, [])
 	const read = meal.status === "ready" ? meal.data : undefined
 	const row = read && (!recipe || holds(read, recipe)) ? read : undefined
 	const key = recipe ?? row?.recipeSlug ?? row?.recipeId
 	if (!key) return <MealMissing meal={meal} onClose={page.onClose} />
+	// Read and not this page's meal (gone, or now another recipe): the page is just the recipe, so
+	// Cook carries no meal to mark. Until it is read, the address rides along without the meal's verbs.
+	const plan = row
+		? readPlanOf(row, today)
+		: meal.status === "ready"
+			? undefined
+			: { slotId, ...(dishId ? { dishId } : {}) }
 	return (
 		<>
 			<ReadPage
@@ -38,11 +53,16 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 				key={key}
 				recipe={key}
 				seed={row ? { title: row.title, imageUrl: row.imageUrl } : undefined}
-				plan={row ? readPlanOf(row, today) : { slotId, ...(dishId ? { dishId } : {}) }}
+				plan={plan}
 				onSwap={row?.alternatives.length ? () => setSwapping(true) : undefined}
 			/>
 			{swapping && row ? (
-				<SwapDrawer row={row} onClose={() => setSwapping(false)} onSwapped={onRecipeChange} />
+				<SwapDrawer
+					row={row}
+					onClose={() => setSwapping(false)}
+					// A swap that lands after the person left moves nothing.
+					onSwapped={(id) => here.current && onRecipeChange?.(id)}
+				/>
 			) : null}
 		</>
 	)
