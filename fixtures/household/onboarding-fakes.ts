@@ -1,10 +1,10 @@
 // Test-local fakes for the functions onboarding calls but does not own (docs/owners.md › Fake
-// backend: one owner per Convex function): the recipe count (S5), Chat's messages and accepting a
-// recommendation card (agent/chat:listMessages and agent/proposals:acceptRecommendation, S8;
-// idempotent per card, the dinner's groceries reach the active list). Shaped like the backend;
-// tests and onboarding's browser tests pass them over the registered fakes, so the owners' own
-// fakes stay the only registered ones. The context documents (context/docs, S10) are registered
-// now (src/backend/fake/handlers/settings.ts), so onboarding uses those.
+// backend: one owner per Convex function): Chat's messages and accepting a recommendation card
+// (agent/chat:listMessages and agent/proposals:acceptRecommendation, S8; idempotent per card, the
+// dinner's groceries reach the active list). Shaped like the backend; tests and onboarding's
+// browser tests pass them over the registered fakes, so the owners' own fakes stay the only
+// registered ones. The context documents (S10, handlers/settings.ts) and the recipe count (S5,
+// handlers/library.ts) are registered now, so onboarding uses those.
 import { ConvexError } from "convex/values"
 import {
 	type FakeContext,
@@ -13,9 +13,6 @@ import {
 	fakeHandlers,
 } from "../../src/backend/fake"
 import { recordChange } from "../../src/backend/fake/handlers/change-log"
-
-const live = (ctx: FakeContext, table: string) =>
-	ctx.db.all(table).filter((row) => row.deletedAt === undefined && row.archivedAt === undefined)
 
 /** `agent/chat:listMessages`, as far as onboarding reads it (the first-plan cards). */
 function listMessages(ctx: FakeContext, args: { limit?: number }) {
@@ -172,7 +169,6 @@ function acceptRecommendation(
 const notOwned: FakeHandlers = {
 	"agent/proposals:acceptRecommendation": acceptRecommendation,
 	"agent/chat:listMessages": listMessages,
-	"recipes:count": (ctx: FakeContext) => live(ctx, "recipes").length,
 }
 
 /** Every registered fake plus the ones onboarding borrows, for onboarding's tests. */

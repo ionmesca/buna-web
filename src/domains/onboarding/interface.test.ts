@@ -60,9 +60,13 @@ describe("set_up_household", () => {
 	})
 
 	test("the registered fakes alone carry it, as the demo build runs it (Looks right)", async () => {
-		const { run, docs } = setup(fakeHandlers)
+		const { fake, run, docs } = setup(fakeHandlers)
 		expect(await run("set_up_household", TABLE)).toMatchObject({ ok: true })
 		expect((await docs()).safety).toBe("- Mia: no peanuts\n- Household: no molluscs")
+		// The next step counts the household's recipes for the first plan; archived ones don't count.
+		const [archived] = seedHouseholdRecipes(fake.db, SAFE_DISHES)
+		fake.db.patch(String(archived), { deletedAt: 1 })
+		expect(await fake.client.query(api.recipes.count, {})).toBe(SAFE_DISHES.length - 1)
 	})
 
 	test("running it again adds nothing; a new pick adds one line", async () => {
