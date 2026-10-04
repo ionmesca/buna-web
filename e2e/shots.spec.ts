@@ -1,8 +1,8 @@
 /**
  * Screenshots for review (B1 runner; each package owns `e2e/shots/<domain>.shots.ts`).
  *
- *   bun run shots -- <domain>     e.g. `bun run shots -- plan` (a --grep on the domain)
- *   bun run shots -- .            every domain
+ *   bun run shots <domain>     e.g. `bun run shots plan` (a --grep on the domain; no `--`)
+ *   bun run shots .            every domain
  *
  * Writes `shots/<domain>/<name>-<w>x<h>-<scheme>.png` for 390x844 and 1440x900, light and dark,
  * on the seeded lane, signed in as the owner, with reduced motion so frames are settled.
@@ -43,6 +43,12 @@ for (const file of domainFiles) {
 		test(`${domain} shots`, async ({ page }) => {
 			const module = (await import(pathToFileURL(join(shotsDir, file)).href)) as { shots?: Shot[] }
 			expect(module.shots, `${file} exports \`shots\``).toBeDefined()
+			// One test per domain, so its time grows with its frames: a few seconds each, never under 30 s.
+			const frames = (module.shots ?? []).reduce(
+				(sum, shot) => sum + (shot.only ? 1 : Object.keys(VIEWPORTS).length) * SCHEMES.length,
+				0,
+			)
+			test.setTimeout(Math.max(30_000, frames * 5_000))
 			for (const shot of module.shots ?? []) {
 				for (const [frame, viewport] of Object.entries(VIEWPORTS)) {
 					if (shot.only && shot.only !== frame) continue
