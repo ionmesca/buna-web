@@ -131,3 +131,27 @@ gpt-6-astra, read-only:
 
 - Live Apple and Google sign-in on the production backend is proven by the owner at cutover.
 - Billing has no web surface yet; billing is dormant on production.
+
+## 5. Cutover: app.heybuna.com is the default web app (2026-10-05)
+
+- DNS: `app` CNAME at Namecheap to Vercel; certificate issued (Let's Encrypt).
+- Vercel `buna-web`: protection moved to `prod_deployment_urls_and_all_previews`. app.heybuna.com is public; preview and per-deployment URLs still require Vercel sign-in.
+- Providers: Google web client allows the `https://app.heybuna.com` origin; the Apple Services ID lists app.heybuna.com and api.heybuna.com. Callbacks stay on api.heybuna.com.
+- Production backend: `BUNA_APP_URL=https://app.heybuna.com`, so agent and tool links open the new app. `SITE_URL` stays heybuna.com for connector consent and billing.
+- Old app retired in ionmesca/buna PR #197 (merge bb79d07a). heybuna.com keeps marketing, catalog, legal, account deletion, the bot page and connector OAuth pages; 14 old app routes answer 307 to the new app.
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| Owner signs in with Google on app.heybuna.com | works |
+| Apple and Google sign-in start from the new origin (CORS + provider redirect) | pass |
+| heybuna.com kept pages (13) | 200 |
+| Old app routes (14, incl. join token, plan day + slot, shared list token) | 307 to app.heybuna.com |
+| New app deep links (library, plan, recipe, join, chat) | 200 |
+| Connector discovery and unauthenticated MCP | 200 and 401 |
+
+### Known limits
+
+- People who installed the old web app need to install it again from app.heybuna.com.
+- A Mac that looked up app.heybuna.com before the record existed may need a DNS cache flush or up to an hour.
