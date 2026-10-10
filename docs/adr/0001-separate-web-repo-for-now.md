@@ -1,7 +1,7 @@
 # Separate web repo for now
 
-Status: accepted, 2026-10-03. The monorepo destination below is replaced by ADR 0015 (proposed 2026-10-10)
-once that ADR is accepted.
+Status: accepted, 2026-10-03. The monorepo destination below is superseded by ADR 0015 (2026-10-10):
+the backend stays private and this repo stays separate.
 
 The web app starts in its own repository and talks to the existing Buna Convex backend, which stays in
 its own repo. Backend changes the web needs land there additively, on a feature branch, and never change
