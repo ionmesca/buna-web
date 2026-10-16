@@ -1,19 +1,22 @@
 # Buna web
 
 The web app for Buna, a household meal-planning agent: plan meals with the agent, shop, keep recipes
-and cook. It is a static single-page app that talks to the Buna backend on Convex.
+and cook. It is a static single-page app. The deployed app at app.heybuna.com talks to Buna's hosted
+backend, which is private (`docs/adr/0015-public-web-private-backend.md`); this repo is the open-source
+front end.
 
 ## Run it
 
 ```sh
 bun install
-bun run dev          # http://localhost:5173
+VITE_FAKE_BACKEND=1 bun run dev   # http://localhost:5173, no backend needed: a fictional household
 bun run check        # lint, types, layering, budgets, copy, generated files, leak-scan, unit tests
 bun run storybook    # shared UI on http://localhost:6006
 ```
 
-Point the app at a backend with `VITE_CONVEX_URL` (see `.env.example`), or at runtime by editing
-`public/config.js` in a built `dist/` (see `docs/self-host.md`).
+The fake backend runs the whole app in memory with a sample household, so you can build and test any
+change without an account. The real backend is not public; maintainers point the app at it with
+`VITE_CONVEX_URL` (see `.env.example`).
 
 ## Working on it
 

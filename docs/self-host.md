@@ -1,5 +1,9 @@
 # Self-hosting Buna web
 
+> Not available today. The Buna backend is private (ADR 0015), so there is no backend for you to run.
+> To work on the app, use the fake backend: `VITE_FAKE_BACKEND=1 bun run dev`. The steps below are kept
+> for the instance code paths and for the day the backend is published.
+
 Buna web is static files. You need your own Convex deployment running the Buna backend (Path B: your
 own Convex cloud project; a Docker path comes later), then any static host.
 
