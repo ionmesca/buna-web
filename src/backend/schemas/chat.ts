@@ -28,6 +28,15 @@ const appliedActionSchema = z.looseObject({
 	undone: z.boolean().optional().catch(undefined),
 })
 
+/** A photo saved on a user row: metadata and the private route that reads it (convex/agent/chat.ts). */
+const savedPhotoSchema = z.object({
+	index: z.number(),
+	contentType: z.string(),
+	byteSize: z.number(),
+	displayName: optionalString,
+	previewPath: optionalString,
+})
+
 export const chatMessageSchema = z.looseObject({
 	id: optionalString,
 	role: z.enum(["user", "assistant"]).catch("assistant"),
@@ -37,6 +46,7 @@ export const chatMessageSchema = z.looseObject({
 	results: lenientArray(record),
 	runId: optionalString,
 	clientTurnId: optionalString,
+	attachments: lenientArray(savedPhotoSchema),
 	executionState: z.enum(["queued", "running", "settled", "failed"]).optional().catch(undefined),
 	replyComplete: z.boolean().optional().catch(undefined),
 	createdAt: z.number().catch(0),

@@ -15,6 +15,6 @@ never copies its docs; each surface names the native files it mirrors. Native co
 | Library | `Screens/CookbookView.swift`, `Screens/CookbookViewModel.swift`, `Components/RecipeCard.swift`, `Components/CollectionCard.swift`, `Components/CollectionPicker.swift`, `Components/ActivityListView.swift`, `Import/*` |
 | Read | `Screens/RecipeReadView.swift`, `Screens/RecipeDetailStore.swift`, `Components/RecipeBody.swift`, `Components/RecipeMenu.swift`, `Components/StepIngredientChips.swift`, `Components/FactTable.swift` |
 | Cook and Done | `Screens/CookView.swift`, `Screens/CookTimers.swift`, `Screens/DoneView.swift` |
-| Chat | `Screens/AgentChatView.swift`, `Screens/Agent/*` (session view model, thread, models, stream client, receipts, history, composer) |
+| Chat | `Screens/AgentChatView.swift`, `Screens/Agent/*` (session view model, thread, models, stream client, receipts, history, composer); photos re-read at `b72cac8` (2026-10-12): `Screens/Agent/AgentChatAttachments.swift`, `Components/AttachmentStrip.swift`, `Import/ImportAttachments.swift` (Chat photo policy), `docs/ux-decisions/2026-08-31-food-vision-attachments.md` |
 | Voice | `Screens/Agent/LiveVoiceController.swift`, `LiveVoiceBackend.swift`, `LiveTimeline.swift`, `WebRTCRealtimeTransport.swift`, `Screens/VoiceMode/*`, `Components/LiveVoiceBar.swift` |
 | Settings | `Settings/**` |

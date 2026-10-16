@@ -13,6 +13,14 @@ export const askBunaInput = z
 			.min(1)
 			.max(MESSAGE_LIMIT)
 			.describe("What to say to Buna, in the person's words. At most 2,000 characters."),
+		photo: z
+			.string()
+			.min(1)
+			.max(100)
+			.optional()
+			.describe(
+				"The id of the photo the person staged in Chat, sent with these words. Omit to send words only.",
+			),
 	})
 	.strict()
 

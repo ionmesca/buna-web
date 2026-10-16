@@ -167,6 +167,11 @@ _Avoid_: conversation, thread (in the UI)
 One message from a person and Buna's response to it.
 _Avoid_: exchange, request
 
+**Photo**:
+The one picture a person sends with their words in Chat, such as a receipt or a fridge shelf.
+Evidence for Buna to read, never permission to change anything.
+_Avoid_: attachment, image, upload (in the UI)
+
 **Receipt**:
 The confirmation of a change Buna or a person made, with Undo when it can be reversed.
 _Avoid_: notification, log entry

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { type ActionResult, type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { useChatPage } from "../data"
+import { sharedChatDraft } from "../draft"
+import { PHOTO_GONE } from "../photo"
+import { sharedPhotoTray } from "../photo-tray"
 import { readStripUndone, subscribeReceipts } from "../receipt-strip"
 import { type ChatRow, threadRows } from "../rows"
 import type { ChatResult } from "../rules"
@@ -60,6 +63,11 @@ export function useChatThread(): ChatThread {
 			m.role === "assistant" && m.runId ? [m.runId] : [],
 		)
 		store.settle(new Set(answered))
+		// A saved question proves Buna took it, even when the stream's word was lost: its photo
+		// leaves the strip.
+		sharedPhotoTray().admitted(
+			data.messages.flatMap((m) => (m.role === "user" && m.clientTurnId ? [m.clientTurnId] : [])),
+		)
 	}, [data, store, snapshot.turns])
 	const stripUndone = useSyncExternalStore(subscribeReceipts, readStripUndone, readStripUndone)
 	const rows = useMemo(
@@ -114,13 +122,31 @@ export async function runForChat(
 
 export interface ChatActs {
 	/** True once the words are in the thread (sent, or failed there with a retry). */
-	send(message: string): Promise<boolean>
+	send(message: string, photoId?: string): Promise<boolean>
 	stop(): void
 	undo(runId: string): void
 	accept(result: ChatResult): Promise<unknown>
-	/** Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown. */
-	retry(message: string, clientTurnId?: string, resend?: boolean): void
+	/**
+	 * Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown.
+	 * `photo`: the turn carried the staged photo, so it goes again as the same request with it.
+	 */
+	retry(message: string, clientTurnId?: string, resend?: boolean, photo?: boolean): void
 	newChat(): void
+}
+
+/** A photo turn's Try again: the same request with the same photo, or a word to choose it again. */
+function retryPhoto(
+	run: (name: string, input: unknown, operationId?: string) => Promise<ActionResult>,
+	message: string,
+	clientTurnId: string | undefined,
+) {
+	const tray = sharedPhotoTray()
+	const { photo, envelope } = tray.read()
+	if (photo && clientTurnId && envelope?.clientTurnId === clientTurnId)
+		return void run("ask_buna", { message, photo: photo.id }, clientTurnId)
+	const draft = sharedChatDraft()
+	if (draft.get() === "") draft.set(message)
+	tray.note(PHOTO_GONE)
 }
 
 /**
@@ -141,14 +167,22 @@ export function useChatActs(store: ChatStore): ChatActs {
 	)
 	return useMemo(
 		() => ({
-			send: async (message) => reached(store, await run("ask_buna", { message })),
+			send: async (message, photoId) => {
+				if (!photoId) return reached(store, await run("ask_buna", { message }))
+				// The same words with the same photo are the same request: same turn id, same slot.
+				const held = sharedPhotoTray().read().envelope
+				const again =
+					held?.photoId === photoId && held.message === message ? held.clientTurnId : undefined
+				return reached(store, await run("ask_buna", { message, photo: photoId }, again))
+			},
 			stop: () => void run("stop_reply", {}),
 			undo: (runId) => void undoChatRun(run, store, runId),
 			accept: async (result) => {
 				if (!result.accept) return
 				await run("accept_recommendation", { recommendationId: result.accept.recommendationId })
 			},
-			retry: (message, clientTurnId, resend) => {
+			retry: (message, clientTurnId, resend, photo) => {
+				if (photo) return retryPhoto(run, message, clientTurnId)
 				if (clientTurnId) store.dismiss(clientTurnId)
 				void run("ask_buna", { message }, resend ? clientTurnId : undefined)
 			},

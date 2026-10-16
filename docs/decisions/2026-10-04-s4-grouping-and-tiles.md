@@ -11,5 +11,5 @@
   `/shopping?sheet=add-item`, Add to pantry opens `/shopping?tab=pantry&sheet=add-pantry` (the new
   item lands where the person can see it), From a recipe opens `/library`. Tile order is fixed
   (Add item, Add to pantry, From a recipe) because a tile's order is static metadata.
-- Consequence: Gap: the per-tab tile order and the Check receipt tile (the Chat photo door, S8,
-  hidden until the attachments CORS fix) are not on the web tonight.
+- Consequence: Gap: the per-tab tile order is not on the web tonight. The Check receipt tile (the
+  Chat photo door) came with Chat photos (2026-10-16-s8-chat-photos.md), as a fixed fourth tile.

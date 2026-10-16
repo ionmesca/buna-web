@@ -4,6 +4,7 @@
 // streams). Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read
 // straight off the rows (a web thread rendered from listMessages needs no alignment step).
 import { hasLiveContent, isActive, isStreaming, type LiveTurn, workingLabel } from "./machine"
+import type { TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
 import { sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
 
@@ -14,7 +15,7 @@ type Gap = { gap: boolean }
 export type ChatRow =
 	| { kind: "divider"; key: string }
 	| { kind: "memory-marker"; key: string }
-	| ({ kind: "user"; key: string; text: string; pending: boolean } & Gap)
+	| ({ kind: "user"; key: string; text: string; pending: boolean; photo?: TurnPhoto } & Gap)
 	| ({
 			kind: "reply"
 			key: string
@@ -33,6 +34,8 @@ export type ChatRow =
 			/** The live turn to drop on retry, and to resend under the same id when `resend`. */
 			turnId?: string
 			resend?: boolean
+			/** The turn carried the staged photo: it goes again with it. */
+			photo?: boolean
 	  } & Gap)
 	| ({ kind: "results"; key: string; results: ChatResult[] } & Gap)
 	| ({ kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean } & Gap)
@@ -106,6 +109,20 @@ function cardRows(
 	return rows
 }
 
+/** The saved photo a user row names, else the one this page sent with it. */
+function photoOf(message: ThreadMessage, live: LiveTurn | undefined): TurnPhoto | undefined {
+	const saved = message.attachments?.find((a) => a.previewPath)
+	if (saved?.previewPath)
+		return {
+			kind: "saved",
+			path: saved.previewPath,
+			contentType: saved.contentType,
+			byteSize: saved.byteSize,
+			...(saved.displayName ? { name: saved.displayName } : {}),
+		}
+	return live?.photo
+}
+
 /** A durable user row still waiting for its reply. */
 function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): ChatRow[] {
 	if (hasReply) return []
@@ -124,7 +141,8 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ch
 				kind: "failed",
 				key: `${key}:failed`,
 				message: "Buna couldn't finish that.",
-				retry: message.content,
+				// The words alone would ask something else than the photo did.
+				...(message.attachments?.length ? {} : { retry: message.content }),
 				gap: false,
 			},
 		]
@@ -170,12 +188,14 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
 			key: `${key}:failed`,
 			message: turn.failure.message,
 			gap: false,
-			...(turn.failure.admitted
+			...(turn.failure.admitted || (turn.failure.stale && turn.photo)
 				? {}
 				: {
 						retry: turn.message,
 						turnId: turn.clientTurnId,
-						...(turn.failure.uncertain ? { resend: true } : {}),
+						// A photo turn always goes again as the same request, with the same photo.
+						...(turn.failure.uncertain || turn.photo ? { resend: true } : {}),
+						...(turn.photo ? { photo: true } : {}),
 					}),
 		})
 	return rows
@@ -194,6 +214,7 @@ function rowsOfItem(
 				key: turnKey(item.turn.clientTurnId),
 				text: item.turn.message,
 				pending: true,
+				...(item.turn.photo ? { photo: item.turn.photo } : {}),
 				gap: false,
 			},
 		]
@@ -205,8 +226,19 @@ function rowsOfItem(
 		const answered =
 			(message.runId !== undefined && replies.has(message.runId)) ||
 			live.has(message.clientTurnId ?? "")
+		const photo = photoOf(
+			message,
+			input.live.find((t) => t.clientTurnId === message.clientTurnId),
+		)
 		return [
-			{ kind: "user", key, text: message.content, pending: false, gap: false },
+			{
+				kind: "user",
+				key,
+				text: message.content,
+				pending: false,
+				...(photo ? { photo } : {}),
+				gap: false,
+			},
 			...pendingRows(message, key, answered),
 		]
 	}
