@@ -6,11 +6,22 @@ import { calendarSlotRevision } from "../../schemas/calendar-revision"
 import type { FakeContext } from "../live-queries"
 import { change, live, receipt, runIdFor } from "./plan-writes"
 
-interface Precondition {
+export interface Precondition {
 	date: string
 	mealType: string
 	expectedRevision?: string
 	expectAbsent?: boolean
+}
+
+/** Every precondition the meal at its address no longer meets (its revision, or being absent). */
+export function preconditionConflicts(ctx: FakeContext, preconditions: Precondition[] = []) {
+	return preconditions.flatMap((p) => {
+		const current = live(ctx).find((s) => s.date === p.date && s.mealType === p.mealType)
+		const changed = p.expectAbsent
+			? Boolean(current)
+			: !current || calendarSlotRevision(current) !== p.expectedRevision
+		return changed ? [{ date: p.date, mealType: p.mealType, currentAbsent: !current }] : []
+	})
 }
 
 export function clearCalendarRange(
@@ -29,13 +40,7 @@ export function clearCalendarRange(
 			String(s.date) <= args.to &&
 			(!args.mealTypes || args.mealTypes.includes(String(s.mealType))),
 	)
-	const conflicts = (args.calendarPreconditions ?? []).flatMap((p) => {
-		const current = live(ctx).find((s) => s.date === p.date && s.mealType === p.mealType)
-		const changed = p.expectAbsent
-			? Boolean(current)
-			: !current || calendarSlotRevision(current) !== p.expectedRevision
-		return changed ? [{ date: p.date, mealType: p.mealType, currentAbsent: !current }] : []
-	})
+	const conflicts = preconditionConflicts(ctx, args.calendarPreconditions)
 	const none = { removedSlots: [], sameRunSkipped: 0, sameRunSkippedSlots: [] }
 	if (conflicts.length > 0)
 		return {

@@ -7,6 +7,8 @@ import {
 	applyFilters,
 	filterOptions,
 	mealMenu,
+	moveButtonLabel,
+	moveChoice,
 	parseFilters,
 	rowState,
 	serializeFilters,
@@ -59,30 +61,34 @@ test("swap is offered only on an unresolved meal still ahead that has another op
 
 const labels = (r: PlanMeal) => mealMenu(r, TODAY).map((entry) => entry.label)
 
-test("the meal menu offers each status its own verbs, View recipe always, Remove except cooked", () => {
+test("the meal menu offers each status its own verbs, then Move, View recipe, and Remove, except cooked", () => {
 	expect(labels(row({ status: "cooked" }))).toEqual(["View recipe"])
 	// A quick meal ("Leftovers") has no recipe to view.
 	expect(labels(row({ status: "cooked", recipeId: undefined }))).toEqual([])
 	expect(labels(row({ status: "skipped" }))).toEqual([
 		"Cooked it after all",
 		"Back to plan",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ status: "skipped", date: YESTERDAY }))).toEqual([
 		"Cooked it after all",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	// A meal still to come cannot have been cooked: a skipped one only goes back to the plan.
 	expect(labels(row({ status: "skipped", date: TOMORROW }))).toEqual([
 		"Back to plan",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ date: YESTERDAY }))).toEqual([
 		"I made it",
 		"Skipped",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
@@ -90,12 +96,14 @@ test("the meal menu offers each status its own verbs, View recipe always, Remove
 		"I cooked it already",
 		"Skip this meal",
 		"Swap this meal",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ status: "suggested", date: TOMORROW }))).toEqual([
 		"Keep this meal",
 		"Skip this meal",
+		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
@@ -115,6 +123,42 @@ test("one dish of several is skipped and removed as a dish, and every write name
 		input: { slotId: "s1", dishId: "d2", date: TODAY },
 		destructive: true,
 	})
+})
+
+test("every meal but a cooked one can move to another day, after Swap and before View recipe", () => {
+	const kinds = (r: PlanMeal) => mealMenu(r, TODAY).map((entry) => entry.kind)
+	for (const status of ["suggested", "planned", "skipped"] as const)
+		for (const date of [YESTERDAY, TODAY, TOMORROW])
+			expect(labels(row({ status, date }))).toContain("Move to another day")
+	expect(labels(row({ status: "cooked" }))).not.toContain("Move to another day")
+	expect(labels(row({ status: "cooked", date: TOMORROW }))).not.toContain("Move to another day")
+	expect(kinds(row({ alternatives: [alt] })).slice(-4)).toEqual(["swap", "move", "view", "action"])
+	// A quick meal has no recipe: Move sits right before Remove.
+	expect(labels(row({ recipeId: undefined })).slice(-2)).toEqual([
+		"Move to another day",
+		"Remove from plan",
+	])
+})
+
+test("a move to an empty place moves; onto a meal it swaps; onto a cooked meal or nowhere new it waits", () => {
+	const here = { date: TODAY, mealType: "dinner" as const }
+	const wednesday = { date: TOMORROW, mealType: "dinner" as const }
+	const salmon = row({ key: "s2", slotId: "s2", title: "Salmon", date: TOMORROW })
+	const second = row({ key: "s2#d9", slotId: "s2", title: "Rice", date: TOMORROW, dishOrder: 1 })
+	const lunch = row({ key: "s3", slotId: "s3", title: "Bowl", date: TOMORROW, mealType: "lunch" })
+
+	const empty = moveChoice("s1", here, wednesday, [row(), lunch])
+	expect(empty).toEqual({ kind: "move" })
+	expect(moveButtonLabel(empty)).toBe("Move")
+
+	const taken = moveChoice("s1", here, wednesday, [row(), second, salmon, lunch])
+	expect(taken).toMatchObject({ kind: "swap", with: { slotId: "s2", title: "Salmon" } })
+	expect(moveButtonLabel(taken)).toBe("Swap with Salmon")
+
+	expect(moveChoice("s1", here, here, [row()])).toEqual({ kind: "same" })
+	expect(moveButtonLabel(moveChoice("s1", here, here, [row()]))).toBe("Move")
+	const cooked = moveChoice("s1", here, wednesday, [{ ...salmon, status: "cooked" }])
+	expect(cooked).toEqual({ kind: "cooked" })
 })
 
 test("filters: options come from what is in view; OR within a group, AND across groups", () => {

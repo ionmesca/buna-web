@@ -1,9 +1,11 @@
 // Plan's actions (metadata; handlers load on first use). Names follow the backend MCP tools when
-// the job matches (set_slot_status, save_cook_feedback, swap_slot_alternative, replace_slot);
+// the job matches (set_slot_status, save_cook_feedback, swap_slot_alternative, replace_slot,
+// move_calendar_slots);
 // remove_slot and open_add_meal are web verbs. Cook's Done calls set_slot_status and
 // save_cook_feedback by name through the runner.
 import { defineAction } from "@/actions"
 import {
+	moveCalendarSlotsInput,
 	openAddMealInput,
 	removeSlotInput,
 	replaceSlotInput,
@@ -80,6 +82,20 @@ export const removeSlot = defineAction({
 	confirm: "undo",
 	idempotent: "none",
 	load: () => import("./handlers/remove-slot"),
+})
+
+export const moveCalendarSlots = defineAction({
+	name: "move_calendar_slots",
+	title: "Move a meal",
+	description:
+		"Use when the person moves a meal that is not cooked to another day or meal type. A meal already there swaps places with it, never overwritten. The meal keeps its groceries; nothing is asked for again.",
+	phase: "plan",
+	input: moveCalendarSlotsInput,
+	effect: "write",
+	risk: "consequential-write",
+	confirm: "undo",
+	idempotent: "none",
+	load: () => import("./handlers/move-calendar-slots"),
 })
 
 export const openAddMeal = defineAction({

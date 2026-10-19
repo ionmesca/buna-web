@@ -9,6 +9,8 @@ export type SlotChange =
 	| { kind: "status"; action: "accept" | "skip" | "cook" | "uncook"; dishId?: string }
 	| { kind: "swap"; alternativeIndex: number }
 	| { kind: "remove"; dishId?: string }
+	/** The whole meal goes to another day or meal type (one half of a swap is one move). */
+	| { kind: "move"; date: string; mealType: string }
 
 /** The backend's resolveNextSlotStatus. */
 function nextStatus(slot: WireSlot, action: "accept" | "skip" | "cook" | "uncook"): string {
@@ -72,6 +74,7 @@ function withoutDish(slot: WireSlot, dishId: string): WireSlot {
 export function slotAfter(slot: WireSlot, change: SlotChange): WireSlot | null {
 	if (change.kind === "status") return withStatus(slot, change.action, change.dishId)
 	if (change.kind === "swap") return withSwap(slot, change.alternativeIndex)
+	if (change.kind === "move") return { ...slot, date: change.date, mealType: change.mealType }
 	if (change.dishId && manyDishes(slot)) return withoutDish(slot, change.dishId)
 	return null
 }

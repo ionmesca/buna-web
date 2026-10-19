@@ -13,7 +13,7 @@ import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
-import { PlanSheets } from "./PlanSheets"
+import { type Opened, PlanSheets } from "./PlanSheets"
 import { PlanToolbar } from "./PlanToolbar"
 import { WeekView } from "./WeekView"
 
@@ -45,7 +45,7 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 
 function useScreenHost(
 	today: string,
-	setSwapKey: (key: string) => void,
+	setOpened: (opened: Opened) => void,
 	{ search, onSearch, navigate, readBeside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
@@ -61,7 +61,8 @@ function useScreenHost(
 				else navigate(href)
 			},
 			reading: search.read,
-			openSwap: (row) => setSwapKey(row.key),
+			openSwap: (row) => setOpened({ sheet: "swap", key: row.key }),
+			openMove: (row) => setOpened({ sheet: "move", key: row.key }),
 			openAddMeal: (target) =>
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
@@ -69,7 +70,7 @@ function useScreenHost(
 			// Ask opens with "Plan the next few days" typed in: the shell's plan_ahead, as the + has it.
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
 		}),
-		[today, setSwapKey, search.read, onSearch, runner, navigate, readBeside],
+		[today, setOpened, search.read, onSearch, runner, navigate, readBeside],
 	)
 }
 
@@ -108,13 +109,13 @@ export function PlanScreen(props: PlanScreenProps) {
 	const desktop = useDesktop()
 	const plan = usePlanWindow(today)
 	const history = usePlanHistory(today)
-	const [swapKey, setSwapKey] = useState<string | null>(null)
+	const [opened, setOpened] = useState<Opened>(null)
 	const [justAdded, setJustAdded] = useState<JustAdded>(null)
 	const filters = parseFilters(search.filter)
 	const tab = search.tab ?? "upcoming"
 	const view = desktop && search.view === "grid" ? "grid" : "list"
 
-	const host = useScreenHost(today, setSwapKey, props)
+	const host = useScreenHost(today, setOpened, props)
 	const ready = plan.status === "ready" ? plan.data : null
 	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
@@ -172,8 +173,8 @@ export function PlanScreen(props: PlanScreenProps) {
 				search={search}
 				rows={[...allRows, ...pastRows]}
 				loaded={ready !== null}
-				swapKey={swapKey}
-				closeSwap={() => setSwapKey(null)}
+				opened={opened}
+				closeOpened={() => setOpened(null)}
 				onSearch={onSearch}
 				onAdded={(target) => setJustAdded({ ...target, at: Date.now() })}
 			/>

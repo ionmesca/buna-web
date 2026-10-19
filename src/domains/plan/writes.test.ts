@@ -6,7 +6,7 @@
 import { expect, test } from "vitest"
 import { patchCalendar, patchHistory, slotAfter } from "./optimistic"
 import { rowsFromSlot, type WireSlot } from "./rows"
-import { addMealCall, removeDishCall } from "./writes"
+import { addMealCall, moveSummary, movesFor, removeDishCall } from "./writes"
 
 const TUE = "2026-10-06"
 const tuesdayDinner = (
@@ -142,4 +142,48 @@ test("patches touch only the named slot, in the upcoming window and in History a
 		days: [{ date: TUE, slots: [tuesdayDinner([{ dishId: "a", title: "Tacos" }])] }],
 	}
 	expect(patchHistory(history, "s1", { kind: "remove" }).days[0]?.slots).toEqual([])
+})
+
+test("a move sends one step; a swap sends both directions in one call, never an overwrite", () => {
+	const mon = { date: "2026-10-05", mealType: "dinner" as const }
+	const wed = { date: "2026-10-07", mealType: "dinner" as const }
+	expect(movesFor(mon, wed, { kind: "move" })).toEqual([
+		{ fromDate: mon.date, fromMealType: "dinner", toDate: wed.date, toMealType: "dinner" },
+	])
+	const other = rowsFromSlot(tuesdayDinner([{ dishId: "a", title: "Salmon" }]))[0]
+	if (!other) throw new Error("no row")
+	expect(movesFor(mon, wed, { kind: "swap", with: other })).toEqual([
+		{ fromDate: mon.date, fromMealType: "dinner", toDate: wed.date, toMealType: "dinner" },
+		{ fromDate: wed.date, fromMealType: "dinner", toDate: mon.date, toMealType: "dinner" },
+	])
+	expect(movesFor(mon, mon, { kind: "same" })).toEqual([])
+	expect(movesFor(mon, wed, { kind: "cooked" })).toEqual([])
+})
+
+test("the receipt names the day, the meal, or both, only as much as the move changed", () => {
+	const today = "2026-10-05"
+	const dinner = (date: string) => ({ date, mealType: "dinner" as const })
+	expect(moveSummary(dinner(today), dinner("2026-10-07"), "move", today)).toBe("Moved to Wednesday")
+	expect(moveSummary(dinner("2026-10-07"), dinner(today), "move", today)).toBe("Moved to today")
+	expect(moveSummary(dinner(today), dinner("2026-10-07"), "swap", today)).toBe(
+		"Swapped today and Wednesday",
+	)
+	const lunch = { date: today, mealType: "lunch" as const }
+	expect(moveSummary(dinner(today), lunch, "move", today)).toBe("Moved to lunch")
+	expect(moveSummary(dinner(today), lunch, "swap", today)).toBe("Swapped dinner and lunch")
+	const tomorrowLunch = { date: "2026-10-06", mealType: "lunch" as const }
+	expect(moveSummary(dinner(today), tomorrowLunch, "move", today)).toBe("Moved to tomorrow lunch")
+})
+
+test("a move shows the meal on its new day and meal at once, in both calendar reads", () => {
+	const slot = tuesdayDinner([{ dishId: "a", title: "Soup" }])
+	const moved = { kind: "move" as const, date: "2026-10-08", mealType: "lunch" }
+	expect(slotAfter(slot, moved)).toMatchObject({ _id: "s1", date: "2026-10-08", mealType: "lunch" })
+	const upcoming = patchCalendar({ slots: [slot] }, "s1", moved)
+	expect(rowsFromSlot(upcoming.slots[0] as WireSlot)[0]).toMatchObject({
+		date: "2026-10-08",
+		mealType: "lunch",
+	})
+	const history = patchHistory({ days: [{ date: TUE, slots: [slot] }] }, "s1", moved)
+	expect(history.days[0]?.slots[0]).toMatchObject({ date: "2026-10-08" })
 })

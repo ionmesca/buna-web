@@ -1,5 +1,5 @@
 // "For [Today ▾] [Dinner ▾]" (native AddMealSheet when-bar): the when is decided before the what,
-// so tapping a recipe is the whole action. A chip opens its options inline (the next seven days,
+// so tapping a recipe is the whole action. The move sheet leads with "To" instead. A chip opens its options inline (the next seven days,
 // or the four meals); choosing one sets it and closes.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -16,11 +16,14 @@ const CHIP = cn(
 )
 
 export function WhenBar({
+	lead = "For",
 	today,
 	date,
 	mealType,
 	onChange,
 }: {
+	/** The word before the chips: "For" when adding, "To" when moving. */
+	lead?: "For" | "To"
 	today: Day
 	date: Day
 	mealType: MealType
@@ -33,7 +36,7 @@ export function WhenBar({
 	return (
 		<div className="flex flex-col gap-sm">
 			<div className="flex items-center gap-sm">
-				<span className="text-subtitle text-label-secondary">For</span>
+				<span className="text-subtitle text-label-secondary">{lead}</span>
 				<button
 					type="button"
 					className={CHIP}

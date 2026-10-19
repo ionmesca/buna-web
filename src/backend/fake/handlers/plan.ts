@@ -1,11 +1,12 @@
 // Fake Plan reads (mealSlots:*), shaped like the backend: the calendar reads hydrate recipes, list
 // a slot's dishes only when it has several, and keep alternatives by position. The writes live in
-// ./plan-writes.ts and ./plan-clear.ts. The add-meal picker's `recipes:list` and `recipes:search`
+// ./plan-writes.ts, ./plan-clear.ts and ./plan-move.ts. The add-meal picker's `recipes:list` and `recipes:search`
 // are the Library's to fake (docs/owners.md); Plan's tests use `pickerRecipeFakes` from
 // fixtures/household/plan.ts.
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { clearCalendarRange } from "./plan-clear"
+import { moveCalendarSlots } from "./plan-move"
 import {
 	batchSetSlotStatus,
 	deleteSlot,
@@ -92,4 +93,5 @@ export const planHandlers: FakeHandlers = {
 	"mealSlots:deleteSlot": deleteSlot,
 	"mealSlots:clearCalendarRange": clearCalendarRange,
 	"mealSlots:replaceSlot": replaceSlot,
+	"mealSlots:moveCalendarSlots": moveCalendarSlots,
 }

@@ -33,6 +33,7 @@ export function MealMenu({ row, open, onOpenChange, label, className }: MealMenu
 	const choose = (entry: MenuEntry) => {
 		if (entry.kind === "action") void host.run(entry.action, entry.input)
 		else if (entry.kind === "swap") host.openSwap(row)
+		else if (entry.kind === "move") host.openMove(row)
 		else host.openRecipe(row)
 	}
 	return (

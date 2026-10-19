@@ -6,6 +6,7 @@
  * Owner: S3. Words: CONTEXT.md.
  */
 import {
+	moveCalendarSlots,
 	openAddMeal,
 	removeSlot,
 	replaceSlot,
@@ -21,6 +22,7 @@ export const planActions = [
 	swapSlotAlternative,
 	replaceSlot,
 	removeSlot,
+	moveCalendarSlots,
 	openAddMeal,
 ] as const
 

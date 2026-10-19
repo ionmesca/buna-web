@@ -2,8 +2,8 @@
 // which day, then the one zone its state needs. Ahead: I cooked it already and Start cooking
 // (planned today), Keep this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
 // this", with Cooked it after all only once its day has come. Cooked: "How was it?"
-// (FeedbackControl). Then View recipe, and Remove apart below it, as a centred destructive line
-// (not on a cooked meal).
+// (FeedbackControl). Then Move to another day, View recipe, and Remove apart below it, as a
+// centred destructive line (neither Move nor Remove on a cooked meal).
 // Decisions show at once (optimistic); marking cooked keeps the sheet open on the feedback zone.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
@@ -20,7 +20,7 @@ import {
 } from "@/design-system/primitives/drawer"
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal, subtitleOf } from "../rows"
-import { removeTitle, rowState, skipTitle } from "../rules"
+import { MOVE_TITLE, removeTitle, rowState, skipTitle } from "../rules"
 import { usePlanHost } from "./context"
 import { FeedbackControl } from "./FeedbackControl"
 
@@ -207,6 +207,18 @@ export function ResolveSheet({ row, onClose }: { row: PlanMeal; onClose(): void 
 					</div>
 				</DrawerHeader>
 				<Zone key={row.status} row={row} close={onClose} />
+				{row.status !== "cooked" ? (
+					<Button
+						variant="quiet"
+						className="w-full"
+						onClick={() => {
+							onClose()
+							host.openMove(row)
+						}}
+					>
+						{MOVE_TITLE}
+					</Button>
+				) : null}
 				{recipe ? (
 					<DrawerSection>
 						<Button variant="row" onClick={() => host.openRecipe(row)}>

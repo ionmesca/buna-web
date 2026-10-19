@@ -2,8 +2,9 @@
 // keeps by id, with the version of the document it read them from, so it can never delete a dish
 // another device added a second ago: the backend refuses instead. A write that cannot address
 // every dish it would keep refuses here, before anything is sent.
-import type { Day } from "./days"
-import type { MealType, PlanMeal } from "./rows"
+import { type Day, relativeDay } from "./days"
+import { type MealType, mealTypeLabel, type PlanMeal } from "./rows"
+import type { MoveChoice, Place } from "./rules"
 
 export const MAX_DISHES_PER_MEAL = 8
 
@@ -103,4 +104,47 @@ export function removeDishCall(row: PlanMeal, slotRows: PlanMeal[]) {
 		actor: "user" as const,
 		slot: { date: row.date, mealType: row.mealType, dishes },
 	}
+}
+
+export interface MoveStep {
+	fromDate: Day
+	fromMealType: MealType
+	toDate: Day
+	toMealType: MealType
+}
+
+const step = (from: Place, to: Place): MoveStep => ({
+	fromDate: from.date,
+	fromMealType: from.mealType,
+	toDate: to.date,
+	toMealType: to.mealType,
+})
+
+/** The backend's moves for one choice: a swap sends both directions in one atomic call. */
+export function movesFor(from: Place, to: Place, choice: MoveChoice): MoveStep[] {
+	if (choice.kind === "move") return [step(from, to)]
+	if (choice.kind === "swap") return [step(from, to), step(to, from)]
+	return []
+}
+
+const DAY_WORDS = new Set(["Today", "Tomorrow", "Yesterday"])
+
+function dayWord(day: Day, today: Day) {
+	const word = relativeDay(day, today)
+	return DAY_WORDS.has(word) ? word.toLowerCase() : word
+}
+
+/** One end of a move, named only as much as needed: the day, the meal, or both. */
+function placeName(place: Place, other: Place, today: Day) {
+	const meal = mealTypeLabel(place.mealType).toLowerCase()
+	if (place.mealType === other.mealType) return dayWord(place.date, today)
+	if (place.date === other.date) return meal
+	return `${dayWord(place.date, today)} ${meal}`
+}
+
+/** The receipt: "Moved to Wednesday", "Swapped Monday and Wednesday". */
+export function moveSummary(from: Place, to: Place, kind: "move" | "swap", today: Day): string {
+	const there = placeName(to, from, today)
+	if (kind === "move") return `Moved to ${there}`
+	return `Swapped ${placeName(from, to, today)} and ${there}`
 }
