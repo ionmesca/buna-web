@@ -91,3 +91,24 @@ export const openAddMealInput = z
 			.describe("Open with this recipe already chosen, so the person picks only the day and meal."),
 	})
 	.strict()
+
+const move = z
+	.object({
+		fromDate: day.describe("The meal's day now, as YYYY-MM-DD."),
+		fromMealType: mealType.describe("The meal's meal type now."),
+		toDate: day.describe("The day it goes to, as YYYY-MM-DD."),
+		toMealType: mealType.describe("The meal type it goes to."),
+	})
+	.strict()
+
+export const moveCalendarSlotsInput = z
+	.object({
+		moves: z
+			.array(move)
+			.min(1)
+			.max(1)
+			.describe(
+				"The one meal to move: where it is and where it goes. A meal already there swaps places with it.",
+			),
+	})
+	.strict()

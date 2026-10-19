@@ -38,6 +38,8 @@ export const skipTitle = (row: PlanMeal) =>
 export const removeTitle = (row: PlanMeal) =>
 	row.dishCount > 1 ? "Remove this dish" : "Remove from plan"
 
+export const MOVE_TITLE = "Move to another day"
+
 export type MenuEntry =
 	| {
 			kind: "action"
@@ -48,6 +50,7 @@ export type MenuEntry =
 			destructive?: true
 	  }
 	| { kind: "swap"; label: string; icon: IconName }
+	| { kind: "move"; label: string; icon: IconName }
 	| { kind: "view"; label: string; icon: IconName }
 
 const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
@@ -80,6 +83,8 @@ export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 		entries.push(status(skipTitle(row), "skip", "skip"))
 		if (state.canSwap) entries.push({ kind: "swap", label: "Swap this meal", icon: "swap" })
 	}
+	// The backend never moves a cooked meal; every other one can go to another day.
+	if (row.status !== "cooked") entries.push({ kind: "move", label: MOVE_TITLE, icon: "plan" })
 	if (row.recipeId) entries.push({ kind: "view", label: "View recipe", icon: "bookOpen" })
 	if (row.status !== "cooked")
 		entries.push({
@@ -92,6 +97,41 @@ export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 		})
 	return entries
 }
+
+export interface Place {
+	date: Day
+	mealType: MealType
+}
+
+/** Where a meal would go: nowhere new, onto a cooked meal (refused), an empty place, or a swap. */
+export type MoveChoice =
+	| { kind: "same" }
+	| { kind: "cooked" }
+	| { kind: "move" }
+	| { kind: "swap"; with: PlanMeal }
+
+/**
+ * Moving the meal in slot `slotId` from `from` to `to`, where `occupants` are the rows the plan
+ * holds at `to`. A meal already there swaps places with it: a move never overwrites a meal.
+ */
+export function moveChoice(
+	slotId: string,
+	from: Place,
+	to: Place,
+	occupants: PlanMeal[],
+): MoveChoice {
+	if (from.date === to.date && from.mealType === to.mealType) return { kind: "same" }
+	const there = occupants.filter(
+		(r) => r.slotId !== slotId && r.date === to.date && r.mealType === to.mealType,
+	)
+	if (there.some((r) => r.status === "cooked")) return { kind: "cooked" }
+	const first = [...there].sort((a, b) => a.dishOrder - b.dishOrder)[0]
+	return first ? { kind: "swap", with: first } : { kind: "move" }
+}
+
+/** The move sheet's one button. */
+export const moveButtonLabel = (choice: MoveChoice) =>
+	choice.kind === "swap" ? `Swap with ${choice.with.title}` : "Move"
 
 // Filters (native meal-inbox filters): axes Slot and Status, ids `group:value`, options derived
 // from what is in view, OR within a group, AND across groups.

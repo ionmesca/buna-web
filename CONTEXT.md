@@ -71,6 +71,12 @@ _Avoid_: pending, confirmed, done
 Another dish the agent offered for the same slot; a swap picks one.
 _Avoid_: option, variant
 
+**Move**:
+Taking a meal to another day or meal type through the backend's one move door; its groceries go
+with it and nothing is asked for again. Onto a slot that already holds a meal, the two trade places
+(not an Alternative swap). A cooked meal never moves.
+_Avoid_: reschedule, re-add, drag
+
 ## Library
 
 **Library**:

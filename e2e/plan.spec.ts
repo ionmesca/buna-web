@@ -83,6 +83,28 @@ test("a swap puts the chosen alternative on the plan", async ({ page }) => {
 	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Suggested$/)
 })
 
+test("moving a meal to another day keeps it as it was, and Undo brings it back", async ({
+	page,
+}) => {
+	await visit(page, "/plan")
+	await openMeal(page, "Miso glazed salmon")
+	await page.getByRole("button", { name: "Move to another day" }).click()
+	const sheet = page.getByTestId("move-sheet")
+	await expect(sheet.getByText("Move Miso glazed salmon")).toBeVisible()
+	// Preset to where it is now, so there is nothing to move yet.
+	await expect(sheet.getByRole("button", { name: "Move", exact: true })).toBeDisabled()
+	await sheet.getByRole("button", { name: "Day: Tomorrow" }).click()
+	await sheet.getByRole("button", { name: weekday(5), exact: true }).click()
+	await sheet.getByRole("button", { name: "Move", exact: true }).click()
+	const toast = toasts(page).filter({ hasText: `Moved to ${weekday(5)}` })
+	await expect(toast).toBeVisible()
+	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(
+		new RegExp(`${weekday(5)}, Dinner, Suggested$`),
+	)
+	await toast.getByRole("button", { name: "Undo" }).click()
+	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Tomorrow, Dinner, Suggested$/)
+})
+
 test("marking one dish of yesterday's dinner cooked asks how it was, and saves it for that dish", async ({
 	page,
 }) => {

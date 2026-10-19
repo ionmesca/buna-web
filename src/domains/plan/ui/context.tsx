@@ -24,6 +24,8 @@ export interface PlanHost {
 	/** The meal whose recipe the pane reads (`<slotId>[:<dishId>]`), so its row shows as current. */
 	reading?: string
 	openSwap(row: PlanMeal): void
+	/** The move sheet: the meal to another day or meal type. */
+	openMove(row: PlanMeal): void
 	/** The add-meal sheet, preset to a day and meal when given. */
 	openAddMeal(target?: { date?: Day; mealType?: PlanMeal["mealType"] }): void
 	/** Runs a Plan action by name as the pointer. */
