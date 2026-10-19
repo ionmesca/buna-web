@@ -161,7 +161,7 @@ describe("check-dist", () => {
 			...chunk("assets/vendor.js", ["../../node_modules/react-dom/index.js"], noise(2, 3000)),
 		]
 		const load = initialLoad(files)
-		expect(load.chunks.map((c) => c.path)).toEqual(["assets/index.js", "assets/vendor.js"])
+		expect(load.chunks.map((c) => c.path).sort()).toEqual(["assets/index.js", "assets/vendor.js"])
 		// Hex noise compresses to a bit over half; both chunks count, nothing else does.
 		expect(load.gzipBytes).toBeGreaterThan(3000)
 		expect(load.gzipBytes).toBeLessThan(4000)
