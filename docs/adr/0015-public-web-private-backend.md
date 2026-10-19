@@ -1,6 +1,6 @@
 # Public web app, private backend
 
-Status: accepted, 2026-10-10 (Ion). Supersedes the "single public monorepo" destination in ADR 0001.
+Status: accepted, 2026-10-10 (owner). Supersedes the "single public monorepo" destination in ADR 0001.
 
 This repo is the public, open-source part of Buna. The backend (Convex, MCP, the agent, the catalog and
 heybuna.com) stays in the private `buna` repo, and there is no plan to merge the two into one public
