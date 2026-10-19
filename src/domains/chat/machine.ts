@@ -3,6 +3,7 @@
 // then win (rows.ts). Mirrors native AgentSessionViewModel's stream reduction: text and reasoning
 // accrete, changes and results arrive as cards, a refusal before admission changed nothing, and a
 // failure after admission may have changed things (the durable rows will say).
+import type { TurnPhoto } from "./photo"
 import { type ChatChange, type ChatResult, changeFromWire, resultFromWire } from "./rules"
 
 type Raw = Record<string, unknown>
@@ -42,6 +43,8 @@ export type TurnPhase =
 export interface LiveTurn {
 	clientTurnId: string
 	message: string
+	/** The photo sent with the words, shown from this page until the saved row names its own. */
+	photo?: TurnPhoto
 	sentAt: number
 	runId?: string
 	phase: TurnPhase
@@ -54,14 +57,21 @@ export interface LiveTurn {
 	/**
 	 * Why it failed. `admitted` false means the backend never ran it: nothing changed. `uncertain`
 	 * means the line dropped before the backend said either way, so a retry resends the same turn id
-	 * and the backend's idempotency answers instead of running it twice.
+	 * and the backend's idempotency answers instead of running it twice. `stale`: its photo can't
+	 * be sent again; the person chooses it again (the strip says so), so there is no Try again.
 	 */
-	failure?: { code: string; message: string; admitted: boolean; uncertain?: boolean }
+	failure?: {
+		code: string
+		message: string
+		admitted: boolean
+		uncertain?: boolean
+		stale?: boolean
+	}
 	lastTextId?: string
 }
 
 const ADMISSION_COPY: Record<string, string> = {
-	attachment_expired: "That photo is no longer ready to send.",
+	attachment_expired: "That photo is no longer ready. Remove it, then choose it again.",
 	attachment_fingerprint_conflict:
 		"That message id belongs to a different photo. Nothing new was submitted.",
 }
@@ -90,10 +100,16 @@ const admitted = (turn: LiveTurn) =>
 	turn.changes.length > 0 ||
 	turn.results.length > 0
 
-export function startTurn(message: string, clientTurnId: string, now: number): LiveTurn {
+export function startTurn(
+	message: string,
+	clientTurnId: string,
+	now: number,
+	photo?: TurnPhoto,
+): LiveTurn {
 	return {
 		clientTurnId,
 		message,
+		...(photo ? { photo } : {}),
 		sentAt: now,
 		phase: "sending",
 		text: "",
@@ -153,6 +169,7 @@ export function applyEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
 					code: event.code,
 					message: ADMISSION_COPY[event.code] ?? "Buna couldn't take that message.",
 					admitted: false,
+					...(event.code.startsWith("attachment_") ? { stale: true } : {}),
 				},
 			}
 		case "error":
@@ -178,6 +195,26 @@ const notSent = (turn: LiveTurn): LiveTurn => ({
 	phase: "failed",
 	failure: { code: "not_sent", message: "Not sent", admitted: false },
 })
+
+/** A photo turn whose photo never went up: nothing reached Buna. */
+export function photoNotSent(
+	turn: LiveTurn,
+	failure: { code: string; message: string; uncertain: boolean; stale: boolean },
+): LiveTurn {
+	const { tool: _tool, ...rest } = turn
+	const { code, message, uncertain, stale } = failure
+	return {
+		...rest,
+		phase: "failed",
+		failure: {
+			code,
+			message,
+			admitted: false,
+			...(uncertain ? { uncertain } : {}),
+			...(stale ? { stale } : {}),
+		},
+	}
+}
 
 /** The transport's last word on the turn. */
 export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {

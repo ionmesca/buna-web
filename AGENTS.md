@@ -3,6 +3,9 @@
 Buna web: the open-source web app for Buna, a household meal-planning agent. A static Vite SPA
 (React 19, TanStack Router) that talks to the Buna Convex backend, which lives in its own repo.
 
+**This repo is public; the backend repo (`buna`) is private** (ADR 0015). Never copy backend code,
+household data, deployment names or secrets here. What crosses is the generated contract in `inputs/`.
+
 ## Read first
 
 - `CONTEXT.md`: the domain words. Use them in code, tests and copy.

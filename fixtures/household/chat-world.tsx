@@ -15,9 +15,11 @@ import { BackendProvider, type BackendRuntime, type ChatTransport } from "../../
 import {
 	createFakeBackend,
 	createFakeClock,
+	createFakePhotos,
 	createScriptedChat,
 	FAKE_NOW,
 	type FakeBackend,
+	type FakePhotos,
 } from "../../src/backend/fake"
 import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { observeConnection } from "../../src/backend/query"
@@ -32,7 +34,10 @@ import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 /** `transport`, whose requests leave only once `until` settles (none: at once). */
 function heldTransport(transport: ChatTransport, until?: Promise<unknown>): ChatTransport {
 	if (!until) return transport
-	return { send: (request, options) => until.then(() => transport.send(request, options)) }
+	return {
+		...transport,
+		send: (request, options) => until.then(() => transport.send(request, options)),
+	}
 }
 
 /** `loading`, handed over only once `until` settles. */
@@ -68,6 +73,8 @@ export interface ChatWorld {
 	screen: ScreenContextStore
 	seeded: SeededChat | null
 	household: SeededHousehold
+	/** The fake photo routes the scripted model's turns carry photos through. */
+	photos: FakePhotos
 	/** What the runner acknowledged, in order (the shell's toasts). */
 	acks: Ack[]
 	/** Settles once every scripted turn so far has been persisted. */
@@ -82,6 +89,7 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 	if (options.status) fake.db.insert("chatStatus", options.status)
 	for (const signal of options.signals ?? []) fake.db.insert("proactiveSignals", signal)
 	const script = scriptedTurns(fake.client, options.replies ?? [])
+	const photos = createFakePhotos(fake.db)
 	const clock = createFakeClock(FAKE_NOW)
 	const runtime: BackendRuntime = {
 		mode: "fake",
@@ -95,7 +103,9 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 			})),
 			signedInAs: HOUSEHOLD.members[0].email,
 		}),
-		chat: options.transport ?? heldTransport(createScriptedChat(script), options.holdTransport),
+		chat:
+			options.transport ??
+			heldTransport(createScriptedChat(script, { photos }), options.holdTransport),
 		clock,
 		connection: observeConnection(fake.client, { clock }),
 		appOrigins: [],
@@ -129,6 +139,7 @@ export function chatWorld(options: ChatWorldOptions = {}): ChatWorld {
 		screen,
 		seeded,
 		household,
+		photos,
 		acks,
 		async settle() {
 			await Promise.all(script.persisted)

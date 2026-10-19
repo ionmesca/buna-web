@@ -4,6 +4,7 @@
 // types it does not know (forward compatible) and fails the turn after three malformed parts.
 // `clientTurnId` is the backend's idempotency key, so a turn whose stream stopped early is
 // `unknown` and safe to resend with the same id (the backend answers `duplicate`).
+import type { ChatPhotos } from "./chat-photos"
 import { ERROR_COPY } from "./errors"
 
 type JsonObject = { [key: string]: unknown }
@@ -178,6 +179,8 @@ export interface ChatTransport {
 		request: ChatTurnRequest,
 		options: { onEvent(event: ChatEvent): void; signal?: AbortSignal },
 	): Promise<ChatTurnEnd>
+	/** Chat's private photo routes; absent where photos can't be sent (Chat offers none). */
+	photos?: ChatPhotos
 }
 
 const SIGNED_OUT = "Sign in again to keep chatting."

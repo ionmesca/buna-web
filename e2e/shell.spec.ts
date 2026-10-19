@@ -57,6 +57,25 @@ async function animationsRunning(page: Page) {
 	)
 }
 
+/**
+ * Waits until the room behind has arrived: its data in, its photos downloaded and faded in, nothing
+ * moving. Under load a dish photo can still be fading in when ⌘K lands; that is the room's content,
+ * so the palette's zero-animation check starts from a still page and sees only what ⌘K moved.
+ */
+async function roomSettled(page: Page) {
+	await page.waitForFunction(() => {
+		const moving = document
+			.getAnimations()
+			.some((a) => (a as Animation & { animationName?: string }).animationName !== "shimmer")
+		const photoArriving = [...document.images].some(
+			(image) =>
+				!image.complete ||
+				(image.checkVisibility() && !image.checkVisibility({ opacityProperty: true })),
+		)
+		return !moving && !photoArriving && !document.querySelector("[aria-busy=true]")
+	})
+}
+
 test.describe("desktop frame", () => {
 	test.skip(({ isMobile }) => isMobile, "desktop only")
 
@@ -103,6 +122,7 @@ test.describe("desktop frame", () => {
 		page,
 	}) => {
 		await visit(page, "/plan")
+		await roomSettled(page)
 		await page.keyboard.press("ControlOrMeta+k")
 		const palette = page.getByRole("dialog", { name: "Search and commands" })
 		await expect(palette).toBeVisible()
@@ -117,8 +137,10 @@ test.describe("desktop frame", () => {
 		await page.keyboard.press("Enter")
 		await expect(page).toHaveURL(/\/library$/)
 		await expect(palette).toHaveCount(0)
+		await roomSettled(page)
 		await page.keyboard.press("ControlOrMeta+k")
 		await expect(palette).toBeVisible()
+		expect(await animationsRunning(page)).toEqual([])
 		await page.keyboard.press("Escape")
 		await expect(palette).toHaveCount(0)
 		expect(await animationsRunning(page)).toEqual([])

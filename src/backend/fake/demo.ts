@@ -14,6 +14,7 @@ import type { BackendRuntime } from "../seams"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
 import { fakeHandlers } from "./handlers"
+import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
@@ -42,7 +43,9 @@ export function createDemoRuntime(): BackendRuntime {
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
 			signedInAs: ana.email,
 		}),
-		chat: createScriptedChat(scriptedTurns(fake.client, demoReply)),
+		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
+			photos: createFakePhotos(fake.db),
+		}),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],

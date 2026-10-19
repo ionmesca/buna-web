@@ -2,43 +2,33 @@
 // five, then scrolls. Enter sends, Shift+Enter adds a line (and an IME composition is never cut).
 // The trailing slot shows one control by precedence: Stop while a reply streams, Send when there is
 // text, else Talk to Buna when voice is available here and no call is up (during a call, Mute is on
-// the call's pill, right above). The draft is shared with the "+" field and survives a reload
-// (draft.ts).
-import {
-	type FocusEvent,
-	type KeyboardEvent,
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-} from "react"
+// the call's pill, right above; ComposerSlot.tsx). The draft is shared with the "+" field and
+// survives a reload (draft.ts). So is a staged photo, for as long as the page is open
+// (ComposerPhoto.tsx).
+import { type FocusEvent, type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react"
 import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
-import { IconButton } from "@/design-system/components/IconButton"
 import { useVoiceStatus } from "@/domains/voice"
 import { sharedChatDraft, useChatDraft } from "../draft"
 import { captureChatScope } from "../status"
+import { AttachMenu, PhotoGlyph, StagedPhoto, usePhotoPicker, usePhotoTray } from "./ComposerPhoto"
+import { type SlotKind, slotKind, Trailing } from "./ComposerSlot"
 
 const MAX_LINES = 5
 
-// The slot's control swaps in from a small, soft icon (motion.md §4.9); reduced motion zeroes the
-// scale and blur tokens, leaving a fade. Not on the first frame: the composer simply appears.
-const SWAP_IN =
-	"transition-[scale,opacity,filter] duration-(--dur-selection) ease-snappy starting:scale-(--icon-scale-from) starting:opacity-0 starting:blur-(--icon-blur-from)"
+const FIELD = cn(
+	"min-h-(--touch-target) flex-1 resize-none bg-transparent py-[11px] text-body text-label-primary",
+	"outline-hidden placeholder:text-placeholder disabled:opacity-60",
+	// Grows and shrinks with the text (native .snappy(Motion.selection)); instant under RM.
+	"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
+)
 
-function Slot({ kind, children }: { kind: string; children: ReactNode }) {
-	const settled = useRef(false)
-	useEffect(() => {
-		settled.current = true
-	}, [])
-	return (
-		<span key={kind} className={cn("grid shrink-0", settled.current && SWAP_IN)}>
-			{children}
-		</span>
-	)
-}
+/** The capsule: the text field's focus treatment (primitives/input.tsx: one inner line, no outer
+ *  ring), drawn on the capsule rather than the bare field inside it. The composer takes focus on
+ *  its own, so a ring would sit there at rest (POL F38). */
+const CAPSULE =
+	"bg-card shadow-hairline has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]"
 
 /**
  * Voice is S9's: offered only when its action is registered and available on this page, and no call
@@ -74,46 +64,6 @@ function useAutoGrow(field: RefObject<HTMLTextAreaElement | null>, text: string)
 	}, [field, text])
 }
 
-type SlotKind = "stop" | "send" | "voice" | "idle"
-
-/** The one trailing control, by precedence: Stop, Send, Talk to Buna, then Send at rest. */
-function slotKind(streaming: boolean, canSend: boolean, voice: boolean): SlotKind {
-	if (streaming) return "stop"
-	if (canSend) return "send"
-	return voice ? "voice" : "idle"
-}
-
-function Trailing({ kind, voice, onStop }: { kind: SlotKind; voice?: () => void; onStop(): void }) {
-	if (kind === "stop")
-		return (
-			<Slot kind="stop">
-				<IconButton icon="stop" aria-label="Stop response" onClick={onStop} register="chrome" />
-			</Slot>
-		)
-	if (kind === "send")
-		return (
-			<Slot kind="send">
-				<IconButton
-					icon="send"
-					aria-label="Send"
-					type="submit"
-					className="bg-action-affirmative text-ink-on-solid"
-				/>
-			</Slot>
-		)
-	if (kind === "voice" && voice)
-		return (
-			<Slot kind="voice">
-				<IconButton icon="voice" aria-label="Talk to Buna" onClick={voice} register="chrome" />
-			</Slot>
-		)
-	return (
-		<Slot kind="idle">
-			<IconButton icon="send" aria-label="Send" type="submit" disabled />
-		</Slot>
-	)
-}
-
 /**
  * The slot's control is replaced when its kind changes, and a removed button takes keyboard focus
  * with it. When the keyboard had the slot, focus comes back to the field (to type the next
@@ -140,10 +90,36 @@ function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKi
 	}
 }
 
+/**
+ * Enter sends, Shift+Enter adds a line, and an IME composition is never cut. `take` clears the
+ * field and sends; words a check refused before they left come back, unless something new was
+ * typed meanwhile, or Chat has moved to someone else or another household.
+ */
+function useSend(canSend: boolean, take: () => { text: string; reached: Promise<boolean> }) {
+	const send = () => {
+		if (!canSend) return
+		const stillHere = captureChatScope()
+		const { text, reached } = take()
+		void Promise.resolve(reached).then((ok) => {
+			const draft = sharedChatDraft()
+			if (ok === false && stillHere() && draft.get() === "") draft.set(text)
+		})
+	}
+	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+		if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
+		event.preventDefault()
+		send()
+	}
+	return { send, onKeyDown }
+}
+
 export interface ComposerProps {
 	streaming: boolean
-	/** Resolves false when the words never reached the thread, so the field gives them back. */
-	onSend(message: string): Promise<boolean>
+	/**
+	 * Resolves false when the words never reached the thread, so the field gives them back.
+	 * `photoId`: the staged photo goes with them.
+	 */
+	onSend(message: string, photoId?: string): Promise<boolean>
 	onStop(): void
 	/** After Talk to Buna starts a call (the "+" sheet closes itself). */
 	onTalk?(): void
@@ -152,6 +128,13 @@ export interface ComposerProps {
 	disabled?: boolean
 	/** No capsule of its own: something around it is the capsule (the phone's "+" bar). */
 	bare?: boolean
+	/**
+	 * "menu": the capsule's + and the staged photo above it (Chat and Ask). "glyph": a photo glyph
+	 * that stages a photo for Chat and calls `onPhotoChosen` (the "+" sheet, whose send is words only),
+	 * also when the photo was refused, so Ask opens where the line saying why is.
+	 */
+	photoDoor?: "menu" | "glyph"
+	onPhotoChosen?(): void
 	className?: string
 }
 
@@ -163,9 +146,16 @@ export function Composer({
 	autoFocus,
 	disabled,
 	bare = false,
+	photoDoor = "menu",
+	onPhotoChosen,
 	className,
 }: ComposerProps) {
 	const [draft, setDraft] = useChatDraft()
+	const tray = usePhotoTray()
+	const picker = usePhotoPicker(onPhotoChosen)
+	const menu = photoDoor === "menu"
+	// Words are always asked with a photo: it is something to look at, never an instruction.
+	const photoId = menu ? tray.photo?.id : undefined
 	const field = useRef<HTMLTextAreaElement>(null)
 	const voice = useVoiceDoor(onTalk)
 	const text = draft.trim()
@@ -180,24 +170,12 @@ export function Composer({
 		if (autoFocus) field.current?.focus({ preventScroll: true })
 	}, [autoFocus])
 
-	const send = () => {
-		if (!text || disabled) return
+	const { send, onKeyDown } = useSend(canSend, () => {
 		setDraft("")
-		const stillHere = captureChatScope()
-		void Promise.resolve(onSend(text)).then((reached) => {
-			// A check refused the words before they were sent: put them back, unless something new
-			// was typed meanwhile, or Chat has moved to someone else or another household.
-			const draft = sharedChatDraft()
-			if (reached === false && stillHere() && draft.get() === "") draft.set(text)
-		})
-	}
-	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
-		event.preventDefault()
-		send()
-	}
+		return { text, reached: onSend(text, photoId) }
+	})
 
-	return (
+	const form = (
 		<form
 			{...slotFocus}
 			onSubmit={(event) => {
@@ -205,33 +183,35 @@ export function Composer({
 				send()
 			}}
 			className={cn(
-				"flex items-end gap-xs rounded-[24px] py-1 ps-lg pe-1",
-				// The text field's focus treatment (primitives/input.tsx: one inner line, no outer ring),
-				// drawn on the capsule rather than the bare field inside it. The composer takes focus
-				// on its own, so a ring would sit there at rest (POL F38).
-				!bare &&
-					"bg-card shadow-hairline has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]",
-				className,
+				"flex items-end gap-xs rounded-[24px] py-1 pe-1",
+				menu ? "ps-1" : "ps-lg",
+				!bare && CAPSULE,
+				!menu && className,
 			)}
 		>
+			{picker.field}
+			{menu ? <AttachMenu pick={picker.pick} disabled={disabled} /> : null}
 			<textarea
 				ref={field}
 				rows={1}
 				value={draft}
 				onChange={(event) => setDraft(event.target.value)}
 				onKeyDown={onKeyDown}
-				placeholder="Ask Buna"
+				placeholder={photoId ? "Ask about the photo" : "Ask Buna"}
 				aria-label="Ask Buna"
 				disabled={disabled}
 				enterKeyHint="send"
-				className={cn(
-					"min-h-(--touch-target) flex-1 resize-none bg-transparent py-[11px] text-body text-label-primary",
-					"outline-hidden placeholder:text-placeholder disabled:opacity-60",
-					// Grows and shrinks with the text (native .snappy(Motion.selection)); instant under RM.
-					"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
-				)}
+				className={FIELD}
 			/>
+			{menu ? null : <PhotoGlyph pick={picker.pick} />}
 			<Trailing kind={kind} voice={voice} onStop={onStop} />
 		</form>
+	)
+	if (!menu) return form
+	return (
+		<div className={cn("flex flex-col", className)}>
+			<StagedPhoto tray={tray} pick={picker.pick} />
+			{form}
+		</div>
 	)
 }
