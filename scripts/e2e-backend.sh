@@ -51,20 +51,29 @@ guard_clean_env
 LOCK="$HOME/.buna/web-e2e.lock"
 LOCK_WAIT_SECONDS=3600
 
+# lockf on macOS; flock (util-linux) on Linux, which has no lockf. Neither removes the file.
+if command -v lockf >/dev/null; then
+	lock_free() { lockf -k -s -t 0 "$LOCK" true; }
+	exec_locked() { exec lockf -k -t "$LOCK_WAIT_SECONDS" "$LOCK" "$@"; }
+else
+	lock_free() { flock -n "$LOCK" true; }
+	exec_locked() { exec flock -w "$LOCK_WAIT_SECONDS" "$LOCK" "$@"; }
+fi
+
 lock_held() {
 	[[ -n "${BUNA_E2E_LOCK_TOKEN:-}" && -f "$LOCK.owner" ]] || return 1
 	[[ "$(cat "$LOCK.owner")" == "$BUNA_E2E_LOCK_TOKEN" ]] || return 1
-	! lockf -k -s -t 0 "$LOCK" true
+	! lock_free
 }
 
 # with_lock CMD...: replace this process with CMD run under the lock (no-op wrapper when held).
 with_lock() {
 	lock_held && exec "$@"
 	mkdir -p "$(dirname "$LOCK")"
-	lockf -k -s -t 0 "$LOCK" true || echo "e2e-backend: another e2e run holds $LOCK; waiting for it…" >&2
+	lock_free || echo "e2e-backend: another e2e run holds $LOCK; waiting for it…" >&2
 	BUNA_E2E_LOCK_TOKEN="$(openssl rand -hex 16)"
 	export BUNA_E2E_LOCK_TOKEN
-	exec lockf -k -t "$LOCK_WAIT_SECONDS" "$LOCK" \
+	exec_locked \
 		bash -c 'printf %s "$BUNA_E2E_LOCK_TOKEN" >"$0.owner" && exec "$@"' "$LOCK" "$@"
 }
 

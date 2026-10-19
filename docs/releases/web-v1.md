@@ -136,7 +136,7 @@ gpt-6-astra, read-only:
 
 - DNS: `app` CNAME at Namecheap to Vercel; certificate issued (Let's Encrypt).
 - Vercel `buna-web`: protection moved to `prod_deployment_urls_and_all_previews`. app.heybuna.com is public; preview and per-deployment URLs still require Vercel sign-in.
-- Providers: Google web client allows the `https://app.heybuna.com` origin; the Apple Services ID lists app.heybuna.com and api.heybuna.com. Callbacks stay on api.heybuna.com.
+- Providers: Google web client allows the `https://app.heybuna.com` origin; the Apple Services ID lists app.heybuna.com and the production API host. Callbacks stay on the API host.
 - Production backend: `BUNA_APP_URL=https://app.heybuna.com`, so agent and tool links open the new app. `SITE_URL` stays heybuna.com for connector consent and billing.
 - Old app retired in ionmesca/buna PR #197 (merge bb79d07a). heybuna.com keeps marketing, catalog, legal, account deletion, the bot page and connector OAuth pages; 14 old app routes answer 307 to the new app.
 
