@@ -3,6 +3,15 @@
 
 type Raw = Record<string, unknown>
 
+/** A photo on a saved user row (structurally the edge schema's output). */
+export interface SavedPhotoRow {
+	index: number
+	contentType: string
+	byteSize: number
+	displayName?: string | undefined
+	previewPath?: string | undefined
+}
+
 /** One listMessages row, as the pure rules need it (structurally the edge schema's output). */
 export interface ThreadMessage {
 	id?: string
@@ -13,6 +22,8 @@ export interface ThreadMessage {
 	results: Raw[]
 	runId?: string
 	clientTurnId?: string
+	/** The photo a person's turn carried (one per turn), as saved. */
+	attachments?: SavedPhotoRow[]
 	executionState?: "queued" | "running" | "settled" | "failed"
 	replyComplete?: boolean
 	createdAt: number

@@ -215,14 +215,18 @@ export interface ScriptedReply {
  */
 export function scriptedTurns(
 	client: Parameters<typeof recordChatTurn>[0],
-	replies: ScriptedReply[] | ((message: string) => ScriptedReply),
+	replies: ScriptedReply[] | ((message: string, withPhoto: boolean) => ScriptedReply),
 ): ChatScript & { persisted: Array<Promise<unknown>> } {
 	const queue = Array.isArray(replies) ? [...replies] : []
 	const persisted: Array<Promise<unknown>> = []
-	const script = (request: { message: string; clientTurnId: string }) => {
+	const script = (request: {
+		message: string
+		clientTurnId: string
+		attachmentSessionIds?: string[]
+	}) => {
 		const next =
 			typeof replies === "function"
-				? replies(request.message)
+				? replies(request.message, (request.attachmentSessionIds?.length ?? 0) > 0)
 				: (queue.shift() ?? { reply: "Done." })
 		const runId = `run_${request.clientTurnId}`
 		const half = Math.ceil(next.reply.length / 2)
@@ -233,6 +237,9 @@ export function scriptedTurns(
 			reply: next.reply,
 			appliedActions: next.changes ?? [],
 			results: next.results ?? [],
+			...(request.attachmentSessionIds?.length
+				? { attachmentSessionIds: request.attachmentSessionIds }
+				: {}),
 		}
 		if (!next.unpersisted) persisted.push(recordChatTurn(client, turn))
 		return sse([
@@ -255,9 +262,15 @@ export function scriptedTurns(
 /**
  * The demo build's model (VITE_FAKE_BACKEND=1), keyed on the message like the local lane's fake
  * OpenAI: the list gets lemons, a plan gets Friday's lentil curry (with a heybuna.com link that
- * opens the in-app Read page), anything else is told nothing changed.
+ * opens the in-app Read page), anything else is told nothing changed. A photo is evidence, never
+ * permission: a turn with one only reads it and changes nothing.
  */
-export function demoReply(message: string): ScriptedReply {
+export function demoReply(message: string, withPhoto = false): ScriptedReply {
+	if (withPhoto)
+		return {
+			reply:
+				"I can see milk, eggs and lemons on the receipt. Lemons are already on your list. Tell me which items to change and I'll do it.",
+		}
 	const asked = message.toLowerCase()
 	if (/shopping|list|buy/.test(asked))
 		return {

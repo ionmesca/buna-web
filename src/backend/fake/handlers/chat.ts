@@ -31,11 +31,23 @@ function ensureSession(ctx: FakeContext, at: number): string {
 	return ctx.db.insert(SESSIONS, { startedAt: at, lastMessageAt: at })
 }
 
+const PREVIEW = "/agent/chat/attachments/preview"
+
+/** A saved photo's metadata, with the private route that reads it (never the slot it came from). */
+function photosOut(id: string, row: FakeDoc) {
+	if (!Array.isArray(row.attachments)) return []
+	return (row.attachments as Raw[]).map((photo) => ({
+		...photo,
+		previewPath: `${PREVIEW}?messageId=${encodeURIComponent(id)}&index=${photo.index}`,
+	}))
+}
+
 function messageOut(row: FakeDoc, first: ReadonlySet<string>, current: string | null) {
-	const { _id, _creationTime, ...fields } = row
+	const { _id, _creationTime, attachmentSessionIds: _slots, ...fields } = row
 	return {
 		...fields,
 		id: _id,
+		attachments: photosOut(_id, row),
 		appliedActions: row.appliedActions ?? [],
 		results: row.results ?? [],
 		sessionId: row.sessionId ?? null,
@@ -95,6 +107,19 @@ export type FakeTurn = {
 	reasoning?: string
 	appliedActions?: Raw[]
 	results?: Raw[]
+	/** The photo the turn carried, by its upload slot (fake/photos.ts). */
+	attachmentSessionIds?: string[]
+}
+
+/** The turn's photos as the backend saves them on the user row: metadata only. */
+function savedPhotos(ctx: FakeContext, slots: readonly string[]) {
+	return slots.flatMap((slot, index) => {
+		const upload = ctx.db.get(slot)
+		if (upload?.status !== "finalized") return []
+		ctx.db.patch(slot, { status: "claimed" })
+		const { contentType, byteSize, displayName } = upload
+		return [{ index, contentType, byteSize, ...(displayName ? { displayName } : {}) }]
+	})
 }
 
 /**
@@ -138,6 +163,7 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 	const at = ctx.now()
 	const sessionId = ensureSession(ctx, at)
 	const { message, clientTurnId, runId } = turn
+	const slots = turn.attachmentSessionIds ?? []
 	if (!ctx.db.all(MESSAGES).some((m) => m.clientTurnId === clientTurnId))
 		ctx.db.insert(MESSAGES, {
 			role: "user",
@@ -147,6 +173,9 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 			executionState: "settled",
 			createdAt: at,
 			sessionId,
+			...(slots.length > 0
+				? { attachments: savedPhotos(ctx, slots), attachmentSessionIds: slots }
+				: {}),
 		})
 	if (turn.reply === undefined) return null
 	const appliedActions = (turn.appliedActions ?? []).map((action) =>

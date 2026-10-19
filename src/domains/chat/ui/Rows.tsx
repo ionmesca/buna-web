@@ -7,18 +7,32 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { ChatRow } from "../rows"
 import { Markdown } from "./Markdown"
+import { PhotoThumb } from "./PhotoThumb"
 
 type RowOf<K extends ChatRow["kind"]> = Extract<ChatRow, { kind: K }>
 
+const BUBBLE = cn(
+	"max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] bg-muted px-lg py-sm",
+	"text-body text-label-primary shadow-hairline",
+)
+
 export function UserBubble({ row }: { row: RowOf<"user"> }) {
+	if (row.photo)
+		return (
+			<div className="flex justify-end">
+				{/* 8 px around a 12 px photo keeps its corner concentric with the bubble's 20 px. */}
+				<div className={cn(BUBBLE, "flex flex-col gap-sm p-sm")}>
+					<PhotoThumb photo={row.photo} />
+					<p className="px-xs pb-xs">
+						<span className="sr-only">You, </span>
+						{row.text}
+					</p>
+				</div>
+			</div>
+		)
 	return (
 		<div className="flex justify-end">
-			<p
-				className={cn(
-					"max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] bg-muted px-lg py-sm",
-					"text-body text-label-primary shadow-hairline",
-				)}
-			>
+			<p className={BUBBLE}>
 				<span className="sr-only">You, </span>
 				{row.text}
 			</p>
@@ -90,7 +104,7 @@ export function Failed({
 	onRetry,
 }: {
 	row: RowOf<"failed">
-	onRetry(message: string, turnId?: string, resend?: boolean): void
+	onRetry(message: string, turnId?: string, resend?: boolean, photo?: boolean): void
 }) {
 	return (
 		<div className="flex flex-col items-start gap-xs">
@@ -102,7 +116,7 @@ export function Failed({
 				<Button
 					variant="ordinary"
 					size="sm"
-					onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend)}
+					onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
 				>
 					<Icon name="retry" size="sm" />
 					Try again

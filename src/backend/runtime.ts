@@ -3,7 +3,9 @@
 // The flag is read as a literal `import.meta.env` property so a production build drops the fake
 // import entirely (scripts/check-dist.ts proves it).
 import { ConvexReactClient } from "convex/react"
+import { api } from "./api.gen"
 import { createBetterAuth } from "./auth"
+import type { ChatPhotos } from "./chat-photos"
 import { createChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import { realClock } from "./clock"
@@ -28,6 +30,19 @@ export function connectClient(
 	return convex
 }
 
+/** Chat's photo routes load with the first photo sent or shown, not with the first paint. */
+function lazyPhotos(make: () => Promise<ChatPhotos>): ChatPhotos {
+	let photos: Promise<ChatPhotos> | undefined
+	const ready = () => {
+		photos ??= make()
+		return photos
+	}
+	return {
+		upload: async (photo, options) => (await ready()).upload(photo, options),
+		load: async (saved, signal) => (await ready()).load(saved, signal),
+	}
+}
+
 export async function createBackendRuntime(config: RunnableConfig): Promise<BackendRuntime> {
 	if (import.meta.env.VITE_FAKE_BACKEND === "1" && config.status === "fake") {
 		const { createDemoRuntime } = await import("./fake/demo")
@@ -37,11 +52,24 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 	const convex = new ConvexReactClient(config.convexUrl)
 	const { port: auth, authClient } = createBetterAuth(config.convexSiteUrl)
 	const client: BackendClient = convex
+	const site = { siteUrl: config.convexSiteUrl, getToken: auth.getToken }
+	const reserve = async (name?: string) =>
+		(
+			await convex.mutation(
+				api.agent.chatAttachments.reserveUpload,
+				name ? { displayName: name } : {},
+			)
+		).sessionId
 	return {
 		mode: "live",
 		client,
 		auth,
-		chat: createChatTransport({ siteUrl: config.convexSiteUrl, getToken: auth.getToken }),
+		chat: {
+			...createChatTransport(site),
+			photos: lazyPhotos(async () =>
+				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
+			),
+		},
 		clock: realClock,
 		connection: observeConnection(client, { clock: realClock }),
 		appOrigins: config.appOrigins,

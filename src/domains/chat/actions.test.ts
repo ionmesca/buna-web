@@ -222,7 +222,7 @@ test("a turn the backend refuses before running reports why and changes nothing"
 	expect(result).toMatchObject({
 		ok: false,
 		code: "attachment_expired",
-		message: "That photo is no longer ready to send.",
+		message: "That photo is no longer ready. Remove it, then choose it again.",
 	})
 	expect(thread().at(-1)).toMatchObject({ kind: "failed", retry: "Look at this" })
 })
