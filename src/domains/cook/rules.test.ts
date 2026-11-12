@@ -15,6 +15,7 @@ import {
 	nextCookCount,
 	ordinal,
 	plannedDish,
+	statedMinutes,
 	stepTimers,
 	timerName,
 } from "./rules"
@@ -103,12 +104,32 @@ describe("timers", () => {
 		).toEqual([{ id: "4:legacy", stepIndex: 4, label: "Simmer the sauce", seconds: 1200 }])
 	})
 
-	test("timers wait for a cook-ready import; a recipe never imported has them", () => {
-		const step = { text: "Bake.", timers: [{ id: "t", label: "Bake", durationMinutes: 25 }] }
-		expect(stepTimers(step, 0, "needs_review")).toEqual([])
-		expect(stepTimers(step, 0, "extracted")).toEqual([])
-		expect(stepTimers(step, 0, "cook_ready")).toHaveLength(1)
-		expect(stepTimers(step, 0, undefined)).toHaveLength(1)
+	test("an uncertified import offers a timer only when the step states that time", () => {
+		const unstated = { text: "Bake.", timers: [{ id: "t", label: "Bake", durationMinutes: 25 }] }
+		expect(stepTimers(unstated, 0, "needs_review")).toEqual([])
+		expect(stepTimers(unstated, 0, "extracted")).toEqual([])
+		expect(stepTimers(unstated, 0, "cook_ready")).toHaveLength(1)
+		expect(stepTimers(unstated, 0, undefined)).toHaveLength(1)
+
+		const stated = {
+			text: "Bake for 25 minutes, then rest 1½ hours.",
+			timers: [
+				{ id: "a", label: "Bake", durationMinutes: 25 },
+				{ id: "b", label: "Rest", durationMinutes: 90 },
+				{ id: "c", label: "Cool", durationMinutes: 10 },
+			],
+		}
+		expect(stepTimers(stated, 1, "needs_review").map((t) => t.label)).toEqual(["Bake", "Rest"])
+		expect(
+			stepTimers({ text: "Simmer 10-12 min.", timerMinutes: 12 }, 0, "extracted"),
+		).toHaveLength(1)
+	})
+
+	test("a step's stated times read as minutes, ranges at both ends", () => {
+		expect(statedMinutes("Sear 2 to 3 minutes a side, roast 1 hr, rest 30 seconds")).toEqual([
+			2, 3, 60, 0.5,
+		])
+		expect(statedMinutes("Add 2 tbsp oil and 200 g pasta")).toEqual([])
 	})
 })
 
