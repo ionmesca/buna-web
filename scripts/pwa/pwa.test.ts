@@ -71,7 +71,7 @@ describe("the web app manifest", () => {
 
 	it("launches on the light page ground", () => {
 		expect(manifest.background_color).toBe(colors.background.light.hex)
-		expect(manifest.theme_color).toBe(colors.background.light.hex)
+		expect(manifest.theme_color).toBe(colors.background.dark.hex)
 	})
 
 	it("lists 192 and 512 PNGs for any purpose, a 512 maskable PNG and the vector icon", () => {
