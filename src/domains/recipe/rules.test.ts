@@ -7,7 +7,6 @@ import {
 	mealGates,
 	missingIngredients,
 	nutritionSummary,
-	readinessNote,
 	recipeKey,
 	relativePast,
 } from "./rules"
@@ -89,8 +88,6 @@ test("nutrition shows what was measured, in UK label order, with an honest footn
 		caption: "As published by the recipe's source.",
 	})
 	expect(nutritionSummary({ source: "computed", confidence: "high" })).toBeNull()
-	expect(readinessNote("needs_review")).toBe("Cook details need review. Timers are hidden.")
-	expect(readinessNote("extracted")).toBeUndefined()
 })
 
 test("history keeps feedback and Library cooks with something to say", () => {

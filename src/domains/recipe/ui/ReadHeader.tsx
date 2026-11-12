@@ -5,7 +5,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
-import { factParts, householdLine, readinessNote, sourceGlyph, sourceName } from "../rules"
+import { factParts, householdLine, sourceGlyph, sourceName } from "../rules"
 
 export interface PlanNote {
 	/** "Tomorrow · Dinner": the day and the meal. */
@@ -124,7 +124,6 @@ export interface ReadHeaderProps {
 
 export function ReadHeader(props: ReadHeaderProps) {
 	const { recipe, now, plan, archivedAction, stale, className } = props
-	const note = readinessNote(recipe.importReadiness)
 	return (
 		<header className={cn("flex flex-col gap-xxl", className)}>
 			<div className="flex flex-col gap-sm">
@@ -133,7 +132,6 @@ export function ReadHeader(props: ReadHeaderProps) {
 				<h1 className="text-display text-balance text-label-primary">{recipe.title}</h1>
 				<FactsLine parts={factParts(recipe)} />
 				{recipe.source ? <SourceLine source={recipe.source} /> : null}
-				{note ? <NoteLine icon="attention">{note}</NoteLine> : null}
 				{recipe.archivedAt !== undefined ? (
 					<div className="flex flex-wrap items-center gap-sm">
 						<NoteLine icon="archive">In your archive.</NoteLine>

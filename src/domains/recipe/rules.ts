@@ -123,10 +123,6 @@ export function nutritionSummary(n: NutritionSource | undefined) {
 	return { line, caption, rows: nutritionRows(n) }
 }
 
-/** Only `needs_review` says anything on the Read page (an `extracted` import says nothing). */
-export const readinessNote = (readiness: string | undefined) =>
-	readiness === "needs_review" ? "Cook details need review. Timers are hidden." : undefined
-
 interface CookEvent {
 	eventType?: string
 	sentiment: "up" | "down" | "none"

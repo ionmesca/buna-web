@@ -5,6 +5,7 @@
 // the desktop it is a sticky 48 px bar at the top of the page (decision 2026-10-04-s6-read-page-web),
 // where the cart reads "Add 5 to shopping list" in full.
 import type { ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -27,10 +28,13 @@ const cartLabel = (count: number) =>
 const PHONE_CONTROL =
 	"grid h-[46px] shrink-0 cursor-pointer grid-flow-col place-items-center gap-xs rounded-capsule px-sm text-label-secondary transition-[scale,background-color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome) active:bg-chrome-press-wash"
 
-/** The phone's floating capsule, standing where the tabs were (they recede on a deep page). */
+/** The phone's floating capsule, standing where the tabs were (they recede on a deep page). It
+ *  renders on the body, beside the shell's chrome: inside `main` (whose view-transition name makes
+ *  it a stacking context) the page's edge fade painted over it and the bar read as faded
+ *  (owner report, 2026-11-12). */
 export function PhoneReadBar({ model }: { model: BarModel }) {
 	const primary = PRIMARY[model.primary.kind]
-	return (
+	return createPortal(
 		<div
 			role="toolbar"
 			aria-label="Recipe"
@@ -79,7 +83,8 @@ export function PhoneReadBar({ model }: { model: BarModel }) {
 					<span className="text-subtitle-strong tabular">{model.cart.count}</span>
 				</button>
 			) : null}
-		</div>
+		</div>,
+		document.body,
 	)
 }
 

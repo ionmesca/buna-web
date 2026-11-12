@@ -84,7 +84,11 @@ export function webManifest() {
 		scope: "/",
 		display: "standalone",
 		background_color: GROUND.light,
-		theme_color: GROUND.light,
+		// Chrome on Android paints the system navigation bar of an installed app from this one
+		// colour and ignores the per-scheme metas, so a light value showed a cream strip under the
+		// dark app (12 Nov 2026). Dark under a light page reads as the phone's own bar; the reverse
+		// glared. docs/decisions/2026-10-04-int-pwa.md, decision 1.
+		theme_color: GROUND.dark,
 		categories: ["food", "lifestyle"],
 		icons: [
 			...PNG_ICONS.filter((icon) => icon.purpose).map((icon) => ({
