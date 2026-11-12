@@ -33,6 +33,8 @@ export interface ImportRow {
 	/** The Stop / Try again verbs this row offers. */
 	canStop: boolean
 	canRetry: boolean
+	/** Buna read everything it could and found no recipe: offer to ask it for a similar one. */
+	canFindSimilar: boolean
 }
 
 /** A pending job unclaimed this long is queued behind others (importJobs.ts WAITING_HINT_DELAY_MS). */
@@ -183,13 +185,40 @@ const PILL: Partial<Record<ImportRowKind, ImportPill>> = {
 	stopped: "soft",
 }
 
+/** Failures whose `error` the backend writes for the cook: what Buna read, what it could not, and
+ *  what to do next. Other kinds (our side, unreachable) may carry a raw error, so they keep our copy. */
+const TOLD_BY_BACKEND = new Set<ImportJob["failureKind"]>([
+	"needs_source_input",
+	"client_extraction_required",
+	"login_blocked",
+	"no_recipe",
+	"unreadable_attachment",
+])
+
+/** The backend's reason for a failed import, without its machine code ("CLIENT_EXTRACTION_REQUIRED:"). */
+function backendReason(job: ImportJob): string | undefined {
+	if (job.status !== "failed" || !job.error || !TOLD_BY_BACKEND.has(job.failureKind))
+		return undefined
+	const reason = job.error.replace(/^[A-Z][A-Z_]+:\s*/, "").trim()
+	return reason.length > 0 ? reason : undefined
+}
+
+/** A reason's first sentence, as a row line (no terminal period). */
+function firstSentence(reason: string): string {
+	const end = reason.search(/[.!?](\s|$)/)
+	return end === -1 ? reason : reason.slice(0, end)
+}
+
 /** One import as its row shows it (native ImportsStore.item + ImportsItem). */
 export function importRow(job: ImportJob, now: number): ImportRow {
 	const { kind, detail } = kindOf(job, now)
 	const { title, namesPlatform } = rowTitle(job)
-	const line = kind === "pulling" && namesPlatform ? LINES.pulling : (detail ?? LINES[kind])
+	const reason = backendReason(job)
+	const ownLine = kind === "pulling" && namesPlatform ? LINES.pulling : (detail ?? LINES[kind])
+	const line = reason ? firstSentence(reason) : ownLine
 	const story =
-		kind === "failed" && detail ? `${detail}. Trying again sometimes works.` : STORIES[kind]
+		reason ??
+		(kind === "failed" && detail ? `${detail}. Trying again sometimes works.` : STORIES[kind])
 	return {
 		id: job.id,
 		kind,
@@ -200,7 +229,36 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 		story,
 		canStop: GROUP[kind] === "working" || kind === "ready",
 		canRetry: kind === "failed",
+		canFindSimilar:
+			job.status === "failed" &&
+			job.url !== undefined &&
+			(job.failureKind === "needs_source_input" || job.failureKind === "no_recipe"),
 	}
+}
+
+/** A link's identity across attempts: host without www, path without a trailing slash, no query. */
+function linkKey(url: string): string {
+	try {
+		const parsed = new URL(url)
+		const host = parsed.hostname.toLowerCase().replace(/^www\./, "")
+		return host + parsed.pathname.replace(/\/+$/, "")
+	} catch {
+		return url
+	}
+}
+
+/** Only the latest attempt at each link: a link tried again replaces its older rows, so a failure
+ *  that a later import fixed (or repeated) does not keep asking for the person. Newest first. */
+export function latestImports(jobs: ImportJob[]): ImportJob[] {
+	const newest = [...jobs].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+	const seen = new Set<string>()
+	return newest.filter((job) => {
+		if (!job.url) return true
+		const key = linkKey(job.url)
+		if (seen.has(key)) return false
+		seen.add(key)
+		return true
+	})
 }
 
 /** The Imports card's line and badge (native importsSubtitle): what the person owes (a caption or

@@ -1,6 +1,12 @@
 // Import rows and collection names, as native words them (ImportsStore.swift, ImportsPageView.swift).
 import { describe, expect, test } from "vitest"
-import { collectionNameProblem, importRow, importsSummary, shortLabel } from "./rules"
+import {
+	collectionNameProblem,
+	importRow,
+	importsSummary,
+	latestImports,
+	shortLabel,
+} from "./rules"
 import type { ImportJob } from "./types"
 
 const NOW = 1_800_000_000_000
@@ -85,6 +91,33 @@ describe("an import row", () => {
 		).toBe("Something broke on our side. Your file is fine")
 	})
 
+	test("a failure the backend explained says the backend's reason, not a guess", () => {
+		const told = importRow(
+			job({
+				status: "failed",
+				failureKind: "needs_source_input",
+				url: "https://www.tiktok.com/@cook/video/1",
+				error:
+					"CLIENT_EXTRACTION_REQUIRED: Buna read this video's caption, but the recipe is not in it, and Buna could not hear the video. Paste the recipe or the transcript, or ask Buna to find a similar recipe.",
+			}),
+			NOW,
+		)
+		expect(told.line).toBe(
+			"Buna read this video's caption, but the recipe is not in it, and Buna could not hear the video",
+		)
+		expect(told.story).toBe(
+			"Buna read this video's caption, but the recipe is not in it, and Buna could not hear the video. Paste the recipe or the transcript, or ask Buna to find a similar recipe.",
+		)
+		expect(told.canFindSimilar).toBe(true)
+		// A failure on our side may carry a raw error, so it keeps the calm line.
+		const ours = importRow(
+			job({ status: "failed", failureKind: "our_side", error: "TypeError: fetch failed" }),
+			NOW,
+		)
+		expect(ours.line).toBe("Something broke on our side. Your link is fine")
+		expect(ours.canFindSimilar).toBe(false)
+	})
+
 	test("stopped and saved rows are done", () => {
 		expect(importRow(job({ status: "cancelled" }), NOW)).toMatchObject({
 			group: "done",
@@ -136,4 +169,19 @@ describe("a collection name", () => {
 	test("may keep its own name on rename", () => {
 		expect(collectionNameProblem("Weeknight favourites", shelves, "c2")).toBeNull()
 	})
+})
+
+test("a link tried again shows only its latest attempt", () => {
+	const jobs = [
+		job({ id: "old", status: "failed", url: "https://www.tiktok.com/@cook/video/1", createdAt: 1 }),
+		job({
+			id: "new",
+			status: "saved",
+			url: "https://tiktok.com/@cook/video/1/?lang=en",
+			createdAt: 3,
+		}),
+		job({ id: "other", status: "failed", url: "https://example.com/soup", createdAt: 2 }),
+		job({ id: "text", status: "failed", intake: "text", createdAt: 0 }),
+	]
+	expect(latestImports(jobs).map((kept) => kept.id)).toEqual(["new", "other", "text"])
 })
