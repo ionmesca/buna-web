@@ -1,7 +1,8 @@
 // One import on the Imports page (native ImportsPageView row, contract import-row.md): the source's
 // glyph or the extracted photo, the title, the one line saying what happened, and a pill when the
 // row wants the person (Review). A ready row opens review; any other opens its drawer: the full
-// story and the verbs that apply (Stop, Try again, Paste the caption, Copy link).
+// story and the verbs that apply (Stop, Try again, Paste the caption, Find a similar recipe, Copy
+// link).
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
@@ -78,6 +79,7 @@ export interface ImportDrawerProps {
 export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawerProps) {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
+	const ask = useRunAction("open_ask")
 	const act = async (run: () => Promise<unknown>) => {
 		await run()
 		onClose()
@@ -103,6 +105,19 @@ export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawer
 							<Button variant="row" onClick={() => void act(() => retry.run({ jobId: job.id }))}>
 								Try again
 								<Icon name="retry" />
+							</Button>
+						) : null}
+						{row.canFindSimilar && url ? (
+							<Button
+								variant="row"
+								onClick={() =>
+									void act(() =>
+										ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }),
+									)
+								}
+							>
+								Find a similar recipe
+								<Icon name="search" />
 							</Button>
 						) : null}
 						{url ? (

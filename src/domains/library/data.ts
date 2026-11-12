@@ -22,6 +22,7 @@ import {
 	readImportSummary,
 	readRecipePage,
 } from "./reads"
+import { latestImports } from "./rules"
 import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types"
 
 /** Recipes per page: a multiple of the 2, 3, 4 and 6 column grids. */
@@ -73,9 +74,12 @@ export function collectionPages(collectionId: string): PagedSpec<LibraryRecipe> 
 	}
 }
 
-export const importsSpec = querySpec(api.importJobs.getVisibleJobs, {}, readImportJobs)
+export const importsSpec = querySpec(api.importJobs.getVisibleJobs, {}, (raw) =>
+	latestImports(readImportJobs(raw)),
+)
 
-/** The household's visible import jobs (`importJobs:getVisibleJobs`), newest first. */
+/** The household's visible import jobs (`importJobs:getVisibleJobs`), newest first, one per link
+ *  (the latest attempt at it). */
 export function useImports(): Loadable<ImportJob[]> {
 	return useBackendQuery(importsSpec)
 }
