@@ -121,7 +121,12 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 		timesMade: 1,
 		steps: [
 			step("Roast for 12 minutes.", {
-				timers: [{ id: "roast", label: "Salmon", durationMinutes: 12 }],
+				// The step states 12 minutes, so an uncertified import offers that timer; the rest
+				// is not written in the step, so it stays off (owner ruling, 2026-11-12).
+				timers: [
+					{ id: "roast", label: "Salmon", durationMinutes: 12 },
+					{ id: "rest", label: "Rest", durationMinutes: 5 },
+				],
 			}),
 		],
 	})

@@ -2,6 +2,10 @@
 // button's words, the timers a step offers, the cook URL's meal address, and Cook's keys.
 // Mirrors native CookView.swift, CookTimers.swift, DoneView.swift and RecipeDetail.swift.
 
+import { statedMinutes } from "./statedTime"
+
+export { statedMinutes }
+
 export type Readiness = "extracted" | "needs_review" | "cook_ready"
 
 /** "1st", "2nd", "3rd", "4th", "11th", "21st", "112th". */
@@ -71,17 +75,22 @@ export interface StepTimer {
 }
 
 /**
- * The timers a step offers. Imports show timers only once cook-ready; a recipe that was never
- * imported (no readiness) always may. `timers` wins; an old single `timerMinutes` is one timer.
+ * The timers a step offers. A recipe never imported, or a cook-ready import, offers all of them.
+ * Any other import offers a timer only when the step's own text states that time: the cook reads
+ * that text anyway, so the timer is as right as the step, and a time the model made up stays off
+ * (owner ruling, 2026-11-12). `timers` wins; an old single `timerMinutes` is one timer.
  */
 export function stepTimers(
 	step: StepTimerSource,
 	stepIndex: number,
 	readiness: Readiness | undefined,
 ): StepTimer[] {
-	if (readiness !== undefined && readiness !== "cook_ready") return []
+	const certified = readiness === undefined || readiness === "cook_ready"
+	const stated = certified ? [] : statedMinutes(step.text)
+	const offered = (minutes: number) =>
+		minutes > 0 && (certified || stated.some((m) => Math.abs(m - minutes) < 0.01))
 	const declared = (step.timers ?? [])
-		.filter((t) => t.durationMinutes > 0)
+		.filter((t) => offered(t.durationMinutes))
 		.map((t) => ({
 			id: `${stepIndex}:${t.id}`,
 			stepIndex,
@@ -89,7 +98,7 @@ export function stepTimers(
 			seconds: Math.round(t.durationMinutes * 60),
 		}))
 	if (declared.length > 0 || (step.timers?.length ?? 0) > 0) return declared
-	if (!step.timerMinutes || step.timerMinutes <= 0) return []
+	if (!step.timerMinutes || !offered(step.timerMinutes)) return []
 	return [
 		{
 			id: `${stepIndex}:legacy`,

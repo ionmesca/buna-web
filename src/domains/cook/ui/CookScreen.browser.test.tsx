@@ -132,9 +132,12 @@ describe("timers", () => {
 		}
 	})
 
-	test("a needs-review import has no timers to start", async () => {
+	test("a needs-review import offers only the timers its step states", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.salmon }))
-		await expect.element(page.getByRole("list", { name: "Timers" })).not.toBeInTheDocument()
+		await expect.element(page.getByRole("button", { name: /Start Salmon timer/ })).toBeVisible()
+		await expect
+			.element(page.getByRole("button", { name: /Start Rest timer/ }))
+			.not.toBeInTheDocument()
 	})
 })
 
