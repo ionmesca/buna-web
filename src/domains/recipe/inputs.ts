@@ -49,3 +49,9 @@ export const planRecipeInput = z
 			.describe("The recipe to put on the plan. Defaults to the one on screen."),
 	})
 	.strict()
+
+export const dismissImportNoticeInput = z
+	.object({
+		recipeId: z.string().min(1).describe("The imported recipe whose notice the person closed."),
+	})
+	.strict()

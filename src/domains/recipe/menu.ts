@@ -48,6 +48,14 @@ export interface RecipeMenuItem {
 	accelerator: boolean
 }
 
+/** Archive asks first, in native's words (the ⋯ menu's row and the import note's Archive alike). */
+export const ARCHIVE_CONFIRM = {
+	title: "Archive this recipe?",
+	message: "It moves to your archive. You can restore it from there.",
+	confirmLabel: "Archive",
+	tone: "affirmative" as const,
+}
+
 /** Section headers show only when the menu mixes the meal's verbs with the recipe's. */
 export const MENU_SECTIONS = { meal: "This meal", recipe: "Recipe" } as const
 

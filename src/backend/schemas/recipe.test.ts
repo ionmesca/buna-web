@@ -113,3 +113,16 @@ test("pantry rows read by their warmest name", () => {
 		{ name: "Sea salt", ingredientId: undefined },
 	])
 })
+
+test("an import's notice shows while open, and not once closed or of an unknown kind", () => {
+	const open = recipeSchema.parse({ _id: "r", importNotice: { kind: "amounts_estimated" } })
+	expect(open?.importNotice).toBe("amounts_estimated")
+	const closed = recipeSchema.parse({
+		_id: "r",
+		importNotice: { kind: "steps_written", dismissedAt: 5 },
+	})
+	expect(closed?.importNotice).toBeUndefined()
+	const unknown = recipeSchema.parse({ _id: "r", importNotice: { kind: "wrote_a_poem" } })
+	expect(unknown?.importNotice).toBeUndefined()
+	expect(unknown?.title).toBe("Recipe")
+})

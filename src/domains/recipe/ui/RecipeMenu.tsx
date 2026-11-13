@@ -31,6 +31,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/design-system/primitives/dropdown-menu"
 import {
+	ARCHIVE_CONFIRM as ARCHIVE,
 	MENU_SECTIONS,
 	type RecipeMenuContext,
 	type RecipeMenuItem,
@@ -52,12 +53,6 @@ export interface RecipeMenuProps {
 	title?: string
 }
 
-const ARCHIVE = {
-	title: "Archive this recipe?",
-	message: "It moves to your archive. You can restore it from there.",
-	confirmLabel: "Archive",
-	tone: "affirmative" as const,
-}
 type Asking = { item: RecipeMenuItem; copy: typeof ARCHIVE }
 
 function useMenuRows({ context, onOpen }: Pick<RecipeMenuProps, "context" | "onOpen">) {

@@ -11,6 +11,7 @@ import type { RecipeMenuContext } from "../menu"
 import { missingIngredients } from "../rules"
 import { SCREEN_KEY } from "../screen"
 import { History, Nutrition } from "./Extras"
+import { ImportNotice } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
 import { type BarModel, PhoneReadBar } from "./ReadBar"
 import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
@@ -133,6 +134,17 @@ const pickerOf = (recipe: Recipe, filing: Props["filing"]) => {
 	return pick ? { collections: () => pick({ id: recipe.id, title: recipe.title }) } : {}
 }
 
+/** The import's one note, while it is open; Archive leaves the page as the menu's row does. */
+const importNote = (recipe: Recipe, leave?: () => void) =>
+	recipe.importNotice ? (
+		<ImportNotice
+			recipeId={recipe.id}
+			notice={recipe.importNotice}
+			archived={recipe.archivedAt !== undefined}
+			onLeave={leave}
+		/>
+	) : undefined
+
 const remembered = (recipe: Recipe) =>
 	recipe.timesMade > 0 || recipe.feedback.up + recipe.feedback.down > 0
 
@@ -175,6 +187,7 @@ export function ReadBody(props: Props) {
 						</Button>
 					) : undefined
 				}
+				notice={importNote(recipe, props.onClose ?? props.back?.go)}
 				archivedAction={
 					recipe.archivedAt !== undefined && actions.restore ? (
 						<Button variant="ordinary" size="sm" onClick={actions.restore}>
