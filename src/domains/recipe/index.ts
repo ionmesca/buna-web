@@ -5,10 +5,22 @@
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
  * Owner: S6. Words: CONTEXT.md (Read page, Recipe, Plate, Units lens).
  */
-import { addCookLog, addMissingToList, openRecipe, planRecipe } from "./actions"
+import {
+	addCookLog,
+	addMissingToList,
+	dismissImportNotice,
+	openRecipe,
+	planRecipe,
+} from "./actions"
 
 /** Every recipe action, for the catalogue (src/app/catalog.ts). */
-export const recipeActions = [addCookLog, addMissingToList, openRecipe, planRecipe] as const
+export const recipeActions = [
+	addCookLog,
+	addMissingToList,
+	dismissImportNotice,
+	openRecipe,
+	planRecipe,
+] as const
 
 export { type Recipe, recipeQuery, useRecipe } from "./data"
 export { type RecipeMenuContext, recipeMenuItems } from "./menu"

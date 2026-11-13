@@ -119,11 +119,13 @@ export interface ReadHeaderProps {
 	archivedAction?: ReactNode
 	/** A later read failed; this is its retry (the page still shows what it had). */
 	stale?: ReactNode
+	/** The import's one note, under the title and facts (native RecipeBody's slot). */
+	notice?: ReactNode
 	className?: string
 }
 
 export function ReadHeader(props: ReadHeaderProps) {
-	const { recipe, now, plan, archivedAction, stale, className } = props
+	const { recipe, now, plan, archivedAction, stale, notice, className } = props
 	return (
 		<header className={cn("flex flex-col gap-xxl", className)}>
 			<div className="flex flex-col gap-sm">
@@ -146,6 +148,7 @@ export function ReadHeader(props: ReadHeaderProps) {
 				) : null}
 				<Household recipe={recipe} now={now} />
 			</div>
+			{notice}
 			{plan ? (
 				<div data-testid="recipe-plan-context" className="flex flex-col gap-xs">
 					<p className="text-group-label text-label-secondary">{plan.subtitle}</p>

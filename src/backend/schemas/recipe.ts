@@ -3,7 +3,7 @@
 // RecipeDetailDTO.swift: every field is optional and a field of the wrong type reads as absent, so
 // one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
 import { z } from "zod"
-import type { ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
+import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
 
 export type { Recipe } from "./recipe-model"
 
@@ -82,6 +82,7 @@ const record = z.looseObject({
 	imageUrl: str,
 	cuisine: str,
 	importReadiness: str,
+	importNotice: opt(z.looseObject({ kind: str, dismissedAt: num })),
 	servings: num,
 	times: opt(z.looseObject({ prep: num, cook: num, total: num })),
 	skillLevel: opt(z.looseObject({ level: str })),
@@ -110,6 +111,7 @@ const record = z.looseObject({
 })
 
 const READINESS: readonly ImportReadiness[] = ["extracted", "needs_review", "cook_ready"]
+const NOTICES: readonly ImportNotice[] = ["steps_written", "method_missing", "amounts_estimated"]
 const SKILLS = { easy: "Easy", medium: "Medium", hard: "Hard" } as const
 const CONFIDENCE = ["high", "medium", "low", "none"] as const
 
@@ -180,6 +182,10 @@ function toRecipe(raw: Record_): Recipe {
 		hasSourceServings: raw.servings !== undefined,
 		skill: level ? SKILLS[level] : undefined,
 		importReadiness,
+		importNotice:
+			raw.importNotice?.dismissedAt === undefined
+				? NOTICES.find((kind) => kind === raw.importNotice?.kind)
+				: undefined,
 		nutrition: readNutrition(raw.nutritionSummary),
 		ingredients: raw.ingredients.map((i, index) => {
 			const name = i.name ?? i.raw ?? "Ingredient"

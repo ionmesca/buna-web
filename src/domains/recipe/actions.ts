@@ -1,10 +1,16 @@
 // The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` is the MCP
-// tool of that name (Mark as made, off the plan). Both writes are acknowledged like native's toasts
+// tool of that name (Mark as made, off the plan). `dismiss_import_notice` closes an import's note. Both writes are acknowledged like native's toasts
 // ("Marked as made", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
 // ingredients to the list, open a recipe, open Plan's add-meal sheet with it. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
 import { defineAction } from "@/actions"
-import { addCookLogInput, addMissingToListInput, openRecipeInput, planRecipeInput } from "./inputs"
+import {
+	addCookLogInput,
+	addMissingToListInput,
+	dismissImportNoticeInput,
+	openRecipeInput,
+	planRecipeInput,
+} from "./inputs"
 import { recipeOnScreen } from "./screen"
 
 export const addCookLog = defineAction({
@@ -38,6 +44,21 @@ export const addMissingToList = defineAction({
 	},
 	plusTile: { room: "recipe", order: 2, icon: "addToShopping", label: "Add missing" },
 	load: () => import("./handlers/add-missing-to-list"),
+})
+
+export const dismissImportNotice = defineAction({
+	name: "dismiss_import_notice",
+	title: "Close an import's note",
+	description:
+		"Use when the person has read the note an import left on a recipe (Buna wrote the steps, the post had no method, or Buna estimated amounts) and wants it gone. It stays closed.",
+	phase: "review",
+	input: dismissImportNoticeInput,
+	effect: "write",
+	risk: "benign-write",
+	// Closing the note is its own acknowledgement: it goes at once (native's optimistic close).
+	confirm: "none",
+	idempotent: "natural",
+	load: () => import("./handlers/dismiss-import-notice"),
 })
 
 export const openRecipe = defineAction({

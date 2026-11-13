@@ -1,6 +1,6 @@
 // Ana's Kitchen's recipes for the Read page (fictional): one full recipe with history, one photoless
-// import still under review with no stated servings, one archived. Plus a few pantry staples, so
-// "still need" has something to match against. The Recipe package owns and grows this file.
+// import still under review with no stated servings and its import note open, one archived. Plus a
+// few pantry staples, so "still need" has something to match against. The Recipe package owns and grows this file.
 import type { FakeDb } from "../../src/backend/fake"
 import type { SeededHousehold } from "./index"
 
@@ -133,6 +133,8 @@ export function seedRecipes(
 		],
 		source: { url: "https://www.instagram.com/p/example" },
 		sourceMeta: { platform: "instagram", authorHandle: "@soupnights" },
+		// The post listed only ingredients, so the import wrote the steps and left its one note.
+		importNotice: { kind: "steps_written" },
 		timesMade: 0,
 	})
 	const risotto = db.insert("recipes", {

@@ -500,3 +500,39 @@ test("a read that fails after the page loaded keeps the page, its progress and a
 	await expect.element(screen.getByText("Couldn't refresh this recipe.")).not.toBeInTheDocument()
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 })
+
+test("an import's note says what Buna did, and closing it is for good", async () => {
+	const screen = await open(harness.recipes.soup)
+	const note = screen.getByRole("region", { name: "Import note" })
+	await expect
+		.element(note.getByText("Buna wrote the steps. The post only listed the ingredients."))
+		.toBeVisible()
+	await note.getByRole("button", { name: "Close note" }).click()
+	await expect.element(note).not.toBeInTheDocument()
+	await expect
+		.poll(
+			() =>
+				(harness.fake.db.get(harness.recipes.soup)?.importNotice as { dismissedAt?: number })
+					?.dismissedAt,
+		)
+		.toBe(NOW)
+	await screen.unmount()
+	const again = await open(harness.recipes.soup)
+	expect(again.getByRole("region", { name: "Import note" }).elements()).toHaveLength(0)
+	expect(harness.acks.filter((ack) => ack.kind === "failure")).toEqual([])
+})
+
+test("an import's note archives the recipe the way the menu does: it asks first", async () => {
+	await page.viewport(PHONE.width, PHONE.height)
+	const screen = await open(harness.recipes.soup)
+	const note = screen.getByRole("region", { name: "Import note" })
+	await note.getByRole("button", { name: "Archive" }).click()
+	await expect
+		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
+		.toBeVisible()
+	await page.getByRole("alertdialog").getByRole("button", { name: "Archive", exact: true }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["delete_recipe", { id: harness.recipes.soup }])
+	await expect.poll(() => went).toEqual(["back"])
+})

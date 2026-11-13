@@ -3,6 +3,10 @@
 
 export type ImportReadiness = "extracted" | "needs_review" | "cook_ready"
 
+/** What an import did beyond reading its source, said once on the recipe it saved (native
+ *  RecipeImportNotice): it wrote the steps, the source had no method, or it estimated amounts. */
+export type ImportNotice = "steps_written" | "method_missing" | "amounts_estimated"
+
 export interface RecipeIngredient {
 	/** 0-based; what steps point at. */
 	index: number
@@ -73,6 +77,8 @@ export interface Recipe {
 	hasSourceServings: boolean
 	skill?: "Easy" | "Medium" | "Hard"
 	importReadiness?: ImportReadiness
+	/** The import's open notice; absent once closed, or for a kind this app does not know. */
+	importNotice?: ImportNotice
 	nutrition?: Nutrition
 	ingredients: RecipeIngredient[]
 	steps: RecipeStep[]

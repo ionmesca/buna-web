@@ -5,7 +5,7 @@
     "commit": "79f04609b57047d2af324535fade2a297b381668",
     "uncommittedChanges": true
   },
-  "sha256": "bca210fe654bf514c3c7247223fe56878762d80bbaad5def3c84a5fd162ec262",
+  "sha256": "b8512a302a86072e4ed6e0e690f43d1b6be0906c32a945e0caa88c7c73e3d423",
   "functions": [
     {
       "identifier": "accountDeletion.js:getDeletionJob",
@@ -21586,6 +21586,95 @@
             "type": "id"
           }
         ]
+      }
+    },
+    {
+      "identifier": "recipes.js:dismissImportNotice",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "id": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "id": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "success": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": false
+          }
+        }
       }
     },
     {
