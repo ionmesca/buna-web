@@ -548,5 +548,5 @@ test("an import's note and the menu's Edit recipe both open the editor over the 
 		.toEqual(["navigate", `/recipes/${harness.recipes.soup}/edit`])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await page.getByRole("menuitem", { name: "Edit recipe" }).click()
-	expect(harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
+	await expect.poll(() => harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
 })
