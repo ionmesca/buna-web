@@ -11,7 +11,10 @@ import { planActions } from "../../src/domains/plan"
 import { createCookApp } from "./cook"
 
 export function cookTestApp(options: { latencyMs?: number; handlers?: FakeHandlers } = {}) {
-	const clock = createFakeClock()
+	// Today's time, not the fixed fake date: finishing a planned dish reads the meal in a window
+	// around the device's real day (finish-cooking.ts), so a fixed date ran out of that window 45
+	// days later (CookScreen tests went red on 2026-11-20). The clock still only moves when told.
+	const clock = createFakeClock(Date.now())
 	const registry = createRegistry([...cookActions, ...planActions, undoRun])
 	const app = createCookApp({ clock, registry, ...options })
 	const screen = createScreenContext()

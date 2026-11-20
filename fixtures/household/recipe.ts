@@ -124,7 +124,14 @@ export function seedRecipes(
 		times: { total: 40 },
 		ingredients: [
 			{ raw: "800 g tomatoes", name: "tomato", amount: 800, unit: "g", category: "produce" },
-			{ raw: "2 tbsp butter", name: "butter", amount: 2, unit: "tbsp", category: "dairy" },
+			{
+				raw: "2 tbsp butter",
+				name: "butter",
+				amount: 2,
+				unit: "tbsp",
+				category: "dairy",
+				amountEstimated: true,
+			},
 			{ raw: "4 slices bread", name: "bread", amount: 4, unit: "slices", category: "bakery" },
 		],
 		steps: [
@@ -133,8 +140,9 @@ export function seedRecipes(
 		],
 		source: { url: "https://www.instagram.com/p/example" },
 		sourceMeta: { platform: "instagram", authorHandle: "@soupnights" },
-		// The post listed only ingredients, so the import wrote the steps and left its one note.
-		importNotice: { kind: "steps_written" },
+		// The post named the ingredients and gave no method and no butter amount, so the import
+		// wrote the steps, estimated the butter ("about 2 tbsp") and left its one note.
+		importNotice: { kind: "steps_and_amounts_written" },
 		timesMade: 0,
 	})
 	const risotto = db.insert("recipes", {

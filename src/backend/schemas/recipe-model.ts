@@ -5,7 +5,11 @@ export type ImportReadiness = "extracted" | "needs_review" | "cook_ready"
 
 /** What an import did beyond reading its source, said once on the recipe it saved (native
  *  RecipeImportNotice): it wrote the steps, the source had no method, or it estimated amounts. */
-export type ImportNotice = "steps_written" | "method_missing" | "amounts_estimated"
+export type ImportNotice =
+	| "steps_written"
+	| "method_missing"
+	| "amounts_estimated"
+	| "steps_and_amounts_written"
 
 export interface RecipeIngredient {
 	/** 0-based; what steps point at. */
@@ -25,6 +29,8 @@ export interface RecipeIngredient {
 	unitSystem?: string
 	amountCanonical?: number
 	unitCanonical?: string
+	/** Buna estimated this amount; the source did not state it. The page says "about". */
+	amountEstimated?: boolean
 }
 
 export interface RecipeTimer {
