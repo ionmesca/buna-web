@@ -18,5 +18,5 @@
   the ingredients." Native uses the same words.
 - Consequence: The mark is the backend's to keep. `recipes:update` keeps it on a line whose text is
   unchanged and drops it on an edited line, whatever a client sends, so an editor need not send it.
-  The fixture's Instagram soup now carries `steps_and_amounts_written` and an estimated butter, so
-  the dev build and the Read page's browser tests show both.
+  The test fixture's Instagram soup now carries `steps_and_amounts_written` and an estimated
+  butter, so the Read page's browser tests cover both.
