@@ -14,11 +14,15 @@ type Ingredient = Recipe["ingredients"][number]
 
 const UNIT_LABEL: Record<UnitsLens, string> = { original: "Original", metric: "Metric", us: "US" }
 
-/** The ingredient's amount as read now, or nothing for an ingredient with no quantity. */
+/**
+ * The ingredient's amount as read now, or nothing for an ingredient with no quantity. An amount
+ * Buna estimated for an import says "about" (native RecipeIngredient.amountText does the same).
+ */
 export function amountText(ingredient: Ingredient, lens: UnitsLens, scale: number) {
 	if (ingredient.amount === undefined) return undefined
 	const amount: Amount = { ...ingredient, value: ingredient.amount }
-	return formatAmount(amount, { lens, scale })
+	const text = formatAmount(amount, { lens, scale })
+	return text && ingredient.amountEstimated ? `about ${text}` : text
 }
 
 function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProps<"button">) {

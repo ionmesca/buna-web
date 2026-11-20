@@ -13,7 +13,9 @@ import { ARCHIVE_CONFIRM } from "../menu"
 const MESSAGES: Record<Kind, string> = {
 	steps_written: "Buna wrote the steps. The post only listed the ingredients.",
 	method_missing: "The post had no method, so this recipe has ingredients only.",
-	amounts_estimated: "Buna estimated the amounts. The post didn't say most of them.",
+	amounts_estimated: "Buna estimated the amounts the post left out. They're marked “about”.",
+	steps_and_amounts_written:
+		"Buna wrote the steps and estimated the amounts. The post only named the ingredients.",
 }
 
 const PRESS =

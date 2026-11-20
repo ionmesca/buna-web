@@ -507,8 +507,15 @@ test("an import's note says what Buna did, and closing it is for good", async ()
 	const screen = await open(harness.recipes.soup)
 	const note = screen.getByRole("region", { name: "Import note" })
 	await expect
-		.element(note.getByText("Buna wrote the steps. The post only listed the ingredients."))
+		.element(
+			note.getByText(
+				"Buna wrote the steps and estimated the amounts. The post only named the ingredients.",
+			),
+		)
 		.toBeVisible()
+	// The estimated amount says so; the ones the post gave read as they are.
+	await expect.element(row(screen, /^Butter, about 2 tbsp$/)).toBeVisible()
+	await expect.element(row(screen, /^Bread, 4 slices$/)).toBeVisible()
 	await note.getByRole("button", { name: "Close note" }).click()
 	await expect.element(note).not.toBeInTheDocument()
 	await expect
