@@ -13,7 +13,7 @@ export interface Place {
 	plusRoom: PlusTile["room"] | null
 	/** 0 for a room, 1 for a deep page under it (Read, a collection, a Settings section). */
 	depth: number
-	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, onboarding).
+	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, Edit recipe, onboarding).
 	 *  `bare`: public pages (sign-in, claim, join, a shared list, setup). */
 	layer: "frame" | "cover" | "bare"
 	/** The place's name, for the + sheet and the page title. */
@@ -49,6 +49,8 @@ export function placeOf(pathname: string): Place {
 		case "recipes":
 			if (third === "cook" || third === "done")
 				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Cook" }
+			if (third === "edit")
+				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Edit recipe" }
 			return { ...framed("library", 1, "recipe"), title: "Recipe" }
 		case "chat":
 			return framed("chat", 0)

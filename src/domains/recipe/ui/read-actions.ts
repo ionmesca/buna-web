@@ -111,5 +111,10 @@ export function useReadActions(input: {
 		restore: has("restore_recipe")
 			? () => void run("restore_recipe", { id: recipe.id })
 			: undefined,
+		// The ⋯ menu's Edit recipe (an archived recipe's menu has no such row).
+		edit:
+			has("edit_recipe") && recipe.archivedAt === undefined
+				? () => void run("edit_recipe", { recipeId: recipe.id })
+				: undefined,
 	}
 }

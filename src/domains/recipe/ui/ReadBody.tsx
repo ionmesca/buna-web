@@ -169,7 +169,11 @@ export function ReadBody(props: Props) {
 					context={menuContext(recipe, plan, props.filing)}
 					desktop={desktop}
 					trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
-					onOpen={{ share: actions.share, ...pickerOf(recipe, props.filing) }}
+					onOpen={{
+						share: actions.share,
+						...(actions.edit ? { edit: actions.edit } : {}),
+						...pickerOf(recipe, props.filing),
+					}}
 					onLeave={props.onClose ?? props.back?.go}
 				/>
 				{props.filing?.picker}

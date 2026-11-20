@@ -28,6 +28,7 @@ import { Route as LibraryCollectionsCollectionIdRouteImport } from "./routes/lib
 import { Route as RecipesRecipeIdIndexRouteImport } from "./routes/recipes.$recipeId.index"
 import { Route as RecipesRecipeIdCookRouteImport } from "./routes/recipes.$recipeId.cook"
 import { Route as RecipesRecipeIdDoneRouteImport } from "./routes/recipes.$recipeId.done"
+import { Route as RecipesRecipeIdEditRouteImport } from "./routes/recipes.$recipeId.edit"
 
 const IndexRoute = IndexRouteImport.update({
   id: "/",
@@ -125,6 +126,11 @@ const RecipesRecipeIdDoneRoute = RecipesRecipeIdDoneRouteImport.update({
   path: "/recipes/$recipeId/done",
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesRecipeIdEditRoute = RecipesRecipeIdEditRouteImport.update({
+  id: "/recipes/$recipeId/edit",
+  path: "/recipes/$recipeId/edit",
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
   "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
   "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId/edit": typeof RecipesRecipeIdEditRoute
   "/recipes/$recipeId/": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
   "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
   "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId/edit": typeof RecipesRecipeIdEditRoute
   "/recipes/$recipeId": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRoutesById {
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   "/library/collections/$collectionId": typeof LibraryCollectionsCollectionIdRoute
   "/recipes/$recipeId/cook": typeof RecipesRecipeIdCookRoute
   "/recipes/$recipeId/done": typeof RecipesRecipeIdDoneRoute
+  "/recipes/$recipeId/edit": typeof RecipesRecipeIdEditRoute
   "/recipes/$recipeId/": typeof RecipesRecipeIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | "/library/collections/$collectionId"
     | "/recipes/$recipeId/cook"
     | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId/edit"
     | "/recipes/$recipeId/"
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -232,6 +242,7 @@ export interface FileRouteTypes {
     | "/library/collections/$collectionId"
     | "/recipes/$recipeId/cook"
     | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId/edit"
     | "/recipes/$recipeId"
   id:
     | "__root__"
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | "/library/collections/$collectionId"
     | "/recipes/$recipeId/cook"
     | "/recipes/$recipeId/done"
+    | "/recipes/$recipeId/edit"
     | "/recipes/$recipeId/"
   fileRoutesById: FileRoutesById
 }
@@ -275,6 +287,7 @@ export interface RootRouteChildren {
   LibraryCollectionsCollectionIdRoute: typeof LibraryCollectionsCollectionIdRoute
   RecipesRecipeIdCookRoute: typeof RecipesRecipeIdCookRoute
   RecipesRecipeIdDoneRoute: typeof RecipesRecipeIdDoneRoute
+  RecipesRecipeIdEditRoute: typeof RecipesRecipeIdEditRoute
   RecipesRecipeIdIndexRoute: typeof RecipesRecipeIdIndexRoute
 }
 
@@ -413,6 +426,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof RecipesRecipeIdDoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/recipes/$recipeId/edit": {
+      id: "/recipes/$recipeId/edit"
+      path: "/recipes/$recipeId/edit"
+      fullPath: "/recipes/$recipeId/edit"
+      preLoaderRoute: typeof RecipesRecipeIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -435,6 +455,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryCollectionsCollectionIdRoute: LibraryCollectionsCollectionIdRoute,
   RecipesRecipeIdCookRoute: RecipesRecipeIdCookRoute,
   RecipesRecipeIdDoneRoute: RecipesRecipeIdDoneRoute,
+  RecipesRecipeIdEditRoute: RecipesRecipeIdEditRoute,
   RecipesRecipeIdIndexRoute: RecipesRecipeIdIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,16 +1,19 @@
 /**
- * Recipe: the Read page, its reads and actions, and the one recipe menu.
+ * Recipe: the Read page, its reads and actions, the one recipe menu, and the recipe editor.
  *
  * This file is the domain interface: other modules import only this file
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).
  * Owner: S6. Words: CONTEXT.md (Read page, Recipe, Plate, Units lens).
  */
+import { lazy } from "react"
 import {
 	addCookLog,
 	addMissingToList,
 	dismissImportNotice,
+	editRecipe,
 	openRecipe,
 	planRecipe,
+	updateRecipe,
 } from "./actions"
 
 /** Every recipe action, for the catalogue (src/app/catalog.ts). */
@@ -18,11 +21,16 @@ export const recipeActions = [
 	addCookLog,
 	addMissingToList,
 	dismissImportNotice,
+	editRecipe,
 	openRecipe,
 	planRecipe,
+	updateRecipe,
 ] as const
 
-export { type Recipe, recipeQuery, useRecipe } from "./data"
+/** The recipe editor (the /recipes/$recipeId/edit route); loads with the route, never up front. */
+export const RecipeEditor = lazy(() => import("./ui/EditScreen"))
+
+export { type Recipe, recipeQuery } from "./data"
 export { type RecipeMenuContext, recipeMenuItems } from "./menu"
 export { recipePath } from "./path"
 export type { MealState } from "./rules"

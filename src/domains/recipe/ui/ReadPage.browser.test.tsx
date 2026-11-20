@@ -219,6 +219,7 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 		"Add to collection",
 		"Mark as made",
 		"Share recipe",
+		"Edit recipe",
 		"Archive",
 	])
 	// Want to Try files it with the Library's action; Add to collection opens the Library's picker.
@@ -327,6 +328,7 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 		"In Want to Try",
 		"Add to collection",
 		"Share recipe",
+		"Edit recipe",
 		"Archive",
 	])
 	await page.getByRole("menuitem", { name: "Skip this meal" }).click()
@@ -436,7 +438,7 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		.elements()
 		.map((item) => item.textContent?.trim())
 		.filter(Boolean)
-	expect(labels).toEqual(["Add to plan", "Mark as made", "Share recipe", "Archive"])
+	expect(labels).toEqual(["Add to plan", "Mark as made", "Share recipe", "Edit recipe", "Archive"])
 	await drawer.getByRole("button", { name: "Archive" }).click()
 	await expect
 		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
@@ -479,7 +481,7 @@ test("a meal link whose meal isn't read yet offers nothing that would count the 
 	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Share recipe" })).toBeVisible()
-	expect(await menuRows()).toEqual(["Share recipe", "Archive"])
+	expect(await menuRows()).toEqual(["Share recipe", "Edit recipe", "Archive"])
 	expect(harness.screen.read().data.recipe).toMatchObject({ slotId: "slot_dinner", servings: 4 })
 })
 
@@ -535,4 +537,16 @@ test("an import's note archives the recipe the way the menu does: it asks first"
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["delete_recipe", { id: harness.recipes.soup }])
 	await expect.poll(() => went).toEqual(["back"])
+})
+
+test("an import's note and the menu's Edit recipe both open the editor over the recipe", async () => {
+	const screen = await open(harness.recipes.soup)
+	const note = screen.getByRole("region", { name: "Import note" })
+	await note.getByRole("button", { name: "Edit", exact: true }).click()
+	await expect
+		.poll(() => harness.calls.at(-1))
+		.toEqual(["navigate", `/recipes/${harness.recipes.soup}/edit`])
+	await screen.getByRole("button", { name: "Recipe actions" }).click()
+	await page.getByRole("menuitem", { name: "Edit recipe" }).click()
+	expect(harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
 })
