@@ -20,6 +20,7 @@ describe("placeOf", () => {
 		["/settings/household", "settings", null, 1, "frame"],
 		["/recipes/r1/cook", null, null, 2, "cover"],
 		["/recipes/r1/done", null, null, 2, "cover"],
+		["/recipes/r1/edit", null, null, 2, "cover"],
 		["/onboarding/welcome", null, null, 0, "cover"],
 		["/shopping/abc123", null, null, 0, "bare"],
 		["/sign-in", null, null, 0, "bare"],

@@ -1,5 +1,6 @@
-// The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` is the MCP
-// tool of that name (Mark as made, off the plan). `dismiss_import_notice` closes an import's note. Both writes are acknowledged like native's toasts
+// The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` and
+// `update_recipe` are the MCP tools of those names (Mark as made off the plan; the editor's Save).
+// `dismiss_import_notice` closes an import's note; `edit_recipe` opens the editor. Both writes are acknowledged like native's toasts
 // ("Marked as made", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
 // ingredients to the list, open a recipe, open Plan's add-meal sheet with it. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
@@ -8,8 +9,10 @@ import {
 	addCookLogInput,
 	addMissingToListInput,
 	dismissImportNoticeInput,
+	editRecipeInput,
 	openRecipeInput,
 	planRecipeInput,
+	updateRecipeInput,
 } from "./inputs"
 import { recipeOnScreen } from "./screen"
 
@@ -59,6 +62,33 @@ export const dismissImportNotice = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	load: () => import("./handlers/dismiss-import-notice"),
+})
+
+export const editRecipe = defineAction({
+	name: "edit_recipe",
+	title: "Edit recipe",
+	description: "Use when the person wants to edit a recipe.",
+	phase: "review",
+	input: editRecipeInput,
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	load: async () => ({ default: (await import("./handlers/navigate")).editRecipe }),
+})
+
+// The editor's Save. Reversible on the backend, so it is acknowledged with Undo.
+export const updateRecipe = defineAction({
+	name: "update_recipe",
+	title: "Save recipe",
+	description: "Use when the person saves the recipe editor.",
+	phase: "review",
+	input: updateRecipeInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "undo",
+	idempotent: "none",
+	load: () => import("./handlers/update-recipe"),
 })
 
 export const openRecipe = defineAction({

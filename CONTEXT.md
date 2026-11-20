@@ -111,6 +111,11 @@ _Avoid_: card
 The recipe page a person reads.
 _Avoid_: detail page, recipe view, RecipeDetail (legacy code name)
 
+**Recipe editor**:
+Where a person changes a recipe by hand: its title, serves, ingredients, steps and tips. Opened
+from the Read page's menu (Edit recipe) and the import note's Edit.
+_Avoid_: edit form, edit mode
+
 **Cook mode**:
 The step-by-step view used while cooking.
 _Avoid_: cooking view, guided mode

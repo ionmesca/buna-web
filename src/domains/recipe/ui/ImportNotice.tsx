@@ -2,7 +2,7 @@
 // what Buna did beyond reading the source, with Archive a tap away (owner ruling 2026-11-11). The
 // recipe reads as a normal, complete import; this is the only sign, and closing it is for good.
 // Advisory weight: a quiet muted card, the attention glyph in warning ink, ordinary-ink actions
-// (nothing here commits, so no green). Edit waits for a web recipe editor, as the ⋯ menu's row does.
+// (nothing here commits, so no green). Edit opens the recipe editor, as the ⋯ menu's row does.
 import { useState } from "react"
 import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
@@ -23,13 +23,17 @@ const PRESS =
 
 export interface ImportNoticeCardProps {
 	notice: Kind
+	/** Opens the recipe editor; absent hides the action (an archived recipe, no editor). */
+	onEdit?: () => void
 	/** Opens the archive confirm; absent hides the action (an archived recipe, no archive action). */
 	onArchive?: () => void
 	onDismiss: () => void
 }
 
 /** The card itself, drawn from props (stories and tests render it bare). */
-export function ImportNoticeCard({ notice, onArchive, onDismiss }: ImportNoticeCardProps) {
+const ACTION = `${PRESS} -mx-xs rounded-chip px-xs py-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:min-h-(--touch-target)`
+
+export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: ImportNoticeCardProps) {
 	return (
 		<section
 			aria-label="Import note"
@@ -50,15 +54,18 @@ export function ImportNoticeCard({ notice, onArchive, onDismiss }: ImportNoticeC
 					<Icon name="close" size="xs" />
 				</button>
 			</div>
-			{onArchive ? (
+			{onEdit || onArchive ? (
 				<div className="flex gap-lg pb-xs pl-[calc(var(--icon-sm)+var(--spacing-sm))]">
-					<button
-						type="button"
-						onClick={onArchive}
-						className={`${PRESS} -mx-xs rounded-chip px-xs py-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:min-h-(--touch-target)`}
-					>
-						Archive
-					</button>
+					{onEdit ? (
+						<button type="button" onClick={onEdit} className={ACTION}>
+							Edit
+						</button>
+					) : null}
+					{onArchive ? (
+						<button type="button" onClick={onArchive} className={ACTION}>
+							Archive
+						</button>
+					) : null}
 				</div>
 			) : null}
 		</section>
@@ -73,11 +80,14 @@ export interface ImportNoticeProps {
 	onLeave?: () => void
 }
 
-/** The Read page's note, wired: close runs `dismiss_import_notice`, Archive asks, then archives. */
+/** The Read page's note, wired: Edit opens the editor, close runs `dismiss_import_notice`, Archive
+ *  asks, then archives. */
 export function ImportNotice({ recipeId, notice, archived, onLeave }: ImportNoticeProps) {
 	const runner = useRunner()
 	const [asking, setAsking] = useState(false)
-	const canArchive = !archived && runner.registry.get("delete_recipe") !== undefined
+	const has = (name: string) => !archived && runner.registry.get(name) !== undefined
+	const canArchive = has("delete_recipe")
+	const edit = () => void runner.run("edit_recipe", { recipeId }, { source: "pointer" })
 	const archive = async () => {
 		const result = await runner.run("delete_recipe", { id: recipeId }, { source: "pointer" })
 		if (result.ok) onLeave?.()
@@ -86,6 +96,7 @@ export function ImportNotice({ recipeId, notice, archived, onLeave }: ImportNoti
 		<>
 			<ImportNoticeCard
 				notice={notice}
+				onEdit={has("edit_recipe") ? edit : undefined}
 				onArchive={canArchive ? () => setAsking(true) : undefined}
 				onDismiss={() =>
 					void runner.run("dismiss_import_notice", { recipeId }, { source: "pointer" })

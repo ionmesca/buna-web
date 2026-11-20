@@ -1,0 +1,161 @@
+// The recipe editor in real Chromium over the fake backend (native RecipeEditView): it opens on what
+// the Read page shows, Save sends only the edit and keeps everything else as stored, Undo puts the
+// recipe back, and leaving with edits asks first.
+import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRouter,
+	RouterProvider,
+} from "@tanstack/react-router"
+import { beforeEach, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { type Ack, ActionsProvider, createRegistry, createRunner, undoRun } from "@/actions"
+import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
+import { createFakeBackend, fakeHandlers } from "@/backend/fake"
+import { observeConnection } from "@/backend/query"
+import { createScreenContext, ScreenContextProvider } from "@/context"
+import { seedHousehold } from "../../../../fixtures/household"
+import { seedRecipes } from "../../../../fixtures/household/recipe"
+import { recipeActions } from "../index"
+import { RecipeEditor } from "./EditScreen"
+
+const NOW = new Date(2026, 9, 4, 18, 0).getTime()
+
+function editHarness() {
+	const fake = createFakeBackend({ now: () => NOW, handlers: fakeHandlers })
+	const recipes = seedRecipes(fake.db, seedHousehold(fake.db), NOW)
+	const acks: Ack[] = []
+	const closed: string[] = []
+	const screen = createScreenContext()
+	const runner = createRunner({
+		registry: createRegistry([...recipeActions, undoRun]),
+		client: fake.client,
+		screen,
+		acks: { show: (ack) => acks.push(ack) },
+	})
+	const runtime = {
+		mode: "fake",
+		client: fake.client,
+		auth: {} as BackendRuntime["auth"],
+		chat: {} as BackendRuntime["chat"],
+		clock: realClock,
+		connection: observeConnection(fake.client, { clock: realClock }),
+		appOrigins: [],
+	} satisfies BackendRuntime
+	const open = async (recipeId: string) => {
+		const root = createRootRoute({
+			component: () => <RecipeEditor recipeId={recipeId} onClose={() => closed.push("closed")} />,
+		})
+		const router = createRouter({
+			routeTree: root,
+			history: createMemoryHistory({ initialEntries: ["/"] }),
+		})
+		return await render(
+			<BackendProvider runtime={runtime}>
+				<ScreenContextProvider store={screen}>
+					<ActionsProvider runner={runner}>
+						<RouterProvider router={router} />
+					</ActionsProvider>
+				</ScreenContextProvider>
+			</BackendProvider>,
+		)
+	}
+	return { fake, recipes, acks, closed, open, runner }
+}
+
+let harness: ReturnType<typeof editHarness>
+
+beforeEach(async () => {
+	await page.viewport(390, 844)
+	harness = editHarness()
+})
+
+test("Save sends only what changed, keeps the rest as stored, and Undo puts it back", async () => {
+	const screen = await harness.open(harness.recipes.soup)
+	const before = structuredClone(harness.fake.db.get(harness.recipes.soup))
+	await expect.element(screen.getByLabelText("Title")).toHaveValue("Tomato soup with toast")
+	await expect.element(screen.getByLabelText("Ingredient 2 amount")).toHaveValue("2 tbsp")
+	const save = screen.getByRole("button", { name: "Save" })
+	await expect.element(save).toBeDisabled()
+
+	await screen.getByLabelText("Ingredient 2 amount").fill("3 tbsp")
+	await screen.getByLabelText("Step 1", { exact: true }).fill("Roast the tomatoes at 200°C.")
+	await save.click()
+
+	await expect.poll(() => harness.closed).toEqual(["closed"])
+	const after = harness.fake.db.get(harness.recipes.soup)
+	const ingredients = after?.ingredients as Array<Record<string, unknown>>
+	expect(ingredients[1]).toEqual({
+		raw: "2 tbsp butter",
+		name: "butter",
+		amount: 3,
+		unit: "tbsp",
+		category: "dairy",
+	})
+	expect(ingredients[0]).toEqual((before?.ingredients as unknown[] | undefined)?.[0])
+	// The step keeps its timer; only the text changed.
+	expect(after?.steps).toEqual([
+		{ text: "Roast the tomatoes at 200°C.", timerMinutes: 25 },
+		{ text: "Blend with the butter and season. Toast the bread to serve alongside." },
+	])
+	expect(after?.title).toBe("Tomato soup with toast")
+	const ack = harness.acks.find((a) => a.kind === "success")
+	expect(ack?.message).toBe("Recipe saved")
+	expect(ack?.undo).toBeDefined()
+
+	if (ack?.undo) await harness.runner.run(ack.undo.name, ack.undo.input, { source: "pointer" })
+	expect(harness.fake.db.get(harness.recipes.soup)?.ingredients).toEqual(before?.ingredients)
+	expect(harness.fake.db.get(harness.recipes.soup)?.steps).toEqual(before?.steps)
+})
+
+test("Cancel with edits asks first, and keeps editing on Cancel; untouched, it just closes", async () => {
+	const screen = await harness.open(harness.recipes.stew)
+	await expect.element(screen.getByLabelText("Title")).toHaveValue("Lemony chickpea stew")
+	await screen.getByRole("button", { name: "Cancel" }).click()
+	expect(harness.closed).toEqual(["closed"])
+
+	await screen.getByLabelText("Title").fill("Chickpea stew")
+	await screen.getByRole("button", { name: "Cancel" }).click()
+	const ask = page.getByRole("alertdialog", { name: "Discard changes?" })
+	await expect.element(ask).toBeVisible()
+	await ask.getByRole("button", { name: "Cancel" }).click()
+	await expect.element(ask).not.toBeInTheDocument()
+	await expect.element(screen.getByLabelText("Title")).toHaveValue("Chickpea stew")
+
+	await screen.getByRole("button", { name: "Cancel" }).click()
+	await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click()
+	expect(harness.closed).toEqual(["closed", "closed"])
+	expect(harness.fake.db.get(harness.recipes.stew)?.title).toBe("Lemony chickpea stew")
+})
+
+test("Escape is Cancel: with edits it asks, and Escape again keeps editing", async () => {
+	const screen = await harness.open(harness.recipes.stew)
+	const title = screen.getByLabelText("Title")
+	await title.fill("Chickpea stew")
+	await userEvent.keyboard("{Escape}")
+	const ask = page.getByRole("alertdialog", { name: "Discard changes?" })
+	await expect.element(ask).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(ask).not.toBeInTheDocument()
+	await expect.element(title).toHaveValue("Chickpea stew")
+	expect(harness.closed).toEqual([])
+})
+
+test("a draft without a title cannot be saved, and says why", async () => {
+	const screen = await harness.open(harness.recipes.stew)
+	await screen.getByLabelText("Title").fill(" ")
+	await expect.element(screen.getByRole("status")).toHaveTextContent("Give the recipe a title")
+	await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+})
+
+test("an archived recipe, or one the household doesn't have, offers a way back instead", async () => {
+	const archived = await harness.open(harness.recipes.risotto)
+	await expect.element(archived.getByText("This recipe is archived")).toBeVisible()
+	await archived.unmount()
+	const missing = await harness.open("recipes_404")
+	await expect.element(missing.getByText("This recipe isn't here")).toBeVisible()
+	await missing.getByRole("button", { name: "Back to recipe" }).click()
+	expect(harness.closed).toEqual(["closed"])
+})

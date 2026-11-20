@@ -17,9 +17,9 @@
   line. Archive asks "Archive this recipe?" in the ⋯ menu's words, runs `delete_recipe`, and
   leaves the page, as the menu's row does. A closed note, or a kind this app does not know, draws
   nothing.
-- Departure from native: no Edit. The web has no recipe editor yet, and a row or button that opens
-  nothing is never drawn (the ⋯ menu leaves out Edit recipe for the same reason). Edit joins the
-  card when the editor lands.
+- Edit (added 2026-11-20): the card now has native's Edit before Archive, opening the recipe editor
+  (docs/decisions/2026-11-20-recipe-editor.md). Until then it was left out, because the web had no
+  editor and a button that opens nothing is never drawn.
 - Contract: `recipes.js:dismissImportNotice` was added to `inputs/function-spec.json` from the
   backend source (args `{ id }` plus the household auth args, returns `{ success: true, id }`)
   without a full `inputs:refresh`, which needs the maintainer's local backend. The next full

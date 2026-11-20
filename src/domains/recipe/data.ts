@@ -2,6 +2,7 @@
 // the pantry its "still need" count matches against. Each is a live query through the backend door.
 import { api, type Id, type Loadable, querySpec, useBackendQuery } from "@/backend"
 import { type Recipe, recipeSchema } from "@/backend/schemas/recipe"
+import { type RecipeEditSource, recipeEditSchema } from "@/backend/schemas/recipe-edit"
 import {
 	type CookLogEvent,
 	cookLogsSchema,
@@ -10,7 +11,7 @@ import {
 } from "@/backend/schemas/recipe-household"
 import { historyEntries, recipeKey } from "./rules"
 
-export type { CookLogEvent, PantryEntry, Recipe }
+export type { CookLogEvent, PantryEntry, Recipe, RecipeEditSource }
 
 /** The query a Read page shows, for prewarming from a row before the route opens. */
 export function recipeQuery(param: string) {
@@ -25,6 +26,20 @@ export function recipeQuery(param: string) {
 /** The recipe a route names (an id or a slug); null when this household has no such recipe. */
 export function useRecipe(param: string): Loadable<Recipe | null> {
 	return useBackendQuery(recipeQuery(param))
+}
+
+/** The recipe as the editor opens it: the same row, kept in the shape the update takes back. */
+export function useRecipeEditSource(param: string): Loadable<RecipeEditSource | null> {
+	const key = recipeKey(param)
+	return useBackendQuery(
+		"id" in key
+			? querySpec(
+					api.recipes.getById,
+					{ id: key.id as Id<"recipes">, includeDeleted: true },
+					(raw) => recipeEditSchema.parse(raw),
+				)
+			: querySpec(api.recipes.getBySlug, { slug: key.slug }, (raw) => recipeEditSchema.parse(raw)),
+	)
 }
 
 /** The recipe's history rows, newest first: feedback, and Library cooks with a note or a feeling. */
