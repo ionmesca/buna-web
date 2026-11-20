@@ -117,6 +117,18 @@ describe("labels", () => {
 		expect(stepChips(r, 0, "original", 1)[0]).toMatchObject({ name: "Eggs", amount: "2" })
 	})
 
+	test("an amount Buna estimated for an import says about, and scales like any other", () => {
+		const r = cookRecipeSchema.parse({
+			_id: "r",
+			ingredients: [
+				{ name: "butter", amount: 6, unit: "tbsp", amountEstimated: true },
+				{ name: "bread", amount: 1, unit: "loaf" },
+			],
+			steps: [{ text: "Butter the bread.", ingredientIndices: [0, 1] }],
+		})
+		expect(stepChips(r, 0, "original", 2).map((c) => c.amount)).toEqual(["about 12 tbsp", "2 loaf"])
+	})
+
 	test("the aisle picks the glyph, case-blind, with a packet for anything else", () => {
 		expect(categoryIcon("Produce")).toBe("produce")
 		expect(categoryIcon(undefined)).toBe("packaged")

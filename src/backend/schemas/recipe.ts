@@ -45,6 +45,7 @@ const ingredient = z
 		unitSystem: str,
 		amountCanonical: num,
 		unitCanonical: str,
+		amountEstimated: opt(z.boolean()),
 	})
 	.catch({})
 
@@ -111,7 +112,12 @@ const record = z.looseObject({
 })
 
 const READINESS: readonly ImportReadiness[] = ["extracted", "needs_review", "cook_ready"]
-const NOTICES: readonly ImportNotice[] = ["steps_written", "method_missing", "amounts_estimated"]
+const NOTICES: readonly ImportNotice[] = [
+	"steps_written",
+	"method_missing",
+	"amounts_estimated",
+	"steps_and_amounts_written",
+]
 const SKILLS = { easy: "Easy", medium: "Medium", hard: "Hard" } as const
 const CONFIDENCE = ["high", "medium", "low", "none"] as const
 

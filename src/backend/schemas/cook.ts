@@ -45,6 +45,7 @@ const ingredientSchema = z.looseObject({
 	notes: z.string().optional(),
 	category: z.string().optional(),
 	imageUrl: z.string().optional(),
+	amountEstimated: z.boolean().optional().catch(undefined),
 })
 
 const implicitUseSchema = z.looseObject({

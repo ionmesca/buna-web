@@ -53,7 +53,9 @@ export const categoryIcon = (category: string | undefined): IconName =>
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	if (ing.amount === undefined) return undefined
 	const amount = { value: ing.amount, unit: ing.unit, name: ing.name }
-	return formatAmount(amount, { lens, scale }) || undefined
+	const text = formatAmount(amount, { lens, scale }) || undefined
+	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
+	return text && ing.amountEstimated ? `about ${text}` : text
 }
 
 type Preparation = NonNullable<CookRecipe["preparation"]>

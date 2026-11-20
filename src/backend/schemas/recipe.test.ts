@@ -122,7 +122,23 @@ test("an import's notice shows while open, and not once closed or of an unknown 
 		importNotice: { kind: "steps_written", dismissedAt: 5 },
 	})
 	expect(closed?.importNotice).toBeUndefined()
+	const both = recipeSchema.parse({ _id: "r", importNotice: { kind: "steps_and_amounts_written" } })
+	expect(both?.importNotice).toBe("steps_and_amounts_written")
 	const unknown = recipeSchema.parse({ _id: "r", importNotice: { kind: "wrote_a_poem" } })
 	expect(unknown?.importNotice).toBeUndefined()
 	expect(unknown?.title).toBe("Recipe")
+})
+
+test("an amount Buna estimated keeps its mark, and an odd mark is dropped, not the row", () => {
+	const recipe = recipeSchema.parse({
+		_id: "r",
+		ingredients: [
+			{ raw: "6 tbsp butter", name: "butter", amount: 6, unit: "tbsp", amountEstimated: true },
+			{ raw: "1 loaf bread", name: "bread", amount: 1, amountEstimated: "yes" },
+		],
+	})
+	expect(recipe?.ingredients.map((i) => [i.label, i.amountEstimated])).toEqual([
+		["Butter", true],
+		["Bread", undefined],
+	])
 })

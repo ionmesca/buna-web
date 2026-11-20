@@ -96,6 +96,11 @@ The one note an import leaves on the recipe it saved, saying what Buna did beyon
 source (wrote the steps, found no method, estimated the amounts). Closed for good once read.
 _Avoid_: warning, banner, readiness
 
+**Estimated amount**:
+An ingredient amount Buna filled in for an import because the source did not say it. Reads
+"about 6 tbsp"; editing the line makes it the cook's own.
+_Avoid_: guess, approximate, AI amount
+
 ## Recipe and cooking
 
 **Recipe**:
