@@ -67,7 +67,7 @@ export const dismissImportNotice = defineAction({
 export const editRecipe = defineAction({
 	name: "edit_recipe",
 	title: "Edit recipe",
-	description: "Use when the person wants to change a recipe by hand. Opens its editor.",
+	description: "Use when the person wants to edit a recipe.",
 	phase: "review",
 	input: editRecipeInput,
 	effect: "navigate",
@@ -80,9 +80,8 @@ export const editRecipe = defineAction({
 // The editor's Save. Reversible on the backend, so it is acknowledged with Undo.
 export const updateRecipe = defineAction({
 	name: "update_recipe",
-	title: "Save recipe changes",
-	description:
-		"Use when the person saves edits to a recipe. A sent list replaces the stored one whole.",
+	title: "Save recipe",
+	description: "Use when the person saves the recipe editor.",
 	phase: "review",
 	input: updateRecipeInput,
 	effect: "write",

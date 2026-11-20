@@ -19,7 +19,7 @@ import { createScreenContext, ScreenContextProvider } from "@/context"
 import { seedHousehold } from "../../../../fixtures/household"
 import { seedRecipes } from "../../../../fixtures/household/recipe"
 import { recipeActions } from "../index"
-import EditScreen from "./EditScreen"
+import { RecipeEditor } from "./EditScreen"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
 
@@ -46,7 +46,7 @@ function editHarness() {
 	} satisfies BackendRuntime
 	const open = async (recipeId: string) => {
 		const root = createRootRoute({
-			component: () => <EditScreen recipeId={recipeId} onClose={() => closed.push("closed")} />,
+			component: () => <RecipeEditor recipeId={recipeId} onClose={() => closed.push("closed")} />,
 		})
 		const router = createRouter({
 			routeTree: root,

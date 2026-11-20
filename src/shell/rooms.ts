@@ -47,10 +47,14 @@ export function placeOf(pathname: string): Place {
 		case "library":
 			return framed("library", second ? 1 : 0, "library")
 		case "recipes":
-			if (third === "cook" || third === "done")
-				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Cook" }
-			if (third === "edit")
-				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Edit recipe" }
+			if (third === "cook" || third === "done" || third === "edit")
+				return {
+					room: null,
+					plusRoom: null,
+					depth: 2,
+					layer: "cover",
+					title: third === "edit" ? "Edit recipe" : "Cook",
+				}
 			return { ...framed("library", 1, "recipe"), title: "Recipe" }
 		case "chat":
 			return framed("chat", 0)

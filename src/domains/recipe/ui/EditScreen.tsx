@@ -150,7 +150,7 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 	)
 }
 
-export default function EditScreen({ recipeId, onClose }: EditScreenProps) {
+export function RecipeEditor({ recipeId, onClose }: EditScreenProps) {
 	const loaded = useRecipeEditSource(recipeId)
 	if (loaded.status === "ready" && loaded.data && !loaded.data.archived)
 		return <Editor source={loaded.data} onClose={onClose} />

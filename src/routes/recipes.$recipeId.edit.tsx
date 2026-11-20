@@ -1,5 +1,4 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { RecipeEditor, recipePath } from "@/domains/recipe"
 
 // /recipes/$recipeId/edit: the recipe editor, a cover over the recipe (native's Edit recipe). It
@@ -16,9 +15,5 @@ function EditRoute() {
 		if (router.history.canGoBack()) router.history.back()
 		else void router.navigate({ href: recipePath(recipeId), replace: true })
 	}
-	return (
-		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<RecipeEditor recipeId={recipeId} onClose={close} />
-		</Suspense>
-	)
+	return <RecipeEditor recipeId={recipeId} onClose={close} />
 }

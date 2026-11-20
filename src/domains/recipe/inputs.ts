@@ -40,13 +40,10 @@ export const openRecipeInput = z
 	})
 	.strict()
 
+/** `plan_recipe` and `edit_recipe`: the recipe they act on, the one on screen by default. */
 export const planRecipeInput = z
 	.object({
-		recipeId: z
-			.string()
-			.min(1)
-			.optional()
-			.describe("The recipe to put on the plan. Defaults to the one on screen."),
+		recipeId: z.string().min(1).optional().describe("The recipe. Defaults to the one on screen."),
 	})
 	.strict()
 
@@ -56,27 +53,23 @@ export const dismissImportNoticeInput = z
 	})
 	.strict()
 
-export const editRecipeInput = z
-	.object({
-		recipeId: z.string().min(1).optional().describe("Defaults to the recipe on screen."),
-	})
-	.strict()
+export const editRecipeInput = planRecipeInput
 
 // `update_recipe`'s fields the editor changes. A sent array replaces the stored one whole, so each
 // row is the stored one with only the person's edit applied (draft.ts builds them).
 export const updateRecipeInput = z
 	.object({
 		id: z.string().min(1).describe("The recipe."),
-		title: z.string().min(1).optional().describe("New title."),
-		servings: z.number().min(1).max(100).optional().describe("How many it serves."),
+		title: z.string().min(1).optional().describe("Title."),
+		servings: z.number().min(1).max(100).optional().describe("Serves."),
 		ingredients: z
 			.array(z.looseObject({ raw: z.string() }))
 			.optional()
-			.describe("Every ingredient as stored, edits applied."),
+			.describe("All rows."),
 		steps: z
 			.array(z.looseObject({ text: z.string().min(1) }))
 			.optional()
-			.describe("Every step as stored, edits applied."),
-		tips: z.array(z.string()).optional().describe("Every tip."),
+			.describe("All rows."),
+		tips: z.array(z.string()).optional().describe("All rows."),
 	})
 	.strict()

@@ -29,3 +29,6 @@
 - Consequence: the Read page's menu now offers Edit recipe on a live recipe (in the plan context
   too), before Archive. The import note shows Edit, Archive. Editing a certified import's
   ingredients or steps drops its certification on the backend, as it does from native and MCP.
+- First load: the editor ships with its route; only its two actions' metadata and the route's
+  entry are up front (about 0.3 KB gzip). That leaves the first load about 0.1 KB under its
+  220 KB budget on the production build, so the next first-load addition needs a saving elsewhere.
