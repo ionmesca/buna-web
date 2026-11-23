@@ -25,13 +25,15 @@ type ServerMessage = {
 const SETTLED = new Set(["saved", "review"])
 
 export async function holdImportsAtReview(page: Page) {
+	// The jobs this page created, and the last row the list showed for each (null until it does).
+	// Kept for the whole page, not one connection: a page.goto opens a new socket, and by then the
+	// job has saved itself and the backend's list no longer has it.
+	const held = new Map<string, Row | null>()
 	await page.routeWebSocket(`${LANES.seeded.cloud.replace("http", "ws")}/**`, (socket) => {
 		const server = socket.connectToServer()
 		const listQueries = new Set<number>()
 		const jobQueries = new Set<number>()
 		const createRequests = new Set<number>()
-		// The jobs this page created, and the last row the list showed for each (null until it does).
-		const held = new Map<string, Row | null>()
 
 		socket.onMessage((raw) => {
 			const message = JSON.parse(String(raw)) as ClientMessage
