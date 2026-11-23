@@ -27,21 +27,20 @@ async function refreshReturnedSession(authClient: BetterAuthClient, signal: Abor
 	return atom.get()
 }
 
-/** Exchange the one-time token auth.ts took off the URL for a session, within the deadline. */
+/**
+ * Exchange the one-time token auth.ts took off the URL for a session. auth.ts aborts `controller`
+ * at the deadline, timed from the page's start rather than from when this module loaded.
+ */
 export async function restoreSocialReturn(
 	authClient: BetterAuthClient,
 	session: SessionStore,
 	controller: AbortController,
 	token: string,
-	deadlineMs: number,
 ) {
 	const { signal } = controller
-	let timer: ReturnType<typeof setTimeout> | undefined
 	const deadline = new Promise<never>((_, reject) => {
-		timer = setTimeout(() => {
-			controller.abort()
-			reject(signal.reason)
-		}, deadlineMs)
+		if (signal.aborted) reject(signal.reason)
+		else signal.addEventListener("abort", () => reject(signal.reason), { once: true })
 	})
 	const restore = async () => {
 		const verified = await authClient.$fetch<{ session?: { token?: string } }>(
@@ -77,7 +76,5 @@ export async function restoreSocialReturn(
 		if (atom)
 			atom.set({ ...atom.get(), data: null, error: null, isPending: false, isRefetching: false })
 		session.setSocialReturn("failed")
-	} finally {
-		clearTimeout(timer)
 	}
 }

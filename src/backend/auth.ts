@@ -101,12 +101,12 @@ export function createBetterAuth(
 	else {
 		session.setSocialReturn("verifying")
 		const returned = controller
+		const deadline = setTimeout(() => returned.abort(), SOCIAL_RETURN_TIMEOUT_MS)
 		void import("./auth-return")
-			.then(({ restoreSocialReturn }) =>
-				restoreSocialReturn(authClient, session, returned, token, SOCIAL_RETURN_TIMEOUT_MS),
-			)
+			.then(({ restoreSocialReturn }) => restoreSocialReturn(authClient, session, returned, token))
 			.catch(() => session.setSocialReturn("failed"))
 			.finally(() => {
+				clearTimeout(deadline)
 				controller = undefined
 			})
 	}
