@@ -21,6 +21,5 @@
   1.0 KB gzip to the `framework` chunk, mostly `@better-fetch/fetch`. To pay for it and for the new
   ways in, every sign-in call (`auth-sign-in.ts`), the return from Google or Apple
   (`auth-return.ts`) and the stored-session handover load on first use, and the sign-in page's
-  options read moved out of `data.ts`. That left 219.99 KB of the 220 KB budget, so the first
-  load's app code now builds as one chunk (`vite.config.ts`, the `app` group; see
-  `2026-10-04-int-bundle.md`, "One first-load chunk"): **211.5 KB**, 8.5 KB of headroom.
+  options read moved out of `data.ts`. On top of main's first-load work (`2026-10-04-int-bundle.md`,
+  "One first-load chunk and zod/mini"), the first load with all of this is **197.3 KB** of 220.
