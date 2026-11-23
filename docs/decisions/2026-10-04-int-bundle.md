@@ -129,3 +129,18 @@
 - Existing token merge tests plus variant, arbitrary-value, important and conditional-input cases
   pin the behavior. Generated drift checks keep the tables synchronized with the token inputs;
   `check-dist` rejects `cn` config/compiler code in any shipped chunk.
+
+## One first-load chunk (claude/web-sign-in)
+
+- First load: **220.0 KB → 211.5 KB** gzip, an **8.5 KB** saving, with the budget kept at 220 KB.
+- Rolldown gave each module that the first load shares with a lazy room a chunk of its own: about
+  30 first-load chunks under 1 KB (session rules, library reads, chat status, backend schemas and
+  the like). Each was compressed alone and carried its own import and export lists. A `codeSplitting`
+  group with the built-in `$initial` tag now puts every module the entry imports statically, other
+  than `framework`'s, in the entry chunk. The build emits 204 chunks instead of 236.
+- Nothing moves into the first load: `$initial` holds only what the entry already reached
+  statically, and `includeDependenciesRecursively: false` keeps the group from following those
+  modules into lazy rooms. Those modules import only each other and `framework`, so execution order
+  is as before. Lazy rooms import the shared code from the entry chunk, which is always loaded.
+- `check-dist` holds the lazy-room rule as before, so a room's screens or handlers that leak into the
+  first load still fail it.

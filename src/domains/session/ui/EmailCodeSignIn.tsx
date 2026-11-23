@@ -33,10 +33,15 @@ function useWaited(since: number | null): boolean {
 }
 
 /** The two steps' state: the email, the code, their errors, and the runs that send and check. */
-function useCodeForm(disabled: boolean) {
+function useCodeForm(disabled: boolean, onStepChange?: (step: CodeStep) => void) {
 	const send = useRunAction("send_sign_in_code")
 	const verify = useRunAction("sign_in_with_code")
-	const [step, setStep] = useState<CodeStep>("email")
+	const [step, setOwnStep] = useState<CodeStep>("email")
+	// The screen hears of a new step in the same update, so it never draws both steps' surroundings.
+	const setStep = (to: CodeStep) => {
+		setOwnStep(to)
+		onStepChange?.(to)
+	}
 	const [email, setEmail] = useState("")
 	const [code, setCode] = useState("")
 	const [error, setError] = useState<string>()
@@ -201,8 +206,7 @@ export function EmailCodeSignIn({
 	onStepChange?(step: CodeStep): void
 	onPendingChange?(pending: boolean): void
 }) {
-	const f = useCodeForm(disabled)
-	useEffect(() => onStepChange?.(f.step), [f.step, onStepChange])
+	const f = useCodeForm(disabled, onStepChange)
 	useEffect(() => onPendingChange?.(f.busy), [f.busy, onPendingChange])
 	return (
 		<form ref={f.form} noValidate onSubmit={f.submit} className="flex flex-col gap-md">

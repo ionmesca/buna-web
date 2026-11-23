@@ -366,7 +366,9 @@ describe("hosted email code sign-in", () => {
 		await field(screen, "Email").fill("ana@example.com")
 		await screen.getByRole("button", { name: "Email me a code" }).click()
 		await expect.element(screen.getByText(/We sent a code to/)).toBeVisible()
-		expect(screen.container.textContent).not.toContain("Continue with Google")
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Google" }))
+			.not.toBeInTheDocument()
 		await expect.element(field(screen, "Code")).toHaveFocus()
 		await expect.element(screen.getByRole("button", { name: "Send a new code" })).toBeDisabled()
 		await expectNoAxeViolations(screen.container)
@@ -403,7 +405,7 @@ describe("hosted email code sign-in", () => {
 		try {
 			const { screen } = await show(hostedAccounts(), (go) => <SignInScreen go={go} />)
 			const apple = screen.getByRole("button", { name: "Continue with Apple", exact: true })
-			await expect.element(apple).toHaveTextContent("Last used")
+			await expect.element(apple).toMatchTextContent("Last used")
 			await expect.element(apple).toHaveAccessibleDescription("You signed in this way last time.")
 		} finally {
 			window.localStorage.removeItem("buna.lastSignInMethod")
