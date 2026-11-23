@@ -105,15 +105,3 @@ export function runtimeConfig(): BunaConfig {
 		},
 	})
 }
-
-/**
- * Where the browser reaches Better Auth: this page's origin when the config says `auth:
- * "same-origin"` (`window.BUNA_CONFIG.auth`, else the build's `VITE_BUNA_AUTH`) (its `/api/auth` passes requests to the Convex site, docs/auth/same-origin.md),
- * otherwise the Convex site itself.
- */
-export function authBaseUrl(convexSiteUrl: string): string {
-	const config = runtimeConfig()
-	if (config.status === "ready" && config.auth === "same-origin" && typeof window !== "undefined")
-		return window.location.origin
-	return convexSiteUrl
-}

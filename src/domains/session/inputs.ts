@@ -42,13 +42,13 @@ export const signInWithCodeInput = z
 		code: z
 			.string()
 			.regex(/^\d{6}$/)
-			.describe("The six-digit code from the sign-in email."),
+			.describe("The emailed six-digit code."),
 	})
 	.strict()
 
 export const signInGoogleOneTapInput = z
 	.object({
-		idToken: z.string().min(1).max(4096).describe("The ID token Google One Tap handed the page."),
+		idToken: z.string().min(1).max(4096).describe("Google's One Tap ID token."),
 	})
 	.strict()
 

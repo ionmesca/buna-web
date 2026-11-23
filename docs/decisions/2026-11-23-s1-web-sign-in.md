@@ -17,3 +17,9 @@
 - Consequence: the password form no longer leads the hosted page. The browser tests in
   `src/domains/session/ui/session.browser.test.tsx` cover the new order, the code steps, a wrong
   code, "Last used" and a deployment that offers fewer ways in.
+- First load: the client side of the auth upgrade (`better-auth` 1.7, component 0.13) adds about
+  1.0 KB gzip to the `framework` chunk, mostly `@better-fetch/fetch`. To pay for it and for the new
+  ways in, every sign-in call (`auth-sign-in.ts`), the return from Google or Apple
+  (`auth-return.ts`) and the stored-session handover load on first use, and the sign-in page's
+  options read moved out of `data.ts`. The first load is 219.99 KB of its 220 KB budget, so, as
+  after the recipe editor, the next first-load addition needs a saving elsewhere.

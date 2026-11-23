@@ -1,7 +1,7 @@
 // The auth seam (ADR 0004, 0012): what the app sees of a better-auth session, and the copy a failed
 // sign-in shows. The fake adapter follows the same contract.
 import { expect, test, vi } from "vitest"
-import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore } from "./auth"
+import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore, UNREACHABLE_ANSWER } from "./auth"
 import { createFakeAuth } from "./fake/fakeAuth"
 
 test("a session is loading until better-auth answers, then signed in or out", () => {
@@ -124,4 +124,8 @@ test("a session read keeps failing, and after the retries the person is signed o
 	} finally {
 		vi.useRealTimers()
 	}
+})
+
+test("a sign-in whose code won't load says what an unreachable Buna says", () => {
+	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })

@@ -78,7 +78,7 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 	}
 	if (config.status !== "ready") throw new Error("This build has no fake backend.")
 	const convex = new ConvexReactClient(config.convexUrl)
-	const { port: auth, authClient } = createBetterAuth(config.convexSiteUrl)
+	const { port: auth, authClient } = createBetterAuth(config.convexSiteUrl, config.auth)
 	const client: BackendClient = convex
 	const site = { siteUrl: config.convexSiteUrl, getToken: auth.getToken }
 	const reserve = async (name?: string) =>

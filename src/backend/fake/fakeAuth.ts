@@ -1,6 +1,7 @@
 // The fake auth adapter (ADR 0004): a few known people, sign in and out, and a token. No network.
 // Every known person's sign-in code is FAKE_SIGN_IN_CODE, once one has been sent.
 import { AUTH_COPY, type AuthPort, type Session } from "../auth"
+import { CODE_COPY } from "../auth-sign-in"
 
 export interface FakeAuthUser {
 	email: string
@@ -44,14 +45,14 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 		},
 		async sendSignInCode({ email }) {
 			if (!email.includes("@"))
-				return { ok: false, code: "invalid_email", message: AUTH_COPY.invalidEmail }
+				return { ok: false, code: "invalid_email", message: CODE_COPY.invalidEmail }
 			codesSent.add(email)
 			return { ok: true }
 		},
 		async signInWithCode({ email, code }) {
 			const user = known(email)
 			if (!user || !codesSent.has(email) || code !== FAKE_SIGN_IN_CODE)
-				return { ok: false, code: "wrong_code", message: AUTH_COPY.wrongCode }
+				return { ok: false, code: "wrong_code", message: CODE_COPY.wrongCode }
 			codesSent.delete(email)
 			signIn(user)
 			return { ok: true }

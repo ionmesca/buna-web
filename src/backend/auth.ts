@@ -1,122 +1,33 @@
 // Auth seam (ADR 0004, 0012): Better Auth on the Convex site, reached through this app's own origin
 // (docs/auth/same-origin.md) or across origins, plus Convex JWTs. The app gets sessions, sign-in
 // (Google, Apple, an email code, a password), sign-out and HTTP tokens through AuthPort.
-import { type AuthAnswer, authAnswerFrom, codeAnswerFrom, sendCodeAnswerFrom } from "./auth-answers"
+import type { AuthAnswer } from "./auth-answers"
 import { type BetterAuthClient, makeAuthClient } from "./auth-client"
-import {
-	type Session,
-	type SessionAtom,
-	type SessionStore,
-	sessionFrom,
-	sessionStore,
-} from "./auth-session"
-import { authBaseUrl } from "./config"
+import type { AuthPort, SignInWays } from "./auth-port"
+import { type SessionAtom, sessionStore } from "./auth-session"
+import type { AuthRoute } from "./config"
 
 export type { AuthAnswer } from "./auth-answers"
-export { AUTH_COPY, authAnswerFrom, codeAnswerFrom, sendCodeAnswerFrom } from "./auth-answers"
+export { AUTH_COPY, authAnswerFrom } from "./auth-answers"
 export type { BetterAuthClient } from "./auth-client"
+export type { AuthPort, SignInWays } from "./auth-port"
 export type { Session, SessionAtom, SessionUser } from "./auth-session"
 export { sessionFrom, sessionStore } from "./auth-session"
 
-export interface AuthPort {
-	getSnapshot(): Session
-	subscribe(listener: () => void): () => void
-	signInEmail(input: { email: string; password: string }): Promise<AuthAnswer>
-	signInSocial(input: { provider: "apple" | "google"; next: string }): Promise<AuthAnswer>
-	/** Email a six-digit sign-in code. The answer never says whether the address has an account. */
-	sendSignInCode(input: { email: string }): Promise<AuthAnswer>
-	signInWithCode(input: { email: string; code: string }): Promise<AuthAnswer>
-	/** Google One Tap: sign in with the ID token Google handed the page. */
-	signInWithGoogleToken(input: { idToken: string }): Promise<AuthAnswer>
-	signOut(): Promise<void>
-	/** The Convex JWT for HTTP routes (the chat stream); null when signed out. */
-	getToken(): Promise<string | null>
-}
-
 export const SOCIAL_RETURN_TIMEOUT_MS = 15_000
 
-/** Publish the refreshed SDK session, including a focus/reconnect replacement, within the deadline. */
-async function refreshReturnedSession(authClient: BetterAuthClient, signal: AbortSignal) {
-	const atom = authClient.$store.atoms.session
-	if (!atom) throw new Error("Incomplete sign-in")
-	await atom.get().refetch()
-	signal.throwIfAborted()
-	if (atom.get().isPending || atom.get().isRefetching)
-		await new Promise<void>((resolve, reject) => {
-			const abort = () => {
-				stop()
-				reject(signal.reason)
-			}
-			const stop = atom.listen((value) => {
-				if (value.isPending || value.isRefetching) return
-				signal.removeEventListener("abort", abort)
-				stop()
-				resolve()
-			})
-			signal.addEventListener("abort", abort, { once: true })
-		})
-	signal.throwIfAborted()
-	return atom.get()
-}
-
-/** Own the one-time return before mounting the provider, so it cannot exchange the token twice. */
-async function restoreSocialReturn(
-	authClient: BetterAuthClient,
-	session: SessionStore,
-	controller: AbortController,
-) {
+/**
+ * Take the one-time return token off the URL before the provider mounts, so it cannot exchange the
+ * token twice. The exchange itself loads only for a browser coming back from Google or Apple.
+ */
+function takeOneTimeToken(): string | undefined {
 	if (typeof window === "undefined" || !window.location.href) return
 	const url = new URL(window.location.href)
 	if (!url.searchParams.has("ott")) return
 	const token = url.searchParams.get("ott") ?? ""
 	url.searchParams.delete("ott")
 	window.history.replaceState(window.history.state, "", url)
-	session.setSocialReturn("verifying")
-	const { signal } = controller
-	let timer: ReturnType<typeof setTimeout> | undefined
-	const deadline = new Promise<never>((_, reject) => {
-		timer = setTimeout(() => {
-			controller.abort()
-			reject(signal.reason)
-		}, SOCIAL_RETURN_TIMEOUT_MS)
-	})
-	const restore = async () => {
-		const verified = await authClient.$fetch<{ session?: { token?: string } }>(
-			"/cross-domain/one-time-token/verify",
-			{ method: "POST", body: { token }, signal },
-		)
-		signal.throwIfAborted()
-		const sessionToken = verified.data?.session?.token
-		if (verified.error || !sessionToken) throw new Error("Incomplete sign-in")
-		const restored = await authClient.getSession({
-			fetchOptions: {
-				signal,
-				headers: { Authorization: `Bearer ${sessionToken}` },
-				throw: false,
-			},
-		})
-		signal.throwIfAborted()
-		if (restored.error || sessionFrom(restored).status !== "signedIn")
-			throw new Error("Incomplete sign-in")
-		const refreshed = await refreshReturnedSession(authClient, signal)
-		if (refreshed.error || sessionFrom(refreshed).status !== "signedIn")
-			throw new Error("Incomplete sign-in")
-	}
-	try {
-		await Promise.race([restore(), deadline])
-		session.setSocialReturn(undefined)
-	} catch {
-		controller.abort()
-		// Undo cookies/cache installed earlier in the incomplete exchange, including on reload.
-		localStorage.removeItem("better-auth_cookie")
-		localStorage.removeItem("better-auth_session_data")
-		const atom = authClient.$store.atoms.session
-		if (atom)
-			atom.set({ ...atom.get(), data: null, error: null, isPending: false, isRefetching: false })
-		session.setSocialReturn("failed")
-	} finally {
-		clearTimeout(timer)
-	}
+	return token
 }
 
 /** Where the crossDomain client kept the session cookie (session-handover.ts). */
@@ -131,119 +42,93 @@ const storedCookie = () => {
 }
 
 /**
- * Move a session the crossDomain client kept in storage into this origin's cookie, once. Only a
- * browser that has one loads the move (session-handover.ts), so nobody else pays for it.
+ * What a sign-in says when its code will not load: AUTH_COPY.unreachable, written out here so the
+ * first load needs none of auth-answers.ts (auth.test.ts holds the two together).
  */
-async function adoptStoredSession(
-	authClient: BetterAuthClient,
-	session: SessionStore,
-	base: string,
-) {
-	if (!storedCookie()) return
-	session.setSocialReturn("verifying")
-	try {
-		const { browserStorage, handOverStoredSession } = await import("./session-handover")
-		const moved = await handOverStoredSession({
-			storage: browserStorage(),
-			authBaseURL: `${base}/api/auth`,
-		})
-		if (moved === "adopted") await authClient.$store.atoms.session?.get().refetch()
-	} finally {
-		session.setSocialReturn(undefined)
-	}
+export const UNREACHABLE_ANSWER: AuthAnswer = {
+	ok: false,
+	code: "unreachable",
+	message: "We couldn't reach Buna. Check your connection and try again.",
 }
+const unreachable = () => UNREACHABLE_ANSWER
 
-const hasOneTimeToken = () =>
-	typeof window !== "undefined" &&
-	Boolean(window.location.href) &&
-	new URL(window.location.href).searchParams.has("ott")
+const SIGN_IN_WAYS = [
+	"signInEmail",
+	"signInSocial",
+	"sendSignInCode",
+	"signInWithCode",
+	"signInWithGoogleToken",
+] as const satisfies readonly (keyof SignInWays)[]
 
-const unreachable = () => authAnswerFrom({ error: { status: 0 } })
-
-/** Sign-in by an emailed code and by Google One Tap, for the port. */
-function codeAndOneTap(
+/**
+ * Every way to sign in, loaded on first use (auth-sign-in.ts), so the first screen of a signed-in
+ * person carries none of it.
+ */
+function lazySignIn(
 	authClient: BetterAuthClient,
 	signedIn: (answer: AuthAnswer) => AuthAnswer,
-): Pick<AuthPort, "sendSignInCode" | "signInWithCode" | "signInWithGoogleToken"> {
-	return {
-		async sendSignInCode({ email }) {
-			try {
-				return sendCodeAnswerFrom(
-					await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" }),
-				)
-			} catch {
-				return unreachable()
-			}
-		},
-		async signInWithCode({ email, code }) {
-			try {
-				return signedIn(codeAnswerFrom(await authClient.signIn.emailOtp({ email, otp: code })))
-			} catch {
-				return unreachable()
-			}
-		},
-		async signInWithGoogleToken({ idToken }) {
-			try {
-				const answer = authAnswerFrom(
-					await authClient.$fetch("/one-tap/callback", { method: "POST", body: { idToken } }),
-				)
-				if (answer.ok) await authClient.$store.atoms.session?.get().refetch()
-				return signedIn(answer)
-			} catch {
-				return unreachable()
-			}
-		},
-	}
+): SignInWays {
+	const load = () =>
+		import("./auth-sign-in").then(({ signInWays }) => signInWays(authClient, signedIn))
+	type Way = (input: never) => Promise<AuthAnswer>
+	return Object.fromEntries(
+		SIGN_IN_WAYS.map((key) => [
+			key,
+			(input: never) => load().then((ways) => (ways[key] as Way)(input), unreachable),
+		]),
+	) as SignInWays
 }
 
-export function createBetterAuth(siteUrl: string): {
+/**
+ * The auth seam for `siteUrl`, the Convex site. With `route` "same-origin" the browser reaches
+ * Better Auth on this page's own origin, whose `/api/auth` passes requests on to the Convex site
+ * (docs/auth/same-origin.md); otherwise at the Convex site itself.
+ */
+export function createBetterAuth(
+	siteUrl: string,
+	route: AuthRoute = "convex-site",
+): {
 	port: AuthPort
 	authClient: BetterAuthClient
 } {
-	const base = authBaseUrl(siteUrl)
-	const sameOrigin = base !== siteUrl
+	const sameOrigin = route === "same-origin" && typeof window !== "undefined"
+	const base = sameOrigin ? window.location.origin : siteUrl
 	let controller: AbortController | undefined = new AbortController()
 	const authClient = makeAuthClient(base, { sameOrigin }, () => controller?.signal)
 	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
-	const returning = hasOneTimeToken()
-	void restoreSocialReturn(authClient, session, controller).finally(() => {
-		controller = undefined
-	})
-	if (sameOrigin && !returning) void adoptStoredSession(authClient, session, base).catch(() => {})
+	const token = takeOneTimeToken()
+	if (token === undefined) controller = undefined
+	else {
+		session.setSocialReturn("verifying")
+		const returned = controller
+		void import("./auth-return")
+			.then(({ restoreSocialReturn }) =>
+				restoreSocialReturn(authClient, session, returned, token, SOCIAL_RETURN_TIMEOUT_MS),
+			)
+			.catch(() => session.setSocialReturn("failed"))
+			.finally(() => {
+				controller = undefined
+			})
+	}
+	// Move a session the crossDomain client kept in storage into this origin's cookie, once. Only
+	// a browser that has one loads the move (session-handover.ts), so nobody else pays for it.
+	if (sameOrigin && token === undefined && storedCookie()) {
+		session.setSocialReturn("verifying")
+		void import("./session-handover")
+			.then(({ browserStorage, handOverStoredSession }) =>
+				handOverStoredSession({ storage: browserStorage(), authBaseURL: `${base}/api/auth` }),
+			)
+			.then((moved) => moved === "adopted" && authClient.$store.atoms.session?.get().refetch())
+			.catch(() => {})
+			.finally(() => session.setSocialReturn(undefined))
+	}
 	const signedIn = (answer: AuthAnswer) => {
 		if (answer.ok) session.setSocialReturn(undefined)
 		return answer
 	}
 	const port: AuthPort = {
 		...session,
-		async signInEmail(input) {
-			try {
-				return signedIn(authAnswerFrom(await authClient.signIn.email(input)))
-			} catch {
-				return unreachable()
-			}
-		},
-		async signInSocial({ provider, next }) {
-			// Return to the public gate while the auth seam exchanges the one-time token.
-			// Only then does SignInScreen follow the sanitised next path.
-			const callback = new URL("/sign-in", window.location.origin)
-			callback.searchParams.set("next", next)
-			const errorCallback = new URL(callback)
-			errorCallback.searchParams.set("authError", "1")
-			try {
-				return authAnswerFrom(
-					await authClient.signIn.social({
-						provider,
-						callbackURL: callback.href,
-						newUserCallbackURL: callback.href,
-						errorCallbackURL: errorCallback.href,
-					}),
-				)
-			} catch {
-				return unreachable()
-			}
-		},
-		...codeAndOneTap(authClient, signedIn),
+		...lazySignIn(authClient, signedIn),
 		async signOut() {
 			await authClient.signOut().catch(() => undefined)
 		},

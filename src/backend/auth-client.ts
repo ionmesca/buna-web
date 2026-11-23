@@ -1,24 +1,7 @@
 // Better Auth client wiring stays in the auth seam, including SDK-owned session refreshes.
 import { convexClient, crossDomainClient } from "@convex-dev/better-auth/client/plugins"
 import type { BetterAuthClientPlugin } from "better-auth"
-import { emailOTPClient } from "better-auth/client/plugins"
 import { createAuthClient } from "better-auth/react"
-
-/**
- * Responses that set a session the SDK doesn't refresh for by itself: the one-time token after
- * Google or Apple, Google One Tap, and the move of a stored session into a cookie.
- */
-const SETS_SESSION = new Set([
-	"/cross-domain/one-time-token/verify",
-	"/one-tap/callback",
-	"/buna/adopt-session",
-])
-
-const sessionSignal = () =>
-	({
-		id: "buna-session-signal",
-		atomListeners: [{ matcher: (path) => SETS_SESSION.has(path), signal: "$sessionSignal" }],
-	}) satisfies BetterAuthClientPlugin
 
 export interface AuthClientOptions {
 	/**
@@ -36,12 +19,11 @@ export function makeAuthClient(
 	// The cross-domain plugin's declared fetch types lag better-auth's by a generic; it is the same
 	// plugin at runtime. The same-origin client must not have it: it would move the cookie into a header.
 	const crossDomain = crossDomainClient() as unknown as BetterAuthClientPlugin
-	const plugins = [
-		convexClient(),
-		emailOTPClient(),
-		sessionSignal(),
-		...(sameOrigin ? [] : [crossDomain]),
-	] as unknown as [ReturnType<typeof convexClient>, ReturnType<typeof emailOTPClient>]
+	// Routes that set a session outside the SDK's own sign-in calls (the one-time token, a stored
+	// session's handover, an emailed code, One Tap) read the session again themselves.
+	const plugins = [convexClient(), ...(sameOrigin ? [] : [crossDomain])] as unknown as [
+		ReturnType<typeof convexClient>,
+	]
 	return createAuthClient({
 		baseURL,
 		plugins,
