@@ -6,10 +6,11 @@ import { ConvexReactClient } from "convex/react"
 import { api } from "./api.gen"
 import { createBetterAuth } from "./auth"
 import type { ChatPhotos } from "./chat-photos"
-import { createChatTransport } from "./chat-stream"
+import type { ChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
+import { ERROR_COPY } from "./errors"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
 
@@ -43,6 +44,31 @@ function lazyPhotos(make: () => Promise<ChatPhotos>): ChatPhotos {
 	}
 }
 
+/** Chat's stream reader loads with the first message sent, not with the first paint. A failed load
+ *  ends that turn as not sent, and the next message asks for the module afresh. */
+function lazyChat(make: () => Promise<ChatTransport>): Pick<ChatTransport, "send"> {
+	let transport: Promise<ChatTransport> | undefined
+	return {
+		async send(request, options) {
+			transport ??= make()
+			let ready: ChatTransport
+			try {
+				ready = await transport
+			} catch {
+				transport = undefined
+				if (options.signal?.aborted) return { status: "aborted", sent: false }
+				return {
+					status: "failed",
+					code: "connection_lost",
+					message: ERROR_COPY.unknown,
+					outcome: "not_sent",
+				}
+			}
+			return ready.send(request, options)
+		},
+	}
+}
+
 export async function createBackendRuntime(config: RunnableConfig): Promise<BackendRuntime> {
 	if (import.meta.env.VITE_FAKE_BACKEND === "1" && config.status === "fake") {
 		const { createDemoRuntime } = await import("./fake/demo")
@@ -65,7 +91,7 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 		client,
 		auth,
 		chat: {
-			...createChatTransport(site),
+			...lazyChat(async () => (await import("./chat-stream")).createChatTransport(site)),
 			photos: lazyPhotos(async () =>
 				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
 			),
