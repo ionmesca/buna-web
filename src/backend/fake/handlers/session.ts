@@ -178,6 +178,19 @@ export const sessionHandlers: FakeHandlers = {
 		const claimed = first(ctx, "instanceClaim")?.state === "claimed"
 		return { claimed, isInstanceOwner: isInstanceOwner(ctx), edition: edition(ctx) }
 	},
+	// A hosted Buna offers Google, Apple and email codes; a self-hosted one its password form. A
+	// "signInOptions" row overrides either, for a deployment that turned some off.
+	"signInOptions:get": (ctx: FakeContext) => {
+		const hosted = edition(ctx) === "cloud"
+		const row = first(ctx, "signInOptions")
+		return {
+			google: hosted,
+			apple: hosted,
+			emailCode: hosted,
+			googleOneTapClientId: null,
+			...(row ? { google: row.google, apple: row.apple, emailCode: row.emailCode } : {}),
+		}
+	},
 	"selfHost:setupStatus": setupStatus,
 	"selfHost:claimOwner": claimOwner,
 	"selfHost:acceptInviteWithPassword": acceptInviteWithPassword,

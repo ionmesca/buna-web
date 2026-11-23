@@ -7,8 +7,11 @@ import {
 	acceptInviteInput,
 	claimOwnerInput,
 	joinHouseholdInput,
+	sendSignInCodeInput,
+	signInGoogleOneTapInput,
 	signInInput,
 	signInSocialInput,
+	signInWithCodeInput,
 	signOutInput,
 	startFreshHouseholdInput,
 } from "./inputs"
@@ -55,6 +58,51 @@ export const signInSocial = defineAction({
 	idempotent: "natural",
 	agent: false,
 	load: () => import("./handlers/sign-in-social"),
+})
+
+export const sendSignInCode = defineAction({
+	name: "send_sign_in_code",
+	title: "Email me a sign-in code",
+	description:
+		"Use when the person wants to sign in to hosted Buna with a six-digit code sent to their email instead of a password.",
+	phase: "ui",
+	input: sendSignInCodeInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("./handlers/send-sign-in-code"),
+})
+
+export const signInWithCode = defineAction({
+	name: "sign_in_with_code",
+	title: "Sign in with a code",
+	description:
+		"Use when the person typed the six-digit code from their sign-in email. Signs them in, making their account if it is their first time.",
+	phase: "ui",
+	input: signInWithCodeInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("./handlers/sign-in-with-code"),
+})
+
+export const signInGoogleOneTap = defineAction({
+	name: "sign_in_google_one_tap",
+	title: "Continue with one tap",
+	description:
+		"Use when the person chose their account in Google's One Tap prompt. Signs them in with the token Google gave the page.",
+	phase: "ui",
+	input: signInGoogleOneTapInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("./handlers/sign-in-google-one-tap"),
 })
 
 export const signOut = defineAction({

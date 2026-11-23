@@ -34,6 +34,24 @@ export const signInSocialInput = z
 	})
 	.strict()
 
+export const sendSignInCodeInput = z.object({ email }).strict()
+
+export const signInWithCodeInput = z
+	.object({
+		email,
+		code: z
+			.string()
+			.regex(/^\d{6}$/)
+			.describe("The six-digit code from the sign-in email."),
+	})
+	.strict()
+
+export const signInGoogleOneTapInput = z
+	.object({
+		idToken: z.string().min(1).max(4096).describe("The ID token Google One Tap handed the page."),
+	})
+	.strict()
+
 export const signOutInput = z.object({}).strict()
 
 export const joinHouseholdInput = z
