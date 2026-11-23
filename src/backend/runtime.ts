@@ -10,7 +10,6 @@ import type { ChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
-import { ERROR_COPY } from "./errors"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
 
@@ -44,6 +43,9 @@ function lazyPhotos(make: () => Promise<ChatPhotos>): ChatPhotos {
 	}
 }
 
+/** The turn never left the device, so the person is told it didn't send (not "may not have saved"). */
+const CHAT_NOT_SENT = "That didn't send, so try again."
+
 /** Chat's stream reader loads with the first message sent, not with the first paint. A failed load
  *  ends that turn as not sent, and the next message asks for the module afresh. */
 function lazyChat(make: () => Promise<ChatTransport>): Pick<ChatTransport, "send"> {
@@ -60,7 +62,7 @@ function lazyChat(make: () => Promise<ChatTransport>): Pick<ChatTransport, "send
 				return {
 					status: "failed",
 					code: "connection_lost",
-					message: ERROR_COPY.unknown,
+					message: CHAT_NOT_SENT,
 					outcome: "not_sent",
 				}
 			}
