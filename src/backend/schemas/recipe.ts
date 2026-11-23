@@ -2,26 +2,26 @@
 // `cookLogs:listCookLogs` page and the compact `pantryItems:listItems`. Tolerant like native's
 // RecipeDetailDTO.swift: every field is optional and a field of the wrong type reads as absent, so
 // one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
-import { z } from "zod"
+import { z } from "zod/mini"
 import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
 
 export type { Recipe } from "./recipe-model"
 
-const opt = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined)
+const opt = <T extends z.ZodMiniType>(schema: T) => z.catch(z.optional(schema), undefined)
 const str = opt(z.string())
 const num = opt(z.number())
-const strings = z
-	.array(z.unknown())
-	.catch([])
-	.transform((list) =>
+const strings = z.pipe(
+	z.catch(z.array(z.unknown()), []),
+	z.transform((list) =>
 		list.filter((item): item is string => typeof item === "string" && item.trim().length > 0),
-	)
+	),
+)
 /** Each element parsed on its own; one that cannot parse reads as an empty object. */
-const each = <T extends z.ZodType>(schema: T) =>
-	z
-		.array(z.unknown())
-		.catch([])
-		.transform((list) => list.map((item) => schema.catch(schema.parse({})).parse(item)))
+const each = <T extends z.ZodMiniType>(schema: T) =>
+	z.pipe(
+		z.catch(z.array(z.unknown()), []),
+		z.transform((list) => list.map((item) => z.catch(schema, schema.parse({})).parse(item))),
+	)
 
 /** Slug or raw name to the sentence-case voice: "olive-oil" → "Olive oil". */
 export function humanizeName(raw: string): string {
@@ -29,8 +29,8 @@ export function humanizeName(raw: string): string {
 	return spaced.charAt(0).toUpperCase() + spaced.slice(1)
 }
 
-const ingredient = z
-	.looseObject({
+const ingredient = z.catch(
+	z.looseObject({
 		raw: str,
 		name: str,
 		displayName: str,
@@ -46,25 +46,27 @@ const ingredient = z
 		amountCanonical: num,
 		unitCanonical: str,
 		amountEstimated: opt(z.boolean()),
-	})
-	.catch({})
+	}),
+	{},
+)
 
-const timer = z.looseObject({ id: str, label: str, durationMinutes: num }).catch({})
+const timer = z.catch(z.looseObject({ id: str, label: str, durationMinutes: num }), {})
 
-const step = z
-	.looseObject({
+const step = z.catch(
+	z.looseObject({
 		text: str,
 		timerMinutes: num,
 		timers: each(timer),
-		ingredientIndices: z.array(z.unknown()).catch([]),
+		ingredientIndices: z.catch(z.array(z.unknown()), []),
 		equipment: strings,
 		tip: str,
 		imageUrl: str,
-	})
-	.catch({ timers: [], ingredientIndices: [], equipment: [] })
+	}),
+	{ timers: [], ingredientIndices: [], equipment: [] },
+)
 
-const perServing = z
-	.looseObject({
+const perServing = z.catch(
+	z.looseObject({
 		calories: num,
 		proteinG: num,
 		carbsG: num,
@@ -73,8 +75,9 @@ const perServing = z
 		fiberG: num,
 		sugarG: num,
 		sodiumMg: num,
-	})
-	.catch({})
+	}),
+	{},
+)
 
 const record = z.looseObject({
 	_id: z.string(),
@@ -232,4 +235,4 @@ function toRecipe(raw: Record_): Recipe {
 }
 
 /** A recipe row, or null when the backend has none for this household. */
-export const recipeSchema = record.transform(toRecipe).nullable()
+export const recipeSchema = z.nullable(z.pipe(record, z.transform(toRecipe)))

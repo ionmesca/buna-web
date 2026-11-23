@@ -1,9 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { SignInScreen, useGo } from "@/domains/session"
 
 // /sign-in?next= : where to go once signed in. The screen follows only a path on this app.
-const searchText = z.union([z.string(), z.number()]).transform(String).optional().catch(undefined)
+const searchText = z.catch(
+	z.optional(z.pipe(z.union([z.string(), z.number()]), z.transform(String))),
+	undefined,
+)
 
 export const Route = createFileRoute("/sign-in")({
 	validateSearch: z.object({ next: searchText, authError: searchText }),

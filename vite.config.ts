@@ -2,46 +2,11 @@ import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite"
-import { upstreamFrom } from "./api/auth/[...path].ts"
-
-/**
- * The dev and preview servers' `/api/auth`, doing what the Vercel function does in production
- * (api/auth/[...path].ts): pass Better Auth requests to the Convex site, naming this origin only in
- * `x-better-auth-forwarded-*`, so the session cookie lands on localhost.
- */
-function authProxy(): Plugin {
-	return {
-		name: "buna-auth-proxy",
-		config(_, { mode }) {
-			const proxy = authProxyFor(mode)
-			return { server: { proxy }, preview: { proxy } }
-		},
-	}
-}
-
-function authProxyFor(mode: string): Record<string, ProxyOptions> {
-	const upstream = upstreamFrom(loadEnv(mode, process.cwd(), ["VITE_", "BUNA_"]))
-	if (!upstream) return {}
-	return {
-		"/api/auth": {
-			target: upstream,
-			changeOrigin: true,
-			configure(proxy) {
-				proxy.on("proxyReq", (outgoing, incoming) => {
-					for (const name of outgoing.getHeaderNames())
-						if (name.startsWith("x-forwarded-")) outgoing.removeHeader(name)
-					outgoing.setHeader("x-better-auth-forwarded-host", incoming.headers.host ?? "localhost")
-					outgoing.setHeader("x-better-auth-forwarded-proto", "http")
-				})
-			},
-		},
-	}
-}
+import { defineConfig } from "vite"
 
 // Route generation options live in tsr.config.json, shared with scripts/check-generated.ts.
 export default defineConfig({
-	plugins: [tanstackRouter(), react(), tailwindcss(), authProxy()],
+	plugins: [tanstackRouter(), react(), tailwindcss()],
 	resolve: {
 		alias: {
 			"@": resolve(import.meta.dirname, "src"),
@@ -64,15 +29,18 @@ export default defineConfig({
 				sourcemapExcludeSources: true,
 				codeSplitting: {
 					groups: [
+						// The packages the app cannot start without. Of zod, only what zod/mini uses: app code
+						// parses with zod/mini, and full zod and its JSON Schema converter never ship
+						// (check-dist holds the first; WebMCP's schema converter loads with its caller).
 						{
 							name: "framework",
-							test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|zod|cn)[\\/]/,
+							test: /node_modules[\\/](?:(?:react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](?:react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|cn)[\\/]|zod[\\/]v4[\\/](?:mini|core|locales)[\\/](?!to-json-schema|json-schema))/,
 						},
 						// Everything else the first screen needs, in one chunk. Left alone, Rolldown gives each
 						// module that the first load shares with a lazy room a little chunk of its own (about 30
-						// of them), and each pays its own compression and import overhead: together about 8 KB
-						// gzip. Only modules the entry imports statically match, so nothing lazy moves up front,
-						// and their own imports are either here or in framework, so the chunks load in order.
+						// of them), and each pays its own compression and import overhead. Only modules the entry
+						// imports statically match (`$initial`), and the group does not follow their imports, so
+						// nothing lazy moves up front (docs/decisions/2026-10-04-int-bundle.md).
 						{ name: "app", tags: ["$initial"], includeDependenciesRecursively: false },
 					],
 				},

@@ -1,27 +1,27 @@
 // Edge parse for the household reads whose backend return is `v.any()` or loosely typed (loose:
 // unknown fields pass, missing optional ones default). Shapes follow native's HouseholdModels.swift
 // and the backend's householdMembers.ts / householdInvites.ts. Owner: S10.
-import { z } from "zod"
+import { z } from "zod/mini"
 
-const role = z.enum(["owner", "member"]).catch("member")
+const role = z.catch(z.enum(["owner", "member"]), "member")
 
 /** `households:getHousehold`: the slice the web reads. The backend coerces a missing system to metric. */
-export const householdDocSchema = z
-	.looseObject({
+export const householdDocSchema = z.nullable(
+	z.looseObject({
 		householdId: z.string(),
 		name: z.string(),
-		defaultServings: z.number().optional(),
-		displayLanguage: z.string().optional(),
-		measurementSystem: z.enum(["metric", "us"]).optional().catch(undefined),
-		schedule: z
-			.looseObject({
-				weeknightMaxMinutes: z.number().optional(),
-				weekendMaxMinutes: z.number().optional(),
-			})
-			.optional(),
-		updatedAt: z.number().optional(),
-	})
-	.nullable()
+		defaultServings: z.optional(z.number()),
+		displayLanguage: z.optional(z.string()),
+		measurementSystem: z.catch(z.optional(z.enum(["metric", "us"])), undefined),
+		schedule: z.optional(
+			z.looseObject({
+				weeknightMaxMinutes: z.optional(z.number()),
+				weekendMaxMinutes: z.optional(z.number()),
+			}),
+		),
+		updatedAt: z.optional(z.number()),
+	}),
+)
 
 export type HouseholdDoc = z.output<typeof householdDocSchema>
 
@@ -30,7 +30,7 @@ export const householdSummarySchema = z.looseObject({
 	householdId: z.string(),
 	name: z.string(),
 	role,
-	isDefault: z.boolean().default(false),
+	isDefault: z._default(z.boolean(), false),
 })
 
 export const householdSummariesSchema = z.array(householdSummarySchema)
@@ -41,11 +41,11 @@ export type HouseholdSummary = z.output<typeof householdSummarySchema>
 export const memberSchema = z.looseObject({
 	userId: z.string(),
 	displayName: z.string(),
-	name: z.string().nullish(),
-	email: z.string().nullish(),
-	image: z.string().nullish(),
+	name: z.nullish(z.string()),
+	email: z.nullish(z.string()),
+	image: z.nullish(z.string()),
 	role,
-	joinedAt: z.number().optional(),
+	joinedAt: z.optional(z.number()),
 })
 
 export const membersSchema = z.array(memberSchema)
@@ -55,11 +55,11 @@ export type MemberRow = z.output<typeof memberSchema>
 /** One row of `householdInvites:listHouseholdInvites`, newest first. */
 export const inviteSchema = z.looseObject({
 	token: z.string(),
-	inviteeEmail: z.string().nullish(),
+	inviteeEmail: z.nullish(z.string()),
 	role,
 	status: z.string(),
 	expiresAt: z.number(),
-	createdAt: z.number().optional(),
+	createdAt: z.optional(z.number()),
 })
 
 export const invitesSchema = z.array(inviteSchema)
@@ -74,7 +74,7 @@ export const inviteOfferSchema = z.looseObject({
 	inviterName: z.string(),
 	role,
 	expiresAt: z.number(),
-	createdAt: z.number().optional(),
+	createdAt: z.optional(z.number()),
 })
 
 export const inviteOffersSchema = z.array(inviteOfferSchema)

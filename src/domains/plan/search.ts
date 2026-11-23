@@ -4,21 +4,21 @@
 // `read=<slotId>[:<dishId>]` is the meal whose recipe reads beside the list on desktop (S6's Read
 // pane), `servings` that pane's serves stepper. Defaults are absent; anything unreadable is dropped,
 // never an error.
-import { z } from "zod"
+import { z } from "zod/mini"
 
-const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const day = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/))
 
 export const planSearchSchema = z.object({
-	tab: z.enum(["upcoming", "history"]).optional().catch(undefined),
-	view: z.enum(["list", "grid"]).optional().catch(undefined),
-	filter: z.string().max(200).optional().catch(undefined),
-	meal: z.string().max(80).optional().catch(undefined),
-	read: z.string().max(80).optional().catch(undefined),
-	servings: z.coerce.number().int().min(1).max(20).optional().catch(undefined),
-	sheet: z.enum(["add-meal"]).optional().catch(undefined),
-	date: day.optional().catch(undefined),
-	slot: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional().catch(undefined),
-	recipe: z.string().min(1).max(80).optional().catch(undefined),
+	tab: z.catch(z.optional(z.enum(["upcoming", "history"])), undefined),
+	view: z.catch(z.optional(z.enum(["list", "grid"])), undefined),
+	filter: z.catch(z.optional(z.string().check(z.maxLength(200))), undefined),
+	meal: z.catch(z.optional(z.string().check(z.maxLength(80))), undefined),
+	read: z.catch(z.optional(z.string().check(z.maxLength(80))), undefined),
+	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
+	sheet: z.catch(z.optional(z.enum(["add-meal"])), undefined),
+	date: z.catch(z.optional(day), undefined),
+	slot: z.catch(z.optional(z.enum(["breakfast", "lunch", "dinner", "snack"])), undefined),
+	recipe: z.catch(z.optional(z.string().check(z.minLength(1), z.maxLength(80))), undefined),
 })
 
 export type PlanSearch = z.output<typeof planSearchSchema>

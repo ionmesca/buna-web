@@ -1,71 +1,80 @@
 // Session action inputs (Zod, strict). Structural limits only (required, the backend's maximum
 // lengths); what a person typed is checked with `checkSignUp` (rules.ts) before a form runs one.
-import { z } from "zod"
+import { z } from "zod/mini"
 
-const email = z.string().min(1).max(254).describe("The account's email address.")
-const password = z.string().min(1).max(128).describe("The account's password.")
-const name = z.string().min(1).max(80).describe("The person's name, as the household sees it.")
+const email = z
+	.string()
+	.check(z.minLength(1), z.maxLength(254), z.describe("The account's email address."))
+const password = z
+	.string()
+	.check(z.minLength(1), z.maxLength(128), z.describe("The account's password."))
+const name = z
+	.string()
+	.check(
+		z.minLength(1),
+		z.maxLength(80),
+		z.describe("The person's name, as the household sees it."),
+	)
 const attemptId = z
 	.string()
-	.min(1)
-	.max(64)
-	.describe("One id per form, reused on every retry, so a resubmit never makes two accounts.")
+	.check(
+		z.minLength(1),
+		z.maxLength(64),
+		z.describe("One id per form, reused on every retry, so a resubmit never makes two accounts."),
+	)
 
-export const claimOwnerInput = z
-	.object({
-		token: z
-			.string()
-			.min(1)
-			.max(256)
-			.describe("The token from this install's one-time claim link."),
-		name,
-		email,
-		password,
-		attemptId,
-	})
-	.strict()
+export const claimOwnerInput = z.strictObject({
+	token: z
+		.string()
+		.check(
+			z.minLength(1),
+			z.maxLength(256),
+			z.describe("The token from this install's one-time claim link."),
+		),
+	name,
+	email,
+	password,
+	attemptId,
+})
 
-export const signInInput = z.object({ email, password }).strict()
+export const signInInput = z.strictObject({ email, password })
 
-export const signInSocialInput = z
-	.object({
-		provider: z.enum(["apple", "google"]).describe("The sign-in provider chosen by the person."),
-		next: z.string().optional().describe("The app path to return to after signing in."),
-	})
-	.strict()
+export const signInSocialInput = z.strictObject({
+	provider: z
+		.enum(["apple", "google"])
+		.check(z.describe("The sign-in provider chosen by the person.")),
+	next: z.optional(z.string()).check(z.describe("The app path to return to after signing in.")),
+})
 
-export const sendSignInCodeInput = z.object({ email }).strict()
+export const sendSignInCodeInput = z.strictObject({ email })
 
-export const signInWithCodeInput = z
-	.object({
-		email,
-		code: z
-			.string()
-			.regex(/^\d{6}$/)
-			.describe("The emailed six-digit code."),
-	})
-	.strict()
+export const signInWithCodeInput = z.strictObject({
+	email,
+	code: z.string().check(z.regex(/^\d{6}$/), z.describe("The emailed six-digit code.")),
+})
 
-export const signInGoogleOneTapInput = z
-	.object({
-		idToken: z.string().min(1).max(4096).describe("Google's One Tap ID token."),
-	})
-	.strict()
+export const signInGoogleOneTapInput = z.strictObject({
+	idToken: z
+		.string()
+		.check(z.minLength(1), z.maxLength(4096), z.describe("Google's One Tap ID token.")),
+})
 
-export const signOutInput = z.object({}).strict()
+export const signOutInput = z.strictObject({})
 
-export const joinHouseholdInput = z
-	.object({
-		inviteToken: z.string().min(1).max(256).describe("The token from the invite link."),
-		name,
-		email,
-		password,
-		attemptId,
-	})
-	.strict()
+export const joinHouseholdInput = z.strictObject({
+	inviteToken: z
+		.string()
+		.check(z.minLength(1), z.maxLength(256), z.describe("The token from the invite link.")),
+	name,
+	email,
+	password,
+	attemptId,
+})
 
-export const acceptInviteInput = z
-	.object({ token: z.string().min(1).max(256).describe("The token from the invite link.") })
-	.strict()
+export const acceptInviteInput = z.strictObject({
+	token: z
+		.string()
+		.check(z.minLength(1), z.maxLength(256), z.describe("The token from the invite link.")),
+})
 
-export const startFreshHouseholdInput = z.object({}).strict()
+export const startFreshHouseholdInput = z.strictObject({})

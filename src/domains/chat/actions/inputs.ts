@@ -1,45 +1,38 @@
 // Chat action inputs (Zod, strict). Kept apart from the metadata so a handler can import its input
 // type without importing the definitions that lazy-load it.
-import { z } from "zod"
+import { z } from "zod/mini"
 
 /** The backend's limit for one chat message (MAX_CHAT_MESSAGE in src/backend/chat-stream.ts). */
 export const MESSAGE_LIMIT = 2000
 
-export const askBunaInput = z
-	.object({
-		message: z
-			.string()
-			.trim()
-			.min(1)
-			.max(MESSAGE_LIMIT)
-			.describe("What to say to Buna, in the person's words. At most 2,000 characters."),
-		photo: z
-			.string()
-			.min(1)
-			.max(100)
-			.optional()
-			.describe(
+export const askBunaInput = z.strictObject({
+	message: z
+		.string()
+		.check(
+			z.trim(),
+			z.minLength(1),
+			z.maxLength(MESSAGE_LIMIT),
+			z.describe("What to say to Buna, in the person's words. At most 2,000 characters."),
+		),
+	photo: z
+		.optional(z.string().check(z.minLength(1), z.maxLength(100)))
+		.check(
+			z.describe(
 				"The id of the photo the person staged in Chat, sent with these words. Omit to send words only.",
 			),
-	})
-	.strict()
+		),
+})
 
-export const noInput = z.object({}).strict()
+export const noInput = z.strictObject({})
 
-export const acceptRecommendationInput = z
-	.object({
-		recommendationId: z
-			.string()
-			.min(1)
-			.describe("The recommendation card's id, from its accept action."),
-		date: z
-			.string()
-			.regex(/^\d{4}-\d{2}-\d{2}$/)
-			.optional()
-			.describe("A local day (YYYY-MM-DD) to plan it on instead of the day Buna suggested."),
-		mealType: z
-			.enum(["breakfast", "lunch", "dinner", "snack"])
-			.optional()
-			.describe("The meal to plan it for instead of the one Buna suggested."),
-	})
-	.strict()
+export const acceptRecommendationInput = z.strictObject({
+	recommendationId: z
+		.string()
+		.check(z.minLength(1), z.describe("The recommendation card's id, from its accept action.")),
+	date: z
+		.optional(z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)))
+		.check(z.describe("A local day (YYYY-MM-DD) to plan it on instead of the day Buna suggested.")),
+	mealType: z
+		.optional(z.enum(["breakfast", "lunch", "dinner", "snack"]))
+		.check(z.describe("The meal to plan it for instead of the one Buna suggested.")),
+})

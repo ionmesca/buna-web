@@ -46,6 +46,8 @@ household data, deployment names or secrets here. What crosses is the generated 
   object, wrapper or HOC around screens in the index; that makes them part of the first load. A slot
   that is not drawn at first paint is a `lazy()` component. The first load has a budget, 220 KB gzip
   (`check-dist` names the largest contributors when it fails; docs/decisions/2026-10-04-int-bundle.md).
+- App code builds schemas with `zod/mini` (`z.optional(s)`, `.check(z.minLength(1))`), never full zod, which
+  costs about 15 KB of the first load (`check-dist` refuses it). Tests and fixtures may use full zod.
 - Shell parts closed at first paint (sheets, dialogs, popovers) load after it through
   `src/shell/deferred.tsx`; register new ones in `src/shell/after-paint.ts`, and open them with
   `onLoadError={couldNotOpen(close)}` (`src/shell/LoadTrouble.tsx`) so a failed load says so.

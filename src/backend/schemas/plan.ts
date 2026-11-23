@@ -2,22 +2,24 @@
 // like native PlanDTO.swift: one odd slot is dropped, never the whole Plan; an unreadable
 // alternative or dish becomes null so every survivor keeps the position the backend addresses it
 // by. The output is structurally the Plan domain's WireSlot.
-import { z } from "zod"
+import { z } from "zod/mini"
 
-const text = z.string().optional().catch(undefined)
-const num = z.number().optional().catch(undefined)
-const times = z.looseObject({ total: num }).optional().catch(undefined)
+const text = z.catch(z.optional(z.string()), undefined)
+const num = z.catch(z.optional(z.number()), undefined)
+const times = z.catch(z.optional(z.looseObject({ total: num })), undefined)
 
-const recipe = z
-	.looseObject({
-		_id: text,
-		slug: text,
-		title: text,
-		imageUrl: text,
-		times,
-	})
-	.optional()
-	.catch(undefined)
+const recipe = z.catch(
+	z.optional(
+		z.looseObject({
+			_id: text,
+			slug: text,
+			title: text,
+			imageUrl: text,
+			times,
+		}),
+	),
+	undefined,
+)
 
 const alternative = z.looseObject({
 	recipeId: z.string(),
@@ -37,17 +39,16 @@ const dish = z.looseObject({
 })
 
 /** Keeps positions: an element that fails to parse becomes null. */
-const positional = <T extends z.ZodType>(element: T) =>
-	z
-		.array(z.unknown())
-		.optional()
-		.catch(undefined)
-		.transform((items) =>
+const positional = <T extends z.ZodMiniType>(element: T) =>
+	z.pipe(
+		z.catch(z.optional(z.array(z.unknown())), undefined),
+		z.transform((items) =>
 			items?.map((item) => {
 				const parsed = element.safeParse(item)
 				return parsed.success ? (parsed.data as z.output<T>) : null
 			}),
-		)
+		),
+	)
 
 export const slotSchema = z.looseObject({
 	_id: z.string(),
@@ -63,18 +64,18 @@ export const slotSchema = z.looseObject({
 	alternativesResolved: positional(alternative),
 	selectedAlternativeIndex: num,
 	dishesResolved: positional(dish),
-	dishes: z
-		.array(z.looseObject({ dishId: text }))
-		.optional()
-		.catch(undefined),
+	dishes: z.catch(z.optional(z.array(z.looseObject({ dishId: text }))), undefined),
 })
 
 /** Drops slots that do not parse (no `_id`), keeps the rest. */
-const slots = z.array(z.unknown()).transform((items) =>
-	items.flatMap((item) => {
-		const parsed = slotSchema.safeParse(item)
-		return parsed.success ? [parsed.data] : []
-	}),
+const slots = z.pipe(
+	z.array(z.unknown()),
+	z.transform((items) =>
+		items.flatMap((item) => {
+			const parsed = slotSchema.safeParse(item)
+			return parsed.success ? [parsed.data] : []
+		}),
+	),
 )
 
 export const upcomingCalendarSchema = z.looseObject({ slots })
@@ -92,24 +93,27 @@ export const pickableRecipeSchema = z.looseObject({
 	slug: text,
 	imageUrl: text,
 	cuisine: text,
-	skillLevel: z.looseObject({ level: text }).optional().catch(undefined),
+	skillLevel: z.catch(z.optional(z.looseObject({ level: text })), undefined),
 	times,
 	lastMadeAt: num,
 	deletedAt: num,
 })
 export type PickableRecipe = z.output<typeof pickableRecipeSchema>
 
-const pickables = z.array(z.unknown()).transform((items) =>
-	items.flatMap((item) => {
-		const parsed = pickableRecipeSchema.safeParse(item)
-		return parsed.success && parsed.data.deletedAt === undefined ? [parsed.data] : []
-	}),
+const pickables = z.pipe(
+	z.array(z.unknown()),
+	z.transform((items) =>
+		items.flatMap((item) => {
+			const parsed = pickableRecipeSchema.safeParse(item)
+			return parsed.success && parsed.data.deletedAt === undefined ? [parsed.data] : []
+		}),
+	),
 )
 
 export const recipePageSchema = z.looseObject({
 	recipes: pickables,
-	hasMore: z.boolean().catch(false),
-	cursor: z.string().nullable().catch(null),
+	hasMore: z.catch(z.boolean(), false),
+	cursor: z.catch(z.nullable(z.string()), null),
 })
 
 export const recipeSearchSchema = pickables

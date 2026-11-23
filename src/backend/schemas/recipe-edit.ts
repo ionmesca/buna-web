@@ -3,10 +3,10 @@
 // stored one whole, so every row the person leaves alone must go back exactly as stored: each
 // ingredient and step keeps its stored write fields (and only those, since the backend refuses an
 // unknown key). Tolerant like recipe.ts: a field of the wrong type reads as absent.
-import { z } from "zod"
+import { z } from "zod/mini"
 import { humanizeName } from "./recipe"
 
-const opt = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined)
+const opt = <T extends z.ZodMiniType>(schema: T) => z.catch(z.optional(schema), undefined)
 const str = opt(z.string())
 const num = opt(z.number())
 
@@ -70,8 +70,8 @@ export interface RecipeEditSource {
 const range = opt(z.object({ min: z.number(), max: z.number() }))
 
 // z.object (not loose): a stored key the update does not take is left behind, never sent.
-const ingredient = z
-	.object({
+const ingredient = z.catch(
+	z.object({
 		raw: str,
 		name: str,
 		displayName: str,
@@ -89,21 +89,24 @@ const ingredient = z
 		category: str,
 		ingredientId: str,
 		imageUrl: str,
-	})
-	.catch({})
+	}),
+	{},
+)
 
-const timer = z
-	.object({
-		id: z.string(),
-		label: z.string(),
-		durationMinutes: z.number(),
-		durationMinutesMin: num,
-	})
-	.optional()
-	.catch(undefined)
+const timer = z.catch(
+	z.optional(
+		z.object({
+			id: z.string(),
+			label: z.string(),
+			durationMinutes: z.number(),
+			durationMinutesMin: num,
+		}),
+	),
+	undefined,
+)
 
-const step = z
-	.object({
+const step = z.catch(
+	z.object({
 		text: str,
 		timerMinutes: num,
 		timers: opt(z.array(timer)),
@@ -111,16 +114,17 @@ const step = z
 		equipment: opt(z.array(z.unknown())),
 		tip: str,
 		imageUrl: str,
-	})
-	.catch({})
+	}),
+	{},
+)
 
 const record = z.looseObject({
 	_id: z.string(),
 	title: str,
 	servings: num,
-	ingredients: z.array(z.unknown()).catch([]),
-	steps: z.array(z.unknown()).catch([]),
-	tips: z.array(z.unknown()).catch([]),
+	ingredients: z.catch(z.array(z.unknown()), []),
+	steps: z.catch(z.array(z.unknown()), []),
+	tips: z.catch(z.array(z.unknown()), []),
 	deletedAt: num,
 })
 
@@ -172,4 +176,4 @@ function toSource(raw: z.output<typeof record>): RecipeEditSource {
 }
 
 /** A recipe row as the editor opens it, or null when the backend has none for this household. */
-export const recipeEditSchema = record.transform(toSource).nullable()
+export const recipeEditSchema = z.nullable(z.pipe(record, z.transform(toSource)))

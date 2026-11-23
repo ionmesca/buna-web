@@ -2,15 +2,15 @@
 // missing optional ones default). Shapes follow native RecipeDetailDTO.swift and PlanDTO.swift.
 // Cook keeps its own narrow recipe shape rather than the Read page's, so neither room loads the
 // other's code; the Recipe package may lift a shared one later (docs/decisions/2026-10-04-s7-*).
-import { z } from "zod"
+import { z } from "zod/mini"
 
-const num = z.number().finite()
-const readiness = z
-	.string()
-	.optional()
-	.transform((value) =>
+const num = z.number()
+const readiness = z.pipe(
+	z.optional(z.string()),
+	z.transform((value) =>
 		value === "extracted" || value === "needs_review" || value === "cook_ready" ? value : undefined,
-	)
+	),
+)
 
 const timerSchema = z.looseObject({
 	id: z.string(),
@@ -19,37 +19,37 @@ const timerSchema = z.looseObject({
 })
 
 const stepSchema = z.looseObject({
-	text: z.string().default(""),
-	timerMinutes: num.optional(),
-	timers: z
-		.array(z.unknown())
-		.optional()
-		.transform((list) =>
+	text: z._default(z.string(), ""),
+	timerMinutes: z.optional(num),
+	timers: z.pipe(
+		z.optional(z.array(z.unknown())),
+		z.transform((list) =>
 			(list ?? []).flatMap((t) => {
 				const parsed = timerSchema.safeParse(t)
 				return parsed.success ? [parsed.data] : []
 			}),
 		),
-	ingredientIndices: z.array(num).optional(),
-	equipment: z.array(z.string()).optional(),
-	tip: z.string().optional(),
-	imageUrl: z.string().optional(),
+	),
+	ingredientIndices: z.optional(z.array(num)),
+	equipment: z.optional(z.array(z.string())),
+	tip: z.optional(z.string()),
+	imageUrl: z.optional(z.string()),
 })
 
 const ingredientSchema = z.looseObject({
-	raw: z.string().optional(),
-	name: z.string().optional(),
-	displayName: z.string().optional(),
-	amount: num.optional(),
-	unit: z.string().optional(),
-	notes: z.string().optional(),
-	category: z.string().optional(),
-	imageUrl: z.string().optional(),
-	amountEstimated: z.boolean().optional().catch(undefined),
+	raw: z.optional(z.string()),
+	name: z.optional(z.string()),
+	displayName: z.optional(z.string()),
+	amount: z.optional(num),
+	unit: z.optional(z.string()),
+	notes: z.optional(z.string()),
+	category: z.optional(z.string()),
+	imageUrl: z.optional(z.string()),
+	amountEstimated: z.catch(z.optional(z.boolean()), undefined),
 })
 
 const implicitUseSchema = z.looseObject({
-	id: z.string().optional(),
+	id: z.optional(z.string()),
 	name: z.string(),
 	stepIndex: num,
 })
@@ -58,26 +58,26 @@ const ingredientUseSchema = z.looseObject({
 	id: z.string(),
 	ingredientIndex: num,
 	stepIndex: num,
-	amount: num.optional(),
-	unit: z.string().optional(),
-	form: z.string().optional(),
-	role: z.string().optional(),
+	amount: z.optional(num),
+	unit: z.optional(z.string()),
+	form: z.optional(z.string()),
+	role: z.optional(z.string()),
 })
 
 const componentSchema = z.looseObject({ id: z.string(), name: z.string() })
 const componentUseSchema = z.looseObject({ componentId: z.string(), stepIndex: num })
 
 /** Keeps the entries that parse; one malformed use never hides the rest. */
-const each = <T extends z.ZodType>(schema: T) =>
-	z
-		.array(z.unknown())
-		.optional()
-		.transform((list) =>
+const each = <T extends z.ZodMiniType>(schema: T) =>
+	z.pipe(
+		z.optional(z.array(z.unknown())),
+		z.transform((list) =>
 			(list ?? []).flatMap((item) => {
 				const parsed = schema.safeParse(item)
 				return parsed.success ? [parsed.data as z.output<T>] : []
 			}),
-		)
+		),
+	)
 
 const preparationSchema = z.looseObject({
 	ingredientUses: each(ingredientUseSchema),
@@ -86,27 +86,29 @@ const preparationSchema = z.looseObject({
 	implicitUses: each(implicitUseSchema),
 })
 
-export const cookRecipeSchema = z
-	.looseObject({
+export const cookRecipeSchema = z.pipe(
+	z.looseObject({
 		_id: z.string(),
-		title: z.string().default("Recipe"),
-		imageUrl: z.string().optional(),
-		servings: num.optional(),
+		title: z._default(z.string(), "Recipe"),
+		imageUrl: z.optional(z.string()),
+		servings: z.optional(num),
 		importReadiness: readiness,
-		timesMade: num.optional(),
-		steps: z.array(stepSchema).default([]),
-		ingredients: z.array(ingredientSchema).default([]),
-		preparation: preparationSchema.optional().catch(undefined),
-		preparationStatus: z
-			.looseObject({
-				available: z.boolean().optional(),
-				valid: z.boolean().optional(),
-				stale: z.boolean().optional(),
-			})
-			.optional()
-			.catch(undefined),
-	})
-	.transform(({ preparation, preparationStatus: status, ...recipe }) => ({
+		timesMade: z.optional(num),
+		steps: z._default(z.array(stepSchema), []),
+		ingredients: z._default(z.array(ingredientSchema), []),
+		preparation: z.catch(z.optional(preparationSchema), undefined),
+		preparationStatus: z.catch(
+			z.optional(
+				z.looseObject({
+					available: z.optional(z.boolean()),
+					valid: z.optional(z.boolean()),
+					stale: z.optional(z.boolean()),
+				}),
+			),
+			undefined,
+		),
+	}),
+	z.transform(({ preparation, preparationStatus: status, ...recipe }) => ({
 		...recipe,
 		// Native usesFreshPreparation: the graph counts only while it is available, valid and not
 		// stale against the recipe's text; otherwise a step falls back to its ingredientIndices.
@@ -114,44 +116,48 @@ export const cookRecipeSchema = z
 			preparation && status?.available === true && status.valid === true && status.stale === false
 				? preparation
 				: undefined,
-	}))
+	})),
+)
 
 export type CookRecipe = z.output<typeof cookRecipeSchema>
 export type CookStep = CookRecipe["steps"][number]
 export type CookIngredient = CookRecipe["ingredients"][number]
 
 /** `recipes:getById` answers null for a missing or foreign recipe. */
-export const cookRecipeAnswer = cookRecipeSchema.nullable()
+export const cookRecipeAnswer = z.nullable(cookRecipeSchema)
 
 const dishSchema = z.looseObject({
-	dishId: z.string().optional(),
-	recipeId: z.string().optional(),
-	title: z.string().optional(),
-	status: z.string().optional(),
+	dishId: z.optional(z.string()),
+	recipeId: z.optional(z.string()),
+	title: z.optional(z.string()),
+	status: z.optional(z.string()),
 })
 
 export const calendarSlotSchema = z.looseObject({
 	_id: z.string(),
-	_creationTime: z.number().optional(),
-	updatedAt: z.number().optional(),
-	date: z.string().optional(),
-	mealType: z.string().optional(),
+	_creationTime: z.optional(z.number()),
+	updatedAt: z.optional(z.number()),
+	date: z.optional(z.string()),
+	mealType: z.optional(z.string()),
 	status: z.string(),
-	recipeId: z.string().optional(),
-	title: z.string().optional(),
-	dishes: z.array(dishSchema).optional(),
-	dishesResolved: z.array(dishSchema).optional(),
-	recipe: z.looseObject({ title: z.string().optional() }).optional(),
+	recipeId: z.optional(z.string()),
+	title: z.optional(z.string()),
+	dishes: z.optional(z.array(dishSchema)),
+	dishesResolved: z.optional(z.array(dishSchema)),
+	recipe: z.optional(z.looseObject({ title: z.optional(z.string()) })),
 })
 
 export type CalendarSlot = z.output<typeof calendarSlotSchema>
 
 export const upcomingCalendarSchema = z.looseObject({
-	slots: z.array(z.unknown()).transform((slots) =>
-		slots.flatMap((slot) => {
-			const parsed = calendarSlotSchema.safeParse(slot)
-			return parsed.success ? [parsed.data] : []
-		}),
+	slots: z.pipe(
+		z.array(z.unknown()),
+		z.transform((slots) =>
+			slots.flatMap((slot) => {
+				const parsed = calendarSlotSchema.safeParse(slot)
+				return parsed.success ? [parsed.data] : []
+			}),
+		),
 	),
 })
 
@@ -159,18 +165,21 @@ const cookLogSchema = z.looseObject({
 	_id: z.string(),
 	eventType: z.string(),
 	occurredAt: num,
-	note: z.string().optional(),
-	sentiment: z.string().optional(),
+	note: z.optional(z.string()),
+	sentiment: z.optional(z.string()),
 })
 
 export type CookLog = z.output<typeof cookLogSchema>
 
 export const cookLogsSchema = z.looseObject({
-	events: z.array(z.unknown()).transform((events) =>
-		events.flatMap((event) => {
-			const parsed = cookLogSchema.safeParse(event)
-			return parsed.success ? [parsed.data] : []
-		}),
+	events: z.pipe(
+		z.array(z.unknown()),
+		z.transform((events) =>
+			events.flatMap((event) => {
+				const parsed = cookLogSchema.safeParse(event)
+				return parsed.success ? [parsed.data] : []
+			}),
+		),
 	),
-	hasMore: z.boolean().optional(),
+	hasMore: z.optional(z.boolean()),
 })
