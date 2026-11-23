@@ -1,7 +1,7 @@
 // Edge parse for the `agent/live:*` answers, whose backend returns are `v.any()`. Loose: unknown
 // fields pass. Shapes follow native LiveVoiceBackend.swift and buna-agent convex/agent/live.ts. An
 // answer that does not parse becomes the closest honest failure, never a crash in the call.
-import { z } from "zod"
+import { z } from "zod/mini"
 import type { LiveFeedPage, LiveStart, LiveSubmit, LiveTurn, UsageAnswer } from "../voice-port"
 
 const limits = z.looseObject({
@@ -12,13 +12,13 @@ const limits = z.looseObject({
 
 const started = z.looseObject({
 	ok: z.literal(true),
-	sessionRowId: z.string().min(1),
-	liveSessionId: z.string().min(1),
-	answerSdp: z.string().min(1),
-	limits: limits.optional(),
+	sessionRowId: z.string().check(z.minLength(1)),
+	liveSessionId: z.string().check(z.minLength(1)),
+	answerSdp: z.string().check(z.minLength(1)),
+	limits: z.optional(limits),
 })
 
-const refused = z.looseObject({ ok: z.literal(false), error: z.string().default("unknown") })
+const refused = z.looseObject({ ok: z.literal(false), error: z._default(z.string(), "unknown") })
 
 export function parseLiveStart(raw: unknown): LiveStart {
 	const ok = started.safeParse(raw)
@@ -34,11 +34,11 @@ const submit = z.discriminatedUnion("status", [
 	z.looseObject({
 		status: z.enum(["admitted", "duplicate"]),
 		runId: z.string(),
-		consumedThroughMs: z.number().optional(),
+		consumedThroughMs: z.optional(z.number()),
 	}),
 	z.looseObject({ status: z.literal("empty"), consumedThroughMs: z.number() }),
 	z.looseObject({ status: z.literal("queue_full") }),
-	z.looseObject({ status: z.literal("rejected"), error: z.string().default("rejected") }),
+	z.looseObject({ status: z.literal("rejected"), error: z._default(z.string(), "rejected") }),
 ])
 
 export function parseLiveSubmit(raw: unknown): LiveSubmit {
@@ -67,9 +67,9 @@ export function parseLiveSubmit(raw: unknown): LiveSubmit {
 const turn = z.looseObject({
 	runId: z.string(),
 	state: z.enum(["queued", "running", "settled"]),
-	outcome: z.string().optional(),
-	changes: z.array(z.looseObject({ key: z.string(), summary: z.string() })).default([]),
-	speech: z.string().optional(),
+	outcome: z.optional(z.string()),
+	changes: z._default(z.array(z.looseObject({ key: z.string(), summary: z.string() })), []),
+	speech: z.optional(z.string()),
 })
 
 /** null while the turn has no row yet (or an answer that does not parse: keep waiting). */
@@ -87,7 +87,10 @@ export function parseLiveTurn(raw: unknown): LiveTurn | null {
 }
 
 const feed = z.looseObject({
-	lines: z.array(z.looseObject({ key: z.string(), at: z.number(), text: z.string() })).default([]),
+	lines: z._default(
+		z.array(z.looseObject({ key: z.string(), at: z.number(), text: z.string() })),
+		[],
+	),
 	cursorMs: z.number(),
 })
 
@@ -100,7 +103,7 @@ export function parseLiveFeed(raw: unknown, sinceMs: number): LiveFeedPage {
 	}
 }
 
-const usage = z.looseObject({ continue: z.boolean(), reason: z.string().optional() })
+const usage = z.looseObject({ continue: z.boolean(), reason: z.optional(z.string()) })
 
 /** An unreadable answer keeps the call going: the server's own watchdog and caps still hold. */
 export function parseUsageAnswer(raw: unknown): UsageAnswer {

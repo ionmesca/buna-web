@@ -2,42 +2,42 @@
 // unknown fields pass, missing optional ones default). Shapes follow the backend's
 // convex/agent/onboarding.ts, agent/chat.ts listMessages, context/docs.ts, agent/preflight.ts and
 // catalog.ts stats, and native's OnboardingFirstSession.swift DTOs. The Onboarding package owns it.
-import { z } from "zod"
+import { z } from "zod/mini"
 
 const quickSetSchema = z.looseObject({
-	vegetarian: z.boolean().optional(),
-	vegan: z.boolean().optional(),
-	excludeAllergens: z.array(z.string()).default([]),
-	excludeIngredients: z.array(z.string()).default([]),
-	headcount: z.number().optional(),
-	skipped: z.boolean().default(false),
+	vegetarian: z.optional(z.boolean()),
+	vegan: z.optional(z.boolean()),
+	excludeAllergens: z._default(z.array(z.string()), []),
+	excludeIngredients: z._default(z.array(z.string()), []),
+	headcount: z.optional(z.number()),
+	skipped: z._default(z.boolean(), false),
 })
 
 /** `agent/onboarding:getState`: a household with no meals and no chat is on its first session. */
 export const onboardingStateSchema = z.looseObject({
 	isFirstSession: z.boolean(),
-	quickSet: quickSetSchema.nullable().default(null),
+	quickSet: z._default(z.nullable(quickSetSchema), null),
 })
 
 export type OnboardingState = z.output<typeof onboardingStateSchema>
 
 /** One recommendation card (`AgentResultData` of kind `recipe_recommendation`). */
-export const recommendationCardSchema = z
-	.looseObject({
+export const recommendationCardSchema = z.pipe(
+	z.looseObject({
 		id: z.string(),
-		runId: z.string().optional(),
+		runId: z.optional(z.string()),
 		kind: z.string(),
 		state: z.string(),
 		title: z.string(),
-		subtitle: z.string().optional(),
-		reason: z.string().optional(),
-		imageUrl: z.string().optional(),
-		recipeId: z.string().optional(),
-		recipeSlug: z.string().optional(),
-		date: z.string().optional(),
-		mealType: z.string().optional(),
-	})
-	.transform((card) => ({
+		subtitle: z.optional(z.string()),
+		reason: z.optional(z.string()),
+		imageUrl: z.optional(z.string()),
+		recipeId: z.optional(z.string()),
+		recipeSlug: z.optional(z.string()),
+		date: z.optional(z.string()),
+		mealType: z.optional(z.string()),
+	}),
+	z.transform((card) => ({
 		id: card.id,
 		title: card.title,
 		state: card.state,
@@ -48,15 +48,16 @@ export const recommendationCardSchema = z
 		imageUrl: card.imageUrl,
 		reason: card.reason,
 		kind: card.kind,
-	}))
+	})),
+)
 
 export type RecommendationCard = z.output<typeof recommendationCardSchema>
 
 /** `agent/onboarding:submitStructuredTurn`'s answer: the run, Buna's line and the cards. */
 export const firstPlanTurnSchema = z.looseObject({
 	runId: z.string(),
-	reply: z.string().default(""),
-	results: z.array(recommendationCardSchema).default([]),
+	reply: z._default(z.string(), ""),
+	results: z._default(z.array(recommendationCardSchema), []),
 })
 
 /** The model name the backend stamps on the structured first-plan reply (`deterministic/catalog-v1`). */
@@ -65,21 +66,21 @@ export const FIRST_PLAN_MODEL = "deterministic/catalog-v1"
 const chatMessageSchema = z.looseObject({
 	id: z.string(),
 	role: z.string(),
-	model: z.string().optional(),
-	runId: z.string().optional(),
-	content: z.string().default(""),
-	results: z.array(z.unknown()).default([]),
-	createdAt: z.number().default(0),
+	model: z.optional(z.string()),
+	runId: z.optional(z.string()),
+	content: z._default(z.string(), ""),
+	results: z._default(z.array(z.unknown()), []),
+	createdAt: z._default(z.number(), 0),
 })
 
 /** `agent/chat:listMessages`, only as far as onboarding reads it. */
 export const chatMessagesSchema = z.looseObject({
-	messages: z.array(chatMessageSchema).default([]),
+	messages: z._default(z.array(chatMessageSchema), []),
 })
 
 const contextDocSchema = z.looseObject({
 	kind: z.enum(["safety", "people", "household", "now"]),
-	content: z.string().default(""),
+	content: z._default(z.string(), ""),
 	version: z.number(),
 })
 
@@ -90,39 +91,41 @@ export type ContextDoc = z.output<typeof contextDocSchema>
 
 /** `agent/preflight:getAgentPreflight`: only whether the agent can search the web. */
 export const preflightSchema = z.looseObject({
-	webSearch: z.looseObject({ configured: z.boolean() }).default({ configured: false }),
+	webSearch: z._default(z.looseObject({ configured: z.boolean() }), { configured: false }),
 })
 
 /** `catalog:stats`: how many approved dinners the shared catalog holds. */
-export const catalogStatsSchema = z.looseObject({ total: z.number().default(0) })
+export const catalogStatsSchema = z.looseObject({ total: z._default(z.number(), 0) })
 
-const sourceTitle = z
-	.looseObject({
-		recipeTitle: z.string().optional(),
-		origin: z.looseObject({ recipeTitle: z.string().optional() }).optional(),
-	})
-	.transform((source) => source.recipeTitle ?? source.origin?.recipeTitle)
+const sourceTitle = z.pipe(
+	z.looseObject({
+		recipeTitle: z.optional(z.string()),
+		origin: z.optional(z.looseObject({ recipeTitle: z.optional(z.string()) })),
+	}),
+	z.transform((source) => source.recipeTitle ?? source.origin?.recipeTitle),
+)
 
-const houseListItemSchema = z
-	.looseObject({
+const houseListItemSchema = z.pipe(
+	z.looseObject({
 		_id: z.string(),
 		name: z.string(),
-		displayName: z.string().optional(),
-		checked: z.boolean().default(false),
-		recipeSources: z.array(sourceTitle).default([]),
-		sources: z.array(sourceTitle).default([]),
-	})
-	.transform((item) => ({
+		displayName: z.optional(z.string()),
+		checked: z._default(z.boolean(), false),
+		recipeSources: z._default(z.array(sourceTitle), []),
+		sources: z._default(z.array(sourceTitle), []),
+	}),
+	z.transform((item) => ({
 		id: item._id,
 		name: item.displayName ?? item.name,
 		checked: item.checked,
 		recipes: [...new Set([...item.recipeSources, ...item.sources].filter(Boolean))] as string[],
-	}))
+	})),
+)
 
 /** `shoppingLists:getActiveListByHousehold`, as far as the "One list for the house" step reads it. */
-export const houseListSchema = z
-	.looseObject({ items: z.array(houseListItemSchema).default([]) })
-	.nullable()
-	.transform((answer) => answer?.items ?? [])
+export const houseListSchema = z.pipe(
+	z.nullable(z.looseObject({ items: z._default(z.array(houseListItemSchema), []) })),
+	z.transform((answer) => answer?.items ?? []),
+)
 
 export type HouseListItem = z.output<typeof houseListItemSchema>

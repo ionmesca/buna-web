@@ -1,35 +1,37 @@
 // Edge parse for the Settings reads that are loosely typed: the signed-in user (`v.any()` on the
 // backend) and the token list (typed, parsed here for one display shape). Owner: S10.
-import { z } from "zod"
+import { z } from "zod/mini"
 
 /** `users:getCurrentUser`: the app user (member rows carry this `_id`), or null when signed out. */
-export const currentUserSchema = z
-	.looseObject({
-		_id: z.string(),
-		name: z.string().nullish(),
-		email: z.string().nullish(),
-		image: z.string().nullish(),
-	})
-	.nullable()
-	.transform((user) =>
+export const currentUserSchema = z.pipe(
+	z.nullable(
+		z.looseObject({
+			_id: z.string(),
+			name: z.nullish(z.string()),
+			email: z.nullish(z.string()),
+			image: z.nullish(z.string()),
+		}),
+	),
+	z.transform((user) =>
 		user ? { id: user._id, name: user.name ?? null, email: user.email ?? null } : null,
-	)
+	),
+)
 
 export type CurrentUser = z.output<typeof currentUserSchema>
 
 /** One row of `bearerAuth:listMyTokens`. Never a token value: only its label, class and prefix. */
-export const connectedTokenSchema = z
-	.looseObject({
+export const connectedTokenSchema = z.pipe(
+	z.looseObject({
 		_id: z.string(),
 		label: z.string(),
-		tokenClass: z.enum(["full", "readonly"]).catch("full"),
-		householdName: z.string().optional(),
-		tokenPrefix: z.string().optional(),
+		tokenClass: z.catch(z.enum(["full", "readonly"]), "full"),
+		householdName: z.optional(z.string()),
+		tokenPrefix: z.optional(z.string()),
 		createdAt: z.number(),
-		lastUsedAt: z.number().optional(),
-		expiresAt: z.number().optional(),
-	})
-	.transform((row) => ({
+		lastUsedAt: z.optional(z.number()),
+		expiresAt: z.optional(z.number()),
+	}),
+	z.transform((row) => ({
 		id: row._id,
 		label: row.label,
 		access: row.tokenClass,
@@ -39,7 +41,8 @@ export const connectedTokenSchema = z
 		createdAt: row.createdAt,
 		lastUsedAt: row.lastUsedAt ?? null,
 		expiresAt: row.expiresAt ?? null,
-	}))
+	})),
+)
 
 export const connectedTokensSchema = z.array(connectedTokenSchema)
 

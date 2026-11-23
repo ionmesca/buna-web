@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { DoneScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
 
@@ -8,8 +8,8 @@ import { recipePath } from "@/domains/recipe"
 // the planned dish it was cooked for; without them it was a cook from the Library. Save or Skip
 // returns to the Read page for the same recipe and meal.
 const search = z.object({
-	slot: z.string().min(1).optional().catch(undefined),
-	dish: z.string().min(1).optional().catch(undefined),
+	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+	dish: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
 })
 
 export const Route = createFileRoute("/recipes/$recipeId/done")({

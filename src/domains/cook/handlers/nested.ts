@@ -6,6 +6,7 @@
 // toast. The nested write gets an id derived from the outer operation id ("{op}:{part}"), so a
 // retry of the outer run repeats the same ids. A ctx.run seam in src/actions would replace this
 // (docs/decisions/2026-10-04-s7-nested-plan-actions.md).
+import { safeParse } from "zod/mini"
 import type { ActionContext, ActionDef, Done } from "@/actions"
 import { planActions } from "@/domains/plan"
 
@@ -19,7 +20,7 @@ export async function runPlanAction(
 ): Promise<Done> {
 	const def = (planActions as ReadonlyArray<ActionDef>).find((d) => d.name === name)
 	if (!def) return { ok: false, code: "unknown_action", message: `No action is named ${name}.` }
-	const parsed = def.input.safeParse(input)
+	const parsed = safeParse(def.input, input)
 	if (!parsed.success)
 		return { ok: false, code: "invalid_input", message: `Invalid input for ${name}.` }
 	if (def.available && !def.available({ screen: ctx.screen }))

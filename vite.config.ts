@@ -29,10 +29,19 @@ export default defineConfig({
 				sourcemapExcludeSources: true,
 				codeSplitting: {
 					groups: [
+						// The packages the app cannot start without. Of zod, only what zod/mini uses: app code
+						// parses with zod/mini, and full zod and its JSON Schema converter never ship
+						// (check-dist holds the first; WebMCP's schema converter loads with its caller).
 						{
 							name: "framework",
-							test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|zod|cn)[\\/]/,
+							test: /node_modules[\\/](?:(?:react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](?:react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|cn)[\\/]|zod[\\/]v4[\\/](?:mini|core|locales)[\\/](?!to-json-schema|json-schema))/,
 						},
+						// Everything else the first screen needs, in one chunk. Left alone, Rolldown gives each
+						// module that the first load shares with a lazy room a little chunk of its own (about 30
+						// of them), and each pays its own compression and import overhead. Only modules the entry
+						// imports statically match (`$initial`), and the group does not follow their imports, so
+						// nothing lazy moves up front (docs/decisions/2026-10-04-int-bundle.md).
+						{ name: "app", tags: ["$initial"], includeDependenciesRecursively: false },
 					],
 				},
 			},

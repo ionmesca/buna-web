@@ -3,6 +3,7 @@
 //   - every JS chunk ships its source map (the rest of this check reads them), and the maps carry
 //     file names and mappings only: no `sourcesContent` (vite.config.ts excludes it)
 //   - no fake adapter, fixture, test or story module in any chunk (map `sources`)
+//   - no full ("classic") zod in any chunk: app code parses with zod/mini, about 15 KB gzip lighter
 //   - no dev/e2e test hook or flag in shipped JS, HTML or maps
 //   - none of the canary values planted in .env.test, anywhere in dist (JS, CSS, HTML, maps)
 //   - the first chunk (entry + modulepreloads) holds no Cook, Chat, Voice, Settings or Onboarding
@@ -73,6 +74,8 @@ export function findDistViolations(
 					flag("test-code-shipped", `${source} is in a production chunk.`)
 				if (/node_modules\/cn\/dist\/(config|compiler)(2)?\.[cm]?js$/.test(source))
 					flag("cn-compiler-shipped", `${source} belongs in token generation, not the browser.`)
+				if (/node_modules\/zod\/v4\/classic\//.test(source))
+					flag("zod-classic-shipped", `${source} is full zod; app code imports "zod/mini".`)
 			}
 			if (mapOf(file.path).sourcesContent?.some((content) => content))
 				flag(

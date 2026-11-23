@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { Suspense } from "react"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
 
@@ -8,10 +8,10 @@ import { recipePath } from "@/domains/recipe"
 // being cooked (the Read page's own address for it); `servings` scales the amounts as Read showed
 // them; `step` is 1-based and follows the wheel. A missing or broken value means its default.
 const search = z.object({
-	slot: z.string().min(1).optional().catch(undefined),
-	dish: z.string().min(1).optional().catch(undefined),
-	servings: z.coerce.number().int().min(1).max(20).optional().catch(undefined),
-	step: z.coerce.number().int().min(1).optional().catch(undefined),
+	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+	dish: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
+	step: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1))), undefined),
 })
 
 export const Route = createFileRoute("/recipes/$recipeId/cook")({

@@ -1,20 +1,18 @@
 // undo_run: reverses every edit recorded under one run id (the backend's change log). The Undo in
 // an acknowledgement runs it; so can the palette, voice or a browser agent, given a run id. Its own
 // answer names an inverse run, so an undo can itself be undone.
-import { z } from "zod"
+import { z } from "zod/mini"
 import { api } from "@/backend"
 import { type ActionHandler, defineAction, fromWrite } from "./define"
 
-export const undoRunInput = z
-	.object({
-		runId: z.string().min(1).describe("The run id a change returned (its receipt's undo handle)."),
-		reason: z
-			.string()
-			.max(200)
-			.optional()
-			.describe("Why, in a few words. Required when an agent undoes."),
-	})
-	.strict()
+export const undoRunInput = z.strictObject({
+	runId: z
+		.string()
+		.check(z.minLength(1), z.describe("The run id a change returned (its receipt's undo handle).")),
+	reason: z
+		.optional(z.string().check(z.maxLength(200)))
+		.check(z.describe("Why, in a few words. Required when an agent undoes.")),
+})
 
 const NOTHING_LEFT = "That was already undone, or there is nothing left to undo."
 const REASON_REQUIRED = "Say why in a few words (reason)."

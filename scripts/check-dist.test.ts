@@ -42,6 +42,15 @@ describe("check-dist", () => {
 		])
 	})
 
+	test("full zod never ships, even out of the first load; zod/mini does", () => {
+		const files = [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../node_modules/zod/v4/mini/schemas.js"]),
+			...chunk("assets/later.js", ["../../node_modules/zod/v4/classic/schemas.js"]),
+		]
+		expect(rules(files)).toEqual(["zod-classic-shipped dist/assets/later.js"])
+	})
+
 	test("a build of app code only is clean", () => {
 		expect(
 			rules([

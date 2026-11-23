@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library/imports?review=<job>&sheet=import (S5). The import sheet is a step Back closes.
 const search = z.object({
-	review: z.string().max(64).optional().catch(undefined),
-	sheet: z.enum(["import"]).optional().catch(undefined),
+	review: z.catch(z.optional(z.string().check(z.maxLength(64))), undefined),
+	sheet: z.catch(z.optional(z.enum(["import"])), undefined),
 })
 
 export const Route = createFileRoute("/library/imports")({
