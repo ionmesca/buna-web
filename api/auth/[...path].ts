@@ -1,7 +1,9 @@
+/// <reference types="node" />
 // The app's own /api/auth (docs/auth/same-origin.md): a Vercel function that passes every Better
 // Auth request to the Convex site, so the session is an HttpOnly cookie on this origin instead of a
 // token in localStorage, which Safari erases after seven days without a visit. Self-contained on
-// purpose (the function is built apart from the app); tests/auth-proxy.test.ts covers it.
+// purpose (the function is built apart from the app); tests/auth-proxy.test.ts covers it. Vercel
+// type-checks it without tsconfig.node.json, so the reference above names Node's types itself.
 
 /** Headers that describe one hop, never forwarded either way. */
 const HOP_BY_HOP = [
