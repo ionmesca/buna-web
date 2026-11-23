@@ -1,10 +1,11 @@
 // The Library on the seeded lane (S5), reached only by deep links: a told recipe saved to the
 // Library under its own title; a collection whose member is on the Library's last page; a
 // collection's whole life with Undo; a search that finds recipes past page one; an import stopped
-// while it pulls; Back from an edited review, on the Library and on Imports, asks first. Every name
-// a spec makes carries a unique suffix.
+// while it pulls; Back from an edited review (held at review), on the Library and on Imports, asks
+// first. Every name a spec makes carries a unique suffix.
 import { expect, type Page, test } from "@playwright/test"
 import { LONG_SHELF, OLDEST_TITLE } from "./seed/library.ts"
+import { holdImportsAtReview } from "./support/held-review.ts"
 
 const suffix = () => Date.now().toString(36)
 
@@ -44,14 +45,18 @@ test("a told recipe saves itself under its own title and lands in the Library", 
 	await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible({ timeout: 30_000 })
 })
 
-/** A told recipe, imported and ready to review (its card is on the Library). */
+/**
+ * A told recipe, imported and held at review (its card is on the Library). It saves itself on the
+ * backend like any import; the page is shown it still waiting, so the review editor can open.
+ */
 async function tellARecipe(page: Page) {
+	await holdImportsAtReview(page)
 	await openLibrary(page, "?sheet=import")
 	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
 	await page
 		.getByLabel("The recipe", { exact: true })
 		.fill(
-			"Recipe name: Toast. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.",
+			`Recipe name: Toast ${suffix()}. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.`,
 		)
 	await page.getByRole("button", { name: "Import", exact: true }).click()
 	await expect(page.getByRole("button", { name: /^Review\./ }).first()).toBeVisible({
