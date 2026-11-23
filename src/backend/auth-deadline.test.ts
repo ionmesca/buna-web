@@ -1,6 +1,10 @@
 // Real Better Auth client, fake time and responses only at the network seam.
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, beforeAll, expect, test, vi } from "vitest"
 import { createBetterAuth } from "./auth"
+
+// The return from Google or Apple loads on first use. Load it once in real time first, so fake time
+// measures the deadline rather than how long the test runner takes to transform the module.
+beforeAll(() => import("./auth-return"))
 
 const next = "/join?token=fixture-invite"
 const user = { id: "u1", name: "Ana", email: "ana@example.com" }
