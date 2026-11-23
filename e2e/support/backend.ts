@@ -141,10 +141,21 @@ export async function signIn(
 		body: JSON.stringify(credentials),
 	})
 	if (!response.ok) throw new Error(`sign-in returned ${response.status}`)
-	const jwt = response.headers
-		.getSetCookie()
+	// Older backends hand the Convex JWT back as a cookie on sign-in. Since the first-party session
+	// (buna #251) they don't: the JWT comes from /api/auth/convex/token, asked with the session cookie.
+	const cookies = response.headers.getSetCookie()
+	let jwt = cookies
 		.map((cookie) => cookie.match(/^better-auth\.convex_jwt=([^;]+)/)?.[1])
 		.find(Boolean)
+	if (!jwt) {
+		const session = cookies.find((cookie) => cookie.startsWith("better-auth.session_token="))
+		if (session) {
+			const token = await fetch(`${site}/api/auth/convex/token`, {
+				headers: { cookie: session.split(";")[0] ?? "", origin },
+			})
+			if (token.ok) jwt = ((await token.json()) as { token?: string }).token
+		}
+	}
 	if (!jwt) throw new Error("sign-in returned no Convex JWT")
 	const call =
 		(kind: FunctionKind) =>

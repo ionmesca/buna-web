@@ -1,5 +1,6 @@
 // The seeded LOCAL lane, with the fake model: an empty household's Bring form survives a switch
-// in another tab, refuses to import into that household, and keeps the recipe for a safe retry.
+// in another tab, refuses to import into that household, and keeps the recipe for a safe retry
+// that saves it into the household the form opened for.
 import { expect, type Page, test } from "@playwright/test"
 import { anonymous, type Session, signIn } from "./support/backend.ts"
 
@@ -92,14 +93,23 @@ test("Bring these keeps a recipe after another tab switches household, then safe
 		await expect(page.getByRole("button", { name: "Plan my meals", exact: true })).toHaveCount(0)
 		await page.getByRole("button", { name: "Bring these", exact: true }).click()
 		await expect(field).toHaveValue("")
-		await expect(
-			page.getByRole("list", { name: "Your imports" }).getByText("Ready to review"),
-		).toBeVisible({ timeout: 30_000 })
-		const jobs = await owner.query<Job[]>("importJobs:getVisibleJobs", {
-			householdId: opened.householdId,
-		})
-		expect(jobs).toHaveLength(1)
-		expect(jobs[0]?.status).toBe("review")
+		// Every finished import ends as a saved recipe (backend, 11 Nov 2026): the told recipe lands
+		// in the household the form opened for, and no job is left waiting there.
+		await expect
+			.poll(
+				async () =>
+					(
+						await owner.query<{ title: string }[]>("recipes:search", {
+							householdId: opened.householdId,
+							query: "Buttered toast",
+						})
+					).map((recipe) => recipe.title),
+				{ timeout: 30_000 },
+			)
+			.toEqual(["Buttered toast"])
+		expect(
+			await owner.query<Job[]>("importJobs:getVisibleJobs", { householdId: opened.householdId }),
+		).toEqual([])
 		expect(
 			await owner.query<Job[]>("importJobs:getVisibleJobs", { householdId: home.householdId }),
 		).toEqual(before)
