@@ -1,7 +1,10 @@
 // The SDK's optional deferred refresh (`needsRefresh`) during a social return. Real Better Auth
 // client; fake time and responses only at the network seam.
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, beforeAll, expect, test, vi } from "vitest"
 import { createBetterAuth } from "./auth"
+
+// Load the lazy return once in real time, so fake time measures the return, not the module load.
+beforeAll(() => import("./auth-return"))
 
 const user = { id: "u1", name: "Ana", email: "ana@example.com" }
 const signedIn = {
