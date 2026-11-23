@@ -374,7 +374,8 @@ describe("hosted email code sign-in", () => {
 		await expectNoAxeViolations(screen.container)
 		await field(screen, "Code").fill(FAKE_SIGN_IN_CODE)
 		expect(await went).toBe("/library")
-		expect(window.localStorage.getItem("buna.lastSignInMethod")).toBe("email")
+		// Signing in sends the screen on before the code's own answer returns to the form.
+		await expect.poll(() => window.localStorage.getItem("buna.lastSignInMethod")).toBe("email")
 	})
 
 	test("a wrong code says so, clears the field and keeps the person on the code step", async () => {
