@@ -341,14 +341,14 @@ test("3b. a message sent the moment Ask opens on a fresh load still reaches Buna
 
 /**
  * Native's PlusMenu doors per page, main first (docs/design-system/components/plus-menu.md in
- * buna-native), less the doors the web ruled out: Shopping's Check receipt (the Chat photo door,
- * hidden until the attachments fix: 2026-10-04-s4-grouping-and-tiles), the Library's From a photo
- * (no photo doors on the web: s5-library-ui 9) and Many links (one import sheet takes one link or
- * many: s5-library-core 7).
+ * buna-native), less the doors the web ruled out: the Library's From a photo (no photo doors on the
+ * web: s5-library-ui 9) and Many links (one import sheet takes one link or many: s5-library-core 7).
+ * Shopping's Check receipt came back with Chat photos as its fixed fourth tile
+ * (2026-10-16-s8-chat-photos).
  */
 const NATIVE_DOORS = {
 	Plan: ["Add a meal", "Plan ahead", "Import"],
-	Shopping: ["Add item", "Add to pantry", "From a recipe"],
+	Shopping: ["Add item", "Add to pantry", "From a recipe", "Check receipt"],
 	Library: ["From a link", "Collection"],
 } as const
 
