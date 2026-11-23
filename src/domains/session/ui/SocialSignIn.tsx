@@ -1,7 +1,9 @@
-// The hosted provider pair. Both controls wait while one provider redirect is starting.
-import { useEffect, useState } from "react"
+// The hosted providers, Google first (most people have it; it is the fastest way in), then Apple.
+// Both controls wait while one provider redirect is starting. The one this browser used last says so.
+import { type ReactNode, useEffect, useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { Button } from "@/design-system/primitives/button"
+import { rememberSignInMethod, type SignInMethod } from "../last-used"
 import { FormAlert } from "./fields"
 
 const appleLogo = (
@@ -46,13 +48,81 @@ const googleLogo = (
 	</svg>
 )
 
+type Provider = "apple" | "google"
+
+/** "Last used", inside the way in this browser used last. Hidden from its name, which stays its action. */
+export const lastUsedBadge = (
+	<span
+		aria-hidden
+		className="ml-auto rounded-chip bg-muted px-sm py-0.5 text-caption text-label-secondary"
+	>
+		Last used
+	</span>
+)
+
+/** What the badge says, for a screen reader: the button's description (outside it, not its name). */
+export function LastUsedHint({ id }: { id: string }) {
+	return (
+		<span id={id} className="sr-only">
+			You signed in this way last time.
+		</span>
+	)
+}
+
+function ProviderButton({
+	provider,
+	logo,
+	busy,
+	chosen,
+	verifying,
+	disabled,
+	lastUsed,
+	onStart,
+}: {
+	provider: Provider
+	logo: ReactNode
+	busy: boolean
+	chosen: boolean
+	verifying: boolean
+	disabled: boolean
+	lastUsed: boolean
+	onStart(): void
+}) {
+	const hint = useId()
+	const name = provider === "apple" ? "Apple" : "Google"
+	return (
+		<>
+			<Button
+				type="button"
+				variant={provider}
+				className="w-full gap-sm"
+				disabled={disabled || busy}
+				aria-busy={verifying || (busy && chosen) ? true : undefined}
+				aria-describedby={lastUsed ? hint : undefined}
+				onClick={onStart}
+			>
+				{logo}
+				{busy && chosen ? `Continuing with ${name}…` : `Continue with ${name}`}
+				{lastUsed ? lastUsedBadge : null}
+			</Button>
+			{lastUsed ? <LastUsedHint id={hint} /> : null}
+		</>
+	)
+}
+
 export function SocialSignIn({
 	next,
+	google = true,
+	apple = true,
+	lastUsed = null,
 	disabled = false,
 	verifying = false,
 	onPendingChange,
 }: {
 	next: string
+	google?: boolean
+	apple?: boolean
+	lastUsed?: SignInMethod | null
 	disabled?: boolean
 	verifying?: boolean
 	onPendingChange?(pending: boolean): void
@@ -63,41 +133,41 @@ export function SocialSignIn({
 	useEffect(() => {
 		onPendingChange?.(busy)
 	}, [busy, onPendingChange])
-	const [provider, setProvider] = useState<"apple" | "google" | null>(null)
+	const [provider, setProvider] = useState<Provider | null>(null)
 	const [alert, setAlert] = useState<string | null>(null)
-	const start = async (chosen: "apple" | "google") => {
+	const start = async (chosen: Provider) => {
 		if (busy || disabled) return
 		setProvider(chosen)
 		setAlert(null)
 		const result = await run({ provider: chosen, next }, { failureShown: "inline" })
-		if (!result.ok) setAlert(result.message)
-		else setRedirecting(true)
+		if (!result.ok) return setAlert(result.message)
+		rememberSignInMethod(chosen)
+		setRedirecting(true)
 	}
+	const shared = { busy, verifying, disabled }
 	return (
 		<div className="flex flex-col gap-sm">
 			{alert ? <FormAlert>{alert}</FormAlert> : null}
-			<Button
-				type="button"
-				variant="apple"
-				className="w-full gap-sm"
-				disabled={disabled || busy}
-				aria-busy={verifying || (busy && provider === "apple") ? true : undefined}
-				onClick={() => void start("apple")}
-			>
-				{appleLogo}
-				{busy && provider === "apple" ? "Continuing with Apple…" : "Continue with Apple"}
-			</Button>
-			<Button
-				type="button"
-				variant="google"
-				className="w-full gap-sm"
-				disabled={disabled || busy}
-				aria-busy={verifying || (busy && provider === "google") ? true : undefined}
-				onClick={() => void start("google")}
-			>
-				{googleLogo}
-				{busy && provider === "google" ? "Continuing with Google…" : "Continue with Google"}
-			</Button>
+			{google ? (
+				<ProviderButton
+					{...shared}
+					provider="google"
+					logo={googleLogo}
+					chosen={provider === "google"}
+					lastUsed={lastUsed === "google"}
+					onStart={() => void start("google")}
+				/>
+			) : null}
+			{apple ? (
+				<ProviderButton
+					{...shared}
+					provider="apple"
+					logo={appleLogo}
+					chosen={provider === "apple"}
+					lastUsed={lastUsed === "apple"}
+					onStart={() => void start("apple")}
+				/>
+			) : null}
 		</div>
 	)
 }

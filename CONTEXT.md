@@ -25,6 +25,11 @@ _Avoid_: admin, superuser
 The one-time link that lets the first person on a fresh install become its instance owner.
 _Avoid_: signup, registration
 
+**Sign-in code**:
+The six digits emailed to a person who chose "Email me a code"; signs them in (making their account
+on first use) for ten minutes.
+_Avoid_: OTP, magic code, one-time password
+
 **Invite**:
 A link that lets a person join one existing household.
 _Avoid_: share link (that is a Shopping list link)

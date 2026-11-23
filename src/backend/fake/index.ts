@@ -10,6 +10,7 @@ export {
 	type FakeHandler,
 	type FakeHandlers,
 } from "./FakeConvexClient"
+export { FAKE_SIGN_IN_CODE } from "./fakeAuth"
 export { fakeHandlers } from "./handlers"
 export { createFakePhotos, type FakePhotos } from "./photos"
 export { type ChatScript, createScriptedChat, sseTurn } from "./scriptedChat"

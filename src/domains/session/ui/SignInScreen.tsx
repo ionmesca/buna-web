@@ -1,18 +1,23 @@
-// Sign in (native SignInView's gate, email and password on the web): the brand chip, "Buna", "Your
-// kitchen, planned.", then Email, Password and one "Sign in". A signed-in person is sent on to `next`
-// (sanitised: only a path on this app). Self-hosted Bunas have no password reset, so the foot says
-// who to ask; an install nobody has claimed yet says so above the form.
-import { type FormEvent, useEffect, useRef, useState } from "react"
+// Sign in (native SignInView's gate): the brand chip, "Buna", "Your kitchen, planned.", then the ways
+// in this Buna offers (signInOptions:get). Hosted: Google, Apple, then a code by email, with the
+// password form one quiet tap away for the accounts that have one. Self-hosted: email and password.
+// The way this browser used last says "Last used", and Google One Tap offers itself where it can. A
+// signed-in person is sent on to `next` (sanitised: only a path on this app). Design notes:
+// docs/decisions/2026-11-23-s1-web-sign-in.md.
+import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
 import { AUTH_COPY, useSession } from "@/backend"
+import { Button } from "@/design-system/primitives/button"
 import { useInstance, useLinkedAuth } from "../data"
+import { readLastSignInMethod, rememberSignInMethod } from "../last-used"
 import { safeNext } from "../rules"
+import { type SignInOptions, useSignInOptions } from "../sign-in-options"
 import { AuthPage } from "./AuthPage"
-import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
+import { type CodeStep, EmailCodeSignIn } from "./EmailCodeSignIn"
+import { FormAlert } from "./fields"
+import { PasswordSignIn } from "./PasswordSignIn"
 import { SocialSignIn } from "./SocialSignIn"
-
-/** These forms show a failure in place, so the runner does not toast it too (POL F5). */
-const INLINE = { failureShown: "inline" } as const
+import { useGoogleOneTap } from "./useGoogleOneTap"
 
 export interface SignInScreenProps {
 	/** Where to go once signed in (any value; only a path on this app is followed). */
@@ -29,125 +34,162 @@ const orDivider = (
 	</p>
 )
 
-type Errors = { email?: string; password?: string }
-
-function check(email: string, password: string): Errors {
-	const errors: Errors = {}
-	if (!email.trim()) errors.email = "Enter your email address."
-	if (!password) errors.password = "Enter your password."
-	return errors
+/** One Tap's sign-in, with its refusal shown on the page (Google's prompt has closed by then). */
+function useOneTap(options: SignInOptions | null, enabled: boolean) {
+	const { run, pending } = useRunAction("sign_in_google_one_tap")
+	const [alert, setAlert] = useState<string | null>(null)
+	const onCredential = useCallback(
+		async (idToken: string) => {
+			setAlert(null)
+			const result = await run({ idToken }, { failureShown: "inline" })
+			if (result.ok) rememberSignInMethod("google")
+			else setAlert(result.message)
+		},
+		[run],
+	)
+	useGoogleOneTap({ clientId: options?.googleOneTapClientId, enabled, onCredential })
+	return { pending, alert }
 }
 
-/** The form's state: fields, their errors, the refusal, and a submit that runs sign_in. */
-function useSignInForm(disabled: boolean) {
-	const { run, pending } = useRunAction("sign_in")
-	const [email, setEmail] = useState("")
-	const [password, setPassword] = useState("")
-	const [errors, setErrors] = useState<Errors>({})
-	const [alert, setAlert] = useState<string | null>(null)
-	const form = useRef<HTMLFormElement>(null)
-
-	const submit = async (event: FormEvent) => {
-		event.preventDefault()
-		if (pending || disabled) return
-		const found = check(email, password)
-		setErrors(found)
-		setAlert(null)
-		if (found.email || found.password) return focusSoon(form)
-		const result = await run({ email, password }, INLINE)
-		if (result.ok) return
-		setAlert(result.message)
-		setPassword("")
-		focusSoon(form, "input[name=password]")
-	}
-	const editEmail = (event: { target: { value: string } }) => {
-		setEmail(event.target.value)
-		setErrors((current) => ({ ...current, email: undefined }))
-	}
-	const editPassword = (event: { target: { value: string } }) => {
-		setPassword(event.target.value)
-		setErrors((current) => ({ ...current, password: undefined }))
-	}
-	return { form, email, password, editEmail, editPassword, errors, alert, pending, submit }
+/** Hosted: the providers, then the code by email, with the password form one quiet tap away. */
+function HostedWays({
+	options,
+	next,
+	busy,
+	oneTapPending,
+	verifying,
+	password,
+	onSocialPending,
+	onCodePending,
+	onCodeStep,
+}: {
+	options: SignInOptions | null
+	next: string
+	busy: { social: boolean; code: boolean; any: boolean }
+	oneTapPending: boolean
+	verifying: boolean
+	password: ReactNode
+	onSocialPending(pending: boolean): void
+	onCodePending(pending: boolean): void
+	onCodeStep(step: CodeStep): void
+}) {
+	const [lastUsed] = useState(readLastSignInMethod)
+	const [withPassword, setWithPassword] = useState(false)
+	const [step, setStep] = useState<CodeStep>("email")
+	const providers = Boolean(options?.google || options?.apple)
+	const codes = options?.emailCode === true
+	const choosing = step === "email"
+	const stepTo = useCallback(
+		(to: CodeStep) => {
+			setStep(to)
+			onCodeStep(to)
+		},
+		[onCodeStep],
+	)
+	const toggleLabel = withPassword
+		? codes
+			? "Email me a code instead"
+			: "Hide password sign-in"
+		: "Sign in with a password"
+	return (
+		<div className="flex flex-col gap-lg">
+			{providers && choosing ? (
+				<SocialSignIn
+					next={next}
+					google={options?.google}
+					apple={options?.apple}
+					lastUsed={lastUsed}
+					disabled={busy.code || oneTapPending}
+					verifying={verifying}
+					onPendingChange={onSocialPending}
+				/>
+			) : null}
+			{providers && choosing && (codes || withPassword) ? orDivider : null}
+			{withPassword ? (
+				password
+			) : codes ? (
+				<EmailCodeSignIn
+					disabled={busy.social || oneTapPending || verifying}
+					lastUsed={lastUsed === "email"}
+					onStepChange={stepTo}
+					onPendingChange={onCodePending}
+				/>
+			) : null}
+			{choosing ? (
+				<Button
+					type="button"
+					variant="quiet"
+					size="sm"
+					className="self-center"
+					disabled={busy.any}
+					onClick={() => setWithPassword((shown) => !shown)}
+				>
+					{toggleLabel}
+				</Button>
+			) : null}
+		</div>
+	)
 }
 
 export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 	useLinkedAuth()
 	const session = useSession()
 	const instance = useInstance()
+	const options = useSignInOptions(instance)
 	const target = safeNext(next)
 	const [socialPending, setSocialPending] = useState(false)
+	const [codePending, setCodePending] = useState(false)
+	const [codeStep, setCodeStep] = useState<CodeStep>("email")
 	const verifying = session.status === "loading" && session.socialReturn === "verifying"
 	const unfinished = session.status === "signedOut" && session.socialReturn === "failed"
-	const { form, email, password, editEmail, editPassword, errors, alert, pending, submit } =
-		useSignInForm(socialPending || verifying)
+	const startedElsewhere = socialPending || codePending || verifying
+	const oneTap = useOneTap(
+		options,
+		session.status === "signedOut" && !startedElsewhere && codeStep === "email",
+	)
+	const busy = startedElsewhere || oneTap.pending
 	useEffect(() => {
 		if (session.status === "signedIn") go(target)
 	}, [session.status, go, target])
 
 	const selfHost = instance.status === "ready" && instance.data.edition === "self_host"
-	const hosted = instance.status === "ready" && instance.data.edition === "cloud"
 	const unclaimed = selfHost && instance.status === "ready" && !instance.data.claimed
+	const codes = options?.emailCode === true
+	const passwordOnly = selfHost || (options !== null && !options.google && !options.apple && !codes)
+	const alert = unfinished ? AUTH_COPY.unfinished : authError ? AUTH_COPY.generic : oneTap.alert
+	const password = (
+		<PasswordSignIn busy={busy} verifying={verifying} selfHost={selfHost} unclaimed={unclaimed} />
+	)
 	return (
 		<AuthPage title="Buna" lede="Your kitchen, planned." drawMark>
-			{unfinished || authError ? (
+			{alert ? (
 				<div className="mb-lg">
-					<FormAlert>{unfinished ? AUTH_COPY.unfinished : AUTH_COPY.generic}</FormAlert>
+					<FormAlert>{alert}</FormAlert>
 				</div>
 			) : null}
-			{hosted ? (
-				<div className="mb-lg flex flex-col gap-lg">
-					<SocialSignIn
-						next={target}
-						disabled={pending}
-						verifying={verifying}
-						onPendingChange={setSocialPending}
-					/>
-					{orDivider}
+			{options === null && !selfHost ? (
+				<div role="status" className="min-h-48">
+					<span className="sr-only">Loading ways to sign in</span>
 				</div>
-			) : null}
-			<form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-lg">
-				{unclaimed ? (
-					<p className="rounded-row bg-muted px-md py-sm text-pretty text-subtitle text-label-secondary">
-						Nobody has claimed this Buna yet. Its owner claims it with the link made for them.
-					</p>
-				) : null}
-				{alert ? <FormAlert>{alert}</FormAlert> : null}
-				<Field
-					label="Email"
-					name="email"
-					disabled={verifying}
-					type="email"
-					inputMode="email"
-					autoComplete="username"
-					autoCapitalize="none"
-					spellCheck={false}
-					value={email}
-					onChange={editEmail}
-					error={errors.email}
+			) : passwordOnly ? (
+				<div className="flex flex-col gap-lg">
+					{password}
+					{codes ? orDivider : null}
+					{codes ? <EmailCodeSignIn disabled={busy} onPendingChange={setCodePending} /> : null}
+				</div>
+			) : (
+				<HostedWays
+					options={options}
+					next={target}
+					busy={{ social: socialPending, code: codePending, any: busy }}
+					oneTapPending={oneTap.pending}
+					verifying={verifying}
+					password={password}
+					onSocialPending={setSocialPending}
+					onCodePending={setCodePending}
+					onCodeStep={setCodeStep}
 				/>
-				<PasswordField
-					label="Password"
-					name="password"
-					disabled={verifying}
-					autoComplete="current-password"
-					value={password}
-					onChange={editPassword}
-					error={errors.password}
-				/>
-				<BusyButton
-					type="submit"
-					busy={pending || socialPending || verifying}
-					label="Sign in"
-					busyLabel="Signing in…"
-					className="mt-xs"
-				/>
-				{selfHost ? (
-					<p className="text-center text-pretty text-footnote text-label-secondary">
-						Forgot your password? Ask whoever runs this Buna.
-					</p>
-				) : null}
-			</form>
+			)}
 		</AuthPage>
 	)
 }

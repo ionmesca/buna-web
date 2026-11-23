@@ -46,6 +46,19 @@ export const signInSocialInput = z.strictObject({
 	next: z.optional(z.string()).check(z.describe("The app path to return to after signing in.")),
 })
 
+export const sendSignInCodeInput = z.strictObject({ email })
+
+export const signInWithCodeInput = z.strictObject({
+	email,
+	code: z.string().check(z.regex(/^\d{6}$/), z.describe("The emailed six-digit code.")),
+})
+
+export const signInGoogleOneTapInput = z.strictObject({
+	idToken: z
+		.string()
+		.check(z.minLength(1), z.maxLength(4096), z.describe("Google's One Tap ID token.")),
+})
+
 export const signOutInput = z.strictObject({})
 
 export const joinHouseholdInput = z.strictObject({

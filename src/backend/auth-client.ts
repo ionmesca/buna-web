@@ -3,13 +3,30 @@ import { convexClient, crossDomainClient } from "@convex-dev/better-auth/client/
 import type { BetterAuthClientPlugin } from "better-auth"
 import { createAuthClient } from "better-auth/react"
 
-export function makeAuthClient(siteUrl: string, returnSignal: () => AbortSignal | undefined) {
-	// The cross-domain plugin's declared fetch types lag better-auth 1.6's by a generic; it is the
-	// same plugin at runtime (session cookie kept in storage and sent as a header across origins).
+export interface AuthClientOptions {
+	/**
+	 * Auth on this app's own origin (`/api/auth`, a proxy to the Convex site): the session is an
+	 * HttpOnly cookie. Otherwise the crossDomain client keeps it in storage and sends it as a header.
+	 */
+	sameOrigin: boolean
+}
+
+export function makeAuthClient(
+	baseURL: string,
+	{ sameOrigin }: AuthClientOptions,
+	returnSignal: () => AbortSignal | undefined,
+) {
+	// The cross-domain plugin's declared fetch types lag better-auth's by a generic; it is the same
+	// plugin at runtime. The same-origin client must not have it: it would move the cookie into a header.
 	const crossDomain = crossDomainClient() as unknown as BetterAuthClientPlugin
+	// Routes that set a session outside the SDK's own sign-in calls (the one-time token, a stored
+	// session's handover, an emailed code, One Tap) read the session again themselves.
+	const plugins = [convexClient(), ...(sameOrigin ? [] : [crossDomain])] as unknown as [
+		ReturnType<typeof convexClient>,
+	]
 	return createAuthClient({
-		baseURL: siteUrl,
-		plugins: [convexClient(), crossDomain],
+		baseURL,
+		plugins,
 		// Every SDK request checks abort before the cross-domain cookie bridge runs.
 		fetchOptions: {
 			onRequest: (request) => {

@@ -21,6 +21,7 @@ test("config.js wins over build env, and voice is off unless turned on", () => {
 		convexUrl: "https://a-1.convex.cloud",
 		convexSiteUrl: "https://a-1.convex.site",
 		appOrigins: [],
+		auth: "convex-site",
 		voice: true,
 	})
 	const envOnly = readConfig({ runtime: {}, env: { convexUrl: "http://127.0.0.1:3210" } })
@@ -37,6 +38,19 @@ test("the install's own app URL joins the origins backend links may point at", (
 		env: {},
 	})
 	expect(config).toMatchObject({ appOrigins: ["https://buna.example.com"] })
+})
+
+test("signs in through this site's own /api/auth only when config.js or the build says so", () => {
+	const base = { convexUrl: "https://a-1.convex.cloud" }
+	expect(readConfig({ runtime: { ...base, auth: "same-origin" }, env: {} })).toMatchObject({
+		auth: "same-origin",
+	})
+	expect(readConfig({ runtime: { ...base, auth: "elsewhere" }, env: {} })).toMatchObject({
+		auth: "convex-site",
+	})
+	expect(readConfig({ runtime: base, env: { auth: "same-origin" } })).toMatchObject({
+		auth: "same-origin",
+	})
 })
 
 test("missing or malformed values open Setup with what to set", () => {

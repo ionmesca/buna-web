@@ -1,7 +1,7 @@
 // The auth seam (ADR 0004, 0012): what the app sees of a better-auth session, and the copy a failed
 // sign-in shows. The fake adapter follows the same contract.
-import { expect, test } from "vitest"
-import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore } from "./auth"
+import { expect, test, vi } from "vitest"
+import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore, UNREACHABLE_ANSWER } from "./auth"
 import { createFakeAuth } from "./fake/fakeAuth"
 
 test("a session is loading until better-auth answers, then signed in or out", () => {
@@ -84,4 +84,48 @@ test("every subscriber hears a session change, from one subscription to better-a
 	stopFirst()
 	stopSecond()
 	expect(atomListeners.size).toBe(0)
+})
+
+test("a session read the network failed is retried before anyone is signed out (#408)", () => {
+	vi.useFakeTimers()
+	try {
+		let value: { data?: unknown; error?: unknown; isPending?: boolean } = {
+			data: null,
+			isPending: false,
+			error: new TypeError("Failed to fetch"),
+		}
+		const refetch = vi.fn(async () => undefined)
+		const atom = { get: () => ({ ...value, refetch }), subscribe: () => () => undefined }
+		const store = sessionStore(atom)
+		expect(store.getSnapshot()).toEqual({ status: "loading" })
+		vi.advanceTimersByTime(1_000)
+		expect(refetch).toHaveBeenCalledTimes(1)
+		value = { data: null, isPending: false, error: { status: 401 } }
+		expect(store.getSnapshot()).toEqual({ status: "signedOut" })
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
+test("a session read keeps failing, and after the retries the person is signed out", () => {
+	vi.useFakeTimers()
+	try {
+		const value = { data: null, isPending: false, error: { status: 503 } }
+		const atom = {
+			get: () => ({ ...value, refetch: async () => undefined }),
+			subscribe: () => () => undefined,
+		}
+		const store = sessionStore(atom)
+		for (const wait of [1_000, 3_000, 8_000]) {
+			expect(store.getSnapshot().status).toBe("loading")
+			vi.advanceTimersByTime(wait)
+		}
+		expect(store.getSnapshot().status).toBe("signedOut")
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
+test("a sign-in whose code won't load says what an unreachable Buna says", () => {
+	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })

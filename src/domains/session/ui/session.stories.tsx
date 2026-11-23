@@ -111,6 +111,6 @@ export const HostedVerifying: Story = {
 	play: async ({ canvas }) => {
 		await expect(await canvas.findByRole("button", { name: "Continue with Apple" })).toBeDisabled()
 		await expect(await canvas.findByRole("button", { name: "Continue with Google" })).toBeDisabled()
-		await expect(await canvas.findByRole("button", { name: "Signing in…" })).toBeDisabled()
+		await expect(await canvas.findByRole("button", { name: "Email me a code" })).toBeDisabled()
 	},
 }

@@ -7,8 +7,11 @@ import {
 	acceptInviteInput,
 	claimOwnerInput,
 	joinHouseholdInput,
+	sendSignInCodeInput,
+	signInGoogleOneTapInput,
 	signInInput,
 	signInSocialInput,
+	signInWithCodeInput,
 	signOutInput,
 	startFreshHouseholdInput,
 } from "./inputs"
@@ -28,17 +31,22 @@ export const claimOwner = defineAction({
 	load: () => import("./handlers/claim-owner"),
 })
 
-export const signIn = defineAction({
-	name: "sign_in",
-	title: "Sign in",
-	description: "Use when the person wants to sign in to this Buna with their email and password.",
+/** What every way of signing in shares: the person's own act on the page, kept from agents. */
+const SIGN_IN_WAY = {
 	phase: "ui",
-	input: signInInput,
 	effect: "write",
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
+} as const
+
+export const signIn = defineAction({
+	name: "sign_in",
+	title: "Sign in",
+	description: "Use when the person wants to sign in to this Buna with their email and password.",
+	...SIGN_IN_WAY,
+	input: signInInput,
 	load: () => import("./handlers/sign-in"),
 })
 
@@ -47,14 +55,36 @@ export const signInSocial = defineAction({
 	title: "Continue with a sign-in provider",
 	description:
 		"Use when the person chooses Apple or Google to sign in to hosted Buna, keeping their destination or invite.",
-	phase: "ui",
+	...SIGN_IN_WAY,
 	input: signInSocialInput,
-	effect: "write",
-	risk: "benign-write",
-	confirm: "none",
-	idempotent: "natural",
-	agent: false,
 	load: () => import("./handlers/sign-in-social"),
+})
+
+export const sendSignInCode = defineAction({
+	name: "send_sign_in_code",
+	title: "Email me a sign-in code",
+	description: "Use when the person wants a six-digit sign-in code by email.",
+	...SIGN_IN_WAY,
+	input: sendSignInCodeInput,
+	load: () => import("./handlers/send-sign-in-code"),
+})
+
+export const signInWithCode = defineAction({
+	name: "sign_in_with_code",
+	title: "Sign in with a code",
+	description: "Use when the person typed the code from their sign-in email.",
+	...SIGN_IN_WAY,
+	input: signInWithCodeInput,
+	load: () => import("./handlers/sign-in-with-code"),
+})
+
+export const signInGoogleOneTap = defineAction({
+	name: "sign_in_google_one_tap",
+	title: "Continue with one tap",
+	description: "Use when the person chose an account in Google's One Tap prompt.",
+	...SIGN_IN_WAY,
+	input: signInGoogleOneTapInput,
+	load: () => import("./handlers/sign-in-google-one-tap"),
 })
 
 export const signOut = defineAction({
