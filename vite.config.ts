@@ -33,6 +33,12 @@ export default defineConfig({
 							name: "framework",
 							test: /node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack[\\/](react-router|router-core|history|store|react-store)|convex|better-auth|@better-auth|better-call|@better-fetch|@convex-dev[\\/]better-auth|nanostores|defu|zod|cn)[\\/]/,
 						},
+						// Everything else the first screen needs, in one chunk. Left alone, Rolldown gives each
+						// module that the first load shares with a lazy room a little chunk of its own (about 30
+						// of them), and each pays its own compression and import overhead. Only modules the entry
+						// imports statically match (`$initial`), and the group does not follow their imports, so
+						// nothing lazy moves up front (docs/decisions/2026-10-04-int-bundle.md).
+						{ name: "app", tags: ["$initial"], includeDependenciesRecursively: false },
 					],
 				},
 			},
