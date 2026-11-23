@@ -8,6 +8,7 @@ const ready = {
 	convexUrl: "https://example.convex.cloud",
 	convexSiteUrl: "https://example.convex.site",
 	appOrigins: [],
+	auth: "convex-site" as const,
 	voice: false,
 }
 

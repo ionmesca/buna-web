@@ -1,4 +1,5 @@
 // The fake auth adapter (ADR 0004): a few known people, sign in and out, and a token. No network.
+// Every known person's sign-in code is FAKE_SIGN_IN_CODE, once one has been sent.
 import { AUTH_COPY, type AuthPort, type Session } from "../auth"
 
 export interface FakeAuthUser {
@@ -7,9 +8,13 @@ export interface FakeAuthUser {
 	name: string
 }
 
+export const FAKE_SIGN_IN_CODE = "123456"
+
 export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: string }): AuthPort {
 	let session: Session = { status: "signedOut" }
 	let count = 0
+	const codesSent = new Set<string>()
+	const known = (email: string) => options.users.find((user) => user.email === email)
 	const listeners = new Set<() => void>()
 	const set = (next: Session) => {
 		session = next
@@ -35,6 +40,23 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 			return { ok: true }
 		},
 		async signInSocial() {
+			return { ok: false, code: "auth_failed", message: AUTH_COPY.generic }
+		},
+		async sendSignInCode({ email }) {
+			if (!email.includes("@"))
+				return { ok: false, code: "invalid_email", message: AUTH_COPY.invalidEmail }
+			codesSent.add(email)
+			return { ok: true }
+		},
+		async signInWithCode({ email, code }) {
+			const user = known(email)
+			if (!user || !codesSent.has(email) || code !== FAKE_SIGN_IN_CODE)
+				return { ok: false, code: "wrong_code", message: AUTH_COPY.wrongCode }
+			codesSent.delete(email)
+			signIn(user)
+			return { ok: true }
+		},
+		async signInWithGoogleToken() {
 			return { ok: false, code: "auth_failed", message: AUTH_COPY.generic }
 		},
 		async signOut() {

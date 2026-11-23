@@ -21,6 +21,9 @@ function authWorld(initial: ReturnType<SessionAtom["get"]>) {
 		...sessionStore(atom),
 		signInSocial: async () => ({ ok: true }),
 		signInEmail: async () => ({ ok: true }),
+		sendSignInCode: async () => ({ ok: true }),
+		signInWithCode: async () => ({ ok: true }),
+		signInWithGoogleToken: async () => ({ ok: true }),
 		signOut: async () => emit({ data: null, isPending: false }),
 		getToken: async () => null,
 	}

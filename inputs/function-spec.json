@@ -5,7 +5,7 @@
     "commit": "79f04609b57047d2af324535fade2a297b381668",
     "uncommittedChanges": true
   },
-  "sha256": "b8512a302a86072e4ed6e0e690f43d1b6be0906c32a945e0caa88c7c73e3d423",
+  "sha256": "cd24851334549598fab61c3dfceaef6579271ba089cc6b65841cddacb96a77de",
   "functions": [
     {
       "identifier": "accountDeletion.js:getDeletionJob",
@@ -32997,6 +32997,51 @@
           "success": {
             "fieldType": {
               "type": "boolean"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "signInOptions.js:get",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {}
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "apple": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "emailCode": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "google": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "googleOneTapClientId": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "optional": false
           }

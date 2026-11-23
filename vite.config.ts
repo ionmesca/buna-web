@@ -2,11 +2,46 @@ import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite"
+import { upstreamFrom } from "./api/auth/[...path].ts"
+
+/**
+ * The dev and preview servers' `/api/auth`, doing what the Vercel function does in production
+ * (api/auth/[...path].ts): pass Better Auth requests to the Convex site, naming this origin only in
+ * `x-better-auth-forwarded-*`, so the session cookie lands on localhost.
+ */
+function authProxy(): Plugin {
+	return {
+		name: "buna-auth-proxy",
+		config(_, { mode }) {
+			const proxy = authProxyFor(mode)
+			return { server: { proxy }, preview: { proxy } }
+		},
+	}
+}
+
+function authProxyFor(mode: string): Record<string, ProxyOptions> {
+	const upstream = upstreamFrom(loadEnv(mode, process.cwd(), ["VITE_", "BUNA_"]))
+	if (!upstream) return {}
+	return {
+		"/api/auth": {
+			target: upstream,
+			changeOrigin: true,
+			configure(proxy) {
+				proxy.on("proxyReq", (outgoing, incoming) => {
+					for (const name of outgoing.getHeaderNames())
+						if (name.startsWith("x-forwarded-")) outgoing.removeHeader(name)
+					outgoing.setHeader("x-better-auth-forwarded-host", incoming.headers.host ?? "localhost")
+					outgoing.setHeader("x-better-auth-forwarded-proto", "http")
+				})
+			},
+		},
+	}
+}
 
 // Route generation options live in tsr.config.json, shared with scripts/check-generated.ts.
 export default defineConfig({
-	plugins: [tanstackRouter(), react(), tailwindcss()],
+	plugins: [tanstackRouter(), react(), tailwindcss(), authProxy()],
 	resolve: {
 		alias: {
 			"@": resolve(import.meta.dirname, "src"),

@@ -10,15 +10,19 @@ export type BunaConfig =
 			convexUrl: string
 			convexSiteUrl: string
 			appOrigins: string[]
+			/** Sign in through this site's own `/api/auth` (a cookie here), or at the Convex site. */
+			auth: AuthRoute
 			voice: boolean
 	  }
 	| { status: "fake"; voice: boolean }
 	| { status: "missing"; missing: Array<"convexUrl" | "convexSiteUrl"> }
 
+export type AuthRoute = "same-origin" | "convex-site"
+
 export interface RawConfig {
 	/** `window.BUNA_CONFIG` as found (untrusted shape). */
 	runtime: unknown
-	env: { convexUrl?: string; convexSiteUrl?: string; voice?: string; fake?: string }
+	env: { convexUrl?: string; convexSiteUrl?: string; voice?: string; fake?: string; auth?: string }
 }
 
 const record = (v: unknown): Record<string, unknown> =>
@@ -74,6 +78,7 @@ export function readConfig({ runtime, env }: RawConfig): BunaConfig {
 		convexUrl: withoutSlash(convexUrl),
 		convexSiteUrl: site,
 		appOrigins: appUrl ? [appUrl.origin] : [],
+		auth: (text(config.auth) ?? env.auth) === "same-origin" ? "same-origin" : "convex-site",
 		voice,
 	}
 }
@@ -96,6 +101,19 @@ export function runtimeConfig(): BunaConfig {
 			convexSiteUrl: import.meta.env.VITE_CONVEX_SITE_URL,
 			voice: import.meta.env.VITE_BUNA_VOICE,
 			fake: import.meta.env.VITE_FAKE_BACKEND,
+			auth: import.meta.env.VITE_BUNA_AUTH,
 		},
 	})
+}
+
+/**
+ * Where the browser reaches Better Auth: this page's origin when the config says `auth:
+ * "same-origin"` (`window.BUNA_CONFIG.auth`, else the build's `VITE_BUNA_AUTH`) (its `/api/auth` passes requests to the Convex site, docs/auth/same-origin.md),
+ * otherwise the Convex site itself.
+ */
+export function authBaseUrl(convexSiteUrl: string): string {
+	const config = runtimeConfig()
+	if (config.status === "ready" && config.auth === "same-origin" && typeof window !== "undefined")
+		return window.location.origin
+	return convexSiteUrl
 }

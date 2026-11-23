@@ -29,6 +29,9 @@ const quietAuth: AuthPort = {
 	subscribe: () => () => {},
 	signInSocial: async () => ({ ok: true }),
 	signInEmail: async () => ({ ok: true }),
+	sendSignInCode: async () => ({ ok: true }),
+	signInWithCode: async () => ({ ok: true }),
+	signInWithGoogleToken: async () => ({ ok: true }),
 	signOut: async () => {},
 	getToken: async () => null,
 }
