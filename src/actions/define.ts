@@ -4,7 +4,7 @@
 // chunk. Names reuse the backend's MCP tool names when the job matches (src/app/catalog.test.ts
 // holds them to it). The handler gets an ActionContext and returns a Done; the runner turns that
 // into the ActionResult every caller sees.
-import type { z } from "zod"
+import { toJSONSchema, type z } from "zod/mini"
 import { type BackendPort, readWriteResult } from "@/backend"
 import type { Json, Phase, ScreenContextReader } from "@/context/screen-context"
 
@@ -15,7 +15,7 @@ export type ActionSource = "pointer" | "keyboard" | "palette" | "plus" | "voice"
 export type Risk = "read" | "benign-write" | "consequential-write" | "destructive-write"
 
 /** Strict Zod objects only: an agent's stray field is an error, never silently dropped. */
-export type ActionInput = z.ZodObject<z.ZodRawShape, z.core.$strict>
+export type ActionInput = z.core.$ZodObject<z.core.$ZodShape, z.core.$strict>
 
 export interface ActionContext {
 	/** Aborting before the write leaves gives `not_sent`; after, `unknown` (never "cancelled"). */
@@ -118,8 +118,9 @@ export function defineAction<S extends ActionInput>(def: ActionDef<S>): ActionDe
 
 /** The action's input as JSON Schema (draft 2020-12), as an agent or a later WebMCP tool sees it. */
 export function inputSchemaOf(def: Pick<ActionDef, "input">): Record<string, unknown> {
-	const { $schema: _dialect, ...schema } = def.input["~standard"].jsonSchema.input({
+	const { $schema: _dialect, ...schema } = toJSONSchema(def.input, {
 		target: "draft-2020-12",
+		io: "input",
 	})
 	return schema
 }

@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { ChatRoom, ChatRoomActions } from "@/domains/chat"
 import { useFrame } from "@/shell/frame"
 import { ScreenFrame } from "@/shell/ScreenFrame"
@@ -7,7 +7,9 @@ import { useChatOnScreen } from "@/shell/ui-store"
 
 // /chat?session=<id>: today's room, or a past sitting from History (read-only). Other keys
 // (the shell's ?ask=1) pass through untouched.
-const search = z.looseObject({ session: z.string().min(1).optional().catch(undefined) })
+const search = z.looseObject({
+	session: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+})
 
 export const Route = createFileRoute("/chat")({
 	validateSearch: (raw) => {

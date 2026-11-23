@@ -2,7 +2,7 @@
 // the palette, + tiles, tests and later a browser agent all run these by name; nothing in the shell
 // calls the router or opens an overlay any other way. Small and always needed, so the handlers ship
 // with the first chunk instead of loading on first use.
-import { z } from "zod"
+import { z } from "zod/mini"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
 import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
@@ -10,7 +10,7 @@ import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
 import { type Overlay, shellUi } from "./ui-store"
 
-const noInput = z.object({}).strict()
+const noInput = z.strictObject({})
 
 /** Keyboard, palette, voice, tests and agents open surfaces at once; a pointer gets the motion. */
 const instant = (ctx: ActionContext) => ctx.source !== "pointer" && ctx.source !== "plus"
@@ -94,25 +94,23 @@ export const goSettings = defineAction({
 const DRAFT_LIMIT = 2000
 
 const askInput = z
-	.object({
+	.strictObject({
 		open: z
-			.boolean()
-			.optional()
-			.describe("true opens Ask Buna, false closes it; leave out to toggle."),
+			.optional(z.boolean())
+			.check(z.describe("true opens Ask Buna, false closes it; leave out to toggle.")),
 		draft: z
-			.string()
-			.trim()
-			.min(1)
-			.max(DRAFT_LIMIT)
-			.optional()
-			.describe(
-				"Words for the Ask field, replacing what was typed. Never sent by themselves: the person sends them. Opens Ask Buna.",
+			.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(DRAFT_LIMIT)))
+			.check(
+				z.describe(
+					"Words for the Ask field, replacing what was typed. Never sent by themselves: the person sends them. Opens Ask Buna.",
+				),
 			),
 	})
-	.strict()
-	.refine((input) => !(input.draft && input.open === false), {
-		message: "A draft opens Ask Buna, so it cannot come with open: false.",
-	})
+	.check(
+		z.refine((input) => !(input.draft && input.open === false), {
+			message: "A draft opens Ask Buna, so it cannot come with open: false.",
+		}),
+	)
 
 /**
  * Where the app is now. The router moves its location the moment it navigates and writes the
@@ -211,13 +209,11 @@ const preference = {
 	agent: false,
 } as const
 
-const themeInput = z
-	.object({
-		theme: z
-			.enum(["system", "light", "dark"])
-			.describe("system follows the device; light or dark holds on this device."),
-	})
-	.strict()
+const themeInput = z.strictObject({
+	theme: z
+		.enum(["system", "light", "dark"])
+		.check(z.describe("system follows the device; light or dark holds on this device.")),
+})
 
 export const setTheme = defineAction({
 	...preference,
@@ -236,11 +232,11 @@ export const setTheme = defineAction({
 	}),
 })
 
-const keysInput = z
-	.object({
-		enabled: z.boolean().describe("true turns single-letter shortcuts on, false turns them off."),
-	})
-	.strict()
+const keysInput = z.strictObject({
+	enabled: z
+		.boolean()
+		.check(z.describe("true turns single-letter shortcuts on, false turns them off.")),
+})
 
 export const setSingleLetterShortcuts = defineAction({
 	...preference,

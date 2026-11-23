@@ -129,3 +129,46 @@
 - Existing token merge tests plus variant, arbitrary-value, important and conditional-input cases
   pin the behavior. Generated drift checks keep the tables synchronized with the token inputs;
   `check-dist` rejects `cn` config/compiler code in any shipped chunk.
+
+## One first-load chunk and zod/mini (claude/first-load-optimization, from b2607b6)
+
+- First load: **218.8 KB → 196.0 KB** gzip -9, a **22.8 KB** saving, with the budget kept at
+  220.0 KB; headroom is now **24.0 KB**. Every page's static load is about 23 KB lighter (landing on
+  Plan: 417.7 → 394.6 KB), and the whole build's JS is 663.6 → 636.8 KB gzip in 197 files, not 229.
+
+  | Change | First load (gzip -9, Bun) |
+  |---|---|
+  | Before (b2607b6) | 218.8 KB, 35 files |
+  | One `app` chunk for the first load's own code (`vite.config.ts`) | 210.3 KB, 3 files |
+  | The 28 first-load modules that build schemas (action inputs, route search, first-paint backend reads) use `zod/mini` | 203.5 KB |
+  | The last 9 backend schemas too, so full zod never ships, and `framework` takes only the zod core that mini uses | 196.0 KB |
+
+- One chunk: Rolldown gave each module that the first load shares with a lazy room a chunk of its
+  own, about 30 under 1 KB each (session rules, library reads, chat status, backend schemas), each
+  compressed alone and carrying its own import and export lists. A `codeSplitting` group with the
+  built-in `$initial` tag puts every module the entry reaches statically, other than `framework`'s,
+  in the entry chunk. `includeDependenciesRecursively: false` keeps it from following them into lazy
+  rooms (on, it pulled the rooms up front), so nothing lazy moves; `check-dist` still holds the
+  lazy-room rule. Lazy chunks import the shared code from the entry chunk, which is always loaded.
+- zod/mini: full zod hangs every method (and a JSON Schema converter and English messages) on every
+  schema, so none of it tree-shakes: about 27 KB gzip whether a module uses one method or forty.
+  `zod/mini` is the same library (same `zod/v4/core` checks and parsing) with functions in place of
+  methods: `z.optional(s)` for `s.optional()`, `.check(z.minLength(1), z.describe("…"))` for
+  `.min(1).describe("…")`, `z.strictObject({…})` for `z.object({…}).strict()`, `z.catch(s, v)`,
+  `z._default(s, v)`, `z.pipe(s, z.transform(f))`. The rewrite was mechanical and type-aware
+  (`.min` became `minLength` on strings and arrays, `gte` on numbers). Before and after, every
+  catalogue action's agent-facing JSON Schema, and every exported schema's input and output JSON
+  Schema and its parse result (data or issue codes, paths and messages) over a fixed set of inputs,
+  were identical (214 schemas). `.finite()` was already a no-op in zod 4 and is gone.
+- The runner (`src/actions/runner.ts`) sets zod's English messages itself (`config(locales.en())`),
+  since mini sets none and full zod no longer loads to set them: a refusal reads as before.
+  `ActionInput` is zod core's strict object type, so tests and fixtures may still build inputs with
+  full zod; the runner and palette call `safeParse(def.input, …)`. `inputSchemaOf` calls
+  `toJSONSchema` (zod's converter); nothing in the first load calls it, so it stays out.
+- `check-dist` gained `zod-classic-shipped`: app code imports `zod/mini` (a type-only
+  `import type { z } from "zod"` is erased and fine); tests, fixtures and scripts may use full zod.
+- Not taken, largest first: the second wave after landing on Plan (about 200 KB of route chunks,
+  Base UI, motion and the icon catalogue) would start with the first load if `index.html` added
+  modulepreload links for the current URL's route (no bytes saved, one round trip fewer); `LazyMotion`
+  would shrink Plan's and Cook's chunks. React DOM (63 KB), Convex (20) and the router (20) are what
+  the app needs to start.

@@ -1,19 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job> (S5).
 // Defaults are stripped.
-const words = z.array(z.string().max(80)).max(30).optional().catch(undefined)
+const words = z.catch(
+	z.optional(z.array(z.string().check(z.maxLength(80))).check(z.maxLength(30))),
+	undefined,
+)
 const search = z.object({
-	view: z.enum(["grid", "list"]).optional().catch(undefined),
-	q: z.string().max(200).optional().catch(undefined),
+	view: z.catch(z.optional(z.enum(["grid", "list"])), undefined),
+	q: z.catch(z.optional(z.string().check(z.maxLength(200))), undefined),
 	tags: words,
 	cuisines: words,
-	time: z.array(z.number().int().min(1).max(600)).max(4).optional().catch(undefined),
-	sheet: z.enum(["import", "collection"]).optional().catch(undefined),
-	review: z.string().max(64).optional().catch(undefined),
+	time: z.catch(
+		z.optional(z.array(z.number().check(z.int(), z.gte(1), z.lte(600))).check(z.maxLength(4))),
+		undefined,
+	),
+	sheet: z.catch(z.optional(z.enum(["import", "collection"])), undefined),
+	review: z.catch(z.optional(z.string().check(z.maxLength(64))), undefined),
 })
 
 export const Route = createFileRoute("/library/")({

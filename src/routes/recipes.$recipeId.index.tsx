@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod"
+import { z } from "zod/mini"
 import { useRunAction } from "@/actions"
 import { useRecipeFiling } from "@/domains/library"
 import { MealRead } from "@/domains/plan"
@@ -10,10 +10,10 @@ import { ReadPage } from "@/domains/recipe"
 // Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
 // the page offers no verbs that would count the meal twice); `servings` is the stepper.
 const search = z.object({
-	from: z.enum(["plan", "library", "shopping", "chat"]).optional().catch(undefined),
-	slot: z.string().min(1).optional().catch(undefined),
-	dish: z.string().min(1).optional().catch(undefined),
-	servings: z.coerce.number().int().min(1).max(20).optional().catch(undefined),
+	from: z.catch(z.optional(z.enum(["plan", "library", "shopping", "chat"])), undefined),
+	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+	dish: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
+	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
 })
 
 const ROOMS = {

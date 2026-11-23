@@ -7,6 +7,8 @@
 // changed), `unknown` (sent, answer lost). After `unknown`, only actions whose write is idempotent
 // under the operation id are retried, once, with the same id; an abort is never retried, and a retry
 // can only turn `unknown` into a success.
+
+import { config, locales, safeParse } from "zod/mini"
 import {
 	type BackendClient,
 	type Clock,
@@ -78,6 +80,10 @@ const refusal = (code: string, message: string, outcome: Outcome) =>
 const CANCELLED = refusal("cancelled", "Nothing was sent.", "not_sent")
 const UNKNOWN = refusal("unknown_outcome", ERROR_COPY.unknown, "unknown")
 
+// zod/mini (what the first load parses with) ships no messages of its own; these are the English ones
+// the full zod sets on import, so a refusal reads the same whichever has loaded.
+config(locales.en())
+
 /** The first few validation problems, for the agent or test that sent the input. */
 const describeIssues = (issues: ReadonlyArray<{ path: PropertyKey[]; message: string }>) =>
 	issues
@@ -143,7 +149,7 @@ async function execute(
 	raw: unknown,
 	base: Base,
 ): Promise<Ending> {
-	const parsed = def.input.safeParse(raw)
+	const parsed = safeParse(def.input, raw)
 	if (!parsed.success)
 		return refusal(
 			"invalid_input",
