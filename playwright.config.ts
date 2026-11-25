@@ -14,6 +14,12 @@ import { defineConfig, devices } from "@playwright/test"
 //   bun run test:e2e:pristine     pristine journeys
 //   bun run shots -- <domain>     screenshots (E2E_SHOTS=1: the shots project alone, seeded lane)
 // Each web server owns its port (no silent fallback): the backend only allows that origin.
+// One clock for the whole run. The seed and the specs write meals on UTC days (utcDate), the Plan
+// reads them on the browser's local day, and plan.spec counts days on this process's local clock.
+// Left to the machine, a run in the evening in California (already tomorrow in UTC) showed the
+// seeded "tomorrow" as the day after. So the browser and every test process run on UTC.
+const TIME_ZONE = "UTC"
+process.env.TZ = TIME_ZONE
 const lane = process.env.E2E_LANE === "pristine" ? "pristine" : "seeded"
 const shots = process.env.E2E_SHOTS === "1"
 if (shots && lane === "pristine") throw new Error("Shots run on the seeded lane (E2E_LANE=seeded)")
@@ -37,6 +43,7 @@ export default defineConfig({
 	globalSetup: "./e2e/global-setup.ts",
 	use: {
 		baseURL: `http://localhost:${LANE.port}`,
+		timezoneId: TIME_ZONE,
 		trace: "retain-on-failure",
 	},
 	projects:

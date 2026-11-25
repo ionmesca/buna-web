@@ -1,19 +1,36 @@
-// Hosted presentation on the LOCAL lane. Only the public edition answer changes at the Convex
-// transport seam; auth, invites and household reads still use the throwaway loopback backend.
+// Hosted presentation on the LOCAL lane. Only two public answers change at the Convex transport
+// seam, the edition and the ways in; auth, invites and household reads still use the throwaway
+// loopback backend.
 import { expect, type Page } from "@playwright/test"
 import { LANES, signIn, TEST_OWNER } from "./backend.ts"
+
+/**
+ * What heybuna.com offers: both providers, no codes by email, no One Tap. The loopback backend has
+ * no provider configured, so its own answer would draw the password-only screen.
+ */
+const HOSTED_SIGN_IN_OPTIONS = {
+	google: true,
+	apple: true,
+	emailCode: false,
+	googleOneTapClientId: null,
+}
 
 export async function hostedEdition(page: Page) {
 	await page.routeWebSocket(`${LANES.seeded.cloud.replace("http", "ws")}/**`, (socket) => {
 		const server = socket.connectToServer()
 		const editionQueries = new Set<number>()
+		const optionQueries = new Set<number>()
 		socket.onMessage((raw) => {
 			const message = JSON.parse(String(raw)) as {
 				modifications?: { type: string; queryId: number; udfPath?: string }[]
 			}
 			for (const change of message.modifications ?? []) {
 				if (change.udfPath === "selfHost:instanceStatus") editionQueries.add(change.queryId)
-				if (change.type === "Remove") editionQueries.delete(change.queryId)
+				if (change.udfPath === "signInOptions:get") optionQueries.add(change.queryId)
+				if (change.type === "Remove") {
+					editionQueries.delete(change.queryId)
+					optionQueries.delete(change.queryId)
+				}
 			}
 			server.send(raw)
 		})
@@ -22,8 +39,9 @@ export async function hostedEdition(page: Page) {
 				modifications?: { type: string; queryId: number; value?: Record<string, unknown> }[]
 			}
 			for (const change of message.modifications ?? []) {
-				if (change.type === "QueryUpdated" && editionQueries.has(change.queryId) && change.value)
-					change.value.edition = "cloud"
+				if (change.type !== "QueryUpdated") continue
+				if (editionQueries.has(change.queryId) && change.value) change.value.edition = "cloud"
+				if (optionQueries.has(change.queryId)) change.value = { ...HOSTED_SIGN_IN_OPTIONS }
 			}
 			socket.send(JSON.stringify(message))
 		})

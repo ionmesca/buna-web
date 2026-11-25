@@ -6,6 +6,8 @@ import { LANES } from "./support/backend.ts"
 import { hostedEdition, localInvite, localSocialReturn } from "./support/hosted-auth.ts"
 
 const SIGNED_OUT = { cookies: [], origins: [] }
+/** Hosted keeps the password form one quiet tap away (PR 13), behind this button. */
+const PASSWORD_WAY = "Sign in with a password"
 test.use({ storageState: SIGNED_OUT })
 test.describe.configure({ timeout: 45_000 })
 
@@ -73,10 +75,7 @@ test("an expired return stays busy, explains the failure and retries the same in
 		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-expired`)
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled()
-		await expect(page.getByRole("button", { name: "Signing in…" })).toBeDisabled()
-		await expect(page.getByLabel("Email", { exact: true })).toBeDisabled()
-		await expect(page.getByLabel("Password", { exact: true })).toBeDisabled()
-		await expect(page.getByRole("button", { name: "Show password" })).toBeDisabled()
+		await expect(page.getByRole("button", { name: PASSWORD_WAY })).toBeDisabled()
 	} finally {
 		release()
 	}
@@ -112,6 +111,7 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+		await page.getByRole("button", { name: PASSWORD_WAY }).click()
 		await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled()
 		await expect(page.getByLabel("Email", { exact: true })).toBeEnabled()
 		await expect(page.getByLabel("Password", { exact: true })).toBeEnabled()
@@ -150,7 +150,7 @@ for (const failure of ["empty", "network", "session"] as const) {
 		await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
-		await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled()
+		await expect(page.getByRole("button", { name: PASSWORD_WAY })).toBeEnabled()
 	})
 }
 
