@@ -4,8 +4,8 @@
 // Also the Steps tab: every step, the current one marked, a tap goes there.
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
-import { Icon } from "@/design-system/icons/Icon"
 import type { UnitsLens } from "@/domains/measure"
+import { IngredientFace } from "./IngredientFace"
 import { amountText, categoryIcon, ingredientName, servingsLine } from "./ingredients"
 
 export interface IngredientsPanelProps {
@@ -47,9 +47,12 @@ export function IngredientsPanel({
 								linked?.has(i) && "bg-card",
 							)}
 						>
-							<span className="grid size-9 shrink-0 place-items-center rounded-row bg-muted text-label-secondary">
-								<Icon name={categoryIcon(ing.category)} size="sm" />
-							</span>
+							<IngredientFace
+								imageUrl={ing.imageUrl}
+								icon={categoryIcon(ing.category)}
+								className="size-9 rounded-row"
+								glyphSize="sm"
+							/>
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="text-body text-label-primary">{ingredientName(ing)}</span>
 								{ing.notes ? (

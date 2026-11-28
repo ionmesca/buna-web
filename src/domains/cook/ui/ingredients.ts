@@ -10,8 +10,10 @@ export interface Chip {
 	key: string
 	name: string
 	amount?: string
-	/** Absent for a preparation use: a text-only chip. */
+	/** Absent for a component or implicit use: a text-only chip. */
 	icon?: IconName
+	/** The ingredient's atlas photo, drawn in place of the glyph when it loads. */
+	imageUrl?: string
 }
 
 /** "olive-oil" → "Olive oil" (native RecipeIngredient.humanize): many rows carry only a slug. */
@@ -74,7 +76,7 @@ const fold = (text: string) =>
 /** One preparation use of a listed ingredient (native preparationChips): its own amount, scaled. */
 function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, scale: number): Chip {
 	const label = ingredientName(ing)
-	const base = { key: `use-${use.id}`, icon: categoryIcon(ing.category) }
+	const base = { key: `use-${use.id}`, icon: categoryIcon(ing.category), imageUrl: ing.imageUrl }
 	const optional = (name: string) => (use.role === "optional" ? `${name} (optional)` : name)
 	if ((use.form === "yolks" || use.form === "whites") && use.amount !== undefined) {
 		const count = use.amount * scale
@@ -137,7 +139,13 @@ export function stepChips(
 		if (!ing) return []
 		const amount = amountText(ing, lens, scale)
 		return [
-			{ key: `i${index}`, name: ingredientName(ing), amount, icon: categoryIcon(ing.category) },
+			{
+				key: `i${index}`,
+				name: ingredientName(ing),
+				amount,
+				icon: categoryIcon(ing.category),
+				imageUrl: ing.imageUrl,
+			},
 		]
 	})
 }
