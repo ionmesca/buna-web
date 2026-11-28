@@ -5,6 +5,7 @@
 import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
+import { IngredientFace } from "./IngredientFace"
 import type { Chip } from "./ingredients"
 
 export interface StepCardProps {
@@ -85,7 +86,7 @@ export function StepCard({ step, index, current, chips, onSelect, cardRef }: Ste
 	)
 }
 
-/** Ingredient chips: a glyph, the name and the amount; more than four drop the glyph to fit. */
+/** Ingredient chips: a photo or glyph, the name and the amount; more than four drop it to fit. */
 function StepChips({ chips }: { chips: Chip[] }) {
 	if (!chips.length) return null
 	const dense = chips.length > 4
@@ -100,9 +101,12 @@ function StepChips({ chips }: { chips: Chip[] }) {
 					)}
 				>
 					{chip.icon && !dense ? (
-						<span className="grid size-6 shrink-0 place-items-center rounded-[7px] bg-muted text-label-secondary">
-							<Icon name={chip.icon} className="size-3.5" />
-						</span>
+						<IngredientFace
+							imageUrl={chip.imageUrl}
+							icon={chip.icon}
+							className="size-6 rounded-[7px]"
+							glyphClassName="size-3.5"
+						/>
 					) : null}
 					<span className="truncate">{chip.name}</span>
 					{chip.amount ? <span className="tabular text-label-secondary">{chip.amount}</span> : null}
