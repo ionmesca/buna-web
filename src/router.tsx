@@ -18,6 +18,17 @@ export const router = createRouter({
 	defaultViewTransition: supportsTypedViewTransitions() ? { types: navTransitionTypes } : false,
 })
 
+/**
+ * Starts loading the code of the screen at `pathname`. The root guard holds route chunks until the
+ * session answers, so without this the screen's code is asked for only after that round trip. Only
+ * code loads here: nothing renders, reads data or skips the guard. A failed load is left to the
+ * route, which retries and shows its own error.
+ */
+export function preloadScreenCode(pathname: string) {
+	const [matched] = router.getMatchedRoutes(pathname)
+	for (const route of matched) router.loadRouteChunk(route)?.catch(() => undefined)
+}
+
 declare module "@tanstack/react-router" {
 	interface Register {
 		router: typeof router
