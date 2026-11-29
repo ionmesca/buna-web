@@ -8,15 +8,31 @@ const text = z.catch(z.optional(z.string()), undefined)
 const num = z.catch(z.optional(z.number()), undefined)
 const times = z.catch(z.optional(z.looseObject({ total: num })), undefined)
 
+/**
+ * Plan rows and cards draw a recipe's photo small, so they take the backend's small copy and fall
+ * back to the photo. Projections send `thumbUrl` only while it was made from the current photo; a
+ * whole recipe doc (`recipes:search`) sends `thumbSourceUrl` too, checked here the same way.
+ */
+const smallPhoto = <T extends { imageUrl?: string; thumbUrl?: string; thumbSourceUrl?: string }>(
+	row: T,
+) => {
+	const stale = row.thumbSourceUrl !== undefined && row.thumbSourceUrl !== row.imageUrl
+	return { ...row, imageUrl: (row.imageUrl && !stale && row.thumbUrl) || row.imageUrl }
+}
+
 const recipe = z.catch(
 	z.optional(
-		z.looseObject({
-			_id: text,
-			slug: text,
-			title: text,
-			imageUrl: text,
-			times,
-		}),
+		z.pipe(
+			z.looseObject({
+				_id: text,
+				slug: text,
+				title: text,
+				imageUrl: text,
+				thumbUrl: text,
+				times,
+			}),
+			z.transform(smallPhoto),
+		),
 	),
 	undefined,
 )
@@ -87,17 +103,22 @@ export const calendarHistorySchema = z.looseObject({
 export type CalendarHistory = z.output<typeof calendarHistorySchema>
 
 /** A recipe the add-meal sheet can pick (`recipes:list` lean rows, `recipes:search` docs). */
-export const pickableRecipeSchema = z.looseObject({
-	_id: z.string(),
-	title: z.string(),
-	slug: text,
-	imageUrl: text,
-	cuisine: text,
-	skillLevel: z.catch(z.optional(z.looseObject({ level: text })), undefined),
-	times,
-	lastMadeAt: num,
-	deletedAt: num,
-})
+export const pickableRecipeSchema = z.pipe(
+	z.looseObject({
+		_id: z.string(),
+		title: z.string(),
+		slug: text,
+		imageUrl: text,
+		thumbUrl: text,
+		thumbSourceUrl: text,
+		cuisine: text,
+		skillLevel: z.catch(z.optional(z.looseObject({ level: text })), undefined),
+		times,
+		lastMadeAt: num,
+		deletedAt: num,
+	}),
+	z.transform(smallPhoto),
+)
 export type PickableRecipe = z.output<typeof pickableRecipeSchema>
 
 const pickables = z.pipe(

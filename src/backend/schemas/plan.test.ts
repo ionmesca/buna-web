@@ -1,7 +1,12 @@
 // The Plan's edge parse: one odd slot never blanks the Plan, and unreadable alternatives keep the
 // positions the backend swaps by.
 import { expect, test } from "vitest"
-import { calendarHistorySchema, recipePageSchema, upcomingCalendarSchema } from "./plan"
+import {
+	calendarHistorySchema,
+	pickableRecipeSchema,
+	recipePageSchema,
+	upcomingCalendarSchema,
+} from "./plan"
 
 test("a slot without an id is dropped and the rest survive", () => {
 	const parsed = upcomingCalendarSchema.parse({
@@ -41,4 +46,19 @@ test("history keeps its days; recipe pages drop archived and malformed rows", ()
 		cursor: "c",
 	})
 	expect(page.recipes.map((r) => r._id)).toEqual(["r1"])
+})
+
+test("plan rows and the add-meal sheet draw the small photo copy while it matches the photo", () => {
+	const photo = "https://files.example/photo.jpg"
+	const thumb = "https://files.example/thumb.webp"
+	const [slot] = upcomingCalendarSchema.parse({
+		slots: [{ _id: "s1", recipe: { _id: "r1", title: "Dal", imageUrl: photo, thumbUrl: thumb } }],
+	}).slots
+	expect(slot?.recipe?.imageUrl).toBe(thumb)
+	const pick = (fields: Record<string, string>) =>
+		pickableRecipeSchema.parse({ _id: "r1", title: "Dal", imageUrl: photo, ...fields }).imageUrl
+	expect(pick({ thumbUrl: thumb })).toBe(thumb)
+	expect(pick({ thumbUrl: thumb, thumbSourceUrl: photo })).toBe(thumb)
+	expect(pick({ thumbUrl: thumb, thumbSourceUrl: "https://files.example/old.jpg" })).toBe(photo)
+	expect(pick({})).toBe(photo)
 })
