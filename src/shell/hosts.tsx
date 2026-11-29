@@ -6,12 +6,13 @@
 // question or acknowledgement, which then waits for them. A question that cannot load is a no, and
 // says so (LoadTrouble.tsx).
 import { useSyncExternalStore } from "react"
-import type { AckSink, ConfirmRequest, Runner } from "@/actions"
-import type { ScreenContextReader } from "@/context"
+import type { AckSink, ConfirmRequest, Runner, UpdatedRun } from "@/actions"
+import type { ScreenContextReader, ScreenContextStore } from "@/context"
 import { createAckSink, createToastHost, type ToastModule } from "./acks"
 import { deferred, useIdlePreload } from "./deferred"
-import { clearLoadTrouble, couldNotOpen } from "./LoadTrouble"
+import { clearLoadTrouble, couldNotOpen, sayUpdated } from "./LoadTrouble"
 import { shellUi } from "./ui-store"
+import { createUpdateHost } from "./updated"
 
 const ConfirmDialog = deferred(
 	() => import("@/design-system/components/ConfirmDialog"),
@@ -53,8 +54,11 @@ export interface ShellHostsHandle {
 		acks: AckSink
 		navigate(to: string): void
 		chatMounted(): boolean
+		updated(run: UpdatedRun): boolean
 	}
 	bindRunner(runner: Runner): void
+	/** At boot, once the runner is bound: runs the navigation a reload after a deploy was for. */
+	resumeAfterUpdate(screen: ScreenContextStore): void
 	/** Mount once inside the providers: the toast viewport and the confirm dialog. */
 	View(): React.JSX.Element
 }
@@ -117,15 +121,20 @@ export function createShellHosts(
 	const { confirm, ConfirmHost } = createConfirmHost(screen)
 	const toasts = createToastHost(loadToasts)
 	const afterPaint = [ConfirmDialog, toasts.Host]
+	const update = createUpdateHost({ announce: sayUpdated })
 	return {
 		hosts: {
 			confirm,
 			acks: createAckSink(() => runner, toasts.withToasts),
 			navigate,
 			chatMounted: () => shellUi.get().chatMounted > 0,
+			updated: update.updated,
 		},
 		bindRunner(next) {
 			runner = next
+		},
+		resumeAfterUpdate(screen) {
+			if (runner) update.resume(runner, screen)
 		},
 		View() {
 			useIdlePreload(afterPaint)

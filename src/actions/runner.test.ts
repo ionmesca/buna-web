@@ -297,6 +297,50 @@ test("the runner never throws: a handler that breaks before sending, or a failed
 	})
 })
 
+test("code gone after a deploy goes to the updated host, which says it once; other failures stay calm", async () => {
+	const gone = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module"))
+	const missing = toggleDef({ name: "missing", load: gone })
+	const flaky = toggleDef({ name: "flaky", load: () => Promise.reject(new Error("boom")) })
+	const handed: string[] = []
+	const { runner, items, acks } = setup([missing, flaky], {
+		updated: ({ def, input, source }) => {
+			handed.push(`${def.name}:${source}:${JSON.stringify(input)}`)
+			return true
+		},
+	})
+	const input = { itemId: items.limes, checked: true }
+	expect(await runner.run("missing", input, { source: "pointer" })).toMatchObject({
+		ok: false,
+		code: "app_updated",
+		outcome: "not_sent",
+	})
+	expect(handed).toEqual([`missing:pointer:${JSON.stringify(input)}`])
+	expect(acks).toEqual([])
+	// Not a missing chunk: the host is not asked, and the usual toast says it.
+	expect(await runner.run("flaky", input, { source: "pointer" })).toMatchObject({
+		code: "load_failed",
+		message: ERROR_COPY.generic,
+	})
+	expect(handed).toEqual([`missing:pointer:${JSON.stringify(input)}`])
+	expect(acks.map((ack) => ack.message)).toEqual([ERROR_COPY.generic])
+})
+
+test("a handler that fails to load once (a dropped connection) loads on the second ask", async () => {
+	let asks = 0
+	const real = toggleDef().load
+	const once = toggleDef({
+		load: () => (++asks === 1 ? Promise.reject(new TypeError("Load failed")) : real()),
+	})
+	const { runner, items, checked } = setup([once])
+	const result = await runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer" },
+	)
+	expect(result).toMatchObject({ ok: true, summary: "Checked off" })
+	expect(checked(items.limes)).toBe(true)
+})
+
 test("a dialog action cancelled from any source is not sent; without a dialog host it never runs", async () => {
 	let answer = false
 	const asked: string[] = []

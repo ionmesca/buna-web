@@ -19,6 +19,7 @@ import {
 	trackedPort,
 } from "@/backend"
 import type { ScreenContextReader } from "@/context/screen-context"
+import { isChunkLoadError } from "@/lib/chunk-load"
 import {
 	type AckSink,
 	acknowledgement,
@@ -49,6 +50,19 @@ export interface RunnerDeps {
 	newOperationId?: () => string
 	/** The router's navigate, for navigation actions. */
 	navigate?: (to: string) => void
+	/**
+	 * The action's own code would not load because the app was updated under this tab (its old file
+	 * names are gone). The host takes the run over (reloads into the new version and runs it there,
+	 * or says Buna has been updated) and answers true; false leaves it to the usual failure copy.
+	 */
+	updated?: (run: UpdatedRun) => boolean
+}
+
+/** A run whose handler could not load after a deploy, as the host needs it to run it again. */
+export interface UpdatedRun {
+	def: ActionDef
+	input: Record<string, unknown>
+	source: ActionSource
 }
 
 export interface RunOptions {
@@ -78,6 +92,12 @@ const noop = () => {}
 const refusal = (code: string, message: string, outcome: Outcome) =>
 	({ ok: false, code, message, outcome }) as const
 const CANCELLED = refusal("cancelled", "Nothing was sent.", "not_sent")
+/** The host took over a run whose code was gone after a deploy; it says so itself. */
+const APP_UPDATED = refusal(
+	"app_updated",
+	"Buna has been updated. Reload to open the latest version.",
+	"not_sent",
+)
 const UNKNOWN = refusal("unknown_outcome", ERROR_COPY.unknown, "unknown")
 
 // zod/mini (what the first load parses with) ships no messages of its own; these are the English ones
@@ -143,6 +163,21 @@ async function attempt(
 	}
 }
 
+/** The handler's code, asked for twice: the first failure may be a dropped connection. */
+async function loadHandler(
+	def: ActionDef,
+): Promise<{ handler: ActionHandler<Record<string, unknown>> } | { error: unknown }> {
+	try {
+		return { handler: (await def.load()).default }
+	} catch {
+		try {
+			return { handler: (await def.load()).default }
+		} catch (error) {
+			return { error }
+		}
+	}
+}
+
 async function execute(
 	deps: RunnerDeps,
 	def: ActionDef,
@@ -164,12 +199,13 @@ async function execute(
 		const yes = await asked(deps.confirm, { def, input, source: base.source })
 		if (!yes || base.signal.aborted) return CANCELLED
 	}
-	let handler: ActionHandler<Record<string, unknown>>
-	try {
-		handler = (await def.load()).default
-	} catch {
+	const loaded = await loadHandler(def)
+	if ("error" in loaded) {
+		const run = { def, input, source: base.source }
+		if (isChunkLoadError(loaded.error) && deps.updated?.(run)) return APP_UPDATED
 		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
 	}
+	const handler = loaded.handler
 	// A first use waits for the handler's code; a run let go meanwhile never starts.
 	if (base.signal.aborted) return CANCELLED
 	const first = await attempt(deps, handler, input, base)
@@ -211,7 +247,9 @@ export function createRunner(deps: RunnerDeps): Runner {
 			// Asked again at the answer: Chat may have closed meanwhile, and then nothing else says it.
 			const ack = acknowledgement(def, result, {
 				chatShowsIt: chatShowsIt(),
-				failureInline: options.failureShown === "inline",
+				// After a deploy the host says it (or reloads); a toast as well would say it twice.
+				failureInline:
+					options.failureShown === "inline" || (!result.ok && result.code === APP_UPDATED.code),
 			})
 			if (ack) deps.acks?.show(ack)
 			else if (pending) deps.acks?.dismiss?.(operationId)

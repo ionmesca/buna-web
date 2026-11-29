@@ -46,6 +46,7 @@ void boot().then((booted) => {
 	const shell = createShellHosts((to) => void router.navigate({ href: to }), screen)
 	const runner = createAppRunner(booted.runtime, screen, shell.hosts)
 	shell.bindRunner(runner)
+	shell.resumeAfterUpdate(screen)
 	root.render(
 		<StrictMode>
 			<AppProviders runtime={booted.runtime} runner={runner} screen={screen}>

@@ -22,7 +22,13 @@ export {
 export { type PaletteItem, paletteItems } from "./palette"
 export { ActionsProvider, useRunAction, useRunner } from "./react"
 export { createRegistry, type Registry } from "./registry"
-export { type ConfirmRequest, createRunner, type Runner, type RunnerDeps } from "./runner"
+export {
+	type ConfirmRequest,
+	createRunner,
+	type Runner,
+	type RunnerDeps,
+	type UpdatedRun,
+} from "./runner"
 export { installShortcuts, shortcutTable } from "./shortcuts"
 export { toModelContextTools } from "./to-model-context-tool"
 export { undoRun } from "./undo-run"
