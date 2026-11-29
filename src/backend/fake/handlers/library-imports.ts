@@ -186,7 +186,7 @@ export const libraryImportHandlers: FakeHandlers = {
 		const household = householdFor(ctx, args.householdId)
 		return ctx.db
 			.all("importJobs")
-			.filter((job) => job.householdId === household)
+			.filter((job) => job.householdId === household && job.dismissedAt === undefined)
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||
@@ -203,6 +203,13 @@ export const libraryImportHandlers: FakeHandlers = {
 			return { outcome: "already_terminal", jobId: job._id, status: job.status }
 		ctx.db.patch(job._id, { status: "cancelled", settledAt: ctx.now(), updatedAt: ctx.now() })
 		return { outcome: "cancelled", jobId: job._id }
+	},
+	"importJobs:removeJob": (ctx: FakeContext, args: JobArgs) => {
+		const job = jobOf(ctx, args.jobId, args.householdId)
+		if (ACTIVE.has(String(job.status)) || job.status === "review")
+			throw fakeDomainError("invalid_request", "Stop this import before removing it")
+		ctx.db.patch(job._id, { dismissedAt: ctx.now(), updatedAt: ctx.now() })
+		return { outcome: "removed", jobId: job._id }
 	},
 	"importJobs:retryJob": (ctx: FakeContext, args: JobArgs) => {
 		const job = jobOf(ctx, args.jobId, args.householdId)

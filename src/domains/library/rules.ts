@@ -1,6 +1,5 @@
-// The Library's pure rules (no React, no backend). Native sources: ImportsStore.swift (row
-// mapping), ImportsPageView.swift (ImportsItem copy), CookbookView.swift (imports card line,
-// local search and filters), CookbookViewModel.swift (shelves), collections/core.ts (names).
+// The Library's pure rules (no React, no backend). Native sources: ImportsStore.swift (rows),
+// ImportsPageView.swift (copy), CookbookView.swift (card line, search, filters), CookbookViewModel.swift (shelves).
 import type { Collection, ImportJob } from "./types"
 
 // ── Import rows ─────────────────────────────────────────────────────────────────────────────
@@ -30,9 +29,10 @@ export interface ImportRow {
 	line: string
 	/** The fuller story the row's menu tells. */
 	story: string
-	/** The Stop / Try again verbs this row offers. */
+	/** The Stop / Try again / Remove verbs this row offers (Remove: settled rows only). */
 	canStop: boolean
 	canRetry: boolean
+	canRemove: boolean
 	/** Buna read everything it could and found no recipe: offer to ask it for a similar one. */
 	canFindSimilar: boolean
 }
@@ -229,6 +229,7 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 		story,
 		canStop: GROUP[kind] === "working" || kind === "ready",
 		canRetry: kind === "failed",
+		canRemove: job.status === "failed" || job.status === "cancelled" || job.status === "saved",
 		canFindSimilar:
 			job.status === "failed" &&
 			job.url !== undefined &&

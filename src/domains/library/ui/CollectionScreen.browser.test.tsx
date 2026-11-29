@@ -209,7 +209,7 @@ describe("collection page when collections fail to load", () => {
 })
 
 describe("imports page", () => {
-	test("groups by who owes the next move; stop one, try a failed one again", async () => {
+	test("groups by who owes the next move; stop one, try a failed one again, remove one", async () => {
 		const app = createLibraryApp()
 		const screen = await render(
 			<app.Providers>
@@ -224,6 +224,10 @@ describe("imports page", () => {
 		await screen.getByRole("button", { name: /our-holiday/ }).click()
 		await screen.getByRole("button", { name: "Try again" }).click()
 		await expect.element(screen.getByRole("heading", { name: "Working" })).toBeVisible()
+		const reel = screen.getByRole("button", { name: /Instagram reel/ })
+		await reel.click()
+		await screen.getByRole("button", { name: "Remove from Imports" }).click()
+		await expect.element(reel).not.toBeInTheDocument()
 	})
 })
 
