@@ -4,6 +4,7 @@
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react"
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import type { Session } from "./auth"
+import { memoryFor } from "./memory"
 import { observePages, type Paged, type PagedSpec } from "./pages"
 import {
 	type Connection,
@@ -46,11 +47,12 @@ export function useBackend(): BackendRuntime {
 
 /** A live query: loading, ready (with `reconnecting` after the grace window) or error with retry. */
 export function useBackendQuery<T>(spec: QuerySpec<T> | "skip"): Loadable<T> {
-	const { client, connection } = useBackend()
+	const runtime = useBackend()
+	const { client, connection } = runtime
 	const key = spec === "skip" ? "skip" : specKey(spec as QuerySpec<unknown>)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the spec is identified by its key
 	const observed = useMemo(
-		() => observeQuery(client, spec, { connection }),
+		() => observeQuery(client, spec, { connection, memory: memoryFor(runtime) }),
 		[client, connection, key],
 	)
 	return useSyncExternalStore(observed.subscribe, observed.get, observed.get)
@@ -61,10 +63,11 @@ export function usePaginatedBackendQuery<T>(
 	spec: PagedSpec<T>,
 	key: string,
 ): Paged<T> & { loadMore(): void } {
-	const { client, connection } = useBackend()
+	const runtime = useBackend()
+	const { client, connection } = runtime
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the spec is identified by its key
 	const observed = useMemo(
-		() => observePages(client, spec, { connection }),
+		() => observePages(client, spec, { connection, memory: memoryFor(runtime) }),
 		[client, connection, key],
 	)
 	const state = useSyncExternalStore(observed.subscribe, observed.get, observed.get)

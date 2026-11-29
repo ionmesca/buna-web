@@ -574,3 +574,35 @@ test("Undo can itself be undone, and a browser agent must say why it undoes", as
 	})
 	expect(checked(items.limes)).toBe(true)
 })
+
+test("a write on a screen drawn from memory waits for the live answer; a read does not", async () => {
+	let live = () => {}
+	const goingLive = new Promise<void>((resolve) => {
+		live = resolve
+	})
+	const peek = defineAction({
+		name: "peek",
+		title: "Peek",
+		description: "Use when a test reads without writing.",
+		phase: "shop",
+		input: z.object({}).strict(),
+		effect: "read",
+		risk: "read",
+		confirm: "none",
+		idempotent: "natural",
+		load: async () => ({ default: { run: async () => ({ ok: true, summary: "Looked" }) } }),
+	})
+	const { runner, fake, items, checked } = setup([toggleDef(), peek], { live: () => goingLive })
+	expect(await runner.run("peek", {}, { source: "test" })).toMatchObject({ ok: true })
+
+	const pending = runner.run(
+		"check_item",
+		{ itemId: items.limes, checked: true },
+		{ source: "pointer" },
+	)
+	await fake.settle()
+	expect(checked(items.limes)).toBe(false)
+	live()
+	expect(await pending).toMatchObject({ ok: true, summary: "Checked off" })
+	expect(checked(items.limes)).toBe(true)
+})

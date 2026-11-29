@@ -11,7 +11,10 @@ import {
 } from "convex/server"
 import type { BackendClient } from "./client"
 import type { Clock } from "./clock"
+import type { Connection } from "./connection"
 import { ERROR_COPY, toUserFacingError, type UserFacingError } from "./errors"
+import { rememberedRead, type ScreenMemory } from "./memory"
+import type { Observed } from "./observed"
 
 export type Loadable<T> =
 	| { status: "loading" }
@@ -23,6 +26,11 @@ export interface QuerySpec<T> {
 	readonly args: Record<string, unknown>
 	/** Edge parse of the wire answer (loose Zod for `v.any()` returns). Throwing means "unexpected shape". */
 	readonly parse: (raw: unknown) => T
+	/**
+	 * Keep the last answer on this device for the signed-in account and draw it on the next cold
+	 * open until the live answer arrives (memory.ts). For the reads a first screen waits on.
+	 */
+	readonly remember?: boolean
 }
 
 export function querySpec<Q extends FunctionReference<"query">, T = FunctionReturnType<Q>>(
@@ -37,11 +45,10 @@ export function querySpec<Q extends FunctionReference<"query">, T = FunctionRetu
 	}
 }
 
-/** A value that changes over time. `subscribe` starts the work; the last unsubscribe stops it. */
-export interface Observed<S> {
-	get(): S
-	subscribe(listener: () => void): () => void
-}
+/** The same read, remembered on this device between opens (memory.ts). */
+export const remembered = <T>(spec: QuerySpec<T>): QuerySpec<T> => ({ ...spec, remember: true })
+
+export type { Observed } from "./observed"
 
 function stable(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(stable)
@@ -83,52 +90,7 @@ export function lazyListeners(start: () => () => void) {
 	}
 }
 
-export type Connection = "connecting" | "connected" | "reconnecting"
-
-/** The native reconnect grace (ConnectionMonitor.swift): a shorter drop never shows. */
-export const RECONNECT_GRACE_MS = 1200
-
-/** Client-wide connection state with the grace window applied. Subscribes to the client at once. */
-export function observeConnection(
-	client: BackendClient,
-	options: { clock: Clock; graceMs?: number },
-): Observed<Connection> & { dispose(): void } {
-	const listeners = new Set<() => void>()
-	let state: Connection = "connecting"
-	let cancelGrace: (() => void) | undefined
-	const set = (next: Connection) => {
-		if (next === state) return
-		state = next
-		for (const listener of [...listeners]) listener()
-	}
-	const read = () => {
-		const now = client.connectionState()
-		if (now.isWebSocketConnected) {
-			cancelGrace?.()
-			cancelGrace = undefined
-			return set("connected")
-		}
-		if (!now.hasEverConnected) return set("connecting")
-		if (state === "connected" && !cancelGrace)
-			cancelGrace = options.clock.after(options.graceMs ?? RECONNECT_GRACE_MS, () => {
-				cancelGrace = undefined
-				if (!client.connectionState().isWebSocketConnected) set("reconnecting")
-			})
-	}
-	read()
-	const unsubscribe = client.subscribeToConnectionState(read)
-	return {
-		get: () => state,
-		subscribe(listener) {
-			listeners.add(listener)
-			return () => listeners.delete(listener)
-		},
-		dispose() {
-			unsubscribe()
-			cancelGrace?.()
-		},
-	}
-}
+export { type Connection, observeConnection, RECONNECT_GRACE_MS } from "./connection"
 
 type Raw =
 	| { kind: "loading" }
@@ -137,6 +99,8 @@ type Raw =
 
 export interface ObserveOptions {
 	connection: Observed<Connection>
+	/** Where a `remember` spec's answers are kept; without one nothing is remembered. */
+	memory?: ScreenMemory
 }
 
 const unexpectedShape: UserFacingError = { code: "unexpected_shape", message: ERROR_COPY.generic }
@@ -168,17 +132,47 @@ function join(client: BackendClient, key: string, watcher: Watcher) {
 	}
 }
 
-/** Observes one query. "skip" stays loading and never asks the backend. */
+/** What a query shows for its latest raw answer (or, before one, its remembered answer). */
+function loadableOf<T>(
+	spec: QuerySpec<T>,
+	raw: Raw,
+	recalled: { data: T } | undefined,
+	live: { reconnecting: boolean; retry: () => void },
+): Loadable<T> {
+	const { reconnecting, retry } = live
+	if (raw.kind === "loading")
+		return recalled
+			? { status: "ready", data: recalled.data, reconnecting: false }
+			: { status: "loading" }
+	if (raw.kind === "error") {
+		const { code, message } = toUserFacingError(raw.error)
+		return { status: "error", error: { code, message }, retry }
+	}
+	try {
+		return { status: "ready", data: spec.parse(raw.data), reconnecting }
+	} catch (error) {
+		if (import.meta.env?.DEV) console.warn("Unexpected backend answer", error)
+		return { status: "error", error: unexpectedShape, retry }
+	}
+}
+
+/**
+ * Observes one query. "skip" stays loading and never asks the backend. A `remember` spec shows the
+ * answer kept from the last open (memory.ts) until the first live answer replaces it.
+ */
 export function observeQuery<T>(
 	client: BackendClient,
 	spec: QuerySpec<T> | "skip",
-	{ connection }: ObserveOptions,
+	{ connection, memory }: ObserveOptions,
 ): Observed<Loadable<T>> {
 	let raw: Raw = { kind: "loading" }
 	let snapshot: Loadable<T> = { status: "loading" }
-	let basis: [Raw, boolean] | undefined
+	let basis: [Raw, boolean, unknown] | undefined
+	const key = spec === "skip" ? "" : specKey(spec as QuerySpec<unknown>)
+	const kept = rememberedRead(memory, key, spec)
 	const store = lazyListeners(() => {
 		if (spec === "skip") return () => {}
+		const settle = kept.watch()
 		let stopWatch = watch(spec)
 		const self: Watcher = {
 			stop: () => stopWatch(),
@@ -188,7 +182,7 @@ export function observeQuery<T>(
 				store.emit()
 			},
 		}
-		const { group, leave } = join(client, specKey(spec as QuerySpec<unknown>), self)
+		const { group, leave } = join(client, key, self)
 		const stopConnection = connection.subscribe(store.emit)
 		retry = () => {
 			const all = [...group]
@@ -199,6 +193,7 @@ export function observeQuery<T>(
 			leave()
 			stopWatch()
 			stopConnection()
+			settle()
 		}
 	})
 	let retry = () => {}
@@ -212,6 +207,7 @@ export function observeQuery<T>(
 			} catch (error) {
 				raw = { kind: "error", error }
 			}
+			if (raw.kind !== "loading") kept.live(raw.kind === "value" ? raw.data : undefined)
 			store.emit()
 		}
 		const stop = handle.onUpdate(read)
@@ -219,27 +215,16 @@ export function observeQuery<T>(
 		return stop
 	}
 
-	function compute(): Loadable<T> {
-		if (raw.kind === "loading" || spec === "skip") return { status: "loading" }
-		if (raw.kind === "error") {
-			const { code, message } = toUserFacingError(raw.error)
-			return { status: "error", error: { code, message }, retry: () => retry() }
-		}
-		try {
-			const data = spec.parse(raw.data)
-			return { status: "ready", data, reconnecting: connection.get() === "reconnecting" }
-		} catch (error) {
-			if (import.meta.env?.DEV) console.warn("Unexpected backend answer", error)
-			return { status: "error", error: unexpectedShape, retry: () => retry() }
-		}
-	}
-
 	return {
 		get() {
 			const reconnecting = connection.get() === "reconnecting"
-			if (!basis || basis[0] !== raw || basis[1] !== reconnecting) {
-				basis = [raw, reconnecting]
-				snapshot = compute()
+			const recalled = kept.current()
+			if (!basis || basis[0] !== raw || basis[1] !== reconnecting || basis[2] !== recalled) {
+				basis = [raw, reconnecting, recalled]
+				snapshot =
+					spec === "skip"
+						? { status: "loading" }
+						: loadableOf(spec, raw, recalled, { reconnecting, retry: () => retry() })
 			}
 			return snapshot
 		},

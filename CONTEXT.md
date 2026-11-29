@@ -252,6 +252,11 @@ _Avoid_: category, stage
 What the current screen shows, published read-only so an agent in the browser can read it.
 _Avoid_: page state, store
 
+**Remembered screen**:
+A room drawn on a cold open from the last live answers this account saw on this device, until the
+live ones arrive. Paint-only: a change asked for meanwhile waits for live data. Wiped on sign-out.
+_Avoid_: cache, offline mode, snapshot (native's word for the same thing)
+
 **Acknowledgement**:
 The one visible answer to a change: a toast, an undo bar or a receipt strip.
 _Avoid_: snackbar, alert

@@ -49,6 +49,7 @@ export default mergeConfig(
 					test: {
 						name: "browser",
 						include: ["src/**/*.browser.test.{ts,tsx}"],
+						setupFiles: ["src/test/browser-setup.ts"],
 						browser: chromium,
 					},
 				},

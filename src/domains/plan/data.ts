@@ -3,7 +3,15 @@
 // back with Retry when a wider window fails. Every query passes local days, because the backend's
 // own default is UTC (native PlanDate).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
-import { api, type Id, type Loadable, querySpec, useBackend, useBackendQuery } from "@/backend"
+import {
+	api,
+	type Id,
+	type Loadable,
+	querySpec,
+	remembered,
+	useBackend,
+	useBackendQuery,
+} from "@/backend"
 import {
 	calendarHistorySchema,
 	type PickableRecipe,
@@ -50,18 +58,22 @@ export function useToday(): Day {
 }
 
 export function upcomingSpec(today: Day, days: number) {
-	return querySpec(
-		api.mealSlots.listUpcomingCalendar,
-		{ from: today, to: addDays(today, days) },
-		(raw) => splitUpcoming(upcomingCalendarSchema.parse(raw).slots, today),
+	return remembered(
+		querySpec(
+			api.mealSlots.listUpcomingCalendar,
+			{ from: today, to: addDays(today, days) },
+			(raw) => splitUpcoming(upcomingCalendarSchema.parse(raw).slots, today),
+		),
 	)
 }
 
 export function historySpec(today: Day) {
-	return querySpec(
-		api.mealSlots.listCalendarHistory,
-		{ from: addDays(today, -HISTORY_DAYS), to: addDays(today, -1) },
-		(raw) => historyDays(calendarHistorySchema.parse(raw).days, today),
+	return remembered(
+		querySpec(
+			api.mealSlots.listCalendarHistory,
+			{ from: addDays(today, -HISTORY_DAYS), to: addDays(today, -1) },
+			(raw) => historyDays(calendarHistorySchema.parse(raw).days, today),
+		),
 	)
 }
 

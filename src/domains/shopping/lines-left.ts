@@ -1,13 +1,15 @@
 // The sidebar count's own read (ShoppingCount, drawn at first paint): the same live query as the
 // list, so one subscription, counted straight from the wire. Mapping lines needs rules.ts and its
 // aisle table, which load with the Shopping screen instead (docs/decisions/2026-10-04-int-bundle.md).
-import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { api, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
 import { activeListSchema } from "@/backend/schemas/shopping"
 
-const linesLeftSpec = querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) => {
-	const active = activeListSchema.parse(raw)
-	return active ? active.items.filter((item) => !item.checked).length : 0
-})
+const linesLeftSpec = remembered(
+	querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) => {
+		const active = activeListSchema.parse(raw)
+		return active ? active.items.filter((item) => !item.checked).length : 0
+	}),
+)
 
 /** How many lines on the active list are still to buy, live. */
 export function useLinesLeft(): Loadable<number> {

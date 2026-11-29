@@ -1,7 +1,7 @@
 // Household reads (S10 owns): the signed-in person's current household, this install's instance
 // status, and the instance owner's setup status. Other domains read these through index.ts.
 import { useMemo } from "react"
-import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { api, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
 import {
 	type HouseholdDoc,
 	type HouseholdSummary,
@@ -68,11 +68,13 @@ function both<A, B, T>(a: Loadable<A>, b: Loadable<B>, combine: (a: A, b: B) => 
 }
 
 // Shapes are checked at the edge, so a surprise answer is the query's error (with Retry), not a crash.
-const householdSpec = querySpec(api.households.getHousehold, {}, (raw) =>
-	householdDocSchema.parse(raw),
+const householdSpec = remembered(
+	querySpec(api.households.getHousehold, {}, (raw) => householdDocSchema.parse(raw)),
 )
-const membershipsSpec = querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
-	householdSummariesSchema.parse(raw),
+const membershipsSpec = remembered(
+	querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
+		householdSummariesSchema.parse(raw),
+	),
 )
 
 /**
@@ -90,7 +92,7 @@ export function useHousehold(): Loadable<Household | null> {
 	}, [doc, memberships, none])
 }
 
-const instanceSpec = querySpec(api.selfHost.instanceStatus, {})
+const instanceSpec = remembered(querySpec(api.selfHost.instanceStatus, {}))
 
 /** `selfHost:instanceStatus`: claimed, edition, and whether this person is the instance owner. */
 export function useInstanceStatus(): Loadable<InstanceStatus> {

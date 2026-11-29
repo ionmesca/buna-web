@@ -1,0 +1,27 @@
+# Remembered screens: a cold open draws the last Plan, Library and Shopping
+
+- Date: 2026-11-29 (Speed)
+- Context: a cold open waited for the session, then the Convex token, the socket and every first
+  read before the Plan, the Library or Shopping showed anything but skeletons. The iPhone app
+  already paints from disk on launch: the Library from `CookbookSnapshotStore` and the Plan from the
+  widget snapshot, both display-only, with edits held until live data arrives, and both wiped on
+  sign-out (`LocalCacheReset`).
+- Decision: web does the same through one generic seam. A `QuerySpec` (or `PagedSpec`) marked
+  `remember` keeps its last live answer in `localStorage` for the signed-in account
+  (`src/backend/memory.ts`), and the next open draws it while the live read loads; the live answer
+  replaces it the moment it arrives. Marked: the household and instance status, Plan's upcoming and
+  history windows, the Library's pages and collections, and Shopping's list and pantry. Not marked:
+  the session gate's reads (the gate never waits for them, and a remembered "needs onboarding" or
+  "no household" would send someone somewhere the live answer would not), chat, imports, settings,
+  share credentials and anything a deep page reads.
+- Paint-only: an action with `effect: "write"` asked for while a remembered answer is on screen
+  waits (at most 8 s) for the live answers before it runs, so a change is never made from a row
+  only the memory has. Reads and navigation run at once.
+- Privacy: kept answers belong to one account. They are wiped when the session ends (sign-out, or a
+  session the backend no longer knows) and when another account signs in on the device. A kept
+  answer this version can no longer parse is ignored. At most 24 answers, each under 400 KB.
+- Departures from native: native keeps a trimmed copy of the rows it draws; web keeps the wire
+  answer and parses it at the edge like a live one, so one mechanism serves every screen.
+- Consequence: a repeat open draws the person's own screen as soon as the session and the screen's
+  code are in, instead of after the token, the socket and the reads (on a phone, most of a second).
+  Tests: `src/backend/memory.test.ts`, and the runner's wait in `src/actions/runner.test.ts`.

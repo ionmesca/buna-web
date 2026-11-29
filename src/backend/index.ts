@@ -26,6 +26,7 @@ export { type Clock, realClock } from "./clock"
 export { type BunaConfig, runtimeConfig } from "./config"
 export { ERROR_COPY, readWriteResult, toUserFacingError, type UserFacingError } from "./errors"
 export { type AppLink, type LinkOptions, linkFor, resolveHref } from "./links"
+export { memoryFor, type ScreenMemory } from "./memory"
 export type { Paged, PagedSpec } from "./pages"
 export {
 	type BackendPort,
@@ -34,7 +35,7 @@ export {
 	type OptimisticUpdate,
 	trackedPort,
 } from "./port"
-export { type Connection, type Loadable, type QuerySpec, querySpec } from "./query"
+export { type Connection, type Loadable, type QuerySpec, querySpec, remembered } from "./query"
 export {
 	BackendProvider,
 	useBackend,
