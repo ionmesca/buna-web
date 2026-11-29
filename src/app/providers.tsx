@@ -16,6 +16,7 @@ import {
 	type BackendRuntime,
 	type BunaConfig,
 	createBackendRuntime,
+	memoryFor,
 	runtimeConfig,
 } from "@/backend"
 import { createScreenContext, ScreenContextProvider, type ScreenContextStore } from "@/context"
@@ -63,6 +64,7 @@ export function createAppRunner(
 		client: runtime.client,
 		screen,
 		clock: runtime.clock,
+		live: memoryFor(runtime).settled,
 		...hosts,
 	})
 	// Playwright's door, in dev and e2e builds only; the production build drops this import.

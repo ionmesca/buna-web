@@ -9,6 +9,7 @@ import {
 	type Paged,
 	type PagedSpec,
 	querySpec,
+	remembered,
 	useBackendQuery,
 	usePaginatedBackendQuery,
 } from "@/backend"
@@ -45,6 +46,7 @@ const libraryPages: PagedSpec<LibraryRecipe> = {
 	}),
 	page: readRecipePage,
 	id: (recipe) => recipe.id,
+	remember: true,
 }
 
 export type LibraryPages = Paged<LibraryRecipe> & { loadMore(): void }
@@ -60,7 +62,7 @@ export function useLibrary(): LibraryPages {
 	return pages
 }
 
-export const collectionsSpec = querySpec(api.collections.list, {}, readCollections)
+export const collectionsSpec = remembered(querySpec(api.collections.list, {}, readCollections))
 
 /** The household's live collections, Want to Try first, then by name. */
 export function useCollections(): Loadable<Collection[]> {

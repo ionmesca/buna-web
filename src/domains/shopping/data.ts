@@ -1,7 +1,7 @@
 // Shopping's reads: the active list as lines, the pantry, what the pantry kept off the list, the
 // Share link and the public shared list. Each read parses the wire at the edge and maps it into
 // the domain's own types (rules.ts), so screens never see a backend row.
-import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { api, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
 import {
 	type ActiveList,
 	activeListSchema,
@@ -73,8 +73,10 @@ export function toGroceryList(active: ActiveList): GroceryList {
 	}
 }
 
-const listSpec = querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) =>
-	toGroceryList(activeListSchema.parse(raw)),
+const listSpec = remembered(
+	querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) =>
+		toGroceryList(activeListSchema.parse(raw)),
+	),
 )
 
 /** The household's active Shopping list, live. */
@@ -100,8 +102,10 @@ export const toPantryEntry = (item: PantryItem): PantryEntry => ({
 	version: item.version,
 })
 
-const pantrySpec = querySpec(api.pantryItems.listItems, {}, (raw) =>
-	pantryListSchema.parse(raw).items.map(toPantryEntry),
+const pantrySpec = remembered(
+	querySpec(api.pantryItems.listItems, {}, (raw) =>
+		pantryListSchema.parse(raw).items.map(toPantryEntry),
+	),
 )
 
 /** What the household keeps on hand, live. */

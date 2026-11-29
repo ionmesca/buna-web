@@ -56,6 +56,11 @@ export interface RunnerDeps {
 	 * or says Buna has been updated) and answers true; false leaves it to the usual failure copy.
 	 */
 	updated?: (run: UpdatedRun) => boolean
+	/**
+	 * Resolves once the screen shows live data. A screen drawn from the last open's remembered
+	 * answers is paint-only (src/backend/memory.ts), so a write asked for meanwhile waits for it.
+	 */
+	live?: () => Promise<void>
 }
 
 /** A run whose handler could not load after a deploy, as the host needs it to run it again. */
@@ -206,7 +211,13 @@ async function execute(
 		return refusal("load_failed", ERROR_COPY.generic, "not_sent")
 	}
 	const handler = loaded.handler
-	// A first use waits for the handler's code; a run let go meanwhile never starts.
+	if (deps.live && def.effect === "write") {
+		const { aborted, stop } = abortion(base.signal)
+		await Promise.race([deps.live(), aborted])
+		stop()
+	}
+	// A first use waits for the handler's code (and a write, for a remembered screen to go live);
+	// a run let go meanwhile never starts.
 	if (base.signal.aborted) return CANCELLED
 	const first = await attempt(deps, handler, input, base)
 	const unknown = !first.ok && "outcome" in first && first.outcome === "unknown"

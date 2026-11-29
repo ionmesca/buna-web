@@ -24,6 +24,8 @@ export interface PagedSpec<T> {
 	/** Reads one page: its items, and the cursor of the next page (null when this is the last). */
 	page(raw: unknown): { items: T[]; cursor: string | null }
 	id(item: T): string
+	/** Remember each page between opens, as a `remember` QuerySpec does (memory.ts). */
+	remember?: boolean
 }
 
 export type Paged<T> =
@@ -101,6 +103,7 @@ const pageSpec = <T>(
 	ref: spec.ref,
 	args: spec.args(cursor),
 	parse: spec.page,
+	remember: spec.remember,
 })
 
 /** The combined pages, bridged over what was shown while restarted pages reload. */
