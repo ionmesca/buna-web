@@ -86,10 +86,12 @@ export function StepCard({ step, index, current, chips, onSelect, cardRef }: Ste
 	)
 }
 
-/** Ingredient chips: a photo or glyph, the name and the amount; more than four drop it to fit. */
+/**
+ * Ingredient chips: a photo or glyph, the name and the amount (native StepIngredientChips). Every
+ * chip keeps its face however many the step has; the run wraps instead.
+ */
 function StepChips({ chips }: { chips: Chip[] }) {
 	if (!chips.length) return null
-	const dense = chips.length > 4
 	return (
 		<ul aria-label="Ingredients for this step" className="mt-[14px] flex flex-wrap gap-sm">
 			{chips.map((chip) => (
@@ -97,10 +99,10 @@ function StepChips({ chips }: { chips: Chip[] }) {
 					key={chip.key}
 					className={cn(
 						"inline-flex h-9 max-w-full items-center gap-sm whitespace-nowrap rounded-row bg-card pr-md text-subtitle text-label-primary shadow-hairline",
-						chip.icon && !dense ? "pl-1.5" : "pl-md",
+						chip.icon ? "pl-1.5" : "pl-md",
 					)}
 				>
-					{chip.icon && !dense ? (
+					{chip.icon ? (
 						<IngredientFace
 							imageUrl={chip.imageUrl}
 							icon={chip.icon}
