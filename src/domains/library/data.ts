@@ -28,13 +28,20 @@ import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types
 /** Recipes per page: a multiple of the 2, 3, 4 and 6 column grids. */
 export const LIBRARY_PAGE = 48
 
+/**
+ * After the first page, the rest of the Library in one read: lean rows are small (about 300 bytes),
+ * and search, filters and counts need every recipe, so one 500-row read replaces a chain of
+ * 48-row reads that each waited for the last (the iPhone app reads 500 at once). 500 is the
+ * backend's cap.
+ */
+export const LIBRARY_REST_PAGE = 500
+
 const libraryPages: PagedSpec<LibraryRecipe> = {
 	ref: api.recipes.list,
 	args: (cursor) => ({
 		lean: true,
 		includeDeleted: true,
-		limit: LIBRARY_PAGE,
-		...(cursor ? { cursor } : {}),
+		...(cursor ? { limit: LIBRARY_REST_PAGE, cursor } : { limit: LIBRARY_PAGE }),
 	}),
 	page: readRecipePage,
 	id: (recipe) => recipe.id,
