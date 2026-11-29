@@ -14,6 +14,7 @@ import { render } from "vitest-browser-react"
 import { type Ack, ActionsProvider, createRegistry, createRunner, undoRun } from "@/actions"
 import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import { createFakeBackend, fakeHandlers } from "@/backend/fake"
+import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
 import { seedHousehold } from "../../../../fixtures/household"
@@ -38,7 +39,7 @@ function editHarness() {
 	const runtime = {
 		mode: "fake",
 		client: fake.client,
-		auth: {} as BackendRuntime["auth"],
+		auth: createFakeAuth({ users: [] }),
 		chat: {} as BackendRuntime["chat"],
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),

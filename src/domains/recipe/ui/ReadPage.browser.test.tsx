@@ -20,6 +20,7 @@ import {
 } from "@/actions"
 import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import { createFakeBackend, type FakeHandlers, fakeHandlers } from "@/backend/fake"
+import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { withRecipeNeighbours } from "@/backend/fake/handlers/recipe-neighbours"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
@@ -110,7 +111,7 @@ function readHarness(
 	const runtime = {
 		mode: "fake",
 		client: fake.client,
-		auth: {} as BackendRuntime["auth"],
+		auth: createFakeAuth({ users: [] }),
 		chat: {} as BackendRuntime["chat"],
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
