@@ -67,8 +67,10 @@ export function useSessionGate(path: string, href: string): Gate {
 	const session = useSession()
 	const signedIn = session.status === "signedIn"
 	const households = useMembership(signedIn ? session.user.id : null)
+	// Asked beside the membership reads, not after them: a person with no household gets an error
+	// here that the gate never reads (it sends them to recovery on the membership answer alone).
 	const onboarding = useBackendQuery(
-		signedIn && households === "present"
+		signedIn
 			? querySpec(api.agent.onboarding.getState, {}, (raw) => onboardingStateSchema.parse(raw))
 			: "skip",
 	)

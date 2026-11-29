@@ -3,6 +3,7 @@
 // (Google, Apple, an email code, a password), sign-out and HTTP tokens through AuthPort.
 import type { AuthAnswer } from "./auth-answers"
 import { type BetterAuthClient, makeAuthClient } from "./auth-client"
+import { withEarlyToken } from "./auth-early-token"
 import type { AuthPort, SignInWays } from "./auth-port"
 import { type SessionAtom, sessionStore } from "./auth-session"
 import type { AuthRoute } from "./config"
@@ -137,5 +138,8 @@ export function createBetterAuth(
 			return data?.token ?? null
 		},
 	}
-	return { port, authClient }
+	// A browser holding a stored session asks for its Convex token beside the session read
+	// (auth-early-token.ts). Same-origin sessions are HttpOnly, so nothing here can tell.
+	const early = !sameOrigin && token === undefined && storedCookie()
+	return { port, authClient: early ? withEarlyToken(authClient) : authClient }
 }
