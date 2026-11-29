@@ -1,11 +1,12 @@
 // Recipes as a grid of cards or a list of rows, each with its ⋯ menu; in-flight imports lead the
 // grid in the cards' own footprint (import-card.md). Phone: two columns, 12 apart and 20 down;
-// desktop: as many 190 px columns as fit (web prototype).
-import type { ReactNode } from "react"
+// desktop: as many 190 px columns as fit (web prototype). Like native's lazy grid, only the cards
+// near the screen are drawn: a page's worth first, a page more as the end comes within reach.
+import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { SkeletonCard } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import type { LibraryPages } from "../data"
+import { LIBRARY_PAGE, type LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
@@ -28,9 +29,48 @@ export interface RecipeGridProps {
 	onPickCollections(recipe: { id: string; title: string }): void
 }
 
+/** How far below the screen the next page of cards is drawn: about two screens. */
+const AHEAD = "0px 0px 1600px 0px"
+
+/** The element the page scrolls in (the shell's <main> on desktop), or null for the window. */
+function scroller(node: HTMLElement): HTMLElement | null {
+	for (let at = node.parentElement; at; at = at.parentElement) {
+		const { overflowY } = getComputedStyle(at)
+		if ((overflowY === "auto" || overflowY === "scroll") && at.scrollHeight > at.clientHeight)
+			return at
+	}
+	return null
+}
+
+/**
+ * How many of `total` to draw: a page, then a page more each time the end mark comes within
+ * `AHEAD` of the screen. Search and filters still work over every recipe; only drawing waits.
+ */
+function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | null) => void } {
+	const [drawn, setDrawn] = useState(LIBRARY_PAGE)
+	const [mark, end] = useState<HTMLElement | null>(null)
+	const observable = typeof IntersectionObserver !== "undefined"
+	useEffect(() => {
+		if (!mark || drawn >= total || !observable) return
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
+			},
+			{ root: scroller(mark), rootMargin: AHEAD },
+		)
+		observer.observe(mark)
+		return () => observer.disconnect()
+	}, [mark, drawn, total, observable])
+	return { drawn: observable ? drawn : total, end }
+}
+
 export function RecipeGrid(props: RecipeGridProps) {
-	const { recipes, view, imports = [], now, trial, collection } = props
+	const { recipes: all, view, imports = [], now, trial, collection } = props
 	const desktop = useDesktop()
+	const { drawn, end } = useDrawn(all.length)
+	const recipes = drawn < all.length ? all.slice(0, drawn) : all
+	const endMark =
+		drawn < all.length ? <li ref={end} aria-hidden className="col-span-full h-px" /> : null
 	const menu = (recipe: LibraryRecipe, on: "photo" | "row"): ReactNode => (
 		<RecipeMenu
 			recipeId={recipe.id}
@@ -52,6 +92,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 				{recipes.map((recipe) => (
 					<RecipeRow key={recipe.id} recipe={recipe} menu={menu(recipe, "row")} />
 				))}
+				{endMark}
 			</ul>
 		)
 	return (
@@ -66,6 +107,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 					<RecipeCard recipe={recipe} menu={menu(recipe, "photo")} />
 				</li>
 			))}
+			{endMark}
 		</ul>
 	)
 }

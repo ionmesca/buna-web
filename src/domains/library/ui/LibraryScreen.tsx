@@ -15,7 +15,7 @@ import {
 	type LibraryFilter,
 	visibleRecipes,
 } from "../browse"
-import { useCollections, useImports, useLibrary } from "../data"
+import { type LibraryPages, useCollections, useImports, useLibrary } from "../data"
 import { ActionLink } from "./ActionLink"
 import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
@@ -109,6 +109,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 			) : (
 				<SkeletonGate loading={library.status === "loading"} skeleton={<GridSkeleton />}>
 					<LibraryBody
+						library={library}
 						search={search}
 						filter={filter}
 						onSearch={set}
@@ -147,6 +148,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 }
 
 interface LibraryBodyProps {
+	library: LibraryPages
 	search: LibrarySearch
 	filter: LibraryFilter
 	onSearch(patch: LibrarySearch): void
@@ -154,8 +156,7 @@ interface LibraryBodyProps {
 	onPick(recipe: { id: string; title: string }): void
 }
 
-function LibraryBody({ search, filter, onSearch, onImport, onPick }: LibraryBodyProps) {
-	const library = useLibrary()
+function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: LibraryBodyProps) {
 	const collections = useCollections()
 	const imports = useImports()
 	if (library.status !== "ready") return null

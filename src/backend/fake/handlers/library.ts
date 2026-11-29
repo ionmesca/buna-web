@@ -40,6 +40,7 @@ const LEAN = [
 	"slug",
 	"title",
 	"imageUrl",
+	"thumbUrl",
 	"cuisine",
 	"times",
 	"skillLevel",

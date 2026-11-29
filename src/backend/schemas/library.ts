@@ -14,6 +14,8 @@ export const libraryRecipeSchema = z.looseObject({
 	slug: optionalString,
 	title: z.string(),
 	imageUrl: optionalString,
+	/** A small copy of imageUrl for grids and lists (backend recipeThumbs.ts), when one exists. */
+	thumbUrl: optionalString,
 	cuisine: optionalString,
 	times: z.nullish(
 		z.looseObject({ prep: optionalNumber, cook: optionalNumber, total: optionalNumber }),
@@ -63,7 +65,12 @@ export const collectionMembersPageSchema = z.union([
 			z.looseObject({
 				recipeId: z.string(),
 				addedAt: optionalNumber,
-				recipe: z.looseObject({ id: z.string(), title: z.string(), imageUrl: optionalString }),
+				recipe: z.looseObject({
+					id: z.string(),
+					title: z.string(),
+					imageUrl: optionalString,
+					thumbUrl: optionalString,
+				}),
 			}),
 		),
 		cursor: z.nullable(z.string()),
