@@ -11,7 +11,7 @@ import {
 	createScreenContext,
 } from "./app/providers"
 import { slots } from "./app/slots"
-import { router } from "./router"
+import { preloadScreenCode, router } from "./router"
 import { createShellHosts } from "./shell/hosts"
 import { shellPreferences } from "./shell/preferences"
 import { ShellSlotsProvider } from "./shell/slots-context"
@@ -42,6 +42,8 @@ async function renderBootPage(booted: Exclude<Boot, { status: "ready" }>) {
 
 void boot().then((booted) => {
 	if (booted.status !== "ready") return void renderBootPage(booted)
+	// The screen's code downloads beside the session check, not after it (router.tsx).
+	if (booted.runtime.auth.getSnapshot().status !== "signedOut") preloadScreenCode(location.pathname)
 	const screen = createScreenContext()
 	const shell = createShellHosts((to) => void router.navigate({ href: to }), screen)
 	const runner = createAppRunner(booted.runtime, screen, shell.hosts)
