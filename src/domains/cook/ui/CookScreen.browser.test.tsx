@@ -141,6 +141,30 @@ describe("timers", () => {
 	})
 })
 
+describe("ingredient chips", () => {
+	test("a step with five ingredients shows each one's photo, as native does", async () => {
+		const dot =
+			"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+		await mount((app) => {
+			const pancakes = app.fake.db.get(app.cook.recipes.pancakes) as unknown as {
+				ingredients: Record<string, unknown>[]
+				steps: Record<string, unknown>[]
+			}
+			app.fake.db.patch(app.cook.recipes.pancakes, {
+				ingredients: pancakes.ingredients.map((ing) => ({ ...ing, imageUrl: dot })),
+				steps: [
+					{ ...pancakes.steps[0], ingredientIndices: [0, 1, 2, 3, 4] },
+					...pancakes.steps.slice(1),
+				],
+			})
+			return { recipeId: app.cook.recipes.pancakes }
+		})
+		const chips = page.getByRole("list", { name: "Ingredients for this step" }).first()
+		await expect.element(chips.getByText("Milk")).toBeVisible()
+		await expect.poll(() => chips.element().querySelectorAll("img").length).toBe(5)
+	})
+})
+
 describe("leaving", () => {
 	test("Esc closes at once with no timer, and asks first while one counts", async () => {
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
