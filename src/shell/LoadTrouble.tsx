@@ -38,6 +38,11 @@ export function couldNotOpen(close: () => void) {
 	}
 }
 
+/** An action's code that will not load after a deploy (updated.ts): says so, with Reload. */
+export function sayUpdated() {
+	say("updated")
+}
+
 /** Takes the line down (a new question is about to open; tests). */
 export function clearLoadTrouble() {
 	say(null)

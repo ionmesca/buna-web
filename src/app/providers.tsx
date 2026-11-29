@@ -9,6 +9,7 @@ import {
 	type ConfirmRequest,
 	createRunner,
 	type Runner,
+	type UpdatedRun,
 } from "@/actions"
 import {
 	BackendProvider,
@@ -49,6 +50,7 @@ export interface ShellHosts {
 	acks: AckSink
 	navigate(to: string): void
 	chatMounted(): boolean
+	updated(run: UpdatedRun): boolean
 }
 
 export function createAppRunner(

@@ -5,10 +5,4 @@ export const ROUTE_ERROR = {
 	other: { title: "Something went wrong", body: "Reload to try again." },
 } as const
 
-/** A dynamic import or chunk that failed to load, in each engine's words (and Vite's for CSS). */
-export function isChunkLoadError(error: unknown): boolean {
-	const message = error instanceof Error ? error.message : String(error)
-	return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i.test(
-		message,
-	)
-}
+export { isChunkLoadError } from "@/lib/chunk-load"
