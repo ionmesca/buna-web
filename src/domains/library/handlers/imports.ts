@@ -1,4 +1,4 @@
-// Import writes: start one (a link or recipe text), stop one, try one again. A start from a form
+// Import writes: start one (a link or recipe text), stop one, try one again, remove a settled one. A start from a form
 // carries the household that form opened in. `createJob` answers
 // in-band: a new or joined job, a recipe the Library already has, or a refusal (paused platform,
 // daily limit); refusals become failures with the backend's own calm sentence.
@@ -61,6 +61,20 @@ export const cancel: ActionHandler<z.output<typeof importJobInput>> = {
 			},
 		)
 		return { ok: true, summary: "Stopped" }
+	},
+}
+
+export const remove: ActionHandler<z.output<typeof importJobInput>> = {
+	async run(ctx, input) {
+		await ctx.backend.mutation(
+			api.importJobs.removeJob,
+			{ jobId: asJob(input.jobId) },
+			{
+				optimisticUpdate: (store, args) =>
+					editJobs(store, (rows) => rows.filter((row) => row._id !== args.jobId)),
+			},
+		)
+		return { ok: true, summary: "Removed" }
 	},
 }
 

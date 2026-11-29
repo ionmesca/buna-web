@@ -292,4 +292,15 @@ describe("imports", () => {
 			outcome: "rejected",
 		})
 	})
+
+	test("a failed import can be removed from the list for good; a running one can't", async () => {
+		const { run, imports, library } = setup()
+		expect(await run("remove_import", { jobId: library?.imports.pulling })).toMatchObject({
+			ok: false,
+		})
+		expect(await run("remove_import", { jobId: library?.imports.failed })).toMatchObject({
+			ok: true,
+		})
+		expect((await imports()).some((job) => job.id === library?.imports.failed)).toBe(false)
+	})
 })

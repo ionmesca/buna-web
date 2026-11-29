@@ -2,7 +2,7 @@
 // glyph or the extracted photo, the title, the one line saying what happened, and a pill when the
 // row wants the person (Review). A ready row opens review; any other opens its drawer: the full
 // story and the verbs that apply (Stop, Try again, Paste the caption, Find a similar recipe, Copy
-// link).
+// link, Remove from Imports).
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
@@ -79,6 +79,7 @@ export interface ImportDrawerProps {
 export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawerProps) {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
+	const remove = useRunAction("remove_import")
 	const ask = useRunAction("open_ask")
 	const act = async (run: () => Promise<unknown>) => {
 		await run()
@@ -127,6 +128,16 @@ export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawer
 							>
 								Copy link
 								<Icon name="copy" />
+							</Button>
+						) : null}
+						{row.canRemove ? (
+							<Button
+								variant="row"
+								className="text-error-ink"
+								onClick={() => void act(() => remove.run({ jobId: job.id }))}
+							>
+								Remove from Imports
+								<Icon name="delete" />
 							</Button>
 						) : null}
 						{row.canStop ? (

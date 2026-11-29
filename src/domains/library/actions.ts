@@ -160,6 +160,20 @@ export const cancelImport = defineAction({
 	load: () => imports().then((m) => ({ default: m.cancel })),
 })
 
+export const removeImport = defineAction({
+	name: "remove_import",
+	title: "Remove an import",
+	description:
+		"Use when the person wants a finished or failed import off the Imports page. A running one is stopped first with cancel_import.",
+	phase: "plan",
+	input: importJobInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	load: () => imports().then((m) => ({ default: m.remove })),
+})
+
 export const retryImport = defineAction({
 	name: "retry_import",
 	title: "Try an import again",
