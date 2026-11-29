@@ -68,6 +68,29 @@ describe("Library", () => {
 		await expect.element(screen.getByRole("region", { name: "Collections" })).toBeVisible()
 	})
 
+	test("cards show a photo's small copy, and draw a page at a time as the end comes near", async () => {
+		const { app, screen } = await open({ extra: 60 })
+		const miso = app.library?.recipes["Miso salmon"] as string
+		app.fake.db.patch(miso, { thumbUrl: "/art/plates/bowl-wave-onion-512.webp" })
+		await expect.element(screen.getByText("Everything · 73")).toBeVisible()
+		const misoCard = screen.getByRole("link", { name: /Miso salmon/ })
+		await expect
+			.poll(() => misoCard.element().querySelector("img")?.getAttribute("src"))
+			.toBe("/art/plates/bowl-wave-onion-512.webp")
+		const everything = screen.getByRole("region", { name: /Everything/ })
+		const drawn = () => everything.getByRole("link").elements().length
+		expect(drawn()).toBeLessThan(73)
+		// The oldest recipe is drawn once the grid's end is scrolled near.
+		const oldest = screen.getByRole("link", { name: /^Family recipe 1\b/ })
+		await expect
+			.poll(async () => {
+				window.scrollTo(0, document.documentElement.scrollHeight)
+				return oldest.elements().length
+			})
+			.toBe(1)
+		expect(drawn()).toBe(73)
+	})
+
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
 		await screen.getByRole("button", { name: "Filter" }).click()

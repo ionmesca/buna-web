@@ -86,7 +86,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 		>
 			<ImageFrame className="relative aspect-[4/3] w-full rounded-card">
 				{job.imageUrl ? (
-					<FadeImage src={job.imageUrl} alt="" />
+					<FadeImage src={job.imageUrl} alt="" loading="lazy" />
 				) : (
 					<span className="absolute inset-0 grid place-items-center bg-surface text-[calc(28px/1.3)] text-label-secondary">
 						<Icon name={sourceGlyph(job)} />

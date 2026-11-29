@@ -35,12 +35,16 @@ function minutesOf(times: LibraryRecipeRow["times"]): number | undefined {
 	return sum > 0 ? sum : undefined
 }
 
+/** The photo a card or row shows: its small copy when the backend has made one. */
+const cardPhoto = (row: { imageUrl?: string | null; thumbUrl?: string | null }) =>
+	present(row.thumbUrl) || present(row.imageUrl) || undefined
+
 export function readRecipe(row: LibraryRecipeRow): LibraryRecipe {
 	return {
 		id: row._id,
 		title: row.title,
 		slug: present(row.slug),
-		imageUrl: present(row.imageUrl) || undefined,
+		imageUrl: cardPhoto(row),
 		minutes: minutesOf(row.times),
 		cuisine: present(row.cuisine),
 		tags: row.tags ?? [],
@@ -91,7 +95,7 @@ export function readCollectionPage(raw: unknown): {
 		items: page.members.map((member) => ({
 			id: member.recipe.id,
 			title: member.recipe.title,
-			imageUrl: present(member.recipe.imageUrl) || undefined,
+			imageUrl: cardPhoto(member.recipe),
 			tags: [],
 			timesMade: 0,
 			addedAt: member.addedAt ?? 0,

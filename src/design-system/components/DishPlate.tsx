@@ -42,13 +42,15 @@ interface FadeImageProps {
 	src: string
 	alt: string
 	onError?: () => void
+	/** "lazy" for photos in lists and grids: fetched only as they near the screen. */
+	loading?: "lazy" | "eager"
 	/** Drawn over the image and faded with it (the plate's drawing). */
 	children?: ReactNode
 }
 
 /** Covers its frame. Already in the cache at mount: shown at once. Otherwise it fades in over
  * 250 ms ease-out once decoded. Remount (key) it to change the source. */
-export function FadeImage({ src, alt, onError, children }: FadeImageProps) {
+export function FadeImage({ src, alt, onError, loading, children }: FadeImageProps) {
 	const ref = useRef<HTMLImageElement>(null)
 	const [phase, setPhase] = useState<"loading" | "cached" | "shown">("loading")
 	useLayoutEffect(() => {
@@ -71,6 +73,7 @@ export function FadeImage({ src, alt, onError, children }: FadeImageProps) {
 				ref={ref}
 				src={src}
 				alt={alt}
+				loading={loading}
 				decoding="async"
 				onLoad={onLoad}
 				onError={onError}

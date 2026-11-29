@@ -1,7 +1,7 @@
-// A dish photo with the image outline (native DishThumb). Muted ground while it loads, never a
-// shimmer; it fades in over 250 ms once decoded, or shows at once when already cached. No photo,
-// or one that fails: the dish's Plate Studio plate at once (the plain plate when the dish is
-// unknown), never a spinner and never a logo.
+// A dish photo with the image outline (native DishThumb), fetched only as it nears the screen, since
+// a list or grid can hold hundreds. Muted ground while it loads, never a shimmer; it fades in over
+// 250 ms once decoded, or shows at once when already cached. No photo, or one that fails: the dish's
+// Plate Studio plate at once (the plain plate when the dish is unknown), never a spinner or a logo.
 import { useState } from "react"
 import { cn } from "../cn"
 import { FadeImage, ImageFrame, PlateArt } from "./DishPlate"
@@ -33,7 +33,7 @@ function Face({
 }) {
 	const [failed, setFailed] = useState(false)
 	if (failed) return <PlateArt dish={dish} alt={alt} small={small} />
-	return <FadeImage src={src} alt={alt} onError={() => setFailed(true)} />
+	return <FadeImage src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
 }
 
 export function Thumb({ src, alt, size, radius = "row", dish, className }: ThumbProps) {
