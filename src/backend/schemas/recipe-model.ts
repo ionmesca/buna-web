@@ -75,6 +75,7 @@ export interface Recipe {
 	id: string
 	slug?: string
 	title: string
+	/** The photo to show, sized for a screen when the backend made a copy of the current photo. */
 	imageUrl?: string
 	cuisine?: string
 	times: { prep?: number; cook?: number; total?: number }

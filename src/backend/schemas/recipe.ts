@@ -84,6 +84,8 @@ const record = z.looseObject({
 	slug: str,
 	title: str,
 	imageUrl: str,
+	displayUrl: str,
+	displaySourceUrl: str,
 	cuisine: str,
 	importReadiness: str,
 	importNotice: opt(z.looseObject({ kind: str, dismissedAt: num })),
@@ -167,6 +169,15 @@ function readNutrition(raw: Record_["nutritionSummary"]): Nutrition | undefined 
 	}
 }
 
+/**
+ * The photo to show: the backend's screen-sized copy while it was made from the current photo (a
+ * phone photo is often 3000 px and several MB), else the photo itself.
+ */
+function screenPhoto(raw: Record_) {
+	if (!raw.imageUrl) return undefined
+	return raw.displayUrl && raw.displaySourceUrl === raw.imageUrl ? raw.displayUrl : raw.imageUrl
+}
+
 function toRecipe(raw: Record_): Recipe {
 	const importReadiness = READINESS.find((r) => r === raw.importReadiness)
 	const trusted = importReadiness === undefined || importReadiness === "cook_ready"
@@ -180,7 +191,7 @@ function toRecipe(raw: Record_): Recipe {
 		id: raw._id,
 		slug: raw.slug,
 		title: raw.title?.trim() || "Recipe",
-		imageUrl: raw.imageUrl || undefined,
+		imageUrl: screenPhoto(raw),
 		cuisine: raw.cuisine,
 		times: {
 			prep: raw.times?.prep,

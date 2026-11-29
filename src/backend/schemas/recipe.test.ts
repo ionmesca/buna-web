@@ -142,3 +142,16 @@ test("an amount Buna estimated keeps its mark, and an odd mark is dropped, not t
 		["Bread", undefined],
 	])
 })
+
+test("a recipe shows its screen-sized photo copy only while it was made from the current photo", () => {
+	const photo = "https://files.example/photo.jpg"
+	const copy = "https://files.example/screen.webp"
+	const read = (fields: Record<string, string>) =>
+		recipeSchema.parse({ _id: "recipes_1", title: "Dal", ...fields })?.imageUrl
+	expect(read({ imageUrl: photo, displayUrl: copy, displaySourceUrl: photo })).toBe(copy)
+	expect(
+		read({ imageUrl: photo, displayUrl: copy, displaySourceUrl: "https://files.example/old.jpg" }),
+	).toBe(photo)
+	expect(read({ imageUrl: photo })).toBe(photo)
+	expect(read({ displayUrl: copy, displaySourceUrl: copy })).toBeUndefined()
+})
