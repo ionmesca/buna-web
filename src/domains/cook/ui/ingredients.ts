@@ -1,5 +1,6 @@
 // What Cook shows of a recipe's ingredients: the chips on a step (the preparation graph's uses
-// with their own amounts when it is fresh, else the step's linked ingredients), the rail's rows, the "Serves 4 · In metric" line and a
+// with their own amounts when it is fresh, else the step's linked ingredients, a line two steps
+// share marked "in all"), the rail's rows, the "Serves 4 · In metric" line and a
 // glyph per grocery category. Amounts come from Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe } from "@/backend/schemas/cook"
@@ -137,7 +138,10 @@ export function stepChips(
 	return (recipe.steps[stepIndex]?.ingredientIndices ?? []).flatMap((index) => {
 		const ing = recipe.ingredients[index]
 		if (!ing) return []
-		const amount = amountText(ing, lens, scale)
+		const whole = amountText(ing, lens, scale)
+		// The list's amount is the whole recipe's: on a line two steps share, it says so, or a
+		// "splash of broth" step reads as 500 ml (docs/decisions/2026-12-01-cook-shared-amounts.md).
+		const amount = whole && stepsUsing(recipe, index) > 1 ? `${whole} in all` : whole
 		return [
 			{
 				key: `i${index}`,
@@ -149,6 +153,10 @@ export function stepChips(
 		]
 	})
 }
+
+/** How many steps link this ingredient (no preparation graph). */
+const stepsUsing = (recipe: CookRecipe, index: number) =>
+	recipe.steps.filter((step) => step.ingredientIndices?.includes(index)).length
 
 /** The ingredients the current step uses, for the rail's highlight. */
 export const linkedIndices = (recipe: CookRecipe, stepIndex: number) =>
