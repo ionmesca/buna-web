@@ -86,13 +86,32 @@ describe("without a fresh graph", () => {
 		["invalid", { ...fresh, valid: false }],
 	])("%s: the step's linked ingredients, whole, and no implicit supplies", (_, status) => {
 		const r = recipe(status)
+		// Both steps link the sugar and the eggs, so neither step claims the whole amount.
 		expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-			"200 g | Sugar | pantry",
-			"4 | Eggs | dairy",
+			"200 g in all | Sugar | pantry",
+			"4 in all | Eggs | dairy",
 		])
 		expect(stepChips(r, 2, "original", 1)).toEqual([])
 		expect([...linkedIndices(r, 0)]).toEqual([0, 1, 7])
 	})
+})
+
+test("a line only one step links keeps its plain amount", () => {
+	const r = cookRecipeSchema.parse({
+		_id: "soup",
+		ingredients: [
+			{ name: "Vegetable broth", amount: 500, unit: "ml" },
+			{ name: "Ground cumin", amount: 1, unit: "tsp", amountEstimated: true },
+		],
+		steps: [
+			{ text: "Add the spices with a splash of broth.", ingredientIndices: [0, 1] },
+			{ text: "Pour in the stock.", ingredientIndices: [0] },
+		],
+	})
+	expect(faces(stepChips(r, 0, "original", 1))).toEqual([
+		"500 ml in all | Vegetable broth | packaged",
+		"about 1 tsp | Ground cumin | packaged",
+	])
 })
 
 describe("labels", () => {
