@@ -1,36 +1,37 @@
 # AGENTS.md
 
 Buna web: the open-source web app for Buna, a household meal-planning agent. A static Vite SPA
-(React 19, TanStack Router) that talks to the Buna Convex backend, which lives in its own repo.
+(React 19, TanStack Router) that talks to Buna's hosted Convex backend.
 
-**This repo is public; the backend repo (`buna`) is private** (ADR 0015). Never copy backend code,
-household data, deployment names or secrets here. What crosses is the generated contract in `inputs/`.
+**This repo is public; the backend (`buna`) and the native app (`buna-native`) are private** (ADR 0015).
+The app and its checks run without them, on the in-memory fake backend. Never copy backend code, household
+data, deployment names or secrets here. What crosses is the generated contract in `inputs/`.
 
 ## Read first
 
 - `CONTEXT.md`: the domain words. Use them in code, tests and copy.
-- `docs/adr/`: decisions not to re-litigate. `docs/decisions/`: web behaviour that departs from native.
-- `docs/owners.md` (from the G0 gate): which package owns which files. Touch only files you own.
-- `docs/native-sources.md`: the native files each surface mirrors. Native is the behaviour source of truth.
+- `docs/adr/`: decisions not to re-litigate. `docs/decisions/`: web behaviour that departs from native
+  (its README explains the package codes and "Lead" in older files and comments).
+- `docs/owners.md`: where each thing lives, and which domain fakes which backend function.
+- `docs/native-sources.md`: the native files each surface mirrors. Native is the source of truth for
+  behaviour; without access to it, go by what the web app does today and `docs/decisions/`.
+- `docs/maintaining.md`: read it before running the e2e, contract, visual or shots suites, refreshing
+  `inputs/` or tokens, touching a backend, or deploying. All of those need private access.
 
 ## Commands
 
-- `bun run dev`: the app on http://localhost:5173
+- `VITE_FAKE_BACKEND=1 bun run dev`: the app on http://localhost:5173 with a fictional household
 - `bun run check`: lint, types, layering, budgets, boundaries (network, key listeners), stories, copy,
   generated drift, leak-scan, unit tests
 - `bun run test <path>`: one unit test file while you work (watch mode)
-- `bun run test:browser`: `*.browser.test.tsx` in real Chromium
-- `bun run check:ds`: design-system stories as tests, with axe (after any shared UI change)
-- `bun run test:e2e`: Playwright journeys (desktop Chromium, iPhone WebKit) on the seeded LOCAL backend
-  lane, fake model, under the shared e2e lock (one run at a time across worktrees). Needs a signed-in
-  setup; `E2E_SIGNED_OUT=1` for runs that test signed-out pages only
-- `bun run test:e2e:pristine`: the same on a fresh, unclaimed local backend (claim, onboarding, first plan)
-- `bun run shots -- <domain>`: screenshots of `e2e/shots/<domain>.shots.ts` into the ignored `shots/<domain>/`
-- `bun run test:contract`: domain contract tests against the local backend (under the lock)
-- `bun run test:visual`: design-system visual baselines (under the lock)
+- `bun run test:browser`: `*.browser.test.tsx` in real Chromium (once: `bunx playwright install chromium`)
+- `bun run check:ds`: design-system stories as tests, with axe, then the browser tests (after any
+  shared UI change)
 - `bun run check-dist`: production build, then what may ship (no fakes, no test hooks, lazy rooms)
 - `bun run gen`: regenerate every generated file from committed inputs
 - `bun run storybook`: shared UI on :6006
+
+CI runs `check`, `check-dist` and `check:ds` on every pull request.
 
 ## Shape (layers point down; `.dependency-cruiser.cjs` enforces it)
 
@@ -80,30 +81,26 @@ household data, deployment names or secrets here. What crosses is the generated 
 12. Tests go through a module's interface. Fake only at the five seams (ADR 0004). Never mock our own
     modules, assert call counts, or recompute the expected value.
 13. Window key listeners live only in `src/actions/shortcuts.ts`. Single letters never fire in text fields.
-14. Copy nothing from the private Next.js app. Read it for patterns, then re-implement.
 
 ## Safety (hard)
 
-- No production, ever. Never deploy the backend to production or to the shared dev deployment, and never
-  `vercel deploy --prod`. `scripts/lib/convex-guard.sh` refuses both deployments. Preview deploys belong
-  to the Lead (`scripts/backend-preview.sh` for the preview backend).
-- No accounts or passwords on any cloud backend. Test accounts exist only on the local backend
-  (127.0.0.1:3210/3211, started by `scripts/e2e-backend.sh`). Package agents never start their own.
-- No model spend in tests: scripted chat transport, `scripts/fake-openai.ts`, fake voice. Never run the
-  backend's evals.
-- Never print secrets. Never `convex env list`; read one non-secret value at a time.
-- Never commit secrets, real household data, family names, deployment names or real emails
-  (`bun run leak-scan` is part of `check`). Use the fictional household in `fixtures/`.
+- No production, ever. Never deploy a backend from this repo, and never `vercel deploy --prod`: a merge
+  to `main` deploys the app. `scripts/lib/convex-guard.sh` refuses the protected deployments.
+- No accounts or passwords on any cloud backend. Test accounts exist only on the local backend.
+- No model spend in tests: scripted chat transport, `scripts/fake-openai.ts`, fake voice.
+- Never print or commit secrets, real household data, private names, deployment names or real emails
+  (`bun run leak-scan` is part of `check`). Use the fictional household in `fixtures/`. If leak-scan
+  says private names were not checked and you work for a maintainer, set the key before pushing
+  (`docs/maintaining.md`); outside contributors can ignore that line.
 - Generated files: regenerate with `bun run gen`, never hand-edit.
 
-## Working in a package
+## Making a change
 
-- Branch `pkg/<x>` from `release/web-v1`, in a worktree (`~/Developer/buna-web-wt/<x>`). `main` only
-  fast-forwards to reviewed release commits, each recorded in `docs/releases/web-v1.md`.
-- Dependencies: `bun add --exact`, committed alone as a `deps:` commit that lists the commands.
+- Branch from `main` and open a pull request to `main` (`CONTRIBUTING.md`).
 - A new domain word: add it to `CONTEXT.md` in the same change. A hard-to-reverse choice with real
   alternatives: an ADR (`docs/adr/NNNN-slug.md`). Web behaviour that differs from native:
-  `docs/decisions/<date>-<pkg>-<slug>.md` (date, context, decision, consequence).
+  `docs/decisions/<date>-<slug>.md` (date, context, decision, consequence).
+- A new dependency: `bun add --exact`, in its own `deps:` commit that lists the commands.
 - A new action: name (the backend MCP tool name when the job matches), title, description ("Use when …"),
   Zod input, effect, risk, confirm. `src/app/catalog.test.ts` checks it.
 - A new generated file: a `scripts/**/*.generator.ts` (see `scripts/lib/generator.ts`) that reads only
@@ -111,5 +108,7 @@ household data, deployment names or secrets here. What crosses is the generated 
 
 ## Done means
 
-`bun run check` passes, the affected stories pass, your e2e spec passes on the local backend, and you
-looked at the rendered UI at 390 px and 1440 px wide, in light and dark.
+`bun run check` passes, `bun run check:ds` passes if you touched shared UI, and you looked at the
+rendered UI on the fake backend at 390 px and 1440 px wide, in light and dark. If the change affects a
+journey in `e2e/`, that suite passes too; without backend access, say so in the pull request and a
+maintainer runs it.

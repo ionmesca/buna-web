@@ -1,4 +1,4 @@
-// Whose call this is (Lead ruling 2026-10-04): one person in one household. Once the page knows,
+// Whose call this is (docs/decisions/2026-10-04-s9-voice-scope.md): one person in one household. Once the page knows,
 // any change (a sign-out, another person, a household switch) ends the call.
 import { describe, expect, test } from "vitest"
 import { householdSeen, NO_HOUSEHOLD, nextScope, type VoiceScope } from "./scope"

@@ -167,7 +167,7 @@ test("self-host sign-in and invite keep their existing password forms", async ({
 
 test("hosted auth visual review frames", async ({ browser }, info) => {
 	const destination = process.env.HOSTED_AUTH_SHOTS_DIR
-	test.skip(!destination || info.project.name !== "desktop-chromium", "Opt-in Lead review frames")
+	test.skip(!destination || info.project.name !== "desktop-chromium", "Opt-in review frames")
 	test.setTimeout(120_000)
 	if (!destination) return
 	mkdirSync(destination, { recursive: true })
@@ -232,7 +232,7 @@ test("hosted auth visual review frames", async ({ browser }, info) => {
 
 test("hosted failed-return visual review frames", async ({ page }, info) => {
 	const destination = process.env.HOSTED_AUTH_SHOTS_DIR
-	test.skip(!destination || info.project.name !== "desktop-chromium", "Opt-in Lead review frames")
+	test.skip(!destination || info.project.name !== "desktop-chromium", "Opt-in review frames")
 	if (!destination) return
 	mkdirSync(destination, { recursive: true })
 	await hostedEdition(page)

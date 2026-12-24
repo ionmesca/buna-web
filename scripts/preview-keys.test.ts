@@ -39,6 +39,15 @@ if [[ "$1" == function-spec ]]; then echo "{\\"url\\":\\"https://\${CONVEX_DEPLO
 `,
 	)
 	chmodSync(join(bin, "bunx"), 0o755)
+	// The denylist's answer, faked: naming the protected deployments takes the maintainers' key.
+	writeFileSync(
+		join(bin, "bun"),
+		`#!/bin/bash
+if [[ "$1" == */denylist.ts ]]; then echo allowed; exit 0; fi
+PATH="\${PATH#*:}" exec bun "$@"
+`,
+	)
+	chmodSync(join(bin, "bun"), 0o755)
 })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
