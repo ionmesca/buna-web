@@ -234,6 +234,14 @@ export function rememberedRead<T>(
 	}
 }
 
+/**
+ * Whether an account kept screens on this device and has not signed out since: a hint, read before
+ * the session answers, that this browser most likely still holds a session.
+ */
+export function rememberedAccount(storage: Pick<Storage, "getItem"> | undefined): boolean {
+	return attempt(() => shelf(storage as MemoryStorage).owner() !== undefined, false)
+}
+
 const memories = new WeakMap<object, ScreenMemory>()
 
 /** The one memory of a runtime (its auth, this browser's storage); none in a browser without it. */
