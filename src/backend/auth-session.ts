@@ -90,10 +90,14 @@ export function sessionStore(atom: SessionAtom) {
 			: override === "failed"
 				? { status: "signedOut", socialReturn: override }
 				: droppedReturn(fromAtom())
-	const droppedReturn = (session: Session): Session =>
-		override === "dropped" && session.status === "signedOut"
+	const droppedReturn = (session: Session): Session => {
+		if (override !== "dropped") return session
+		// Someone signed in already: the dropped return is moot, and a later sign-out isn't it.
+		if (session.status === "signedIn") override = undefined
+		return session.status === "signedOut"
 			? { status: "signedOut", socialReturn: "failed" }
 			: session
+	}
 	let snapshot = compute()
 	const read = () => {
 		const next = compute()

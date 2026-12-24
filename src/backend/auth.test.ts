@@ -130,7 +130,7 @@ test("a sign-in whose code won't load says what an unreachable Buna says", () =>
 	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })
 
-test("a dropped return leaves whoever is signed in signed in, and reads as unfinished otherwise", () => {
+test("a dropped return leaves whoever is signed in signed in (a later sign-out is plain), and reads as unfinished otherwise", () => {
 	let value: Record<string, unknown> = {
 		isPending: false,
 		data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } },
@@ -140,6 +140,8 @@ test("a dropped return leaves whoever is signed in signed in, and reads as unfin
 	store.setSocialReturn("dropped")
 	expect(store.getSnapshot().status).toBe("signedIn")
 	value = { data: null, isPending: false }
+	store.setSocialReturn(undefined)
+	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
 	store.setSocialReturn("dropped")
 	expect(store.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" })
 })
