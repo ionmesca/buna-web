@@ -25,12 +25,14 @@ export const claimLink = internalAction({
 	},
 })
 
+/** Refused while the owner's account exists; once they delete it, a new owner can claim. */
 export const storeClaim = internalMutation({
 	args: { tokenHash: v.string() },
 	handler: async (ctx, { tokenHash }) => {
 		const world = await loadWorld(ctx, {})
 		const claims = world.db.all("instanceClaim")
-		if (claims.some((row) => row.state === "claimed"))
+		const owner = claims.find((row) => row.state === "claimed")?.claimedBy
+		if (typeof owner === "string" && world.db.get(owner))
 			throw new Error("This Buna already has an owner. Ask them for an invite link instead.")
 		for (const row of claims) world.db.delete(row._id)
 		world.db.insert("instanceClaim", {

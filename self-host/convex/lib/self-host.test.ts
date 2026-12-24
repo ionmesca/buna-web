@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 import { createFakeDb } from "../../../src/backend/fake/db"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import { extraHandlers } from "./extra"
-import { bringsSecret, PUBLIC, PUBLIC_SECRETS } from "./policy"
+import { bringsSecret, PUBLIC, PUBLIC_SECRETS, reachesProtectedRow } from "./policy"
 import { ingredientRow, recipeRow } from "./recipeInput"
 
 function household(): FakeContext {
@@ -119,5 +119,19 @@ describe("link secrets", () => {
 
 	it("leaves other rules alone", () => {
 		expect(bringsSecret("recipes:list", {})).toBe(true)
+	})
+})
+
+describe("protected rows", () => {
+	it("refuses an account or the claim passed where a recipe belongs", () => {
+		expect(reachesProtectedRow({ id: "users_123" })).toBe(true)
+		expect(reachesProtectedRow({ id: "instanceClaim_123" })).toBe(true)
+		expect(reachesProtectedRow({ ids: ["recipes_1", "householdMembers_2"] })).toBe(true)
+		expect(reachesProtectedRow({ slot: { recipeId: "users_9" } })).toBe(true)
+	})
+
+	it("lets the arguments meant for them through", () => {
+		expect(reachesProtectedRow({ householdId: "households_1", userId: "users_2" })).toBe(false)
+		expect(reachesProtectedRow({ id: "recipes_1", name: "users of salt" })).toBe(false)
 	})
 })

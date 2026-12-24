@@ -3,7 +3,7 @@
 // plus the caller's own account row. Other people's accounts and the instance's own rows stay out.
 import { v } from "convex/values"
 import { internal } from "../_generated/api"
-import { action, internalQuery } from "../_generated/server"
+import { action, internalMutation, internalQuery } from "../_generated/server"
 import { worldFor } from "../lib/host"
 
 export const exportHouseholdData = action({
@@ -12,6 +12,10 @@ export const exportHouseholdData = action({
 		const rows = await ctx.runQuery(internal.custom.dataExport.allRows, {})
 		const body = JSON.stringify({ exportedAt: Date.now(), rows }, null, 2)
 		const storageId = await ctx.storage.store(new Blob([body], { type: "application/json" }))
+		// Its address opens for anyone who has it, so the file goes after an hour.
+		await ctx.scheduler.runAfter(60 * 60 * 1000, internal.custom.dataExport.removeFile, {
+			storageId,
+		})
 		return { generatedAt: Date.now(), storageId, url: await ctx.storage.getUrl(storageId) }
 	},
 })
@@ -45,4 +49,9 @@ export const allRows = internalQuery({
 		}
 		return out
 	},
+})
+
+export const removeFile = internalMutation({
+	args: { storageId: v.id("_storage") },
+	handler: async (ctx, { storageId }) => ctx.storage.delete(storageId),
 })

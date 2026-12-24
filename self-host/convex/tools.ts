@@ -6,6 +6,7 @@ import { ConvexError, v } from "convex/values"
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server"
 import { runRule } from "./lib/host"
 import { OFF_ROWS } from "./lib/policy"
+import { type RecipeInput, recipeRow } from "./lib/recipeInput"
 import { loadWorld, saveWorld, type World } from "./lib/world"
 
 /** The world as the owner sees it: the person who claimed this Buna. */
@@ -16,6 +17,11 @@ async function ownersWorld(ctx: QueryCtx): Promise<World> {
 		throw new ConvexError({
 			code: "unclaimed",
 			message: "Claim this Buna first (admin:claimLink).",
+		})
+	if (!world.db.get(claim.claimedBy))
+		throw new ConvexError({
+			code: "unclaimed",
+			message: "The owner deleted their account. Make a new claim link (admin:claimLink).",
 		})
 	world.db.patch("fakeSession_virtual", { userId: claim.claimedBy })
 	return world
@@ -54,8 +60,36 @@ export const listRecipes = asOwner.read("recipes:list")
 /** One recipe, whole: `{ id }`. */
 export const getRecipe = asOwner.read("recipes:getById")
 
-/** Changes a recipe's title, servings, ingredients, steps or tips: `{ id, ...fields }`. */
-export const updateRecipe = asOwner.write("recipes:update")
+/**
+ * Changes a recipe, in the same format as addRecipe: `{ id, title?, servings?, times?, cuisine?,
+ * tags?, ingredients?, steps?, tips?, ... }`. Fields left out stay as they are. Steps' `uses` match the
+ * new ingredient lines, or the recipe's own when those are left out.
+ */
+export const updateRecipe = internalMutation({
+	args: v.any(),
+	handler: async (ctx, args: Partial<RecipeInput> & { id: string }) => {
+		const world = await ownersWorld(ctx)
+		const current = world.db.get(String(args.id))
+		if (!current || !String(current._id).startsWith("recipes_"))
+			throw new ConvexError({ code: "not_found", message: "No recipe with that id." })
+		const lines = (current.ingredients as Array<{ raw?: string }> | undefined) ?? []
+		const row = recipeRow({
+			title: String(args.title ?? current.title),
+			ingredients: args.ingredients ?? lines.map((item) => String(item.raw ?? "")),
+			steps: args.steps ?? [],
+			...args,
+		} as RecipeInput)
+		const given = new Set(Object.keys(args))
+		const fields = Object.fromEntries(
+			Object.entries(row).filter(
+				([key]) => given.has(key) || (key === "nutritionSummary" && given.has("nutrition")),
+			),
+		)
+		const result = runRule(world, "recipes:update", { id: current._id, ...fields })
+		await saveWorld(ctx, world)
+		return result
+	},
+})
 
 const day = (offset: number) =>
 	new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)

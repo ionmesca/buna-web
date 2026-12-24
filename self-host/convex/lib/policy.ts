@@ -32,6 +32,37 @@ export function bringsSecret(name: string, args: unknown): boolean {
 }
 
 /**
+ * Rows a rule may only reach through the argument named for them. The demo rules patch or delete
+ * whatever id they are given (they were written for one person in a browser), so without this a
+ * member could pass an account's or the claim's id to, say, a recipe delete.
+ */
+const PROTECTED: Record<string, readonly string[]> = {
+	users: ["userId", "newOwnerUserId", "promotedUserId"],
+	householdMembers: [],
+	households: ["householdId"],
+	instanceClaim: [],
+	instance: [],
+	instanceEnv: [],
+	signInOptions: [],
+	authAccounts: [],
+	fakeSession: [],
+}
+
+const ID = /^([a-zA-Z]+)_(?:\d+|virtual)$/
+
+/** True when an argument names a protected row anywhere but in the argument meant for it. */
+export function reachesProtectedRow(args: unknown, key = ""): boolean {
+	if (typeof args === "string") {
+		const table = ID.exec(args)?.[1]
+		return table !== undefined && table in PROTECTED && !PROTECTED[table].includes(key)
+	}
+	if (Array.isArray(args)) return args.some((item) => reachesProtectedRow(item, key))
+	if (args && typeof args === "object")
+		return Object.entries(args).some(([name, value]) => reachesProtectedRow(value, name))
+	return false
+}
+
+/**
  * The assistant's work, which a self-hosted Buna does not do: chat turns, voice, imports from links
  * and photos, and the keys an assistant signs in with. Reads that only say "off" stay answered.
  */

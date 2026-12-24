@@ -93,7 +93,23 @@ export async function loadWorld(
 }
 
 /** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
+const KEEP_MS = 30 * 86_400_000
+
+/**
+ * Drops what only undo and history kept, once it is a month old: change records and shopping lines
+ * taken off the list. Every call reads every row, so without this a Buna slows and in time reaches
+ * Convex's per-call read limit.
+ */
+function prune(world: World): void {
+	const cutoff = Date.now() - KEEP_MS
+	for (const row of world.db.all("changeRows"))
+		if (Number(row._creationTime) < cutoff) world.db.delete(row._id)
+	for (const row of world.db.all("shoppingItems"))
+		if (typeof row.archivedAt === "number" && row.archivedAt < cutoff) world.db.delete(row._id)
+}
+
 export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
+	prune(world)
 	const seen = new Set<string>()
 	for (const [table, rows] of world.tables) {
 		if (NEVER_STORED.has(table)) continue

@@ -16,7 +16,8 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
   (`lib/world.ts`), sets who is asking from the signed-in account, runs the rule and saves the rows it
   changed. A mutation is one transaction; queries are live, so every device updates at once.
 - `convex/lib/policy.ts` says what strangers may call (the sign-in, claim and invite pages), refuses the
-  assistant's work, and makes every "is the assistant here?" read answer no.
+  assistant's work, makes every "is the assistant here?" read answer no, and keeps account, membership
+  and instance rows out of reach of rules that would patch or delete any id they are given.
 - `convex/lib/extra.ts` adds the few rules the demo doesn't have (adding and searching recipes, invite
   details) and makes invite links random.
 - `convex/custom/` holds what can't be a demo rule: making an account with a password (claim, invite),
@@ -33,7 +34,10 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
 - **One household per Buna.** The demo rules don't divide plans and lists by household, so everyone
   with an account here shares them. That suits a family. It is not a service for strangers to share.
 - **Small data.** Every call reads all of the household's rows. That is fast for thousands of recipes
-  and plans; it is not built for a library of a hundred thousand.
+  and plans; it is not built for a library of a hundred thousand. Undo records and shopping lines taken
+  off the list are dropped after 30 days, so the row count follows what the household keeps.
+- **Ids per call.** The demo numbers its run, undo and dish ids with module counters, which restart on
+  every Convex call; the host gives each call a random prefix (`src/backend/fake/sequence.ts`).
 - **No assistant.** Chat, voice, imports from links and photos, and model keys are Buna's hosted
   service. The app shows them as off. Your own agent can add recipes instead.
 

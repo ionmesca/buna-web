@@ -38,9 +38,10 @@ function siteUrl(): string {
 }
 
 /** Runs the Convex CLI on this checkout's deployment (and production with --prod). */
-function convex(command: string[], options: { show?: boolean } = {}) {
+function convex(command: string[], options: { show?: boolean; input?: string } = {}) {
 	const run = Bun.spawnSync(["npx", "convex", ...command, ...(prod ? ["--prod"] : [])], {
 		cwd: repoRoot,
+		stdin: options.input === undefined ? "ignore" : Buffer.from(options.input),
 		stdout: options.show ? "inherit" : "pipe",
 		stderr: options.show ? "inherit" : "pipe",
 	})
@@ -66,8 +67,12 @@ if (!convex(["env", "set", "SITE_URL", site]).ok)
 	die(
 		"could not reach a Convex deployment. Run `npx convex dev --once` first (self-host/INSTALL.md)",
 	)
-if (!convex(["env", "get", "BETTER_AUTH_SECRET"]).out) {
-	if (!convex(["env", "set", "BETTER_AUTH_SECRET", randomBytes(32).toString("base64url")]).ok)
+const secret = convex(["env", "get", "BETTER_AUTH_SECRET"])
+if (!secret.ok) die("could not read the deployment's settings; nothing was changed")
+if (!secret.out) {
+	// On stdin, so the secret never shows in the process list.
+	const made = randomBytes(32).toString("base64url")
+	if (!convex(["env", "set", "BETTER_AUTH_SECRET"], { input: made }).ok)
 		die("could not set BETTER_AUTH_SECRET")
 	console.log("   made a new sign-in secret (kept on the deployment, never shown)")
 }

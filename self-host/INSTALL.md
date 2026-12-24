@@ -95,6 +95,9 @@ in the app: add a meal to the plan, open a recipe, add it to the shopping list.
 
 ## Running it
 
+On route B, add `--prod` to every command below (`npx convex run --prod …`, `npx convex export --prod …`,
+`bun run self-host:setup … --prod`); without it they act on the empty dev deployment.
+
 | Task | How |
 | --- | --- |
 | Add someone to the household | Settings › Household › Create invite link, then send them the link |

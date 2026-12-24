@@ -7,12 +7,13 @@
 // kept (a test that cares about amounts reads the mutation's arguments).
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
 
 let runCounter = 0
 const runIdFor = (changeRunId?: string) => {
 	runCounter += 1
-	return changeRunId?.trim() || `change_${runCounter}`
+	return changeRunId?.trim() || `change_${sequenced(runCounter)}`
 }
 
 const openList = (ctx: FakeContext) =>

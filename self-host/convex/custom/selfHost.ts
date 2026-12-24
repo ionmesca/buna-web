@@ -12,6 +12,7 @@ type Coded = { ok: true; [key: string]: unknown } | { ok: false; code: string; m
 /** What the rule sees instead of the password: long enough to pass its length check, never stored. */
 const MASK = "********"
 
+/** Makes the Better Auth account; false when one with this email exists already. */
 async function makeAccount(
 	ctx: ActionCtx,
 	input: { email: string; name: string; password: string },
@@ -24,9 +25,10 @@ async function makeAccount(
 				password: input.password,
 			},
 		})
+		return true
 	} catch (error) {
-		// A retry after the account was made: the rule below answers for that attempt.
-		if (!/exist/i.test(String((error as Error)?.message ?? error))) throw error
+		if (/exist/i.test(String((error as Error)?.message ?? error))) return false
+		throw error
 	}
 }
 
@@ -78,6 +80,14 @@ async function withPassword(
 	if (!dry.ok) return dry
 	if (typeof ruleArgs.email !== "string" || typeof ruleArgs.name !== "string")
 		throw new ConvexError({ code: "invalid_input", message: "Email and name are required." })
-	await makeAccount(ctx, { email: ruleArgs.email, name: ruleArgs.name, password })
+	// A retry after the account landed: the app knows the person, and the rule answers for it. Otherwise
+	// a sign-in for this email must not exist yet, or the new person would get someone else's password.
+	const retry = await ctx.runQuery(internal.rules.hasPerson, { email: ruleArgs.email })
+	if (!retry && !(await makeAccount(ctx, { email: ruleArgs.email, name: ruleArgs.name, password })))
+		return {
+			ok: false as const,
+			code: "email_in_use",
+			message: "That email already has an account here. Sign in instead.",
+		}
 	return (await ctx.runMutation(internal.rules.write, { name, args: ruleArgs })) as Coded
 }

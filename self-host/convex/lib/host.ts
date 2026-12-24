@@ -3,11 +3,12 @@
 import { ConvexError } from "convex/values"
 import { fakeHandlers } from "../../../src/backend/fake/handlers"
 import type { FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { setSequencePrefix } from "../../../src/backend/fake/sequence"
 import { internal } from "../_generated/api"
 import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
-import { bringsSecret, OFF_ROWS, PUBLIC, REFUSED } from "./policy"
+import { bringsSecret, OFF_ROWS, PUBLIC, REFUSED, reachesProtectedRow } from "./policy"
 import { loadWorld, plain, saveWorld, type World } from "./world"
 
 const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers }
@@ -21,8 +22,8 @@ async function callerEmail(ctx: QueryCtx): Promise<string | null> {
 }
 
 /** Loads the world with the caller in it; refuses a stranger anything but the public rules. */
-export async function worldFor(ctx: QueryCtx, name: string): Promise<World> {
-	const email = await callerEmail(ctx)
+export async function worldFor(ctx: QueryCtx, name: string, asEmail?: string): Promise<World> {
+	const email = asEmail?.toLowerCase() ?? (await callerEmail(ctx))
 	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } })
 	const user = email
 		? world.db.all("users").find((row) => String(row.email).toLowerCase() === email)
@@ -33,13 +34,22 @@ export async function worldFor(ctx: QueryCtx, name: string): Promise<World> {
 	return world
 }
 
+const randomHex = (bytes: number) =>
+	Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) =>
+		b.toString(16).padStart(2, "0"),
+	).join("")
+
 export function runRule(world: World, name: string, args: unknown): unknown {
 	if (!bringsSecret(name, args))
 		throw new ConvexError({ code: "not_found", message: "That link isn't valid." })
+	if (reachesProtectedRow(args))
+		throw new ConvexError({ code: "forbidden", message: "That isn't something this can change." })
 	if (REFUSED.has(name))
 		throw new ConvexError({ code: "not_available", message: "This Buna has no assistant." })
 	const rule = HANDLERS[name]
 	if (!rule) throw new ConvexError({ code: "not_found", message: `No function ${name}.` })
+	// Each call starts the demo's id counters again; a random prefix keeps run, undo and dish ids apart.
+	setSequencePrefix(`${randomHex(4)}_`)
 	return plain(rule({ db: world.db, now: Date.now }, (args ?? {}) as never))
 }
 

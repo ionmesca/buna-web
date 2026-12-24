@@ -5,6 +5,7 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
 import { logCollectionEvent } from "./library-activity"
 
@@ -19,7 +20,7 @@ const applied = (runId: string, affected: string[]) => ({
 let runCounter = 0
 const runOf = (given: unknown, prefix: string) => {
 	runCounter += 1
-	return typeof given === "string" && given.trim() ? given : `${prefix}_${runCounter}`
+	return typeof given === "string" && given.trim() ? given : `${prefix}_${sequenced(runCounter)}`
 }
 
 /** Newest first, then a page after the cursor (the last row's creation time on the page before). */

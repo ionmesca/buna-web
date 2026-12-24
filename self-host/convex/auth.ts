@@ -27,6 +27,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
 		baseURL: process.env.CONVEX_SITE_URL,
 		secret: secret(),
 		database: authComponent.adapter(ctx),
+		// Slows password guessing. Kept in the database: each call may run on a fresh server.
+		rateLimit: { enabled: true, storage: "database" },
 		emailAndPassword: { enabled: Boolean(secret()), minPasswordLength: 8, autoSignIn: false },
 		databaseHooks: {
 			user: {
