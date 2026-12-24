@@ -2,7 +2,6 @@
 // the review note, the household's memory of it, and why a planned meal is here. Title on cream,
 // never over the food.
 import type { ReactNode } from "react"
-import { resolveHref } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
@@ -34,20 +33,29 @@ function FactsLine({ parts }: { parts: string[] }) {
 	)
 }
 
-/** The source one tap away. Its URL goes through the app's link rule (`resolveHref`), so only a web
- *  link opens; any other kind shows the name alone, as the import review's credit does. */
+/** The source one tap away. Only a web link opens; any other kind shows the name alone, as the
+ *  import review's credit does. */
+function isWebLink(href: string) {
+	try {
+		const { protocol } = new URL(href)
+		return protocol === "https:" || protocol === "http:"
+	} catch {
+		return false
+	}
+}
+
 function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 	const href = source.url ?? source.embedUrl
 	if (!href) return null
 	const name = sourceName(source)
 	const video = source.embedUrl !== undefined
-	const link = resolveHref(href)
+	const web = isWebLink(href)
 	const glyph = (
 		<span className="text-label-secondary">
 			<Icon name={sourceGlyph(source) as IconName} />
 		</span>
 	)
-	if (link.kind === "inert")
+	if (!web)
 		return (
 			<p className="-mx-xs inline-flex max-w-full items-center gap-xs self-start px-xs py-xs text-label-primary">
 				{glyph}
@@ -56,7 +64,7 @@ function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 		)
 	return (
 		<a
-			href={link.kind === "external" ? link.href : href}
+			href={href}
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={video ? `Watch original by ${name}` : `Open original by ${name}`}
