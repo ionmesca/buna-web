@@ -228,7 +228,7 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 		line,
 		story,
 		canStop: GROUP[kind] === "working" || kind === "ready",
-		canRetry: kind === "failed",
+		canRetry: kind === "failed" || kind === "stopped",
 		canRemove: job.status === "failed" || job.status === "cancelled" || job.status === "saved",
 		canFindSimilar:
 			job.status === "failed" &&

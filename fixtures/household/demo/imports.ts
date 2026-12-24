@@ -101,6 +101,18 @@ export function seedDemoImports(db: FakeDb, householdId: string, now: number, ev
 		if (!every && !USUAL.has(index)) continue
 		const at = now - ago
 		const settled = SETTLED.has(String(job.status)) ? { settledAt: at } : {}
-		db.insert("importJobs", { householdId, createdAt: at, updatedAt: at, ...settled, ...job })
+		// A saved import points at a recipe the Library has, so tapping its row opens it.
+		const saved =
+			job.status === "saved"
+				? { recipeId: db.all("recipes").find((recipe) => recipe.householdId === householdId)?._id }
+				: {}
+		db.insert("importJobs", {
+			householdId,
+			createdAt: at,
+			updatedAt: at,
+			...settled,
+			...saved,
+			...job,
+		})
 	}
 }
