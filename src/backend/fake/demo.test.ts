@@ -10,6 +10,11 @@ function demo() {
 	return db
 }
 
+interface Need {
+	amount?: number
+	origin: { kind: string; recipeId?: string }
+}
+
 describe("the demo household", () => {
 	test("every recipe has its page, except the two that are bare on purpose", () => {
 		const bare = demo()
@@ -39,14 +44,32 @@ describe("the demo household", () => {
 		}
 	})
 
-	test("shopping lines and planned meals point at recipes in the Library", () => {
+	test("planned meals point at recipes in the Library", () => {
 		const db = demo()
 		const ids = new Set(db.all("recipes").map((row) => row._id))
-		type Source = { origin: { kind: string; recipeId?: string } }
-		const wanted = [
-			...db.all("shoppingItems").flatMap((row) => (row.sources ?? []) as Source[]),
-		].flatMap(({ origin }) => (origin.kind === "recipe" ? [origin.recipeId] : []))
 		const planned = db.all("mealSlots").flatMap((row) => row.recipeId ?? [])
-		expect([...wanted, ...planned].filter((id) => !ids.has(String(id)))).toEqual([])
+		expect(planned.filter((id) => !ids.has(String(id)))).toEqual([])
+	})
+
+	test("the list buys what its recipes use, in their amounts", () => {
+		const db = demo()
+		for (const item of db.all("shoppingItems"))
+			for (const { amount, origin } of (item.sources ?? []) as Need[]) {
+				if (origin.kind !== "recipe") continue
+				const recipe = db.all("recipes").find((row) => row._id === origin.recipeId)
+				expect(recipe?.ingredients).toContainEqual(
+					expect.objectContaining({ displayName: item.name, amount }),
+				)
+			}
+	})
+
+	test("the Plan sits on the local day and no dinner lands on another, over a clock change", () => {
+		// Ten past midnight, local time, the day before many zones put their clocks back.
+		const at = new Date(2026, 9, 24, 0, 10).getTime()
+		const { db } = createFakeBackend({ now: () => at })
+		seedDemoHousehold(db, seedHousehold(db), at)
+		const days = db.all("mealSlots").map((row) => `${row.date} ${row.mealType}`)
+		expect(days).toContain("2026-10-24 breakfast")
+		expect(new Set(days).size).toBe(days.length)
 	})
 })

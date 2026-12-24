@@ -41,7 +41,8 @@ export interface SeededPlan {
 	slots: Record<PlanSlot, string>
 }
 
-const shift = (day: string, n: number) => {
+/** The day `n` calendar days after `day` (YYYY-MM-DD). */
+export const shift = (day: string, n: number) => {
 	const [y, m, d] = day.split("-").map(Number)
 	const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1, 12))
 	date.setUTCDate(date.getUTCDate() + n)

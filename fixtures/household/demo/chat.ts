@@ -5,18 +5,25 @@
 // that never got its answer.
 import type { FakeDb } from "../../../src/backend/fake"
 import { lentilCard, seedLentil } from "../chat"
+import { shift } from "../plan"
 import { recipeCalled } from "./cookbook"
+
+/** `now` stamps the messages; `today` is the local day (YYYY-MM-DD) their meals are planned around. */
+export interface DemoTime {
+	now: number
+	today: string
+}
 
 type Raw = Record<string, unknown>
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-/** The local day `offset` days from `now`, as the backend writes it (YYYY-MM-DD). */
-const dayFrom = (now: number, offset: number) =>
-	new Date(now + offset * DAY).toLocaleDateString("en-CA")
-const weekday = (now: number, offset: number) =>
-	new Date(now + offset * DAY).toLocaleDateString("en", { weekday: "long" })
+const weekday = (today: string, offset: number) =>
+	new Date(`${shift(today, offset)}T12:00:00Z`).toLocaleDateString("en", {
+		weekday: "long",
+		timeZone: "UTC",
+	})
 
 const CABBAGE = `Half a cabbage goes a long way. Three ideas, quickest first:
 
@@ -117,7 +124,7 @@ function answered(db: FakeDb, title: string, state: "accepted" | "rejected", rea
 	}
 }
 
-function pastSittings(db: FakeDb, now: number, lentil: Raw) {
+function pastSittings(db: FakeDb, { now, today }: DemoTime, lentil: Raw) {
 	const filed = (daysAgo: number) => ({
 		start: now - daysAgo * DAY,
 		filed: now - (daysAgo - 1) * DAY,
@@ -183,7 +190,7 @@ function pastSittings(db: FakeDb, now: number, lentil: Raw) {
 	])
 	sitting(db, { start: now - 20 * HOUR, filed: now - 3 * HOUR }, [
 		{
-			ask: `What should we have for dinner next ${weekday(now, 8)}?`,
+			ask: `What should we have for dinner next ${weekday(today, 8)}?`,
 			reply: "How about **lentil curry**? It's quick and uses what's already in the pantry.",
 			runId: "run_lentil",
 			with: { results: [lentil] },
@@ -191,7 +198,7 @@ function pastSittings(db: FakeDb, now: number, lentil: Raw) {
 	])
 }
 
-function today(db: FakeDb, now: number, listId: string) {
+function todaysSitting(db: FakeDb, { now, today }: DemoTime, listId: string) {
 	const basil = db.insert("shoppingItems", {
 		listId,
 		name: "Basil",
@@ -202,8 +209,8 @@ function today(db: FakeDb, now: number, listId: string) {
 	const undoBasil = { entityId: basil, before: { archivedAt: now }, undone: false }
 	db.insert("changeRows", { runId: "run_basil", ...undoBasil })
 	const dinners = [
-		planned(db, "run_two_dinners", dayFrom(now, 5), "Mushroom risotto", now),
-		planned(db, "run_two_dinners", dayFrom(now, 6), "Miso salmon", now),
+		planned(db, "run_two_dinners", shift(today, 5), "Mushroom risotto", now),
+		planned(db, "run_two_dinners", shift(today, 6), "Miso salmon", now),
 	]
 	sitting(db, { start: now - HOUR, expires: now + 3 * HOUR }, [
 		{
@@ -230,7 +237,7 @@ function today(db: FakeDb, now: number, listId: string) {
 					{
 						kind: "swap_slot",
 						operation: "swap",
-						date: dayFrom(now, 0),
+						date: shift(today, 0),
 						mealType: "dinner",
 						recipeTitle: "Buttermilk pancakes",
 						imageUrl: recipeCalled(db, "Buttermilk pancakes").imageUrl,
@@ -241,11 +248,11 @@ function today(db: FakeDb, now: number, listId: string) {
 			},
 		},
 		{
-			ask: `Plan dinner for ${weekday(now, 5)} and ${weekday(now, 6)}`,
+			ask: `Plan dinner for ${weekday(today, 5)} and ${weekday(today, 6)}`,
 			reply: "I put two dinners on the plan and added what they need to the list.",
 			runId: "run_two_dinners",
 			with: {
-				reasoning: `${weekday(now, 5)} and ${weekday(now, 6)} are open. Something slow and warm first, then fish.`,
+				reasoning: `${weekday(today, 5)} and ${weekday(today, 6)} are open. Something slow and warm first, then fish.`,
 				appliedActions: [
 					...dinners,
 					{ kind: "shopping_sync", operation: "add", summary: "Added 6 items to your list" },
@@ -256,23 +263,24 @@ function today(db: FakeDb, now: number, listId: string) {
 }
 
 /** Adds the lentil curry recipe (seedLentil) and the thread. Call before the cookbook is dressed. */
-export function seedDemoLentil(db: FakeDb, householdId: string, now: number) {
+export function seedDemoLentil(db: FakeDb, householdId: string, { now, today }: DemoTime) {
 	const lentil = seedLentil(db, householdId, now - 20 * HOUR)
-	db.patch(lentil.recommendationId, { intendedDate: dayFrom(now, 8) })
+	db.patch(lentil.recommendationId, { intendedDate: shift(today, 8) })
 	return lentil
 }
 
 export function seedDemoChat(
 	db: FakeDb,
-	options: { now: number; listId: string; lentil: { recommendationId: string; recipeId: string } },
+	time: DemoTime,
+	{ listId, lentil }: { listId: string; lentil: { recommendationId: string; recipeId: string } },
 ) {
-	const { now, listId, lentil } = options
+	const { today } = time
 	const card = {
 		...lentilCard(lentil.recommendationId, lentil.recipeId),
-		subtitle: `Dinner · ${weekday(now, 8)}`,
-		date: dayFrom(now, 8),
+		subtitle: `Dinner · ${weekday(today, 8)}`,
+		date: shift(today, 8),
 		imageUrl: recipeCalled(db, "Lentil curry").imageUrl,
 	}
-	pastSittings(db, now, card)
-	today(db, now, listId)
+	pastSittings(db, time, card)
+	todaysSitting(db, time, listId)
 }

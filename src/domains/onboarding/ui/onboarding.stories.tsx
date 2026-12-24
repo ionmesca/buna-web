@@ -3,7 +3,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { dishPhoto } from "../../../../fixtures/household/demo/photos"
-import { Gallery } from "../../../../fixtures/household/demo-world"
+import { Gallery, knownFindings } from "../../../../fixtures/household/demo-world"
 import type { KeepOffPick } from "../allergens"
 import type { RecommendationCard } from "../data"
 import { FirstPlanCards } from "./FirstPlanCards"
@@ -93,7 +93,7 @@ export const FirstPlanChoosing: Story = {
 		<Gallery>{plan((each) => (each.title === "Fish tacos" ? "left_out" : "kept"))}</Gallery>
 	),
 	// A card left out dims to 60%, under the contrast axe asks for: Onboarding's own polish fixes it.
-	parameters: { a11y: { test: "todo" } },
+	parameters: knownFindings("color-contrast"),
 }
 export const FirstPlanOneRefused: Story = {
 	render: () => (

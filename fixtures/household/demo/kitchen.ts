@@ -5,18 +5,29 @@ import type { FakeDb } from "../../../src/backend/fake"
 import { recipeCalled } from "./cookbook"
 import { larder, larderPicture } from "./larder"
 
-/** The shared seed's made-up recipe ids, as recipes the demo has. */
-const FROM: Record<string, string> = {
-	recipes_fish_tacos: "Fish tacos",
-	recipes_bean_chilli: "Mexican red rice",
-	recipes_lemon_chicken: "Weeknight chicken pie",
+/** What the list buys for each recipe. The amounts are the recipe's own (its ingredients). */
+const NEEDED: Record<string, readonly string[]> = {
+	"Fish tacos": [
+		"Limes",
+		"Red cabbage",
+		"Coriander",
+		"Corn tortillas",
+		"Cod fillets",
+		"Greek yoghurt",
+	],
+	"Mexican red rice": ["Garlic", "Vegetable stock"],
+	"Weeknight chicken pie": ["Chicken thighs"],
+	"Miso glazed salmon": ["Salmon fillets"],
+	"Miso salmon": ["Salmon fillets", "Pak choi"],
+	"Lentil and squash soup": ["Butternut squash", "Garlic"],
 }
 
-/** Name, amount, unit and the recipe it is for (or nobody's: added by hand). */
-const MORE: ReadonlyArray<readonly [string, number?, string?, string?]> = [
-	["Salmon fillets", 3, undefined, "Miso glazed salmon"],
-	["Pak choi", 2, undefined, "Miso glazed salmon"],
-	["Butternut squash", 1, undefined, "Lentil and squash soup"],
+/** Added by hand: on their own, or on top of what the recipes need (one more lime). */
+const BY_HAND: ReadonlyArray<readonly [string, number?, string?]> = [
+	["Limes", 1],
+	["Black beans", 2, "tins"],
+	["Frozen peas", 1, "bag"],
+	["Kitchen paper"],
 	["Lemon", 2],
 	["Eggs", 12],
 	["Oat milk", 2, "l"],
@@ -40,28 +51,46 @@ const PANTRY: ReadonlyArray<readonly [string, "staple" | "usual"]> = [
 	["Almonds", "usual"],
 ]
 
-interface Source {
-	origin: { kind: string; recipeId?: string; recipeTitle?: string }
+interface Need {
+	amount?: number
+	unit?: string
+	origin: { kind: "you" } | { kind: "recipe"; recipeId: string; recipeTitle: string }
+}
+
+/** Every reason to buy something, by what it is. */
+function needs(db: FakeDb): Map<string, Need[]> {
+	const list = new Map<string, Need[]>()
+	const add = (name: string, need: Need) => list.set(name, [...(list.get(name) ?? []), need])
+	for (const [recipeTitle, names] of Object.entries(NEEDED)) {
+		const recipe = recipeCalled(db, recipeTitle)
+		for (const name of names) {
+			const row = (recipe.ingredients as Array<{ displayName: string } & Need>).find(
+				(ingredient) => ingredient.displayName === name,
+			)
+			if (!row) throw new Error(`“${recipeTitle}” does not use ${name}`)
+			const origin = { kind: "recipe" as const, recipeId: recipe._id, recipeTitle }
+			add(name, { amount: row.amount, unit: row.unit, origin })
+		}
+	}
+	for (const [name, amount, unit] of BY_HAND) add(name, { amount, unit, origin: { kind: "you" } })
+	return list
 }
 
 export function dressKitchen(db: FakeDb, householdId: string, listId: string) {
-	for (const item of db.all("shoppingItems")) {
-		const sources = ((item.sources ?? []) as Source[]).map((source) => {
-			const title = FROM[source.origin.recipeId ?? ""]
-			if (!title) return source
-			const recipeId = recipeCalled(db, title)._id
-			return { ...source, origin: { kind: "recipe", recipeId, recipeTitle: title } }
-		})
-		db.patch(item._id, { sources, imageUrl: larderPicture(String(item.name)) })
-	}
-	for (const [name, amount, unit, recipeTitle] of MORE) {
-		const origin = recipeTitle
-			? { kind: "recipe", recipeId: recipeCalled(db, recipeTitle)._id, recipeTitle }
-			: { kind: "you" }
+	for (const [name, reasons] of needs(db)) {
+		// The shared seed's line keeps its id and its check; the rest are new.
+		const seeded = db.all("shoppingItems").find((row) => row.name === name)
 		const { aisle, imageUrl } = larder(name)
-		const line = { name, amount, unit, checked: false }
-		const id = db.insert("shoppingItems", { ...line, listId, category: aisle, imageUrl })
-		db.patch(id, { sources: [{ itemId: `${id}_0`, amount, unit, checked: false, origin }] })
+		const id = seeded?._id ?? db.insert("shoppingItems", { listId, name, category: aisle })
+		const checked = seeded?.checked === true
+		const known = reasons.flatMap((reason) => reason.amount ?? [])
+		db.patch(id, {
+			imageUrl,
+			checked,
+			amount: known.length > 0 ? known.reduce((sum, amount) => sum + amount) : undefined,
+			unit: reasons[0]?.unit,
+			sources: reasons.map((reason, index) => ({ itemId: `${id}_${index}`, checked, ...reason })),
+		})
 	}
 	for (const item of db.all("pantryItems"))
 		db.patch(item._id, { imageUrl: larderPicture(String(item.name)) })

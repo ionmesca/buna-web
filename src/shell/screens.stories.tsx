@@ -3,7 +3,12 @@
 // stories open at 390; the toolbar's viewport, theme and density apply to all of them.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
-import { DemoApp, type DemoOptions, without } from "../../fixtures/household/demo-world"
+import {
+	DemoApp,
+	type DemoOptions,
+	knownFindings,
+	without,
+} from "../../fixtures/household/demo-world"
 
 const meta = {
 	title: "Screens",
@@ -65,8 +70,8 @@ export const ReadBare = at("/recipes/pizza-night", "Pizza night")
 export const ReadMissing = at("/recipes/no-such-recipe", "This recipe isn't here")
 
 // Cook dims the steps around the current one to 45%, under the contrast axe asks for, and its step
-// wheel cannot take the focus. Both belong to Cook's own polish; until then these only warn.
-const COOK_FINDINGS = { a11y: { test: "todo" } }
+// wheel cannot take the focus. Both belong to Cook's own polish.
+const COOK_FINDINGS = knownFindings("color-contrast", "scrollable-region-focusable")
 export const Cook: Story = {
 	...at("/recipes/red-lentil-dal/cook", "Step 1"),
 	parameters: COOK_FINDINGS,
@@ -90,5 +95,5 @@ export const SettingsHousehold = at("/settings/household", "Chris")
 export const SettingsPhone: Story = {
 	...at("/settings", "Account", { phone: true }),
 	// The groups' h3 headings follow the page's h1 on a phone: Settings' own polish fixes the order.
-	parameters: { a11y: { test: "todo" } },
+	parameters: knownFindings("heading-order"),
 }

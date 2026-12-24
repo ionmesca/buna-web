@@ -17,10 +17,10 @@ import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
-const HOUR = 3_600_000
 
-/** full: the household as it is. imports: with an import in every state. empty: nothing in it yet. errors: every room's reads fail.
- *  slow: each answer takes four seconds. offline: the connection drops once the page is up. */
+/** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
+ *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
+ *  connection drops once the page is up. */
 const SCENES = ["full", "imports", "empty", "errors", "slow", "offline"] as const
 export type Scene = (typeof SCENES)[number]
 
@@ -31,6 +31,16 @@ function sceneFromUrl(): Scene {
 	if (isScene(asked)) sessionStorage.setItem("buna.demo", asked)
 	const kept = sessionStorage.getItem("buna.demo")
 	return isScene(kept) ? kept : "full"
+}
+
+/** The app draws the last answers it kept on this device while it loads (../memory.ts). Those of
+ *  another scene are not this one's, and `slow` is there to show the loading they would hide. */
+function forgetOtherScenes(scene: Scene) {
+	const keptFrom = localStorage.getItem("buna.demo.screens")
+	if (keptFrom !== scene || scene === "slow")
+		for (const key of Object.keys(localStorage))
+			if (key.startsWith("buna.screens")) localStorage.removeItem(key)
+	localStorage.setItem("buna.demo.screens", scene)
 }
 
 /** What each room reads first; the household and the session still answer, so the shell stands. */
@@ -60,10 +70,8 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 	})
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
-	// Anchored to the hour, so a reload reseeds the same times and the room's New chat cut (kept
-	// across reloads, docs/decisions/2026-10-04-s8-new-chat-cut.md) still covers the whole thread.
 	if (scene !== "empty")
-		seedDemoHousehold(fake.db, household, Math.floor(Date.now() / HOUR) * HOUR, {
+		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.
@@ -88,4 +96,8 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 	return { fake, runtime }
 }
 
-export const createDemoRuntime = (): BackendRuntime => createDemo(sceneFromUrl()).runtime
+export function createDemoRuntime(): BackendRuntime {
+	const scene = sceneFromUrl()
+	forgetOtherScenes(scene)
+	return createDemo(scene).runtime
+}

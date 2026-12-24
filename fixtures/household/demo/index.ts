@@ -1,6 +1,6 @@
 // Ana's Kitchen as a household that has used Buna for months, for looking at screens: the demo
 // (src/backend/fake/demo.ts) and the stories. It is the shared seeds plus a dressing on top, and the
-// shared seeds stay small because tests count their rows. Everything is placed around `now`.
+// shared seeds stay small because tests count their rows. Everything is placed around `at`.
 import type { FakeDb } from "../../../src/backend/fake"
 import type { SeededHousehold } from "../index"
 import { seedLibrary } from "../library"
@@ -11,7 +11,8 @@ import { dressCookbook } from "./cookbook"
 import { seedDemoImports } from "./imports"
 import { dressKitchen } from "./kitchen"
 
-const DAY = 86_400_000
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
 
 /** What Buna remembers, an open invite and a connected app: Settings with something in it. */
 function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: number) {
@@ -41,28 +42,32 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 		tokenClass: "readonly",
 		tokenPrefix: "buna_ro_demo",
 		createdAt: now - 40 * DAY,
-		lastUsedAt: now - 3 * 3_600_000,
+		lastUsedAt: now - 3 * HOUR,
 	})
 }
 
 export function seedDemoHousehold(
 	db: FakeDb,
 	household: SeededHousehold,
-	now: number,
+	at: number,
 	options: { everyImport?: boolean } = {},
 ) {
 	const { householdId } = household
+	// Meals sit on the local day ("en-CA" writes it as YYYY-MM-DD). Times are anchored to the hour, so a
+	// reload reseeds the same ones and the room's New chat cut (kept across reloads,
+	// docs/decisions/2026-10-04-s8-new-chat-cut.md) still covers the whole thread.
+	const today = new Date(at).toLocaleDateString("en-CA")
+	const now = Math.floor(at / HOUR) * HOUR
 	const { listId } = seedShopping(db, household)
 	seedLibrary(db, household, { imports: false })
 	// The Library's seed credits one change to someone outside the household; here it was Chris.
 	for (const row of db.all("auditLog"))
 		if (row.actor === "Leo") db.patch(row._id, { actor: "Chris" })
-	// The Plan around the local day ("en-CA" formats a date as YYYY-MM-DD).
-	seedPlan(db, household, new Date(now).toLocaleDateString("en-CA"))
-	const lentil = seedDemoLentil(db, householdId, now)
+	seedPlan(db, household, today)
+	const lentil = seedDemoLentil(db, householdId, { now, today })
 	dressCookbook(db, householdId, now)
 	dressKitchen(db, householdId, listId)
 	seedDemoImports(db, householdId, now, options.everyImport ?? false)
 	seedPeople(db, household, now)
-	seedDemoChat(db, { now, listId, lentil })
+	seedDemoChat(db, { now, today }, { listId, lentil })
 }

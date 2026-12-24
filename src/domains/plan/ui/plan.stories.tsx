@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
-import { DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
+import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
 import { usePlanHistory, usePlanWindow, useToday } from "../data"
 import type { MealStatus, PlanMeal } from "../rows"
 import type { FilterId } from "../rules"
@@ -31,10 +31,10 @@ const refused = { ok: false as const, error: { code: "not_here", message: "Only 
 /** Every meal the demo's Plan has loaded, ahead and behind, once both reads are in. */
 function useMeals(): PlanMeal[] | null {
 	const today = useToday()
-	const plan = usePlanWindow(today)
-	const history = usePlanHistory(today)
-	if (plan.status !== "ready" || history.status !== "ready") return null
-	return [...plan.data.today, ...plan.data.upcoming, ...history.data.flatMap((day) => day.meals)]
+	const plan = answered(usePlanWindow(today))
+	const history = answered(usePlanHistory(today))
+	if (!plan || !history) return null
+	return [...plan.today, ...plan.upcoming, ...history.flatMap((day) => day.meals)]
 }
 
 function WithMeals({ children }: { children(rows: PlanMeal[], today: string): React.ReactNode }) {
@@ -67,6 +67,13 @@ function meal(rows: PlanMeal[], title: string): PlanMeal {
 	return found
 }
 
+/** A dinner nobody said anything about. Yesterday's own unmarked one reaches History only once the
+ *  backend's UTC day has turned, so this is a cooked one with its mark taken off. */
+const unmarked = (rows: PlanMeal[]): PlanMeal => ({
+	...meal(rows, "Beef ragu with pappardelle"),
+	status: "planned",
+})
+
 /** One meal of each kind the row draws differently, by what it is. */
 const kinds = (rows: PlanMeal[]): Array<[string, PlanMeal]> => [
 	["Planned today", meal(rows, "Lentil and squash soup")],
@@ -74,7 +81,7 @@ const kinds = (rows: PlanMeal[]): Array<[string, PlanMeal]> => [
 	["One dish of two", meal(rows, "Mexican red rice")],
 	["Cooked, with a photo", meal(rows, "Yoghurt and berry bowls")],
 	["Skipped", meal(rows, "Charred broccoli grain bowl")],
-	["Past and never marked", meal(rows, "Roast chicken and potatoes")],
+	["Past and never marked", unmarked(rows)],
 	[
 		"A long title",
 		{
@@ -230,7 +237,7 @@ export const States: Story = {
 				<WeekEmpty
 					state={{
 						kind: "looseEnds",
-						looseEnds: [meal(rows, "Roast chicken and potatoes")],
+						looseEnds: [unmarked(rows)],
 					}}
 					clearFilters={nothing}
 				/>

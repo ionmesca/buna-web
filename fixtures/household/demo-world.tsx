@@ -13,8 +13,10 @@ import { slots } from "../../src/app/slots"
 import type { Loadable } from "../../src/backend"
 import type { FakeBackend } from "../../src/backend/fake"
 import { createDemo, type Scene } from "../../src/backend/fake/demo"
+import { setupDevice } from "../../src/domains/household/device"
 import { createAppRouter } from "../../src/router"
 import { createShellHosts } from "../../src/shell/hosts"
+import { clearLoadTrouble } from "../../src/shell/LoadTrouble"
 import { ShellSlotsProvider } from "../../src/shell/slots-context"
 import { type Overlay, shellUi } from "../../src/shell/ui-store"
 
@@ -38,6 +40,8 @@ export const without =
 function forgetDevice() {
 	for (const storage of [localStorage, sessionStorage])
 		for (const key of Object.keys(storage)) if (key.startsWith("buna.")) storage.removeItem(key)
+	setupDevice.reset()
+	clearLoadTrouble()
 }
 
 function createWorld(
@@ -113,6 +117,12 @@ export function DemoParts({
 	)
 }
 
+/** A read's answer once it is in. A read that failed fails the story, which would else show nothing. */
+export function answered<T>(loaded: Loadable<T>): T | undefined {
+	if (loaded.status === "error") throw new Error(`The story's read failed: ${loaded.error.message}`)
+	return loaded.status === "ready" ? loaded.data : undefined
+}
+
 /** `children` with what a domain's own read hook (`load`) answers, once it has. */
 export function Ready<T>({
 	load,
@@ -121,9 +131,15 @@ export function Ready<T>({
 	load(): Loadable<T>
 	children(data: T): ReactNode
 }) {
-	const loaded = load()
-	return loaded.status === "ready" ? children(loaded.data) : null
+	const data = answered(load())
+	return data === undefined ? null : children(data)
 }
+
+/** Parameters for a story whose part breaks these axe rules until its own polish. Every other rule
+ *  still fails the story. */
+export const knownFindings = (...rules: string[]) => ({
+	a11y: { config: { rules: rules.map((id) => ({ id, enabled: false })) } },
+})
 
 /** A labelled state inside a gallery story. */
 export function State({ name, children }: { name: string; children: ReactNode }) {

@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, useState } from "react"
 import { expect, screen, waitFor } from "storybook/test"
 import type { UnitsLens } from "@/domains/measure"
-import { DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
+import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
 import { type Recipe, useCookHistory, useRecipe } from "../data"
 import { DiscardDialog, Header } from "./EditChrome"
 import { History, Nutrition } from "./Extras"
@@ -28,11 +28,12 @@ const DESKTOP = { density: "compact", viewport: { value: "desktop", isRotated: f
 const back = { label: "Library", href: "/library", go: nothing }
 
 const LONG =
-	"slow-cooked-sicilian-aubergine-and-cherry-tomato-caponata-with-toasted-almonds-and-raisins"
+	"slow-cooked-sicilian-aubergine-and-cherry-tomato-caponata-with-toasted-almonds-mint-and-torn-mozzarella"
 
 function Of({ slug, children }: { slug: string; children(recipe: Recipe): React.ReactNode }) {
-	const recipe = useRecipe(slug)
-	return recipe.status === "ready" && recipe.data ? children(recipe.data) : null
+	const recipe = answered(useRecipe(slug))
+	if (recipe === null) throw new Error(`The demo has no recipe at “${slug}”`)
+	return recipe ? children(recipe) : null
 }
 const recipe = (slug: string, children: (recipe: Recipe) => React.ReactNode) => () => (
 	<DemoParts path={`/recipes/${slug}`}>
@@ -105,8 +106,8 @@ export const Method: Story = {
 }
 
 function Cooked({ id }: { id: string }) {
-	const cooked = useCookHistory(id)
-	return cooked.status === "ready" ? <History events={cooked.data} /> : null
+	const cooked = answered(useCookHistory(id))
+	return cooked ? <History events={cooked} /> : null
 }
 export const Facts: Story = {
 	render: recipe("red-lentil-dal", (it) => (

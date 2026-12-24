@@ -3,7 +3,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
 import { Switch } from "@/design-system/primitives/switch"
-import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
+import {
+	answered,
+	type DemoOptions,
+	DemoParts,
+	Gallery,
+	Ready,
+	State,
+} from "../../../../fixtures/household/demo-world"
 import { useCurrentUser, useHouseholds, useInvites, useMembers } from "../data"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
@@ -17,8 +24,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const nothing = () => {}
-const inSettings = (children: React.ReactNode) => () => (
-	<DemoParts path="/settings">
+const inSettings = (children: React.ReactNode, options?: DemoOptions) => () => (
+	<DemoParts path="/settings" {...options}>
 		<Gallery>{children}</Gallery>
 	</DemoParts>
 )
@@ -55,27 +62,33 @@ export const Groups: Story = {
 function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	const households = useHouseholds()
 	const me = useCurrentUser()
-	const id = households.status === "ready" ? (households.data[0]?.householdId ?? null) : null
-	const members = useMembers(id)
-	const invites = useInvites(id, true)
-	if (!id || me.status !== "ready" || members.status !== "ready" || invites.status !== "ready")
-		return null
-	const meId = me.data?.id ?? null
+	const id = answered(households)?.[0]?.householdId ?? null
+	const members = answered(useMembers(id))
+	const invites = answered(useInvites(id, iAmOwner))
+	const meId = answered(me)?.id ?? null
+	if (!id || !meId || !members || (iAmOwner && !invites)) return null
 	return (
 		<>
-			<MemberList householdId={id} members={members.data} meId={meId} iAmOwner={iAmOwner} />
-			{iAmOwner ? <InviteList invites={invites.data} now={Date.now()} /> : null}
+			<MemberList householdId={id} members={members} meId={meId} iAmOwner={iAmOwner} />
+			{invites && iAmOwner ? <InviteList invites={invites} now={Date.now()} /> : null}
 		</>
 	)
 }
-const people = (iAmOwner: boolean): Story => ({
-	render: inSettings(<Household iAmOwner={iAmOwner} />),
+const people = (iAmOwner: boolean, options?: DemoOptions): Story => ({
+	render: inSettings(<Household iAmOwner={iAmOwner} />, options),
 	play: async () => {
 		await screen.findAllByText("Chris")
 	},
 })
 export const PeopleAsOwner = people(true)
-export const PeopleAsMember = people(false)
+/** Ana as a member, in a household that is Chris's. */
+export const PeopleAsMember = people(false, {
+	arrange({ db }) {
+		const [ana, chris] = db.all("householdMembers")
+		if (ana) db.patch(ana._id, { role: "member" })
+		if (chris) db.patch(chris._id, { role: "owner" })
+	},
+})
 
 export const NewToken: Story = {
 	render: inSettings(

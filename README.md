@@ -16,7 +16,7 @@ bun run storybook    # every screen and its parts on http://localhost:6006
 
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
 change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
-`empty` (a new household), `errors` (every read fails), `slow`, `offline`; `?demo=full` goes back. The
+`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes back. The
 tab remembers it. The real backend is not public; maintainers point the app at it with
 `VITE_CONVEX_URL` (see `.env.example`).
 

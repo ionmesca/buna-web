@@ -5,7 +5,7 @@ import { useEffect } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import { DemoApp, DemoParts, Gallery, State } from "../../fixtures/household/demo-world"
 import { Kbd } from "./Kbd"
-import { couldNotOpen, LoadTrouble, sayUpdated } from "./LoadTrouble"
+import { couldNotOpen, LOAD_TROUBLE, LoadTrouble, sayUpdated } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
 import { ReconnectPill } from "./ReconnectPill"
 import { BarePlaceholder } from "./RoutePlaceholder"
@@ -114,7 +114,8 @@ export const CouldNotOpen: Story = {
 			<Trouble updated={false} />
 		</DemoParts>
 	),
-	play: () => waitFor(() => expect(screen.getByRole("alert")).toBeVisible()),
+	play: () =>
+		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.other)),
 }
 export const UpdatedWhileOpen: Story = {
 	render: () => (
@@ -122,7 +123,8 @@ export const UpdatedWhileOpen: Story = {
 			<Trouble updated />
 		</DemoParts>
 	),
-	play: () => waitFor(() => expect(screen.getByRole("alert")).toBeVisible()),
+	play: () =>
+		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.updated)),
 }
 
 export const Setup: Story = {
