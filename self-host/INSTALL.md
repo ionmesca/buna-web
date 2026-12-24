@@ -104,7 +104,7 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | Someone forgot their password | `npx convex run admin:setPassword '{"email":"…","password":"…"}'`, run by the person in their own terminal; it signs them out everywhere |
 | Back up everything | `npx convex export --path buna-backup.zip` |
 | Update to a newer Buna | `git pull && bun install && bun run build && bun run self-host:setup --site-url <same as before>`, then upload `dist/` again |
-| A new claim link (nobody claimed yet) | `npx convex run admin:claimLink` |
+| A new claim link (nobody claimed yet, or the owner deleted their account) | `npx convex run admin:claimLink` |
 
 ## When something goes wrong
 

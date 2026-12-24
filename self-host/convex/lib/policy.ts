@@ -58,7 +58,12 @@ export function reachesProtectedRow(args: unknown, key = ""): boolean {
 	}
 	if (Array.isArray(args)) return args.some((item) => reachesProtectedRow(item, key))
 	if (args && typeof args === "object")
-		return Object.entries(args).some(([name, value]) => reachesProtectedRow(value, name))
+		return Object.entries(args).some(
+			([name, value]) =>
+				// A key is checked as well (delete-account's `choices` is keyed by household).
+				reachesProtectedRow(name, key === "choices" ? "householdId" : "") ||
+				reachesProtectedRow(value, name),
+		)
 	return false
 }
 

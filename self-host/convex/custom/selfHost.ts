@@ -12,6 +12,15 @@ type Coded = { ok: true; [key: string]: unknown } | { ok: false; code: string; m
 /** What the rule sees instead of the password: long enough to pass its length check, never stored. */
 const MASK = "********"
 
+async function removeSignIn(ctx: ActionCtx, email: string) {
+	const auth = await createAuth(ctx).$context
+	const found = await auth.internalAdapter.findUserByEmail(email.trim().toLowerCase())
+	if (!found) return
+	await auth.internalAdapter.deleteUserSessions(found.user.id)
+	await auth.internalAdapter.deleteAccounts(found.user.id)
+	await auth.internalAdapter.deleteUser(found.user.id)
+}
+
 /** Makes the Better Auth account; false when one with this email exists already. */
 async function makeAccount(
 	ctx: ActionCtx,
@@ -83,11 +92,23 @@ async function withPassword(
 	// A retry after the account landed: the app knows the person, and the rule answers for it. Otherwise
 	// a sign-in for this email must not exist yet, or the new person would get someone else's password.
 	const retry = await ctx.runQuery(internal.rules.hasPerson, { email: ruleArgs.email })
-	if (!retry && !(await makeAccount(ctx, { email: ruleArgs.email, name: ruleArgs.name, password })))
+	const made =
+		!retry && (await makeAccount(ctx, { email: ruleArgs.email, name: ruleArgs.name, password }))
+	if (!retry && !made)
 		return {
 			ok: false as const,
-			code: "email_in_use",
+			code: name === "selfHost:claimOwner" ? "claim_email_in_use" : "email_in_use",
 			message: "That email already has an account here. Sign in instead.",
 		}
-	return (await ctx.runMutation(internal.rules.write, { name, args: ruleArgs })) as Coded
+	// If the rule then refuses (a link used or revoked meanwhile), the sign-in just made goes again, so
+	// the person can try another link with the same email.
+	let result: Coded
+	try {
+		result = (await ctx.runMutation(internal.rules.write, { name, args: ruleArgs })) as Coded
+	} catch (error) {
+		if (made) await removeSignIn(ctx, ruleArgs.email)
+		throw error
+	}
+	if (made && !result.ok) await removeSignIn(ctx, ruleArgs.email)
+	return result
 }

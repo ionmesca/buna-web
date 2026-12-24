@@ -27,8 +27,16 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
 		baseURL: process.env.CONVEX_SITE_URL,
 		secret: secret(),
 		database: authComponent.adapter(ctx),
-		// Slows password guessing. Kept in the database: each call may run on a fresh server.
-		rateLimit: { enabled: true, storage: "database" },
+		// Slows password guessing, and only that. Convex passes no client address, so all callers share
+		// one count per path: sign-in gets a limit that blocks guessing but not a household signing in,
+		// and every other path (sessions, tokens, keys) stays out of reach of anyone filling it up.
+		rateLimit: {
+			enabled: true,
+			storage: "database",
+			window: 60,
+			max: 100_000,
+			customRules: { "/sign-in/email": { window: 60, max: 20 } },
+		},
 		emailAndPassword: { enabled: Boolean(secret()), minPasswordLength: 8, autoSignIn: false },
 		databaseHooks: {
 			user: {

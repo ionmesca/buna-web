@@ -21,7 +21,7 @@ the web.
 | `tools:findRecipes` | `{ query, limit? }` | recipes whose title, cuisine, tags or ingredients hold every word |
 | `tools:listRecipes` | `{ limit?, cursor? }` | the library, newest first |
 | `tools:getRecipe` | `{ id }` | one recipe, whole |
-| `tools:updateRecipe` | `{ id, title?, servings?, ingredients?, steps?, tips? }`, in the format below | changes those fields; the rest stay |
+| `tools:updateRecipe` | `{ id, title?, servings?, ingredients?, steps?, tips? }`, in the format below | changes those fields; the rest stay. Send steps along with new ingredients |
 | `tools:upcomingPlan` | `{ days? }` | the plan from today (default 7 days) |
 | `tools:planMeal` | `{ slot: { date, mealType, recipeId } }` | puts a recipe on a day; `mealType` is `breakfast`, `lunch`, `dinner` or `snack` |
 | `tools:shoppingList` | `{}` | the open list and its items |

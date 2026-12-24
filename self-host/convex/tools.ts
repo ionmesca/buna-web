@@ -61,9 +61,9 @@ export const listRecipes = asOwner.read("recipes:list")
 export const getRecipe = asOwner.read("recipes:getById")
 
 /**
- * Changes a recipe, in the same format as addRecipe: `{ id, title?, servings?, times?, cuisine?,
- * tags?, ingredients?, steps?, tips?, ... }`. Fields left out stay as they are. Steps' `uses` match the
- * new ingredient lines, or the recipe's own when those are left out.
+ * Changes a recipe's title, servings, ingredients, steps or tips, in the same format as addRecipe:
+ * `{ id, title?, servings?, ingredients?, steps?, tips? }`. Fields left out stay as they are. Send the
+ * steps with new ingredients, so their `uses` match the new lines.
  */
 export const updateRecipe = internalMutation({
 	args: v.any(),

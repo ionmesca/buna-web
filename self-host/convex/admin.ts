@@ -11,7 +11,8 @@ const DAY = 86_400_000
 
 /**
  * The owner's one-time claim link: the first person to open it and sign up owns this Buna. Making a
- * new link kills every earlier one. Refused once the Buna is claimed.
+ * new link kills every earlier one. Refused while the owner has an account; after they delete it,
+ * a new owner can claim.
  *   npx convex run admin:claimLink
  */
 export const claimLink = internalAction({

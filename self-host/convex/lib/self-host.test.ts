@@ -135,3 +135,10 @@ describe("protected rows", () => {
 		expect(reachesProtectedRow({ id: "recipes_1", name: "users of salt" })).toBe(false)
 	})
 })
+
+describe("protected rows in keys", () => {
+	it("checks object keys too, and lets choices be keyed by household", () => {
+		expect(reachesProtectedRow({ choices: { users_123: "purge" } })).toBe(true)
+		expect(reachesProtectedRow({ choices: { households_123: "handoff" } })).toBe(false)
+	})
+})
