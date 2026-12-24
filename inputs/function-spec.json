@@ -1,11 +1,10 @@
 {
   "source": {
     "repo": "buna-agent",
-    "branch": "feat/web-v1-backend",
-    "commit": "79f04609b57047d2af324535fade2a297b381668",
-    "uncommittedChanges": true
+    "branch": "master",
+    "commit": "1cbe6bc618f7daecf92d77136cefda54a060c8b4"
   },
-  "sha256": "2959f8b551119967d2c643ff4c9c3b37c99ee222e1755c491110129c619c5ab0",
+  "sha256": "803881370d39ce57879a293286fbcc30efe6da03750aca517bc5744baeb4478e",
   "functions": [
     {
       "identifier": "accountDeletion.js:getDeletionJob",
@@ -1204,6 +1203,463 @@
       }
     },
     {
+      "identifier": "agent/lookBack.js:search",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "aroundMessageId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "excludeRunId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "include": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "talk"
+                },
+                {
+                  "type": "literal",
+                  "value": "changes"
+                },
+                {
+                  "type": "literal",
+                  "value": "both"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "limit": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "query": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "since": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "until": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "who": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "union",
+        "value": [
+          {
+            "type": "object",
+            "value": {
+              "error": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "note": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "value": {
+              "changes": {
+                "fieldType": {
+                  "type": "array",
+                  "value": {
+                    "type": "object",
+                    "value": {
+                      "day": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "details": {
+                        "fieldType": {
+                          "type": "array",
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "optional": false
+                      },
+                      "moreDetails": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "summary": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "time": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "undone": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      },
+                      "who": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                },
+                "optional": false
+              },
+              "changesReadBackTo": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": true
+              },
+              "moreChanges": {
+                "fieldType": {
+                  "type": "boolean"
+                },
+                "optional": false
+              },
+              "moreTalk": {
+                "fieldType": {
+                  "type": "boolean"
+                },
+                "optional": false
+              },
+              "note": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "talk": {
+                "fieldType": {
+                  "type": "array",
+                  "value": {
+                    "type": "object",
+                    "value": {
+                      "day": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "messageId": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "question": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "reply": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      },
+                      "surface": {
+                        "fieldType": {
+                          "type": "union",
+                          "value": [
+                            {
+                              "type": "literal",
+                              "value": "chat"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "voice"
+                            }
+                          ]
+                        },
+                        "optional": false
+                      },
+                      "text": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "time": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "who": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                },
+                "optional": false
+              },
+              "today": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              },
+              "window": {
+                "fieldType": {
+                  "type": "object",
+                  "value": {
+                    "since": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "until": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                "optional": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "value": {
+              "changes": {
+                "fieldType": {
+                  "type": "array",
+                  "value": {
+                    "type": "object",
+                    "value": {
+                      "day": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "details": {
+                        "fieldType": {
+                          "type": "array",
+                          "value": {
+                            "type": "string"
+                          }
+                        },
+                        "optional": false
+                      },
+                      "moreDetails": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "summary": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "time": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "undone": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      },
+                      "who": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                },
+                "optional": false
+              },
+              "conversation": {
+                "fieldType": {
+                  "type": "array",
+                  "value": {
+                    "type": "object",
+                    "value": {
+                      "day": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "messageId": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "opened": {
+                        "fieldType": {
+                          "type": "boolean"
+                        },
+                        "optional": false
+                      },
+                      "text": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "time": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      },
+                      "who": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": false
+                      }
+                    }
+                  }
+                },
+                "optional": false
+              },
+              "note": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "identifier": "agent/onboarding.js:discoveryFollowUp",
       "functionType": "Mutation",
       "args": {
@@ -1446,130 +1902,6 @@
           "vegetarian": {
             "fieldType": {
               "type": "boolean"
-            },
-            "optional": true
-          }
-        }
-      },
-      "returns": {
-        "type": "any"
-      }
-    },
-    {
-      "identifier": "agent/planner.js:requestPlan",
-      "functionType": "Action",
-      "args": {
-        "type": "object",
-        "value": {
-          "authExpiresAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "authProof": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerActor": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerKind": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "agent"
-                },
-                {
-                  "type": "literal",
-                  "value": "token"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "callerTokenId": {
-            "fieldType": {
-              "tableName": "bearerTokens",
-              "type": "id"
-            },
-            "optional": true
-          },
-          "collectionId": {
-            "fieldType": {
-              "tableName": "recipeCollections",
-              "type": "id"
-            },
-            "optional": true
-          },
-          "fromDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "horizonDays": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "householdId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "instructions": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "mealTypes": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "union",
-                "value": [
-                  {
-                    "type": "literal",
-                    "value": "breakfast"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "lunch"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "dinner"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "snack"
-                  }
-                ]
-              }
-            },
-            "optional": true
-          },
-          "requesterUserId": {
-            "fieldType": {
-              "tableName": "users",
-              "type": "id"
-            },
-            "optional": true
-          },
-          "runId": {
-            "fieldType": {
-              "type": "string"
             },
             "optional": true
           }
@@ -2710,24 +3042,6 @@
             }
           }
         }
-      }
-    },
-    {
-      "identifier": "agent/transcriptionMint.js:mintTranscriptionSecret",
-      "functionType": "Action",
-      "args": {
-        "type": "object",
-        "value": {
-          "consent": {
-            "fieldType": {
-              "type": "boolean"
-            },
-            "optional": false
-          }
-        }
-      },
-      "returns": {
-        "type": "any"
       }
     },
     {
@@ -9983,22 +10297,6 @@
             },
             "optional": true
           },
-          "lane": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "user"
-                },
-                {
-                  "type": "literal",
-                  "value": "service"
-                }
-              ]
-            },
-            "optional": true
-          },
           "preExtractedDescription": {
             "fieldType": {
               "type": "string"
@@ -10021,6 +10319,32 @@
             "fieldType": {
               "tableName": "users",
               "type": "id"
+            },
+            "optional": true
+          },
+          "sharedPage": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "description": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": true
+                },
+                "image": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": true
+                },
+                "title": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": true
+                }
+              }
             },
             "optional": true
           },
@@ -10574,6 +10898,15 @@
             "fieldType": {
               "type": "object",
               "value": {
+                "amountEstimates": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
+                },
                 "componentUses": {
                   "fieldType": {
                     "type": "array",
@@ -10840,6 +11173,30 @@
                         }
                       }
                     }
+                  },
+                  "optional": true
+                },
+                "importNotice": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "literal",
+                        "value": "steps_written"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "method_missing"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "amounts_estimated"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "steps_and_amounts_written"
+                      }
+                    ]
                   },
                   "optional": true
                 },
@@ -20086,6 +20443,32 @@
                     },
                     "optional": true
                   },
+                  "amountEstimated": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
+                  "amountRange": {
+                    "fieldType": {
+                      "type": "object",
+                      "value": {
+                        "max": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        },
+                        "min": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
                   "category": {
                     "fieldType": {
                       "type": "string"
@@ -20117,11 +20500,23 @@
                     },
                     "optional": true
                   },
+                  "optional": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
                   "raw": {
                     "fieldType": {
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   },
                   "unit": {
                     "fieldType": {
@@ -24175,6 +24570,32 @@
                     },
                     "optional": true
                   },
+                  "amountEstimated": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
+                  "amountRange": {
+                    "fieldType": {
+                      "type": "object",
+                      "value": {
+                        "max": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        },
+                        "min": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
                   "category": {
                     "fieldType": {
                       "type": "string"
@@ -24206,11 +24627,23 @@
                     },
                     "optional": true
                   },
+                  "optional": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
                   "raw": {
                     "fieldType": {
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   },
                   "unit": {
                     "fieldType": {
@@ -26611,6 +27044,30 @@
             },
             "optional": true
           },
+          "importNotice": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "steps_written"
+                },
+                {
+                  "type": "literal",
+                  "value": "method_missing"
+                },
+                {
+                  "type": "literal",
+                  "value": "amounts_estimated"
+                },
+                {
+                  "type": "literal",
+                  "value": "steps_and_amounts_written"
+                }
+              ]
+            },
+            "optional": true
+          },
           "importReadiness": {
             "fieldType": {
               "type": "union",
@@ -26649,6 +27106,32 @@
                     },
                     "optional": true
                   },
+                  "amountEstimated": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
+                  "amountRange": {
+                    "fieldType": {
+                      "type": "object",
+                      "value": {
+                        "max": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        },
+                        "min": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
                   "category": {
                     "fieldType": {
                       "type": "string"
@@ -26680,11 +27163,23 @@
                     },
                     "optional": true
                   },
+                  "optional": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": true
+                  },
                   "raw": {
                     "fieldType": {
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "section": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   },
                   "unit": {
                     "fieldType": {
@@ -28805,6 +29300,1119 @@
             }
           }
         ]
+      }
+    },
+    {
+      "identifier": "sharedCatalog.js:browse",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "catalogId": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "buna-launch"
+                },
+                {
+                  "type": "literal",
+                  "value": "buna-mob500"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "paginationOpts": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "cursor": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                "endCursor": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                "id": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "maximumBytesRead": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "maximumRowsRead": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "numItems": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "sharedCatalog.js:library",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "paginationOpts": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "cursor": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                "endCursor": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": true
+                },
+                "id": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "maximumBytesRead": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "maximumRowsRead": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "numItems": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "sharedCatalog.js:preview",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "sharedCatalog.js:save",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "expectedRevision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "reused": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "revision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalog.js:setState",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "expectedRevision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "expectedSaveId": {
+            "fieldType": {
+              "tableName": "sharedCatalogSaves",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "notes": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "rating": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "null"
+      }
+    },
+    {
+      "identifier": "sharedCatalogAssets.js:previewPackage",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "expectedCurrent": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "catalogKey": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "revision": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "files": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "path": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "text": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "manifestJson": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "packageId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "records": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "catalogKey": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "expectedCurrentRevision": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "revision": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "title": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalogAssets.js:publishStage",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "stageId": {
+            "fieldType": {
+              "tableName": "sharedCatalogStages",
+              "type": "id"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "array",
+        "value": {
+          "tableName": "recipes",
+          "type": "id"
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalogAssets.js:stagePackage",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "expectedCurrent": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "catalogKey": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "revision": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "files": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "path": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "text": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "manifestJson": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "packageId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "recordCount": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "stageId": {
+            "fieldType": {
+              "tableName": "sharedCatalogStages",
+              "type": "id"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalogAssets.js:uploadAsset",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "bytes": {
+            "fieldType": {
+              "type": "bytes"
+            },
+            "optional": false
+          },
+          "descriptorJson": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "assetId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "reused": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "storageId": {
+            "fieldType": {
+              "tableName": "_storage",
+              "type": "id"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalogCooking.js:markMade",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "expectedRevision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "expectedSaveId": {
+            "fieldType": {
+              "tableName": "sharedCatalogSaves",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "idempotencyKey": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "servings": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "sharedCatalogFork.js:inspect",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "expectedRevision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "expectedSaveId": {
+            "fieldType": {
+              "tableName": "sharedCatalogSaves",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "sharedCatalogFork.js:makeYours",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "expectedRevision": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "expectedSaveId": {
+            "fieldType": {
+              "tableName": "sharedCatalogSaves",
+              "type": "id"
+            },
+            "optional": false
+          },
+          "recipeId": {
+            "fieldType": {
+              "tableName": "recipes",
+              "type": "id"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "tableName": "recipes",
+        "type": "id"
+      }
+    },
+    {
+      "identifier": "sharedCatalogPublication.js:baselines",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "catalogKeys": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "array",
+        "value": {
+          "type": "object",
+          "value": {
+            "catalogKey": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "revision": {
+              "fieldType": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "optional": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "identifier": "sharedCatalogPublication.js:status",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {}
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "isAdmin": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          }
+        }
       }
     },
     {
