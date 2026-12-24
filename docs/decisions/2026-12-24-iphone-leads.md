@@ -14,7 +14,8 @@ First pass:
   unmounted one cannot play its exit. The roots of Drawer, Dialog and AlertDialog now open just after
   they mount (`useOverlayOpen`), so call sites do nothing. A sheet whose parent draws it only while a
   value exists is wrapped in `HoldOpen`, which keeps it, and the last value it showed, until its exit
-  has played. A leaving sheet takes no taps.
+  has played. A leaving sheet takes no taps
+  and no keys, so a second Enter never runs its action again.
 - **Green** is the committing act, the chosen option or the finished thing. Saving an edit, creating a
   collection from the picker and closing the token dialog are ordinary ink. Chosen chips are green.
   Headline words are ink.
@@ -23,7 +24,8 @@ First pass:
 - **Yellow** marks a chat receipt that needs attention. A failed chat turn stays quiet ink beside its
   sentence.
 - **Cook.** Between dishes, one solid green (Start next dish) under a light mark. The evening dots put
-  the strong green on the dish being cooked. A finished timer keeps its name.
+  the strong green on the dish being cooked. A cooked dish is the same green at 45%: the iPhone's pale
+  surface green is 1.1:1 on the page here, fainter than a dish not started (noted for native). A finished timer keeps its name.
 
 **Consequence.** The import review dialog still empties while it closes: its editor holds the route's
 unsaved-edits guard, so holding it open needs its own change.

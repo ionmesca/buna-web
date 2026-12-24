@@ -95,11 +95,9 @@ test("a confirm mounted open by its parent moves in", async () => {
 			onConfirm={() => undefined}
 		/>,
 	)
-	const popup = page.getByRole("alertdialog", { name: "Remove soup?" })
-	await expect.element(popup).toBeInTheDocument()
-	await frame()
-	await expect.poll(() => popup.element().getAnimations().length).toBe(0)
-	await expect.element(popup).toBeVisible()
+	const popup = document.querySelector("[role=alertdialog]")
+	expect(popup?.getAnimations().length).toBeGreaterThan(0)
+	await expect.poll(() => popup?.getAnimations().length).toBe(0)
 })
 
 test("a value whose sheet never drew leaves nothing behind", async () => {
@@ -118,3 +116,47 @@ test("a value whose sheet never drew leaves nothing behind", async () => {
 	click("Never mind")
 	await expect.element(page.getByText("Loading")).not.toBeInTheDocument()
 })
+
+test.each([414, 1280])(
+	"a second Enter while it leaves does nothing (%i px wide)",
+	async (width) => {
+		await page.viewport(width, 900)
+		const answers: string[] = []
+		function Asking() {
+			const [on, setOn] = useState(false)
+			return (
+				<>
+					<button type="button" onClick={() => setOn(true)}>
+						Ask
+					</button>
+					<HoldOpen value={on}>
+						{() => (
+							<ConfirmDialog
+								open
+								onOpenChange={(open) => !open && setOn(false)}
+								title="Archive soup?"
+								description="It leaves your library."
+								confirmLabel="Archive"
+								onConfirm={() => answers.push("archived")}
+							/>
+						)}
+					</HoldOpen>
+				</>
+			)
+		}
+		await render(<Asking />)
+		click("Ask")
+		const popup = () => document.querySelector("[role=alertdialog]")
+		await expect.poll(() => popup()?.getAnimations().length).toBeGreaterThan(0)
+		await expect.poll(() => popup()?.getAnimations().length).toBe(0)
+		const archive = page.getByRole("button", { name: "Archive" }).element() as HTMLElement
+		archive.focus()
+		archive.click()
+		await frame()
+		expect(popup()?.hasAttribute("data-ending-style")).toBe(true)
+		// What a second Enter does: the button keeps focus until the exit ends.
+		archive.click()
+		await expect.poll(popup).toBeNull()
+		expect(answers).toEqual(["archived"])
+	},
+)

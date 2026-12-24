@@ -1,6 +1,7 @@
 // Shared Buna recipes for the overlay primitives, so a popover, a menu and a dialog cannot drift.
 // Motion follows scout motion.md §4.3: Base UI's data-starting-style / data-ending-style with the
 // motion tokens, exits shorter than enters, distances from tokens (neutral under reduced motion).
+import type { MouseEvent } from "react"
 
 /** Card that floats over the page: popovers and menus. Hairline edge plus the pop shadow. */
 export const FLOATING_SURFACE =
@@ -14,6 +15,15 @@ export const POP_MOTION = [
 	"data-ending-style:opacity-0 data-ending-style:duration-(--dur-popover-exit)",
 	"data-instant:duration-0",
 ].join(" ")
+
+/** For every sheet's popup, as `onClickCapture`: a leaving sheet answers nothing. Focus stays on the
+ *  pressed button until the exit ends, so a second Enter would run its action again (the pointer is
+ *  already kept out by `pointer-events: none`). */
+export function deafWhileLeaving(event: MouseEvent<HTMLElement>) {
+	if (!event.currentTarget.hasAttribute("data-ending-style")) return
+	event.preventDefault()
+	event.stopPropagation()
+}
 
 /** Dialog and alert-dialog backdrop. */
 export const SCRIM = [

@@ -92,6 +92,7 @@ export function SegmentedTabs<V extends string>({
 									/>
 								) : null}
 								<span className="truncate">{item.label}</span>
+								{item.badge ? <span className="sr-only">, </span> : null}
 								<CountBadge count={item.badge} />
 							</Tabs.Tab>
 						))}

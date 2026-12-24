@@ -23,6 +23,7 @@ import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
 import {
+	deafWhileLeaving,
 	FLOATING_SURFACE,
 	POP_MOTION,
 	SCRIM,
@@ -191,7 +192,7 @@ const SHEET_MOTION = [
 	// A released swipe finishes at the speed it was thrown.
 	"data-ending-style:duration-[calc(var(--dur-sheet-exit)*var(--drawer-swipe-strength,1))]",
 	"data-swiping:duration-0 data-swiping:select-none",
-	// A leaving sheet takes no taps: its verbs have already been answered.
+	// A leaving sheet takes no taps (`deafWhileLeaving` keeps the keyboard out too).
 	"data-ending-style:pointer-events-none",
 	// Reduced motion: a fade in place; the finger still moves the sheet (direct manipulation).
 	"motion-reduce:data-starting-style:[transform:none] motion-reduce:data-starting-style:opacity-0",
@@ -227,6 +228,7 @@ function DialogSheet({ className, children, initialFocus, ...props }: ContentPro
 				initialFocus={initialFocus ?? popup}
 				data-slot="drawer-content"
 				data-shape="dialog"
+				onClickCapture={deafWhileLeaving}
 				className={cn(DIALOG_SHEET, className)}
 				{...(props as DialogPrimitive.Popup.Props)}
 			>
@@ -254,6 +256,7 @@ function PopoverSheet({ className, children, ...props }: ContentProps) {
 				<PopoverPrimitive.Popup
 					data-slot="drawer-content"
 					data-shape="popover"
+					onClickCapture={deafWhileLeaving}
 					className={cn(
 						FLOATING_SURFACE,
 						POP_MOTION,
@@ -288,6 +291,7 @@ function BottomSheet({ className, children, ...props }: ContentProps) {
 				<DrawerPrimitive.Popup
 					data-slot="drawer-content"
 					data-shape="drawer"
+					onClickCapture={deafWhileLeaving}
 					className={cn(
 						"pointer-events-auto fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-xl flex-col",
 						"max-h-[calc(100dvh-var(--spacing-xxl)*2)] rounded-t-panel bg-background text-label-primary",

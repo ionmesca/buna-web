@@ -47,7 +47,6 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 	const open = value !== null && value !== undefined && value !== false
 	const [held, setHeld] = useState<Held<T> | null>(open ? { value, open, turn: 0 } : null)
 	const overlays = useRef(0)
-	const gone = useRef(false)
 	if (open) {
 		// Asked for again while leaving: a new sheet, so nothing typed or sent in the last one shows.
 		if (!held?.open) setHeld({ value, open, turn: (held?.turn ?? 0) + 1 })
@@ -56,10 +55,8 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 
 	const shown = held?.open
 	useEffect(() => {
-		if (shown) gone.current = false
-		// Nothing left to wait for: the sheet closed itself before its value went, or it never opened
-		// (its code had not loaded yet).
-		else if (gone.current || overlays.current === 0) setHeld(null)
+		// Nothing inside can play an exit (its code had not loaded yet).
+		if (shown === false && overlays.current === 0) setHeld(null)
 	}, [shown])
 	const hold = useMemo<Hold>(
 		() => ({
@@ -70,10 +67,7 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 					overlays.current -= 1
 				}
 			},
-			left: () => {
-				gone.current = true
-				setHeld((now) => (now && !now.open ? null : now))
-			},
+			left: () => setHeld((now) => (now && !now.open ? null : now)),
 		}),
 		[shown],
 	)

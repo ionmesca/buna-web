@@ -26,8 +26,8 @@ import { Zone } from "./ResolveZones"
 
 export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose(): void }) {
 	const host = usePlanHost()
-	// Closing, the sheet leaves at once and as it was: the decision that closed it is already on the
-	// Plan behind it, and must not turn this sheet into "You skipped this" on its way out.
+	// Closing, the sheet leaves as it was: the decision that closed it is already on the Plan behind
+	// it, and must not turn this sheet into "You skipped this" on its way out.
 	const [leaving, setLeaving] = useState<PlanMeal | null>(null)
 	const row = leaving ?? live
 	const close = () => {
@@ -39,7 +39,7 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 	const time = durationLabel(row.totalMinutes)
 	const subtitle = [subtitleOf(row, host.today, true), time].filter(Boolean).join(" · ")
 	return (
-		<Drawer open={!leaving} onOpenChange={(open) => !open && close()}>
+		<Drawer open onOpenChange={(open) => !open && close()}>
 			<DrawerContent data-testid="resolve-sheet" className="pb-xxl">
 				<DrawerHeader>
 					<div className="flex items-center gap-md">

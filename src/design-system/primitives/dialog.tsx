@@ -6,7 +6,14 @@ import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
-import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
+import {
+	DIALOG_POPUP,
+	deafWhileLeaving,
+	SCRIM,
+	SHEET_DESCRIPTION,
+	SHEET_HEADER,
+	SHEET_TITLE,
+} from "./surfaces"
 
 function Dialog(props: DialogPrimitive.Root.Props) {
 	const presence = useOverlayOpen(props)
@@ -69,6 +76,7 @@ function DialogContent({
 			<DialogPrimitive.Popup
 				data-slot="dialog-content"
 				className={cn(DIALOG_POPUP, className)}
+				onClickCapture={deafWhileLeaving}
 				{...props}
 			>
 				{children}

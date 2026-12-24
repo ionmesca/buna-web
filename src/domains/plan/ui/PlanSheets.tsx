@@ -58,7 +58,9 @@ export function PlanSheets({
 	return (
 		<>
 			<HoldOpen value={meal}>
-				{(row) => <ResolveSheet row={row} onClose={() => onSearch({ meal: undefined })} />}
+				{(row) => (
+					<ResolveSheet key={row.key} row={row} onClose={() => onSearch({ meal: undefined })} />
+				)}
 			</HoldOpen>
 			<HoldOpen value={swap?.alternatives.length ? swap : null}>
 				{(row) => <SwapDrawer row={row} onClose={closeOpened} />}

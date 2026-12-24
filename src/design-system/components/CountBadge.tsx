@@ -16,7 +16,6 @@ export function CountBadge({ count, className }: CountBadgeProps) {
 				className,
 			)}
 		>
-			<span className="sr-only">, </span>
 			{count}
 		</span>
 	)

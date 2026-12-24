@@ -7,7 +7,14 @@ import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
 import { Button, type ButtonProps } from "./button"
-import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
+import {
+	DIALOG_POPUP,
+	deafWhileLeaving,
+	SCRIM,
+	SHEET_DESCRIPTION,
+	SHEET_HEADER,
+	SHEET_TITLE,
+} from "./surfaces"
 
 function AlertDialog(props: AlertDialogPrimitive.Root.Props) {
 	const presence = useOverlayOpen(props)
@@ -49,6 +56,7 @@ function AlertDialogContent({
 			<AlertDialogPrimitive.Popup
 				data-slot="alert-dialog-content"
 				className={cn(DIALOG_POPUP, className)}
+				onClickCapture={deafWhileLeaving}
 				{...props}
 			/>
 		</AlertDialogPortal>

@@ -41,7 +41,7 @@ export function EveningDots({ queue }: { queue: MealQueue }) {
 						i === queue.current
 							? "bg-selection-solid"
 							: dish.cooked
-								? "bg-success-surface"
+								? "bg-status-success/45"
 								: "bg-muted",
 					)}
 				/>

@@ -5,6 +5,7 @@
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { Icon } from "@/design-system/icons/Icon"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Dialog,
@@ -123,22 +124,26 @@ function Created({ token, onDone }: { token: string; onDone(): void }) {
 	)
 }
 
-export function TokenDialog({
-	household,
-	open,
-	onOpenChange,
-}: {
+interface TokenDialogProps {
 	household: TokenHousehold
 	open: boolean
 	onOpenChange(open: boolean): void
-}) {
-	const [token, setToken] = useState<string | null>(null)
-	const close = (next: boolean) => {
-		if (!next) setToken(null)
-		onOpenChange(next)
-	}
+}
+
+/** Held until it has left, so the token never gives way to the form on the way out; the token goes
+ *  with the dialog. */
+export function TokenDialog({ household, open, onOpenChange }: TokenDialogProps) {
 	return (
-		<Dialog open={open} onOpenChange={close}>
+		<HoldOpen value={open && household}>
+			{(shown) => <OpenTokenDialog household={shown} onOpenChange={onOpenChange} />}
+		</HoldOpen>
+	)
+}
+
+function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "open">) {
+	const [token, setToken] = useState<string | null>(null)
+	return (
+		<Dialog open onOpenChange={onOpenChange}>
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>{token ? "Manual token created" : "Create manual token"}</DialogTitle>
@@ -149,7 +154,7 @@ export function TokenDialog({
 					</DialogDescription>
 				</DialogHeader>
 				{token ? (
-					<Created token={token} onDone={() => close(false)} />
+					<Created token={token} onDone={() => onOpenChange(false)} />
 				) : (
 					<CreateForm household={household} onCreated={setToken} />
 				)}
