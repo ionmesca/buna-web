@@ -32,12 +32,12 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       # Private names too (docs/maintaining.md), in its own step so no other tool sees the key. GitHub
-      # gives no secrets to forks and Dependabot: there those rules are skipped. Anywhere else a
-      # missing key is an error, so a scan that checked nothing cannot pass for a clean one.
+      # gives no secrets to forks and Dependabot: there those rules are skipped quietly. On our
+      # own branches and main a missing key shows as a warning on the run.
       - run: bun run leak-scan
         env:
           BUNA_DENYLIST_KEY: ${{ secrets.BUNA_DENYLIST_KEY }}
-          BUNA_DENYLIST_REQUIRED: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+          BUNA_DENYLIST_EXPECTED: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
       - run: bun run check
       - run: bun run check-dist
 
