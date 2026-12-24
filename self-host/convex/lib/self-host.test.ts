@@ -1,0 +1,123 @@
+// The self-hosted backend's own rules: the recipe format agents write, adding and finding recipes,
+// invite links nobody can guess, and the check on link secrets. The app's rules it hosts are tested
+// where they live, in src/backend/fake.
+import { describe, expect, it } from "vitest"
+import { createFakeDb } from "../../../src/backend/fake/db"
+import type { FakeContext } from "../../../src/backend/fake/live-queries"
+import { extraHandlers } from "./extra"
+import { bringsSecret, PUBLIC, PUBLIC_SECRETS } from "./policy"
+import { ingredientRow, recipeRow } from "./recipeInput"
+
+function household(): FakeContext {
+	const db = createFakeDb(() => 1_000)
+	const userId = db.insert("users", { name: "Ana", email: "ana@example.com" })
+	const householdId = db.insert("households", { name: "Ana's household" })
+	db.insert("householdMembers", { householdId, userId, role: "owner", isDefault: true })
+	db.insert("fakeSession", { userId })
+	return { db, now: () => 1_000 }
+}
+
+const run = (ctx: FakeContext, name: string, args: unknown) =>
+	(extraHandlers[name] as (ctx: FakeContext, args: unknown) => unknown)(ctx, args)
+
+describe("ingredient lines", () => {
+	it("reads amount, unit, name and notes", () => {
+		expect(ingredientRow("250 g red lentils, rinsed")).toMatchObject({
+			amount: 250,
+			unit: "g",
+			unitKind: "mass",
+			name: "red lentils",
+			notes: "rinsed",
+		})
+	})
+
+	it("reads fractions and marks an estimated amount", () => {
+		expect(ingredientRow("~1 1/2 tsp salt")).toMatchObject({
+			amount: 1.5,
+			unit: "tsp",
+			name: "salt",
+			amountEstimated: true,
+			raw: "1 1/2 tsp salt",
+		})
+	})
+
+	it("keeps a line without an amount as it is", () => {
+		expect(ingredientRow("Salt and pepper")).toMatchObject({
+			amount: undefined,
+			displayName: "Salt and pepper",
+		})
+	})
+})
+
+describe("recipe rows", () => {
+	it("links a step to the ingredients it uses and gives it a timer", () => {
+		const row = recipeRow({
+			title: "Dal",
+			ingredients: ["200 g red lentils", "1 onion"],
+			steps: [{ text: "Simmer the lentils.", uses: ["lentils"], minutes: 20 }, "Serve."],
+		})
+		expect(row.steps[0]).toMatchObject({
+			ingredientIndices: [0],
+			timers: [{ durationMinutes: 20 }],
+		})
+		expect(row.steps[1]).toMatchObject({ ingredientIndices: [], timers: [] })
+	})
+
+	it("adds prep and cook into a total when none is given", () => {
+		expect(
+			recipeRow({ title: "Dal", ingredients: [], steps: [], times: { prep: 10, cook: 30 } }).times,
+		).toEqual({ prep: 10, cook: 30, total: 40 })
+	})
+
+	it("refuses a recipe without a title or with an empty step", () => {
+		expect(() => recipeRow({ title: " ", ingredients: [], steps: [] })).toThrow()
+		expect(() => recipeRow({ title: "Dal", ingredients: [], steps: [""] })).toThrow()
+	})
+})
+
+describe("adding and finding recipes", () => {
+	it("gives each recipe a free slug and finds it by an ingredient", () => {
+		const ctx = household()
+		const input = { title: "Red lentil dal", ingredients: ["200 g red lentils"], steps: ["Cook."] }
+		expect(run(ctx, "recipes:create", input)).toMatchObject({ slug: "red-lentil-dal" })
+		expect(run(ctx, "recipes:create", input)).toMatchObject({ slug: "red-lentil-dal-2" })
+		const hits = run(ctx, "recipes:search", { query: "lentils" }) as Array<{ title: string }>
+		expect(hits.map((hit) => hit.title)).toEqual(["Red lentil dal", "Red lentil dal"])
+		expect(run(ctx, "recipes:search", { query: "chicken" })).toEqual([])
+	})
+})
+
+describe("invite links", () => {
+	it("are random, and the public details find the invite by them", () => {
+		const ctx = household()
+		const householdId = ctx.db.all("households")[0]._id
+		const a = run(ctx, "householdInvites:createInvite", { householdId, role: "member" }) as {
+			token: string
+		}
+		const b = run(ctx, "householdInvites:createInvite", { householdId, role: "member" }) as {
+			token: string
+		}
+		expect(a.token).toMatch(/^invite_[0-9a-f]{32}$/)
+		expect(a.token).not.toBe(b.token)
+		expect(run(ctx, "householdInvites:getInviteDetails", { token: a.token })).toMatchObject({
+			householdName: "Ana's household",
+			inviterName: "Ana",
+			status: "pending",
+		})
+	})
+})
+
+describe("link secrets", () => {
+	it("every rule found by a secret is public, and asks for a real one", () => {
+		for (const name of Object.keys(PUBLIC_SECRETS)) {
+			expect(PUBLIC.has(name)).toBe(true)
+			expect(bringsSecret(name, {})).toBe(false)
+			expect(bringsSecret(name, { [PUBLIC_SECRETS[name]]: "short" })).toBe(false)
+			expect(bringsSecret(name, { [PUBLIC_SECRETS[name]]: "x".repeat(32) })).toBe(true)
+		}
+	})
+
+	it("leaves other rules alone", () => {
+		expect(bringsSecret("recipes:list", {})).toBe(true)
+	})
+})

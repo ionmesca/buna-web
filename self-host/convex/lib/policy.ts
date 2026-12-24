@@ -1,0 +1,75 @@
+// What a self-hosted Buna answers, and to whom.
+
+/** Rules anyone may call, signed in or not: what the sign-in, claim, invite and shared-list pages read. */
+export const PUBLIC = new Set([
+	"selfHost:instanceStatus",
+	"selfHost:setupStatus",
+	"selfHost:claimOwner",
+	"selfHost:acceptInviteWithPassword",
+	"signInOptions:get",
+	"householdInvites:getInviteDetails",
+	"shoppingLists:getByShareToken",
+	"users:getCurrentUser",
+])
+
+/**
+ * The public rules that find a row by a secret from a link. A stranger must bring a real secret: the
+ * demo rules match on equality, so a missing token would otherwise match a row that has none.
+ */
+export const PUBLIC_SECRETS: Record<string, string> = {
+	"householdInvites:getInviteDetails": "token",
+	"shoppingLists:getByShareToken": "shareToken",
+	"selfHost:claimOwner": "token",
+	"selfHost:acceptInviteWithPassword": "inviteToken",
+}
+
+/** False when a link rule was called without a real secret (missing, not text, or too short). */
+export function bringsSecret(name: string, args: unknown): boolean {
+	const key = PUBLIC_SECRETS[name]
+	if (!key) return true
+	const value = (args as Record<string, unknown> | null | undefined)?.[key]
+	return typeof value === "string" && value.trim().length >= 16
+}
+
+/**
+ * The assistant's work, which a self-hosted Buna does not do: chat turns, voice, imports from links
+ * and photos, and the keys an assistant signs in with. Reads that only say "off" stay answered.
+ */
+export const REFUSED = new Set([
+	"agent/chatAttachments:reserveUpload",
+	"agent/live:recordVoiceExchange",
+	"agent/live:reportVoiceUsage",
+	"agent/live:startLiveSession",
+	"agent/live:submitVoiceTurn",
+	"agent/live:voiceFeed",
+	"agent/live:voiceTurn",
+	"agent/proposals:acceptRecommendation",
+	"bearerAuth:createBearerToken",
+	"fake/chat:recordTurn",
+	"importJobs:createJob",
+	"importJobs:retryJob",
+	"importJobs:saveImportedRecipe",
+])
+
+/** Rows laid over the stored ones so every "is the assistant here?" read answers no. */
+export const OFF_ROWS: Record<string, Record<string, unknown>> = {
+	instance: { edition: "self_host" },
+	signInOptions: { google: false, apple: false, emailCode: false },
+	chatStatus: {
+		enabled: false,
+		entitlement: { allowed: false, reason: "in_app_agent_disabled" },
+	},
+	agentPreflight: {
+		text: { enabled: false },
+		streaming: { enabled: false },
+		webSearch: { configured: false },
+		voice: { enabled: false, openaiConfigured: false },
+	},
+	billingStatus: { agentAccess: false },
+	instanceEnv: {
+		agentKeySet: false,
+		voiceKeySet: false,
+		emailKeySet: false,
+		webSearchKeySet: false,
+	},
+}

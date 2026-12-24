@@ -33,3 +33,6 @@ fake-openai.log.jsonl
 # Local test caches and screenshot output
 .vitest/
 /shots/
+
+# A local Convex backend made by `npx convex dev` (self-host/INSTALL.md, route A)
+.convex/
