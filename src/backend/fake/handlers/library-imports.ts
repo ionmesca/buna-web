@@ -12,6 +12,22 @@ import { callerId, defaultMembership, membershipIn } from "./household"
 
 const ACTIVE = new Set(["pending", "extracting", "review"])
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** Settled rows stay on the list for a week, as on the backend and the iPhone. */
+const SETTLED = new Set(["failed", "saved", "cancelled"])
+
+/** A failure the same link has saved since is done, and leaves the list (backend rule). */
+function savedSince(ctx: FakeContext, job: FakeDoc): boolean {
+	if (job.status !== "failed" || typeof job.url !== "string") return false
+	return ctx.db
+		.all("importJobs")
+		.some(
+			(other) =>
+				other.status === "saved" &&
+				other.url === job.url &&
+				other.householdId === job.householdId &&
+				Number(other.createdAt) > Number(job.createdAt),
+		)
+}
 
 function words(slug: string) {
 	const text = slug
@@ -190,7 +206,9 @@ export const libraryImportHandlers: FakeHandlers = {
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||
-					(job.status === "failed" && Number(job.settledAt ?? job.createdAt) >= since),
+					(SETTLED.has(String(job.status)) &&
+						Number(job.settledAt ?? job.createdAt) >= since &&
+						!savedSince(ctx, job)),
 			)
 			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
 	},
