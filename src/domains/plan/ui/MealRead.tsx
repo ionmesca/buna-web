@@ -96,6 +96,7 @@ function MealMissing({
 	) : null
 	return meal.status === "error" ? (
 		<EmptyState
+			art="toast"
 			icon="warning"
 			title="Couldn't load this meal"
 			message="Check your connection and try again."
@@ -111,7 +112,7 @@ function MealMissing({
 		/>
 	) : (
 		<EmptyState
-			icon="noRecipeFound"
+			art="eggshell"
 			title="This meal isn't on your plan"
 			message="It was removed, or it has no recipe to read."
 			action={close ?? undefined}

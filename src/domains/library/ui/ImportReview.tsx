@@ -54,6 +54,7 @@ export function ImportReview({
 	if (household.failed)
 		return (
 			<EmptyState
+				art="toast"
 				icon="warning"
 				title="Couldn't open this import"
 				message={household.failed.message}
@@ -78,6 +79,7 @@ export function ImportReview({
 	if (review.status === "error")
 		return (
 			<EmptyState
+				art="toast"
 				icon="warning"
 				title="Couldn't open this import"
 				message={review.error.message}
@@ -90,7 +92,7 @@ export function ImportReview({
 		const copy = NOT_READY[data.status] ?? NOT_READY.pending
 		return (
 			<EmptyState
-				icon="importRecipe"
+				art={data.status === "failed" ? "toast" : "recipeBox"}
 				title={copy?.title ?? ""}
 				message={data.status === "failed" ? (data.error ?? copy?.message) : copy?.message}
 				action={<Button onClick={onClose}>Close</Button>}

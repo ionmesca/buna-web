@@ -32,6 +32,7 @@ export function ReadSkeleton({ titled }: { titled: boolean }) {
 export function ReadFailed({ onRetry }: { onRetry(): void }) {
 	return (
 		<EmptyState
+			art="toast"
 			icon="warning"
 			title="Couldn't load this recipe"
 			message="Check your connection and try again."
@@ -48,7 +49,7 @@ export function ReadFailed({ onRetry }: { onRetry(): void }) {
 export function ReadNotFound({ back }: { back?: ReadBack }) {
 	return (
 		<EmptyState
-			doodle="plate-done"
+			art="eggshell"
 			title="This recipe isn't here"
 			message="It may have been archived or deleted."
 			action={

@@ -56,6 +56,7 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 	if (collections.status === "error")
 		return (
 			<EmptyState
+				art="toast"
 				icon="warning"
 				title="Couldn't load your collections"
 				message={collections.error.message}

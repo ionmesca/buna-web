@@ -101,6 +101,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 			/>
 			{library.status === "error" ? (
 				<EmptyState
+					art="toast"
 					icon="warning"
 					title="Couldn't load your library"
 					message={library.error.message}
@@ -188,7 +189,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 				</h2>
 				{visible.length === 0 && !browsing ? (
 					<EmptyState
-						doodle="colander"
+						art="colander"
 						title="No matches"
 						message="Try a different search, or clear your filters."
 						className="pt-xl"

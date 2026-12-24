@@ -1,4 +1,4 @@
-// A Library with nothing in it yet (native CookbookBringRecipesDoors): the cookbook drawing, what the
+// A Library with nothing in it yet (native CookbookBringRecipesDoors): the cookbook, what the
 // Library is for, and the doors in. The web has no share sheet or camera intake yet, so it offers
 // the three it has: one link, many links, and the recipe told as text.
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -8,7 +8,7 @@ import type { ImportMode } from "./ImportSheet"
 export function EmptyLibrary({ onImport }: { onImport(mode: ImportMode): void }) {
 	return (
 		<EmptyState
-			doodle="cookbook"
+			art="cookbook"
 			large
 			title="Bring a recipe you love"
 			message="Paste a link or tell it the recipe. Your book lives here, and the agent plans from it."

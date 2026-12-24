@@ -63,6 +63,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 	if (activity.status === "error")
 		return (
 			<EmptyState
+				art="toast"
 				icon="warning"
 				title="Couldn't load activity"
 				message={activity.error.message}
@@ -76,14 +77,14 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 	if (activity.items.length === 0)
 		return activity.hasMore ? (
 			<EmptyState
-				icon="history"
+				art="notepad"
 				title="Nothing to show on this page"
 				message="There's older activity to load."
 				action={more}
 			/>
 		) : (
 			<EmptyState
-				icon="history"
+				art="notepad"
 				title="No activity yet"
 				message="Changes to your library show up here."
 			/>

@@ -28,6 +28,7 @@ export function PlanLoading() {
 export function PlanError({ message, retry }: { message: string; retry(): void }) {
 	return (
 		<EmptyState
+			art="toast"
 			icon="warning"
 			title="Couldn't load your plan"
 			message={message}
@@ -55,7 +56,7 @@ export function WeekEmpty({
 	if (state.kind === "filteredEmpty")
 		return (
 			<EmptyState
-				icon="filter"
+				art="colander"
 				title="No meals match these filters"
 				action={
 					<Button variant="quiet" onClick={clearFilters}>
@@ -67,7 +68,7 @@ export function WeekEmpty({
 	if (state.kind === "looseEnds") return <LooseEnds rows={state.looseEnds} />
 	return (
 		<EmptyState
-			doodle="pot"
+			art="pot"
 			title="No meals planned"
 			message="Your agent plans the days ahead here."
 			action={<PlanAheadLink />}
@@ -96,7 +97,7 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 export function HistoryEmpty() {
 	return (
 		<EmptyState
-			icon="history"
+			art="pan"
 			title="Nothing cooked yet"
 			message="Cooked and skipped meals collect here."
 		/>

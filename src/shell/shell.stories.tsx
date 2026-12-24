@@ -7,8 +7,8 @@ import { DemoApp, DemoParts, Gallery, State } from "../../fixtures/household/dem
 import { Kbd } from "./Kbd"
 import { couldNotOpen, LOAD_TROUBLE, LoadTrouble, sayUpdated } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
+import { NotFoundScreen } from "./NotFoundScreen"
 import { ReconnectPill } from "./ReconnectPill"
-import { BarePlaceholder } from "./RoutePlaceholder"
 import { ScreenFrame } from "./ScreenFrame"
 import { BootFailedScreen, RouteErrorScreen, SetupScreen } from "./SetupScreen"
 import { Sidebar } from "./Sidebar"
@@ -138,7 +138,7 @@ export const RouteUpdated: Story = { render: () => <RouteErrorScreen updated /> 
 export const NotFound: Story = {
 	render: () => (
 		<DemoParts>
-			<BarePlaceholder title="Nothing here" note="This page doesn't exist." />
+			<NotFoundScreen />
 		</DemoParts>
 	),
 }

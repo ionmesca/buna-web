@@ -49,6 +49,7 @@ export function CookSkeleton() {
 export function CookFailed({ onRetry }: { onRetry: () => void }) {
 	return (
 		<EmptyState
+			art="toast"
 			icon="warning"
 			title="Couldn't load this recipe"
 			message="Check your connection and try again."
@@ -64,9 +65,9 @@ export function CookFailed({ onRetry }: { onRetry: () => void }) {
 export function CookNotFound({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			icon="noRecipeFound"
-			title="Couldn't load this recipe"
-			message="We couldn't find that recipe."
+			art="eggshell"
+			title="This recipe isn't here"
+			message="It may have been archived or deleted."
 			action={
 				<Button variant="ordinary" onClick={onClose}>
 					Go back
@@ -79,7 +80,7 @@ export function CookNotFound({ onClose }: { onClose: () => void }) {
 export function NoSteps({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			doodle="pot"
+			art="pot"
 			title="No steps for this recipe yet"
 			action={
 				<Button variant="ordinary" onClick={onClose}>

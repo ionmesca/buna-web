@@ -35,7 +35,7 @@ export function HistoryDialog({
 				</DialogHeader>
 				{sessions.status === "ready" && past.length === 0 ? (
 					<EmptyState
-						icon="history"
+						art="notepad"
 						title="No past chats yet"
 						message="Finished chats land here, named by what they did."
 						className="pt-6 pb-xl"

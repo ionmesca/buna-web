@@ -78,11 +78,12 @@ export function ChatSurface({
 	else if (thread.error)
 		body = (
 			<EmptyState
-				icon="unreachable"
+				art="toast"
+				icon="warning"
 				title="Couldn't load the chat"
 				message={thread.error.message}
 				className="pt-16"
-				action={<Button onClick={thread.error.retry}>Try again</Button>}
+				action={<Button onClick={thread.error.retry}>Retry</Button>}
 			/>
 		)
 	else if (thread.rows.length === 0)
