@@ -284,10 +284,6 @@ describe("imports", () => {
 		expect((await imports()).find((job) => job.id === library?.imports.pulling)?.status).toBe(
 			"cancelled",
 		)
-		// A stopped one can be tried again, as on the iPhone.
-		expect(await run("retry_import", { jobId: library?.imports.pulling })).toMatchObject({
-			ok: true,
-		})
 		expect(await run("retry_import", { jobId: library?.imports.failed })).toMatchObject({
 			ok: true,
 		})

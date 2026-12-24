@@ -40,7 +40,7 @@ function savedSince(ctx: FakeContext, job: FakeDoc): boolean {
 				linkOf(other.url) === link &&
 				other.householdId === job.householdId &&
 				other.requestedBy === job.requestedBy &&
-				settledAt(other) > settledAt(job),
+				settledAt(other) >= settledAt(job),
 		)
 }
 
@@ -246,8 +246,8 @@ export const libraryImportHandlers: FakeHandlers = {
 	},
 	"importJobs:retryJob": (ctx: FakeContext, args: JobArgs) => {
 		const job = jobOf(ctx, args.jobId, args.householdId)
-		if (job.status !== "failed" && job.status !== "cancelled")
-			throw fakeDomainError("invalid_request", "Only failed or stopped import jobs can be retried")
+		if (job.status !== "failed")
+			throw fakeDomainError("invalid_request", "Only failed import jobs can be retried")
 		ctx.db.patch(job._id, {
 			status: "pending",
 			error: undefined,
