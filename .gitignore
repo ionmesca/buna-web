@@ -33,3 +33,6 @@ fake-openai.log.jsonl
 # Local test caches and screenshot output
 .vitest/
 /shots/
+
+# Storybook writes this on each test run
+.storybook/storybook.lock
