@@ -10,7 +10,12 @@ import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
 import { AUTH_COPY, useSession } from "@/backend"
 import { useInstance, useLinkedAuth } from "../data"
-import { readLastSignInMethod, rememberSignInMethod, returningWithGoogle } from "../last-used"
+import {
+	forgetSignOut,
+	readLastSignInMethod,
+	rememberSignInMethod,
+	returningWithGoogle,
+} from "../last-used"
 import { safeNext } from "../rules"
 import { type SignInOptions, useSignInOptions } from "../sign-in-options"
 import { AuthPage } from "./AuthPage"
@@ -137,7 +142,9 @@ export function SignInScreen({ next, authError, withPassword = false, go }: Sign
 	)
 	const busy = startedElsewhere || oneTap.pending
 	useEffect(() => {
-		if (session.status === "signedIn") go(target)
+		if (session.status !== "signedIn") return
+		forgetSignOut()
+		go(target)
 	}, [session.status, go, target])
 
 	const unclaimed =

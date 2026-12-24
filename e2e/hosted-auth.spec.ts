@@ -129,7 +129,9 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
 })
 
-test("a return link this tab did not start is dropped without signing in", async ({ page }) => {
+test("a return link this tab did not start is dropped: no sign-in, and a nudge to try again", async ({
+	page,
+}) => {
 	await hostedEdition(page)
 	let exchanged = false
 	await page.route(
@@ -142,7 +144,7 @@ test("a return link this tab did not start is dropped without signing in", async
 	await page.goto("/sign-in?next=%2Flibrary&ott=local-sent-link")
 	await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
 	await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
-	await expect(page.getByRole("alert")).toHaveCount(0)
+	await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
 	expect(exchanged).toBe(false)
 })
 

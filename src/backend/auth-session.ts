@@ -54,7 +54,8 @@ export interface SessionAtom {
 	subscribe(listener: () => void): () => void
 }
 
-type Override = "verifying" | "failed" | undefined
+// "dropped": a return this tab didn't start was ignored; if nobody is signed in, it reads as failed.
+type Override = "verifying" | "failed" | "dropped" | undefined
 
 /**
  * The session as a store: one subscription to the atom while anyone listens, one shared snapshot,
@@ -88,7 +89,11 @@ export function sessionStore(atom: SessionAtom) {
 			? { status: "loading", socialReturn: override }
 			: override === "failed"
 				? { status: "signedOut", socialReturn: override }
-				: fromAtom()
+				: droppedReturn(fromAtom())
+	const droppedReturn = (session: Session): Session =>
+		override === "dropped" && session.status === "signedOut"
+			? { status: "signedOut", socialReturn: "failed" }
+			: session
 	let snapshot = compute()
 	const read = () => {
 		const next = compute()

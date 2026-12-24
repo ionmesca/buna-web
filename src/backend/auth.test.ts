@@ -129,3 +129,17 @@ test("a session read keeps failing, and after the retries the person is signed o
 test("a sign-in whose code won't load says what an unreachable Buna says", () => {
 	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })
+
+test("a dropped return leaves whoever is signed in signed in, and reads as unfinished otherwise", () => {
+	let value: Record<string, unknown> = {
+		isPending: false,
+		data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } },
+	}
+	const atom = { get: () => value, subscribe: () => () => undefined }
+	const store = sessionStore(atom as never)
+	store.setSocialReturn("dropped")
+	expect(store.getSnapshot().status).toBe("signedIn")
+	value = { data: null, isPending: false }
+	store.setSocialReturn("dropped")
+	expect(store.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" })
+})

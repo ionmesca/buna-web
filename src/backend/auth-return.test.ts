@@ -44,7 +44,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 const returnUrl = `https://app.example.test/sign-in?next=${encodeURIComponent(next)}&ott=fixture-return`
 
-test("a return this tab did not start is dropped from the URL and never exchanged", async () => {
+test("a return this tab did not start is dropped from the URL, never exchanged, and reads as unfinished", async () => {
 	const location = browser(false)
 	const asked: string[] = []
 	vi.stubGlobal("fetch", async (url: URL) => {
@@ -55,7 +55,9 @@ test("a return this tab did not start is dropped from the URL and never exchange
 	expect(port.getSnapshot()).toEqual({ status: "loading" })
 	expect(new URL(location.href).searchParams.has("ott")).toBe(false)
 	expect(new URL(location.href).searchParams.get("next")).toBe(next)
-	await vi.waitFor(() => expect(port.getSnapshot()).toEqual({ status: "signedOut" }))
+	await vi.waitFor(() =>
+		expect(port.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" }),
+	)
 	expect(asked.filter((url) => url.includes("one-time-token"))).toEqual([])
 })
 

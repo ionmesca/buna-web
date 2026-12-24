@@ -24,15 +24,15 @@ export const SOCIAL_RETURN_TIMEOUT_MS = 15_000
  * anywhere else it is dropped. The exchange itself loads only for a browser coming back from Google
  * or Apple.
  */
-function takeOneTimeToken(): string | undefined {
-	if (typeof window === "undefined" || !window.location.href) return
+function takeOneTimeToken(): { token?: string; dropped?: boolean } {
+	if (typeof window === "undefined" || !window.location.href) return {}
 	const started = takeSocialStart()
 	const url = new URL(window.location.href)
-	if (!url.searchParams.has("ott")) return
+	if (!url.searchParams.has("ott")) return {}
 	const token = url.searchParams.get("ott") ?? ""
 	url.searchParams.delete("ott")
 	window.history.replaceState(window.history.state, "", url)
-	return started ? token : undefined
+	return started ? { token } : { dropped: true }
 }
 
 /** Where the crossDomain client kept the session cookie (session-handover.ts). */
@@ -101,7 +101,8 @@ export function createBetterAuth(
 	let controller: AbortController | undefined = new AbortController()
 	const authClient = makeAuthClient(base, { sameOrigin }, () => controller?.signal)
 	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
-	const token = takeOneTimeToken()
+	const { token, dropped } = takeOneTimeToken()
+	if (dropped) session.setSocialReturn("dropped")
 	if (token === undefined) controller = undefined
 	else {
 		session.setSocialReturn("verifying")

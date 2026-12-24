@@ -21,6 +21,12 @@ export function readLastSignInMethod(): SignInMethod | null {
 export function rememberSignInMethod(method: SignInMethod): void {
 	try {
 		window.localStorage.setItem(KEY, method)
+	} catch {}
+}
+
+/** Someone is signed in again here, so One Tap may sign them back in next time. */
+export function forgetSignOut(): void {
+	try {
 		window.localStorage.removeItem(SIGNED_OUT)
 	} catch {}
 }
