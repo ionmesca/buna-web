@@ -5,7 +5,6 @@ import { expect, screen, waitFor } from "storybook/test"
 import { Switch } from "@/design-system/primitives/switch"
 import {
 	answered,
-	type DemoOptions,
 	DemoParts,
 	Gallery,
 	Ready,
@@ -24,8 +23,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 const nothing = () => {}
-const inSettings = (children: React.ReactNode, options?: DemoOptions) => () => (
-	<DemoParts path="/settings" {...options}>
+const inSettings = (children: React.ReactNode) => () => (
+	<DemoParts path="/settings">
 		<Gallery>{children}</Gallery>
 	</DemoParts>
 )
@@ -65,7 +64,10 @@ function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	const id = answered(households)?.[0]?.householdId ?? null
 	const members = answered(useMembers(id))
 	const invites = answered(useInvites(id, iAmOwner))
-	const meId = answered(me)?.id ?? null
+	const owner = answered(me)
+	// The fake backend signs in the owner, so the member's view is drawn for the first member.
+	const meId =
+		(iAmOwner ? owner?.id : members?.find((member) => member.role === "member")?.userId) ?? null
 	if (!id || !meId || !members || (iAmOwner && !invites)) return null
 	return (
 		<>
@@ -74,21 +76,15 @@ function Household({ iAmOwner }: { iAmOwner: boolean }) {
 		</>
 	)
 }
-const people = (iAmOwner: boolean, options?: DemoOptions): Story => ({
-	render: inSettings(<Household iAmOwner={iAmOwner} />, options),
+const people = (iAmOwner: boolean): Story => ({
+	render: inSettings(<Household iAmOwner={iAmOwner} />),
 	play: async () => {
 		await screen.findAllByText("Chris")
 	},
 })
 export const PeopleAsOwner = people(true)
-/** Ana as a member, in a household that is Chris's. */
-export const PeopleAsMember = people(false, {
-	arrange({ db }) {
-		const [ana, chris] = db.all("householdMembers")
-		if (ana) db.patch(ana._id, { role: "member" })
-		if (chris) db.patch(chris._id, { role: "owner" })
-	},
-})
+/** Chris, in Ana's household. */
+export const PeopleAsMember = people(false)
 
 export const NewToken: Story = {
 	render: inSettings(
