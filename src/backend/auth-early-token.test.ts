@@ -1,7 +1,12 @@
 // The early Convex token (auth-early-token.ts): asked for at once, used once while fresh, and never
 // in place of a real answer when it came back empty.
 import { expect, test } from "vitest"
-import { EARLY_TOKEN_MS, withEarlyToken } from "./auth-early-token"
+import { EARLY_TOKEN_MS, tokenSessionId, withEarlyToken } from "./auth-early-token"
+
+// A Convex token as the convex plugin mints it: the session id rides in the payload.
+const jwt = (name: string, sessionId = "session-a") =>
+	`h.${btoa(JSON.stringify({ sessionId, name })).replace(/=+$/, "")}.s`
+const holding = (id: string | undefined) => ({ sessionId: () => id })
 
 function tokenServer(answers: Array<string | null>) {
 	const asked: number[] = []
@@ -18,28 +23,48 @@ function tokenServer(answers: Array<string | null>) {
 }
 
 test("the token is asked for before anyone needs it, and the first need takes that answer", async () => {
-	const { client, asked } = tokenServer(["jwt-1", "jwt-2"])
-	const early = withEarlyToken(client)
+	const { client, asked } = tokenServer([jwt("1"), jwt("2")])
+	const early = withEarlyToken(client, holding("session-a"))
 	expect(asked).toHaveLength(1)
 	expect(early.other).toBe("kept")
-	expect((await early.convex.token()).data?.token).toBe("jwt-1")
+	expect((await early.convex.token()).data?.token).toBe(jwt("1"))
 	expect(asked).toHaveLength(1)
 	// Later asks (a refresh) go to the server.
-	expect((await early.convex.token()).data?.token).toBe("jwt-2")
+	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
 	expect(asked).toHaveLength(2)
 })
 
 test("an early answer without a token is never used in place of a real ask", async () => {
-	const { client, asked } = tokenServer([null, "jwt-after-sign-in"])
-	const early = withEarlyToken(client)
-	expect((await early.convex.token()).data?.token).toBe("jwt-after-sign-in")
+	const { client, asked } = tokenServer([null, jwt("after-sign-in")])
+	const early = withEarlyToken(client, holding("session-a"))
+	expect((await early.convex.token()).data?.token).toBe(jwt("after-sign-in"))
 	expect(asked).toHaveLength(2)
 })
 
 test("a stale early answer is dropped", async () => {
 	let clock = 0
-	const { client } = tokenServer(["jwt-old", "jwt-new"])
-	const early = withEarlyToken(client, () => clock)
+	const { client } = tokenServer([jwt("old"), jwt("new")])
+	const early = withEarlyToken(client, { ...holding("session-a"), now: () => clock })
 	clock = EARLY_TOKEN_MS + 1
-	expect((await early.convex.token()).data?.token).toBe("jwt-new")
+	expect((await early.convex.token()).data?.token).toBe(jwt("new"))
+})
+
+test("an early token minted for another session is never used: the session asks again", async () => {
+	const { client, asked } = tokenServer([jwt("theirs", "session-a"), jwt("mine", "session-b")])
+	const early = withEarlyToken(client, holding("session-b"))
+	expect((await early.convex.token()).data?.token).toBe(jwt("mine", "session-b"))
+	expect(asked).toHaveLength(2)
+})
+
+test("with no session read yet, the early token waits for a real ask", async () => {
+	const { client, asked } = tokenServer([jwt("1"), jwt("2")])
+	const early = withEarlyToken(client, holding(undefined))
+	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
+	expect(asked).toHaveLength(2)
+})
+
+test("a token's session is read from its payload, and nonsense reads as none", () => {
+	expect(tokenSessionId(jwt("x", "session-z"))).toBe("session-z")
+	expect(tokenSessionId("not-a-jwt")).toBeUndefined()
+	expect(tokenSessionId("a.%%%.c")).toBeUndefined()
 })

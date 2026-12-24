@@ -90,6 +90,23 @@ function lazySignIn(
 }
 
 /**
+ * Whether this open asks for its Convex token beside the session read (auth-early-token.ts): only a
+ * browser that most likely holds a session. Across origins the stored session says so. A same-origin
+ * session is an HttpOnly cookie nothing here can read, so the hint is an account that kept screens on
+ * this device and has not signed out since (memory.ts wipes them at sign-out). A return from Google or
+ * Apple, and a handover that is about to swap the cookie, wait for the session like before.
+ */
+export function asksTokenEarly(open: {
+	sameOrigin: boolean
+	returning: boolean
+	storedSession: boolean
+	remembered: boolean
+}): boolean {
+	if (open.returning) return false
+	return open.sameOrigin ? !open.storedSession && open.remembered : open.storedSession
+}
+
+/**
  * The auth seam for `siteUrl`, the Convex site. With `route` "same-origin" the browser reaches
  * Better Auth on this page's own origin, whose `/api/auth` passes requests on to the Convex site
  * (docs/auth/same-origin.md); otherwise at the Convex site itself.
@@ -147,11 +164,13 @@ export function createBetterAuth(
 			return data?.token ?? null
 		},
 	}
-	// A browser that most likely holds a session asks for its Convex token beside the session read
-	// (auth-early-token.ts). Across origins the stored session says so. A same-origin session is an
-	// HttpOnly cookie nothing here can read, so the hint is an account that kept screens on this
-	// device and has not signed out since (memory.ts wipes them at sign-out).
-	const likelySignedIn = sameOrigin ? rememberedAccount(localStore()) : storedCookie()
-	const early = token === undefined && likelySignedIn
-	return { port, authClient: early ? withEarlyToken(authClient) : authClient }
+	const early = asksTokenEarly({
+		sameOrigin,
+		returning: token !== undefined,
+		storedSession: storedCookie(),
+		remembered: sameOrigin && rememberedAccount(localStore()),
+	})
+	if (!early) return { port, authClient }
+	const sessionId = () => authClient.$store.atoms.session?.get().data?.session?.id
+	return { port, authClient: withEarlyToken(authClient, { sessionId }) }
 }
