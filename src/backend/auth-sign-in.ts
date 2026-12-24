@@ -5,6 +5,7 @@
 import { type AuthAnswer, type AuthError, authAnswerFrom, no } from "./auth-answers"
 import type { BetterAuthClient } from "./auth-client"
 import type { SignInWays } from "./auth-port"
+import { markSocialStart, takeSocialStart } from "./auth-social-start"
 
 export const CODE_COPY = {
 	invalidEmail: "Enter a valid email address.",
@@ -78,8 +79,10 @@ export function signInWays(
 			callback.searchParams.set("next", next)
 			const errorCallback = new URL(callback)
 			errorCallback.searchParams.set("authError", "1")
+			// Marked before the redirect, so only this tab's return is taken (auth-social-start.ts).
+			markSocialStart()
 			try {
-				return authAnswerFrom(
+				const answer = authAnswerFrom(
 					await authClient.signIn.social({
 						provider,
 						callbackURL: callback.href,
@@ -87,7 +90,10 @@ export function signInWays(
 						errorCallbackURL: errorCallback.href,
 					}),
 				)
+				if (!answer.ok) takeSocialStart()
+				return answer
 			} catch {
+				takeSocialStart()
 				return unreachable()
 			}
 		},

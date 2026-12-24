@@ -6,6 +6,7 @@ import { type BetterAuthClient, makeAuthClient } from "./auth-client"
 import { withEarlyToken } from "./auth-early-token"
 import type { AuthPort, SignInWays } from "./auth-port"
 import { type SessionAtom, sessionStore } from "./auth-session"
+import { takeSocialStart } from "./auth-social-start"
 import type { AuthRoute } from "./config"
 
 export type { AuthAnswer } from "./auth-answers"
@@ -19,16 +20,19 @@ export const SOCIAL_RETURN_TIMEOUT_MS = 15_000
 
 /**
  * Take the one-time return token off the URL before the provider mounts, so it cannot exchange the
- * token twice. The exchange itself loads only for a browser coming back from Google or Apple.
+ * token twice. The token counts only in the tab that started the sign-in (auth-social-start.ts);
+ * anywhere else it is dropped. The exchange itself loads only for a browser coming back from Google
+ * or Apple.
  */
 function takeOneTimeToken(): string | undefined {
 	if (typeof window === "undefined" || !window.location.href) return
+	const started = takeSocialStart()
 	const url = new URL(window.location.href)
 	if (!url.searchParams.has("ott")) return
 	const token = url.searchParams.get("ott") ?? ""
 	url.searchParams.delete("ott")
 	window.history.replaceState(window.history.state, "", url)
-	return token
+	return started ? token : undefined
 }
 
 /** Where the crossDomain client kept the session cookie (session-handover.ts). */

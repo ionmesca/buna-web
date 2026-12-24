@@ -1,6 +1,7 @@
 // Real Better Auth client, fake time and responses only at the network seam.
 import { afterEach, beforeAll, expect, test, vi } from "vitest"
 import { createBetterAuth } from "./auth"
+import { markSocialStart } from "./auth-social-start"
 
 // The return from Google or Apple loads on first use. Load it once in real time first, so fake time
 // measures the deadline rather than how long the test runner takes to transform the module.
@@ -36,6 +37,14 @@ function returning(stalled: "verify" | "restore" | "refresh", slow = false, abor
 		setItem: (key: string, value: string) => values.set(key, value),
 		removeItem: (key: string) => values.delete(key),
 	})
+	// This tab started the sign-in (auth-social-start.ts).
+	const tab = new Map<string, string>()
+	vi.stubGlobal("sessionStorage", {
+		getItem: (key: string) => tab.get(key) ?? null,
+		setItem: (key: string, value: string) => tab.set(key, value),
+		removeItem: (key: string) => tab.delete(key),
+	})
+	markSocialStart()
 	let release: (response: Response) => void = () => {}
 	let reached = false
 	const signals: (AbortSignal | null | undefined)[] = []

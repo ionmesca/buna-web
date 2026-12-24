@@ -27,7 +27,10 @@ Their redirect URI is still the Convex site (Better Auth's `baseURL` there), so 
 either console. After the provider, the Convex site sends the browser back here with a one-time token
 (`?ott=`). `restoreSocialReturn` (`src/backend/auth.ts`) exchanges it through `/api/auth`, which sets
 the cookie on this site. The exchange needs this site's origin to be exactly in the backend's trusted
-origins (`SITE_URL` plus `BUNA_WEB_ORIGINS`).
+origins (`SITE_URL` plus `BUNA_WEB_ORIGINS`). The token is taken only in the tab that started the
+sign-in, which marks itself in `sessionStorage` just before it leaves (`auth-social-start.ts`);
+anywhere else it is dropped from the URL unused, so a sent link cannot sign someone into another
+account.
 
 ## Email codes and One Tap
 
