@@ -3,10 +3,11 @@
 **Purpose**: the one empty-state composition: a still life or glyph, a title, an optional
 teaching line, an optional action. Empties name the agent's role, never a dead "Nothing here".
 
-**Props/data**: `<EmptyState art? icon? large? title message? action? reveal? className? />`.
+**Props/data**: `<EmptyState art? icon? heading? large? title message? action? reveal? className? />`.
 `art` is a still life ([still-life.md](still-life.md)) at 160 px, or 200 px with `large`. `icon`
-alone is a glyph at native's 32 px, for settings and gates; next to `art` it is what shows when
-the photos can't load. Copy comes from the caller. 80 px of air above by default (native
+is a glyph at native's 32 px instead, for settings and gates. A picture whose photos can't load
+leaves its own glyph in the same space. `heading` makes the title the page's `h1`, for a page with
+no other. Copy comes from the caller. 80 px of air above by default (native
 `topInset`); override with `className`.
 
 **Which picture**: one per meaning, on every screen that says it.
@@ -22,7 +23,7 @@ the photos can't load. Copy comes from the caller. 80 px of air above by default
 | `recipeBox` | Recipes land here | Imports, Archived |
 | `notepad` | Nothing noted yet | Activity, past chats |
 | `eggshell` | It isn't here | A recipe, meal, collection, shared link or page that is gone |
-| `toast` | It didn't load | Every "Couldn't load" with Retry (`icon="warning"` beside it) |
+| `toast` | It didn't load | Every "Couldn't load" with Retry |
 
 A line inside a page that has other content (no cook log, nothing planned on a day) stays plain text.
 

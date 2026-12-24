@@ -30,8 +30,21 @@ test("the words are there at once and don't shift when the picture arrives", asy
 	expect(title.element().getBoundingClientRect().top).toBe(before)
 })
 
-test("a photo that can't load leaves the fallback", async () => {
+test("photos that can't load leave the glyph, and nothing moves", async () => {
 	vi.spyOn(HTMLImageElement.prototype, "decode").mockRejectedValue(new Error("gone"))
-	await render(<StillLife name="toast" fallback={<span>glyph</span>} />)
-	await expect.element(page.getByText("glyph")).toBeVisible()
+	const screen = await render(<EmptyState art="toast" title="Couldn't load your list" />)
+	const title = page.getByText("Couldn't load your list")
+	const before = title.element().getBoundingClientRect().top
+	await expect.poll(() => screen.container.querySelectorAll("svg, [data-icon]").length).toBe(1)
+	expect(layers(screen.container)).toHaveLength(0)
+	expect(title.element().getBoundingClientRect().top).toBe(before)
+})
+
+test("photos that never arrive leave the fallback too", async () => {
+	vi.useFakeTimers()
+	vi.spyOn(HTMLImageElement.prototype, "decode").mockReturnValue(new Promise(() => {}))
+	await render(<StillLife name="notepad" fallback={<span>glyph</span>} />)
+	await vi.advanceTimersByTimeAsync(5000)
+	vi.useRealTimers()
+	await expect.element(page.getByText("glyph")).toBeInTheDocument()
 })

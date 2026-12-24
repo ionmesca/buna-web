@@ -55,7 +55,6 @@ export function ImportReview({
 		return (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't open this import"
 				message={household.failed.message}
 				action={
@@ -80,7 +79,6 @@ export function ImportReview({
 		return (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't open this import"
 				message={review.error.message}
 				action={<Button onClick={review.retry}>Retry</Button>}

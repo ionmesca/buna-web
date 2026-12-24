@@ -117,7 +117,7 @@ export function PastSession({
 	if (detail.status === "loading") return null
 	if (!data)
 		return (
-			<EmptyState icon="history" title="Couldn't open this chat" action={back} className="pt-16" />
+			<EmptyState art="toast" title="Couldn't open this chat" action={back} className="pt-16" />
 		)
 	return (
 		<div className={cn("flex min-h-0 flex-1 flex-col", className)}>

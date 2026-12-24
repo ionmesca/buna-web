@@ -56,7 +56,6 @@ function PickerRows({ collection }: { collection: Collection }) {
 		return (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't load your library"
 				message={library.error.message}
 				action={<Button onClick={library.retry}>Retry</Button>}

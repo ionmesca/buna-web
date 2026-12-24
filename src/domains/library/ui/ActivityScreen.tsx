@@ -64,7 +64,6 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 		return (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't load activity"
 				message={activity.error.message}
 				action={<Button onClick={activity.retry}>Retry</Button>}

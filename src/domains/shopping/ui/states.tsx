@@ -47,7 +47,6 @@ export function LoadFailure({
 	return (
 		<EmptyState
 			art="toast"
-			icon="warning"
 			title={title}
 			message={message}
 			action={

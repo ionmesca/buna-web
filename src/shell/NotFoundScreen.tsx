@@ -9,6 +9,7 @@ export function NotFoundScreen() {
 		<main className="grid min-h-dvh place-content-center p-xl">
 			<EmptyState
 				art="eggshell"
+				heading
 				title="Nothing here"
 				message="This page doesn't exist."
 				action={

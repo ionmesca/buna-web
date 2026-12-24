@@ -89,7 +89,6 @@ export function ImportsScreen({
 			{imports.status === "error" ? (
 				<EmptyState
 					art="toast"
-					icon="warning"
 					title="Couldn't load your imports"
 					message={imports.error.message}
 					action={<Button onClick={imports.retry}>Retry</Button>}

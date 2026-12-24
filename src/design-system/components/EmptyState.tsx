@@ -13,8 +13,10 @@ import { StillLife, type StillLifeName } from "./StillLife"
 export interface EmptyStateProps {
 	/** The picture. One per meaning: see art/still-lifes.ts for which says what. */
 	art?: StillLifeName
-	/** A glyph alone, for settings and gates. With `art`, what shows if its photos can't load. */
+	/** A glyph instead of a picture, for settings and gates. */
 	icon?: IconName
+	/** The title is the page's own heading: a page with no other. */
+	heading?: boolean
 	/** The picture at 200 px instead of 160, where the page has nothing else on it. */
 	large?: boolean
 	title: string
@@ -27,9 +29,24 @@ export interface EmptyStateProps {
 	className?: string
 }
 
+/** What stands in for a picture whose photos can't load. */
+const GLYPH: Record<StillLifeName, IconName> = {
+	bag: "shopping",
+	pot: "plan",
+	canisters: "pantry",
+	cookbook: "recipe",
+	colander: "filter",
+	eggshell: "noRecipeFound",
+	toast: "warning",
+	notepad: "history",
+	pan: "stack",
+	recipeBox: "importRecipe",
+}
+
 export function EmptyState({
 	art,
 	icon,
+	heading = false,
 	large = false,
 	title,
 	message,
@@ -39,11 +56,13 @@ export function EmptyState({
 }: EmptyStateProps) {
 	const shown = useDrawOn(reveal)
 	// Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font.
-	const glyph = icon ? (
+	const glyphName = art ? GLYPH[art] : icon
+	const glyph = glyphName ? (
 		<span className="text-[calc(32px/1.3)] text-label-secondary">
-			<Icon name={icon} />
+			<Icon name={glyphName} />
 		</span>
 	) : null
+	const Title = heading ? "h1" : "p"
 	return (
 		<div
 			className={cn(
@@ -64,7 +83,7 @@ export function EmptyState({
 				) : (
 					glyph
 				)}
-				<p className="text-row-title text-label-primary">{title}</p>
+				<Title className="text-row-title text-label-primary">{title}</Title>
 				{message ? (
 					<p className="max-w-[34ch] text-balance text-subtitle text-label-secondary">{message}</p>
 				) : null}

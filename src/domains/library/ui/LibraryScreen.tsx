@@ -102,7 +102,6 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 			{library.status === "error" ? (
 				<EmptyState
 					art="toast"
-					icon="warning"
 					title="Couldn't load your library"
 					message={library.error.message}
 					action={<Button onClick={library.retry}>Retry</Button>}

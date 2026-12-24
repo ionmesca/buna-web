@@ -29,7 +29,6 @@ export function PlanError({ message, retry }: { message: string; retry(): void }
 	return (
 		<EmptyState
 			art="toast"
-			icon="warning"
 			title="Couldn't load your plan"
 			message={message}
 			action={<Button onClick={retry}>Retry</Button>}

@@ -79,7 +79,6 @@ export function ChatSurface({
 		body = (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't load the chat"
 				message={thread.error.message}
 				className="pt-16"

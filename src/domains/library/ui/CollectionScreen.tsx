@@ -134,7 +134,6 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 			<Notice
 				Frame={Frame}
 				art="toast"
-				icon="warning"
 				title="Couldn't load this collection"
 				message={collections.error.message}
 				action={<Button onClick={collections.retry}>Retry</Button>}
@@ -168,7 +167,6 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				{library.status === "error" ? (
 					<EmptyState
 						art="toast"
-						icon="warning"
 						title="Couldn't load your library"
 						message={library.error.message}
 						action={<Button onClick={library.retry}>Retry</Button>}

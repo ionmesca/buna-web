@@ -57,7 +57,6 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 		return (
 			<EmptyState
 				art="toast"
-				icon="warning"
 				title="Couldn't load your collections"
 				message={collections.error.message}
 				action={<Button onClick={collections.retry}>Retry</Button>}

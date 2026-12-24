@@ -81,7 +81,6 @@ export function EditStates({
 			<Frame onClose={onClose}>
 				<EmptyState
 					art="toast"
-					icon="warning"
 					title="Couldn't load this recipe"
 					message="Check your connection and try again."
 					action={

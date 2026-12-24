@@ -1,7 +1,8 @@
 // An empty screen's picture (art/still-lifes.ts): cut-out photos that settle into place once, the
 // first time each picture is shown after the app opens, and stand still from then on. It waits for
-// its photos, so nothing moves half loaded; its box is reserved, so the words never shift. Reduced
-// motion: a 150 ms fade, no movement. Decorative: hidden from assistive tech, the words say it.
+// its photos, so nothing moves half loaded. Its box is reserved, loaded or not, so the words never
+// shift; photos that fail or take too long leave a glyph in it. Reduced motion: a 150 ms fade, no
+// movement. Decorative: hidden from assistive tech, the words say it.
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
 import {
 	STAGE,
@@ -17,13 +18,16 @@ export type { StillLifeName }
 
 export interface StillLifeProps {
 	name: StillLifeName
-	/** Shown instead when a photo can't load. */
+	/** Shown in its place when a photo can't load. */
 	fallback?: ReactNode
 	/** Settle even if this picture already has. Stories and the art review use it. */
 	replay?: boolean
 	/** Sets the width; the height follows (4:3). */
 	className?: string
 }
+
+/** How long the photos may take before the fallback shows. */
+const PATIENCE_MS = 5000
 
 const settled = new Set<StillLifeName>()
 
@@ -62,29 +66,36 @@ export function StillLife({ name, fallback, replay = false, className }: StillLi
 		const images = [...(stage.current?.querySelectorAll("img") ?? [])]
 		let live = true
 		let frame = 0
+		const timer = setTimeout(
+			() => setPhase((now) => (now === "start" ? "failed" : now)),
+			PATIENCE_MS,
+		)
 		Promise.all(images.map((image) => image.decode())).then(
 			() => {
 				if (!live) return
+				clearTimeout(timer)
 				settled.add(name)
 				// The next frame, so the starting place has been drawn and there is something to move from.
-				frame = requestAnimationFrame(() => setPhase("rest"))
+				frame = requestAnimationFrame(() => setPhase((now) => (now === "start" ? "rest" : now)))
 			},
 			() => live && setPhase("failed"),
 		)
 		return () => {
 			live = false
+			clearTimeout(timer)
 			cancelAnimationFrame(frame)
 		}
 	}, [name])
 
-	if (phase === "failed") return fallback ?? null
+	const box = cn("relative aspect-[4/3] w-40", className)
+	if (phase === "failed")
+		return (
+			<div aria-hidden className={cn(box, "grid place-content-center")}>
+				{fallback}
+			</div>
+		)
 	return (
-		<div
-			ref={stage}
-			aria-hidden
-			data-still-life={name}
-			className={cn("relative aspect-[4/3] w-40", className)}
-		>
+		<div ref={stage} aria-hidden data-still-life={name} className={box}>
 			{layers.map((layer) => (
 				<img
 					key={`${layer.src}-${layer.clipTop ?? 0}`}

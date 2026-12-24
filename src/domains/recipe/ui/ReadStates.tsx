@@ -33,7 +33,6 @@ export function ReadFailed({ onRetry }: { onRetry(): void }) {
 	return (
 		<EmptyState
 			art="toast"
-			icon="warning"
 			title="Couldn't load this recipe"
 			message="Check your connection and try again."
 			action={
