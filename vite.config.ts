@@ -17,6 +17,8 @@ export default defineConfig({
 		// prove which modules are in each chunk (no fakes, no lazy rooms in the first chunk).
 		// The maps carry file names and mappings only, never the source text itself.
 		sourcemap: true,
+		// The licences of every bundled package, served with the app (THIRD_PARTY_LICENSES.md has the rest).
+		license: { fileName: "bundled-licenses.md" },
 		// A dynamic import preloads the chunks its module needs, but not that module itself: a fetch
 		// that failed through a preload link stays failed for the page's life (Safari), while one
 		// import() made can be asked for again (src/shell/deferred.tsx, the icon catalogue). The

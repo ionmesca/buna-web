@@ -1,5 +1,5 @@
 /**
- * The seeded household has been through onboarding (S1, Lead ruling 2026-10-04). Without this, the
+ * The seeded household has been through onboarding (S1). Without this, the
  * session gate sends a household with no meal, no chat message and no onboarding answer to
  * /onboarding/welcome, and every signed-in spec would land there.
  *

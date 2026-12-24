@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
-// Draft by B1 (the Lead merges project changes). Journeys run against a LOCAL backend only
-// (AGENTS.md › Safety), in one of two lanes chosen by E2E_LANE (scripts/e2e-backend.sh):
+// Journeys run against a LOCAL backend only
+// (docs/maintaining.md), in one of two lanes chosen by E2E_LANE (scripts/e2e-backend.sh):
 //
 //   seeded (default)  backend 127.0.0.1:3210, web :5173. Global setup resets it, claims the owner,
 //                     seeds "Ana's Kitchen" and saves the signed-in state. Desktop, then iPhone.

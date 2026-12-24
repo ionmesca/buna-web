@@ -1,4 +1,4 @@
-// The composition root's providers (Lead-owned after G0; not wired into main.tsx by P0.3). Boot:
+// The composition root's providers. Boot:
 // read the runtime config, build the backend runtime, then render <AppProviders> with the shell's
 // hosts (confirm dialog, acknowledgements, router navigate, Chat-mounted flag). Missing config
 // renders Setup instead (ADR 0003).
