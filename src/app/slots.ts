@@ -1,5 +1,5 @@
 // The shell's render slots, filled by the domains that own them (src/shell/slots.ts types them).
-// Lead-owned like the catalogue: a domain package adds its one line here when it lands.
+// Each domain adds one line here. The codes are docs/decisions/README.md's:
 //   S1: SessionGate · S8: AskContent, PlusAskField, ChatScope · S9: VoiceFace · S10: SetupPill
 //   S4: ShoppingCount · S5: SidebarCollections
 import { createElement } from "react"

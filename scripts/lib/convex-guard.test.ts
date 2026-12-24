@@ -33,6 +33,18 @@ describe("dotenv parsing", () => {
 	})
 })
 
+/** The guard with the denylist's answer faked: `bun` answers denylist.ts itself, as `verdict`. */
+const guardWithVerdict = (verdict: string, call: string, files: Record<string, string> = {}) => {
+	for (const [name, text] of Object.entries(files)) writeFileSync(join(backend, name), text)
+	const lib = join(import.meta.dirname, "convex-guard.sh")
+	const bun = `bun() { if [[ "$1" == */denylist.ts ]]; then echo "${verdict}"; else command bun "$@"; fi; }`
+	const run = spawnSync("bash", ["-c", `${bun}; source "${lib}"; ${call}`], {
+		env: { ...process.env, BACKEND_DIR: backend },
+		encoding: "utf8",
+	})
+	return { status: run.status, stderr: run.stderr }
+}
+
 describe("convex-guard env files", () => {
 	test("a backend with no overrides passes", () => {
 		expect(guard("guard_check_env_files")).toBe(0)
@@ -71,6 +83,30 @@ describe("convex-guard env files", () => {
 		expect(
 			guard("guard_check_local_only", { ".env": "CONVEX_DEPLOYMENT=anonymous:anonymous-web\n" }),
 		).toBe(0)
+	})
+
+	test("a local start refuses a cloud deployment the denylist allows", () => {
+		const run = guardWithVerdict("allowed", "guard_check_local_only", {
+			".env": "CONVEX_DEPLOYMENT=dev:quiet-heron-42\n",
+		})
+		expect(run.status).toBe(64)
+		expect(run.stderr).toContain("starts only from an anonymous deployment")
+	})
+
+	test("the denylist's verdict decides: allowed passes, refused never does", () => {
+		expect(guardWithVerdict("allowed", "guard_check_name quiet-heron-42").status).toBe(0)
+		const refused = guardWithVerdict("refused", "guard_check_name anonymous-web")
+		expect(refused.status).toBe(64)
+		expect(refused.stderr).toContain("the shared dev or the production deployment")
+	})
+
+	test("without the denylist key only a local anonymous deployment passes; a wrong key fails", () => {
+		// Empty counts as unset, and wins over a maintainer's own .env.local.
+		const check = (name: string, key = "") =>
+			guard(`export BUNA_DENYLIST_KEY="${key}"; guard_check_name "${name}"`)
+		expect(check("anonymous-web")).toBe(0)
+		expect(check("quiet-heron-42")).toBe(64)
+		expect(check("anonymous-web", "not the key")).toBe(64)
 	})
 
 	test("a self-hosted admin file holds exactly a loopback URL and an admin key, once each", () => {

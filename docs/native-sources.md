@@ -1,7 +1,8 @@
 # Native sources
 
-The native app (private repo `buna-native`) is the source of truth for behaviour and design. This repo
-never copies its docs; each surface names the native files it mirrors. Native commit at scaffold time:
+The native app is the source of truth for behaviour and design. Its repo (`buna-native`) is private, so
+the paths below are for maintainers; you do not need them to work on the web app. This repo never
+copies its docs; each surface names the native files it mirrors. Native commit at scaffold time:
 `d547b2f7` (2026-10-03). Packages update the commit when they re-read a file. The design system
 (P0.2) re-read its sources at `90ba57d6` (2026-10-04); the token inputs carry that stamp.
 

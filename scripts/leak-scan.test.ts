@@ -1,19 +1,22 @@
 import { describe, expect, test } from "vitest"
-import { type Denylist, scanForLeaks, sha256 } from "./leak-scan.ts"
+import { scanForLeaks } from "./leak-scan.ts"
+import { type Denylist, keyedDigest } from "./lib/denylist.ts"
 
 // Fictional entries only: this file is scanned too, so real denied words can never appear here.
+const digest = keyedDigest("a test key")
 const denylist: Denylist = {
-	names: new Set([sha256("rumpelstiltskin")]),
-	deployments: new Set([sha256(["brave", "otter", "123"].join("-"))]),
-	hosts: new Set([sha256("api.secret.example")]),
+	names: new Set([digest("rumpelstiltskin")]),
+	deployments: new Set([digest(["brave", "otter", "123"].join("-"))]),
+	hosts: new Set([digest("api.secret.example")]),
+	digest,
 }
 const scan = (path: string, text: string) =>
 	scanForLeaks([{ path, text }], denylist).map((v) => v.rule)
 
 describe("leak-scan", () => {
 	test("finds a denied name in any natural casing, in text or in a path", () => {
-		expect(scan("docs/a.md", "Thanks, Rumpelstiltskin.")).toEqual(["family-name"])
-		expect(scan("fixtures/rumpelstiltskin.ts", "export {}")).toEqual(["family-name"])
+		expect(scan("docs/a.md", "Thanks, Rumpelstiltskin.")).toEqual(["private-name"])
+		expect(scan("fixtures/rumpelstiltskin.ts", "export {}")).toEqual(["private-name"])
 	})
 
 	test("ignores mixed-case runs from hashes, and the files exempt from the name rule", () => {
@@ -32,6 +35,14 @@ describe("leak-scan", () => {
 	test("finds the denied host but not its look-alikes", () => {
 		expect(scan("a.ts", "https://api.secret.example/v1")).toEqual(["production-host"])
 		expect(scan("a.ts", "https://www.secret.example/v1")).toEqual([])
+	})
+
+	test("without the denylist (no key), the public rules still run", () => {
+		const host = `${["brave", "otter", "123"].join("-")}.convex.cloud`
+		const text = `Rumpelstiltskin at https://api.secret.example and https://${host}`
+		expect(scanForLeaks([{ path: "docs/a.md", text }]).map((v) => v.rule)).toEqual([
+			"deployment-host",
+		])
 	})
 
 	test("finds service keys by their shape, wherever they appear", () => {

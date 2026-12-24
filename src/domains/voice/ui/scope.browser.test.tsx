@@ -1,4 +1,4 @@
-// A call is one person's in one household (Lead ruling 2026-10-04): a household switch or a
+// A call is one person's in one household (docs/decisions/2026-10-04-s9-voice-scope.md): a household switch or a
 // sign-out ends it quietly, the way hanging up does. The mic is released, the session closed and
 // billed, and nothing the call heard (the reply, the person's words, a late result) reaches the
 // next scope. On the fake backend and the fake voice pair: no microphone, no GPT-Live.

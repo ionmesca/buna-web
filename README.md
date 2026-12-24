@@ -7,6 +7,8 @@ front end.
 
 ## Run it
 
+You need [Bun](https://bun.sh) 1.3.14 or newer and Node 22.12 or newer.
+
 ```sh
 bun install
 VITE_FAKE_BACKEND=1 bun run dev   # http://localhost:5173, no backend needed: a fictional household
@@ -16,17 +18,23 @@ bun run storybook    # every screen and its parts on http://localhost:6006
 
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
 change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
-`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes back. The
-tab remembers it. The real backend is not public; maintainers point the app at it with
-`VITE_CONVEX_URL` (see `.env.example`).
+`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes
+back. The tab remembers it. Running your own backend is not supported: it is not public.
 
 ## Working on it
 
-Start with `AGENTS.md` (how the code is shaped and the rules every change follows), `CONTEXT.md`
-(the domain words) and `docs/adr/` (decisions already taken).
+Start with `CONTRIBUTING.md` (how to make and check a change). `AGENTS.md` has how the code is shaped
+and the rules every change follows, `CONTEXT.md` the domain words, and `docs/adr/` the decisions
+already taken. Maintainers: `docs/maintaining.md`.
+
+Bugs in the app are welcome as issues, whether you saw them on app.heybuna.com or in this code.
+Report security problems privately, as `SECURITY.md` describes.
 
 ## Licence
 
-Apache-2.0, see `LICENSE`. Fonts, icons and component sources from other projects are listed in
-`THIRD_PARTY_LICENSES.md`. The artwork in `public/art` and the demo household's
-photos are not open source yet (`public/art/NOTICE.md`, `fixtures/household/demo/photos/NOTICE.md`).
+The code is Apache-2.0, see `LICENSE`. Fonts, icons and component sources from other projects are
+listed in `THIRD_PARTY_LICENSES.md`.
+
+The artwork in `public/art` and the demo household's photos are not open source yet
+(`public/art/NOTICE.md`, `fixtures/household/demo/photos/NOTICE.md`), and Apache-2.0 grants no right to
+the Buna name or its beet mark (section 6), so a fork needs its own.

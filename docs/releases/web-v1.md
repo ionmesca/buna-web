@@ -1,6 +1,8 @@
 # Web v1 releases
 
-`main` only fast-forwards to a reviewed commit on `release/web-v1`. Each promotion is recorded here:
+How the first version was released, in October 2026. Today a change lands on `main` by pull request and
+deploys from there. Back then `main` only fast-forwarded to a reviewed commit on `release/web-v1`, and
+each promotion was recorded here:
 the commit, what it holds, the checks that passed on it and the review that cleared it.
 
 ## 1. Scaffold, rails and agent docs (P0.1)

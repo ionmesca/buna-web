@@ -1,4 +1,4 @@
-// Whose call this is (Lead ruling 2026-10-04, whole-app privacy review): one person in their current
+// Whose call this is (docs/decisions/2026-10-04-s9-voice-scope.md): one person in their current
 // household. A call ends the moment that changes (a sign-out, another person, a household switch),
 // quietly, the way hanging up does, and nothing it heard is carried into the next scope. Voice
 // consent stays as it is (per device, plan 1.9).

@@ -1,5 +1,5 @@
 // Hosted auth's intentional visual baseline; fixtures only, no backend or provider traffic.
-// Also refresh the Lead's review frames for both editions at the three requested sizes.
+// Also refresh the review frames for both editions at the three requested sizes.
 import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { expect, test } from "@playwright/test"
