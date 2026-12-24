@@ -2,6 +2,7 @@
 // the review note, the household's memory of it, and why a planned meal is here. Title on cream,
 // never over the food.
 import type { ReactNode } from "react"
+import { resolveHref } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
@@ -33,22 +34,35 @@ function FactsLine({ parts }: { parts: string[] }) {
 	)
 }
 
+/** The source one tap away. Its URL goes through the app's link rule (`resolveHref`), so only a web
+ *  link opens; any other kind shows the name alone, as the import review's credit does. */
 function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 	const href = source.url ?? source.embedUrl
 	if (!href) return null
 	const name = sourceName(source)
 	const video = source.embedUrl !== undefined
+	const link = resolveHref(href)
+	const glyph = (
+		<span className="text-label-secondary">
+			<Icon name={sourceGlyph(source) as IconName} />
+		</span>
+	)
+	if (link.kind === "inert")
+		return (
+			<p className="-mx-xs inline-flex max-w-full items-center gap-xs self-start px-xs py-xs text-label-primary">
+				{glyph}
+				<span className="truncate text-subtitle-strong">{name}</span>
+			</p>
+		)
 	return (
 		<a
-			href={href}
+			href={link.kind === "external" ? link.href : href}
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={video ? `Watch original by ${name}` : `Open original by ${name}`}
 			className="-mx-xs inline-flex max-w-full items-center gap-xs self-start rounded-chip px-xs py-xs text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity) [@media(hover:hover)]:hover:bg-fill-hover"
 		>
-			<span className="text-label-secondary">
-				<Icon name={sourceGlyph(source) as IconName} />
-			</span>
+			{glyph}
 			<span className="truncate text-subtitle-strong">{name}</span>
 			<span className="text-caption text-label-secondary">
 				<Icon name={video ? "play" : "arrowUpRight"} />
