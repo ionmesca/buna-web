@@ -7,6 +7,7 @@ import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -22,7 +23,7 @@ import { sourceGlyph, WorkingArc } from "./ImportCard"
 
 const PILLS: Record<ImportPill, string> = {
 	urgent: "bg-status-warning text-ink-on-bright",
-	strong: "bg-status-attention text-ink-on-solid",
+	strong: "bg-attention-solid text-ink-on-solid",
 	soft: "bg-muted text-action-quiet",
 }
 
@@ -76,7 +77,41 @@ export interface ImportDrawerProps {
 	onPasteCaption(): void
 }
 
-export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawerProps) {
+export function ImportDrawer({ job, row, ...on }: ImportDrawerProps) {
+	return (
+		<HoldOpen value={job && row && { job, row }}>
+			{(shown) => <ImportStory {...shown} {...on} />}
+		</HoldOpen>
+	)
+}
+
+function ImportStory({
+	job,
+	row,
+	onClose,
+	onPasteCaption,
+}: ImportDrawerProps & { job: ImportJob; row: ImportRow }) {
+	return (
+		<Drawer open onOpenChange={(open) => (open ? null : onClose())}>
+			<DrawerContent>
+				<DrawerHeader>
+					<DrawerTitle>{row.title}</DrawerTitle>
+					<DrawerDescription>{row.story}</DrawerDescription>
+				</DrawerHeader>
+				<DrawerSection>
+					<ImportVerbs job={job} row={row} onClose={onClose} onPasteCaption={onPasteCaption} />
+				</DrawerSection>
+			</DrawerContent>
+		</Drawer>
+	)
+}
+
+function ImportVerbs({
+	job,
+	row,
+	onClose,
+	onPasteCaption,
+}: ImportDrawerProps & { job: ImportJob; row: ImportRow }) {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
 	const remove = useRunAction("remove_import")
@@ -85,74 +120,62 @@ export function ImportDrawer({ job, row, onClose, onPasteCaption }: ImportDrawer
 		await run()
 		onClose()
 	}
-	const url = job?.url
-	const needsText = row?.kind === "needs_caption" || row?.kind === "needs_text"
+	const url = job.url
+	const needsText = row.kind === "needs_caption" || row.kind === "needs_text"
 	return (
-		<Drawer open={job !== null} onOpenChange={(open) => (open ? null : onClose())}>
-			<DrawerContent>
-				<DrawerHeader>
-					<DrawerTitle>{row?.title}</DrawerTitle>
-					<DrawerDescription>{row?.story}</DrawerDescription>
-				</DrawerHeader>
-				{job && row ? (
-					<DrawerSection>
-						{needsText ? (
-							<Button variant="row" onClick={onPasteCaption}>
-								Paste the caption
-								<Icon name="paste" />
-							</Button>
-						) : null}
-						{row.canRetry ? (
-							<Button variant="row" onClick={() => void act(() => retry.run({ jobId: job.id }))}>
-								Try again
-								<Icon name="retry" />
-							</Button>
-						) : null}
-						{row.canFindSimilar && url ? (
-							<Button
-								variant="row"
-								onClick={() =>
-									void act(() =>
-										ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }),
-									)
-								}
-							>
-								Find a similar recipe
-								<Icon name="search" />
-							</Button>
-						) : null}
-						{url ? (
-							<Button
-								variant="row"
-								onClick={() => void navigator.clipboard?.writeText(url).then(onClose, onClose)}
-							>
-								Copy link
-								<Icon name="copy" />
-							</Button>
-						) : null}
-						{row.canRemove ? (
-							<Button
-								variant="row"
-								className="text-error-ink"
-								onClick={() => void act(() => remove.run({ jobId: job.id }))}
-							>
-								Remove from Imports
-								<Icon name="delete" />
-							</Button>
-						) : null}
-						{row.canStop ? (
-							<Button
-								variant="row"
-								className="text-error-ink"
-								onClick={() => void act(() => stop.run({ jobId: job.id }))}
-							>
-								Stop this import
-								<Icon name="stop" />
-							</Button>
-						) : null}
-					</DrawerSection>
-				) : null}
-			</DrawerContent>
-		</Drawer>
+		<>
+			{needsText ? (
+				<Button variant="row" onClick={onPasteCaption}>
+					Paste the caption
+					<Icon name="paste" />
+				</Button>
+			) : null}
+			{row.canRetry ? (
+				<Button variant="row" onClick={() => void act(() => retry.run({ jobId: job.id }))}>
+					Try again
+					<Icon name="retry" />
+				</Button>
+			) : null}
+			{row.canFindSimilar && url ? (
+				<Button
+					variant="row"
+					onClick={() =>
+						void act(() => ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }))
+					}
+				>
+					Find a similar recipe
+					<Icon name="search" />
+				</Button>
+			) : null}
+			{url ? (
+				<Button
+					variant="row"
+					onClick={() => void navigator.clipboard?.writeText(url).then(onClose, onClose)}
+				>
+					Copy link
+					<Icon name="copy" />
+				</Button>
+			) : null}
+			{row.canRemove ? (
+				<Button
+					variant="row"
+					className="text-error-ink"
+					onClick={() => void act(() => remove.run({ jobId: job.id }))}
+				>
+					Remove from Imports
+					<Icon name="delete" />
+				</Button>
+			) : null}
+			{row.canStop ? (
+				<Button
+					variant="row"
+					className="text-error-ink"
+					onClick={() => void act(() => stop.run({ jobId: job.id }))}
+				>
+					Stop this import
+					<Icon name="stop" />
+				</Button>
+			) : null}
+		</>
 	)
 }

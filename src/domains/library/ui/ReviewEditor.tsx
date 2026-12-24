@@ -151,7 +151,7 @@ export function ReviewEditor(props: ReviewEditorProps) {
 				</Button>
 				<h2 className="text-row-title text-label-primary">Review recipe</h2>
 				<Button
-					variant="affirmative"
+					variant="ordinary"
 					size="sm"
 					className="justify-self-end"
 					disabled={Boolean(problem) || saving}

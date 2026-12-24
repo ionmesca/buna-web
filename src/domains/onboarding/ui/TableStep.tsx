@@ -60,12 +60,7 @@ export function TableStep({ text, onText, onSend, onBack, onSkip, skipping, me }
 	}
 	return (
 		<Frame
-			title={
-				<>
-					Who’s at the <span className="text-brand">table</span>?
-				</>
-			}
-			titleText="Who’s at the table?"
+			title="Who’s at the table?"
 			step={{ at: 1, of: 3 }}
 			onBack={onBack}
 			onSkip={onSkip}

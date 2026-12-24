@@ -12,7 +12,7 @@ const MEALS: readonly MealType[] = ["breakfast", "lunch", "dinner", "snack"]
 const CHIP = cn(
 	"inline-flex min-h-(--touch-target) cursor-pointer items-center gap-xs rounded-capsule bg-muted px-md",
 	"text-subtitle-strong text-label-primary hover:bg-fill-hover pointer-fine:min-h-8",
-	"aria-expanded:bg-fill-press aria-pressed:bg-label-primary aria-pressed:text-background",
+	"aria-expanded:bg-fill-press aria-pressed:bg-selection-solid aria-pressed:text-selection-on-solid",
 )
 
 export function WhenBar({

@@ -9,6 +9,7 @@ import { LayoutGroup, MotionConfig, motion } from "motion/react"
 import { type ReactNode, useId, useState } from "react"
 import { cn } from "../cn"
 import { spring } from "../motion"
+import { CountBadge } from "./CountBadge"
 
 export interface SegmentedTabsItem<V extends string> {
 	value: V
@@ -48,16 +49,6 @@ const PILL: Record<SegmentedTabsVariant, string> = {
 }
 
 const SPRING = { tabs: spring("snappy-selection"), segmented: spring("snappy-segment") } as const
-
-function Badge({ count }: { count: number | undefined }) {
-	if (!count) return null
-	return (
-		<span className="tabular inline-grid h-4.5 min-w-4.5 place-items-center rounded-capsule bg-attention-solid px-1.25 text-micro text-ink-on-solid">
-			<span className="sr-only">, </span>
-			{count}
-		</span>
-	)
-}
 
 export function SegmentedTabs<V extends string>({
 	items,
@@ -101,7 +92,8 @@ export function SegmentedTabs<V extends string>({
 									/>
 								) : null}
 								<span className="truncate">{item.label}</span>
-								<Badge count={item.badge} />
+								{item.badge ? <span className="sr-only">, </span> : null}
+								<CountBadge count={item.badge} />
 							</Tabs.Tab>
 						))}
 					</Tabs.List>

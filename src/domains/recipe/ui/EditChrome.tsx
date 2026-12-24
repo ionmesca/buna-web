@@ -29,7 +29,7 @@ export function Header({
 			<h1 className="text-row-title text-label-primary">Edit recipe</h1>
 			{save ? (
 				<Button
-					variant="affirmative"
+					variant="ordinary"
 					size="sm"
 					className="justify-self-end"
 					disabled={save.disabled}

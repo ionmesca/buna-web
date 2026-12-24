@@ -25,7 +25,7 @@ const BADGES: Record<ImportRowKind, { label: string; tone: Tone; working?: boole
 
 const TONES: Record<Tone, string> = {
 	quiet: "bg-card text-action-quiet shadow-hairline",
-	strong: "bg-status-attention text-ink-on-solid",
+	strong: "bg-attention-solid text-ink-on-solid",
 	urgent: "bg-status-warning text-ink-on-bright",
 }
 

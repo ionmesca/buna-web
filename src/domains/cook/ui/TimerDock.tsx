@@ -8,6 +8,7 @@ import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
+import { HoldOpen } from "@/design-system/presence"
 import { type CookTimer, timerView } from "../machine"
 import { formatDuration, type StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
@@ -62,59 +63,62 @@ export function TimerDock(props: TimerDockProps) {
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
-	if (!timers.length && !startable.length) return null
 	const size = !desktop && timers.length + startable.length > 1 ? SIZE.compact : SIZE.roomy
 	return (
 		<MotionConfig
 			reducedMotion="user"
 			transition={instant ? { duration: 0 } : spring("snappy-selection")}
 		>
-			<ul
-				aria-label="Timers"
-				className={cn(
-					"no-scrollbar relative -m-0.5 flex gap-sm p-0.5",
-					desktop ? "overflow-x-auto" : "flex-wrap",
-				)}
-			>
-				<AnimatePresence initial={false} mode="popLayout">
-					{timers.map((timer) => (
-						<Slot key={timer.id} layoutId={timer.id}>
-							<RunningChip
-								{...props}
-								timer={timer}
-								now={now}
-								open={open}
-								setOpen={setOpen}
-								size={size}
-							/>
-						</Slot>
-					))}
-					{startable.map((timer, i) => (
-						<Slot key={timer.id} layoutId={`${props.dishKey}/${timer.id}`} rise>
-							<button
-								type="button"
-								onClick={() => props.onStart(timer)}
-								aria-label={`Start ${timer.label} timer, ${formatDuration(timer.seconds / 60)}`}
-								className={cn(CHIP, size.chip, ON_CARD, size.start)}
-							>
-								<Icon name="timer" size="md" />
-								<span>{formatDuration(timer.seconds / 60)}</span>
-								<span
-									className={cn(
-										"inline-flex items-center gap-sm rounded-capsule bg-action-affirmative text-ink-on-solid",
-										size.go,
-									)}
+			{timers.length || startable.length ? (
+				<ul
+					aria-label="Timers"
+					className={cn(
+						"no-scrollbar relative -m-0.5 flex gap-sm p-0.5",
+						desktop ? "overflow-x-auto" : "flex-wrap",
+					)}
+				>
+					<AnimatePresence initial={false} mode="popLayout">
+						{timers.map((timer) => (
+							<Slot key={timer.id} layoutId={timer.id}>
+								<RunningChip
+									{...props}
+									timer={timer}
+									now={now}
+									open={open}
+									setOpen={setOpen}
+									size={size}
+								/>
+							</Slot>
+						))}
+						{startable.map((timer, i) => (
+							<Slot key={timer.id} layoutId={`${props.dishKey}/${timer.id}`} rise>
+								<button
+									type="button"
+									onClick={() => props.onStart(timer)}
+									aria-label={`Start ${timer.label} timer, ${formatDuration(timer.seconds / 60)}`}
+									className={cn(CHIP, size.chip, ON_CARD, size.start)}
 								>
-									Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
-								</span>
-							</button>
-						</Slot>
-					))}
-				</AnimatePresence>
-			</ul>
-			{!desktop && openTimer ? (
-				<TimerOptions.Sheet timer={openTimer} now={now} onClose={() => setOpen(null)} {...props} />
+									<Icon name="timer" size="md" />
+									<span>{formatDuration(timer.seconds / 60)}</span>
+									<span
+										className={cn(
+											"inline-flex items-center gap-sm rounded-capsule bg-action-affirmative text-ink-on-solid",
+											size.go,
+										)}
+									>
+										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
+									</span>
+								</button>
+							</Slot>
+						))}
+					</AnimatePresence>
+				</ul>
 			) : null}
+			<HoldOpen value={!desktop && openTimer}>
+				{(timer) => (
+					<TimerOptions.Sheet timer={timer} now={now} onClose={() => setOpen(null)} {...props} />
+				)}
+			</HoldOpen>
 		</MotionConfig>
 	)
 }
@@ -179,6 +183,9 @@ function RunningChip(chip: ChipProps) {
 				className={cn(CHIP, size.chip, size.sides, DONE)}
 			>
 				<Icon name="check" size="md" />
+				<span className="max-w-[9ch] truncate text-label-primary desktop:max-w-[16ch]">
+					{timer.label}
+				</span>
 				<span>Done</span>
 			</button>
 		)

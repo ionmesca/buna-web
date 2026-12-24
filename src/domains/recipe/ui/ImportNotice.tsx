@@ -8,6 +8,7 @@ import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { Icon } from "@/design-system/icons/Icon"
+import { HoldOpen } from "@/design-system/presence"
 import { ARCHIVE_CONFIRM } from "../menu"
 
 const MESSAGES: Record<Kind, string> = {
@@ -102,17 +103,19 @@ export function ImportNotice({ recipeId, notice, archived, onLeave }: ImportNoti
 					void runner.run("dismiss_import_notice", { recipeId }, { source: "pointer" })
 				}
 			/>
-			{asking ? (
-				<ConfirmDialog
-					open
-					onOpenChange={(open) => !open && setAsking(false)}
-					title={ARCHIVE_CONFIRM.title}
-					description={ARCHIVE_CONFIRM.message}
-					confirmLabel={ARCHIVE_CONFIRM.confirmLabel}
-					tone={ARCHIVE_CONFIRM.tone}
-					onConfirm={() => void archive()}
-				/>
-			) : null}
+			<HoldOpen value={asking}>
+				{() => (
+					<ConfirmDialog
+						open
+						onOpenChange={(open) => !open && setAsking(false)}
+						title={ARCHIVE_CONFIRM.title}
+						description={ARCHIVE_CONFIRM.message}
+						confirmLabel={ARCHIVE_CONFIRM.confirmLabel}
+						tone={ARCHIVE_CONFIRM.tone}
+						onConfirm={() => void archive()}
+					/>
+				)}
+			</HoldOpen>
 		</>
 	)
 }

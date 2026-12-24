@@ -30,7 +30,7 @@ export function Stepper({ at, of }: { at: number; of: number }) {
 					key={index}
 					className={cn(
 						"h-1 flex-1 rounded-capsule transition-colors duration-(--dur-color) ease-out",
-						index < at ? "bg-brand" : "bg-muted",
+						index < at ? "bg-status-success" : "bg-muted",
 					)}
 				/>
 			))}
@@ -40,8 +40,6 @@ export function Stepper({ at, of }: { at: number; of: number }) {
 
 export interface FrameProps {
 	title: ReactNode
-	/** The title as plain words, when `title` carries markup (the green key word). */
-	titleText?: string
 	step?: { at: number; of: number }
 	onBack?: () => void
 	onSkip?: () => void
@@ -54,7 +52,6 @@ export interface FrameProps {
 
 export function Frame({
 	title,
-	titleText,
 	step,
 	onBack,
 	onSkip,
@@ -98,12 +95,7 @@ export function Frame({
 						) : null}
 					</div>
 				</div>
-				<h1
-					ref={heading}
-					tabIndex={-1}
-					aria-label={titleText}
-					className={cn(ONBOARDING_TITLE, "mt-lg outline-none")}
-				>
+				<h1 ref={heading} tabIndex={-1} className={cn(ONBOARDING_TITLE, "mt-lg outline-none")}>
 					{title}
 				</h1>
 				<div className="flex flex-col pt-xxl max-sm:flex-1">{children}</div>

@@ -20,8 +20,9 @@
   their timers, links, equipment, tip and photo, and their links to ingredients follow a removed
   row instead of pointing at the next food down.
 - Departures from native, for now: no drag to reorder steps or ingredients (remove and add
-  instead); no live taxonomy lookup while a name is typed (the backend links it on save); Save is
-  the screen's one committing act, so it is green, as on the import review.
+  instead); no live taxonomy lookup while a name is typed (the backend links it on save).
+  Save was green at first; since 2026-12-24 it is ordinary ink here and on the import review, as on
+  the iPhone (docs/decisions/2026-12-24-iphone-leads.md).
 - Contract: the rows carry `section`, `optional` and `amountRange`, which `recipes:update` takes
   but the committed function spec (an October snapshot) predates. The handler sends them with a
   cast and a comment; the next maintainer `inputs:refresh` brings them into the generated type.

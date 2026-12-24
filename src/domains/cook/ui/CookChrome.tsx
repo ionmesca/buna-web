@@ -39,9 +39,9 @@ export function EveningDots({ queue }: { queue: MealQueue }) {
 					className={cn(
 						"size-[7px] rounded-full transition-[background-color] duration-(--dur-cross-off) ease-out",
 						i === queue.current
-							? "bg-label-primary"
+							? "bg-selection-solid"
 							: dish.cooked
-								? "bg-status-success"
+								? "bg-status-success/45"
 								: "bg-muted",
 					)}
 				/>

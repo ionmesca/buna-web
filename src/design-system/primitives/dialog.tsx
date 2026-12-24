@@ -4,11 +4,24 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import type * as React from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
+import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
-import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
+import {
+	DIALOG_POPUP,
+	deafWhileLeaving,
+	SCRIM,
+	SHEET_DESCRIPTION,
+	SHEET_HEADER,
+	SHEET_TITLE,
+} from "./surfaces"
 
 function Dialog(props: DialogPrimitive.Root.Props) {
-	return <DialogPrimitive.Root data-slot="dialog" {...props} />
+	const presence = useOverlayOpen(props)
+	return (
+		<HoldContext value={null}>
+			<DialogPrimitive.Root data-slot="dialog" {...props} {...presence} />
+		</HoldContext>
+	)
 }
 
 function DialogTrigger(props: DialogPrimitive.Trigger.Props) {
@@ -63,6 +76,7 @@ function DialogContent({
 			<DialogPrimitive.Popup
 				data-slot="dialog-content"
 				className={cn(DIALOG_POPUP, className)}
+				onClickCapture={deafWhileLeaving}
 				{...props}
 			>
 				{children}

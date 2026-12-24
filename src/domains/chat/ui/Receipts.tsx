@@ -37,7 +37,7 @@ export function StatusMark({ receipt }: { receipt: Receipt }) {
 				name="warning"
 				size="md"
 				label={receipt.statusLabel}
-				className="shrink-0 text-attention-ink"
+				className="shrink-0 text-warning-ink"
 			/>
 		)
 	return (

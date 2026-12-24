@@ -24,7 +24,7 @@ const CHIP =
 
 const CHIP_STATE: Record<ChipState, string> = {
 	unpicked: "bg-muted text-label-primary hover:bg-fill-hover",
-	picked: "bg-label-primary text-background",
+	picked: "bg-selection-solid text-selection-on-solid",
 	inherited: "bg-muted text-label-secondary cursor-default",
 }
 

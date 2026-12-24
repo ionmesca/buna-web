@@ -35,18 +35,12 @@ export function PlanFilters({
 			<DropdownMenuTrigger
 				aria-label={active ? `Filters, ${value.length} applied` : "Filters"}
 				className={cn(
-					"relative grid size-(--touch-target) cursor-pointer place-items-center rounded-full text-label-secondary",
+					"grid size-(--touch-target) cursor-pointer place-items-center rounded-full text-label-secondary",
 					"hover:bg-fill-hover data-popup-open:bg-muted min-[700px]:size-(--icon-button)",
 					active && "text-label-primary",
 				)}
 			>
 				<Icon name="filter" active={active} size="md" />
-				{active ? (
-					<span
-						aria-hidden="true"
-						className="absolute top-1 right-1 size-2 rounded-full bg-attention-solid min-[700px]:top-0 min-[700px]:right-0"
-					/>
-				) : null}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				<DropdownMenuGroup>

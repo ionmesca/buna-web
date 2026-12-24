@@ -3,6 +3,7 @@
 // a recipe, it is chosen), and the swap drawer and the move sheet from the screen. A meal that has
 // left the plan closes its sheet.
 
+import { HoldOpen } from "@/design-system/presence"
 import { findMeal } from "../links"
 import type { PlanMeal } from "../rows"
 import { addMealDefault } from "../rules"
@@ -44,26 +45,41 @@ export function PlanSheets({
 		rows.filter((r) => r.date === today),
 		today,
 	)
-	return (
-		<>
-			{meal ? <ResolveSheet row={meal} onClose={() => onSearch({ meal: undefined })} /> : null}
-			{swap?.alternatives.length ? <SwapDrawer row={swap} onClose={closeOpened} /> : null}
-			{move && move.status !== "cooked" ? (
-				<MoveSheet key={move.key} row={move} rows={rows} onClose={closeOpened} />
-			) : null}
-			{search.sheet === "add-meal" && (loaded || search.date) ? (
-				<AddMealSheet
-					initial={{
+	const adding =
+		search.sheet === "add-meal" && (loaded || search.date)
+			? {
+					initial: {
 						date: search.date && search.date >= today ? search.date : fallback.date,
 						mealType: search.slot ?? fallback.mealType,
-					}}
-					recipeId={search.recipe}
-					onClose={() =>
-						onSearch({ sheet: undefined, date: undefined, slot: undefined, recipe: undefined })
-					}
-					onAdded={onAdded}
-				/>
-			) : null}
+					},
+					recipeId: search.recipe,
+				}
+			: null
+	return (
+		<>
+			<HoldOpen value={meal}>
+				{(row) => (
+					<ResolveSheet key={row.key} row={row} onClose={() => onSearch({ meal: undefined })} />
+				)}
+			</HoldOpen>
+			<HoldOpen value={swap?.alternatives.length ? swap : null}>
+				{(row) => <SwapDrawer row={row} onClose={closeOpened} />}
+			</HoldOpen>
+			<HoldOpen value={move && move.status !== "cooked" ? { row: move, rows } : null}>
+				{(moving) => <MoveSheet key={moving.row.key} {...moving} onClose={closeOpened} />}
+			</HoldOpen>
+			<HoldOpen value={adding}>
+				{({ initial, recipeId }) => (
+					<AddMealSheet
+						initial={initial}
+						recipeId={recipeId}
+						onClose={() =>
+							onSearch({ sheet: undefined, date: undefined, slot: undefined, recipe: undefined })
+						}
+						onAdded={onAdded}
+					/>
+				)}
+			</HoldOpen>
 		</>
 	)
 }

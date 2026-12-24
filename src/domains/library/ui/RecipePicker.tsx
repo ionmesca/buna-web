@@ -4,6 +4,7 @@
 // Library's later pages arrive on their own; one that fails says so with Retry.
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -26,20 +27,24 @@ export interface RecipePickerProps {
 
 export function RecipePicker({ collection, onClose }: RecipePickerProps) {
 	return (
-		<Drawer
-			open={collection !== null}
-			onOpenChange={(open) => {
-				if (!open) onClose()
-			}}
-		>
-			<DrawerContent>
-				<DrawerHeader>
-					<DrawerTitle>Add recipes</DrawerTitle>
-					{collection ? <DrawerDescription>{collection.name}</DrawerDescription> : null}
-				</DrawerHeader>
-				{collection ? <PickerRows collection={collection} /> : null}
-			</DrawerContent>
-		</Drawer>
+		<HoldOpen value={collection}>
+			{(collection) => (
+				<Drawer
+					open
+					onOpenChange={(open) => {
+						if (!open) onClose()
+					}}
+				>
+					<DrawerContent>
+						<DrawerHeader>
+							<DrawerTitle>Add recipes</DrawerTitle>
+							<DrawerDescription>{collection.name}</DrawerDescription>
+						</DrawerHeader>
+						<PickerRows collection={collection} />
+					</DrawerContent>
+				</Drawer>
+			)}
+		</HoldOpen>
 	)
 }
 

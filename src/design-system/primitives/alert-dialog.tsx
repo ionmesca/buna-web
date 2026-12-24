@@ -5,11 +5,24 @@ import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog
 import type * as React from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
+import { HoldContext, useOverlayOpen } from "../presence"
 import { Button, type ButtonProps } from "./button"
-import { DIALOG_POPUP, SCRIM, SHEET_DESCRIPTION, SHEET_HEADER, SHEET_TITLE } from "./surfaces"
+import {
+	DIALOG_POPUP,
+	deafWhileLeaving,
+	SCRIM,
+	SHEET_DESCRIPTION,
+	SHEET_HEADER,
+	SHEET_TITLE,
+} from "./surfaces"
 
 function AlertDialog(props: AlertDialogPrimitive.Root.Props) {
-	return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
+	const presence = useOverlayOpen(props)
+	return (
+		<HoldContext value={null}>
+			<AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} {...presence} />
+		</HoldContext>
+	)
 }
 
 function AlertDialogTrigger(props: AlertDialogPrimitive.Trigger.Props) {
@@ -43,6 +56,7 @@ function AlertDialogContent({
 			<AlertDialogPrimitive.Popup
 				data-slot="alert-dialog-content"
 				className={cn(DIALOG_POPUP, className)}
+				onClickCapture={deafWhileLeaving}
 				{...props}
 			/>
 		</AlertDialogPortal>

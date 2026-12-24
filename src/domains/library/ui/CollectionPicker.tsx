@@ -5,6 +5,7 @@ import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Icon } from "@/design-system/icons/Icon"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -27,20 +28,24 @@ export interface CollectionPickerProps {
 
 export function CollectionPicker({ recipe, onClose }: CollectionPickerProps) {
 	return (
-		<Drawer
-			open={recipe !== null}
-			onOpenChange={(open) => {
-				if (!open) onClose()
-			}}
-		>
-			<DrawerContent>
-				<DrawerHeader>
-					<DrawerTitle>Add to collection</DrawerTitle>
-					{recipe ? <DrawerDescription>{recipe.title}</DrawerDescription> : null}
-				</DrawerHeader>
-				{recipe ? <PickerRows recipeId={recipe.id} /> : null}
-			</DrawerContent>
-		</Drawer>
+		<HoldOpen value={recipe}>
+			{(recipe) => (
+				<Drawer
+					open
+					onOpenChange={(open) => {
+						if (!open) onClose()
+					}}
+				>
+					<DrawerContent>
+						<DrawerHeader>
+							<DrawerTitle>Add to collection</DrawerTitle>
+							<DrawerDescription>{recipe.title}</DrawerDescription>
+						</DrawerHeader>
+						<PickerRows recipeId={recipe.id} />
+					</DrawerContent>
+				</Drawer>
+			)}
+		</HoldOpen>
 	)
 }
 
@@ -143,7 +148,7 @@ function NewCollectionRow({
 				aria-invalid={name && problem ? true : undefined}
 				onValueChange={setName}
 			/>
-			<Button type="submit" variant="affirmative" disabled={Boolean(problem) || create.pending}>
+			<Button type="submit" variant="ordinary" disabled={Boolean(problem) || create.pending}>
 				Create
 			</Button>
 		</form>
