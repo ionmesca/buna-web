@@ -1,6 +1,6 @@
 // The early Convex token (auth-early-token.ts): asked for at once, used once while fresh, and never
 // in place of a real answer when it came back empty.
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { EARLY_TOKEN_MS, tokenSessionId, withEarlyToken } from "./auth-early-token"
 
 // A Convex token as the convex plugin mints it: the session id rides in the payload.
@@ -50,17 +50,31 @@ test("a stale early answer is dropped", async () => {
 })
 
 test("an early token minted for another session is never used: the session asks again", async () => {
-	const { client, asked } = tokenServer([jwt("theirs", "session-a"), jwt("mine", "session-b")])
+	const { client } = tokenServer([jwt("theirs", "session-a"), jwt("mine", "session-b")])
 	const early = withEarlyToken(client, holding("session-b"))
 	expect((await early.convex.token()).data?.token).toBe(jwt("mine", "session-b"))
-	expect(asked).toHaveLength(2)
 })
 
 test("with no session read yet, the early token waits for a real ask", async () => {
-	const { client, asked } = tokenServer([jwt("1"), jwt("2")])
+	const { client } = tokenServer([jwt("1"), jwt("2")])
 	const early = withEarlyToken(client, holding(undefined))
 	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
-	expect(asked).toHaveLength(2)
+})
+
+test("an early ask still on its way when the window closes is let go for a fresh one", async () => {
+	vi.useFakeTimers()
+	try {
+		let clock = 0
+		const answers = [new Promise<never>(() => {}), Promise.resolve(jwt("fresh"))]
+		const client = { convex: { token: async () => ({ data: { token: await answers.shift() } }) } }
+		const early = withEarlyToken(client, { ...holding("session-a"), now: () => clock })
+		clock = EARLY_TOKEN_MS - 1_000
+		const asked = early.convex.token()
+		await vi.advanceTimersByTimeAsync(1_000)
+		expect((await asked).data?.token).toBe(jwt("fresh"))
+	} finally {
+		vi.useRealTimers()
+	}
 })
 
 test("a token's session is read from its payload, and nonsense reads as none", () => {

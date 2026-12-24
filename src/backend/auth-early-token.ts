@@ -44,8 +44,16 @@ export function withEarlyToken<C extends { convex: { token: TokenCall } }>(
 	const token: TokenCall = (options) => {
 		const first = early
 		early = undefined
-		if (!first || now() - askedAt > EARLY_TOKEN_MS) return convex.token(options)
-		return first.then((answer) => {
+		const left = EARLY_TOKEN_MS - (now() - askedAt)
+		if (!first || left <= 0) return convex.token(options)
+		// An early ask still on its way when the window closes is let go, so it never holds the
+		// socket longer than the provider's own ask would.
+		let timer: ReturnType<typeof setTimeout> | undefined
+		const expired = new Promise<TokenAnswer>((resolve) => {
+			timer = setTimeout(() => resolve({ data: null }), left)
+		})
+		return Promise.race([first, expired]).then((answer) => {
+			clearTimeout(timer)
 			const jwt = answer?.data?.token
 			const current = sessionId()
 			return jwt && current && tokenSessionId(jwt) === current ? answer : convex.token(options)
