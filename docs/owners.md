@@ -8,7 +8,7 @@ anyone may change any file in a pull request. Other modules import a domain only
 | Area | Built as | Used by |
 |---|---|---|
 | `package.json`, `bun.lock`, `CONTEXT.md`, `AGENTS.md`, `src/app/**` (catalog, providers), `playwright.config.ts`, `docs/owners.md`, `docs/releases/**` | shared | all |
-| `src/design-system/**`, `.storybook/**`, `scripts/tokens/**`, `scripts/icons-sync.ts`, `public/fonts/**`, `e2e/visual/**`, `inputs/native-*.json`, `inputs/icon-manifest.json` | P0.2 | all |
+| `src/design-system/**`, `.storybook/**`, `scripts/tokens/**`, `public/fonts/**`, `e2e/visual/**`, `inputs/native-*.json`, `inputs/icon-manifest.json` | P0.2 | all |
 | `src/backend/**` (except `voice-live.ts`), `src/backend/links.ts`, `src/actions/**`, `src/context/**`, `fixtures/household/index.ts`, `tests/contract/_harness.ts`, `inputs/function-spec.json`, `inputs/mcp-catalog.json` | P0.3 | all |
 | `src/shell/**` (presentational hosts with typed render slots, `src/shell/slots.ts`), `src/router.tsx`, `src/main.tsx`, `e2e/shell.spec.ts` | P1 | S1, S8, S9, S10 fill slots |
 | `src/routes/**` | P1, then the domain each URL belongs to | |

@@ -21,6 +21,7 @@ const NATURAL_WORD = /^([A-Z]?[a-z]+|[A-Z]+)$/
 const ALLOWED_EMAIL_DOMAINS = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/
 const ALLOWED_ADDRESSES = new Set([
 	"reviewer@heybuna.com", // the backend's documented local reviewer identity (reviewer.ts)
+	"support@heybuna.com", // the public support address (SECURITY.md)
 	"git@github.com", // SSH remote form, not a person
 ])
 
@@ -117,12 +118,13 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 if (import.meta.main) {
 	const denylist = openDenylist()
 	if (!denylist) {
-		const skipped = `private names, deployment names and hosts not checked: ${KEY_NAME} is not set`
-		// Normal for contributors and fork pull requests; on main it means the CI secret is missing.
-		const missing = process.env.GITHUB_ACTIONS && process.env.GITHUB_EVENT_NAME === "push"
-		console.log(
-			missing ? `::warning::leak-scan: ${skipped}` : `leak-scan: ${skipped} (maintainers)`,
-		)
+		const skipped = `leak-scan: private names, deployment names and hosts not checked: ${KEY_NAME} is not set`
+		// CI sets this where the key is expected (.github/workflows/ci.yml).
+		if (process.env.BUNA_DENYLIST_REQUIRED === "true") {
+			console.error(`${skipped} (docs/maintaining.md)`)
+			process.exit(1)
+		}
+		console.log(`${skipped} (expected for contributors; maintainers: docs/maintaining.md)`)
 	}
 	const files = readSources(listRepoFiles().filter((p) => !BINARY.test(p)))
 	process.exit(report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist)))

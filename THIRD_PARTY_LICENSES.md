@@ -11,6 +11,7 @@ third-party works below, each under its own licence. The full texts follow.
 | shadcn/ui | Component source copied into `src/design-system/primitives` and restyled | MIT |
 | Base UI (`@base-ui/react`) | Headless component library | MIT |
 | Tailwind CSS | Base styles and utilities, generated into the stylesheet | MIT |
+| react-remove-scroll-bar (Anton Korzunov) | Bundled dependency whose package ships no licence text | MIT |
 
 Every npm package bundled into the app's JavaScript keeps its own licence. The build collects those
 texts into `dist/bundled-licenses.md` and copies this file next to it, so both are served with the app
@@ -333,6 +334,33 @@ SOFTWARE.
 MIT License
 
 Copyright (c) Tailwind Labs, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+## react-remove-scroll-bar, MIT
+
+```
+MIT License
+
+Copyright (c) Anton Korzunov
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

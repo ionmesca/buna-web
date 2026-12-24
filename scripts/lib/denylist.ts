@@ -10,6 +10,7 @@
 // rules still run), and convex-guard refuses every cloud deployment. A wrong key is an error.
 //
 //   bun scripts/lib/denylist.ts entry <value>        the line to add below for a new value
+//   bun scripts/lib/denylist.ts key-check            KEY_CHECK for the key that is set (a new key)
 //   bun scripts/lib/denylist.ts deployment <name>    "allowed", "refused" or "no-key" (convex-guard)
 import { createHash, createHmac } from "node:crypto"
 import { join } from "node:path"
@@ -29,7 +30,7 @@ const NAMES = [
 ]
 
 /** Deployments no script here may touch: the shared dev one and production. */
-const REFUSED_DEPLOYMENTS = [
+export const REFUSED_DEPLOYMENTS = [
 	"709010f367924b5a477b323eef65eff8f6c7844756d9f461450c987ce98aafeb",
 	"d187140641dd2c36c92e9831a0d4882ad4e4253d105e6272ff5a09f0e5a3293c",
 ]
@@ -76,17 +77,30 @@ export function openDenylist(key = readKey()): Denylist | undefined {
 	}
 }
 
+/** What convex-guard.sh acts on. `refused` is a parameter only so tests can name a made-up one. */
+export function deploymentVerdict(
+	name: string,
+	denylist = openDenylist(),
+	refused: string[] = REFUSED_DEPLOYMENTS,
+): "allowed" | "refused" | "no-key" {
+	if (!denylist) return "no-key"
+	return refused.includes(denylist.digest(name)) ? "refused" : "allowed"
+}
+
 if (import.meta.main) {
 	const [command, value] = process.argv.slice(2)
-	const denylist = openDenylist()
-	if (command === "entry" && value) {
-		if (!denylist) throw new Error(`set ${KEY_NAME} first (docs/maintaining.md)`)
-		console.log(denylist.digest(value))
+	const needKey = <T>(found: T | undefined): T => {
+		if (found === undefined) throw new Error(`set ${KEY_NAME} first (docs/maintaining.md)`)
+		return found
+	}
+	if (command === "key-check") {
+		console.log(hmac(needKey(readKey()), KEY_CHECK_PHRASE))
+	} else if (command === "entry" && value) {
+		console.log(`"${needKey(openDenylist()).digest(value)}",`)
 	} else if (command === "deployment" && value) {
-		const refused = denylist && REFUSED_DEPLOYMENTS.includes(denylist.digest(value))
-		console.log(!denylist ? "no-key" : refused ? "refused" : "allowed")
+		console.log(deploymentVerdict(value))
 	} else {
-		console.error("usage: denylist.ts entry <value> | deployment <name>")
+		console.error("usage: denylist.ts entry <value> | key-check | deployment <name>")
 		process.exit(2)
 	}
 }

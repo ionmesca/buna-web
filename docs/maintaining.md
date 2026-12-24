@@ -11,12 +11,15 @@ entries could be guessed.
 
 - **On your machine:** put `BUNA_DENYLIST_KEY=<key>` in `.env.local` at the root of each checkout or
   worktree, or export it from your shell profile.
-- **In CI:** the repository secret `BUNA_DENYLIST_KEY`. A run on `main` without it shows a warning.
-  Pull requests from forks never see the secret and skip these rules, so a maintainer runs
-  `bun run leak-scan` on the branch before merging one.
+- **In CI:** the repository secret `BUNA_DENYLIST_KEY`. Runs on `main` and on our own branches fail
+  without it. Pull requests from forks and Dependabot never see the secret and skip these rules, so a
+  maintainer runs `bun run leak-scan` on the branch before merging one.
+- **Before you push:** a pushed branch is public at once. If `bun run leak-scan` says private names
+  were not checked, set the key first.
 - **To add a value:** `bun scripts/lib/denylist.ts entry <value>`, then paste the line into its list.
-- **To change the key:** make a new one (`openssl rand -hex 32`), regenerate every entry and
-  `KEY_CHECK` from the values, and update both places above.
+- **To change the key:** make a new one (`openssl rand -hex 32`) and set it on your machine. Replace
+  `KEY_CHECK` with what `bun scripts/lib/denylist.ts key-check` prints, then every entry with `entry`
+  and its value. Update the CI secret and push together: a key and a list that do not match fail.
 
 Without the key, `scripts/lib/convex-guard.sh` refuses every deployment except a local anonymous one.
 

@@ -28,4 +28,5 @@ belong to the private native app.
 | S9 | Voice |
 | S10 | Settings and household |
 | B1 | Local and preview backends for tests |
+| POL | Polish pass across the screens; POL F54 is its finding 54 |
 | INT, G0 | Integration, and the gate before the screen packages started |

@@ -31,11 +31,14 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      # Private names too (docs/maintaining.md), in its own step so no other tool sees the key. GitHub
+      # gives no secrets to forks and Dependabot: there those rules are skipped. Anywhere else a
+      # missing key is an error, so a scan that checked nothing cannot pass for a clean one.
+      - run: bun run leak-scan
         env:
-          # Lets leak-scan check private names too (docs/maintaining.md). Empty on pull requests from
-          # forks, where those rules are skipped.
           BUNA_DENYLIST_KEY: ${{ secrets.BUNA_DENYLIST_KEY }}
+          BUNA_DENYLIST_REQUIRED: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]') }}
+      - run: bun run check
       - run: bun run check-dist
 
   design-system:

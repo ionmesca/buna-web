@@ -6,7 +6,8 @@ privately first.
 ## Reporting
 
 Use GitHub's private reporting: the repository's **Security** tab, then **Report a vulnerability**.
-Do not open a public issue or pull request for it. Say what you did, what happened, and what someone
+If that is not possible for you, write to support@heybuna.com with "Security" in the subject. Do not
+open a public issue or pull request for it. Say what you did, what happened, and what someone
 could do with it; a short proof of concept helps.
 
 In scope:

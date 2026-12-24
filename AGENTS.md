@@ -4,7 +4,7 @@ Buna web: the open-source web app for Buna, a household meal-planning agent. A s
 (React 19, TanStack Router) that talks to Buna's hosted Convex backend.
 
 **This repo is public; the backend (`buna`) and the native app (`buna-native`) are private** (ADR 0015).
-Everything here runs without them, on the in-memory fake backend. Never copy backend code, household
+The app and its checks run without them, on the in-memory fake backend. Never copy backend code, household
 data, deployment names or secrets here. What crosses is the generated contract in `inputs/`.
 
 ## Read first
@@ -89,7 +89,9 @@ CI runs `check`, `check-dist` and `check:ds` on every pull request.
 - No accounts or passwords on any cloud backend. Test accounts exist only on the local backend.
 - No model spend in tests: scripted chat transport, `scripts/fake-openai.ts`, fake voice.
 - Never print or commit secrets, real household data, private names, deployment names or real emails
-  (`bun run leak-scan` is part of `check`). Use the fictional household in `fixtures/`.
+  (`bun run leak-scan` is part of `check`). Use the fictional household in `fixtures/`. If leak-scan
+  says private names were not checked and you work for a maintainer, set the key before pushing
+  (`docs/maintaining.md`); outside contributors can ignore that line.
 - Generated files: regenerate with `bun run gen`, never hand-edit.
 
 ## Making a change

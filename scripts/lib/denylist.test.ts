@@ -2,7 +2,14 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, test } from "vitest"
-import { KEY_NAME, openDenylist, readKey } from "./denylist.ts"
+import {
+	deploymentVerdict,
+	KEY_NAME,
+	keyedDigest,
+	openDenylist,
+	REFUSED_DEPLOYMENTS,
+	readKey,
+} from "./denylist.ts"
 
 let dir: string
 beforeEach(() => {
@@ -27,5 +34,25 @@ describe("the denylist key", () => {
 
 	test("a wrong key is an error, never a clean scan", () => {
 		expect(() => openDenylist("not the key")).toThrow(KEY_NAME)
+	})
+})
+
+describe("the deployments the guard refuses", () => {
+	const digest = keyedDigest("a test key")
+	const denylist = {
+		names: new Set<string>(),
+		deployments: new Set<string>(),
+		hosts: new Set<string>(),
+		digest,
+	}
+
+	test("a listed one is refused, any other is allowed", () => {
+		const refused = [digest("quiet-heron-42")]
+		expect(deploymentVerdict("quiet-heron-42", denylist, refused)).toBe("refused")
+		expect(deploymentVerdict("brave-otter-7", denylist, refused)).toBe("allowed")
+	})
+
+	test("both the shared dev and the production deployment are listed", () => {
+		expect(REFUSED_DEPLOYMENTS).toHaveLength(2)
 	})
 })
