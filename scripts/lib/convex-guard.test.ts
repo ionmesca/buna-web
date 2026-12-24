@@ -73,6 +73,15 @@ describe("convex-guard env files", () => {
 		).toBe(0)
 	})
 
+	test("without the denylist key only a local anonymous deployment passes; a wrong key fails", () => {
+		// Empty counts as unset, and wins over a maintainer's own .env.local.
+		const check = (name: string, key = "") =>
+			guard(`export BUNA_DENYLIST_KEY="${key}"; guard_check_name "${name}"`)
+		expect(check("anonymous-web")).toBe(0)
+		expect(check("quiet-heron-42")).toBe(64)
+		expect(check("anonymous-web", "not the key")).toBe(64)
+	})
+
 	test("a self-hosted admin file holds exactly a loopback URL and an admin key, once each", () => {
 		const check = (text: string, expected = "http://127.0.0.1:3310") =>
 			guard(`guard_check_self_hosted_envfile "${backend}/admin.env" "${expected}"`, {

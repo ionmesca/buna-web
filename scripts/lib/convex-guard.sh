@@ -3,8 +3,9 @@
 # and e2e-backend.sh). It decides the ONE deployment a command may touch and refuses the rest.
 #
 # Refuses, always:
-#   - the shared dev and the production deployments (matched by sha256 of the name, so no
-#     deployment name is written into this repo; leak-scan stays clean)
+#   - the shared dev and the production deployments, matched by lib/denylist.ts, which holds no
+#     name anyone can read. Without the maintainers' key (docs/maintaining.md) it cannot tell which
+#     deployment is which, so every one but a local anonymous backend is refused
 #   - any prod: deployment, any CONVEX_DEPLOY_KEY / CONVEX_DEPLOYMENT_TOKEN / self-hosted override,
 #     in the environment or in the backend's .env.local / .env (the CLI reads both, with dotenv;
 #     lib/dotenv-peek.ts parses them with the same grammar and never prints a secret value)
@@ -19,28 +20,22 @@ GUARD_LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKEND_DIR="${BACKEND_DIR:-$HOME/Developer/buna-agent-web}"
 NODE22_BIN="${NODE22_BIN:-/opt/homebrew/opt/node@22/bin}"
 
-# sha256 of the shared dev deployment and the production deployment names.
-FORBIDDEN_DEPLOYMENT_SHA256=(
-	43ca475002ecbad01385bde8db139a1a6f11b6220e76ff2a036fef2fc059a013
-	02deea600a72ca123f09bd29cb30b3ddfaca82b873e8c3899227dd7081dcabe2
-)
-
 guard_die() {
 	echo "convex-guard: REFUSED: $*" >&2
 	exit 64
 }
 
-guard_sha256() { printf %s "$1" | shasum -a 256 | cut -d' ' -f1; }
-
 # guard_check_name <deployment-name-without-prefix>
 guard_check_name() {
-	local name="$1" h
+	local name="$1" verdict
 	[[ -n "$name" ]] || guard_die "empty deployment name"
-	h="$(guard_sha256 "$name")"
-	for f in "${FORBIDDEN_DEPLOYMENT_SHA256[@]}"; do
-		[[ "$h" == "$f" ]] && guard_die "deployment '$name' is the shared dev or the production deployment"
-	done
-	return 0
+	verdict="$(bun "$GUARD_LIB/denylist.ts" deployment "$name")" || guard_die "could not check deployment '$name'"
+	case "$verdict" in
+	allowed) return 0 ;;
+	refused) guard_die "deployment '$name' is the shared dev or the production deployment" ;;
+	esac
+	[[ "$name" =~ ^anonymous-[a-z0-9-]+$ ]] ||
+		guard_die "cannot tell whether '$name' is protected without BUNA_DENYLIST_KEY (docs/maintaining.md)"
 }
 
 # guard_check_args <args...>: refuse commands that could deploy prod or print secrets, and every

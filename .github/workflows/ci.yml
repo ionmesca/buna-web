@@ -1,7 +1,7 @@
 # The checks a contributor runs locally (AGENTS.md › Commands), on every pull request and on main.
-# No secrets and no backend: unit and browser tests use the in-memory fake (ADR 0004), and the
+# No backend, and no secret a contributor needs: unit and browser tests use the in-memory fake (ADR 0004), and the
 # production build is checked for what may ship. The e2e, contract and visual suites need the local
-# Convex backend and run on the owner's machine, not here.
+# Convex backend, so maintainers run them (docs/maintaining.md).
 name: CI
 
 on:
@@ -32,6 +32,10 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run check
+        env:
+          # Lets leak-scan check private names too (docs/maintaining.md). Empty on pull requests from
+          # forks, where those rules are skipped.
+          BUNA_DENYLIST_KEY: ${{ secrets.BUNA_DENYLIST_KEY }}
       - run: bun run check-dist
 
   design-system:
