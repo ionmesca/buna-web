@@ -442,6 +442,51 @@ describe("hosted email code sign-in", () => {
 	})
 })
 
+describe("ways in before the backend answers", () => {
+	/** This Buna again, now answering only after `latencyMs`. */
+	const slow = (seed: (db: FakeDb) => void) => {
+		const fake = createFakeBackend({
+			latencyMs: 400,
+			handlers: { ...fakeHandlers, ...sessionReadFakes },
+		})
+		seed(fake.db)
+		return fake
+	}
+
+	test("a browser that has seen this Buna draws its ways in at once, then follows the live answer", async () => {
+		const cloud = (db: FakeDb) => db.insert("instance", { edition: "cloud" })
+		const fresh = await show(slow(cloud), (go) => <SignInScreen go={go} />)
+		expect(fresh.screen.container.textContent).not.toContain("Continue with")
+		await expect
+			.element(fresh.screen.getByRole("button", { name: "Continue with Apple" }))
+			.toBeVisible()
+		await fresh.screen.unmount()
+		const { screen } = await show(
+			slow((db) => {
+				cloud(db)
+				db.insert("signInOptions", { google: true, apple: false, emailCode: true })
+			}),
+			(go) => <SignInScreen go={go} />,
+		)
+		expect(screen.container.textContent).toContain("Continue with Google")
+		expect(screen.container.textContent).toContain("Continue with Apple")
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Apple" }))
+			.not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+	})
+
+	test("a self-hosted Buna seen before draws its password form at once", async () => {
+		const selfHost = (db: FakeDb) => db.insert("instance", { edition: "self_host" })
+		const first = await show(slow(selfHost), (go) => <SignInScreen go={go} />)
+		await expect.element(field(first.screen, "Password")).toBeVisible()
+		await first.screen.unmount()
+		const { screen } = await show(slow(selfHost), (go) => <SignInScreen go={go} />)
+		expect(screen.container.querySelector("input[name=password]")).not.toBeNull()
+		expect(screen.container.textContent).not.toContain("Continue with")
+	})
+})
+
 describe("Google One Tap", () => {
 	const offered: FakeHandlers = {
 		"signInOptions:get": () => ({
