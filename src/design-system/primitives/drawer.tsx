@@ -20,6 +20,7 @@ import {
 import { cn, type WithClassName } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
+import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
 import {
 	FLOATING_SURFACE,
@@ -92,30 +93,33 @@ export interface DrawerProps extends Omit<DrawerPrimitive.Root.Props, "swipeDire
 	align?: SheetFrame["align"]
 }
 
-function Drawer({ desktop = "dialog", anchor, align = "start", ...props }: DrawerProps) {
+function Drawer({ desktop = "dialog", anchor, align = "start", ...given }: DrawerProps) {
 	const shape: SheetShape = useDesktopFrame() ? desktop : "drawer"
-	const pressed = useOpener(props.open)
-	const controlled = props.open !== undefined
+	const props = { ...given, ...useOverlayOpen(given) }
+	const pressed = useOpener(given.open)
+	const controlled = given.open !== undefined
 	const frame = useMemo(
 		() => ({ shape, anchor: anchor ?? (controlled ? () => pressed.current : undefined), align }),
 		[shape, anchor, align, controlled, pressed],
 	)
 	return (
 		<SheetContext.Provider value={frame}>
-			{shape === "drawer" ? (
-				<DrawerPrimitive.Root data-slot="drawer" swipeDirection="down" {...props} />
-			) : shape === "dialog" ? (
-				<DialogPrimitive.Root data-slot="drawer" {...(props as DialogPrimitive.Root.Props)} />
-			) : (
-				// A picker opened by the caller's own button has no Base UI trigger to hand Tab back to,
-				// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
-				// closes it; focus returns to the control that was focused).
-				<PopoverPrimitive.Root
-					data-slot="drawer"
-					modal="trap-focus"
-					{...(props as PopoverPrimitive.Root.Props)}
-				/>
-			)}
+			<HoldContext value={null}>
+				{shape === "drawer" ? (
+					<DrawerPrimitive.Root data-slot="drawer" swipeDirection="down" {...props} />
+				) : shape === "dialog" ? (
+					<DialogPrimitive.Root data-slot="drawer" {...(props as DialogPrimitive.Root.Props)} />
+				) : (
+					// A picker opened by the caller's own button has no Base UI trigger to hand Tab back to,
+					// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
+					// closes it; focus returns to the control that was focused).
+					<PopoverPrimitive.Root
+						data-slot="drawer"
+						modal="trap-focus"
+						{...(props as PopoverPrimitive.Root.Props)}
+					/>
+				)}
+			</HoldContext>
 		</SheetContext.Provider>
 	)
 }
@@ -187,6 +191,8 @@ const SHEET_MOTION = [
 	// A released swipe finishes at the speed it was thrown.
 	"data-ending-style:duration-[calc(var(--dur-sheet-exit)*var(--drawer-swipe-strength,1))]",
 	"data-swiping:duration-0 data-swiping:select-none",
+	// A leaving sheet takes no taps: its verbs have already been answered.
+	"data-ending-style:pointer-events-none",
 	// Reduced motion: a fade in place; the finger still moves the sheet (direct manipulation).
 	"motion-reduce:data-starting-style:[transform:none] motion-reduce:data-starting-style:opacity-0",
 	"motion-reduce:data-ending-style:[transform:translateY(var(--drawer-swipe-movement-y,0px))]",
@@ -202,7 +208,7 @@ const DIALOG_SHEET = [
 	"transition-[opacity,scale] duration-(--dur-dialog) ease-out",
 	"data-starting-style:scale-(--pop-scale) data-starting-style:opacity-0",
 	"data-ending-style:opacity-0 data-ending-style:duration-(--dur-dialog-exit)",
-	"motion-reduce:data-starting-style:scale-100",
+	"data-ending-style:pointer-events-none motion-reduce:data-starting-style:scale-100",
 ].join(" ")
 
 const BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"

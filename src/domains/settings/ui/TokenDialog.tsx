@@ -115,7 +115,7 @@ function Created({ token, onDone }: { token: string; onDone(): void }) {
 				</Button>
 			</div>
 			<DialogFooter>
-				<Button variant="affirmative" onClick={onDone}>
+				<Button variant="ordinary" onClick={onDone}>
 					Done
 				</Button>
 			</DialogFooter>

@@ -33,8 +33,8 @@ function CardControl({
 }) {
 	if (status === "planned")
 		return (
-			<span className="flex items-center gap-xs text-subtitle-strong text-success-ink">
-				<Icon name="check" size="sm" />
+			<span className="flex items-center gap-xs text-subtitle-strong text-label-secondary">
+				<Icon name="check" size="sm" className="text-status-success" />
 				Planned
 			</span>
 		)

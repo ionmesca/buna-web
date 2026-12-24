@@ -42,7 +42,8 @@ export const Destructive: Story = {
 	play: async () => {
 		const body = within(document.body)
 		const dialog = await body.findByRole("alertdialog", { name: "Remove recipe?" })
-		await expect(dialog).toBeVisible()
+		// It fades in, so it is there a moment before it can be seen.
+		await waitFor(() => expect(dialog).toBeVisible())
 		// Enter must never delete: the ✕ takes first focus, not the destructive row.
 		await waitFor(() => expect(body.getByRole("button", { name: "Close" })).toHaveFocus())
 		await expect(body.getByRole("button", { name: "Cancel" })).toBeVisible()
@@ -71,7 +72,7 @@ export const OneButtonWithClose: Story = {
 		const body = within(document.body)
 		await body.findByRole("alertdialog", { name: "Delete account?" })
 		await expect(body.queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument()
-		await expect(body.getByRole("button", { name: "Close" })).toBeVisible()
+		await waitFor(() => expect(body.getByRole("button", { name: "Close" })).toBeVisible())
 	},
 }
 

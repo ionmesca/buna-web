@@ -48,7 +48,7 @@ function GlassCard({
 				<span className="text-row-title text-ink-on-solid">{title}</span>
 				<span className="text-subtitle text-ink-on-solid/72">{subtitle}</span>
 			</span>
-			<span className="grid size-6 place-items-center rounded-full bg-action-affirmative text-ink-on-solid">
+			<span className="grid size-6 place-items-center rounded-full bg-status-success text-ink-on-solid">
 				<Icon name="check" size="xs" />
 			</span>
 		</div>

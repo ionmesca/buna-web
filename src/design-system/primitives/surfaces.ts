@@ -36,6 +36,7 @@ export const DIALOG_POPUP = [
 	"data-ending-style:translate-y-(--rise-sm) data-ending-style:opacity-0 data-ending-style:duration-(--dur-dialog-exit)",
 	"desktop:data-starting-style:-translate-y-1/2 desktop:data-starting-style:scale-(--pop-scale)",
 	"desktop:data-ending-style:-translate-y-1/2 desktop:data-ending-style:scale-(--pop-scale)",
+	"data-ending-style:pointer-events-none",
 ].join(" ")
 
 /** Header row of a dialog or drawer: title block leading, the ✕ trailing. */

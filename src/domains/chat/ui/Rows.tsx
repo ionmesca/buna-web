@@ -109,7 +109,7 @@ export function Failed({
 	return (
 		<div className="flex flex-col items-start gap-xs">
 			<p className="flex items-start gap-sm text-subtitle text-label-secondary">
-				<Icon name="warning" size="md" className="mt-0.5 shrink-0 text-attention-ink" />
+				<Icon name="warning" size="md" className="mt-0.5 shrink-0" />
 				<span>{row.message}</span>
 			</p>
 			{row.retry ? (

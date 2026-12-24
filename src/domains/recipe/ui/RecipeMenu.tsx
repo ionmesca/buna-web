@@ -8,6 +8,7 @@ import { type ReactElement, useState } from "react"
 import { useRunner } from "@/actions"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -84,17 +85,21 @@ export function RecipeMenu(props: RecipeMenuProps) {
 		void run(item)
 	}
 
-	const confirm = asking ? (
-		<ConfirmDialog
-			open
-			onOpenChange={(open) => !open && setAsking(null)}
-			title={asking.copy.title}
-			description={asking.copy.message}
-			confirmLabel={asking.copy.confirmLabel}
-			tone={asking.copy.tone}
-			onConfirm={() => void run(asking.item)}
-		/>
-	) : null
+	const confirm = (
+		<HoldOpen value={asking}>
+			{({ item, copy }) => (
+				<ConfirmDialog
+					open
+					onOpenChange={(open) => !open && setAsking(null)}
+					title={copy.title}
+					description={copy.message}
+					confirmLabel={copy.confirmLabel}
+					tone={copy.tone}
+					onConfirm={() => void run(item)}
+				/>
+			)}
+		</HoldOpen>
+	)
 
 	if (sections.length === 0) return null
 	const Rows = desktop ? DesktopMenu : PhoneMenu

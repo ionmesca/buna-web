@@ -3,6 +3,7 @@
 // becomes its own import; a link the Library already has says so and offers the recipe; links the
 // backend refused stay in the field with why. The cards in the grid take it from there.
 import { useId, useState } from "react"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -53,13 +54,15 @@ export interface ImportSheetProps {
 
 export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheetProps) {
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
-			<DrawerContent>
-				{open ? (
-					<SwitchingForm mode={mode} sourceUrl={sourceUrl} onDone={() => onOpenChange(false)} />
-				) : null}
-			</DrawerContent>
-		</Drawer>
+		<HoldOpen value={open && { mode, sourceUrl }}>
+			{(form) => (
+				<Drawer open onOpenChange={onOpenChange}>
+					<DrawerContent>
+						<SwitchingForm {...form} onDone={() => onOpenChange(false)} />
+					</DrawerContent>
+				</Drawer>
+			)}
+		</HoldOpen>
 	)
 }
 

@@ -23,12 +23,8 @@ export function Handoff({ title, next, desktop, dock, onStart, onNotYet }: Hando
 			aria-label={`${title}, done`}
 			className="absolute inset-0 z-20 flex flex-col items-center overflow-y-auto bg-background px-xxl pt-[calc(env(safe-area-inset-top)+86px)] pb-10 text-center transition-[opacity,translate] duration-(--dur-celebrate) ease-snappy starting:translate-y-(--rise-lg) starting:opacity-0 motion-reduce:duration-(--dur-press) motion-reduce:starting:translate-y-0 desktop:pt-16"
 		>
-			<span
-				aria-hidden
-				className="grid size-16 place-items-center rounded-full bg-action-affirmative text-ink-on-solid"
-			>
-				<Icon name="check" className="size-8" />
-			</span>
+			{/* A light mark, not a second green disc: the one solid green here is Start next dish. */}
+			<Icon name="done" className="size-10 text-status-success" />
 			<h1 className="mt-xl max-w-[440px] text-title text-label-primary [overflow-wrap:anywhere]">
 				{title}, done
 			</h1>

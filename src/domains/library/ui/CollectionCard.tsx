@@ -3,10 +3,12 @@
 // cream tag instead, with the drawing of the dish its recipes name most often (commit b8cabf95);
 // an empty shelf keeps its quiet panes. Imports rides the same card with its own line and badge.
 // The dashed "New collection" card closes the rail.
+
 import type { CSSProperties } from "react"
 import type { DishKind } from "@/design-system/art/plates"
 import { PLATES } from "@/design-system/art/plates"
 import { cn } from "@/design-system/cn"
+import { CountBadge } from "@/design-system/components/CountBadge"
 import { Doodle, type DoodleName } from "@/design-system/components/Doodle"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeCountLine } from "../rules"
@@ -129,11 +131,7 @@ export function CollectionCard(props: CollectionCardProps) {
 		>
 			<span className="relative">
 				<ShelfCover coverUrls={coverUrls} count={count} tagKind={tagKind} />
-				{badgeCount > 0 ? (
-					<span className="absolute top-xs right-xs grid min-w-5 place-items-center rounded-capsule bg-status-error px-1.5 text-caption text-ink-on-solid tabular-nums">
-						{badgeCount}
-					</span>
-				) : null}
+				<CountBadge count={badgeCount} className="absolute top-xs right-xs" />
 			</span>
 			<span className="flex min-w-0 flex-col gap-px px-0.5 pb-0.5">
 				<span className="flex min-w-0 items-center gap-xs">

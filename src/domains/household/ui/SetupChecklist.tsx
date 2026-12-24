@@ -54,7 +54,7 @@ const SKIPPED = "Skipped. Invites are links you share yourself."
 
 function Mark({ done }: { done: boolean }) {
 	return done ? (
-		<Icon name="done" active size="md" label="Done" className="text-success-ink" />
+		<Icon name="done" active size="md" label="Done" className="text-status-success" />
 	) : (
 		<Icon name="circle" size="md" label="Not done" className="text-placeholder" />
 	)

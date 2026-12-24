@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react"
 import type { AckSink, ConfirmRequest, Runner, UpdatedRun } from "@/actions"
 import type { ScreenContextReader, ScreenContextStore } from "@/context"
+import { HoldOpen } from "@/design-system/presence"
 import { createAckSink, createToastHost, type ToastModule } from "./acks"
 import { deferred, useIdlePreload } from "./deferred"
 import { clearLoadTrouble, couldNotOpen, sayUpdated } from "./LoadTrouble"
@@ -94,18 +95,21 @@ function createConfirmHost(screen: ScreenContextReader) {
 			},
 			() => pending,
 		)
-		if (!current) return null
 		return (
-			<ConfirmDialog
-				when
-				onLoadError={couldNotOpen(() => current.answer(false))}
-				open
-				onOpenChange={(open) => {
-					if (!open) current.answer(false)
-				}}
-				{...current.copy}
-				onConfirm={() => current.answer(true)}
-			/>
+			<HoldOpen value={current}>
+				{(asked) => (
+					<ConfirmDialog
+						when
+						onLoadError={couldNotOpen(() => asked.answer(false))}
+						open
+						onOpenChange={(open) => {
+							if (!open) asked.answer(false)
+						}}
+						{...asked.copy}
+						onConfirm={() => asked.answer(true)}
+					/>
+				)}
+			</HoldOpen>
 		)
 	}
 	return { confirm, ConfirmHost }

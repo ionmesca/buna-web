@@ -7,6 +7,7 @@
 // Hosts key it by its address (slot, dish), so a swap still landing from another meal moves nothing.
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { ReadPage } from "@/domains/recipe"
 import { useToday } from "../data"
@@ -66,14 +67,16 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 				plan={plan}
 				onSwap={row?.alternatives.length ? () => setSwapping(true) : undefined}
 			/>
-			{swapping && row ? (
-				<SwapDrawer
-					row={row}
-					onClose={() => setSwapping(false)}
-					// A swap that lands after the person left moves nothing.
-					onSwapped={(id) => here.current && onRecipeChange?.(id)}
-				/>
-			) : null}
+			<HoldOpen value={swapping && row}>
+				{(row) => (
+					<SwapDrawer
+						row={row}
+						onClose={() => setSwapping(false)}
+						// A swap that lands after the person left moves nothing.
+						onSwapped={(id) => here.current && onRecipeChange?.(id)}
+					/>
+				)}
+			</HoldOpen>
 		</>
 	)
 }

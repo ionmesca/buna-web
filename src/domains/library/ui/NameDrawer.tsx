@@ -3,6 +3,7 @@
 // through the runner, whose acknowledgement carries Undo. The sheet closes when the write lands.
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
@@ -21,11 +22,15 @@ export interface NameDrawerProps {
 
 export function NameDrawer({ open, onOpenChange, ...rest }: NameDrawerProps) {
 	return (
-		<Drawer open={open} onOpenChange={onOpenChange}>
-			<DrawerContent>
-				{open ? <NameForm {...rest} onDone={() => onOpenChange(false)} /> : null}
-			</DrawerContent>
-		</Drawer>
+		<HoldOpen value={open && rest}>
+			{(form) => (
+				<Drawer open onOpenChange={onOpenChange}>
+					<DrawerContent>
+						<NameForm {...form} onDone={() => onOpenChange(false)} />
+					</DrawerContent>
+				</Drawer>
+			)}
+		</HoldOpen>
 	)
 }
 
@@ -38,6 +43,7 @@ function NameForm({
 	const id = useId()
 	const [name, setName] = useState(renaming?.name ?? "")
 	const [touched, setTouched] = useState(false)
+	const [landed, setLanded] = useState(false)
 	const create = useRunAction("create_collection")
 	const rename = useRunAction("rename_collection")
 	const problem = collectionNameProblem(name, collections, renaming?.id)
@@ -54,10 +60,12 @@ function NameForm({
 			: await create.run({ name: name.trim() })
 		if (!result.ok) return
 		const made = (result.data as { collectionId?: string } | undefined)?.collectionId
+		// The new name is now on the list, so the leaving sheet must not call it already used.
+		setLanded(true)
 		if (made) onCreated?.(made)
 		onDone()
 	}
-	const shown = touched && name.length > 0 ? problem : null
+	const shown = touched && !landed && name.length > 0 ? problem : null
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-lg">
 			<DrawerHeader>

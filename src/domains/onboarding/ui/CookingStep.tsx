@@ -34,7 +34,7 @@ function PersonRow({ person, picks, me }: { person: Person; picks: KeepOffPick[]
 					</span>
 				) : null}
 			</span>
-			<span className="grid size-6 shrink-0 place-items-center rounded-full bg-action-affirmative text-ink-on-solid">
+			<span className="grid size-6 shrink-0 place-items-center rounded-full bg-status-success text-ink-on-solid">
 				<Icon name="check" size="xs" />
 			</span>
 		</li>

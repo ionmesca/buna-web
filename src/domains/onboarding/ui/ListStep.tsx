@@ -26,12 +26,7 @@ export function ListStep({ invitee, onBack, onFinish, onInvite }: ListStepProps)
 	const items = list.status === "ready" ? list.data.filter((item) => !item.checked) : []
 	return (
 		<Frame
-			title={
-				<>
-					One list for the <span className="text-brand">house</span>
-				</>
-			}
-			titleText="One list for the house"
+			title="One list for the house"
 			step={{ at: 3, of: 3 }}
 			onBack={onBack}
 			primary={<PrimaryButton onClick={onFinish}>See my plan</PrimaryButton>}
