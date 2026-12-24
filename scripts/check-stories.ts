@@ -3,7 +3,8 @@
 //
 // Applies to every .tsx under src/design-system (primitives, components, icons, doodles, …)
 // except tokens/, styles/ and hooks/. The sibling story may be .stories.tsx or .stories.ts, and
-// must be runnable: Storybook's CSF reader finds at least one story in it.
+// must be runnable: Storybook's CSF reader finds at least one story in it. Shell and domain parts
+// are not each required to have one, but the story files they do have must be runnable too.
 // Light, dark, phone and desktop come from the Storybook globals in .storybook/preview.tsx
 // (P0.2), so each story runs in every mode without repeating them per file.
 import { loadCsf } from "storybook/internal/csf-tools"
@@ -28,7 +29,7 @@ export function findStoryViolations(files: SourceFile[]): Violation[] {
 			})
 	}
 	for (const file of files)
-		if (STORY.test(file.path) && file.path.startsWith("src/design-system/") && !isRunnable(file))
+		if (STORY.test(file.path) && !isRunnable(file))
 			violations.push({
 				file: file.path,
 				rule: "story-not-runnable",
@@ -53,7 +54,7 @@ function isRunnable({ path, text }: SourceFile): boolean {
 
 if (import.meta.main) {
 	const files = readSources(
-		listRepoFiles().filter((p) => p.startsWith("src/design-system/") && /\.tsx?$/.test(p)),
+		listRepoFiles().filter((p) => p.startsWith("src/") && (SHARED_UI.test(p) || STORY.test(p))),
 	)
 	process.exit(report("check-stories", findStoryViolations(files)))
 }

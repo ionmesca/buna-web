@@ -1,6 +1,7 @@
 import type { Decorator, Preview } from "@storybook/react-vite"
 import { iconsReady } from "../src/design-system/icons/Icon"
 import "../src/design-system/styles/app.css"
+import "../src/shell/shell.css"
 
 // Every story runs in each mode through globals, so a story file never repeats them
 // (scripts/check-stories.ts): theme (light, dark, or both side by side), type density

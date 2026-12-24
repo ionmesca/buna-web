@@ -11,7 +11,7 @@ You need [Bun](https://bun.sh) 1.3.14 or newer and Node 22.12 or newer.
 ```sh
 bun install
 VITE_FAKE_BACKEND=1 bun run dev      # the app on http://localhost:5173
-bun run storybook                    # shared components on http://localhost:6006
+bun run storybook                    # every screen and component on http://localhost:6006
 bunx playwright install chromium     # once, for the browser tests
 ```
 
@@ -34,7 +34,7 @@ request:
 | Command | What it checks |
 |---|---|
 | `bun run check` | lint, types, layering, budgets, copy, generated files, private data, unit tests |
-| `bun run check:ds` | every shared component's stories, with accessibility checks, and the browser tests |
+| `bun run check:ds` | every story as a test, with accessibility checks, and the browser tests |
 | `bun run check-dist` | the production build: what may ship, and the first-load size budget |
 
 `check` prints that private names were not checked. That is expected: only maintainers hold the key.

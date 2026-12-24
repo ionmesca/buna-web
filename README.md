@@ -13,11 +13,13 @@ You need [Bun](https://bun.sh) 1.3.14 or newer and Node 22.12 or newer.
 bun install
 VITE_FAKE_BACKEND=1 bun run dev   # http://localhost:5173, no backend needed: a fictional household
 bun run check        # lint, types, layering, budgets, copy, generated files, leak-scan, unit tests
-bun run storybook    # shared UI on http://localhost:6006
+bun run storybook    # every screen and its parts on http://localhost:6006
 ```
 
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
-change without an account. Running your own backend is not supported: it is not public.
+change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
+`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes
+back. The tab remembers it. Running your own backend is not supported: it is not public.
 
 ## Working on it
 
@@ -33,5 +35,6 @@ Report security problems privately, as `SECURITY.md` describes.
 The code is Apache-2.0, see `LICENSE`. Fonts, icons and component sources from other projects are
 listed in `THIRD_PARTY_LICENSES.md`.
 
-The artwork in `public/art` is not open source yet (`public/art/NOTICE.md`), and Apache-2.0 grants no
-right to the Buna name or its beet mark (section 6), so a fork needs its own.
+The artwork in `public/art` and the demo household's photos are not open source yet
+(`public/art/NOTICE.md`, `fixtures/household/demo/photos/NOTICE.md`), and Apache-2.0 grants no right to
+the Buna name or its beet mark (section 6), so a fork needs its own.

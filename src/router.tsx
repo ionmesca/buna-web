@@ -1,22 +1,27 @@
-import { createRouter } from "@tanstack/react-router"
+import { createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
 import { routeTree } from "./routeTree.gen"
 import { navTransitionTypes, supportsTypedViewTransitions } from "./shell/nav-motion"
 
-export const router = createRouter({
-	routeTree,
-	// Boot supplies the live auth seam through RouterProvider before the first match loads.
-	context: { auth: undefined },
-	defaultPendingComponent: sessionRouting.Splash,
-	// Splash owns the 150 ms grace. The router must draw it immediately and never prolong it.
-	defaultPendingMs: 0,
-	defaultPendingMinMs: 0,
-	defaultPreload: "intent",
-	scrollRestoration: true,
-	// Phone deep pages slide; everything else changes at once. Without type selectors TanStack would
-	// start an untyped transition on every navigation, so the guard turns them off entirely.
-	defaultViewTransition: supportsTypedViewTransitions() ? { types: navTransitionTypes } : false,
-})
+/** The app's router; stories pass a memory history (fixtures/household/demo-world.tsx). */
+export const createAppRouter = (history?: RouterHistory) =>
+	createRouter({
+		routeTree,
+		// Boot supplies the live auth seam through RouterProvider before the first match loads.
+		context: { auth: undefined },
+		defaultPendingComponent: sessionRouting.Splash,
+		// Splash owns the 150 ms grace. The router must draw it immediately and never prolong it.
+		defaultPendingMs: 0,
+		defaultPendingMinMs: 0,
+		defaultPreload: "intent",
+		scrollRestoration: true,
+		// Phone deep pages slide; everything else changes at once. Without type selectors TanStack would
+		// start an untyped transition on every navigation, so the guard turns them off entirely.
+		defaultViewTransition: supportsTypedViewTransitions() ? { types: navTransitionTypes } : false,
+		history,
+	})
+
+export const router = createAppRouter()
 
 /**
  * Starts loading the code of the screen at `pathname`. The root guard holds route chunks until the
