@@ -1,13 +1,12 @@
 // The no-backend demo (VITE_FAKE_BACKEND=1, dev and stories only): the fictional household signed in
-// as Ana (who claimed this self-hosted install), its Shopping list and Library, its chat (two
-// sittings, and a scripted model whose turns persist and undo like the backend's), and the real
-// clock. Never in a production build.
+// as Ana (who claimed this self-hosted install), months into using Buna (fixtures/household/demo), a
+// scripted chat model whose turns persist and undo like the backend's, and the real clock.
+// `?demo=` opens it in another state (SCENES), kept for the tab. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
-import { demoReply, scriptedTurns, seedChat } from "../../../fixtures/household/chat"
-import { seedLibrary } from "../../../fixtures/household/library"
-import { pickerRecipeFakes, seedPlan } from "../../../fixtures/household/plan"
+import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
+import { seedDemoHousehold } from "../../../fixtures/household/demo"
+import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
-import { seedShopping } from "../../../fixtures/household/shopping"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
@@ -20,23 +19,59 @@ import { createScriptedChat } from "./scriptedChat"
 const DEMO_PASSWORD = "demo-password"
 const HOUR = 3_600_000
 
-export function createDemoRuntime(): BackendRuntime {
+/** full: the household as it is. imports: with an import in every state. empty: nothing in it yet. errors: every room's reads fail.
+ *  slow: each answer takes four seconds. offline: the connection drops once the page is up. */
+const SCENES = ["full", "imports", "empty", "errors", "slow", "offline"] as const
+export type Scene = (typeof SCENES)[number]
+
+const isScene = (value: string | null): value is Scene => SCENES.some((scene) => scene === value)
+
+function sceneFromUrl(): Scene {
+	const asked = new URLSearchParams(window.location.search).get("demo")
+	if (isScene(asked)) sessionStorage.setItem("buna.demo", asked)
+	const kept = sessionStorage.getItem("buna.demo")
+	return isScene(kept) ? kept : "full"
+}
+
+/** What each room reads first; the household and the session still answer, so the shell stands. */
+const ROOM_READS = [
+	"mealSlots:listUpcomingCalendar",
+	"mealSlots:listCalendarHistory",
+	"shoppingLists:getActiveListByHousehold",
+	"pantryItems:listItems",
+	"recipes:list",
+	"recipes:getBySlug",
+	"collections:list",
+	"collections:members",
+	"importJobs:getVisibleJobs",
+	"activityFeed:getHouseholdActivity",
+	"agent/chat:listMessages",
+	"agent/sessions:listSessions",
+	"householdMembers:listHouseholdMembers",
+	"bearerAuth:listMyTokens",
+]
+
+/** The demo's world in one scene. Stories mount it with no latency (fixtures/household/demo-world). */
+export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 120) {
 	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
 	const fake = createFakeBackend({
-		latencyMs: 120,
+		latencyMs,
 		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
 	})
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
-	seedShopping(fake.db, household)
-	seedLibrary(fake.db, household)
-	// The Plan around the local day ("en-CA" formats a date as YYYY-MM-DD).
-	seedPlan(fake.db, household, new Date().toLocaleDateString("en-CA"))
 	// Anchored to the hour, so a reload reseeds the same times and the room's New chat cut (kept
 	// across reloads, docs/decisions/2026-10-04-s8-new-chat-cut.md) still covers the whole thread.
-	seedChat(fake.db, household, Math.floor(Date.now() / HOUR) * HOUR)
+	if (scene !== "empty")
+		seedDemoHousehold(fake.db, household, Math.floor(Date.now() / HOUR) * HOUR, {
+			everyImport: scene === "imports",
+		})
+	// A plain error, as a crash on the server arrives, so each room says it in its own words.
+	if (scene === "errors")
+		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))
+	if (scene === "offline") setTimeout(() => fake.setConnection("disconnected"), 3000)
 	const ana = HOUSEHOLD.members[0]
-	return {
+	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
 		auth: createFakeAuth({
@@ -50,4 +85,7 @@ export function createDemoRuntime(): BackendRuntime {
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],
 	}
+	return { fake, runtime }
 }
+
+export const createDemoRuntime = (): BackendRuntime => createDemo(sceneFromUrl()).runtime

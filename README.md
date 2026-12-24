@@ -11,11 +11,13 @@ front end.
 bun install
 VITE_FAKE_BACKEND=1 bun run dev   # http://localhost:5173, no backend needed: a fictional household
 bun run check        # lint, types, layering, budgets, copy, generated files, leak-scan, unit tests
-bun run storybook    # shared UI on http://localhost:6006
+bun run storybook    # every screen and its parts on http://localhost:6006
 ```
 
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
-change without an account. The real backend is not public; maintainers point the app at it with
+change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
+`empty` (a new household), `errors` (every read fails), `slow`, `offline`; `?demo=full` goes back. The
+tab remembers it. The real backend is not public; maintainers point the app at it with
 `VITE_CONVEX_URL` (see `.env.example`).
 
 ## Working on it
@@ -26,4 +28,5 @@ Start with `AGENTS.md` (how the code is shaped and the rules every change follow
 ## Licence
 
 Apache-2.0, see `LICENSE`. Fonts, icons and component sources from other projects are listed in
-`THIRD_PARTY_LICENSES.md`. The artwork in `public/art` is not open source yet (`public/art/NOTICE.md`).
+`THIRD_PARTY_LICENSES.md`. The artwork in `public/art` and the demo household's
+photos are not open source yet (`public/art/NOTICE.md`, `fixtures/household/demo/photos/NOTICE.md`).

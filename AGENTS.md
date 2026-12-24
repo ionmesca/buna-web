@@ -20,7 +20,7 @@ household data, deployment names or secrets here. What crosses is the generated 
   generated drift, leak-scan, unit tests
 - `bun run test <path>`: one unit test file while you work (watch mode)
 - `bun run test:browser`: `*.browser.test.tsx` in real Chromium
-- `bun run check:ds`: design-system stories as tests, with axe (after any shared UI change)
+- `bun run check:ds`: every story as a test, with axe, then the browser tests (after any UI change)
 - `bun run test:e2e`: Playwright journeys (desktop Chromium, iPhone WebKit) on the seeded LOCAL backend
   lane, fake model, under the shared e2e lock (one run at a time across worktrees). Needs a signed-in
   setup; `E2E_SIGNED_OUT=1` for runs that test signed-out pages only
@@ -30,7 +30,9 @@ household data, deployment names or secrets here. What crosses is the generated 
 - `bun run test:visual`: design-system visual baselines (under the lock)
 - `bun run check-dist`: production build, then what may ship (no fakes, no test hooks, lazy rooms)
 - `bun run gen`: regenerate every generated file from committed inputs
-- `bun run storybook`: shared UI on :6006
+- `bun run storybook`: shared UI, whole screens and each domain's parts on :6006
+- `VITE_FAKE_BACKEND=1 bun run dev`: the app on the demo household; `?demo=imports|empty|errors|slow|offline`
+  switches its scene for the tab
 
 ## Shape (layers point down; `.dependency-cruiser.cjs` enforces it)
 
@@ -70,7 +72,9 @@ household data, deployment names or secrets here. What crosses is the generated 
 4. Icons: `<Icon name="plan" active />`. Phosphor Regular, Fill when active. Never lucide.
 5. Shared UI: shadcn CLI first (`bunx --bun shadcn@latest add <name>`, Base UI flavour), then restyle
    with Buna tokens, then a story. Never the stock shadcn look, colours or icons.
-6. Every shared component has a story (light, dark, phone, desktop). Every animation respects reduced motion.
+6. Every shared component has a story (light, dark, phone, desktop). A shell or domain part you change gets
+   its state in `src/shell/*.stories.tsx` or `src/domains/<d>/ui/<d>.stories.tsx`, on the demo household
+   (`fixtures/household/demo-world.tsx`). Every animation respects reduced motion.
 7. State someone might link to lives in the URL (ADR 0006).
 8. Copy: sentence case, no em dashes, no exclamation marks, "…" not "...", no terminal period on display
    titles, no "Buna" label above agent replies.

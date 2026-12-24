@@ -1,0 +1,140 @@
+// A short way to write a recipe down, so the demo cookbook reads like one. An ingredient is a line
+// ("250 g Red lentils, rinsed"; a leading "~" marks an amount Buna estimated), a step names the
+// ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units
+// apart, the ingredient's aisle and picture, and each step pointing at its ingredients by index.
+import { larder } from "./larder"
+
+const UNITS: Record<string, { kind: string; system?: string }> = {
+	g: { kind: "mass", system: "metric" },
+	kg: { kind: "mass", system: "metric" },
+	ml: { kind: "volume", system: "metric" },
+	l: { kind: "volume", system: "metric" },
+	cup: { kind: "volume", system: "us" },
+	cups: { kind: "volume", system: "us" },
+	lb: { kind: "mass", system: "us" },
+	tbsp: { kind: "volume" },
+	tsp: { kind: "volume" },
+	tin: { kind: "count" },
+	tins: { kind: "count" },
+	bunch: { kind: "count" },
+	cloves: { kind: "count" },
+	slices: { kind: "count" },
+	sheets: { kind: "count" },
+	pinch: { kind: "count" },
+}
+
+/** What one US unit is in the backend's canonical metric amount. */
+const CANONICAL: Record<string, readonly [number, string]> = {
+	cup: [240, "ml"],
+	cups: [240, "ml"],
+	lb: [454, "g"],
+}
+
+const LINE = new RegExp(
+	`^(~)?(?:([\\d.]+) (?:(${Object.keys(UNITS).join("|")}) )?)?([^,]+)(?:, (.+))?$`,
+)
+
+export function ingredientRow(line: string) {
+	const [, about, amountText, unit, label = line, notes] = LINE.exec(line) ?? []
+	const amount = amountText === undefined ? undefined : Number(amountText)
+	const canonical = unit ? CANONICAL[unit] : undefined
+	const item = larder(label)
+	return {
+		raw: about ? line.slice(1) : line,
+		name: label.toLowerCase(),
+		displayName: label,
+		amount,
+		unit,
+		unitKind: amount === undefined ? undefined : unit ? UNITS[unit]?.kind : "count",
+		unitSystem: unit ? UNITS[unit]?.system : undefined,
+		...(canonical && amount !== undefined
+			? { amountCanonical: amount * canonical[0], unitCanonical: canonical[1] }
+			: {}),
+		notes,
+		category: item.aisle,
+		imageUrl: item.imageUrl,
+		...(about ? { amountEstimated: true } : {}),
+	}
+}
+
+export interface StepNote {
+	text: string
+	/** The ingredients this step uses, by label. */
+	uses?: readonly string[]
+	/** Timers as [label, minutes]. */
+	timers?: ReadonlyArray<readonly [string, number]>
+	equipment?: string[]
+	tip?: string
+}
+
+export interface RecipeNote {
+	serves?: number
+	/** Prep and cook minutes. */
+	times?: readonly [number, number]
+	skill?: "easy" | "medium" | "hard"
+	cuisine?: string
+	/** A picture in photos/dishes; a recipe without one wears its plate. */
+	photo?: string
+	/** kcal, protein, carbs and fat, per serving. */
+	nutrition?: readonly [number, number, number, number]
+	ingredients: readonly string[]
+	steps: ReadonlyArray<StepNote | string>
+	tips?: string[]
+	source?: { url?: string; label?: string; platform?: string; authorHandle?: string }
+	importReadiness?: "needs_review" | "cook_ready"
+	importNotice?:
+		| "steps_written"
+		| "method_missing"
+		| "amounts_estimated"
+		| "steps_and_amounts_written"
+}
+
+/** The stored fields of a written-down recipe; a step naming an ingredient it lacks throws. */
+export function recipeBody(title: string, note: RecipeNote) {
+	const ingredients = note.ingredients.map(ingredientRow)
+	const indexOf = (label: string) => {
+		const index = ingredients.findIndex((row) => row.displayName === label)
+		if (index < 0) throw new Error(`${title}: no ingredient called ${label}`)
+		return index
+	}
+	const steps = note.steps.map((step, at) => {
+		const { text, uses, timers, equipment, tip } = typeof step === "string" ? { text: step } : step
+		return {
+			text,
+			ingredientIndices: (uses ?? []).map(indexOf),
+			timers: (timers ?? []).map(([label, durationMinutes], i) => ({
+				id: `step-${at}-${i}`,
+				label,
+				durationMinutes,
+			})),
+			equipment,
+			tip,
+		}
+	})
+	const [prep, cook] = note.times ?? []
+	const [calories, proteinG, carbsG, fatG] = note.nutrition ?? []
+	const { url, label, platform, authorHandle } = note.source ?? {}
+	return {
+		ingredients,
+		steps,
+		tips: note.tips ?? [],
+		servings: note.serves,
+		...(prep !== undefined && cook !== undefined
+			? { times: { prep, cook, total: prep + cook } }
+			: {}),
+		...(note.skill ? { skillLevel: { level: note.skill } } : {}),
+		...(note.cuisine ? { cuisine: note.cuisine } : {}),
+		...(note.nutrition
+			? {
+					nutritionSummary: {
+						perServing: { calories, proteinG, carbsG, fatG },
+						confidence: "medium",
+						source: "computed",
+					},
+				}
+			: {}),
+		...(note.source ? { source: { url, label }, sourceMeta: { platform, authorHandle } } : {}),
+		importReadiness: note.importReadiness,
+		...(note.importNotice ? { importNotice: { kind: note.importNotice } } : {}),
+	}
+}

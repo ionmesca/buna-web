@@ -145,8 +145,10 @@ function applyChange(ctx: FakeContext, runId: string, action: Raw): Raw {
 		return action
 	}
 	if (/slot|plan|meal/i.test(String(action.kind))) {
+		const recipe = ctx.db.all("recipes").find((row) => row.title === action.recipeTitle)
 		const slotId = ctx.db.insert("mealSlots", {
 			title: action.recipeTitle,
+			recipeId: recipe?._id,
 			date: action.date,
 			mealType: action.mealType ?? "dinner",
 			status: "accepted",

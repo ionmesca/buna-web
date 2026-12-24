@@ -38,7 +38,7 @@ export function lentilCard(recommendationId: string, recipeId: string): Raw {
 }
 
 /** The lentil recipe and Buna's card for it (an `agentRecommendations` row, as the backend keeps). */
-function seedLentil(db: FakeDb, householdId: string, now: number) {
+export function seedLentil(db: FakeDb, householdId: string, now: number) {
 	const recipeId = db.insert("recipes", {
 		householdId,
 		title: "Lentil curry",
@@ -259,9 +259,16 @@ export function scriptedTurns(
 	return Object.assign(script, { persisted })
 }
 
+/** The Friday after the coming one: past the seeded dinners, so a demo plan never lands on one. */
+function nextWeeksFriday(from = new Date()): string {
+	const day = new Date(from)
+	day.setDate(day.getDate() + ((5 - day.getDay() + 7) % 7) + 7)
+	return day.toLocaleDateString("en-CA")
+}
+
 /**
  * The demo build's model (VITE_FAKE_BACKEND=1), keyed on the message like the local lane's fake
- * OpenAI: the list gets lemons, a plan gets Friday's lentil curry (with a heybuna.com link that
+ * OpenAI: the list gets lemons, a plan gets next Friday's lentil curry (with a heybuna.com link that
  * opens the in-app Read page), anything else is told nothing changed. A photo is evidence, never
  * permission: a turn with one only reads it and changes nothing.
  */
@@ -287,12 +294,12 @@ export function demoReply(message: string, withPhoto = false): ScriptedReply {
 	if (/plan|dinner|cook|recipe/.test(asked))
 		return {
 			reply:
-				"Friday is [lentil curry](https://heybuna.com/recipes/lentil-curry). It's quick and uses what's in the pantry.",
+				"Next Friday is [lentil curry](https://heybuna.com/recipes/lentil-curry). It's quick and uses what's in the pantry.",
 			changes: [
 				{
 					kind: "plan_slot",
 					operation: "add",
-					date: "2026-10-09",
+					date: nextWeeksFriday(),
 					mealType: "dinner",
 					recipeTitle: "Lentil curry",
 					status: "accepted",

@@ -50,3 +50,13 @@ test("a story file must hold at least one story Storybook can index, in either C
 		"story-not-runnable src/design-system/doodles/Doodle.stories.tsx",
 	])
 })
+
+test("a shell or domain story file must be runnable, though their parts need none", () => {
+	expect(
+		rules([
+			["src/shell/Sidebar.tsx"],
+			["src/shell/shell.stories.tsx", story],
+			["src/domains/plan/ui/plan.stories.tsx", "export default {}\n"],
+		]),
+	).toEqual(["story-not-runnable src/domains/plan/ui/plan.stories.tsx"])
+})
