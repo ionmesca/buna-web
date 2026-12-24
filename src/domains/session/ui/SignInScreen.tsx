@@ -1,7 +1,8 @@
 // Sign in (native SignInView's gate): the brand chip, "Buna", "Your kitchen, planned.", then the ways
 // in this Buna offers (signInOptions:get). Hosted: Google, Apple, then a code by email, with the
 // password form one quiet tap away for the accounts that have one. Self-hosted: email and password.
-// The way this browser used last says "Last used", and Google One Tap offers itself where it can. A
+// The way this browser used last says "Last used", and Google One Tap offers itself where it can,
+// signing a returning Google user straight back in unless they signed out here. A
 // signed-in person is sent on to `next` (sanitised: only a path on this app). Design notes:
 // docs/decisions/2026-11-23-s1-web-sign-in.md.
 import { type ReactNode, useCallback, useEffect, useState } from "react"
@@ -9,7 +10,7 @@ import { useRunAction } from "@/actions"
 import { AUTH_COPY, useSession } from "@/backend"
 import { Button } from "@/design-system/primitives/button"
 import { useInstance, useLinkedAuth } from "../data"
-import { readLastSignInMethod, rememberSignInMethod } from "../last-used"
+import { readLastSignInMethod, rememberSignInMethod, returningWithGoogle } from "../last-used"
 import { safeNext } from "../rules"
 import { type SignInOptions, useSignInOptions } from "../sign-in-options"
 import { AuthPage } from "./AuthPage"
@@ -47,7 +48,8 @@ function useOneTap(options: SignInOptions | null, enabled: boolean) {
 		},
 		[run],
 	)
-	useGoogleOneTap({ clientId: options?.googleOneTapClientId, enabled, onCredential })
+	const [autoSelect] = useState(returningWithGoogle)
+	useGoogleOneTap({ clientId: options?.googleOneTapClientId, enabled, autoSelect, onCredential })
 	return { pending, alert }
 }
 

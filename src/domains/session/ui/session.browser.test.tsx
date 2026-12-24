@@ -145,7 +145,7 @@ async function show(
 		</div>,
 		container ? { container } : undefined,
 	)
-	return { screen, go, auth, went: first.promise }
+	return { screen, go, auth, runner, went: first.promise }
 }
 
 async function expectNoAxeViolations(element: HTMLElement) {
@@ -426,6 +426,66 @@ describe("hosted email code sign-in", () => {
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
 		expect(await went).toBe("/")
+	})
+})
+
+describe("Google One Tap", () => {
+	const offered: FakeHandlers = {
+		"signInOptions:get": () => ({
+			google: true,
+			apple: true,
+			emailCode: true,
+			googleOneTapClientId: "fixture-client",
+		}),
+	}
+	const hosted = () => world((db) => db.insert("instance", { edition: "cloud" }), offered)
+
+	/** Google's script, already on the page: what the screen last asked One Tap to do. */
+	function googleOnPage() {
+		let asked: Record<string, unknown> | undefined
+		window.google = {
+			accounts: {
+				id: {
+					initialize: (options) => {
+						asked = options
+					},
+					prompt() {},
+					cancel() {},
+				},
+			},
+		}
+		return () => asked
+	}
+
+	test("signs a returning Google user straight back in, but not after they signed out here", async () => {
+		const asked = googleOnPage()
+		window.localStorage.setItem("buna.lastSignInMethod", "google")
+		try {
+			const first = await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(true)
+			expect(asked()).toMatchObject({ client_id: "fixture-client", use_fedcm_for_prompt: true })
+			expect(await first.runner.run("sign_out", {}, { source: "pointer" })).toMatchObject({
+				ok: true,
+			})
+			await first.screen.unmount()
+			await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(false)
+		} finally {
+			delete window.google
+			window.localStorage.clear()
+		}
+	})
+
+	test("asks first when the way in last time was not Google", async () => {
+		const asked = googleOnPage()
+		window.localStorage.setItem("buna.lastSignInMethod", "apple")
+		try {
+			await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(false)
+		} finally {
+			delete window.google
+			window.localStorage.clear()
+		}
 	})
 })
 
