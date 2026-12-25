@@ -6,6 +6,7 @@ export const SECTION_ICON: Record<SettingsSection, IconName> = {
 	keyboard: "keyboard",
 	account: "account",
 	household: "household",
+	plan: "billing",
 	preferences: "preferences",
 	"connected-apps": "apps",
 	setup: "listNumbers",

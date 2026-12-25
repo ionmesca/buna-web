@@ -361,7 +361,7 @@ describe("reconnect, usage and ending", () => {
 			{ seconds: 5, confirmed: true, final: false },
 			{ seconds: 16, confirmed: true, final: false },
 		])
-		expect(h.state().connection).toEqual({ state: "error", reason: "rateLimited" })
+		expect(h.state().connection).toEqual({ state: "error", reason: "outOfMinutes" })
 	})
 
 	test("stop closes gracefully and bills the confirmed seconds", async () => {

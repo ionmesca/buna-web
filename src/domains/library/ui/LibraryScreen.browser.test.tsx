@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type AuthPort, api, type Id } from "@/backend"
+import { fakeDomainError } from "@/backend/fake"
 import { presumeFirst } from "@/backend/fake/fakeAuth"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
@@ -233,6 +234,32 @@ describe("Library", () => {
 			})
 			.toBe(1)
 		expect(drawn()).toBe(73)
+	})
+
+	test("the first screenful is drawn first, over places no shorter than the cards to come", async () => {
+		// Every change to the grid: how many recipes it had, and how tall its last place was.
+		const seen: Array<{ cards: number; last: number }> = []
+		const places = () => [...document.querySelectorAll("li:has(a[href*='/recipes/'])")]
+		const look = () => {
+			const cards = places()
+			const last = cards[0]?.parentElement?.lastElementChild?.clientHeight ?? 0
+			if (cards.length > 0 && seen.at(-1)?.cards !== cards.length)
+				seen.push({ cards: cards.length, last })
+		}
+		const watch = new MutationObserver(look)
+		watch.observe(document.body, { childList: true, subtree: true })
+		const { app, screen } = await open({ extra: 60 })
+		await expect.poll(() => seen.at(-1)?.cards).toBe(48)
+		watch.disconnect()
+		expect(seen[0]?.cards).toBe(12)
+		const long = "Slow roasted shoulder of lamb with preserved lemons and olives"
+		const miso = app.library?.recipes["Miso salmon"] as Id<"recipes">
+		await app.fake.client.mutation(api.recipes.update, { id: miso, title: long })
+		await expect
+			.element(screen.getByRole("link", { name: new RegExp(`^${long}`) }))
+			.toBeInTheDocument()
+		const tallest = Math.max(...places().map((card) => card.clientHeight))
+		expect(seen[0]?.last).toBeGreaterThanOrEqual(tallest)
 	})
 
 	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {
@@ -496,6 +523,19 @@ describe("Library", () => {
 			.toBeVisible()
 		await screen.getByRole("button", { name: "Paste many at once" }).click()
 		await expect.element(screen.getByLabelText("Links", { exact: true })).toBeVisible()
+	})
+
+	test("a month's imports used up: the backend's sentence, and the way to Plan", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const said =
+			"You've used all 10 Buna Cloud Free imports this month. Buna Cloud Plus includes 100 a month."
+		app.fake.failNext("importJobs:createJob", fakeDomainError("quota_exceeded", said))
+		await userEvent.type(screen.getByLabelText("Link", { exact: true }), "https://example.com/pho")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect.element(screen.getByText(said)).toBeVisible()
+		await expect
+			.element(screen.getByRole("link", { name: "Open Settings" }))
+			.toHaveAttribute("href", "/settings/plan?limit=imports")
 	})
 
 	test("photos or a PDF go up first, then become one import that names them", async () => {

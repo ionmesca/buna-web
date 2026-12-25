@@ -104,6 +104,8 @@ for (const size of [PHONE, DESKTOP])
 		await expect.poll(link).toBeTruthy()
 		link()?.click()
 		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
+		await slid()
 		await page
 			.getByRole("link", { name: /^(Back to )?Library$/ })
 			.last()

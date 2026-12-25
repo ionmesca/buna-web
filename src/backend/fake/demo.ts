@@ -3,6 +3,13 @@
 // scripted chat model whose turns persist and undo like the backend's, and the real clock.
 // `?demo=` opens it in another state (SCENES), kept for the tab. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
+import {
+	type Allowance,
+	landPack,
+	landPlus,
+	seedBillingStatus,
+	spendAllowance,
+} from "../../../fixtures/household/billing"
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
@@ -11,6 +18,7 @@ import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
+import { createFakeBillingLinks } from "./billing"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
 import { fakeHandlers } from "./handlers"
@@ -19,11 +27,24 @@ import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
+/** How long the demo's payment takes to reach the backend. */
+const LANDS_AFTER_MS = 3000
 
 /** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
- *  connection drops once the page is up. many: about 150 recipes, for judging speed. */
-const SCENES = ["full", "imports", "empty", "errors", "slow", "offline", "many"] as const
+ *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
+ *  household on Buna's hosted plans. */
+const SCENES = [
+	"full",
+	"imports",
+	"empty",
+	"errors",
+	"slow",
+	"offline",
+	"many",
+	"free",
+	"plus",
+] as const
 export type Scene = (typeof SCENES)[number]
 
 const isScene = (value: string | null): value is Scene => SCENES.some((scene) => scene === value)
@@ -64,7 +85,11 @@ const ROOM_READS = [
 ]
 
 /** The demo's world in one scene. Stories mount it with no latency (fixtures/household/demo-world). */
-export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 120) {
+export function createDemo(
+	scene: Scene,
+	latencyMs = scene === "slow" ? 4000 : 120,
+	usedUp?: Allowance,
+) {
 	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
 	const fake = createFakeBackend({
 		latencyMs,
@@ -81,6 +106,10 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))
 	if (scene === "offline") setTimeout(() => fake.setConnection("disconnected"), 3000)
+	if (scene === "free" || scene === "plus") {
+		seedBillingStatus(fake.db, household, scene, Date.now())
+		if (usedUp) spendAllowance(fake.db, usedUp)
+	}
 	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
 		mode: "fake",
@@ -92,6 +121,7 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
 			photos: createFakePhotos(fake.db),
 		}),
+		billing: createFakeBillingLinks({ origin: window.location.origin }),
 		importFiles: createFakeImportFiles(fake.db),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
@@ -103,5 +133,24 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
-	return createDemo(scene).runtime
+	// `?demo=plus&limit=voice`: the Plan page as a person sent there by a used-up month sees it.
+	const asked = new URLSearchParams(window.location.search)
+	const limit = asked.get("limit")
+	const usedUp =
+		limit === "messages" || limit === "voice" || limit === "imports" ? limit : undefined
+	const { fake, runtime } = createDemo(scene, undefined, usedUp)
+	// Back from checkout: the provider tells the backend a moment after the person is here.
+	const checkout = asked.get("checkout")
+	if (checkout === "pack_success")
+		setTimeout(() => {
+			landPack(fake.db)
+			fake.refresh()
+		}, LANDS_AFTER_MS)
+	if (scene === "free" && checkout === "success")
+		setTimeout(() => {
+			landPlus(fake.db)
+			fake.refresh()
+			sessionStorage.setItem("buna.demo", "plus")
+		}, LANDS_AFTER_MS)
+	return runtime
 }

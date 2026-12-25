@@ -2,7 +2,6 @@
 // are written out, never recomputed.
 import { describe, expect, test } from "vitest"
 import {
-	billingVisible,
 	canLeaveHousehold,
 	emailCard,
 	inviteExpiryLabel,
@@ -77,28 +76,6 @@ describe("memberMenu", () => {
 	test("nobody manages themselves, and members manage nobody", () => {
 		expect(memberMenu(chris, { meId: "u_chris", iAmOwner: true })).toEqual([])
 		expect(memberMenu(mia, { meId: "u_chris", iAmOwner: false })).toEqual([])
-	})
-})
-
-describe("billingVisible (native billing blindness)", () => {
-	const live = {
-		billingEnabled: true,
-		plan: "cloud_plus",
-		usage: { agentCalls: 12, voiceMinutes: 3, imports: 1, activeRecipes: 40 },
-		limits: { agentCallsPerPeriod: 200, voiceMinutesPerPeriod: 60, importsPerPeriod: 50 },
-	}
-	test("shows only when billing is on with a known plan and full usage and limits", () => {
-		expect(billingVisible(live)).toBe(true)
-	})
-	test.each([
-		["self-hosted", { ...live, plan: "self_host" }],
-		["billing off", { ...live, billingEnabled: false }],
-		["an unknown plan", { ...live, plan: "enterprise" }],
-		["no usage", { ...live, usage: undefined }],
-		["a missing limit", { ...live, limits: { agentCallsPerPeriod: 200 } }],
-		["nothing", null],
-	])("stays hidden for %s", (_, status) => {
-		expect(billingVisible(status)).toBe(false)
 	})
 })
 
