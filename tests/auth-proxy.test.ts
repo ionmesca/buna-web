@@ -27,8 +27,9 @@ describe("which Convex site the app's /api/auth reaches", () => {
 })
 
 describe("the way in on Vercel", () => {
+	// `(.*)`, not `:path*`: Vercel adds a named part to the query, so the Convex site would see it too.
 	it("sends every path under /api/auth to the one function, before the app's own fallback", () => {
-		expect(vercel.rewrites[0]).toEqual({ source: "/api/auth/:path*", destination: "/api/auth" })
+		expect(vercel.rewrites[0]).toEqual({ source: "/api/auth/(.*)", destination: "/api/auth" })
 	})
 })
 
