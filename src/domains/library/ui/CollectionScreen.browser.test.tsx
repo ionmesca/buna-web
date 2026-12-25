@@ -148,7 +148,7 @@ describe("collection page", () => {
 			</app.Providers>,
 		)
 		await screen.getByRole("button", { name: "Collection actions" }).click()
-		await screen.getByRole("menuitem", { name: "Rename" }).click()
+		await screen.getByRole("dialog").getByRole("button", { name: "Rename" }).click()
 		await userEvent.fill(screen.getByLabelText("Name"), "Fast dinners")
 		await screen.getByRole("button", { name: "Rename" }).click()
 		await expect.element(screen.getByRole("heading", { name: "Fast dinners" })).toBeVisible()
@@ -158,16 +158,13 @@ describe("collection page", () => {
 			.first()
 			.click()
 		await expect
-			.element(
-				screen
-					.getByRole("dialog", { name: "Recipe actions" })
-					.getByRole("button", { name: "Remove from Fast dinners" }),
-			)
+			.element(screen.getByRole("dialog").getByRole("button", { name: "Remove from Fast dinners" }))
 			.toBeVisible()
 		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 
 		await screen.getByRole("button", { name: "Collection actions" }).click()
-		await screen.getByRole("menuitem", { name: "Delete" }).click()
+		await screen.getByRole("dialog").getByRole("button", { name: "Delete" }).click()
 		await expect.element(screen.getByText("Delete Fast dinners?")).toBeVisible()
 		await screen.getByRole("button", { name: "Delete collection" }).click()
 		await expect.element(screen.getByText("Deleted Fast dinners")).toBeVisible()
@@ -193,7 +190,7 @@ describe("collection page", () => {
 			.not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Recipe actions, Old-school lasagne" }).click()
 		await screen
-			.getByRole("dialog", { name: "Recipe actions" })
+			.getByRole("dialog", { name: "Recipe actions, Old-school lasagne" })
 			.getByRole("button", { name: "Delete forever" })
 			.click()
 		expect(app.confirms).toEqual(["destroy_recipe"])

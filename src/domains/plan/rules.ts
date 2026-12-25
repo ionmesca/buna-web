@@ -143,10 +143,16 @@ const ALL_FILTERS: readonly FilterId[] = [
 	...STATUSES.map((s) => `status:${s}` as const),
 ]
 
-export function filterOptions(rows: PlanMeal[]): { slot: MealType[]; status: MealStatus[] } {
+/** The values in view, and any in `offered` (chosen already) though nothing in view has them. */
+export function filterOptions(
+	rows: PlanMeal[],
+	offered: readonly FilterId[] = [],
+): { slot: MealType[]; status: MealStatus[] } {
 	return {
-		slot: SLOTS.filter((s) => rows.some((r) => r.mealType === s)),
-		status: STATUSES.filter((s) => rows.some((r) => r.status === s)),
+		slot: SLOTS.filter((s) => offered.includes(`slot:${s}`) || rows.some((r) => r.mealType === s)),
+		status: STATUSES.filter(
+			(s) => offered.includes(`status:${s}`) || rows.some((r) => r.status === s),
+		),
 	}
 }
 

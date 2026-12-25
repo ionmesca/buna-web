@@ -172,6 +172,11 @@ test("filters: options come from what is in view; OR within a group, AND across 
 		slot: ["breakfast", "lunch", "dinner"],
 		status: ["suggested", "planned", "cooked"],
 	})
+	// Chosen, though nothing in view has them: still there to untick, in their own places.
+	expect(filterOptions(rows, ["slot:snack", "status:skipped", "slot:lunch"])).toEqual({
+		slot: ["breakfast", "lunch", "dinner", "snack"],
+		status: ["suggested", "planned", "cooked", "skipped"],
+	})
 	const keys = (ids: string[]) => applyFilters(rows, parseFilters(ids.join(","))).map((r) => r.key)
 	expect(keys([])).toEqual(["a", "b", "c", "d"])
 	expect(keys(["slot:dinner"])).toEqual(["a", "c"])

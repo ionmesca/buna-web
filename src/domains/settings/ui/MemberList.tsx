@@ -2,16 +2,9 @@
 // and for an owner a ⋯ on everyone else with Make owner and Remove from household (each asks first,
 // through the action's dialog).
 import { useRunAction } from "@/actions"
+import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import type { MemberRow } from "../data"
 import { memberMenu } from "../rules"
 import { Group, Monogram, RolePill, Row } from "./parts"
@@ -28,37 +21,30 @@ function MemberMenu({
 }) {
 	const makeOwner = useRunAction("transfer_ownership")
 	const remove = useRunAction("remove_member")
+	const rows: MenuRow[] = []
+	if (items.includes("make_owner"))
+		rows.push({
+			label: "Make owner",
+			icon: "owner",
+			onSelect: () => void makeOwner.run({ householdId, userId: member.userId }),
+		})
+	rows.push({
+		label: "Remove from household",
+		icon: "removeCircle",
+		destructive: true,
+		onSelect: () => void remove.run({ householdId, userId: member.userId }),
+	})
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={<Button variant="quiet" size="icon" aria-label={`${member.displayName} options`} />}
-			>
-				<Icon name="more" size="md" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuGroup>
-					{items.includes("make_owner") ? (
-						<DropdownMenuItem
-							onClick={() => void makeOwner.run({ householdId, userId: member.userId })}
-						>
-							Make owner
-							<DropdownMenuIcon>
-								<Icon name="owner" />
-							</DropdownMenuIcon>
-						</DropdownMenuItem>
-					) : null}
-					<DropdownMenuItem
-						variant="destructive"
-						onClick={() => void remove.run({ householdId, userId: member.userId })}
-					>
-						Remove from household
-						<DropdownMenuIcon>
-							<Icon name="removeCircle" />
-						</DropdownMenuIcon>
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<AdaptiveMenu
+			label={member.displayName}
+			align="end"
+			sections={[{ rows }]}
+			trigger={
+				<Button variant="quiet" size="icon" aria-label={`${member.displayName} options`}>
+					<Icon name="more" size="md" />
+				</Button>
+			}
+		/>
 	)
 }
 

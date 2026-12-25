@@ -143,7 +143,12 @@ function Filters({ rows }: { rows: PlanMeal[] }) {
 }
 export const FiltersOpen: Story = {
 	render: inPlan((rows) => <Filters rows={rows} />),
-	play: async () => userEvent.click(await screen.findByRole("button", { name: /filter/i })),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: /filter/i }))
+		// Checked once it has arrived, not while it fades in.
+		const filters = await screen.findByRole("dialog", { name: "Filters" })
+		await waitFor(() => expect(filters.getAnimations({ subtree: true })).toHaveLength(0))
+	},
 }
 
 function When({ lead, today }: { lead: "For" | "To"; today: string }) {

@@ -6,30 +6,10 @@
 // Plan and takes effect at once, its Undo on the toast.
 import { type ReactElement, useState } from "react"
 import { useRunner } from "@/actions"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import type { IconName } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
-import { Button } from "@/design-system/primitives/button"
-import {
-	Drawer,
-	DrawerClose,
-	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerSection,
-	DrawerTitle,
-	DrawerTrigger,
-} from "@/design-system/primitives/drawer"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import {
 	ARCHIVE_CONFIRM as ARCHIVE,
 	MENU_SECTIONS,
@@ -42,15 +22,13 @@ type Opens = NonNullable<RecipeMenuItem["opens"]>
 
 export interface RecipeMenuProps {
 	context: RecipeMenuContext
-	desktop: boolean
 	trigger: ReactElement
 	/** What this host can open; rows for anything else are left out. */
 	onOpen?: Partial<Record<Opens, () => void>>
 	/** The page is gone after this write (archived, removed from the plan): go back. */
 	onLeave?: () => void
-	/** The recipe's name, for the phone sheet's head when it opens over a card or row (which it
-	 *  covers); a Read page shows its own title and leaves it out. */
-	title?: string
+	/** The recipe's name, the phone sheet's title. */
+	title: string
 }
 
 type Asking = { item: RecipeMenuItem; copy: typeof ARCHIVE }
@@ -69,7 +47,7 @@ function useMenuRows({ context, onOpen }: Pick<RecipeMenuProps, "context" | "onO
 }
 
 export function RecipeMenu(props: RecipeMenuProps) {
-	const { desktop, trigger, onOpen, onLeave } = props
+	const { trigger, title, onOpen, onLeave } = props
 	const { runner, sections, labelled } = useMenuRows(props)
 	const [asking, setAsking] = useState<Asking | null>(null)
 
@@ -101,107 +79,27 @@ export function RecipeMenu(props: RecipeMenuProps) {
 	)
 
 	if (sections.length === 0) return null
-	const Rows = desktop ? DesktopMenu : PhoneMenu
 	return (
 		<>
-			<Rows
+			<AdaptiveMenu
+				label="Recipe actions"
+				title={title}
 				trigger={trigger}
-				sections={sections}
-				labelled={labelled}
-				choose={choose}
-				title={props.title}
+				align="end"
+				sections={sections.map(({ section, rows }) => ({
+					label: labelled ? MENU_SECTIONS[section] : undefined,
+					rows: rows.map((item) => ({
+						key: item.key,
+						label: item.label,
+						icon: item.icon as IconName,
+						destructive: item.destructive,
+						// "In Want to Try" is on; "Add to Want to Try" is an act like the others.
+						selected: item.selected || undefined,
+						onSelect: () => choose(item),
+					})),
+				}))}
 			/>
 			{confirm}
 		</>
-	)
-}
-
-type Group = { section: "meal" | "recipe"; rows: RecipeMenuItem[] }
-interface RowsProps {
-	trigger: ReactElement
-	sections: Group[]
-	labelled: boolean
-	choose(item: RecipeMenuItem): void
-	title?: string
-}
-
-function DesktopMenu({ trigger, sections, labelled, choose }: RowsProps) {
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger render={trigger} />
-			<DropdownMenuContent align="end" className="w-64">
-				{sections.map((group, index) => (
-					<DropdownMenuGroup key={group.section}>
-						{index > 0 ? <DropdownMenuSeparator /> : null}
-						{labelled ? (
-							<DropdownMenuLabel>{MENU_SECTIONS[group.section]}</DropdownMenuLabel>
-						) : null}
-						{group.rows.map((item) => (
-							<DropdownMenuItem
-								key={item.key}
-								variant={item.destructive ? "destructive" : "default"}
-								onClick={() => choose(item)}
-							>
-								{item.label}
-								<DropdownMenuIcon>
-									<Icon name={item.icon as IconName} active={item.selected} />
-								</DropdownMenuIcon>
-							</DropdownMenuItem>
-						))}
-					</DropdownMenuGroup>
-				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
-	)
-}
-
-function PhoneMenu({ trigger, sections, labelled, choose, title }: RowsProps) {
-	return (
-		<Drawer>
-			<DrawerTrigger render={trigger} />
-			<DrawerContent>
-				<DrawerHeader>
-					<DrawerTitle className="sr-only">Recipe actions</DrawerTitle>
-					{title ? (
-						<DrawerDescription className="truncate text-subtitle-strong text-label-primary">
-							{title}
-						</DrawerDescription>
-					) : null}
-				</DrawerHeader>
-				{sections.map((group) => (
-					<section
-						key={group.section}
-						aria-label={MENU_SECTIONS[group.section]}
-						className="flex flex-col gap-sm"
-					>
-						{labelled ? (
-							<h3 className="px-lg text-subtitle-strong text-label-secondary">
-								{MENU_SECTIONS[group.section]}
-							</h3>
-						) : null}
-						<DrawerSection>
-							{group.rows.map((item) => (
-								<DrawerClose
-									key={item.key}
-									render={
-										<Button
-											variant="row"
-											className={item.destructive ? "text-error-ink" : undefined}
-											aria-pressed={item.selected}
-											onClick={() => choose(item)}
-										/>
-									}
-								>
-									{item.label}
-									<span className={item.destructive ? undefined : "text-label-secondary"}>
-										<Icon name={item.icon as IconName} active={item.selected} size="lg" />
-									</span>
-								</DrawerClose>
-							))}
-						</DrawerSection>
-					</section>
-				))}
-			</DrawerContent>
-		</Drawer>
 	)
 }

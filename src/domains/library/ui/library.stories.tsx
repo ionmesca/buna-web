@@ -18,10 +18,9 @@ import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
 import { EmptyLibrary } from "./EmptyLibrary"
-import { FilterDrawer } from "./FilterDrawer"
 import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
-import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
+import { ImportMenu, ImportRowItem } from "./ImportRowItem"
 import { type ImportMode, ImportSheet } from "./ImportSheet"
 import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
 import { NameDrawer } from "./NameDrawer"
@@ -106,13 +105,13 @@ export const ImportRows: Story = {
 		</ul>
 	)),
 }
-const importDrawer = (is: (row: ReturnType<typeof importRow>) => boolean): Story => ({
+const importMenu = (is: (row: ReturnType<typeof importRow>) => boolean): Story => ({
 	globals: PHONE,
 	render: withImports((jobs) => {
 		const job = jobs.find((each) => is(importRow(each, Date.now())))
 		if (!job) return null
 		return (
-			<ImportDrawer
+			<ImportMenu
 				job={job}
 				row={importRow(job, Date.now())}
 				onClose={nothing}
@@ -122,9 +121,9 @@ const importDrawer = (is: (row: ReturnType<typeof importRow>) => boolean): Story
 	}),
 	play: dialogOpens,
 })
-export const ImportWorking = importDrawer((row) => row.canStop)
-export const ImportFailed = importDrawer((row) => row.canRetry)
-export const ImportNeedsCaption = importDrawer((row) => row.kind === "needs_caption")
+export const ImportWorking = importMenu((row) => row.canStop)
+export const ImportFailed = importMenu((row) => row.canRetry)
+export const ImportNeedsCaption = importMenu((row) => row.kind === "needs_caption")
 
 export const Collections: Story = {
 	render: withRecipes((recipes) => {
@@ -167,7 +166,8 @@ export const CollectionMenu: Story = {
 	play: async () => userEvent.click(await screen.findByRole("button", { name: /actions/ })),
 }
 
-function Toolbar({ start }: { start: LibraryFilter }) {
+const FACETS = { tags: ["batch cooking", "quick", "vegetarian"], cuisines: ["Greek", "Italian"] }
+function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: typeof FACETS }) {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState(start)
 	const [view, setView] = useState<LibraryView>("grid")
@@ -177,7 +177,7 @@ function Toolbar({ start }: { start: LibraryFilter }) {
 			onQuery={setQuery}
 			filter={filter}
 			onFilter={setFilter}
-			onOpenFilters={nothing}
+			facets={facets}
 			view={view}
 			onView={setView}
 		/>
@@ -198,23 +198,21 @@ const toolbars = () => (
 export const Toolbars: Story = { globals: PHONE, render: toolbars }
 export const ToolbarsOnDesktop: Story = { globals: DESKTOP, render: toolbars }
 
-function Filters({ recipes }: { recipes: LibraryRecipe[] }) {
-	const [filter, setFilter] = useState(NO_FILTER)
-	return (
-		<FilterDrawer
-			open
-			onOpenChange={nothing}
+const filters = (globals: Story["globals"]): Story => ({
+	globals,
+	render: withRecipes((recipes) => (
+		<Toolbar
+			start={{ tags: ["quick"], maxMinutes: [], cuisines: [] }}
 			facets={filterFacets(recipes)}
-			filter={filter}
-			onChange={setFilter}
 		/>
-	)
-}
-export const FilterSheet: Story = {
-	globals: PHONE,
-	render: withRecipes((recipes) => <Filters recipes={recipes} />),
-	play: dialogOpens,
-}
+	)),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }))
+		await dialogOpens()
+	},
+})
+export const FilterSheet = filters(PHONE)
+export const FilterPopover = filters(DESKTOP)
 
 const importSheet = (mode: ImportMode): Story => ({
 	render: () => (

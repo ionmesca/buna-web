@@ -3,7 +3,6 @@
 // (asked first); Restore and Delete forever on the Archived shelf. A bottom drawer on the phone, an
 // anchored menu on the desktop. "Add to collection" opens the Library's picker; rows the Library
 // cannot open (Edit, Share) are left out by the menu itself; Add to plan opens Plan's sheet.
-import { useSyncExternalStore } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { RecipeMenu as OneRecipeMenu } from "@/domains/recipe"
@@ -18,7 +17,6 @@ export interface RecipeMenuProps {
 	collection?: { id: string; name: string }
 	/** "photo": a dark scrim circle over the card's photo; "row": a quiet glyph in a list row. */
 	on?: "photo" | "row"
-	desktop: boolean
 	onPickCollections(recipeId: string): void
 }
 
@@ -30,29 +28,10 @@ const TRIGGER = {
 	row: "press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-8",
 }
 
-// The Read page's frame breakpoint (ADR 0014): the menu is anchored from 700 px, a drawer below.
-const DESKTOP = "(min-width: 700px)"
-
-function subscribe(onChange: () => void) {
-	const query = window.matchMedia(DESKTOP)
-	query.addEventListener("change", onChange)
-	return () => query.removeEventListener("change", onChange)
-}
-
-/** Whether a grid's menus open anchored (desktop) or as a drawer; read once per grid. */
-export function useDesktop(): boolean {
-	return useSyncExternalStore(
-		subscribe,
-		() => window.matchMedia(DESKTOP).matches,
-		() => true,
-	)
-}
-
 export function RecipeMenu({
 	recipeId,
 	title,
 	on = "photo",
-	desktop,
 	onPickCollections,
 	...context
 }: RecipeMenuProps) {
@@ -60,7 +39,6 @@ export function RecipeMenu({
 		<OneRecipeMenu
 			context={{ recipeId, from: "library", ...context }}
 			title={title}
-			desktop={desktop}
 			trigger={
 				<button
 					type="button"

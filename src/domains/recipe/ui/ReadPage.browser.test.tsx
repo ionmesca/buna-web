@@ -207,7 +207,8 @@ const choose = async (name: string) => {
 }
 
 const menuRows = async () => {
-	const items = page.getByRole("menuitem").elements()
+	// "In Want to Try" is a row that is on, so it is a checked item, not a plain one.
+	const items = [...document.querySelectorAll("[role=menu] [role^=menuitem]")]
 	return items.map((item) => item.textContent?.trim())
 }
 
@@ -440,7 +441,7 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		.element(screen.getByRole("button", { name: "Add 5 ingredients to shopping list" }))
 		.toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	const drawer = page.getByRole("dialog", { name: "Recipe actions" })
+	const drawer = page.getByRole("dialog", { name: /^Recipe actions, / })
 	await expect.element(drawer.getByRole("button", { name: "Mark as made" })).toBeVisible()
 	const labels = drawer
 		.getByRole("button")

@@ -157,7 +157,6 @@ export function Ingredients(props: {
 						scope="recipe"
 						lens={lens}
 						onPick={props.onPickLens}
-						desktop={props.desktop}
 						trigger={<UnitsLensButton lens={lens} />}
 					/>
 					<Serves recipe={recipe} state={state} />

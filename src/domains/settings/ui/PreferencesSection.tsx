@@ -2,16 +2,10 @@
 // the longest a weeknight or weekend dinner may take. Never a dinner time (owner ruling 08-30).
 // Unset stays "Not set": settings report, never invent.
 import { useRunAction } from "@/actions"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import { type Preferences, usePreferences } from "../data"
 import { ControlRow, Group, Lede, Row } from "./parts"
 import { Loaded } from "./states"
@@ -71,27 +65,23 @@ function MinutesPicker({
 }) {
 	const { run } = useRunAction("update_household")
 	const shown = value === null ? NOT_SET : `${value} min`
+	const rows = options.map((minutes) => ({
+		label: `${minutes} min`,
+		selected: minutes === value,
+		onSelect: () => void run({ schedule: { [field]: minutes } }),
+	}))
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={<Button variant="quiet" size="sm" aria-label={`${label}, ${shown}`} />}
-			>
-				<span className="tabular">{shown}</span>
-				<Icon name="chevronUpDown" size="sm" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuRadioGroup
-					value={value === null ? "" : String(value)}
-					onValueChange={(next) => void run({ schedule: { [field]: Number(next) } })}
-				>
-					{options.map((minutes) => (
-						<DropdownMenuRadioItem key={minutes} value={String(minutes)}>
-							{minutes} min
-						</DropdownMenuRadioItem>
-					))}
-				</DropdownMenuRadioGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<AdaptiveMenu
+			label={label}
+			align="end"
+			sections={[{ rows }]}
+			trigger={
+				<Button variant="quiet" size="sm" aria-label={`${label}, ${shown}`}>
+					<span className="tabular">{shown}</span>
+					<Icon name="chevronUpDown" size="sm" />
+				</Button>
+			}
+		/>
 	)
 }
 

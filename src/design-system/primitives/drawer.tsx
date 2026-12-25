@@ -4,8 +4,9 @@
 // flush, content-fitted, warm ground at 94 % over a blur, a grabber, title left and the card-circle
 // ✕ right, swiped down to dismiss, held above the software keyboard. Desktop: a dialog 12 dvh from
 // the top, 448 px wide for a question or short form (`size="narrow"`) or 560 for a list or search,
-// or, for a small picker (`desktop="popover"`: Group by, Units, Filters), a popover anchored to its
+// or, for a small picker (`desktop="popover"`: Filters), a popover anchored to its
 // DrawerTrigger or to `anchor`. A desktop sheet never swipes.
+// One phone sheet that opens another waits until it is covered (hand-over.ts).
 // A DrawerHeader given first and a DrawerFooter given last stay put; what is between them scrolls.
 // Motion: scout motion.md §4.3; under reduced motion each shape only fades.
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
@@ -20,6 +21,7 @@ import {
 	type ReactNode,
 	type RefObject,
 	useContext,
+	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -29,6 +31,8 @@ import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
+import { handOver } from "./hand-over"
+import { useOpener } from "./opener"
 import {
 	deafWhileLeaving,
 	FLOATING_SURFACE,
@@ -66,35 +70,6 @@ function part<P>(shape: SheetShape, drawer: ComponentType<P>, dialog: unknown, p
 	if (shape === "dialog") return dialog as ComponentType<P>
 	if (shape === "popover") return popover as ComponentType<P>
 	return drawer
-}
-
-// The control a controlled popover sheet anchors to when the caller names none: the one pressed
-// just before it opened (Safari does not focus a clicked button), else the focused element.
-let lastPress: { element: Element; at: number } | null = null
-if (typeof document !== "undefined")
-	document.addEventListener(
-		"pointerdown",
-		(event) => {
-			const target = event.target instanceof Element ? event.target : null
-			const element = target?.closest("button, a, [role='button']") ?? target
-			if (element) lastPress = { element, at: performance.now() }
-		},
-		true,
-	)
-
-function opener(): Element | null {
-	if (lastPress && performance.now() - lastPress.at < 1000) return lastPress.element
-	const focused = document.activeElement
-	return focused && focused !== document.body ? focused : null
-}
-
-/** Remembers the opener at the render where a controlled sheet opens. */
-function useOpener(open: boolean | undefined) {
-	const element = useRef<Element | null>(null)
-	const wasOpen = useRef(false)
-	if (open && !wasOpen.current && typeof document !== "undefined") element.current = opener()
-	wasOpen.current = Boolean(open)
-	return element
 }
 
 /** The Escape that opened a sheet (a page's own Escape that asks "Discard changes?") is still on its
@@ -348,6 +323,19 @@ function DialogSheet({ className, children, initialFocus, size, ...props }: Draw
 	)
 }
 
+function PopoverParts({ children }: { children: ReactNode }) {
+	const nodes = Children.toArray(children)
+	const header = isPart(nodes[0], DrawerHeader) ? nodes.shift() : null
+	return (
+		<>
+			{header ? <div className="shrink-0 px-md pt-md">{header}</div> : null}
+			<div data-slot="drawer-body" className={cn(BODY, "gap-md rounded-b-panel p-md")}>
+				{nodes}
+			</div>
+		</>
+	)
+}
+
 /** Desktop small picker: a popover dropping from its control. */
 function PopoverSheet({ className, children, size: _size, ...props }: DrawerContentProps) {
 	const { anchor, align } = useContext(SheetContext)
@@ -374,9 +362,7 @@ function PopoverSheet({ className, children, size: _size, ...props }: DrawerCont
 					)}
 					{...(props as PopoverPrimitive.Popup.Props)}
 				>
-					<div data-slot="drawer-body" className={cn(BODY, "gap-md p-md")}>
-						{children as ReactNode}
-					</div>
+					<PopoverParts>{children as ReactNode}</PopoverParts>
 					{/* A held popover needs a way out for touch screen readers; keyboards use Esc. */}
 					<PopoverPrimitive.Close tabIndex={-1} className="sr-only">
 						Close
@@ -398,6 +384,7 @@ function BottomSheet({ className, children, size: _size, ...props }: DrawerConte
 					className="pointer-events-none fixed inset-0 z-50"
 				>
 					<DrawerPrimitive.Popup
+						ref={handOver}
 						data-slot="drawer-content"
 						data-shape="drawer"
 						onClickCapture={deafWhileLeaving}
@@ -427,18 +414,30 @@ function DrawerContent(given: DrawerContentProps) {
 }
 
 /** Title leading, the ✕ trailing (native DrawerCloseButton). `close={false}` drops the ✕; a
- *  popover never shows one (Esc and a click outside close it, as a menu does). */
+ *  popover never shows one (Esc and a click outside close it, as a menu does). `trailing` is a quiet
+ *  verb beside the ✕ (a filter's Clear). */
 function DrawerHeader({
 	className,
 	children,
 	close = true,
+	trailing,
 	...props
-}: React.ComponentProps<"div"> & { close?: boolean }) {
+}: React.ComponentProps<"div"> & { close?: boolean; trailing?: ReactNode }) {
 	const shape = useSheetShape()
 	const withClose = close && shape !== "popover"
 	return (
 		<div data-slot="drawer-header" className={cn(SHEET_HEADER, className)} {...props}>
 			<div className={cn("flex min-w-0 flex-col gap-xs", withClose && "pt-sm")}>{children}</div>
+			{trailing ? (
+				<div
+					className={cn(
+						"ml-auto flex shrink-0 items-center",
+						withClose && "-mt-xs min-h-(--touch-target)",
+					)}
+				>
+					{trailing}
+				</div>
+			) : null}
 			{withClose && (
 				<DrawerClose
 					aria-label="Close"
@@ -469,6 +468,31 @@ function DrawerSection({ className, ...props }: React.ComponentProps<"div">) {
 			)}
 			{...props}
 		/>
+	)
+}
+
+/** A card block with its quiet label over it and its one note under it, both in line with the words in
+ *  the rows (native DrawerSection's header and footer). */
+function DrawerGroup({
+	label,
+	note,
+	children,
+}: {
+	label?: string
+	note?: ReactNode
+	children: ReactNode
+}) {
+	const id = useId()
+	return (
+		<section aria-labelledby={label ? id : undefined} className="flex flex-col gap-sm">
+			{label ? (
+				<h3 id={id} className="px-lg text-group-label text-label-secondary">
+					{label}
+				</h3>
+			) : null}
+			<DrawerSection className="shrink-0">{children}</DrawerSection>
+			{note ? <p className="px-lg pt-xs text-caption text-label-secondary">{note}</p> : null}
+		</section>
 	)
 }
 
@@ -521,6 +545,7 @@ export {
 	DrawerContent,
 	DrawerDescription,
 	DrawerFooter,
+	DrawerGroup,
 	DrawerHeader,
 	DrawerOverlay,
 	DrawerPortal,

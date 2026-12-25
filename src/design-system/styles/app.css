@@ -31,6 +31,12 @@
 		line-height: var(--text-body--line-height);
 	}
 
+	/* The page is one layer: nothing pinned in it rises over a menu's or a sheet's own ground, which
+	   Base UI puts at the end of <body>. Without this a click on a pinned band went through an open menu. */
+	#root {
+		isolation: isolate;
+	}
+
 	/* One focus ring for every control: label-secondary, 2px, offset 2px. Never animated. */
 	:focus-visible {
 		outline: 2px solid var(--color-focus-ring);

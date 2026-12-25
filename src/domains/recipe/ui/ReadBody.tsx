@@ -167,7 +167,7 @@ export function ReadBody(props: Props) {
 			<>
 				<RecipeMenu
 					context={menuContext(recipe, plan, props.filing)}
-					desktop={desktop}
+					title={recipe.title}
 					trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
 					onOpen={{
 						share: actions.share,

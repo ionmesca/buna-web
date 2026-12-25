@@ -1,6 +1,6 @@
 // Imports (native ImportsPageView, contract imports-list.md): every import the household started,
 // grouped by who owes the next move: Needs you, Working, Done. A ready row opens review, a saved
-// one its recipe; the rest open their drawer. Loads as row skeletons; empty says how imports start, with the door to start
+// one its recipe; the rest open their menu. Loads as row skeletons; empty says how imports start, with the door to start
 // one (a browser has no share sheet, so the import sheet opens right here).
 import { useState } from "react"
 import { useRunAction } from "@/actions"
@@ -11,7 +11,7 @@ import { useImports } from "../data"
 import { type ImportGroup, type ImportRow, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { ReviewDialog } from "./ImportReview"
-import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
+import { ImportMenu, ImportRowItem } from "./ImportRowItem"
 import { ImportSheet } from "./ImportSheet"
 import type { LeaveGuard } from "./ReviewEditor"
 
@@ -121,14 +121,11 @@ export function ImportsScreen({
 					)}
 				</SkeletonGate>
 			)}
-			<ImportDrawer
+			<ImportMenu
 				job={opened?.job ?? null}
 				row={opened?.row ?? null}
 				onClose={() => setOpen(null)}
-				onPasteCaption={() => {
-					setOpen(null)
-					setCaption(opened?.job.url ?? "")
-				}}
+				onPasteCaption={() => setCaption(opened?.job.url ?? "")}
 			/>
 			<ImportSheet
 				open={caption !== null || sheet === "import"}

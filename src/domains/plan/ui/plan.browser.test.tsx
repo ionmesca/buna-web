@@ -226,7 +226,7 @@ test("the filters open from the funnel and narrow the rows to what is chosen", a
 	await mount()
 	await expect.element(meal("Lentil and squash soup")).toBeVisible()
 	await page.getByRole("button", { name: "Filters" }).click()
-	await page.getByRole("menuitemcheckbox", { name: "Breakfast" }).click()
+	await page.getByRole("button", { name: "Breakfast", exact: true }).click()
 	await userEvent.keyboard("{Escape}")
 	await expect.element(page.getByRole("button", { name: "Filters, 1 applied" })).toBeVisible()
 	await expect.poll(() => page.getByText("Lentil and squash soup").elements().length).toBe(0)
@@ -284,6 +284,20 @@ test("a link to a meal weeks ahead widens the Plan until its sheet can open", as
 	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
 })
 
+test("a filter that no meal matches is ticked in the list and can be unticked there", async () => {
+	await page.viewport(1440, 900)
+	await mount({ filter: "slot:snack" })
+	await page.getByRole("button", { name: "Filters, 1 applied" }).click()
+	const snack = page.getByRole("button", { name: "Snack", exact: true })
+	await expect.element(snack).toHaveAttribute("aria-pressed", "true")
+	await snack.click()
+	await expect.element(snack).toHaveAttribute("aria-pressed", "false")
+	await expect.element(snack).toHaveFocus()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByRole("button", { name: "Filters", exact: true })).toBeVisible()
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+})
+
 test("a filter after paging the grid shows the days that match, not an empty page", async () => {
 	await page.viewport(1100, 900)
 	await mount({ view: "grid" })
@@ -293,7 +307,7 @@ test("a filter after paging the grid shows the days that match, not an empty pag
 	await page.getByRole("button", { name: "Later days" }).click()
 	await page.getByRole("button", { name: "Later days" }).click()
 	await page.getByRole("button", { name: "Filters" }).click()
-	await page.getByRole("menuitemcheckbox", { name: "Cooked" }).click()
+	await page.getByRole("button", { name: "Cooked", exact: true }).click()
 	await userEvent.keyboard("{Escape}")
 	await expect.element(card("Yoghurt and berry bowls")).toBeVisible()
 })

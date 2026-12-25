@@ -1,22 +1,14 @@
 // One import on the Imports page (native ImportsPageView row, contract import-row.md): the source's
 // glyph or the extracted photo, the title, the one line saying what happened, and a pill when the
-// row wants the person (Review). A ready row opens review; any other opens its drawer: the full
+// row wants the person (Review). A ready row opens review; any other opens its menu: the full
 // story and the verbs that apply (Stop, Try again, Paste the caption, Find a similar recipe, Copy
 // link, Remove from Imports).
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
-import { Button } from "@/design-system/primitives/button"
-import {
-	Drawer,
-	DrawerContent,
-	DrawerDescription,
-	DrawerHeader,
-	DrawerSection,
-	DrawerTitle,
-} from "@/design-system/primitives/drawer"
 import type { ImportPill, ImportRow } from "../rules"
 import type { ImportJob } from "../types"
 import { sourceGlyph, WorkingArc } from "./ImportCard"
@@ -77,14 +69,14 @@ export function ImportRowItem({
 	)
 }
 
-export interface ImportDrawerProps {
+export interface ImportMenuProps {
 	job: ImportJob | null
 	row: ImportRow | null
 	onClose(): void
 	onPasteCaption(): void
 }
 
-export function ImportDrawer({ job, row, ...on }: ImportDrawerProps) {
+export function ImportMenu({ job, row, ...on }: ImportMenuProps) {
 	return (
 		<HoldOpen value={job && row && { job, row }}>
 			{(shown) => <ImportStory {...shown} {...on} />}
@@ -97,92 +89,59 @@ function ImportStory({
 	row,
 	onClose,
 	onPasteCaption,
-}: ImportDrawerProps & { job: ImportJob; row: ImportRow }) {
+}: ImportMenuProps & { job: ImportJob; row: ImportRow }) {
 	return (
-		<Drawer open onOpenChange={(open) => (open ? null : onClose())}>
-			<DrawerContent>
-				<DrawerHeader>
-					<DrawerTitle>{row.title}</DrawerTitle>
-					<DrawerDescription>{row.story}</DrawerDescription>
-				</DrawerHeader>
-				<DrawerSection>
-					<ImportVerbs job={job} row={row} onClose={onClose} onPasteCaption={onPasteCaption} />
-				</DrawerSection>
-			</DrawerContent>
-		</Drawer>
+		<AdaptiveMenu
+			open
+			onOpenChange={(open) => !open && onClose()}
+			label={row.title}
+			description={row.story}
+			align="end"
+			sections={[{ rows: useImportVerbs(job, row, onPasteCaption) }]}
+		/>
 	)
 }
 
-function ImportVerbs({
-	job,
-	row,
-	onClose,
-	onPasteCaption,
-}: ImportDrawerProps & { job: ImportJob; row: ImportRow }) {
+function useImportVerbs(job: ImportJob, row: ImportRow, onPasteCaption: () => void): MenuRow[] {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
 	const remove = useRunAction("remove_import")
 	const ask = useRunAction("open_ask")
-	const act = async (run: () => Promise<unknown>) => {
-		await run()
-		onClose()
-	}
 	const url = job.url
-	const needsText = row.kind === "needs_caption" || row.kind === "needs_text"
-	return (
-		<>
-			{needsText ? (
-				<Button variant="row" onClick={onPasteCaption}>
-					Paste the caption
-					<Icon name="paste" />
-				</Button>
-			) : null}
-			{row.canRetry ? (
-				<Button variant="row" onClick={() => void act(() => retry.run({ jobId: job.id }))}>
-					Try again
-					<Icon name="retry" />
-				</Button>
-			) : null}
-			{row.canFindSimilar && url ? (
-				<Button
-					variant="row"
-					onClick={() =>
-						void act(() => ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }))
-					}
-				>
-					Find a similar recipe
-					<Icon name="search" />
-				</Button>
-			) : null}
-			{url ? (
-				<Button
-					variant="row"
-					onClick={() => void navigator.clipboard?.writeText(url).then(onClose, onClose)}
-				>
-					Copy link
-					<Icon name="copy" />
-				</Button>
-			) : null}
-			{row.canRemove ? (
-				<Button
-					variant="row"
-					className="text-error-ink"
-					onClick={() => void act(() => remove.run({ jobId: job.id }))}
-				>
-					Remove from Imports
-					<Icon name="delete" />
-				</Button>
-			) : null}
-			{row.canStop ? (
-				<Button
-					variant="row"
-					className="text-error-ink"
-					onClick={() => void act(() => stop.run({ jobId: job.id }))}
-				>
-					Stop this import
-					<Icon name="stop" />
-				</Button>
-			) : null}
-		</>
-	)
+	const rows: MenuRow[] = []
+	if (row.kind === "needs_caption" || row.kind === "needs_text")
+		rows.push({ label: "Paste the caption", icon: "paste", onSelect: onPasteCaption })
+	if (row.canRetry)
+		rows.push({
+			label: "Try again",
+			icon: "retry",
+			onSelect: () => void retry.run({ jobId: job.id }),
+		})
+	if (row.canFindSimilar && url)
+		rows.push({
+			label: "Find a similar recipe",
+			icon: "search",
+			onSelect: () => void ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }),
+		})
+	if (url)
+		rows.push({
+			label: "Copy link",
+			icon: "copy",
+			onSelect: () => void navigator.clipboard?.writeText(url).catch(() => undefined),
+		})
+	if (row.canRemove)
+		rows.push({
+			label: "Remove from Imports",
+			icon: "delete",
+			destructive: true,
+			onSelect: () => void remove.run({ jobId: job.id }),
+		})
+	if (row.canStop)
+		rows.push({
+			label: "Stop this import",
+			icon: "stop",
+			destructive: true,
+			onSelect: () => void stop.run({ jobId: job.id }),
+		})
+	return rows
 }

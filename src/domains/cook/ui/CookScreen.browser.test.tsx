@@ -281,12 +281,12 @@ describe("layers open from their controls", () => {
 		await expect.element(sheet).not.toBeInTheDocument()
 	})
 
-	test("desktop: a running timer's popover stops it; ✕ asks before stopping a live timer", async () => {
+	test("desktop: a running timer's menu stops it; ✕ asks before stopping a live timer", async () => {
 		await page.viewport(1440, 900)
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
 		await userEvent.click(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
-		await userEvent.click(page.getByRole("button", { name: "Stop timer" }))
+		await userEvent.click(page.getByRole("menuitem", { name: "Stop timer" }))
 		await expect
 			.element(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
 			.not.toBeInTheDocument()

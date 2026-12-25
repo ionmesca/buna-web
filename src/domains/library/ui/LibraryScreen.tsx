@@ -20,7 +20,6 @@ import { type LibraryPages, useCollections, useImports, useLibrary } from "../da
 import { ActionLink } from "./ActionLink"
 import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
-import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
 import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
@@ -77,7 +76,6 @@ function useEnsureTrial() {
 export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
 	useEnsureTrial()
 	const library = useLibrary()
-	const [filtersOpen, setFiltersOpen] = useState(false)
 	const [importMode, setImportMode] = useState<ImportMode>("link")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
 	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
@@ -94,9 +92,9 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 			<LibraryToolbar
 				query={search.q ?? ""}
 				onQuery={(q) => set({ q })}
+				facets={facets}
 				filter={filter}
 				onFilter={setFilter}
-				onOpenFilters={() => setFiltersOpen(true)}
 				view={search.view ?? "grid"}
 				onView={(view) => set({ view })}
 			/>
@@ -119,13 +117,6 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 					/>
 				</SkeletonGate>
 			)}
-			<FilterDrawer
-				open={filtersOpen}
-				onOpenChange={setFiltersOpen}
-				facets={facets}
-				filter={filter}
-				onChange={setFilter}
-			/>
 			<LibrarySheets
 				search={search}
 				onSearch={set}

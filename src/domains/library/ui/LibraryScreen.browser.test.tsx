@@ -26,7 +26,9 @@ function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 
 /** A row of the one recipe menu: a drawer at the phone width these tests run at. */
 const menuRow = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
-	screen.getByRole("dialog", { name: "Recipe actions" }).getByRole("button", { name, exact: true })
+	screen
+		.getByRole("dialog", { name: /^Recipe actions, / })
+		.getByRole("button", { name, exact: true })
 
 async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}) {
 	const app = createLibraryApp(options)
@@ -130,7 +132,7 @@ describe("Library", () => {
 
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
-		await screen.getByRole("button", { name: "Filter" }).click()
+		await screen.getByRole("button", { name: "Filters" }).click()
 		await screen.getByRole("button", { name: "Japanese" }).click()
 		await expect.element(screen.getByText("Everything · 1")).toBeVisible()
 		await userEvent.keyboard("{Escape}")
@@ -156,8 +158,8 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
 		// The sheet covers the card, so it names the recipe it acts on.
 		await expect
-			.element(screen.getByRole("dialog", { name: "Recipe actions" }))
-			.toHaveAccessibleDescription("Greek salad")
+			.element(screen.getByRole("dialog", { name: "Recipe actions, Greek salad" }))
+			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
 		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()

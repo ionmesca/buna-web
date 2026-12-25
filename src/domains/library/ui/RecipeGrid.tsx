@@ -12,7 +12,7 @@ import { LIBRARY_PAGE, type LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { RecipeMenu, useDesktop } from "./RecipeMenu"
+import { RecipeMenu } from "./RecipeMenu"
 
 export const GRID =
 	"grid grid-cols-2 gap-x-md gap-y-[20px] desktop:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] desktop:gap-x-lg"
@@ -71,7 +71,6 @@ type PickCollections = RecipeGridProps["onPickCollections"]
 interface ItemProps {
 	recipe: LibraryRecipe
 	view: "grid" | "list"
-	desktop: boolean
 	/** The household's Want to Try and whether this recipe is in it. */
 	trialId?: string
 	filed: boolean
@@ -108,7 +107,6 @@ const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 const sameItem = (a: ItemProps, b: ItemProps) =>
 	sameRecipe(a.recipe, b.recipe) &&
 	a.view === b.view &&
-	a.desktop === b.desktop &&
 	a.trialId === b.trialId &&
 	a.filed === b.filed &&
 	a.collectionId === b.collectionId &&
@@ -123,7 +121,6 @@ const Item = memo(function Item(props: ItemProps) {
 			recipeId={recipe.id}
 			title={recipe.title}
 			on={view === "list" ? "row" : "photo"}
-			desktop={props.desktop}
 			archived={recipe.archived}
 			trial={props.trialId ? { collectionId: props.trialId, filed: props.filed } : undefined}
 			collection={
@@ -153,7 +150,6 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, imports = [], now, trial, collection } = props
-	const desktop = useDesktop()
 	const { drawn, end } = useDrawn(all.length)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
@@ -166,7 +162,6 @@ export function RecipeGrid(props: RecipeGridProps) {
 			key={recipe.id}
 			recipe={recipe}
 			view={view}
-			desktop={desktop}
 			trialId={trial?.id}
 			filed={filed.has(recipe.id)}
 			collectionId={collection?.id}

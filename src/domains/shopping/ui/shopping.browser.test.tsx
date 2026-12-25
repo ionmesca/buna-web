@@ -277,7 +277,7 @@ describe("Groceries", () => {
 			.element(drawer.getByRole("button", { name: "View recipe" }))
 			.not.toBeInTheDocument()
 		await drawer.getByRole("button", { name: "Remove all items" }).click()
-		await expect.element(page.getByRole("dialog", { name: "Remove all items" })).toBeVisible()
+		await expect.element(page.getByRole("alertdialog", { name: "Remove all items" })).toBeVisible()
 		await expect
 			.element(page.getByText("2 items are also needed for another meal, so they stay."))
 			.toBeVisible()
@@ -401,7 +401,7 @@ describe("Pantry", () => {
 		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
 		await expect.element(page.getByRole("heading", { name: "Usually have" })).toBeVisible()
 		await page.getByRole("button", { name: /^Honey, / }).click()
-		await page.getByRole("menuitem", { name: "Mark as staple" }).click()
+		await page.getByRole("button", { name: "Mark as staple" }).click()
 		const staples = page.getByRole("region", { name: "Staples" })
 		await expect.element(staples.getByRole("button", { name: /^Honey, / })).toBeVisible()
 	})

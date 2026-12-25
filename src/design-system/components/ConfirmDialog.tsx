@@ -18,8 +18,8 @@ import {
 export interface ConfirmDialogProps {
 	/** A question, no terminal period ("Remove recipe?"). */
 	title: string
-	/** One line: what happens and whether it can be undone. */
-	description: string
+	/** One line: what happens and whether it can be undone. Left out when the verb says it all. */
+	description?: string
 	/** The verb ("Remove from library"). */
 	confirmLabel: string
 	/** `destructive` paints the confirm in error ink with a trash glyph. Default `destructive`. */
@@ -48,7 +48,7 @@ export function ConfirmDialog({
 			<DrawerContent size="narrow">
 				<DrawerHeader>
 					<DrawerTitle>{title}</DrawerTitle>
-					<DrawerDescription>{description}</DrawerDescription>
+					{description ? <DrawerDescription>{description}</DrawerDescription> : null}
 				</DrawerHeader>
 				<DrawerSection>
 					<DrawerClose

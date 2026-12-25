@@ -66,8 +66,8 @@ const picker = () => {
 test("the + offers Ask about a photo and Import a recipe", async () => {
 	await mount()
 	await userEvent.click(page.getByRole("button", { name: "Attach" }))
-	await expect.element(page.getByRole("menuitem", { name: "Ask about a photo" })).toBeVisible()
-	await expect.element(page.getByRole("menuitem", { name: "Import a recipe" })).toBeVisible()
+	await expect.element(page.getByRole("button", { name: "Ask about a photo" })).toBeVisible()
+	await expect.element(page.getByRole("button", { name: "Import a recipe" })).toBeVisible()
 	await shot("menu")
 	await userEvent.keyboard("{Escape}")
 })

@@ -5,7 +5,7 @@ confirm (`ActionDrawer.swift`): a header with the question on the left and the â
 about what happens, then a warm card of rows. Reversible actions skip it and
 use a toast with Undo instead (undo beats confirm).
 
-**Props/data.** `title` (a question, no terminal period), `description` (one line), `confirmLabel` (the
+**Props/data.** `title` (a question, no terminal period), `description` (one line, or none when the title says it all), `confirmLabel` (the
 verb), `tone: "destructive" | "affirmative"` (default destructive), `onConfirm`, `open`,
 `onOpenChange`, `dismiss: "cancel" | "close"` (default cancel).
 

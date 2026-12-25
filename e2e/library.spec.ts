@@ -9,15 +9,11 @@ import { holdImportsAtReview } from "./support/held-review.ts"
 
 const suffix = () => Date.now().toString(36)
 
-/** A row of the one recipe menu: anchored on the desktop, a drawer on the phone. */
+/** A row of the open menu: anchored on the desktop, a drawer on the phone. */
 const menuRow = (page: Page, name: string) =>
 	page
 		.getByRole("menuitem", { name, exact: true })
-		.or(
-			page
-				.getByRole("dialog", { name: "Recipe actions" })
-				.getByRole("button", { name, exact: true }),
-		)
+		.or(page.getByRole("dialog").getByRole("button", { name, exact: true }))
 
 async function openLibrary(page: Page, search = "") {
 	await page.goto(`/library${search}`)
@@ -179,12 +175,12 @@ test("create a collection, file a recipe, rename it, delete it, and Undo", async
 		.click()
 	await expect(page.getByRole("link", { name: /Miso salmon/ })).toBeVisible()
 	await page.getByRole("button", { name: "Collection actions" }).click()
-	await page.getByRole("menuitem", { name: "Rename" }).click()
+	await menuRow(page, "Rename").click()
 	await page.getByLabel("Name", { exact: true }).fill(`${name} renamed`)
 	await page.getByRole("button", { name: "Rename" }).click()
 	await expect(page.getByRole("heading", { name: `${name} renamed` })).toBeVisible()
 	await page.getByRole("button", { name: "Collection actions" }).click()
-	await page.getByRole("menuitem", { name: "Delete" }).click()
+	await menuRow(page, "Delete").click()
 	await page.getByRole("button", { name: "Delete collection" }).click()
 	await expect(page.getByText(`Deleted ${name} renamed`)).toBeVisible()
 	await page

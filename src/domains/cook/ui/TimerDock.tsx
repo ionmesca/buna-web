@@ -13,7 +13,7 @@ import { formatDuration } from "@/lib/duration"
 import { type CookTimer, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
-import { TimerOptions } from "./TimerOptions"
+import { TimerMenu } from "./TimerMenu"
 import { useNow } from "./useNow"
 
 export interface TimerDockProps {
@@ -115,10 +115,8 @@ export function TimerDock(props: TimerDockProps) {
 					</AnimatePresence>
 				</ul>
 			) : null}
-			<HoldOpen value={!desktop && openTimer}>
-				{(timer) => (
-					<TimerOptions.Sheet timer={timer} now={now} onClose={() => setOpen(null)} {...props} />
-				)}
+			<HoldOpen value={openTimer}>
+				{(timer) => <TimerMenu timer={timer} now={now} onClose={() => setOpen(null)} {...props} />}
 			</HoldOpen>
 		</MotionConfig>
 	)
@@ -163,7 +161,7 @@ type ChipProps = TimerDockProps & {
 }
 
 function RunningChip(chip: ChipProps) {
-	const { timer, now, desktop, pulse, onClear, open, setOpen, size, ...rest } = chip
+	const { timer, now, desktop, pulse, onClear, open, setOpen, size } = chip
 	const view = timerView(timer, now)
 	const ref = useRef<HTMLButtonElement>(null)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one pulse per ending seen in view
@@ -190,43 +188,20 @@ function RunningChip(chip: ChipProps) {
 				<span>Done</span>
 			</button>
 		)
-	const face = (
-		<>
-			<Icon name="timer" size="md" />
-			<span className="max-w-[9ch] truncate desktop:max-w-[16ch]">{timer.label}</span>
-			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
-		</>
-	)
 	const label = `${timer.label} timer, step ${timer.stepIndex + 1}, ${view.clock} left`
-	const props = { timer, now, desktop, pulse, onClear, ...rest }
-	if (desktop)
-		return (
-			<TimerOptions.Popover
-				{...props}
-				open={open === timer.id}
-				onOpenChange={(o) => setOpen(o ? timer.id : null)}
-			>
-				<button
-					ref={ref}
-					type="button"
-					aria-label={label}
-					className={cn(CHIP, size.chip, size.sides, RUNNING)}
-				>
-					{face}
-				</button>
-			</TimerOptions.Popover>
-		)
 	return (
 		<button
 			ref={ref}
 			type="button"
 			aria-label={label}
-			aria-haspopup="dialog"
+			aria-haspopup={desktop ? "menu" : "dialog"}
 			aria-expanded={open === timer.id}
 			onClick={() => setOpen(timer.id)}
 			className={cn(CHIP, size.chip, size.sides, RUNNING)}
 		>
-			{face}
+			<Icon name="timer" size="md" />
+			<span className="max-w-[9ch] truncate desktop:max-w-[16ch]">{timer.label}</span>
+			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
 		</button>
 	)
 }

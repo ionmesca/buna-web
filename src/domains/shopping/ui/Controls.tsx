@@ -5,11 +5,12 @@
 // trailing end of a row that never changes height, so the first check moves nothing under the finger.
 // Beside the pantry rail the row ends at the list column, so Clear sits over the checks it clears.
 import { cn } from "@/design-system/cn"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
-import { type UnitsLens, unitsLensOptions } from "@/domains/measure"
+import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
 
@@ -39,13 +40,13 @@ export function HeaderControls({
 	tab,
 	shareUrl,
 	lens,
-	onUnits,
+	onLens,
 }: {
 	frame: Frame
 	tab: ShoppingTab
 	shareUrl?: string
 	lens: UnitsLens
-	onUnits(): void
+	onLens(lens: UnitsLens): void
 }) {
 	// Pantry rows carry no amounts and the link shares the grocery list: nothing to hold here.
 	if (tab === "pantry") return null
@@ -62,28 +63,35 @@ export function HeaderControls({
 					onClick={() => void share(shareUrl)}
 				/>
 			) : null}
-			<button
-				type="button"
-				aria-label={`Units: ${option?.label ?? "Original"}`}
-				onClick={onUnits}
-				className={cn(
-					"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
-					"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash",
-					frame === "desktop"
-						? "h-(--icon-button) px-sm text-subtitle"
-						: "size-(--touch-target) text-subtitle-strong",
-				)}
-			>
-				{/* A lone letter reads as a stray character on a wide bar: the desktop names the lens. */}
-				{frame === "desktop" ? (
-					<>
-						{option?.label ?? "Original"}
-						<Icon name="chevronDown" size="xs" />
-					</>
-				) : (
-					(option?.glyph ?? "mix")
-				)}
-			</button>
+			<UnitsMenu
+				scope="list"
+				lens={lens}
+				onPick={onLens}
+				align="end"
+				trigger={
+					<button
+						type="button"
+						aria-label={`Units: ${option?.label ?? "Original"}`}
+						className={cn(
+							"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
+							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-popup-open:before:bg-chrome-selected-wash",
+							frame === "desktop"
+								? "h-(--icon-button) px-sm text-subtitle"
+								: "size-(--touch-target) text-subtitle-strong",
+						)}
+					>
+						{/* A lone letter reads as a stray character on a wide bar: the desktop names the lens. */}
+						{frame === "desktop" ? (
+							<>
+								{option?.label ?? "Original"}
+								<Icon name="chevronDown" size="xs" />
+							</>
+						) : (
+							(option?.glyph ?? "mix")
+						)}
+					</button>
+				}
+			/>
 		</>
 	)
 	// The phone's frame puts them in its top-bar pill, before the account.
@@ -94,6 +102,42 @@ const TABS = [
 	{ value: "groceries", label: "Groceries" },
 	{ value: "pantry", label: "Pantry" },
 ] as const
+
+const GROUPINGS = [
+	{ value: "aisle", label: "By aisle", short: "Aisle" },
+	{ value: "recipe", label: "By recipe", short: "Recipe" },
+] as const satisfies readonly { value: Grouping; label: string; short: string }[]
+
+function GroupingMenu({
+	grouping,
+	onGrouping,
+}: {
+	grouping: Grouping
+	onGrouping(grouping: Grouping): void
+}) {
+	const current = GROUPINGS.find((option) => option.value === grouping) ?? GROUPINGS[0]
+	const rows = GROUPINGS.map(({ value, label }) => ({
+		label,
+		selected: value === grouping,
+		onSelect: () => onGrouping(value),
+	}))
+	return (
+		<AdaptiveMenu
+			label="Group by"
+			sections={[{ rows }]}
+			trigger={
+				<button
+					type="button"
+					aria-label={`Group by: ${current.label}`}
+					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-popup-open:bg-muted desktop:min-h-8"
+				>
+					{current.short}
+					<Icon name="chevronDown" size="xs" />
+				</button>
+			}
+		/>
+	)
+}
 
 export function TabRow({
 	tab,
@@ -108,7 +152,7 @@ export function TabRow({
 	onTab(tab: ShoppingTab): void
 	/** Shown once the list has loaded. */
 	grouping?: Grouping
-	onGrouping(): void
+	onGrouping(grouping: Grouping): void
 	/** Checked lines on the loaded list; Clear shows only above zero. */
 	checked: number
 	onClear(): void
@@ -125,15 +169,7 @@ export function TabRow({
 		>
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
-				<button
-					type="button"
-					aria-label={`Group by: ${grouping === "aisle" ? "By aisle" : "By recipe"}`}
-					onClick={onGrouping}
-					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary desktop:min-h-8"
-				>
-					{grouping === "aisle" ? "Aisle" : "Recipe"}
-					<Icon name="chevronDown" size="xs" />
-				</button>
+				<GroupingMenu grouping={grouping} onGrouping={onGrouping} />
 			) : null}
 			<span className="flex-1" />
 			{tab === "groceries" && checked > 0 ? (
