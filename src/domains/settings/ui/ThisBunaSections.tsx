@@ -6,7 +6,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { SetupCard, useSetupProgress, useSetupStatus } from "@/domains/household"
 import { emailCard, type KeyCard, keyCards } from "../rules"
 import { CopyField } from "./copy"
-import { Lede } from "./parts"
+import { GroupHeading, Lede } from "./parts"
 import { Loaded } from "./states"
 
 /** What the server says about the key itself: set, not set, or (when it reports two together) unknown. */
@@ -25,38 +25,24 @@ function StatusPill({ state }: { state: KeyCard["state"] }) {
 
 function KeyCardView({ card }: { card: KeyCard }) {
 	return (
-		<section
-			aria-label={card.provider}
-			className="flex flex-col gap-md rounded-card bg-card p-lg shadow-[var(--shadow-hairline),var(--shadow-top-light)]"
-		>
+		<section aria-label={card.provider} className="card-surface flex flex-col gap-md p-lg">
 			<div className="flex items-start gap-md">
 				<div className="flex min-w-0 flex-1 flex-col">
-					<h3 className="text-row-title text-label-primary">
+					<GroupHeading className="text-row-title text-label-primary">
 						{card.provider}
 						{card.optional ? <span className="text-label-secondary"> · Optional</span> : null}
-					</h3>
+					</GroupHeading>
 					<p className="text-subtitle text-label-secondary text-pretty">{card.job}</p>
 				</div>
 				<StatusPill state={card.state} />
 			</div>
-			<p className="flex flex-wrap items-center gap-xs text-subtitle text-label-secondary">
-				<span>Unlocks</span>
-				{card.unlocks.map((thing) => (
-					<span
-						key={thing}
-						className="rounded-capsule bg-muted px-sm py-0.5 text-caption text-label-primary"
-					>
-						{thing}
-					</span>
-				))}
-			</p>
 			<div className="flex flex-col gap-sm">
 				<p className="text-subtitle text-label-secondary text-pretty">
 					{card.line
 						? card.line
 						: card.set
-							? `From ${card.envName} in your Convex deployment. To change it, run this where you deployed Buna.`
-							: "Run this where you deployed Buna, with your key in place of the placeholder."}
+							? "To change it, run this where you deployed Buna."
+							: "Run this where you deployed Buna."}
 				</p>
 				<CopyField text={card.command} label={`Copy the ${card.provider} command`} />
 				{card.also?.map((step, index) => (
@@ -86,9 +72,9 @@ function KeyCardView({ card }: { card: KeyCard }) {
 
 /** The intro says how far setup has got (the checklist below is the rows alone). */
 function setupIntro(progress: { done: number; total: number } | null): string {
-	if (!progress) return "What this Buna needs to work fully."
+	if (!progress) return "\u00a0" // the line's height, so the rows below never move
 	if (progress.done >= progress.total) return "Everything this Buna needs is set up."
-	return `What this Buna needs to work fully. ${progress.done} of ${progress.total} done.`
+	return `${progress.done} of ${progress.total} done.`
 }
 
 export function SetupSection() {
@@ -105,10 +91,7 @@ export function KeysSection() {
 	const setup = useSetupStatus()
 	return (
 		<>
-			<Lede>
-				Buna runs on your own API keys. They stay on your server, never in this browser, and only
-				you, the owner, can see this page.
-			</Lede>
+			<Lede>Buna runs on your own API keys. They stay on your server.</Lede>
 			<Loaded value={setup} rows={3}>
 				{(flags) =>
 					flags ? keyCards(flags).map((card) => <KeyCardView key={card.id} card={card} />) : null
@@ -123,8 +106,8 @@ export function EmailSection() {
 	return (
 		<>
 			<Lede>
-				Buna sends invites and password resets through Resend. Without it, invites are links you
-				share yourself, and a forgotten password needs you to reset it.
+				Without email, invites are links you share yourself, and a forgotten password needs you to
+				reset it.
 			</Lede>
 			<Loaded value={setup} rows={2}>
 				{(flags) => (flags ? <KeyCardView card={emailCard(flags)} /> : null)}

@@ -2,6 +2,7 @@
 // loading and failed states every section shares.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
+import { Avatar } from "@/design-system/components/Avatar"
 import { Switch } from "@/design-system/primitives/switch"
 import {
 	answered,
@@ -14,7 +15,7 @@ import { useCurrentUser, useHouseholds, useInvites, useMembers } from "../data"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
 import { MemberList } from "./MemberList"
-import { ControlRow, Group, Lede, Monogram, Row, SectionLinkRow } from "./parts"
+import { ControlRow, Group, Lede, Row, SectionLinkRow } from "./parts"
 import { GroupSkeleton, LoadError } from "./states"
 import { TokenDialog } from "./TokenDialog"
 
@@ -50,7 +51,7 @@ export const Groups: Story = {
 				<Row
 					title="A name that is much too long for the row it has to sit in on a phone"
 					detail="alex@example.com"
-					leading={<Monogram name="Alex" />}
+					leading={<Avatar name="Alex" />}
 					trailing="Owner"
 				/>
 			</Group>
@@ -112,7 +113,9 @@ export const States: Story = {
 				<LoadError message="Couldn't load your household." retry={nothing} />
 			</State>
 			<State name="Loading">
-				<GroupSkeleton />
+				<GroupSkeleton label="Members" rows={2} people />
+				<GroupSkeleton label="Cooking" rows={3} control />
+				<GroupSkeleton label="Connected" lines={2} />
 			</State>
 		</>,
 	),

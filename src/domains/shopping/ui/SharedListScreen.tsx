@@ -4,12 +4,13 @@
 import { useId } from "react"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { ProgressRing } from "@/design-system/components/ProgressRing"
 import { useUnits } from "@/domains/measure"
 import { useSharedList } from "../data"
 import { type Row, sectionsFor } from "../rules"
 import { amountText } from "./amount"
-import { IngredientChip, ROW_GUTTER } from "./GroceryRow"
+import { FACE, ROW_GUTTER } from "./GroceryRow"
 import { ListLoading, LoadFailure } from "./states"
 
 function SharedRow({ row, amount }: { row: Row; amount?: string }) {
@@ -22,7 +23,12 @@ function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-row-gap">
-				<IngredientChip aisle={line.aisle} imageUrl={line.imageUrl} dimmed={line.checked} />
+				<IngredientThumb
+					{...FACE}
+					category={line.aisle}
+					imageUrl={line.imageUrl}
+					dimmed={line.checked}
+				/>
 				<span
 					className={cn(
 						"min-w-0 truncate text-row-title",
@@ -57,7 +63,7 @@ function Body({ shareToken }: { shareToken: string }) {
 	if (!shared.data)
 		return (
 			<EmptyState
-				icon="unreachable"
+				art="eggshell"
 				title="This link doesn't lead to a list"
 				message="It may have been turned off. Ask whoever shared it for a new one."
 			/>
@@ -69,12 +75,18 @@ function Body({ shareToken }: { shareToken: string }) {
 				<p className="px-xl pb-sm text-subtitle text-label-secondary">{householdName}</p>
 			) : null}
 			{lines.length === 0 ? (
-				<EmptyState doodle="tote" title="Nothing to buy" />
+				<EmptyState art="bag" title="Nothing to buy" />
 			) : (
 				sectionsFor(lines, grouping).map((section, index) => (
 					<section key={section.id} aria-labelledby={`${prefix}-${index}`}>
 						{index > 0 ? <div aria-hidden="true" className="mt-lg h-px bg-divider" /> : null}
-						<div className={cn("flex items-center gap-sm pt-md pb-xs", ROW_GUTTER)}>
+						<div
+							className={cn(
+								"flex items-center gap-sm pb-sm",
+								index === 0 ? "pt-sm" : "pt-md",
+								ROW_GUTTER,
+							)}
+						>
 							<h2
 								id={`${prefix}-${index}`}
 								className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"

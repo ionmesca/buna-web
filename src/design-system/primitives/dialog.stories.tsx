@@ -35,15 +35,17 @@ function AddMealDialog({ defaultOpen }: { defaultOpen?: boolean }) {
 					<Input id="dish" placeholder="Lemon chicken with rice" />
 				</div>
 				<DialogFooter>
+					<DialogClose render={<Button variant="affirmative" size="block" />}>
+						Add to plan
+					</DialogClose>
 					<DialogClose render={<Button variant="quiet" />}>Cancel</DialogClose>
-					<DialogClose render={<Button variant="affirmative" />}>Add to plan</DialogClose>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	)
 }
 
-/** Open: the sheet on the phone, centred on desktop, over the scrim. */
+/** Open: the one sheet on the phone, 448 px wide on desktop, the main button first. */
 export const Open: Story = {
 	tags: ["visual"],
 	render: () => <AddMealDialog defaultOpen />,

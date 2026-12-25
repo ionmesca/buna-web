@@ -4,7 +4,10 @@
 Native `ChangeHighlight` (`changeHighlight(key:)` and `justAddedHighlight(active:)`).
 
 **Props/data.** `changedAt?: number | string | null` (a new value lights the wash and restarts the hold),
-`active?: boolean` (host-held, for a host that times the change itself), `children`, `className`.
+`active?: boolean` (host-held, for a host that times the change itself), `children`, `className`. For what
+Buna changed, `changedAt` is `useJustChanged(key)` (`src/lib/just-changed.ts`): a grocery or pantry line by
+its id, a meal by its day and meal. A key is kept for 8 s, so a change made in Chat still lights when the person
+opens the list, and forgotten once its wash has played, so it does not light again on coming back.
 
 **States.** Off, on. The wash is `muted` at `rounded-row`, inset `sm` from the row's sides, behind the content.
 

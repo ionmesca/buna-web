@@ -44,13 +44,14 @@ test("a desktop picker keeps Tab inside it and gives focus back to its button on
 
 	const inside = () => picker.element().contains(document.activeElement)
 	await expect.poll(inside).toBe(true)
+	// Past the last row Tab lands on the sheet's edge, which hands it back a frame later.
 	for (let step = 0; step < 4; step += 1) {
 		await userEvent.keyboard("{Tab}")
-		expect(inside()).toBe(true)
+		await expect.poll(inside).toBe(true)
 	}
 	for (let step = 0; step < 4; step += 1) {
 		await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
-		expect(inside()).toBe(true)
+		await expect.poll(inside).toBe(true)
 	}
 
 	await userEvent.keyboard("{Escape}")

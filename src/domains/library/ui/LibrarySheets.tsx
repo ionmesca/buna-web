@@ -15,7 +15,7 @@ export interface LibrarySheetsProps {
 	importMode: ImportMode
 	picking: { id: string; title: string } | null
 	onPicked(): void
-	/** The route's blocker asks this before Back or a link leaves a review with edits. */
+	/** The route's blocker asks this before Back or a link leaves a form with edits. */
 	leaveGuard?: LeaveGuard
 }
 
@@ -33,6 +33,7 @@ export function LibrarySheets({
 			<ImportSheet
 				open={search.sheet === "import"}
 				mode={importMode}
+				leaveGuard={leaveGuard}
 				onOpenChange={(open) => onSearch({ sheet: open ? "import" : undefined })}
 			/>
 			<NameDrawer

@@ -2,25 +2,39 @@
 // pot), the last few days nobody marked, nothing planned ahead, nothing matching the filters, an
 // empty History, the skeleton after the grace, and Couldn't load with Retry. No zero state offers a
 // manual meal button: the agent owns the plan, the quiet manual add lives in the header's "+".
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
+import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { markDishGroups, type PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
 import { useShownMeals } from "./context"
+import { READING } from "./layout"
 import { Divider, GroupHeader, PlanAheadLink, RowList } from "./PlanList"
 
+/** The plan on its way, in the shape of its rows: a day, then photo, two lines and the circle; under a
+ *  day band, one line. */
 export function PlanLoading() {
 	const show = useSkeletonGrace(true)
 	return (
-		<div aria-busy="true" className="px-xl pt-sm">
+		<div aria-busy="true" className={cn("px-xl pt-md desktop:px-lg desktop:pt-0", READING)}>
 			<span className="sr-only">Loading your plan…</span>
-			{show
-				? Array.from({ length: 6 }, (_, i) => (
+			{show ? (
+				<div className="flex flex-col transition-opacity duration-(--dur-color) ease-out starting:opacity-0">
+					<SkeletonBlock className="mb-md h-3.5 w-36 desktop:my-2.5" />
+					{["w-3/5", "w-2/5", "w-1/2", "w-3/5", "w-2/5", "w-1/2"].map((width, i) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-						<SkeletonRow key={i} className="py-md" />
-					))
-				: null}
+						<span key={i} className="flex items-center gap-row-gap py-md desktop:h-11 desktop:py-0">
+							<SkeletonBlock className="size-14 shrink-0 rounded-row desktop:ml-31 desktop:size-7" />
+							<span className="flex flex-1 flex-col gap-sm">
+								<SkeletonBlock className={cn("h-3.5 desktop:max-w-60", width)} />
+								<SkeletonBlock className="h-2.5 w-1/4 desktop:hidden" />
+							</span>
+							<SkeletonBlock className="size-6 shrink-0 rounded-full" />
+						</span>
+					))}
+				</div>
+			) : null}
 		</div>
 	)
 }
@@ -28,7 +42,7 @@ export function PlanLoading() {
 export function PlanError({ message, retry }: { message: string; retry(): void }) {
 	return (
 		<EmptyState
-			icon="warning"
+			art="toast"
 			title="Couldn't load your plan"
 			message={message}
 			action={<Button onClick={retry}>Retry</Button>}
@@ -55,7 +69,7 @@ export function WeekEmpty({
 	if (state.kind === "filteredEmpty")
 		return (
 			<EmptyState
-				icon="filter"
+				art="colander"
 				title="No meals match these filters"
 				action={
 					<Button variant="quiet" onClick={clearFilters}>
@@ -67,7 +81,7 @@ export function WeekEmpty({
 	if (state.kind === "looseEnds") return <LooseEnds rows={state.looseEnds} />
 	return (
 		<EmptyState
-			doodle="pot"
+			art="pot"
 			title="No meals planned"
 			message="Your agent plans the days ahead here."
 			action={<PlanAheadLink />}
@@ -96,7 +110,7 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 export function HistoryEmpty() {
 	return (
 		<EmptyState
-			icon="history"
+			art="skillet"
 			title="Nothing cooked yet"
 			message="Cooked and skipped meals collect here."
 		/>

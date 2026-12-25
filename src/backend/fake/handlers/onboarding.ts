@@ -6,6 +6,7 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { sequenced } from "../sequence"
 
 const BIG_9 = new Set([
 	"milk",
@@ -22,7 +23,7 @@ const BIG_9 = new Set([
 let runCounter = 0
 const nextRun = (prefix: string) => {
 	runCounter += 1
-	return `${prefix}_${runCounter}`
+	return `${prefix}_${sequenced(runCounter)}`
 }
 
 const live = (ctx: FakeContext, table: string) =>

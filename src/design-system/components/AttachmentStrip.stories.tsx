@@ -56,3 +56,13 @@ export const Empty: Story = {
 		await expect(args.add?.onAdd).toHaveBeenCalled()
 	},
 }
+
+/** Recipe Import's one PDF: the document glyph and its name, no add tile (one PDF per import). */
+export const OneDocument: Story = {
+	args: { items: [{ id: "d", document: true, name: "Grandma's soups.pdf" }], onRemove: fn() },
+	play: async ({ args, canvas }) => {
+		await expect(canvas.getByRole("img", { name: "Grandma's soups.pdf" })).toBeVisible()
+		await userEvent.click(canvas.getByRole("button", { name: "Remove Grandma's soups.pdf" }))
+		await expect(args.onRemove).toHaveBeenCalledWith("d")
+	},
+}

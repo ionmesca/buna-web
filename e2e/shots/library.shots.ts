@@ -29,7 +29,7 @@ export const shots: Shot[] = [
 		path: "/library",
 		setup: async (page) => {
 			await everything(page)
-			await page.getByRole("button", { name: "Filter" }).click()
+			await page.getByRole("button", { name: "Filters" }).click()
 			await page.getByRole("button", { name: "vegetarian" }).click()
 		},
 	},

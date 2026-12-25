@@ -6,8 +6,10 @@ import { z } from "zod/mini"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
 import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
+import { currentFrame } from "./frame"
 import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
+import { currentHref, leaveSettings } from "./router-port"
 import { type Overlay, shellUi } from "./ui-store"
 
 const noInput = z.strictObject({})
@@ -112,32 +114,42 @@ const askInput = z
 		}),
 	)
 
-/**
- * Where the app is now. The router moves its location the moment it navigates and writes the
- * address bar a microtask later, so a handler reading `window.location` can act on a page the app
- * has already left (a receipt in the phone's Ask sheet closes the sheet, then opens its meal; a
- * close read from the address bar sent the person back to the bare page). The shell binds the
- * router's reading (AppShell); until then, and in unit tests, the address bar.
- */
-let currentHref: () => string = () => window.location.href
-
-export function bindCurrentHref(read: (() => string) | null): void {
-	currentHref = read ?? (() => window.location.href)
-}
+export const closeSettings = defineAction({
+	...room,
+	name: "close_settings",
+	title: "Close settings",
+	description:
+		"Use when the person is done with their settings and wants the page they opened them from.",
+	// The phone's Settings is a page over the rooms; on desktop the sidebar stays beside it.
+	available: () => currentFrame() === "mobile" && new URL(currentHref()).pathname === "/settings",
+	load: async () => ({
+		default: {
+			async run(ctx): Promise<Done> {
+				noteNavigationSource(ctx.source)
+				if (!leaveSettings()) ctx.navigate("/plan")
+				return { ok: true, summary: "Settings closed" }
+			},
+		},
+	}),
+})
 
 const askHandler: ActionHandler<z.output<typeof askInput>> = {
 	async run(ctx, input): Promise<Done> {
 		const url = new URL(currentHref())
-		const isOpen = url.searchParams.get("ask") === "1"
-		const next = input.draft ? true : (input.open ?? !isOpen)
+		// Beside the page on desktop (`?ask=1`); a phone has no beside, so there Ask is the Chat room.
+		const phone = currentFrame() === "mobile"
+		const isOpen = phone ? url.pathname === "/chat" : url.searchParams.get("ask") === "1"
+		const next = input.draft ? true : (input.open ?? (phone || !isOpen))
 		shellUi.closeAll()
 		if (input.draft) await seedAskDraft(input.draft)
-		if (next === isOpen) return { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		const done: Done = { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		if (next === isOpen || (phone && !next)) return done
 		if (next) url.searchParams.set("ask", "1")
 		else url.searchParams.delete("ask")
+		shellUi.pace(instant(ctx))
 		noteNavigationSource(ctx.source)
-		ctx.navigate(`${url.pathname}${url.search}${url.hash}`)
-		return { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		ctx.navigate(phone ? "/chat" : `${url.pathname}${url.search}${url.hash}`)
+		return done
 	},
 }
 
@@ -147,7 +159,7 @@ export const openAsk = defineAction({
 	name: "open_ask",
 	title: "Ask Buna",
 	description:
-		"Use when the person wants to type to Buna from where they are: opens the Ask panel on desktop or the Ask sheet on a phone, without leaving the page. A draft puts an ask in the field for them to send.",
+		"Use when the person wants to type to Buna from where they are: opens the Ask panel beside the page on desktop, or Chat on a phone. A draft puts an ask in the field for them to send.",
 	shortcut: { ...ROOM, key: "a" },
 	load: async () => ({ default: askHandler }),
 })
@@ -261,6 +273,7 @@ export const shellActions = [
 	goShopping,
 	goLibrary,
 	goSettings,
+	closeSettings,
 	openAsk,
 	planAhead,
 	openPlus,

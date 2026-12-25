@@ -72,7 +72,7 @@ test("an undone change reads as undone, whatever it was", () => {
 })
 
 test("a slug summary never reaches the title", () => {
-	expect(read({ kind: "plan_slot", summary: "plan_slot_added" }).title).toBe("Updated your plan")
+	expect(read({ kind: "plan_slot", summary: "plan_slot_added" }).title).toBe("Updated plan")
 })
 
 test("the strip's one line: the day and meal before a planned dish, a verb before items", () => {
@@ -99,5 +99,5 @@ test("the strip's one line: the day and meal before a planned dish, a verb befor
 		chip({ kind: "update_shopping_items", shoppingItems: [{ name: "milk", checked: false }] }),
 	).toBe("Still needed · Milk")
 	expect(chip({ kind: "plan_slot", recipeTitle: "Lentil curry" }, true)).toBe("Undone")
-	expect(chip({ kind: "clear_shopping_list" })).toBe("Cleared your list")
+	expect(chip({ kind: "clear_shopping_list" })).toBe("Cleared list")
 })

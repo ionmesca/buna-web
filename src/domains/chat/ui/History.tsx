@@ -29,25 +29,25 @@ export function HistoryDialog({
 	const past = sessions.status === "ready" ? sessions.data.filter((s) => !s.open) : []
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+			<DialogContent size="wide">
 				<DialogHeader>
 					<DialogTitle>History</DialogTitle>
 				</DialogHeader>
 				{sessions.status === "ready" && past.length === 0 ? (
 					<EmptyState
-						icon="history"
+						art="notepad"
 						title="No past chats yet"
 						message="Finished chats land here, named by what they did."
 						className="pt-6 pb-xl"
 					/>
 				) : (
-					<ul className="flex max-h-[60dvh] flex-col overflow-y-auto">
+					<ul className="flex flex-col">
 						{past.map((session) => (
 							<li key={session.id}>
 								<button
 									type="button"
 									onClick={() => onPick(session.id)}
-									className="flex min-h-(--touch-target) w-full cursor-pointer items-center gap-md rounded-row px-sm py-sm text-left hover:bg-fill-hover"
+									className="press-row flex min-h-(--touch-target) w-full items-center gap-md rounded-row px-sm py-sm text-left"
 								>
 									<Icon name="conversation" size="md" className="shrink-0 text-label-secondary" />
 									<span className="flex min-w-0 flex-1 flex-col">
@@ -72,7 +72,7 @@ const READ_ONLY: ChatActs = {
 	send: async () => false,
 	stop: () => {},
 	undo: () => {},
-	accept: async () => {},
+	accept: async () => false,
 	retry: () => {},
 	newChat: () => {},
 }
@@ -117,7 +117,7 @@ export function PastSession({
 	if (detail.status === "loading") return null
 	if (!data)
 		return (
-			<EmptyState icon="history" title="Couldn't open this chat" action={back} className="pt-16" />
+			<EmptyState art="toast" title="Couldn't open this chat" action={back} className="pt-16" />
 		)
 	return (
 		<div className={cn("flex min-h-0 flex-1 flex-col", className)}>

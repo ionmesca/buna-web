@@ -38,7 +38,7 @@ export function ListStep({ invitee, onBack, onFinish, onInvite }: ListStepProps)
 		>
 			{list.status === "error" ? (
 				<div role="alert" className="flex flex-col items-start gap-md">
-					<p className="text-body text-label-primary">Couldn’t load the list.</p>
+					<p className="text-body text-label-primary">Couldn't load the list</p>
 					<SecondaryButton
 						className="w-auto bg-muted px-lg text-label-primary"
 						onClick={list.retry}

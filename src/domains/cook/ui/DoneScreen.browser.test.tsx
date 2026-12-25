@@ -1,4 +1,4 @@
-// Done in a real browser on the fake household: the tag counts this cook (1st, 12th, 31st), Save
+// Done in a real browser on the fake household: the words count this cook (1st, 12th, 31st), Save
 // writes one cook with the thumb and the note, Skip and a blank Esc write it with neither, a double
 // tap writes once, and a failed save says so and retries under the same operation, so the cook is
 // counted once whatever happened to the first try.
@@ -86,7 +86,7 @@ describe("the count", () => {
 		}
 	})
 
-	test("while the recipe loads, a skeleton holds the tag, the lines and the form", async () => {
+	test("while the recipe loads, a skeleton holds the picture, the lines and the form", async () => {
 		const app = cookTestApp({ latencyMs: 900 })
 		await render(
 			<app.Providers>
@@ -177,7 +177,7 @@ describe("saving the cook", () => {
 		)
 		await userEvent.click(page.getByRole("button", { name: "Didn't like it" }))
 		await userEvent.click(page.getByRole("button", { name: "Save" }))
-		await expect.element(page.getByText("Couldn't save that cook.")).toBeVisible()
+		await expect.element(page.getByText("Couldn't save that")).toBeVisible()
 		expect(calls).toBe(2)
 		expect(onLeave).not.toHaveBeenCalled()
 		await userEvent.click(page.getByRole("button", { name: "Retry" }))
@@ -226,7 +226,7 @@ describe("unavailable recipes", () => {
 				<DoneScreen recipeId={recipeId} onLeave={onLeave} />
 			</app.Providers>,
 		)
-		await expect.element(page.getByText("We couldn't find that recipe.")).toBeVisible()
+		await expect.element(page.getByText("This recipe isn't here")).toBeVisible()
 		expect(document.querySelector("[aria-busy='true']")).toBeNull()
 		await userEvent.click(page.getByRole("button", { name: "Go back" }))
 		expect(onLeave).toHaveBeenCalled()

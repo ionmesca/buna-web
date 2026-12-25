@@ -1,4 +1,4 @@
-// Import writes: start one (a link or recipe text), stop one, try one again, remove a settled one. A start from a form
+// Import writes: start one (a link, recipe text, or photos or a PDF already sent), stop one, try one again, remove a settled one. A start from a form
 // carries the household that form opened in. `createJob` answers
 // in-band: a new or joined job, a recipe the Library already has, or a refusal (paused platform,
 // daily limit); refusals become failures with the backend's own calm sentence.
@@ -23,12 +23,21 @@ const asJob = (id: string) => id as Id<"importJobs">
 /** import_recipe (an agent: the current household) and import_into_household (the sheet's). */
 export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 	async run(ctx, input): Promise<Done> {
+		// Only the sheet sends files; import_recipe's fields have none.
+		const files =
+			("attachmentSessionIds" in input ? input.attachmentSessionIds : undefined)?.map(
+				(id) => id as Id<"importUploadSessions">,
+			) ?? []
 		const raw = await ctx.backend.mutation(api.importJobs.createJob, {
 			// The household the form named when it opened, never whichever is current at submit.
 			...(input.householdId ? { householdId: input.householdId } : {}),
 			url: input.url,
 			preExtractedText: input.preExtractedText,
-			...(input.url ? {} : { intakeContext: "manual_text" as const }),
+			...(files.length
+				? { attachmentSessionIds: files, intakeContext: "attachment" as const }
+				: input.url
+					? {}
+					: { intakeContext: "manual_text" as const }),
 		})
 		const result = createJobResultSchema.safeParse(raw)
 		if (!result.success) return { ok: true, summary: "Importing" }
@@ -36,7 +45,7 @@ export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 		if (answer.outcome === "exists")
 			return {
 				ok: true,
-				summary: "Already in your Library",
+				summary: "Already in your library",
 				data: { outcome: "exists", recipeId: answer.recipeId, slug: answer.slug ?? null },
 			}
 		if (answer.outcome === "paused" || answer.outcome === "rate_limited")
@@ -55,9 +64,13 @@ export const cancel: ActionHandler<z.output<typeof importJobInput>> = {
 			api.importJobs.cancelJob,
 			{ jobId: asJob(input.jobId) },
 			{
-				// A stopped job leaves the visible list (it shows only active and failed jobs).
+				// A stopped job moves to Done, where it stays for a week.
 				optimisticUpdate: (store, args) =>
-					editJobs(store, (rows) => rows.filter((row) => row._id !== args.jobId)),
+					editJobs(store, (rows) =>
+						rows.map((row) =>
+							row._id === args.jobId ? { ...row, status: "cancelled", settledAt: Date.now() } : row,
+						),
+					),
 			},
 		)
 		return { ok: true, summary: "Stopped" }

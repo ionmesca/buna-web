@@ -117,7 +117,7 @@ export const ensureTrialCollection = defineAction({
 
 export const importRecipe = defineAction({
 	name: "import_recipe",
-	title: "Import a recipe",
+	title: "Import recipe",
 	description:
 		"Use when the person brings a recipe from a link, or as text (told, pasted, or a post's caption). It lands in Imports for review before it joins the Library.",
 	phase: "plan",

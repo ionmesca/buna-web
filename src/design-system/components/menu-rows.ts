@@ -1,0 +1,76 @@
+// A menu's rows as its caller writes them, and what its two shapes (the phone's sheet in
+// AdaptiveMenu, the desktop's AnchoredMenu) read off them.
+import type { ReactElement } from "react"
+import type { IconName } from "../icons/Icon"
+import { backTo, useOpener } from "../primitives/opener"
+
+export interface MenuRow {
+	/** Also the row's identity, unless `key` is given. */
+	label: string
+	key?: string
+	/** A quiet second line, when the label is a choice that needs one more word. All rows or none. */
+	detail?: string
+	icon?: IconName
+	/** A choice, and whether it is the current one. A section whose rows all say so is a single
+	 *  choice; a row on its own is something that is on. Left out, the row is an action. */
+	selected?: boolean
+	destructive?: boolean
+	/** The menu stays for another go (Add 1 minute). */
+	stays?: boolean
+	/** Runs inside the tap. Not called for the choice already made. */
+	onSelect(): void
+}
+
+export interface MenuSection {
+	/** Only when the menu mixes two subjects (This meal, Recipe). */
+	label?: string
+	/** One quiet line under the rows. */
+	note?: string
+	rows: readonly MenuRow[]
+}
+
+export interface AdaptiveMenuProps {
+	/** What the menu is, for a screen reader, and its title on the phone. */
+	label: string
+	/** The phone's title when it should name the thing instead (a person, a recipe). */
+	title?: string
+	/** The line under the title: how it stands, what happened. The desktop menu opens with both. */
+	description?: string
+	sections: readonly MenuSection[]
+	/** The control that opens it. Without one, the caller says when it is `open`, and the menu hangs
+	 *  from whatever was pressed. */
+	trigger?: ReactElement
+	open?: boolean
+	onOpenChange?(open: boolean): void
+	/** Desktop: where the menu sits on its control. */
+	side?: "top" | "bottom"
+	align?: "start" | "center" | "end"
+	alignOffset?: number
+}
+
+/** What the two shapes take: the same menu, its open state held above them. */
+export type MenuShapeProps = AdaptiveMenuProps & {
+	open: boolean
+	onOpenChange(open: boolean): void
+}
+
+export const keyOf = (row: MenuRow) => row.key ?? row.label
+
+/** Every row says whether it is chosen: one of them is. */
+export const isChoice = (rows: readonly MenuRow[]) =>
+	rows.every((row) => row.selected !== undefined)
+
+export const ordered = (rows: readonly MenuRow[]) => [
+	...rows.filter((row) => !row.destructive),
+	...rows.filter((row) => row.destructive),
+]
+
+/** The control a menu without a trigger hangs from, which also gets focus back. */
+export function useHanging({ open, trigger }: MenuShapeProps) {
+	const pressed = useOpener(open)
+	if (trigger) return {}
+	return {
+		anchor: () => pressed.current,
+		finalFocus: backTo(pressed),
+	}
+}

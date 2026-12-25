@@ -65,7 +65,7 @@ export const OneButtonWithClose: Story = {
 	args: {
 		title: "Delete account?",
 		description: "This permanently erases your account and all your data and can't be undone.",
-		confirmLabel: "Delete everything",
+		confirmLabel: "Delete account",
 		dismiss: "close",
 	},
 	play: async () => {

@@ -27,6 +27,7 @@ import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
 import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
@@ -65,16 +66,20 @@ async function mount(
 		strict = false,
 		pageRecipe,
 		world,
+		latencyMs,
 	}: {
 		readBeside?: boolean
 		strict?: boolean
 		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
 		pageRecipe?: (plan: SeededPlan) => string
+		/** How long each answer takes. */
+		latencyMs?: number
 		/** More of the household's world before the Plan mounts. */
 		world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void
 	} = {},
 ) {
 	const fake = createFakeBackend({
+		latencyMs,
 		handlers: {
 			...pickerRecipeFakes,
 			...fakeHandlers,
@@ -221,12 +226,138 @@ test("the meal menu opens from its button and from a right-click on the row", as
 		.toHaveAccessibleName(/Tomorrow, Dinner, Planned$/)
 })
 
+/** One finger, held still on a meal (Chromium's own long press), in the test page's coordinates. */
+async function hold(title: string, ms: number) {
+	const at = page
+		.getByRole("link", { name: new RegExp(`^${title}`) })
+		.first()
+		.element()
+		.getBoundingClientRect()
+	const frame = window.frameElement?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, 0)
+	const scale = frame.width / innerWidth
+	const finger = { x: at.left + 120, y: at.top + at.height / 2 }
+	const devtools = cdp() as unknown as {
+		send(method: string, params: Record<string, unknown>): Promise<unknown>
+	}
+	const touch = (type: string, points: Array<{ x: number; y: number }>) =>
+		devtools.send("Input.dispatchTouchEvent", { type, touchPoints: points })
+	await touch("touchStart", [{ x: frame.x + finger.x * scale, y: frame.y + finger.y * scale }])
+	await new Promise((resolve) => setTimeout(resolve, ms))
+	return { finger, lift: () => touch("touchEnd", []) }
+}
+
+for (const ms of [700, 1500])
+	test(`a finger held ${ms} ms on a meal opens its menu there, and lifting it does nothing else`, async () => {
+		await page.viewport(390, 844)
+		const { navigations } = await mount()
+		await expect.element(meal("Miso glazed salmon")).toBeVisible()
+		const { finger, lift } = await hold("Miso glazed salmon", ms)
+		const menu = page.getByRole("menu")
+		await expect.element(menu.getByRole("menuitem", { name: "Keep this meal" })).toBeVisible()
+		const box = menu.element().getBoundingClientRect()
+		// At the finger: its left edge there, and the finger beside it, not a corner of the screen.
+		expect(Math.abs(box.left - finger.x)).toBeLessThan(24)
+		expect(finger.y).toBeGreaterThan(box.top - 24)
+		expect(finger.y).toBeLessThan(box.bottom + 24)
+		await lift()
+		// Longer than the browser takes to turn a lift into a click.
+		await new Promise((resolve) => setTimeout(resolve, 400))
+		await expect.element(menu).toBeVisible()
+		expect(navigations).toEqual([])
+		expect(window.getSelection()?.toString()).toBe("")
+		await menu.getByRole("menuitem", { name: "Move to another day" }).click()
+		await expect
+			.element(page.getByRole("dialog", { name: "Move Miso glazed salmon" }))
+			.toBeVisible()
+	})
+
+test("the meal menu keeps its three groups apart: what happens to the meal, its recipe, Remove", async () => {
+	await page.viewport(1440, 900)
+	await mount()
+	await page.getByRole("button", { name: "More for Miso glazed salmon" }).first().click()
+	const rows = page
+		.getByRole("menu")
+		.element()
+		.querySelectorAll("[role=menuitem], [role=separator]")
+	const groups = Array.from(rows, (row) =>
+		row.getAttribute("role") === "separator" ? "|" : row.textContent,
+	)
+		.join(",")
+		.split(",|,")
+	expect(groups).toHaveLength(3)
+	expect(groups.slice(1)).toEqual(["View recipe", "Remove from plan"])
+})
+
+test("marked cooked, the meal sheet asks how it was in place, and the keyboard goes on there", async () => {
+	await page.viewport(390, 844)
+	await mount((plan) => ({ meal: plan.slots.todayDinner }))
+	const sheet = page.getByTestId("resolve-sheet")
+	const cooked = sheet.getByRole("button", { name: "Mark as cooked" })
+	await expect.element(cooked).toBeVisible()
+	;(cooked.element() as HTMLElement).focus()
+	await userEvent.keyboard("{Enter}")
+	await expect.element(sheet.getByRole("group", { name: "How was it?" })).toBeVisible()
+	// The old decisions are gone at once for the keyboard and the screen reader.
+	for (const old of sheet.getByRole("button", { name: "Skip this meal" }).elements())
+		expect(old.closest("[inert]")).not.toBeNull()
+	await userEvent.keyboard("{Tab}")
+	await expect.element(sheet.getByRole("button", { name: "Liked it", exact: true })).toHaveFocus()
+})
+
+test("an add that fails gives the sheet back as it was: the search, its results and the day", async () => {
+	await page.viewport(390, 844)
+	const { fake } = await mount({ sheet: "add-meal" })
+	const sheet = page.getByTestId("add-meal-sheet")
+	await sheet.getByRole("textbox").fill("Leftovers")
+	await sheet.getByRole("button", { name: /^Meal type: / }).click()
+	await sheet.getByRole("button", { name: "Lunch", exact: true }).click()
+	fake.failNext("mealSlots:replaceSlot", new Error("Network went away"))
+	const release = fake.hold()
+	const add = sheet.getByRole("button", { name: "Add Leftovers as a quick meal" })
+	;(add.element() as HTMLElement).focus()
+	await userEvent.keyboard("{Enter}")
+	await expect.element(sheet.getByRole("status", { name: /^Adding Leftovers/ })).toBeVisible()
+	// The row it was on is out of reach now, so focus waits on the sheet.
+	await expect.element(page.getByRole("dialog", { name: "Add a meal" })).toHaveFocus()
+	// Nothing under it can be pressed twice, and the way out stays.
+	expect(sheet.getByRole("textbox").element().closest("[inert]")).not.toBeNull()
+	await expect.element(sheet.getByRole("button", { name: "Close" })).toBeVisible()
+	release()
+	await expect.poll(() => sheet.getByRole("status").elements().length).toBe(0)
+	expect(sheet.getByRole("textbox").element().closest("[inert]")).toBeNull()
+	await expect.element(sheet.getByRole("textbox")).toHaveValue("Leftovers")
+	await expect.element(sheet.getByRole("textbox")).toHaveFocus()
+	await expect.element(sheet.getByRole("button", { name: "Meal type: Lunch" })).toBeVisible()
+})
+
+test("a recipe's add that fails gives focus back to its button, unless it has moved to the way out", async () => {
+	await page.viewport(1440, 900)
+	const { fake } = await mount((plan) => ({ sheet: "add-meal", recipe: plan.recipes.lamb }))
+	const sheet = page.getByTestId("add-meal-sheet")
+	const add = sheet.getByRole("button", { name: "Add to plan" })
+	const failing = async (meanwhile = async () => {}) => {
+		await expect.element(add).toBeVisible()
+		fake.failNext("mealSlots:replaceSlot", new Error("Network went away"))
+		const release = fake.hold()
+		;(add.element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(sheet.getByRole("status", { name: /^Adding/ })).toBeVisible()
+		await meanwhile()
+		release()
+		await expect.poll(() => sheet.getByRole("status").elements().length).toBe(0)
+	}
+	await failing()
+	await expect.element(add).toHaveFocus()
+	await failing(() => userEvent.keyboard("{Tab}"))
+	await expect.element(sheet.getByRole("button", { name: "Close" })).toHaveFocus()
+})
+
 test("the filters open from the funnel and narrow the rows to what is chosen", async () => {
 	await page.viewport(1440, 900)
 	await mount()
 	await expect.element(meal("Lentil and squash soup")).toBeVisible()
 	await page.getByRole("button", { name: "Filters" }).click()
-	await page.getByRole("menuitemcheckbox", { name: "Breakfast" }).click()
+	await page.getByRole("button", { name: "Breakfast", exact: true }).click()
 	await userEvent.keyboard("{Escape}")
 	await expect.element(page.getByRole("button", { name: "Filters, 1 applied" })).toBeVisible()
 	await expect.poll(() => page.getByText("Lentil and squash soup").elements().length).toBe(0)
@@ -284,6 +415,20 @@ test("a link to a meal weeks ahead widens the Plan until its sheet can open", as
 	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
 })
 
+test("a filter that no meal matches is ticked in the list and can be unticked there", async () => {
+	await page.viewport(1440, 900)
+	await mount({ filter: "slot:snack" })
+	await page.getByRole("button", { name: "Filters, 1 applied" }).click()
+	const snack = page.getByRole("button", { name: "Snack", exact: true })
+	await expect.element(snack).toHaveAttribute("aria-pressed", "true")
+	await snack.click()
+	await expect.element(snack).toHaveAttribute("aria-pressed", "false")
+	await expect.element(snack).toHaveFocus()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByRole("button", { name: "Filters", exact: true })).toBeVisible()
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+})
+
 test("a filter after paging the grid shows the days that match, not an empty page", async () => {
 	await page.viewport(1100, 900)
 	await mount({ view: "grid" })
@@ -293,7 +438,7 @@ test("a filter after paging the grid shows the days that match, not an empty pag
 	await page.getByRole("button", { name: "Later days" }).click()
 	await page.getByRole("button", { name: "Later days" }).click()
 	await page.getByRole("button", { name: "Filters" }).click()
-	await page.getByRole("menuitemcheckbox", { name: "Cooked" }).click()
+	await page.getByRole("button", { name: "Cooked", exact: true }).click()
 	await userEvent.keyboard("{Escape}")
 	await expect.element(card("Yoghurt and berry bowls")).toBeVisible()
 })
@@ -347,7 +492,7 @@ test("the instance owner's unfinished setup tops Upcoming, folded on a phone, an
 	).toBeTruthy()
 	// On a phone the card folds to its progress and the next step, so tonight is above the fold.
 	const setup = page.getByRole("region", { name: "Set up this Buna" })
-	await expect.element(setup.getByText(/^Turn on Ask Buna and planning/)).toBeVisible()
+	await expect.element(setup.getByText(/^Turn on Ask Buna/)).toBeVisible()
 	await expect.element(setup.getByText("You own this Buna")).not.toBeVisible()
 	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
 	expect(today.getBoundingClientRect().top).toBeLessThan(window.innerHeight)
@@ -383,7 +528,7 @@ test("beside the list, a meal's recipe reads in the pane with the meal's verbs, 
 		.toBeVisible()
 	await expect.element(pane.getByText("Today · Dinner", { exact: true })).toBeVisible()
 	await pane.getByRole("button", { name: "Recipe actions" }).click()
-	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(page.getByRole("menuitem", { name: "Mark as cooked" })).toBeVisible()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
 	await userEvent.keyboard("{Escape}")
 	// Swap is a choice: the agent's alternatives open, nothing is swapped yet.
@@ -435,7 +580,6 @@ test("opened with a recipe, the add-meal sheet asks only when, and Add to plan p
 	await mount((plan) => ({ sheet: "add-meal", recipe: plan.recipes.lamb }))
 	const sheet = page.getByTestId("add-meal-sheet")
 	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
-	await expect.element(sheet.getByText("Choose a day and meal")).toBeVisible()
 	// The when-picker, and no list to choose a recipe from.
 	await expect.element(sheet.getByRole("button", { name: /^Day: / })).toBeVisible()
 	expect(sheet.getByRole("textbox").elements()).toHaveLength(0)
@@ -450,7 +594,7 @@ test("opened with a recipe, the add-meal sheet asks only when, and Add to plan p
 		.toBeVisible()
 })
 
-test("I cooked it already on a meal's Read page cooks only the dish it shows: a swap that lands first is refused", async () => {
+test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap that lands first is refused", async () => {
 	await page.viewport(1440, 900)
 	const { fake, plan } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
 		readBeside: true,
@@ -458,7 +602,7 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	const pane = page.getByRole("article")
 	await pane.getByRole("button", { name: "Recipe actions" }).click()
 	const release = fake.hold()
-	await page.getByRole("menuitem", { name: "I cooked it already" }).click()
+	await page.getByRole("menuitem", { name: "Mark as cooked" }).click()
 	// Another member swaps tonight's soup for the salmon before this write lands.
 	const before = fake.db.get(plan.slots.todayDinner)
 	const [dish] = (before?.dishes ?? []) as Array<{ dishId: string; recipeId: string }>
@@ -469,7 +613,7 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	})
 	release()
 	await expect
-		.element(page.getByText("Someone changed this dish on the plan, so it wasn't marked cooked."))
+		.element(page.getByText("Someone changed this dish, so it wasn't marked as cooked."))
 		.toBeVisible()
 	await fake.settle()
 	const after = fake.db.get(plan.slots.todayDinner)
@@ -482,7 +626,7 @@ test("a skipped meal still ahead goes back to the plan, and never claims it was 
 	await mount((plan) => ({ meal: plan.slots.skippedAhead }))
 	const sheet = page.getByTestId("resolve-sheet")
 	await expect.element(sheet.getByText("You skipped this")).toBeVisible()
-	expect(sheet.getByRole("button", { name: "Cooked it after all" }).elements()).toHaveLength(0)
+	expect(sheet.getByRole("button", { name: "Mark as cooked" }).elements()).toHaveLength(0)
 	await sheet.getByRole("button", { name: "Back to plan" }).click()
 	await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
 	await expect
@@ -500,22 +644,21 @@ for (const [width, height] of [
 		const sheet = page.getByTestId("add-meal-sheet")
 		await expect.element(sheet.getByText("From your library")).toBeVisible()
 		const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
-		// Read once the sheet has finished rising.
+		// Read once the sheet has finished rising: still for a few frames, since before its first one
+		// a sheet has no animations either.
 		const settledTop = async () => {
-			let last = Number.NaN
-			await expect
-				.poll(() => {
-					const now = field.element().getBoundingClientRect().top
-					const still = now === last
-					last = now
-					return still
-				})
-				.toBe(true)
-			return last
+			let still = 0
+			while (still < 4) {
+				await new Promise(requestAnimationFrame)
+				const popup = sheet.element()
+				const moving = popup.hasAttribute("data-starting-style") || popup.getAnimations().length > 0
+				still = moving ? 0 : still + 1
+			}
+			return field.element().getBoundingClientRect().top
 		}
 		const before = await settledTop()
 		await field.fill("zzzz")
-		await expect.element(sheet.getByText("A quick meal, no recipe needed")).toBeVisible()
+		await expect.element(sheet.getByText("No recipe needed")).toBeVisible()
 		expect(await settledTop()).toBe(before)
 	})
 
@@ -560,7 +703,7 @@ test("tonight's planned dinner offers Start cooking, quietly, after its decision
 	await page.viewport(390, 844)
 	const { navigations, plan } = await mount((seeded) => ({ meal: seeded.slots.todayDinner }))
 	const sheet = page.getByTestId("resolve-sheet")
-	await expect.element(sheet.getByRole("button", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(sheet.getByRole("button", { name: "Mark as cooked" })).toBeVisible()
 	await sheet.getByRole("button", { name: "Start cooking" }).click()
 	expect(navigations).toEqual([
 		expect.stringMatching(new RegExp(`/cook\\?slot=${plan.slots.todayDinner}`)),
@@ -661,3 +804,96 @@ test("filtered to today's matches alone, a wide window keeps its bands and asks 
 	expect(page.getByText("Nothing planned", { exact: true }).elements()).toHaveLength(0)
 	expect(page.getByRole("button", { name: "Ask Buna to plan ahead" }).elements()).toHaveLength(0)
 })
+
+test("a meal Buna just changed lights up, alone, in whichever view shows it", async () => {
+	await page.viewport(390, 844)
+	await mount({ view: "list" })
+	const changed = page.getByRole("link", { name: /^Miso glazed salmon, Tomorrow, Dinner/ }).first()
+	const lit = () => [...document.querySelectorAll("[data-change-highlight][data-state=on]")]
+	const onlyThatOneIsLit = async () => {
+		await expect.poll(() => lit().length).toBe(1)
+		expect(lit()[0]?.parentElement?.contains(changed.element())).toBe(true)
+	}
+	await expect.element(changed).toBeInTheDocument()
+	expect(lit()).toHaveLength(0)
+	const change = () => noteChanged([`${addDays(TODAY, 1)}:dinner`])
+	change()
+	await onlyThatOneIsLit()
+	await page.viewport(1440, 844)
+	change()
+	await onlyThatOneIsLit()
+	await page.getByRole("button", { name: "Grid", exact: true }).click()
+	change()
+	await onlyThatOneIsLit()
+})
+
+test("typing on keeps the results under the finger until the next ones are in", async () => {
+	await page.viewport(390, 844)
+	await mount({ sheet: "add-meal" }, { latencyMs: 150 })
+	const sheet = page.getByTestId("add-meal-sheet")
+	const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
+	const adds = () =>
+		sheet
+			.getByRole("button", { name: /^Add / })
+			.elements()
+			.map((row) => row.getAttribute("aria-label"))
+	const quick = (words: string) =>
+		sheet.getByRole("button", { name: `Add ${words} as a quick meal` })
+	await expect.element(sheet.getByText("From your library")).toBeVisible()
+	const library = adds()
+
+	// The words can be added at once, under the rows that were there.
+	await field.fill("lamb")
+	await expect.element(quick("lamb")).toBeVisible()
+	expect(adds()).toEqual([...library, "Add lamb as a quick meal"])
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder", "Add lamb as a quick meal"])
+
+	await field.fill("zzz")
+	await expect.element(quick("zzz")).toBeVisible()
+	expect(adds()).toEqual(["Add Slow roast lamb shoulder", "Add zzz as a quick meal"])
+	await expect.poll(adds).toEqual(["Add zzz as a quick meal"])
+	await expect.element(sheet.getByText("No matches")).toBeVisible()
+
+	await field.fill("lamb")
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder", "Add lamb as a quick meal"])
+	await field.fill("")
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder"])
+	await expect.poll(adds).toEqual(library)
+})
+
+test("a sheet closed while it adds leaves the next one alone, and still lights its meal", async () => {
+	await page.viewport(390, 844)
+	const { fake, reroute } = await mount({ sheet: "add-meal" })
+	const sheet = page.getByTestId("add-meal-sheet")
+	await sheet.getByRole("textbox").fill("Leftovers")
+	const release = fake.hold()
+	await sheet.getByRole("button", { name: "Add Leftovers as a quick meal" }).click()
+	await expect.element(sheet.getByRole("status", { name: /^Adding Leftovers/ })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(() => sheet.elements().length).toBe(0)
+	await reroute({ sheet: "add-meal", date: addDays(TODAY, 5) })
+	await sheet.getByRole("textbox").fill("Pizza")
+	release()
+	await expect.element(page.getByText("Leftovers").first()).toBeInTheDocument()
+	await new Promise((resolve) => setTimeout(resolve, 500))
+	await expect.element(sheet.getByRole("textbox")).toHaveValue("Pizza")
+})
+
+for (const [door, over] of [
+	["Swap this meal", "swap-drawer"],
+	["Move to another day", "move-sheet"],
+] as const)
+	test(`Back from "${door}" leads to the meal's sheet alone`, async () => {
+		await page.viewport(390, 844)
+		const { plan, reroute } = await mount((seeded) => ({ meal: seeded.slots.tomorrowDinner }))
+		await page.getByTestId("resolve-sheet").getByRole("button", { name: door }).click()
+		await expect.element(page.getByTestId(over)).toBeVisible()
+		await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
+		// Back: the address holds the meal again.
+		await reroute({ meal: plan.slots.tomorrowDinner })
+		await expect.element(page.getByTestId("resolve-sheet")).toBeVisible()
+		await expect.poll(() => page.getByTestId(over).elements().length).toBe(0)
+		// And it is gone for good, not waiting for the meal's sheet to close.
+		await userEvent.keyboard("{Escape}")
+		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+	})

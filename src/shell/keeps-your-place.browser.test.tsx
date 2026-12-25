@@ -1,0 +1,130 @@
+// The page under a sheet, and what is typed in it, stay: opening and closing a sheet moves nothing
+// behind it, a new page starts at its top, Back returns to where a page was left, and a phone turned
+// on its side (the frame changes at 700 px) keeps the page and an open form as they were.
+import "@/design-system/styles/app.css"
+import { createMemoryHistory } from "@tanstack/react-router"
+import { afterEach, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import type { Scene } from "@/backend/fake/demo"
+import { DemoApp } from "../../fixtures/household/demo-world"
+
+afterEach(() => page.viewport(414, 896))
+
+async function openAt(path: string, [width, height]: [number, number], scene: Scene = "full") {
+	await page.viewport(width, height)
+	const history = createMemoryHistory({ initialEntries: [path] })
+	await render(<DemoApp path={path} history={history} scene={scene} />)
+	return {
+		back: () => history.back(),
+		go: (to: string) => history.push(to),
+		at: () => history.location.href,
+	}
+}
+
+/** What scrolls: the window on a phone, the main column on a desktop. */
+const scroller = () =>
+	document.querySelector<HTMLElement>("[data-shell=desktop] #main") ??
+	(document.scrollingElement as HTMLElement)
+const top = () => Math.round(scroller().scrollTop)
+async function scrollTo(y: number) {
+	// Once the page is tall enough, and has stopped moving under late content.
+	await expect
+		.poll(() => {
+			scroller().scrollTo(0, y)
+			return top()
+		})
+		.toBe(y)
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	return top()
+}
+const PHONE = [390, 844] as [number, number]
+const DESKTOP = [1280, 700] as [number, number]
+
+for (const size of [PHONE, DESKTOP])
+	test(`a sheet leaves the page where it was; a new page starts at the top (${size[0]} px)`, async () => {
+		const { back, at } = await openAt("/plan", size)
+		const open = page.getByRole("button", { name: /^(Meal options, |Add a meal on )/ })
+		await expect.element(open.first()).toBeInTheDocument()
+		const left = await scrollTo(300)
+		const inView = open.elements().find((b) => b.getBoundingClientRect().top > 200)
+		;(inView as HTMLElement).click()
+		await expect.element(page.getByRole("dialog")).toBeVisible()
+		expect(at()).toMatch(/meal=|sheet=add-meal/)
+		expect(top()).toBe(left)
+		await userEvent.keyboard("{Escape}")
+		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+		expect(top()).toBe(left)
+
+		await page.getByRole("link", { name: "Library" }).first().click()
+		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+		expect(top()).toBe(0)
+		await scrollTo(500)
+		await page
+			.getByRole("link", { name: /^Shopping/ })
+			.first()
+			.click()
+		await expect.element(page.getByRole("tab", { name: "Pantry" })).toBeInTheDocument()
+		expect(top()).toBe(0)
+
+		back()
+		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+		await expect.poll(top).toBeGreaterThan(400)
+	})
+
+test("another list on the same page starts at its top", async () => {
+	await openAt("/shopping", PHONE)
+	await expect.element(page.getByRole("tab", { name: "Pantry" })).toBeInTheDocument()
+	await scrollTo(300)
+	await page.getByRole("tab", { name: "Pantry" }).click()
+	await expect.poll(top).toBe(0)
+})
+
+test("turning the phone keeps an import's edits, and closing still asks about them", async () => {
+	await openAt("/library/imports", PHONE, "imports")
+	await page
+		.getByRole("button", { name: /Smoky aubergine.*Ready to review/ })
+		.first()
+		.click()
+	const title = page.getByLabelText("Title")
+	await userEvent.fill(title, "My own name for it")
+	await page.viewport(844, 390)
+	await expect.poll(() => document.querySelector("[data-shell=desktop]")).not.toBeNull()
+	await expect.element(title).toHaveValue("My own name for it")
+	await page.viewport(...PHONE)
+	await expect.poll(() => document.querySelector("[data-shell=mobile]")).not.toBeNull()
+	await expect.element(title).toHaveValue("My own name for it")
+	await userEvent.keyboard("{Escape}")
+	await expect.element(page.getByText("Discard changes?")).toBeVisible()
+})
+
+test("a recipe half told survives a turn of the phone, and leaving asks before it goes", async () => {
+	const { go, at } = await openAt("/library?sheet=import", PHONE)
+	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
+	const told = page.getByLabelText("Recipe", { exact: true })
+	await userEvent.fill(told, "Grandma's soup")
+	await page.viewport(844, 390)
+	await expect.poll(() => document.querySelector("[data-shell=desktop]")).not.toBeNull()
+	await expect.element(told).toHaveValue("Grandma's soup")
+	go("/shopping")
+	await expect.element(page.getByText("Discard changes?")).toBeVisible()
+	expect(at()).toContain("sheet=import")
+	await page.getByRole("button", { name: "Discard changes" }).click()
+	await expect.poll(() => told.elements().length).toBe(0)
+	await expect.poll(at).toBe("/shopping")
+})
+
+test("turning the phone keeps the chat on screen", async () => {
+	await openAt("/chat", PHONE)
+	await expect.element(page.getByRole("list", { name: "Conversation" })).toBeVisible()
+	await expect
+		.poll(() => {
+			window.scrollTo(0, document.documentElement.scrollHeight)
+			return window.scrollY
+		})
+		.toBeGreaterThan(500)
+	await page.viewport(844, 390)
+	await expect.poll(() => document.querySelector("[data-shell=desktop]")).not.toBeNull()
+	await expect.poll(() => window.scrollY).toBe(0)
+	expect(document.documentElement.scrollHeight).toBe(window.innerHeight)
+})

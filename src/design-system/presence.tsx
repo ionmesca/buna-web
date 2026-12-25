@@ -7,12 +7,21 @@
 //   Leaving: `HoldOpen` keeps the sheet and the last value it showed until its exit has played.
 //
 //     <HoldOpen value={meal}>{(meal) => <MealSheet meal={meal} onClose={close} />}</HoldOpen>
+//
+//   Answered after it left: a sheet that closes itself once its write lands closes through
+//   `useOwnClose`, so a late answer never closes the sheet opened after it.
+//
+//   Leaving after its row: a menu or a question that a list's row draws, and whose answer removes
+//   that row, goes in `Outlive`. It then lives beside the rows (in ListMotion's `OverlayHome`) and
+//   finishes closing after its row has gone.
 import {
 	createContext,
 	Fragment,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
+	useId,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -44,7 +53,9 @@ interface Held<T> {
 }
 
 export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
-	const open = value !== null && value !== undefined && value !== false
+	const outer = useContext(HoldContext)
+	const wanted = value !== null && value !== undefined && value !== false
+	const open = wanted && outer?.open !== false
 	const [held, setHeld] = useState<Held<T> | null>(open ? { value, open, turn: 0 } : null)
 	const overlays = useRef(0)
 	if (open) {
@@ -67,9 +78,12 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 					overlays.current -= 1
 				}
 			},
-			left: () => setHeld((now) => (now && !now.open ? null : now)),
+			left: () => {
+				setHeld((now) => (now && !now.open ? null : now))
+				outer?.left()
+			},
 		}),
-		[shown],
+		[shown, outer],
 	)
 	if (!held) return null
 	return (
@@ -77,6 +91,20 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 			<Fragment key={held.turn}>{children(held.value)}</Fragment>
 		</HoldContext>
 	)
+}
+
+/** `close`, for as long as this sheet (inside a `HoldOpen`) is the one that is open. An answer that
+ *  comes after the person closed the sheet must not close the next one, or act on another page. */
+export function useOwnClose<A extends unknown[]>(close: (...args: A) => void) {
+	const open = useContext(HoldContext)?.open !== false
+	const own = useRef<((...args: A) => void) | null>(null)
+	useLayoutEffect(() => {
+		own.current = open ? close : null
+		return () => {
+			own.current = null
+		}
+	})
+	return useCallback((...args: A) => own.current?.(...args), [])
 }
 
 interface OverlayRoot {
@@ -103,4 +131,72 @@ export function useOverlayOpen({ open, onOpenChangeComplete }: OverlayRoot): Ove
 			if (!settled) hold?.left()
 		},
 	}
+}
+
+interface Home {
+	put(id: string, overlay: ReactNode, open: boolean): void
+	leave(id: string): void
+}
+const HomeContext = createContext<Home | null>(null)
+
+interface Guest {
+	overlay: ReactNode
+	/** Open, or still closing. */
+	showing: boolean
+	/** Its row has gone. */
+	alone: boolean
+}
+
+/** Beside a list's rows: where their overlays live, so that none is cut off when its row leaves. */
+export function OverlayHome({ children }: { children: ReactNode }) {
+	const [guests, setGuests] = useState<ReadonlyMap<string, Guest>>(new Map())
+	const home = useMemo(() => {
+		const edit = (id: string, next: (guest: Guest | undefined) => Guest | undefined) =>
+			setGuests((now) => {
+				const guest = next(now.get(id))
+				if (guest === now.get(id)) return now
+				const all = new Map(now)
+				if (guest) all.set(id, guest)
+				else all.delete(id)
+				return all
+			})
+		return {
+			put: (id: string, overlay: ReactNode, open: boolean) =>
+				edit(id, (guest) => ({ overlay, showing: open || guest?.showing === true, alone: false })),
+			leave: (id: string) =>
+				edit(id, (guest) => (guest?.showing ? { ...guest, alone: true } : undefined)),
+			closed: (id: string) =>
+				edit(id, (guest) => (guest?.alone ? undefined : guest && { ...guest, showing: false })),
+		}
+	}, [])
+	return (
+		<HomeContext value={home}>
+			{children}
+			{[...guests].map(([id, { overlay, alone }]) => (
+				<Lodging key={id} open={!alone} onClosed={() => home.closed(id)}>
+					{overlay}
+				</Lodging>
+			))}
+		</HomeContext>
+	)
+}
+
+function Lodging(props: { open: boolean; onClosed(): void; children: ReactNode }) {
+	const { open, onClosed, children } = props
+	const closed = useRef(onClosed)
+	closed.current = onClosed
+	const hold = useMemo<Hold>(
+		() => ({ open, enter: () => () => {}, left: () => closed.current() }),
+		[open],
+	)
+	return <HoldContext value={hold}>{children}</HoldContext>
+}
+
+/** An overlay drawn by a row, which finishes closing even when the row has gone. */
+export function Outlive({ open, children }: { open: boolean; children: ReactNode }) {
+	const home = useContext(HomeContext)
+	const id = useId()
+	useLayoutEffect(() => home?.put(id, children, open))
+	useLayoutEffect(() => () => home?.leave(id), [home, id])
+	return home ? null : children
 }

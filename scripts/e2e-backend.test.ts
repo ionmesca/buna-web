@@ -95,7 +95,12 @@ describe("the e2e lock", () => {
 
 	test("a second run waits for the first, even with a token it did not get from the holder", async () => {
 		const first = withLock('echo first-start >>"$LOG"; sleep 1.5; echo first-end >>"$LOG"')
-		await pause(500)
+		// Start the second only once the first holds the lock: a fixed pause raced a slow start
+		// on a busy machine, and the second took the lock before the first had it.
+		for (let waited = 0; !(existsSync(log()) && order().includes("first-start")); waited += 50) {
+			if (waited > 10_000) throw new Error("the first run never started")
+			await pause(50)
+		}
 		const second = withLock('echo second >>"$LOG"', { BUNA_E2E_LOCK_TOKEN: "forged" })
 		expect(await Promise.all([first, second])).toEqual([0, 0])
 		expect(order()).toEqual(["first-start", "first-end", "second"])

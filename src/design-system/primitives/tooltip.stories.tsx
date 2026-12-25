@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { useState } from "react"
 import { expect, waitFor, within } from "storybook/test"
 import { Icon } from "../icons/Icon"
 import { Button } from "./button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip"
+import { Tooltip, TooltipContent } from "./tooltip"
 
 const meta = {
 	title: "Primitives/Tooltip",
@@ -12,45 +13,28 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-function Toolbar({ open }: { open?: boolean }) {
+function Anchored() {
+	const [button, setButton] = useState<HTMLButtonElement | null>(null)
 	return (
-		<TooltipProvider>
-			<div className="flex min-h-32 items-end justify-center gap-sm">
-				<Tooltip defaultOpen={open}>
-					<TooltipTrigger render={<Button variant="quiet" size="icon-sm" aria-label="Search" />}>
-						<Icon name="search" />
-					</TooltipTrigger>
-					<TooltipContent>
-						Search <span className="opacity-70">⌘K</span>
-					</TooltipContent>
-				</Tooltip>
-				<Tooltip>
-					<TooltipTrigger render={<Button variant="quiet" size="icon-sm" aria-label="Filter" />}>
-						<Icon name="filter" />
-					</TooltipTrigger>
-					<TooltipContent>Filter</TooltipContent>
-				</Tooltip>
-			</div>
-		</TooltipProvider>
+		<div className="flex min-h-32 items-start justify-center">
+			<Button ref={setButton} variant="quiet" size="icon-sm" aria-label="Search">
+				<Icon name="search" />
+			</Button>
+			<Tooltip open={button !== null}>
+				<TooltipContent anchor={button}>
+					Search <span className="opacity-70">⌘K</span>
+				</TooltipContent>
+			</Tooltip>
+		</div>
 	)
 }
 
-/** Open: the ink capsule above its trigger. */
+/** Open: the ink capsule under what it names. The app's one host is Components/NameTips. */
 export const Open: Story = {
 	tags: ["visual"],
-	render: () => <Toolbar open />,
+	render: () => <Anchored />,
 	play: async () => {
 		const tip = await within(document.body).findByText("Search")
-		await waitFor(() => expect(tip).toBeVisible())
-	},
-}
-
-/** Hover opens after the shared delay. */
-export const OnHover: Story = {
-	render: () => <Toolbar />,
-	play: async ({ canvas, userEvent }) => {
-		await userEvent.hover(canvas.getByRole("button", { name: "Filter" }))
-		const tip = await within(document.body).findByText("Filter")
 		await waitFor(() => expect(tip).toBeVisible())
 	},
 }

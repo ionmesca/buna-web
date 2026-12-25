@@ -6,7 +6,7 @@ import { useState } from "react"
 import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api } from "@/backend"
+import { api, type Id } from "@/backend"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
@@ -26,7 +26,9 @@ function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 
 /** A row of the one recipe menu: a drawer at the phone width these tests run at. */
 const menuRow = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
-	screen.getByRole("dialog", { name: "Recipe actions" }).getByRole("button", { name, exact: true })
+	screen
+		.getByRole("dialog", { name: /^Recipe actions, / })
+		.getByRole("button", { name, exact: true })
 
 async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}) {
 	const app = createLibraryApp(options)
@@ -37,6 +39,24 @@ async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}
 	)
 	return { app, screen }
 }
+
+/** The sheet's hidden file field (the browser's picker opens from it). */
+async function filePicker(screen: Awaited<ReturnType<typeof render>>) {
+	await expect.element(screen.getByRole("button", { name: "Snap or attach" })).toBeVisible()
+	const field = screen.container.ownerDocument.querySelector<HTMLInputElement>("input[type=file]")
+	if (!field) throw new Error("the sheet has a file field")
+	return field
+}
+
+/** A small page-shaped photo, as a camera or the library hands one over. */
+async function pagePhoto(name: string) {
+	const canvas = new OffscreenCanvas(60, 80)
+	const context = canvas.getContext("2d")
+	if (context) context.fillRect(10, 10, 40, 4)
+	return new File([await canvas.convertToBlob({ type: "image/png" })], name, { type: "image/png" })
+}
+
+const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" })
 
 describe("Library", () => {
 	test("shelves, then Everything newest first with imports at its head", async () => {
@@ -91,11 +111,42 @@ describe("Library", () => {
 		expect(drawn()).toBe(73)
 	})
 
+	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {
+		const { app, screen } = await open()
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await menuRow(screen, "Add to Want to Try").click()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await expect.element(menuRow(screen, "In Want to Try")).toBeVisible()
+		await userEvent.keyboard("{Escape}")
+		const salad = app.library?.recipes["Greek salad"] as string
+		await app.fake.client.mutation(api.recipes.update, {
+			id: salad as Id<"recipes">,
+			title: "Village salad",
+		})
+		await expect.element(screen.getByRole("link", { name: /Village salad/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Recipe actions, Village salad" }))
+			.toBeVisible()
+	})
+
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
-		await screen.getByRole("button", { name: "Filter" }).click()
-		await screen.getByRole("button", { name: "Japanese" }).click()
-		await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+		await screen.getByRole("button", { name: "Filters" }).click()
+		const moved: Element[] = []
+		const animate = Element.prototype.animate
+		Element.prototype.animate = function (...args) {
+			if (this.matches("[data-list-item], [data-list-leaving] *")) moved.push(this)
+			return animate.apply(this, args)
+		}
+		try {
+			await screen.getByRole("button", { name: "Japanese" }).click()
+			await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+			// Another question is another list: no card slides to its new place.
+			expect(moved).toEqual([])
+		} finally {
+			Element.prototype.animate = animate
+		}
 		await userEvent.keyboard("{Escape}")
 		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Clear", exact: true }).click()
@@ -119,8 +170,8 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
 		// The sheet covers the card, so it names the recipe it acts on.
 		await expect
-			.element(screen.getByRole("dialog", { name: "Recipe actions" }))
-			.toHaveAccessibleDescription("Greek salad")
+			.element(screen.getByRole("dialog", { name: "Recipe actions, Greek salad" }))
+			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
 		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
@@ -135,8 +186,23 @@ describe("Library", () => {
 			.getByRole("button", { name: "Archive" })
 			.click()
 		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
-		await screen.getByRole("button", { name: "Undo" }).last().click()
+		// The message before this one leaves for a moment with an Undo of its own.
+		const undo = screen.getByRole("button", { name: "Undo" })
+		await expect.poll(() => undo.elements().length).toBe(1)
+		await undo.click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+	})
+
+	test("a right-click on a card opens the same menu there, for that recipe", async () => {
+		const { screen } = await open()
+		await screen.getByRole("link", { name: /Greek salad/ }).click({ button: "right" })
+		await screen.getByRole("menuitem", { name: "Archive" }).click()
+		await screen
+			.getByRole("alertdialog", { name: "Archive this recipe?" })
+			.getByRole("button", { name: "Archive" })
+			.click()
+		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Greek salad/ })).not.toBeInTheDocument()
 	})
 
 	test("an empty Library shows its doors; a told recipe becomes an import card", async () => {
@@ -144,7 +210,7 @@ describe("Library", () => {
 		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
 		await userEvent.type(
-			screen.getByLabelText("The recipe"),
+			screen.getByLabelText("Recipe"),
 			"Buttered toast. 2 slices bread, butter. Toast and butter.",
 		)
 		await screen.getByRole("button", { name: "Import" }).click()
@@ -154,7 +220,7 @@ describe("Library", () => {
 	test("a recipe told for one household is not imported after another tab switches; the words stay", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
-		const told = screen.getByLabelText("The recipe", { exact: true })
+		const told = screen.getByLabelText("Recipe", { exact: true })
 		await userEvent.type(told, "Buttered toast. 2 slices bread. Toast and butter.")
 		const jobs = app.fake.db.all("importJobs").length
 		const cabin = seedSecondHousehold(app.fake.db, app.household)
@@ -163,12 +229,45 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"You switched to The cabin in another tab, so nothing was imported. Close this and open it again to import into The cabin.",
+					"You switched to The cabin in another tab, so nothing was imported. Reopen this to import into The cabin.",
 				),
 			)
 			.toBeVisible()
 		await expect.element(told).toHaveValue("Buttered toast. 2 slices bread. Toast and butter.")
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("closing a recipe half told asks first, and Cancel keeps the words", async () => {
+		const { screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
+		await screen.getByRole("button", { name: "Cancel" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		await expect.element(told).toHaveValue("Buttered toast.")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await screen.getByRole("button", { name: "Discard changes" }).click()
+		await expect.element(told).not.toBeInTheDocument()
+	})
+
+	test("a told recipe on its way holds the sheet open, so a refusal finds the words still there", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		app.fake.failNext("importJobs:createJob", new Error("Server Error"))
+		const release = app.fake.hold()
+		const send = screen.getByRole("button", { name: "Import", exact: true })
+		await send.click()
+		await expect.element(send).toBeDisabled()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		release()
+		await expect.element(send).toBeEnabled()
+		await expect.element(told).toHaveValue("Buttered toast.")
 	})
 
 	test("the sheet imports nothing until it knows its household, then imports there", async () => {
@@ -185,7 +284,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(importButton).toBeDisabled()
 		app.fake.db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
@@ -211,7 +310,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(screen.getByRole("alert")).toBeVisible()
 		await expect.element(importButton).toBeDisabled()
@@ -232,9 +331,7 @@ describe("Library", () => {
 		// The green curry's import lands, and its answer is lost on the way back.
 		app.fake.dropNextAnswer("importJobs:createJob")
 		await screen.getByRole("button", { name: "Import 3" }).click()
-		await expect
-			.element(screen.getByText("1 link wasn't imported. It's still here to try again."))
-			.toBeVisible()
+		await expect.element(screen.getByText("Couldn't import 1 link. It's still here.")).toBeVisible()
 		const refused = screen.getByRole("listitem").filter({ hasText: "example.com/limit/pho" })
 		await expect
 			.element(refused.getByText("You've reached today's import limit. Try again tomorrow."))
@@ -244,7 +341,7 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again.",
+					"Lost connection, so 1 link may have been imported. Check Imports before you try again.",
 				),
 			)
 			.toBeVisible()
@@ -273,6 +370,62 @@ describe("Library", () => {
 			.toBeVisible()
 		await screen.getByRole("button", { name: "Paste many at once" }).click()
 		await expect.element(screen.getByLabelText("Links", { exact: true })).toBeVisible()
+	})
+
+	test("photos or a PDF go up first, then become one import that names them", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const field = await filePicker(screen)
+		await userEvent.upload(field, [await pagePhoto("page-1.png"), await pagePhoto("page-2.png")])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		await expect
+			.element(screen.getByText("Buna reads what you attached. Add the link too if you have one."))
+			.toBeVisible()
+		// A PDF can't join photos; the line says so, and removing a photo answers it.
+		await userEvent.upload(field, pdf("Soup.pdf"))
+		await expect
+			.element(screen.getByText("One PDF or a few photos, not both in the same import."))
+			.toBeVisible()
+		await screen.getByRole("button", { name: "Remove photo 2 of 2" }).click()
+		await expect
+			.element(screen.getByText("One PDF or a few photos, not both in the same import."))
+			.not.toBeInTheDocument()
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from photo", exact: true }).click()
+		await expect.poll(() => app.fake.db.all("importJobs").length).toBe(jobs + 1)
+		const job = app.fake.db.all("importJobs").at(-1)
+		expect(job?.intakeContext).toBe("attachment")
+		expect(app.fake.db.all("importUploadSessions").map((slot) => slot.status)).toEqual(["consumed"])
+	})
+
+	test("a file the route refused keeps the sheet open with the route's own sentence", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), pdf("Long.pdf"))
+		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		app.files.failNext("refused", "Buna reads up to 12 pages at a time. Send fewer pages.")
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from PDF", exact: true }).click()
+		await expect
+			.element(screen.getByText("Buna reads up to 12 pages at a time. Send fewer pages."))
+			.toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("a lost answer for the job lets the files go, so the same pages are never read twice", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), await pagePhoto("page-1.png"))
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).toBeVisible()
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import from photo", exact: true }).click()
+		await expect
+			.element(
+				screen.getByText(
+					"Buna sent your files but couldn't confirm the import started. Check Imports in a moment before trying again.",
+				),
+			)
+			.toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Import", exact: true })).toBeDisabled()
 	})
 
 	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {

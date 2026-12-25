@@ -19,7 +19,13 @@ bun run storybook    # every screen and its parts on http://localhost:6006
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
 change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
 `empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes
-back. The tab remembers it. Running your own backend is not supported: it is not public.
+back. The tab remembers it.
+
+## Run your own Buna
+
+Buna's hosted backend is private, but you can run a smaller one of your own on Convex: plan, recipes,
+Cook, shopping and your household, without the built-in assistant. Your own coding agent can install it
+for you and add recipes to it. Start at [self-host/INSTALL.md](self-host/INSTALL.md).
 
 ## Working on it
 

@@ -99,11 +99,13 @@ describe("icon catalogue", () => {
 		// The frame draws before the catalogue loads; an icon it names that is missing here would sit
 		// as an empty box until then (docs/decisions/2026-10-04-int-bundle.md). The frame is src/shell
 		// plus the slots src/app/slots.ts fills eagerly (`export { X } from "./ui/X"` in a domain's
-		// index); lazy slots load with their own chunk, after the catalogue.
+		// index); lazy slots load with their own chunk, after the catalogue. The account button's face is
+		// the shared Avatar's, drawn until the person's name is known.
 		const named = new Set<string>()
 		for (const path of [
 			...listRepoFiles().filter((p) => /^src\/shell\/.+\.tsx$/.test(p)),
 			...eagerSlotFiles(),
+			"src/design-system/components/Avatar.tsx",
 		])
 			for (const match of readFileSync(join(repoRoot, path), "utf8").matchAll(
 				/\b(?:name|icon)="([a-zA-Z]+)"/g,

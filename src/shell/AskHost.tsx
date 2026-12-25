@@ -1,19 +1,20 @@
-// Ask Buna's frames (S8 fills them with AskContent). Desktop: a 384 px panel docked beside the main
-// column from 1100 px, floating over its right edge below that; it appears and goes at once (it is
-// toggled by a key many times a day). Phone: a bottom sheet (AskSheet.tsx, loaded after first
-// paint). Open while `?ask=1` is in the URL; while open, Chat counts as on screen, so success toasts
-// stand down (the reply's receipt speaks).
+// Ask Buna's desktop frame (S8 fills it with AskContent): a 384 px panel docked beside the main
+// column from 1100 px, floating over its right edge below that. A press slides it in and out at the
+// sheet's pace; a key (it is toggled by one many times a day) shows it at once. A phone has no
+// beside: there Ask is the Chat room (src/shell/actions.ts `open_ask`). Open while `?ask=1` is in the
+// URL; while open, Chat counts as on screen, so success toasts stand down (the reply's receipt speaks).
 import { useEffect, useRef } from "react"
-import { useRunAction } from "@/actions"
+import { useRunAction, useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { IconButton } from "@/design-system/components/IconButton"
+import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
 import type { AskContentProps } from "./slots"
 import { useShellSlots } from "./slots-context"
-import { shellUi } from "./ui-store"
+import { shellUi, useShellUi } from "./ui-store"
+import { useArrival } from "./use-arrival"
 
-export function Content(props: AskContentProps) {
+function Content(props: AskContentProps) {
 	const { AskContent } = useShellSlots()
-	useEffect(() => shellUi.markChat(), [])
 	if (AskContent) return <AskContent {...props} />
 	return (
 		<div className="grid flex-1 place-content-center gap-xs p-xl text-center">
@@ -23,38 +24,45 @@ export function Content(props: AskContentProps) {
 	)
 }
 
-export function useClose() {
-	const { run } = useRunAction("open_ask")
-	return () => void run({ open: false })
-}
-
 /** Focus moves into the panel when it opens (unless the content already took it, say its composer),
  *  so Esc closes it straight after the A key; on close it goes back where it was. */
-function usePanelFocus() {
+function usePanelFocus(open: boolean) {
+	const panel = useRef<HTMLElement>(null)
 	const heading = useRef<HTMLHeadingElement>(null)
 	useEffect(() => {
+		if (!open) return
 		const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
-		const panel = heading.current?.closest("aside")
-		if (panel && !panel.contains(document.activeElement))
+		if (!panel.current?.contains(document.activeElement))
 			heading.current?.focus({ preventScroll: true })
+		const node = panel.current
 		return () => {
 			const now = document.activeElement
-			const lost = !now || now === document.body || panel?.contains(now)
+			const lost = !now || now === document.body || node?.contains(now)
 			if (lost && before?.isConnected) before.focus({ preventScroll: true })
 		}
-	}, [])
-	return heading
+	}, [open])
+	return { panel, heading }
 }
 
-export function AskPanel() {
-	const close = useClose()
-	const heading = usePanelFocus()
+export function AskPanel({ open }: { open: boolean }) {
+	const { run } = useRunAction("open_ask")
+	const runner = useRunner()
+	const { panel, heading } = usePanelFocus(open)
+	const { drawn, away } = useArrival(panel, open)
+	const { instant } = useShellUi()
+	useEffect(() => (open ? shellUi.markChat() : undefined), [open])
+	if (!drawn) return null
+	const close = () => void run({ open: false })
 	return (
 		<aside
+			ref={panel}
 			aria-label="Ask Buna"
 			data-shell="ask-panel"
+			data-away={away || undefined}
+			inert={!open}
 			onKeyDown={(event) => {
-				if (event.key === "Escape" && !event.defaultPrevented) close()
+				if (event.key === "Escape" && !event.defaultPrevented)
+					void runner.run("open_ask", { open: false }, { source: "keyboard" })
 			}}
 			// The thread scrolls itself; the panel scrolls only in a window too short for its header,
 			// voice pill and composer, so focus reaches Send without scrolling the clipped frame.
@@ -62,6 +70,10 @@ export function AskPanel() {
 				"z-20 flex w-(--ask-panel-width) shrink-0 flex-col overflow-y-auto overscroll-contain bg-background",
 				"fixed top-sm right-sm bottom-sm rounded-panel shadow-[var(--shadow-hairline),var(--shadow-pop)]",
 				"ask-docked:static ask-docked:h-dvh ask-docked:rounded-none ask-docked:border-l-(length:--hairline) ask-docked:border-divider ask-docked:shadow-none",
+				// Floating it slides over the page; docked the page makes room for it as it comes.
+				"transition-[translate,margin] duration-(--dur-sheet) ease-drawer data-away:duration-(--dur-sheet-exit) motion-reduce:transition-none",
+				"data-away:translate-x-[calc(100%+var(--spacing-xl))] ask-docked:data-away:translate-x-0 ask-docked:data-away:-me-(--ask-panel-width)",
+				instant && "transition-none",
 			)}
 		>
 			<header className="flex h-(--header-height) shrink-0 items-center gap-xs px-md">
@@ -72,13 +84,15 @@ export function AskPanel() {
 				>
 					Ask Buna
 				</h2>
-				<IconButton
-					icon="close"
+				<Button
+					variant="chrome"
+					size="icon"
 					aria-label="Close Ask Buna"
-					register="chrome"
-					size="desktop"
+					className="text-label-secondary shadow-hairline pointer-fine:size-(--icon-button)"
 					onClick={close}
-				/>
+				>
+					<Icon name="close" size="sm" />
+				</Button>
 			</header>
 			<Content frame="panel" onClose={close} />
 		</aside>

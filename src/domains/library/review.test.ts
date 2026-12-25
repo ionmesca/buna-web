@@ -157,7 +157,7 @@ test("review flags what the extraction doubted, once each", () => {
 		{ code: "missing_quantities", message: "Some ingredients have no amount" },
 	])
 	expect(reviewIssues({ readiness: "needs_review" })).toEqual([
-		{ code: "needs_review", message: "Give it a quick read before you cook it" },
+		{ code: "needs_review", message: "Read it before you cook it" },
 	])
 	expect(reviewIssues({ readiness: "cook_ready" })).toEqual([])
 })

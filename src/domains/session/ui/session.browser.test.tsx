@@ -805,6 +805,25 @@ describe("join by invite", () => {
 		expect(households.find((row) => row.isDefault)?.name).toBe("Ana's Kitchen")
 	})
 
+	test("the invite this page has just used never reads as one that can't be used", async () => {
+		const fake = invited()
+		const { screen } = await show(fake, (go) => <JoinScreen token={INVITE_TOKEN} go={go} />)
+		await expect.element(field(screen, "Your name")).toBeVisible()
+		// The first half of Join on a self-hosted Buna: the account is made, signing in is still to come.
+		await fake.client.action(api.selfHost.acceptInviteWithPassword, {
+			inviteToken: INVITE_TOKEN,
+			name: "Sam",
+			email: "sam@example.com",
+			password: "a long password",
+			attemptId: "attempt-1",
+		})
+		expect(fake.db.all("householdInvites")[0]).toMatchObject({ status: "accepted" })
+		await new Promise((done) => setTimeout(done, 100))
+		await expect.element(field(screen, "Your name")).toBeVisible()
+		expect(screen.container.querySelector("[data-photo-band=table-for-four]")).not.toBeNull()
+		expect(screen.container.querySelector("[data-still-life=wiltedBasil]")).toBeNull()
+	})
+
 	test("signed in: Join accepts the invite", async () => {
 		const fake = invited()
 		const sam = fake.db.insert("users", { name: "Sam", email: "sam@example.com" })
@@ -835,6 +854,7 @@ describe("join by invite", () => {
 		await expect
 			.element(a.screen.getByRole("alert"))
 			.toHaveTextContent("This invite has expired. Ask for a new one.")
+		expect(a.screen.container.querySelector("[data-still-life=wiltedBasil]")).not.toBeNull()
 		await a.auth.signInEmail({ email: "sam@example.com", password: FIXTURE_PASSWORD })
 		await a.screen.getByRole("link", { name: "Open Buna" }).click()
 		expect(a.go).toHaveBeenCalledWith("/")

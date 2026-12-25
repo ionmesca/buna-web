@@ -6,6 +6,7 @@ import { EmptyState } from "@/design-system/components/EmptyState"
 import { IconButton } from "@/design-system/components/IconButton"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
+import { CallCorner } from "./CallFace"
 
 export function StateFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
 	return (
@@ -14,10 +15,12 @@ export function StateFrame({ onClose, children }: { onClose: () => void; childre
 				<IconButton icon="close" aria-label="Close cooking" onClick={onClose} />
 			</div>
 			{children}
+			<CallCorner />
 		</div>
 	)
 }
 
+/** Cook's shape on the way in: the chrome, then the first two cards where they will rest. */
 export function CookSkeleton() {
 	return (
 		<div
@@ -29,16 +32,16 @@ export function CookSkeleton() {
 					<SkeletonBlock className="h-4 w-24" />
 				</div>
 				<SkeletonBlock className="mt-sm h-1 w-full rounded-full" />
-				<div className="mt-16 flex flex-col gap-md rounded-panel bg-surface px-lg pt-lg pb-xl">
-					<SkeletonBlock className="h-4 w-14" />
+				<div className="mt-[7dvh] flex flex-col gap-md rounded-card bg-surface p-lg">
+					<SkeletonBlock className="h-4 w-11" />
 					<SkeletonText lines={3} className="[&>*]:h-6" />
 					<div className="flex gap-sm">
-						<SkeletonBlock className="h-9 w-28 rounded-row" />
-						<SkeletonBlock className="h-9 w-24 rounded-row" />
+						<SkeletonBlock className="h-8 w-28 rounded-row" />
+						<SkeletonBlock className="h-8 w-24 rounded-row" />
 					</div>
 				</div>
-				<div className="mt-lg flex flex-col gap-md px-lg opacity-45">
-					<SkeletonBlock className="h-4 w-14" />
+				<div className="mt-xl flex flex-col gap-md p-lg opacity-45">
+					<SkeletonBlock className="h-4 w-11" />
 					<SkeletonText lines={2} className="[&>*]:h-6" />
 				</div>
 			</div>
@@ -49,7 +52,7 @@ export function CookSkeleton() {
 export function CookFailed({ onRetry }: { onRetry: () => void }) {
 	return (
 		<EmptyState
-			icon="warning"
+			art="toast"
 			title="Couldn't load this recipe"
 			message="Check your connection and try again."
 			action={
@@ -64,9 +67,9 @@ export function CookFailed({ onRetry }: { onRetry: () => void }) {
 export function CookNotFound({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			icon="noRecipeFound"
-			title="Couldn't load this recipe"
-			message="We couldn't find that recipe."
+			art="eggshell"
+			title="This recipe isn't here"
+			message="It may have been archived or deleted."
 			action={
 				<Button variant="ordinary" onClick={onClose}>
 					Go back
@@ -79,7 +82,7 @@ export function CookNotFound({ onClose }: { onClose: () => void }) {
 export function NoSteps({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			doodle="pot"
+			art="pot"
 			title="No steps for this recipe yet"
 			action={
 				<Button variant="ordinary" onClick={onClose}>

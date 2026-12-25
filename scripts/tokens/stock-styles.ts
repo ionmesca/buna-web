@@ -6,10 +6,7 @@ const RAW_COLOUR_ALLOWED: Array<[RegExp, string]> = [
 	[/^src\/design-system\/tokens\/tokens\.gen\.(css|ts)$/, "generated from the native snapshot"],
 	[/^src\/design-system\/tokens\/web-(extras|scale)\.ts$/, "the web-only token source"],
 	[/^src\/design-system\/tokens\/color\.ts$/, "colour arithmetic"],
-	[
-		/^src\/design-system\/art\/[\w-]+\.art\.ts$/,
-		"owner-made art with its own inks (doodles, tally)",
-	],
+	[/^src\/design-system\/art\/[\w-]+\.art\.ts$/, "owner-made art with its own inks (doodles)"],
 	[/\.(test|browser\.test)\.tsx?$/, "tests assert computed colours"],
 	[
 		/^index\.html$/,

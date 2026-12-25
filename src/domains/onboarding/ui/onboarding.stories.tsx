@@ -2,14 +2,14 @@
 // in each state. The whole flow is under Screens (Onboarding).
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
+import { Avatar } from "@/design-system/components/Avatar"
 import { dishPhoto } from "../../../../fixtures/household/demo/photos"
-import { Gallery, knownFindings } from "../../../../fixtures/household/demo-world"
+import { Gallery } from "../../../../fixtures/household/demo-world"
 import type { KeepOffPick } from "../allergens"
 import type { RecommendationCard } from "../data"
 import { FirstPlanCards } from "./FirstPlanCards"
 import { Stepper } from "./Frame"
 import { KeepOff } from "./KeepOff"
-import { Monogram } from "./Monogram"
 import type { CardStatus } from "./plan-ui"
 
 const meta = { title: "Onboarding" } satisfies Meta
@@ -29,9 +29,9 @@ export const Progress: Story = {
 export const People: Story = {
 	render: () => (
 		<div className="flex gap-sm">
-			<Monogram name="Ana" />
-			<Monogram name="Chris" />
-			<Monogram name="Mia" size={56} />
+			<Avatar name="Ana" />
+			<Avatar name="Chris" />
+			<Avatar name="Mia" size={56} />
 		</div>
 	),
 }
@@ -92,8 +92,6 @@ export const FirstPlanChoosing: Story = {
 	render: () => (
 		<Gallery>{plan((each) => (each.title === "Fish tacos" ? "left_out" : "kept"))}</Gallery>
 	),
-	// A card left out dims to 60%, under the contrast axe asks for: Onboarding's own polish fixes it.
-	parameters: knownFindings("color-contrast"),
 }
 export const FirstPlanOneRefused: Story = {
 	render: () => (

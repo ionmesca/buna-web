@@ -8,6 +8,7 @@
 import { ConvexError } from "convex/values"
 import type { FakeDoc } from "../db"
 import type { FakeContext } from "../live-queries"
+import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
 
 type Raw = Record<string, unknown>
@@ -127,7 +128,7 @@ export function acceptRecommendation(
 	if (!date) throw refuse("missing_recommendation_date")
 	const mealType = args.mealType ?? str(row.intendedMealType) ?? "dinner"
 	acceptCounter += 1
-	const runId = `accept_${acceptCounter}`
+	const runId = `accept_${sequenced(acceptCounter)}`
 	const slotId = ctx.db.insert("mealSlots", {
 		date,
 		mealType,

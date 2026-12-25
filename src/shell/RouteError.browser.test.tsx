@@ -64,7 +64,7 @@ describe("a route that cannot draw", () => {
 		}
 		const screen = await render(<RouterProvider router={appAt(() => <Broken />)} />)
 		await expect
-			.element(screen.getByRole("heading", { name: "Something went wrong" }))
+			.element(screen.getByRole("heading", { name: "Couldn't open this page" }))
 			.toBeVisible()
 		await expect.element(screen.getByRole("button", { name: "Reload" })).toBeVisible()
 	})

@@ -10,11 +10,12 @@ import { seedDemoChat, seedDemoLentil } from "./chat"
 import { dressCookbook } from "./cookbook"
 import { seedDemoImports } from "./imports"
 import { dressKitchen } from "./kitchen"
+import { personPhoto } from "./photos"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
 
-/** What Buna remembers, an open invite and a connected app: Settings with something in it. */
+/** What Buna remembers, a photo of Ana, an open invite and a connected app: Settings with something in it. */
 function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: number) {
 	const docs = {
 		safety: "- Mia: no peanuts",
@@ -24,6 +25,7 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 	}
 	for (const [kind, content] of Object.entries(docs))
 		db.insert("contextDocs", { householdId, kind, content, version: 2 })
+	db.patch(userIds.ana, { image: personPhoto("ana") })
 	db.patch(householdId, { schedule: { weeknightMaxMinutes: 30, weekendMaxMinutes: 90 } })
 	db.insert("householdInvites", {
 		token: "invite-demo-pending",

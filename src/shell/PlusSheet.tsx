@@ -14,7 +14,7 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import type { PlusAction } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
-import { shellPreferences } from "./preferences"
+import { shellPreferences, useShellPreferences } from "./preferences"
 import { placeOf, plusTilesFor } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi } from "./ui-store"
@@ -109,6 +109,7 @@ export function DesktopTrigger({
 	...props
 }: ComponentProps<"button"> & { live: boolean; label: string }) {
 	const { VoiceFace } = useShellSlots()
+	const { singleKeys } = useShellPreferences()
 	if (live && VoiceFace)
 		return (
 			<button
@@ -131,6 +132,7 @@ export function DesktopTrigger({
 			aria-label={label}
 			register="chrome"
 			size="desktop"
+			shortcut={singleKeys ? "c" : undefined}
 			className={cn(
 				HOLDABLE,
 				"data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash",

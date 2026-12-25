@@ -16,7 +16,7 @@ import {
 } from "@/design-system/primitives/drawer"
 import { useLibrary } from "../data"
 import type { Collection } from "../types"
-import { Mark } from "./CollectionPicker"
+import { Mark, PickerSkeleton } from "./CollectionPicker"
 import { RestOfLibrary } from "./RecipeGrid"
 
 export interface RecipePickerProps {
@@ -38,7 +38,7 @@ export function RecipePicker({ collection, onClose }: RecipePickerProps) {
 					<DrawerContent>
 						<DrawerHeader>
 							<DrawerTitle>Add recipes</DrawerTitle>
-							<DrawerDescription>{collection.name}</DrawerDescription>
+							<DrawerDescription className="line-clamp-1">{collection.name}</DrawerDescription>
 						</DrawerHeader>
 						<PickerRows collection={collection} />
 					</DrawerContent>
@@ -55,16 +55,16 @@ function PickerRows({ collection }: { collection: Collection }) {
 	if (library.status === "error")
 		return (
 			<EmptyState
-				icon="warning"
+				art="toast"
 				title="Couldn't load your library"
 				message={library.error.message}
 				action={<Button onClick={library.retry}>Retry</Button>}
 			/>
 		)
-	if (library.status !== "ready") return <div className="h-24" aria-busy />
+	if (library.status !== "ready") return <PickerSkeleton />
 	const recipes = library.items.filter((recipe) => !recipe.archived)
 	if (recipes.length === 0 && !library.hasMore)
-		return <EmptyState icon="recipe" title="No recipes yet" message="Import one to start." />
+		return <EmptyState art="cookbook" title="No recipes yet" message="Import one to start." />
 	return (
 		<>
 			{/* The drawer's body scrolls; the card keeps its height instead of clipping rows. */}
@@ -75,6 +75,7 @@ function PickerRows({ collection }: { collection: Collection }) {
 						<Button
 							key={recipe.id}
 							variant="row"
+							className="gap-md py-md"
 							aria-pressed={filed}
 							aria-description={filed ? "In this collection" : "Not in this collection"}
 							onClick={() =>
@@ -84,7 +85,7 @@ function PickerRows({ collection }: { collection: Collection }) {
 								})
 							}
 						>
-							<span className="min-w-0 truncate">{recipe.title}</span>
+							<span className="min-w-0 truncate text-body">{recipe.title}</span>
 							<Mark filed={filed} />
 						</Button>
 					)

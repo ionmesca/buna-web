@@ -77,7 +77,19 @@ export const Overview: Story = {
 					</Button>
 				</div>
 			</section>
-			<section className="flex max-w-sm flex-col overflow-hidden rounded-card bg-card shadow-hairline">
+			<section className="flex max-w-sm flex-col gap-sm">
+				<h2 className="text-group-label text-label-secondary">Size block, a sheet's main button</h2>
+				<Button variant="affirmative" size="block">
+					Add
+				</Button>
+				<Button variant="affirmative" size="block" disabled>
+					Add
+				</Button>
+				<Button variant="ordinary" size="block">
+					Done
+				</Button>
+			</section>
+			<section className="card-surface flex max-w-sm flex-col overflow-hidden">
 				<Button variant="row">
 					Share list
 					<Icon name="share" className="text-label-secondary" />

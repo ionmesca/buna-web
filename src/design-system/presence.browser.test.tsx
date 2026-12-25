@@ -6,7 +6,8 @@ import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ConfirmDialog } from "./components/ConfirmDialog"
-import { HoldOpen } from "./presence"
+import { ListMotion, listItem } from "./components/ListMotion"
+import { HoldOpen, Outlive } from "./presence"
 import { Drawer, DrawerContent, DrawerTitle } from "./primitives/drawer"
 
 afterEach(() => page.viewport(414, 896))
@@ -85,6 +86,13 @@ test("asked for again on its way out, it is a new sheet", async () => {
 })
 
 test("a confirm mounted open by its parent moves in", async () => {
+	// Heard, not sampled: on a busy machine the move can be over by the time render() resolves.
+	let movedIn = false
+	const heard = (event: Event) => {
+		if ((event.target as Element).matches?.("[role=alertdialog]")) movedIn = true
+	}
+	document.addEventListener("transitionrun", heard, true)
+	document.addEventListener("animationstart", heard, true)
 	await render(
 		<ConfirmDialog
 			open
@@ -96,8 +104,10 @@ test("a confirm mounted open by its parent moves in", async () => {
 		/>,
 	)
 	const popup = document.querySelector("[role=alertdialog]")
-	expect(popup?.getAnimations().length).toBeGreaterThan(0)
+	await expect.poll(() => movedIn).toBe(true)
 	await expect.poll(() => popup?.getAnimations().length).toBe(0)
+	document.removeEventListener("transitionrun", heard, true)
+	document.removeEventListener("animationstart", heard, true)
 })
 
 test("a value whose sheet never drew leaves nothing behind", async () => {
@@ -160,3 +170,55 @@ test.each([414, 1280])(
 		expect(answers).toEqual(["archived"])
 	},
 )
+
+/** A row that asks before it goes, as a recipe card does. */
+function Row({ onGone }: { onGone(): void }) {
+	const [asking, setAsking] = useState(false)
+	return (
+		<>
+			<button type="button" onClick={() => setAsking(true)}>
+				Archive
+			</button>
+			<Outlive open={asking}>
+				<ConfirmDialog
+					open={asking}
+					onOpenChange={setAsking}
+					title="Archive this recipe?"
+					confirmLabel="Yes"
+					onConfirm={onGone}
+				/>
+			</Outlive>
+		</>
+	)
+}
+
+function Shelf() {
+	const [there, setThere] = useState(true)
+	return (
+		<ListMotion order={there ? ["row"] : []}>
+			{there ? (
+				<div {...listItem("row")}>
+					<Row onGone={() => setThere(false)} />
+				</div>
+			) : null}
+		</ListMotion>
+	)
+}
+
+test("a question whose answer removes its own row still moves out", async () => {
+	await page.viewport(414, 896)
+	const screen = await render(<Shelf />)
+	await screen.getByRole("button", { name: "Archive" }).click()
+	const question = () => document.querySelector("[role=alertdialog]")
+	await expect.poll(() => question()?.getAnimations().length).toBe(0)
+	// Heard, not looked for: on a busy machine the move can be over before the next look.
+	const moved = new Promise<void>((resolve) => {
+		question()?.addEventListener("transitionrun", (event) => {
+			if (event.target === event.currentTarget) resolve()
+		})
+	})
+	click("Yes")
+	await expect.element(screen.getByRole("button", { name: "Archive" })).not.toBeInTheDocument()
+	await moved
+	await expect.poll(question).toBeNull()
+})

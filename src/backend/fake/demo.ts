@@ -13,6 +13,7 @@ import type { BackendRuntime } from "../seams"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
 import { fakeHandlers } from "./handlers"
+import { createFakeImportFiles } from "./import-files"
 import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
@@ -89,6 +90,7 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
 			photos: createFakePhotos(fake.db),
 		}),
+		importFiles: createFakeImportFiles(fake.db),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],

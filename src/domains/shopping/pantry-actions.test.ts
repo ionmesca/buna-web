@@ -56,7 +56,7 @@ describe("I'm out of a staple", () => {
 		await expect.poll(() => chips()).toEqual(["Ground cumin", "Sea salt"])
 		release()
 		const moved = await pending
-		expect(moved).toMatchObject({ ok: true, summary: "Moved Olive oil to your list" })
+		expect(moved).toMatchObject({ ok: true, summary: "Moved Olive oil to list" })
 		await fake.settle()
 		expect(list()).toContain("Olive oil")
 		expect(pantry().map(([name]) => name)).not.toContain("Olive oil")
@@ -88,7 +88,7 @@ describe("the pantry", () => {
 	test("an added item is Usually have, and Undo takes it out again", async () => {
 		const { fake, run, undo, pantry } = setup()
 		const added = await run("add_pantry_items", { items: [{ name: "Tahini" }] })
-		expect(added).toMatchObject({ ok: true, summary: "Added Tahini to your pantry" })
+		expect(added).toMatchObject({ ok: true, summary: "Added Tahini to pantry" })
 		await fake.settle()
 		expect(pantry()).toContainEqual(["Tahini", "usual"])
 		await undo(added)
@@ -121,7 +121,7 @@ describe("the pantry", () => {
 	test("a removed item comes back with Undo", async () => {
 		const { fake, seeded, run, undo, pantry } = setup()
 		const removed = await run("remove_pantry_item", { itemId: seeded.pantry.rice })
-		expect(removed).toMatchObject({ ok: true, summary: "Removed Basmati rice from your pantry" })
+		expect(removed).toMatchObject({ ok: true, summary: "Removed Basmati rice from pantry" })
 		await fake.settle()
 		expect(pantry().map(([name]) => name)).not.toContain("Basmati rice")
 		await undo(removed)

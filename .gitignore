@@ -34,5 +34,8 @@ fake-openai.log.jsonl
 .vitest/
 /shots/
 
+# A local Convex backend made by `npx convex dev` (self-host/INSTALL.md, route A)
+.convex/
+
 # Storybook writes this on each test run
 .storybook/storybook.lock

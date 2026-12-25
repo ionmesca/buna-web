@@ -10,6 +10,9 @@ test("the Shopping URL keeps the tab, grouping and sheet it names, and drops any
 	expect(
 		parseShoppingSearch({ tab: "freezer", group: 3, sheet: "delete-all", extra: "x" }),
 	).toEqual({})
+	// Written out, or the raw value would show through where the router lays one over the other.
+	const raw = { sheet: "add" }
+	expect({ ...raw, ...parseShoppingSearch(raw) }.sheet).toBeUndefined()
 	expect(parseShoppingSearch({})).toEqual({})
 })
 

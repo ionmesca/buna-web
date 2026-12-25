@@ -2,7 +2,8 @@
 // ← ↑ K back, T starts the current step's first timer, I toggles the ingredients sheet, Esc peels
 // one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the button
 // would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
-// A handled key goes no further than the surface.
+// A handled key goes no further than the surface. Between dishes there are no steps to move through,
+// so there every key but Esc is the focused button's own.
 import { type KeyboardEvent, type RefObject, useCallback } from "react"
 import { cookKeyIntent } from "../rules"
 
@@ -17,7 +18,12 @@ export interface CookKeyHandlers {
 	escape: () => void
 }
 
-export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHandlers) {
+export function useCookKeys(
+	root: RefObject<HTMLElement | null>,
+	/** The steps are on screen, not the pause between two dishes. */
+	cooking: boolean,
+	on: CookKeyHandlers,
+) {
 	const onKeyDown = useCallback(
 		(event: KeyboardEvent<HTMLElement>) => {
 			const target = event.target as HTMLElement
@@ -26,7 +32,7 @@ export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHand
 			const modified = event.metaKey || event.ctrlKey || event.altKey
 			const intent = cookKeyIntent({
 				key: event.key,
-				inField: isField(target),
+				inField: !cooking || isField(target),
 				onButton: target.tagName === "BUTTON",
 				modified,
 			})
@@ -40,16 +46,16 @@ export function useCookKeys(root: RefObject<HTMLElement | null>, on: CookKeyHand
 			}
 			if (!modified && !isField(target) && /^[a-z]$/i.test(event.key)) event.preventDefault()
 		},
-		[root, on],
+		[root, cooking, on],
 	)
 	const onKeyUp = useCallback(
 		(event: KeyboardEvent<HTMLElement>) => {
 			const target = event.target as HTMLElement
 			// A sheet's or popover's own buttons keep Space (their keys bubble here through React).
-			if (!root.current?.contains(target)) return
+			if (!cooking || !root.current?.contains(target)) return
 			if (event.key === " " && !isField(target)) event.preventDefault()
 		},
-		[root],
+		[root, cooking],
 	)
 	return { onKeyDown, onKeyUp }
 }

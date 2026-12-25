@@ -3,7 +3,10 @@
 // Undo). "New collection" turns into a field in place: Create makes it and files the recipe there.
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
+import { FIELD_ROW, FIELD_TEXT } from "@/design-system/components/EditorCard"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
@@ -15,7 +18,6 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
-import { Input } from "@/design-system/primitives/input"
 import { useCollections } from "../data"
 import { collectionNameProblem, recipeCountLine } from "../rules"
 import type { Collection } from "../types"
@@ -39,7 +41,7 @@ export function CollectionPicker({ recipe, onClose }: CollectionPickerProps) {
 					<DrawerContent>
 						<DrawerHeader>
 							<DrawerTitle>Add to collection</DrawerTitle>
-							<DrawerDescription>{recipe.title}</DrawerDescription>
+							<DrawerDescription className="line-clamp-1">{recipe.title}</DrawerDescription>
 						</DrawerHeader>
 						<PickerRows recipeId={recipe.id} />
 					</DrawerContent>
@@ -56,13 +58,13 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 	if (collections.status === "error")
 		return (
 			<EmptyState
-				icon="warning"
+				art="toast"
 				title="Couldn't load your collections"
 				message={collections.error.message}
 				action={<Button onClick={collections.retry}>Retry</Button>}
 			/>
 		)
-	if (collections.status !== "ready") return <div className="h-24" aria-busy />
+	if (collections.status !== "ready") return <PickerSkeleton detail />
 	const toggle = (collection: Collection, filed: boolean) =>
 		void (filed ? unfile : file).run({ collectionId: collection.id, recipeIds: [recipeId] })
 	return (
@@ -73,12 +75,13 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 					<Button
 						key={collection.id}
 						variant="row"
+						className="gap-md py-md"
 						aria-pressed={filed}
 						aria-description={filed ? "In this collection" : "Not in this collection"}
 						onClick={() => toggle(collection, filed)}
 					>
-						<span className="flex min-w-0 flex-col">
-							<span className="truncate">{collection.name}</span>
+						<span className="flex min-w-0 flex-col gap-px">
+							<span className="truncate text-body">{collection.name}</span>
 							<span className="text-caption text-label-secondary">
 								{recipeCountLine(collection.count)}
 							</span>
@@ -95,11 +98,34 @@ function PickerRows({ recipeId }: { recipeId: string }) {
 /** Native's marks: a green disc with a check when filed, a quiet ring when not. */
 export function Mark({ filed }: { filed: boolean }) {
 	return filed ? (
-		<span className="grid size-7 shrink-0 place-items-center rounded-full bg-selection-solid text-selection-on-solid">
-			<Icon name="check" size="sm" />
+		<span className="grid size-[22px] shrink-0 place-items-center rounded-full bg-selection-solid text-selection-on-solid">
+			<Icon name="check" size="xs" />
 		</span>
 	) : (
-		<span className="size-7 shrink-0 rounded-full border-[1.5px] border-separator" />
+		<span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-separator" />
+	)
+}
+
+/** The rows on their way, at their own height; `detail` when they have a second line. */
+export function PickerSkeleton({ detail = false }: { detail?: boolean }) {
+	return (
+		<DrawerSection aria-busy="true" className="shrink-0">
+			{[0, 1, 2].map((index) => (
+				<span key={index} aria-hidden className="flex items-center justify-between px-lg py-md">
+					<span className="flex flex-1 flex-col gap-px">
+						<span className="flex h-lh items-center text-body">
+							<SkeletonBlock className="h-md w-2/5" />
+						</span>
+						{detail ? (
+							<span className="flex h-lh items-center text-caption">
+								<SkeletonBlock className="h-2.5 w-1/5" />
+							</span>
+						) : null}
+					</span>
+					<Mark filed={false} />
+				</span>
+			))}
+		</DrawerSection>
 	)
 }
 
@@ -118,7 +144,11 @@ function NewCollectionRow({
 	const problem = collectionNameProblem(name, collections)
 	if (!naming)
 		return (
-			<Button variant="row" className="justify-start gap-md" onClick={() => setNaming(true)}>
+			<Button
+				variant="row"
+				className="justify-start gap-md py-md text-body"
+				onClick={() => setNaming(true)}
+			>
 				<Icon name="add" />
 				New collection
 			</Button>
@@ -135,20 +165,36 @@ function NewCollectionRow({
 		setNaming(false)
 		setName("")
 	}
+	const wrong = name.trim() !== "" && problem ? problem : undefined
 	return (
-		<form onSubmit={submit} className="flex items-start gap-sm px-md py-sm">
-			<label htmlFor={id} className="sr-only">
-				Name the collection
-			</label>
-			<Input
-				id={id}
-				autoFocus
-				value={name}
-				placeholder="Name the collection"
-				aria-invalid={name && problem ? true : undefined}
-				onValueChange={setName}
-			/>
-			<Button type="submit" variant="ordinary" disabled={Boolean(problem) || create.pending}>
+		<form
+			onSubmit={submit}
+			className={cn(FIELD_ROW, "flex items-center gap-md rounded-b-card py-xs pr-xs pl-lg")}
+		>
+			<div className="flex min-w-0 flex-1 flex-col">
+				<input
+					aria-label="Name the collection"
+					// biome-ignore lint/a11y/noAutofocus: the row the person just pressed became this field.
+					autoFocus
+					value={name}
+					placeholder="Name the collection"
+					aria-invalid={wrong ? true : undefined}
+					aria-describedby={wrong ? id : undefined}
+					onChange={(event) => setName(event.target.value)}
+					className={FIELD_TEXT}
+				/>
+				{wrong ? (
+					<p id={id} role="status" className="text-caption text-error-ink">
+						{wrong}
+					</p>
+				) : null}
+			</div>
+			<Button
+				type="submit"
+				variant="quiet"
+				className="text-subtitle-strong text-label-primary"
+				disabled={Boolean(problem) || create.pending}
+			>
 				Create
 			</Button>
 		</form>

@@ -17,10 +17,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Jobs run on GitHub's machines unless the repository variable RUNNER names a self-hosted runner label
+# (a maintainer's stopgap when hosted minutes run out). Contributors and forks never need it.
 jobs:
   check:
     name: check and check-dist
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -43,7 +45,7 @@ jobs:
 
   design-system:
     name: check:ds (stories and browser tests)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5

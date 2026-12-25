@@ -1,5 +1,5 @@
 // The composer's photo (native VoiceModeAskPill's + and VoiceModeBar's staging): the + inside the
-// capsule offers the two doors native has (Ask about a photo, Import a recipe), the strip above the
+// capsule offers the two doors native has (Ask about a photo, Import recipe), the strip above the
 // capsule shows the one staged photo with its ✕, and one line under it says what happened to the
 // file just offered. The "+" sheet's field has a photo glyph instead, which stages the photo here
 // and opens Ask, where the question is asked. The file picker is the browser's: on a phone it
@@ -7,16 +7,9 @@
 import { type ReactNode, useCallback, useEffect, useRef, useSyncExternalStore } from "react"
 import { useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { AttachmentStrip } from "@/design-system/components/AttachmentStrip"
 import { IconButton } from "@/design-system/components/IconButton"
-import { Icon } from "@/design-system/icons/Icon"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import { STAGING_COPY } from "../photo"
 import { sharedPhotoTray, type TraySnapshot } from "../photo-tray"
 import { captureChatScope } from "../status"
@@ -60,29 +53,41 @@ export function usePhotoPicker(onChosen?: () => void): { field: ReactNode; pick(
 	return { field, pick }
 }
 
-/** The capsule's +: Ask about a photo, or Import a recipe (the Library's import sheet). */
+/** The capsule's +: Ask about a photo, or Import recipe (the Library's import sheet). */
 export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolean }) {
 	const runner = useRunner()
+	const mouse = useRef(false)
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={<IconButton icon="add" aria-label="Attach" register="chrome" disabled={disabled} />}
-			/>
-			<DropdownMenuContent side="top" align="start">
-				<DropdownMenuItem onClick={pick}>
-					Ask about a photo
-					<DropdownMenuIcon>
-						<Icon name="image" />
-					</DropdownMenuIcon>
-				</DropdownMenuItem>
-				<DropdownMenuItem onClick={() => void runner.run("open_import", {}, { source: "pointer" })}>
-					Import a recipe
-					<DropdownMenuIcon>
-						<Icon name="importRecipe" />
-					</DropdownMenuIcon>
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<AdaptiveMenu
+			label="Attach"
+			side="top"
+			sections={[
+				{
+					rows: [
+						{ label: "Ask about a photo", icon: "image", onSelect: pick },
+						{
+							label: "Import recipe",
+							icon: "importRecipe",
+							onSelect: () => void runner.run("open_import", {}, { source: "pointer" }),
+						},
+					],
+				},
+			]}
+			trigger={
+				<IconButton
+					icon="add"
+					aria-label="Attach"
+					register="chrome"
+					disabled={disabled}
+					// A field that loses focus moves the phone's capsule, and the + out from under a mouse
+					// before it comes up. So the field keeps it; a finger's press still puts the keyboard away.
+					onPointerDown={(event) => {
+						mouse.current = event.pointerType === "mouse"
+					}}
+					onMouseDown={(event) => mouse.current && event.preventDefault()}
+				/>
+			}
+		/>
 	)
 }
 
