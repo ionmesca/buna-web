@@ -5,8 +5,9 @@ import { fakeDomainError } from "../../../src/backend/fake/domain-error"
 
 export interface StepInput {
 	text: string
-	/** Ingredients this step uses, by their name as written in the ingredient line. */
-	uses?: string[]
+	/** Ingredients this step uses: by their name as written in the ingredient line, or by their
+	 *  place in the list, counted from 0. */
+	uses?: Array<string | number>
 	/** A timer for this step, in minutes, when the step states one. */
 	minutes?: number
 	tip?: string
@@ -102,8 +103,10 @@ export function recipeRow(input: RecipeInput) {
 	const ingredients = input.ingredients.map((item) =>
 		ingredientRow(typeof item === "string" ? item : String(item?.line ?? "")),
 	)
-	const indexOf = (use: string) => {
-		const wanted = use.trim().toLowerCase()
+	const indexOf = (use: string | number) => {
+		if (typeof use === "number")
+			return Number.isInteger(use) && use >= 0 && use < ingredients.length ? use : -1
+		const wanted = String(use).trim().toLowerCase()
 		const exact = ingredients.findIndex((row) => row.name === wanted)
 		return exact >= 0 ? exact : ingredients.findIndex((row) => row.name.includes(wanted))
 	}

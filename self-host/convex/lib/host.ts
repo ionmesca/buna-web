@@ -9,7 +9,7 @@ import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
 import { bringsSecret, OFF_ROWS, PUBLIC, REFUSED, reachesProtectedRow } from "./policy"
-import { loadWorld, plain, saveWorld, type World } from "./world"
+import { loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
 const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers }
 
@@ -22,9 +22,14 @@ async function callerEmail(ctx: QueryCtx): Promise<string | null> {
 }
 
 /** Loads the world with the caller in it; refuses a stranger anything but the public rules. */
-export async function worldFor(ctx: QueryCtx, name: string, asEmail?: string): Promise<World> {
+export async function worldFor(
+	ctx: QueryCtx,
+	name: string,
+	asEmail?: string,
+	options?: { all?: boolean },
+): Promise<World> {
 	const email = asEmail?.toLowerCase() ?? (await callerEmail(ctx))
-	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } })
+	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } }, options)
 	const user = email
 		? world.db.all("users").find((row) => String(row.email).toLowerCase() === email)
 		: undefined
@@ -56,16 +61,18 @@ export function runRule(world: World, name: string, args: unknown): unknown {
 export const hosted = {
 	query: (name: string) =>
 		query({
-			handler: async (ctx, args) => runRule(await worldFor(ctx, name), name, args),
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => runRule(await worldFor(ctx, name), name, args)),
 		}),
 	mutation: (name: string) =>
 		mutation({
-			handler: async (ctx, args) => {
-				const world = await worldFor(ctx, name)
-				const result = runRule(world, name, args)
-				await saveWorld(ctx, world)
-				return result
-			},
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => {
+					const world = await worldFor(ctx, name)
+					const result = runRule(world, name, args)
+					await saveWorld(ctx, world)
+					return result
+				}),
 		}),
 	/** The app calls these as actions; here they are one mutation, run with the caller's identity. */
 	action: (name: string) =>

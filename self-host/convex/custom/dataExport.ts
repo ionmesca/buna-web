@@ -33,7 +33,7 @@ const INSTANCE_ONLY = new Set([
 export const allRows = internalQuery({
 	args: {},
 	handler: async (ctx) => {
-		const world = await worldFor(ctx, "dataExport:exportHouseholdData")
+		const world = await worldFor(ctx, "dataExport:exportHouseholdData", undefined, { all: true })
 		const me = String(world.db.get("fakeSession_virtual")?.userId)
 		const keep = (table: string, doc: Record<string, unknown>) =>
 			!INSTANCE_ONLY.has(table) &&

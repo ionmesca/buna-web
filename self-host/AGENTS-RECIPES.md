@@ -61,7 +61,7 @@ Search before you add, so the library doesn't fill with copies.
 - An ingredient is one line: amount, unit, name, then notes after a comma. Units Buna reads: g, kg, ml,
   l, tsp, tbsp, cup, oz, lb, can, tin, bunch, clove, slice, pinch and handful (and most plurals). Fractions work (`1 1/2 cups`). Put `~` in
   front of an amount you estimated; the app shows it as "about".
-- A step is text, or an object: `uses` names the ingredients it needs (as written in their lines, a
+- A step is text, or an object: `uses` names the ingredients it needs (by their place in the list from 0, or as written in their lines, a
   part is enough), `minutes` gives the step a timer, `tip` adds a note. Give a timer only when the
   recipe states the time.
 - `times` are minutes. Without `total`, Buna adds prep and cook.

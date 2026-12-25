@@ -5,6 +5,7 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { page } from "../page"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
 import { logCollectionEvent } from "./library-activity"
@@ -21,18 +22,6 @@ let runCounter = 0
 const runOf = (given: unknown, prefix: string) => {
 	runCounter += 1
 	return typeof given === "string" && given.trim() ? given : `${prefix}_${sequenced(runCounter)}`
-}
-
-/** Newest first, then a page after the cursor (the last row's creation time on the page before). */
-function page(rows: FakeDoc[], cursor: unknown, limit: unknown) {
-	const size = Math.max(1, Math.min(typeof limit === "number" ? limit : 20, 500))
-	const sorted = [...rows].sort((a, b) => b._creationTime - a._creationTime)
-	const after = typeof cursor === "string" ? Number(cursor) : Number.POSITIVE_INFINITY
-	const rest = sorted.filter((row) => row._creationTime < after)
-	const items = rest.slice(0, size)
-	const hasMore = rest.length > size
-	const last = items.at(-1)
-	return { items, hasMore, cursor: hasMore && last ? String(last._creationTime) : null }
 }
 
 const LEAN = [

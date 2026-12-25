@@ -2,7 +2,8 @@
 
 A small Convex backend that lets anyone run their own Buna: plan, library, recipes, Cook, shopping,
 pantry, household and invites, with no assistant. Installing it: [INSTALL.md](INSTALL.md). Letting your
-own agent add recipes: [AGENTS-RECIPES.md](AGENTS-RECIPES.md). The decision behind it: ADR 0016.
+own agent add recipes: [AGENTS-RECIPES.md](AGENTS-RECIPES.md). Buna's recipe catalog comes with it
+(`catalog/recipes.json`, added by `bun run self-host:catalog`). The decision behind it: ADR 0016.
 
 ## How it works
 
@@ -33,9 +34,11 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
   `bun run gen`. Keeping it working is keeping the demo working, which the app's own tests already do.
 - **One household per Buna.** The demo rules don't divide plans and lists by household, so everyone
   with an account here shares them. That suits a family. It is not a service for strangers to share.
-- **Small data.** Every call reads all of the household's rows. That is fast for thousands of recipes
-  and plans; it is not built for a library of a hundred thousand. Undo records and shopping lines taken
-  off the list are dropped after 30 days, so the row count follows what the household keeps.
+- **Small data.** A call reads the tables its rule reaches for, and single rows it reads by id
+  (`convex/lib/world.ts`), so the plan or the list doesn't read the library. That is fast for
+  thousands of recipes and plans; it is not built for a library of a hundred thousand. Undo records and
+  shopping lines taken off the list are dropped after 30 days, so the row count follows what the
+  household keeps.
 - **Ids per call.** The demo numbers its run, undo and dish ids with module counters, which restart on
   every Convex call; the host gives each call a random prefix (`src/backend/fake/sequence.ts`).
 - **No assistant.** Chat, voice, imports from links and photos, and model keys are Buna's hosted
