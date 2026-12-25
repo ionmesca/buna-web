@@ -7,6 +7,7 @@ export const SETTINGS_SECTIONS = [
 	"keyboard",
 	"account",
 	"household",
+	"plan",
 	"preferences",
 	"connected-apps",
 	"setup",
@@ -22,6 +23,7 @@ const TITLES: Record<SettingsSection, string> = {
 	keyboard: "Keyboard",
 	account: "Account",
 	household: "Household",
+	plan: "Plan",
 	preferences: "Preferences",
 	"connected-apps": "Connected apps",
 	setup: "Setup",
@@ -37,6 +39,18 @@ export function isSettingsSection(value: unknown): value is SettingsSection {
 /** The section's title (its page title on the phone, its heading on desktop). */
 export function settingsSectionTitle(section: SettingsSection): string {
 	return TITLES[section]
+}
+
+/** Where a section's ‹ goes on a phone: Settings, and Account for Delete account, which opens there. */
+export function settingsSectionBack(section: SettingsSection) {
+	return section === "delete-account"
+		? {
+				href: "/settings/account",
+				action: "open_settings_section",
+				input: { section: "account" },
+				label: TITLES.account,
+			}
+		: { href: "/settings", action: "go_settings", label: "Settings" }
 }
 
 /** Owner-only sections of a self-hosted Buna. */
@@ -59,16 +73,21 @@ export interface SectionGroup {
 
 /**
  * The nav's groups. The phone's home is native's: Account is its profile card, and the rest is one
- * unlabelled group. Keyboard is a desktop setting (phones have no single-letter keys); This Buna shows
- * only to the owner of a self-hosted Buna. "Delete account" is reached from Account.
+ * unlabelled group. Keyboard is a desktop setting (phones have no single-letter keys); Plan shows only
+ * where the household is on a hosted plan; This Buna shows only to the owner of a self-hosted Buna.
+ * "Delete account" is reached from Account.
  */
 export function sectionGroups(options: {
 	desktop: boolean
 	thisBuna: boolean
+	/** A hosted Buna with billing on: the household's plan. */
+	plan?: boolean
 	/** The install has the assistant; without it, its sections leave (ASSISTANT_SECTIONS). */
 	assistant: boolean
 }): SectionGroup[] {
-	const household: SettingsSection[] = ["household", "preferences", "connected-apps"]
+	const household: SettingsSection[] = options.plan
+		? ["household", "plan", "preferences", "connected-apps"]
+		: ["household", "preferences", "connected-apps"]
 	const groups: SectionGroup[] = options.desktop
 		? [
 				{ label: "You", sections: ["general", "keyboard", "account"] },

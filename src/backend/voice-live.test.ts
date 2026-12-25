@@ -2,6 +2,7 @@
 // handlers: answers are parsed at the edge, and live subscriptions deliver turns as they change.
 import { expect, test } from "vitest"
 import { createFakeBackend } from "./fake"
+import { parseLiveStart } from "./schemas/voice"
 import { createVoiceBackend } from "./voice-live"
 
 const line = (text: string, startMs: number, endMs: number) =>
@@ -15,6 +16,13 @@ test("a start without consent is refused before anything opens", async () => {
 		error: "consent_required",
 	})
 	expect(fake.db.all("agentVoiceSessions")).toEqual([])
+})
+
+test("an entitlement refusal carries its reason as the error", () => {
+	const quota = { ok: false, enabled: false, reason: "quota_exceeded", message: "Monthly…" }
+	expect(parseLiveStart(quota)).toEqual({ ok: false, error: "quota_exceeded" })
+	expect(parseLiveStart({ ok: false })).toEqual({ ok: false, error: "unknown" })
+	expect(parseLiveStart("nonsense")).toEqual({ ok: false, error: "upstream_failed" })
 })
 
 test("a start answers the SDP and limits; a submit is admitted once and followed live", async () => {

@@ -73,7 +73,7 @@ function usageUpdated(call: Call, event: VoiceEvent): void {
 		(answer) => {
 			if (answer.continue || call.gen !== gen || !call.isLive()) return
 			if (answer.reason === "quota_exhausted")
-				call.hooks.end("quota", { state: "error", reason: "rateLimited" })
+				call.hooks.end("quota", { state: "error", reason: "outOfMinutes" })
 			// A time limit, not a dropped line: it ends the way the quiet clock does.
 			else if (answer.reason === "session_cap") call.hooks.stop("watchdog")
 			else call.hooks.end("watchdog", { state: "error", reason: "connectionLost" })

@@ -1,9 +1,11 @@
-// Settings' parts: groups, rows and controls, the people and invites, the token dialog, and the
-// loading and failed states every section shares.
+// Settings' parts: groups, rows and controls, the people and invites, the token dialog, Plan on
+// each hosted plan with the step before checkout and the moment after it, and the loading and
+// failed states every section shares.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Switch } from "@/design-system/primitives/switch"
+import { spendAllowance } from "../../../../fixtures/household/billing"
 import {
 	answered,
 	DemoParts,
@@ -15,6 +17,8 @@ import { useCurrentUser, useHouseholds, useInvites, useMembers } from "../data"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
 import { MemberList } from "./MemberList"
+import { PreCheckoutDialog } from "./PlanCheckout"
+import { PlanSection } from "./PlanSection"
 import { ControlRow, Group, Lede, Row, SectionLinkRow } from "./parts"
 import { GroupSkeleton, LoadError } from "./states"
 import { TokenDialog } from "./TokenDialog"
@@ -100,6 +104,49 @@ export const NewToken: Story = {
 				) : null
 			}
 		</Ready>,
+	),
+	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
+}
+
+const onPlan = (
+	scene: "free" | "plus",
+	checkout?: "success" | "pack_success",
+	limit?: "messages" | "voice" | "imports",
+): Story => ({
+	render: () => (
+		<DemoParts
+			path="/settings/plan"
+			scene={scene}
+			{...(limit ? { arrange: (fake) => spendAllowance(fake.db, limit) } : {})}
+		>
+			<Gallery>
+				<PlanSection checkout={checkout} limit={limit} />
+			</Gallery>
+		</DemoParts>
+	),
+	play: async () => {
+		await screen.findByText("This month")
+		if (limit) await screen.findByText("Not now")
+	},
+})
+/** Cloud Free, messages near the cap (honey) and imports used up; the owner can get Cloud Plus. */
+export const PlanFree = onPlan("free")
+/** Cloud Plus partway through the month, with pack minutes left: a row of their own, never one number. */
+export const PlanPlus = onPlan("plus")
+/** Back from checkout, before the provider has told us: it waits, and never says it worked yet. */
+export const PlanSettingUp = onPlan("free", "success")
+/** Back from checkout, and it is true. */
+export const PlanAfterCheckout = onPlan("plus", "success")
+/** Sent here by a used-up month: what ran out, when it's back, and what helps (Plus or a pack). */
+export const PlanLimitFreeMessages = onPlan("free", undefined, "messages")
+export const PlanLimitFreeVoice = onPlan("free", undefined, "voice")
+export const PlanLimitPlusVoice = onPlan("plus", undefined, "voice")
+/** Plus with imports used up: no pack holds imports, so only when they come back. */
+export const PlanLimitPlusImports = onPlan("plus", undefined, "imports")
+
+export const BeforeCheckout: Story = {
+	render: inSettings(
+		<PreCheckoutDialog open onOpenChange={nothing} money="€" now={Date.UTC(2026, 11, 25)} />,
 	),
 	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
 }

@@ -18,7 +18,12 @@ const started = z.looseObject({
 	limits: z.optional(limits),
 })
 
-const refused = z.looseObject({ ok: z.literal(false), error: z._default(z.string(), "unknown") })
+// The entitlement gates answer with `reason` (quota_exceeded, not_entitled) and no `error`.
+const refused = z.looseObject({
+	ok: z.literal(false),
+	error: z.optional(z.string()),
+	reason: z.optional(z.string()),
+})
 
 export function parseLiveStart(raw: unknown): LiveStart {
 	const ok = started.safeParse(raw)
@@ -27,7 +32,8 @@ export function parseLiveStart(raw: unknown): LiveStart {
 		return { ok: true, sessionRowId, liveSessionId, answerSdp, ...(given ? { limits: given } : {}) }
 	}
 	const no = refused.safeParse(raw)
-	return { ok: false, error: no.success ? no.data.error : "upstream_failed" }
+	if (!no.success) return { ok: false, error: "upstream_failed" }
+	return { ok: false, error: no.data.error ?? no.data.reason ?? "unknown" }
 }
 
 const submit = z.discriminatedUnion("status", [

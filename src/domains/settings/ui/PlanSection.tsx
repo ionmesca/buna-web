@@ -1,0 +1,131 @@
+// Settings › Plan (native BillingScreen; July upgrade-surfaces decision): a console, not a shop.
+// The plan on its card, then this month's meters with any pack credits under them. Everyone in the
+// household sees the meters, because the allowance is shared; only the plan's owner sees a control.
+// No pack is sold here: packs are offered where something ran out.
+import { cn } from "@/design-system/cn"
+import { Callout, calloutAction } from "@/design-system/components/Callout"
+import { usePlan } from "../data"
+import { capReached, type Limit } from "../limits"
+import { keptPackBalance } from "../pack-balance"
+import {
+	CHECKOUT_LANDING,
+	CHECKOUT_RETURN,
+	type CheckoutOutcome,
+	hasLanded,
+	moneyFor,
+	monthFootnote,
+	type PlanStatus,
+	packCredits,
+	type UsageRow,
+	usageRows,
+} from "../plan"
+import { PlanCard } from "./PlanCard"
+import { PlanLimit } from "./PlanLimit"
+import { ActionLink, Group, Row } from "./parts"
+import { Loaded } from "./states"
+
+const money = () => moneyFor(Intl.DateTimeFormat().resolvedOptions().timeZone)
+
+function Meter({ row }: { row: Extract<UsageRow, { kind: "meter" }> }) {
+	return (
+		<div className="flex flex-col gap-sm px-lg py-md">
+			<div className="flex items-baseline justify-between gap-md">
+				<span className="text-body text-label-primary">{row.label}</span>
+				<span
+					className={cn(
+						"tabular text-subtitle",
+						row.near ? "text-warning-ink" : "text-label-secondary",
+					)}
+				>
+					{row.value}
+				</span>
+			</div>
+			{/* The words above say it all; the bar is decoration. Honey, never red: a month, not a fault. */}
+			<div aria-hidden="true" className="h-1.5 overflow-hidden rounded-capsule bg-muted">
+				<div
+					className={cn(
+						"h-full rounded-capsule transition-[translate,background-color] duration-(--dur-spring-progress) ease-(--ease-progress) motion-reduce:transition-none",
+						row.near ? "bg-status-warning" : "bg-label-secondary/50",
+					)}
+					// Slid, not resized: a plan that grows lets the bar fall back without a layout.
+					style={{ translate: `${row.percent - 100}% 0` }}
+				/>
+			</div>
+		</div>
+	)
+}
+
+function Month({ status }: { status: PlanStatus }) {
+	const pack = packCredits(status)
+	return (
+		<Group label="This month" footer={monthFootnote(status)}>
+			{usageRows(status).map((row) =>
+				row.kind === "meter" ? (
+					<Meter key={row.id} row={row} />
+				) : (
+					<Row key={row.id} title={row.label} value={row.value} />
+				),
+			)}
+			{pack ? (
+				<Row
+					title={pack.label}
+					detail={pack.note}
+					value={
+						<span className="flex flex-col items-end text-label-primary">
+							{pack.amounts.map((amount) => (
+								<span key={amount}>{amount}</span>
+							))}
+						</span>
+					}
+				/>
+			) : null}
+		</Group>
+	)
+}
+
+/** Back from buying a pack: the note waits until the credits have landed, then says so. */
+function PackReturn({ status }: { status: PlanStatus }) {
+	const landed = hasLanded("pack_success", status, keptPackBalance())
+	const copy = (landed ? CHECKOUT_RETURN : CHECKOUT_LANDING).pack_success
+	const tone = landed ? "success" : "plain"
+	return (
+		<Callout
+			tone={tone}
+			role="status"
+			title={copy.title}
+			actions={
+				<ActionLink href="/plan" action="go_plan" className={calloutAction(tone)}>
+					Back to Buna
+				</ActionLink>
+			}
+		>
+			{copy.body}
+		</Callout>
+	)
+}
+
+export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; limit?: Limit }) {
+	const plan = usePlan()
+	return (
+		<Loaded value={plan} rows={4}>
+			{(status) =>
+				status ? (
+					<>
+						{checkout === "pack_success" ? (
+							<PackReturn status={status} />
+						) : limit && !checkout ? (
+							<PlanLimit limit={limit} status={status} money={money()} />
+						) : null}
+						<PlanCard
+							status={status}
+							money={money()}
+							bought={checkout === "success"}
+							offered={!checkout && limit !== undefined && capReached(limit, status) !== null}
+						/>
+						<Month status={status} />
+					</>
+				) : null
+			}
+		</Loaded>
+	)
+}

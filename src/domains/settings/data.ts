@@ -1,7 +1,17 @@
 // Settings reads: the signed-in person, the household's members and invites, offers waiting for
 // this person, connected-app tokens, the household's cooking preferences as stored (unset stays
-// unset: native "settings reports, never invents"), and whether billing may show at all.
-import { api, type Loadable, querySpec, runtimeConfig, useBackendQuery } from "@/backend"
+// unset: native "settings reports, never invents"), the household's hosted plan (null wherever
+// nothing is sold) and where its owner goes to pay.
+import {
+	api,
+	type BillingLinks,
+	type Loadable,
+	querySpec,
+	runtimeConfig,
+	useBackend,
+	useBackendQuery,
+} from "@/backend"
+import { type PlanStatus, planStatusSchema } from "@/backend/schemas/billing"
 import {
 	householdDocSchema,
 	householdSummariesSchema,
@@ -10,7 +20,7 @@ import {
 	membersSchema,
 } from "@/backend/schemas/household"
 import { connectedTokensSchema } from "@/backend/schemas/settings"
-import { billingVisible, mcpAddress } from "./rules"
+import { mcpAddress } from "./rules"
 
 export type {
 	HouseholdSummary,
@@ -95,11 +105,16 @@ export function usePreferences(): Loadable<Preferences | null> {
 	return useBackendQuery(preferencesSpec)
 }
 
-const billingSpec = querySpec(api.billing.getStatus, {}, (raw) => billingVisible(raw))
+const planSpec = querySpec(api.billing.getStatus, {}, (raw) => planStatusSchema.parse(raw))
 
-/** Whether any billing UI may show (never on a self-hosted install). */
-export function useBillingVisible(): Loadable<boolean> {
-	return useBackendQuery(billingSpec)
+/** The household's hosted plan; null on a self-hosted install or with billing off (no plan shows). */
+export function usePlan(): Loadable<PlanStatus | null> {
+	return useBackendQuery(planSpec)
+}
+
+/** Where a plan owner pays or manages the plan; null where this app sells nothing. */
+export function useBillingLinks(): BillingLinks | null {
+	return useBackend().billing ?? null
 }
 
 /** Where agents connect: this backend's `/mcp` (a placeholder on the fake backend). */
