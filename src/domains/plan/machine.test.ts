@@ -27,7 +27,35 @@ test("a gap week never latches the window: a reach after an empty answer still w
 	expect(requestPrefetch(state, 4).open).toBe(false)
 	const reach = requestUserReach(state, 4)
 	expect(reach.open).toBe(true)
-	expect(reach.state.days).toBe(21) // week three, where the party is
+	// Past an empty week it looks all the way out at once, where the party in week three is.
+	expect(reach.state.days).toBe(HORIZON.max)
+})
+
+test("weeks that find meals widen a week at a time; an empty one sends the next reach to the cap", () => {
+	let state = requestUserReach(initialHorizon(), 4).state
+	state = noteArrival(state, 6).state // week two found more
+	state = requestUserReach(state, 6).state
+	expect(state.days).toBe(21)
+	state = noteArrival(state, 6).state // week three found nothing
+	state = requestUserReach(state, 6).state
+	expect(state.days).toBe(HORIZON.max)
+	// Rolled back from the jump, it is back where it was, and the next reach tries the jump again.
+	const rolled = rollBackFailedExtension(state).state
+	expect(rolled.days).toBe(21)
+	expect(requestUserReach(rolled, 6).state.days).toBe(HORIZON.max)
+})
+
+test("a quiet household reaches the cap in three asks, not twenty-six", () => {
+	let state = initialHorizon()
+	let asks = 1
+	for (;;) {
+		const reach = requestUserReach(state, 0)
+		if (!reach.open) break
+		asks++
+		state = noteArrival(reach.state, 0).state
+	}
+	expect(state.days).toBe(HORIZON.max)
+	expect(asks).toBe(3)
 })
 
 test("a reach that lands while a window is in flight is queued and issued on arrival", () => {

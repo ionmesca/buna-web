@@ -8,8 +8,8 @@
   - **One reading column.** A list whose rows end in a fact or a mark is at most 880 px wide from the page's
     left edge: `READING`, or `READING_INSET` for a part already inside the page's margin
     (`src/design-system/layout.ts`). Plan, Groceries, Pantry, the Library's list, Imports and Activity end
-    on it. Words start 16 px in and a row's wash stands 8 px off the column's edges. A band's ground runs
-    on to the pane's edge.
+    on it. Words start 16 px in and a row's wash stands 8 px off the column's edges. A band's tint is
+    inset like that wash and has no lines (2026-12-25).
   - **Extra width is a second column, never a gap.** Groceries' "Already in your pantry" stands beside the
     list at every width from 780 px of pane, and what is left over goes past it.
   - **A row's ⋯** stands in the last lane, or just before the mark that ends the row, and keeps its place. A

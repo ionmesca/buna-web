@@ -5,6 +5,7 @@ import "./chat.css"
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { plainText } from "../markdown"
 import type { Above, ChatRow } from "../rows"
 import { useFollowEnd } from "./follow"
@@ -171,6 +172,7 @@ export function Thread({
 					{announcement}
 				</p>
 			</div>
+			{scroll === "self" ? <ScrollBar along="column" /> : null}
 		</ThreadMotionProvider>
 	)
 }
