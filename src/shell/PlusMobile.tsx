@@ -8,6 +8,7 @@ import { PlusPanel } from "@/design-system/components/PlusTile"
 import { Icon } from "@/design-system/icons/Icon"
 import { overPage } from "@/design-system/primitives/over-page"
 import { usePageAway } from "@/design-system/primitives/page-away"
+import { useKeyboardUnderSheet } from "@/design-system/primitives/sheet-keyboard"
 import { AskField, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
 import { shellUi, useShellUi } from "./ui-store"
 
@@ -23,6 +24,8 @@ export const ASK_BAR = cn(
 export function PlusMobile() {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
+	const panel = useRef<HTMLDivElement>(null)
+	useKeyboardUnderSheet(panel, "own")
 	usePageAway(ui.plus)
 	const { title, doors, onKeyDown, assistant } = usePlus()
 	return (
@@ -39,6 +42,7 @@ export function PlusMobile() {
 				className="fixed inset-0 size-full bg-overlay-scrim transition-opacity duration-(--dur-press) ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-instant:duration-0"
 			/>
 			<DialogContent
+				ref={panel}
 				initialFocus={() => heading.current}
 				onKeyDown={onKeyDown}
 				aria-label={title}
@@ -47,7 +51,8 @@ export function PlusMobile() {
 				data-over=""
 				className={cn(
 					"fixed inset-x-(--chrome-edge-inset) top-auto flex flex-col gap-(--chrome-stack-gap) outline-none",
-					"bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] origin-bottom-right",
+					// UI SDK says how much of the page the software keyboard covers; the bar stands on it.
+					"bottom-[max(calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom)),calc(var(--keyboard-inset,0px)+var(--spacing-sm)))] origin-bottom-right",
 					PANEL_MOTION,
 				)}
 			>

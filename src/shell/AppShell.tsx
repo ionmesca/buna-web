@@ -103,6 +103,8 @@ function AskBeside() {
 const PHONE =
 	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
 
+const DESKTOP = "flex h-dvh overflow-clip bg-background pr-[env(safe-area-inset-right)]"
+
 /** One frame in two shapes. The page has the same place in both, so a window that crosses 700 px (a
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
 function Framed({ children, place }: { children: ReactNode; place: Place }) {
@@ -115,7 +117,7 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 		<div
 			data-shell={desktop ? "desktop" : "mobile"}
 			data-chrome={away ? "away" : undefined}
-			className={desktop ? "flex h-dvh overflow-clip bg-background" : PHONE}
+			className={desktop ? DESKTOP : PHONE}
 		>
 			{desktop ? <Sidebar /> : null}
 			<main

@@ -11,7 +11,7 @@ import { CallCorner } from "./CallFace"
 export function StateFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
 	return (
 		<div className="fixed inset-0 overflow-y-auto bg-background text-label-primary">
-			<div className="px-md pt-[max(var(--spacing-sm),env(safe-area-inset-top))]">
+			<div className="pt-[max(var(--spacing-sm),env(safe-area-inset-top))] pr-md pl-[calc(var(--spacing-md)+env(safe-area-inset-left))]">
 				<IconButton icon="close" aria-label="Close cooking" onClick={onClose} />
 			</div>
 			{children}

@@ -206,7 +206,8 @@ export function Sidebar() {
 		<>
 			<aside
 				aria-label="Navigation"
-				className="flex h-dvh w-(--sidebar-width-narrow) shrink-0 flex-col gap-md overflow-y-auto border-r-(length:--hairline) border-divider bg-surface px-sm py-sm desktop-wide:w-(--sidebar-width)"
+				// Its ground runs on under a phone's camera, held sideways; its rows start beside it.
+				className="flex h-dvh w-[calc(var(--sidebar-width-narrow)+env(safe-area-inset-left))] shrink-0 flex-col gap-md overflow-y-auto border-r-(length:--hairline) border-divider bg-surface py-sm pr-sm pl-[calc(var(--spacing-sm)+env(safe-area-inset-left))] desktop-wide:w-[calc(var(--sidebar-width)+env(safe-area-inset-left))]"
 			>
 				<ProductRow />
 				<Rooms current={current} />

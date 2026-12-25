@@ -104,6 +104,37 @@ test("a message still up leaves the phone's + panel in the clear", async () => {
 	shellUi.close("plus")
 })
 
+test("on an iPhone, a tap on the + panel's Ask field lifts the panel and leaves the page alone", async () => {
+	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	const viewport = window.visualViewport as VisualViewport
+	try {
+		const view = await phoneShell("light")
+		shellUi.open("plus", true)
+		const field = view.getByRole("textbox", { name: "Ask Buna" })
+		await expect.element(field).toBeVisible()
+		const focus = vi.spyOn(field.element() as HTMLTextAreaElement, "focus")
+		const tap = new Event("touchend", { bubbles: true, cancelable: true })
+		field.element().dispatchEvent(tap)
+		// Safari's own tap would scroll the page behind to the field.
+		expect(tap.defaultPrevented).toBe(true)
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+		await expect.element(field).toHaveFocus()
+		Object.defineProperty(viewport, "height", { configurable: true, value: 500 })
+		viewport.dispatchEvent(new Event("resize"))
+		const bar = field.element().closest(".material-chrome") as HTMLElement
+		await expect.poll(() => bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(500)
+		expect(bar.getBoundingClientRect().bottom).toBeGreaterThan(480)
+		// The keyboard is up: the next tap only moves the caret, which is Safari's to do.
+		const again = new Event("touchend", { bubbles: true, cancelable: true })
+		field.element().dispatchEvent(again)
+		expect(again.defaultPrevented).toBe(false)
+	} finally {
+		Reflect.deleteProperty(viewport, "height")
+		phone.mockRestore()
+		shellUi.close("plus")
+	}
+})
+
 for (const theme of ["light", "dark"] as const) {
 	test(`the phone Ask field shows its focus line for the Tab key, not for a tap (${theme})`, async () => {
 		const view = await phoneShell(theme)

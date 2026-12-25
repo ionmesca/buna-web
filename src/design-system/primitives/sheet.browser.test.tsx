@@ -213,6 +213,48 @@ test("the software keyboard lifts the form: its button stays in sight", async ()
 	}
 })
 
+test("over the keyboard, a form with other ways out still shows its whole field", async () => {
+	// An iPhone's Safari: what is left of the page over its keyboard.
+	await page.viewport(402, 740)
+	const viewport = window.visualViewport
+	if (!viewport) throw new Error("no visual viewport")
+	const ways = ["Snap or attach", "Paste many at once", "No link? Tell it to me"]
+	await render(
+		<InputDrawer
+			onOpenChange={() => undefined}
+			title="Import recipe"
+			description="Instagram, TikTok, YouTube or any recipe site."
+			fields={<InputDrawerField label="Link" value="" onValueChange={() => undefined} />}
+			action="Import"
+			ready={false}
+			onSubmit={() => undefined}
+			more={ways.map((way) => (
+				<Button key={way} variant="quiet">
+					{way}
+				</Button>
+			))}
+		/>,
+	)
+	await settled()
+	Object.defineProperty(viewport, "height", { configurable: true, value: 404 })
+	try {
+		viewport.dispatchEvent(new Event("resize"))
+		const body = document.querySelector("[data-slot=drawer-body]") as HTMLElement
+		await vi.waitFor(() => {
+			expect(sheet().getBoundingClientRect().bottom).toBeLessThanOrEqual(404)
+			expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
+		})
+		// The ways out stay in reach, in one line.
+		const tops = ways.map((name) =>
+			page.getByRole("button", { name }).element().getBoundingClientRect(),
+		)
+		expect(new Set(tops.map((box) => box.top)).size).toBe(1)
+		expect(tops[0]?.bottom).toBeLessThanOrEqual(404)
+	} finally {
+		Reflect.deleteProperty(viewport, "height")
+	}
+})
+
 function AddItem({ onAdd }: { onAdd(item: string): void }) {
 	const [item, setItem] = useState("")
 	const [amount, setAmount] = useState("")

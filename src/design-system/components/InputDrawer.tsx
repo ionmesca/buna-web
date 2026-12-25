@@ -47,6 +47,13 @@ export interface InputDrawerProps {
 	size?: DrawerContentProps["size"]
 }
 
+/** On a phone they stack; over the software keyboard there is no room for that and the field, so they
+ *  stand in one line that scrolls sideways. */
+const MORE = cn(
+	"contents max-desktop:in-data-keyboard:-mx-lg max-desktop:in-data-keyboard:flex max-desktop:in-data-keyboard:overflow-x-auto max-desktop:in-data-keyboard:px-lg",
+	"max-desktop:in-data-keyboard:*:shrink-0",
+)
+
 export function InputDrawer({
 	open = true,
 	onOpenChange,
@@ -89,7 +96,7 @@ export function InputDrawer({
 					<Button key={title} type="submit" form={id} variant={tone} size="block" disabled={!ready}>
 						{action}
 					</Button>
-					{more}
+					{more ? <div className={MORE}>{more}</div> : null}
 				</DrawerFooter>
 			</DrawerContent>
 		</Drawer>
