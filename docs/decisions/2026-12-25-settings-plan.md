@@ -13,13 +13,22 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   (billing blindness: a self-hosted Buna never sees a plan, a price or a meter; a link to it opens
   General). It follows the July upgrade-surfaces decision and BillingScreen: the plan with its price
   and renewal, this month's meters (honey from 80%, never red), what is left as two buckets, and one
-  control for the plan owner. No pack is sold here; packs are offered where something ran out.
+  control for the plan owner.
 - Get Cloud Plus first states the final, tax-inclusive price, the household line and the renewal
   date, then leaves for the provider. Back from checkout, a short note says it worked.
 - Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
   buyer's address, which sets the currency and tax Polar charges. That is a new seam,
   `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).
   The page only goes to a `polar.sh` address or back to itself.
+- **Limits land on Plan.** A month's messages, voice minutes or imports used up sends the person to
+  `/settings/plan?limit=messages|voice|imports`: Ask's gate (Open Settings), the import sheet's note
+  (the backend's sentence, then Open Settings) and voice (the pill or capsule says "You're out of
+  voice minutes." and opens Settings). The page then opens with what ran out, when it comes back,
+  and for the plan owner what helps: Cloud Plus on Free, and a pack only where a pack holds what ran
+  out (none for imports). Packs are sold only there. Members read the same words with no buttons.
+- **Departs from July's upgrade surfaces:** July put the wall at the blocked action (a sheet over
+  Ask, voice or import). The web shows it on one page instead, so the checkout, the pack offer and
+  the return all live in one domain and a lazy domain never loads billing. The cost is one more tap.
 - **Departs from native:** the price says € in a European time zone and $ elsewhere. Polar decides the
   real currency from the buyer's country; the page's guess can be wrong for someone travelling, and
   the checkout shows the final number either way.

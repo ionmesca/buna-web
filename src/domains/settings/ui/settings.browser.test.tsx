@@ -12,6 +12,7 @@ import {
 	type SettingsWorldOptions,
 } from "../../../../fixtures/household/settings-world"
 import type { SettingsSection } from "../actions/sections"
+import { PACK_VALIDITY } from "../limits"
 import { SettingsScreen } from "./SettingsScreen"
 
 const DEVICE = { theme: "system", singleKeys: true } as const
@@ -32,6 +33,7 @@ async function open(
 	options: SettingsWorldOptions & {
 		frame?: "desktop" | "mobile"
 		checkout?: "success" | "pack_success"
+		limit?: "messages" | "voice" | "imports"
 		/** Seeds more before the first render (direct db writes don't wake live queries). */
 		before?: (world: ReturnType<typeof createSettingsWorld>) => void
 	} = {},
@@ -45,6 +47,7 @@ async function open(
 				frame={options.frame ?? "desktop"}
 				device={DEVICE}
 				checkout={options.checkout}
+				limit={options.limit}
 			/>
 		</world.Providers>,
 	)
@@ -92,6 +95,37 @@ describe("Plan", () => {
 			.element(owner.screen.getByRole("button", { name: "Manage subscription" }))
 			.toBeVisible()
 		await expect.element(owner.screen.getByText("Pack credits")).toBeVisible()
+	})
+
+	test("arriving from a used-up allowance, the owner reads what ran out and what helps", async () => {
+		const { world, screen } = await open("plan", { plan: "free", limit: "messages" })
+		const notice = screen.getByRole("region", { name: /^That's all 10 messages for / })
+		await expect.element(notice).toBeVisible()
+		await expect.element(notice.getByRole("button", { name: "Get Cloud Plus" })).toBeVisible()
+		world.billing.failNext("unavailable")
+		await notice.getByRole("button", { name: /pack: 100 messages and 90 voice minutes/ }).click()
+		await expect.element(notice.getByText(ERROR_COPY.generic)).toBeVisible()
+		await expect.element(notice.getByText(PACK_VALIDITY)).toBeVisible()
+		await expect.element(notice.getByRole("link", { name: "Not now" })).toBeVisible()
+	})
+
+	test("a member reads the same limit with nothing to buy", async () => {
+		const { screen } = await open("plan", {
+			plan: "plus",
+			limit: "voice",
+			signedInAs: "chris",
+			before: (world) => {
+				const row = world.fake.db.all("billingStatus")[0]
+				if (row)
+					world.fake.db.patch(row._id, {
+						actions: { checkoutAvailable: false, portalAvailable: false },
+					})
+			},
+		})
+		const notice = screen.getByRole("region", { name: /^You've used \w+'s 30 voice minutes$/ })
+		await expect.element(notice).toBeVisible()
+		await expect.element(notice.getByRole("button")).not.toBeInTheDocument()
+		await expect.element(notice.getByText(PACK_VALIDITY)).not.toBeInTheDocument()
 	})
 
 	test("on Plus, a member sees the meters but not the owner's control", async () => {

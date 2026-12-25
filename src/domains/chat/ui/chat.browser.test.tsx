@@ -426,6 +426,14 @@ describe("Chat", () => {
 		await expect.poll(() => history.location.pathname).toBe("/settings/keys")
 	})
 
+	test("out of messages, for the owner: Open Settings lands on the plan, on messages", async () => {
+		const { history, router } = routed(<Gate gate="quota" owner />)
+		await mount({}, <RouterProvider router={router} />)
+		await page.getByRole("button", { name: "Open Settings" }).click()
+		await expect.poll(() => history.location.pathname).toBe("/settings/plan")
+		await expect.poll(() => history.location.search).toBe("?limit=messages")
+	})
+
 	const teaching = "Plan meals, build the list, ask what's for dinner."
 
 	test("an empty room with no nudges teaches in one line", async () => {

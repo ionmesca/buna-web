@@ -106,11 +106,15 @@ export const NewToken: Story = {
 	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
 }
 
-const onPlan = (scene: "free" | "plus", checkout?: "success" | "pack_success"): Story => ({
+const onPlan = (
+	scene: "free" | "plus",
+	checkout?: "success" | "pack_success",
+	limit?: "messages" | "voice" | "imports",
+): Story => ({
 	render: () => (
 		<DemoParts path="/settings/plan" scene={scene}>
 			<Gallery>
-				<PlanSection checkout={checkout} />
+				<PlanSection checkout={checkout} limit={limit} />
 			</Gallery>
 		</DemoParts>
 	),
@@ -124,6 +128,12 @@ export const PlanFree = onPlan("free")
 export const PlanPlus = onPlan("plus")
 /** Back from checkout. */
 export const PlanAfterCheckout = onPlan("plus", "success")
+/** Sent here by a used-up month: what ran out, when it's back, and what helps (Plus or a pack). */
+export const PlanLimitFreeMessages = onPlan("free", undefined, "messages")
+export const PlanLimitFreeVoice = onPlan("free", undefined, "voice")
+export const PlanLimitPlusVoice = onPlan("plus", undefined, "voice")
+/** Plus with imports used up: no pack holds imports, so only when they come back. */
+export const PlanLimitPlusImports = onPlan("plus", undefined, "imports")
 
 export const BeforeCheckout: Story = {
 	render: inSettings(

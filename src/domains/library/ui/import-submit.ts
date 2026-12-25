@@ -20,6 +20,8 @@ export type ImportNotice =
 	| { kind: "moved"; to: string }
 	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
 	| { kind: "household"; message: string; retry?: () => void }
+	/** The household's imports for the month ran out: the backend's sentence, and the way to Plan. */
+	| { kind: "limit"; message: string }
 
 export interface ImportSubmitOptions {
 	mode: ImportMode
@@ -45,8 +47,14 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
 		const rejected: RejectedLink[] = []
 		const unsure: string[] = []
-		for (const url of links) {
+		for (const [index, url] of links.entries()) {
 			const result = await importRecipe.run({ url, householdId })
+			if (!result.ok && result.code === "quota_exceeded") {
+				// The month's imports ran out: what wasn't imported stays in the field for later.
+				const left = [...rejected.map((link) => link.url), ...links.slice(index)]
+				if (mode !== "link") setValue(left.join("\n"))
+				return setNotice({ kind: "limit", message: result.message })
+			}
 			if (!result.ok) {
 				if (mode === "link") return
 				// Sent and unanswered may have landed: never offer it again as if it hadn't.
@@ -77,6 +85,7 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 			householdId,
 		})
 		if (result.ok) onDone()
+		else if (result.code === "quota_exceeded") setNotice({ kind: "limit", message: result.message })
 	}
 
 	// No household could be fixed: say why (and offer Retry) rather than leave Import dead.

@@ -8,6 +8,7 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
 import { usePlan } from "../data"
+import type { Limit } from "../limits"
 import {
 	BALANCE_FOOTNOTE,
 	balanceBuckets,
@@ -20,18 +21,28 @@ import {
 	usageRows,
 } from "../plan"
 import { PreCheckoutDialog, useOpenBilling } from "./PlanCheckout"
+import { PlanLimit } from "./PlanLimit"
 import { ActionLink, ControlRow, Group, Row } from "./parts"
 import { Loaded } from "./states"
 
 const money = () => moneyFor(Intl.DateTimeFormat().resolvedOptions().timeZone)
 
-function PlanControl({ status, paid }: { status: PlanStatus; paid: boolean }) {
+/** `offered`: the limit notice above already offers Cloud Plus, so the row doesn't say it twice. */
+function PlanControl({
+	status,
+	paid,
+	offered,
+}: {
+	status: PlanStatus
+	paid: boolean
+	offered: boolean
+}) {
 	const billing = useOpenBilling()
 	const [asking, setAsking] = useState(false)
 	if (!billing.available) return null
 	// Just paid: the plan reads Free until the provider tells the backend. Never offer it twice.
 	if (status.plan === "cloud_free" && status.canCheckout && !paid)
-		return (
+		return offered ? null : (
 			<>
 				<Button size="sm" onClick={() => setAsking(true)}>
 					Get Cloud Plus
@@ -91,7 +102,15 @@ function Meter({ row }: { row: Extract<UsageRow, { kind: "meter" }> }) {
 	)
 }
 
-function Console({ status, paid }: { status: PlanStatus; paid: boolean }) {
+function Console({
+	status,
+	paid,
+	offered,
+}: {
+	status: PlanStatus
+	paid: boolean
+	offered: boolean
+}) {
 	const facts = planFacts(status, money(), Date.now())
 	const buckets = balanceBuckets(status)
 	return (
@@ -105,7 +124,7 @@ function Console({ status, paid }: { status: PlanStatus; paid: boolean }) {
 							{facts.renewal ? <span className="block">{facts.renewal}</span> : null}
 						</>
 					}
-					control={<PlanControl status={status} paid={paid} />}
+					control={<PlanControl status={status} paid={paid} offered={offered} />}
 				/>
 			</Group>
 			<Group label="This month">
@@ -157,15 +176,23 @@ function CheckoutReturn({ outcome }: { outcome: CheckoutOutcome }) {
 	)
 }
 
-export function PlanSection({ checkout }: { checkout?: CheckoutOutcome }) {
+export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; limit?: Limit }) {
 	const plan = usePlan()
 	return (
 		<Loaded value={plan} rows={4}>
 			{(status) =>
 				status ? (
 					<>
-						{checkout ? <CheckoutReturn outcome={checkout} /> : null}
-						<Console status={status} paid={checkout === "success"} />
+						{checkout ? (
+							<CheckoutReturn outcome={checkout} />
+						) : limit ? (
+							<PlanLimit limit={limit} status={status} money={money()} />
+						) : null}
+						<Console
+							status={status}
+							paid={checkout === "success"}
+							offered={!checkout && limit !== undefined}
+						/>
 					</>
 				) : null
 			}

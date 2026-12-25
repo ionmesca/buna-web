@@ -45,6 +45,8 @@ export type VoiceErrorReason =
 	| "signedOut"
 	| "notEntitled"
 	| "rateLimited"
+	/** The household's voice minutes for the month (and any pack) are used up. */
+	| "outOfMinutes"
 	| "unknown"
 
 /** Fragments take ". Tap to retry." in the bar; full sentences say their own next step. */
@@ -57,6 +59,7 @@ export const VOICE_ERROR_COPY: Record<VoiceErrorReason, string> = {
 	signedOut: "Sign in to use voice.",
 	notEntitled: "Voice isn't enabled for this household yet.",
 	rateLimited: "Voice is busy right now. Try again in a minute.",
+	outOfMinutes: "You're out of voice minutes.",
 }
 
 /**
@@ -67,7 +70,10 @@ export function startError(code: string | undefined): VoiceErrorReason {
 	switch (code) {
 		case "rate_limited":
 			return "rateLimited"
+		case "quota_exceeded":
+			return "outOfMinutes"
 		case "not_entitled":
+		case "in_app_agent_disabled":
 		case "agent_disabled":
 		case "s2s_disabled":
 		case "engine_realtime":

@@ -48,7 +48,8 @@ export function billingStatusFor(
 			billingOwnerUserId: free ? null : options.ownerUserId,
 		},
 		actions: {
-			checkoutAvailable: free,
+			// The owner may start a checkout on either plan: Plus on Free, a pack on both.
+			checkoutAvailable: true,
 			canBuyPacks: true,
 			portalAvailable: !free,
 			manageUrlAvailable: !free,

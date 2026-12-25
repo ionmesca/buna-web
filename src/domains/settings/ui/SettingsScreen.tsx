@@ -15,6 +15,7 @@ import {
 	THIS_BUNA_SECTIONS,
 } from "../actions/sections"
 import { useCurrentUser, usePlan } from "../data"
+import type { Limit } from "../limits"
 import type { CheckoutOutcome } from "../plan"
 import { AccountSection } from "./AccountSection"
 import { ConnectedAppsSection } from "./ConnectedAppsSection"
@@ -34,6 +35,8 @@ export interface SettingsScreenProps {
 	device: DevicePreferences
 	/** Back from the payment provider (/settings/plan?checkout=). */
 	checkout?: CheckoutOutcome
+	/** Opened from a limit that ran out (/settings/plan?limit=). */
+	limit?: Limit
 }
 
 /** Sections whose own reads publish richer context (household members, token labels). */
@@ -48,17 +51,19 @@ function SectionBody({
 	section,
 	device,
 	checkout,
+	limit,
 }: {
 	section: SettingsSection
 	device: DevicePreferences
 	checkout?: CheckoutOutcome
+	limit?: Limit
 }) {
 	const bodies: Record<SettingsSection, () => ReactNode> = {
 		general: () => <GeneralSection device={device} />,
 		keyboard: () => <KeyboardSection device={device} />,
 		account: () => <AccountSection />,
 		household: () => <HouseholdSection />,
-		plan: () => <PlanSection checkout={checkout} />,
+		plan: () => <PlanSection checkout={checkout} limit={limit} />,
 		preferences: () => <PreferencesSection />,
 		"connected-apps": () => <ConnectedAppsSection />,
 		setup: () => <SetupSection />,
@@ -79,7 +84,7 @@ function NotYours() {
 	)
 }
 
-export function SettingsScreen({ section, frame, device, checkout }: SettingsScreenProps) {
+export function SettingsScreen({ section, frame, device, checkout, limit }: SettingsScreenProps) {
 	const instance = useInstanceStatus()
 	const plan = usePlan()
 	const onPlan = plan.status === "ready" && plan.data !== null
@@ -105,7 +110,7 @@ export function SettingsScreen({ section, frame, device, checkout }: SettingsScr
 				<NotYours />
 			)
 		) : (
-			<SectionBody section={shown} device={device} checkout={checkout} />
+			<SectionBody section={shown} device={device} checkout={checkout} limit={limit} />
 		)
 	const context =
 		shown && PUBLISHES_ITSELF.includes(shown) && !gated ? null : <SectionContext section={shown} />

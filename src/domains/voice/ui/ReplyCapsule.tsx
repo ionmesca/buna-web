@@ -12,12 +12,14 @@ export type CapsuleContent =
 	| { kind: "reply"; text: string }
 	/** `openChat` false in Chat itself, where the door would lead nowhere. */
 	| { kind: "notice"; text: string; openChat: boolean }
-	| { kind: "problem"; text: string; retry: boolean }
+	/** `plan`: out of voice minutes, so the door is Settings › Plan instead of Try again. */
+	| { kind: "problem"; text: string; retry: boolean; plan?: true }
 
 export interface ReplyCapsuleViewProps {
 	content: CapsuleContent
 	onOpenChat(): void
 	onRetry(): void
+	onPlan(): void
 	onDismiss(): void
 }
 
@@ -41,17 +43,20 @@ export function ReplyCapsuleView({
 	content,
 	onOpenChat,
 	onRetry,
+	onPlan,
 	onDismiss,
 }: ReplyCapsuleViewProps) {
 	const door =
 		content.kind === "problem"
-			? content.retry
-				? "Try again"
-				: null
+			? content.plan
+				? "Open Settings"
+				: content.retry
+					? "Try again"
+					: null
 			: content.kind === "notice" && !content.openChat
 				? null
 				: "Open chat"
-	const act = content.kind === "problem" ? onRetry : onOpenChat
+	const act = content.kind === "problem" ? (content.plan ? onPlan : onRetry) : onOpenChat
 	const body = (
 		<>
 			<span

@@ -234,7 +234,7 @@ export const openSettingsSection = defineAction({
 	name: "open_settings_section",
 	title: "Open a settings section",
 	description:
-		"Use when the person wants one part of Settings: theme and units, keyboard, their account, household members and invites, cooking preferences, connected apps, or this Buna's setup, keys and email.",
+		"Use when the person wants one part of Settings: theme and units, keyboard, their account, household members and invites, the household's plan and what it has left, cooking preferences, connected apps, or this Buna's setup, keys and email.",
 	phase: "orient",
 	input: openSectionInput,
 	effect: "navigate",

@@ -8,7 +8,7 @@ import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { useInstanceStatus } from "@/domains/household"
+import { useHousehold, useInstanceStatus } from "@/domains/household"
 import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../data"
 import { useOpenInApp } from "./ChatLink"
 
@@ -89,10 +89,22 @@ const GATES: Record<Exclude<ChatGate, "open">, GateCopy> = {
 	},
 }
 
-/** Whether this person runs the install (S10's read; member copy until it answers). */
+/** Whether this person runs the install (S10's read; member copy until it answers). On Buna Cloud
+ *  there is no install to run: the household's owner holds its plan. */
 export function useRunsThisBuna(): boolean {
 	const instance = useInstanceStatus()
-	return instance.status === "ready" && instance.data.isInstanceOwner
+	const household = useHousehold()
+	if (instance.status !== "ready") return false
+	if (instance.data.edition === "cloud")
+		return household.status === "ready" && household.data?.isOwner === true
+	return instance.data.isInstanceOwner
+}
+
+/** Where a gate's button goes: the key for a Buna that has none, the plan for one that ran out. */
+const GATE_TARGET: Record<Exclude<ChatGate, "open">, string> = {
+	off: "/settings/keys",
+	quota: "/settings/plan?limit=messages",
+	not_entitled: "/settings/plan?limit=messages",
 }
 
 export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {
@@ -106,11 +118,8 @@ export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: 
 			className="pt-16"
 			action={
 				owner ? (
-					// AI and keys holds the OpenRouter key (S10); the plan changes from Settings itself.
-					<Button
-						variant="affirmative"
-						onClick={() => open(gate === "off" ? "/settings/keys" : "/settings")}
-					>
+					// AI and keys holds the OpenRouter key (S10); Settings › Plan says what ran out and what helps.
+					<Button variant="affirmative" onClick={() => open(GATE_TARGET[gate])}>
 						{gate === "off" ? "Set up Ask Buna" : "Open Settings"}
 					</Button>
 				) : undefined
