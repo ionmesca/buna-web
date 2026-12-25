@@ -10,6 +10,7 @@ import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import { type RecipeInList, RecipeMenuArea } from "@/domains/recipe"
+import { afterPaint } from "@/lib/after-paint"
 import { LIBRARY_PAGE, type LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
@@ -60,14 +61,21 @@ function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | nul
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `desktop` chooses the scroller
 	useEffect(() => {
 		if (!mark || drawn >= total || !observable) return
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
-			},
-			{ root: scroller(mark), rootMargin: AHEAD },
-		)
-		observer.observe(mark)
-		return () => observer.disconnect()
+		let observer: IntersectionObserver | undefined
+		// Once the page is on screen: asking what scrolls any earlier makes the browser lay it out twice.
+		const cancel = afterPaint(() => {
+			observer = new IntersectionObserver(
+				([entry]) => {
+					if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
+				},
+				{ root: scroller(mark), rootMargin: AHEAD },
+			)
+			observer.observe(mark)
+		})
+		return () => {
+			cancel()
+			observer?.disconnect()
+		}
 	}, [mark, drawn, total, observable, desktop])
 	return { drawn: observable ? drawn : total, end }
 }
