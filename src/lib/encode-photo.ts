@@ -28,6 +28,11 @@ function encode(bitmap: ImageBitmap, edge: number): Promise<Blob | null> {
 	canvas.height = height
 	const context = canvas.getContext("2d")
 	if (!context) return Promise.resolve(null)
+	// A JPEG has no transparency: without paper under it, a see-through page comes out black.
+	context.fillStyle = "white"
+	context.fillRect(0, 0, width, height)
+	// Small print has to survive the scaling down; the default is the browser's fastest.
+	context.imageSmoothingQuality = "high"
 	context.drawImage(bitmap, 0, 0, width, height)
 	return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", PHOTO_QUALITY))
 }
