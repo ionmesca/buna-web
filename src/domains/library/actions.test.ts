@@ -203,7 +203,8 @@ describe("imports", () => {
 		expect(saved).toMatchObject({ ok: true, summary: "Recipe saved to your library" })
 		const titles = (await recipes()).map((r) => r.title)
 		expect(titles.filter((t) => t === "Coconut lentil curry")).toHaveLength(1)
-		expect((await imports()).some((job) => job.id === jobId)).toBe(false)
+		// It stays on the list as saved, under Done, as on the iPhone.
+		expect((await imports()).find((job) => job.id === jobId)?.status).toBe("saved")
 		expect(await run("save_import", edits)).toMatchObject({ ok: true })
 		expect((await recipes()).filter((r) => r.title === "Coconut lentil curry")).toHaveLength(1)
 	})
@@ -277,10 +278,12 @@ describe("imports", () => {
 		expect(await link(orphan, home)).toMatchObject(created)
 	})
 
-	test("stopping an import takes it off the list; a failed one can be tried again", async () => {
+	test("a stopped import moves to Done; a failed one can be tried again", async () => {
 		const { run, imports, library } = setup()
 		await run("cancel_import", { jobId: library?.imports.pulling })
-		expect((await imports()).some((job) => job.id === library?.imports.pulling)).toBe(false)
+		expect((await imports()).find((job) => job.id === library?.imports.pulling)?.status).toBe(
+			"cancelled",
+		)
 		expect(await run("retry_import", { jobId: library?.imports.failed })).toMatchObject({
 			ok: true,
 		})
