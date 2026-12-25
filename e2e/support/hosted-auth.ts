@@ -60,7 +60,6 @@ export async function localInvite() {
 	return { token, name }
 }
 
-/** Stand in for the provider only. The returned session belongs to the real LOCAL owner. */
 /**
  * This tab started a Google or Apple sign-in, so a `?ott=` it opens is its own return and is taken
  * (src/backend/auth-social-start.ts). For tests that open a return directly instead of clicking.
@@ -69,6 +68,7 @@ export async function startedSocialSignIn(page: Page) {
 	await page.addInitScript(() => sessionStorage.setItem("buna.socialSignIn", "1"))
 }
 
+/** Stand in for the provider only. The returned session belongs to the real LOCAL owner. */
 export async function localSocialReturn(page: Page, provider: "apple" | "google", next: string) {
 	const origin = LANES.seeded.origin
 	const callback = `${origin}/sign-in?next=${encodeURIComponent(next)}`
