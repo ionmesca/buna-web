@@ -121,11 +121,15 @@ function useShield(controlled: boolean | undefined) {
 	const [own, setOwn] = useState(false)
 	const open = controlled ?? own
 	const [there, setThere] = useState(open)
+	const [rests, setRests] = useState(false)
 	if (open && !there) setThere(true)
+	if (!open && rests) setRests(false)
 	return {
 		up: there && !open,
+		rests,
 		heard: setOwn,
 		settled: (nowOpen: boolean) => {
+			setRests(nowOpen)
 			if (!nowOpen) setThere(false)
 		},
 	}
@@ -160,6 +164,9 @@ function Drawer({
 	})
 	const props = {
 		container: overPage(),
+		// Making the page inert restyles every element in it, which held a sheet's first frames up. On its
+		// way in the backdrop keeps the page out of reach, and once it rests the page goes inert.
+		modal: shield.rests || ("trap-focus" as const),
 		...given,
 		...presence,
 		onOpenChange,
