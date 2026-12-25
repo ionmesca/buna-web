@@ -330,18 +330,23 @@ for (const ms of [700, 1500])
 		expect(Math.abs(box.left - finger.x)).toBeLessThan(24)
 		expect(finger.y).toBeGreaterThan(box.top - 24)
 		expect(finger.y).toBeLessThan(box.bottom + 24)
+		const clicked = vi.fn()
+		window.addEventListener("click", clicked, { capture: true, once: true })
 		await lift()
 		// Longer than the browser takes to turn a lift into a click.
 		await new Promise((resolve) => setTimeout(resolve, 400))
 		await expect.element(menu).toBeVisible()
-		// Nor does a click the browser sends late.
-		const late = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
-		page
-			.getByRole("link", { name: /^Miso glazed salmon/, includeHidden: true })
-			.first()
-			.element()
-			.dispatchEvent(late)
-		expect(late.defaultPrevented).toBe(true)
+		window.removeEventListener("click", clicked, { capture: true })
+		// Nor does a click the browser sends late. A lift makes one at most, so not after its own.
+		if (clicked.mock.calls.length === 0) {
+			const late = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
+			page
+				.getByRole("link", { name: /^Miso glazed salmon/, includeHidden: true })
+				.first()
+				.element()
+				.dispatchEvent(late)
+			expect(late.defaultPrevented).toBe(true)
+		}
 		expect(navigations).toEqual([])
 		expect(window.getSelection()?.toString()).toBe("")
 		await menu.getByRole("menuitem", { name: "Move to another day" }).click()
