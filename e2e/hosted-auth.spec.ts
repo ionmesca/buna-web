@@ -3,11 +3,14 @@ import { mkdirSync } from "node:fs"
 import { join } from "node:path"
 import { expect, test } from "@playwright/test"
 import { LANES } from "./support/backend.ts"
-import { hostedEdition, localInvite, localSocialReturn } from "./support/hosted-auth.ts"
+import {
+	hostedEdition,
+	localInvite,
+	localSocialReturn,
+	startedSocialSignIn,
+} from "./support/hosted-auth.ts"
 
 const SIGNED_OUT = { cookies: [], origins: [] }
-/** Hosted keeps the password form one quiet tap away (PR 13), behind this button. */
-const PASSWORD_WAY = "Sign in with a password"
 test.use({ storageState: SIGNED_OUT })
 test.describe.configure({ timeout: 45_000 })
 
@@ -72,10 +75,10 @@ test("an expired return stays busy, explains the failure and retries the same in
 		await route.fulfill({ status: 401, json: { code: "EXPIRED" } })
 	})
 	try {
+		await startedSocialSignIn(page)
 		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-expired`)
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled()
-		await expect(page.getByRole("button", { name: PASSWORD_WAY })).toBeDisabled()
 	} finally {
 		release()
 	}
@@ -105,16 +108,13 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 		await route.fulfill({ status: 401, json: { code: "EXPIRED" } }).catch(() => {})
 	})
 	try {
+		await startedSocialSignIn(page)
 		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-stalled`)
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
 		await page.clock.fastForward(15_000)
 		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
-		await page.getByRole("button", { name: PASSWORD_WAY }).click()
-		await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled()
-		await expect(page.getByLabel("Email", { exact: true })).toBeEnabled()
-		await expect(page.getByLabel("Password", { exact: true })).toBeEnabled()
 		await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(next)}`)
 	} finally {
 		release()
@@ -127,6 +127,25 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 	await page.getByRole("button", { name: "Continue with Apple" }).click()
 	await expect(page).toHaveURL(new RegExp(`/join\\?token=${invite.token}$`))
 	await expect(page.getByRole("button", { name: "Use another account" })).toBeVisible()
+})
+
+test("a return link this tab did not start is dropped: no sign-in, and a nudge to try again", async ({
+	page,
+}) => {
+	await hostedEdition(page)
+	let exchanged = false
+	await page.route(
+		`${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`,
+		async (route) => {
+			exchanged = true
+			await route.fulfill({ status: 401, json: { code: "EXPIRED" } })
+		},
+	)
+	await page.goto("/sign-in?next=%2Flibrary&ott=local-sent-link")
+	await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
+	await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+	await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+	expect(exchanged).toBe(false)
 })
 
 for (const failure of ["empty", "network", "session"] as const) {
@@ -145,12 +164,12 @@ for (const failure of ["empty", "network", "session"] as const) {
 			await page.route(`${LANES.seeded.site}/api/auth/get-session`, async (route) => {
 				await route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } })
 			})
+		await startedSocialSignIn(page)
 		await page.goto("/sign-in?next=%2Flibrary&ott=local-failed")
 		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
 		await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
-		await expect(page.getByRole("button", { name: PASSWORD_WAY })).toBeEnabled()
 	})
 }
 
@@ -236,6 +255,7 @@ test("hosted failed-return visual review frames", async ({ page }, info) => {
 	if (!destination) return
 	mkdirSync(destination, { recursive: true })
 	await hostedEdition(page)
+	await startedSocialSignIn(page)
 	await page.route(
 		`${LANES.seeded.site}/api/auth/cross-domain/one-time-token/verify`,
 		async (route) => {

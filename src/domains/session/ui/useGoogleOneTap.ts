@@ -1,7 +1,8 @@
 // Google One Tap: the small "Continue as …" prompt for someone already signed in to Google in this
 // browser. Loaded only when the deployment offers it (a client id), only while `enabled`, and after
 // the page is up, so it costs nobody else anything. FedCM where the browser has it, which keeps it
-// working without third-party cookies. `onCredential` gets Google's ID token, for the auth seam.
+// working without third-party cookies. With `autoSelect`, Google signs a returning person straight
+// back in, behind its own cancellable notice. `onCredential` gets Google's ID token, for the auth seam.
 import { useEffect, useRef } from "react"
 
 type GoogleIdentity = {
@@ -42,10 +43,12 @@ function loadGsi(): Promise<GoogleIdentity> {
 export function useGoogleOneTap({
 	clientId,
 	enabled,
+	autoSelect,
 	onCredential,
 }: {
 	clientId: string | null | undefined
 	enabled: boolean
+	autoSelect: boolean
 	onCredential(idToken: string): void
 }) {
 	const callback = useRef(onCredential)
@@ -63,7 +66,7 @@ export function useGoogleOneTap({
 					callback: ({ credential }: { credential?: string }) => {
 						if (credential) callback.current(credential)
 					},
-					auto_select: false,
+					auto_select: autoSelect,
 					cancel_on_tap_outside: true,
 					context: "signin",
 					itp_support: true,
@@ -76,5 +79,5 @@ export function useGoogleOneTap({
 			cancelled = true
 			google?.accounts.id.cancel()
 		}
-	}, [clientId, enabled])
+	}, [clientId, enabled, autoSelect])
 }
