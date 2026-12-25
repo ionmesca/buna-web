@@ -8,6 +8,7 @@ import { memoryFor } from "./memory"
 import { observePages, type Paged, type PagedSpec } from "./pages"
 import {
 	type Connection,
+	type Hold,
 	type Loadable,
 	observeQuery,
 	prewarmQuery,
@@ -18,28 +19,25 @@ import type { BackendRuntime } from "./runtime"
 
 const RuntimeContext = createContext<BackendRuntime | null>(null)
 
-/** How long reads below stay live once their screen stops watching (0: they stop at once). */
-const HoldContext = createContext(0)
+/** What keeps reads below live once their screen stops watching (none: they stop at once). */
+const HoldContext = createContext<Hold | undefined>(undefined)
 
 /**
- * For a screen that is kept while hidden (shell/kept.tsx): its reads stay live for `ms` after it is
- * hidden, so showing it again finds them current instead of asking the backend again.
+ * For a screen that is kept while hidden (shell/kept.tsx): its reads follow `hold` (`timedHold`), so
+ * showing it again finds them current instead of asking the backend again.
  */
-export function HoldReads({ ms, children }: { ms: number; children: ReactNode }) {
-	return <HoldContext.Provider value={ms}>{children}</HoldContext.Provider>
+export function HoldReads({ hold, children }: { hold: Hold; children: ReactNode }) {
+	return <HoldContext.Provider value={hold}>{children}</HoldContext.Provider>
 }
 
 function useObserveOptions() {
 	const runtime = useBackend()
-	const holdMs = useContext(HoldContext)
-	const { client, connection, clock } = runtime
+	const hold = useContext(HoldContext)
+	const { client, connection } = runtime
 	const memory = memoryFor(runtime)
 	return useMemo(
-		() => ({
-			client,
-			options: { connection, memory, hold: holdMs > 0 ? { clock, ms: holdMs } : undefined },
-		}),
-		[client, connection, clock, memory, holdMs],
+		() => ({ client, options: { connection, memory, hold } }),
+		[client, connection, memory, hold],
 	)
 }
 

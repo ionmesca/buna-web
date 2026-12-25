@@ -9,7 +9,7 @@ import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "
 import { createFakeBackend, createScriptedChat } from "@/backend/fake"
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
-import { KeptScreen, KeptScreens } from "./kept"
+import { KeptScreen, KeptScreens, KeptSlot } from "./kept"
 
 function Tally({ search }: { search: { room: string; sort?: string } }) {
 	const [count, setCount] = useState(0)
@@ -25,9 +25,12 @@ function Tally({ search }: { search: { room: string; sort?: string } }) {
 	)
 }
 
-type Place = { room: "plan" | "library"; sort?: string } | null
+type Place = { room: "plan" | "library"; sort?: string } | "cook" | null
 
-/** Stands in for the router: draws one route's component at a time, as the outlet would. */
+/**
+ * Stands in for the router and the shell: draws one route's component at a time, as the outlet
+ * would, inside a frame for the rooms and bare for Cook (a cover), as AppShell does.
+ */
 function Rooms() {
 	const [place, setPlace] = useState<Place>({ room: "plan" })
 	return (
@@ -42,12 +45,22 @@ function Rooms() {
 				<button type="button" onClick={() => setPlace({ room: "library", sort: "a to z" })}>
 					Sort library
 				</button>
+				<button type="button" onClick={() => setPlace("cook")}>
+					Go to cook
+				</button>
 				<button type="button" onClick={() => setPlace(null)}>
 					Go to sign in
 				</button>
 			</nav>
 			<KeptScreens>
-				{place && <KeptScreen id={place.room} Screen={Tally} search={place} />}
+				{place === "cook" ? (
+					<p>Cooking</p>
+				) : (
+					<main>
+						{place && <KeptScreen id={place.room} Screen={Tally} search={place} />}
+						<KeptSlot />
+					</main>
+				)}
 			</KeptScreens>
 		</>
 	)
@@ -95,6 +108,16 @@ test("a room visited before comes back as it was left, and its new search reache
 	await expect.element(page.getByText("library newest: 2")).not.toBeVisible()
 	await go("Sort library")
 	await expect.element(page.getByText("library a to z: 2")).toBeVisible()
+})
+
+test("a trip through a cover (Cook), outside the frame, keeps the rooms as they were", async () => {
+	mount()
+	await page.getByRole("button", { name: "Add one to plan" }).click()
+	await go("Go to cook")
+	await expect.element(page.getByText("Cooking")).toBeVisible()
+	await expect.element(page.getByText("plan newest: 1")).not.toBeInTheDocument()
+	await go("Go to plan")
+	await expect.element(page.getByText("plan newest: 1")).toBeVisible()
 })
 
 test("a room kept for one account is never shown to the next, who starts afresh", async () => {

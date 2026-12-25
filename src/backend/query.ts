@@ -13,6 +13,7 @@ import type { BackendClient } from "./client"
 import type { Clock } from "./clock"
 import type { Connection } from "./connection"
 import { ERROR_COPY, toUserFacingError, type UserFacingError } from "./errors"
+import { type Hold, lazyListeners } from "./hold"
 import { rememberedRead, type ScreenMemory } from "./memory"
 import type { Observed } from "./observed"
 
@@ -68,46 +69,8 @@ export const keyOf = (name: string, args: Record<string, unknown> = {}) =>
 
 export const specKey = (spec: QuerySpec<unknown>) => keyOf(getFunctionName(spec.ref), spec.args)
 
-/** How long a store keeps going after its last subscriber leaves, and the clock that times it. */
-export interface Hold {
-	clock: Clock
-	ms: number
-}
-
-/**
- * A store of listeners that starts on the first subscriber and stops after the last, or, with a
- * `hold`, that long after the last unless a subscriber comes back first (it then goes on as it was).
- */
-export function lazyListeners(start: () => () => void, hold?: Hold) {
-	const listeners = new Set<() => void>()
-	let stop: (() => void) | undefined
-	let held: (() => void) | undefined
-	const halt = () => {
-		held = undefined
-		stop?.()
-		stop = undefined
-	}
-	return {
-		emit: () => {
-			for (const listener of [...listeners]) listener()
-		},
-		subscribe(listener: () => void) {
-			listeners.add(listener)
-			if (listeners.size === 1) {
-				if (held) held()
-				else stop = start()
-				held = undefined
-			}
-			return () => {
-				if (!listeners.delete(listener) || listeners.size > 0) return
-				if (hold) held = hold.clock.after(hold.ms, halt)
-				else halt()
-			}
-		},
-	}
-}
-
 export { type Connection, observeConnection, RECONNECT_GRACE_MS } from "./connection"
+export { type Hold, lazyListeners, timedHold } from "./hold"
 
 type Raw =
 	| { kind: "loading" }
@@ -118,7 +81,7 @@ export interface ObserveOptions {
 	connection: Observed<Connection>
 	/** Where a `remember` spec's answers are kept; without one nothing is remembered. */
 	memory?: ScreenMemory
-	/** Keep watching this long after the last subscriber leaves (a kept screen, hidden). */
+	/** Keep watching after the last subscriber leaves, while this says so (a kept screen, hidden). */
 	hold?: Hold
 }
 

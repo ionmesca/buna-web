@@ -35,7 +35,15 @@ export {
 	type OptimisticUpdate,
 	trackedPort,
 } from "./port"
-export { type Connection, type Loadable, type QuerySpec, querySpec, remembered } from "./query"
+export {
+	type Connection,
+	type Hold,
+	type Loadable,
+	type QuerySpec,
+	querySpec,
+	remembered,
+	timedHold,
+} from "./query"
 export {
 	BackendProvider,
 	HoldReads,

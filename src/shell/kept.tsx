@@ -3,24 +3,28 @@
 // component hands its search to the host here, and the host draws every kept screen in React's
 // <Activity>, visible while its route is matched and hidden (state kept, effects paused) otherwise.
 // A kept screen holds its own hooks (navigation, blockers, sheets), so nothing it uses belongs to a
-// route component that has gone; it is drawn again only when its search changes. Its reads stay
-// live for a while once hidden (HoldReads), so a return finds them current. A kept screen belongs
-// to the account that drew it: another account never sees it, and gets fresh screens of its own.
-import type { ErrorComponentProps } from "@tanstack/react-router"
+// route component that has gone; it is drawn again only when its search changes.
+// The host sits above the frame, so a trip through a cover (Cook) or a change of frame keeps them;
+// their page lands where the frame puts `<KeptSlot />`. While hidden, a screen's reads stay live for
+// a while (`timedHold`), so a return finds them current. A kept screen belongs to the account that
+// drew it: another account never sees it. A kept screen that fails goes to the root's error page,
+// as its route would have.
 import {
 	Activity,
-	Component,
 	type ComponentType,
 	createContext,
+	memo,
 	type ReactNode,
 	Suspense,
+	useCallback,
 	useContext,
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useState,
 } from "react"
-import { HoldReads, useSession } from "@/backend"
-import { RouteError } from "./RouteError"
+import { createPortal } from "react-dom"
+import { HoldReads, timedHold, useBackend, useSession } from "@/backend"
 
 export type KeptId = "plan" | "library" | "shopping"
 
@@ -46,8 +50,10 @@ interface Kept {
 }
 
 type Hand = (id: KeptId, entry: Omit<KeptEntry, "account"> | null) => void
+type ScreenHold = ReturnType<typeof timedHold> & { hidden: boolean }
 
 const HandContext = createContext<Hand | null>(null)
+const PlaceContext = createContext<HTMLElement | null>(null)
 
 function handOver(now: Kept, id: KeptId, entry: KeptEntry | null): Kept {
 	if (entry === null) return now.shown === id ? { ...now, shown: null } : now
@@ -74,34 +80,100 @@ function useAccount(): string | null {
 	return now
 }
 
-/** Draws the kept screens beside `children` (the router's outlet). */
+/** One hold per kept screen, holding only while it is hidden, let go when the screen goes. */
+function useScreenHolds(drawn: KeptId[], shown: KeptId | null) {
+	const { clock } = useBackend()
+	const [holds] = useState(() => new Map<KeptId, ScreenHold>())
+	const holdOf = (id: KeptId) => {
+		let hold = holds.get(id)
+		if (!hold) {
+			const made: ScreenHold = Object.assign(
+				timedHold(clock, KEPT_READS_HOLD_MS, () => made.hidden),
+				{ hidden: false },
+			)
+			hold = made
+			holds.set(id, hold)
+		}
+		return hold
+	}
+	// Before the commit's effects let go of a screen being hidden (its reads leave in passive effects).
+	useLayoutEffect(() => {
+		for (const [id, hold] of holds) hold.hidden = id !== shown
+	})
+	useEffect(() => {
+		for (const [id, hold] of holds)
+			if (!drawn.includes(id)) {
+				hold.releaseAll()
+				holds.delete(id)
+			}
+	})
+	useEffect(
+		() => () => {
+			for (const hold of holds.values()) hold.releaseAll()
+		},
+		[holds],
+	)
+	return holdOf
+}
+
+/** The kept screen itself: drawn again only when its screen or search changes. */
+const Drawn = memo(function Drawn({ Screen, search }: { Screen: KeptComponent; search: unknown }) {
+	return <Screen search={search} />
+})
+
+/** Keeps the kept screens for everything below it; the frame shows them at `<KeptSlot />`. */
 export function KeptScreens({ children }: { children: ReactNode }) {
 	const account = useAccount()
 	const [kept, setKept] = useState<Kept>({ screens: {}, shown: null })
+	const [place] = useState(() => {
+		const element = document.createElement("div")
+		element.style.display = "contents"
+		return element
+	})
 	const hand = useMemo<Hand>(
 		() => (id, entry) => setKept((now) => handOver(now, id, entry && { ...entry, account })),
 		[account],
 	)
-	const drawn = (Object.keys(kept.screens) as KeptId[]).flatMap((id) => {
-		const entry = kept.screens[id] as KeptEntry
-		return entry.account === account || id === kept.shown ? [{ id, entry }] : []
+	const drawn = (Object.keys(kept.screens) as KeptId[]).filter(
+		(id) => kept.screens[id]?.account === account || id === kept.shown,
+	)
+	const holdOf = useScreenHolds(drawn, kept.shown)
+	const screens = drawn.map((id) => {
+		const { Screen, search, account: owner } = kept.screens[id] as KeptEntry
+		return (
+			<Activity key={`${id}:${owner}`} mode={kept.shown === id ? "visible" : "hidden"}>
+				<Suspense fallback={null}>
+					<HoldReads hold={holdOf(id)}>
+						<Drawn Screen={Screen} search={search} />
+					</HoldReads>
+				</Suspense>
+			</Activity>
+		)
 	})
 	return (
 		<HandContext.Provider value={hand}>
-			{children}
-			{drawn.map(({ id, entry: { Screen, search, account: owner } }) => (
-				<Activity key={`${id}:${owner}`} mode={kept.shown === id ? "visible" : "hidden"}>
-					<ScreenBoundary>
-						<Suspense fallback={null}>
-							<HoldReads ms={KEPT_READS_HOLD_MS}>
-								<Screen search={search} />
-							</HoldReads>
-						</Suspense>
-					</ScreenBoundary>
-				</Activity>
-			))}
+			<PlaceContext.Provider value={place}>
+				{children}
+				{createPortal(screens, place)}
+			</PlaceContext.Provider>
 		</HandContext.Provider>
 	)
+}
+
+/** Where the frame shows the kept screens: beside the router's outlet. */
+export function KeptSlot() {
+	const place = useContext(PlaceContext)
+	const adopt = useCallback(
+		(slot: HTMLDivElement | null) => {
+			if (!slot || !place) return
+			slot.appendChild(place)
+			return () => {
+				if (place.parentNode === slot) slot.removeChild(place)
+			}
+		},
+		[place],
+	)
+	return <div className="contents" ref={adopt} />
 }
 
 /**
@@ -123,20 +195,4 @@ export function KeptScreen<S>({
 	})
 	useLayoutEffect(() => () => hand?.(id, null), [hand, id])
 	return hand ? null : <Screen search={search} />
-}
-
-/** A kept screen that fails shows the route error page in its place, as its route would have. */
-class ScreenBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
-	state: { error: unknown } = { error: null }
-	static getDerivedStateFromError(error: unknown) {
-		return { error }
-	}
-	render() {
-		if (this.state.error === null) return this.props.children
-		const props = {
-			error: this.state.error,
-			reset: () => this.setState({ error: null }),
-		} as ErrorComponentProps
-		return <RouteError {...props} />
-	}
 }

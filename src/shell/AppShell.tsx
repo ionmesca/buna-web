@@ -12,6 +12,7 @@ import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-p
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
+import { KeptScreens, KeptSlot } from "./kept"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
@@ -50,6 +51,7 @@ function DesktopFrame({ children }: { children: ReactNode }) {
 			<Sidebar />
 			<main id="main" className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto">
 				{children}
+				<KeptSlot />
 			</main>
 			{askOpen ? <AskPanel /> : null}
 		</div>
@@ -66,6 +68,7 @@ function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean })
 		>
 			<main id="main" className="@container/main flex flex-col [view-transition-name:page]">
 				{children}
+				<KeptSlot />
 			</main>
 			<TabCapsule deep={deep} />
 			<AskSheet when={askOpen} onLoadError={couldNotOpen(closeAsk)} open={askOpen} />
@@ -131,16 +134,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 	useEffect(() => shellUi.closeAll(), [pathname])
 	if (place.layer === "bare") return children
 	// One gate for covers and framed pages, so what sits beside the page (the overlays, Voice's
-	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
+	// host and its call) stays mounted when Cook opens from a Read page and when it closes. The kept
+	// screens (kept.tsx) live above the frame too, so a trip through Cook or a new frame keeps them.
 	return (
 		<SessionGate>
-			{place.layer === "cover" ? (
-				children
-			) : frame === "desktop" ? (
-				<DesktopFrame>{children}</DesktopFrame>
-			) : (
-				<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
-			)}
+			<KeptScreens>
+				{place.layer === "cover" ? (
+					children
+				) : frame === "desktop" ? (
+					<DesktopFrame>{children}</DesktopFrame>
+				) : (
+					<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
+				)}
+			</KeptScreens>
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

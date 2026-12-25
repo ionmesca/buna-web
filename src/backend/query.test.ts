@@ -2,7 +2,14 @@ import { describe, expect, test } from "vitest"
 import { api } from "./api.gen"
 import { createFakeBackend, createFakeClock, type FakeContext, type FakeHandlers } from "./fake"
 import { observePages, type PagedSpec } from "./pages"
-import { type Observed, observeConnection, observeQuery, prewarmQuery, querySpec } from "./query"
+import {
+	type Observed,
+	observeConnection,
+	observeQuery,
+	prewarmQuery,
+	querySpec,
+	timedHold,
+} from "./query"
 
 // Key cursors, like Convex: a page starts after the last id of the page before it. Ordered by
 // sortKey, so a test can insert at the front.
@@ -294,13 +301,12 @@ test("a reloading page that fails keeps the rows on screen, and Retry settles th
 	expect(pages.get()).not.toHaveProperty("moreError")
 })
 
-/** A screen subscribed to the store: starts the live query, as a mounted component does. */
 describe("a hold (a kept screen, hidden)", () => {
 	const HOLD = 60_000
 
 	test("a read left and come back to within its hold is still live: it shows the latest answer at once", async () => {
 		const { fake, clock, connection } = setup()
-		const query = observeQuery(fake.client, household, { connection, hold: { clock, ms: HOLD } })
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
 		const leave = query.subscribe(() => {})
 		await fake.settle()
 		leave()
@@ -313,7 +319,7 @@ describe("a hold (a kept screen, hidden)", () => {
 
 	test("once its hold runs out, a read left lets go: coming back asks again", async () => {
 		const { fake, clock, connection } = setup()
-		const query = observeQuery(fake.client, household, { connection, hold: { clock, ms: HOLD } })
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
 		const leave = query.subscribe(() => {})
 		await fake.settle()
 		leave()
@@ -334,9 +340,45 @@ describe("a hold (a kept screen, hidden)", () => {
 		expect(query.get()).toEqual({ status: "loading" })
 	})
 
+	test("a read come back to during its hold stays live past the hold's end", async () => {
+		const { fake, clock, connection } = setup()
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		track(query)
+		clock.advance(HOLD * 2)
+		await fake.client.mutation(api.households.upsertHousehold, { name: "Ana and Chris" })
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
+	test("a read left while its hold is not active lets go at once", async () => {
+		const { fake, clock, connection } = setup()
+		const hold = timedHold(clock, HOLD, () => false)
+		const query = observeQuery(fake.client, household, { connection, hold })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+
+	test("letting go of everything held ends the hold at once", async () => {
+		const { fake, clock, connection } = setup()
+		const hold = timedHold(clock, HOLD)
+		const query = observeQuery(fake.client, household, { connection, hold })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		hold.releaseAll()
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+
 	test("held pages keep every page loaded and stay live", async () => {
 		const { fake, clock, connection } = setup(3)
-		const hold = { clock, ms: HOLD }
+		const hold = timedHold(clock, HOLD)
 		const pages = observePages(fake.client, recipePages, { connection, hold })
 		const leave = pages.subscribe(() => {})
 		await fake.settle()
@@ -350,6 +392,7 @@ describe("a hold (a kept screen, hidden)", () => {
 	})
 })
 
+/** A screen subscribed to the store: starts the live query, as a mounted component does. */
 function track<S extends Observed<unknown>>(store: S): S {
 	store.subscribe(() => {})
 	return store
