@@ -6,6 +6,7 @@
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
+import { PenMark } from "@/design-system/components/Handwriting"
 import { IconButton } from "@/design-system/components/IconButton"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { listItem } from "@/design-system/components/ListMotion"
@@ -118,17 +119,17 @@ function Face({ line, amount }: { line: Row["line"]; amount?: string }) {
 				)}
 			>
 				{line.name}
-				{/* The strike draws left to right on the check; a fade under reduced motion. */}
-				<span
-					aria-hidden="true"
-					className={cn(
-						"pointer-events-none absolute inset-x-0 top-[calc(50%+1px)] h-px bg-label-secondary",
-						"transition-[clip-path,opacity] duration-(--dur-cross-off) ease-out",
-						checked ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
-						"motion-reduce:[clip-path:inset(0)]",
-						checked ? "motion-reduce:opacity-100" : "motion-reduce:opacity-0",
-					)}
-				/>
+				{/* The pen crosses it off, left to right, on the check (prototype: Buna's hand). */}
+				{checked ? (
+					<PenMark
+						name="strike"
+						stretch
+						weight={1.75}
+						draw
+						duration={320}
+						className="absolute -inset-x-1 top-[calc(50%-4px)] h-[9px] text-label-secondary"
+					/>
+				) : null}
 			</span>
 			<span
 				className={cn(

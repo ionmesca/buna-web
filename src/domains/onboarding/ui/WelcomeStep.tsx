@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { Handwritten, Signature } from "@/design-system/components/Handwriting"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import posterTall from "./assets/welcome-poster.webp"
 import posterWide from "./assets/welcome-poster-4x5.webp"
@@ -117,10 +118,20 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 				<div className="flex flex-col pb-[max(var(--spacing-xxl),env(safe-area-inset-bottom))] lg:w-[29rem] lg:pb-0">
 					<div className="flex items-center gap-sm">
 						<BeetMarkTile side={28} tone="logo" />
-						<span className="font-semibold text-body text-ink-on-solid">Buna</span>
+						<Signature height={28} weight={3.4} draw className="text-ink-on-solid" />
 					</div>
 					<h1 className={cn(HERO_TITLE, "mt-lg text-ink-on-solid")}>
-						<span className="block">Your agent plans,</span> <span className="block">you cook</span>
+						<span className="block">Your agent plans,</span>{" "}
+						<span className="block">
+							you{" "}
+							<Handwritten
+								text="cook"
+								draw
+								delay={500}
+								xHeight={26}
+								className="ml-[0.12em] text-logo"
+							/>
+						</span>
 					</h1>
 					<p className="sr-only">{CARDS_DESCRIPTION}</p>
 					<div className="mt-xxl flex flex-col gap-xs">

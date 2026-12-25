@@ -6,6 +6,7 @@
 
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
+import { PenMark } from "@/design-system/components/Handwriting"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
@@ -47,8 +48,27 @@ function DayBand({
 			{/* The same lanes as a row (MealRow): the count ends where the times end, and the + stands
 			    over the status circles. */}
 			<div className={cn("flex h-full items-center pr-md", GUTTER, READING)}>
-				<Heading id={id} className="flex min-w-0 flex-1 items-baseline gap-sm truncate">
-					<span className="text-subtitle-strong text-label-primary">{title}</span>
+				<Heading
+					id={id}
+					className={cn(
+						"flex min-w-0 flex-1 items-baseline gap-sm",
+						level === "h2" ? "overflow-visible" : "truncate",
+					)}
+				>
+					<span className="relative text-subtitle-strong text-label-primary">
+						{title}
+						{level === "h2" ? (
+							<PenMark
+								name="underline"
+								stretch
+								weight={2.25}
+								draw
+								delay={300}
+								duration={380}
+								className="absolute -right-1 -bottom-[7px] -left-0.5 h-[7px] text-logo"
+							/>
+						) : null}
+					</span>
 					<span className="text-subtitle text-label-secondary">{sub}</span>
 				</Heading>
 				<span className="tabular shrink-0 text-subtitle text-label-secondary">

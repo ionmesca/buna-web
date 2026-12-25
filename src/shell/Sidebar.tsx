@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { Signature } from "@/design-system/components/Handwriting"
 import { IconButton } from "@/design-system/components/IconButton"
 import { NAV_ROW } from "@/design-system/components/nav-row"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
@@ -101,7 +102,7 @@ function ProductRow() {
 				<span className="flex">
 					<BeetMarkTile side={22} tone="logo" />
 				</span>
-				<span>Buna</span>
+				<Signature height={20} weight={3.6} className="text-label-primary!" />
 			</NavLink>
 			<IconButton
 				icon="search"
