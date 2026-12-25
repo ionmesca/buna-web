@@ -93,6 +93,13 @@ describe("Plan", () => {
 		await expect.poll(files, { timeout: 6000 }).toContain("plus.webp")
 	})
 
+	test("the picture is wider than a phone, the page is not", async () => {
+		await page.viewport(375, 800)
+		const { screen } = await open("plan", { plan: "plus", frame: "mobile" })
+		await expect.element(screen.getByText("142 of 200 used")).toBeVisible()
+		expect(document.documentElement.scrollWidth).toBe(375)
+	})
+
 	test("a pack that hasn't arrived yet isn't called ready", async () => {
 		const { screen } = await open("plan", { plan: "free", checkout: "pack_success" })
 		await expect.element(screen.getByText("Adding your pack")).toBeVisible()

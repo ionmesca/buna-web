@@ -61,7 +61,7 @@ function PlanControl({ status, money, bought, offered }: PlanCardProps) {
 }
 
 /** Back from checkout: setting up, then done. The room is the longer text's, so the swap is still. */
-function BoughtNote({ status }: { status: PlanStatus }) {
+function BoughtNote({ status, pictured }: { status: PlanStatus; pictured: boolean }) {
 	const landed = hasLanded("success", status)
 	const copy = (landed ? CHECKOUT_RETURN : CHECKOUT_LANDING).success
 	return (
@@ -70,6 +70,8 @@ function BoughtNote({ status }: { status: PlanStatus }) {
 			className={cn(
 				"flex flex-col items-start gap-md p-lg transition-[background-color] duration-(--dur-color) ease-out",
 				landed ? "bg-success-surface" : "bg-transparent",
+				// At the top of the card when no picture is (PlanCake leaves on a phone on its side).
+				pictured ? "[@media(max-height:480px)]:rounded-t-card" : "rounded-t-card",
 			)}
 		>
 			<div className="flex min-h-[5.375rem] flex-col gap-xs desktop:min-h-0">
@@ -95,11 +97,17 @@ export function PlanCard(props: PlanCardProps) {
 	const { status, money, bought } = props
 	const facts = planFacts(status, money, Date.now())
 	const plus = status.plan === "cloud_plus"
+	const [pictured, setPictured] = useState(true)
 	return (
-		<section aria-label="Plan" className={cn("flex flex-col", (plus || bought) && CAKE_ROOM)}>
+		<section
+			aria-label="Plan"
+			className={cn("flex flex-col", pictured && (plus || bought) && CAKE_ROOM)}
+		>
 			<div className="card-surface flex flex-col">
-				<PlanCake plus={plus} build={bought} />
-				{bought ? <BoughtNote status={status} /> : null}
+				{pictured ? (
+					<PlanCake plus={plus} build={bought} onBroken={() => setPictured(false)} />
+				) : null}
+				{bought ? <BoughtNote status={status} pictured={pictured} /> : null}
 				<ControlRow
 					title={facts.name}
 					detail={

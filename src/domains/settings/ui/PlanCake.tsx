@@ -1,8 +1,8 @@
 // The picture on the Plan card: one cake stand for the household's plan. Cloud Free has a small
 // meringue nest on it, Cloud Plus the whole pavlova, standing out over the card's top edge. When
 // Cloud Plus arrives while the person watches (`build`), the pavlova is put together in place: the
-// nest puffs up, the cream goes on, the berries drop. Its box is reserved, so nothing on the page
-// moves. Reduced motion: one picture fades into the other. Decorative: the words say it.
+// nest puffs up, the cream goes on, the berries drop. Its box is reserved, so the words under
+// it stay where they are. Reduced motion: one picture fades into the other. Decorative: the words say it.
 import { type RefObject, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { useReducedMotion } from "@/design-system/motion"
@@ -98,6 +98,11 @@ function useCake(stage: RefObject<HTMLElement | null>, wanted: boolean, build: b
 			live = false
 		}
 	}, [builds, stage])
+	// The plan went back while the page is open: the layers let go, and the nest is there again.
+	useEffect(() => {
+		if (wanted) return
+		for (const move of stage.current?.getAnimations({ subtree: true }) ?? []) move.cancel()
+	}, [wanted, stage])
 	return wanted && !builds ? "cake" : builds ? "building" : "nest"
 }
 
@@ -127,12 +132,22 @@ function Photo({
 	)
 }
 
-export function PlanCake({ plus, build }: { plus: boolean; build: boolean }) {
+interface PlanCakeProps {
+	/** The household is on Cloud Plus. */
+	plus: boolean
+	/** Put the cake together when it arrives. */
+	build: boolean
+	/** The picture can't be shown: the card does without it. */
+	onBroken: () => void
+}
+
+export function PlanCake({ plus: paid, build, onBroken }: PlanCakeProps) {
+	// Without the finished cake's photo, a stand already on the page stays as it is.
+	const [cakeFailed, setCakeFailed] = useState(false)
+	const plus = paid && !cakeFailed
 	const stage = useRef<HTMLDivElement>(null)
 	const phase = useCake(stage, plus, build)
-	const [broken, setBroken] = useState(false)
-	if (broken) return null
-	const failed = () => setBroken(true)
+	const noCake = () => (build ? setCakeFailed(true) : onBroken())
 	// A phone shows the middle of the photo, larger.
 	const scene =
 		"absolute inset-y-0 left-[-11.2%] w-[126.3%] desktop:left-0 desktop:w-full [--cake-drop:5rem]"
@@ -141,7 +156,7 @@ export function PlanCake({ plus, build }: { plus: boolean; build: boolean }) {
 			ref={stage}
 			aria-hidden
 			data-plan-cake
-			className="relative mt-[-12.5%] aspect-[1216/770] w-full shrink-0 desktop:mt-[-9.9%] desktop:aspect-[1536/770] [@media(max-height:480px)]:hidden"
+			className="pointer-events-none relative mt-[-12.5%] aspect-[1216/770] w-full shrink-0 desktop:mt-[-9.9%] desktop:aspect-[1536/770] [@media(max-height:480px)]:hidden"
 		>
 			{/* The photo itself, under the card's top edge and in its corners. */}
 			<div
@@ -153,18 +168,18 @@ export function PlanCake({ plus, build }: { plus: boolean; build: boolean }) {
 					style={{ height: `${100 / (1 - CUT / 100)}%` }}
 				>
 					<div className={scene}>
-						{build ? <Photo file="empty" onError={failed} /> : null}
+						{build ? <Photo file="empty" onError={onBroken} /> : null}
 						{plus && !build ? null : (
 							<div data-nest className="absolute inset-0">
-								<Photo file="free" onError={failed} />
+								<Photo file="free" onError={onBroken} />
 							</div>
 						)}
-						{plus ? <Photo file="plus" shown={phase === "cake"} onError={failed} /> : null}
+						{plus ? <Photo file="plus" shown={phase === "cake"} onError={noCake} /> : null}
 					</div>
 				</div>
 			</div>
 			{/* What stands on it, free to rise over the edge. */}
-			<div className="absolute inset-x-0 inset-y-0">
+			<div className="absolute inset-0 overflow-x-clip">
 				<div className={scene}>
 					{build
 						? LAYERS.map((layer) => (
@@ -185,7 +200,7 @@ export function PlanCake({ plus, build }: { plus: boolean; build: boolean }) {
 							// A hair past the edge, so the two halves of the photo leave no line between them.
 							style={{ clipPath: `inset(0 15% ${100 - CUT - 1}% 15%)` }}
 						>
-							<Photo file="plus" shown={phase === "cake"} onError={failed} />
+							<Photo file="plus" shown={phase === "cake"} onError={noCake} />
 						</div>
 					) : null}
 				</div>
