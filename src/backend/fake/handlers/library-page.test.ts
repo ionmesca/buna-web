@@ -6,7 +6,9 @@ import { fakeHandlers } from "./index"
 
 test("recipes:list pages through rows that share a creation time", () => {
 	const db = createFakeDb(() => 1000)
-	for (let n = 0; n < 30; n += 1) db.insert("recipes", { title: `Recipe ${n}` })
+	// One creation time for all, as when one call adds them (the fake's own clock would part them).
+	for (let n = 0; n < 30; n += 1)
+		db.patch(db.insert("recipes", { title: `Recipe ${n}` }), { _creationTime: 1000 })
 	const list = fakeHandlers["recipes:list"] as (
 		ctx: { db: typeof db; now: () => number },
 		args: Record<string, unknown>,

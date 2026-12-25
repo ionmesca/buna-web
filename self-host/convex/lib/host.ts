@@ -15,10 +15,18 @@ const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers }
 
 export const hasRule = (name: string) => name in HANDLERS && !REFUSED.has(name)
 
+/** Per call: the caller's email, asked once even when the call runs again (lib/world.ts retrying). */
+const emails = new WeakMap<object, Promise<string | null>>()
+
 /** The signed-in account's email, lower-cased, or null. */
-async function callerEmail(ctx: QueryCtx): Promise<string | null> {
-	const user = await authComponent.safeGetAuthUser(ctx)
-	return typeof user?.email === "string" ? user.email.toLowerCase() : null
+function callerEmail(ctx: QueryCtx): Promise<string | null> {
+	const known = emails.get(ctx)
+	if (known) return known
+	const asked = authComponent
+		.safeGetAuthUser(ctx)
+		.then((user) => (typeof user?.email === "string" ? user.email.toLowerCase() : null))
+	emails.set(ctx, asked)
+	return asked
 }
 
 /** Loads the world with the caller in it; refuses a stranger anything but the public rules. */

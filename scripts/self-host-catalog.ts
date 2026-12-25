@@ -10,18 +10,34 @@ import { join } from "node:path"
 import { repoRoot } from "./lib/repo.ts"
 
 const prod = process.argv.includes("--prod")
-const BATCH = 20
+/** Each batch goes as one command-line argument; Windows takes about 32,000 characters. */
+const MOST_CHARS = 24_000
 
 const recipes = JSON.parse(
 	readFileSync(join(repoRoot, "self-host/catalog/recipes.json"), "utf8"),
 ) as unknown[]
 
+const batches: unknown[][] = [[]]
+for (const recipe of recipes) {
+	const batch = batches.at(-1) as unknown[]
+	if (batch.length > 0 && JSON.stringify({ recipes: [...batch, recipe] }).length > MOST_CHARS)
+		batches.push([recipe])
+	else batch.push(recipe)
+}
+
 let added = 0
 let skipped = 0
-for (let at = 0; at < recipes.length; at += BATCH) {
-	const batch = JSON.stringify({ recipes: recipes.slice(at, at + BATCH) })
+let done = 0
+for (const batch of batches) {
 	const run = Bun.spawnSync(
-		["npx", "convex", "run", "tools:addCatalog", batch, ...(prod ? ["--prod"] : [])],
+		[
+			"npx",
+			"convex",
+			"run",
+			"tools:addCatalog",
+			JSON.stringify({ recipes: batch }),
+			...(prod ? ["--prod"] : []),
+		],
 		{ cwd: repoRoot, stdout: "pipe", stderr: "pipe" },
 	)
 	if (run.exitCode !== 0) {
@@ -32,6 +48,7 @@ for (let at = 0; at < recipes.length; at += BATCH) {
 	const answer = JSON.parse(run.stdout.toString()) as { added: number; skipped: number }
 	added += answer.added
 	skipped += answer.skipped
-	console.log(`   ${Math.min(at + BATCH, recipes.length)} of ${recipes.length}`)
+	done += batch.length
+	console.log(`   ${done} of ${recipes.length}`)
 }
 console.log(`self-host:catalog: added ${added} recipes, ${skipped} were already there`)

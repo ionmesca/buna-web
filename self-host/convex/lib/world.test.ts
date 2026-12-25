@@ -113,3 +113,25 @@ it("with all, every row in one read", async () => {
 	expect(world.db.all("recipes")).toHaveLength(1)
 	expect(reads).toEqual(["*"])
 })
+
+it("a row this call inserted can be read and changed before its table is loaded", async () => {
+	const { ctx } = fakeCtx([])
+	const token = await retrying(ctx, async () => {
+		const world = await loadWorld(ctx, {})
+		const id = world.db.insert("householdInvites", { role: "member" })
+		world.db.patch(id, { token: "t" })
+		return world.db.get(id)?.token
+	})
+	expect(token).toBe("t")
+})
+
+it("from the fourth row of a table read by id, the whole table is read", async () => {
+	const rows = Array.from({ length: 10 }, (_, n) => row("recipes", n + 1, { title: `R${n + 1}` }))
+	const { ctx, reads } = fakeCtx(rows)
+	const titles = await retrying(ctx, async () => {
+		const world = await loadWorld(ctx, {})
+		return rows.map((r) => world.db.get(r.key)?.title)
+	})
+	expect(titles).toHaveLength(10)
+	expect(reads).toEqual(["recipes_1", "recipes_2", "recipes_3", "recipes"])
+})

@@ -48,6 +48,9 @@ const wantedBy = (ctx: object): Wanted => {
 	return want
 }
 
+/** Rows of one table read by id before a call reads the whole table instead. */
+const ROWS_BEFORE_TABLE = 3
+
 /**
  * Runs a Convex handler's body until no rule reaches for rows it didn't load, loading what each
  * attempt reached for. Everything before saveWorld only reads, and saveWorld never reaches for new
@@ -60,8 +63,11 @@ export async function retrying<Out>(ctx: object, run: () => Promise<Out>): Promi
 		} catch (error) {
 			if (!(error instanceof NotLoaded)) throw error
 			const want = wantedBy(ctx)
-			const set = error.key ? want.keys : want.tables
-			const name = error.key ?? error.table
+			// Each row read by id costs a run again: from the fourth in one table, read the table.
+			const byId = [...want.keys].filter((key) => tableOfKey(key) === error.table).length
+			const whole = !error.key || byId >= ROWS_BEFORE_TABLE
+			const set = whole ? want.tables : want.keys
+			const name = whole ? error.table : (error.key as string)
 			if (set.has(name)) throw error
 			set.add(name)
 		}
@@ -100,7 +106,9 @@ function memoryDb(
 ): FakeDb {
 	const rowsOf = (id: string) => {
 		const table = tableOfKey(id)
-		if (!loaded.table(table) && !loaded.row(id)) throw new NotLoaded(table, id)
+		// A row in memory was loaded or inserted by this call.
+		if (!loaded.table(table) && !loaded.row(id) && !tables.get(table)?.has(id))
+			throw new NotLoaded(table, id)
 		return tables.get(table)
 	}
 	return {
@@ -217,6 +225,18 @@ function prune(world: World): void {
 			if (typeof row.archivedAt === "number" && row.archivedAt < cutoff) world.db.delete(row._id)
 }
 
+/** Most writes record a change but never read the records, so old ones go here, a few per write. */
+async function pruneOldChanges(ctx: MutationCtx, world: World): Promise<void> {
+	if (world.isLoaded("changeRows")) return
+	const old = await ctx.db
+		.query("rows")
+		.withIndex("by_table", (q) =>
+			q.eq("table", "changeRows").lt("_creationTime", Date.now() - KEEP_MS),
+		)
+		.take(50)
+	for (const row of old) await ctx.db.delete(row._id)
+}
+
 export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 	prune(world)
 	const seen = new Set<string>()
@@ -232,6 +252,7 @@ export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 		}
 	}
 	for (const [key, [id]] of world.loaded) if (!seen.has(key)) await ctx.db.delete(id)
+	await pruneOldChanges(ctx, world)
 }
 
 /** A value Convex can send: what JSON keeps (no undefined, no class instances). */
