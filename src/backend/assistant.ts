@@ -1,32 +1,46 @@
-// Whether this backend has the assistant: chat, voice and import. A self-hosted Buna runs the
-// household's own rules without it (ADR 0016), so its doors leave the app rather than refuse. The
-// answer is the install's edition; the demo keeps every door. While the edition loads the assistant
-// counts as there, so the hosted app never loses a door to a slow first read.
-import { useLayoutEffect } from "react"
+// Whether this backend has the assistant: chat, voice and import. A self-hosted Buna built from the
+// demo rules (ADR 0016) runs without it, so its doors leave the app rather than refuse. The edition
+// alone can't say so (a test backend is self-hosted with the agent on): a self-hosted install has
+// the assistant when it says it hosts the agent (`agent/chat:getChatStatus`). The hosted app and the
+// demo keep every door, and a read that fails counts as the assistant being there.
 import { api } from "./api.gen"
 import { querySpec, remembered } from "./query"
 import { useBackend, useBackendQuery } from "./react"
 
 const instanceSpec = remembered(querySpec(api.selfHost.instanceStatus, {}))
+const chatSpec = remembered(querySpec(api.agent.chat.getChatStatus, {}))
 
 /** The last answer a screen read, for actions' `available` (they run outside React). */
 let lastAnswer = true
 
-/** Whether this install has the assistant; undefined until its edition has answered. */
-export function useAssistantAnswer(): boolean | undefined {
-	const backend = useBackend()
-	const instance = useBackendQuery(backend.mode === "fake" ? "skip" : instanceSpec)
-	if (backend.mode === "fake") return true
-	return instance.status === "ready" ? instance.data.edition === "cloud" : undefined
+/** The answer from the two reads (pure, for tests): see the header. */
+export function answerOf(
+	instance: { status: string; data?: { edition: string } },
+	chat: { status: string; data?: { enabled: boolean } },
+): boolean | undefined {
+	if (instance.status === "error") return true
+	if (instance.status !== "ready") return undefined
+	if (instance.data?.edition !== "self_host") return true
+	if (chat.status === "error") return true
+	return chat.status === "ready" ? chat.data?.enabled === true : undefined
 }
 
-/** Whether this install has the assistant (there, until the edition answers). */
+/** Whether this install has the assistant; undefined until it has answered. */
+export function useAssistantAnswer(): boolean | undefined {
+	const fake = useBackend().mode === "fake"
+	const instance = useBackendQuery(fake ? "skip" : instanceSpec)
+	const selfHosted = instance.status === "ready" && instance.data.edition === "self_host"
+	const chat = useBackendQuery(selfHosted ? chatSpec : "skip")
+	const answer = fake ? true : answerOf(instance, chat)
+	// Kept while rendering, so a screen drawn in the same pass agrees with it. Only an answer is
+	// kept: a read still loading never puts a door back.
+	if (answer !== undefined) lastAnswer = answer
+	return answer
+}
+
+/** Whether this install has the assistant (there, until it has answered). */
 export function useAssistant(): boolean {
-	const here = useAssistantAnswer() ?? true
-	useLayoutEffect(() => {
-		lastAnswer = here
-	}, [here])
-	return here
+	return useAssistantAnswer() ?? true
 }
 
 /** For an action's `available`: the assistant's doors apply only where it is. */

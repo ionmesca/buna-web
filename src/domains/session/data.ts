@@ -89,12 +89,7 @@ export function useSessionGate(path: string, href: string): Gate {
 		href,
 		session: session.status,
 		households,
-		onboarding:
-			assistant === false
-				? "done"
-				: assistant === undefined
-					? "unknown"
-					: onboardingFrom(dataOf(onboarding)),
+		onboarding: assistant === false ? "done" : onboardingFrom(dataOf(onboarding)),
 	})
 }
 

@@ -57,7 +57,7 @@ export function createPlusPress({
 }: {
 	run(next: PlusRun): void
 	live(): boolean
-	/** Whether a hold may start a call (Talk applies here); when not, a hold is only a tap. */
+	/** Whether a hold may start a call (the install has the assistant); when not, it is a tap. */
 	canTalk?(): boolean
 	delay?: number
 	timers?: Timers
