@@ -153,6 +153,7 @@
 	--color-divider: color-mix(in srgb, var(--color-separator) 70%, transparent);
 	--color-focus-ring: var(--color-label-secondary);
 	--color-overlay-scrim: rgb(0 0 0 / 0.22);
+	--color-picture-dim: rgb(255 255 255 / 0);
 	--color-error-surface: color-mix(in srgb, var(--color-status-error) 12%, transparent);
 	--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
 	--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
@@ -491,6 +492,7 @@
 			--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 			--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 			--color-overlay-scrim: rgb(0 0 0 / 0.45);
+			--color-picture-dim: #D6CABA;
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 			--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 			--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
@@ -537,6 +539,7 @@
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.45);
+		--color-picture-dim: #D6CABA;
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 		--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
@@ -582,6 +585,7 @@
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 7%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.22);
+		--color-picture-dim: rgb(255 255 255 / 0);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 		--color-action-affirmative-hover: #3E6C47;

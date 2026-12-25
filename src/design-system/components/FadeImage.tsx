@@ -43,9 +43,17 @@ interface FadeImageProps {
 	waiting?: ReactNode
 	/** For a picture on someone else's server, which need not hear where it is shown. */
 	referrerPolicy?: "no-referrer"
+	/** A mostly white or cream picture (a plate, an ingredient): dimmed in dark, untouched in light.
+	 *  Never a photo of a dish. */
+	pale?: boolean
 	/** Drawn over the image and faded with it (the plate's drawing). */
 	children?: ReactNode
 }
+
+/** Laid over a pale picture, drawing and all. Clear in light. */
+export const PALE_DIM = (
+	<span aria-hidden="true" className="absolute inset-0 bg-picture-dim mix-blend-multiply" />
+)
 
 /** The loading sheen of an image frame. CSS alone: it holds back for the grace, then fades in. Off
  *  screen (`content-visibility`) nothing runs, so a long grid of pictures yet to come costs none. */
@@ -66,6 +74,7 @@ export function FadeImage({
 	loading,
 	waiting = SHIMMER,
 	referrerPolicy,
+	pale,
 	children,
 }: FadeImageProps) {
 	const ref = useRef<HTMLImageElement>(null)
@@ -108,6 +117,7 @@ export function FadeImage({
 					className="size-full object-cover"
 				/>
 				{children}
+				{pale ? PALE_DIM : null}
 			</div>
 		</>
 	)

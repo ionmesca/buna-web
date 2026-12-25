@@ -114,6 +114,12 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { rgba: [0, 0, 0, 0.45] },
 		reason: "Modal and sheet dim (light = native photo scrim strength).",
 	},
+	"picture-dim": {
+		light: { rgba: [255, 255, 255, 0] },
+		dark: { hex: "#D6CABA" },
+		reason:
+			"Multiplied over pale pictures only (plates, ingredients, tags), whose white tiles are otherwise the brightest thing on a dark page (native has the same glare). White becomes warm paper; the food's own colours keep their strength, which a dark veil would grey.",
+	},
 	"error-surface": both(
 		mixT("status-error", 12),
 		"Allergy chip and error passage ground: native appStatusError.opacity(0.12).",
