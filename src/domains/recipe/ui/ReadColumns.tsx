@@ -5,6 +5,7 @@
 // Narrower (a pane beside a list) it is one column in the phone's order, the picture first.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 
 export interface ReadColumnsProps {
 	hero: ReactNode
@@ -33,15 +34,17 @@ export function ReadColumns({ hero, header, ingredients, children, pane }: ReadC
 						className={cn(
 							// From the bar's line to the window's edge: rows are never cut in open space. The
 							// padding is room for a row's wash, a focus ring and the gap under the bar.
-							"@min-[740px]/read:sticky @min-[740px]/read:top-(--header-height)",
-							"@min-[740px]/read:-mx-sm @min-[740px]/read:-mt-lg @min-[740px]/read:overflow-y-auto @min-[740px]/read:px-sm @min-[740px]/read:pt-lg @min-[740px]/read:pb-xxl",
-							"[scrollbar-width:thin]",
+							"@min-[740px]/read:sticky @min-[740px]/read:top-(--header-height) @min-[740px]/read:flex @min-[740px]/read:flex-col",
+							"@min-[740px]/read:-mx-sm @min-[740px]/read:-mt-lg",
 							pane
 								? "@min-[740px]/read:max-h-[calc(100dvh-var(--header-height)*2)]"
 								: "@min-[740px]/read:max-h-[calc(100dvh-var(--header-height))]",
 						)}
 					>
-						{ingredients}
+						<div className="@min-[740px]/read:min-h-0 @min-[740px]/read:overflow-y-auto @min-[740px]/read:px-sm @min-[740px]/read:pt-lg @min-[740px]/read:pb-xxl">
+							{ingredients}
+						</div>
+						<ScrollBar along="column" />
 					</div>
 				) : null}
 			</div>

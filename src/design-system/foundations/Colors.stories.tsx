@@ -18,7 +18,10 @@ const GROUPS: Array<[string, RegExp]> = [
 	["Status", /^(status-|success-|attention-|warning-|error-|sentiment-)/],
 	["Voice", /^voice-/],
 	["Provider branding", /^sign-in-/],
-	["Overlays and photo", /^(scrim-|sheen|image-outline|picture-dim|overlay-|tooltip-)/],
+	[
+		"Overlays and photo",
+		/^(scrim-|sheen|image-outline|picture-dim|overlay-|tooltip-|scroll-thumb)/,
+	],
 ]
 
 const names = Object.keys(colors) as ColorToken[]
