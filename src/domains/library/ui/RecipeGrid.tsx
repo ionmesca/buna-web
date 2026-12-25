@@ -92,6 +92,7 @@ const SHOWN = {
 	title: true,
 	slug: true,
 	imageUrl: true,
+	drawn: true,
 	minutes: true,
 	cuisine: true,
 	tags: true,

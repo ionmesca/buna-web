@@ -176,7 +176,8 @@ function readNutrition(raw: Record_["nutritionSummary"]): Nutrition | undefined 
  */
 function screenPicture(raw: Record_) {
 	const photo = raw.imageUrl || undefined
-	return raw.displayUrl && raw.displaySourceUrl === photo ? raw.displayUrl : photo
+	const imageUrl = raw.displayUrl && raw.displaySourceUrl === photo ? raw.displayUrl : photo
+	return { imageUrl, drawn: !photo && Boolean(imageUrl) }
 }
 
 function toRecipe(raw: Record_): Recipe {
@@ -192,7 +193,7 @@ function toRecipe(raw: Record_): Recipe {
 		id: raw._id,
 		slug: raw.slug,
 		title: raw.title?.trim() || "Recipe",
-		imageUrl: screenPicture(raw),
+		...screenPicture(raw),
 		cuisine: raw.cuisine,
 		times: {
 			prep: raw.times?.prep,

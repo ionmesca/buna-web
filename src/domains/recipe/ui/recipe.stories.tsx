@@ -78,16 +78,16 @@ export const Heroes: Story = {
 	render: recipe("red-lentil-dal", (it) => (
 		<>
 			<State name="Phone">
-				<PhoneHero title={it.title} imageUrl={it.imageUrl} />
+				<PhoneHero of={it} />
 			</State>
 			<State name="Phone, no photo">
-				<PhoneHero title={it.title} />
+				<PhoneHero of={{ title: it.title }} />
 			</State>
 			<State name="Desktop">
-				<FramedHero title={it.title} imageUrl={it.imageUrl} />
+				<FramedHero of={it} />
 			</State>
 			<State name="Desktop, no photo">
-				<FramedHero title={it.title} />
+				<FramedHero of={{ title: it.title }} />
 			</State>
 		</>
 	)),
@@ -118,7 +118,7 @@ const wide = (slug: string): Story => ({
 				<Of slug={slug}>
 					{(it) => (
 						<ReadColumns
-							hero={<FramedHero title={it.title} imageUrl={it.imageUrl} />}
+							hero={<FramedHero of={it} />}
 							header={<ReadHeader recipe={it} now={Date.now()} />}
 							ingredients={it.ingredients.length > 0 && <IngredientList recipe={it} desktop />}
 						>

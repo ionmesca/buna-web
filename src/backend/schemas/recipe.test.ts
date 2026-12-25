@@ -158,5 +158,9 @@ test("a recipe shows its screen-sized photo copy only while it was made from the
 
 test("a recipe without a photo shows the picture drawn from its ingredients", () => {
 	const drawn = "https://files.example/drawn.webp"
-	expect(recipeSchema.parse({ _id: "r1", title: "Dal", displayUrl: drawn })?.imageUrl).toBe(drawn)
+	const read = (fields: Record<string, string>) =>
+		recipeSchema.parse({ _id: "r1", title: "Dal", ...fields })
+	expect(read({ displayUrl: drawn })).toMatchObject({ imageUrl: drawn, drawn: true })
+	expect(read({ imageUrl: "https://files.example/photo.jpg" })).toMatchObject({ drawn: false })
+	expect(read({})).toMatchObject({ imageUrl: undefined, drawn: false })
 })

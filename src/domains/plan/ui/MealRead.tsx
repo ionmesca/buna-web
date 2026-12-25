@@ -62,7 +62,14 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 				recipe={key}
 				// The meal's own recipe id: C cooks it while the page still loads.
 				seed={
-					row ? { title: row.title, imageUrl: row.imageUrl, recipeId: row.recipeId } : undefined
+					row
+						? {
+								title: row.title,
+								imageUrl: row.imageUrl,
+								drawn: row.drawn,
+								recipeId: row.recipeId,
+							}
+						: undefined
 				}
 				plan={plan}
 				onSwap={row?.alternatives.length ? () => setSwapping(true) : undefined}

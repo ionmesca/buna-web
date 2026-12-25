@@ -18,7 +18,8 @@ const smallPhoto = <T extends { imageUrl?: string; thumbUrl?: string; thumbSourc
 	row: T,
 ) => {
 	const stale = row.thumbSourceUrl !== undefined && row.thumbSourceUrl !== row.imageUrl
-	return { ...row, imageUrl: (!stale && row.thumbUrl) || row.imageUrl }
+	const small = stale ? undefined : row.thumbUrl
+	return { ...row, imageUrl: small || row.imageUrl, drawn: !row.imageUrl && Boolean(small) }
 }
 
 const recipe = z.catch(
