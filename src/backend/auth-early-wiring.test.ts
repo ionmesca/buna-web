@@ -23,8 +23,17 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-/** An open on app.example.test; `kept` seeds the remembered screens index. */
-function open({ kept, session, tokens }: { kept: boolean; session: string; tokens: string[] }) {
+/** An open on app.example.test; `kept` seeds the remembered screens index. The token route mints
+ *  for `tokenSession` (another session than the read's when a cookie changed in between). */
+function open({
+	kept,
+	session,
+	tokenSession = session,
+}: {
+	kept: boolean
+	session: string
+	tokenSession?: string
+}) {
 	const storage = new Map<string, string>()
 	if (kept) storage.set("buna.screens", JSON.stringify({ owner: "u1", at: {} }))
 	const localStorage = {
@@ -35,8 +44,12 @@ function open({ kept, session, tokens }: { kept: boolean; session: string; token
 	const location = { origin: "https://app.example.test", href: "https://app.example.test/plan" }
 	vi.stubGlobal("window", { location, localStorage, history: { replaceState: () => {} } })
 	vi.stubGlobal("localStorage", localStorage)
+	// Each token says whether it was asked before or after the session read answered.
+	let sessionRead = false
 	vi.stubGlobal("fetch", async (url: URL) => {
-		if (String(url).includes("/convex/token")) return Response.json({ token: tokens.shift() })
+		if (String(url).includes("/convex/token"))
+			return Response.json({ token: jwt(sessionRead ? "after" : "before", tokenSession) })
+		sessionRead = true
 		return Response.json(signedIn(session))
 	})
 	const runtime = createBetterAuth("https://api.example.test", "same-origin")
@@ -51,24 +64,18 @@ async function providerAsks({ authClient, port }: ReturnType<typeof createBetter
 }
 
 test("a device that kept screens for an account takes the token asked beside the session read", async () => {
-	const runtime = open({
-		kept: true,
-		session: "s1",
-		tokens: [jwt("early", "s1"), jwt("late", "s1")],
-	})
-	expect(await providerAsks(runtime)).toBe(jwt("early", "s1"))
+	const runtime = open({ kept: true, session: "s1" })
+	expect(await providerAsks(runtime)).toBe(jwt("before", "s1"))
 })
 
 test("an early token for another session is never used", async () => {
-	const runtime = open({
-		kept: true,
-		session: "s2",
-		tokens: [jwt("early", "s1"), jwt("late", "s2")],
-	})
-	expect(await providerAsks(runtime)).toBe(jwt("late", "s2"))
+	const runtime = open({ kept: true, session: "s2", tokenSession: "s1" })
+	const token = await providerAsks(runtime)
+	expect(token).not.toBe(jwt("before", "s1"))
+	expect(token).toBe(jwt("after", "s1"))
 })
 
 test("a device with nothing kept asks only once the session is read", async () => {
-	const runtime = open({ kept: false, session: "s1", tokens: [jwt("first", "s1")] })
-	expect(await providerAsks(runtime)).toBe(jwt("first", "s1"))
+	const runtime = open({ kept: false, session: "s1" })
+	expect(await providerAsks(runtime)).toBe(jwt("after", "s1"))
 })

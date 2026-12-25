@@ -13,6 +13,8 @@ type TokenCall = (options?: never) => Promise<TokenAnswer>
 
 /** An early token older than this is not used: the provider asks again. */
 export const EARLY_TOKEN_MS = 30_000
+/** How long the provider's ask waits for an early answer still on its way before asking afresh. */
+export const EARLY_GRACE_MS = 3_000
 
 /** The Better Auth session a Convex token was minted for (the convex plugin puts it in the JWT). */
 export function tokenSessionId(token: string): string | undefined {
@@ -46,11 +48,11 @@ export function withEarlyToken<C extends { convex: { token: TokenCall } }>(
 		early = undefined
 		const left = EARLY_TOKEN_MS - (now() - askedAt)
 		if (!first || left <= 0) return convex.token(options)
-		// An early ask still on its way when the window closes is let go, so it never holds the
-		// socket longer than the provider's own ask would.
+		// An early ask still on its way is waited for a little (it left first, so it usually lands
+		// first), then let go for a fresh one, so a stalled request never holds the socket for long.
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const expired = new Promise<TokenAnswer>((resolve) => {
-			timer = setTimeout(() => resolve({ data: null }), left)
+			timer = setTimeout(() => resolve({ data: null }), Math.min(left, EARLY_GRACE_MS))
 		})
 		return Promise.race([first, expired]).then((answer) => {
 			clearTimeout(timer)

@@ -1,44 +1,43 @@
 // The early Convex token (auth-early-token.ts): asked for at once, used once while fresh, and never
 // in place of a real answer when it came back empty.
 import { expect, test, vi } from "vitest"
-import { EARLY_TOKEN_MS, tokenSessionId, withEarlyToken } from "./auth-early-token"
+import { EARLY_GRACE_MS, EARLY_TOKEN_MS, tokenSessionId, withEarlyToken } from "./auth-early-token"
 
 // A Convex token as the convex plugin mints it: the session id rides in the payload.
 const jwt = (name: string, sessionId = "session-a") =>
 	`h.${btoa(JSON.stringify({ sessionId, name })).replace(/=+$/, "")}.s`
 const holding = (id: string | undefined) => ({ sessionId: () => id })
 
+/** A token route that hands out `answers` in turn; `answered()` is what it has handed out so far. */
 function tokenServer(answers: Array<string | null>) {
-	const asked: number[] = []
+	const out: Array<string | null> = []
 	const client = {
 		other: "kept",
 		convex: {
 			token: async () => {
-				asked.push(asked.length)
-				return { data: { token: answers[asked.length - 1] ?? null } }
+				const token = answers[out.length] ?? null
+				out.push(token)
+				return { data: { token } }
 			},
 		},
 	}
-	return { client, asked }
+	return { client, answered: () => [...out] }
 }
 
 test("the token is asked for before anyone needs it, and the first need takes that answer", async () => {
-	const { client, asked } = tokenServer([jwt("1"), jwt("2")])
+	const { client, answered } = tokenServer([jwt("1"), jwt("2")])
 	const early = withEarlyToken(client, holding("session-a"))
-	expect(asked).toHaveLength(1)
+	expect(answered()).toEqual([jwt("1")])
 	expect(early.other).toBe("kept")
 	expect((await early.convex.token()).data?.token).toBe(jwt("1"))
-	expect(asked).toHaveLength(1)
 	// Later asks (a refresh) go to the server.
 	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
-	expect(asked).toHaveLength(2)
 })
 
 test("an early answer without a token is never used in place of a real ask", async () => {
-	const { client, asked } = tokenServer([null, jwt("after-sign-in")])
+	const { client } = tokenServer([null, jwt("after-sign-in")])
 	const early = withEarlyToken(client, holding("session-a"))
 	expect((await early.convex.token()).data?.token).toBe(jwt("after-sign-in"))
-	expect(asked).toHaveLength(2)
 })
 
 test("a stale early answer is dropped", async () => {
@@ -61,16 +60,16 @@ test("with no session read yet, the early token waits for a real ask", async () 
 	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
 })
 
-test("an early ask still on its way when the window closes is let go for a fresh one", async () => {
+test("an early ask that stalls is let go for a fresh one after a short grace", async () => {
 	vi.useFakeTimers()
 	try {
 		let clock = 0
 		const answers = [new Promise<never>(() => {}), Promise.resolve(jwt("fresh"))]
 		const client = { convex: { token: async () => ({ data: { token: await answers.shift() } }) } }
 		const early = withEarlyToken(client, { ...holding("session-a"), now: () => clock })
-		clock = EARLY_TOKEN_MS - 1_000
+		clock = 1_000
 		const asked = early.convex.token()
-		await vi.advanceTimersByTimeAsync(1_000)
+		await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS)
 		expect((await asked).data?.token).toBe(jwt("fresh"))
 	} finally {
 		vi.useRealTimers()
