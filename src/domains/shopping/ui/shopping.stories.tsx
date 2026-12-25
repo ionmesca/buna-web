@@ -149,22 +149,32 @@ const pantry = () => (
 export const Pantry: Story = { render: pantry }
 export const PantryOnDesktop: Story = { globals: DESKTOP, render: pantry }
 
-function AlreadyThere() {
-	const items = usePantryExclusions()
+function AlreadyThere({ layout }: { layout: "rail" | "inline" }) {
 	return (
-		<>
-			<PantryPanel items={items} onDismiss={nothing} headingId="already" layout="inline" />
-			<div className="w-72">
-				<PantryPanel items={items} onDismiss={nothing} headingId="already-rail" layout="rail" />
-			</div>
-		</>
+		<PantryPanel
+			items={usePantryExclusions()}
+			onDismiss={nothing}
+			headingId="already"
+			layout={layout}
+			className={layout === "rail" ? "w-72" : undefined}
+		/>
 	)
 }
 export const AlreadyInYourPantry: Story = {
 	render: () => (
 		<DemoParts>
 			<Gallery>
-				<AlreadyThere />
+				<AlreadyThere layout="inline" />
+			</Gallery>
+		</DemoParts>
+	),
+}
+export const AlreadyInYourPantryRail: Story = {
+	globals: DESKTOP,
+	render: () => (
+		<DemoParts>
+			<Gallery>
+				<AlreadyThere layout="rail" />
 			</Gallery>
 		</DemoParts>
 	),
