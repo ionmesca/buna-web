@@ -108,6 +108,9 @@ export class ListMover {
 		const { flow, current, moving } = before
 		const card = cardOf(this.#box)
 		for (const node of [card, ...flow.map((spot) => spot.node)]) if (node) this.#stop(node)
+		// First, for it can move the page: everything after it is measured where it will be seen.
+		if (card && !prefersReducedMotion())
+			hug(card, before, (frames) => this.#run(card, frames, "move"))
 		const old = inPlace(before, this.#box)
 		const now = this.#flow()
 		const was = new Map(old.map((spot) => [spot.key, spot]))
@@ -129,7 +132,6 @@ export class ListMover {
 		const seen = changed.some(inView) || old.some((spot) => moved.has(spot.key) && inView(spot))
 		// A change out of sight: whatever is in sight stays where the browser holds it.
 		if (!seen && !moving) return
-		if (card) hug(card, before, (frames) => this.#run(card, frames, "move"))
 		for (const spot of now) {
 			const from = was.get(spot.key)
 			if (from && (inView(from) || inView(spot))) this.#slide(from, spot, moved.has(spot.key))

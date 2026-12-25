@@ -27,7 +27,8 @@ export function inPlace({ flow, left, top }: Before, box: Element): Spot[] {
  *  card that is suddenly shorter pulls the page along: that is put back, so the two go together. */
 export function hug(card: HTMLElement, { card: was }: Before, run: (frames: Keyframe[]) => void) {
 	const height = card.offsetHeight
-	if (!was || height === was.height) return
+	const { top, bottom } = card.getBoundingClientRect()
+	if (!was || height === was.height || bottom < 0 || top > window.innerHeight) return
 	run([{ height: `${was.height}px` }, { height: `${height}px` }])
 	if (was.page) was.page.scrollTop = was.scrolled
 }

@@ -223,8 +223,12 @@ describe("a list in a card, inside another list", () => {
 		box("page").scrollTop = 1000
 		const before = box("page").scrollTop
 		expect(before).toBe(100)
+		const stood = top("x")
 		set({ rows, chips: ["y"] })
 		expect(box("page").scrollTop).toBe(before)
+		// The row on its way out starts from where it stood, not from where the page would have gone.
+		const ghost = box("card").querySelector("[data-list-leaving]")?.firstElementChild
+		expect(Math.abs((ghost?.getBoundingClientRect().top ?? 0) - stood)).toBeLessThan(1)
 		await settled()
 		expect(box("page").scrollTop).toBe(before - 40)
 	})
