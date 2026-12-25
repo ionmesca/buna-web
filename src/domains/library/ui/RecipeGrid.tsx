@@ -134,8 +134,9 @@ const verbsOf = (props: Omit<ItemProps, "view">) => ({
 /** One recipe as a card or a row, with its ⋯ menu. */
 const Item = memo(function Item({ view, ...props }: ItemProps) {
 	const { recipe } = props
+	const picture = recipe.imageUrl && !recipe.drawn ? "photo" : "pale"
 	const menu = (
-		<RecipeMenu title={recipe.title} on={view === "list" ? "row" : "photo"} {...verbsOf(props)} />
+		<RecipeMenu title={recipe.title} on={view === "list" ? "row" : picture} {...verbsOf(props)} />
 	)
 	return (
 		<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
