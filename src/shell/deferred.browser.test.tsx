@@ -75,7 +75,8 @@ describe("deferred", () => {
 					: undefined,
 		)
 		const screen = await render(<Sheet when />)
-		await expect.element(screen.getByText("Loaded afresh"), { timeout: 3000 }).toBeVisible()
+		// Generous: the fresh import is transformed on demand, which takes seconds on a busy machine.
+		await expect.element(screen.getByText("Loaded afresh"), { timeout: 10_000 }).toBeVisible()
 	})
 
 	it("gives up on a fresh copy that holds other exports (a chunk shared under build names)", async () => {
