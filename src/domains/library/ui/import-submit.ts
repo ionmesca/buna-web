@@ -51,6 +51,7 @@ async function sendFiles(
 ): Promise<Sent> {
 	if (!route) return { ok: false, message: SEND_COPY.unavailable }
 	const together = new AbortController()
+	if (scope.signal.aborted) together.abort()
 	scope.signal.addEventListener("abort", () => together.abort(), { once: true })
 	let trouble: string | undefined
 	const sendOne = async ({ blob, contentType, name }: StagedFile) => {
