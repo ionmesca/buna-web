@@ -17,7 +17,7 @@ export const cookActions = [startCook, finishCooking] as const
 /** Cook mode for a recipe (the /recipes/$recipeId/cook route); loads with the route, never up front. */
 export const CookScreen = lazy(() => import("./ui/CookScreen"))
 
-/** Done (the /recipes/$recipeId/done route): the tally tag and how it went. */
+/** Done (the /recipes/$recipeId/done route): the drying rack and how it went. */
 export const DoneScreen = lazy(() => import("./ui/DoneScreen"))
 
 export { cookPath, type MealAddress, mealFromSearch } from "./rules"

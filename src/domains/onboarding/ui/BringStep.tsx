@@ -28,10 +28,10 @@ export interface BringStepProps {
 
 const STATUS: Record<ImportJob["status"], string> = {
 	pending: "Waiting…",
-	extracting: "Reading…",
+	extracting: "Importing…",
 	review: "Ready to review",
 	saved: "Saved",
-	failed: "Couldn’t import this one",
+	failed: "Couldn't import this one",
 	cancelled: "Stopped",
 }
 
@@ -86,7 +86,7 @@ function useBring(picks: KeepOffPick[], onChat: () => void) {
 		if (importRecipe.pending || !householdId || !text.trim()) return
 		if (household.moved)
 			return setError(
-				`You switched to ${household.moved.to} in another tab, so nothing was imported. Close this and open it again to import into ${household.moved.to}.`,
+				`You switched to ${household.moved.to} in another tab, so nothing was imported. Reopen this to import into ${household.moved.to}.`,
 			)
 		setError(null)
 		const brought = splitBrought(text)
@@ -103,7 +103,7 @@ function useBring(picks: KeepOffPick[], onChat: () => void) {
 			if (jobId) ids.push(jobId)
 		}
 		setStarted((now) => [...now, ...ids])
-		// Only what failed stays in the field, so pressing Bring these again retries just those.
+		// Only what failed stays in the field, so pressing Import again retries just those.
 		setText(stillToBring(brought, failed))
 	}
 	const find = async () => {
@@ -143,7 +143,7 @@ export function BringStep({
 	const cannotBring = bringing || !text.trim() || !ready
 	return (
 		<Frame
-			title="Bring a few recipes"
+			title="Import a few recipes"
 			step={{ at: 2, of: 3 }}
 			onBack={onBack}
 			onSkip={onSkip}
@@ -164,7 +164,7 @@ export function BringStep({
 						<PrimaryButton onClick={onRecipes}>Plan my meals</PrimaryButton>
 					) : (
 						<PrimaryButton onClick={bring} disabled={cannotBring}>
-							Bring these
+							Import
 						</PrimaryButton>
 					)}
 				</>
@@ -193,7 +193,7 @@ export function BringStep({
 					onClick={bring}
 					disabled={cannotBring}
 				>
-					Bring these
+					Import
 				</Button>
 			) : null}
 			<JobRows ids={started} onReview={onReview} />

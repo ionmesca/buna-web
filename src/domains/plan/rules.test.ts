@@ -66,14 +66,14 @@ test("the meal menu offers each status its own verbs, then Move, View recipe, an
 	// A quick meal ("Leftovers") has no recipe to view.
 	expect(labels(row({ status: "cooked", recipeId: undefined }))).toEqual([])
 	expect(labels(row({ status: "skipped" }))).toEqual([
-		"Cooked it after all",
+		"Mark as cooked",
 		"Back to plan",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ status: "skipped", date: YESTERDAY }))).toEqual([
-		"Cooked it after all",
+		"Mark as cooked",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
@@ -86,14 +86,14 @@ test("the meal menu offers each status its own verbs, then Move, View recipe, an
 		"Remove from plan",
 	])
 	expect(labels(row({ date: YESTERDAY }))).toEqual([
-		"I made it",
-		"Skipped",
+		"Mark as cooked",
+		"Skip this meal",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ alternatives: [alt] }))).toEqual([
-		"I cooked it already",
+		"Mark as cooked",
 		"Skip this meal",
 		"Swap this meal",
 		"Move to another day",
@@ -171,6 +171,11 @@ test("filters: options come from what is in view; OR within a group, AND across 
 	expect(filterOptions(rows)).toEqual({
 		slot: ["breakfast", "lunch", "dinner"],
 		status: ["suggested", "planned", "cooked"],
+	})
+	// Chosen, though nothing in view has them: still there to untick, in their own places.
+	expect(filterOptions(rows, ["slot:snack", "status:skipped", "slot:lunch"])).toEqual({
+		slot: ["breakfast", "lunch", "dinner", "snack"],
+		status: ["suggested", "planned", "cooked", "skipped"],
 	})
 	const keys = (ids: string[]) => applyFilters(rows, parseFilters(ids.join(","))).map((r) => r.key)
 	expect(keys([])).toEqual(["a", "b", "c", "d"])

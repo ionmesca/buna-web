@@ -1,4 +1,4 @@
-// What every Chat surface (the room, the Ask panel, the Ask sheet, the "+" field) shares: the page's
+// What every Chat surface (the room, the Ask panel, the "+" field) shares: the page's
 // chat store bound to the runtime's transport, the durable thread, the rows to draw, and the acts,
 // each through the runner (ask_buna, stop_reply, undo_run, accept_recommendation, new_chat).
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
@@ -125,7 +125,8 @@ export interface ChatActs {
 	send(message: string, photoId?: string): Promise<boolean>
 	stop(): void
 	undo(runId: string): void
-	accept(result: ChatResult): Promise<unknown>
+	/** Resolves false when it did not go through. */
+	accept(result: ChatResult): Promise<boolean>
 	/**
 	 * Sends the words again; `resend` reuses the turn id, when the first try's fate is unknown.
 	 * `photo`: the turn carried the staged photo, so it goes again as the same request with it.
@@ -134,7 +135,7 @@ export interface ChatActs {
 	newChat(): void
 }
 
-/** A photo turn's Try again: the same request with the same photo, or a word to choose it again. */
+/** A photo turn's Retry: the same request with the same photo, or a word to choose it again. */
 function retryPhoto(
 	run: (name: string, input: unknown, operationId?: string) => Promise<ActionResult>,
 	message: string,
@@ -178,8 +179,9 @@ export function useChatActs(store: ChatStore): ChatActs {
 			stop: () => void run("stop_reply", {}),
 			undo: (runId) => void undoChatRun(run, store, runId),
 			accept: async (result) => {
-				if (!result.accept) return
-				await run("accept_recommendation", { recommendationId: result.accept.recommendationId })
+				if (!result.accept) return false
+				const { recommendationId } = result.accept
+				return (await run("accept_recommendation", { recommendationId })).ok
 			},
 			retry: (message, clientTurnId, resend, photo) => {
 				if (photo) return retryPhoto(run, message, clientTurnId)

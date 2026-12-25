@@ -21,6 +21,7 @@ import {
 	useEffect,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react"
 import { createPortal } from "react-dom"
@@ -137,6 +138,27 @@ const Drawn = memo(function Drawn({ Screen, search }: { Screen: KeptComponent; s
 })
 
 /** Keeps the kept screens for everything below it; the frame shows them at `<KeptSlot />`. */
+/** A finite CSS animation (a count's roll, an arrival) plays again when its element comes back from
+ *  `display: none`. A screen that returns shows as it was left: those finish before the first frame. */
+function Shown({ children }: { children: ReactNode }) {
+	const box = useRef<HTMLDivElement>(null)
+	const returning = useRef(false)
+	// Runs when the screen is first drawn, then each time it is shown again.
+	useLayoutEffect(() => {
+		if (!returning.current) {
+			returning.current = true
+			return
+		}
+		for (const animation of box.current?.getAnimations({ subtree: true }) ?? [])
+			if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish()
+	}, [])
+	return (
+		<div ref={box} className="contents">
+			{children}
+		</div>
+	)
+}
+
 export function KeptScreens({ children }: { children: ReactNode }) {
 	const account = useAccount()
 	const [kept, setKept] = useState<Kept>({ screens: {}, shown: null })
@@ -159,7 +181,9 @@ export function KeptScreens({ children }: { children: ReactNode }) {
 			<Activity key={`${id}:${owner}`} mode={kept.shown === id ? "visible" : "hidden"}>
 				<Suspense fallback={null}>
 					<HoldReads hold={holdOf(id)}>
-						<Drawn Screen={Screen} search={search} />
+						<Shown>
+							<Drawn Screen={Screen} search={search} />
+						</Shown>
 					</HoldReads>
 				</Suspense>
 			</Activity>

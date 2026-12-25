@@ -100,6 +100,12 @@ export function useConnection(): Connection {
 	return useSyncExternalStore(connection.subscribe, connection.get, connection.get)
 }
 
+/** Whether a pending write is on its way: nobody can take it back, and its answer is coming. With the
+ *  connection down it only waits, for as long as that takes, so nothing should wait for it. */
+export function useOnItsWay(pending: boolean): boolean {
+	return useConnection() !== "reconnecting" && pending
+}
+
 export function useSession(): Session {
 	const { auth } = useBackend()
 	return useSyncExternalStore(auth.subscribe, auth.getSnapshot, auth.getSnapshot)

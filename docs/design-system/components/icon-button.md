@@ -3,7 +3,8 @@
 **Purpose.** An icon-only button. Native `PressHighlight` (chrome) and `PressableScale` (content).
 
 **Props/data.** `aria-label` (required at the type level), `icon: IconName`, `register: "chrome" | "content"`
-(default content), `size: "touch" (44) | "desktop" (30)`, `shape: "circle" | "chip"`, `active?: boolean`
+(default content), `size: "touch" (44) | "desktop" (30) | "adaptive" (44, 30 with a mouse)`, `shape: "circle" | "chip"`, `glyph?`,
+`filled?` (the Fill glyph without `aria-pressed`), `shortcut?` ("mod+k", sets `aria-keyshortcuts`), `active?: boolean`
 (a toggle: Fill glyph + `aria-pressed`; leave undefined for a plain action), plus any `<button>` prop.
 
 **States.** Rest, hover (`fill-hover` wash, hover-capable pointers only), press, toggled (`active`), disabled
@@ -14,7 +15,8 @@ desktop `sm`.
 on the snappy press spring; the container never reacts. Content press: `--press-scale` + `--press-opacity`, 150 ms
 ease-out. A container can inset the wash with `--wash-inset` (TopBarPill sets 4 px, as native does).
 
-**Accessibility.** Name from `aria-label`; the glyph is hidden. Global `:focus-visible` ring. 44 px target at touch
+**Accessibility.** Name from `aria-label`; the glyph is hidden. The name also shows to a resting pointer and to
+keyboard focus (see [NameTips](name-tips.md)); callers do nothing. Global `:focus-visible` ring. 44 px target at touch
 size. Reduced motion zeroes the scales through the tokens.
 
 **Path.** `src/design-system/components/IconButton.tsx` (`@/design-system/components/IconButton`).

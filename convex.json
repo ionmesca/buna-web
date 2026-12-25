@@ -1,0 +1,6 @@
+{
+  "functions": "self-host/convex",
+  "aiFiles": {
+    "enabled": false
+  }
+}

@@ -1,19 +1,31 @@
-// What floats at the bottom of Cook (recipe-proto v1 .ck-stack): the timer dock, then Next on the
-// trailing edge. On the last step Next becomes the finish pill ("I cooked it", "Rice done", "We
-// ate it"): one capsule whose width and fill change on the snappy spring while its words
-// crossfade, from Next or from scrolling (motion plan MOT-27; none for a key or reduced motion).
+// What floats at the bottom of Cook (native bottomControls): the timers and Next, on one row while
+// they fit and the timers above it when they do not. A live call docks its face at the leading edge of
+// Next's row; on a phone the timers then keep a row of their own, so opening the call's controls
+// moves nothing. On the last step Next becomes the finish pill ("I cooked it",
+// "Rice done", "We ate it"): one capsule whose width and fill change on the snappy spring while its
+// words crossfade, from Next or from scrolling (motion plan MOT-27; none for a key or reduced motion).
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import type { Ref } from "react"
+import { type MouseEvent, type ReactNode, type Ref, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { spring, useReducedMotion } from "@/design-system/motion"
 import { Kbd } from "./Kbd"
 import { TimerDock, type TimerDockProps } from "./TimerDock"
 
+/** Where the stack floats, in Cook and between dishes. */
+export const STACK_PLACE = cn(
+	"absolute inset-x-xl bottom-[max(25px,env(safe-area-inset-bottom))]",
+	"desktop:inset-x-auto desktop:bottom-xxl desktop:left-1/2 desktop:w-[min(720px,calc(100%-48px))] desktop:-translate-x-1/2",
+)
+/** Its rows: what fits shares one, the last item keeps the trailing edge. */
+export const STACK_ROWS = "pointer-events-none flex flex-wrap items-center gap-x-md gap-y-[10px]"
+
 export interface CookStackProps {
 	stackRef: Ref<HTMLDivElement>
 	/** Absent between dishes: the handoff shows the timers. */
 	dock: TimerDockProps | undefined
+	/** The call's face, while one is up. */
+	voice?: ReactNode
 	last: boolean
 	finishLabel: string
 	/** The finish is being written; a second press waits for it. */
@@ -25,61 +37,96 @@ export interface CookStackProps {
 }
 
 export function CookStack(props: CookStackProps) {
-	const { stackRef, dock, last, finishLabel, finishing, desktop, instant, onNext, onFinish } = props
-	const reduced = useReducedMotion()
+	const { stackRef, dock, voice, desktop } = props
+	const ownRow = voice && !desktop ? "basis-full" : undefined
 	return (
-		<div
-			ref={stackRef}
-			className={cn(
-				"pointer-events-none absolute z-[7] flex flex-col gap-[10px] [&>*]:pointer-events-auto",
-				desktop
-					? "bottom-xxl left-1/2 w-[min(720px,calc(100%-48px))] -translate-x-1/2"
-					: "inset-x-xl bottom-[max(25px,env(safe-area-inset-bottom))]",
-			)}
-		>
-			{dock ? <TimerDock {...dock} /> : null}
-			<div className="pointer-events-none flex h-14 items-center justify-end">
-				<MotionConfig
-					reducedMotion="user"
-					transition={instant ? { duration: 0 } : spring("snappy-selection")}
-				>
-					<motion.button
-						layout={!reduced}
-						type="button"
-						onClick={last ? onFinish : onNext}
-						// The finish pill's words are its name ("I cooked it", "Rice done"), so speech
-						// can say what it sees; Next's name only adds a word.
-						aria-label={last ? undefined : "Next step"}
-						aria-busy={last && finishing ? true : undefined}
-						aria-disabled={last && finishing ? true : undefined}
-						className={cn(
-							"pointer-events-auto inline-flex items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule font-semibold",
-							"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
-							"h-[52px] text-[calc(var(--type-unit)*1.1875)] desktop:h-[46px] desktop:text-[length:var(--text-body)]",
-							last
-								? "bg-action-affirmative pr-xxl pl-xl text-ink-on-solid shadow-[var(--shadow-detached)] hover:bg-action-affirmative-hover"
-								: "bg-card pr-xl pl-xxl text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]",
-						)}
-					>
-						<AnimatePresence mode="popLayout" initial={false}>
-							<motion.span
-								key={last ? finishLabel : "next"}
-								layout="position"
-								initial={{ opacity: 0 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0 }}
-								transition={{ duration: instant ? 0 : 0.2 }}
-								className="inline-flex items-center gap-[10px]"
-							>
-								{last ? <Icon name="check" size="md" /> : null}
-								{last ? finishLabel : "Next"}
-								{!last && desktop ? <Kbd>→</Kbd> : null}
-								{!last && !desktop ? <Icon name="chevronRight" size="md" /> : null}
-							</motion.span>
-						</AnimatePresence>
-					</motion.button>
-				</MotionConfig>
+		<div ref={stackRef} className={cn(STACK_PLACE, STACK_ROWS, "z-[7]")}>
+			{desktop && voice ? <div className="pointer-events-auto">{voice}</div> : null}
+			{dock ? <TimerDock {...dock} className={ownRow} /> : null}
+			<div
+				className={cn(
+					"ml-auto flex min-w-0 max-w-full items-center justify-between gap-md [&>*]:pointer-events-auto",
+					ownRow,
+				)}
+			>
+				{desktop ? null : voice}
+				<NextButton {...props} />
 			</div>
 		</div>
+	)
+}
+
+/** The finish words with the last one always whole: "Slow-cooked Sicilian aub… done". */
+function FinishWords({ children }: { children: string }) {
+	const cut = children.lastIndexOf(" ")
+	return (
+		<span className="flex min-w-0 whitespace-pre">
+			<span className="truncate">{children.slice(0, cut)}</span>
+			<span>{children.slice(cut)}</span>
+		</span>
+	)
+}
+
+/** Presses this close together are one gesture. */
+const DOUBLE_TAP_MS = 500
+
+/**
+ * On the last step Next turns into the finish under the finger, so a second tap on Next, or a held
+ * Enter, never finishes the cook: that takes a press of its own.
+ */
+function usePress({ last, onNext, onFinish }: CookStackProps) {
+	const before = useRef(Number.NEGATIVE_INFINITY)
+	return (event: MouseEvent) => {
+		const again = event.timeStamp - before.current < DOUBLE_TAP_MS
+		before.current = event.timeStamp
+		if (!last) onNext()
+		else if (!again) onFinish()
+	}
+}
+
+function NextButton(props: CookStackProps) {
+	const { last, finishLabel, finishing, desktop, instant } = props
+	const onPress = usePress(props)
+	const reduced = useReducedMotion()
+	return (
+		<MotionConfig
+			reducedMotion="user"
+			transition={instant ? { duration: 0 } : spring("snappy-selection")}
+		>
+			<motion.button
+				layout={!reduced}
+				type="button"
+				onClick={onPress}
+				// The finish pill's words are its name ("I cooked it", "Rice done"), so speech
+				// can say what it sees; Next's name only adds a word.
+				aria-label={last ? undefined : "Next step"}
+				aria-busy={last && finishing ? true : undefined}
+				aria-disabled={last && finishing ? true : undefined}
+				className={cn(
+					"inline-flex h-12 min-w-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule text-row-title desktop:h-11",
+					"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
+					last
+						? "bg-action-affirmative pr-xl pl-lg text-ink-on-solid shadow-detached hover:bg-action-affirmative-hover"
+						: "hover-wash bg-card pr-lg pl-xl text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]",
+				)}
+			>
+				<AnimatePresence mode="popLayout" initial={false}>
+					<motion.span
+						key={last ? finishLabel : "next"}
+						layout="position"
+						initial={{ opacity: 0 }}
+						animate={{ opacity: 1 }}
+						exit={{ opacity: 0 }}
+						transition={{ duration: instant ? 0 : 0.2 }}
+						className="inline-flex min-w-0 items-center gap-sm"
+					>
+						{last ? <Icon name="check" size="sm" /> : null}
+						{last ? <FinishWords>{finishLabel}</FinishWords> : "Next"}
+						{!last && desktop ? <Kbd>→</Kbd> : null}
+						{!last && !desktop ? <Icon name="chevronRight" size="sm" /> : null}
+					</motion.span>
+				</AnimatePresence>
+			</motion.button>
+		</MotionConfig>
 	)
 }

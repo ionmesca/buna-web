@@ -43,7 +43,7 @@ export const States: Story = {
 			<AckBar
 				placement="anchored"
 				aria-label="Change: cleared"
-				message="Cleared your list"
+				message="Cleared list"
 				onDismiss={noop}
 			/>
 		</div>

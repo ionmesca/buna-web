@@ -5,6 +5,7 @@ import {
 	createMemoryHistory,
 	createRootRoute,
 	createRouter,
+	type RouterHistory,
 	RouterProvider,
 } from "@tanstack/react-router"
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react"
@@ -58,14 +59,15 @@ function createWorld(
 	return { runtime, runner, screen, shell }
 }
 
-/** The app at `path` with its own history; `open` starts with one of the shell's overlays up. */
+/** The app at `path` with its own history (or the caller's, to go Back in); `open` starts with one of the shell's overlays up. */
 export function DemoApp({
 	path,
 	open,
+	history,
 	...options
-}: DemoOptions & { path: string; open?: Overlay }) {
+}: DemoOptions & { path: string; open?: Overlay; history?: RouterHistory }) {
 	const [{ world, router }] = useState(() => {
-		const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
+		const router = createAppRouter(history ?? createMemoryHistory({ initialEntries: [path] }))
 		return { router, world: createWorld(options, (to) => void router.navigate({ href: to })) }
 	})
 	useEffect(() => {
@@ -134,12 +136,6 @@ export function Ready<T>({
 	const data = answered(load())
 	return data === undefined ? null : children(data)
 }
-
-/** Parameters for a story whose part breaks these axe rules until its own polish. Every other rule
- *  still fails the story. */
-export const knownFindings = (...rules: string[]) => ({
-	a11y: { config: { rules: rules.map((id) => ({ id, enabled: false })) } },
-})
 
 /** A labelled state inside a gallery story. */
 export function State({ name, children }: { name: string; children: ReactNode }) {

@@ -9,10 +9,6 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Button } from "@/design-system/primitives/button"
 
-/** The prototype's onboarding title: 34 px extra bold on a phone, 44 px on a wide screen. */
-export const ONBOARDING_TITLE =
-	"text-balance font-extrabold text-[2.125rem] text-label-primary leading-[1.06] tracking-[-0.026em] sm:text-[2.75rem] sm:tracking-[-0.03em]"
-
 export function Stepper({ at, of }: { at: number; of: number }) {
 	return (
 		<div
@@ -95,7 +91,11 @@ export function Frame({
 						) : null}
 					</div>
 				</div>
-				<h1 ref={heading} tabIndex={-1} className={cn(ONBOARDING_TITLE, "mt-lg outline-none")}>
+				<h1
+					ref={heading}
+					tabIndex={-1}
+					className="mt-lg text-balance text-title text-label-primary outline-none"
+				>
 					{title}
 				</h1>
 				<div className="flex flex-col pt-xxl max-sm:flex-1">{children}</div>
@@ -115,9 +115,10 @@ export function PrimaryButton(props: React.ComponentProps<typeof Button>) {
 	return (
 		<Button
 			variant="affirmative"
-			size="md"
+			size="block"
 			{...props}
-			className={cn("min-h-12 w-full", props.className)}
+			// The column is a phone's on every screen, so the button keeps the phone's shape.
+			className={cn("desktop:min-h-13 desktop:w-full", props.className)}
 		/>
 	)
 }

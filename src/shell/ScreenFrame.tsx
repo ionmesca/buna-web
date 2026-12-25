@@ -1,152 +1,146 @@
 // One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
-// own controls). Phone: the native large title with the avatar door to Settings (not in Settings
-// itself), and a small title that appears in the top bar once the large one scrolls away. A deep
-// page (native DeepPageNav, one layer below a tab) floats ‹ and its ⋯ as card circles over the
-// veil, the title in the content.
+// own controls). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
+// the screen's controls and the account door as its last cell. Settings is a page over the rooms
+// (native's full-screen cover), so it ends with Done instead. A deep page (native DeepPageNav, one
+// layer below a tab) pins ‹ and its ⋯ as card circles, the title in the content. Rows dissolve into
+// the page as they reach the bar.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import { useSession } from "@/backend"
-import { cn } from "@/design-system/cn"
+import { useRunAction } from "@/actions"
+import { TopBarPill } from "@/design-system/components/TopBarPill"
 import { Icon } from "@/design-system/icons/Icon"
-import { buttonVariants } from "@/design-system/primitives/button"
+import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { AccountAvatar } from "./AccountAvatar"
 import { useFrame } from "./frame"
 import { NavLink } from "./NavLink"
 
 export interface ScreenFrameProps {
 	title: string
-	/** The screen's own header controls (tabs, view toggle, ⋯). On a phone's deep page they ride
-	 *  the top bar beside ‹, so a ⋯ there wears the same card circle. */
+	/** A count beside the title (Imports: how many need you). */
+	badge?: ReactNode
+	/** The screen's own header controls (tabs, view toggle, ⋯). On a phone they ride the top bar's
+	 *  pill (chrome icon buttons, at most two), or stand beside ‹ on a deep page, so a ⋯ there wears
+	 *  the same card circle. */
 	actions?: ReactNode
-	/** Phone: the controls (and the avatar) live in the top bar, so they stay in reach while the
-	 * page scrolls and only the large title scrolls away (Chat: native pins its top bar). */
-	pinActions?: boolean
 	/** A deep page: where ‹ goes, and the action that takes it there. */
-	back?: { href: string; action: string; label: string }
-	/** The phone's avatar door to Settings; Settings itself turns it off (POL F54). */
-	avatar?: boolean
+	back?: { href: string; action: string; label: string; input?: Record<string, unknown> }
+	/** Settings' own home, a page over the rooms: on a phone, Done leaves it for where you were. */
+	cover?: boolean
 	children: ReactNode
 }
 
-function Avatar() {
-	const session = useSession()
-	const initial = session.status === "signedIn" ? session.user.name.slice(0, 1).toUpperCase() : ""
+/** The account door (native TopBarControlPill's terminal disc). */
+function Account() {
 	return (
 		<NavLink
 			href="/settings"
 			action="go_settings"
 			aria-label="Account and settings"
-			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full"
+			className="relative grid size-(--bar-secondary) shrink-0 place-items-center rounded-full after:absolute after:inset-0 after:rounded-[inherit] after:transition-[background-color] after:duration-(--dur-press) after:ease-out active:after:bg-chrome-press-wash"
 		>
-			<span className="grid size-8 place-items-center rounded-full bg-monogram-wash text-subtitle-strong text-monogram-ink">
-				{initial}
-			</span>
+			{/* The pill's own edge ends the disc; a second line there would double it. */}
+			<AccountAvatar size="var(--bar-secondary)" className="after:hidden" />
 		</NavLink>
 	)
 }
 
-function useScrolledPast(px: number) {
-	const sentinel = useRef<HTMLDivElement>(null)
-	const [past, setPast] = useState(false)
-	useEffect(() => {
-		const node = sentinel.current
-		if (!node) return
-		const observer = new IntersectionObserver(([entry]) => setPast(!entry?.isIntersecting), {
-			rootMargin: `-${px}px 0px 0px 0px`,
-		})
-		observer.observe(node)
-		return () => observer.disconnect()
-	}, [px])
-	return { sentinel, past }
+function Done() {
+	const { run } = useRunAction("close_settings")
+	return (
+		<Button variant="chrome" onClick={() => void run({})}>
+			Done
+		</Button>
+	)
 }
 
-function MobileScreen({
-	title,
-	actions,
-	pinActions,
-	back,
-	avatar = true,
-	children,
-}: ScreenFrameProps) {
-	const { sentinel, past } = useScrolledPast(44)
-	// A room's large title condenses into the bar; a deep page keeps only its back link (native
-	// DeepPageNav: no inline bar title).
-	const barTitle = back ? null : (
-		<span
-			aria-hidden={!past}
-			className={cn(
-				"pointer-events-none text-center text-subtitle-strong text-label-primary transition-opacity duration-(--dur-color) ease-out",
-				// Beside pinned controls the title takes the middle column and truncates rather than
-				// run under them; centred while the bar has room.
-				pinActions ? "min-w-0 truncate" : "absolute inset-x-0",
-				past ? "opacity-100" : "opacity-0",
-			)}
-		>
-			{title}
-		</span>
-	)
+/** Whether the page has left its top. One change each way, never one per scrolled frame. */
+function useScrolled() {
+	const top = useRef<HTMLDivElement>(null)
+	const [scrolled, setScrolled] = useState(false)
+	useEffect(() => {
+		const node = top.current
+		if (!node) return
+		const observer = new IntersectionObserver(([entry]) => setScrolled(!entry?.isIntersecting))
+		observer.observe(node)
+		return () => observer.disconnect()
+	}, [])
+	return { top, scrolled }
+}
+
+/** The phone's pinned bar on the page's own ground. Under it rows dissolve once the page scrolls; at
+ *  rest the first row stays crisp. */
+function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
+	const { top, scrolled } = useScrolled()
 	return (
 		<>
-			{back ? (
-				<div
-					className={cn(
-						"sticky top-0 z-10 flex items-center justify-between gap-xs px-lg pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] pb-xs",
-						past && "material-sheet",
-					)}
-				>
+			<div ref={top} aria-hidden="true" />
+			<header
+				data-top-bar={page ? "page" : "room"}
+				data-scrolled={scrolled || undefined}
+				className="sticky top-0 z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm"
+			>
+				{children}
+				<div aria-hidden="true" className="scroll-edge edge-fade-top" />
+			</header>
+		</>
+	)
+}
+
+type BarProps = Omit<ScreenFrameProps, "children">
+
+function MobileBar({ title, badge, actions, back, cover }: BarProps) {
+	const heading = "min-w-0 text-title text-label-primary text-balance"
+	if (back)
+		return (
+			<>
+				<TopBar page>
 					<NavLink
 						href={back.href}
 						action={back.action}
+						input={back.input}
 						aria-label={`Back to ${back.label}`}
 						className={buttonVariants({ variant: "chrome", size: "icon" })}
 					>
 						<Icon name="chevronLeft" size="lg" />
 					</NavLink>
-					{actions ? <div className="flex items-center gap-xs">{actions}</div> : null}
+					{actions}
+				</TopBar>
+				{/* A line tall before its name is known, so nothing under it moves when the name comes. */}
+				<div className="flex items-center gap-sm px-(--chrome-edge-inset) pt-xs pb-md">
+					<h1 className={`${heading} min-h-lh`}>{title}</h1>
+					{badge}
 				</div>
-			) : (
-				<div
-					className={cn(
-						"sticky top-0 z-10 h-(--bar-secondary) items-center gap-xs px-xs pt-[env(safe-area-inset-top)]",
-						pinActions ? "grid grid-cols-[1fr_auto_1fr]" : "flex",
-						// Scrolled rows go under the page's own cream, not the card-white chrome: native's
-						// header veil holds near-opaque (a faint ghost at most) and closes fully under Reduce
-						// Transparency, which is the warm material (cream 94% over blur; solid when reduced).
-						past && "material-sheet",
-					)}
-				>
-					{pinActions ? <span /> : null}
-					{barTitle}
-					{pinActions ? (
-						<div className="relative z-10 flex items-center gap-sm justify-self-end pe-md">
-							{actions}
-							{avatar ? <Avatar /> : null}
-						</div>
-					) : null}
-				</div>
-			)}
-			{/* At least the avatar's height, so a title sits at the same place with or without it. */}
-			<div className="flex min-h-[calc(var(--touch-target)+var(--spacing-sm))] items-center gap-sm px-lg pb-sm">
-				<h1 className="min-w-0 flex-1 text-title text-label-primary text-balance">{title}</h1>
-				{back || pinActions ? null : actions}
-				{back || pinActions || !avatar ? null : <Avatar />}
+			</>
+		)
+	return (
+		<TopBar>
+			<div className="flex min-w-0 items-center gap-sm">
+				<h1 className={heading}>{title}</h1>
+				{badge}
 			</div>
-			<div ref={sentinel} aria-hidden="true" />
-			{children}
-		</>
+			{cover ? (
+				<Done />
+			) : (
+				<TopBarPill aria-label={`${title} actions`} end={<Account />} className="shrink-0">
+					{actions}
+				</TopBarPill>
+			)}
+		</TopBar>
 	)
 }
 
-function DesktopScreen({ title, actions, back, children }: ScreenFrameProps) {
+function DesktopBar({ title, badge, actions, back }: BarProps) {
 	return (
-		<>
-			<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
-				<h1 className="flex min-w-0 flex-1 items-center gap-xs truncate text-subtitle-strong text-label-primary">
+		<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
+			<div className="flex min-w-0 flex-1 items-center gap-sm">
+				<h1 className="flex min-w-0 items-center gap-xs truncate text-subtitle-strong text-label-primary">
 					{back ? (
 						<>
 							<NavLink
 								href={back.href}
 								action={back.action}
+								input={back.input}
 								className="rounded-chip text-label-secondary hover:text-label-primary"
 							>
 								{back.label}
@@ -158,13 +152,19 @@ function DesktopScreen({ title, actions, back, children }: ScreenFrameProps) {
 					) : null}
 					<span className="truncate">{title}</span>
 				</h1>
-				{actions}
-			</header>
-			{children}
-		</>
+				{badge}
+			</div>
+			{actions}
+		</header>
 	)
 }
 
-export function ScreenFrame(props: ScreenFrameProps) {
-	return useFrame() === "desktop" ? <DesktopScreen {...props} /> : <MobileScreen {...props} />
+/** The bar changes with the frame; the page under it stays mounted, with what is typed in it. */
+export function ScreenFrame({ children, ...bar }: ScreenFrameProps) {
+	return (
+		<>
+			{useFrame() === "desktop" ? <DesktopBar {...bar} /> : <MobileBar {...bar} />}
+			{children}
+		</>
+	)
 }

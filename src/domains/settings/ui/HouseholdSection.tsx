@@ -4,6 +4,7 @@
 import { useRunAction } from "@/actions"
 import { useScreenContext } from "@/context"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type Household, useHousehold } from "@/domains/household"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
@@ -23,9 +24,10 @@ function LeaveHousehold({ householdId }: { householdId: string }) {
 				variant="row"
 				disabled={pending}
 				onClick={() => void run({ householdId })}
-				className="min-h-13 text-body text-error-ink"
+				className="min-h-13 justify-start gap-md text-body text-error-ink"
 			>
-				Leave household
+				<Icon name="signOut" size="md" />
+				<span className="flex-1">Leave household</span>
 			</Button>
 		</Group>
 	)
@@ -53,7 +55,7 @@ function Members({ household, members }: { household: Household; members: Member
 				iAmOwner={household.isOwner}
 			/>
 			{household.isOwner ? (
-				<Loaded value={invites} rows={2}>
+				<Loaded value={invites} label="Invites" rows={2}>
 					{(rows) => <InviteList invites={rows} now={now} />}
 				</Loaded>
 			) : null}
@@ -67,7 +69,7 @@ function Members({ household, members }: { household: Household; members: Member
 function HouseholdBody({ household }: { household: Household }) {
 	const members = useMembers(household.id)
 	return (
-		<Loaded value={members} rows={3}>
+		<Loaded value={members} label="Members" rows={2} people>
 			{(rows) => <Members household={household} members={rows} />}
 		</Loaded>
 	)
@@ -79,7 +81,7 @@ export function HouseholdSection() {
 	return (
 		<>
 			{offers.status === "ready" ? <InviteOffers offers={offers.data} now={Date.now()} /> : null}
-			<Loaded value={household} rows={3}>
+			<Loaded value={household} label="Members" rows={2} people>
 				{(current) =>
 					current ? (
 						<HouseholdBody household={current} />

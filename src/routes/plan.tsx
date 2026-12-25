@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useCallback } from "react"
 import { useRecipeFiling } from "@/domains/library"
 import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
@@ -18,7 +18,6 @@ export const Route = createFileRoute("/plan")({
 
 function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 	const navigate = Route.useNavigate()
-	const router = useRouter()
 	const desktop = useFrame() === "desktop"
 	const onSearch = useCallback(
 		(patch: Record<string, string | undefined>) =>
@@ -30,7 +29,7 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 			}),
 		[navigate],
 	)
-	const go = useCallback((to: string) => router.history.push(to), [router])
+	const go = useCallback((href: string) => void navigate({ href }), [navigate])
 	const closeRead = useCallback(
 		() => onSearch({ read: undefined, servings: undefined }),
 		[onSearch],

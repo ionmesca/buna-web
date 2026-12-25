@@ -8,11 +8,11 @@ import {
 	doneSubtitle,
 	finishLabel,
 	formatClock,
-	formatDuration,
 	localDay,
 	mealFromSearch,
 	mealQueue,
 	nextCookCount,
+	nextDishLine,
 	ordinal,
 	plannedDish,
 	statedMinutes,
@@ -62,14 +62,6 @@ describe("the finish button", () => {
 })
 
 describe("timers", () => {
-	test("durations speak in minutes, hours, and seconds under a minute", () => {
-		expect(formatDuration(5)).toBe("5 min")
-		expect(formatDuration(0.5)).toBe("30 sec")
-		expect(formatDuration(60)).toBe("1 hr")
-		expect(formatDuration(80)).toBe("1 hr 20 min")
-		expect(formatDuration(2.5)).toBe("2 min 30 sec")
-	})
-
 	test("a clock reads minutes and seconds, never below zero", () => {
 		expect(formatClock(0)).toBe("0:00")
 		expect(formatClock(65)).toBe("1:05")
@@ -221,6 +213,15 @@ describe("the dinner's queue", () => {
 	test("the evening counts its dishes and those already cooked", () => {
 		const queue = mealQueue(slot([rice, curry, salad]), "r1", "d1")
 		expect(queue?.evening.map((d) => d.cooked)).toEqual([false, false, true])
+	})
+
+	test("the next dish brings its picture and time, and the line that names it says so", () => {
+		const recipe = { imageUrl: "big.webp", thumbUrl: "small.webp", times: { total: 25 } }
+		const queue = mealQueue(slot([rice, { ...curry, recipe }] as never), "r1", "d1")
+		expect(queue?.next).toMatchObject({ imageUrl: "small.webp", minutes: 25 })
+		expect(nextDishLine({ title: "Curry", minutes: 25 })).toBe("Next: Curry, about 25 minutes.")
+		expect(nextDishLine({ title: "Eggs", minutes: 1 })).toBe("Next: Eggs, about 1 minute.")
+		expect(nextDishLine({ title: "Curry" })).toBe("Next: Curry.")
 	})
 
 	test("finishing checks the dish still holds the recipe, and sends back the meal's version", () => {

@@ -174,7 +174,7 @@ export function reviewIssues(input: {
 	for (const item of input.extraction?.unresolved ?? [])
 		add(`unresolved_${item.kind}`, "Something in the source was unclear")
 	if (input.readiness === "needs_review" && issues.length === 0)
-		add("needs_review", "Give it a quick read before you cook it")
+		add("needs_review", "Read it before you cook it")
 	return issues
 }
 

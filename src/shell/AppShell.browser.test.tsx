@@ -28,6 +28,7 @@ import { VoiceHost } from "@/domains/voice"
 import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
 import { shellActions } from "./actions"
+import { shellPreferences } from "./preferences"
 import type { ShellSlots } from "./slots"
 import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
 import { shellUi } from "./ui-store"
@@ -88,7 +89,7 @@ async function phoneShell(theme: "light" | "dark") {
 }
 
 for (const theme of ["light", "dark"] as const) {
-	test(`the phone Ask field shows its focus line when focused (${theme})`, async () => {
+	test(`the phone Ask field shows its focus line for the Tab key, not for a tap (${theme})`, async () => {
 		const view = await phoneShell(theme)
 		shellUi.open("plus", true)
 		const field = view.getByRole("textbox", { name: "Ask Buna" })
@@ -99,10 +100,14 @@ for (const theme of ["light", "dark"] as const) {
 		expect(shadow()).not.toContain("1.5px")
 		await userEvent.click(field)
 		await expect.element(field).toHaveFocus()
-		expect(shadow()).toContain("1.5px")
-		expect(shadow()).toContain("inset")
-		await userEvent.keyboard("{Tab}")
 		expect(shadow()).not.toContain("1.5px")
+		await userEvent.tab()
+		await userEvent.tab({ shift: true })
+		await expect.element(field).toHaveFocus()
+		await expect.poll(shadow).toContain("1.5px")
+		expect(shadow()).toContain("inset")
+		await userEvent.tab()
+		await expect.poll(shadow).not.toContain("1.5px")
 	})
 
 	test(`the phone tab capsule and gaps go solid under reduced transparency (${theme})`, async () => {
@@ -112,7 +117,8 @@ for (const theme of ["light", "dark"] as const) {
 		const edge = document.querySelector("[data-shell='edge-dissolve']")
 		if (!edge) throw new Error("No edge dissolve")
 		expect(getComputedStyle(tabs).backdropFilter).not.toBe("none")
-		expect(getComputedStyle(edge).backgroundImage).not.toContain("transparent 0px")
+		const closed = /^linear-gradient\(to top, rgb\([^)]*\) 64px, .* 64px\)$/
+		expect(getComputedStyle(edge).maskImage).not.toMatch(closed)
 		await cdp().send("Emulation.setEmulatedMedia", {
 			features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
 		})
@@ -126,9 +132,19 @@ for (const theme of ["light", "dark"] as const) {
 		}
 		// The solid ground reaches 64 px: the bar's 8 px inset plus its 56 px height,
 		// including the space between the tabs and the detached + circle.
-		expect(getComputedStyle(edge).backgroundImage).toMatch(/64px, .* 0px\)$/)
+		expect(getComputedStyle(edge).maskImage).toMatch(closed)
 	})
 }
+
+test("the sidebar + names the key that opens it, only while single keys work", async () => {
+	const view = await phoneShell("light")
+	await page.viewport(1440, 900)
+	const plus = view.getByRole("button", { name: "Add or ask" })
+	await expect.element(plus).toHaveAttribute("aria-keyshortcuts", "C")
+	shellPreferences.set({ singleKeys: false })
+	await expect.element(plus).not.toHaveAttribute("aria-keyshortcuts")
+	shellPreferences.set({ singleKeys: true })
+})
 
 test.each(["HEAD", "pol/shell"])(
 	"leaving a cover keeps it drawn once, unframed, until the next page is ready (%s)",
@@ -266,12 +282,18 @@ async function dockedAsk(height: number) {
 	const field = page.getByRole("textbox", { name: "Ask Buna" })
 	await userEvent.fill(field, "one\ntwo\nthree\nfour\nfive")
 	await expect.element(field).toHaveValue("one\ntwo\nthree\nfour\nfive")
-	await Promise.all(
-		document
-			.getAnimations()
-			.filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
-			.map((animation) => animation.finished),
-	)
+	// Asked again rather than awaited: an animation that another one replaces never finishes.
+	await expect
+		.poll(
+			() =>
+				document
+					.getAnimations()
+					.filter(
+						(animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+					).length,
+			{ timeout: 5000 },
+		)
+		.toBe(0)
 	const panel = page.getByRole("complementary", { name: "Ask Buna" }).element() as HTMLElement
 	const desktop = document.querySelector<HTMLElement>('[data-shell="desktop"]') as HTMLElement
 	expect(getComputedStyle(panel).position, "the panel is docked, not floating").toBe("static")

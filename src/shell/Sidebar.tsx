@@ -4,11 +4,13 @@
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
-import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
+import { NAV_ROW } from "@/design-system/components/nav-row"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { useSignedInPerson } from "@/domains/settings"
+import { AccountAvatar } from "./AccountAvatar"
 import { PlusDesktop } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { couldNotOpen } from "./LoadTrouble"
@@ -19,16 +21,6 @@ import { shellUi, useShellUi } from "./ui-store"
 import { usePlusPress } from "./usePlusPress"
 
 const closePlus = couldNotOpen(() => shellUi.close("plus"))
-
-const ITEM = cn(
-	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
-	"text-left text-row-title text-label-primary outline-offset-[-2px] select-none",
-	// Only the pointer's hover fades; a room switch (often a key) changes the highlight at once.
-	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
-	// The row fill marks the current page only; a pressed toggle (Ask open over a page) shows its
-	// filled icon alone, so the sidebar never shows two current pages (F87).
-	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted",
-)
 
 function Item({
 	icon,
@@ -43,12 +35,9 @@ function Item({
 }) {
 	return (
 		<>
-			<Icon
-				name={icon}
-				active={active}
-				size="sm"
-				className={active ? "" : "text-label-secondary"}
-			/>
+			{/* A pressed toggle (Ask open over a page) shows its filled icon alone: the row fill marks the
+			    current page, so the sidebar never shows two (F87). */}
+			<Icon name={icon} active={active} size="sm" />
 			<span className="min-w-0 flex-1 truncate">{label}</span>
 			{trailing}
 		</>
@@ -74,24 +63,23 @@ function RoomLink({
 }) {
 	const here = current === room
 	return (
-		<NavLink href={path} action={action} className={ITEM} aria-current={here ? "page" : undefined}>
+		<NavLink
+			href={path}
+			action={action}
+			className={NAV_ROW}
+			aria-current={here ? "page" : undefined}
+		>
 			<Item icon={icon} label={label} active={here} trailing={trailing} />
 		</NavLink>
 	)
 }
 
 function Me() {
-	const session = useSession()
-	const name = session.status === "signedIn" ? session.user.name : ""
+	const { name } = useSignedInPerson()
 	if (!name) return null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
-			<span
-				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center rounded-full bg-monogram-wash text-micro text-monogram-ink"
-			>
-				{name.slice(0, 1).toUpperCase()}
-			</span>
+			<AccountAvatar size={24} />
 			<span className="min-w-0 flex-1 truncate">{name}</span>
 		</div>
 	)
@@ -107,14 +95,18 @@ function ProductRow() {
 				href="/plan"
 				action="go_plan"
 				aria-label="Buna, go to Plan"
-				className={cn(ITEM, "flex-1 gap-sm font-semibold")}
+				className={cn(NAV_ROW, "flex-1 gap-sm font-semibold")}
 			>
-				<BeetMarkTile side={22} tone="logo" />
+				{/* In a span, out of reach of the row's ink for its own icon: the mark is white on green. */}
+				<span className="flex">
+					<BeetMarkTile side={22} tone="logo" />
+				</span>
 				<span>Buna</span>
 			</NavLink>
 			<IconButton
 				icon="search"
 				aria-label="Search and commands"
+				shortcut="mod+k"
 				register="chrome"
 				size="desktop"
 				onClick={() => void palette.run({})}
@@ -164,7 +156,7 @@ function Rooms({ current }: { current: Room | null }) {
 			{/* Current on the Chat page; pressed while Ask is open over another page (F36). */}
 			<button
 				type="button"
-				className={ITEM}
+				className={NAV_ROW}
 				aria-current={current === "chat" ? "page" : undefined}
 				aria-pressed={current === "chat" ? undefined : askOpen}
 				onClick={() => void ask.run({})}
@@ -181,7 +173,7 @@ function Footer({ current }: { current: Room | null }) {
 	return (
 		<div className="mt-auto flex flex-col gap-px">
 			{SetupPill ? <SetupPill /> : null}
-			<button type="button" className={ITEM} onClick={() => void shortcuts.run({})}>
+			<button type="button" className={NAV_ROW} onClick={() => void shortcuts.run({})}>
 				<Item icon="keyboard" label="Shortcuts" />
 			</button>
 			<RoomLink

@@ -10,7 +10,7 @@ export interface ShellUi {
 	shortcuts: boolean
 	/** Opened from the keyboard or the palette: appears at once, no motion (motion.md §1.4). */
 	instant: boolean
-	/** How many Chat surfaces are mounted (the Chat route, an open Ask panel or sheet). */
+	/** How many Chat surfaces are mounted (the Chat route, an open Ask panel). */
 	chatMounted: number
 }
 
@@ -41,6 +41,10 @@ export const shellUi = {
 	/** Opens one overlay and closes the others: the shell shows one at a time. */
 	open(overlay: Overlay, instant = false) {
 		set({ palette: false, plus: false, shortcuts: false, instant, [overlay]: true })
+	},
+	/** How the Ask panel moves next: a key acts at once, a pointer sees it slide. */
+	pace(instant: boolean) {
+		set({ instant })
 	},
 	close(overlay: Overlay) {
 		if (state[overlay]) set({ [overlay]: false })

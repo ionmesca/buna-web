@@ -11,12 +11,14 @@ import {
 	Drawer,
 	DrawerContent,
 	DrawerDescription,
+	DrawerFooter,
 	DrawerHeader,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
 import { mealTypeLabel, type PlanMeal } from "../rows"
 import { moveButtonLabel, moveChoice, type Place } from "../rules"
 import { usePlanHost } from "./context"
+import { MEAL_SHEET } from "./layout"
 import { WhenBar } from "./WhenBar"
 
 export function MoveSheet({
@@ -49,30 +51,25 @@ export function MoveSheet({
 	}
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
-			<DrawerContent data-testid="move-sheet" className="pb-xxl">
+			<DrawerContent data-testid="move-sheet" size="narrow" className={MEAL_SHEET}>
 				<DrawerHeader>
 					<DrawerTitle>Move {row.title}</DrawerTitle>
 				</DrawerHeader>
-				<div className="flex flex-col gap-lg pt-sm pb-xl">
-					<WhenBar lead="To" today={host.today} {...to} onChange={setTo} />
-					{row.dishCount > 1 ? (
-						<DrawerDescription>
-							All {row.dishCount} dishes of this {mealTypeLabel(row.mealType).toLowerCase()} move
-							together.
-						</DrawerDescription>
-					) : null}
-					{choice.kind === "cooked" ? (
-						<DrawerDescription>Cooked meals stay where they are.</DrawerDescription>
-					) : null}
-					<Button
-						variant="affirmative"
-						className="w-full rounded-card"
-						disabled={!ready}
-						onClick={move}
-					>
+				<WhenBar lead="To" today={host.today} {...to} onChange={setTo} />
+				{row.dishCount > 1 ? (
+					<DrawerDescription>
+						All {row.dishCount} dishes of this {mealTypeLabel(row.mealType).toLowerCase()} move
+						together.
+					</DrawerDescription>
+				) : null}
+				{choice.kind === "cooked" ? (
+					<DrawerDescription>Cooked meals stay where they are.</DrawerDescription>
+				) : null}
+				<DrawerFooter>
+					<Button variant="affirmative" size="block" disabled={!ready} onClick={move}>
 						{moveButtonLabel(choice)}
 					</Button>
-				</div>
+				</DrawerFooter>
 			</DrawerContent>
 		</Drawer>
 	)

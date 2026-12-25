@@ -59,7 +59,7 @@ export function CopyField({
 				className={cn(
 					"min-w-0 flex-1 font-mono text-subtitle text-label-primary",
 					multiline ? "whitespace-pre-wrap break-words pr-sm" : "py-sm [overflow-wrap:anywhere]",
-					scrolls && "max-h-44 overflow-y-auto rounded-row outline-offset-2",
+					scrolls && "max-h-44 overflow-y-auto rounded-xs outline-offset-2",
 				)}
 				// A scrolling box takes focus so a keyboard can scroll it.
 				tabIndex={scrolls ? 0 : undefined}

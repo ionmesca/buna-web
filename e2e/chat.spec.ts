@@ -128,19 +128,30 @@ test("a heybuna.com recipe link in a reply opens the in-app Read page", async ({
 	expect(page.context().pages()).toHaveLength(pages)
 })
 
-test("Ask opens over a room by deep link and by its button, with today's composer inside", async ({
+test("Ask opens by deep link and by its button, with today's composer inside", async ({
 	page,
 	isMobile,
 }) => {
-	const frame = page.getByRole(isMobile ? "dialog" : "complementary", { name: "Ask Buna" })
+	// Beside the room on desktop; the Chat room on a phone.
+	const frame = isMobile
+		? page.getByRole("main")
+		: page.getByRole("complementary", { name: "Ask Buna" })
 
 	await page.goto("/plan?ask=1")
 	await expect(field(frame)).toBeVisible()
-	await frame.getByRole("button", { name: /^Close/ }).click()
-	await expect(frame).toHaveCount(0)
-	await expect(page).toHaveURL(/\/plan$/)
+	if (isMobile) {
+		await expect(page).toHaveURL(/\/chat$/)
+		await page.goto("/plan")
+	} else {
+		await frame.getByRole("button", { name: /^Close/ }).click()
+		await expect(frame).toHaveCount(0)
+		await expect(page).toHaveURL(/\/plan$/)
+	}
 
-	await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
+	await (isMobile
+		? page.getByRole("link", { name: "Chat", exact: true })
+		: page.getByRole("button", { name: "Ask Buna", exact: true })
+	).click()
 	await expect(field(frame)).toBeVisible()
 	const after = await ask(frame, `What is for dinner tonight (${suffix()})`)
 	await expect(after.first()).toBeVisible()

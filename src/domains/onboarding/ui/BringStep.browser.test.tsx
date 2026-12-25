@@ -51,7 +51,7 @@ async function openBring() {
 			</ActionsProvider>
 		</BackendProvider>,
 	)
-	await expect.element(screen.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+	await expect.element(screen.getByRole("heading", { name: "Import a few recipes" })).toBeVisible()
 	return { fake, household, screen }
 }
 
@@ -65,7 +65,7 @@ test.each([
 	[1440, 900, "light"],
 	[1440, 900, "dark"],
 ] as const)(
-	"at %i×%i in %s, Bring these refuses a household switch and keeps the recipe",
+	"at %i×%i in %s, Import refuses a household switch and keeps the recipe",
 	async (width, height, theme) => {
 		await page.viewport(width, height)
 		document.documentElement.dataset.theme = theme
@@ -73,15 +73,15 @@ test.each([
 		const field = screen.getByRole("textbox", { name: "Recipe links or a recipe" })
 		const recipe = "Buttered toast. 2 slices bread. Toast and butter."
 		await userEvent.fill(field, recipe)
-		await expect.element(screen.getByRole("button", { name: "Bring these" })).toBeEnabled()
+		await expect.element(screen.getByRole("button", { name: "Import" })).toBeEnabled()
 		const cabin = seedSecondHousehold(fake.db, household)
 		await fake.client.mutation(api.householdMembers.setDefaultHousehold, { householdId: cabin })
-		await screen.getByRole("button", { name: "Bring these" }).click()
+		await screen.getByRole("button", { name: "Import" }).click()
 		await fake.settle()
 		await expect
 			.element(screen.getByRole("alert"))
 			.toHaveTextContent(
-				"You switched to The cabin in another tab, so nothing was imported. Close this and open it again to import into The cabin.",
+				"You switched to The cabin in another tab, so nothing was imported. Reopen this to import into The cabin.",
 			)
 		await expect.element(field).toHaveValue(recipe)
 		expect(fake.db.all("importJobs").filter((job) => job.householdId === cabin)).toEqual([])
@@ -96,17 +96,14 @@ test.each([
 test.each([
 	["Buttered toast. 2 slices bread. Toast and butter.", 1],
 	["https://recipes.example.test/toast\nhttps://recipes.example.test/soup", 2],
-] as const)(
-	"Bring these imports %s into the household where the form opened",
-	async (recipe, count) => {
-		const { fake, household, screen } = await openBring()
-		const field = screen.getByRole("textbox", { name: "Recipe links or a recipe" })
-		await userEvent.fill(field, recipe)
-		await screen.getByRole("button", { name: "Bring these" }).click()
-		await expect.element(field).toHaveValue("")
-		const jobs = fake.db.all("importJobs")
-		expect(jobs).toHaveLength(count)
-		for (const job of jobs) expect(job.householdId).toBe(household.householdId)
-		await expect.element(screen.getByRole("list", { name: "Your imports" })).toBeVisible()
-	},
-)
+] as const)("Import imports %s into the household where the form opened", async (recipe, count) => {
+	const { fake, household, screen } = await openBring()
+	const field = screen.getByRole("textbox", { name: "Recipe links or a recipe" })
+	await userEvent.fill(field, recipe)
+	await screen.getByRole("button", { name: "Import" }).click()
+	await expect.element(field).toHaveValue("")
+	const jobs = fake.db.all("importJobs")
+	expect(jobs).toHaveLength(count)
+	for (const job of jobs) expect(job.householdId).toBe(household.householdId)
+	await expect.element(screen.getByRole("list", { name: "Your imports" })).toBeVisible()
+})

@@ -40,7 +40,15 @@ export default mergeConfig(
 					test: {
 						name: "unit",
 						environment: "node",
-						include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "tests/**/*.test.{ts,tsx}"],
+						// Some unit tests spawn shells or scan the repo; on a busy self-hosted Mac they ran
+						// past the 5 s default (one took 9 s) while passing in under a second elsewhere.
+						testTimeout: 20_000,
+						include: [
+							"src/**/*.test.{ts,tsx}",
+							"scripts/**/*.test.ts",
+							"tests/**/*.test.{ts,tsx}",
+							"self-host/**/*.test.ts",
+						],
 						// tests/contract needs the local backend: its own project (P0.3), never `check`.
 						exclude: [...configDefaults.exclude, "**/*.browser.test.*", "tests/contract/**"],
 					},
@@ -54,6 +62,9 @@ export default mergeConfig(
 						include: ["src/**/*.browser.test.{ts,tsx}"],
 						setupFiles: ["src/test/browser-setup.ts"],
 						browser: chromium,
+						// How long a check may wait for a move to end or a part to load. A pass is as quick as
+						// before; on a busy self-hosted Mac the 1 s default ran out with moves still under way.
+						expect: { poll: { timeout: 5_000 } },
 					},
 				},
 				{

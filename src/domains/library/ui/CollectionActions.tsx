@@ -2,16 +2,10 @@
 // "Delete Soups?" first (its recipes stay in the Library), then the write says so with Undo.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { Icon } from "@/design-system/icons/Icon"
 import { buttonVariants } from "@/design-system/primitives/button"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import type { Collection } from "../types"
 import { NameDrawer } from "./NameDrawer"
 
@@ -26,32 +20,38 @@ export function CollectionActions({ collection, collections, onDelete }: Collect
 	const [confirming, setConfirming] = useState(false)
 	return (
 		<>
-			<DropdownMenu>
-				<DropdownMenuTrigger
-					aria-label="Collection actions"
-					className={cn(
-						// The phone's deep-page circle beside ‹ (ScreenFrame); a quiet glyph in the desktop header.
-						buttonVariants({ variant: "chrome", size: "icon" }),
-						"desktop:size-(--icon-button) desktop:bg-transparent desktop:text-subtitle desktop:shadow-none",
-					)}
-				>
-					<Icon name="more" />
-				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={() => setRenaming(true)}>
-						Rename
-						<DropdownMenuIcon>
-							<Icon name="edit" />
-						</DropdownMenuIcon>
-					</DropdownMenuItem>
-					<DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
-						Delete
-						<DropdownMenuIcon>
-							<Icon name="delete" />
-						</DropdownMenuIcon>
-					</DropdownMenuItem>
-				</DropdownMenuContent>
-			</DropdownMenu>
+			<AdaptiveMenu
+				label="Collection actions"
+				title={collection.name}
+				align="end"
+				sections={[
+					{
+						rows: [
+							{ label: "Rename", icon: "edit", onSelect: () => setRenaming(true) },
+							{
+								label: "Delete",
+								icon: "delete",
+								destructive: true,
+								onSelect: () => setConfirming(true),
+							},
+						],
+					},
+				]}
+				trigger={
+					<button
+						type="button"
+						aria-label="Collection actions"
+						data-tip=""
+						className={cn(
+							// The phone's deep-page circle beside ‹ (ScreenFrame); a quiet glyph in the desktop header.
+							buttonVariants({ variant: "chrome", size: "icon" }),
+							"desktop:size-(--icon-button) desktop:bg-transparent desktop:text-subtitle desktop:shadow-none",
+						)}
+					>
+						<Icon name="more" />
+					</button>
+				}
+			/>
 			<NameDrawer
 				open={renaming}
 				onOpenChange={setRenaming}

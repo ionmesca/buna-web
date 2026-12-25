@@ -5,6 +5,8 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
+import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -19,13 +21,14 @@ import { type LibraryPages, useCollections, useImports, useLibrary } from "../da
 import { ActionLink } from "./ActionLink"
 import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
-import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
-import { LibraryToolbar, type LibraryView, ViewToggle } from "./LibraryToolbar"
-import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { HEADING } from "./layout"
+import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
+import { LibrarySkeleton, ShelvesSkeleton } from "./Skeletons"
 import { cleanSearch, filterOf, filterSearch, type LibrarySearch } from "./search"
 
 export type { LibrarySearch }
@@ -47,8 +50,8 @@ function ActivityLink() {
 			href="/library/activity"
 			action="open_activity"
 			aria-label="Activity"
-			title="Activity"
-			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary hover:bg-fill-hover pointer-fine:size-(--icon-button)"
+			data-tip=""
+			className="press-scale hover-wash grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)"
 		>
 			<Icon name="history" />
 		</ActionLink>
@@ -59,7 +62,7 @@ function ActivityLink() {
 function HeaderActions({ view, onView }: { view: LibraryView; onView(view: LibraryView): void }) {
 	return (
 		<>
-			<ViewToggle view={view} onView={onView} className="max-desktop:hidden" />
+			<LayoutSwitch value={view} onValueChange={onView} className="max-desktop:hidden" />
 			<ActivityLink />
 		</>
 	)
@@ -76,7 +79,6 @@ function useEnsureTrial() {
 export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
 	useEnsureTrial()
 	const library = useLibrary()
-	const [filtersOpen, setFiltersOpen] = useState(false)
 	const [importMode, setImportMode] = useState<ImportMode>("link")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
 	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
@@ -89,16 +91,18 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		set({ sheet: "import" })
 	}
 	const page = (
-		<div className="flex flex-col gap-lg px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
-			<LibraryToolbar
-				query={search.q ?? ""}
-				onQuery={(q) => set({ q })}
-				filter={filter}
-				onFilter={setFilter}
-				onOpenFilters={() => setFiltersOpen(true)}
-				view={search.view ?? "grid"}
-				onView={(view) => set({ view })}
-			/>
+		<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+			<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
+				<LibraryToolbar
+					query={search.q ?? ""}
+					onQuery={(q) => set({ q })}
+					facets={facets}
+					filter={filter}
+					onFilter={setFilter}
+					view={search.view ?? "grid"}
+					onView={(view) => set({ view })}
+				/>
+			</PinnedRow>
 			{library.status === "error" ? (
 				<EmptyState
 					art="toast"
@@ -107,7 +111,10 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 					action={<Button onClick={library.retry}>Retry</Button>}
 				/>
 			) : (
-				<SkeletonGate loading={library.status === "loading"} skeleton={<GridSkeleton />}>
+				<SkeletonGate
+					loading={library.status === "loading"}
+					skeleton={<LibrarySkeleton view={search.view ?? "grid"} rail={browsing(search)} />}
+				>
 					<LibraryBody
 						library={library}
 						search={search}
@@ -118,13 +125,6 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 					/>
 				</SkeletonGate>
 			)}
-			<FilterDrawer
-				open={filtersOpen}
-				onOpenChange={setFiltersOpen}
-				facets={facets}
-				filter={filter}
-				onChange={setFilter}
-			/>
 			<LibrarySheets
 				search={search}
 				onSearch={set}
@@ -147,6 +147,9 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 	)
 }
 
+/** Nothing searched or filtered: the rail is there, over all of the Library. */
+const browsing = (search: LibrarySearch) => !search.q?.trim() && filterCount(filterOf(search)) === 0
+
 interface LibraryBodyProps {
 	library: LibraryPages
 	search: LibrarySearch
@@ -164,16 +167,18 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 	const jobs = imports.status === "ready" ? imports.data : []
 	const shelves = collections.status === "ready" ? collections.data : []
 	const query = search.q ?? ""
-	const browsing = !query.trim() && filterCount(filter) === 0
+	const all = browsing(search)
 	// Doors alone only when there is nothing at all; with only archived recipes the rail stays, so
 	// Archived (and Restore) can still be reached.
 	const nothing = library.items.length === 0 && jobs.length === 0 && !library.hasMore
-	if (nothing && browsing) return <EmptyLibrary onImport={onImport} />
+	if (nothing && all) return <EmptyLibrary onImport={onImport} />
 	const visible = visibleRecipes(library.items, query, filter)
 	return (
 		<div className="flex flex-col gap-xl">
 			{/* The rail waits for its shelves, so a late Imports card never shifts a snapped rail. */}
-			{browsing && collections.status !== "loading" && imports.status !== "loading" ? (
+			{!all ? null : collections.status === "loading" || imports.status === "loading" ? (
+				<ShelvesSkeleton />
+			) : (
 				<Shelves
 					recipes={library.items}
 					collections={shelves}
@@ -181,12 +186,15 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					now={now}
 					onNewCollection={() => onSearch({ sheet: "collection" })}
 				/>
-			) : null}
+			)}
 			<section aria-labelledby="library-everything" className="flex flex-col gap-md">
-				<h2 id="library-everything" className="px-0.5 text-group-label text-label-secondary">
-					Everything · {everythingCount(visible.length, library.hasMore)}
+				<h2 id="library-everything" className={HEADING}>
+					Everything
+					<span className="font-normal text-label-secondary tabular">
+						{` · ${everythingCount(visible.length, library.hasMore)}`}
+					</span>
 				</h2>
-				{visible.length === 0 && !browsing ? (
+				{visible.length === 0 && !all ? (
 					<EmptyState
 						art="colander"
 						title="No matches"
@@ -199,7 +207,8 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					<RecipeGrid
 						recipes={visible}
 						view={search.view ?? "grid"}
-						imports={browsing ? jobs : []}
+						asked={JSON.stringify([query, filter])}
+						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
 						onReview={(review) => onSearch({ review })}

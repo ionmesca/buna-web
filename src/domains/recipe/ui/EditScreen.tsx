@@ -4,14 +4,25 @@
 // the acknowledgement. Cancel, Escape, Back or a link with edits asks "Discard changes?" first;
 // untouched, nothing asks. Loading, missing, archived and failed reads say so, with a way out.
 import { useBlocker } from "@tanstack/react-router"
-import { type KeyboardEvent, useId, useRef, useState } from "react"
+import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
-import { cn } from "@/design-system/cn"
-import { FIELD } from "@/design-system/primitives/input"
+import { useOnItsWay } from "@/backend"
+import { LineRows } from "@/design-system/components/LineRows"
+import { StepNumber } from "@/design-system/components/StepNumber"
+import { TitleAndServes } from "@/design-system/components/TitleAndServes"
+import { Icon } from "@/design-system/icons/Icon"
 import { type RecipeEditSource, useRecipeEditSource } from "../data"
-import { draftFrom, draftProblem, type RecipeDraft, recipePatch } from "../draft"
+import {
+	draftFrom,
+	draftProblem,
+	isUnnamed,
+	MAX_SERVINGS,
+	type RecipeDraft,
+	recipePatch,
+	rowKey,
+} from "../draft"
 import { COLUMN, DiscardDialog, EditStates, Header, PAGE } from "./EditChrome"
-import { IngredientRows, LineRows } from "./EditRows"
+import { IngredientRows } from "./EditIngredients"
 
 export interface EditScreenProps {
 	/** The route's `$recipeId`: an id, or a slug. */
@@ -20,43 +31,7 @@ export interface EditScreenProps {
 	onClose(): void
 }
 
-function TitleAndServes({
-	draft,
-	set,
-}: {
-	draft: RecipeDraft
-	set(patch: Partial<RecipeDraft>): void
-}) {
-	const ids = { title: useId(), servings: useId() }
-	const field = cn(FIELD, "h-(--touch-target) pointer-fine:h-9")
-	return (
-		<div className="grid grid-cols-[1fr_6rem] gap-sm">
-			<label htmlFor={ids.title} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Title</span>
-				<input
-					id={ids.title}
-					value={draft.title}
-					placeholder="Recipe title"
-					onChange={(event) => set({ title: event.target.value })}
-					className={field}
-				/>
-			</label>
-			<label htmlFor={ids.servings} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Serves</span>
-				<input
-					id={ids.servings}
-					type="number"
-					inputMode="numeric"
-					min={1}
-					max={100}
-					value={draft.servings}
-					onChange={(event) => set({ servings: event.target.value })}
-					className={field}
-				/>
-			</label>
-		</div>
-	)
-}
+const blankLine = () => ({ key: rowKey(), text: "" })
 
 /** Leaving with edits asks first: Back and links through the router, closing the tab through the browser. */
 function useLeaveGuard(dirty: boolean) {
@@ -71,12 +46,68 @@ function useLeaveGuard(dirty: boolean) {
 	return { leaving, blocker }
 }
 
+/** What can be edited: title and serves, ingredients, steps, tips. */
+function Cards({
+	draft,
+	problem,
+	source,
+	set,
+}: {
+	draft: RecipeDraft
+	problem?: string
+	source: RecipeEditSource
+	set(change: Partial<RecipeDraft>): void
+}) {
+	return (
+		<>
+			<TitleAndServes
+				title={draft.title}
+				servings={draft.servings}
+				max={MAX_SERVINGS}
+				problem={problem}
+				onTitle={(title) => set({ title })}
+				onServings={(servings) => set({ servings })}
+			/>
+			<IngredientRows
+				rows={draft.ingredients}
+				source={source.ingredients}
+				onChange={(ingredients) => set({ ingredients })}
+			/>
+			<LineRows
+				label="Steps"
+				noun="Step"
+				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
+				rows={draft.steps}
+				blank={blankLine}
+				onChange={(steps) => set({ steps })}
+			/>
+			<LineRows
+				label="Good to know"
+				noun="Tip"
+				mark={() => <Icon name="aiMark" size="sm" className="text-label-secondary" />}
+				rows={draft.tips}
+				blank={blankLine}
+				onChange={(tips) => set({ tips })}
+			/>
+		</>
+	)
+}
+
+/** To the first ingredient still without a name: its row is marked, and Save waits for it. */
+function toUnnamed(page: HTMLElement | null) {
+	const name = page?.querySelector<HTMLElement>("li [aria-invalid]")
+	name?.scrollIntoView({ block: "center" })
+	name?.focus({ preventScroll: true })
+}
+
 function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void }) {
 	// Seeded once: a live update while the person edits never rewrites what they typed.
 	const [seed] = useState(() => ({ source, draft: draftFrom(source) }))
 	const [draft, setDraft] = useState(seed.draft)
 	const [asking, setAsking] = useState(false)
+	const page = useRef<HTMLDivElement>(null)
 	const save = useRunAction("update_recipe")
+	const onItsWay = useOnItsWay(save.pending)
 	const patch = recipePatch(seed.source, draft)
 	const problem = draftProblem(draft)
 	const { leaving, blocker } = useLeaveGuard(patch !== null)
@@ -85,13 +116,22 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 		leaving.current = true
 		onClose()
 	}
-	const cancel = () => (patch ? setAsking(true) : leave())
+	// A save on its way can't be taken back, so there is nothing to discard until it has answered.
+	const cancel = () => {
+		if (onItsWay) return
+		if (patch) setAsking(true)
+		else leave()
+	}
 	const onSave = async () => {
 		if (!patch || problem || save.pending) return
+		if (draft.ingredients.some(isUnnamed)) return toUnnamed(page.current)
 		const result = await save.run(patch)
 		if (result.ok) leave()
 	}
 	const blocked = blocker.status === "blocked"
+	useEffect(() => {
+		if (blocked && onItsWay) blocker.reset?.()
+	}, [blocked, onItsWay, blocker])
 	const onKeyDown = (event: KeyboardEvent) => {
 		// The discard question handles its own Escape (it bubbles here through the portal).
 		if (event.key !== "Escape" || event.defaultPrevented || asking || blocked) return
@@ -100,42 +140,21 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 	}
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: Escape anywhere in the editor is Cancel.
-		<div className={PAGE} onKeyDown={onKeyDown}>
+		<div ref={page} className={PAGE} onKeyDown={onKeyDown}>
 			<div className={COLUMN}>
 				<Header
 					onCancel={cancel}
+					busy={onItsWay}
 					save={{
 						onSave: () => void onSave(),
 						disabled: !patch || Boolean(problem) || save.pending,
 						title: problem,
 					}}
 				/>
-				{problem ? (
-					<p role="status" className="px-xs text-subtitle text-label-secondary">
-						{problem}
-					</p>
-				) : null}
-				<TitleAndServes draft={draft} set={set} />
-				<IngredientRows rows={draft.ingredients} onChange={(ingredients) => set({ ingredients })} />
-				<LineRows
-					label="Steps"
-					noun="Step"
-					numbered
-					rows={draft.steps}
-					onChange={(steps) => set({ steps })}
-				/>
-				<LineRows
-					label="Good to know"
-					noun="Tip"
-					rows={draft.tips}
-					onChange={(tips) => set({ tips })}
-				/>
-				<p className="px-xs text-caption text-label-secondary">
-					Photo changes come later. Empty rows are dropped when you save.
-				</p>
+				<Cards draft={draft} problem={problem} source={seed.source} set={set} />
 			</div>
 			<DiscardDialog
-				open={asking || blocked}
+				open={asking || (blocked && !onItsWay)}
 				onStay={() => {
 					setAsking(false)
 					if (blocked) blocker.reset?.()

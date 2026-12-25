@@ -1,5 +1,5 @@
 // The recipe menu's contract (native RecipeMenu.swift + RecipeReadView): one order everywhere,
-// meal verbs only from a plan meal, no Mark as made on a plan page, the archived shelf's two rows.
+// meal verbs only from a plan meal, no Mark as cooked on a plan page, the archived shelf's two rows.
 import { expect, test } from "vitest"
 import { createScreenContext } from "@/context"
 import { recipeActions, recipeMenuItems } from "./index"
@@ -28,7 +28,7 @@ test("a planned dish's menu can mark it cooked at the version read, and every en
 	}
 })
 
-test("a plan meal reads 'This meal' then 'Recipe', and never offers Add to plan or Mark as made", () => {
+test("a plan meal reads 'This meal' then 'Recipe', and never offers Add to plan or Mark as cooked", () => {
 	const items = recipeMenuItems({
 		recipeId: "r1",
 		from: "plan",
@@ -38,7 +38,7 @@ test("a plan meal reads 'This meal' then 'Recipe', and never offers Add to plan 
 		sourceUrl: "https://example.com/r",
 	})
 	expect(items.map((item) => [item.section, item.label])).toEqual([
-		["meal", "I cooked it already"],
+		["meal", "Mark as cooked"],
 		["meal", "Skip this meal"],
 		["meal", "Remove from plan"],
 		["recipe", "In Want to Try"],
@@ -91,7 +91,7 @@ test("a Library recipe offers the full recipe menu in native order", () => {
 		"Add to plan",
 		"Add to Want to Try",
 		"Add to collection",
-		"Mark as made",
+		"Mark as cooked",
 		"Share recipe",
 		"Edit recipe",
 		"Archive",

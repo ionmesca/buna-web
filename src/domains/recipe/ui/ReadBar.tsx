@@ -34,11 +34,12 @@ const PHONE_CONTROL =
  *  (owner report, 2026-11-12). */
 export function PhoneReadBar({ model }: { model: BarModel }) {
 	const primary = PRIMARY[model.primary.kind]
+	const crowded = Boolean(model.markCooked || model.cart)
 	return createPortal(
 		<div
 			role="toolbar"
 			aria-label="Recipe"
-			className="material-chrome fixed right-[calc(var(--chrome-edge-inset)+var(--chrome-orb-diameter)+var(--chrome-gap))] bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] left-(--chrome-edge-inset) z-30 flex h-(--chrome-height) items-center gap-xs rounded-capsule p-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
+			className="material-chrome fixed right-[calc(var(--chrome-edge-inset)+var(--chrome-orb-diameter)+var(--chrome-gap))] bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] left-(--chrome-edge-inset) z-30 @container/bar flex h-(--chrome-height) items-center gap-xs rounded-capsule p-xs [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]"
 		>
 			<button
 				type="button"
@@ -66,10 +67,17 @@ export function PhoneReadBar({ model }: { model: BarModel }) {
 					onClick={model.swap}
 					className={PHONE_CONTROL}
 				>
-					<Icon name="swap" size={model.markCooked ? "lg" : "text"} />
-					{model.markCooked ? null : (
-						<span className="text-subtitle-strong text-label-primary">Swap</span>
+					{/* The one side verb that spells itself out, so the one that gives way (native): beside
+					    another control, or on a narrow phone, it is its glyph and the primary keeps its words. */}
+					{crowded ? null : (
+						<span className="contents @max-[236px]/bar:hidden">
+							<Icon name="swap" />
+							<span className="text-subtitle-strong text-label-primary">Swap</span>
+						</span>
 					)}
+					<span className={cn("hidden", crowded ? "grid" : "@max-[236px]/bar:grid")}>
+						<Icon name="swap" size="lg" />
+					</span>
 				</button>
 			) : null}
 			{model.cart ? (

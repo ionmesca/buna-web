@@ -25,6 +25,7 @@ export type { BackendClient } from "./client"
 export { type Clock, realClock } from "./clock"
 export { type BunaConfig, runtimeConfig } from "./config"
 export { ERROR_COPY, readWriteResult, toUserFacingError, type UserFacingError } from "./errors"
+export type { ImportFiles } from "./import-files"
 export { type AppLink, type LinkOptions, linkFor, resolveHref } from "./links"
 export { memoryFor, type ScreenMemory } from "./memory"
 export type { Paged, PagedSpec } from "./pages"
@@ -50,6 +51,7 @@ export {
 	useBackend,
 	useBackendQuery,
 	useConnection,
+	useOnItsWay,
 	usePaginatedBackendQuery,
 	usePrewarm,
 	useSession,

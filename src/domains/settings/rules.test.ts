@@ -131,7 +131,7 @@ describe("key cards (status only)", () => {
 		const both = { ...status, agentKeySet: true, voiceKeySet: true }
 		const [agent] = keyCards(both)
 		expect(agent).toMatchObject({ id: "agent", set: false, state: "unknown" })
-		expect(agent?.line).toMatch(/^Your OpenAI key is set, and the server reports the two together/)
+		expect(agent?.line).toMatch(/^The server reports this key and the OpenAI key together/)
 		expect(agent?.line).not.toMatch(/using your OpenAI key|runs on/)
 		expect(keyCards({ ...status, agentKeySet: true, voiceKeySet: false })[0]).toMatchObject({
 			set: true,

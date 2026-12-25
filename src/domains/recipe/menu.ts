@@ -51,7 +51,7 @@ export interface RecipeMenuItem {
 /** Archive asks first, in native's words (the ⋯ menu's row and the import note's Archive alike). */
 export const ARCHIVE_CONFIRM = {
 	title: "Archive this recipe?",
-	message: "It moves to your archive. You can restore it from there.",
+	message: "You can restore it from your archive.",
 	confirmLabel: "Archive",
 	tone: "affirmative" as const,
 }
@@ -73,7 +73,7 @@ function mealItems(context: RecipeMenuContext): RecipeMenuItem[] {
 	if (gates.cookedAlready)
 		rows.push({
 			key: "cooked-already",
-			label: "I cooked it already",
+			label: "Mark as cooked",
 			icon: "done",
 			section: "meal",
 			action: "set_slot_status",
@@ -131,8 +131,8 @@ function archivedItems(recipeId: string): RecipeMenuItem[] {
 function recipeItems(context: RecipeMenuContext): RecipeMenuItem[] {
 	const { recipeId, trial, collection, sourceUrl } = context
 	const canEdit = context.canEdit ?? true
-	// A plan meal already says "I cooked it already" through the slot; offering Mark as made too
-	// would count one dinner twice. Planning a recipe that is already a plan meal is the plan's job.
+	// A plan meal is marked as cooked through its slot; a second row here would count one dinner
+	// twice. Planning a recipe that is already a plan meal is the plan's job.
 	const offPlan = context.from !== "plan" && canEdit
 	const rows: RecipeMenuItem[] = []
 	const row = (
@@ -156,7 +156,7 @@ function recipeItems(context: RecipeMenuContext): RecipeMenuItem[] {
 		opens: "collections",
 	})
 	if (offPlan)
-		row({ key: "mark-as-made", label: "Mark as made", icon: "done", action: "add_cook_log" })
+		row({ key: "mark-as-made", label: "Mark as cooked", icon: "done", action: "add_cook_log" })
 	if (sourceUrl)
 		row({
 			key: "share",

@@ -105,7 +105,7 @@ test("a planned lunch of two dishes: rice hands off to the curry, Done saves on 
 		)
 		await page.getByRole("button", { name: /done$/ }).click()
 		await expect(page.getByRole("heading", { name: /, done$/ })).toBeVisible()
-		await page.getByRole("button", { name: "Start next dish" }).click()
+		await page.getByRole("button", { name: /^Start / }).click()
 
 		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/cook\\?slot=${lunch.slotId}`))
 		await openCook(page, page.url().replace(/$/, "&step=3"), /curry sauce/)

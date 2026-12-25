@@ -1,14 +1,14 @@
-// The meal's own sheet (native MealResolveSheet, recipe-surfaces.md › Resolve sheet): which dish,
-// which day, then the one zone its state needs. Ahead: I cooked it already and Start cooking
-// (planned today), Keep this meal (suggested), Skip, Swap. Past and undecided: "Did you make this?". Skipped: "You skipped
-// this", with Cooked it after all only once its day has come. Cooked: "How was it?"
-// (FeedbackControl). Then Move to another day, View recipe, and Remove apart below it, as a
-// centred destructive line (neither Move nor Remove on a cooked meal).
-// Decisions show at once (optimistic); marking cooked keeps the sheet open on the feedback zone.
+// The meal's own sheet (native MealResolveSheet, recipe-surfaces.md › Resolve sheet): which dish and
+// which day, then the one zone its state needs (ResolveZones), then one card with the quieter doors
+// in the order native has them: Start cooking (tonight's meal, or a past one nobody marked), Swap,
+// Move to another day, View recipe. Remove stays apart and last, as a centred destructive line. A
+// cooked meal offers neither Move nor Remove.
+// Decisions show at once (optimistic); marking cooked keeps the sheet open, and everything under the
+// header changes in place to "How was it?".
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
-import { Icon } from "@/design-system/icons/Icon"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -18,11 +18,97 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
-import { recipeHref } from "../links"
+import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal, subtitleOf } from "../rows"
 import { MOVE_TITLE, removeTitle, rowState } from "../rules"
 import { usePlanHost } from "./context"
+import { MEAL_SHEET } from "./layout"
+import { Morph } from "./Morph"
 import { Zone } from "./ResolveZones"
+
+interface Door {
+	label: string
+	/** The same glyph the meal's menu gives it (rules.ts `mealMenu`). */
+	icon: IconName
+	onClick(): void
+}
+
+function useDoors(row: PlanMeal, close: () => void): Door[] {
+	const host = usePlanHost()
+	const state = rowState(row, host.today)
+	// Tonight is when Cook mode helps, and a past meal nobody marked may still be ahead of the cook.
+	const cook =
+		state.unconfirmed || (row.status === "planned" && state.isToday) ? cookHref(row) : undefined
+	const doors: Door[] = []
+	if (cook) doors.push({ label: "Start cooking", icon: "play", onClick: () => host.navigate(cook) })
+	if (state.canSwap)
+		doors.push({
+			label: "Swap this meal",
+			icon: "swap",
+			onClick: () => {
+				close()
+				host.openSwap(row)
+			},
+		})
+	if (row.status !== "cooked")
+		doors.push({
+			label: MOVE_TITLE,
+			icon: "plan",
+			onClick: () => {
+				close()
+				host.openMove(row)
+			},
+		})
+	if (recipeHref(row))
+		doors.push({ label: "View recipe", icon: "bookOpen", onClick: () => host.openRecipe(row) })
+	return doors
+}
+
+function Remove({ row, close }: { row: PlanMeal; close(): void }) {
+	const host = usePlanHost()
+	return (
+		<Button
+			variant="destructive"
+			className="mx-auto text-subtitle"
+			onClick={() => {
+				void host.run("remove_slot", {
+					slotId: row.slotId,
+					...(row.dishId ? { dishId: row.dishId } : {}),
+					date: row.date,
+				})
+				close()
+			}}
+		>
+			<Icon name="delete" />
+			{removeTitle(row)}
+		</Button>
+	)
+}
+
+function Body({ row, close }: { row: PlanMeal; close(): void }) {
+	const doors = useDoors(row, close)
+	return (
+		<div className="flex flex-col gap-xl">
+			<Zone row={row} close={close} />
+			{doors.length ? (
+				<DrawerSection>
+					{doors.map((door) => (
+						<Button
+							key={door.label}
+							variant="row"
+							className="px-lg text-subtitle"
+							onClick={door.onClick}
+						>
+							{door.label}
+							<Icon name={door.icon} className="text-label-secondary" />
+						</Button>
+					))}
+				</DrawerSection>
+			) : null}
+			{row.status !== "cooked" ? <Remove row={row} close={close} /> : null}
+		</div>
+	)
+}
 
 export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose(): void }) {
 	const host = usePlanHost()
@@ -34,21 +120,23 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 		setLeaving(live)
 		onClose()
 	}
-	const state = rowState(row, host.today)
-	const recipe = recipeHref(row)
 	const time = durationLabel(row.totalMinutes)
 	const subtitle = [subtitleOf(row, host.today, true), time].filter(Boolean).join(" · ")
 	return (
 		<Drawer open onOpenChange={(open) => !open && close()}>
-			<DrawerContent data-testid="resolve-sheet" className="pb-xxl">
-				<DrawerHeader>
+			<DrawerContent data-testid="resolve-sheet" size="narrow" className={MEAL_SHEET}>
+				{/* The photo, the words and the ✕ share one middle line, as on native. */}
+				<DrawerHeader className="items-center py-xs *:first:pt-0 *:data-[slot=drawer-close]:m-0">
 					<div className="flex items-center gap-md">
 						<Thumb
 							src={row.imageUrl}
 							alt=""
 							dish={row.title}
 							size={56}
-							className={cn(state.recedes && "opacity-55 grayscale-60")}
+							className={cn(
+								"transition-[opacity,filter] duration-(--dur-color) ease-out",
+								rowState(row, host.today).recedes && "opacity-55 grayscale-60",
+							)}
 						/>
 						<div className="flex min-w-0 flex-col gap-xs">
 							<DrawerTitle>{row.title}</DrawerTitle>
@@ -56,44 +144,9 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 						</div>
 					</div>
 				</DrawerHeader>
-				<Zone key={row.status} row={row} close={close} />
-				{row.status !== "cooked" ? (
-					<Button
-						variant="quiet"
-						className="w-full"
-						onClick={() => {
-							close()
-							host.openMove(row)
-						}}
-					>
-						{MOVE_TITLE}
-					</Button>
-				) : null}
-				{recipe ? (
-					<DrawerSection>
-						<Button variant="row" onClick={() => host.openRecipe(row)}>
-							View recipe
-							<Icon name="chevronRight" className="text-label-secondary" />
-						</Button>
-					</DrawerSection>
-				) : null}
-				{row.status !== "cooked" ? (
-					<Button
-						variant="destructive"
-						className="mx-auto mt-sm"
-						onClick={() => {
-							void host.run("remove_slot", {
-								slotId: row.slotId,
-								...(row.dishId ? { dishId: row.dishId } : {}),
-								date: row.date,
-							})
-							close()
-						}}
-					>
-						<Icon name="delete" />
-						{removeTitle(row)}
-					</Button>
-				) : null}
+				<Morph id={row.status}>
+					<Body row={row} close={close} />
+				</Morph>
 			</DrawerContent>
 		</Drawer>
 	)

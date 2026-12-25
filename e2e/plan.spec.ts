@@ -54,7 +54,7 @@ test("keeping the agent's suggestion puts it on the plan", async ({ page }) => {
 	await openMeal(page, "Miso glazed salmon")
 	await page.getByRole("button", { name: "Keep this meal" }).click()
 	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Tomorrow, Dinner, Planned$/)
-	await undo(page, "On the plan")
+	await undo(page, "Added to plan")
 	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Suggested$/)
 })
 
@@ -74,12 +74,12 @@ test("a swap puts the chosen alternative on the plan", async ({ page }) => {
 	const drawer = page.getByTestId("swap-drawer")
 	await expect(drawer.getByText("Instead of this meal")).toBeVisible()
 	await expect(
-		drawer.getByText("None of these? Skipping tells your agent to rethink this meal."),
+		drawer.getByText("None of these? Skip this meal and Buna rethinks it."),
 	).toBeVisible()
 	await drawer.getByRole("button", { name: /Crispy tofu bowl/ }).click()
 	await expect(row(page, "Crispy tofu bowl")).toHaveAccessibleName(/Tomorrow, Dinner, Planned$/)
 	await expect(page.locator("[data-meal]").filter({ hasText: "Miso glazed salmon" })).toHaveCount(0)
-	await undo(page, "Shopping list updated")
+	await undo(page, "Updated shopping list")
 	await expect(row(page, "Miso glazed salmon")).toHaveAccessibleName(/Suggested$/)
 })
 
@@ -130,13 +130,13 @@ test("marking one dish of yesterday's dinner cooked asks how it was, and saves i
 	await expect(sheet).toHaveCount(0)
 	await expect(row(page, "Roast chicken and potatoes")).toHaveAccessibleName(/dish 1 of 2, Cooked$/)
 	await expect(row(page, "Mexican red rice")).toHaveAccessibleName(/dish 2 of 2, Planned$/)
-	// The cook says "Marked cooked" with Undo; the feedback is its own acknowledgement. A refused
+	// The cook says "Marked as cooked" with Undo; the feedback is its own acknowledgement. A refused
 	// save would replace that toast with its reason.
 	await page.waitForTimeout(500)
 	await expect(toasts(page)).toHaveCount(1)
-	await expect(toasts(page)).toHaveAccessibleName("Marked cooked")
+	await expect(toasts(page)).toHaveAccessibleName("Marked as cooked")
 	expect(failures).toEqual([])
-	await undo(page, "Marked cooked")
+	await undo(page, "Marked as cooked")
 	await expect(row(page, "Roast chicken and potatoes")).toHaveAccessibleName(
 		/dish 1 of 2, Planned$/,
 	)

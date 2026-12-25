@@ -198,7 +198,13 @@ export const sessionHandlers: FakeHandlers = {
 	"users:getCurrentUser": (ctx: FakeContext) => {
 		const userId = viewerId(ctx)
 		const user = userId ? ctx.db.get(userId) : null
-		return user ? { _id: user._id, name: user.name ?? null, email: user.email ?? null } : null
+		if (!user) return null
+		return {
+			_id: user._id,
+			name: user.name ?? null,
+			email: user.email ?? null,
+			image: user.image ?? null,
+		}
 	},
 	"users:ensureMyHousehold": (ctx: FakeContext) => {
 		const userId = viewerId(ctx)

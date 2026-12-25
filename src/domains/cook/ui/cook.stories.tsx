@@ -1,19 +1,20 @@
-// Cook's parts: a step card, the ingredients panel, the timer dock with its timers running, ending
-// and done, the feedback form, the hand-off to the next dish and each state without a recipe.
+// Cook's parts: the steps (current, to come, with a tip, equipment, many ingredients), the
+// ingredients panel, the timer dock with its timers running, ending and done, the hand-off to the
+// next dish and each state without a recipe. Done's feedback is Plan's (Plan / Feedback).
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { useState } from "react"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { type CookRecipe, useCookRecipe } from "../data"
 import type { CookTimer } from "../machine"
-import { stepTimers } from "../rules"
+import { type MealQueue, stepTimers } from "../rules"
+import { PhoneTop } from "./CookChrome"
+import { CookStack, type CookStackProps } from "./CookStack"
 import { CookFailed, CookNotFound, CookSkeleton, NoSteps } from "./CookStates"
-import { FeedbackForm, type FeedbackFormProps, type Sentiment } from "./FeedbackForm"
 import { Handoff } from "./Handoff"
 import { IngredientsPanel } from "./IngredientsPanel"
 import { stepChips } from "./ingredients"
 import { Kbd } from "./Kbd"
 import { StepCard } from "./StepCard"
-import { TimerDock } from "./TimerDock"
+import { TimerDock, type TimerDockProps } from "./TimerDock"
 
 const meta = { title: "Cook" } satisfies Meta
 export default meta
@@ -29,22 +30,34 @@ const cooking = (children: (recipe: CookRecipe) => React.ReactNode) => () => (
 	</DemoParts>
 )
 
+const LONG =
+	"Turn the heat right down, lay the lid ajar and leave the sauce to bubble as slowly as it will go, stirring from the bottom every ten minutes and adding a splash of the pasta water whenever it looks dry, until the meat has fallen apart and the fat has gone clear at the edges."
+
+/** On step 1: the rest wait in a quieter ink. Then the awkward ones: a long step, every ingredient. */
 export const StepCards: Story = {
-	render: cooking((recipe) => (
-		<ol className="mx-auto max-w-xl">
-			{recipe.steps.map((step, index) => (
-				<StepCard
-					key={step.text}
-					step={step}
-					index={index}
-					current
-					chips={stepChips(recipe, index, "original", 1)}
-					onSelect={nothing}
-					cardRef={nothing}
-				/>
-			))}
-		</ol>
-	)),
+	render: cooking((recipe) => {
+		const all = recipe.ingredients.map((_, i) => i)
+		const steps = [
+			...recipe.steps,
+			{ ...recipe.steps[4], text: LONG, ingredientIndices: [], timers: [] },
+			{ ...recipe.steps[4], text: "Lay everything out.", ingredientIndices: all, timers: [] },
+		]
+		return (
+			<ol className="mx-auto flex max-w-xl flex-col gap-xl">
+				{steps.map((step, index) => (
+					<StepCard
+						key={step.text}
+						step={step}
+						index={index}
+						current={index === 0 || index >= recipe.steps.length}
+						chips={stepChips({ ...recipe, steps }, index, "original", 1)}
+						onSelect={nothing}
+						cardRef={nothing}
+					/>
+				))}
+			</ol>
+		)
+	}),
 }
 
 export const IngredientsList: Story = {
@@ -69,20 +82,35 @@ const running = (id: string, label: string, seconds: number, left: number): Cook
 	stepIndex: 0,
 	endsAt: Date.now() + left * 1000,
 })
+const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
+	timers: [],
+	dishKey: "dish",
+	startable: [],
+	desktop: false,
+	instant: true,
+	pulse: { ids: [], at: 0 },
+	nameOf: (timer) => timer.label,
+	onStart: nothing,
+	onAddMinute: nothing,
+	onStop: nothing,
+	onFocusLost: nothing,
+	onClear: nothing,
+	...props,
+})
 const dock = (desktop: boolean) =>
 	cooking((recipe) => {
 		const startable = recipe.steps.flatMap((step, index) => stepTimers(step, index, undefined))
 		const states: Array<[string, CookTimer[]]> = [
 			["Ready to start", []],
-			["Running", [running("a", "Simmer the dal", 1200, 754)]],
-			["Nearly there", [running("b", "Soften the onion", 480, 25)]],
-			["Done", [running("c", "Rice", 600, -4)]],
+			["Running", [running("dish/a", "Step 3", 1200, 754)]],
+			["Nearly there", [running("dish/b", "Step 1", 480, 25)]],
+			["Done", [running("dish/c", "Step 1", 600, -4)]],
 			[
-				"Three at once",
+				"Three at once, one from another dish",
 				[
-					running("d", "Simmer the dal", 1200, 754),
-					running("e", "Rice", 600, 90),
-					running("f", "Flatbreads", 120, -4),
+					running("dish/d", "Step 3", 1200, 754),
+					running("rice/e", "Simmer", 600, 90),
+					running("dish/f", "Step 1", 120, -4),
 				],
 			],
 		]
@@ -91,16 +119,11 @@ const dock = (desktop: boolean) =>
 				{states.map(([name, timers]) => (
 					<State key={name} name={name}>
 						<TimerDock
-							timers={timers}
-							dishKey=""
-							startable={timers.length > 0 ? [] : startable.slice(0, 1)}
-							desktop={desktop}
-							instant
-							pulse={{ ids: [], at: 0 }}
-							onStart={nothing}
-							onAddMinute={nothing}
-							onStop={nothing}
-							onClear={nothing}
+							{...timersOf({
+								timers,
+								desktop,
+								startable: timers.length > 0 ? [] : startable.slice(0, 1),
+							})}
 						/>
 					</State>
 				))}
@@ -113,57 +136,95 @@ export const TimersOnDesktop: Story = {
 	render: dock(true),
 }
 
-function Form(props: Partial<FeedbackFormProps>) {
-	const [sentiment, setSentiment] = useState<Sentiment | null>(props.sentiment ?? null)
-	const [note, setNote] = useState(props.note ?? "")
-	return (
-		<FeedbackForm
-			lastNote={undefined}
-			pending={false}
-			failed={false}
-			escSkips
-			onSave={nothing}
-			onSkip={nothing}
+const stack = (props: Partial<CookStackProps>) => (
+	<div className="relative h-32 rounded-card shadow-hairline">
+		<CookStack
+			stackRef={null}
+			dock={timersOf({ timers: [running("dish/a", "Step 1", 480, 372)] })}
+			last={false}
+			finishLabel="I cooked it"
+			finishing={false}
+			desktop={false}
+			instant
+			onNext={nothing}
+			onFinish={nothing}
 			{...props}
-			sentiment={sentiment}
-			onSentiment={setSentiment}
-			note={note}
-			onNote={setNote}
 		/>
-	)
-}
-export const Feedback: Story = {
-	render: () => (
+	</div>
+)
+/** The timers share Next's row while they fit. */
+export const Bottom: Story = {
+	globals: PHONE,
+	render: cooking(() => (
 		<Gallery>
-			<State name="As it opens">
-				<Form />
+			<State name="A timer and Next">{stack({})}</State>
+			<State name="Two timers">
+				{stack({
+					dock: timersOf({
+						timers: [running("dish/a", "Step 1", 480, 372), running("rice/b", "Simmer", 600, -4)],
+					}),
+				})}
 			</State>
-			<State name="With last time's note">
-				<Form sentiment="up" lastNote="A squeeze more lime next time." />
-			</State>
-			<State name="Couldn't save">
-				<Form sentiment="down" note="Too salty. Half the stock cube." failed />
-			</State>
-			<State name="Saving">
-				<Form sentiment="up" pending />
+			<State name="The last step">{stack({ last: true, dock: undefined })}</State>
+			<State name="A long dish, more to follow">
+				{stack({
+					last: true,
+					finishLabel: "Slow-cooked Sicilian aubergine and cherry tomato caponata done",
+				})}
 			</State>
 		</Gallery>
-	),
+	)),
 }
+
+const rice = { dishId: "rice", recipeId: "rice", title: "Coconut rice", cooked: true }
+const dal = { dishId: "dal", recipeId: "dal", title: "Red lentil dal", cooked: false, minutes: 40 }
+const queue = { evening: [rice, dal], current: 0, next: dal }
 
 export const NextDish: Story = {
 	globals: PHONE,
 	render: () => (
 		<Handoff
 			title="Coconut rice"
-			next="Red lentil dal"
+			next={dal}
+			queue={queue}
 			desktop={false}
 			dock={null}
+			onClose={nothing}
 			onStart={nothing}
 			onNotYet={nothing}
 		/>
 	),
 }
+
+export const Chrome: Story = {
+	globals: PHONE,
+	render: () => (
+		<Gallery>
+			<State name="One dish">
+				<Top />
+			</State>
+			<State name="The first of two">
+				<Top queue={queue} />
+			</State>
+			<State name="The last of two">
+				<Top queue={{ evening: [rice, dal], current: 1 }} />
+			</State>
+		</Gallery>
+	),
+}
+const Top = (props: { queue?: MealQueue }) => (
+	<div className="relative h-32">
+		<PhoneTop
+			title="Coconut rice"
+			step={1}
+			count={5}
+			queue={props.queue}
+			onClose={nothing}
+			onMenu={nothing}
+			chromeRef={null}
+		/>
+	</div>
+)
 
 export const Keys: Story = {
 	render: () => (

@@ -2,7 +2,7 @@
 // reads, current), through a trip to a cover and back; a screen kept for one account is never shown
 // to the next one who signs in on the same device.
 import "@/design-system/styles/app.css"
-import { type ComponentType, useState } from "react"
+import { type ComponentType, useEffect, useState } from "react"
 import { expect, test } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -22,6 +22,9 @@ import {
 } from "@/backend/fake"
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
+import { RollingCount } from "@/design-system/components/RollingCount"
+import { Button } from "@/design-system/primitives/button"
 import { KEPT_READS_HOLD_MS, KeptScreen, KeptScreens, KeptSlot } from "./kept"
 
 type Search = { room: string; sort?: string }
@@ -69,8 +72,16 @@ type Place = (Search & { room: "plan" | "library"; keep?: boolean }) | "cook" | 
  * Stands in for the router and the shell: draws one route's component at a time, as the outlet
  * would, inside a frame for the rooms and bare for Cook (a cover), as AppShell does.
  */
-function Rooms({ plan }: { plan: ComponentType<{ search: Search }> }) {
+function Rooms({
+	plan,
+	steer,
+}: {
+	plan: ComponentType<{ search: Search }>
+	/** A way to change rooms without a press (as Back does), which would close an open menu. */
+	steer?: (go: (place: Place) => void) => void
+}) {
 	const [place, setPlace] = useState<Place>({ room: "plan" })
+	useEffect(() => steer?.(setPlace), [steer])
 	const room = place !== "cook" && place
 	return (
 		<>
@@ -115,7 +126,10 @@ function Rooms({ plan }: { plan: ComponentType<{ search: Search }> }) {
 	)
 }
 
-function mount(plan: ComponentType<{ search: Search }> = Tally) {
+function mount(
+	plan: ComponentType<{ search: Search }> = Tally,
+	steer?: (go: (place: Place) => void) => void,
+) {
 	drew = []
 	const clock = createFakeClock()
 	const fake = createFakeBackend({
@@ -142,7 +156,7 @@ function mount(plan: ComponentType<{ search: Search }> = Tally) {
 	}
 	render(
 		<BackendProvider runtime={runtime}>
-			<Rooms plan={plan} />
+			<Rooms plan={plan} steer={steer} />
 		</BackendProvider>,
 	)
 	return { auth, clock, fake }
@@ -222,4 +236,39 @@ test("a room kept for one account is never shown to the next, who starts afresh"
 	await go("Go to plan")
 	await expect.element(page.getByText("plan newest: 0")).toBeVisible()
 	expect(document.body.textContent).not.toContain(": 1")
+})
+
+function Counter(_: { search: Search }) {
+	const [count, setCount] = useState(1)
+	return (
+		<section>
+			<button type="button" onClick={() => setCount((n) => n + 1)}>
+				Count up
+			</button>
+			<RollingCount value={count} />
+			<AdaptiveMenu
+				label="Room actions"
+				trigger={<Button>Room actions</Button>}
+				sections={[{ rows: [{ label: "Rename the room", onSelect: () => {} }] }]}
+			/>
+		</section>
+	)
+}
+
+test("a room comes back as it was left: no count rolls again, and a menu left open is closed", async () => {
+	let goTo: (place: Place) => void = () => {}
+	mount(Counter, (go) => {
+		goTo = go
+	})
+	await go("Count up")
+	await page.getByRole("button", { name: "Room actions" }).click()
+	await expect.element(page.getByText("Rename the room")).toBeVisible()
+	goTo({ room: "library" }) // Back, with the menu still open
+	await expect.element(page.getByText("library newest: 0")).toBeVisible()
+	goTo({ room: "plan" })
+	await expect.element(page.getByRole("button", { name: "Count up" })).toBeVisible()
+	const main = document.querySelector("main")
+	const playing = main?.getAnimations({ subtree: true }).filter((a) => a.playState === "running")
+	expect(playing).toEqual([])
+	await expect.element(page.getByText("Rename the room")).not.toBeInTheDocument()
 })

@@ -1,10 +1,27 @@
 // Settings' building blocks (native SettingsScaffold / SettingsAtoms): a labelled group of rows on
-// a card with an optional footer, the row itself, a link row that runs an action, a role pill and a
-// monogram. Loading and error states are in states.tsx, copying in copy.tsx.
-import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react"
+// a card with an optional footer, the row itself, a link row that runs an action and a role pill.
+// Loading and error states are in states.tsx, copying in copy.tsx.
+import {
+	type ComponentProps,
+	createContext,
+	type MouseEvent,
+	type ReactNode,
+	useContext,
+	useId,
+} from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+
+/** What a group's heading sits under: the page's title (2, a phone), or a section's within it (3). */
+export const GroupLevel = createContext<2 | 3>(3)
+
+/** A group's heading, or with `inside` one within a group, at the level the page asks for. */
+export function GroupHeading({ inside, ...rest }: ComponentProps<"h3"> & { inside?: boolean }) {
+	const level = useContext(GroupLevel) + (inside ? 1 : 0)
+	const Heading = `h${level}` as "h2" | "h3" | "h4"
+	return <Heading {...rest} />
+}
 
 export function Group({
 	label,
@@ -21,11 +38,11 @@ export function Group({
 	return (
 		<section aria-labelledby={label ? id : undefined} className={cn("flex flex-col", className)}>
 			{label ? (
-				<h3 id={id} className="px-lg pb-sm text-group-label text-label-secondary">
+				<GroupHeading id={id} className="px-lg pb-sm text-group-label text-label-secondary">
 					{label}
-				</h3>
+				</GroupHeading>
 			) : null}
-			<div className="overflow-hidden rounded-card bg-card shadow-[var(--shadow-hairline),var(--shadow-top-light)] [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
+			<div className="card-surface overflow-hidden [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
 				{children}
 			</div>
 			{footer ? (
@@ -35,35 +52,46 @@ export function Group({
 	)
 }
 
+/** Pulls a 44 px icon button out by its own inset, so its glyph ends where a value or › does. */
+export const TRAILING_ICON = "-mr-md"
+
 export interface RowProps {
 	title: ReactNode
 	detail?: ReactNode
 	value?: ReactNode
 	leading?: ReactNode
+	/** A value or a control. An icon button here takes TRAILING_ICON. */
 	trailing?: ReactNode
 	className?: string
+	/** Whose rows a right-click or a long press on it opens (PointerMenu around the group). */
+	menuFor?: string
 }
 
 /** One line in a group: what it is, an optional line under it, then its value or control. */
-export function Row({ title, detail, value, leading, trailing, className }: RowProps) {
+export function Row({ title, detail, value, leading, trailing, className, menuFor }: RowProps) {
 	return (
-		<div className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}>
+		<div
+			data-menu-for={menuFor}
+			className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}
+		>
 			{leading}
-			<div className="flex min-w-0 flex-1 flex-col">
+			{/* Beside a value the title keeps its words, and the value gives way. */}
+			<div className={cn("flex flex-1 flex-col", value === undefined ? "min-w-0" : "min-w-min")}>
 				<span className="text-body text-label-primary">{title}</span>
 				{detail ? (
-					<span className="text-subtitle text-label-secondary text-pretty">{detail}</span>
+					<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
 				) : null}
 			</div>
 			{value !== undefined ? (
-				<span className="tabular shrink-0 text-body text-label-secondary">{value}</span>
+				<span className="tabular truncate text-body text-label-secondary">{value}</span>
 			) : null}
 			{trailing}
 		</div>
 	)
 }
 
-/** A row whose control sits under the words on a phone and beside them on desktop. */
+/** A row whose control sits under the words on a phone, and beside them on desktop where the card has
+ *  room for both. */
 export function ControlRow({
 	title,
 	detail,
@@ -74,14 +102,16 @@ export function ControlRow({
 	control: ReactNode
 }) {
 	return (
-		<div className="flex flex-col gap-md px-lg py-md desktop:flex-row desktop:items-center">
-			<div className="flex min-w-0 flex-1 flex-col">
-				<span className="text-body text-label-primary">{title}</span>
-				{detail ? (
-					<span className="text-subtitle text-label-secondary text-pretty">{detail}</span>
-				) : null}
+		<div className="@container/row px-lg py-md">
+			<div className="flex flex-col gap-md desktop:@min-[22rem]/row:flex-row desktop:@min-[22rem]/row:items-center">
+				<div className="flex min-w-0 flex-1 flex-col">
+					<span className="text-body text-label-primary">{title}</span>
+					{detail ? (
+						<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
+					) : null}
+				</div>
+				<div className="shrink-0">{control}</div>
 			</div>
-			<div className="shrink-0">{control}</div>
 		</div>
 	)
 }
@@ -109,8 +139,7 @@ export function ActionLink({ href, action, input, ...rest }: ActionLinkProps) {
 	return <a href={href} onClick={onClick} {...rest} />
 }
 
-const ROW_PRESS =
-	"outline-offset-[-2px] transition-[background-color] duration-(--dur-hover) ease-out [@media(hover:hover)]:hover:bg-fill-hover active:bg-muted active:duration-0"
+export const ROW_CHEVRON = <Icon name="chevronRight" size="sm" className="text-placeholder" />
 
 /** A row that opens a Settings section. */
 export function SectionLinkRow({
@@ -118,24 +147,34 @@ export function SectionLinkRow({
 	title,
 	icon,
 	value,
+	destructive = false,
 }: {
 	section: string
 	title: string
 	icon?: IconName
 	value?: ReactNode
+	destructive?: boolean
 }) {
 	return (
 		<ActionLink
 			href={`/settings/${section}`}
 			action="open_settings_section"
 			input={{ section }}
-			className={cn("block", ROW_PRESS)}
+			className="press-row block outline-offset-[-2px]"
 		>
 			<Row
-				title={title}
+				title={destructive ? <span className="text-error-ink">{title}</span> : title}
 				value={value}
-				leading={icon ? <Icon name={icon} size="md" className="text-label-secondary" /> : null}
-				trailing={<Icon name="chevronRight" size="sm" className="text-placeholder" />}
+				leading={
+					icon ? (
+						<Icon
+							name={icon}
+							size="md"
+							className={destructive ? "text-error-ink" : "text-label-secondary"}
+						/>
+					) : null
+				}
+				trailing={ROW_CHEVRON}
 			/>
 		</ActionLink>
 	)
@@ -145,20 +184,6 @@ export function RolePill({ role }: { role: "owner" | "member" }) {
 	return (
 		<span className="shrink-0 rounded-capsule bg-muted px-sm py-0.5 text-caption text-label-secondary">
 			{role === "owner" ? "Owner" : "Member"}
-		</span>
-	)
-}
-
-export function Monogram({ name, className }: { name: string; className?: string }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"grid size-9 shrink-0 place-items-center rounded-full bg-monogram-wash text-subtitle-strong text-monogram-ink",
-				className,
-			)}
-		>
-			{name.trim().slice(0, 1).toUpperCase() || "?"}
 		</span>
 	)
 }

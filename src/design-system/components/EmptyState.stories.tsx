@@ -40,13 +40,13 @@ export const Screens: Story = {
 			/>
 			<EmptyState art="canisters" title="Nothing in the pantry" className="pt-xl" />
 			<EmptyState
-				art="pan"
+				art="skillet"
 				title="Nothing cooked yet"
 				message="Recipes you've made show up here."
 				className="pt-xl"
 			/>
 			<EmptyState
-				art="cookbook"
+				art="seedling"
 				large
 				title="Bring a recipe you love"
 				message="Share it to Buna from any app, paste a link, or photograph a page. Your book lives here, and the agent plans from it."

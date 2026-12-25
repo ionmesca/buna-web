@@ -22,5 +22,8 @@
   Library again ~145 ms, Back to Library ~90 to 120 ms). Plan, which draws quickly, gains little. What is
   left is the router's own work and laying the screen out again; 10x would need hidden screens that keep
   their layout and effects running, which costs every hidden screen's work all the time.
-- Consequence: switching feels different: a room comes back as it was left (its filter, its search, a
-  sheet left open), not reset. Other routes (a recipe, Cook, Settings) are drawn fresh as before.
+- Consequence: switching feels different: a room comes back as it was left (its filter, its search,
+  where it was scrolled), not reset. A menu left open closes as the room goes, and a count's roll or
+  any other finished animation does not play again on return. A Library left with a review or a sheet
+  open is not kept, so what was discarded never comes back. Other routes (a recipe, Cook, Settings) are
+  drawn fresh as before.

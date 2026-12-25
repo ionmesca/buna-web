@@ -124,7 +124,7 @@ describe.skipIf(skip !== null)("shopping and pantry writes on the local backend"
 		const staple = (await pantry()).find(named(name))
 		if (!staple) throw new Error("the staple is missing")
 		const moved = await run("pantry_out", { pantryItemId: staple._id, name })
-		expect(moved).toMatchObject({ ok: true, summary: `Moved ${name} to your list` })
+		expect(moved).toMatchObject({ ok: true, summary: `Moved ${name} to list` })
 		expect((await pantry()).some((item) => item._id === staple._id)).toBe(false)
 		expect((await list())?.items.some(named(name))).toBe(true)
 		expect(await undo(moved)).toMatchObject({ ok: true })

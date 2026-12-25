@@ -36,7 +36,7 @@ function Results({ query }: { query: string }) {
 	return (
 		<Command.List className="max-h-[min(60dvh,26rem)] overflow-y-auto overscroll-contain p-xs">
 			<Command.Empty className="px-md py-lg text-subtitle text-label-secondary">
-				Nothing matches that.
+				No matches
 			</Command.Empty>
 			{groups.map((group) => (
 				<Command.Group

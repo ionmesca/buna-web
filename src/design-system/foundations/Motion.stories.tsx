@@ -25,12 +25,6 @@ const CURVES: Track[] = [
 	{ name: "dialog", duration: "--dur-dialog", easing: "--ease-enter", note: "dialogs" },
 	{ name: "sheet", duration: "--dur-sheet", easing: "--ease-drawer", note: "sheets and drawers" },
 	{
-		name: "tally-draw",
-		duration: "--dur-tally-draw",
-		easing: "--ease-draw",
-		note: "Done tally stroke",
-	},
-	{
 		name: "highlight-fade",
 		duration: "--dur-highlight-fade",
 		easing: "--ease-out",

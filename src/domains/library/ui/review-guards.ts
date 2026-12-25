@@ -1,7 +1,8 @@
-// Edits never vanish without the person saying so. Close, Escape and an outside click ask through
+// What a person typed never vanishes without the person saying so. Close, Escape and an outside click ask through
 // the CloseGuard the sheet around the editor holds; Back, Forward and any link that leaves the
-// review ask through the LeaveGuard the route's blocker holds. Both ask the same "Discard your
-// edits?"; Discard then closes, or makes the move the person asked for. Untouched, nothing asks.
+// review ask through the LeaveGuard the route's blocker holds. Both ask the same "Discard
+// changes?"; Discard then closes, or makes the move the person asked for. Untouched, nothing asks.
+// The import review and a recipe told as text (ImportSheet) use it.
 import { type RefObject, useEffect, useRef, useState } from "react"
 
 /** Asked before the sheet around the editor closes: false while the discard question is up. */
@@ -16,12 +17,15 @@ export type LeaveGuard = RefObject<{ dirty(): boolean; ask(leave: () => void): v
 
 export interface DiscardGuardOptions {
 	edited: boolean
+	/** It is being saved and can't be taken back: nothing to ask, and nowhere to go until it answers. */
+	busy?: boolean
 	onClose(): void
 	closeGuard?: CloseGuard
 	leaveGuard?: LeaveGuard
 }
 
-export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: DiscardGuardOptions) {
+export function useDiscardGuards(options: DiscardGuardOptions) {
+	const { edited, busy = false, onClose, closeGuard, leaveGuard } = options
 	const [asking, setAsking] = useState(false)
 	// The move a blocked Back or link asked for; the latest one wins. Discard makes it.
 	const leave = useRef<(() => void) | null>(null)
@@ -29,19 +33,20 @@ export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: Di
 	useEffect(() => {
 		if (!closeGuard) return
 		closeGuard.current = () => {
-			if (edited) setAsking(true)
-			return !edited
+			if (edited && !busy) setAsking(true)
+			return !edited && !busy
 		}
 		return () => {
 			closeGuard.current = null
 		}
-	}, [closeGuard, edited])
+	}, [closeGuard, edited, busy])
 
 	useEffect(() => {
 		if (!leaveGuard) return
 		leaveGuard.current = {
-			dirty: () => edited,
+			dirty: () => edited || busy,
 			ask(move) {
+				if (busy) return
 				leave.current = move
 				setAsking(true)
 			},
@@ -49,12 +54,16 @@ export function useDiscardGuards({ edited, onClose, closeGuard, leaveGuard }: Di
 		return () => {
 			leaveGuard.current = null
 		}
-	}, [leaveGuard, edited])
+	}, [leaveGuard, edited, busy])
 
 	return {
-		requestClose: () => (edited ? setAsking(true) : onClose()),
+		requestClose() {
+			if (busy) return
+			if (edited) setAsking(true)
+			else onClose()
+		},
 		question: {
-			open: asking,
+			open: asking && !busy,
 			onOpenChange(open: boolean) {
 				setAsking(open)
 				if (!open) leave.current = null

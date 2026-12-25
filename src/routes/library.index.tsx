@@ -28,18 +28,19 @@ export const Route = createFileRoute("/library/")({
 	component: LibraryRoute,
 })
 
-// A Library left with a review open is not kept: its edits were discarded or saved, so a return to
-// the review draws it fresh, as before.
 function LibraryRoute() {
 	const current = Route.useSearch()
-	return <KeptScreen id="library" Screen={Library} search={current} keep={!current.review} />
+	const keep = !current.review && !current.sheet // Left mid-form: what was discarded stays gone.
+	return <KeptScreen id="library" Screen={Library} search={current} keep={keep} />
 }
 
 function Library({ search: current }: { search: ReturnType<typeof Route.useSearch> }) {
 	const navigate = Route.useNavigate()
-	// Back, Forward or a link that leaves an edited review asks first, in the editor's own words.
+	// Back, Forward or a link that leaves an edited review or a recipe half told asks first.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.
-	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(current.review))
+	const leaveGuard = libraryScreens.useReviewLeaveGuard(
+		Boolean(current.review) || current.sheet === "import",
+	)
 	return (
 		<libraryScreens.Library
 			Frame={ScreenFrame}

@@ -39,7 +39,7 @@ export const States: Story = {
 				onDismiss={noop}
 			/>
 			<ReceiptStrip summary="Added basil · Shopping" onUndo={noop} undoing onDismiss={noop} />
-			<ReceiptStrip summary="Cleared your list" onDismiss={noop} />
+			<ReceiptStrip summary="Cleared list" onDismiss={noop} />
 		</div>
 	),
 }

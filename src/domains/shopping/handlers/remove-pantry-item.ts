@@ -24,10 +24,7 @@ const handler: ActionHandler<Input> = {
 					editPantryItems(store, (item) => (item._id === args.itemId ? null : item)),
 			},
 		)
-		return fromWrite(
-			raw,
-			row ? `Removed ${displayName(row)} from your pantry` : "Removed from your pantry",
-		)
+		return fromWrite(raw, row ? `Removed ${displayName(row)} from pantry` : "Removed from pantry")
 	},
 }
 

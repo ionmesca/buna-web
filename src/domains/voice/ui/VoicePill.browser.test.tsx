@@ -101,7 +101,7 @@ describe("the voice pill", () => {
 	test("a lost line retries; mute goes away", async () => {
 		const h = handlers()
 		const lost = await render(<Pill reading={find("lost")} handlers={h} />)
-		await lost.getByRole("button", { name: "Lost connection. Tap to retry." }).click()
+		await lost.getByRole("button", { name: "Lost connection. Retry" }).click()
 		expect(h.onRetry).toHaveBeenCalledOnce()
 		await expect
 			.element(lost.getByRole("button", { name: "Mute microphone" }))

@@ -1,6 +1,8 @@
 # The phone's compact header wears the page's cream, not the card-white chrome
 
 - Date: 2026-10-04 (INT wiring)
+- Replaced on 2026-12-24 by `2026-12-24-phone-frame-as-on-iphone.md`: the title stays pinned at full size,
+  so there is no compact header.
 - Context: Once the large title scrolls away, the phone frame's top bar (ScreenFrame) took
   `material-chrome`: card white at 78% over a blur. Rows scrolled under it showed through behind
   the small title (S8's report). Native's list header is a cream veil that holds near-opaque, so

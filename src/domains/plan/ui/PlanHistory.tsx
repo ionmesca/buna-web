@@ -1,8 +1,9 @@
 // History (native ThisWeekView › History): past days newest first, an ordinary downward scroll;
 // a wide window lists them under day bands (DayBands). Cooked, skipped and unmarked meals recede
 // alike; nothing here asks to be closed.
+import { ListMotion } from "@/design-system/components/ListMotion"
 import { usePlanHistory } from "../data"
-import { markDishGroups } from "../rows"
+import { markDishGroups, movingKey } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { HistoryBands } from "./DayBands"
 import { Divider, GroupHeader, RowList } from "./PlanList"
@@ -22,17 +23,22 @@ export function PlanHistory({ bands = false }: { bands?: boolean }) {
 				days={history.data.map((day) => ({ ...day, meals: markDishGroups(day.meals) }))}
 			/>
 		)
+	const order = history.data.flatMap((day, index) => [
+		...(index > 0 ? [`#over plan-day-${day.date}`] : []),
+		`#plan-day-${day.date}`,
+		...day.meals.map(movingKey),
+	])
 	return (
-		<div className="flex flex-col pb-xxl">
+		<ListMotion order={order} className="flex flex-col pb-xxl">
 			{history.data.map((day, index) => (
 				<section key={day.date} aria-labelledby={`plan-day-${day.date}`}>
-					{index > 0 ? <Divider /> : null}
+					{index > 0 ? <Divider over={`plan-day-${day.date}`} /> : null}
 					<div className={index > 0 ? "pt-1.5" : undefined}>
 						<GroupHeader id={`plan-day-${day.date}`} title={day.title} sub={day.subtitle} />
 					</div>
 					<RowList rows={markDishGroups(day.meals)} label={day.title} />
 				</section>
 			))}
-		</div>
+		</ListMotion>
 	)
 }

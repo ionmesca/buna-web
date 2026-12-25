@@ -1,8 +1,8 @@
 // One run's receipts with its one Undo (native AgentResultCard + AgentChangeGroup; contract
 // agent-result-card.md). Primary changes are cards with a leading tile; list syncs and pantry skips
-// are quieter detail rows; memory is a plain row. A receipt opens its place only when tapped.
-// Undo becomes "Undoing" then "Undone" in place (a 200 ms crossfade).
-import type { ReactNode } from "react"
+// share one quiet block, a line between them; memory is a plain row. A receipt opens its place only
+// when tapped. Undo becomes "Undoing" then "Undone" in place, and its cards change with it.
+import { Fragment, type ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
@@ -10,7 +10,8 @@ import { type OpenedReceipt, openReceipt, type ReceiptRoom } from "../receipt-st
 import { chipSummary, type Receipt, receiptOf } from "../receipts"
 import type { ChangeGroup, ChatChange } from "../rules"
 import { useOpenInApp } from "./ChatLink"
-import { ENTER } from "./motion"
+import { Swap, useEntrance } from "./motion"
+import { StatusMark, Words } from "./ReceiptWords"
 
 /** Where a receipt opens (backend/links.ts paths), or nothing for memory and undo receipts. */
 export function placeOf(change: ChatChange, receipt: Receipt): string | undefined {
@@ -22,43 +23,6 @@ export function placeOf(change: ChatChange, receipt: Receipt): string | undefine
 	if (receipt.family === "shopping" || receipt.family === "pantry") return "/shopping"
 	if (receipt.family === "slot") return "/plan"
 	return undefined
-}
-
-export function StatusMark({ receipt }: { receipt: Receipt }) {
-	if (receipt.status === "applied")
-		return (
-			<span className="grid size-6 shrink-0 place-items-center rounded-full bg-status-success text-ink-on-solid">
-				<Icon name="check" size="xs" label={receipt.statusLabel} />
-			</span>
-		)
-	if (receipt.status === "attention")
-		return (
-			<Icon
-				name="warning"
-				size="md"
-				label={receipt.statusLabel}
-				className="shrink-0 text-warning-ink"
-			/>
-		)
-	return (
-		<Icon
-			name="undo"
-			size="md"
-			label={receipt.statusLabel}
-			className="shrink-0 text-label-secondary"
-		/>
-	)
-}
-
-function Words({ receipt }: { receipt: Receipt }) {
-	return (
-		<span className="flex min-w-0 flex-1 flex-col text-left">
-			<span className="truncate text-row-title text-label-primary">{receipt.title}</span>
-			{receipt.subtitle ? (
-				<span className="truncate text-subtitle text-label-secondary">{receipt.subtitle}</span>
-			) : null}
-		</span>
-	)
 }
 
 const roomOf = (to: string): ReceiptRoom | undefined =>
@@ -83,12 +47,15 @@ function Tappable({
 	to,
 	strip,
 	className,
+	press,
 	children,
 }: {
 	to: string | undefined
 	/** Handed to the room it opens, which shows it as its ReceiptStrip. */
 	strip?: OpenedReceipt
 	className: string
+	/** How it answers a finger when it opens something: a card scales, a row dims. */
+	press: string
 	children: ReactNode
 }) {
 	const open = useOpenInApp()
@@ -100,10 +67,7 @@ function Tappable({
 				if (strip) openReceipt(strip)
 				open(to)
 			}}
-			className={cn(
-				className,
-				"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale)",
-			)}
+			className={cn(className, press)}
 		>
 			{children}
 		</button>
@@ -126,7 +90,11 @@ function PrimaryCard({
 		<Tappable
 			to={to}
 			strip={to ? stripFor(change, runId, gone, to) : undefined}
-			className="flex w-full items-center gap-md rounded-card bg-card p-sm pe-md shadow-hairline"
+			press="press-scale hover-wash"
+			className={cn(
+				"card-surface flex w-full items-center gap-row-gap rounded-row p-1.5 pe-2.5",
+				useEntrance(),
+			)}
 		>
 			{receipt.imageUrl ? (
 				<Thumb src={receipt.imageUrl} alt="" size={44} radius="chip" dish={receipt.title} />
@@ -141,16 +109,17 @@ function PrimaryCard({
 	)
 }
 
+/** A list sync, a pantry skip, something remembered: what followed, said quietly. */
 function QuietRow({
 	change,
 	runId,
 	undone,
-	tinted,
+	className,
 }: {
 	change: ChatChange
 	runId: string
 	undone: boolean
-	tinted: boolean
+	className: string
 }) {
 	const gone = undone || change.undone
 	const receipt = receiptOf(change, gone)
@@ -159,14 +128,14 @@ function QuietRow({
 		<Tappable
 			to={to}
 			strip={to ? stripFor(change, runId, gone, to) : undefined}
-			className={cn(
-				"flex w-full items-start gap-sm py-sm",
-				tinted ? "rounded-card bg-muted px-md" : "px-xs",
-			)}
+			press="press-row"
+			className={cn("flex w-full items-start gap-sm py-sm text-subtitle", className)}
 		>
-			<Icon name={receipt.glyph} size="md" className="mt-0.5 shrink-0 text-label-secondary" />
-			<Words receipt={receipt} />
-			<StatusMark receipt={receipt} />
+			<span className="flex h-[1lh] shrink-0 items-center text-label-secondary">
+				<Icon name={receipt.glyph} />
+			</span>
+			<Words receipt={receipt} quiet />
+			<StatusMark receipt={receipt} quiet />
 		</Tappable>
 	)
 }
@@ -180,21 +149,35 @@ export interface ReceiptGroupProps {
 }
 
 export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupProps) {
+	const enter = useEntrance()
 	const label = undone ? "Undone" : undoing ? "Undoing" : group.undoLabel
 	// The run the strip may undo: none for an undo receipt, or a past sitting's read-only card.
 	const runId = group.showsUndo && onUndo ? group.runId : ""
 	return (
 		// At most the Ask panel's width (the prototype): in the wide desktop room a card stretched to
 		// the column puts its mark and its undo far from its title. Narrower frames never reach it.
-		<div className={cn("flex max-w-(--ask-panel-width) flex-col gap-sm", ENTER)}>
+		<div className="flex max-w-(--ask-panel-width) flex-col gap-sm">
 			{group.primary.map((change) => (
 				<PrimaryCard key={change.id} change={change} runId={runId} undone={undone} />
 			))}
-			{group.detail.map((change) => (
-				<QuietRow key={change.id} change={change} runId={runId} undone={undone} tinted />
-			))}
+			{group.detail.length > 0 ? (
+				<div className={cn("overflow-hidden rounded-row bg-surface", enter)}>
+					{group.detail.map((change, index) => (
+						<Fragment key={change.id}>
+							{index > 0 ? <div aria-hidden className="mx-md h-(--hairline) bg-divider" /> : null}
+							<QuietRow change={change} runId={runId} undone={undone} className="px-md" />
+						</Fragment>
+					))}
+				</div>
+			) : null}
 			{group.background.map((change) => (
-				<QuietRow key={change.id} change={change} runId={runId} undone={undone} tinted={false} />
+				<QuietRow
+					key={change.id}
+					change={change}
+					runId={runId}
+					undone={undone}
+					className={cn("px-xs", enter)}
+				/>
 			))}
 			{group.showsUndo && onUndo ? (
 				<button
@@ -202,17 +185,18 @@ export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupPro
 					disabled={undone || undoing}
 					aria-live="polite"
 					onClick={() => onUndo(group.runId)}
+					// As low as its words, so it stays with its cards; the target is a finger's.
 					className={cn(
-						"flex min-h-(--touch-target) items-center gap-sm self-start rounded-capsule px-xs",
-						"text-subtitle-strong transition-[color,opacity] duration-(--dur-color) ease-out",
-						"enabled:cursor-pointer enabled:hover:bg-fill-hover enabled:active:opacity-(--press-opacity)",
+						"press-row relative flex items-center gap-sm self-start rounded-chip px-xs py-xs text-subtitle-strong transition-[opacity,color]",
+						"after:absolute after:-inset-x-sm after:-top-sm after:-bottom-md hover:bg-none",
 						undone || undoing ? "text-label-secondary" : "text-label-primary",
+						enter,
 					)}
 				>
-					<Icon name="undo" size="md" />
-					<span key={label} className="animate-[chat-fade_var(--dur-color)_ease-out]">
+					<Icon name="undo" />
+					<Swap state={label} className={cn((undone || undoing) && "font-normal")}>
 						{label}
-					</span>
+					</Swap>
 				</button>
 			) : null}
 		</div>

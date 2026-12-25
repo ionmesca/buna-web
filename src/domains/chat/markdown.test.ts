@@ -37,6 +37,24 @@ describe("the reply's Markdown", () => {
 		expect(blocks[2]).toMatchObject({ ordered: true })
 	})
 
+	test("a long answer keeps its headings, its count and its nested points", () => {
+		const blocks = parseMarkdown(
+			"## Friday\n1. Rub the lamb\n\n2. Rest it\n   - an hour\n   - or overnight\n3. Roast",
+		)
+		expect(blocks).toMatchObject([
+			{ kind: "heading", level: 2, children: [{ text: "Friday" }] },
+			{ kind: "list", ordered: true, items: [[{ text: "Rub the lamb" }], [{ text: "Rest it" }]] },
+			{ kind: "list", ordered: false, nested: true, items: [[{ text: "an hour" }], [{}]] },
+			{ kind: "list", ordered: true, start: 3, items: [[{ text: "Roast" }]] },
+		])
+	})
+
+	test("a heading waits for its words", () => {
+		for (const soFar of ["# ", "## ", "Tonight:\n\n##  "])
+			expect(parseMarkdown(soFar).filter((block) => block.kind === "heading")).toEqual([])
+		expect(parseMarkdown("## F")).toMatchObject([{ kind: "heading", level: 2 }])
+	})
+
 	test("links keep their text and target; bare https links are links; trailing punctuation is not", () => {
 		expect(parseInline("See [the recipe](https://heybuna.com/recipes/lentil-curry).")).toEqual([
 			{ kind: "text", text: "See " },

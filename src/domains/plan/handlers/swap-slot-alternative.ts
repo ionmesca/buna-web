@@ -29,7 +29,7 @@ const handler: ActionHandler<Input> = {
 				},
 			),
 		)
-		return fromWrite(raw, "Shopping list updated")
+		return fromWrite(raw, "Updated shopping list")
 	},
 }
 

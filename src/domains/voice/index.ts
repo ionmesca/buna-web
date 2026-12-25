@@ -14,9 +14,7 @@ import type { VoiceHostProps } from "./ui/VoiceHost"
 
 export {
 	useVoiceStatus,
-	useVoiceSurface,
 	type VoiceStatus,
-	type VoiceSurface,
 } from "./actions/status"
 export { voiceEnabled } from "./actions/switch"
 
@@ -47,5 +45,12 @@ export const VoiceFace = deferred<{ size: number }>(
 /** For Chat (S8): the voice pill, or nothing when no call is up. */
 export const VoicePill = deferred<{ className?: string }>(
 	() => import("./ui/VoicePill").then((m) => m.VoicePill),
+	() => null,
+)
+
+/** For Cook (S7), whose cover hides the app's own chrome: the call's face with Mute and End behind it,
+ *  or nothing when no call is up. */
+export const VoiceDock = deferred<object>(
+	() => import("./ui/VoiceDock").then((m) => m.VoiceDock),
 	() => null,
 )
