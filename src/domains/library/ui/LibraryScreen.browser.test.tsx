@@ -6,11 +6,13 @@ import { useState } from "react"
 import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api, type Id } from "@/backend"
+import { type AuthPort, api, type Id } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
+import { presumeFirst } from "@/backend/fake/fakeAuth"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
+	type LibraryApp,
 	type LibraryAppOptions,
 } from "../../../../fixtures/household/library-app"
 import { ImportSheet } from "./ImportSheet"
@@ -60,6 +62,30 @@ async function pagePhoto(name: string) {
 const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" })
 
 describe("Library", () => {
+	test("drawn before the session answers, it writes nothing until the person is signed in", async () => {
+		const unanswered = (signedIn: boolean) => {
+			let answer = () => {}
+			const session = (auth: AuthPort) => {
+				if (!signedIn) void auth.signOut()
+				const first = presumeFirst(auth, "users_1")
+				answer = first.answer
+				return first.port
+			}
+			return { session, answer: () => answer() }
+		}
+		const trials = (app: LibraryApp) => app.fake.db.all("recipeCollections").length
+		const ended = unanswered(false)
+		const { app, screen } = await open({ seed: false, session: ended.session })
+		ended.answer()
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(trials(app)).toBe(0)
+		await screen.unmount()
+		const back = unanswered(true)
+		const again = await open({ seed: false, session: back.session })
+		back.answer()
+		await expect.poll(() => trials(again.app)).toBe(1)
+	})
+
 	test("shelves, then Everything newest first with imports at its head", async () => {
 		const { screen } = await open()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()

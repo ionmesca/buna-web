@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import {
+	heldConnection,
 	observeConnection,
 	type PageVisibility,
 	RECONNECT_GRACE_MS,
@@ -89,5 +90,46 @@ describe("connection after the page comes back", () => {
 		fake.setConnection("disconnected")
 		clock.advance(RECONNECT_GRACE_MS)
 		expect(connection.get()).toBe("reconnecting")
+	})
+})
+
+describe("a presumed open whose session can't be reached", () => {
+	/** Whether Convex is still holding every request for a presumed session's first token. */
+	function holding(initial: boolean) {
+		let value = initial
+		const listeners = new Set<() => void>()
+		return {
+			get: () => value,
+			subscribe(listener: () => void) {
+				listeners.add(listener)
+				return () => listeners.delete(listener)
+			},
+			set(next: boolean) {
+				value = next
+				for (const listener of [...listeners]) listener()
+			},
+		}
+	}
+
+	test("says reconnecting once the hold outlasts the return grace, and stops when it ends", async () => {
+		const { clock, connection } = await setup()
+		const held = holding(true)
+		const shown = heldConnection(connection, held, clock)
+		clock.advance(RETURN_GRACE_MS - 1)
+		expect(shown.get()).toBe("connected")
+		clock.advance(1)
+		expect(shown.get()).toBe("reconnecting")
+		held.set(false)
+		expect(shown.get()).toBe("connected")
+	})
+
+	test("a session that answers within the grace never shows it", async () => {
+		const { clock, connection } = await setup()
+		const held = holding(true)
+		const shown = heldConnection(connection, held, clock)
+		held.set(false)
+		clock.advance(RETURN_GRACE_MS)
+		expect(shown.get()).toBe("connected")
+		expect(heldConnection(connection, holding(false), clock).get()).toBe("connected")
 	})
 })

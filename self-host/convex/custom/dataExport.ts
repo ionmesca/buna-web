@@ -20,11 +20,12 @@ export const exportHouseholdData = action({
 	},
 })
 
-/** Rows about the install, not the household: sign-in secrets, the claim, switches. */
+/** Rows about the install, not the household: sign-in secrets, the claim, invite links, switches. */
 const INSTANCE_ONLY = new Set([
 	"fakeSession",
 	"authAccounts",
 	"instanceClaim",
+	"householdInvites",
 	"instance",
 	"instanceEnv",
 	"signInOptions",
@@ -33,7 +34,7 @@ const INSTANCE_ONLY = new Set([
 export const allRows = internalQuery({
 	args: {},
 	handler: async (ctx) => {
-		const world = await worldFor(ctx, "dataExport:exportHouseholdData")
+		const world = await worldFor(ctx, "dataExport:exportHouseholdData", undefined, { all: true })
 		const me = String(world.db.get("fakeSession_virtual")?.userId)
 		const keep = (table: string, doc: Record<string, unknown>) =>
 			!INSTANCE_ONLY.has(table) &&
@@ -44,7 +45,8 @@ export const allRows = internalQuery({
 		for (const [table, rows] of world.tables) {
 			const kept = [...rows.entries()]
 				.filter(([key, doc]) => !key.endsWith("_virtual") && keep(table, doc))
-				.map(([, doc]) => doc)
+				// A shared list's link opens for anyone who has it.
+				.map(([, { shareToken: _token, ...doc }]) => doc)
 			if (kept.length > 0) out[table] = kept
 		}
 		return out

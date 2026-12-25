@@ -5,12 +5,14 @@
 import { ConvexReactClient } from "convex/react"
 import { api } from "./api.gen"
 import { createBetterAuth } from "./auth"
+import type { AuthPort } from "./auth-port"
+import type { Session } from "./auth-session"
 import type { ChatPhotos } from "./chat-photos"
 import type { ChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
-import { documentVisibility } from "./connection"
+import { documentVisibility, heldConnection } from "./connection"
 import type { ImportFiles } from "./import-files"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
@@ -92,14 +94,43 @@ function lazyChat(make: () => Promise<ChatTransport>): Pick<ChatTransport, "send
 	}
 }
 
+const isPresumed = (session: Session) =>
+	session.status === "loading" && session.presumed !== undefined
+
+/**
+ * A presumed session (auth-session.ts) draws remembered screens before it answers. Their live reads
+ * must not go out without a token, where an empty answer would replace what is drawn, so Convex holds
+ * every request until the first token (`expectAuth`). A session that turns out to have ended never
+ * sets one: the hold is then let go with no token, for the pages anyone may open.
+ */
+function releaseWhenSignedOut(auth: AuthPort, convex: ConvexReactClient): void {
+	let stop: (() => void) | undefined
+	let settled = false
+	const read = () => {
+		const session = auth.getSnapshot()
+		if (settled || session.status === "loading") return
+		settled = true
+		stop?.()
+		if (session.status === "signedOut") convex.setAuth(async () => null)
+	}
+	stop = auth.subscribe(read)
+	if (settled) stop()
+	else read()
+}
+
 export async function createBackendRuntime(config: RunnableConfig): Promise<BackendRuntime> {
 	if (import.meta.env.VITE_FAKE_BACKEND === "1" && config.status === "fake") {
 		const { createDemoRuntime } = await import("./fake/demo")
 		return createDemoRuntime()
 	}
 	if (config.status !== "ready") throw new Error("This build has no fake backend.")
-	const convex = new ConvexReactClient(config.convexUrl, { initialAuthTokenReuse: true })
 	const { port: auth, authClient } = createBetterAuth(config.convexSiteUrl, config.auth)
+	const presumed = isPresumed(auth.getSnapshot())
+	const convex = new ConvexReactClient(config.convexUrl, {
+		initialAuthTokenReuse: true,
+		expectAuth: presumed,
+	})
+	if (presumed) releaseWhenSignedOut(auth, convex)
 	const client: BackendClient = convex
 	const site = { siteUrl: config.convexSiteUrl, getToken: auth.getToken }
 	const reserve = async (name?: string) =>
@@ -136,7 +167,11 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 			}),
 		),
 		clock: realClock,
-		connection: observeConnection(client, { clock: realClock, page: documentVisibility() }),
+		connection: heldConnection(
+			observeConnection(client, { clock: realClock, page: documentVisibility() }),
+			{ get: () => isPresumed(auth.getSnapshot()), subscribe: auth.subscribe },
+			realClock,
+		),
 		appOrigins: config.appOrigins,
 		live: { convex, authClient },
 	}

@@ -256,7 +256,8 @@ _Avoid_: page state, store
 
 **Remembered screen**:
 A room drawn on a cold open from the last live answers this account saw on this device, until the
-live ones arrive. Paint-only: a change asked for meanwhile waits for live data. Wiped on sign-out.
+live ones arrive, drawn before the session answers (a presumed session). Paint-only: a change asked
+for meanwhile waits for live data. Wiped on sign-out.
 _Avoid_: cache, offline mode, snapshot (native's word for the same thing)
 
 **Acknowledgement**:

@@ -4,6 +4,8 @@
 // (view, query, filters, sheet, review) and passes it in; only the picker stays local.
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
+import { useSession } from "@/backend"
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
@@ -68,12 +70,14 @@ function HeaderActions({ view, onView }: { view: LibraryView; onView(view: Libra
 	)
 }
 
-/** Want to Try always exists once the Library opens (native ensures it on appear). */
+/** Want to Try always exists once the Library opens (native ensures it on appear). A Library drawn
+ *  before the session answers waits for it: a session that had ended has nothing to write to. */
 function useEnsureTrial() {
 	const { run } = useRunAction("ensure_trial_collection")
+	const signedIn = useSession().status === "signedIn"
 	useEffect(() => {
-		void run({})
-	}, [run])
+		if (signedIn) void run({})
+	}, [run, signedIn])
 }
 
 export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
@@ -150,6 +154,18 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 /** Nothing searched or filtered: the rail is there, over all of the Library. */
 const browsing = (search: LibrarySearch) => !search.q?.trim() && filterCount(filterOf(search)) === 0
 
+/** Imports answer after the recipes, and go above them. A Library come back to already stands where
+ *  it was left, so the browser must not push it down by their height as they arrive. */
+function useStandStill(arriving: boolean) {
+	const [still, setStill] = useState(arriving)
+	useEffect(() => {
+		if (arriving) return
+		const frame = requestAnimationFrame(() => setStill(false))
+		return () => cancelAnimationFrame(frame)
+	}, [arriving])
+	return still
+}
+
 interface LibraryBodyProps {
 	library: LibraryPages
 	search: LibrarySearch
@@ -162,6 +178,7 @@ interface LibraryBodyProps {
 function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: LibraryBodyProps) {
 	const collections = useCollections()
 	const imports = useImports()
+	const still = useStandStill(imports.status === "loading")
 	if (library.status !== "ready") return null
 	const now = Date.now()
 	const jobs = imports.status === "ready" ? imports.data : []
@@ -174,7 +191,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 	if (nothing && all) return <EmptyLibrary onImport={onImport} />
 	const visible = visibleRecipes(library.items, query, filter)
 	return (
-		<div className="flex flex-col gap-xl">
+		<div className={cn("flex flex-col gap-xl", still && "[overflow-anchor:none]")}>
 			{/* The rail waits for its shelves, so a late Imports card never shifts a snapped rail. */}
 			{!all ? null : collections.status === "loading" || imports.status === "loading" ? (
 				<ShelvesSkeleton />
