@@ -7,7 +7,7 @@ import { flushSync } from "react-dom"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { ListMotion, listItem } from "./ListMotion"
+import { ListMotion, listCard, listItem } from "./ListMotion"
 
 let change: (next: { rows?: string[]; scope?: string }) => void
 
@@ -165,6 +165,73 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 	change({ rows: ROWS })
 	expect(row("b")).not.toBeNull()
 	expect(moving().map((a) => (a.effect as KeyframeEffect).target)).toEqual([row("b")])
+})
+
+describe("a list in a card, inside another list", () => {
+	let set: (next: { rows: string[]; chips: string[] }) => void
+
+	function CardUnderRows({ rows, chips }: { rows: string[]; chips: string[] }) {
+		const [state, setState] = useState({ rows, chips })
+		set = (next) => flushSync(() => setState(next))
+		return (
+			<div data-testid="page" style={{ height: 300, overflowY: "auto" }}>
+				<ListMotion order={[...state.rows, "#card"]}>
+					{state.rows.map((key) => (
+						<div key={key} {...listItem(key)} style={{ height: 40 }} />
+					))}
+					<div {...listItem("#card")}>
+						<section {...listCard} data-testid="card">
+							<ListMotion order={state.chips}>
+								{state.chips.map((key) => (
+									<div key={key} {...listItem(key)} style={{ height: 40 }} />
+								))}
+							</ListMotion>
+						</section>
+					</div>
+				</ListMotion>
+			</div>
+		)
+	}
+	const box = (id: string) => page.getByTestId(id).element() as HTMLElement
+	const fromTop = (key: string) => top(key) - box("card").getBoundingClientRect().top
+
+	test("the card's edge goes with its rows", async () => {
+		await render(<CardUnderRows rows={["a"]} chips={["x", "y", "z"]} />)
+		set({ rows: ["a"], chips: ["y", "z"] })
+		expect(box("card").offsetHeight).toBe(120)
+		holdAll()
+		// The last row's end and the card's stay together all the way.
+		expect(box("card").offsetHeight).toBeLessThan(120)
+		expect(Math.abs(fromTop("z") + 40 - box("card").offsetHeight)).toBeLessThan(1)
+		for (const animation of moving()) animation.play()
+		await settled()
+		expect(box("card").offsetHeight).toBe(80)
+	})
+
+	test("its rows play only what moved in the card, wherever the card itself goes", async () => {
+		await render(<CardUnderRows rows={["a"]} chips={["x", "y"]} />)
+		set({ rows: ["a", "b", "c"], chips: ["y"] })
+		// The card has two rows' way to go; in it, the chip starts from the one place it stood.
+		expect(Math.abs(fromTop("y") - 40)).toBeLessThan(1)
+		await settled()
+		expect(fromTop("y")).toBe(0)
+	})
+
+	test("at the end of the page a shorter card does not pull the page along at once", async () => {
+		const rows = ["a", "b", "c", "d", "e", "f", "g", "h"]
+		await render(<CardUnderRows rows={rows} chips={["x", "y"]} />)
+		box("page").scrollTop = 1000
+		const before = box("page").scrollTop
+		expect(before).toBe(100)
+		const stood = top("x")
+		set({ rows, chips: ["y"] })
+		expect(box("page").scrollTop).toBe(before)
+		// The row on its way out starts from where it stood, not from where the page would have gone.
+		const ghost = box("card").querySelector("[data-list-leaving]")?.firstElementChild
+		expect(Math.abs((ghost?.getBoundingClientRect().top ?? 0) - stood)).toBeLessThan(1)
+		await settled()
+		expect(box("page").scrollTop).toBe(before - 40)
+	})
 })
 
 describe("focus", () => {

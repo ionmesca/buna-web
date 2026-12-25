@@ -12,6 +12,7 @@ import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import {
 	everythingCount,
 	filterCount,
@@ -85,6 +86,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 	const library = useLibrary()
 	const [importMode, setImportMode] = useState<ImportMode>("link")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
+	useClosedWhenHidden(setPicking, null)
 	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
 	const filter = filterOf(search)
 	const setFilter = (next: LibraryFilter) => set(filterSearch(next))

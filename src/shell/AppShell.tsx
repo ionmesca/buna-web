@@ -15,6 +15,7 @@ import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-p
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
+import { KeptScreens, KeptSlot } from "./kept"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
 import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
@@ -122,6 +123,7 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 				className={cn("@container/main flex flex-col", desktop && "min-w-0 flex-1 overflow-y-auto")}
 			>
 				{children}
+				<KeptSlot />
 			</main>
 			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
 			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
@@ -214,10 +216,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 	useEffect(() => shellUi.closeAll(), [pathname])
 	if (place.layer === "bare") return children
 	// One gate for covers and framed pages, so what sits beside the page (the overlays, Voice's
-	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
+	// host and its call) stays mounted when Cook opens from a Read page and when it closes. The kept
+	// screens (kept.tsx) live above the frame too, so a trip through Cook or a new frame keeps them.
 	return (
 		<SessionGate>
-			{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
+			<KeptScreens>
+				{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
+			</KeptScreens>
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

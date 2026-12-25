@@ -6,10 +6,23 @@ import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ScrollBar } from "./ScrollBar"
 
-function Page({ rows = 40, inner = false }: { rows?: number; inner?: boolean }) {
+function Page({
+	rows = 40,
+	inner = false,
+	away = false,
+}: {
+	rows?: number
+	inner?: boolean
+	away?: boolean
+}) {
 	return (
 		<div style={{ display: "flex", width: 300, height: 400 }}>
 			<div id="page" style={{ flex: 1, overflowY: "auto" }}>
+				{away ? (
+					<div inert style={{ display: "none" }}>
+						<div data-slot="detail">a page left for another, its pane still open</div>
+					</div>
+				) : null}
 				{inner ? (
 					<div data-slot="detail" style={{ position: "sticky", top: 0, marginLeft: 150 }}>
 						<div id="inner" style={{ height: 400, overflowY: "auto" }}>
@@ -141,5 +154,13 @@ describe("ScrollBar", () => {
 		await expect.poll(() => shown("page")).toBe(true)
 		const pane = el("inner").getBoundingClientRect()
 		expect(thumb("page").getBoundingClientRect().right).toBeLessThanOrEqual(pane.left)
+	})
+
+	test("a pane in a page put away doesn't move the bar off its edge", async () => {
+		await render(<Page away />)
+		el("page").scrollTop = 40
+		await expect.poll(() => shown("page")).toBe(true)
+		const edge = el("page").getBoundingClientRect().right
+		expect(thumb("page").getBoundingClientRect().right).toBeGreaterThan(edge - 4)
 	})
 })
