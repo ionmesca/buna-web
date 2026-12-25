@@ -83,7 +83,8 @@ for (const size of [PHONE, DESKTOP])
 		await expect.poll(top).toBeGreaterThan(400)
 	})
 
-const RECIPE = '#main a[href*="/recipes/"]'
+/** A recipe on the page being looked at: a kept page that was left is still there, hidden. */
+const RECIPE = '#main a[href*="/recipes/"]:not([inert] *)'
 const inView = () =>
 	[...document.querySelectorAll<HTMLElement>(RECIPE)].find((link) => {
 		const { top, bottom } = link.getBoundingClientRect()
@@ -110,6 +111,7 @@ for (const size of [PHONE, DESKTOP])
 test("pressing ‹ twice in a hurry goes back once", async () => {
 	const { at } = await openAt("/plan", PHONE)
 	await page.getByRole("link", { name: "Library" }).first().click()
+	await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
 	await expect.poll(() => document.querySelector(RECIPE)).toBeTruthy()
 	document.querySelector<HTMLElement>(RECIPE)?.click()
 	const back = page.getByRole("link", { name: "Back to Library" })
