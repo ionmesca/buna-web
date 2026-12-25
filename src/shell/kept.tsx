@@ -76,7 +76,8 @@ function handOver(now: Kept, id: KeptId, entry: KeptEntry | null): Kept {
 	return { screens: { ...Object.fromEntries(mine), [id]: entry }, shown: id }
 }
 
-/** The signed-in account, kept through a moment of not knowing (a session read in flight). */
+/** The signed-in account, or the one a restoring session is presumed to be: the answer that it is
+ *  changes nothing on screen. Kept through a moment of not knowing (a session read in flight). */
 function useAccount(): string | null {
 	const session = useSession()
 	const [account, setAccount] = useState<string | null>(null)
@@ -85,7 +86,7 @@ function useAccount(): string | null {
 			? session.user.id
 			: session.status === "signedOut"
 				? null
-				: account
+				: (session.presumed ?? account)
 	if (now !== account) setAccount(now)
 	return now
 }

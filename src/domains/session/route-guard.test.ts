@@ -6,7 +6,7 @@ import { type SessionAtom, sessionStore } from "@/backend/auth"
 import { sessionRouting } from "./index"
 import { gateFor, sessionState } from "./rules"
 
-function authWorld(initial: ReturnType<SessionAtom["get"]>, open: { presumed?: boolean } = {}) {
+function authWorld(initial: ReturnType<SessionAtom["get"]>, open: { presumed?: string } = {}) {
 	let value = initial
 	const listeners = new Set<() => void>()
 	const atom: SessionAtom = {
@@ -62,7 +62,7 @@ for (const restoring of [true, false]) {
 }
 
 test("a device that kept an account's screens opens the room before the session answers", async () => {
-	const world = authWorld({ isPending: true }, { presumed: true })
+	const world = authWorld({ isPending: true }, { presumed: "users_ana" })
 	const location = { pathname: "/plan", href: "/plan" }
 	let admitted = false
 	const guarded = sessionRouting

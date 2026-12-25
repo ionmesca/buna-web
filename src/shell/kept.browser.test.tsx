@@ -129,6 +129,7 @@ function Rooms({
 function mount(
 	plan: ComponentType<{ search: Search }> = Tally,
 	steer?: (go: (place: Place) => void) => void,
+	open: (auth: AuthPort) => AuthPort = (auth) => auth,
 ) {
 	drew = []
 	const clock = createFakeClock()
@@ -146,7 +147,7 @@ function mount(
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
-		auth,
+		auth: open(auth),
 		chat: createScriptedChat(() => {
 			throw new Error("no chat here")
 		}),
@@ -237,6 +238,59 @@ test("a room kept for one account is never shown to the next, who starts afresh"
 	await go("Go to library")
 	await expect.element(page.getByText("library newest: 0")).toBeVisible()
 	await go("Go to plan")
+	await expect.element(page.getByText("plan newest: 0")).toBeVisible()
+	expect(document.body.textContent).not.toContain(": 1")
+})
+
+/** `auth` on an open drawn before its session answers: presumed to be `account`'s until `answer`. */
+function presumedAs(account: string | undefined, auth: AuthPort) {
+	let answered = false
+	const listeners = new Set<() => void>()
+	const presumed = { status: "loading", presumed: account ?? "" } as const
+	const port: AuthPort = {
+		...auth,
+		getSnapshot: () => (answered ? auth.getSnapshot() : presumed),
+		subscribe(listener) {
+			listeners.add(listener)
+			return () => listeners.delete(listener)
+		},
+	}
+	const answer = () => {
+		answered = true
+		for (const listener of [...listeners]) listener()
+	}
+	return { port, answer }
+}
+const idOf = (auth: AuthPort) => {
+	const session = auth.getSnapshot()
+	return session.status === "signedIn" ? session.user.id : undefined
+}
+
+test("a room drawn before the session answers stays as it is once it does", async () => {
+	let answer = () => {}
+	mount(Tally, undefined, (auth) => {
+		const open = presumedAs(idOf(auth), auth)
+		answer = open.answer
+		return open.port
+	})
+	await page.getByRole("button", { name: "Add one to plan" }).click()
+	await expect.element(page.getByText("plan newest: 1")).toBeVisible()
+	answer()
+	await go("Go to library")
+	await go("Go to plan")
+	await expect.element(page.getByText("plan newest: 1")).toBeVisible()
+})
+
+test("a room drawn for the account last here starts afresh when the session is another's", async () => {
+	let answer = () => {}
+	mount(Tally, undefined, (auth) => {
+		const open = presumedAs("users_before", auth)
+		answer = open.answer
+		return open.port
+	})
+	await page.getByRole("button", { name: "Add one to plan" }).click()
+	await expect.element(page.getByText("plan newest: 1")).toBeVisible()
+	answer()
 	await expect.element(page.getByText("plan newest: 0")).toBeVisible()
 	expect(document.body.textContent).not.toContain(": 1")
 })

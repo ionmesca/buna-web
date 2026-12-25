@@ -40,8 +40,8 @@ function sessionAs(id: string | null) {
 			return () => listeners.delete(listener)
 		},
 		/** A new open, before the session answers: presumed (auth-session.ts) or plainly loading. */
-		restore(presumed: boolean) {
-			session = presumed ? { status: "loading", presumed: true } : { status: "loading" }
+		restore(presumed?: string) {
+			session = { status: "loading", presumed }
 			for (const listener of [...listeners]) listener()
 		},
 		set(next: string | null) {
@@ -124,11 +124,11 @@ describe("remembered screens", () => {
 		first.clock.advance(MEMORY_WRITE_MS)
 
 		const plain = sessionAs("users_ana")
-		plain.restore(false)
+		plain.restore()
 		expect(open(storage, plain).watch(household).get()).toEqual({ status: "loading" })
 
 		const presumed = sessionAs("users_ana")
-		presumed.restore(true)
+		presumed.restore("users_ana")
 		expect(open(storage, presumed).watch(household).get()).toEqual({
 			status: "ready",
 			data: { name: "Ana's Kitchen" },
@@ -168,15 +168,15 @@ describe("remembered screens", () => {
 
 	test("a device says an account is likely still signed in until that account signs out", async () => {
 		const storage = deviceStorage()
-		expect(rememberedAccount(storage)).toBe(false)
-		expect(rememberedAccount(undefined)).toBe(false)
+		expect(rememberedAccount(storage)).toBeUndefined()
+		expect(rememberedAccount(undefined)).toBeUndefined()
 		const first = open(storage)
 		first.watch(household)
 		await first.fake.settle()
 		first.clock.advance(MEMORY_WRITE_MS)
-		expect(rememberedAccount(storage)).toBe(true)
+		expect(rememberedAccount(storage)).toBe("users_ana")
 		open(storage).auth.set(null)
-		expect(rememberedAccount(storage)).toBe(false)
+		expect(rememberedAccount(storage)).toBeUndefined()
 	})
 
 	test("an answer kept in a shape this version no longer reads is not drawn", async () => {
