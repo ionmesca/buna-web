@@ -39,6 +39,11 @@ function sessionAs(id: string | null) {
 			listeners.add(listener)
 			return () => listeners.delete(listener)
 		},
+		/** A new open, before the session answers: presumed (auth-session.ts) or plainly loading. */
+		restore(presumed?: string) {
+			session = { status: "loading", presumed }
+			for (const listener of [...listeners]) listener()
+		},
 		set(next: string | null) {
 			session = next
 				? { status: "signedIn", user: { id: next, name: "Chris", email: "chris@example.test" } }
@@ -111,6 +116,28 @@ describe("remembered screens", () => {
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
 	})
 
+	test("while a presumed session answers, its screens are drawn; if it had ended, they are wiped", async () => {
+		const storage = deviceStorage()
+		const first = open(storage)
+		first.watch(household)
+		await first.fake.settle()
+		first.clock.advance(MEMORY_WRITE_MS)
+
+		const plain = sessionAs("users_ana")
+		plain.restore()
+		expect(open(storage, plain).watch(household).get()).toEqual({ status: "loading" })
+
+		const presumed = sessionAs("users_ana")
+		presumed.restore("users_ana")
+		expect(open(storage, presumed).watch(household).get()).toEqual({
+			status: "ready",
+			data: { name: "Ana's Kitchen" },
+			reconnecting: false,
+		})
+		presumed.set(null)
+		expect(storage.length).toBe(0)
+	})
+
 	test("a read that is not marked remembered is never kept or drawn from memory", async () => {
 		const storage = deviceStorage()
 		const plain = querySpec(api.households.getHousehold, {}, householdName)
@@ -141,15 +168,15 @@ describe("remembered screens", () => {
 
 	test("a device says an account is likely still signed in until that account signs out", async () => {
 		const storage = deviceStorage()
-		expect(rememberedAccount(storage)).toBe(false)
-		expect(rememberedAccount(undefined)).toBe(false)
+		expect(rememberedAccount(storage)).toBeUndefined()
+		expect(rememberedAccount(undefined)).toBeUndefined()
 		const first = open(storage)
 		first.watch(household)
 		await first.fake.settle()
 		first.clock.advance(MEMORY_WRITE_MS)
-		expect(rememberedAccount(storage)).toBe(true)
+		expect(rememberedAccount(storage)).toBe("users_ana")
 		open(storage).auth.set(null)
-		expect(rememberedAccount(storage)).toBe(false)
+		expect(rememberedAccount(storage)).toBeUndefined()
 	})
 
 	test("an answer kept in a shape this version no longer reads is not drawn", async () => {

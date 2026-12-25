@@ -14,7 +14,8 @@ recipes through admin-only functions (`self-host/AGENTS-RECIPES.md`). Buna's rea
 and unchanged; app.heybuna.com is not affected.
 
 Consequences: the demo rules become production code for self-hosters, so they get the same care (input
-checks, no guessable secrets). One Buna serves one household. The "This Buna" setup screens for model
-keys (ADR 0011) don't apply to it and want a switch in the app. Rejected: a second, hand-written backend
+checks, no guessable secrets). One Buna serves one household, and only
+its members can read or change anything. The app hides the assistant and its setup screens (ADR 0011)
+when the backend is self-hosted and says it has none. Rejected: a second, hand-written backend
 (two sets of rules to keep in step), opening the real backend (publishes the importer), and a backend on
 Supabase, Sheets or Notion (no live updates, a second adapter in the app).

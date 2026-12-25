@@ -13,7 +13,7 @@ import {
 	type Runner,
 	undoRun,
 } from "../../src/actions"
-import { BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
+import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "../../src/backend"
 import {
 	createFakeBackend,
 	createScriptedChat,
@@ -98,6 +98,8 @@ export interface LibraryAppOptions {
 	/** Override selected functions at the existing fake-client seam. */
 	handlers?: FakeHandlers
 	latencyMs?: number
+	/** The session as this open finds it (default: Ana, signed in). */
+	session?: (auth: AuthPort) => AuthPort
 	/** How the person answers a confirm dialog (default yes). */
 	confirm?: boolean
 }
@@ -117,13 +119,14 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 				})
 	const ana = HOUSEHOLD.members[0]
 	const files = createFakeImportFiles(fake.db)
+	const auth = createFakeAuth({
+		users: [{ email: ana.email, password: "test-password", name: ana.name }],
+		signedInAs: ana.email,
+	})
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
-		auth: createFakeAuth({
-			users: [{ email: ana.email, password: "test-password", name: ana.name }],
-			signedInAs: ana.email,
-		}),
+		auth: options.session ? options.session(auth) : auth,
 		chat: createScriptedChat((request) =>
 			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "", "Nothing was changed."),
 		),

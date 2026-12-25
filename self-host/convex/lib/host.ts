@@ -8,29 +8,46 @@ import { internal } from "../_generated/api"
 import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
-import { bringsSecret, OFF_ROWS, PUBLIC, REFUSED, reachesProtectedRow } from "./policy"
-import { loadWorld, plain, saveWorld, type World } from "./world"
+import { homeHandlers, refusalFor } from "./home"
+import { bringsSecret, OFF_ROWS, REFUSED, reachesProtectedRow } from "./policy"
+import { loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
-const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers }
+const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers, ...homeHandlers }
 
 export const hasRule = (name: string) => name in HANDLERS && !REFUSED.has(name)
 
+/** Per call: the caller's email, asked once even when the call runs again (lib/world.ts retrying). */
+const emails = new WeakMap<object, Promise<string | null>>()
+
 /** The signed-in account's email, lower-cased, or null. */
-async function callerEmail(ctx: QueryCtx): Promise<string | null> {
-	const user = await authComponent.safeGetAuthUser(ctx)
-	return typeof user?.email === "string" ? user.email.toLowerCase() : null
+function callerEmail(ctx: QueryCtx): Promise<string | null> {
+	const known = emails.get(ctx)
+	if (known) return known
+	const asked = authComponent
+		.safeGetAuthUser(ctx)
+		.then((user) => (typeof user?.email === "string" ? user.email.toLowerCase() : null))
+	emails.set(ctx, asked)
+	return asked
 }
 
-/** Loads the world with the caller in it; refuses a stranger anything but the public rules. */
-export async function worldFor(ctx: QueryCtx, name: string, asEmail?: string): Promise<World> {
+/**
+ * Loads the world with the caller in it. A stranger gets the public rules only; so, but for joining
+ * again and deleting their account, does someone who left the household or was removed from it.
+ */
+export async function worldFor(
+	ctx: QueryCtx,
+	name: string,
+	asEmail?: string,
+	options?: { all?: boolean },
+): Promise<World> {
 	const email = asEmail?.toLowerCase() ?? (await callerEmail(ctx))
-	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } })
+	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } }, options)
 	const user = email
 		? world.db.all("users").find((row) => String(row.email).toLowerCase() === email)
 		: undefined
 	if (user) world.db.patch("fakeSession_virtual", { userId: user._id })
-	else if (!PUBLIC.has(name))
-		throw new ConvexError({ code: "unauthorized", message: "Sign in to this Buna first." })
+	const refusal = refusalFor(world.db, name, user?._id)
+	if (refusal) throw new ConvexError(refusal)
 	return world
 }
 
@@ -56,16 +73,18 @@ export function runRule(world: World, name: string, args: unknown): unknown {
 export const hosted = {
 	query: (name: string) =>
 		query({
-			handler: async (ctx, args) => runRule(await worldFor(ctx, name), name, args),
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => runRule(await worldFor(ctx, name), name, args)),
 		}),
 	mutation: (name: string) =>
 		mutation({
-			handler: async (ctx, args) => {
-				const world = await worldFor(ctx, name)
-				const result = runRule(world, name, args)
-				await saveWorld(ctx, world)
-				return result
-			},
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => {
+					const world = await worldFor(ctx, name)
+					const result = runRule(world, name, args)
+					await saveWorld(ctx, world)
+					return result
+				}),
 		}),
 	/** The app calls these as actions; here they are one mutation, run with the caller's identity. */
 	action: (name: string) =>

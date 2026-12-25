@@ -71,6 +71,7 @@ export function navTransitionTypes({ fromLocation, toLocation, pathChanged }: Lo
 		source,
 		frame: document.documentElement.dataset.frame === "mobile" ? "mobile" : "desktop",
 		reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-		touchPop: pop && window.matchMedia("(pointer: coarse)").matches,
+		// A page's own ‹ also goes back through the history, but it names itself first.
+		touchPop: pop && !source && window.matchMedia("(pointer: coarse)").matches,
 	})
 }

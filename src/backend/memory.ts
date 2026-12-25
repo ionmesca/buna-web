@@ -150,6 +150,12 @@ export function createScreenMemory(options: {
 		const session = auth.getSnapshot()
 		return session.status === "signedIn" ? session.user.id : undefined
 	}
+	/** Whose screens are drawn: the signed-in account, or, while a presumed session answers, the
+	 *  account that kept them. Answers are kept only for a session that has answered. */
+	const drawnFor = () => {
+		const session = auth.getSnapshot()
+		return session.status === "loading" ? session.presumed : account()
+	}
 	const wipe = () => {
 		pending.clear()
 		cancelWrite?.()
@@ -176,7 +182,7 @@ export function createScreenMemory(options: {
 
 	return {
 		recall(key) {
-			const owner = account()
+			const owner = drawnFor()
 			if (!owner) return undefined
 			if (owner === pendingOwner && pending.has(key)) return { raw: pending.get(key) }
 			return kept?.owner() === owner ? kept.read(key) : undefined
@@ -235,11 +241,13 @@ export function rememberedRead<T>(
 }
 
 /**
- * Whether an account kept screens on this device and has not signed out since: a hint, read before
- * the session answers, that this browser most likely still holds a session.
+ * The account that kept screens on this device and has not signed out since, if any: a hint, read
+ * before the session answers, that this browser most likely still holds its session.
  */
-export function rememberedAccount(storage: Pick<Storage, "getItem"> | undefined): boolean {
-	return attempt(() => shelf(storage as MemoryStorage).owner() !== undefined, false)
+export function rememberedAccount(
+	storage: Pick<Storage, "getItem"> | undefined,
+): string | undefined {
+	return attempt(() => shelf(storage as MemoryStorage).owner(), undefined)
 }
 
 const memories = new WeakMap<object, ScreenMemory>()

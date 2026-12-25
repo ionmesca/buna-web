@@ -5,7 +5,9 @@ import type { FakeDoc } from "../../../src/backend/fake/db"
 import { fakeDomainError } from "../../../src/backend/fake/domain-error"
 import { defaultMembership } from "../../../src/backend/fake/handlers/household"
 import { householdInviteHandlers } from "../../../src/backend/fake/handlers/household-invites"
+import { shoppingHandlers } from "../../../src/backend/fake/handlers/shopping"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { ingredientRow } from "./ingredientLine"
 import { type RecipeInput, recipeRow } from "./recipeInput"
 
 const slugOf = (title: string) =>
@@ -103,9 +105,17 @@ function createInvite(ctx: FakeContext, args: { householdId: string; role: strin
 	return { ...made, token }
 }
 
+/** A line someone types goes to its aisle too; the hosted backend sorts it, the demo leaves it in Other. */
+const addShoppingItem = (ctx: FakeContext, args: { name: string; category?: string }) =>
+	shoppingHandlers["shoppingItems:addItem"](ctx, {
+		...args,
+		category: args.category ?? ingredientRow(args.name).category,
+	} as never)
+
 export const extraHandlers: FakeHandlers = {
 	"householdInvites:createInvite": createInvite,
 	"recipes:create": createRecipe,
+	"shoppingItems:addItem": addShoppingItem,
 	"recipes:search": searchRecipes,
 	"householdInvites:getInviteDetails": inviteDetails,
 }

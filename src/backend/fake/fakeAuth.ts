@@ -68,3 +68,31 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 		},
 	}
 }
+
+/** `auth` as an open that draws `account`'s remembered screens finds it: presumed to be theirs until
+ *  `answer`, then whatever `auth` says. */
+export function presumeFirst(auth: AuthPort, account: string): { port: AuthPort; answer(): void } {
+	const presumed: Session = { status: "loading", presumed: account }
+	const listeners = new Set<() => void>()
+	let answered = false
+	const emit = () => {
+		for (const listener of [...listeners]) listener()
+	}
+	auth.subscribe(() => {
+		if (answered) emit()
+	})
+	return {
+		port: {
+			...auth,
+			getSnapshot: () => (answered ? auth.getSnapshot() : presumed),
+			subscribe(listener) {
+				listeners.add(listener)
+				return () => listeners.delete(listener)
+			},
+		},
+		answer() {
+			answered = true
+			emit()
+		},
+	}
+}
