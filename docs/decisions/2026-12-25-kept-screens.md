@@ -13,7 +13,8 @@
   after a tab tap, the place left after Back. A kept screen is drawn again only when its search changes.
 - Decision: a hidden kept screen's live reads stay connected for 10 minutes (`timedHold` through
   `HoldReads`, on `observeQuery` and `observePages`), so a return within that finds them current and
-  draws nothing twice. After that they let go, and a return asks again as before. Reads a showing
+  draws nothing twice. After that they let go, and a return asks again: a remembered read
+  shows what it last showed until the answer comes. Reads a showing
   screen lets go of (a new search, a closed sheet) stop at once, as before.
 - Decision: a kept screen belongs to the account that drew it. Signing out unmounts the shell's pages
   (the session gate), which drops every kept screen and lets go of its held reads; another account
@@ -23,7 +24,7 @@
   left is the router's own work and laying the screen out again; 10x would need hidden screens that keep
   their layout and effects running, which costs every hidden screen's work all the time.
 - Consequence: switching feels different: a room comes back as it was left (its filter, its search,
-  where it was scrolled), not reset. A menu left open closes as the room goes, and a count's roll or
+  where it was scrolled), not reset. A menu or sheet left open goes with the room, and a count's roll or
   any other finished animation does not play again on return. A Library left with a review or a sheet
   open is not kept, so what was discarded never comes back. Other routes (a recipe, Cook, Settings) are
   drawn fresh as before.

@@ -6,7 +6,7 @@
 // the next recipe. Until the collections load, or with no Want to Try yet, the menu simply has no
 // Want to Try row (native RecipeMenu.Trial is nil then too).
 import { useCallback, useMemo, useState } from "react"
-import { useClosedWhenHidden } from "@/design-system/presence"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useCollections } from "../data"
 import { CollectionPicker } from "./CollectionPicker"
 

@@ -7,8 +7,9 @@
 // Hosts key it by its address (slot, dish), so a swap still landing from another meal moves nothing.
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { HoldOpen, useClosedWhenHidden } from "@/design-system/presence"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { ReadPage } from "@/domains/recipe"
 import { useToday } from "../data"
 import { type MealAddress, readPlanOf, useMealRow } from "../meal-read"

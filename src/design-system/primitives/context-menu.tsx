@@ -7,7 +7,7 @@ import type * as React from "react"
 import { createContext, useContext, useState } from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
-import { useFreshWhenHidden, useOwnOpen } from "../presence"
+import { useFreshWhenHidden, useOwnOpen } from "../when-hidden"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
 /** Its screen was hidden with it open: the popup goes unseen, until the menu is next asked for. Only

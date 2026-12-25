@@ -6,7 +6,8 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import type * as React from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
-import { useFreshWhenHidden, useOverlayOpen } from "../presence"
+import { useOverlayOpen } from "../presence"
+import { useFreshWhenHidden } from "../when-hidden"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
 /** Mounted already open or held by `HoldOpen`, it still arrives and leaves (presence.tsx). */

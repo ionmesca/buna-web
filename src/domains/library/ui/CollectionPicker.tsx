@@ -8,7 +8,7 @@ import { FIELD_ROW, FIELD_TEXT } from "@/design-system/components/EditorCard"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
-import { HoldOpen, useClosedWhenHidden } from "@/design-system/presence"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -18,6 +18,7 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useCollections } from "../data"
 import { collectionNameProblem, recipeCountLine } from "../rules"
 import type { Collection } from "../types"

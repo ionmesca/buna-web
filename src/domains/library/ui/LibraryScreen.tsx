@@ -10,8 +10,8 @@ import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
-import { useClosedWhenHidden } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import {
 	everythingCount,
 	filterCount,

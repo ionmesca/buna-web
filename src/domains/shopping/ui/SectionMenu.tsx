@@ -6,7 +6,7 @@ import { useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
-import { useClosedWhenHidden } from "@/design-system/presence"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import {
 	findSection,
 	type Grocery,

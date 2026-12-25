@@ -9,7 +9,7 @@ import { type ReactElement, useState } from "react"
 import { cn } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
-import { Outlive, useClosedWhenHidden } from "../presence"
+import { Outlive } from "../presence"
 import { Button, type ButtonProps } from "../primitives/button"
 import {
 	createDrawerHandle,
@@ -24,6 +24,7 @@ import {
 	DrawerTrigger,
 } from "../primitives/drawer"
 import { createDropdownMenuHandle, DropdownMenuTrigger } from "../primitives/dropdown-menu"
+import { useClosedWhenHidden } from "../when-hidden"
 import { AnchoredMenu, RowText } from "./AnchoredMenu"
 import {
 	type AdaptiveMenuProps,
