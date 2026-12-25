@@ -1,15 +1,21 @@
 // Sign in (native SignInView's gate): the brand chip, "Buna", "Your kitchen, planned.", then the ways
-// in this Buna offers (signInOptions:get). Hosted: Google, Apple, then a code by email, with the
-// password form one quiet tap away for the accounts that have one. Self-hosted: email and password.
-// The way this browser used last says "Last used", and Google One Tap offers itself where it can. A
-// signed-in person is sent on to `next` (sanitised: only a path on this app). Design notes:
+// in this Buna offers (signInOptions:get, drawn at once from this browser's last answer). Hosted:
+// Google, Apple, then a code by email; the password form, which only the App Review account uses,
+// opens from `?password=1` instead of the code. Self-hosted: email and password. The way this
+// browser used last says "Last used", and Google One Tap offers itself where it can, signing a
+// returning Google user straight back in unless they signed out here. A signed-in person is sent on
+// to `next` (sanitised: only a path on this app). Design notes:
 // docs/decisions/2026-11-23-s1-web-sign-in.md.
 import { type ReactNode, useCallback, useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
 import { AUTH_COPY, useSession } from "@/backend"
-import { Button } from "@/design-system/primitives/button"
 import { useInstance, useLinkedAuth } from "../data"
-import { readLastSignInMethod, rememberSignInMethod } from "../last-used"
+import {
+	forgetSignOut,
+	readLastSignInMethod,
+	rememberSignInMethod,
+	returningWithGoogle,
+} from "../last-used"
 import { safeNext } from "../rules"
 import { type SignInOptions, useSignInOptions } from "../sign-in-options"
 import { AuthPage } from "./AuthPage"
@@ -23,6 +29,8 @@ export interface SignInScreenProps {
 	/** Where to go once signed in (any value; only a path on this app is followed). */
 	next?: string
 	authError?: boolean
+	/** Hosted: the password form in place of the code (`?password=1`). */
+	withPassword?: boolean
 	go(to: string): void
 }
 
@@ -47,14 +55,16 @@ function useOneTap(options: SignInOptions | null, enabled: boolean) {
 		},
 		[run],
 	)
-	useGoogleOneTap({ clientId: options?.googleOneTapClientId, enabled, onCredential })
+	const [autoSelect] = useState(returningWithGoogle)
+	useGoogleOneTap({ clientId: options?.googleOneTapClientId, enabled, autoSelect, onCredential })
 	return { pending, alert }
 }
 
-/** Hosted: the providers, then the code by email, with the password form one quiet tap away. */
+/** Hosted: the providers, then the code by email, or the password form when asked for. */
 function HostedWays({
 	options,
 	next,
+	withPassword,
 	busy,
 	oneTapPending,
 	verifying,
@@ -65,7 +75,8 @@ function HostedWays({
 }: {
 	options: SignInOptions | null
 	next: string
-	busy: { social: boolean; code: boolean; any: boolean }
+	withPassword: boolean
+	busy: { social: boolean; code: boolean }
 	oneTapPending: boolean
 	verifying: boolean
 	password: ReactNode
@@ -74,7 +85,6 @@ function HostedWays({
 	onCodeStep(step: CodeStep): void
 }) {
 	const [lastUsed] = useState(readLastSignInMethod)
-	const [withPassword, setWithPassword] = useState(false)
 	const [step, setStep] = useState<CodeStep>("email")
 	const providers = Boolean(options?.google || options?.apple)
 	const codes = options?.emailCode === true
@@ -86,11 +96,6 @@ function HostedWays({
 		},
 		[onCodeStep],
 	)
-	const toggleLabel = withPassword
-		? codes
-			? "Email me a code instead"
-			: "Hide password sign-in"
-		: "Sign in with a password"
 	return (
 		<div className="flex flex-col gap-lg">
 			{providers && choosing ? (
@@ -115,27 +120,15 @@ function HostedWays({
 					onPendingChange={onCodePending}
 				/>
 			) : null}
-			{choosing ? (
-				<Button
-					type="button"
-					variant="quiet"
-					size="sm"
-					className="self-center"
-					disabled={busy.any}
-					onClick={() => setWithPassword((shown) => !shown)}
-				>
-					{toggleLabel}
-				</Button>
-			) : null}
 		</div>
 	)
 }
 
-export function SignInScreen({ next, authError, go }: SignInScreenProps) {
+export function SignInScreen({ next, authError, withPassword = false, go }: SignInScreenProps) {
 	useLinkedAuth()
 	const session = useSession()
 	const instance = useInstance()
-	const options = useSignInOptions(instance)
+	const { options, selfHost } = useSignInOptions(instance)
 	const target = safeNext(next)
 	const [socialPending, setSocialPending] = useState(false)
 	const [codePending, setCodePending] = useState(false)
@@ -149,11 +142,13 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 	)
 	const busy = startedElsewhere || oneTap.pending
 	useEffect(() => {
-		if (session.status === "signedIn") go(target)
+		if (session.status !== "signedIn") return
+		forgetSignOut()
+		go(target)
 	}, [session.status, go, target])
 
-	const selfHost = instance.status === "ready" && instance.data.edition === "self_host"
-	const unclaimed = selfHost && instance.status === "ready" && !instance.data.claimed
+	const unclaimed =
+		instance.status === "ready" && instance.data.edition === "self_host" && !instance.data.claimed
 	const codes = options?.emailCode === true
 	const passwordOnly = selfHost || (options !== null && !options.google && !options.apple && !codes)
 	const alert = unfinished ? AUTH_COPY.unfinished : authError ? AUTH_COPY.generic : oneTap.alert
@@ -181,7 +176,8 @@ export function SignInScreen({ next, authError, go }: SignInScreenProps) {
 				<HostedWays
 					options={options}
 					next={target}
-					busy={{ social: socialPending, code: codePending, any: busy }}
+					withPassword={withPassword}
+					busy={{ social: socialPending, code: codePending }}
 					oneTapPending={oneTap.pending}
 					verifying={verifying}
 					password={password}
