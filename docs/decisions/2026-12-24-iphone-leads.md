@@ -23,9 +23,9 @@ First pass:
   the filled funnel alone, with no dot.
 - **Yellow** marks a chat receipt that needs attention. A failed chat turn stays quiet ink beside its
   sentence.
-- **Cook.** Between dishes, one solid green (Start next dish) under a light mark. The evening dots put
+- **Cook.** Between dishes, one solid green (Start and the dish) under a light mark. The evening dots put
   the strong green on the dish being cooked. A cooked dish is the same green at 45%: the iPhone's pale
-  surface green is 1.1:1 on the page here, fainter than a dish not started (noted for native). A finished timer keeps its name.
+  surface green is 1.1:1 on the page here, fainter than a dish not started (noted for native). A finished timer says which one it was ([Cook](2026-12-24-cook-steady.md)).
 
 **Consequence.** The import review dialog still emptied while it closed: its editor holds the route's
 unsaved-edits guard, so it needed its own change ([one sheet](2026-12-24-one-sheet.md)).

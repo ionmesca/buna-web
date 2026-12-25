@@ -1,9 +1,12 @@
-// One step on the Cook wheel (native CookStepsList.cardBody, recipe-proto v1 .ck-card). Every card
-// is drawn at full content so no card changes height when it becomes current; the current one is
-// paint only: full ink, the warm surface and a soft shadow, 200 ms (150 ms with reduced motion).
-// Others sit at 45% ink (80% when more contrast is asked for) and go to their step on a tap.
+// One step on the Cook wheel (native CookStepsList.cardBody). Every card is one element for as long
+// as Cook is open, drawn at full content, so nothing is rebuilt and no card changes height when it
+// becomes current: being current is paint only, a 200 ms crossfade (150 ms with reduced motion) of
+// the warm plate behind it and of its words. The steps around it wear the placeholder ink, which reads
+// as "not yet" and still passes 4.5:1 (native dims them to 45%). A tap on one goes there.
+import { memo, useMemo, useState } from "react"
 import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
+import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Chip } from "./ingredients"
@@ -14,92 +17,108 @@ export interface StepCardProps {
 	current: boolean
 	chips: Chip[]
 	onSelect: (index: number) => void
-	cardRef: (el: HTMLElement | null) => void
+	/** The wheel measures its cards. Stable, so a card is drawn again only when it changes. */
+	cardRef: (index: number, el: HTMLElement | null) => void
 }
 
-const CARD = cn(
-	"relative rounded-panel px-lg pt-lg pb-xl",
-	"transition-[opacity,background-color,box-shadow] duration-(--dur-color) ease-out motion-reduce:duration-(--dur-press)",
-)
+const FADE = "duration-(--dur-color) ease-out motion-reduce:duration-(--dur-press)"
+const DIM = "text-placeholder contrast-more:text-label-secondary"
+// The plate, the step's words and its photo carry the fade. The small things in the chips change
+// with them but at once: a dozen more fades cost frames in the middle of the glide.
+const INK = cn(DIM, "group-data-current/step:text-label-primary")
+const FADING_INK = cn("transition-[color]", FADE, INK)
+/** Words that stay a step quieter. */
+const QUIET = cn(DIM, "group-data-current/step:text-label-secondary")
+const PICTURE = "opacity-45 contrast-more:opacity-80 group-data-current/step:opacity-100"
 
-export function StepCard({ step, index, current, chips, onSelect, cardRef }: StepCardProps) {
+export const StepCard = memo(function StepCard(props: StepCardProps) {
+	const { step, index, current, chips, onSelect, cardRef } = props
 	const n = index + 1
-	const body = (
-		<>
-			<p className="text-subtitle-strong text-label-primary">Step {n}</p>
-			{step.imageUrl ? (
-				<img
-					src={step.imageUrl}
-					alt=""
-					className="mt-md h-[150px] w-full rounded-row object-cover shadow-image-outline"
-				/>
-			) : null}
-			<p className="mt-[10px] text-pretty font-semibold text-[calc(var(--type-unit)*1.375)] text-label-primary leading-[calc(var(--type-unit)*1.75)] tracking-[-0.003em] desktop:text-[calc(var(--type-unit)*1.75)] desktop:leading-[calc(var(--type-unit)*2.25)]">
-				{step.text}
-			</p>
-			<StepChips chips={chips} />
-			{step.equipment?.length ? (
-				<p className="mt-md flex items-start gap-[10px] text-subtitle text-label-secondary">
-					<Icon name="equipment" className="mt-0.5" />
-					<span>{step.equipment.join(" · ")}</span>
-				</p>
-			) : null}
-			{step.tip ? (
-				<p className="mt-md flex items-start gap-[10px] text-subtitle text-label-secondary">
-					<span
-						aria-hidden
-						className="mx-1.5 mt-[8px] size-[5px] shrink-0 rounded-full bg-current"
-					/>
-					<span>{step.tip}</span>
-				</p>
-			) : null}
-		</>
-	)
-	if (current)
-		return (
-			<li
-				ref={cardRef}
-				aria-current="step"
-				aria-label={`Current step ${n}`}
-				data-step={index}
-				className={cn(CARD, "bg-surface shadow-card-lift")}
-			>
-				{body}
-			</li>
-		)
+	const ref = useMemo(() => (el: HTMLElement | null) => cardRef(index, el), [cardRef, index])
 	return (
-		<li ref={cardRef} data-step={index} className="list-none">
-			{/* biome-ignore lint/a11y/useSemanticElements: a whole card is the target; the wheel's keys move between steps */}
-			<div
-				role="button"
-				tabIndex={-1}
-				aria-label={`Step ${n}. ${step.text}`}
-				onClick={() => onSelect(index)}
-				onKeyDown={(event) => {
-					if (event.key === "Enter") onSelect(index)
-				}}
-				className={cn(CARD, "cursor-pointer opacity-45 contrast-more:opacity-80")}
-			>
-				{body}
+		<li
+			ref={ref}
+			data-step={index}
+			data-current={current ? "" : undefined}
+			aria-current={current ? "step" : undefined}
+			aria-label={current ? `Current step ${n}` : undefined}
+			className="group/step relative isolate rounded-card p-lg outline-offset-2 group-focus-visible/wheel:data-current:outline-2 group-focus-visible/wheel:data-current:outline-focus-ring"
+		>
+			<span
+				aria-hidden
+				className={cn(
+					"-z-10 absolute inset-0 rounded-[inherit] bg-surface opacity-0 shadow-card-lift transition-opacity group-data-current/step:opacity-100",
+					FADE,
+				)}
+			/>
+			{/* A step to come is one button with its words as the name; the current one is read in full. */}
+			<div aria-hidden={!current} className={cn("flex flex-col gap-md", INK)}>
+				<p className={cn("tabular font-bold text-caption", FADING_INK)}>Step {n}</p>
+				{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : null}
+				<p
+					className={cn(
+						"text-pretty font-semibold text-[calc(var(--type-unit)*1.375)] leading-[calc(var(--type-unit)*1.75)] tracking-[-0.003em] [overflow-wrap:anywhere]",
+						// Larger on the desktop frame, unless the window is as low as a phone on its side.
+						"[@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*2.25)]",
+						FADING_INK,
+					)}
+				>
+					{step.text}
+				</p>
+				<StepChips chips={chips} />
+				{step.equipment?.length ? (
+					<p className={cn("flex items-start gap-sm text-subtitle", QUIET)}>
+						<Icon name="equipment" className="mt-px" />
+						<span>{step.equipment.join(" · ")}</span>
+					</p>
+				) : null}
+				{step.tip ? (
+					<p className="flex items-start gap-sm text-subtitle">
+						<Icon name="aiMark" className={cn("mt-px", QUIET)} />
+						<span className="text-pretty">{step.tip}</span>
+					</p>
+				) : null}
 			</div>
+			{current ? null : (
+				<button
+					type="button"
+					tabIndex={-1}
+					aria-label={`Step ${n}. ${step.text}`}
+					onClick={() => onSelect(index)}
+					className="hover-wash absolute inset-0 cursor-pointer rounded-[inherit]"
+				/>
+			)}
 		</li>
+	)
+})
+
+function StepPhoto({ src }: { src: string }) {
+	const [failed, setFailed] = useState(false)
+	return (
+		<ImageFrame className={cn("h-[150px] w-full rounded-row transition-opacity", PICTURE, FADE)}>
+			{failed ? null : (
+				<FadeImage src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+			)}
+		</ImageFrame>
 	)
 }
 
 /**
- * Ingredient chips: a photo or glyph, the name and the amount (native StepIngredientChips). Every
- * chip keeps its face however many the step has; the run wraps instead.
+ * Ingredient chips: a photo or glyph, the name and the amount (native StepIngredientChips: 32 high,
+ * the square 4 px in from the edge, so its corners follow the chip's). Every chip keeps its face
+ * however many the step has; the run wraps, and a long name gives way before its amount does.
  */
 function StepChips({ chips }: { chips: Chip[] }) {
 	if (!chips.length) return null
 	return (
-		<ul aria-label="Ingredients for this step" className="mt-[14px] flex flex-wrap gap-sm">
+		<ul aria-label="Ingredients for this step" className="flex flex-wrap gap-sm">
 			{chips.map((chip) => (
 				<li
 					key={chip.key}
 					className={cn(
-						"inline-flex h-9 max-w-full items-center gap-sm whitespace-nowrap rounded-row bg-card pr-md text-subtitle text-label-primary shadow-hairline",
-						chip.ingredient ? "pl-1.5" : "pl-md",
+						"inline-flex h-8 max-w-full items-center gap-sm whitespace-nowrap rounded-row bg-card/45 pr-md text-subtitle shadow-hairline",
+						"group-data-current/step:bg-card",
+						chip.ingredient ? "pl-xs" : "pl-md",
 					)}
 				>
 					{chip.ingredient ? (
@@ -107,10 +126,11 @@ function StepChips({ chips }: { chips: Chip[] }) {
 							size={24}
 							category={chip.ingredient.category}
 							imageUrl={chip.ingredient.imageUrl}
+							className={PICTURE}
 						/>
 					) : null}
 					<span className="truncate">{chip.name}</span>
-					{chip.amount ? <span className="tabular text-label-secondary">{chip.amount}</span> : null}
+					{chip.amount ? <span className={cn("tabular", QUIET)}>{chip.amount}</span> : null}
 				</li>
 			))}
 		</ul>

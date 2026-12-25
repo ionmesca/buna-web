@@ -1,24 +1,18 @@
-// The wheel of steps with its two scrims (recipe-proto v1 .ck-wheel, .ck-topscrim, .ck-bscrim):
-// the top one is opaque behind the chrome (on desktop, a 32 px band under the progress bar) and
-// fades out above the reading line, so no line of text or chip is half covered at rest; the bottom one is opaque behind the dock and Next, then fades over 56 px.
-import type { RefObject } from "react"
+// The wheel of steps with its two scrims: the top one is opaque behind the chrome and fades out
+// above the reading line, so no line of text or chip is half covered at rest; the bottom one is
+// opaque behind the dock and Next, then fades over 56 px. The wheel takes keyboard focus, so it can
+// be paged and the ring falls on the current step; Cook's own keys work from there too.
+import { useLayoutEffect, useMemo } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
-import { cn } from "@/design-system/cn"
 import type { UnitsLens } from "@/domains/measure"
 import { stepChips } from "./ingredients"
 import { StepCard } from "./StepCard"
-import { type MoveOrigin, useWheel } from "./useWheel"
+import { TOP_FADE, useWheel, type WheelOptions } from "./useWheel"
 
-export interface CookWheelProps {
+export interface CookWheelProps extends Omit<WheelOptions, "count"> {
 	recipe: CookRecipe
-	step: number
-	onStep: (step: number) => void
-	/** A dim card tapped: the wheel scrolls it to the reading line. */
+	/** A step to come was tapped: the wheel brings it to the reading line. */
 	onSelect: (step: number) => void
-	chromeBottom: number | undefined
-	stackRef: RefObject<HTMLElement | null>
-	origin: RefObject<MoveOrigin>
-	reduced: boolean
 	lens: UnitsLens
 	scale: number
 }
@@ -28,27 +22,44 @@ const FADE_DOWN =
 const FADE_UP =
 	"linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--color-background) 15.6%, transparent) 14px, color-mix(in srgb, var(--color-background) 50%, transparent) 28px, color-mix(in srgb, var(--color-background) 84.4%, transparent) 42px, var(--color-background) 56px)"
 
+/**
+ * Tells what floats over any page (voice's reply, a toast) how far up the timers and Next reach and
+ * how wide the ingredients rail is, so it rests above the one and centres beside the other.
+ */
+export function useReplyInset(name: "--cook-stack-clear" | "--content-right", px: number) {
+	useLayoutEffect(() => {
+		const root = document.documentElement.style
+		root.setProperty(name, `${px}px`)
+		return () => void root.removeProperty(name)
+	}, [name, px])
+}
+
 export function CookWheel(props: CookWheelProps) {
 	const { recipe, step, onSelect, chromeBottom, lens, scale } = props
 	const count = recipe.steps.length
-	const { wheelRef, cardRef, geometry, onScroll, release } = useWheel({ ...props, count })
-	const desktop = chromeBottom === undefined
+	const wheel = useWheel({ ...props, count })
+	const { wheelRef, columnRef, cardRef, geometry, clear, onScroll, grab } = wheel
+	useReplyInset("--cook-stack-clear", clear)
+	const chips = useMemo(
+		() => recipe.steps.map((_, i) => stepChips(recipe, i, lens, scale)),
+		[recipe, lens, scale],
+	)
 	return (
 		<>
-			<div
+			<section
 				ref={wheelRef}
+				aria-label="Steps"
+				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller must be reachable to be scrolled by key
+				tabIndex={0}
 				onScroll={onScroll}
-				onWheel={release}
-				onTouchStart={release}
-				onPointerDown={release}
-				className={cn(
-					"no-scrollbar absolute inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain [overflow-anchor:none]",
-					desktop ? "px-xxl" : "px-xl",
-				)}
+				onWheel={grab}
+				onTouchStart={grab}
+				onPointerDown={grab}
+				className="group/wheel no-scrollbar absolute inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain px-xl outline-none [overflow-anchor:none] desktop:px-xxl"
 			>
 				<ol
-					aria-label="Steps"
-					className={cn("flex flex-col gap-sm", desktop && "mx-auto max-w-[720px]")}
+					ref={columnRef}
+					className="mx-auto flex max-w-[720px] flex-col gap-xl"
 					style={{ paddingTop: geometry.paddingTop, paddingBottom: geometry.paddingBottom }}
 				>
 					{recipe.steps.map((s, i) => (
@@ -58,21 +69,17 @@ export function CookWheel(props: CookWheelProps) {
 							step={s}
 							index={i}
 							current={i === step}
-							chips={stepChips(recipe, i, lens, scale)}
+							chips={chips[i] ?? []}
 							onSelect={onSelect}
-							cardRef={cardRef(i)}
+							cardRef={cardRef}
 						/>
 					))}
 				</ol>
-			</div>
+			</section>
 			<div
 				aria-hidden
 				className="pointer-events-none absolute inset-x-0 top-0 z-[4]"
-				style={
-					desktop
-						? { height: 56, backgroundImage: FADE_DOWN }
-						: { height: (chromeBottom ?? 0) + 28, backgroundImage: FADE_DOWN }
-				}
+				style={{ height: chromeBottom + TOP_FADE, backgroundImage: FADE_DOWN }}
 			/>
 			<div
 				aria-hidden

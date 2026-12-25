@@ -1,6 +1,6 @@
 // What Cook shows of a recipe's ingredients: the chips on a step (the preparation graph's uses
 // with their own amounts when it is fresh, else the step's linked ingredients, a line two steps
-// share marked "in all"), the rail's rows and the "Serves 4 · In metric" line. Amounts come from
+// share marked "in all"), the rail's rows and the "4 serves · In metric" line. Amounts come from
 // Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe } from "@/backend/schemas/cook"
@@ -145,8 +145,8 @@ const LENS_LINE: Record<UnitsLens, string> = {
 	us: "In US units",
 }
 
-/** "Serves 4 · In metric" (no servings on the recipe: just the lens). */
+/** "4 serves · In metric", as Read says it (no servings on the recipe: just the lens). */
 export function servingsLine(servings: number | undefined, lens: UnitsLens): string {
 	const line = LENS_LINE[lens]
-	return servings ? `Serves ${servings} · ${line}` : line
+	return servings ? `${servings} serves · ${line}` : line
 }

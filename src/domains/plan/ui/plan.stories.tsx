@@ -278,6 +278,17 @@ export const Feedback: Story = {
 			<State name="After a cook">
 				<FeedbackControl onSave={nothing} quietTitle="Didn't cook it" onQuiet={nothing} />
 			</State>
+			<State name="On Done, with last time's note">
+				<FeedbackControl
+					onSave={nothing}
+					quietTitle="Skip"
+					onQuiet={nothing}
+					lastNote="A squeeze more lime next time."
+				/>
+			</State>
+			<State name="Couldn't save">
+				<FeedbackControl onSave={nothing} trouble="Couldn't save that cook." />
+			</State>
 			<State name="Saving">
 				<FeedbackControl onSave={nothing} busy />
 			</State>

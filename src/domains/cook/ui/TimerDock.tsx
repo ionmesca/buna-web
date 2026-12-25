@@ -1,8 +1,8 @@
-// The timer dock above Next (native CookTimerDock, recipe-proto v1 .ck-dock): running and finished
-// timers of every dish, then the current step's Start chips. A started chip travels to its running
-// slot (300 ms snappy, none for a key); a running chip shows its own name and m:ss and opens Add 1
-// minute and Stop timer; a finished one reads Done, pulses once if it ended in view, and clears on
-// a tap. Digits change once a second with no animation.
+// The timer dock beside Next (native CookTimerDock): running and finished timers of every dish, then
+// the current step's Start chips. A started chip travels to its running slot (300 ms snappy, none
+// for a key); a running chip says which it is ("Step 1", timerNames) and m:ss, and opens Add 1
+// minute and Stop timer; a finished one keeps its name ("Step 1 Done"), pulses once if it ended in
+// view, and clears on a tap. Digits change once a second with no animation.
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -10,7 +10,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
 import { formatDuration } from "@/lib/duration"
-import { type CookTimer, timerView } from "../machine"
+import { type CookTimer, timerStep, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
 import { TimerMenu } from "./TimerMenu"
@@ -25,6 +25,9 @@ export interface TimerDockProps {
 	/** The last move came from a key: nothing travels. */
 	instant: boolean
 	pulse: { ids: string[]; at: number }
+	/** What a running or finished chip calls its timer: "Step 1", or its own name. */
+	nameOf: (timer: CookTimer) => string
+	className?: string
 	onStart: (timer: StepTimer) => void
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
@@ -32,27 +35,8 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"relative inline-flex shrink-0 items-center whitespace-nowrap rounded-capsule font-semibold tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
-/**
- * A chip alone on the phone is recipe-proto v1's roomy one (48 px, 17 pt). Two or more on the
- * phone take native's compact chip (CookTimerDock: 44 pt high, 15 pt words, 12 pt sides), the
- * desktop's size, so two timers sit side by side; a third wraps to a second row, never off screen.
- */
-const SIZE = {
-	roomy: {
-		chip: "h-12 gap-[10px] text-row-title desktop:h-11 desktop:text-subtitle-strong",
-		sides: "px-lg",
-		start: "pr-1.5 pl-[14px]",
-		go: "h-9 px-[14px] desktop:h-8",
-	},
-	compact: {
-		chip: "h-11 gap-sm text-subtitle-strong",
-		sides: "px-md",
-		start: "pr-1.5 pl-md",
-		go: "h-8 px-md",
-	},
-} as const
-type Size = (typeof SIZE)[keyof typeof SIZE]
+	"pointer-events-auto relative inline-flex h-11 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+const NAME = "max-w-[16ch] truncate font-normal"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
 	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
@@ -64,7 +48,6 @@ export function TimerDock(props: TimerDockProps) {
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
-	const size = !desktop && timers.length + startable.length > 1 ? SIZE.compact : SIZE.roomy
 	return (
 		<MotionConfig
 			reducedMotion="user"
@@ -73,22 +56,12 @@ export function TimerDock(props: TimerDockProps) {
 			{timers.length || startable.length ? (
 				<ul
 					aria-label="Timers"
-					className={cn(
-						"no-scrollbar relative -m-0.5 flex gap-sm p-0.5",
-						desktop ? "overflow-x-auto" : "flex-wrap",
-					)}
+					className={cn("relative flex min-w-0 max-w-full flex-wrap gap-sm", props.className)}
 				>
 					<AnimatePresence initial={false} mode="popLayout">
 						{timers.map((timer) => (
 							<Slot key={timer.id} layoutId={timer.id}>
-								<RunningChip
-									{...props}
-									timer={timer}
-									now={now}
-									open={open}
-									setOpen={setOpen}
-									size={size}
-								/>
+								<RunningChip {...props} timer={timer} now={now} open={open} setOpen={setOpen} />
 							</Slot>
 						))}
 						{startable.map((timer, i) => (
@@ -97,16 +70,11 @@ export function TimerDock(props: TimerDockProps) {
 									type="button"
 									onClick={() => props.onStart(timer)}
 									aria-label={`Start ${timer.label} timer, ${formatDuration(timer.seconds / 60)}`}
-									className={cn(CHIP, size.chip, ON_CARD, size.start)}
+									className={cn(CHIP, "hover-wash pr-1.5", ON_CARD)}
 								>
-									<Icon name="timer" size="md" />
+									<Icon name="timer" size="sm" className="text-label-secondary" />
 									<span>{formatDuration(timer.seconds / 60)}</span>
-									<span
-										className={cn(
-											"inline-flex items-center gap-sm rounded-capsule bg-action-affirmative text-ink-on-solid",
-											size.go,
-										)}
-									>
+									<span className="inline-flex h-8 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
 										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 									</span>
 								</button>
@@ -116,7 +84,15 @@ export function TimerDock(props: TimerDockProps) {
 				</ul>
 			) : null}
 			<HoldOpen value={openTimer}>
-				{(timer) => <TimerMenu timer={timer} now={now} onClose={() => setOpen(null)} {...props} />}
+				{(timer) => (
+					<TimerMenu
+						timer={timer}
+						now={now}
+						step={timerStep(timer, props.dishKey)}
+						onClose={() => setOpen(null)}
+						{...props}
+					/>
+				)}
 			</HoldOpen>
 		</MotionConfig>
 	)
@@ -157,12 +133,13 @@ type ChipProps = TimerDockProps & {
 	now: number
 	open: string | null
 	setOpen: (id: string | null) => void
-	size: Size
 }
 
 function RunningChip(chip: ChipProps) {
-	const { timer, now, desktop, pulse, onClear, open, setOpen, size } = chip
+	const { timer, now, desktop, pulse, onClear, nameOf, open, setOpen } = chip
 	const view = timerView(timer, now)
+	const step = timerStep(timer, chip.dishKey)
+	const name = `${timer.label} timer${step ? `, step ${step}` : ""}`
 	const ref = useRef<HTMLButtonElement>(null)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one pulse per ending seen in view
 	useEffect(() => {
@@ -178,29 +155,26 @@ function RunningChip(chip: ChipProps) {
 				ref={ref}
 				type="button"
 				onClick={() => onClear(timer.id)}
-				aria-label={`${timer.label} timer done. Clear it`}
-				className={cn(CHIP, size.chip, size.sides, DONE)}
+				aria-label={`${name} done. Clear it`}
+				className={cn(CHIP, DONE)}
 			>
-				<Icon name="check" size="md" />
-				<span className="max-w-[9ch] truncate text-label-primary desktop:max-w-[16ch]">
-					{timer.label}
-				</span>
+				<Icon name="check" size="sm" />
+				<span className={cn(NAME, "text-label-primary")}>{nameOf(timer)}</span>
 				<span>Done</span>
 			</button>
 		)
-	const label = `${timer.label} timer, step ${timer.stepIndex + 1}, ${view.clock} left`
 	return (
 		<button
 			ref={ref}
 			type="button"
-			aria-label={label}
+			aria-label={`${name}, ${view.clock} left`}
 			aria-haspopup={desktop ? "menu" : "dialog"}
 			aria-expanded={open === timer.id}
 			onClick={() => setOpen(timer.id)}
-			className={cn(CHIP, size.chip, size.sides, RUNNING)}
+			className={cn(CHIP, RUNNING)}
 		>
-			<Icon name="timer" size="md" />
-			<span className="max-w-[9ch] truncate desktop:max-w-[16ch]">{timer.label}</span>
+			<Icon name="timer" size="sm" />
+			<span className={NAME}>{nameOf(timer)}</span>
 			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
 		</button>
 	)

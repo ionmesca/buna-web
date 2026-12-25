@@ -9,8 +9,10 @@ import { useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { StillLife } from "@/design-system/components/StillLife"
 import { useReducedMotion } from "@/design-system/motion"
+import { FeedbackControl } from "@/domains/plan"
 import { type MealAddress, ordinal } from "../rules"
-import { FeedbackForm, type Sentiment } from "./FeedbackForm"
+import { CallCorner } from "./CallFace"
+import { Kbd } from "./Kbd"
 import { DESKTOP, useMatches } from "./media"
 import { endSitting, sittingFor } from "./sitting"
 
@@ -33,19 +35,17 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 	const runner = useRunner()
 	const desktop = useMatches(DESKTOP)
 	const [sitting] = useState(() => sittingFor(recipeId, meal))
-	const [sentiment, setSentiment] = useState<Sentiment | null>(null)
-	const [note, setNote] = useState("")
 	const [pending, setPending] = useState(false)
 	const [failed, setFailed] = useState<"save" | "skip" | null>(null)
 	const inFlight = useRef(false)
-	const blank = !sentiment && !note.trim()
+	const [blank, setBlank] = useState(true)
 
-	const record = async (kind: "save" | "skip") => {
+	const record = async (kind: "save" | "skip", sentiment: "up" | "down" | null, note: string) => {
 		if (inFlight.current) return
 		inFlight.current = true
 		setPending(true)
 		const feedback =
-			kind === "save" ? { sentiment: sentiment ?? "none", note: note.trim() || undefined } : {}
+			kind === "save" ? { sentiment: sentiment ?? "none", note: note || undefined } : {}
 		const result = await runner.run(
 			"finish_cooking",
 			{ recipeId, slotId: meal?.slotId, dishId: meal?.dishId, ...feedback },
@@ -57,13 +57,14 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 		endSitting(recipeId, meal)
 		onLeave()
 	}
+	const skip = () => record("skip", null, "")
 	// Done takes focus as it opens, so Esc skips straight away (keys stay on the surface).
 	const rootRef = useRef<HTMLElement>(null)
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		if (event.key === "Escape" && blank && !pending) {
 			event.preventDefault()
-			void record("skip")
+			void skip()
 		}
 	}
 
@@ -73,11 +74,12 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 			tabIndex={-1}
 			aria-label="Nicely done"
 			onKeyDown={onKeyDown}
-			className="fixed inset-0 overflow-y-auto outline-none bg-background px-xxl pt-[calc(env(safe-area-inset-top)+64px)] pb-xxl text-center text-label-primary desktop:pt-16"
+			className="fixed inset-0 overflow-y-auto outline-none bg-background px-xxl pt-[calc(env(safe-area-inset-top)+min(64px,8svh))] pb-xxl text-center text-label-primary"
 		>
 			<div className="mx-auto flex max-w-[440px] flex-col items-center">
 				<div className={GROUP}>
-					<StillLife name="dryingRack" replay className="w-64" />
+					{/* A low window gets a smaller picture, so Done stays in sight. */}
+					<StillLife name="dryingRack" replay className="w-[min(16rem,45svh)]" />
 				</div>
 				<div className={GROUP} style={{ transitionDelay: "60ms" }}>
 					<h1 className="mt-xl text-title text-label-primary">Nicely done</h1>
@@ -86,20 +88,23 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 					</p>
 				</div>
 				<div className={`${GROUP} mt-xxl`} style={{ transitionDelay: "120ms" }}>
-					<FeedbackForm
-						sentiment={sentiment}
-						onSentiment={setSentiment}
-						note={note}
-						onNote={setNote}
+					<FeedbackControl
+						className="w-full text-left"
 						lastNote={lastNote}
-						pending={pending}
-						failed={failed !== null}
-						escSkips={desktop && blank}
-						onSave={() => void record(failed ?? "save")}
-						onSkip={() => void record("skip")}
+						quietTitle="Skip"
+						quietKey={desktop ? <Kbd>Esc</Kbd> : null}
+						busy={pending}
+						trouble={failed ? "Couldn't save that cook." : undefined}
+						onBlank={setBlank}
+						// A Skip that failed is skipped again, unless something was entered since.
+						onSave={(sentiment, note) =>
+							void (failed === "skip" && blank ? skip() : record("save", sentiment, note))
+						}
+						onQuiet={() => void skip()}
 					/>
 				</div>
 			</div>
+			<CallCorner />
 		</main>
 	)
 }

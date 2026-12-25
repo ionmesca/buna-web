@@ -2,13 +2,13 @@
 // animates movement, a pointer may), timers started on a tap (which also warms the chime and asks
 // once to notify), the finish (a planned dish's cook is written at once, native finishPressed),
 // Esc and ✕ (Stop cooking? while a timer runs) and the keys.
-import { type RefObject, useEffect, useRef, useState } from "react"
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { type Runner, useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { useReducedMotion } from "@/design-system/motion"
 import { useUnits } from "@/domains/measure"
-import { type CookEvent, type CookState, hasLiveTimer } from "../machine"
+import { type CookEvent, type CookState, hasLiveTimer, timerChipName } from "../machine"
 import { finishLabel, type MealAddress, nextCookCount, type StepTimer, stepTimers } from "../rules"
 import { askToNotify, holdScreenOn, warmChime } from "./alarms"
 import { DESKTOP, useMatches } from "./media"
@@ -57,17 +57,42 @@ export function useCookController(props: CookViewProps) {
 			onSheet: setSheet,
 			onClose: moves.requestClose,
 			onStep: (step: number) => send({ type: "goto", step }),
-			onSelect: (step: number) => moves.go("pointer", { type: "goto", step }),
+			onSelect: moves.select,
 			onNext: () => moves.go("pointer", { type: "next" }),
 			onFinish: () => void moves.finish(),
 			finishing: moves.finishing,
 			finishLabel: labelFor(props),
 			dock: dockFor(
-				{ state, dishKey, startable, desktop, byKey: moves.byKey, pulse: session.pulse },
+				{
+					state,
+					dishKey,
+					startable,
+					desktop,
+					byKey: moves.byKey,
+					pulse: session.pulse,
+					nameOf: (timer) => timerChipName(timer, { dishKey, steps: recipe.steps }),
+				},
 				{ send, now: clock.now, start: (timer) => moves.startTimer(timer, "pointer") },
 			),
 		},
 	}
+}
+
+/** Moving between steps, and by what: a key is answered at once, anything else glides. */
+function useSteps(send: CookSession["send"]) {
+	const origin = useRef<MoveOrigin>("pointer")
+	const [byKey, setByKey] = useState(false)
+	const go = useCallback(
+		(how: MoveOrigin, event: CookEvent) => {
+			origin.current = how
+			setByKey(how === "key")
+			send(event)
+		},
+		[send],
+	)
+	/** A step tapped, on the wheel or in the list. Stable, so the cards are not drawn again for it. */
+	const select = useCallback((step: number) => go("pointer", { type: "goto", step }), [go])
+	return { go, select, origin, byKey, setByKey }
 }
 
 /** What the person can do: move, start a timer, finish, close; by pointer or by key. */
@@ -86,15 +111,9 @@ function useCookMoves(
 	const { state, send } = session
 	const { clock } = useBackend()
 	const runner = useRunner()
-	const origin = useRef<MoveOrigin>("pointer")
-	const [byKey, setByKey] = useState(false)
+	const { go, select, origin, byKey, setByKey } = useSteps(send)
 	const [confirm, setConfirm] = useState(false)
 	const [finishing, setFinishing] = useState(false)
-	const go = (how: MoveOrigin, event: CookEvent) => {
-		origin.current = how
-		setByKey(how === "key")
-		send(event)
-	}
 	const startTimer = (timer: StepTimer, how: MoveOrigin) => {
 		warmChime()
 		askToNotify()
@@ -138,6 +157,7 @@ function useCookMoves(
 	}
 	return {
 		go,
+		select,
 		startTimer,
 		finish,
 		finishing,
@@ -192,7 +212,7 @@ function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress | undef
 }
 
 function dockFor(
-	view: Pick<TimerDockProps, "dishKey" | "startable" | "desktop" | "pulse"> & {
+	view: Pick<TimerDockProps, "dishKey" | "startable" | "desktop" | "pulse" | "nameOf"> & {
 		state: CookState
 		byKey: boolean
 	},
@@ -206,6 +226,7 @@ function dockFor(
 		desktop: view.desktop,
 		instant: view.byKey,
 		pulse: view.pulse,
+		nameOf: view.nameOf,
 		onStart: act.start,
 		onAddMinute: (id) => send({ type: "addMinute", id, now: now() }),
 		onStop: (id) => send({ type: "stopTimer", id }),

@@ -6,12 +6,15 @@ import { type CookTimer, timerView } from "../machine"
 export function TimerMenu({
 	timer,
 	now,
+	step,
 	onAddMinute,
 	onStop,
 	onClose,
 }: {
 	timer: CookTimer
 	now: number
+	/** Its step, from 1; another dish's timer has none here. */
+	step?: number
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClose: () => void
@@ -21,7 +24,7 @@ export function TimerMenu({
 			open
 			onOpenChange={(open) => !open && onClose()}
 			label={timer.label}
-			description={`Step ${timer.stepIndex + 1} · ${timerView(timer, now).clock} left`}
+			description={`${step ? `Step ${step} · ` : ""}${timerView(timer, now).clock} left`}
 			side="top"
 			sections={[
 				{

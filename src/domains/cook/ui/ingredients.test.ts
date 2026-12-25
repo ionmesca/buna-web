@@ -153,7 +153,7 @@ describe("labels", () => {
 	})
 
 	test("the servings line names the lens, and drops servings a recipe does not state", () => {
-		expect(servingsLine(4, "metric")).toBe("Serves 4 · In metric")
+		expect(servingsLine(4, "metric")).toBe("4 serves · In metric")
 		expect(servingsLine(undefined, "original")).toBe("As written")
 	})
 })

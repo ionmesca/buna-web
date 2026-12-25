@@ -31,6 +31,12 @@ export function finishLabel(dish: { title: string; count: number; hasNext: boole
 	return dish.hasNext ? `${dish.title} done` : "We ate it"
 }
 
+/** What waits after this dish: "Next: Mexican red rice, about 25 minutes." */
+export function nextDishLine(next: { title: string; minutes?: number }): string {
+	const about = next.minutes && `, about ${next.minutes} minute${next.minutes === 1 ? "" : "s"}`
+	return `Next: ${next.title}${about || ""}.`
+}
+
 /** "m:ss", minutes uncapped ("90:00"), never negative. */
 export function formatClock(seconds: number): string {
 	const s = Math.max(0, Math.floor(seconds))
@@ -185,6 +191,7 @@ interface QueueSource {
 	recipeId?: string
 	title?: string
 	status?: string
+	recipe?: { imageUrl?: string; thumbUrl?: string; times?: { total?: number } }
 }
 
 export interface QueueDish {
@@ -192,6 +199,9 @@ export interface QueueDish {
 	recipeId: string
 	title: string
 	cooked: boolean
+	imageUrl?: string
+	/** How long the recipe takes, when it says. */
+	minutes?: number
 }
 
 export interface MealQueue {
@@ -214,7 +224,10 @@ export function mealQueue(
 		const status = dish.status ?? slot.status
 		if (!dish.dishId || !dish.recipeId || status === "skipped") return []
 		const cooked = status === "cooked"
-		return [{ dishId: dish.dishId, recipeId: dish.recipeId, title: dish.title ?? "Dish", cooked }]
+		const { dishId, recipeId, title = "Dish", recipe } = dish
+		const minutes = Math.trunc(recipe?.times?.total ?? 0) || undefined
+		const imageUrl = recipe?.thumbUrl ?? recipe?.imageUrl
+		return [{ dishId, recipeId, title, cooked, imageUrl, minutes }]
 	})
 	const current = evening.findIndex((d) => (dishId ? d.dishId === dishId : d.recipeId === recipeId))
 	if (current < 0) return undefined

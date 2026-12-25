@@ -1,5 +1,5 @@
 // The ingredients beside a cook: the rail on a wide desktop, a side sheet under 1100 px, the
-// Ingredients tab of the phone's ☰ sheet (recipe-proto v1 cookIngredients). "Serves 4 · In
+// Ingredients tab of the phone's ☰ sheet (recipe-proto v1 cookIngredients). "4 serves · In
 // metric", the household's last note, then every ingredient; the current step's are lifted.
 // Also the Steps tab: every step, the current one marked, a tap goes there.
 import type { CookRecipe } from "@/backend/schemas/cook"

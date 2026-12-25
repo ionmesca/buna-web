@@ -69,17 +69,8 @@ export const ReadImported = at("/recipes/lentil-curry", /Buna wrote the steps/)
 export const ReadBare = at("/recipes/pizza-night", "Pizza night")
 export const ReadMissing = at("/recipes/no-such-recipe", "This recipe isn't here")
 
-// Cook dims the steps around the current one to 45%, under the contrast axe asks for, and its step
-// wheel cannot take the focus. Both belong to Cook's own polish.
-const COOK_FINDINGS = knownFindings("color-contrast", "scrollable-region-focusable")
-export const Cook: Story = {
-	...at("/recipes/red-lentil-dal/cook", "Step 1"),
-	parameters: COOK_FINDINGS,
-}
-export const CookPhone: Story = {
-	...at("/recipes/red-lentil-dal/cook", "Step 1", { phone: true }),
-	parameters: COOK_FINDINGS,
-}
+export const Cook = at("/recipes/red-lentil-dal/cook", "Step 1")
+export const CookPhone = at("/recipes/red-lentil-dal/cook", "Step 1", { phone: true })
 export const CookNoSteps = at("/recipes/pizza-night/cook", "No steps for this recipe yet")
 
 export const Chat = at("/chat", "Basil is on the list.")

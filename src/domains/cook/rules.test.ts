@@ -12,6 +12,7 @@ import {
 	mealFromSearch,
 	mealQueue,
 	nextCookCount,
+	nextDishLine,
 	ordinal,
 	plannedDish,
 	statedMinutes,
@@ -212,6 +213,15 @@ describe("the dinner's queue", () => {
 	test("the evening counts its dishes and those already cooked", () => {
 		const queue = mealQueue(slot([rice, curry, salad]), "r1", "d1")
 		expect(queue?.evening.map((d) => d.cooked)).toEqual([false, false, true])
+	})
+
+	test("the next dish brings its picture and time, and the line that names it says so", () => {
+		const recipe = { imageUrl: "big.webp", thumbUrl: "small.webp", times: { total: 25 } }
+		const queue = mealQueue(slot([rice, { ...curry, recipe }] as never), "r1", "d1")
+		expect(queue?.next).toMatchObject({ imageUrl: "small.webp", minutes: 25 })
+		expect(nextDishLine({ title: "Curry", minutes: 25 })).toBe("Next: Curry, about 25 minutes.")
+		expect(nextDishLine({ title: "Eggs", minutes: 1 })).toBe("Next: Eggs, about 1 minute.")
+		expect(nextDishLine({ title: "Curry" })).toBe("Next: Curry.")
 	})
 
 	test("finishing checks the dish still holds the recipe, and sends back the meal's version", () => {
