@@ -75,8 +75,6 @@ describe("the acknowledgement host", () => {
 		shell.hosts.acks.show({ kind: "pending", operationId: "op-slow", message: "Saving…" })
 		await vi.waitFor(() => expect(loads).toBeGreaterThan(1))
 		shell.hosts.acks.dismiss?.("op-slow")
-		// The idle preload asks once too, up to two seconds late on a busy machine. Ours is behind it.
-		await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 2000 }))
 		await new Promise((resolve) => setTimeout(resolve, 500))
 		const settled = loads
 		// A backoff retry would have come after one second.
