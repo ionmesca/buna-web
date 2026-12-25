@@ -96,6 +96,7 @@ function MobileBar({ title, badge, actions, back, cover }: BarProps) {
 			<>
 				<TopBar page>
 					<NavLink
+						back
 						href={back.href}
 						action={back.action}
 						input={back.input}
@@ -138,6 +139,7 @@ function DesktopBar({ title, badge, actions, back }: BarProps) {
 					{back ? (
 						<>
 							<NavLink
+								back
 								href={back.href}
 								action={back.action}
 								input={back.input}

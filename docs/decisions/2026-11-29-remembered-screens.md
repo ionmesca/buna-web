@@ -18,7 +18,9 @@
   waits (at most 8 s) for the live answers before it runs, so a change is never made from a row
   only the memory has. Reads and navigation run at once.
 - Privacy: kept answers belong to one account. They are wiped when the session ends (sign-out, or a
-  session the backend no longer knows) and when another account signs in on the device. A kept
+  session the backend no longer knows) and when another account signs in on the device. Since
+  25 Dec 2026 they are drawn before the session answers (2026-12-25-presumed-session.md), so a
+  session that ended elsewhere shows them for a moment before sign-in. A kept
   answer this version can no longer parse is ignored. At most 24 answers, each under 400 KB.
 - Departures from native: native keeps a trimmed copy of the rows it draws; web keeps the wire
   answer and parses it at the edge like a live one, so one mechanism serves every screen.

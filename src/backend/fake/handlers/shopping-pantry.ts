@@ -42,6 +42,7 @@ function pantryOut(ctx: FakeContext, args: { pantryItemId: string }) {
 		listId: list._id,
 		name,
 		category: item.category ?? "other",
+		imageUrl: item.imageUrl,
 		checked: false,
 		source: "recipe",
 	})
@@ -123,7 +124,13 @@ export const pantryHandlers: FakeHandlers = {
 	"mealShoppingSync:pantryExclusions": (ctx: FakeContext) => ({
 		items: livePantry(ctx)
 			.filter((row) => row.excluded === true)
-			.map((row) => ({ id: row._id, name: String(row.name), pantryItemId: row._id }))
+			.map((row) => ({
+				id: row._id,
+				name: String(row.name),
+				pantryItemId: row._id,
+				imageUrl: typeof row.imageUrl === "string" ? row.imageUrl : undefined,
+				category: typeof row.category === "string" ? row.category : undefined,
+			}))
 			.sort((a, b) => a.name.localeCompare(b.name)),
 	}),
 	"mealShoppingSync:pantryOut": pantryOut,

@@ -41,6 +41,6 @@ Report security problems privately, as `SECURITY.md` describes.
 The code is Apache-2.0, see `LICENSE`. Fonts, icons and component sources from other projects are
 listed in `THIRD_PARTY_LICENSES.md`.
 
-The artwork in `public/art` and the demo household's photos are not open source yet
-(`public/art/NOTICE.md`, `fixtures/household/demo/photos/NOTICE.md`), and Apache-2.0 grants no right to
-the Buna name or its beet mark (section 6), so a fork needs its own.
+The pictures in `public/art` and the demo household's photos are CC BY 4.0 (`public/art/NOTICE.md`).
+The Buna name, its beet mark and the app icons are reserved, and Apache-2.0 grants no right to them
+(section 6), so a fork needs its own.

@@ -156,6 +156,33 @@ test("a sheet that refuses to close comes back after a flick", async () => {
 	await vi.waitFor(() => expect(getComputedStyle(sheet()).pointerEvents).toBe("auto"))
 })
 
+test("on an iPhone, a tap on the field the sheet opened on brings the keyboard, not a scroll of the page", async () => {
+	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	try {
+		await render(
+			<InputDrawer
+				onOpenChange={() => undefined}
+				title="Add item"
+				fields={<InputDrawerField label="Item" value="" onValueChange={() => undefined} />}
+				action="Add"
+				ready
+				onSubmit={() => undefined}
+			/>,
+		)
+		await settled()
+		const field = page.getByLabelText("Item")
+		await expect.element(field).toHaveFocus()
+		// iOS brings the keyboard for a focus made inside the tap; `preventScroll` leaves the page alone.
+		const focus = vi.spyOn(field.element() as HTMLInputElement, "focus")
+		const box = field.element().getBoundingClientRect()
+		await drag({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, 0, 30)
+		await vi.waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }))
+		await expect.element(field).toHaveFocus()
+	} finally {
+		phone.mockRestore()
+	}
+})
+
 test("the software keyboard lifts the form: its button stays in sight", async () => {
 	const viewport = window.visualViewport
 	if (!viewport) throw new Error("no visual viewport")

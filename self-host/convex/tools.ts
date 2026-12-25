@@ -4,26 +4,22 @@
 // self-host/AGENTS-RECIPES.md.
 import { ConvexError, v } from "convex/values"
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server"
+import { currentOwner } from "./lib/home"
 import { runRule } from "./lib/host"
 import { OFF_ROWS } from "./lib/policy"
 import { type RecipeInput, recipeRow } from "./lib/recipeInput"
-import { loadWorld, saveWorld, type World } from "./lib/world"
+import { loadWorld, retrying, saveWorld, type World } from "./lib/world"
 
-/** The world as the owner sees it: the person who claimed this Buna. */
+/** The world as an owner of the household sees it. */
 async function ownersWorld(ctx: QueryCtx): Promise<World> {
 	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } })
-	const claim = world.db.all("instanceClaim").find((row) => row.state === "claimed")
-	if (typeof claim?.claimedBy !== "string")
+	const owner = currentOwner(world.db)
+	if (!owner)
 		throw new ConvexError({
 			code: "unclaimed",
-			message: "Claim this Buna first (admin:claimLink).",
+			message: "This Buna has no owner. Claim it first (admin:claimLink).",
 		})
-	if (!world.db.get(claim.claimedBy))
-		throw new ConvexError({
-			code: "unclaimed",
-			message: "The owner deleted their account. Make a new claim link (admin:claimLink).",
-		})
-	world.db.patch("fakeSession_virtual", { userId: claim.claimedBy })
+	world.db.patch("fakeSession_virtual", { userId: owner })
 	return world
 }
 
@@ -31,25 +27,54 @@ const asOwner = {
 	read: (name: string, pick?: (result: unknown) => unknown) =>
 		internalQuery({
 			args: v.any(),
-			handler: async (ctx, args) => {
-				const result = runRule(await ownersWorld(ctx), name, args)
-				return pick ? pick(result) : result
-			},
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => {
+					const result = runRule(await ownersWorld(ctx), name, args)
+					return pick ? pick(result) : result
+				}),
 		}),
 	write: (name: string) =>
 		internalMutation({
 			args: v.any(),
-			handler: async (ctx, args) => {
-				const world = await ownersWorld(ctx)
-				const result = runRule(world, name, args)
-				await saveWorld(ctx, world)
-				return result
-			},
+			handler: async (ctx, args) =>
+				retrying(ctx, async () => {
+					const world = await ownersWorld(ctx)
+					const result = runRule(world, name, args)
+					await saveWorld(ctx, world)
+					return result
+				}),
 		}),
 }
 
 /** Adds one recipe. Answers its id and slug; the page is at <app>/recipes/<id>. */
 export const addRecipe = asOwner.write("recipes:create")
+
+/**
+ * Adds a batch of recipes from Buna's catalog (self-host/catalog/recipes.json, sent by
+ * `bun run self-host:catalog`): `{ recipes: [...] }`, each in the addRecipe format. A recipe already
+ * in the library (the same title from the same source) is skipped, so running it again adds only
+ * what is missing.
+ */
+export const addCatalog = internalMutation({
+	args: { recipes: v.array(v.any()) },
+	handler: async (ctx, args: { recipes: RecipeInput[] }) =>
+		retrying(ctx, async () => {
+			const world = await ownersWorld(ctx)
+			const keyOf = (title: unknown, source: unknown) =>
+				`${String(title).trim().toLowerCase()}\n${(source as { url?: string } | undefined)?.url ?? ""}`
+			const have = new Set(world.db.all("recipes").map((row) => keyOf(row.title, row.source)))
+			let added = 0
+			for (const recipe of args.recipes) {
+				const key = keyOf(recipe.title, recipe.source)
+				if (have.has(key)) continue
+				runRule(world, "recipes:create", recipe)
+				have.add(key)
+				added += 1
+			}
+			await saveWorld(ctx, world)
+			return { added, skipped: args.recipes.length - added }
+		}),
+})
 
 /** Recipes whose title, cuisine, tags or ingredients hold every word of `query`. */
 export const findRecipes = asOwner.read("recipes:search")
@@ -67,28 +92,29 @@ export const getRecipe = asOwner.read("recipes:getById")
  */
 export const updateRecipe = internalMutation({
 	args: v.any(),
-	handler: async (ctx, args: Partial<RecipeInput> & { id: string }) => {
-		const world = await ownersWorld(ctx)
-		const current = world.db.get(String(args.id))
-		if (!current || !String(current._id).startsWith("recipes_"))
-			throw new ConvexError({ code: "not_found", message: "No recipe with that id." })
-		const lines = (current.ingredients as Array<{ raw?: string }> | undefined) ?? []
-		const row = recipeRow({
-			title: String(args.title ?? current.title),
-			ingredients: args.ingredients ?? lines.map((item) => String(item.raw ?? "")),
-			steps: args.steps ?? [],
-			...args,
-		} as RecipeInput)
-		const given = new Set(Object.keys(args))
-		const fields = Object.fromEntries(
-			Object.entries(row).filter(
-				([key]) => given.has(key) || (key === "nutritionSummary" && given.has("nutrition")),
-			),
-		)
-		const result = runRule(world, "recipes:update", { id: current._id, ...fields })
-		await saveWorld(ctx, world)
-		return result
-	},
+	handler: async (ctx, args: Partial<RecipeInput> & { id: string }) =>
+		retrying(ctx, async () => {
+			const world = await ownersWorld(ctx)
+			const current = world.db.get(String(args.id))
+			if (!current || !String(current._id).startsWith("recipes_"))
+				throw new ConvexError({ code: "not_found", message: "No recipe with that id." })
+			const lines = (current.ingredients as Array<{ raw?: string }> | undefined) ?? []
+			const row = recipeRow({
+				title: String(args.title ?? current.title),
+				ingredients: args.ingredients ?? lines.map((item) => String(item.raw ?? "")),
+				steps: args.steps ?? [],
+				...args,
+			} as RecipeInput)
+			const given = new Set(Object.keys(args))
+			const fields = Object.fromEntries(
+				Object.entries(row).filter(
+					([key]) => given.has(key) || (key === "nutritionSummary" && given.has("nutrition")),
+				),
+			)
+			const result = runRule(world, "recipes:update", { id: current._id, ...fields })
+			await saveWorld(ctx, world)
+			return result
+		}),
 })
 
 const day = (offset: number) =>
@@ -98,10 +124,12 @@ const day = (offset: number) =>
 export const upcomingPlan = internalQuery({
 	args: { days: v.optional(v.number()) },
 	handler: async (ctx, { days = 7 }) =>
-		runRule(await ownersWorld(ctx), "mealSlots:listUpcomingCalendar", {
-			from: day(0),
-			to: day(Math.min(Math.max(Math.round(days), 1), 60) - 1),
-		}),
+		retrying(ctx, async () =>
+			runRule(await ownersWorld(ctx), "mealSlots:listUpcomingCalendar", {
+				from: day(0),
+				to: day(Math.min(Math.max(Math.round(days), 1), 60) - 1),
+			}),
+		),
 })
 
 /**
@@ -116,16 +144,17 @@ export const shoppingList = asOwner.read("shoppingLists:getActiveListByHousehold
 /** Adds lines to the open shopping list: `{ items: ["2 limes", "Oat milk"] }`. A line already there is kept once. */
 export const addToShoppingList = internalMutation({
 	args: { items: v.array(v.string()) },
-	handler: async (ctx, { items }) => {
-		const world = await ownersWorld(ctx)
-		const { listId } = runRule(world, "shoppingLists:createOrGetActiveList", {}) as {
-			listId: string
-		}
-		const added = items
-			.map((name) => name.trim())
-			.filter(Boolean)
-			.map((name) => runRule(world, "shoppingItems:addItem", { listId, name }))
-		await saveWorld(ctx, world)
-		return { listId, added: added.length }
-	},
+	handler: async (ctx, { items }) =>
+		retrying(ctx, async () => {
+			const world = await ownersWorld(ctx)
+			const { listId } = runRule(world, "shoppingLists:createOrGetActiveList", {}) as {
+				listId: string
+			}
+			const added = items
+				.map((name) => name.trim())
+				.filter(Boolean)
+				.map((name) => runRule(world, "shoppingItems:addItem", { listId, name }))
+			await saveWorld(ctx, world)
+			return { listId, added: added.length }
+		}),
 })

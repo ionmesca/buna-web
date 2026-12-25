@@ -9,7 +9,11 @@ export interface SessionUser {
 }
 
 export type Session =
-	| { status: "loading"; socialReturn?: "verifying" }
+	/**
+	 * `presumed`: the account that kept its screens on this device and has not signed out since, so
+	 * this open most likely holds its session. The app draws its screens while the session answers.
+	 */
+	| { status: "loading"; socialReturn?: "verifying"; presumed?: string }
 	| { status: "signedOut"; socialReturn?: "failed" }
 	| { status: "signedIn"; user: SessionUser }
 
@@ -60,8 +64,10 @@ type Override = "verifying" | "failed" | undefined
  * The session as a store: one subscription to the atom while anyone listens, one shared snapshot,
  * and every listener told when it changes. Unobserved reads stay current during lazy route loading.
  */
-export function sessionStore(atom: SessionAtom) {
+export function sessionStore(atom: SessionAtom, open: { presumed?: string } = {}) {
 	let override: Override
+	/** Holds only until the first answer: a later sign-in is never presumed. */
+	let presumed = open.presumed
 	let retries = 0
 	let retryTimer: ReturnType<typeof setTimeout> | undefined
 	const listeners = new Set<() => void>()
@@ -74,21 +80,34 @@ export function sessionStore(atom: SessionAtom) {
 			if (!value.isPending && !value.isRefetching) retries = 0
 			return session
 		}
-		if (retries >= SESSION_RETRY_MS.length) return session
+		// A presumed open is showing the person's screens: the network failing is no reason to take
+		// them away and sign them out, so it keeps asking at the longest wait.
+		if (retries >= SESSION_RETRY_MS.length && !presumed) return session
 		if (!retryTimer)
-			retryTimer = setTimeout(() => {
-				retryTimer = undefined
-				retries += 1
-				void atom.get().refetch?.()
-			}, SESSION_RETRY_MS[retries])
+			retryTimer = setTimeout(
+				() => {
+					retryTimer = undefined
+					retries += 1
+					void atom.get().refetch?.()
+				},
+				SESSION_RETRY_MS[Math.min(retries, SESSION_RETRY_MS.length - 1)],
+			)
 		return { status: "loading" }
 	}
-	const compute = (): Session =>
+	const answered = (): Session =>
 		override === "verifying"
 			? { status: "loading", socialReturn: override }
 			: override === "failed"
 				? { status: "signedOut", socialReturn: override }
 				: fromAtom()
+	const compute = (): Session => {
+		const session = answered()
+		if (session.status !== "loading") {
+			presumed = undefined
+			return session
+		}
+		return presumed && !session.socialReturn ? { status: "loading", presumed } : session
+	}
 	let snapshot = compute()
 	const read = () => {
 		const next = compute()

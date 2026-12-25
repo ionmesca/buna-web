@@ -3,7 +3,14 @@
 // the rows of the thing under it; the gaps between things keep the browser's own menu. Each thing
 // says who it is with `data-menu-for`, and wears `data-menu-open` while its menu is up.
 // Never the only home of a verb: the thing's ⋯ button carries the same rows.
-import { Fragment, type ReactNode, useRef, useState } from "react"
+import {
+	type ComponentProps,
+	Fragment,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react"
 import { Icon } from "../icons/Icon"
 import {
 	Menu,
@@ -16,6 +23,7 @@ import {
 	MenuItem,
 	MenuSeparator,
 } from "../primitives/menu"
+import { useFreshWhenHidden, useOwnOpen } from "../when-hidden"
 import { keyOf, type MenuRow, type MenuSection, ordered } from "./menu-rows"
 
 export interface PointerMenuProps {
@@ -28,6 +36,8 @@ export interface PointerMenuProps {
 /** The thing a press on the list landed on. */
 const thingAt = (target: EventTarget | null | undefined) =>
 	target instanceof Element ? target.closest<HTMLElement>("[data-menu-for]") : null
+
+type OpenDetails = Parameters<NonNullable<ComponentProps<typeof Menu>["onOpenChange"]>>[1]
 
 export function PointerMenu({ sectionsFor, children, className }: PointerMenuProps) {
 	const [sections, setSections] = useState<readonly MenuSection[]>([])
@@ -50,15 +60,25 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 		setSections(rows)
 		return true
 	}
+	const rest = () => {
+		spent.current = false
+		mark(false)
+	}
+	const own = useOwnOpen<OpenDetails>({
+		onOpenChange: (open, details) => {
+			if (!open) rest()
+			else if (!aim(details.event?.target)) details.cancel()
+		},
+	})
+	// Its screen was hidden with it open: the popup goes unseen, until the menu is next asked for. Only
+	// the popup, not the root as in the other overlays: that would draw the whole list anew.
+	const turn = useFreshWhenHidden(own.open)
+	const [asked, setAsked] = useState(turn)
+	if (own.open && asked !== turn) setAsked(turn)
+	const gone = !own.open && asked !== turn
+	useLayoutEffect(() => () => pressed.current?.removeAttribute("data-menu-open"), [])
 	return (
-		<Menu
-			onOpenChange={(open, details) => {
-				if (!open) {
-					spent.current = false
-					mark(false)
-				} else if (!aim(details.event?.target)) details.cancel()
-			}}
-		>
+		<Menu {...own}>
 			<MenuContextTrigger
 				className={className}
 				onPointerDownCapture={() => {
@@ -80,14 +100,16 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 			>
 				{children}
 			</MenuContextTrigger>
-			<MenuContent className="min-w-56 max-w-80">
-				{sections.map((section, index) => (
-					<Fragment key={section.label ?? keyOf(section.rows[0] as MenuRow)}>
-						{index > 0 ? <MenuSeparator /> : null}
-						<Rows section={section} />
-					</Fragment>
-				))}
-			</MenuContent>
+			{gone ? null : (
+				<MenuContent className="min-w-56 max-w-80">
+					{sections.map((section, index) => (
+						<Fragment key={section.label ?? keyOf(section.rows[0] as MenuRow)}>
+							{index > 0 ? <MenuSeparator /> : null}
+							<Rows section={section} />
+						</Fragment>
+					))}
+				</MenuContent>
+			)}
 		</Menu>
 	)
 }

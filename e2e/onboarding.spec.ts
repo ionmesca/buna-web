@@ -94,7 +94,7 @@ test("Import keeps a recipe after another tab switches household, then safely re
 		await page.getByRole("button", { name: "Import", exact: true }).click()
 		await expect(field).toHaveValue("")
 		// Every finished import ends as a saved recipe (backend, 11 Nov 2026): the told recipe lands
-		// in the household the form opened for, and no job is left waiting there.
+		// in the household the form opened for, its import resting there as saved (listed for a week).
 		await expect
 			.poll(
 				async () =>
@@ -107,9 +107,15 @@ test("Import keeps a recipe after another tab switches household, then safely re
 				{ timeout: 30_000 },
 			)
 			.toEqual(["Buttered toast"])
-		expect(
-			await owner.query<Job[]>("importJobs:getVisibleJobs", { householdId: opened.householdId }),
-		).toEqual([])
+		await expect
+			.poll(async () =>
+				(
+					await owner.query<Job[]>("importJobs:getVisibleJobs", {
+						householdId: opened.householdId,
+					})
+				).map((job) => job.status),
+			)
+			.toEqual(["saved"])
 		expect(
 			await owner.query<Job[]>("importJobs:getVisibleJobs", { householdId: home.householdId }),
 		).toEqual(before)

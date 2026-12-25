@@ -3,13 +3,15 @@
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { type ReactNode, useState } from "react"
-import { afterEach, describe, expect, test } from "vitest"
+import { afterEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api, type Id } from "@/backend"
+import { type AuthPort, api, type Id } from "@/backend"
+import { presumeFirst } from "@/backend/fake/fakeAuth"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
+	type LibraryApp,
 	type LibraryAppOptions,
 } from "../../../../fixtures/household/library-app"
 import { ImportSheet } from "./ImportSheet"
@@ -103,6 +105,29 @@ test("search and filters sit in the header on the desktop, and under the title o
 	expect(header.getByRole("searchbox").elements()).toHaveLength(0)
 })
 
+test("the search field keeps every letter, however late the address answers", async () => {
+	function Late() {
+		const [search, setSearch] = useState<LibrarySearch>({})
+		const answer = (next: LibrarySearch) => void setTimeout(() => setSearch(next), 120)
+		return <LibraryScreen search={search} onSearch={answer} />
+	}
+	const app = createLibraryApp({})
+	const screen = await render(
+		<app.Providers>
+			<Late />
+		</app.Providers>,
+	)
+	const field = screen.getByRole("searchbox", { name: "Search recipes" })
+	await userEvent.type(field, "greek salad", { delay: 25 } as never)
+	expect((field.element() as HTMLInputElement).value).toBe("greek salad")
+	await expect.element(screen.getByText(/^Everything · 1$/)).toBeVisible()
+	await expect.element(field).toHaveValue("greek salad")
+	await screen.getByRole("button", { name: "Clear search" }).click()
+	await expect.element(field).toHaveValue("")
+	await new Promise((resolve) => setTimeout(resolve, 200))
+	await expect.element(field).toHaveValue("")
+})
+
 /** A tap as a finger makes it: the browser's own touch, then the click it sends after. */
 async function tap(control: Element) {
 	const frame = window.frameElement?.getBoundingClientRect()
@@ -134,6 +159,30 @@ test("on a tablet, tapping an open card's ⋯ again puts its menu away", async (
 })
 
 describe("Library", () => {
+	test("drawn before the session answers, it writes nothing until the person is signed in", async () => {
+		const unanswered = (signedIn: boolean) => {
+			let answer = () => {}
+			const session = (auth: AuthPort) => {
+				if (!signedIn) void auth.signOut()
+				const first = presumeFirst(auth, "users_1")
+				answer = first.answer
+				return first.port
+			}
+			return { session, answer: () => answer() }
+		}
+		const trials = (app: LibraryApp) => app.fake.db.all("recipeCollections").length
+		const ended = unanswered(false)
+		const { app, screen } = await open({ seed: false, session: ended.session })
+		ended.answer()
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(trials(app)).toBe(0)
+		await screen.unmount()
+		const back = unanswered(true)
+		const again = await open({ seed: false, session: back.session })
+		back.answer()
+		await expect.poll(() => trials(again.app)).toBe(1)
+	})
+
 	test("shelves, then Everything newest first with imports at its head", async () => {
 		const { screen } = await open()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
@@ -474,6 +523,43 @@ describe("Library", () => {
 		expect(app.fake.db.all("importUploadSessions").map((slot) => slot.status)).toEqual(["consumed"])
 	})
 
+	test("photos go up side by side, and the import still names them in the pages' order", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const upload = app.files.upload.bind(app.files)
+		const landed: (string | undefined)[] = []
+		const started: string[] = []
+		let everyoneStarted = () => {}
+		const all = new Promise<void>((resolve) => {
+			everyoneStarted = resolve
+		})
+		// The first page is held until both have started, and lands last.
+		app.files.upload = async (file, scope) => {
+			const place = started.push("page")
+			if (place === 2) everyoneStarted()
+			await all
+			if (place === 1) await new Promise((resolve) => setTimeout(resolve, 60))
+			const sent = await upload(file, scope)
+			landed[place - 1] = sent.ok ? sent.sessionId : undefined
+			return sent
+		}
+		await userEvent.upload(await filePicker(screen), [
+			await pagePhoto("page-1.png"),
+			await pagePhoto("page-2.png"),
+		])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		const createJob = vi.spyOn(app.fake.client, "mutation")
+		await screen.getByRole("button", { name: "Import from photos", exact: true }).click()
+		await expect.poll(() => landed.length).toBe(2)
+		await expect
+			.poll(() =>
+				createJob.mock.calls.flatMap(
+					([, args]) =>
+						(args as { attachmentSessionIds?: string[] } | undefined)?.attachmentSessionIds ?? [],
+				),
+			)
+			.toEqual(landed)
+	})
+
 	test("a file the route refused keeps the sheet open with the route's own sentence", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await userEvent.upload(await filePicker(screen), pdf("Long.pdf"))
@@ -485,6 +571,32 @@ describe("Library", () => {
 			.element(screen.getByText("Buna reads up to 12 pages at a time. Send fewer pages."))
 			.toBeVisible()
 		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("one refused photo stops the others at once, makes no import and keeps them all", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), [
+			await pagePhoto("page-1.png"),
+			await pagePhoto("page-2.png"),
+		])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		let calls = 0
+		// The second never answers until it is told to stop.
+		app.files.upload = (_file, { signal }) => {
+			calls += 1
+			if (calls === 1) return Promise.resolve({ ok: false, trouble: "refused", message: "No." })
+			return new Promise((resolve) => {
+				const stopped = () => resolve({ ok: false, trouble: "unavailable" })
+				if (signal?.aborted) stopped()
+				signal?.addEventListener("abort", stopped)
+			})
+		}
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from photos", exact: true }).click()
+		await expect.element(screen.getByText("No.", { exact: true })).toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		expect(calls).toBe(2)
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
 	})
 

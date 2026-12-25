@@ -1,12 +1,14 @@
 // The Library's search and filters (native CookbookView header): "Search recipes" over titles, cuisines
 // and tags. On the phone they are a row under the title, with List or Grid; on the desktop they sit in
 // the header, beside that switch. What applies shows as chips above the recipes.
+import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { Icon } from "@/design-system/icons/Icon"
 import { FIELD } from "@/design-system/primitives/input"
 import type { LibraryFilter } from "../browse"
+import { ActionLink } from "./ActionLink"
 import { ActiveFilters, LibraryFilters } from "./LibraryFilters"
 
 export type LibraryView = "grid" | "list"
@@ -25,9 +27,33 @@ export interface LibraryToolbarProps extends LibrarySearchFieldProps {
 	onView(view: LibraryView): void
 }
 
+/** What is typed, shown at once. The query lives in the address, whose answer comes back a moment later:
+ *  a field that showed only that would lose the letters typed in between. */
+function useTyped(query: string, onQuery: (query: string) => void) {
+	const [typed, setTyped] = useState(query)
+	/** Handed over and not heard back yet, oldest first. */
+	const sent = useRef<string[]>([])
+	useLayoutEffect(() => {
+		const answered = sent.current.indexOf(query)
+		if (answered >= 0) sent.current.splice(0, answered + 1)
+		else {
+			// Changed by something else: Back, a cleared search.
+			sent.current = []
+			setTyped(query)
+		}
+	}, [query])
+	const type = (next: string) => {
+		sent.current = next === query ? [] : [...sent.current, next]
+		setTyped(next)
+		onQuery(next)
+	}
+	return [typed, type] as const
+}
+
 /** The search field and the door to the filters. */
 export function LibrarySearchField(props: LibrarySearchFieldProps & { className?: string }) {
-	const { query, onQuery, facets, filter, onFilter, className } = props
+	const { facets, filter, onFilter, className } = props
+	const [query, onQuery] = useTyped(props.query, props.onQuery)
 	return (
 		<>
 			<label className={cn("relative min-w-0 flex-1", className)}>
@@ -76,5 +102,43 @@ export function LibraryToolbar({ view, onView, ...search }: LibraryToolbarProps)
 			</div>
 			<ActiveFilters filter={search.filter} onFilter={search.onFilter} />
 		</div>
+	)
+}
+
+/** The Activity door (native's history button in the Library's top bar). */
+function ActivityLink() {
+	return (
+		<ActionLink
+			href="/library/activity"
+			action="open_activity"
+			aria-label="Activity"
+			data-tip=""
+			className="press-scale hover-wash grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)"
+		>
+			<Icon name="history" />
+		</ActionLink>
+	)
+}
+
+/** The desktop header's search, filters and List or Grid, then the Activity door. Phones keep all but
+ *  the door in the row under the title. */
+export function HeaderActions({
+	desktop,
+	tools,
+}: {
+	desktop: boolean
+	tools: LibraryToolbarProps
+}) {
+	const { view, onView, ...search } = tools
+	return (
+		<>
+			{desktop ? (
+				<>
+					<LibrarySearchField {...search} className="max-w-80 grow-3" />
+					<LayoutSwitch value={view} onValueChange={onView} />
+				</>
+			) : null}
+			<ActivityLink />
+		</>
 	)
 }

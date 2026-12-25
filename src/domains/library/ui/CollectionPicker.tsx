@@ -18,6 +18,7 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useCollections } from "../data"
 import { collectionNameProblem, recipeCountLine } from "../rules"
 import type { Collection } from "../types"
@@ -138,6 +139,7 @@ function NewCollectionRow({
 }) {
 	const id = useId()
 	const [naming, setNaming] = useState(false)
+	useClosedWhenHidden(setNaming)
 	const [name, setName] = useState("")
 	const create = useRunAction("create_collection")
 	const file = useRunAction("file_recipes")

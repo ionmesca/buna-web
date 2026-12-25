@@ -197,7 +197,9 @@ test("a search finds recipes from later pages", async ({ page }) => {
 	await expect(page.getByRole("link", { name: new RegExp(`^${OLDEST_TITLE}\\b`) })).toBeVisible()
 })
 
-test("an import in flight is stopped and leaves Imports", async ({ page }) => {
+test("an import in flight is stopped and rests under Done until it is removed", async ({
+	page,
+}) => {
 	// Signed in and loaded first, so the import runs as the household. A closed loopback port keeps
 	// the job pulling (the lane has no recipe page to fetch; Try again on a failed row is covered on
 	// the fake backend in CollectionScreen.browser.test.tsx).
@@ -213,11 +215,17 @@ test("an import in flight is stopped and leaves Imports", async ({ page }) => {
 		`http://127.0.0.1:9/${path}`,
 	)
 	await page.goto("/library/imports")
-	// By its start: the row's own menu is named for the import too.
-	const row = page.getByRole("button", { name: new RegExp(`^(?!Import actions).*${path}`) })
+	// The row itself, not the ⋯ beside it, which is named for the import too.
+	const rowName = new RegExp(`^(?!Import actions).*${path}`)
+	const row = page.getByRole("button", { name: rowName })
 	await expect(row).toBeVisible({ timeout: 15_000 })
 	await row.click()
 	await menuRow(page, "Stop import").click()
+	const done = page.getByRole("region", { name: "Done" }).getByRole("button", { name: rowName })
+	await expect(done).toBeVisible()
+	await expect(done).toContainText("You stopped this import")
+	await done.click()
+	await menuRow(page, "Remove from Imports").click()
 	await expect(row).toHaveCount(0)
 	await page.reload()
 	await expect(page.getByRole("heading", { name: "Imports" })).toBeVisible()

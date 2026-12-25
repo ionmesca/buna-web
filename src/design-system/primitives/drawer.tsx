@@ -57,10 +57,12 @@ import { cn, type WithClassName } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
+import { useFreshWhenHidden, useOwnOpen } from "../when-hidden"
 import { Button } from "./button"
 import { useOpener } from "./opener"
 import { overPage } from "./over-page"
 import { usePageAway } from "./page-away"
+import { useKeyboardUnderSheet } from "./sheet-keyboard"
 import {
 	FLOATING_SURFACE,
 	POP_MOTION,
@@ -122,15 +124,17 @@ const SHEET_SPRING = { response: 0.24 }
 
 /** A leaving sheet and its backdrop take no more taps (UI SDK makes them inert), so the second tap of a
  *  double tap would land on the page behind. Until they are gone, something under them catches it. */
-function useShield(controlled: boolean | undefined) {
-	const [own, setOwn] = useState(false)
-	const open = controlled ?? own
+function useShield(open: boolean | undefined) {
 	const [there, setThere] = useState(open)
 	if (open && !there) setThere(true)
+	const now = useRef(open)
+	useLayoutEffect(() => {
+		now.current = open
+	})
+	// A sheet that went with its hidden screen (when-hidden.ts) never says that it has left.
+	useLayoutEffect(() => setThere(now.current), [])
 	return {
-		open,
 		up: there && !open,
-		heard: setOwn,
 		settled: (nowOpen: boolean) => {
 			if (!nowOpen) setThere(false)
 		},
@@ -159,11 +163,9 @@ function Drawer({
 }: DrawerProps) {
 	const shape: SheetShape = useDesktopFrame() ? desktop : "drawer"
 	const presence = useOverlayOpen(given)
-	const shield = useShield(presence.open)
-	const onOpenChange = useEarlierEscape(given.open, (next, details) => {
-		shield.heard(next)
-		given.onOpenChange?.(next, details)
-	})
+	const own = useOwnOpen(given)
+	const open = presence.open ?? own.open
+	const shield = useShield(open)
 	const props = {
 		container: overPage(),
 		// Focus stays inside, and the page behind is put away without a restyle (page-away.ts). A popover
@@ -171,14 +173,15 @@ function Drawer({
 		// caller's own button has no trigger to hand Tab back to, so it holds focus as the others do.
 		modal: "trap-focus" as const,
 		...given,
-		...presence,
-		onOpenChange,
+		open,
+		onOpenChange: useEarlierEscape(given.open, own.onOpenChange),
 		onOpenChangeComplete: (open: boolean) => {
 			shield.settled(open)
 			presence.onOpenChangeComplete?.(open)
 		},
 	}
-	usePageAway(shape !== "popover" && shield.open)
+	usePageAway(shape !== "popover" && open === true)
+	const turn = useFreshWhenHidden(open)
 	const pressed = useOpener(given.open)
 	const hung = given.open === undefined ? undefined : pressed.current
 	const frame = useMemo(
@@ -194,15 +197,16 @@ function Drawer({
 		<SheetContext.Provider value={frame}>
 			<HoldContext value={null}>
 				{shape === "drawer" ? (
-					<SheetRoot physics={SHEET_SPRING} {...props} />
+					<SheetRoot key={turn} physics={SHEET_SPRING} {...props} />
 				) : shape === "dialog" ? (
 					<DialogRoot
+						key={turn}
 						closeOnOutsidePress={!alert}
 						{...(props as ComponentProps<typeof DialogRoot>)}
 					/>
 				) : (
 					// Esc or a click outside closes it; focus returns to the control that was focused.
-					<PopoverRoot {...(props as ComponentProps<typeof PopoverRoot>)} />
+					<PopoverRoot key={turn} {...(props as ComponentProps<typeof PopoverRoot>)} />
 				)}
 			</HoldContext>
 			{shield.up && shape !== "popover"
@@ -231,9 +235,9 @@ const PHONE_SHEET = [
 	"mx-auto flex w-full max-w-xl flex-col",
 	// UI SDK says how much room is left above the software keyboard.
 	"max-h-[calc(var(--available-height,100dvh)-var(--spacing-xxl)*2)] rounded-t-panel material-sheet text-label-primary",
-	"shadow-[var(--shadow-hairline),var(--shadow-pop)] outline-none",
-	// Pulled up past its rest, the ground follows (no gap opens at the screen's edge).
-	"after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-background",
+	// The last one is ground: it runs on below the sheet, so no page shows around the software keyboard's
+	// round corners, nor at the screen's edge when the sheet is pulled up past its rest.
+	"shadow-[var(--shadow-hairline),var(--shadow-pop),0_7.5rem_0_0_var(--color-background)] outline-none",
 	"data-dragging:select-none",
 ].join(" ")
 
@@ -396,10 +400,13 @@ function BottomSheet({
 	size: _size,
 	...props
 }: DrawerContentProps) {
+	const sheet = useRef<HTMLDivElement>(null)
+	useKeyboardUnderSheet(sheet)
 	return (
 		<>
 			<SheetBackdrop className="fixed inset-0 touch-none bg-overlay-scrim" />
 			<SheetContent
+				ref={sheet}
 				initialFocus={focusOf(initialFocus)}
 				data-shape="drawer"
 				data-over=""

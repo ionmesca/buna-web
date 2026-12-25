@@ -14,6 +14,7 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 } from "../primitives/menu"
+import { useFreshWhenHidden } from "../when-hidden"
 import {
 	isChoice,
 	keyOf,
@@ -46,9 +47,10 @@ export function AnchoredMenu(props: MenuShapeProps) {
 		if (open) menu.open({ focus: anchor?.matches(":focus-visible") ? "first" : "popup" })
 	}, [open, menu, anchor])
 	const about = useId()
+	const turn = useFreshWhenHidden(open)
 	const wordy = description || sections.some((s) => s.note || s.rows.some((row) => row.detail))
 	return (
-		<Menu controller={menu} open={open} onOpenChange={(next) => onOpenChange(next)}>
+		<Menu key={turn} controller={menu} open={open} onOpenChange={(next) => onOpenChange(next)}>
 			<MenuContent
 				aria-label={label}
 				aria-describedby={description ? about : undefined}
