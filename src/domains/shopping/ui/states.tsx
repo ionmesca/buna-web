@@ -46,7 +46,7 @@ export function LoadFailure({
 }) {
 	return (
 		<EmptyState
-			icon="warning"
+			art="toast"
 			title={title}
 			message={message}
 			action={
@@ -61,7 +61,7 @@ export function LoadFailure({
 export function GroceriesEmpty({ reveal }: { reveal?: boolean }) {
 	return (
 		<EmptyState
-			doodle="tote"
+			art="bag"
 			title="Nothing to buy"
 			message="The agent fills this from your planned meals."
 			reveal={reveal}
@@ -70,5 +70,5 @@ export function GroceriesEmpty({ reveal }: { reveal?: boolean }) {
 }
 
 export function PantryEmpty() {
-	return <EmptyState doodle="jar" title="Nothing in the pantry" />
+	return <EmptyState art="canisters" title="Nothing in the pantry" />
 }

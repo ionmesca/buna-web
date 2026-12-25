@@ -13,7 +13,9 @@ What crosses between the repos is the contract, not the implementation: the gene
 public functions change. Backend code, household data, deployment names and secrets never enter this
 repo (`bun run leak-scan`).
 
-Consequence: running your own backend is not supported while the backend is private. The self-hosted
+Amended 2026-12-25 by ADR 0016: a smaller self-hosted backend built from the demo rules (`self-host/`) is offered; Buna's own backend stays private, as below.
+
+Consequence (before ADR 0016): running your own backend is not supported while the backend is private. The self-hosted
 instance paths in the app (owner claim, setup, "This Buna" settings, ADR 0011 and 0012) stay in the code
 but are not offered to the public, and `docs/self-host.md` says so. Rejected: one public monorepo (it
 would publish the backend), and a private monorepo with a public mirror of this folder (outside fixes

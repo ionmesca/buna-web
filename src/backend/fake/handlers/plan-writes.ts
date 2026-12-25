@@ -5,6 +5,7 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
+import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
 import { recordCookEvents } from "./plan-cook-log"
 
@@ -23,13 +24,13 @@ export const dishesOf = (slot: FakeDoc) => (slot.dishes as Dish[] | undefined) ?
 let dishCounter = 0
 function newDishId() {
 	dishCounter += 1
-	return `dish${dishCounter.toString(36).padStart(6, "0")}`
+	return `dish${sequenced(dishCounter.toString(36).padStart(6, "0"))}`
 }
 let runCounter = 0
 export function runIdFor(changeRunId: unknown): string {
 	if (typeof changeRunId === "string" && changeRunId) return changeRunId
 	runCounter += 1
-	return `change_plan_${runCounter}`
+	return `change_plan_${sequenced(runCounter)}`
 }
 
 export const receipt = (runId: string) => ({

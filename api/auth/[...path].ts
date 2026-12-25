@@ -41,6 +41,8 @@ export function upstreamFrom(env: Record<string, string | undefined>): string | 
  * The request as the Convex site should see it: same path and query, the caller's cookies and body,
  * and this origin named only in `x-better-auth-forwarded-*` (any `x-forwarded-*` the caller sent is
  * dropped, so it can't pose as another site). Better Auth checks that origin against its trusted list.
+ * The `x-vercel-*` headers the platform adds to this function's request stay here: they describe the
+ * caller and this deployment, and the Convex site needs none of them.
  */
 export async function forwardAuth(request: Request, upstream: string): Promise<Response> {
 	const incoming = new URL(request.url)
@@ -49,7 +51,8 @@ export async function forwardAuth(request: Request, upstream: string): Promise<R
 	const target = new URL(`${incoming.pathname}${incoming.search}`, upstream)
 	const headers = new Headers(request.headers)
 	for (const name of [...HOP_BY_HOP, "content-length", "host"]) headers.delete(name)
-	for (const name of [...headers.keys()]) if (name.startsWith("x-forwarded-")) headers.delete(name)
+	for (const name of [...headers.keys()])
+		if (name.startsWith("x-forwarded-") || name.startsWith("x-vercel-")) headers.delete(name)
 	headers.delete("x-real-ip")
 	headers.set("accept-encoding", "identity")
 	headers.set("x-better-auth-forwarded-host", incoming.host)

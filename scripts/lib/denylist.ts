@@ -36,7 +36,7 @@ export const REFUSED_DEPLOYMENTS = [
 ]
 
 /** The web preview's deployment: scripts may push to it, but its name stays out of the repo. */
-const PREVIEW_DEPLOYMENT = "c0830d61d016e4102e502d71630930f29f99375471af0ba9ca4ca9b282b2240a"
+export const PREVIEW_DEPLOYMENT = "c0830d61d016e4102e502d71630930f29f99375471af0ba9ca4ca9b282b2240a"
 
 const HOSTS = ["98dd56d3b85a7d0316893b9435bd18634820b75d15c480dba747356936e3df96"]
 

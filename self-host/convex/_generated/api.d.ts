@@ -1,0 +1,137 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as activityFeed from "../activityFeed.js";
+import type * as admin from "../admin.js";
+import type * as agent_chat from "../agent/chat.js";
+import type * as agent_chatAttachments from "../agent/chatAttachments.js";
+import type * as agent_live from "../agent/live.js";
+import type * as agent_onboarding from "../agent/onboarding.js";
+import type * as agent_preflight from "../agent/preflight.js";
+import type * as agent_proactive from "../agent/proactive.js";
+import type * as agent_proposals from "../agent/proposals.js";
+import type * as agent_sessions from "../agent/sessions.js";
+import type * as auth from "../auth.js";
+import type * as bearerAuth from "../bearerAuth.js";
+import type * as billing from "../billing.js";
+import type * as catalog from "../catalog.js";
+import type * as changeLog from "../changeLog.js";
+import type * as collections from "../collections.js";
+import type * as context_docs from "../context/docs.js";
+import type * as cookLogs from "../cookLogs.js";
+import type * as custom_dataExport from "../custom/dataExport.js";
+import type * as custom_selfHost from "../custom/selfHost.js";
+import type * as custom_users from "../custom/users.js";
+import type * as dataExport from "../dataExport.js";
+import type * as householdInvites from "../householdInvites.js";
+import type * as householdMembers from "../householdMembers.js";
+import type * as households from "../households.js";
+import type * as http from "../http.js";
+import type * as importJobs from "../importJobs.js";
+import type * as lib_extra from "../lib/extra.js";
+import type * as lib_hash from "../lib/hash.js";
+import type * as lib_host from "../lib/host.js";
+import type * as lib_policy from "../lib/policy.js";
+import type * as lib_recipeInput from "../lib/recipeInput.js";
+import type * as lib_world from "../lib/world.js";
+import type * as mealShoppingSync from "../mealShoppingSync.js";
+import type * as mealSlots from "../mealSlots.js";
+import type * as pantryItems from "../pantryItems.js";
+import type * as recipes from "../recipes.js";
+import type * as rules from "../rules.js";
+import type * as selfHost from "../selfHost.js";
+import type * as shoppingItems from "../shoppingItems.js";
+import type * as shoppingLists from "../shoppingLists.js";
+import type * as signInOptions from "../signInOptions.js";
+import type * as tools from "../tools.js";
+import type * as users from "../users.js";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
+declare const fullApi: ApiFromModules<{
+  activityFeed: typeof activityFeed;
+  admin: typeof admin;
+  "agent/chat": typeof agent_chat;
+  "agent/chatAttachments": typeof agent_chatAttachments;
+  "agent/live": typeof agent_live;
+  "agent/onboarding": typeof agent_onboarding;
+  "agent/preflight": typeof agent_preflight;
+  "agent/proactive": typeof agent_proactive;
+  "agent/proposals": typeof agent_proposals;
+  "agent/sessions": typeof agent_sessions;
+  auth: typeof auth;
+  bearerAuth: typeof bearerAuth;
+  billing: typeof billing;
+  catalog: typeof catalog;
+  changeLog: typeof changeLog;
+  collections: typeof collections;
+  "context/docs": typeof context_docs;
+  cookLogs: typeof cookLogs;
+  "custom/dataExport": typeof custom_dataExport;
+  "custom/selfHost": typeof custom_selfHost;
+  "custom/users": typeof custom_users;
+  dataExport: typeof dataExport;
+  householdInvites: typeof householdInvites;
+  householdMembers: typeof householdMembers;
+  households: typeof households;
+  http: typeof http;
+  importJobs: typeof importJobs;
+  "lib/extra": typeof lib_extra;
+  "lib/hash": typeof lib_hash;
+  "lib/host": typeof lib_host;
+  "lib/policy": typeof lib_policy;
+  "lib/recipeInput": typeof lib_recipeInput;
+  "lib/world": typeof lib_world;
+  mealShoppingSync: typeof mealShoppingSync;
+  mealSlots: typeof mealSlots;
+  pantryItems: typeof pantryItems;
+  recipes: typeof recipes;
+  rules: typeof rules;
+  selfHost: typeof selfHost;
+  shoppingItems: typeof shoppingItems;
+  shoppingLists: typeof shoppingLists;
+  signInOptions: typeof signInOptions;
+  tools: typeof tools;
+  users: typeof users;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
+export declare const components: {
+  betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
+};

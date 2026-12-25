@@ -558,3 +558,17 @@ test("an import's note and the menu's Edit recipe both open the editor over the 
 	await page.getByRole("menuitem", { name: "Edit recipe" }).click()
 	await expect.poll(() => harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
 })
+
+test("the source opens only as a web link; any other kind of link shows its name alone", async () => {
+	const web = await open(harness.recipes.stew)
+	await expect
+		.element(web.getByRole("link", { name: "Open original by Weeknight Pantry" }))
+		.toHaveAttribute("href", "https://example.com/lemony-chickpea-stew")
+	web.unmount()
+	harness.fake.db.patch(harness.recipes.stew, {
+		source: { url: "intent://example.test#Intent;end", label: "Weeknight Pantry" },
+	})
+	const other = await open(harness.recipes.stew)
+	await expect.element(other.getByText("Weeknight Pantry")).toBeVisible()
+	expect(other.getByRole("link", { name: /original/ }).elements()).toHaveLength(0)
+})

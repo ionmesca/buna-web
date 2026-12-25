@@ -25,3 +25,7 @@
 - Consequence: a repeat open draws the person's own screen as soon as the session and the screen's
   code are in, instead of after the token, the socket and the reads (on a phone, most of a second).
   Tests: `src/backend/memory.test.ts`, and the runner's wait in `src/actions/runner.test.ts`.
+- Also a sign-in hint (24 Dec 2026): a same-origin session is an HttpOnly cookie script cannot read,
+  so an index with an `owner` tells `auth.ts` this device is probably signed in, and the Convex token
+  is asked for beside the session read (`rememberedAccount`, `asksTokenEarly`). A change to the index
+  format or to when it is wiped changes that hint too.

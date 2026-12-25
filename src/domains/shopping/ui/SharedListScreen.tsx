@@ -57,7 +57,7 @@ function Body({ shareToken }: { shareToken: string }) {
 	if (!shared.data)
 		return (
 			<EmptyState
-				icon="unreachable"
+				art="eggshell"
 				title="This link doesn't lead to a list"
 				message="It may have been turned off. Ask whoever shared it for a new one."
 			/>
@@ -69,7 +69,7 @@ function Body({ shareToken }: { shareToken: string }) {
 				<p className="px-xl pb-sm text-subtitle text-label-secondary">{householdName}</p>
 			) : null}
 			{lines.length === 0 ? (
-				<EmptyState doodle="tote" title="Nothing to buy" />
+				<EmptyState art="bag" title="Nothing to buy" />
 			) : (
 				sectionsFor(lines, grouping).map((section, index) => (
 					<section key={section.id} aria-labelledby={`${prefix}-${index}`}>
