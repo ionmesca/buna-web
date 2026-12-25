@@ -146,7 +146,7 @@ async function show(
 		</div>,
 		container ? { container } : undefined,
 	)
-	return { screen, go, auth, went: first.promise }
+	return { screen, go, auth, runner, went: first.promise }
 }
 
 async function expectNoAxeViolations(element: HTMLElement) {
@@ -167,7 +167,7 @@ describe("hosted social sign-in", () => {
 			if (invite) seedInvite(db, seedHousehold(db), { now: now() })
 		})
 
-	test("hosted sign-in puts Google, then Apple, then a code by email, with a password one tap away", async () => {
+	test("hosted sign-in puts Google, then Apple, then a code by email, and no password", async () => {
 		const { screen } = await show(hosted(), (go) => <SignInScreen go={go} />)
 		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
 		await expect.element(screen.getByRole("button", { name: "Continue with Apple" })).toBeVisible()
@@ -179,11 +179,25 @@ describe("hosted social sign-in", () => {
 		await expect.element(field(screen, "Email")).toBeVisible()
 		await expect.element(screen.getByRole("button", { name: "Email me a code" })).toBeVisible()
 		expect(screen.container.querySelector("input[name=password]")).toBeNull()
+		expect(screen.container.textContent).not.toContain("password")
 		await expectNoAxeViolations(screen.container)
-		await screen.getByRole("button", { name: "Sign in with a password" }).click()
-		await expect.element(field(screen, "Password")).toBeVisible()
-		await screen.getByRole("button", { name: "Email me a code instead" }).click()
-		await expect.element(screen.getByRole("button", { name: "Email me a code" })).toBeVisible()
+	})
+
+	test("?password=1 puts the password form in place of the code on hosted", async () => {
+		const fake = world((db) => {
+			db.insert("instance", { edition: "cloud" })
+			seedAccounts(db, seedHousehold(db))
+		})
+		const { screen, went } = await show(fake, (go) => (
+			<SignInScreen withPassword next="/library" go={go} />
+		))
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+		expect(screen.container.textContent).not.toContain("Email me a code")
+		await field(screen, "Email").fill("ana@example.com")
+		await field(screen, "Password").fill(FIXTURE_PASSWORD)
+		await expectNoAxeViolations(screen.container)
+		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
+		expect(await went).toBe("/library")
 	})
 
 	test("hosted signed-out invite offers both providers and keeps the email sign-in return", async () => {
@@ -304,9 +318,6 @@ describe("hosted social sign-in", () => {
 			.toBeDisabled()
 		await expect.element(screen.getByRole("button", { name: "Email me a code" })).toBeDisabled()
 		await expect.element(field(screen, "Email")).toBeDisabled()
-		await expect
-			.element(screen.getByRole("button", { name: "Sign in with a password" }))
-			.toBeDisabled()
 	})
 
 	test("a failed returning sign-in shows its inline error and retries the same invite", async () => {
@@ -414,19 +425,126 @@ describe("hosted email code sign-in", () => {
 		}
 	})
 
-	test("a deployment without codes or Apple shows Google and the password form's link", async () => {
-		const { screen, went } = await show(
-			hostedAccounts({ google: true, apple: false, emailCode: false }),
-			(go) => <SignInScreen go={go} />,
-		)
-		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
-		expect(screen.container.textContent).not.toContain("Continue with Apple")
-		expect(screen.container.textContent).not.toContain("Email me a code")
-		await screen.getByRole("button", { name: "Sign in with a password" }).click()
+	test("a deployment without codes or Apple shows Google, and the password form when asked", async () => {
+		const fake = hostedAccounts({ google: true, apple: false, emailCode: false })
+		const only = await show(fake, (go) => <SignInScreen go={go} />)
+		await expect
+			.element(only.screen.getByRole("button", { name: "Continue with Google" }))
+			.toBeVisible()
+		expect(only.screen.container.textContent).not.toContain("Continue with Apple")
+		expect(only.screen.container.textContent).not.toContain("Email me a code")
+		expect(only.screen.container.querySelector("input")).toBeNull()
+		await only.screen.unmount()
+		const { screen, went } = await show(fake, (go) => <SignInScreen withPassword go={go} />)
 		await field(screen, "Email").fill("ana@example.com")
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
 		expect(await went).toBe("/")
+	})
+})
+
+describe("ways in before the backend answers", () => {
+	/** This Buna again, now answering only after `latencyMs`. */
+	const slow = (seed: (db: FakeDb) => void) => {
+		const fake = createFakeBackend({
+			latencyMs: 400,
+			handlers: { ...fakeHandlers, ...sessionReadFakes },
+		})
+		seed(fake.db)
+		return fake
+	}
+
+	test("a browser that has seen this Buna draws its ways in at once, then follows the live answer", async () => {
+		const cloud = (db: FakeDb) => db.insert("instance", { edition: "cloud" })
+		const fresh = await show(slow(cloud), (go) => <SignInScreen go={go} />)
+		expect(fresh.screen.container.textContent).not.toContain("Continue with")
+		await expect
+			.element(fresh.screen.getByRole("button", { name: "Continue with Apple" }))
+			.toBeVisible()
+		await fresh.screen.unmount()
+		const { screen } = await show(
+			slow((db) => {
+				cloud(db)
+				db.insert("signInOptions", { google: true, apple: false, emailCode: true })
+			}),
+			(go) => <SignInScreen go={go} />,
+		)
+		expect(screen.container.textContent).toContain("Continue with Google")
+		expect(screen.container.textContent).toContain("Continue with Apple")
+		await expect
+			.element(screen.getByRole("button", { name: "Continue with Apple" }))
+			.not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeVisible()
+	})
+
+	test("a self-hosted Buna seen before draws its password form at once", async () => {
+		const selfHost = (db: FakeDb) => db.insert("instance", { edition: "self_host" })
+		const first = await show(slow(selfHost), (go) => <SignInScreen go={go} />)
+		await expect.element(field(first.screen, "Password")).toBeVisible()
+		await first.screen.unmount()
+		const { screen } = await show(slow(selfHost), (go) => <SignInScreen go={go} />)
+		expect(screen.container.querySelector("input[name=password]")).not.toBeNull()
+		expect(screen.container.textContent).not.toContain("Continue with")
+	})
+})
+
+describe("Google One Tap", () => {
+	const offered: FakeHandlers = {
+		"signInOptions:get": () => ({
+			google: true,
+			apple: true,
+			emailCode: true,
+			googleOneTapClientId: "fixture-client",
+		}),
+	}
+	const hosted = () => world((db) => db.insert("instance", { edition: "cloud" }), offered)
+
+	/** Google's script, already on the page: what the screen last asked One Tap to do. */
+	function googleOnPage() {
+		let asked: Record<string, unknown> | undefined
+		window.google = {
+			accounts: {
+				id: {
+					initialize: (options) => {
+						asked = options
+					},
+					prompt() {},
+					cancel() {},
+				},
+			},
+		}
+		return () => asked
+	}
+
+	test("signs a returning Google user straight back in, but not after they signed out here", async () => {
+		const asked = googleOnPage()
+		window.localStorage.setItem("buna.lastSignInMethod", "google")
+		try {
+			const first = await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(true)
+			expect(asked()).toMatchObject({ client_id: "fixture-client", use_fedcm_for_prompt: true })
+			expect(await first.runner.run("sign_out", {}, { source: "pointer" })).toMatchObject({
+				ok: true,
+			})
+			await first.screen.unmount()
+			await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(false)
+		} finally {
+			delete window.google
+			window.localStorage.clear()
+		}
+	})
+
+	test("asks first when the way in last time was not Google", async () => {
+		const asked = googleOnPage()
+		window.localStorage.setItem("buna.lastSignInMethod", "apple")
+		try {
+			await show(hosted(), (go) => <SignInScreen go={go} />)
+			await expect.poll(() => asked()?.auto_select).toBe(false)
+		} finally {
+			delete window.google
+			window.localStorage.clear()
+		}
 	})
 })
 

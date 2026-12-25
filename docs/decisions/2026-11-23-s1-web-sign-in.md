@@ -12,6 +12,12 @@
   ("Last used", kept on the device), and offers Google One Tap where the deployment names a client
   id. Self-hosted web keeps its email and password form first, with codes after it if that install
   sends email.
+- Amended 2026-12-24: hosted web no longer shows "Sign in with a password". The password form
+  opens only from `/sign-in?password=1`, in place of the code, for the App Review account.
+  Self-hosted web is unchanged. The ways in draw at once from the last answer this browser kept
+  (`buna.signInOptions`, with the edition), and the live answer corrects them; a browser with
+  nothing kept waits for the answer as before. The fallback for backends from before
+  `signInOptions:get` is gone.
 - Departures from native: Google comes before Apple (most web visitors are not on an Apple device,
   and Google is the fastest way in there); the email code is web only for now; One Tap is web only.
 - Consequence: the password form no longer leads the hosted page. The browser tests in

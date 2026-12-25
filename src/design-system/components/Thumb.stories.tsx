@@ -35,9 +35,11 @@ export const States: Story = {
 	),
 	play: async ({ canvasElement, canvas }) => {
 		await expect(canvas.getByRole("img", { name: "A plate on a table" })).toBeInTheDocument()
-		// The failed photo falls back to the pizza plate.
-		await waitFor(() =>
-			expect(canvasElement.querySelector('img[src*="platter-wave-tomato"]')).not.toBeNull(),
+		// The failed photo falls back to the pizza plate. The browser asks for it lazily and the miss
+		// has to come back first, which on a busy machine takes longer than the default second.
+		await waitFor(
+			() => expect(canvasElement.querySelector('img[src*="platter-wave-tomato"]')).not.toBeNull(),
+			{ timeout: 5000 },
 		)
 	},
 }

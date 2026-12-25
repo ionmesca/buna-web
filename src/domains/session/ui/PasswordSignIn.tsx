@@ -1,5 +1,5 @@
-// Email and password (native SignInView's form). A self-hosted Buna's way in; on hosted Buna it sits
-// behind "Sign in with a password" for the few accounts that have one (the App Review account).
+// Email and password (native SignInView's form). A self-hosted Buna's way in; on hosted Buna it opens
+// only from /sign-in?password=1, for the few accounts that have one (the App Review account).
 // Self-hosted Bunas have no password reset, so the foot says who to ask; an install nobody has
 // claimed yet says so above the form.
 import { type FormEvent, useRef, useState } from "react"

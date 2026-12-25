@@ -44,6 +44,8 @@ export function AuthPage({
 					"flex w-full max-w-[400px] flex-col",
 					"sm:rounded-panel sm:bg-card sm:px-7 sm:pt-7 sm:pb-6",
 					"sm:[box-shadow:var(--shadow-hairline),var(--shadow-top-light)]",
+					// A field is card-coloured, so on this card it takes the page's colour to stay a field.
+					"sm:[&_[data-slot=input]]:bg-background",
 					className,
 				)}
 			>

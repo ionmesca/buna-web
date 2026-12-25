@@ -8,6 +8,7 @@
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { PHOTO_WASH } from "@/design-system/components/FadeImage"
+import { WorkingArc } from "@/design-system/components/WorkingArc"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { CardText } from "./CardText"
@@ -31,20 +32,6 @@ const TONES: Record<Tone, string> = {
 	quiet: "bg-card text-action-quiet shadow-hairline",
 	strong: "bg-attention-solid text-ink-on-solid",
 	urgent: "bg-status-warning text-ink-on-bright",
-}
-
-/** The one in-flight arc (native ImportSpinnerArc); a still arc under reduced motion. */
-export function WorkingArc({ className }: { className?: string }) {
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"inline-block size-3 shrink-0 rounded-full border-[1.5px] border-current border-t-transparent",
-				"animate-spin motion-reduce:animate-none",
-				className,
-			)}
-		/>
-	)
 }
 
 export interface ImportCardProps {

@@ -7,9 +7,11 @@ import { useBackend } from "@/backend"
 import { useInstanceStatus } from "@/domains/household"
 import { encodePhoto } from "@/lib/encode-photo"
 import {
+	canAddMore,
 	cleanName,
 	type FileRefusal,
 	kindOf,
+	MAX_IMAGES,
 	REFUSAL_COPY,
 	refusalFor,
 	refusalOfPrepared,
@@ -18,12 +20,14 @@ import {
 
 export interface ImportFilesTray {
 	items: StagedFile[]
-	/** A picked photo is still being re-encoded. */
-	preparing: boolean
+	/** Picked photos still being re-encoded that have room here. */
+	waiting: number
 	/** The sentence about the file just refused, if one was. */
 	note?: string
 	/** The hidden file field; render it once. */
 	field: ReactNode
+	/** Files brought some other way: pasted, or dropped on the page. */
+	take(files: File[]): void
 	/** Opens the picker (only ever from a person's own press). */
 	pick(): void
 	remove(id: string): void
@@ -61,11 +65,18 @@ async function prepare(file: File, items: readonly StagedFile[]): Promise<Prepar
 /** The hidden file field: photos and PDFs, several at once; the browser's picker opens from it. */
 function FilePicker({
 	input,
+	opens,
 	onFiles,
 }: {
 	input: RefObject<HTMLInputElement | null>
+	/** Opens by itself as it appears, while the browser still counts the press that asked for it. */
+	opens: boolean
 	onFiles(files: File[]): void
 }) {
+	useEffect(() => {
+		const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation
+		if (opens && activation?.isActive) input.current?.click()
+	}, [opens, input])
 	return (
 		<input
 			ref={input}
@@ -97,7 +108,7 @@ export function useCanAttach(): boolean {
 	return instance.status === "ready" && instance.data.edition === "cloud"
 }
 
-export function useImportFiles(): ImportFilesTray {
+export function useImportFiles({ opens = false } = {}): ImportFilesTray {
 	const [items, setItems] = useState<StagedFile[]>([])
 	const [refusal, setRefusal] = useState<FileRefusal>()
 	const [preparing, setPreparing] = useState(0)
@@ -112,22 +123,14 @@ export function useImportFiles(): ImportFilesTray {
 		setItems(next)
 	}, [])
 
-	const take = async (files: File[]) => {
-		setPreparing((n) => n + 1)
-		try {
-			await takeEach(files)
-		} finally {
-			if (alive.current) setPreparing((n) => n - 1)
-		}
-	}
-
 	const takeEach = async (files: File[]) => {
 		for (const file of files) {
-			const prepared = await prepare(file, current.current)
+			const prepared = await prepare(file, current.current).catch(() => "unreadableImage" as const)
 			if (!alive.current) {
 				if (typeof prepared !== "string") release(prepared)
 				return
 			}
+			setPreparing((n) => n - 1)
 			const late =
 				typeof prepared === "string" ? prepared : refusalOfPrepared(current.current, prepared)
 			if (late) {
@@ -136,8 +139,16 @@ export function useImportFiles(): ImportFilesTray {
 				continue
 			}
 			set([...current.current, prepared as StagedFile])
-			setRefusal(undefined)
 		}
+	}
+
+	// In the order they were brought: a PDF is ready at once, and must not overtake photos.
+	const line = useRef(Promise.resolve())
+	const take = (files: File[]) => {
+		setPreparing((n) => n + files.length)
+		// Only here, not as each photo lands: a good one must not hide what happened to a bad one.
+		setRefusal(undefined)
+		line.current = line.current.then(() => takeEach(files))
 	}
 
 	useEffect(() => {
@@ -148,13 +159,14 @@ export function useImportFiles(): ImportFilesTray {
 		}
 	}, [])
 
-	const field = <FilePicker input={input} onFiles={(files) => void take(files)} />
+	const field = <FilePicker input={input} opens={opens} onFiles={take} />
 
 	return {
 		items,
-		preparing: preparing > 0,
+		waiting: canAddMore(items) ? Math.min(preparing, MAX_IMAGES - items.length) : 0,
 		...(refusal ? { note: REFUSAL_COPY[refusal] } : {}),
 		field,
+		take,
 		pick: () => input.current?.click(),
 		remove: (id) => {
 			const gone = current.current.find((item) => item.id === id)

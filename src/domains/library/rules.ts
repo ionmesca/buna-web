@@ -33,6 +33,8 @@ export interface ImportRow {
 	canStop: boolean
 	canRetry: boolean
 	canRemove: boolean
+	/** A photo gets past what stopped it: a caption that never came, or a file that didn't work out. */
+	canAttach: boolean
 	/** Buna read everything it could and found no recipe: offer to ask it for a similar one. */
 	canFindSimilar: boolean
 }
@@ -224,6 +226,7 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 		story,
 		canStop: GROUP[kind] === "working",
 		canRetry: kind === "failed",
+		canAttach: PILL[kind] === "urgent" || (kind === "failed" && job.intake === "attachment"),
 		canRemove: job.status === "failed" || job.status === "cancelled" || job.status === "saved",
 		canFindSimilar:
 			job.status === "failed" &&
