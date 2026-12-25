@@ -1,7 +1,7 @@
 // The desktop's scroll bar: out of the way at rest, there while its neighbour scrolls or the mouse is
 // near the edge, and a drag moves the page. A scroller inside another calls only its own.
 import "../styles/app.css"
-import { describe, expect, test } from "vitest"
+import { beforeEach, describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ScrollBar } from "./ScrollBar"
@@ -49,6 +49,12 @@ const atEnd = (id: string) =>
 	Math.abs(el(id).scrollHeight - el(id).clientHeight - el(id).scrollTop) < 2
 
 describe("ScrollBar", () => {
+	// One browser serves every file, and its mouse stays where the last test left it. On the
+	// thumb's own place it would hold the bar open, as it should, so each test starts with it away.
+	beforeEach(async () => {
+		await userEvent.hover(document.documentElement, { position: { x: 1, y: 1 } })
+	})
+
 	test("takes no room, and the system's bar is gone", async () => {
 		await render(<Page />)
 		expect(el("page").clientWidth).toBe(300)
