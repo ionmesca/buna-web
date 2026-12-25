@@ -1,11 +1,14 @@
 #!/usr/bin/env bun
 // Sets up a self-hosted Buna on the Convex deployment this checkout points at (self-host/INSTALL.md):
-// sets SITE_URL and a fresh BETTER_AUTH_SECRET, pushes the functions, writes the web app's
-// /config.js, and prints the owner's one-time claim link. Safe to run again: it keeps the secret,
-// and once the Buna has an owner it prints no claim link.
+// makes a sign-in secret, pushes the functions, builds the web app and uploads it to the same
+// deployment, and prints the owner's one-time claim link. Safe to run again, and how a Buna is
+// updated: it keeps the secret, and once the Buna has an owner it prints no claim link.
 //
-//   bun run self-host:setup --site-url https://buna.example.com          a dev or self-hosted deployment
-//   bun run self-host:setup --site-url https://buna.example.com --prod   a Convex cloud production one
+//   bun run self-host:setup           a dev or self-hosted deployment
+//   bun run self-host:setup --prod    a Convex cloud production one
+//
+// The app is then at the deployment's own address. To put it on another static host, or to run it
+// from `bun run dev`, say where with --site-url <url>; setup then leaves the upload to you.
 //
 // It never prints a secret. The claim link is for the person who will own this Buna: show it to them.
 import { randomBytes } from "node:crypto"
@@ -24,9 +27,10 @@ function die(message: string): never {
 	process.exit(1)
 }
 
-function siteUrl(): string {
-	if (!args.includes("--site-url") || !siteArg)
-		die("say where the web app will live: --site-url <url>")
+/** Where --site-url says the app lives; undefined without it. */
+function askedSite(): string | undefined {
+	if (!args.includes("--site-url")) return undefined
+	if (!siteArg) die("--site-url needs an address")
 	try {
 		const url = new URL(siteArg)
 		if (url.protocol !== "https:" && url.hostname !== "localhost" && url.hostname !== "127.0.0.1")
@@ -72,14 +76,26 @@ function refuseBunasOwn() {
 		die("a CONVEX_DEPLOY_KEY is set; pass --prod if it is your own production deployment")
 }
 
-const site = siteUrl()
+/** Runs a step whose output matters only when it fails. */
+function quietly(command: string[], failure: string, env: Record<string, string> = {}) {
+	const run = Bun.spawnSync(command, {
+		cwd: repoRoot,
+		env: { ...process.env, ...env },
+		stdout: "pipe",
+		stderr: "pipe",
+	})
+	if (run.exitCode === 0) return
+	console.error(`${run.stdout}${run.stderr}`.trim().split("\n").slice(-20).join("\n"))
+	die(failure)
+}
+
+const asked = askedSite()
 refuseBunasOwn()
 
 console.log("1/4 Settings")
-if (!convex(["env", "set", "SITE_URL", site]).ok)
-	die(
-		"could not reach a Convex deployment. Run `npx convex dev --once` first (self-host/INSTALL.md)",
-	)
+const before = convex(["env", "get", "SITE_URL"])
+if (!before.ok)
+	die("could not reach a Convex deployment. Run `npx convex dev` first (self-host/INSTALL.md)")
 const secret = convex(["env", "get", "BETTER_AUTH_SECRET"])
 if (!secret.ok) die("could not read the deployment's settings; nothing was changed")
 if (!secret.out) {
@@ -91,31 +107,44 @@ if (!secret.out) {
 }
 
 console.log("2/4 Functions")
-const pushed = prod
-	? Bun.spawnSync(["npx", "convex", "deploy", "-y"], {
-			cwd: repoRoot,
-			stdout: "inherit",
-			stderr: "inherit",
-		})
-	: Bun.spawnSync(["npx", "convex", "dev", "--once"], {
-			cwd: repoRoot,
-			stdout: "inherit",
-			stderr: "inherit",
-		})
+const pushed = Bun.spawnSync(["npx", "convex", ...(prod ? ["deploy", "-y"] : ["dev", "--once"])], {
+	cwd: repoRoot,
+	stdout: "inherit",
+	stderr: "inherit",
+})
 if (pushed.exitCode !== 0) die("the push failed; the lines above say why")
 
-console.log("3/4 Web app config")
+console.log("3/4 Web app")
 const status = JSON.parse(convex(["run", "admin:status"]).out || "null") as {
 	claimed: boolean
 	webConfig: { convexUrl: string | null; convexSiteUrl: string | null }
 } | null
-if (!status) die("the functions are pushed but admin:status did not answer")
+const own = status?.webConfig.convexSiteUrl?.replace(/\/$/, "")
+if (!status || !own) die("the functions are pushed but admin:status did not answer")
+/** An address another host serves; localhost is `bun run dev`, and Convex's are this kind of setup. */
+const elsewhere = (url: string) =>
+	url !== own && !/^http:|\/\/(localhost|127\.0\.0\.1)(:|$)|\.convex\.site$/.test(url)
+// Said now, or another host's address said on an earlier run, or this deployment's own address.
+const site = asked ?? (before.out && elsewhere(before.out) ? before.out : own)
+if (site !== before.out && !convex(["env", "set", "SITE_URL", site]).ok)
+	die("could not set SITE_URL")
+const hosted = site === own
+if (hosted || elsewhere(site))
+	quietly(["bun", "run", "build"], "the build failed", { VITE_FAKE_BACKEND: "" })
 const config = `window.BUNA_CONFIG = { appUrl: window.location.origin, ...${JSON.stringify(status.webConfig)} }\n`
 const dist = join(repoRoot, "dist")
-if (existsSync(dist)) {
-	writeFileSync(join(dist, "config.js"), config)
-	console.log("   wrote dist/config.js; upload dist/ to your static host")
-} else console.log(`   after \`bun run build\`, put this in dist/config.js:\n   ${config.trim()}`)
+if (existsSync(dist)) writeFileSync(join(dist, "config.js"), config)
+if (hosted) {
+	quietly(
+		["npx", "static-hosting", "upload", "--dist", "dist", ...(prod ? ["--prod"] : [])],
+		"the web app could not be uploaded; run this again",
+	)
+	console.log(`   your Buna is at ${site}`)
+} else if (elsewhere(site))
+	console.log(
+		`   built dist/; upload it to ${site}\n   (to have Convex serve it instead: --site-url ${own})`,
+	)
+else console.log(`   the app is expected at ${site}`)
 
 console.log("4/4 Owner")
 if (status.claimed)

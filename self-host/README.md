@@ -27,6 +27,8 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
   `lib/aisle.ts` guesses its aisle from the name.
 - `convex/custom/` holds what can't be a demo rule: making an account with a password (claim, invite),
   the data export file, and deleting the sign-in account with the rest.
+- `convex/http.ts` serves the web app itself, which setup uploads to the same deployment (Convex's static
+  hosting component), so a Buna is one address and one command.
 - `convex/auth.ts`: Better Auth, email and password. Nobody can sign themselves up; accounts come only
   from the owner's claim link and invite links.
 - `convex/admin.ts` (claim link, status, password reset) and `convex/tools.ts` (for agents) can only be
