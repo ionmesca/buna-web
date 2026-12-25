@@ -43,22 +43,34 @@ export function withEarlyToken<C extends { convex: { token: TokenCall } }>(
 	let early: Promise<TokenAnswer> | undefined = convex
 		.token({ fetchOptions: { throw: false } } as never)
 		.catch(() => ({ data: null }))
+	// The early answer, once it lands, if it holds a token for the session the provider now holds.
+	const usable = (answer: TokenAnswer) => {
+		const jwt = answer?.data?.token
+		const current = sessionId()
+		return jwt && current && tokenSessionId(jwt) === current ? answer : undefined
+	}
 	const token: TokenCall = (options) => {
 		const first = early
 		early = undefined
 		const left = EARLY_TOKEN_MS - (now() - askedAt)
 		if (!first || left <= 0) return convex.token(options)
-		// An early ask still on its way is waited for a little (it left first, so it usually lands
-		// first), then let go for a fresh one, so a stalled request never holds the socket for long.
+		const landed = first.then(usable)
+		// It left first, so it usually lands first: wait a little for it. Past that, a fresh ask
+		// goes out and the first usable answer of the two wins, so a stalled early ask never holds
+		// the socket for long and a slow one that does land is not wasted.
 		let timer: ReturnType<typeof setTimeout> | undefined
-		const expired = new Promise<TokenAnswer>((resolve) => {
-			timer = setTimeout(() => resolve({ data: null }), Math.min(left, EARLY_GRACE_MS))
+		const grace = new Promise<"waited">((resolve) => {
+			timer = setTimeout(() => resolve("waited"), Math.min(left, EARLY_GRACE_MS))
 		})
-		return Promise.race([first, expired]).then((answer) => {
+		return Promise.race([landed, grace]).then((answer) => {
 			clearTimeout(timer)
-			const jwt = answer?.data?.token
-			const current = sessionId()
-			return jwt && current && tokenSessionId(jwt) === current ? answer : convex.token(options)
+			if (answer && answer !== "waited") return answer
+			const fresh = convex.token(options)
+			if (answer === undefined) return fresh
+			return new Promise<TokenAnswer>((resolve, reject) => {
+				void landed.then((late) => late && resolve(late))
+				fresh.then(resolve, reject)
+			})
 		})
 	}
 	const earlyConvex = new Proxy(convex, {

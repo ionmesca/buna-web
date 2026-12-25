@@ -44,7 +44,7 @@ function open({
 	const location = { origin: "https://app.example.test", href: "https://app.example.test/plan" }
 	vi.stubGlobal("window", { location, localStorage, history: { replaceState: () => {} } })
 	vi.stubGlobal("localStorage", localStorage)
-	// Each token says whether it was asked before or after the session read answered.
+	// Each token says whether it was asked before or after the session read went out.
 	let sessionRead = false
 	vi.stubGlobal("fetch", async (url: URL) => {
 		if (String(url).includes("/convex/token"))

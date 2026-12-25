@@ -60,17 +60,48 @@ test("with no session read yet, the early token waits for a real ask", async () 
 	expect((await early.convex.token()).data?.token).toBe(jwt("2"))
 })
 
-test("an early ask that stalls is let go for a fresh one after a short grace", async () => {
+test("an early answer that lands after the provider asks, within the grace, is used", async () => {
 	vi.useFakeTimers()
 	try {
-		let clock = 0
-		const answers = [new Promise<never>(() => {}), Promise.resolve(jwt("fresh"))]
+		let land: (token: string) => void = () => {}
+		const late = new Promise<string>((resolve) => {
+			land = resolve
+		})
+		const answers = [late, Promise.resolve(jwt("fresh"))]
 		const client = { convex: { token: async () => ({ data: { token: await answers.shift() } }) } }
-		const early = withEarlyToken(client, { ...holding("session-a"), now: () => clock })
-		clock = 1_000
+		const early = withEarlyToken(client, holding("session-a"))
 		const asked = early.convex.token()
+		await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS - 1)
+		land(jwt("early"))
+		expect((await asked).data?.token).toBe(jwt("early"))
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
+test("past the grace a fresh ask goes out, and the first answer of the two wins", async () => {
+	vi.useFakeTimers()
+	try {
+		const held: Array<(token: string) => void> = []
+		const client = {
+			convex: {
+				token: async () => ({
+					data: { token: await new Promise<string>((resolve) => held.push(resolve)) },
+				}),
+			},
+		}
+		// A stalled early ask: the fresh one answers.
+		const stalled = withEarlyToken(client, holding("session-a"))
+		const first = stalled.convex.token()
 		await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS)
-		expect((await asked).data?.token).toBe(jwt("fresh"))
+		held[1]?.(jwt("fresh"))
+		expect((await first).data?.token).toBe(jwt("fresh"))
+		// A slow early ask that lands before the fresh one is not wasted.
+		const slow = withEarlyToken(client, holding("session-a"))
+		const second = slow.convex.token()
+		await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS)
+		held[2]?.(jwt("slow-early"))
+		expect((await second).data?.token).toBe(jwt("slow-early"))
 	} finally {
 		vi.useRealTimers()
 	}
