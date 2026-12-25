@@ -69,9 +69,7 @@ export function PantryPanel({
 						Already in your pantry
 					</h2>
 					<p className="pl-[calc(1.3em+var(--spacing-sm))] text-footnote text-label-secondary">
-						{/* Nobody taps on a desktop: the prototype's panel says "Pick". */}
-						<span className="desktop:hidden">Tap one</span>
-						<span className="hidden desktop:inline">Pick one</span> if you're running low
+						Pick one if you're running low
 					</p>
 				</div>
 				<IconButton
@@ -88,7 +86,7 @@ export function PantryPanel({
 						<li key={item.id} {...listItem(item.id)}>
 							<button
 								type="button"
-								title="Moves it to your shopping list and out of your pantry"
+								title="Moves it from pantry to shopping list"
 								onClick={() => void run({ pantryItemId: item.pantryItemId, name: item.name })}
 								className={cn(
 									"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",

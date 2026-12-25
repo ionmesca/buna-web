@@ -19,7 +19,7 @@ function CreateInvite() {
 		const result = await run({})
 		if (!result.ok) return
 		const { inviteUrl } = result.data as { inviteUrl: string }
-		await copyText(new URL(inviteUrl, location.origin).href, "Invite link copied")
+		await copyText(new URL(inviteUrl, location.origin).href, "Link copied")
 	}
 	return (
 		<Button
@@ -49,7 +49,7 @@ function InviteLine({ invite, now }: { invite: InviteRow; now: number }) {
 						aria-label={`Copy invite link ${ending}`}
 						icon="copy"
 						register="content"
-						onClick={() => void copyText(linkFor(invite.token), "Invite link copied")}
+						onClick={() => void copyText(linkFor(invite.token), "Link copied")}
 					/>
 					<IconButton
 						aria-label={`Revoke invite ${ending}`}

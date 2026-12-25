@@ -88,13 +88,12 @@ export function ConnectedAppsSection() {
 	const [forHousehold, setForHousehold] = useState<TokenHousehold | null>(null)
 	return (
 		<>
-			<Lede>Apps and agents with access to your household.</Lede>
 			<Loaded value={tokens} label="Connected" lines={2}>
 				{(rows) => <Tokens tokens={rows} />}
 			</Loaded>
-			<Lede>Let your AI assistant use Buna. You approve access once in your browser.</Lede>
+			<Lede>Let your AI assistant use Buna.</Lede>
 			<ConnectAgent url={url} />
-			<Group label="Advanced" footer="Only for tools that cannot open a browser.">
+			<Group label="Advanced" footer="Only for tools that can't open a browser.">
 				<Button
 					variant="row"
 					className="min-h-13 justify-start gap-md text-body"

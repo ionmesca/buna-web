@@ -88,7 +88,7 @@ function CardText({
 				{card.title}
 			</span>
 			{status === "failed" ? (
-				<span className="text-subtitle text-error-ink">Couldn’t add this one</span>
+				<span className="text-subtitle text-error-ink">Couldn't add this one</span>
 			) : status === "left_out" ? (
 				<span className="text-subtitle text-label-secondary">Left out</span>
 			) : day ? (

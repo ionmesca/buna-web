@@ -16,9 +16,9 @@ const ACCESS = [
 	{
 		value: "readonly",
 		label: "Read-only",
-		detail: "GET requests only. Ideal for dashboards and displays.",
+		detail: "For dashboards and displays.",
 	},
-	{ value: "full", label: "Full access", detail: "Read and write across the selected household." },
+	{ value: "full", label: "Full access", detail: "Read and write across the household." },
 ] as const
 
 type Access = (typeof ACCESS)[number]["value"]
@@ -86,7 +86,7 @@ function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "op
 			<InputDrawer
 				onOpenChange={onOpenChange}
 				title="Manual token created"
-				description="Copy this now. The full token is shown only once. Rotate it before it expires."
+				description="Copy it now. It's shown only once."
 				fields={
 					<div className="flex items-center gap-sm py-sm pr-sm pl-lg">
 						<code className="min-w-0 flex-1 truncate font-mono text-subtitle text-label-primary">
@@ -108,7 +108,7 @@ function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "op
 		<InputDrawer
 			onOpenChange={onOpenChange}
 			title="Create manual token"
-			description={`For ${household.name}, in scripts and clients that cannot open the Buna approval page.`}
+			description={`For ${household.name}, in tools that can't open a browser.`}
 			fields={
 				<InputDrawerField
 					label="Name"
@@ -124,8 +124,7 @@ function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "op
 		>
 			<AccessChoice value={access} onChange={setAccess} />
 			<p className="px-lg text-footnote text-label-secondary text-pretty">
-				Manual tokens expire. Store the token in a keychain or environment variable and rotate it
-				before expiry.
+				Manual tokens expire. Store yours in a keychain or environment variable.
 			</p>
 		</InputDrawer>
 	)

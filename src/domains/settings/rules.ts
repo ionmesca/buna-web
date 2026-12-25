@@ -143,7 +143,7 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 			...(onOpenAi
 				? {
 						state: "unknown" as const,
-						line: "Your OpenAI key is set, and the server reports the two together, so Buna can't tell whether this key is set too. To set it, run this where you deployed Buna.",
+						line: "The server reports this key and the OpenAI key together, so Buna can't tell whether it's set. To set it, run this where you deployed Buna.",
 					}
 				: {}),
 		},

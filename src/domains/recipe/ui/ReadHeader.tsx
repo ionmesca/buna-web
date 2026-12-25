@@ -91,10 +91,10 @@ function Household({ recipe, now }: { recipe: Recipe; now: number }) {
 					"Not cooked yet"
 				) : (
 					<>
-						Made {strong(line.times)}
+						Cooked {strong(line.times)}
 						{line.when ? (
 							<>
-								{" · last cooked "}
+								{" · last time "}
 								{strong(line.when)}
 							</>
 						) : null}
@@ -159,13 +159,13 @@ export function ReadHeader(props: ReadHeaderProps) {
 				{recipe.source ? <SourceLine source={recipe.source} /> : null}
 				{recipe.archivedAt !== undefined ? (
 					<div className="flex flex-wrap items-center gap-sm">
-						<NoteLine icon="archive">In your archive.</NoteLine>
+						<NoteLine icon="archive">Archived</NoteLine>
 						{archivedAction}
 					</div>
 				) : null}
 				{stale ? (
 					<div role="status" className="flex flex-wrap items-center gap-sm">
-						<NoteLine icon="attention">Couldn't refresh this recipe.</NoteLine>
+						<NoteLine icon="attention">Couldn't refresh this recipe</NoteLine>
 						{stale}
 					</div>
 				) : null}

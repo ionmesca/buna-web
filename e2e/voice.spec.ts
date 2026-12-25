@@ -123,7 +123,7 @@ test.describe("voice, fake-tested", () => {
 			call.output("Cherry tomatoes are on your list.", 1500, 2900)
 		})
 		await expect(face(page)).toHaveAttribute("data-voice-face", "speaking")
-		const capsule = page.getByRole("button", { name: /Open chat/ })
+		const capsule = page.getByRole("button", { name: /Open Chat/ })
 		await expect(capsule).toBeVisible()
 		await expect(capsule).toContainText("Cherry tomatoes")
 

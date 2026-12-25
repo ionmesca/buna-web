@@ -89,7 +89,7 @@ function SkippedZone({ row, close }: ZoneProps) {
 		<div className={ZONE}>
 			<Prompt>You skipped this</Prompt>
 			{isPast || isToday ? (
-				<Primary label="Cooked it after all" icon="done" onClick={() => decide("cook", false)} />
+				<Primary label="Mark as cooked" icon="done" onClick={() => decide("cook", false)} />
 			) : (
 				<Primary label="Back to plan" icon="undo" onClick={back} />
 			)}
@@ -120,7 +120,7 @@ function AheadZone({ row, close }: ZoneProps) {
 	return (
 		<div className={ZONE}>
 			{row.status === "planned" && rowState(row, host.today).isToday ? (
-				<Primary label="I cooked it already" icon="done" onClick={() => decide("cook", false)} />
+				<Primary label="Mark as cooked" icon="done" onClick={() => decide("cook", false)} />
 			) : null}
 			{row.status === "suggested" ? (
 				<Primary label="Keep this meal" onClick={() => decide("accept", true)} />

@@ -55,7 +55,9 @@ const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700
 const askFrame = (page: Page) =>
 	phone(page) ? page.getByRole("main") : page.getByRole("complementary", { name: "Ask Buna" })
 const askDoor = (page: Page) =>
-	page.getByRole(phone(page) ? "link" : "button", { name: "Ask Buna", exact: true })
+	phone(page)
+		? page.getByRole("link", { name: "Chat", exact: true })
+		: page.getByRole("button", { name: "Ask Buna", exact: true })
 
 /** The shared toast is a Base UI toast: a non-modal dialog named by its message. */
 const toast = (page: Page, message: string | RegExp) =>
@@ -194,7 +196,7 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await page.getByRole("button", { name: "Liked it" }).click()
 		await page.getByRole("button", { name: "Save" }).click()
 		await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}$`))
-		await expect(page.getByText(/^Made 1 time · last cooked today/)).toBeVisible()
+		await expect(page.getByText(/^Cooked 1 time · last time today/)).toBeVisible()
 		await backTo(page, "Library").click()
 		await expect(page).toHaveURL(/\/library(\?|$)/)
 
@@ -209,7 +211,7 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		// No thumb or note this time: Done, not Save.
 		await page.getByRole("button", { name: "Done", exact: true }).click()
 		await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
-		await expect(page.getByText(/^Made 2 times · last cooked today/)).toBeVisible()
+		await expect(page.getByText(/^Cooked 2 times · last time today/)).toBeVisible()
 		await backTo(page, "Plan").click()
 		await expect(page).toHaveURL(/\/plan$/)
 		await expect(planRow(page, name)).toHaveAccessibleName(`${name}, Lunch, Cooked`)
@@ -361,7 +363,7 @@ test("3b. a message sent the moment Ask opens on a fresh load still reaches Buna
 const NATIVE_DOORS = {
 	Plan: ["Add a meal", "Plan ahead", "Import"],
 	Shopping: ["Add item", "Add to pantry", "From a recipe", "Check receipt"],
-	Library: ["From a link", "Collection"],
+	Library: ["Import", "Collection"],
 } as const
 
 /** Opens the + sheet named `room` and reads its doors' short labels, in order. */

@@ -92,7 +92,6 @@ function DayColumn({
 				>
 					<Icon name="add" />
 					Add a meal
-					<span className="text-footnote">Nothing planned</span>
 				</button>
 			)}
 			{column.more ? (
@@ -127,7 +126,7 @@ function PlanMore() {
 			</Button>
 			<Button size="sm" variant="quiet" onClick={host.askAgent}>
 				<Icon name="sparkles" />
-				Ask your agent
+				Plan ahead
 			</Button>
 		</section>
 	)

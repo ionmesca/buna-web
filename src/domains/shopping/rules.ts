@@ -202,8 +202,7 @@ export function findSection(lines: Grocery[], grouping: Grouping, id: string): S
 export const plural = (count: number, one: string, many: string) =>
 	`${count} ${count === 1 ? one : many}`
 
-export const NOTHING_TO_REMOVE =
-	"Everything here is also needed for another meal, so this section has nothing of its own to remove."
+export const NOTHING_TO_REMOVE = "Everything here is also needed for another meal, so it stays."
 
 /** The Remove all confirm: the button (null when nothing may go) and the one fact worth saying. */
 export function removeAllCopy(section: Section): { button: string | null; note: string | null } {
@@ -243,5 +242,5 @@ export function relativeTime(since: number, now: number): string {
 /** The list admits it stopped keeping up; the stamp is when the backend's resync first failed. */
 export function staleLine(since: number | undefined, now: number): string {
 	const base = "This list may be out of date."
-	return since === undefined ? base : `${base} It stopped updating ${relativeTime(since, now)}.`
+	return since === undefined ? base : `This list stopped updating ${relativeTime(since, now)}.`
 }

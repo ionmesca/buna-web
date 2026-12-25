@@ -11,7 +11,7 @@ import type { planMyMealsInput } from "../actions/inputs"
 
 type Input = z.output<typeof planMyMealsInput>
 
-const COULD_NOT_ADD = "Couldn't add these, so try again."
+const COULD_NOT_ADD = "Couldn't add these. Try again."
 
 const plural = (n: number) => `${n} ${n === 1 ? "meal" : "meals"}`
 

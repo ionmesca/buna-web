@@ -76,7 +76,7 @@ describe("who sees This Buna", () => {
 		const openRouter = screen.getByRole("region", { name: "OpenRouter" })
 		await expect.element(openRouter.getByText("Unknown", { exact: true })).toBeVisible()
 		await expect
-			.element(openRouter.getByText(/^Your OpenAI key is set, and the server reports the two/))
+			.element(openRouter.getByText(/^The server reports this key and the OpenAI key/))
 			.toBeVisible()
 		await expect.element(openRouter.getByText("Set on the server")).not.toBeInTheDocument()
 	})
@@ -418,12 +418,12 @@ describe("account and setup", () => {
 
 	test("delete needs DELETE typed, then the confirm, then signs out", async () => {
 		const { world, screen } = await open("delete-account")
-		const button = screen.getByRole("button", { name: "Delete account & all data" })
+		const button = screen.getByRole("button", { name: "Delete account" })
 		await expect.element(button).toBeDisabled()
 		await screen.getByLabelText("Type DELETE to confirm").fill("DELETE")
 		await button.click()
 		await expect.element(page.getByText("Delete account?")).toBeVisible()
-		await page.getByRole("button", { name: "Delete everything" }).click()
+		await page.getByRole("button", { name: "Delete account" }).click()
 		await vi.waitFor(() => expect(world.fake.db.get(world.seeded.userIds.ana)).toBeNull())
 	})
 

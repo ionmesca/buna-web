@@ -72,7 +72,7 @@ function Choice() {
 				trigger={<Button aria-label={`Units, ${unit}`}>{unit}</Button>}
 				sections={[
 					{
-						note: "Spoons stay spoons. A tablespoon is the same in every system.",
+						note: "Spoons stay spoons.",
 						rows: rows.map((row) => ({
 							...row,
 							selected: row.label === unit,
@@ -89,7 +89,7 @@ const TWO_SUBJECTS: MenuSection[] = [
 	{
 		label: "This meal",
 		rows: [
-			{ label: "I cooked it already", icon: "done", onSelect: nothing },
+			{ label: "Mark as cooked", icon: "done", onSelect: nothing },
 			{ label: "Skip this meal", icon: "skip", onSelect: nothing },
 			{ label: "Remove from plan", icon: "removeFromPlan", destructive: true, onSelect: nothing },
 		],

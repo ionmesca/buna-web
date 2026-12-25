@@ -93,7 +93,7 @@ test("the button opens the tabs over the composer, and a tab leaves with the who
 	const { view, at, field, button, tab, bar } = await openAt("/chat")
 	await userEvent.click(button)
 	await expect.element(tab("Plan")).toBeVisible()
-	await expect.element(tab("Ask Buna")).toHaveFocus()
+	await expect.element(tab("Chat")).toHaveFocus()
 	await expect.element(field).not.toBeInTheDocument()
 	await expect.element(view.getByRole("button", { name: "Add or ask" })).toBeVisible()
 	await userEvent.click(tab("Plan"))
@@ -108,7 +108,7 @@ test("Esc, the room's own tab and the thread put the composer back", async () =>
 	await userEvent.keyboard("{Escape}")
 	await expect.element(button).toHaveFocus()
 	await userEvent.click(button)
-	await userEvent.click(tab("Ask Buna"))
+	await userEvent.click(tab("Chat"))
 	await expect.element(field).toBeVisible()
 	await userEvent.click(button)
 	await expect.element(tab("Plan")).toBeVisible()
@@ -178,12 +178,7 @@ test("a toast rests on the composer, and Newest message makes room above it", as
 	const shown = () => newest.element().closest("[inert]") === null
 	await expect.poll(shown).toBe(true)
 	const bottom = () => newest.element().getBoundingClientRect().bottom
-	await Promise.all(
-		newest
-			.element()
-			.getAnimations()
-			.map((motion) => motion.finished),
-	)
+	await expect.poll(() => newest.element().getAnimations().length).toBe(0)
 	const rest = bottom()
 	showToast({ message: "Rice moved to your pantry" }, toasts)
 	const toast = page.getByText("Rice moved to your pantry")

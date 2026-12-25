@@ -167,7 +167,7 @@ describe("resolving a section at the moment of a tap", () => {
 		if (!chicken) throw new Error("no section")
 		expect(removeAllCopy(chicken)).toEqual({
 			button: null,
-			note: "Everything here is also needed for another meal, so this section has nothing of its own to remove.",
+			note: "Everything here is also needed for another meal, so it stays.",
 		})
 	})
 })
@@ -179,12 +179,8 @@ test("checked count counts lines, not appearances", () => {
 describe("the staleness line", () => {
 	const now = Date.UTC(2026, 9, 4, 12)
 	test("names when the list stopped updating, or says only that it may be out of date", () => {
-		expect(staleLine(now - 2 * 3_600_000, now)).toBe(
-			"This list may be out of date. It stopped updating 2 hours ago.",
-		)
-		expect(staleLine(now - 30_000, now)).toBe(
-			"This list may be out of date. It stopped updating just now.",
-		)
+		expect(staleLine(now - 2 * 3_600_000, now)).toBe("This list stopped updating 2 hours ago.")
+		expect(staleLine(now - 30_000, now)).toBe("This list stopped updating just now.")
 		expect(staleLine(undefined, now)).toBe("This list may be out of date.")
 	})
 })

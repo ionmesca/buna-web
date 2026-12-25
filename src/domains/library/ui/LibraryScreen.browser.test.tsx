@@ -210,7 +210,7 @@ describe("Library", () => {
 		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
 		await userEvent.type(
-			screen.getByLabelText("The recipe"),
+			screen.getByLabelText("Recipe"),
 			"Buttered toast. 2 slices bread, butter. Toast and butter.",
 		)
 		await screen.getByRole("button", { name: "Import" }).click()
@@ -220,7 +220,7 @@ describe("Library", () => {
 	test("a recipe told for one household is not imported after another tab switches; the words stay", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
-		const told = screen.getByLabelText("The recipe", { exact: true })
+		const told = screen.getByLabelText("Recipe", { exact: true })
 		await userEvent.type(told, "Buttered toast. 2 slices bread. Toast and butter.")
 		const jobs = app.fake.db.all("importJobs").length
 		const cabin = seedSecondHousehold(app.fake.db, app.household)
@@ -229,7 +229,7 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"You switched to The cabin in another tab, so nothing was imported. Close this and open it again to import into The cabin.",
+					"You switched to The cabin in another tab, so nothing was imported. Reopen this to import into The cabin.",
 				),
 			)
 			.toBeVisible()
@@ -251,7 +251,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(importButton).toBeDisabled()
 		app.fake.db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
@@ -277,7 +277,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(screen.getByRole("alert")).toBeVisible()
 		await expect.element(importButton).toBeDisabled()
@@ -298,9 +298,7 @@ describe("Library", () => {
 		// The green curry's import lands, and its answer is lost on the way back.
 		app.fake.dropNextAnswer("importJobs:createJob")
 		await screen.getByRole("button", { name: "Import 3" }).click()
-		await expect
-			.element(screen.getByText("1 link wasn't imported. It's still here to try again."))
-			.toBeVisible()
+		await expect.element(screen.getByText("Couldn't import 1 link. It's still here.")).toBeVisible()
 		const refused = screen.getByRole("listitem").filter({ hasText: "example.com/limit/pho" })
 		await expect
 			.element(refused.getByText("You've reached today's import limit. Try again tomorrow."))
@@ -310,7 +308,7 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again.",
+					"Lost connection, so 1 link may have been imported. Check Imports before you try again.",
 				),
 			)
 			.toBeVisible()

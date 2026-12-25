@@ -131,9 +131,6 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 					}}
 				/>
 				<Cards draft={draft} problem={problem} source={seed.source} set={set} />
-				<p className="px-lg text-caption text-label-secondary">
-					Photo changes come later. Empty rows are dropped when you save.
-				</p>
 			</div>
 			<DiscardDialog
 				open={asking || blocked}

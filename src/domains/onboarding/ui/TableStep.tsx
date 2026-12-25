@@ -60,7 +60,7 @@ export function TableStep({ text, onText, onSend, onBack, onSkip, skipping, me }
 	}
 	return (
 		<Frame
-			title="Who’s at the table?"
+			title="Who's at the table?"
 			step={{ at: 1, of: 3 }}
 			onBack={onBack}
 			onSkip={onSkip}
@@ -74,7 +74,7 @@ export function TableStep({ text, onText, onSend, onBack, onSkip, skipping, me }
 					onChange={(event) => onText(event.target.value)}
 					onKeyDown={onKeyDown}
 					placeholder="Me, Sam, Mia and Leo…"
-					aria-label="Tell Buna who’s at the table"
+					aria-label="Tell Buna who's at the table"
 					enterKeyHint="send"
 					rows={2}
 					className={cn("min-h-28 rounded-card px-lg py-md text-row-title")}

@@ -62,9 +62,7 @@ export function DeleteAccount() {
 					)}
 				>
 					<Icon name="delete" size="md" />
-					<span className="flex-1">
-						{remove.pending ? "Deleting…" : "Delete account & all data"}
-					</span>
+					<span className="flex-1">{remove.pending ? "Deleting…" : "Delete account"}</span>
 				</Button>
 			</Group>
 		</form>

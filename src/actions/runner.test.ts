@@ -57,7 +57,7 @@ function toggleDef(overrides: Partial<ActionDef<typeof toggleInput>> = {}) {
 const logInput = z.object({ recipeId: z.string() }).strict()
 const logCook = defineAction({
 	name: "log_cook",
-	title: "Mark as made",
+	title: "Mark as cooked",
 	description: "Use when the household cooked a recipe outside the Plan.",
 	phase: "cook",
 	input: logInput,
@@ -72,7 +72,7 @@ const logCook = defineAction({
 					recipeId: input.recipeId as Id<"recipes">,
 					idempotencyKey: ctx.operationId,
 				})
-				return fromWrite(raw, "Marked as made")
+				return fromWrite(raw, "Marked as cooked")
 			},
 		},
 	}),
@@ -231,7 +231,7 @@ test("an idempotent write whose answer was lost is retried once with the same op
 		{ recipeId: "recipes_9" },
 		{ source: "pointer", operationId: "op-cook" },
 	)
-	expect(result).toMatchObject({ ok: true, summary: "Marked as made", operationId: "op-cook" })
+	expect(result).toMatchObject({ ok: true, summary: "Marked as cooked", operationId: "op-cook" })
 	expect(fake.db.all("cookLogs").map((row) => row.idempotencyKey)).toEqual(["op-cook"])
 })
 

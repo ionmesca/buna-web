@@ -94,7 +94,7 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 						quietTitle="Skip"
 						quietKey={desktop ? <Kbd>Esc</Kbd> : null}
 						busy={pending}
-						trouble={failed ? "Couldn't save that cook." : undefined}
+						trouble={failed ? "Couldn't save that" : undefined}
 						onBlank={setBlank}
 						// A Skip that failed is skipped again, unless something was entered since.
 						onSave={(sentiment, note) =>

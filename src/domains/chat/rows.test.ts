@@ -136,7 +136,7 @@ test("a failed question offers to send the words again", () => {
 	expect(rows(page([failed]))[1]).toMatchObject({ kind: "failed", retry: "Plan Friday" })
 })
 
-test("a refusal before Buna ran keeps the bubble and offers Try again; a failure after it does not", () => {
+test("a refusal before Buna ran keeps the bubble and offers Retry; a failure after it does not", () => {
 	const refused = endTurn(
 		applyEvent(startTurn("Plan Friday", "ct_1", NOW), {
 			type: "admission-error",

@@ -102,7 +102,7 @@ test("a staged photo goes up once with the words, and the thread shows it, then 
 	expect(bytes?.size).toBe(2048)
 })
 
-test("a lost upload answer keeps the photo, and Try again probes the same slot: one reservation", async () => {
+test("a lost upload answer keeps the photo, and Retry probes the same slot: one reservation", async () => {
 	const { photos, ask, tray, thread, settle } = await setup()
 	tray.stage(photo())
 	photos.failNext("unknown")
@@ -110,7 +110,7 @@ test("a lost upload answer keeps the photo, and Try again probes the same slot: 
 	expect(lost).toMatchObject({
 		ok: false,
 		code: "photo_unknown",
-		message: "The photo is still here. Send again to check the same request.",
+		message: "Lost connection, so that photo may not have sent. Send it again.",
 	})
 	expect(thread().find((row) => row.kind === "failed")).toMatchObject({ resend: true, photo: true })
 
@@ -150,7 +150,7 @@ test("a turn refused after its photo went up resends the same slot, but changed 
 	expect(photos.reserved).toBe(1)
 })
 
-test("Try again on a refused photo turn sends the same request with the same slot", async () => {
+test("Retry on a refused photo turn sends the same request with the same slot", async () => {
 	const { photos, ask, tray } = await setup({ refuseFirst: true })
 	tray.stage(photo())
 	await ask("Is this fresh?", "photo_1", "ct_fresh")

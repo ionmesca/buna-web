@@ -2,7 +2,7 @@ import type { ActionHandler } from "@/actions"
 import { api } from "@/backend"
 import { currentHouseholdId, NO_HOUSEHOLD } from "./household-id"
 
-const EXPORT_FAILED = "Couldn't prepare your export. Please try again."
+const EXPORT_FAILED = "Couldn't export your data. Try again."
 
 /** Saves the export file the backend prepared (a short-lived link) in this browser. */
 function download(url: string) {

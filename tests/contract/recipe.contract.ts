@@ -1,5 +1,5 @@
 // The Read page's reads and writes against the local backend: a fictional recipe made for the run
-// reads back through recipeSchema by id and by slug; Mark as made retried under one operation id
+// reads back through recipeSchema by id and by slug; Mark as cooked retried under one operation id
 // writes one cook log and counts once; Add missing lands on the active list under one run, and Undo
 // takes it back. Archives the recipe and removes its cook log afterwards.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
@@ -63,7 +63,7 @@ describe.skipIf(skip !== null)("recipe Read on the local backend", () => {
 		expect(bySlug?.id).toBe(recipeId)
 	})
 
-	test("Mark as made retried under one operation id counts one cook", async () => {
+	test("Mark as cooked retried under one operation id counts one cook", async () => {
 		const before = (await read())?.timesMade ?? 0
 		const options = { source: "test" as const, operationId: `contract-made-${suffix}` }
 		expect(await app.runner.run("add_cook_log", { recipeId }, options)).toMatchObject({ ok: true })

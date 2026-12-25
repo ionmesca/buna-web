@@ -43,7 +43,7 @@ const TABS: readonly TabDef[] = [
 	{
 		room: "chat",
 		icon: "chat",
-		label: "Ask Buna",
+		label: "Chat",
 		path: "/chat",
 		action: "open_ask",
 		input: { open: true },

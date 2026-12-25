@@ -30,12 +30,12 @@ const remember = (operationId: string) => {
 const CHANGED: Done = {
 	ok: false,
 	code: "dish_changed",
-	message: "Someone changed this dish on the plan, so it wasn't marked cooked.",
+	message: "Someone changed this dish, so it wasn't marked as cooked.",
 }
 const GONE: Done = {
 	ok: false,
 	code: "not_found",
-	message: "That dish is no longer on the plan, so it wasn't marked cooked.",
+	message: "That dish is no longer on the plan, so it wasn't marked as cooked.",
 }
 
 /** How far back a cook can start from: Plan's History shows 45 days, each with Start cooking. */

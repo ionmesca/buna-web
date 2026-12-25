@@ -21,8 +21,8 @@ const handler: ActionHandler<Input> = {
 		const [only] = input.items
 		const summary =
 			input.items.length === 1 && only
-				? `Added ${only.name} to your pantry`
-				: `Added ${plural(input.items.length, "item", "items")} to your pantry`
+				? `Added ${only.name} to pantry`
+				: `Added ${plural(input.items.length, "item", "items")} to pantry`
 		return fromWrite(raw, summary)
 	},
 }

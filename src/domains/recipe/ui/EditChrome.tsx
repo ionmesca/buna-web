@@ -130,7 +130,7 @@ export function DiscardDialog({
 			open={open}
 			onOpenChange={(next) => !next && onStay()}
 			title="Discard changes?"
-			description="Your edits to this recipe won't be saved."
+			description="Your edits won't be saved."
 			confirmLabel="Discard changes"
 			onConfirm={onDiscard}
 		/>

@@ -150,7 +150,7 @@ function SectionMenu() {
 			<ConfirmDialog
 				open={asking}
 				onOpenChange={setAsking}
-				title="Remove all items"
+				title="Remove all items?"
 				confirmLabel="Remove 8 items"
 				onConfirm={() => {}}
 			/>
@@ -168,7 +168,7 @@ test.each([
 		await render(<SectionMenu />)
 		await opener().click()
 		await page.getByRole(role, { name: "Remove all items" }).click()
-		const question = page.getByRole("alertdialog", { name: "Remove all items" })
+		const question = page.getByRole("alertdialog", { name: "Remove all items?" })
 		await expect.element(question).toBeVisible()
 		// The menu is off the page by now, and has not called focus back behind the question.
 		await expect

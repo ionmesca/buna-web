@@ -32,7 +32,7 @@ type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">> &
 
 const PULLING: NotReady = {
 	art: "kettle",
-	title: "Still pulling the recipe",
+	title: "Still importing the recipe",
 	message: "It opens here the moment it's ready.",
 }
 
@@ -42,7 +42,7 @@ const NOT_READY: Record<string, NotReady> = {
 	saved: {
 		photo: "basil-in-leaf",
 		art: "cookbook",
-		title: "Already in your Library",
+		title: "Already in your library",
 		message: "This import was saved.",
 	},
 	cancelled: {
@@ -108,7 +108,7 @@ export function ImportReview({
 			/>
 		)
 	// Its own save makes the job "saved" a moment before the sheet closes; the editor stays through
-	// that and the exit instead of turning into "Already in your Library".
+	// that and the exit instead of turning into "Already in your library".
 	if (!leaving && !saving.current) shown.current = review.data
 	const data = shown.current ?? review.data
 	if (data.status !== "review" || !data.extracted) {

@@ -341,12 +341,9 @@ test.describe("phone frame", () => {
 		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
 
-	test("Ask Buna is the Chat room, and Back returns to the page", async ({ page }) => {
+	test("The Chat tab opens the Chat room, and Back returns to the page", async ({ page }) => {
 		await visit(page, "/plan")
-		await page
-			.getByRole("navigation", { name: "Rooms" })
-			.getByRole("link", { name: "Ask Buna" })
-			.tap()
+		await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Chat" }).tap()
 		await expect(page).toHaveURL(/\/chat$/)
 		await expect(page.getByRole("heading", { level: 1, name: "Chat" })).toBeVisible()
 		await page.goBack()

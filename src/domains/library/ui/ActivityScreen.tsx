@@ -111,7 +111,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 			))}
 			{activity.moreError ? (
 				<p role="alert" className="text-subtitle text-label-secondary">
-					Couldn't load older activity.
+					Couldn't load older activity
 				</p>
 			) : null}
 			{more}

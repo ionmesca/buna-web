@@ -1,5 +1,5 @@
 // The Library's door to the one recipe menu (domains/recipe `RecipeMenu`, S6): Want to Try, Add to
-// collection, Mark as made, Remove from this collection, Archive (asked first); Restore and Delete
+// collection, Mark as cooked, Remove from this collection, Archive (asked first); Restore and Delete
 // forever on the Archived shelf. The ⋯ on a card or a row, and the same rows on a right-click or a
 // long press (RecipeGrid). "Add to collection" opens the Library's picker; rows the Library cannot
 // open (Edit, Share) are left out by the menu itself; Add to plan opens Plan's sheet.

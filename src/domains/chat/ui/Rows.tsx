@@ -1,6 +1,6 @@
 // The thread's text rows (native AgentThreadView, ChatSessionBoundary): the person's bubble, Buna's
 // flat reply with no speaker label (a screen reader hears "Buna, …"), its Thoughts, the working line,
-// a failed turn with Try again, and the three session cues.
+// a failed turn with Retry, and the three session cues.
 
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -167,7 +167,7 @@ export function Failed({
 						onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
 					>
 						<Icon name="retry" size="sm" />
-						Try again
+						Retry
 					</Button>
 				) : null}
 			</div>
@@ -201,7 +201,7 @@ export function MemoryMarker() {
 export function FreshStart() {
 	return (
 		<p className="px-lg py-md text-center text-subtitle text-label-secondary">
-			This chat has gone quiet. The next message starts a new one.
+			The next message starts a new chat.
 		</p>
 	)
 }

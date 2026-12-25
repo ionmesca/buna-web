@@ -61,7 +61,7 @@ export function householdLine(recipe: HistorySource, now: number) {
 	const when = lastMadeAt === undefined ? undefined : relativePast(lastMadeAt, now)
 	const spoken = [
 		timesMade > 0
-			? `Made ${timesMade} ${unit}${when ? ` · last cooked ${when.replaceAll(NBSP, " ")}` : ""}`
+			? `Cooked ${timesMade} ${unit}${when ? ` · last time ${when.replaceAll(NBSP, " ")}` : ""}`
 			: "Not cooked yet",
 		...(feedback.up > 0 ? [`${feedback.up} liked`] : []),
 		...(feedback.down > 0 ? [`${feedback.down} didn't`] : []),

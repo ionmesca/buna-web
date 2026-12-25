@@ -11,9 +11,9 @@ type Input = z.output<typeof acceptRecommendationInput>
 const COPY: Record<string, string> = {
 	recommendation_not_found: "That suggestion is gone.",
 	recommendation_not_acceptable: "That suggestion can't be added any more.",
-	recipe_not_found: "That recipe is no longer in your Library.",
+	recipe_not_found: "That recipe is no longer in your library.",
 	missing_recommendation_date: "Pick a day for this one first.",
-	recommendation_apply_failed: "That didn't make it onto the plan, so try again.",
+	recommendation_apply_failed: "Couldn't add that to the plan. Try again.",
 }
 
 /** The backend refuses with ConvexError({ error, message? }); read its code without importing Convex. */
@@ -34,7 +34,7 @@ const handler: ActionHandler<Input> = {
 				...(input.date ? { date: input.date } : {}),
 				...(input.mealType ? { mealType: input.mealType } : {}),
 			})
-			return fromWrite(raw, "Added to the plan")
+			return fromWrite(raw, "Added to plan")
 		} catch (error) {
 			const refusal = refusalOf(error)
 			if (refusal) return { ok: false, ...refusal }

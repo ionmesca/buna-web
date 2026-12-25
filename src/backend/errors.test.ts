@@ -89,7 +89,7 @@ describe("readWriteResult", () => {
 		expect(readWriteResult({ success: false })).toEqual({
 			ok: false,
 			code: "not_applied",
-			message: "That didn't save, so try again.",
+			message: "Couldn't save that. Try again.",
 		})
 	})
 

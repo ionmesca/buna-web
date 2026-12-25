@@ -177,7 +177,7 @@ describe("saving the cook", () => {
 		)
 		await userEvent.click(page.getByRole("button", { name: "Didn't like it" }))
 		await userEvent.click(page.getByRole("button", { name: "Save" }))
-		await expect.element(page.getByText("Couldn't save that cook.")).toBeVisible()
+		await expect.element(page.getByText("Couldn't save that")).toBeVisible()
 		expect(calls).toBe(2)
 		expect(onLeave).not.toHaveBeenCalled()
 		await userEvent.click(page.getByRole("button", { name: "Retry" }))

@@ -51,13 +51,13 @@ describe("the household line", () => {
 			{ timesMade: 3, lastMadeAt: daysAgo(14), feedback: { up: 2, down: 1 } },
 			NOW,
 		)
-		expect(line?.spoken).toBe("Made 3 times · last cooked 2 weeks ago, 2 liked, 1 didn't")
+		expect(line?.spoken).toBe("Cooked 3 times · last time 2 weeks ago, 2 liked, 1 didn't")
 		expect(householdLine({ timesMade: 0, feedback: { up: 1, down: 0 } }, NOW)?.spoken).toBe(
 			"Not cooked yet, 1 liked",
 		)
 		expect(householdLine({ timesMade: 0, feedback: { up: 0, down: 0 } }, NOW)).toBeNull()
 		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.spoken).toBe(
-			"Made 1 time",
+			"Cooked 1 time",
 		)
 	})
 })

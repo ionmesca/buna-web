@@ -76,9 +76,7 @@ function QuickMealChoice({ text, onPick }: { text: string; onPick(): void }) {
 				</span>
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="truncate text-row-title text-label-primary">Add “{text}”</span>
-					<span className="truncate text-subtitle text-label-secondary">
-						A quick meal, no recipe needed
-					</span>
+					<span className="truncate text-subtitle text-label-secondary">No recipe needed</span>
 				</span>
 			</button>
 		</li>
@@ -150,7 +148,7 @@ export function MealPicker({
 						<RecipeSection title="Recipes" recipes={recipes.library} onPick={pick} />
 						{picker.status === "ready" && !recipes.library.length ? (
 							<p className="px-lg py-xl text-center text-subtitle text-label-secondary">
-								No recipe matches “{needle}”.
+								No matches
 							</p>
 						) : null}
 						<Section title="Quick meal">

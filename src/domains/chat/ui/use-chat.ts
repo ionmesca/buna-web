@@ -135,7 +135,7 @@ export interface ChatActs {
 	newChat(): void
 }
 
-/** A photo turn's Try again: the same request with the same photo, or a word to choose it again. */
+/** A photo turn's Retry: the same request with the same photo, or a word to choose it again. */
 function retryPhoto(
 	run: (name: string, input: unknown, operationId?: string) => Promise<ActionResult>,
 	message: string,

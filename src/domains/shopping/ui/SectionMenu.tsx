@@ -102,7 +102,7 @@ export function SectionMenu({
 			<ConfirmDialog
 				open={removing}
 				onOpenChange={setRemoving}
-				title="Remove all items"
+				title="Remove all items?"
 				description={copy.note ?? undefined}
 				{...(copy.button
 					? { confirmLabel: copy.button, onConfirm: verbs.removeAll }

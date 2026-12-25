@@ -1,7 +1,7 @@
 // Leaving an edited import review asks first, for every Library route that opens one (`/library`
 // and `/library/imports`, by `?review=`). The route holds this blocker and hands its guard to the
 // screen; the editor fills the guard in. The blocker answers at once and never waits on the
-// person: an edited review stays put, the editor asks "Discard your edits?", and Discard makes the
+// person: an edited review stays put, the editor asks "Discard changes?", and Discard makes the
 // asked-for move itself, past the blocker. Waiting instead would let a second Back, pressed while
 // the question is up, roll the browser's history back twice. Closing or reloading the tab with
 // edits gets the browser's own prompt.

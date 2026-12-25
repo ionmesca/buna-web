@@ -4,9 +4,9 @@ import { deriveTurn, isTerminal, phaseLine, phaseRetries, startError, voicePhase
 
 test.each([
 	["denied", "Buna can't hear you. Allow the microphone for this site in your browser.", false],
-	["prompt", "Allow microphone. Tap to retry.", true],
-	[undefined, "Allow microphone. Tap to retry.", true],
-	["granted", "Allow microphone. Tap to retry.", true],
+	["prompt", "Allow microphone. Retry", true],
+	[undefined, "Allow microphone. Retry", true],
+	["granted", "Allow microphone. Retry", true],
 ] as const)(
 	"a blocked microphone with permission %s maps its next step",
 	(permission, text, retry) => {
@@ -78,14 +78,8 @@ test.each([
 	[{ turn: "executing" } as const, "Working on it…"],
 	[{ turn: "speaking", reply: "Limes are on your list." } as const, "Limes are on your list."],
 	[{ turn: "speaking", silenced: true } as const, "Buna stopped. Listening…"],
-	[
-		{ connection: { state: "error", reason: "connectionLost" } } as const,
-		"Lost connection. Tap to retry.",
-	],
-	[
-		{ connection: { state: "error", reason: "micBlocked" } } as const,
-		"Allow microphone. Tap to retry.",
-	],
+	[{ connection: { state: "error", reason: "connectionLost" } } as const, "Lost connection. Retry"],
+	[{ connection: { state: "error", reason: "micBlocked" } } as const, "Allow microphone. Retry"],
 	[
 		{ connection: { state: "error", reason: "notEntitled" } } as const,
 		"Voice isn't enabled for this household yet.",

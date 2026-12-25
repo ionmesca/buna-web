@@ -1,5 +1,5 @@
 // The composer's photo (native VoiceModeAskPill's + and VoiceModeBar's staging): the + inside the
-// capsule offers the two doors native has (Ask about a photo, Import a recipe), the strip above the
+// capsule offers the two doors native has (Ask about a photo, Import recipe), the strip above the
 // capsule shows the one staged photo with its ✕, and one line under it says what happened to the
 // file just offered. The "+" sheet's field has a photo glyph instead, which stages the photo here
 // and opens Ask, where the question is asked. The file picker is the browser's: on a phone it
@@ -53,7 +53,7 @@ export function usePhotoPicker(onChosen?: () => void): { field: ReactNode; pick(
 	return { field, pick }
 }
 
-/** The capsule's +: Ask about a photo, or Import a recipe (the Library's import sheet). */
+/** The capsule's +: Ask about a photo, or Import recipe (the Library's import sheet). */
 export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolean }) {
 	const runner = useRunner()
 	const mouse = useRef(false)
@@ -66,7 +66,7 @@ export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolea
 					rows: [
 						{ label: "Ask about a photo", icon: "image", onSelect: pick },
 						{
-							label: "Import a recipe",
+							label: "Import recipe",
 							icon: "importRecipe",
 							onSelect: () => void runner.run("open_import", {}, { source: "pointer" }),
 						},

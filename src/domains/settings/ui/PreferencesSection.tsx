@@ -94,10 +94,10 @@ const HOUSEHOLD_UNITS = [
 function HouseholdUnits({ value }: { value: Preferences["measurementSystem"] }) {
 	const { run } = useRunAction("set_measurement_system")
 	return (
-		<Group label="Units" footer="Each device can still pick its own under General.">
+		<Group label="Units" footer="Each device can pick its own under General.">
 			<ControlRow
 				title="Household units"
-				detail={value ? undefined : "Not set. Pick one and every amount follows it."}
+				detail={value ? undefined : "Not set"}
 				control={
 					<SegmentedTabs
 						variant="segmented"
@@ -115,7 +115,7 @@ function HouseholdUnits({ value }: { value: Preferences["measurementSystem"] }) 
 
 function Cooking({ stored }: { stored: Preferences }) {
 	return (
-		<Group label="Cooking" footer="Shared with everyone in your household.">
+		<Group label="Cooking" footer="Shared with your household.">
 			<Row title="Default servings" trailing={<Servings value={stored.servings} />} />
 			<MinutesPicker
 				label="Weeknight max"

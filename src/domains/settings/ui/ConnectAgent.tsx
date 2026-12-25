@@ -70,7 +70,7 @@ export function ConnectAgent({ url }: { url: string }) {
 		<>
 			<Group
 				label="Paste this to your assistant"
-				footer="Works with any assistant. It sets itself up, then asks you to approve. No passwords inside."
+				footer="It sets itself up, then asks you to approve. No passwords inside."
 			>
 				<div className="p-md">
 					<CopyField text={prompt} label="Copy setup for my assistant" multiline scrolls />

@@ -22,14 +22,14 @@ const COPY: Record<SetupItemId, ItemCopy> = {
 	agent: {
 		title: "Turn on Ask Buna",
 		detail: "Add an OpenRouter key. It runs Ask Buna, planning and recipe import.",
-		doneDetail: "On. A key is set on the server.",
+		doneDetail: "Key set on the server.",
 		section: "keys",
 		verb: "Add key",
 	},
 	voice: {
 		title: "Turn on voice",
 		detail: "Add an OpenAI key. It also lets Ask Buna read photos.",
-		doneDetail: "OpenAI key, set on the server.",
+		doneDetail: "Key set on the server.",
 		section: "keys",
 		verb: "Add key",
 	},
@@ -37,13 +37,13 @@ const COPY: Record<SetupItemId, ItemCopy> = {
 		title: "Send emails",
 		detail:
 			"Add a Resend key and a sender address. Without it, invites are links you share yourself.",
-		doneDetail: "Resend key, set on the server. Invites go out by email.",
+		doneDetail: "Key set on the server. Invites go out by email.",
 		section: "email",
 		verb: "Set up",
 	},
 	invite: {
 		title: "Invite your household",
-		detail: "Invite the people you cook for, so they share the plan and the list.",
+		detail: "Members share the plan and the list.",
 		doneDetail: "Invites sent.",
 		section: "household",
 		verb: "Invite",
@@ -66,7 +66,7 @@ function SkipEmail() {
 		const result = await run({ skipped: true })
 		if (result.ok)
 			showToast({
-				message: "Skipped email. Invites are links you share.",
+				message: "Skipped email",
 				actionLabel: "Undo",
 				onAction: () => void run({ skipped: false }),
 			})

@@ -314,7 +314,7 @@ describe("Groceries", () => {
 			.element(drawer.getByRole("button", { name: "View recipe" }))
 			.not.toBeInTheDocument()
 		await drawer.getByRole("button", { name: "Remove all items" }).click()
-		await expect.element(page.getByRole("alertdialog", { name: "Remove all items" })).toBeVisible()
+		await expect.element(page.getByRole("alertdialog", { name: "Remove all items?" })).toBeVisible()
 		await expect
 			.element(page.getByText("2 items are also needed for another meal, so they stay."))
 			.toBeVisible()
@@ -398,7 +398,7 @@ describe("Already in your pantry", () => {
 		await expect.element(panel).toBeVisible()
 		await panel.getByRole("button", { name: "Olive oil" }).click()
 		await expect.element(panel.getByRole("button", { name: "Olive oil" })).not.toBeInTheDocument()
-		await expect.element(toast("Moved Olive oil to your list")).toBeVisible()
+		await expect.element(toast("Moved Olive oil to list")).toBeVisible()
 		// The list row (it carries aria-pressed), not the chip of the same name.
 		const line = () => document.querySelector('[aria-pressed][aria-label="Olive oil"]')
 		await expect.poll(line).not.toBeNull()
@@ -506,9 +506,7 @@ describe("states", () => {
 			prepare: (fake, seeded) =>
 				fake.db.patch(seeded?.listId ?? "", { syncStaleSince: Date.now() - 2 * 3_600_000 }),
 		})
-		await expect
-			.element(page.getByText("This list may be out of date. It stopped updating 2 hours ago."))
-			.toBeVisible()
+		await expect.element(page.getByText("This list stopped updating 2 hours ago.")).toBeVisible()
 	})
 })
 
@@ -537,9 +535,7 @@ test("the units drawer switches this device's lens, and amounts convert where th
 	// Until somebody picks, the lens follows the household, and a household reads as metric by default.
 	await expect.element(page.getByRole("button", { name: "Units: Metric" })).toBeVisible()
 	await page.getByRole("button", { name: "Units: Metric" }).click()
-	await expect
-		.element(page.getByText("Spoons stay spoons. A tablespoon is the same in every system."))
-		.toBeVisible()
+	await expect.element(page.getByText("Spoons stay spoons.")).toBeVisible()
 	await page.getByRole("button", { name: /^US/ }).click()
 	await expect.element(page.getByRole("button", { name: "Units: US" })).toBeVisible()
 	await expect.element(row("Chicken thighs, 1.8 lb")).toBeVisible()

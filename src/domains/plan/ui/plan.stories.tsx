@@ -293,7 +293,7 @@ export const Feedback: Story = {
 				/>
 			</State>
 			<State name="Couldn't save">
-				<FeedbackControl onSave={nothing} trouble="Couldn't save that cook." />
+				<FeedbackControl onSave={nothing} trouble="Couldn't save that" />
 			</State>
 			<State name="Saving">
 				<FeedbackControl onSave={nothing} busy />

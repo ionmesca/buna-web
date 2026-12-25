@@ -52,7 +52,11 @@ export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 }
 
 const madeLine = (recipe: LibraryRecipe) =>
-	recipe.timesMade === 0 ? "" : recipe.timesMade === 1 ? "Made once" : `Made ${recipe.timesMade}×`
+	recipe.timesMade === 0
+		? ""
+		: recipe.timesMade === 1
+			? "Cooked once"
+			: `Cooked ${recipe.timesMade}×`
 
 const FACT = "hidden truncate text-subtitle text-label-secondary desktop:block"
 /** A narrow list keeps the title and the time. */

@@ -9,7 +9,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 let made = 0
-const WHY = "Worth a check: we're less sure about this"
+const WHY = "Buna is less sure about this"
 
 function Steps({ start, doubted }: { start: string[]; doubted?: string }) {
 	const [rows, setRows] = useState(start.map((text) => ({ key: text, text })))

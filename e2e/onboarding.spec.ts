@@ -54,7 +54,7 @@ async function switchInTab(page: Page, householdId: string) {
 	expect(result.ok).toBe(true)
 }
 
-test("Bring these keeps a recipe after another tab switches household, then safely retries", async ({
+test("Import keeps a recipe after another tab switches household, then safely retries", async ({
 	page,
 	context,
 }) => {
@@ -68,17 +68,17 @@ test("Bring these keeps a recipe after another tab switches household, then safe
 			householdId: home.householdId,
 		})
 		await page.goto("/onboarding/plan")
-		await expect(page.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+		await expect(page.getByRole("heading", { name: "Import a few recipes" })).toBeVisible()
 		const text =
 			"Recipe name: Buttered toast. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it."
 		const field = page.getByRole("textbox", { name: "Recipe links or a recipe" })
 		await field.fill(text)
-		await expect(page.getByRole("button", { name: "Bring these", exact: true })).toBeEnabled()
+		await expect(page.getByRole("button", { name: "Import", exact: true })).toBeEnabled()
 		await switchInTab(otherTab, home.householdId)
 		await expect(page.getByRole("button", { name: "Plan my meals", exact: true })).toBeVisible()
-		await page.getByRole("button", { name: "Bring these", exact: true }).click()
+		await page.getByRole("button", { name: "Import", exact: true }).click()
 		await expect(page.getByRole("alert")).toContainText(
-			`You switched to ${home.name} in another tab, so nothing was imported. Close this and open it again to import into ${home.name}.`,
+			`You switched to ${home.name} in another tab, so nothing was imported. Reopen this to import into ${home.name}.`,
 		)
 		await expect(field).toHaveValue(text)
 		expect(
@@ -91,7 +91,7 @@ test("Bring these keeps a recipe after another tab switches household, then safe
 		// Returning to the household the form opened for makes the kept text safe to submit.
 		await switchInTab(otherTab, opened.householdId)
 		await expect(page.getByRole("button", { name: "Plan my meals", exact: true })).toHaveCount(0)
-		await page.getByRole("button", { name: "Bring these", exact: true }).click()
+		await page.getByRole("button", { name: "Import", exact: true }).click()
 		await expect(field).toHaveValue("")
 		// Every finished import ends as a saved recipe (backend, 11 Nov 2026): the told recipe lands
 		// in the household the form opened for, and no job is left waiting there.

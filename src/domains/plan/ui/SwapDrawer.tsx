@@ -98,7 +98,7 @@ export function SwapDrawer({
 					))}
 				</ul>
 				<DrawerDescription className="px-lg text-caption">
-					None of these? Skipping tells your agent to rethink this meal.
+					None of these? Skip this meal and Buna rethinks it.
 				</DrawerDescription>
 			</DrawerContent>
 		</Drawer>

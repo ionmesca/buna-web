@@ -19,7 +19,7 @@ import type { ImportIssue } from "../types"
 import { blankLine, type ReviewDraftOptions, useReviewDraft } from "./review-draft"
 import { type CloseGuard, type LeaveGuard, useDiscardGuards } from "./review-guards"
 
-const DOUBT_HINT = "Worth a check: we're less sure about this"
+const DOUBT_HINT = "Buna is less sure about this"
 
 export interface ReviewEditorProps extends ReviewDraftOptions {
 	closeGuard?: CloseGuard
@@ -181,24 +181,23 @@ export function ReviewEditor(props: ReviewEditorProps) {
 				doubt={{ of: ({ from }) => from !== null && doubts.ingredients.has(from), why: DOUBT_HINT }}
 				onChange={(ingredients) => set({ ingredients })}
 			/>
-			<LineRows
-				label="Steps"
-				noun="Step"
-				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
-				rows={draft.steps}
-				problem={!untitled && !noIngredients ? (problem ?? undefined) : undefined}
-				blank={blankLine}
-				doubt={{ of: ({ from }) => from !== null && doubts.steps.has(from), why: DOUBT_HINT }}
-				onChange={(steps) => set({ steps })}
-			/>
-			<p className="px-lg pb-lg text-caption text-label-secondary">
-				Empty rows are dropped when you save.
-			</p>
+			<div className="pb-lg">
+				<LineRows
+					label="Steps"
+					noun="Step"
+					mark={(index) => <StepNumber>{index + 1}</StepNumber>}
+					rows={draft.steps}
+					problem={!untitled && !noIngredients ? (problem ?? undefined) : undefined}
+					blank={blankLine}
+					doubt={{ of: ({ from }) => from !== null && doubts.steps.has(from), why: DOUBT_HINT }}
+					onChange={(steps) => set({ steps })}
+				/>
+			</div>
 			<ConfirmDialog
 				{...question}
-				title="Discard your edits?"
-				description="Your changes are lost. The import stays in Imports, ready to review."
-				confirmLabel="Discard edits"
+				title="Discard changes?"
+				description="Your edits won't be saved. The import stays ready to review."
+				confirmLabel="Discard changes"
 			/>
 		</div>
 	)

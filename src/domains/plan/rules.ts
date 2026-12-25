@@ -72,14 +72,14 @@ export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 	const entries: MenuEntry[] = []
 	if (row.status === "skipped") {
 		// A meal still to come cannot have been cooked; today's or a past one can.
-		if (state.isPast || state.isToday) entries.push(status("Cooked it after all", "done", "cook"))
+		if (state.isPast || state.isToday) entries.push(status("Mark as cooked", "done", "cook"))
 		if (!state.isPast) entries.push(status("Back to plan", "undo", "accept"))
 	} else if (row.status !== "cooked" && state.isPast) {
-		entries.push(status("I made it", "done", "cook"), status("Skipped", "skip", "skip"))
+		entries.push(status("Mark as cooked", "done", "cook"), status(skipTitle(row), "skip", "skip"))
 	} else if (row.status !== "cooked") {
 		if (row.status === "suggested") entries.push(status("Keep this meal", "check", "accept"))
 		if (row.status === "planned" && state.isToday)
-			entries.push(status("I cooked it already", "done", "cook"))
+			entries.push(status("Mark as cooked", "done", "cook"))
 		entries.push(status(skipTitle(row), "skip", "skip"))
 		if (state.canSwap) entries.push({ kind: "swap", label: "Swap this meal", icon: "swap" })
 	}

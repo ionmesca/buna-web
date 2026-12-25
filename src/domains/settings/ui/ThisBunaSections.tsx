@@ -41,7 +41,7 @@ function KeyCardView({ card }: { card: KeyCard }) {
 					{card.line
 						? card.line
 						: card.set
-							? `From ${card.envName} in your Convex deployment. To change it, run this where you deployed Buna.`
+							? "To change it, run this where you deployed Buna."
 							: "Run this where you deployed Buna."}
 				</p>
 				<CopyField text={card.command} label={`Copy the ${card.provider} command`} />
@@ -91,7 +91,7 @@ export function KeysSection() {
 	const setup = useSetupStatus()
 	return (
 		<>
-			<Lede>Buna runs on your own API keys. They stay on your server, never in this browser.</Lede>
+			<Lede>Buna runs on your own API keys. They stay on your server.</Lede>
 			<Loaded value={setup} rows={3}>
 				{(flags) =>
 					flags ? keyCards(flags).map((card) => <KeyCardView key={card.id} card={card} />) : null

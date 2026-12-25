@@ -1,5 +1,5 @@
 // The phone's floating bar (native FloatingGlassBar): a glass capsule of four icon tabs (Plan,
-// Shopping, Library, Ask Buna) and the detached + circle beside it. A wash fills the current tab's
+// Shopping, Library, Chat) and the detached + circle beside it. A wash fills the current tab's
 // cell and glides to the next. While a call is live the circle wears Voice's face (S9's slot) and a
 // tap opens Chat; holding it starts a call (usePlusPress). Rooms switch instantly; the bar never
 // animates a route. In Chat the composer takes the row: the tabs draw back to one button (RoomTabs) and

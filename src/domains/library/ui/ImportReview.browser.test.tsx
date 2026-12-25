@@ -74,17 +74,17 @@ describe("import cards and review", () => {
 		await expect.element(title).toHaveValue("Lentil curry")
 		await expect
 			.element(screen.getByLabelText("Ingredient 3"))
-			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+			.toHaveAccessibleDescription("Buna is less sure about this")
 		await screen.getByRole("button", { name: "Remove ingredient 1" }).click()
 		await expect
 			.element(screen.getByLabelText("Ingredient 2"))
-			.toHaveAccessibleDescription("Worth a check: we're less sure about this")
+			.toHaveAccessibleDescription("Buna is less sure about this")
 		await expect.element(screen.getByLabelText("Ingredient 1")).not.toHaveAccessibleDescription()
 		await userEvent.clear(title)
 		await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
 		await userEvent.type(title, "Coconut lentil curry")
 		await screen.getByRole("button", { name: "Save" }).click()
-		await expect.element(screen.getByText("Recipe saved to your library")).toBeVisible()
+		await expect.element(screen.getByText("Saved to library")).toBeVisible()
 		const recipes = readRecipePage(
 			await app.fake.client.query(api.recipes.list, { lean: true, includeDeleted: true }),
 		).items
@@ -101,7 +101,7 @@ describe("import cards and review", () => {
 				<ReviewDialog jobId={job?._id as string} onClose={() => {}} />
 			</app.Providers>,
 		)
-		await expect.element(screen.getByText("Already in your Library")).toBeVisible()
+		await expect.element(screen.getByText("Already in your library")).toBeVisible()
 		const sheet = screen.getByRole("dialog").element()
 		const photo = sheet.querySelector("[data-photo-band=basil-in-leaf]") as HTMLElement
 		await expect
@@ -177,7 +177,7 @@ describe("import cards and review", () => {
 		await edit()
 		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
 		let leaving = watchItLeave()
-		await screen.getByRole("button", { name: "Discard edits" }).click()
+		await screen.getByRole("button", { name: "Discard changes" }).click()
 		const discarded = await leaving
 		expect(discarded.length).toBeGreaterThan(2)
 		expect(discarded).not.toContain(false)
@@ -204,11 +204,11 @@ describe("import cards and review", () => {
 		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
 		await userEvent.type(screen.getByLabelText("Title"), " again")
 		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
-		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
 		await screen.getByRole("button", { name: "Cancel" }).click()
 		await userEvent.keyboard("{Escape}")
-		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
-		await screen.getByRole("button", { name: "Discard edits" }).click()
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
+		await screen.getByRole("button", { name: "Discard changes" }).click()
 		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()
 		expect(app.acks.filter((ack) => ack.kind !== "pending")).toEqual([])
 	})
@@ -242,6 +242,6 @@ describe("import cards and review", () => {
 		await jobMoves("needs_review", "Cook details need review")
 		await expect.element(screen.getByLabelText("Title")).toHaveValue("Lentil curry again")
 		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
-		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
 	})
 })

@@ -22,7 +22,7 @@ const navigation = {
 
 export const openImport = defineAction({
 	name: "open_import",
-	title: "Import from a link",
+	title: "Import recipe",
 	description:
 		"Use when the person wants to bring recipes in from one link or many, or by pasting the recipe text.",
 	phase: "plan",
@@ -30,7 +30,7 @@ export const openImport = defineAction({
 	...navigation,
 	// A door on the Plan too (native PlusMenuPages.plan "Import"): recipes in, then onto the days.
 	plusTile: [
-		{ room: "library", order: 1, icon: "link", label: "From a link" },
+		{ room: "library", order: 1, icon: "link", label: "Import" },
 		{ room: "plan", order: 3, icon: "link", label: "Import" },
 	],
 	load: to(() => "/library?sheet=import"),

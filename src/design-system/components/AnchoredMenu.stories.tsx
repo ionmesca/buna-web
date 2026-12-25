@@ -16,7 +16,7 @@ function Attach() {
 	const [open, setOpen] = useState(false)
 	const rows = [
 		{ label: "Ask about a photo", icon: "camera" as const, onSelect: () => {} },
-		{ label: "Import a recipe", icon: "link" as const, onSelect: () => {} },
+		{ label: "Import recipe", icon: "link" as const, onSelect: () => {} },
 	]
 	return (
 		<div className="flex min-h-60 items-end justify-center">

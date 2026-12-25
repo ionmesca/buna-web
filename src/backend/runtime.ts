@@ -65,7 +65,7 @@ function lazyImportFiles(make: () => Promise<ImportFiles>): ImportFiles {
 }
 
 /** The turn never left the device, so the person is told it didn't send (not "may not have saved"). */
-const CHAT_NOT_SENT = "That didn't send, so try again."
+const CHAT_NOT_SENT = "Couldn't send that. Try again."
 
 /** Chat's stream reader loads with the first message sent, not with the first paint. A failed load
  *  ends that turn as not sent, and the next message asks for the module afresh. */

@@ -44,12 +44,12 @@ export const InDoubt: Story = {
 	render: () => (
 		<Card
 			start={{ title: "Stew", servings: "4" }}
-			doubt={{ title: true, servings: true, why: "Worth a check: we're less sure about this" }}
+			doubt={{ title: true, servings: true, why: "Buna is less sure about this" }}
 		/>
 	),
 	play: async ({ canvas }) => {
 		await expect(canvas.getByLabelText("Title")).toHaveAccessibleDescription(
-			"Worth a check: we're less sure about this",
+			"Buna is less sure about this",
 		)
 	},
 }

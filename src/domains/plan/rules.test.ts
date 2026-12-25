@@ -66,14 +66,14 @@ test("the meal menu offers each status its own verbs, then Move, View recipe, an
 	// A quick meal ("Leftovers") has no recipe to view.
 	expect(labels(row({ status: "cooked", recipeId: undefined }))).toEqual([])
 	expect(labels(row({ status: "skipped" }))).toEqual([
-		"Cooked it after all",
+		"Mark as cooked",
 		"Back to plan",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ status: "skipped", date: YESTERDAY }))).toEqual([
-		"Cooked it after all",
+		"Mark as cooked",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
@@ -86,14 +86,14 @@ test("the meal menu offers each status its own verbs, then Move, View recipe, an
 		"Remove from plan",
 	])
 	expect(labels(row({ date: YESTERDAY }))).toEqual([
-		"I made it",
-		"Skipped",
+		"Mark as cooked",
+		"Skip this meal",
 		"Move to another day",
 		"View recipe",
 		"Remove from plan",
 	])
 	expect(labels(row({ alternatives: [alt] }))).toEqual([
-		"I cooked it already",
+		"Mark as cooked",
 		"Skip this meal",
 		"Swap this meal",
 		"Move to another day",

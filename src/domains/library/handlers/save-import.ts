@@ -18,7 +18,7 @@ const handler: ActionHandler<Input> = {
 		const review = readImportReview(
 			await ctx.backend.query(api.importJobs.getJob, { jobId, ...scope }),
 		)
-		if (review.status === "saved") return { ok: true, summary: "Recipe saved to your library" }
+		if (review.status === "saved") return { ok: true, summary: "Saved to library" }
 		if (review.status !== "review" || !review.extracted)
 			return {
 				ok: false,
@@ -34,7 +34,7 @@ const handler: ActionHandler<Input> = {
 		})) as { recipeId?: unknown; slug?: unknown }
 		return {
 			ok: true,
-			summary: "Recipe saved to your library",
+			summary: "Saved to library",
 			data: {
 				recipeId: typeof raw?.recipeId === "string" ? raw.recipeId : null,
 				slug: typeof raw?.slug === "string" ? raw.slug : null,

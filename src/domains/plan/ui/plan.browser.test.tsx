@@ -288,7 +288,7 @@ test("marked cooked, the meal sheet asks how it was in place, and the keyboard g
 	await page.viewport(390, 844)
 	await mount((plan) => ({ meal: plan.slots.todayDinner }))
 	const sheet = page.getByTestId("resolve-sheet")
-	const cooked = sheet.getByRole("button", { name: "I cooked it already" })
+	const cooked = sheet.getByRole("button", { name: "Mark as cooked" })
 	await expect.element(cooked).toBeVisible()
 	;(cooked.element() as HTMLElement).focus()
 	await userEvent.keyboard("{Enter}")
@@ -524,7 +524,7 @@ test("beside the list, a meal's recipe reads in the pane with the meal's verbs, 
 		.toBeVisible()
 	await expect.element(pane.getByText("Today · Dinner", { exact: true })).toBeVisible()
 	await pane.getByRole("button", { name: "Recipe actions" }).click()
-	await expect.element(page.getByRole("menuitem", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(page.getByRole("menuitem", { name: "Mark as cooked" })).toBeVisible()
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
 	await userEvent.keyboard("{Escape}")
 	// Swap is a choice: the agent's alternatives open, nothing is swapped yet.
@@ -576,7 +576,6 @@ test("opened with a recipe, the add-meal sheet asks only when, and Add to plan p
 	await mount((plan) => ({ sheet: "add-meal", recipe: plan.recipes.lamb }))
 	const sheet = page.getByTestId("add-meal-sheet")
 	await expect.element(sheet.getByText("Slow roast lamb shoulder")).toBeVisible()
-	await expect.element(sheet.getByText("Choose a day and meal")).toBeVisible()
 	// The when-picker, and no list to choose a recipe from.
 	await expect.element(sheet.getByRole("button", { name: /^Day: / })).toBeVisible()
 	expect(sheet.getByRole("textbox").elements()).toHaveLength(0)
@@ -591,7 +590,7 @@ test("opened with a recipe, the add-meal sheet asks only when, and Add to plan p
 		.toBeVisible()
 })
 
-test("I cooked it already on a meal's Read page cooks only the dish it shows: a swap that lands first is refused", async () => {
+test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap that lands first is refused", async () => {
 	await page.viewport(1440, 900)
 	const { fake, plan } = await mount((plan) => ({ read: plan.slots.todayDinner }), {
 		readBeside: true,
@@ -599,7 +598,7 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	const pane = page.getByRole("article")
 	await pane.getByRole("button", { name: "Recipe actions" }).click()
 	const release = fake.hold()
-	await page.getByRole("menuitem", { name: "I cooked it already" }).click()
+	await page.getByRole("menuitem", { name: "Mark as cooked" }).click()
 	// Another member swaps tonight's soup for the salmon before this write lands.
 	const before = fake.db.get(plan.slots.todayDinner)
 	const [dish] = (before?.dishes ?? []) as Array<{ dishId: string; recipeId: string }>
@@ -610,7 +609,7 @@ test("I cooked it already on a meal's Read page cooks only the dish it shows: a 
 	})
 	release()
 	await expect
-		.element(page.getByText("Someone changed this dish on the plan, so it wasn't marked cooked."))
+		.element(page.getByText("Someone changed this dish, so it wasn't marked as cooked."))
 		.toBeVisible()
 	await fake.settle()
 	const after = fake.db.get(plan.slots.todayDinner)
@@ -623,7 +622,7 @@ test("a skipped meal still ahead goes back to the plan, and never claims it was 
 	await mount((plan) => ({ meal: plan.slots.skippedAhead }))
 	const sheet = page.getByTestId("resolve-sheet")
 	await expect.element(sheet.getByText("You skipped this")).toBeVisible()
-	expect(sheet.getByRole("button", { name: "Cooked it after all" }).elements()).toHaveLength(0)
+	expect(sheet.getByRole("button", { name: "Mark as cooked" }).elements()).toHaveLength(0)
 	await sheet.getByRole("button", { name: "Back to plan" }).click()
 	await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
 	await expect
@@ -655,7 +654,7 @@ for (const [width, height] of [
 		}
 		const before = await settledTop()
 		await field.fill("zzzz")
-		await expect.element(sheet.getByText("A quick meal, no recipe needed")).toBeVisible()
+		await expect.element(sheet.getByText("No recipe needed")).toBeVisible()
 		expect(await settledTop()).toBe(before)
 	})
 
@@ -700,7 +699,7 @@ test("tonight's planned dinner offers Start cooking, quietly, after its decision
 	await page.viewport(390, 844)
 	const { navigations, plan } = await mount((seeded) => ({ meal: seeded.slots.todayDinner }))
 	const sheet = page.getByTestId("resolve-sheet")
-	await expect.element(sheet.getByRole("button", { name: "I cooked it already" })).toBeVisible()
+	await expect.element(sheet.getByRole("button", { name: "Mark as cooked" })).toBeVisible()
 	await sheet.getByRole("button", { name: "Start cooking" }).click()
 	expect(navigations).toEqual([
 		expect.stringMatching(new RegExp(`/cook\\?slot=${plan.slots.todayDinner}`)),

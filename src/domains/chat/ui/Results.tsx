@@ -141,7 +141,7 @@ export function ResultCard({
 			{to ? (
 				<button type="button" onClick={() => open(to)} className={cn("press-row", row)}>
 					{body}
-					<span className="sr-only">Open recipe</span>
+					<span className="sr-only">View recipe</span>
 				</button>
 			) : (
 				<div className={row}>{body}</div>

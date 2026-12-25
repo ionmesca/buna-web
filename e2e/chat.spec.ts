@@ -148,7 +148,10 @@ test("Ask opens by deep link and by its button, with today's composer inside", a
 		await expect(page).toHaveURL(/\/plan$/)
 	}
 
-	await page.getByRole(isMobile ? "link" : "button", { name: "Ask Buna", exact: true }).click()
+	await (isMobile
+		? page.getByRole("link", { name: "Chat", exact: true })
+		: page.getByRole("button", { name: "Ask Buna", exact: true })
+	).click()
 	await expect(field(frame)).toBeVisible()
 	const after = await ask(frame, `What is for dinner tonight (${suffix()})`)
 	await expect(after.first()).toBeVisible()

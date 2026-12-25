@@ -73,7 +73,7 @@ describe("the palette asked for early", () => {
 	})
 })
 
-it("an open palette removes Stop the reply when the reply finishes without another query", async () => {
+it("an open palette removes Stop response when the reply finishes without another query", async () => {
 	const app = createVoiceApp()
 	let finish: (end: ChatTurnEnd) => void = () => {}
 	const transport: ChatTransport = {
@@ -102,7 +102,7 @@ it("an open palette removes Stop the reply when the reply finishes without anoth
 	await expect.element(screen.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
 	await runner.run("ask_buna", { message: "Plan Friday" }, { source: "pointer" })
 	shellUi.open("palette")
-	const stop = screen.getByRole("option", { name: "Stop the reply" })
+	const stop = screen.getByRole("option", { name: "Stop response" })
 	await expect.element(stop).toBeVisible()
 	finish({ status: "finished" })
 	await expect.element(stop).not.toBeInTheDocument()
@@ -123,8 +123,8 @@ it("an open palette offers live call controls when connecting finishes and remov
 	const starting = app.runner.run("talk_to_buna", {}, { source: "pointer" })
 	await expect.poll(() => app.voice.current()).toBeDefined()
 	shellUi.open("palette")
-	const end = screen.getByRole("option", { name: "End the voice call" })
-	const mute = screen.getByRole("option", { name: "Mute the microphone" })
+	const end = screen.getByRole("option", { name: "End voice session" })
+	const mute = screen.getByRole("option", { name: "Mute microphone" })
 	const silence = screen.getByRole("option", { name: "Stop Buna talking" })
 	await expect.element(end).toBeVisible()
 	await expect.element(mute).not.toBeInTheDocument()

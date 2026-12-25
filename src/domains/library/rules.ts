@@ -29,7 +29,7 @@ export interface ImportRow {
 	line: string
 	/** The fuller story the row's menu tells. */
 	story: string
-	/** The Stop / Try again / Remove verbs this row offers (Remove: settled rows only). */
+	/** The Stop / Retry / Remove verbs this row offers (Remove: settled rows only). */
 	canStop: boolean
 	canRetry: boolean
 	canRemove: boolean
@@ -88,32 +88,27 @@ function rowTitle(job: ImportJob): { title: string; namesPlatform: boolean } {
 }
 
 const LINES: Record<ImportRowKind, string> = {
-	pulling: "Pulling the recipe",
+	pulling: "Importing the recipe",
 	ready: "Ready to review",
 	needs_caption: "Instagram hid the caption",
-	needs_text: "The caption was empty and we can't hear the video yet",
+	needs_text: "The caption was empty",
 	retrying: "Something broke on our side. Retrying soon",
 	waiting: "Waiting for a slot",
 	failed: "No recipe found on that page",
 	stopped: "You stopped this import",
-	saved: "Saved to Library",
+	saved: "Saved to library",
 }
 
 const STORIES: Record<ImportRowKind, string> = {
-	pulling:
-		"Buna is pulling the recipe now. You can leave: it keeps working and this row updates on its own.",
-	ready: "The recipe is ready. Review it and it lands in your Library.",
-	needs_caption:
-		"The post hid the caption from us. Open the post, copy the caption, and import it again with the caption pasted in. The recipe is usually all there.",
-	needs_text:
-		"The caption was empty and we can't hear the video yet. Paste the recipe text from anywhere and Buna takes it from there.",
-	retrying:
-		"Something broke on our side. Your link is fine. Buna retries on its own; there's nothing you need to do.",
-	waiting: "A few imports are ahead of this one. It starts on its own the moment a slot frees up.",
-	failed:
-		"That page never gave us a recipe. Trying again sometimes works, or open the link and look yourself.",
-	stopped: "You stopped this import. It made no changes.",
-	saved: "Saved to your Library.",
+	pulling: "You can leave. This row updates on its own.",
+	ready: "Review it to save it to your library.",
+	needs_caption: "The post hid its caption. Copy it from the post, then paste it here.",
+	needs_text: "The caption was empty, and Buna can't hear the video yet. Paste the recipe instead.",
+	retrying: "Something broke on our side. Your link is fine, and Buna retries on its own.",
+	waiting: "A few imports are ahead of this one. It starts on its own.",
+	failed: "No recipe found on that page. A retry sometimes works.",
+	stopped: "You stopped this import. Nothing was saved.",
+	saved: "Saved to library",
 }
 
 function kindOf(job: ImportJob, now: number): { kind: ImportRowKind; detail?: string } {
@@ -124,7 +119,7 @@ function kindOf(job: ImportJob, now: number): { kind: ImportRowKind; detail?: st
 				return { kind: "waiting" }
 			if ((job.retryAttempt ?? 0) > 1) return { kind: "retrying" }
 			const name = job.platform ? PLATFORM_NAME[job.platform] : undefined
-			return { kind: "pulling", detail: name ? `Pulling the recipe from ${name}` : undefined }
+			return { kind: "pulling", detail: name ? `Importing from ${name}` : undefined }
 		}
 		case "review":
 			return job.rescued
@@ -149,7 +144,7 @@ function failedKind(job: ImportJob): { kind: ImportRowKind; detail?: string } {
 		case "needs_source_input":
 			return { kind: "needs_text" }
 		case "unreachable":
-			return { kind: "failed", detail: "We couldn't reach that page" }
+			return { kind: "failed", detail: "Couldn't reach that page" }
 		case "our_side":
 			return {
 				kind: "failed",
@@ -159,7 +154,7 @@ function failedKind(job: ImportJob): { kind: ImportRowKind; detail?: string } {
 						: "Something broke on our side. Your link is fine",
 			}
 		case "unreadable_attachment":
-			return { kind: "failed", detail: "Buna couldn't read that photo" }
+			return { kind: "failed", detail: "Couldn't read that photo" }
 		default:
 			return { kind: "failed" }
 	}

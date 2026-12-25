@@ -147,7 +147,7 @@ export function useImportVerbs({
 			})
 		if (row.canRetry)
 			rows.push({
-				label: "Try again",
+				label: "Retry",
 				icon: "retry",
 				onSelect: () => void retry.run({ jobId: job.id }),
 			})
@@ -174,7 +174,7 @@ export function useImportVerbs({
 			})
 		if (row.canStop)
 			rows.push({
-				label: "Stop this import",
+				label: "Stop import",
 				icon: "stop",
 				destructive: true,
 				onSelect: () => void stop.run({ jobId: job.id }),

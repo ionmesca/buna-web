@@ -188,12 +188,7 @@ export function AccountSection() {
 				<SignOutButton className="min-h-13 text-body" />
 			</Group>
 			<Group>
-				<SectionLinkRow
-					section="delete-account"
-					title="Delete account & all data"
-					icon="delete"
-					destructive
-				/>
+				<SectionLinkRow section="delete-account" title="Delete account" icon="delete" destructive />
 			</Group>
 		</>
 	)
