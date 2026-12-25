@@ -38,7 +38,8 @@ export function LayoutSwitch({
 						data-tip=""
 						onClick={() => onValueChange(layout.value)}
 						className={cn(
-							"press-scale grid size-(--touch-target) place-items-center rounded-chip outline-offset-2 pointer-fine:size-(--icon-button)",
+							// 40 in a 44 track, so the switch stands level with a search field; the finger gets all 44.
+							"press-scale relative grid h-10 w-(--touch-target) place-items-center rounded-chip outline-offset-2 before:absolute before:-inset-y-0.5 before:inset-x-0 before:content-[''] pointer-fine:size-(--icon-button) pointer-fine:before:hidden",
 							on ? "card-surface text-label-primary" : "hover-wash text-label-secondary",
 						)}
 					>

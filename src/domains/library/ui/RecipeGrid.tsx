@@ -1,30 +1,27 @@
-// Recipes as a grid of cards or a list of rows, each with its ⋯ menu; in-flight imports lead the
-// grid in the cards' own footprint (import-card.md). Phone: two columns, 12 apart and 20 down;
-// desktop: as many 190 px columns as fit (web prototype). Like native's lazy grid, only the cards
-// near the screen are drawn: a page's worth first, a page more as the end comes within reach. A card
-// is drawn again only when what it shows changes: a live answer that repeats the remembered one, a
-// later page, or a ticking clock leaves the cards already drawn alone.
-// A card that is added, archived or taken out moves with ListMotion; typing in the search, List or
-// Grid, and a further page show at once.
+// Recipes as a grid of cards or a list of rows, each with its ⋯ menu, which also opens on a
+// right-click or a long press; in-flight imports lead the grid in the cards' own footprint
+// (import-card.md). Like native's lazy grid, only the cards near the screen are drawn: a page's worth
+// first, a page more as the end comes within reach. A card is drawn again only when what it shows
+// changes: a live answer that repeats the remembered one, a later page, or a ticking clock leaves the
+// cards already drawn alone. A card that is added, archived or taken out moves with ListMotion; typing
+// in the search, a filter, List or Grid, and a further page show at once.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { cn } from "@/design-system/cn"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
-import { SkeletonCard } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
+import { RecipeMenuArea } from "@/domains/recipe"
 import { LIBRARY_PAGE, type LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
+import { GRID, ROWS } from "./layout"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { RecipeMenu } from "./RecipeMenu"
-
-export const GRID =
-	"grid grid-cols-2 gap-x-md gap-y-[20px] desktop:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] desktop:gap-x-lg"
+import { RecipeMenu, recipeMenuTarget } from "./RecipeMenu"
 
 export interface RecipeGridProps {
 	recipes: LibraryRecipe[]
 	view: "grid" | "list"
-	/** The words searched for: each letter is another list, which shows at once. */
-	query?: string
+	/** What was asked for, the words and the filters: each letter and each filter is another list,
+	 *  which shows at once. */
+	asked?: string
 	/** Imports in flight, at the head of the grid. */
 	imports?: ImportJob[]
 	now: number
@@ -118,28 +115,30 @@ const sameItem = (a: ItemProps, b: ItemProps) =>
 	a.collectionName === b.collectionName &&
 	a.onPickCollections === b.onPickCollections
 
+const verbsOf = (props: Omit<ItemProps, "view">) => ({
+	recipeId: props.recipe.id,
+	archived: props.recipe.archived,
+	trial: props.trialId ? { collectionId: props.trialId, filed: props.filed } : undefined,
+	collection:
+		props.collectionId && props.collectionName !== undefined
+			? { id: props.collectionId, name: props.collectionName }
+			: undefined,
+	onPickCollections: () => props.onPickCollections(props.recipe),
+})
+
 /** One recipe as a card or a row, with its ⋯ menu. */
-const Item = memo(function Item(props: ItemProps) {
-	const { recipe, view, collectionId, collectionName } = props
+const Item = memo(function Item({ view, ...props }: ItemProps) {
+	const { recipe } = props
 	const menu = (
-		<RecipeMenu
-			recipeId={recipe.id}
-			title={recipe.title}
-			on={view === "list" ? "row" : "photo"}
-			archived={recipe.archived}
-			trial={props.trialId ? { collectionId: props.trialId, filed: props.filed } : undefined}
-			collection={
-				collectionId && collectionName !== undefined
-					? { id: collectionId, name: collectionName }
-					: undefined
-			}
-			onPickCollections={() => props.onPickCollections(recipe)}
-		/>
+		<RecipeMenu title={recipe.title} on={view === "list" ? "row" : "photo"} {...verbsOf(props)} />
 	)
-	if (view === "list") return <RecipeRow recipe={recipe} menu={menu} />
 	return (
-		<li {...listItem(recipe.id)} className="min-w-0">
-			<RecipeCard recipe={recipe} menu={menu} />
+		<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
+			{view === "list" ? (
+				<RecipeRow recipe={recipe} menu={menu} />
+			) : (
+				<RecipeCard recipe={recipe} menu={menu} />
+			)}
 		</li>
 	)
 }, sameItem)
@@ -154,7 +153,7 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 }
 
 export function RecipeGrid(props: RecipeGridProps) {
-	const { recipes: all, view, query = "", imports = [], now, trial, collection } = props
+	const { recipes: all, view, asked = "", imports = [], now, trial, collection } = props
 	const { drawn, end } = useDrawn(all.length)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
@@ -162,52 +161,47 @@ export function RecipeGrid(props: RecipeGridProps) {
 	const filed = useMemo(() => new Set(trial?.recipeIds), [trial?.recipeIds])
 	const endMark =
 		drawn < all.length ? <li ref={end} aria-hidden className="col-span-full h-px" /> : null
-	const items = recipes.map((recipe) => (
-		<Item
-			key={recipe.id}
-			recipe={recipe}
-			view={view}
-			trialId={trial?.id}
-			filed={filed.has(recipe.id)}
-			collectionId={collection?.id}
-			collectionName={collection?.name}
-			onPickCollections={onPickCollections}
-		/>
-	))
+	const itemProps = (recipe: LibraryRecipe) => ({
+		recipe,
+		trialId: trial?.id,
+		filed: filed.has(recipe.id),
+		collectionId: collection?.id,
+		collectionName: collection?.name,
+		onPickCollections,
+	})
+	const items = recipes.map((recipe) => <Item key={recipe.id} view={view} {...itemProps(recipe)} />)
+	const targetOf = (id: string) => {
+		const recipe = all.find((each) => each.id === id)
+		return recipe && recipeMenuTarget(verbsOf(itemProps(recipe)))
+	}
 	const pending = imports.filter((job) => job.status !== "saved" && job.status !== "cancelled")
-	const scope = `${view} ${drawn} ${query}`
+	const scope = `${view} ${drawn} ${asked}`
 	const keys = recipes.map((recipe) => recipe.id)
 	if (view === "list")
 		return (
-			<ListMotion order={keys} scope={scope}>
-				<ul className="flex flex-col divide-y divide-divider">
+			<RecipeMenuArea targetOf={targetOf}>
+				<ListMotion order={keys} scope={scope}>
+					<ul className={ROWS}>
+						{items}
+						{endMark}
+					</ul>
+				</ListMotion>
+			</RecipeMenuArea>
+		)
+	return (
+		<RecipeMenuArea targetOf={targetOf}>
+			<ListMotion layout="grid" order={[...pending.map((job) => job.id), ...keys]} scope={scope}>
+				<ul className={GRID}>
+					{pending.map((job) => (
+						<li key={job.id} {...listItem(job.id)} className="min-w-0">
+							<ImportCard job={job} now={now} onReview={props.onReview} />
+						</li>
+					))}
 					{items}
 					{endMark}
 				</ul>
 			</ListMotion>
-		)
-	return (
-		<ListMotion layout="grid" order={[...pending.map((job) => job.id), ...keys]} scope={scope}>
-			<ul className={GRID}>
-				{pending.map((job) => (
-					<li key={job.id} {...listItem(job.id)} className="min-w-0">
-						<ImportCard job={job} now={now} onReview={props.onReview} />
-					</li>
-				))}
-				{items}
-				{endMark}
-			</ul>
-		</ListMotion>
-	)
-}
-
-export function GridSkeleton({ className }: { className?: string }) {
-	return (
-		<div className={cn(GRID, className)}>
-			{[0, 1, 2, 3, 4, 5].map((index) => (
-				<SkeletonCard key={index} />
-			))}
-		</div>
+		</RecipeMenuArea>
 	)
 }
 

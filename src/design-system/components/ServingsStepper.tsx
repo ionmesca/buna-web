@@ -1,13 +1,15 @@
-// The serves stepper (native servesStepper): minus and plus round the count in one muted capsule.
-// The Read page shows the count, the editor lets you type it.
+// The serves stepper (native servesStepper and InlineStepper): minus and plus round the count in one
+// muted capsule. The Read page shows the count, the editor lets you type it, Settings has none yet.
 import type { ReactNode } from "react"
-import { cn } from "@/design-system/cn"
-import { Icon } from "@/design-system/icons/Icon"
+import { cn } from "../cn"
+import { Icon } from "../icons/Icon"
 
 const STEP =
 	"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 desktop:size-8"
 
 export function ServingsStepper(props: {
+	/** Names the group. */
+	"aria-label"?: string
 	/** Whether there is a smaller, or a larger, count to go to. */
 	fewer: boolean
 	more: boolean
@@ -17,7 +19,7 @@ export function ServingsStepper(props: {
 }) {
 	return (
 		<fieldset
-			aria-label="Servings"
+			aria-label={props["aria-label"] ?? "Servings"}
 			className={cn(
 				"m-0 flex shrink-0 items-center rounded-capsule border-0 bg-muted p-0",
 				props.className,

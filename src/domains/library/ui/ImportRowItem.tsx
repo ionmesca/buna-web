@@ -1,24 +1,22 @@
-// One import on the Imports page (native ImportsPageView row, contract import-row.md): the source's
-// glyph or the extracted photo, the title, the one line saying what happened, and a pill when the
-// row wants the person (Review). A ready row opens review; any other opens its menu: the full
-// story and the verbs that apply (Stop, Try again, Paste the caption, Find a similar recipe, Copy
-// link, Remove from Imports).
+// One import on the Imports page (native ImportsPageView row, contract import-row.md): the photo it
+// found or the glyph of its source, the title, the one line saying what happened, and at the end how
+// it stands. A row that wants the person wears one button-like mark, always "Review": its colour
+// says how much it matters, the line says why. The others wear a quiet glyph in the same place.
+// A ready row opens review; any other opens its menu, with the full story and the verbs that apply.
+// The verbs alone are also on the row's ⋯ (a pointer resting on it) and on a right-click or a long
+// press. A ready row goes with Remove from Imports, as on the iPhone; it holds a recipe, so it asks first.
+import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
-import { Thumb } from "@/design-system/components/Thumb"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import type { ImportPill, ImportRow } from "../rules"
 import type { ImportJob } from "../types"
-import { sourceGlyph, WorkingArc } from "./ImportCard"
-
-/** The pill's word. A stopped row reads "Review", as on the iPhone (#55 restyles the pill). */
-const PILL_WORD: Partial<Record<ImportRow["kind"], string>> = {
-	ready: "Review",
-	stopped: "Review",
-	failed: "Failed",
-}
+import { Title } from "./CardText"
+import { WorkingArc } from "./ImportCard"
+import { SourcePicture } from "./SourcePicture"
 
 const PILLS: Record<ImportPill, string> = {
 	urgent: "bg-status-warning text-ink-on-bright",
@@ -26,45 +24,79 @@ const PILLS: Record<ImportPill, string> = {
 	soft: "bg-muted text-action-quiet",
 }
 
-export function ImportRowItem({
-	job,
-	row,
-	onOpen,
-}: {
+/** How it stands: the mark at the end of the row. The row's line says the same in words. */
+function Standing({ row }: { row: ImportRow }) {
+	if (row.pill)
+		return (
+			<span
+				className={cn(
+					"shrink-0 rounded-capsule px-row-gap py-[7px] text-subtitle-strong desktop:px-md desktop:py-xs",
+					PILLS[row.pill],
+				)}
+			>
+				Review
+			</span>
+		)
+	let glyph: ReactNode = <WorkingArc className="size-[19px] text-label-secondary" />
+	if (row.kind === "waiting")
+		glyph = <Icon name="clock" size="md" className="text-label-secondary" />
+	if (row.group === "done") glyph = <Icon name="done" size="md" className="text-affirmative-ink" />
+	return <span className="grid size-xxl shrink-0 place-items-center">{glyph}</span>
+}
+
+export interface ImportRowItemProps {
 	job: ImportJob
 	row: ImportRow
 	onOpen(): void
-}) {
-	const working = row.group === "working"
+	/** Its menu is up. */
+	open?: boolean
+	/** The ⋯ a resting pointer finds: this import's verbs. */
+	onOptions?(): void
+}
+
+export function ImportRowItem({ job, row, onOpen, open, onOptions }: ImportRowItemProps) {
 	return (
-		<li>
+		<li
+			data-menu-for={job.id}
+			data-menu-open={open ? "" : undefined}
+			className="press-row group/item flex items-center rounded-row data-menu-open:bg-muted"
+		>
 			<button
 				type="button"
+				data-row-body
 				onClick={onOpen}
-				className="press-row flex min-h-(--touch-target) w-full items-center gap-md rounded-row py-sm text-left outline-offset-2"
-			>
-				{job.imageUrl ? (
-					<Thumb src={job.imageUrl} alt="" size={44} />
-				) : (
-					<span className="grid size-11 shrink-0 place-items-center rounded-row bg-surface text-label-secondary shadow-hairline">
-						<Icon name={sourceGlyph(job)} />
-					</span>
+				className={cn(
+					"flex min-w-0 flex-1 items-center gap-row-gap rounded-row px-xl py-md text-left outline-offset-[-2px]",
+					"desktop:py-sm desktop:pr-xs desktop:pl-sm",
 				)}
-				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="truncate text-row-title text-label-primary">{row.title}</span>
-					<span className="flex items-center gap-xs text-subtitle text-label-secondary">
-						{working ? <WorkingArc className="text-action-quiet" /> : null}
-						<span className="truncate">{row.line}</span>
+			>
+				<SourcePicture
+					job={job}
+					className="size-14 rounded-row text-[calc(24px/1.3)] desktop:size-10 desktop:text-[calc(20px/1.3)]"
+				/>
+				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<span className="line-clamp-2 text-row-title text-label-primary [overflow-wrap:anywhere]">
+						<Title>{row.title}</Title>
 					</span>
+					<span className="line-clamp-2 text-subtitle text-label-secondary">{row.line}</span>
 				</span>
-				{row.pill ? (
-					<span
-						className={cn("shrink-0 rounded-capsule px-sm py-0.5 text-caption", PILLS[row.pill])}
-					>
-						{PILL_WORD[row.kind] ?? "Needs you"}
-					</span>
-				) : null}
+				<Standing row={row} />
 			</button>
+			{onOptions ? (
+				<span className="hidden w-11 shrink-0 justify-center desktop:flex">
+					<IconButton
+						icon="more"
+						size="desktop"
+						aria-label={`Import actions, ${row.title}`}
+						aria-haspopup="menu"
+						onClick={onOptions}
+						className={cn(
+							"text-label-secondary pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100",
+							"pointer-fine:focus-visible:opacity-100 pointer-fine:group-data-menu-open/item:opacity-100",
+						)}
+					/>
+				</span>
+			) : null}
 		</li>
 	)
 }
@@ -73,75 +105,81 @@ export interface ImportMenuProps {
 	job: ImportJob | null
 	row: ImportRow | null
 	onClose(): void
-	onPasteCaption(): void
+	onPasteCaption(jobId: string): void
+	onDiscard(jobId: string): void
 }
 
-export function ImportMenu({ job, row, ...on }: ImportMenuProps) {
+/** One import's story and its verbs, from the thumb on the phone or on the row on the desktop. */
+export function ImportMenu({ job, row, onClose, ...asks }: ImportMenuProps) {
+	const verbs = useImportVerbs(asks)
 	return (
 		<HoldOpen value={job && row && { job, row }}>
-			{(shown) => <ImportStory {...shown} {...on} />}
+			{(shown) => (
+				<AdaptiveMenu
+					open
+					onOpenChange={(open) => !open && onClose()}
+					label={shown.row.title}
+					description={shown.row.story}
+					align="end"
+					sections={[{ rows: verbs(shown.job, shown.row) }]}
+				/>
+			)}
 		</HoldOpen>
 	)
 }
 
-function ImportStory({
-	job,
-	row,
-	onClose,
+/** What can be done with an import, as menu rows. */
+export function useImportVerbs({
 	onPasteCaption,
-}: ImportMenuProps & { job: ImportJob; row: ImportRow }) {
-	return (
-		<AdaptiveMenu
-			open
-			onOpenChange={(open) => !open && onClose()}
-			label={row.title}
-			description={row.story}
-			align="end"
-			sections={[{ rows: useImportVerbs(job, row, onPasteCaption) }]}
-		/>
-	)
-}
-
-function useImportVerbs(job: ImportJob, row: ImportRow, onPasteCaption: () => void): MenuRow[] {
+	onDiscard,
+}: Pick<ImportMenuProps, "onPasteCaption" | "onDiscard">) {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
 	const remove = useRunAction("remove_import")
 	const ask = useRunAction("open_ask")
-	const url = job.url
-	const rows: MenuRow[] = []
-	if (row.kind === "needs_caption" || row.kind === "needs_text")
-		rows.push({ label: "Paste the caption", icon: "paste", onSelect: onPasteCaption })
-	if (row.canRetry)
-		rows.push({
-			label: "Try again",
-			icon: "retry",
-			onSelect: () => void retry.run({ jobId: job.id }),
-		})
-	if (row.canFindSimilar && url)
-		rows.push({
-			label: "Find a similar recipe",
-			icon: "search",
-			onSelect: () => void ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }),
-		})
-	if (url)
-		rows.push({
-			label: "Copy link",
-			icon: "copy",
-			onSelect: () => void navigator.clipboard?.writeText(url).catch(() => undefined),
-		})
-	if (row.canRemove)
-		rows.push({
-			label: "Remove from Imports",
-			icon: "delete",
-			destructive: true,
-			onSelect: () => void remove.run({ jobId: job.id }),
-		})
-	if (row.canStop)
-		rows.push({
-			label: "Stop this import",
-			icon: "stop",
-			destructive: true,
-			onSelect: () => void stop.run({ jobId: job.id }),
-		})
-	return rows
+	return (job: ImportJob, row: ImportRow): MenuRow[] => {
+		const url = job.url
+		const rows: MenuRow[] = []
+		if (row.kind === "needs_caption" || row.kind === "needs_text")
+			rows.push({
+				label: "Paste the caption",
+				icon: "paste",
+				onSelect: () => onPasteCaption(job.id),
+			})
+		if (row.canRetry)
+			rows.push({
+				label: "Try again",
+				icon: "retry",
+				onSelect: () => void retry.run({ jobId: job.id }),
+			})
+		if (row.canFindSimilar && url)
+			rows.push({
+				label: "Find a similar recipe",
+				icon: "search",
+				onSelect: () =>
+					void ask.run({ open: true, draft: `Find me a recipe like this one: ${url}` }),
+			})
+		if (url)
+			rows.push({
+				label: "Copy link",
+				icon: "copy",
+				onSelect: () => void navigator.clipboard?.writeText(url).catch(() => undefined),
+			})
+		if (row.canRemove || row.kind === "ready")
+			rows.push({
+				label: "Remove from Imports",
+				icon: "delete",
+				destructive: true,
+				onSelect: () =>
+					row.kind === "ready" ? onDiscard(job.id) : void remove.run({ jobId: job.id }),
+			})
+		if (row.canStop)
+			rows.push({
+				label: "Stop this import",
+				icon: "stop",
+				destructive: true,
+				onSelect: () => void stop.run({ jobId: job.id }),
+			})
+		return rows
+	}
 }

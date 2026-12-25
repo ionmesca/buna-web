@@ -26,7 +26,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 	const { query, onQuery, facets, filter, onFilter, view } = props
 	return (
 		<div className="flex flex-col gap-sm">
-			<div className="flex items-center gap-xs">
+			<div className="flex items-center gap-sm">
 				<label className="relative min-w-0 flex-1 desktop:max-w-[520px]">
 					<span className="sr-only">Search recipes</span>
 					<span className="pointer-events-none absolute top-1/2 left-md -translate-y-1/2 text-label-secondary">
@@ -45,7 +45,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 						}}
 						className={cn(
 							FIELD,
-							"h-(--touch-target) pointer-fine:h-9 pl-[calc(var(--spacing-md)*2+1em)] [&::-webkit-search-cancel-button]:hidden",
+							"h-(--touch-target) rounded-capsule bg-muted shadow-none pointer-fine:h-9 pl-[calc(var(--spacing-md)*2+1em)] [&::-webkit-search-cancel-button]:hidden",
 						)}
 					/>
 					{query ? (
@@ -53,7 +53,7 @@ export function LibraryToolbar(props: LibraryToolbarProps) {
 							icon="clear"
 							aria-label="Clear search"
 							size="desktop"
-							className="absolute top-1/2 right-xs -translate-y-1/2"
+							className="absolute top-1/2 right-[3px] -translate-y-1/2 pointer-coarse:right-0 pointer-coarse:size-(--touch-target)"
 							onClick={() => onQuery("")}
 						/>
 					) : null}

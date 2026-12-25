@@ -16,6 +16,8 @@ import { NavLink } from "./NavLink"
 
 export interface ScreenFrameProps {
 	title: string
+	/** A count beside the title (Imports: how many need you). */
+	badge?: ReactNode
 	/** The screen's own header controls (tabs, view toggle, ⋯). On a phone they ride the top bar's
 	 *  pill (chrome icon buttons, at most two), or stand beside ‹ on a deep page, so a ⋯ there wears
 	 *  the same card circle. */
@@ -83,7 +85,7 @@ function TopBar({ children }: { children: ReactNode }) {
 	)
 }
 
-function MobileScreen({ title, actions, back, cover, children }: ScreenFrameProps) {
+function MobileScreen({ title, badge, actions, back, cover, children }: ScreenFrameProps) {
 	const heading = "min-w-0 text-title text-label-primary text-balance"
 	if (back)
 		return (
@@ -99,14 +101,21 @@ function MobileScreen({ title, actions, back, cover, children }: ScreenFrameProp
 					</NavLink>
 					{actions}
 				</TopBar>
-				<h1 className={`${heading} px-(--chrome-edge-inset) pt-xs pb-md`}>{title}</h1>
+				{/* A line tall before its name is known, so nothing under it moves when the name comes. */}
+				<div className="flex items-center gap-sm px-(--chrome-edge-inset) pt-xs pb-md">
+					<h1 className={`${heading} min-h-lh`}>{title}</h1>
+					{badge}
+				</div>
 				{children}
 			</>
 		)
 	return (
 		<>
 			<TopBar>
-				<h1 className={heading}>{title}</h1>
+				<div className="flex min-w-0 items-center gap-sm">
+					<h1 className={heading}>{title}</h1>
+					{badge}
+				</div>
 				{cover ? (
 					<Done />
 				) : (
@@ -120,27 +129,30 @@ function MobileScreen({ title, actions, back, cover, children }: ScreenFrameProp
 	)
 }
 
-function DesktopScreen({ title, actions, back, children }: ScreenFrameProps) {
+function DesktopScreen({ title, badge, actions, back, children }: ScreenFrameProps) {
 	return (
 		<>
 			<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
-				<h1 className="flex min-w-0 flex-1 items-center gap-xs truncate text-subtitle-strong text-label-primary">
-					{back ? (
-						<>
-							<NavLink
-								href={back.href}
-								action={back.action}
-								className="rounded-chip text-label-secondary hover:text-label-primary"
-							>
-								{back.label}
-							</NavLink>
-							<span aria-hidden="true" className="text-label-secondary">
-								›
-							</span>
-						</>
-					) : null}
-					<span className="truncate">{title}</span>
-				</h1>
+				<div className="flex min-w-0 flex-1 items-center gap-sm">
+					<h1 className="flex min-w-0 items-center gap-xs truncate text-subtitle-strong text-label-primary">
+						{back ? (
+							<>
+								<NavLink
+									href={back.href}
+									action={back.action}
+									className="rounded-chip text-label-secondary hover:text-label-primary"
+								>
+									{back.label}
+								</NavLink>
+								<span aria-hidden="true" className="text-label-secondary">
+									›
+								</span>
+							</>
+						) : null}
+						<span className="truncate">{title}</span>
+					</h1>
+					{badge}
+				</div>
 				{actions}
 			</header>
 			{children}

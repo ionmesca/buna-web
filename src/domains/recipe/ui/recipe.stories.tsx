@@ -3,6 +3,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, useState } from "react"
 import { expect, screen, waitFor } from "storybook/test"
+import { LineRows } from "@/design-system/components/LineRows"
+import { StepNumber } from "@/design-system/components/StepNumber"
+import { TitleAndServes } from "@/design-system/components/TitleAndServes"
 import type { UnitsLens } from "@/domains/measure"
 import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
 import {
@@ -12,11 +15,9 @@ import {
 	useRecipe,
 	useRecipeEditSource,
 } from "../data"
-import { draftFrom, draftProblem } from "../draft"
+import { draftFrom, draftProblem, MAX_SERVINGS, rowKey } from "../draft"
 import { DiscardDialog, Header } from "./EditChrome"
 import { IngredientRows } from "./EditIngredients"
-import { LineRows } from "./EditLines"
-import { TitleAndServes } from "./EditScreen"
 import { History, Nutrition } from "./Extras"
 import { ImportNoticeCard } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
@@ -33,7 +34,7 @@ import {
 	StepsSkeleton,
 } from "./ReadStates"
 import { useReadState } from "./read-state"
-import { GoodToKnow, StepNumber, Steps } from "./Steps"
+import { GoodToKnow, Steps } from "./Steps"
 
 const meta = { title: "Recipe" } satisfies Meta
 export default meta
@@ -232,9 +233,12 @@ function EditingRows({ source, title }: { source: RecipeEditSource; title?: stri
 	return (
 		<>
 			<TitleAndServes
-				draft={draft}
+				title={draft.title}
+				servings={draft.servings}
+				max={MAX_SERVINGS}
 				problem={draftProblem(draft)}
-				set={(change) => setDraft({ ...draft, ...change })}
+				onTitle={(title) => setDraft({ ...draft, title })}
+				onServings={(servings) => setDraft({ ...draft, servings })}
 			/>
 			<IngredientRows
 				rows={draft.ingredients}
@@ -246,6 +250,7 @@ function EditingRows({ source, title }: { source: RecipeEditSource; title?: stri
 				noun="Step"
 				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
 				rows={draft.steps}
+				blank={() => ({ key: rowKey(), text: "" })}
 				onChange={(steps) => setDraft({ ...draft, steps })}
 			/>
 		</>

@@ -39,6 +39,8 @@ export interface FilterDrawerProps<Id extends string> {
 	selected: readonly Id[]
 	onToggle(id: Id): void
 	onClear(): void
+	/** The funnel's own ground and size, where it stands in a row of filled controls. */
+	className?: string
 }
 
 /** More options than this in one group, and they are chips. */
@@ -92,6 +94,7 @@ export function FilterDrawer<Id extends string>({
 	selected,
 	onToggle,
 	onClear,
+	className,
 }: FilterDrawerProps<Id>) {
 	const count = selected.length
 	const walk = useWalk()
@@ -109,7 +112,11 @@ export function FilterDrawer<Id extends string>({
 						glyph="md"
 						filled={count > 0}
 						aria-label={count > 0 ? `Filters, ${count} applied` : "Filters"}
-						className={cn("desktop:size-(--icon-button)", count === 0 && "text-label-secondary")}
+						className={cn(
+							"desktop:size-(--icon-button)",
+							count === 0 && "text-label-secondary",
+							className,
+						)}
 					/>
 				}
 			/>

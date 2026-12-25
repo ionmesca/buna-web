@@ -6,7 +6,7 @@
   row on a fourth. Native has no wide list to follow.
 - Decision:
   - Tabs row, setup card, day bands and rows share one column, at most 880 px wide, from the left edge
-    (`READING` in `src/domains/plan/ui/layout.ts`). A narrower pane uses all of its width.
+    (`READING` in `src/design-system/layout.ts`, which the Library's lists keep too). A narrower pane uses all of its width.
   - A band's ground and hairlines still run to the pane's edge. Its dish count ends where the times end,
     and its + stands over the circles.
   - The toolbar stays on that column in the grid too, so the List/Grid switch never moves under the

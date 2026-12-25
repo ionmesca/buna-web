@@ -3,6 +3,7 @@
 // fact chips. A duration printed in a recipe is a fact here; Cook is where timers start.
 import { useState } from "react"
 import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
 import type { Recipe } from "../data"
@@ -13,18 +14,6 @@ const minutesLabel = (minutes: number) =>
 	Number.isInteger(minutes)
 		? formatDuration(minutes)
 		: `${Math.floor(minutes)} min ${Math.round((minutes % 1) * 60)} sec`
-
-/** The number chip, on the page and in the editor. The step says its number to a screen reader. */
-export function StepNumber({ children }: { children: number }) {
-	return (
-		<span
-			aria-hidden
-			className="grid min-h-[25px] min-w-[25px] place-items-center rounded-full bg-muted text-[11px] font-bold text-label-secondary tabular"
-		>
-			{children}
-		</span>
-	)
-}
 
 /** A step is not a dish, so a photo that fails leaves the calm frame, never a plate (native). */
 function StepPhoto({ src }: { src: string }) {

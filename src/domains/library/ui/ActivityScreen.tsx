@@ -6,12 +6,14 @@
 import { useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
+import { SkeletonGate } from "@/design-system/components/Skeleton"
+import { READING } from "@/design-system/layout"
 import { Button } from "@/design-system/primitives/button"
 import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
 import { type ActivityPages, useActivity } from "../data"
 import type { ActivityItem } from "../types"
 import type { FrameComponent } from "./CollectionScreen"
+import { ActivitySkeleton } from "./Skeletons"
 
 const BACK = { href: "/library", action: "go_library", label: "Library" }
 
@@ -121,19 +123,12 @@ export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
 	const activity = useActivity(isLibraryActivity)
 	return (
 		<Frame title="Activity" back={BACK}>
-			<div className="px-xl desktop:px-lg desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
-				<SkeletonGate
-					loading={activity.status === "loading"}
-					skeleton={
-						<div className="flex flex-col gap-sm">
-							<SkeletonRow />
-							<SkeletonRow />
-							<SkeletonRow />
-						</div>
-					}
-				>
-					<ActivityList activity={activity} />
-				</SkeletonGate>
+			<div className="px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+				<div className={READING}>
+					<SkeletonGate loading={activity.status === "loading"} skeleton={<ActivitySkeleton />}>
+						<ActivityList activity={activity} />
+					</SkeletonGate>
+				</div>
 			</div>
 		</Frame>
 	)

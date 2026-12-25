@@ -4,18 +4,23 @@
 // the acknowledgement. Cancel, Escape, Back or a link with edits asks "Discard changes?" first;
 // untouched, nothing asks. Loading, missing, archived and failed reads say so, with a way out.
 import { useBlocker } from "@tanstack/react-router"
-import { type KeyboardEvent, useId, useRef, useState } from "react"
+import { type KeyboardEvent, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
-import { cn } from "@/design-system/cn"
+import { LineRows } from "@/design-system/components/LineRows"
+import { StepNumber } from "@/design-system/components/StepNumber"
+import { TitleAndServes } from "@/design-system/components/TitleAndServes"
 import { Icon } from "@/design-system/icons/Icon"
 import { type RecipeEditSource, useRecipeEditSource } from "../data"
-import { draftFrom, draftProblem, MAX_SERVINGS, type RecipeDraft, recipePatch } from "../draft"
+import {
+	draftFrom,
+	draftProblem,
+	MAX_SERVINGS,
+	type RecipeDraft,
+	recipePatch,
+	rowKey,
+} from "../draft"
 import { COLUMN, DiscardDialog, EditStates, Header, PAGE } from "./EditChrome"
 import { IngredientRows } from "./EditIngredients"
-import { LineRows } from "./EditLines"
-import { FIELD_ROW, FIELD_TEXT, Section } from "./EditSection"
-import { ServingsStepper } from "./Stepper"
-import { StepNumber } from "./Steps"
 
 export interface EditScreenProps {
 	/** The route's `$recipeId`: an id, or a slug. */
@@ -24,57 +29,7 @@ export interface EditScreenProps {
 	onClose(): void
 }
 
-/** The title, then the serves (native's Recipe section). Serves steps, and still takes a typed count. */
-export function TitleAndServes({
-	draft,
-	problem,
-	set,
-}: {
-	draft: RecipeDraft
-	problem?: string
-	set(patch: Partial<RecipeDraft>): void
-}) {
-	const id = useId()
-	const untitled = draft.title.trim() === ""
-	const count = Number.parseInt(draft.servings, 10) || 0
-	return (
-		<Section label="Recipe" problem={problem}>
-			<div className={FIELD_ROW}>
-				<input
-					aria-label="Title"
-					placeholder="Recipe title"
-					aria-invalid={untitled || undefined}
-					value={draft.title}
-					onChange={(event) => set({ title: event.target.value })}
-					className={cn(FIELD_TEXT, "min-h-13 px-lg text-row-title")}
-				/>
-			</div>
-			<div className="flex min-h-13 items-center justify-between gap-md border-divider border-t-(length:--hairline) px-lg py-xs">
-				<label htmlFor={id} className="text-body text-label-primary">
-					Serves
-				</label>
-				<ServingsStepper
-					fewer={count > 1}
-					more={count < MAX_SERVINGS}
-					onStep={(delta) => set({ servings: String(count + delta) })}
-					className="has-[input:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)] has-aria-invalid:shadow-[inset_0_0_0_1.5px_var(--color-status-error)]"
-				>
-					<input
-						id={id}
-						type="number"
-						inputMode="numeric"
-						min={1}
-						max={MAX_SERVINGS}
-						aria-invalid={(problem !== undefined && !untitled) || undefined}
-						value={draft.servings}
-						onChange={(event) => set({ servings: event.target.value })}
-						className="w-10 bg-transparent text-center text-subtitle-strong text-label-primary tabular outline-hidden [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-					/>
-				</ServingsStepper>
-			</div>
-		</Section>
-	)
-}
+const blankLine = () => ({ key: rowKey(), text: "" })
 
 /** Leaving with edits asks first: Back and links through the router, closing the tab through the browser. */
 function useLeaveGuard(dirty: boolean) {
@@ -87,6 +42,53 @@ function useLeaveGuard(dirty: boolean) {
 		withResolver: true,
 	})
 	return { leaving, blocker }
+}
+
+/** What can be edited: title and serves, ingredients, steps, tips. */
+function Cards({
+	draft,
+	problem,
+	source,
+	set,
+}: {
+	draft: RecipeDraft
+	problem?: string
+	source: RecipeEditSource
+	set(change: Partial<RecipeDraft>): void
+}) {
+	return (
+		<>
+			<TitleAndServes
+				title={draft.title}
+				servings={draft.servings}
+				max={MAX_SERVINGS}
+				problem={problem}
+				onTitle={(title) => set({ title })}
+				onServings={(servings) => set({ servings })}
+			/>
+			<IngredientRows
+				rows={draft.ingredients}
+				source={source.ingredients}
+				onChange={(ingredients) => set({ ingredients })}
+			/>
+			<LineRows
+				label="Steps"
+				noun="Step"
+				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
+				rows={draft.steps}
+				blank={blankLine}
+				onChange={(steps) => set({ steps })}
+			/>
+			<LineRows
+				label="Good to know"
+				noun="Tip"
+				mark={() => <Icon name="aiMark" size="sm" className="text-label-secondary" />}
+				rows={draft.tips}
+				blank={blankLine}
+				onChange={(tips) => set({ tips })}
+			/>
+		</>
+	)
 }
 
 function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void }) {
@@ -128,26 +130,7 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 						title: problem,
 					}}
 				/>
-				<TitleAndServes draft={draft} problem={problem} set={set} />
-				<IngredientRows
-					rows={draft.ingredients}
-					source={seed.source.ingredients}
-					onChange={(ingredients) => set({ ingredients })}
-				/>
-				<LineRows
-					label="Steps"
-					noun="Step"
-					mark={(index) => <StepNumber>{index + 1}</StepNumber>}
-					rows={draft.steps}
-					onChange={(steps) => set({ steps })}
-				/>
-				<LineRows
-					label="Good to know"
-					noun="Tip"
-					mark={() => <Icon name="aiMark" size="sm" className="text-label-secondary" />}
-					rows={draft.tips}
-					onChange={(tips) => set({ tips })}
-				/>
+				<Cards draft={draft} problem={problem} source={seed.source} set={set} />
 				<p className="px-lg text-caption text-label-secondary">
 					Photo changes come later. Empty rows are dropped when you save.
 				</p>

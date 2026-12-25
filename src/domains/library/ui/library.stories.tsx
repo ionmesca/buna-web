@@ -13,7 +13,7 @@ import {
 import { filterFacets, type LibraryFilter, NO_FILTER } from "../browse"
 import { useCollections, useImports, useLibrary } from "../data"
 import { importRow } from "../rules"
-import type { Collection, DraftLine, ImportJob, LibraryRecipe } from "../types"
+import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
@@ -23,11 +23,11 @@ import { ImportReview } from "./ImportReview"
 import { ImportMenu, ImportRowItem } from "./ImportRowItem"
 import { type ImportMode, ImportSheet } from "./ImportSheet"
 import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { GRID, ROWS } from "./layout"
 import { NameDrawer } from "./NameDrawer"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { GRID, GridSkeleton } from "./RecipeGrid"
 import { RecipePicker } from "./RecipePicker"
-import { ReviewLines } from "./ReviewLines"
+import { ActivitySkeleton, ImportsSkeleton, LibrarySkeleton, ShelfSkeleton } from "./Skeletons"
 
 const meta = { title: "Library" } satisfies Meta
 export default meta
@@ -78,9 +78,11 @@ const cards = withRecipes((recipes) => (
 export const RecipeCards: Story = { globals: PHONE, render: cards }
 export const RecipeCardsOnDesktop: Story = { globals: DESKTOP, render: cards }
 const rows = withRecipes((recipes) => (
-	<ul>
+	<ul className={ROWS}>
 		{samples(recipes).map((recipe) => (
-			<RecipeRow key={recipe.id} recipe={recipe} />
+			<li key={recipe.id}>
+				<RecipeRow recipe={recipe} />
+			</li>
 		))}
 	</ul>
 ))
@@ -96,15 +98,32 @@ export const ImportCards: Story = {
 		</div>
 	)),
 }
-export const ImportRows: Story = {
-	render: withImports((jobs) => (
-		<ul>
-			{jobs.map((job) => (
-				<ImportRowItem key={job.id} job={job} row={importRow(job, Date.now())} onOpen={nothing} />
+/** Every state, then the ones that rest under Done, and a photo that fails. */
+const importRows = withImports((jobs) => {
+	const [ready] = jobs.filter((job) => job.imageUrl)
+	const resting: ImportJob[] = ready
+		? [
+				{ ...ready, id: "saved", status: "saved" },
+				{ ...ready, id: "stopped", status: "cancelled" },
+				{ ...ready, id: "broken", imageUrl: "/no-such-photo.jpg" },
+			]
+		: []
+	return (
+		<ul className={ROWS}>
+			{[...jobs, ...resting].map((job) => (
+				<ImportRowItem
+					key={job.id}
+					job={job}
+					row={importRow(job, Date.now())}
+					onOpen={nothing}
+					onOptions={nothing}
+				/>
 			))}
 		</ul>
-	)),
-}
+	)
+})
+export const ImportRows: Story = { globals: PHONE, render: importRows }
+export const ImportRowsOnDesktop: Story = { globals: DESKTOP, render: importRows }
 const importMenu = (is: (row: ReturnType<typeof importRow>) => boolean): Story => ({
 	globals: PHONE,
 	render: withImports((jobs) => {
@@ -116,6 +135,7 @@ const importMenu = (is: (row: ReturnType<typeof importRow>) => boolean): Story =
 				row={importRow(job, Date.now())}
 				onClose={nothing}
 				onPasteCaption={nothing}
+				onDiscard={nothing}
 			/>
 		)
 	}),
@@ -133,6 +153,13 @@ export const Collections: Story = {
 			<div className={GRID}>
 				<CollectionCard title="Weeknights" count={12} coverUrls={covers.slice(0, 4)} {...card} />
 				<CollectionCard title="Two photos" count={2} coverUrls={covers.slice(0, 2)} {...card} />
+				<CollectionCard title="Three photos" count={3} coverUrls={covers.slice(0, 3)} {...card} />
+				<CollectionCard
+					title="A photo that fails"
+					count={1}
+					coverUrls={["/no-such-photo.jpg"]}
+					{...card}
+				/>
 				<CollectionCard title="One photo" count={1} coverUrls={covers.slice(0, 1)} {...card} />
 				<CollectionCard title="No photos" count={3} coverUrls={[]} tagKind="unknown" {...card} />
 				<CollectionCard title="Empty" count={0} coverUrls={[]} {...card} />
@@ -235,25 +262,6 @@ export const Review: Story = {
 		await screen.findAllByRole("textbox")
 	},
 }
-const LINES: DraftLine[] = [
-	"1 red onion, finely sliced",
-	"Olive oil",
-	"2 × 400 g tins of chopped tomatoes, or six very ripe ones, skinned and seeded",
-].map((text, index) => ({ key: `l${index}`, text, from: index }))
-function Lines() {
-	const [lines, setLines] = useState(LINES)
-	return (
-		<ReviewLines
-			label="Ingredients"
-			noun="Ingredient"
-			lines={lines}
-			doubted={new Set([1])}
-			onChange={setLines}
-		/>
-	)
-}
-export const ReviewFields: Story = { render: () => <Lines /> }
-
 export const AddToCollection: Story = {
 	render: withRecipes(([recipe]) => <CollectionPicker recipe={recipe ?? null} onClose={nothing} />),
 	play: dialogOpens,
@@ -278,4 +286,24 @@ export const Empty: Story = {
 		</DemoParts>
 	),
 }
-export const Loading: Story = { render: () => <GridSkeleton /> }
+const loading = () => (
+	<Gallery>
+		<State name="The Library">
+			<LibrarySkeleton view="grid" rail />
+		</State>
+		<State name="Searched, as a list">
+			<LibrarySkeleton view="list" rail={false} />
+		</State>
+		<State name="A collection">
+			<ShelfSkeleton />
+		</State>
+		<State name="Imports">
+			<ImportsSkeleton />
+		</State>
+		<State name="Activity">
+			<ActivitySkeleton />
+		</State>
+	</Gallery>
+)
+export const Loading: Story = { globals: PHONE, render: loading }
+export const LoadingOnDesktop: Story = { globals: DESKTOP, render: loading }

@@ -1,0 +1,62 @@
+// The picture of an import (native ImportCard and ImportsPageView): the photo it found, or the glyph
+// of where it came from while there is none, while it loads and when it fails. Never an empty frame.
+// The Library's card says more: a still life for its state in place of the glyph, and where it came
+// from as a small mark in the corner, over that or the photo.
+import { useState } from "react"
+import { cn } from "@/design-system/cn"
+import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
+import type { ImportJob } from "../types"
+
+type Source = Pick<ImportJob, "platform" | "intake" | "url" | "imageUrl">
+
+/** The glyph for where it came from (native PlatformGlyph). */
+function sourceGlyph(job: Source): IconName {
+	if (job.platform === "instagram") return "instagram"
+	if (job.platform === "youtube") return "youtube"
+	if (job.platform === "tiktok") return "video"
+	if (job.intake === "attachment") return "camera"
+	if (job.intake === "text" || !job.url) return "note"
+	return "globe"
+}
+
+export interface SourcePictureProps {
+	job: Source
+	/** Stands in for the glyph while there is no photo. */
+	stillLife?: StillLifeName
+	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
+	marked?: boolean
+	/** Size, radius and the glyph's own size. */
+	className?: string
+}
+
+export function SourcePicture({ job, stillLife, marked, className }: SourcePictureProps) {
+	const [failed, setFailed] = useState<string>()
+	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
+	const glyph = <Icon name={sourceGlyph(job)} />
+	const ground = "absolute inset-0 grid place-items-center bg-surface text-label-secondary"
+	return (
+		<ImageFrame className={cn("relative shrink-0", className)}>
+			{photo ? (
+				<FadeImage
+					key={photo}
+					src={photo}
+					alt=""
+					loading="lazy"
+					waiting={marked ? undefined : <span className={ground}>{glyph}</span>}
+					onError={() => setFailed(photo)}
+				/>
+			) : (
+				<span className={ground}>
+					{stillLife ? <StillLife name={stillLife} className="w-full" /> : glyph}
+				</span>
+			)}
+			{marked && (photo || stillLife) ? (
+				<span className="absolute bottom-sm left-sm grid size-7 place-items-center rounded-full bg-card text-action-quiet shadow-hairline">
+					<Icon name={sourceGlyph(job)} size="sm" />
+				</span>
+			) : null}
+		</ImageFrame>
+	)
+}

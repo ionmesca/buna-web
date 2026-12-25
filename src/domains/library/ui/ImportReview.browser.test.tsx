@@ -6,6 +6,7 @@ import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
+import { RECONNECT_GRACE_MS } from "@/backend/query"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import { createLibraryApp } from "../../../../fixtures/household/library-app"
 import { useImports } from "../data"
@@ -210,5 +211,37 @@ describe("import cards and review", () => {
 		await screen.getByRole("button", { name: "Discard edits" }).click()
 		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()
 		expect(app.acks.filter((ack) => ack.kind !== "pending")).toEqual([])
+	})
+
+	test("a live answer is not an edit, and does not undo one", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		const job = String(app.library?.imports.ready)
+		/** The job changes under the open review, as when its reading ends. */
+		const jobMoves = async (readiness: string, shows: string) => {
+			app.fake.db.patch(job, { readiness })
+			await app.fake.client.mutation(api.collections.ensureTrialCollection, {})
+			await expect.element(screen.getByText(shows)).toBeVisible()
+		}
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		await expect.element(screen.getByLabelText("Title")).toHaveValue("Lentil curry")
+		await jobMoves("cook_ready", "Cook details verified")
+		// Nor is a connection that drops for a while and comes back.
+		app.fake.setConnection("disconnected")
+		await new Promise((done) => setTimeout(done, RECONNECT_GRACE_MS + 200))
+		app.fake.setConnection("connected")
+		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		await expect.element(screen.getByText("Review recipe")).not.toBeInTheDocument()
+
+		await screen.getByRole("button", { name: /Lentil curry/ }).click()
+		await userEvent.type(screen.getByLabelText("Title"), " again")
+		await jobMoves("needs_review", "Cook details need review")
+		await expect.element(screen.getByLabelText("Title")).toHaveValue("Lentil curry again")
+		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		await expect.element(screen.getByText("Discard your edits?")).toBeVisible()
 	})
 })

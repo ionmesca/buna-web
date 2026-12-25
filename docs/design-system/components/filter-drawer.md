@@ -4,7 +4,8 @@
 opens. A sheet from the thumb on the phone, a popover under the funnel on the desktop, with the same rows.
 
 **Props/data.** `groups` (each a `title` and `options` with `id`, `label` and `icon`; pass only what the page
-holds, an empty group is left out), `selected`, `onToggle`, `onClear`.
+holds, an empty group is left out), `selected`, `onToggle`, `onClear`, `className?` (the funnel's ground, where it
+stands beside a filled search field).
 
 **States.**
 - The funnel is quiet until something is chosen, then filled.

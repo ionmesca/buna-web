@@ -1,21 +1,25 @@
 // The review editor (native ImportReviewView, contract import-review.md): the last look at a
-// machine extraction before it joins the Library. Title, servings, ingredient lines and steps are
-// editable; the source is credited; what the extraction doubted is marked. Save runs `save_import`
-// for the household the review opened in; Close, Escape and Back ask first only when there are
-// edits to lose, and never touch the import itself.
-import { useId } from "react"
+// machine extraction before it joins the Library, in the recipe editor's own cards. Title, servings,
+// ingredient lines and steps are editable; the source is credited; what the extraction doubted is
+// marked. Save runs `save_import` for the household the review opened in; Close, Escape and Back ask
+// first only when there are edits to lose, and never touch the import itself.
 import { resolveHref } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { LEAD } from "@/design-system/components/EditorCard"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { LineRows } from "@/design-system/components/LineRows"
+import { StepNumber } from "@/design-system/components/StepNumber"
+import { TitleAndServes } from "@/design-system/components/TitleAndServes"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { FIELD } from "@/design-system/primitives/input"
-import { doubtfulRows, reviewIssues } from "../review"
+import { doubtfulRows, keptLines, reviewIssues } from "../review"
 import { shortLabel } from "../rules"
-import type { ImportDraft, ImportIssue } from "../types"
-import { DOUBT_HINT, DOUBTED, ReviewLines } from "./ReviewLines"
-import { type ReviewDraftOptions, useReviewDraft } from "./review-draft"
+import type { ImportIssue } from "../types"
+import { blankLine, type ReviewDraftOptions, useReviewDraft } from "./review-draft"
 import { type CloseGuard, type LeaveGuard, useDiscardGuards } from "./review-guards"
+
+const DOUBT_HINT = "Worth a check: we're less sure about this"
 
 export interface ReviewEditorProps extends ReviewDraftOptions {
 	closeGuard?: CloseGuard
@@ -24,111 +28,106 @@ export interface ReviewEditorProps extends ReviewDraftOptions {
 
 export type { CloseGuard, LeaveGuard } from "./review-guards"
 
-function SourceCredit({ url }: { url?: string }) {
-	if (!url) return null
-	const link = resolveHref(url)
-	const label = shortLabel(url)
-	return (
-		<p className="flex items-center gap-xs text-subtitle text-label-secondary">
-			<Icon name="link" />
-			<span className="shrink-0">Imported from</span>
-			{link.kind === "external" ? (
-				<a
-					href={link.href}
-					rel={link.rel}
-					target={link.target}
-					className="min-w-0 truncate underline"
-				>
-					{label}
-				</a>
-			) : (
-				<span className="min-w-0 truncate">{label}</span>
-			)}
-		</p>
-	)
-}
+const ROW = "flex min-h-13 w-full items-center gap-md px-lg py-sm text-left"
 
-function Provenance({
-	url,
-	readiness,
-	issues,
-}: {
-	url?: string
-	readiness?: string
-	issues: ImportIssue[]
-}) {
-	const ready = readiness === "cook_ready"
-	return (
+/** Where it came from: the original, one tap away. */
+function SourceRow({ url }: { url: string }) {
+	const link = resolveHref(url)
+	const words = (
 		<>
-			<div className="flex flex-col gap-xs">
-				<SourceCredit url={url} />
-				<p className="flex items-center gap-xs text-subtitle text-label-secondary">
-					<Icon name={ready ? "verified" : "warning"} />
-					{ready ? "Cook details verified" : "Cook details need review"}
-				</p>
-			</div>
-			{issues.length > 0 ? (
-				<ul className="card-surface flex flex-col gap-xs p-md">
-					{issues.map((issue) => (
-						<li key={issue.code} className="flex items-start gap-sm text-subtitle">
-							<span className="pt-0.5 text-warning-ink">
-								<Icon name="warning" />
-							</span>
-							{issue.message}
-						</li>
-					))}
-				</ul>
-			) : null}
+			<span className={LEAD}>
+				<Icon name="link" size="md" className="text-label-secondary" />
+			</span>
+			<span className="flex min-w-0 flex-1 flex-col gap-px">
+				<span className="text-caption text-label-secondary">Imported from</span>
+				<span className="truncate text-body text-label-primary">{shortLabel(url)}</span>
+			</span>
 		</>
 	)
+	if (link.kind !== "external") return <p className={ROW}>{words}</p>
+	return (
+		<a
+			href={link.href}
+			rel={link.rel}
+			target={link.target}
+			className={cn(ROW, "press-row rounded-t-card outline-offset-[-2px]")}
+		>
+			{words}
+			<Icon name="arrowUpRight" size="sm" className="text-label-secondary" />
+		</a>
+	)
 }
 
-const LINE_FIELD = cn(FIELD, "h-(--touch-target) pointer-fine:h-9")
-
-function TitleAndServings({
-	draft,
-	doubted,
-	set,
-}: {
-	draft: ImportDraft
-	doubted: Record<string, unknown>
-	set(patch: Partial<ImportDraft>): void
-}) {
-	const ids = { title: useId(), servings: useId(), hint: useId() }
+/** The source, then how ready it is and what is worth a look before saving. */
+function Provenance(props: { url?: string; readiness?: string; issues: ImportIssue[] }) {
+	const { url, readiness, issues } = props
+	const ready = readiness === "cook_ready"
 	return (
-		<div className="grid grid-cols-[1fr_6rem] gap-sm">
-			<span id={ids.hint} hidden>
-				{DOUBT_HINT}
-			</span>
-			<label htmlFor={ids.title} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Title</span>
-				<input
-					id={ids.title}
-					value={draft.title}
-					onChange={(event) => set({ title: event.target.value })}
-					aria-describedby={"title" in doubted ? ids.hint : undefined}
-					className={cn(LINE_FIELD, "title" in doubted && DOUBTED)}
-				/>
-			</label>
-			<label htmlFor={ids.servings} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Serves</span>
-				<input
-					id={ids.servings}
-					type="number"
-					inputMode="numeric"
-					min={1}
-					max={100}
-					value={draft.servings ?? ""}
-					onChange={(event) => {
-						const value = Number.parseInt(event.target.value, 10)
-						set({ servings: Number.isFinite(value) && value > 0 ? Math.min(100, value) : null })
-					}}
-					aria-describedby={"servings" in doubted ? ids.hint : undefined}
-					className={cn(LINE_FIELD, "servings" in doubted && DOUBTED)}
-				/>
-			</label>
+		<div className="card-surface [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
+			{url ? <SourceRow url={url} /> : null}
+			<div className={cn(ROW, "items-start")}>
+				<span className={cn(LEAD, "h-lh text-body")}>
+					<Icon
+						name={ready ? "verified" : "warning"}
+						size="md"
+						className={ready ? "text-affirmative-ink" : "text-warning-ink"}
+					/>
+				</span>
+				<div className="flex min-w-0 flex-1 flex-col gap-xs">
+					<p className="text-body text-label-primary">
+						{ready ? "Cook details verified" : "Cook details need review"}
+					</p>
+					{issues.length > 0 ? (
+						<ul className="flex flex-col gap-xs text-subtitle text-label-secondary">
+							{issues.map((issue) => (
+								<li key={issue.code}>{issue.message}</li>
+							))}
+						</ul>
+					) : null}
+				</div>
+			</div>
 		</div>
 	)
+}
+
+/** As the recipe editor's bar: solid ground up to the sheet's edge, and rows that dissolve under it.
+ *  Until the recipe is here it can only be closed. */
+export function ReviewHeader({
+	onClose,
+	save,
+}: {
+	onClose(): void
+	save?: { onSave(): void; disabled: boolean; title?: string }
+}) {
+	return (
+		<header className="sticky -top-xs z-10 -mt-xs grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background pt-xs pb-sm desktop:-top-lg desktop:-mt-lg desktop:pt-lg">
+			<Button variant="quiet" size="sm" className="-ml-md justify-self-start" onClick={onClose}>
+				Close
+			</Button>
+			<h2 className="text-row-title text-label-primary">Review recipe</h2>
+			{save ? (
+				<Button
+					variant="ordinary"
+					size="sm"
+					className="justify-self-end disabled:bg-transparent disabled:text-placeholder disabled:opacity-100"
+					disabled={save.disabled}
+					title={save.title}
+					onClick={save.onSave}
+				>
+					Save
+				</Button>
+			) : null}
+			<div aria-hidden className="edge-fade-top absolute inset-x-0 top-full h-xl" />
+		</header>
+	)
+}
+
+const MAX_SERVINGS = 100
+
+/** The typed count; anything that is not one is no count, which the import keeps as absent. */
+const countOf = (typed: string) => {
+	const value = Number.parseInt(typed, 10)
+	return Number.isFinite(value) && value > 0 ? Math.min(MAX_SERVINGS, value) : null
 }
 
 export function ReviewEditor(props: ReviewEditorProps) {
@@ -143,49 +142,57 @@ export function ReviewEditor(props: ReviewEditorProps) {
 	const extraction = review.extracted
 	const doubts = doubtfulRows(extraction)
 	const issues = reviewIssues({ extraction, gaps: review.gaps, readiness: review.readiness })
+	const doubted = extraction.confidence?.fields ?? {}
+	const untitled = draft.title.trim() === ""
+	const noIngredients = keptLines(draft.ingredients).length === 0
 	return (
-		<div className="flex min-h-0 flex-col gap-lg">
-			<header className="sticky top-0 z-10 -mx-sm grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background px-sm pb-sm">
-				<Button variant="quiet" size="sm" className="justify-self-start" onClick={requestClose}>
-					Close
-				</Button>
-				<h2 className="text-row-title text-label-primary">Review recipe</h2>
-				<Button
-					variant="ordinary"
-					size="sm"
-					className="justify-self-end"
-					disabled={Boolean(problem) || saving}
-					title={problem ?? undefined}
-					onClick={() => void onSave()}
-				>
-					Save
-				</Button>
-			</header>
+		<div className="flex min-h-0 flex-col gap-xl">
+			<ReviewHeader
+				onClose={requestClose}
+				save={{
+					onSave: () => void onSave(),
+					disabled: Boolean(problem) || saving,
+					title: problem ?? undefined,
+				}}
+			/>
 			{refusal ? (
-				<p role="alert" className="px-xs text-subtitle text-error-ink text-pretty">
+				<p role="alert" className="px-lg text-subtitle text-error-ink text-pretty">
 					{refusal}
 				</p>
 			) : null}
 			<Provenance url={review.url} readiness={review.readiness} issues={issues} />
-			<TitleAndServings draft={draft} doubted={extraction.confidence?.fields ?? {}} set={set} />
-			<ReviewLines
+			<TitleAndServes
+				title={draft.title}
+				servings={draft.servings === null ? "" : String(draft.servings)}
+				max={MAX_SERVINGS}
+				problem={untitled ? (problem ?? undefined) : undefined}
+				doubt={{ title: "title" in doubted, servings: "servings" in doubted, why: DOUBT_HINT }}
+				onTitle={(title) => set({ title })}
+				onServings={(typed) => set({ servings: countOf(typed) })}
+			/>
+			<LineRows
 				label="Ingredients"
+				type="text-body"
 				noun="Ingredient"
-				lines={draft.ingredients}
-				doubted={doubts.ingredients}
+				mark={() => <IngredientThumb size={34} />}
+				rows={draft.ingredients}
+				problem={!untitled && noIngredients ? (problem ?? undefined) : undefined}
+				blank={blankLine}
+				doubt={{ of: ({ from }) => from !== null && doubts.ingredients.has(from), why: DOUBT_HINT }}
 				onChange={(ingredients) => set({ ingredients })}
 			/>
-			<ReviewLines
+			<LineRows
 				label="Steps"
 				noun="Step"
-				multiline
-				lines={draft.steps}
-				doubted={doubts.steps}
+				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
+				rows={draft.steps}
+				problem={!untitled && !noIngredients ? (problem ?? undefined) : undefined}
+				blank={blankLine}
+				doubt={{ of: ({ from }) => from !== null && doubts.steps.has(from), why: DOUBT_HINT }}
 				onChange={(steps) => set({ steps })}
 			/>
-			<p className="px-xs pb-lg text-caption text-label-secondary">
-				Fields we're less sure about are marked: worth a check. Empty rows are dropped when you
-				save.
+			<p className="px-lg pb-lg text-caption text-label-secondary">
+				Empty rows are dropped when you save.
 			</p>
 			<ConfirmDialog
 				{...question}

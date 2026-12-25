@@ -23,9 +23,11 @@ import { EmptyLibrary } from "./EmptyLibrary"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
 import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
-import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { HEADING } from "./layout"
+import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
+import { LibrarySkeleton, ShelvesSkeleton } from "./Skeletons"
 import { cleanSearch, filterOf, filterSearch, type LibrarySearch } from "./search"
 
 export type { LibrarySearch }
@@ -106,7 +108,10 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 					action={<Button onClick={library.retry}>Retry</Button>}
 				/>
 			) : (
-				<SkeletonGate loading={library.status === "loading"} skeleton={<GridSkeleton />}>
+				<SkeletonGate
+					loading={library.status === "loading"}
+					skeleton={<LibrarySkeleton view={search.view ?? "grid"} rail={browsing(search)} />}
+				>
 					<LibraryBody
 						library={library}
 						search={search}
@@ -139,6 +144,9 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 	)
 }
 
+/** Nothing searched or filtered: the rail is there, over all of the Library. */
+const browsing = (search: LibrarySearch) => !search.q?.trim() && filterCount(filterOf(search)) === 0
+
 interface LibraryBodyProps {
 	library: LibraryPages
 	search: LibrarySearch
@@ -156,16 +164,18 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 	const jobs = imports.status === "ready" ? imports.data : []
 	const shelves = collections.status === "ready" ? collections.data : []
 	const query = search.q ?? ""
-	const browsing = !query.trim() && filterCount(filter) === 0
+	const all = browsing(search)
 	// Doors alone only when there is nothing at all; with only archived recipes the rail stays, so
 	// Archived (and Restore) can still be reached.
 	const nothing = library.items.length === 0 && jobs.length === 0 && !library.hasMore
-	if (nothing && browsing) return <EmptyLibrary onImport={onImport} />
+	if (nothing && all) return <EmptyLibrary onImport={onImport} />
 	const visible = visibleRecipes(library.items, query, filter)
 	return (
 		<div className="flex flex-col gap-xl">
 			{/* The rail waits for its shelves, so a late Imports card never shifts a snapped rail. */}
-			{browsing && collections.status !== "loading" && imports.status !== "loading" ? (
+			{!all ? null : collections.status === "loading" || imports.status === "loading" ? (
+				<ShelvesSkeleton />
+			) : (
 				<Shelves
 					recipes={library.items}
 					collections={shelves}
@@ -173,12 +183,15 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					now={now}
 					onNewCollection={() => onSearch({ sheet: "collection" })}
 				/>
-			) : null}
+			)}
 			<section aria-labelledby="library-everything" className="flex flex-col gap-md">
-				<h2 id="library-everything" className="text-group-label text-label-secondary">
-					Everything · {everythingCount(visible.length, library.hasMore)}
+				<h2 id="library-everything" className={HEADING}>
+					Everything
+					<span className="font-normal text-label-secondary tabular">
+						{` · ${everythingCount(visible.length, library.hasMore)}`}
+					</span>
 				</h2>
-				{visible.length === 0 && !browsing ? (
+				{visible.length === 0 && !all ? (
 					<EmptyState
 						art="colander"
 						title="No matches"
@@ -191,8 +204,8 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					<RecipeGrid
 						recipes={visible}
 						view={search.view ?? "grid"}
-						query={query}
-						imports={browsing ? jobs : []}
+						asked={JSON.stringify([query, filter])}
+						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
 						onReview={(review) => onSearch({ review })}

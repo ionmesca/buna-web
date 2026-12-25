@@ -133,8 +133,20 @@ describe("Library", () => {
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
 		await screen.getByRole("button", { name: "Filters" }).click()
-		await screen.getByRole("button", { name: "Japanese" }).click()
-		await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+		const moved: Element[] = []
+		const animate = Element.prototype.animate
+		Element.prototype.animate = function (...args) {
+			if (this.matches("[data-list-item], [data-list-leaving] *")) moved.push(this)
+			return animate.apply(this, args)
+		}
+		try {
+			await screen.getByRole("button", { name: "Japanese" }).click()
+			await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+			// Another question is another list: no card slides to its new place.
+			expect(moved).toEqual([])
+		} finally {
+			Element.prototype.animate = animate
+		}
 		await userEvent.keyboard("{Escape}")
 		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Clear", exact: true }).click()
@@ -179,6 +191,18 @@ describe("Library", () => {
 		await expect.poll(() => undo.elements().length).toBe(1)
 		await undo.click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+	})
+
+	test("a right-click on a card opens the same menu there, for that recipe", async () => {
+		const { screen } = await open()
+		await screen.getByRole("link", { name: /Greek salad/ }).click({ button: "right" })
+		await screen.getByRole("menuitem", { name: "Archive" }).click()
+		await screen
+			.getByRole("alertdialog", { name: "Archive this recipe?" })
+			.getByRole("button", { name: "Archive" })
+			.click()
+		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Greek salad/ })).not.toBeInTheDocument()
 	})
 
 	test("an empty Library shows its doors; a told recipe becomes an import card", async () => {

@@ -1,10 +1,18 @@
 // The editor's ingredients: name, amount, and a note that opens under the name when you write in the row.
 import { type FocusEvent, useState } from "react"
 import { cn } from "@/design-system/cn"
+import {
+	AddRow,
+	EditorSection,
+	FIELD_ROW,
+	FIELD_TEXT,
+	RemoveRow,
+	ROWS,
+	useRowFocus,
+} from "@/design-system/components/EditorCard"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import type { RecipeEditSource } from "../data"
 import { type IngredientRow, rowKey } from "../draft"
-import { AddRow, FIELD_ROW, FIELD_TEXT, RemoveRow, ROWS, Section, useRowFocus } from "./EditSection"
 
 function Ingredient(props: {
 	row: IngredientRow
@@ -86,7 +94,7 @@ export function IngredientRows({
 }) {
 	const focus = useRowFocus()
 	return (
-		<Section label="Ingredients">
+		<EditorSection label="Ingredients">
 			<div ref={focus.card} className="contents">
 				<ol className={ROWS}>
 					{rows.map((row, index) => (
@@ -114,6 +122,6 @@ export function IngredientRows({
 					}}
 				/>
 			</div>
-		</Section>
+		</EditorSection>
 	)
 }

@@ -4,11 +4,11 @@
 import type { ComponentProps } from "react"
 import { cn } from "@/design-system/cn"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { ServingsStepper } from "@/design-system/components/ServingsStepper"
 import { Icon } from "@/design-system/icons/Icon"
 import { type Amount, formatAmount, type UnitsLens, UnitsMenu } from "@/domains/measure"
 import type { Recipe } from "../data"
 import type { ReadState } from "./read-state"
-import { ServingsStepper } from "./Stepper"
 
 type Ingredient = Recipe["ingredients"][number]
 

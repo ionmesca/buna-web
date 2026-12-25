@@ -143,6 +143,26 @@ function ContextMenuRadioItem({
 	)
 }
 
+/** A row that is on, with the check after its words; one that is off is an act like the others. */
+function ContextMenuCheckboxItem({
+	className,
+	children,
+	...props
+}: WithClassName<ContextMenuPrimitive.CheckboxItem.Props>) {
+	return (
+		<ContextMenuPrimitive.CheckboxItem
+			data-slot="context-menu-checkbox-item"
+			className={cn(MENU_ROW, className)}
+			{...props}
+		>
+			{children}
+			<ContextMenuPrimitive.CheckboxItemIndicator className={CHECK}>
+				<Icon name="check" />
+			</ContextMenuPrimitive.CheckboxItemIndicator>
+		</ContextMenuPrimitive.CheckboxItem>
+	)
+}
+
 function ContextMenuSeparator({
 	className,
 	...props
@@ -158,6 +178,7 @@ function ContextMenuSeparator({
 
 export {
 	ContextMenu,
+	ContextMenuCheckboxItem,
 	ContextMenuContent,
 	ContextMenuGroup,
 	ContextMenuIcon,

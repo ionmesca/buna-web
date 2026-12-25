@@ -1,5 +1,5 @@
 // One import in every state the Imports list can show (src/domains/library/rules.ts `kindOf`), newest
-// first as listed. Stopped and saved imports are not here because the backend's list leaves them out.
+// first as listed.
 import type { FakeDb } from "../../../src/backend/fake"
 import { dishPhoto } from "./photos"
 

@@ -3,7 +3,7 @@
 // onboarding step); `ReviewDialog` is the Library's full sheet over the page.
 import { useRef } from "react"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
-import { SkeletonText } from "@/design-system/components/Skeleton"
+import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerTitle } from "@/design-system/primitives/drawer"
@@ -11,7 +11,7 @@ import { useImportReview } from "../data"
 import type { ImportReview as ImportReviewData } from "../reads"
 import type { Extraction } from "../review"
 import { useOpenedHousehold } from "./opened-household"
-import { type CloseGuard, type LeaveGuard, ReviewEditor } from "./ReviewEditor"
+import { type CloseGuard, type LeaveGuard, ReviewEditor, ReviewHeader } from "./ReviewEditor"
 
 export interface ImportReviewProps {
 	jobId: string
@@ -26,6 +26,7 @@ export interface ImportReviewProps {
 	leaving?: boolean
 }
 
+/** With a `photo`, the block reaches the sheet's own edges. */
 type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">> &
 	Pick<EmptyStateProps, "photo">
 
@@ -89,10 +90,11 @@ export function ImportReview({
 		)
 	if (review.status === "loading")
 		return (
-			<div aria-busy className="flex flex-col gap-lg py-lg">
-				<SkeletonText lines={1} className="w-1/2" />
-				<SkeletonText lines={4} />
-				<SkeletonText lines={3} />
+			<div aria-busy className="flex flex-col gap-xl">
+				<ReviewHeader onClose={onClose} />
+				<SkeletonBlock className="h-26 w-full shrink-0 rounded-card" />
+				<SkeletonBlock className="mt-xl h-26 w-full shrink-0 rounded-card" />
+				<SkeletonBlock className="mt-xl h-60 w-full shrink-0 rounded-card" />
 			</div>
 		)
 	if (review.status === "error")
@@ -118,7 +120,6 @@ export function ImportReview({
 				title={copy.title}
 				message={data.status === "failed" ? (data.error ?? copy.message) : copy.message}
 				action={<Button onClick={onClose}>Close</Button>}
-				// The photo reaches the sheet's own edges.
 				className={copy.photo ? "-mx-lg pt-0" : "pt-xl"}
 			/>
 		)

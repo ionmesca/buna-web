@@ -93,6 +93,9 @@ export function metaLine(recipe: Pick<LibraryRecipe, "minutes" | "cuisine">): st
 	return parts.join(" · ")
 }
 
+/** The shelves the Library keeps itself: named before anything has loaded. */
+export const SHELF_NAME = { cooked: "Cooked", archived: "Archived" } as const
+
 /** A virtual shelf: recipes the Library groups by what happened to them, not by a collection. */
 export interface Shelf {
 	id: "cooked" | "archived"
@@ -110,8 +113,8 @@ export function virtualShelves(recipes: LibraryRecipe[]): Shelf[] {
 		.sort((a, b) => (b.lastMadeAt ?? 0) - (a.lastMadeAt ?? 0) || b.timesMade - a.timesMade)
 	const archived = recipes.filter((recipe) => recipe.archived)
 	return [
-		{ id: "cooked", name: "Cooked", recipes: cooked },
-		{ id: "archived", name: "Archived", recipes: archived },
+		{ id: "cooked", name: SHELF_NAME.cooked, recipes: cooked },
+		{ id: "archived", name: SHELF_NAME.archived, recipes: archived },
 	]
 }
 

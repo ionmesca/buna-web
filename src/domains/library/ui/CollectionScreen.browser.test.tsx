@@ -20,10 +20,12 @@ import { ImportsScreen } from "./ImportsScreen"
 
 function Frame({
 	title,
+	badge,
 	actions,
 	children,
 }: {
 	title: string
+	badge?: ReactNode
 	actions?: ReactNode
 	children: ReactNode
 }) {
@@ -31,6 +33,7 @@ function Frame({
 		<main>
 			<header className="flex items-center gap-sm px-lg">
 				<h1 className="flex-1 text-title">{title}</h1>
+				{badge}
 				{actions}
 			</header>
 			{children}
@@ -238,6 +241,57 @@ describe("imports page", () => {
 		await reel.click()
 		await screen.getByRole("button", { name: "Remove from Imports" }).click()
 		await expect.element(reel).not.toBeInTheDocument()
+	})
+
+	test("a saved row opens the recipe it became", async () => {
+		const app = createLibraryApp()
+		const jobId = String(app.library?.imports.ready)
+		const recipeId = app.fake.db.all("recipes")[0]?._id
+		app.fake.db.patch(jobId, { status: "saved", settledAt: Date.now(), recipeId })
+		const screen = await render(
+			<app.Providers>
+				<ImportsScreen onReview={() => {}} />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /saved to library/i }).click()
+		await expect.poll(() => app.navigations).toEqual([`/recipes/${recipeId}`])
+	})
+})
+
+describe("imports page, the menu under the pointer", () => {
+	test("a ready recipe leaves from a right-click, once asked, without opening its review", async () => {
+		const app = createLibraryApp()
+		const opened: Array<string | undefined> = []
+		const screen = await render(
+			<app.Providers>
+				<ImportsScreen onReview={(id) => opened.push(id)} />
+			</app.Providers>,
+		)
+		const ready = screen.getByRole("button", { name: /^Lentil curry/ })
+		await ready.click({ button: "right" })
+		await screen.getByRole("menuitem", { name: "Remove from Imports" }).click()
+		await expect.element(screen.getByText("Remove this import?")).toBeVisible()
+		await screen.getByRole("button", { name: "Close" }).click()
+		await expect.element(ready).toBeVisible()
+		await ready.click({ button: "right" })
+		await screen.getByRole("menuitem", { name: "Remove from Imports" }).click()
+		await screen.getByRole("button", { name: "Remove from Imports" }).click()
+		await expect.element(ready).not.toBeInTheDocument()
+		// Off the list for good, not a stopped import under Done.
+		const job = () => app.fake.db.get(String(app.library?.imports.ready))
+		await expect.poll(() => job()?.dismissedAt).toBeTruthy()
+		await expect.element(ready).not.toBeInTheDocument()
+		expect(opened).toEqual([])
+	})
+
+	test("beside the title, how many are stuck without you", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<ImportsScreen Frame={Frame} onReview={() => {}} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByText("1 needs you")).toBeInTheDocument()
 	})
 })
 

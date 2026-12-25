@@ -1,10 +1,10 @@
-// What the editor's cards share (native RecipeEditView's sections): one card per section, a hairline
-// between rows, and "Add …" as its last row. Every row keeps one leading square and one text edge, so
+// What an editor's cards share (native RecipeEditView's sections; the recipe editor and the import
+// review): one card per section, a hairline between rows, and "Add …" as its last row. Every row keeps one leading square and one text edge, so
 // names, steps and the add rows line up down the page.
 import { type ReactNode, useId, useRef } from "react"
-import { cn } from "@/design-system/cn"
-import { IconButton } from "@/design-system/components/IconButton"
-import { Icon } from "@/design-system/icons/Icon"
+import { cn } from "../cn"
+import { Icon } from "../icons/Icon"
+import { IconButton } from "./IconButton"
 
 export const FIELD_TEXT =
 	"w-full min-w-0 text-ellipsis bg-transparent text-body text-label-primary outline-hidden placeholder:text-placeholder"
@@ -19,7 +19,7 @@ export const FIELD_ROW = cn(
 /** The leading square every row shares: a thumb, a number, a mark or the plus stand centred in it. */
 export const LEAD = "grid w-[34px] shrink-0 place-items-center"
 
-export function Section({
+export function EditorSection({
 	label,
 	problem,
 	children,

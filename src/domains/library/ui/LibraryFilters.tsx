@@ -76,6 +76,7 @@ export function LibraryFilters({
 			selected={chosen(filter)}
 			onToggle={(id) => onFilter(toggled(filter, id))}
 			onClear={() => onFilter(NO_FILTER)}
+			className="bg-muted desktop:size-9"
 		/>
 	)
 }

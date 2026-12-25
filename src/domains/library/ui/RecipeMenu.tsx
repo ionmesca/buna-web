@@ -1,43 +1,57 @@
-// The ⋯ on a Library card or row: the one recipe menu (domains/recipe `RecipeMenu`, S6) opened from
-// the Library: Want to Try, Add to collection, Mark as made, Remove from this collection, Archive
-// (asked first); Restore and Delete forever on the Archived shelf. A bottom drawer on the phone, an
-// anchored menu on the desktop. "Add to collection" opens the Library's picker; rows the Library
-// cannot open (Edit, Share) are left out by the menu itself; Add to plan opens Plan's sheet.
+// The Library's door to the one recipe menu (domains/recipe `RecipeMenu`, S6): Want to Try, Add to
+// collection, Mark as made, Remove from this collection, Archive (asked first); Restore and Delete
+// forever on the Archived shelf. The ⋯ on a card or a row, and the same rows on a right-click or a
+// long press (RecipeGrid). "Add to collection" opens the Library's picker; rows the Library cannot
+// open (Edit, Share) are left out by the menu itself; Add to plan opens Plan's sheet.
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { RecipeMenu as OneRecipeMenu } from "@/domains/recipe"
 
-export interface RecipeMenuProps {
+export interface RecipeVerbs {
 	recipeId: string
-	title: string
 	archived?: boolean
 	/** The household's Want to Try and whether this recipe is in it. */
 	trial?: { collectionId: string; filed: boolean }
 	/** On a collection page: "Remove from <name>". */
 	collection?: { id: string; name: string }
-	/** "photo": a dark scrim circle over the card's photo; "row": a quiet glyph in a list row. */
-	on?: "photo" | "row"
 	onPickCollections(recipeId: string): void
 }
 
-const TRIGGER = {
-	photo: cn(
-		"press-scale relative grid size-8 place-items-center rounded-full bg-scrim-photo text-ink-on-solid",
-		"before:absolute before:-inset-1.5 before:content-['']",
-	),
-	row: "press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-8",
+export interface RecipeMenuProps extends RecipeVerbs {
+	title: string
+	/** "photo": a dark scrim circle over the card's photo; "row": a quiet glyph in a list row. */
+	on?: "photo" | "row"
 }
 
-export function RecipeMenu({
-	recipeId,
-	title,
-	on = "photo",
-	onPickCollections,
-	...context
-}: RecipeMenuProps) {
+/** With a pointer the ⋯ waits until it, or the keyboard, is on the recipe. A finger always sees it. */
+const WAITS = cn(
+	"pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100",
+	"pointer-fine:focus-visible:opacity-100 pointer-fine:data-popup-open:opacity-100",
+)
+
+const TRIGGER = {
+	photo: cn(
+		// Two coats of the photo scrim: native's 35% disc, which holds the glyph on a pale photo.
+		"press-scale relative grid size-(--icon-button) place-items-center rounded-full text-ink-on-solid",
+		"bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
+		"before:absolute before:-inset-[7px] before:content-['']",
+		WAITS,
+	),
+	row: cn(
+		"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)",
+		WAITS,
+	),
+}
+
+export const recipeMenuTarget = ({ recipeId, onPickCollections, ...context }: RecipeVerbs) => ({
+	context: { recipeId, from: "library" as const, ...context },
+	onOpen: { collections: () => onPickCollections(recipeId) },
+})
+
+export function RecipeMenu({ title, on = "photo", ...verbs }: RecipeMenuProps) {
 	return (
 		<OneRecipeMenu
-			context={{ recipeId, from: "library", ...context }}
+			{...recipeMenuTarget(verbs)}
 			title={title}
 			trigger={
 				<button
@@ -49,7 +63,6 @@ export function RecipeMenu({
 					<Icon name="more" />
 				</button>
 			}
-			onOpen={{ collections: () => onPickCollections(recipeId) }}
 		/>
 	)
 }
