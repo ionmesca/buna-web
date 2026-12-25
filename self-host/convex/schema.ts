@@ -10,5 +10,7 @@ export default defineSchema({
 		key: v.string(),
 		table: v.string(),
 		json: v.string(),
-	}).index("by_key", ["key"]),
+	})
+		.index("by_key", ["key"])
+		.index("by_table", ["table"]),
 })

@@ -23,11 +23,73 @@ export function samePlace(from: Place, to: Place): boolean {
 /** What scrolls on desktop, where the window does not (AppShell's main column). */
 export const PAGE_SCROLLER = "#main"
 
-/** Every navigation the app makes goes through `commitLocation`, so the rule stands here once. A
+/** How far back a page's own ‹ looks for the page it names. */
+const TRAIL = 12
+
+/** Each history entry carries the pages behind it, nearest first, so ‹ can go back to the entry it
+ *  names (where the page stood, its search, its filters) instead of opening that page anew. */
+declare module "@tanstack/react-router" {
+	interface HistoryState {
+		trail?: string[]
+	}
+}
+
+/** Pure: how many entries back the page at `path` is; 0 when it is not behind this one. */
+export function stepsBack(trail: string[] | undefined, path: string): number {
+	return (trail ?? []).indexOf(path) + 1
+}
+
+/** Pure: the page's search without what was open over it. ‹ leads to the page, not back into the
+ *  sheet it was left from; null when nothing was open. */
+export function withoutSheets(search: Record<string, unknown>) {
+	const { sheet, meal, review, ...rest } = search
+	return sheet || meal || review ? rest : null
+}
+
+/** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
+ *  Going back takes a moment, and a second press in it must not go back twice. */
+export function backThrough(router: AnyRouter): (path: string) => boolean {
+	const { history } = router
+	let leaving = false
+	return (path) => {
+		if (leaving) return true
+		const steps = stepsBack(history.location.state.trail, path)
+		if (steps === 0) return false
+		leaving = true
+		const landed = () => {
+			clearTimeout(late)
+			stop()
+			leaving = false
+		}
+		const stop = history.subscribe(() => {
+			landed()
+			const search = withoutSheets(router.latestLocation.search)
+			if (search && router.latestLocation.pathname === path)
+				void router.navigate({ to: path, search, replace: true, resetScroll: false })
+		})
+		// A page that keeps the person (edits to discard) never moves: ‹ works again after this.
+		const late = setTimeout(landed, 500)
+		history.go(-steps)
+		return true
+	}
+}
+
+/** Every navigation the app makes goes through `commitLocation`, so the rules stand here once. A
  *  caller that says `resetScroll` itself is obeyed; Back and Forward restore by themselves. */
 export function keepPlaceBehindSheets<R extends AnyRouter>(router: R): R {
 	const commit = router.commitLocation
-	router.commitLocation = (next) =>
-		commit({ ...next, resetScroll: next.resetScroll ?? !samePlace(router.latestLocation, next) })
+	router.commitLocation = (next) => {
+		const here = router.latestLocation
+		// The address already open adds no entry (the router compares the state too).
+		const adds = !next.replace && next.href !== here.href
+		const trail = adds
+			? [here.pathname, ...(here.state.trail ?? [])].slice(0, TRAIL)
+			: here.state.trail
+		return commit({
+			...next,
+			state: trail ? { ...next.state, trail } : next.state,
+			resetScroll: next.resetScroll ?? !samePlace(here, next),
+		})
+	}
 	return router
 }
