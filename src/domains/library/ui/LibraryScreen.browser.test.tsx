@@ -157,7 +157,9 @@ describe("Library", () => {
 		const long = "Slow roasted shoulder of lamb with preserved lemons and olives"
 		const miso = app.library?.recipes["Miso salmon"] as Id<"recipes">
 		await app.fake.client.mutation(api.recipes.update, { id: miso, title: long })
-		await expect.element(screen.getByRole("link", { name: new RegExp(`^${long}`) })).toBeInTheDocument()
+		await expect
+			.element(screen.getByRole("link", { name: new RegExp(`^${long}`) }))
+			.toBeInTheDocument()
 		const tallest = Math.max(...places().map((card) => card.clientHeight))
 		expect(seen[0]?.last).toBeGreaterThanOrEqual(tallest)
 	})
