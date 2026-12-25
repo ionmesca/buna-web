@@ -90,7 +90,7 @@ export function ShoppingScreen({
 					}}
 					checked={tab === "groceries" ? checked : 0}
 					onClear={() => void clear.run({})}
-					rail={tab === "groceries" && ready !== null && pantry.notice.visible}
+					rail={tab === "groceries" && ready !== null && pantry.rail}
 				/>
 				{tab === "groceries" && ready && ready.staleSince !== undefined ? (
 					<StaleHint message={staleLine(ready.staleSince, now())} />

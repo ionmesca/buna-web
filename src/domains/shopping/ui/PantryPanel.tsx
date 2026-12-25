@@ -9,7 +9,8 @@ import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
-import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { ListMotion, listCard, listItem } from "@/design-system/components/ListMotion"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Exclusion } from "../data"
@@ -52,7 +53,6 @@ export function PantryPanel({
 	headingId,
 	layout,
 	picture = true,
-	className,
 }: {
 	items: Exclusion[]
 	onDismiss(): void
@@ -61,18 +61,21 @@ export function PantryPanel({
 	layout: "rail" | "inline"
 	/** The canisters. Off under an empty list, whose own picture already stands above. */
 	picture?: boolean
-	className?: string
 }) {
 	const { run } = useRunAction("pantry_out")
 	const markOut = (item: Exclusion) =>
 		void run({ pantryItemId: item.pantryItemId, name: item.name })
 	return (
-		<section aria-labelledby={headingId} className={cn("card-surface flex flex-col", className)}>
+		<section
+			aria-labelledby={headingId}
+			className="card-surface relative flex min-h-0 flex-col"
+			{...listCard}
+		>
 			<Heading id={headingId} layout={layout} picture={picture} onDismiss={onDismiss} />
 			<ListMotion
 				order={items.map((item) => item.id)}
 				layout={layout === "rail" ? "column" : "grid"}
-				className={cn(layout === "rail" && "min-h-0 overflow-y-auto overscroll-contain")}
+				className={cn(layout === "rail" && "min-h-0 grow overflow-y-auto overscroll-contain")}
 			>
 				{layout === "rail" ? (
 					<ul className="flex flex-col px-sm pb-sm">
@@ -81,7 +84,7 @@ export function PantryPanel({
 								<Staple
 									item={item}
 									onClick={() => markOut(item)}
-									className="press-row min-h-(--touch-target) w-full gap-md px-sm py-xs text-body desktop:min-h-11"
+									className="press-row min-h-(--touch-target) w-full gap-md px-sm py-xs text-body outline-offset-[-2px] desktop:min-h-11"
 									thumb={32}
 								/>
 							</li>
@@ -102,6 +105,7 @@ export function PantryPanel({
 					</ul>
 				)}
 			</ListMotion>
+			{layout === "rail" ? <ScrollBar along="column" /> : null}
 		</section>
 	)
 }
@@ -153,9 +157,10 @@ function Heading({
 			)}
 		>
 			{picture ? (
+				// Pulled back by the stage's own margin, so the jars start on the title's edge (native).
 				<StillLife
 					name="canisters"
-					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
+					className={cn("shrink-0", layout === "rail" ? "-ml-5 w-28" : "-ml-md w-18")}
 				/>
 			) : null}
 			<div className="flex min-w-0 flex-1 flex-col gap-xs">

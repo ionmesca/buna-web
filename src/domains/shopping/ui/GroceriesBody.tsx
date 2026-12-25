@@ -1,10 +1,11 @@
 // The Groceries tab's body: the list in its state (skeleton after the grace, failure with Retry,
 // the taught empty, or the sections), then "Already in your pantry". Below a 780 px main column the
 // panel closes the list; at 780 and wider it rides a sticky right rail (the prototype's shop-rail),
-// and the body fills the column, so the panel stays in view however short the list. The rail's card is never taller than the window (a long run of staples scrolls inside it, so its
-// top and ✕ stay in reach), and under "Nothing to buy", where the bag stands, it shows no picture.
+// and the body fills the column, so the panel stays in view however short the list. The rail's card
+// is never taller than the window (a long run of staples scrolls inside it, so its top and ✕ stay
+// in reach), and under "Nothing to buy", where the bag stands, it shows no picture.
 // A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
-import { useId } from "react"
+import { type ReactNode, useId, useState } from "react"
 import type { Loadable } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
@@ -25,18 +26,22 @@ const RAIL =
 
 export type PantryNotice = ReturnType<typeof usePantryNoticeState>
 
-/** The staples left off and whether their notice shows; read by the screen, whose tab row lines
- *  up with the rail. */
+/** The staples left off and whether their notice shows. Its rail stays for the visit once it stood
+ *  there, so the list never jumps wider when the last staple goes; read by the screen too, whose tab
+ *  row lines up with it. */
 export function usePantryNoticeState() {
 	const exclusions = usePantryExclusions()
-	return { exclusions, notice: usePantryNotice(exclusions) }
+	const notice = usePantryNotice(exclusions)
+	const [rail, setRail] = useState(notice.visible)
+	if (notice.visible && !rail) setRail(true)
+	return { exclusions, notice, rail }
 }
 
 export function GroceriesBody({
 	list,
 	grouping,
 	lens,
-	pantry: { exclusions, notice },
+	pantry: { exclusions, notice, rail },
 	onOpenSection,
 }: {
 	list: Loadable<List>
@@ -62,18 +67,17 @@ export function GroceriesBody({
 		...(sections.length ? groceryOrder(sections) : ["#empty"]),
 		...(notice.visible ? ["#left-off"] : []),
 	]
-	const panel = (where: "rail" | "inline", className?: string) => (
+	const panel = (where: "rail" | "inline") => (
 		<PantryPanel
 			items={exclusions}
 			onDismiss={notice.dismiss}
 			headingId={`${id}-${where}`}
 			layout={where}
 			picture={sections.length > 0}
-			className={className}
 		/>
 	)
 	return (
-		<div className={cn("grow", notice.visible && RAIL)}>
+		<div className={cn("grow", rail && RAIL)}>
 			<ListMotion order={order} className="min-w-0 pb-xl">
 				{strip ? (
 					<div className={cn("px-xl pb-sm desktop:px-lg", READING)} {...listItem("#receipt")}>
@@ -99,14 +103,29 @@ export function GroceriesBody({
 					</div>
 				) : null}
 			</ListMotion>
-			{notice.visible ? (
-				<aside className="hidden p-lg @min-[780px]/main:block">
-					{panel(
-						"rail",
-						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",
-					)}
-				</aside>
-			) : null}
+			{rail ? <Rail>{notice.visible ? panel("rail") : null}</Rail> : null}
+		</div>
+	)
+}
+
+/** The desktop's side column: the panel stays in view beside the list, and fades when it goes. */
+function Rail({ children }: { children: ReactNode }) {
+	return (
+		<div className="hidden p-lg @min-[780px]/main:block">
+			<ListMotion
+				order={children ? ["#left-off"] : []}
+				layout="grid"
+				className="h-full max-w-[calc(320px-2*var(--spacing-lg))]"
+			>
+				{children ? (
+					<div
+						className="sticky top-[calc(var(--header-height)+var(--spacing-lg))] flex max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] flex-col"
+						{...listItem("#left-off")}
+					>
+						{children}
+					</div>
+				) : null}
+			</ListMotion>
 		</div>
 	)
 }

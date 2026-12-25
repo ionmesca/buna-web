@@ -156,7 +156,6 @@ function AlreadyThere({ layout }: { layout: "rail" | "inline" }) {
 			onDismiss={nothing}
 			headingId="already"
 			layout={layout}
-			className={layout === "rail" ? "w-72" : undefined}
 		/>
 	)
 }
@@ -174,7 +173,9 @@ export const AlreadyInYourPantryRail: Story = {
 	render: () => (
 		<DemoParts>
 			<Gallery>
-				<AlreadyThere layout="rail" />
+				<div className="w-72">
+					<AlreadyThere layout="rail" />
+				</div>
 			</Gallery>
 		</DemoParts>
 	),
