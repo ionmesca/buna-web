@@ -1,13 +1,13 @@
 // The empty screens' still lifes: studio photos of real kitchen things, cut out like the catalog's
 // ingredient pictures (public/art/still-lifes). Each is a few layers on a 160 x 120 stage that start
 // a little out of place and come to rest once. Only position, turn and opacity move, so the browser
-// composites it without redrawing. One picture per meaning: two screens that say the same thing
-// show the same thing.
+// composites it without redrawing. Steam alone keeps going, and only where Buna is working. One
+// picture per meaning: two screens that say the same thing show the same thing.
 
 export const STAGE = { width: 160, height: 120 } as const
 
 export interface StillLifeLayer {
-	/** public/art/still-lifes/<src>.webp, three pixels to a stage unit. */
+	/** public/art/still-lifes/<src>.webp, three pixels to a stage unit (five for Done's). */
 	src: string
 	/** Where it rests, in stage units. The height comes with the picture. */
 	x: number
@@ -18,13 +18,13 @@ export interface StillLifeLayer {
 	turn?: number
 	/** What it turns around (CSS transform-origin). Its middle by default. */
 	pivot?: string
-	/** Hides this share of the top: the front of a box, drawn again over what sits inside. */
-	clipTop?: number
 	/** How far from its resting place it starts, in stage units and degrees. */
 	from?: { x?: number; y?: number; turn?: number }
 	/** Milliseconds it takes to settle, and to wait first. */
 	ms: number
 	delay?: number
+	/** Steam: it rises and fades over and over, the first wisp or the one half a turn behind it. */
+	steam?: 1 | 2
 	/** Seen in its starting place before it moves (a lid still on its pot). */
 	waits?: boolean
 }
@@ -129,7 +129,7 @@ export const STILL_LIVES = {
 	],
 	/** Something failed to load. */
 	toast: [{ src: "toast", x: 37, y: 22, w: 86, h: 82.7, from: { y: 22, turn: -5 }, ms: 480 }],
-	/** Nothing written down yet: activity, past chats. */
+	/** Nothing written down yet: activity, past chats, imports. */
 	notepad: [
 		{ src: "notepad", x: 44, y: 14, w: 70, h: 99, from: { y: -8 }, ms: 420 },
 		{
@@ -144,37 +144,34 @@ export const STILL_LIVES = {
 			delay: 180,
 		},
 	],
-	/** Nothing cooked yet. */
-	pan: [
-		{ src: "pan", x: 6, y: 52, w: 122, h: 60.7, from: { x: -10 }, ms: 420 },
+	/** Nothing cooked yet: a cold skillet, and the butter waiting in it. */
+	skillet: [
+		{ src: "skillet", x: 30, y: 27.6, w: 100, h: 84.4, from: { x: -10 }, ms: 420 },
 		{
-			src: "spatula",
-			x: 98,
-			y: 8,
-			w: 25,
-			h: 85,
-			turn: 212,
-			from: { x: 14, y: -26, turn: 16 },
-			ms: 620,
+			src: "butter",
+			x: 59.5,
+			y: 67.5,
+			w: 17.5,
+			h: 17.5,
+			from: { x: 30, y: 6, turn: 50 },
+			ms: 640,
 			delay: 160,
 		},
 	],
-	/** Recipes land here: imports, archived. */
-	recipeBox: [
-		{ src: "box", x: 34, y: 41, w: 92, h: 72.3, ms: 200 },
-		{
-			src: "card",
-			x: 51,
-			y: 22,
-			w: 60,
-			h: 64,
-			turn: -3,
-			from: { y: -26, turn: -7 },
-			ms: 560,
-			delay: 140,
-		},
-		{ src: "box", x: 34, y: 41, w: 92, h: 72.3, clipTop: 0.306, ms: 200 },
+	/** Put away for later: archived. */
+	jamJars: [{ src: "jam-jars", x: 28, y: 43, w: 104, h: 69.1, from: { y: -10 }, ms: 480 }],
+	/** Buna is working on it. The steam rises for as long as this is on screen. */
+	kettle: [
+		{ src: "kettle", x: 50, y: 34, w: 73.2, h: 78.1, from: { y: -6 }, ms: 420 },
+		{ src: "kettle-steam", x: 35.9, y: 25.9, w: 19.7, h: 41.3, ms: 200, steam: 1 },
+		{ src: "kettle-steam", x: 35.9, y: 25.9, w: 19.7, h: 41.3, ms: 200, steam: 2 },
 	],
+	/** Worth a taste before you rely on it: a recipe Buna completed. */
+	tastingSpoon: [
+		{ src: "tasting-spoon", x: 28, y: 44.2, w: 104, h: 67.8, from: { y: -6 }, ms: 420 },
+	],
+	/** Cooked, eaten, washed up. */
+	dryingRack: [{ src: "drying-rack", x: 28, y: 29.6, w: 104, h: 82.4, from: { y: -12 }, ms: 560 }],
 } as const satisfies Record<string, readonly StillLifeLayer[]>
 
 export type StillLifeName = keyof typeof STILL_LIVES

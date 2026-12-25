@@ -7,8 +7,8 @@
 import type { ReactNode } from "react"
 import { useDrawOn } from "../art/draw-on"
 import { cn } from "../cn"
-import { Icon, type IconName } from "../icons/Icon"
-import { StillLife, type StillLifeName } from "./StillLife"
+import type { IconName } from "../icons/Icon"
+import { StateGlyph, StillLife, type StillLifeName } from "./StillLife"
 
 export interface EmptyStateProps {
 	/** The picture. One per meaning: see art/still-lifes.ts for which says what. */
@@ -29,20 +29,6 @@ export interface EmptyStateProps {
 	className?: string
 }
 
-/** What stands in for a picture whose photos can't load. */
-const GLYPH: Record<StillLifeName, IconName> = {
-	bag: "shopping",
-	pot: "plan",
-	canisters: "pantry",
-	cookbook: "recipe",
-	colander: "filter",
-	eggshell: "noRecipeFound",
-	toast: "warning",
-	notepad: "history",
-	pan: "stack",
-	recipeBox: "importRecipe",
-}
-
 export function EmptyState({
 	art,
 	icon,
@@ -55,13 +41,6 @@ export function EmptyState({
 	className,
 }: EmptyStateProps) {
 	const shown = useDrawOn(reveal)
-	// Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font.
-	const glyphName = art ? GLYPH[art] : icon
-	const glyph = glyphName ? (
-		<span className="text-[calc(32px/1.3)] text-label-secondary">
-			<Icon name={glyphName} />
-		</span>
-	) : null
 	const Title = heading ? "h1" : "p"
 	return (
 		<div
@@ -74,15 +53,10 @@ export function EmptyState({
 		>
 			<div className="flex flex-col items-center gap-sm">
 				{art ? (
-					<StillLife
-						key={art}
-						name={art}
-						fallback={glyph}
-						className={cn("mb-sm", large && "w-50")}
-					/>
-				) : (
-					glyph
-				)}
+					<StillLife name={art} className={cn("mb-sm", large && "w-50")} />
+				) : icon ? (
+					<StateGlyph name={icon} />
+				) : null}
 				<Title className="text-row-title text-label-primary">{title}</Title>
 				{message ? (
 					<p className="max-w-[34ch] text-balance text-subtitle text-label-secondary">{message}</p>

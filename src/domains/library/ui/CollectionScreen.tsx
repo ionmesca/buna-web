@@ -34,9 +34,13 @@ export interface CollectionScreenProps {
 const BACK = { href: "/library", action: "go_library", label: "Library" }
 
 const EMPTY: Record<string, Pick<EmptyStateProps, "art" | "title" | "message">> = {
-	cooked: { art: "pan", title: "Nothing cooked yet", message: "Recipes you've made show up here." },
+	cooked: {
+		art: "skillet",
+		title: "Nothing cooked yet",
+		message: "Recipes you've made show up here.",
+	},
 	archived: {
-		art: "recipeBox",
+		art: "jamJars",
 		title: "Nothing archived",
 		message: "Recipes you archive land here, and you can restore them anytime.",
 	},

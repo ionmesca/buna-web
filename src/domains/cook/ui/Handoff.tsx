@@ -1,6 +1,6 @@
 // Between the dishes of one dinner (native CookHandoff, recipe-proto v1 .ho): "Rice, done", what is
 // next, Start next dish, Not yet (Done for the dish just finished, native onStop). The timers stay
-// in reach at the bottom, as native keeps its dock. No tally or feedback here: Done has them.
+// in reach at the bottom, as native keeps its dock. No count or feedback here: Done has them.
 // Rises in once, 400 ms snappy; a fade with reduced motion.
 import type { ReactNode } from "react"
 import { Icon } from "@/design-system/icons/Icon"

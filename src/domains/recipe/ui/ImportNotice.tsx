@@ -1,12 +1,13 @@
 // The one note an import leaves on the recipe it saved (native ImportNoticeCard, RecipeReadView.swift):
 // what Buna did beyond reading the source, with Archive a tap away (owner ruling 2026-11-11). The
 // recipe reads as a normal, complete import; this is the only sign, and closing it is for good.
-// Advisory weight: a quiet muted card, the attention glyph in warning ink, ordinary-ink actions
+// Advisory weight: a quiet muted card, a tasting spoon (taste before you serve), ordinary-ink actions
 // (nothing here commits, so no green). Edit opens the recipe editor, as the ⋯ menu's row does.
 import { useState } from "react"
 import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { ARCHIVE_CONFIRM } from "../menu"
@@ -41,10 +42,12 @@ export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: Impor
 			data-testid="import-notice"
 			className="flex flex-col gap-xs rounded-row bg-muted py-xs pr-xs pl-md"
 		>
-			<div className="flex items-start gap-sm">
-				<span aria-hidden className="pt-[calc(var(--spacing-sm)+3px)] text-warning-ink">
-					<Icon name="attention" size="sm" />
-				</span>
+			<div className="flex items-start gap-md">
+				<StillLife
+					name="tastingSpoon"
+					fallback={<Icon name="attention" size="sm" className="text-warning-ink" />}
+					className="mt-xs w-16 shrink-0"
+				/>
 				<p className="min-w-0 flex-1 py-sm text-subtitle text-label-primary">{MESSAGES[notice]}</p>
 				<button
 					type="button"
@@ -56,7 +59,7 @@ export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: Impor
 				</button>
 			</div>
 			{onEdit || onArchive ? (
-				<div className="flex gap-lg pb-xs pl-[calc(var(--icon-sm)+var(--spacing-sm))]">
+				<div className="flex gap-lg pb-xs pl-[calc(--spacing(16)+var(--spacing-md))]">
 					{onEdit ? (
 						<button type="button" onClick={onEdit} className={ACTION}>
 							Edit

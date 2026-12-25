@@ -64,7 +64,7 @@ export const WEB_DURATIONS = {
 	"toast-exit": 200,
 	"highlight-hold": 2200,
 	shimmer: 1100,
-	"tally-draw": 350, // the newest tally mark (TALLY.md)
+	steam: 2400, // one wisp over a working kettle, as native's SteamingPot
 	"cook-zoom": 400,
 	"skeleton-grace": 150,
 } as const
@@ -73,7 +73,7 @@ export const WEB_DURATIONS = {
 export const WEB_EASINGS = {
 	enter: "cubic-bezier(0.23, 1, 0.32, 1)", // popovers, toasts, drawers entering: a strong ease-out
 	drawer: "cubic-bezier(0.32, 0.72, 0, 1)", // sheets and the mobile push (iOS sheet curve)
-	draw: "cubic-bezier(0.77, 0, 0.175, 1)", // pen draw-on: tally mark, doodles (doodle motion spec)
+	draw: "cubic-bezier(0.77, 0, 0.175, 1)", // pen draw-on: doodles (doodle motion spec)
 } as const
 
 /** Movement lives only here, so reduced motion can neutralise all of it in one block. */

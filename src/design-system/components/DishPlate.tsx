@@ -1,7 +1,7 @@
 // The face of a dish with no photo (native PlatePlaceholder): the Plate Studio plate it would be
 // served on, with a small drawing of the dish in the middle when the title says what it is, and a
 // plain plate when it does not. Never a logo. Always still: these live in lists and grids.
-// Also home to the image frame every dish picture shares (Thumb, TallyTag): the muted ground
+// Also home to the image frame every dish picture shares (Thumb): the muted ground
 // while loading (no shimmer), the image outline, and a 250 ms fade only for a fresh download.
 import {
 	type CSSProperties,

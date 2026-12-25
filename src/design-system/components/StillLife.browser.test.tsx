@@ -4,6 +4,7 @@ import "../styles/app.css"
 import { afterEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { WEB_DURATIONS } from "../tokens/web-scale"
 import { EmptyState } from "./EmptyState"
 import { StillLife } from "./StillLife"
 
@@ -22,7 +23,7 @@ test("settles the first time and stands still the next", async () => {
 })
 
 test("the words are there at once and don't shift when the picture arrives", async () => {
-	const screen = await render(<EmptyState art="pan" title="Nothing cooked yet" />)
+	const screen = await render(<EmptyState art="skillet" title="Nothing cooked yet" />)
 	const title = page.getByText("Nothing cooked yet")
 	await expect.element(title).toBeVisible()
 	const before = title.element().getBoundingClientRect().top
@@ -47,4 +48,26 @@ test("photos that never arrive leave the fallback too", async () => {
 	await vi.advanceTimersByTimeAsync(5000)
 	vi.useRealTimers()
 	await expect.element(page.getByText("glyph")).toBeInTheDocument()
+})
+
+test("the kettle settles, and its steam goes on in two wisps out of step", async () => {
+	const { container } = await render(<StillLife name="kettle" replay />)
+	const steam = () => container.getAnimations({ subtree: true }).filter(isLoop)
+	await expect.poll(() => steam().length).toBe(2)
+	expect(steam().map((wisp) => wisp.effect?.getTiming().delay)).toEqual([
+		0,
+		-WEB_DURATIONS.steam / 2,
+	])
+})
+
+const isLoop = (animation: Animation) => animation.effect?.getTiming().iterations === Infinity
+
+test("another picture in the same place loads and settles on its own", async () => {
+	const decode = vi.spyOn(HTMLImageElement.prototype, "decode")
+	decode.mockRejectedValue(new Error("gone"))
+	const screen = await render(<StillLife name="kettle" />)
+	await expect.poll(() => layers(screen.container)).toHaveLength(0)
+	decode.mockRestore()
+	await screen.rerender(<StillLife name="toast" />)
+	await expect.poll(() => layers(screen.container).map(opacity)).toContain("1")
 })

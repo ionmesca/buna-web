@@ -1,13 +1,13 @@
-// Done, the peak-end moment (native DoneView, owner ruling: the kraft tally tag). The tag with one
-// mark per cook (the newest draws on), "Nicely done", "<title> · your Nth time", then how it went.
+// Done, the peak-end moment (native DoneView, owner ruling 2026-12-25: the plates on the drying
+// rack). The rack, "Nicely done", "<title> · your Nth time", then how it went.
 // Save and Skip are the same one write, finish_cooking, under this sitting's one operation id, so
 // Retry, a double tap or a reload cannot count the cook twice; Skip never loses the cook.
-// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion. As the
-// newest mark lands, "your Nth time" turns over from the last cook's number to this one's.
+// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion. Then
+// "your Nth time" turns over from the last cook's number to this one's.
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { TallyTag } from "@/design-system/components/TallyTag"
+import { StillLife } from "@/design-system/components/StillLife"
 import { useReducedMotion } from "@/design-system/motion"
 import { type MealAddress, ordinal } from "../rules"
 import { FeedbackForm, type Sentiment } from "./FeedbackForm"
@@ -28,7 +28,7 @@ const GROUP =
 	"flex w-full flex-col items-center transition-[opacity,translate] duration-(--dur-celebrate) ease-snappy starting:translate-y-(--rise) starting:opacity-0 motion-reduce:delay-0 motion-reduce:duration-(--dur-press) motion-reduce:starting:translate-y-0"
 
 export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }: DoneViewProps) {
-	// Taken once: the live count moves when this cook saves, and the tag must not redraw then.
+	// Taken once: the live count moves when this cook saves, and the number must not turn again then.
 	const [count] = useState(props.count)
 	const runner = useRunner()
 	const desktop = useMatches(DESKTOP)
@@ -77,7 +77,7 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 		>
 			<div className="mx-auto flex max-w-[440px] flex-col items-center">
 				<div className={GROUP}>
-					<TallyTag count={count} drawNewest />
+					<StillLife name="dryingRack" replay className="w-64" />
 				</div>
 				<div className={GROUP} style={{ transitionDelay: "60ms" }}>
 					<h1 className="mt-xl text-title text-label-primary">Nicely done</h1>
@@ -104,7 +104,7 @@ export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }:
 	)
 }
 
-/** The roll starts as the tag's newest mark lands (its draw: 200 ms in, 350 ms long). */
+/** The roll starts a beat after the screen opens, once its words are in. */
 const ROLL =
 	"col-start-1 row-start-1 transition-[translate,opacity] duration-(--dur-color) ease-snappy delay-400"
 const ROLL_DONE_MS = 700

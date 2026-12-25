@@ -2,7 +2,7 @@
 // not (or no longer) in review says where it is instead. `ImportReview` renders in place (S2's
 // onboarding step); `ReviewDialog` is the Library's full sheet over the page.
 import { useRef } from "react"
-import { EmptyState } from "@/design-system/components/EmptyState"
+import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { SkeletonText } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { Dialog, DialogContent, DialogTitle } from "@/design-system/primitives/dialog"
@@ -22,18 +22,25 @@ export interface ImportReviewProps {
 	leaveGuard?: LeaveGuard
 }
 
-const NOT_READY: Record<string, { title: string; message: string }> = {
-	pending: { title: "Still pulling the recipe", message: "It opens here the moment it's ready." },
-	extracting: {
-		title: "Still pulling the recipe",
-		message: "It opens here the moment it's ready.",
-	},
-	saved: { title: "Already in your Library", message: "This import was saved." },
+type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">>
+
+const PULLING: NotReady = {
+	art: "kettle",
+	title: "Still pulling the recipe",
+	message: "It opens here the moment it's ready.",
+}
+
+const NOT_READY: Record<string, NotReady> = {
+	pending: PULLING,
+	extracting: PULLING,
+	saved: { art: "cookbook", title: "Already in your Library", message: "This import was saved." },
 	cancelled: {
+		art: "notepad",
 		title: "This import was stopped",
 		message: "Import the link again to bring it back.",
 	},
 	failed: {
+		art: "toast",
 		title: "This import didn't work",
 		message: "Imports says what happened and what to try.",
 	},
@@ -87,12 +94,12 @@ export function ImportReview({
 		)
 	const { data } = review
 	if (data.status !== "review" || !data.extracted) {
-		const copy = NOT_READY[data.status] ?? NOT_READY.pending
+		const copy = NOT_READY[data.status] ?? PULLING
 		return (
 			<EmptyState
-				art={data.status === "failed" ? "toast" : "recipeBox"}
-				title={copy?.title ?? ""}
-				message={data.status === "failed" ? (data.error ?? copy?.message) : copy?.message}
+				art={copy.art}
+				title={copy.title}
+				message={data.status === "failed" ? (data.error ?? copy.message) : copy.message}
 				action={<Button onClick={onClose}>Close</Button>}
 				className="pt-xl"
 			/>

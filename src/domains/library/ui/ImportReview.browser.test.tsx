@@ -48,6 +48,15 @@ describe("import cards and review", () => {
 			)
 			.toBeVisible()
 		await expect.element(screen.getByRole("button", { name: /^Failed\./ })).toBeVisible()
+		const pictureOn = (name: RegExp) =>
+			screen
+				.getByRole("button", { name })
+				.element()
+				.querySelector("[data-still-life]")
+				?.getAttribute("data-still-life")
+		expect(pictureOn(/^Importing\./)).toBe("kettle")
+		expect(pictureOn(/^Failed\./)).toBe("toast")
+		expect(pictureOn(/^Needs you\./)).toBeUndefined()
 		await screen.getByRole("button", { name: /^Importing\./ }).click()
 		expect(app.navigations).toEqual(["/library/imports"])
 	})

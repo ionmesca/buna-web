@@ -17,15 +17,18 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 | `bag` | Nothing to buy | Shopping, a shared list |
 | `pot` | Nothing to cook | Plan, a recipe with no steps |
 | `canisters` | The pantry is empty | Pantry |
-| `cookbook` | No recipes yet | Library first run (large), an empty collection, the recipe picker |
+| `cookbook` | Your recipes live here | Library first run (large), an empty collection, the recipe picker, a saved import |
 | `colander` | Nothing matches | Library search, Plan filters |
-| `pan` | Nothing cooked yet | Cooked, Plan's History |
-| `recipeBox` | Recipes land here | Imports, Archived |
-| `notepad` | Nothing noted yet | Activity, past chats |
+| `skillet` | Nothing cooked yet | Cooked, Plan's History |
+| `jamJars` | Put away for later | Archived, an archived recipe opened to edit |
+| `kettle` | Buna is working on it | An import still being read, its tile and its page |
+| `notepad` | Nothing noted yet | Activity, past chats, Imports, a stopped import |
 | `eggshell` | It isn't here | A recipe, meal, collection, shared link or page that is gone |
-| `toast` | It didn't load | Every "Couldn't load" with Retry |
+| `toast` | It didn't load | Every "Couldn't load" with Retry, a failed import |
 
 A line inside a page that has other content (no cook log, nothing planned on a day) stays plain text.
+Two more pictures stand on screens that are not empty: `tastingSpoon` on the import note, `dryingRack`
+on Done.
 
 **States**: the words are there at once on route entry (a fade after an instant room switch reads
 as lag); only the picture settles, once. `reveal`: the list just emptied in place: words and

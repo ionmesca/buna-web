@@ -33,14 +33,16 @@ function Shelf() {
 	)
 }
 
-/** Every picture. Each settles once; Play again shows them settling. */
+/** Every picture. Each settles once; Play again shows them settling. Only the kettle's steam goes on. */
 export const Library: Story = {
 	tags: ["visual"],
 	render: () => <Shelf />,
 	play: ({ canvasElement }) =>
 		waitFor(
 			() => {
-				for (const layer of canvasElement.querySelectorAll("[data-still-life] img"))
+				for (const layer of canvasElement.querySelectorAll(
+					"[data-still-life] img:not(.animate-steam)",
+				))
 					expect(getComputedStyle(layer).opacity).toBe("1")
 			},
 			{ timeout: 5000 },
