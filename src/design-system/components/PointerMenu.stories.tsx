@@ -67,6 +67,21 @@ export const Open: Story = {
 	},
 }
 
+/** A right-click takes no click away, even where the browser sends the next one on its own (Safari's
+ * engine does, when it misses the button's release). */
+export const RightClickKeepsClicks: Story = {
+	render: () => <List />,
+	play: async ({ canvas, userEvent }) => {
+		const dish = canvas.getByText("Lentil curry")
+		fireEvent.pointerDown(dish, { button: 2, buttons: 2, pointerType: "mouse" })
+		fireEvent.contextMenu(dish, { clientX: 120, clientY: 40 })
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+		await userEvent.keyboard("{Escape}")
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+		await expect(fireEvent.click(dish, { detail: 1 })).toBe(true)
+	},
+}
+
 /** A row acts for its own thing, and the mark goes with the menu. */
 export const Choose: Story = {
 	render: () => <List />,

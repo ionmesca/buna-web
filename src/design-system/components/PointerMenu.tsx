@@ -32,7 +32,8 @@ const thingAt = (target: EventTarget | null | undefined) =>
 export function PointerMenu({ sectionsFor, children, className }: PointerMenuProps) {
 	const [sections, setSections] = useState<readonly MenuSection[]>([])
 	const pressed = useRef<HTMLElement | null>(null)
-	/** The press under way has opened the menu, so its lift is no tap on what is under the finger. */
+	/** The press under way has opened the menu, so the click its lift makes is no tap on the thing.
+	 * One click, and only while the menu is up: no other click is ever taken. */
 	const spent = useRef(false)
 	const mark = (on: boolean) => pressed.current?.toggleAttribute("data-menu-open", on)
 	const rowsOf = (thing: HTMLElement | null) =>
@@ -52,8 +53,10 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 	return (
 		<Menu
 			onOpenChange={(open, details) => {
-				if (!open) mark(false)
-				else if (!aim(details.event?.target)) details.cancel()
+				if (!open) {
+					spent.current = false
+					mark(false)
+				} else if (!aim(details.event?.target)) details.cancel()
 			}}
 		>
 			<MenuContextTrigger
@@ -64,6 +67,7 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 				// UI SDK takes the lift's click only if it comes at once; a busy phone sends it later.
 				onClickCapture={(event) => {
 					if (!spent.current || event.detail === 0) return
+					spent.current = false
 					event.preventDefault()
 					event.stopPropagation()
 				}}
