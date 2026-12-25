@@ -1,0 +1,29 @@
+# Settings › Plan: the hosted plan page
+
+2026-12-25.
+
+**Context.** Buna Cloud sells Cloud Plus and credit packs through Polar. The iPhone app shows the plan
+(BillingScreen) but buys nothing: "Changes happen on the web". The web app had no plan page since the
+old web app was removed, so a person had nowhere to pay, and the backend's checkout return link
+(`/settings/plan?checkout=...`) led nowhere.
+
+**Decision.**
+
+- A Plan section in Settings, shown only when `billing:getStatus` names a hosted plan with billing on
+  (billing blindness: a self-hosted Buna never sees a plan, a price or a meter; a link to it opens
+  General). It follows the July upgrade-surfaces decision and BillingScreen: the plan with its price
+  and renewal, this month's meters (honey from 80%, never red), what is left as two buckets, and one
+  control for the plan owner. No pack is sold here; packs are offered where something ran out.
+- Get Cloud Plus first states the final, tax-inclusive price, the household line and the renewal
+  date, then leaves for the provider. Back from checkout, a short note says it worked.
+- Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
+  buyer's address, which sets the currency and tax Polar charges. That is a new seam,
+  `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).
+  The page only goes to a `polar.sh` address or back to itself.
+- **Departs from native:** the price says € in a European time zone and $ elsewhere. Polar decides the
+  real currency from the buyer's country; the page's guess can be wrong for someone travelling, and
+  the checkout shows the final number either way.
+
+**Consequence.** `?demo=free` and `?demo=plus` show the page on the demo household, and checkout comes
+straight back to it. The billing icon gained its Fill glyph (selected nav row); the iPhone manifest
+needs the same change so a refresh keeps it.

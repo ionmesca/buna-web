@@ -5,7 +5,7 @@ import "../../../design-system/styles/app.css"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api } from "@/backend"
+import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
 import {
 	createSettingsWorld,
@@ -44,6 +44,59 @@ async function open(
 	)
 	return { world, screen }
 }
+
+describe("Plan", () => {
+	test("shows on a hosted plan", async () => {
+		const { screen } = await open("plan", { plan: "free" })
+		const nav = screen.getByRole("navigation", { name: "Settings sections" })
+		await expect.element(nav.getByRole("link", { name: "Plan" })).toBeVisible()
+		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
+	})
+
+	test("a self-hosted Buna has no plan: the link opens General", async () => {
+		const { screen } = await open("plan")
+		await expect.element(screen.getByRole("heading", { name: "General" })).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: "Plan" })).not.toBeInTheDocument()
+	})
+
+	test("Get Cloud Plus states the price first; a refused checkout says so and stays", async () => {
+		const { world, screen } = await open("plan", { plan: "free" })
+		world.billing.failNext("unavailable")
+		await screen.getByRole("button", { name: "Get Cloud Plus" }).click()
+		const dialog = screen.getByRole("dialog")
+		await expect.element(dialog.getByText(/is the final number you pay/)).toBeVisible()
+		await dialog.getByRole("button", { name: "Continue to checkout" }).click()
+		await expect.element(page.getByText(ERROR_COPY.generic)).toBeVisible()
+		await dialog.getByRole("button", { name: "Not now" }).click()
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	test("on Plus, the owner manages the subscription; packs are their own bucket", async () => {
+		const owner = await open("plan", { plan: "plus" })
+		await expect
+			.element(owner.screen.getByRole("button", { name: "Manage subscription" }))
+			.toBeVisible()
+		await expect.element(owner.screen.getByText("Pack credits")).toBeVisible()
+	})
+
+	test("on Plus, a member sees the meters but not the owner's control", async () => {
+		const member = await open("plan", {
+			plan: "plus",
+			signedInAs: "chris",
+			before: (world) => {
+				const row = world.fake.db.all("billingStatus")[0]
+				if (row)
+					world.fake.db.patch(row._id, {
+						actions: { checkoutAvailable: false, portalAvailable: false },
+					})
+			},
+		})
+		await expect.element(member.screen.getByText("142 of 200 used")).toBeVisible()
+		await expect
+			.element(member.screen.getByRole("button", { name: "Manage subscription" }))
+			.not.toBeInTheDocument()
+	})
+})
 
 describe("who sees This Buna", () => {
 	test("the instance owner gets Setup, AI and keys and Email in the nav", async () => {

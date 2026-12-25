@@ -14,13 +14,15 @@ import {
 	settingsSectionTitle,
 	THIS_BUNA_SECTIONS,
 } from "../actions/sections"
-import { useCurrentUser } from "../data"
+import { useCurrentUser, usePlan } from "../data"
+import type { CheckoutOutcome } from "../plan"
 import { AccountSection } from "./AccountSection"
 import { ConnectedAppsSection } from "./ConnectedAppsSection"
 import { DeleteAccount } from "./DeleteAccount"
 import { GeneralSection } from "./GeneralSection"
 import { HouseholdSection } from "./HouseholdSection"
 import { KeyboardSection } from "./KeyboardSection"
+import { PlanSection } from "./PlanSection"
 import { PreferencesSection } from "./PreferencesSection"
 import { SettingsNav, SettingsRoot } from "./SettingsNav"
 import { EmailSection, KeysSection, SetupSection } from "./ThisBunaSections"
@@ -30,6 +32,8 @@ export interface SettingsScreenProps {
 	section: SettingsSection | null
 	frame: "desktop" | "mobile"
 	device: DevicePreferences
+	/** Back from the payment provider (/settings/plan?checkout=). */
+	checkout?: CheckoutOutcome
 }
 
 /** Sections whose own reads publish richer context (household members, token labels). */
@@ -40,12 +44,21 @@ function SectionContext({ section }: { section: SettingsSection | null }) {
 	return null
 }
 
-function SectionBody({ section, device }: { section: SettingsSection; device: DevicePreferences }) {
+function SectionBody({
+	section,
+	device,
+	checkout,
+}: {
+	section: SettingsSection
+	device: DevicePreferences
+	checkout?: CheckoutOutcome
+}) {
 	const bodies: Record<SettingsSection, () => ReactNode> = {
 		general: () => <GeneralSection device={device} />,
 		keyboard: () => <KeyboardSection device={device} />,
 		account: () => <AccountSection />,
 		household: () => <HouseholdSection />,
+		plan: () => <PlanSection checkout={checkout} />,
 		preferences: () => <PreferencesSection />,
 		"connected-apps": () => <ConnectedAppsSection />,
 		setup: () => <SetupSection />,
@@ -66,8 +79,10 @@ function NotYours() {
 	)
 }
 
-export function SettingsScreen({ section, frame, device }: SettingsScreenProps) {
+export function SettingsScreen({ section, frame, device, checkout }: SettingsScreenProps) {
 	const instance = useInstanceStatus()
+	const plan = usePlan()
+	const onPlan = plan.status === "ready" && plan.data !== null
 	const household = useHousehold()
 	const me = useCurrentUser()
 	const progress = useSetupProgress()
@@ -76,8 +91,13 @@ export function SettingsScreen({ section, frame, device }: SettingsScreenProps) 
 		instance.data.isInstanceOwner &&
 		instance.data.edition === "self_host"
 	const desktop = frame === "desktop"
-	const groups = useMemo(() => sectionGroups({ desktop, thisBuna }), [desktop, thisBuna])
-	const shown: SettingsSection | null = section ?? (desktop ? "general" : null)
+	const groups = useMemo(
+		() => sectionGroups({ desktop, thisBuna, plan: onPlan }),
+		[desktop, thisBuna, onPlan],
+	)
+	// Plan where nothing is sold (a self-hosted Buna, billing off) is General, as /settings is.
+	const unsold = section === "plan" && plan.status === "ready" && !onPlan
+	const shown: SettingsSection | null = (unsold ? null : section) ?? (desktop ? "general" : null)
 	const gated = shown !== null && THIS_BUNA_SECTIONS.includes(shown) && !thisBuna
 	const body =
 		shown === null ? null : gated ? (
@@ -85,7 +105,7 @@ export function SettingsScreen({ section, frame, device }: SettingsScreenProps) 
 				<NotYours />
 			)
 		) : (
-			<SectionBody section={shown} device={device} />
+			<SectionBody section={shown} device={device} checkout={checkout} />
 		)
 	const context =
 		shown && PUBLISHES_ITSELF.includes(shown) && !gated ? null : <SectionContext section={shown} />

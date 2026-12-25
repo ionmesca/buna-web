@@ -38,6 +38,12 @@ _Avoid_: share link (that is a Shopping list link)
 Whether this install is Buna Cloud or self-hosted; decides what billing and keys look like.
 _Avoid_: plan (taken), tier
 
+**Hosted plan**:
+Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, voice minutes,
+imports), and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
+"plan" is the meal plan. Pack credits top a hosted plan up and outlast the month.
+_Avoid_: subscription tier, billing plan
+
 **Instance setup**:
 The instance owner's checklist for a self-hosted install (keys, email, agent).
 _Avoid_: onboarding (that is a person's first run)

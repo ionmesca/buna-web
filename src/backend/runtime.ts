@@ -99,6 +99,10 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
 			),
 		},
+		billing: {
+			open: async (request, signal) =>
+				(await import("./billing-links")).createBillingLinks(site).open(request, signal),
+		},
 		clock: realClock,
 		connection: observeConnection(client, { clock: realClock, page: documentVisibility() }),
 		appOrigins: config.appOrigins,

@@ -3,6 +3,7 @@
 // scripted chat model whose turns persist and undo like the backend's, and the real clock.
 // `?demo=` opens it in another state (SCENES), kept for the tab. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
+import { seedBillingStatus } from "../../../fixtures/household/billing"
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
@@ -10,6 +11,7 @@ import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
+import { createFakeBillingLinks } from "./billing"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
 import { fakeHandlers } from "./handlers"
@@ -20,8 +22,8 @@ const DEMO_PASSWORD = "demo-password"
 
 /** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
- *  connection drops once the page is up. */
-const SCENES = ["full", "imports", "empty", "errors", "slow", "offline"] as const
+ *  connection drops once the page is up. free, plus: the household on Buna's hosted plans. */
+const SCENES = ["full", "imports", "empty", "errors", "slow", "offline", "free", "plus"] as const
 export type Scene = (typeof SCENES)[number]
 
 const isScene = (value: string | null): value is Scene => SCENES.some((scene) => scene === value)
@@ -78,6 +80,7 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))
 	if (scene === "offline") setTimeout(() => fake.setConnection("disconnected"), 3000)
+	if (scene === "free" || scene === "plus") seedBillingStatus(fake.db, household, scene, Date.now())
 	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
 		mode: "fake",
@@ -89,6 +92,7 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
 			photos: createFakePhotos(fake.db),
 		}),
+		billing: createFakeBillingLinks({ origin: window.location.origin, demo: true }),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],

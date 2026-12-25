@@ -1,5 +1,6 @@
-// Settings' parts: groups, rows and controls, the people and invites, the token dialog, and the
-// loading and failed states every section shares.
+// Settings' parts: groups, rows and controls, the people and invites, the token dialog, Plan on
+// each hosted plan with the step before checkout and the moment after it, and the loading and
+// failed states every section shares.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
 import { Switch } from "@/design-system/primitives/switch"
@@ -14,6 +15,8 @@ import { useCurrentUser, useHouseholds, useInvites, useMembers } from "../data"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
 import { MemberList } from "./MemberList"
+import { PreCheckoutDialog } from "./PlanCheckout"
+import { PlanSection } from "./PlanSection"
 import { ControlRow, Group, Lede, Monogram, Row, SectionLinkRow } from "./parts"
 import { GroupSkeleton, LoadError } from "./states"
 import { TokenDialog } from "./TokenDialog"
@@ -99,6 +102,32 @@ export const NewToken: Story = {
 				) : null
 			}
 		</Ready>,
+	),
+	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
+}
+
+const onPlan = (scene: "free" | "plus", checkout?: "success" | "pack_success"): Story => ({
+	render: () => (
+		<DemoParts path="/settings/plan" scene={scene}>
+			<Gallery>
+				<PlanSection checkout={checkout} />
+			</Gallery>
+		</DemoParts>
+	),
+	play: async () => {
+		await screen.findByText("This month")
+	},
+})
+/** Cloud Free, messages near the cap (honey) and imports used up; the owner can get Cloud Plus. */
+export const PlanFree = onPlan("free")
+/** Cloud Plus partway through the month, with pack minutes left: two buckets, never one number. */
+export const PlanPlus = onPlan("plus")
+/** Back from checkout. */
+export const PlanAfterCheckout = onPlan("plus", "success")
+
+export const BeforeCheckout: Story = {
+	render: inSettings(
+		<PreCheckoutDialog open onOpenChange={nothing} money="€" now={Date.UTC(2026, 11, 25)} />,
 	),
 	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
 }

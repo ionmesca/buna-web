@@ -13,13 +13,19 @@ import {
 } from "../../src/actions"
 import { catalog } from "../../src/app/catalog"
 import { BackendProvider, realClock } from "../../src/backend"
-import { createFakeBackend, createScriptedChat, sseTurn } from "../../src/backend/fake"
+import {
+	createFakeBackend,
+	createFakeBillingLinks,
+	createScriptedChat,
+	sseTurn,
+} from "../../src/backend/fake"
 import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { observeConnection } from "../../src/backend/query"
 import type { BackendRuntime } from "../../src/backend/seams"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
 import { createShellHosts } from "../../src/shell/hosts"
 import { shellPreferences } from "../../src/shell/preferences"
+import { type HostedPlan, seedBillingStatus } from "./billing"
 import { HOUSEHOLD, type MemberKey, seedHousehold } from "./index"
 import { type SettingsSeedOptions, seedSettings } from "./settings"
 import { settingsWorldHandlers } from "./settings-fakes"
@@ -30,6 +36,8 @@ export interface SettingsWorldOptions extends SettingsSeedOptions {
 	answer?: boolean
 	/** Where navigation actions go (a router); recorded only when absent. */
 	navigate?: (to: string) => void
+	/** The household on a hosted plan (Plan shows); unset is a self-hosted Buna (it never does). */
+	plan?: HostedPlan
 }
 
 const signOutStandIn = defineAction({
@@ -49,6 +57,8 @@ export function createSettingsWorld(options: SettingsWorldOptions = {}) {
 	const fake = createFakeBackend({ handlers: settingsWorldHandlers, latencyMs: options.latencyMs })
 	const seeded = seedHousehold(fake.db)
 	const settings = seedSettings(fake.db, seeded, options)
+	if (options.plan) seedBillingStatus(fake.db, seeded, options.plan, Date.now())
+	const billing = createFakeBillingLinks({ origin: window.location.origin })
 	const as: MemberKey = options.signedInAs ?? "ana"
 	const person = HOUSEHOLD.members.find((member) => member.key === as) ?? HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
@@ -61,6 +71,7 @@ export function createSettingsWorld(options: SettingsWorldOptions = {}) {
 		chat: createScriptedChat((request) =>
 			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "Ok."),
 		),
+		billing,
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],
@@ -101,7 +112,18 @@ export function createSettingsWorld(options: SettingsWorldOptions = {}) {
 		get: () => shellPreferences.get(),
 		reset: () => shellPreferences.set({ theme: "system", singleKeys: true }),
 	}
-	return { fake, seeded, settings, runtime, screen, runner, navigations, device, Providers }
+	return {
+		fake,
+		seeded,
+		settings,
+		runtime,
+		billing,
+		screen,
+		runner,
+		navigations,
+		device,
+		Providers,
+	}
 }
 
 export type SettingsWorld = ReturnType<typeof createSettingsWorld>

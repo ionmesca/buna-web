@@ -7,6 +7,7 @@ export const SETTINGS_SECTIONS = [
 	"keyboard",
 	"account",
 	"household",
+	"plan",
 	"preferences",
 	"connected-apps",
 	"setup",
@@ -22,6 +23,7 @@ const TITLES: Record<SettingsSection, string> = {
 	keyboard: "Keyboard",
 	account: "Account",
 	household: "Household",
+	plan: "Plan",
 	preferences: "Preferences",
 	"connected-apps": "Connected apps",
 	setup: "Setup",
@@ -54,16 +56,24 @@ export interface SectionGroup {
 }
 
 /**
- * The nav's groups. Keyboard is a desktop setting (phones have no single-letter keys); This Buna
- * shows only to the owner of a self-hosted Buna. "Delete account" is reached from Account.
+ * The nav's groups. Keyboard is a desktop setting (phones have no single-letter keys); Plan shows
+ * only where the household is on a hosted plan; This Buna shows only to the owner of a self-hosted
+ * Buna. "Delete account" is reached from Account.
  */
-export function sectionGroups(options: { desktop: boolean; thisBuna: boolean }): SectionGroup[] {
+export function sectionGroups(options: {
+	desktop: boolean
+	thisBuna: boolean
+	plan?: boolean
+}): SectionGroup[] {
+	const household: SettingsSection[] = options.plan
+		? ["household", "plan", "preferences", "connected-apps"]
+		: ["household", "preferences", "connected-apps"]
 	const groups: SectionGroup[] = [
 		{
 			label: "You",
 			sections: options.desktop ? ["general", "keyboard", "account"] : ["general", "account"],
 		},
-		{ label: "Household", sections: ["household", "preferences", "connected-apps"] },
+		{ label: "Household", sections: household },
 	]
 	if (options.thisBuna) groups.push({ label: "This Buna", sections: [...THIS_BUNA_SECTIONS] })
 	return groups

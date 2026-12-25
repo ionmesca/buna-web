@@ -1,0 +1,176 @@
+// Settings › Plan, as pure functions (no React, no backend): what the plan row, the meters and the
+// two balance buckets say, the step before checkout and the moment after it. The copy is the one
+// ratified for the hosted plans in July (native BillingScreen and the July upgrade-surfaces
+// decision), with December's numbers. Dates are absolute ("Resets January 1"), meters never go red
+// (honey from 80%), and the allowance and the pack credits are never added into one number.
+import type { PlanStatus } from "@/backend/schemas/billing"
+
+export type { PlanStatus }
+
+export const PLAN_NAMES: Record<PlanStatus["plan"], string> = {
+	cloud_free: "Cloud Free",
+	cloud_plus: "Cloud Plus",
+}
+
+/** What Cloud Plus gives a household each month (the backend's policy, December 2026). */
+export const PLUS_ALLOWANCE = { messages: 200, voice: 30, imports: 100 } as const
+
+/** Prices are set in dollars and euros; the provider charges by the buyer's country. */
+export type Money = "$" | "€"
+
+/** Euros for a browser in a European time zone, dollars elsewhere: a guess, the checkout decides. */
+export function moneyFor(timeZone: string | undefined): Money {
+	return timeZone?.startsWith("Europe/") ? "€" : "$"
+}
+
+const MONTH_DAY = new Intl.DateTimeFormat("en-US", {
+	month: "long",
+	day: "numeric",
+	timeZone: "UTC",
+})
+const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
+	month: "long",
+	year: "numeric",
+	timeZone: "UTC",
+})
+
+/** The 1st of the month after a usage period ("2026-12" → January 1): allowances count by month. */
+export function resetsOn(period: string): string {
+	const [year = 1970, month = 0] = period.split("-").map(Number)
+	return MONTH_DAY.format(new Date(Date.UTC(year, month, 1)))
+}
+
+export interface PlanFacts {
+	name: string
+	price: string
+	/** "Renews January 12" / "Ends January 12": the subscription's own date. */
+	renewal: string | null
+}
+
+export function planFacts(status: PlanStatus, money: Money): PlanFacts {
+	const renewal =
+		status.renewsAt === null
+			? null
+			: `${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`
+	return {
+		name: PLAN_NAMES[status.plan],
+		price: status.plan === "cloud_plus" ? `${money}8 a month · tax included` : `${money}0`,
+		renewal,
+	}
+}
+
+export type UsageRow =
+	| { kind: "meter"; id: string; label: string; value: string; percent: number; near: boolean }
+	| { kind: "fact"; id: string; label: string; value: string }
+
+function meter(id: string, label: string, used: number, cap: number, unit: string): UsageRow {
+	const share = cap <= 0 ? 1 : used / cap
+	return {
+		kind: "meter",
+		id,
+		label,
+		value: `${used} of ${cap}${unit}`,
+		percent: Math.min(100, Math.round(share * 100)),
+		near: share >= 0.8,
+	}
+}
+
+/** "This month", in order: messages, voice, imports. A null limit is stated, never drawn. */
+export function usageRows(status: PlanStatus): UsageRow[] {
+	const { used, limits } = status
+	const rows: UsageRow[] = []
+	rows.push(
+		limits.messages === null
+			? { kind: "fact", id: "messages", label: "Agent messages", value: `${used.messages} used` }
+			: meter("messages", "Agent messages", used.messages, limits.messages, " used"),
+	)
+	if (limits.voice === null)
+		rows.push({ kind: "fact", id: "voice", label: "Voice", value: `${used.voice} minutes used` })
+	else if (limits.voice > 0)
+		rows.push(meter("voice", "Voice", used.voice, limits.voice, " minutes used"))
+	else
+		rows.push({
+			kind: "fact",
+			id: "voice",
+			label: "Voice",
+			value:
+				status.packs.voice > 0
+					? `${status.packs.voice} pack minutes`
+					: `Not on ${PLAN_NAMES[status.plan]}`,
+		})
+	if (limits.imports !== null)
+		rows.push(meter("imports", "Imports", used.imports, limits.imports, " used"))
+	return rows
+}
+
+export interface BalanceBucket {
+	id: "allowance" | "pack"
+	label: string
+	note: string | null
+	amounts: string[]
+}
+
+export const BALANCE_FOOTNOTE = "Monthly allowance is used first, then pack credits."
+
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`
+
+/** What is left, as two buckets: the allowance resets on the 1st, pack credits do not. */
+export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
+	const buckets: BalanceBucket[] = []
+	const allowance: string[] = []
+	if (status.allowanceLeft.messages !== null)
+		allowance.push(plural(status.allowanceLeft.messages, "message"))
+	if (status.allowanceLeft.voice) allowance.push(plural(status.allowanceLeft.voice, "minute"))
+	if (allowance.length > 0)
+		buckets.push({
+			id: "allowance",
+			label: `${PLAN_NAMES[status.plan]} allowance`,
+			note: `Resets ${resetsOn(status.period)}`,
+			amounts: allowance,
+		})
+	const packs: string[] = []
+	if (status.packs.messages > 0) packs.push(plural(status.packs.messages, "message"))
+	if (status.packs.voice > 0) packs.push(plural(status.packs.voice, "minute"))
+	if (packs.length > 0) {
+		const expires = status.packs.expires ? Date.parse(`${status.packs.expires}T00:00:00Z`) : NaN
+		buckets.push({
+			id: "pack",
+			label: "Pack credits",
+			note: Number.isFinite(expires) ? `Valid through ${MONTH_YEAR.format(expires)}` : null,
+			amounts: packs,
+		})
+	}
+	return buckets
+}
+
+/** The step before the provider's checkout: the final, tax-inclusive price, said before the card. */
+export function preCheckout(money: Money, now: number) {
+	const date = new Date(now)
+	const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()))
+	return {
+		title: "Cloud Plus",
+		price: `${money}8 a month`,
+		lines: [
+			`Tax included: ${money}8 is the final number you pay.`,
+			"One plan covers everyone in your household.",
+			`Renews monthly, on ${MONTH_DAY.format(next)}. Cancel anytime.`,
+		],
+		confirm: "Continue to checkout",
+		cancel: "Not now",
+		poweredBy: "Payments handled by Polar.",
+	}
+}
+
+export type CheckoutOutcome = "success" | "pack_success"
+
+/** The moment back from checkout: it reassures, it does not sell. */
+export const CHECKOUT_RETURN: Record<CheckoutOutcome, { title: string; body: string }> = {
+	success: {
+		title: "You're on Cloud Plus",
+		body: `Everyone in your household now has ${PLUS_ALLOWANCE.messages} messages, ${PLUS_ALLOWANCE.voice} voice minutes and ${PLUS_ALLOWANCE.imports} imports a month.`,
+	},
+	pack_success: {
+		title: "Your pack is ready",
+		body: "The credits are on your household balance. They are used after your monthly allowance, and they stay valid for about 12 months.",
+	},
+}
