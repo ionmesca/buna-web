@@ -262,6 +262,14 @@ for (const ms of [700, 1500])
 		// Longer than the browser takes to turn a lift into a click.
 		await new Promise((resolve) => setTimeout(resolve, 400))
 		await expect.element(menu).toBeVisible()
+		// Nor does a click the browser sends late.
+		const late = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
+		page
+			.getByRole("link", { name: /^Miso glazed salmon/, includeHidden: true })
+			.first()
+			.element()
+			.dispatchEvent(late)
+		expect(late.defaultPrevented).toBe(true)
 		expect(navigations).toEqual([])
 		expect(window.getSelection()?.toString()).toBe("")
 		await menu.getByRole("menuitem", { name: "Move to another day" }).click()

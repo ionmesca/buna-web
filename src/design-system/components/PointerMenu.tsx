@@ -32,6 +32,8 @@ const thingAt = (target: EventTarget | null | undefined) =>
 export function PointerMenu({ sectionsFor, children, className }: PointerMenuProps) {
 	const [sections, setSections] = useState<readonly MenuSection[]>([])
 	const pressed = useRef<HTMLElement | null>(null)
+	/** The press under way has opened the menu, so its lift is no tap on what is under the finger. */
+	const spent = useRef(false)
 	const mark = (on: boolean) => pressed.current?.toggleAttribute("data-menu-open", on)
 	const rowsOf = (thing: HTMLElement | null) =>
 		thing ? sectionsFor(thing.dataset.menuFor ?? "") : []
@@ -43,6 +45,7 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 		mark(false)
 		pressed.current = thing
 		mark(true)
+		spent.current = true
 		setSections(rows)
 		return true
 	}
@@ -55,6 +58,15 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 		>
 			<MenuContextTrigger
 				className={className}
+				onPointerDownCapture={() => {
+					spent.current = false
+				}}
+				// UI SDK takes the lift's click only if it comes at once; a busy phone sends it later.
+				onClickCapture={(event) => {
+					if (!spent.current || event.detail === 0) return
+					event.preventDefault()
+					event.stopPropagation()
+				}}
 				// Aimed on its way down: a right-click on another thing moves an open menu there without
 				// closing it, so `onOpenChange` never says so. In a gap between things the menu never hears
 				// of it, and the browser shows its own.
