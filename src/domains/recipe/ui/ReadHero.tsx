@@ -46,10 +46,11 @@ export function PhoneHero({ of }: { of: Face }) {
 /** 3:2, and never so tall that the steps start below the first screen. */
 const FRAME = "aspect-3/2 max-h-[280px] w-full rounded-card @min-[740px]/read:max-h-80"
 
-/** Desktop: the framed picture, as wide as its column. */
+/** Desktop: the framed picture, as wide as its column. A drawn picture stands on a table at its foot,
+ *  so a frame wider than the picture trims it at the top first. */
 export function FramedHero({ of }: { of: Face }) {
 	return (
-		<ImageFrame className={FRAME}>
+		<ImageFrame className={cn(FRAME, of.drawn && "[&_img]:object-[50%_80%]")}>
 			<Picture {...of} />
 		</ImageFrame>
 	)
