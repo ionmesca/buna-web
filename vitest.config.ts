@@ -15,10 +15,13 @@ const freshDeps = { force: true }
 const runCache = join(tmpdir(), `buna-vitest-${process.pid}`)
 process.on("exit", () => rmSync(runCache, { recursive: true, force: true }))
 
+// The machine's own Reduce Motion setting reaches headless Chromium on macOS, which stopped every
+// entrance animation on a self-hosted Mac. Tests start from no preference, like Linux CI; a test that
+// wants reduced motion emulates it.
 const chromium = {
 	enabled: true,
 	headless: true,
-	provider: playwright(),
+	provider: playwright({ contextOptions: { reducedMotion: "no-preference" } }),
 	instances: [{ browser: "chromium" as const }],
 }
 

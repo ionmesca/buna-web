@@ -6,7 +6,7 @@ import { useState } from "react"
 import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api } from "@/backend"
+import { api, type Id } from "@/backend"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
@@ -89,6 +89,25 @@ describe("Library", () => {
 			})
 			.toBe(1)
 		expect(drawn()).toBe(73)
+	})
+
+	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {
+		const { app, screen } = await open()
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await menuRow(screen, "Add to Want to Try").click()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await expect.element(menuRow(screen, "In Want to Try")).toBeVisible()
+		await userEvent.keyboard("{Escape}")
+		const salad = app.library?.recipes["Greek salad"] as string
+		await app.fake.client.mutation(api.recipes.update, {
+			id: salad as Id<"recipes">,
+			title: "Village salad",
+		})
+		await expect.element(screen.getByRole("link", { name: /Village salad/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Recipe actions, Village salad" }))
+			.toBeVisible()
 	})
 
 	test("a filter narrows Everything; Clear brings it all back", async () => {

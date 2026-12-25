@@ -55,7 +55,7 @@ function PickerRows({ collection }: { collection: Collection }) {
 	if (library.status === "error")
 		return (
 			<EmptyState
-				icon="warning"
+				art="toast"
 				title="Couldn't load your library"
 				message={library.error.message}
 				action={<Button onClick={library.retry}>Retry</Button>}
@@ -64,7 +64,7 @@ function PickerRows({ collection }: { collection: Collection }) {
 	if (library.status !== "ready") return <div className="h-24" aria-busy />
 	const recipes = library.items.filter((recipe) => !recipe.archived)
 	if (recipes.length === 0 && !library.hasMore)
-		return <EmptyState icon="recipe" title="No recipes yet" message="Import one to start." />
+		return <EmptyState art="cookbook" title="No recipes yet" message="Import one to start." />
 	return (
 		<>
 			{/* The drawer's body scrolls; the card keeps its height instead of clipping rows. */}

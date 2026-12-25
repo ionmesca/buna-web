@@ -85,6 +85,13 @@ test("asked for again on its way out, it is a new sheet", async () => {
 })
 
 test("a confirm mounted open by its parent moves in", async () => {
+	// Heard, not sampled: on a busy machine the move can be over by the time render() resolves.
+	let movedIn = false
+	const heard = (event: Event) => {
+		if ((event.target as Element).matches?.("[role=alertdialog]")) movedIn = true
+	}
+	document.addEventListener("transitionrun", heard, true)
+	document.addEventListener("animationstart", heard, true)
 	await render(
 		<ConfirmDialog
 			open
@@ -96,8 +103,10 @@ test("a confirm mounted open by its parent moves in", async () => {
 		/>,
 	)
 	const popup = document.querySelector("[role=alertdialog]")
-	expect(popup?.getAnimations().length).toBeGreaterThan(0)
+	await expect.poll(() => movedIn).toBe(true)
 	await expect.poll(() => popup?.getAnimations().length).toBe(0)
+	document.removeEventListener("transitionrun", heard, true)
+	document.removeEventListener("animationstart", heard, true)
 })
 
 test("a value whose sheet never drew leaves nothing behind", async () => {

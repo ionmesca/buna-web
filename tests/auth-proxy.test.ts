@@ -61,6 +61,40 @@ describe("passing a sign-in request on", () => {
 		expect(sent.headers.get("cookie")).toBe("__Secure-better-auth.session_token=abc")
 	})
 
+	it("keeps the platform's own request headers here and passes on what sign-in reads", async () => {
+		const seen = upstreamAnswering(new Response("{}", { status: 200 }))
+		await forwardAuth(
+			new Request("https://app.example.test/api/auth/sign-in/social", {
+				method: "POST",
+				headers: {
+					cookie: "__Secure-better-auth.state=s",
+					origin: "https://app.example.test",
+					"content-type": "application/json",
+					"user-agent": "Mozilla/5.0 (Linux; Android 15)",
+					"accept-language": "ro-RO",
+					"x-vercel-id": "fra1::abc",
+					"x-vercel-forwarded-for": "203.0.113.7",
+					"x-vercel-ip-country": "RO",
+					"x-vercel-deployment-url": "preview.example.test",
+					"x-vercel-oidc-token": "token",
+				},
+				body: "{}",
+			}),
+			"https://site.example.test",
+		)
+		const [sent] = seen
+		if (!sent) throw new Error("nothing was sent on")
+		expect([...sent.headers.keys()].filter((name) => name.startsWith("x-vercel-"))).toEqual([])
+		expect(Object.fromEntries(sent.headers)).toMatchObject({
+			cookie: "__Secure-better-auth.state=s",
+			origin: "https://app.example.test",
+			"content-type": "application/json",
+			"user-agent": "Mozilla/5.0 (Linux; Android 15)",
+			"accept-language": "ro-RO",
+			"x-better-auth-forwarded-host": "app.example.test",
+		})
+	})
+
 	it("passes the body on and every cookie the answer sets back", async () => {
 		const headers = new Headers({ "content-type": "application/json", "content-encoding": "gzip" })
 		headers.append("set-cookie", "__Secure-better-auth.session_token=t; Path=/; HttpOnly; Secure")
