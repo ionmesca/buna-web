@@ -166,19 +166,24 @@ test("a presumed open keeps its screens while the network fails, and is signed i
 			isPending: false,
 			error: { status: 503 },
 		}
-		const atom = {
-			get: () => ({ ...value, refetch: async () => undefined }),
-			subscribe: () => () => undefined,
+		const signedIn = {
+			isPending: false,
+			data: { user: { id: "u1", name: "Ana", email: "a@b.test" } },
 		}
+		let asked = 0
+		// The network comes back on the fifth ask, after the usual three retries have run out.
+		const refetch = async () => {
+			asked += 1
+			if (asked === 5) value = signedIn
+		}
+		const atom = { get: () => ({ ...value, refetch }), subscribe: () => () => undefined }
 		const store = sessionStore(atom, { presumed: true })
-		for (const wait of [1_000, 3_000, 8_000, 8_000, 8_000]) {
+		for (const wait of [1_000, 3_000, 8_000, 8_000]) {
 			expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
 			vi.advanceTimersByTime(wait)
 		}
-		value = {
-			isPending: false,
-			data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } },
-		}
+		expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+		vi.advanceTimersByTime(8_000)
 		expect(store.getSnapshot()).toMatchObject({ status: "signedIn" })
 	} finally {
 		vi.useRealTimers()

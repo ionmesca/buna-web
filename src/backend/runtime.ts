@@ -12,7 +12,7 @@ import type { ChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
-import { documentVisibility } from "./connection"
+import { documentVisibility, heldConnection } from "./connection"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
 
@@ -130,7 +130,11 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 			),
 		},
 		clock: realClock,
-		connection: observeConnection(client, { clock: realClock, page: documentVisibility() }),
+		connection: heldConnection(
+			observeConnection(client, { clock: realClock, page: documentVisibility() }),
+			{ get: () => isPresumed(auth.getSnapshot()), subscribe: auth.subscribe },
+			realClock,
+		),
 		appOrigins: config.appOrigins,
 		live: { convex, authClient },
 	}
