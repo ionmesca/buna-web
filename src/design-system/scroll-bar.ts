@@ -20,8 +20,9 @@ export function thumbAt(
 	return { size, at: (lane - size) * share }
 }
 
-/** What is right of a page's own bar: a pane beside its list has the edge, and a bar, to itself. */
-const PANE = "[data-slot=detail]"
+/** What is right of a page's own bar: a pane beside its list has the edge, and a bar, to itself.
+ * A page put away (inert, as a kept screen is) is not beside anything. */
+const PANE = "[data-slot=detail]:not([inert] *)"
 const overflows = (el: Element) => el.scrollHeight - el.clientHeight > 1
 
 /** The scroller the mouse is over: the nearest one with something to scroll. */
