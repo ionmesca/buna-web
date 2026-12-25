@@ -58,12 +58,19 @@ Search before you add, so the library doesn't fill with copies.
 ```
 
 - Only `title`, `ingredients` and `steps` are required.
-- An ingredient is one line: amount, unit, name, then notes after a comma. Units Buna reads: g, kg, ml,
-  l, tsp, tbsp, cup, oz, lb, can, tin, bunch, clove, slice, pinch and handful (and most plurals). Fractions work (`1 1/2 cups`). Put `~` in
-  front of an amount you estimated; the app shows it as "about".
-- A step is text, or an object: `uses` names the ingredients it needs (by their place in the list from 0, or as written in their lines, a
-  part is enough), `minutes` gives the step a timer, `tip` adds a note. Give a timer only when the
-  recipe states the time.
+- An ingredient is one line: amount, unit, name, then notes after a comma. Buna reads the common units
+  (g, kg, ml, l, tsp, tbsp, cup, oz, lb, tin, can, jar, packet, bunch, clove, slice, sprig, pinch,
+  handful and their plurals), fractions (`1 1/2 cups`, `1½ cups`), ranges (`2–3 tbsp`, scaled from the
+  lower end) and packs (`2 x 400 g tins chickpeas`). Put `~` in front of an amount you estimated; the
+  app shows it as "about".
+- When a line doesn't read that way ("Juice of half a lemon"), say what it means beside it:
+  `{ "line": "Juice of half a lemon", "name": "lemon juice", "amount": 1.5, "unit": "tbsp" }`, with
+  `notes` too if you like.
+- The aisle on the shopping list comes from the ingredient's name.
+- A step is text, or an object: `uses` names the ingredients it needs (as written in their lines, a part
+  is enough, or by their place in the list from 0), `minutes` gives the step a timer, `tip` adds a note.
+  For more than one timer: `"timers": [{ "label": "Covered", "minutes": 20 }, …]`. Give a timer only when
+  the recipe states the time.
 - `times` are minutes. Without `total`, Buna adds prep and cook.
 - Credit the source. Write the steps in your own words rather than copying a page whole.
 

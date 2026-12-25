@@ -13,6 +13,19 @@ export const PUBLIC = new Set([
 ])
 
 /**
+ * What a signed-in person outside the household may still call: joining it again, and deleting their
+ * account. The app asks which household is theirs, gets none, and shows its no-household screen.
+ */
+export const WITHOUT_HOUSEHOLD = new Set([
+	"householdInvites:acceptInvite",
+	"householdInvites:listMyInviteOffers",
+	"householdMembers:getMyDefaultHousehold",
+	"householdMembers:listHouseholdsForUser",
+	"users:deleteAccount",
+	"users:ensureMyHousehold",
+])
+
+/**
  * The public rules that find a row by a secret from a link. A stranger must bring a real secret: the
  * demo rules match on equality, so a missing token would otherwise match a row that has none.
  */

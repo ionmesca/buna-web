@@ -17,11 +17,18 @@ interface CatalogRecord {
 	servings?: number
 	times?: { prepMinutes?: number; cookMinutes?: number; totalMinutes?: number }
 	taxonomy?: { cuisine?: string; tags?: string[] }
-	ingredients: Array<{ raw: string }>
+	ingredients: Array<{
+		raw: string
+		name: string
+		amount: number | null
+		unit: string | null
+		prep?: string
+		estimated?: boolean
+	}>
 	steps: Array<{
 		text: string
 		ingredientIndices?: number[]
-		timers?: Array<{ minutes?: number }>
+		timers?: Array<{ label?: string; minutes?: number }>
 	}>
 	tips?: string[]
 	source: { url?: string; name?: string }
@@ -40,6 +47,16 @@ if (!dir) {
 const defined = <T extends object>(value: T) =>
 	Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
 
+/** The checked name, amount and unit beside the line; "piece" is how the records say "just count them". */
+const ingredient = (item: CatalogRecord["ingredients"][number]) =>
+	defined({
+		line: `${item.estimated ? "~" : ""}${item.raw}`,
+		name: item.name,
+		amount: item.amount ?? undefined,
+		unit: item.amount && item.unit !== "piece" ? (item.unit ?? undefined) : undefined,
+		notes: item.prep,
+	})
+
 const recipes = readdirSync(dir)
 	.filter((name) => name.endsWith(".json"))
 	.sort()
@@ -57,14 +74,16 @@ const recipes = readdirSync(dir)
 			}),
 			cuisine: record.taxonomy?.cuisine,
 			tags: record.taxonomy?.tags ?? [],
-			ingredients: record.ingredients.map((item) => item.raw),
+			ingredients: record.ingredients.map(ingredient),
 			steps: record.steps.map((step) => {
-				const minutes = step.timers?.find((timer) => timer.minutes)?.minutes
+				const timers = (step.timers ?? []).flatMap(({ label, minutes }) =>
+					minutes ? [defined({ label, minutes })] : [],
+				)
 				const uses = step.ingredientIndices ?? []
 				return defined({
 					text: step.text,
 					uses: uses.length ? uses : undefined,
-					minutes,
+					timers: timers.length ? timers : undefined,
 				})
 			}),
 			tips: record.tips ?? [],
@@ -77,5 +96,6 @@ const recipes = readdirSync(dir)
 	})
 
 const out = join(repoRoot, "self-host/catalog/recipes.json")
-writeFileSync(out, `${JSON.stringify(recipes, null, "\t")}\n`)
+// One recipe a line: small, and a changed recipe is one changed line.
+writeFileSync(out, `[\n${recipes.map((recipe) => JSON.stringify(recipe)).join(",\n")}\n]\n`)
 console.log(`build-self-host-catalog: ${recipes.length} recipes -> self-host/catalog/recipes.json`)

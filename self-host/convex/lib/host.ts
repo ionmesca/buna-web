@@ -8,10 +8,18 @@ import { internal } from "../_generated/api"
 import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
-import { bringsSecret, OFF_ROWS, PUBLIC, REFUSED, reachesProtectedRow } from "./policy"
+import { homeHandlers, inHousehold } from "./home"
+import {
+	bringsSecret,
+	OFF_ROWS,
+	PUBLIC,
+	REFUSED,
+	reachesProtectedRow,
+	WITHOUT_HOUSEHOLD,
+} from "./policy"
 import { loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
-const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers }
+const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers, ...homeHandlers }
 
 export const hasRule = (name: string) => name in HANDLERS && !REFUSED.has(name)
 
@@ -29,7 +37,10 @@ function callerEmail(ctx: QueryCtx): Promise<string | null> {
 	return asked
 }
 
-/** Loads the world with the caller in it; refuses a stranger anything but the public rules. */
+/**
+ * Loads the world with the caller in it. A stranger gets the public rules only; so, but for joining
+ * again and deleting their account, does someone who left the household or was removed from it.
+ */
 export async function worldFor(
 	ctx: QueryCtx,
 	name: string,
@@ -44,6 +55,8 @@ export async function worldFor(
 	if (user) world.db.patch("fakeSession_virtual", { userId: user._id })
 	else if (!PUBLIC.has(name))
 		throw new ConvexError({ code: "unauthorized", message: "Sign in to this Buna first." })
+	if (user && !PUBLIC.has(name) && !WITHOUT_HOUSEHOLD.has(name) && !inHousehold(world.db, user._id))
+		throw new ConvexError({ code: "forbidden", message: "You're not in this Buna's household." })
 	return world
 }
 

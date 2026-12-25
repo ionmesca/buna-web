@@ -13,14 +13,18 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
 
 - `convex/<module>.ts` are generated (`scripts/generators/self-host.generator.ts`, `bun run gen`): one
   export per function the app calls, query, mutation or action as `inputs/function-spec.json` says.
-- `convex/lib/host.ts` runs a call: it loads the household's rows into the demo's in-memory database
+- `convex/lib/host.ts` runs a call: it loads the rows the call uses into the demo's in-memory database
   (`lib/world.ts`), sets who is asking from the signed-in account, runs the rule and saves the rows it
   changed. A mutation is one transaction; queries are live, so every device updates at once.
 - `convex/lib/policy.ts` says what strangers may call (the sign-in, claim and invite pages), refuses the
   assistant's work, makes every "is the assistant here?" read answer no, and keeps account, membership
   and instance rows out of reach of rules that would patch or delete any id they are given.
+- `convex/lib/home.ts` keeps one household per install. Being in it is what gives access: someone who
+  leaves or is removed keeps a sign-in and nothing else, until a new invite.
 - `convex/lib/extra.ts` adds the few rules the demo doesn't have (adding and searching recipes, invite
   details) and makes invite links random.
+- `convex/lib/ingredientLine.ts` reads a written ingredient line into its amount, unit, name and notes;
+  `lib/aisle.ts` guesses its aisle from the name.
 - `convex/custom/` holds what can't be a demo rule: making an account with a password (claim, invite),
   the data export file, and deleting the sign-in account with the rest.
 - `convex/auth.ts`: Better Auth, email and password. Nobody can sign themselves up; accounts come only
@@ -42,7 +46,8 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
 - **Ids per call.** The demo numbers its run, undo and dish ids with module counters, which restart on
   every Convex call; the host gives each call a random prefix (`src/backend/fake/sequence.ts`).
 - **No assistant.** Chat, voice, imports from links and photos, and model keys are Buna's hosted
-  service. The app shows them as off. Your own agent can add recipes instead.
+  service. The app hides them, and Plan ahead copies a prompt for your own agent instead. Your own
+  agent can add recipes too.
 
 ## Working on it
 

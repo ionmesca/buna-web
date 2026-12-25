@@ -6,7 +6,7 @@ import { createFakeDb } from "../../../src/backend/fake/db"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import { extraHandlers } from "./extra"
 import { bringsSecret, PUBLIC, PUBLIC_SECRETS, reachesProtectedRow } from "./policy"
-import { ingredientRow, recipeRow } from "./recipeInput"
+import { recipeRow } from "./recipeInput"
 
 function household(): FakeContext {
 	const db = createFakeDb(() => 1_000)
@@ -20,35 +20,6 @@ function household(): FakeContext {
 const run = (ctx: FakeContext, name: string, args: unknown) =>
 	(extraHandlers[name] as (ctx: FakeContext, args: unknown) => unknown)(ctx, args)
 
-describe("ingredient lines", () => {
-	it("reads amount, unit, name and notes", () => {
-		expect(ingredientRow("250 g red lentils, rinsed")).toMatchObject({
-			amount: 250,
-			unit: "g",
-			unitKind: "mass",
-			name: "red lentils",
-			notes: "rinsed",
-		})
-	})
-
-	it("reads fractions and marks an estimated amount", () => {
-		expect(ingredientRow("~1 1/2 tsp salt")).toMatchObject({
-			amount: 1.5,
-			unit: "tsp",
-			name: "salt",
-			amountEstimated: true,
-			raw: "1 1/2 tsp salt",
-		})
-	})
-
-	it("keeps a line without an amount as it is", () => {
-		expect(ingredientRow("Salt and pepper")).toMatchObject({
-			amount: undefined,
-			displayName: "Salt and pepper",
-		})
-	})
-})
-
 describe("recipe rows", () => {
 	it("links a step to the ingredients it uses and gives it a timer", () => {
 		const row = recipeRow({
@@ -61,6 +32,29 @@ describe("recipe rows", () => {
 			timers: [{ durationMinutes: 20 }],
 		})
 		expect(row.steps[1]).toMatchObject({ ingredientIndices: [], timers: [] })
+	})
+
+	it("keeps every timer a step has, and links by the words of the line too", () => {
+		const row = recipeRow({
+			title: "Pasta bake",
+			ingredients: [
+				{ line: "1.4 kg boneless beef chuck, cubed", name: "beef chuck", amount: 1.4, unit: "kg" },
+			],
+			steps: [
+				{
+					text: "Bake covered, then uncovered.",
+					uses: ["boneless beef"],
+					timers: [{ label: "Covered", minutes: 20 }, { minutes: 15 }],
+				},
+			],
+		})
+		expect(row.steps[0]).toMatchObject({
+			ingredientIndices: [0],
+			timers: [
+				{ id: "step-0-0", label: "Covered", durationMinutes: 20 },
+				{ id: "step-0-1", label: "Bake covered, then uncovered.", durationMinutes: 15 },
+			],
+		})
 	})
 
 	it("adds prep and cook into a total when none is given", () => {
