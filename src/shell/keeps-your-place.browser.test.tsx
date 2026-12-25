@@ -19,6 +19,7 @@ async function openAt(path: string, [width, height]: [number, number], scene: Sc
 		back: () => history.back(),
 		go: (to: string) => history.push(to),
 		at: () => history.location.href,
+		entries: () => history.length,
 	}
 }
 
@@ -37,6 +38,16 @@ async function scrollTo(y: number) {
 		.toBe(y)
 	await new Promise((resolve) => setTimeout(resolve, 100))
 	return top()
+}
+/** The pages have finished sliding: a slide broken off by the next one is an error in the log. */
+async function slid() {
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	const sliding = () =>
+		document.getAnimations().filter(({ effect }) => {
+			const part = effect instanceof KeyframeEffect ? effect.pseudoElement : null
+			return part?.startsWith("::view-transition")
+		}).length
+	await expect.poll(sliding).toBe(0)
 }
 const PHONE = [390, 844] as [number, number]
 const DESKTOP = [1280, 700] as [number, number]
@@ -96,16 +107,62 @@ for (const size of [PHONE, DESKTOP])
 		await expect.poll(at).toBe(searched)
 	})
 
+test("pressing ‹ twice in a hurry goes back once", async () => {
+	const { at } = await openAt("/plan", PHONE)
+	await page.getByRole("link", { name: "Library" }).first().click()
+	await expect.poll(() => document.querySelector(RECIPE)).toBeTruthy()
+	document.querySelector<HTMLElement>(RECIPE)?.click()
+	const back = page.getByRole("link", { name: "Back to Library" })
+	await expect.element(back).toBeInTheDocument()
+	await slid()
+	const link = back.element() as HTMLElement
+	link.click()
+	link.click()
+	await expect.poll(at).toBe("/library")
+	await new Promise((resolve) => setTimeout(resolve, 300))
+	expect(at()).toBe("/library")
+})
+
+test("a recipe opened from a meal's sheet leads back to the Plan with the sheet closed", async () => {
+	const { at } = await openAt("/plan", PHONE)
+	await page
+		.getByRole("button", { name: /^Meal options, / })
+		.first()
+		.click()
+	await expect.element(page.getByRole("dialog")).toBeVisible()
+	await page.getByRole("dialog").getByText("View recipe").click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await expect.element(page.getByRole("link", { name: "Back to Plan" })).toBeInTheDocument()
+	await slid()
+	await page.getByRole("link", { name: "Back to Plan" }).click()
+	await expect.poll(at).toBe("/plan")
+	await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+})
+
+test("pressing the page you are on adds nothing to go back through", async () => {
+	const { at, entries } = await openAt("/plan", PHONE)
+	const tab = () => page.getByRole("link", { name: "Library" }).first()
+	await tab().click()
+	await expect.poll(at).toBe("/library")
+	await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+	await slid()
+	const before = entries()
+	await tab().click()
+	await tab().click()
+	expect(entries()).toBe(before)
+})
+
 for (const size of [PHONE, DESKTOP])
 	test(`a scrolled Library stands where it was, also once its imports arrive (${size[0]} px)`, async () => {
-		await openAt("/library", size)
+		const { at } = await openAt("/library", size)
 		await expect
 			.element(page.getByText("Something broke", { exact: false }).first())
 			.toBeInTheDocument()
 		const left = await scrollTo(700)
+		await expect.poll(inView).toBeTruthy()
 		inView().click()
-		await expect.element(page.getByRole("heading", { name: "Ingredients" })).toBeInTheDocument()
-		expect(top()).toBe(0)
+		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.poll(top).toBe(0)
 		await page
 			.getByRole("link", { name: /^(Back to )?Library$/ })
 			.last()

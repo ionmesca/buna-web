@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { useRunAction } from "@/actions"
-import { recipeSeed, useRecipeFiling } from "@/domains/library"
+import { useRecipeFiling, useRecipeSeed } from "@/domains/library"
 import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
 import { backTo } from "@/shell/router-port"
@@ -40,6 +40,7 @@ function RecipeRoute() {
 	const goBack = () => void (backTo(room.href) || open())
 	// The menu's Want to Try and Add to collection are the Library's, as on its cards.
 	const filing = useRecipeFiling()
+	const seed = useRecipeSeed(recipeId)
 	const page = {
 		recipe: recipeId,
 		filing,
@@ -54,5 +55,5 @@ function RecipeRoute() {
 		void navigate({ params: { recipeId: id }, search: true, replace: true })
 	const meal = slot && { slotId: slot, dishId: dish, onRecipeChange: follow }
 	if (meal) return <MealRead key={`${recipeId}:${slot}:${dish ?? ""}`} {...page} {...meal} />
-	return <ReadPage key={recipeId} {...page} seed={recipeSeed(recipeId)} />
+	return <ReadPage key={recipeId} {...page} seed={seed} />
 }

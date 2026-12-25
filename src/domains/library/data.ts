@@ -12,6 +12,7 @@ import {
 	remembered,
 	useBackendQuery,
 	usePaginatedBackendQuery,
+	useSession,
 } from "@/backend"
 import {
 	type ImportReview,
@@ -60,18 +61,26 @@ export function useLibrary(): LibraryPages {
 		if (next) loadMore()
 	}, [next, loadMore])
 	const items = pages.status === "ready" ? pages.items : null
+	const owner = useOwner()
 	useEffect(() => {
-		if (items) lastSeen = items
-	}, [items])
+		if (items) lastSeen = { owner, items }
+	}, [owner, items])
 	return pages
 }
 
-let lastSeen: LibraryRecipe[] = []
+function useOwner() {
+	const session = useSession()
+	return session.status === "signedIn" ? session.user.id : undefined
+}
 
-/** What the Library showed of a recipe (by id or slug), so its page opens on that title and photo
- *  while the rest loads. Undefined for a recipe it never showed. */
-export function recipeSeed(recipe: string) {
-	const found = lastSeen.find((row) => row.id === recipe || row.slug === recipe)
+let lastSeen: { owner?: string; items: LibraryRecipe[] } = { items: [] }
+
+/** What the Library showed this account of a recipe (by id or slug), so its page opens on that title
+ *  and photo while the rest loads. Undefined for a recipe it never showed. */
+export function useRecipeSeed(recipe: string) {
+	const owner = useOwner()
+	if (!owner || lastSeen.owner !== owner) return undefined
+	const found = lastSeen.items.find((row) => row.id === recipe || row.slug === recipe)
 	return found && { title: found.title, imageUrl: found.imageUrl, recipeId: found.id }
 }
 

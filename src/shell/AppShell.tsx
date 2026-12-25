@@ -22,7 +22,7 @@ import { ReconnectPill } from "./ReconnectPill"
 import { type Place, placeOf } from "./rooms"
 import { bindRouter, keepSettingsDoor, keptSettingsDoor } from "./router-port"
 import { Sidebar } from "./Sidebar"
-import { stepsBack } from "./scroll-place"
+import { backThrough } from "./scroll-place"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
 import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
@@ -168,6 +168,7 @@ function useRouterForActions() {
 	const router = useRouter()
 	useEffect(() => {
 		const { history } = router
+		const back = backThrough(router)
 		let door = keptSettingsDoor(history.location.state.__TSR_key)
 		const note = () => {
 			const { href, pathname, state } = history.location
@@ -186,11 +187,9 @@ function useRouterForActions() {
 				else history.replace(door?.href ?? "/plan")
 			},
 			backTo: (path) => {
-				const steps = stepsBack(history.location.state.trail, path)
-				if (steps === 0) return false
-				noteNavigationSource("pointer")
-				history.go(-steps)
-				return true
+				const goes = back(path)
+				if (goes) noteNavigationSource("pointer")
+				return goes
 			},
 		})
 		return () => {

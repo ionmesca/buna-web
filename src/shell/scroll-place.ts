@@ -39,17 +39,55 @@ export function stepsBack(trail: string[] | undefined, path: string): number {
 	return (trail ?? []).indexOf(path) + 1
 }
 
+/** Pure: the page's search without what was open over it. ‹ leads to the page, not back into the
+ *  sheet it was left from; null when nothing was open. */
+export function withoutSheets(search: Record<string, unknown>) {
+	const { sheet, meal, review, ...rest } = search
+	return sheet || meal || review ? rest : null
+}
+
+/** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
+ *  Going back takes a moment, and a second press in it must not go back twice. */
+export function backThrough(router: AnyRouter): (path: string) => boolean {
+	const { history } = router
+	let leaving = false
+	return (path) => {
+		if (leaving) return true
+		const steps = stepsBack(history.location.state.trail, path)
+		if (steps === 0) return false
+		leaving = true
+		const landed = () => {
+			clearTimeout(late)
+			stop()
+			leaving = false
+		}
+		const stop = history.subscribe(() => {
+			landed()
+			const search = withoutSheets(router.latestLocation.search)
+			if (search && router.latestLocation.pathname === path)
+				void router.navigate({ to: path, search, replace: true, resetScroll: false })
+		})
+		// A page that keeps the person (edits to discard) never moves: ‹ works again after this.
+		const late = setTimeout(landed, 500)
+		history.go(-steps)
+		return true
+	}
+}
+
 /** Every navigation the app makes goes through `commitLocation`, so the rules stand here once. A
  *  caller that says `resetScroll` itself is obeyed; Back and Forward restore by themselves. */
 export function keepPlaceBehindSheets<R extends AnyRouter>(router: R): R {
 	const commit = router.commitLocation
 	router.commitLocation = (next) => {
 		const here = router.latestLocation
-		const behind = here.state.trail ?? []
-		const trail = next.replace ? behind : [here.pathname, ...behind].slice(0, TRAIL)
+		// The address already open adds no entry (the router compares the state too).
+		const adds = !next.replace && next.href !== here.href
+		const trail = adds
+			? [here.pathname, ...(here.state.trail ?? [])].slice(0, TRAIL)
+			: here.state.trail
 		return commit({
 			...next,
-			state: { ...next.state, trail },
+			state: trail ? { ...next.state, trail } : next.state,
 			resetScroll: next.resetScroll ?? !samePlace(here, next),
 		})
 	}
