@@ -21,6 +21,7 @@ export function PlanLimit({
 	const notice = limitNotice(limit, status, money)
 	const billing = useOpenBilling()
 	const [asking, setAsking] = useState(false)
+	if (!notice) return null
 	const options = status.canCheckout && billing.available ? notice.options : []
 	return (
 		<section

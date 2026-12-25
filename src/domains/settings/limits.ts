@@ -27,7 +27,22 @@ function monthOf(period: string): string {
 	return MONTH.format(new Date(Date.UTC(year, month - 1, 1)))
 }
 
-export function limitNotice(limit: Limit, status: PlanStatus, money: Money): LimitNotice {
+/**
+ * What this month left of one allowance, when it is really used up: the cap, or null when it is
+ * unlimited, not reached yet (an old link, a new month), or a pack still covers it.
+ */
+export function capReached(limit: Limit, status: PlanStatus): number | null {
+	const cap = status.limits[limit]
+	if (cap === null || status.used[limit] < cap) return null
+	if (limit === "messages" && status.packs.messages > 0) return null
+	if (limit === "voice" && status.packs.voice > 0) return null
+	return cap
+}
+
+/** The notice for an allowance that ran out, or null when it hasn't (see `capReached`). */
+export function limitNotice(limit: Limit, status: PlanStatus, money: Money): LimitNotice | null {
+	const cap = capReached(limit, status)
+	if (cap === null) return null
 	const month = monthOf(status.period)
 	const reset = resetsOn(status.period)
 	const free = status.plan === "cloud_free"
@@ -51,30 +66,30 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 	if (limit === "imports")
 		return free
 			? notice(
-					`That's all ${status.limits.imports} imports for ${month}`,
+					`That's all ${cap} imports for ${month}`,
 					`Imports reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.imports} a month, and everything already in your library stays where it is.`,
 					[plus],
 				)
 			: notice(
-					`You've used ${month}'s ${status.limits.imports} imports`,
+					`You've used ${month}'s ${cap} imports`,
 					`Imports reset ${reset}. Everything already in your library stays where it is.`,
 					[],
 				)
 	if (limit === "messages")
 		return free
 			? notice(
-					`That's all ${status.limits.messages} messages for ${month}`,
+					`That's all ${cap} messages for ${month}`,
 					`They reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.messages} messages a month and voice.`,
 					[plus, large],
 				)
 			: notice(
-					`You've used ${month}'s ${status.limits.messages} messages`,
+					`You've used ${month}'s ${cap} messages`,
 					`Messages reset ${reset}. A pack adds more now.`,
 					[large],
 				)
 	if (!free)
 		return notice(
-			`You've used ${month}'s ${status.limits.voice} voice minutes`,
+			`You've used ${month}'s ${cap} voice minutes`,
 			`Minutes reset ${reset}, and text chat still works in the meantime. A pack adds more now.`,
 			[small, large],
 		)
@@ -86,7 +101,7 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 		)
 	return notice(
 		`Voice comes with ${PLAN_NAMES.cloud_plus}`,
-		`Cloud Plus includes ${PLUS_ALLOWANCE.voice} voice minutes a month. Or try it with a one time pack.`,
+		`Cloud Plus includes ${PLUS_ALLOWANCE.voice} voice minutes a month. Or try it with a one-time pack.`,
 		[plus, small],
 	)
 }

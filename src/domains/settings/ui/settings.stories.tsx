@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
 import { Switch } from "@/design-system/primitives/switch"
+import { spendAllowance } from "../../../../fixtures/household/billing"
 import {
 	answered,
 	DemoParts,
@@ -112,7 +113,11 @@ const onPlan = (
 	limit?: "messages" | "voice" | "imports",
 ): Story => ({
 	render: () => (
-		<DemoParts path="/settings/plan" scene={scene}>
+		<DemoParts
+			path="/settings/plan"
+			scene={scene}
+			{...(limit ? { arrange: (fake) => spendAllowance(fake.db, limit) } : {})}
+		>
 			<Gallery>
 				<PlanSection checkout={checkout} limit={limit} />
 			</Gallery>
@@ -120,6 +125,7 @@ const onPlan = (
 	),
 	play: async () => {
 		await screen.findByText("This month")
+		if (limit) await screen.findByText("Not now")
 	},
 })
 /** Cloud Free, messages near the cap (honey) and imports used up; the owner can get Cloud Plus. */

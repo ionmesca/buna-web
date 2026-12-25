@@ -8,7 +8,7 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
 import { usePlan } from "../data"
-import type { Limit } from "../limits"
+import { capReached, type Limit } from "../limits"
 import {
 	BALANCE_FOOTNOTE,
 	balanceBuckets,
@@ -191,7 +191,7 @@ export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; l
 						<Console
 							status={status}
 							paid={checkout === "success"}
-							offered={!checkout && limit !== undefined}
+							offered={!checkout && limit !== undefined && capReached(limit, status) !== null}
 						/>
 					</>
 				) : null

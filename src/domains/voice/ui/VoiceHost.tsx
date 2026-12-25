@@ -159,7 +159,11 @@ export function VoiceHost({
 					content={content}
 					onOpenChat={() => void openAsk.run({ open: true })}
 					onRetry={() => void talk.run({})}
-					onPlan={() => void plan.run({ section: "plan", limit: "voice" })}
+					onPlan={() => {
+						// The failure is read: it doesn't follow the person onto the Plan page.
+						void end.run({})
+						void plan.run({ section: "plan", limit: "voice" })
+					}}
 					onDismiss={() => (content.kind === "notice" ? dismissNotice() : void end.run({}))}
 				/>
 			) : null}

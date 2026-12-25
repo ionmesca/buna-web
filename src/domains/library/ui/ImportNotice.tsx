@@ -85,6 +85,8 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 	if (notice.kind === "limit")
 		return (
 			<div role="alert" className="flex flex-col items-start gap-sm px-xs">
+				<RejectedLinks links={notice.rejected} />
+				<UnsureLinks links={notice.unsure} linkOut={false} />
 				<p className="text-subtitle text-label-primary text-pretty">{notice.message}</p>
 				<ActionLink
 					href="/settings/plan?limit=imports"

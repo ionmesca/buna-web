@@ -193,7 +193,11 @@ export function VoicePill({ className }: { className?: string }) {
 			lineHidden={status.state === "connecting" && !connectingShown}
 			onSilence={() => void silence.run({})}
 			onRetry={() => void talk.run({})}
-			onPlan={() => void plan.run({ section: "plan", limit: "voice" })}
+			onPlan={() => {
+				// The failure is read: it doesn't follow the person onto the Plan page.
+				void end.run({})
+				void plan.run({ section: "plan", limit: "voice" })
+			}}
 			onToggleMute={() => void mute.run({ muted: !muted })}
 			onEnd={() => void end.run({})}
 			{...(className ? { className } : {})}

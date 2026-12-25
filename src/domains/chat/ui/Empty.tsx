@@ -89,12 +89,15 @@ const GATES: Record<Exclude<ChatGate, "open">, GateCopy> = {
 	},
 }
 
-/** Whether this person runs the install (S10's read; member copy until it answers). On Buna Cloud
- *  there is no install to run: the household's owner holds its plan. */
-export function useRunsThisBuna(): boolean {
+/**
+ * Whether this person can act on the gate (member copy until it answers). A key is the install
+ * owner's (S10); on Buna Cloud a plan is the household owner's, and there is no key to set.
+ */
+export function useGateOwner(gate: ChatGate): boolean {
 	const instance = useInstanceStatus()
 	const household = useHousehold()
 	if (instance.status !== "ready") return false
+	if (gate === "off") return instance.data.isInstanceOwner
 	if (instance.data.edition === "cloud")
 		return household.status === "ready" && household.data?.isOwner === true
 	return instance.data.isInstanceOwner
@@ -104,7 +107,7 @@ export function useRunsThisBuna(): boolean {
 const GATE_TARGET: Record<Exclude<ChatGate, "open">, string> = {
 	off: "/settings/keys",
 	quota: "/settings/plan?limit=messages",
-	not_entitled: "/settings/plan?limit=messages",
+	not_entitled: "/settings/plan",
 }
 
 export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {

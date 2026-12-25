@@ -19,7 +19,7 @@ import { gateOf, useChatStatus } from "../data"
 import { CallPill, useComposerClearance } from "./Call"
 import { ChatLinkScope } from "./ChatLink"
 import { Composer } from "./Composer"
-import { EmptyRoom, Gate, ThreadSkeleton, useRunsThisBuna } from "./Empty"
+import { EmptyRoom, Gate, ThreadSkeleton, useGateOwner } from "./Empty"
 import { Thread } from "./Thread"
 import { useChatActs, useChatThread } from "./use-chat"
 
@@ -65,10 +65,10 @@ export function ChatSurface({
 	const fill = useFillViewport(root, scroll === "page")
 	const stack = useComposerClearance()
 	const status = useChatStatus()
-	const owner = useRunsThisBuna()
 	const thread = useChatThread()
 	const acts = useChatActs(thread.store)
 	const gate = status.status === "ready" ? gateOf(status.data) : "open"
+	const owner = useGateOwner(gate)
 	useScreenContext("chat", "ui", { open: true, frame, gate, rows: thread.rows.length })
 	const sheet = frame === "sheet"
 	// Nothing for 150 ms, then the thread's shape; never the empty room while it loads.

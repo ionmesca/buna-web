@@ -7,6 +7,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
+import { spendAllowance } from "../../../../fixtures/household/billing"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
@@ -98,7 +99,11 @@ describe("Plan", () => {
 	})
 
 	test("arriving from a used-up allowance, the owner reads what ran out and what helps", async () => {
-		const { world, screen } = await open("plan", { plan: "free", limit: "messages" })
+		const { world, screen } = await open("plan", {
+			plan: "free",
+			limit: "messages",
+			before: (world) => spendAllowance(world.fake.db, "messages"),
+		})
 		const notice = screen.getByRole("region", { name: /^That's all 10 messages for / })
 		await expect.element(notice).toBeVisible()
 		await expect.element(notice.getByRole("button", { name: "Get Cloud Plus" })).toBeVisible()
@@ -115,6 +120,7 @@ describe("Plan", () => {
 			limit: "voice",
 			signedInAs: "chris",
 			before: (world) => {
+				spendAllowance(world.fake.db, "voice")
 				const row = world.fake.db.all("billingStatus")[0]
 				if (row)
 					world.fake.db.patch(row._id, {
@@ -126,6 +132,12 @@ describe("Plan", () => {
 		await expect.element(notice).toBeVisible()
 		await expect.element(notice.getByRole("button")).not.toBeInTheDocument()
 		await expect.element(notice.getByText(PACK_VALIDITY)).not.toBeInTheDocument()
+	})
+
+	test("a link to a limit that hasn't run out opens the plain page", async () => {
+		const { screen } = await open("plan", { plan: "plus", limit: "imports" })
+		await expect.element(screen.getByText("31 of 100 used")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: "Not now" })).not.toBeInTheDocument()
 	})
 
 	test("on Plus, a member sees the meters but not the owner's control", async () => {

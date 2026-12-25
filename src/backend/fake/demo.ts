@@ -3,7 +3,11 @@
 // scripted chat model whose turns persist and undo like the backend's, and the real clock.
 // `?demo=` opens it in another state (SCENES), kept for the tab. Never in a production build.
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
-import { seedBillingStatus } from "../../../fixtures/household/billing"
+import {
+	type Allowance,
+	seedBillingStatus,
+	spendAllowance,
+} from "../../../fixtures/household/billing"
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
@@ -64,7 +68,11 @@ const ROOM_READS = [
 ]
 
 /** The demo's world in one scene. Stories mount it with no latency (fixtures/household/demo-world). */
-export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 120) {
+export function createDemo(
+	scene: Scene,
+	latencyMs = scene === "slow" ? 4000 : 120,
+	usedUp?: Allowance,
+) {
 	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
 	const fake = createFakeBackend({
 		latencyMs,
@@ -80,7 +88,10 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))
 	if (scene === "offline") setTimeout(() => fake.setConnection("disconnected"), 3000)
-	if (scene === "free" || scene === "plus") seedBillingStatus(fake.db, household, scene, Date.now())
+	if (scene === "free" || scene === "plus") {
+		seedBillingStatus(fake.db, household, scene, Date.now())
+		if (usedUp) spendAllowance(fake.db, usedUp)
+	}
 	const ana = HOUSEHOLD.members[0]
 	const runtime: BackendRuntime = {
 		mode: "fake",
@@ -103,5 +114,9 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
-	return createDemo(scene).runtime
+	// `?demo=plus&limit=voice`: the Plan page as a person sent there by a used-up month sees it.
+	const limit = new URLSearchParams(window.location.search).get("limit")
+	const usedUp =
+		limit === "messages" || limit === "voice" || limit === "imports" ? limit : undefined
+	return createDemo(scene, undefined, usedUp).runtime
 }

@@ -19,9 +19,11 @@ export type ImportNotice =
 	| { kind: "exists"; recipeId: string }
 	| { kind: "moved"; to: string }
 	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
+	/** No household to import to (Retry when the lookup failed), or told words the server refused. */
 	| { kind: "household"; message: string; retry?: () => void }
-	/** The household's imports for the month ran out: the backend's sentence, and the way to Plan. */
-	| { kind: "limit"; message: string }
+	/** The household's imports for the month ran out: the backend's sentence, the way to Plan, and
+	 *  in a paste of many, the links before it that didn't go through. */
+	| { kind: "limit"; message: string; rejected: RejectedLink[]; unsure: string[] }
 
 export interface ImportSubmitOptions {
 	mode: ImportMode
@@ -32,6 +34,8 @@ export interface ImportSubmitOptions {
 	sourceUrl?: string
 	onDone(): void
 }
+
+const INLINE = { failureShown: "inline" } as const
 
 export function useImportSubmit(options: ImportSubmitOptions) {
 	const { mode, value, setValue, household, sourceUrl, onDone } = options
@@ -48,15 +52,14 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		const rejected: RejectedLink[] = []
 		const unsure: string[] = []
 		for (const [index, url] of links.entries()) {
-			const result = await importRecipe.run({ url, householdId })
+			// Every failure is said here, under the field, never again in a toast.
+			const result = await importRecipe.run({ url, householdId }, INLINE)
 			if (!result.ok && result.code === "quota_exceeded") {
 				// The month's imports ran out: what wasn't imported stays in the field for later.
-				const left = [...rejected.map((link) => link.url), ...links.slice(index)]
-				if (mode !== "link") setValue(left.join("\n"))
-				return setNotice({ kind: "limit", message: result.message })
+				setValue([...rejected.map((link) => link.url), ...links.slice(index)].join("\n"))
+				return setNotice({ kind: "limit", message: result.message, rejected, unsure })
 			}
 			if (!result.ok) {
-				if (mode === "link") return
 				// Sent and unanswered may have landed: never offer it again as if it hadn't.
 				if (result.outcome === "unknown") unsure.push(url)
 				else rejected.push({ url, reason: result.message })
@@ -79,13 +82,15 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		if (empty || importRecipe.pending || !householdId) return
 		if (household.moved) return setNotice({ kind: "moved", to: household.moved.to })
 		if (!told) return submitLinks(householdId)
-		const result = await importRecipe.run({
-			preExtractedText: value.trim(),
-			...(sourceUrl ? { url: sourceUrl } : {}),
-			householdId,
-		})
-		if (result.ok) onDone()
-		else if (result.code === "quota_exceeded") setNotice({ kind: "limit", message: result.message })
+		const result = await importRecipe.run(
+			{ preExtractedText: value.trim(), ...(sourceUrl ? { url: sourceUrl } : {}), householdId },
+			INLINE,
+		)
+		if (result.ok) return onDone()
+		if (result.code === "quota_exceeded")
+			return setNotice({ kind: "limit", message: result.message, rejected: [], unsure: [] })
+		// The words stay in the field; the line under it says why they didn't go.
+		setNotice({ kind: "household", message: result.message })
 	}
 
 	// No household could be fixed: say why (and offer Retry) rather than leave Import dead.

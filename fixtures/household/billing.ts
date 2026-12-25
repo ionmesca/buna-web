@@ -73,3 +73,35 @@ export function seedBillingStatus(
 		}),
 	)
 }
+
+export type Allowance = "messages" | "voice" | "imports"
+
+const USAGE_KEY = { messages: "agentCalls", voice: "voiceMinutes", imports: "imports" } as const
+const LIMIT_KEY = {
+	messages: "agentCallsPerPeriod",
+	voice: "voiceMinutesPerPeriod",
+	imports: "importsPerPeriod",
+} as const
+const PACK_KEY = { messages: "agentMessages", voice: "voiceMinutes" } as const
+
+/** One allowance used up for the month, and no pack covering it: how a person arrives from a
+ *  limit (`/settings/plan?limit=`, the demo's `?demo=plus&limit=voice`). */
+export function spendAllowance(db: FakeDb, allowance: Allowance): void {
+	const row = db.all("billingStatus")[0] as
+		| (ReturnType<typeof billingStatusFor> & { _id: string })
+		| undefined
+	if (!row) return
+	const cap = row.limits[LIMIT_KEY[allowance]]
+	const packs =
+		allowance === "imports"
+			? row.credits.packBalances
+			: { ...row.credits.packBalances, [PACK_KEY[allowance]]: 0 }
+	const left =
+		allowance === "imports"
+			? row.credits.monthlyAllowanceRemaining
+			: { ...row.credits.monthlyAllowanceRemaining, [PACK_KEY[allowance]]: 0 }
+	db.patch(row._id as never, {
+		usage: { ...row.usage, [USAGE_KEY[allowance]]: cap },
+		credits: { ...row.credits, packBalances: packs, monthlyAllowanceRemaining: left },
+	})
+}
