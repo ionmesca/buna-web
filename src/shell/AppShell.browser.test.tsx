@@ -265,12 +265,18 @@ async function dockedAsk(height: number) {
 	const field = page.getByRole("textbox", { name: "Ask Buna" })
 	await userEvent.fill(field, "one\ntwo\nthree\nfour\nfive")
 	await expect.element(field).toHaveValue("one\ntwo\nthree\nfour\nfive")
-	await Promise.all(
-		document
-			.getAnimations()
-			.filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
-			.map((animation) => animation.finished),
-	)
+	// Asked again rather than awaited: an animation that another one replaces never finishes.
+	await expect
+		.poll(
+			() =>
+				document
+					.getAnimations()
+					.filter(
+						(animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY,
+					).length,
+			{ timeout: 5000 },
+		)
+		.toBe(0)
 	const panel = page.getByRole("complementary", { name: "Ask Buna" }).element() as HTMLElement
 	const desktop = document.querySelector<HTMLElement>('[data-shell="desktop"]') as HTMLElement
 	expect(getComputedStyle(panel).position, "the panel is docked, not floating").toBe("static")

@@ -248,7 +248,8 @@ describe("layers open from their controls", () => {
 	test("phone: the list button opens Steps and Ingredients; a running timer opens its options", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		await userEvent.click(page.getByRole("button", { name: "Steps and ingredients" }))
-		const sheet = page.getByRole("dialog", { name: "Steps and ingredients" })
+		// Its title says which recipe; its name says what the sheet is, too.
+		const sheet = page.getByRole("dialog", { name: /^Steps and ingredients, / })
 		await expect.element(sheet).toBeVisible()
 		await userEvent.click(sheet.getByRole("tab", { name: "Ingredients" }))
 		await expect.element(sheet.getByText("Ripe bananas")).toBeVisible()

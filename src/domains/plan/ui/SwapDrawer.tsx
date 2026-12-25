@@ -49,7 +49,7 @@ export function SwapDrawer({
 	}
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
-			<DrawerContent data-testid="swap-drawer" className="pb-xxl" initialFocus={title}>
+			<DrawerContent data-testid="swap-drawer" initialFocus={title}>
 				<DrawerHeader>
 					<DrawerTitle ref={title} tabIndex={-1} className="outline-none">
 						Instead of this meal

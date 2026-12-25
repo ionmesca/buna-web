@@ -112,7 +112,7 @@ function Cooked({ id }: { id: string }) {
 export const Facts: Story = {
 	render: recipe("red-lentil-dal", (it) => (
 		<>
-			<Nutrition recipe={it} desktop={false} />
+			<Nutrition recipe={it} />
 			<Cooked id={it.id} />
 		</>
 	)),

@@ -6,7 +6,7 @@ import { Button } from "@/design-system/primitives/button"
 import { ActionLink, recipeHref } from "./ActionLink"
 import type { ImportNotice, RejectedLink } from "./import-submit"
 
-const ALERT = "px-xs text-subtitle text-error-ink"
+const ALERT = "px-lg text-subtitle text-error-ink"
 
 /** "example.com/recipes/pho": a link as a person reads it. */
 const shortLink = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "")
@@ -84,14 +84,14 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 		)
 	if (notice.kind === "unfinished")
 		return (
-			<div role="alert" className="flex flex-col gap-sm px-xs">
+			<div role="alert" className="flex flex-col gap-sm px-lg">
 				<RejectedLinks links={notice.rejected} />
 				<UnsureLinks links={notice.unsure} linkOut={notice.rejected.length === 0} />
 			</div>
 		)
 	if (notice.kind === "household")
 		return (
-			<div role="alert" className="flex items-center justify-between gap-sm px-xs">
+			<div role="alert" className="flex items-center justify-between gap-sm px-lg">
 				<p className="text-subtitle text-error-ink text-pretty">{notice.message}</p>
 				{notice.retry ? (
 					<Button variant="quiet" size="sm" onClick={notice.retry}>
@@ -107,7 +107,7 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 			</p>
 		)
 	return (
-		<p role="status" className="flex items-center justify-between gap-sm px-xs text-subtitle">
+		<p role="status" className="flex items-center justify-between gap-sm px-lg text-subtitle">
 			Already in your Library.
 			<ActionLink
 				href={recipeHref(notice.recipeId)}

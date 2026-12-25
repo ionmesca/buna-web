@@ -15,7 +15,6 @@ import {
 	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
-	DrawerFooter,
 	DrawerHeader,
 	DrawerSection,
 	DrawerTitle,
@@ -202,7 +201,6 @@ function PhoneMenu({ trigger, sections, labelled, choose, title }: RowsProps) {
 						</DrawerSection>
 					</section>
 				))}
-				<DrawerFooter />
 			</DrawerContent>
 		</Drawer>
 	)

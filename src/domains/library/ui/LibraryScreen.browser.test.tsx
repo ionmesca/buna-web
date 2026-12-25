@@ -172,7 +172,10 @@ describe("Library", () => {
 			.getByRole("button", { name: "Archive" })
 			.click()
 		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
-		await screen.getByRole("button", { name: "Undo" }).last().click()
+		// The message before this one leaves for a moment with an Undo of its own.
+		const undo = screen.getByRole("button", { name: "Undo" })
+		await expect.poll(() => undo.elements().length).toBe(1)
+		await undo.click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
 	})
 

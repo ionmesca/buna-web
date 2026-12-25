@@ -500,18 +500,17 @@ for (const [width, height] of [
 		const sheet = page.getByTestId("add-meal-sheet")
 		await expect.element(sheet.getByText("From your library")).toBeVisible()
 		const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
-		// Read once the sheet has finished rising.
+		// Read once the sheet has finished rising: still for a few frames, since before its first one
+		// a sheet has no animations either.
 		const settledTop = async () => {
-			let last = Number.NaN
-			await expect
-				.poll(() => {
-					const now = field.element().getBoundingClientRect().top
-					const still = now === last
-					last = now
-					return still
-				})
-				.toBe(true)
-			return last
+			let still = 0
+			while (still < 4) {
+				await new Promise(requestAnimationFrame)
+				const popup = sheet.element()
+				const moving = popup.hasAttribute("data-starting-style") || popup.getAnimations().length > 0
+				still = moving ? 0 : still + 1
+			}
+			return field.element().getBoundingClientRect().top
 		}
 		const before = await settledTop()
 		await field.fill("zzzz")

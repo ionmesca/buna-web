@@ -10,7 +10,6 @@ import {
 	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
-	DrawerFooter,
 	DrawerHeader,
 	DrawerSection,
 	DrawerTitle,
@@ -105,7 +104,6 @@ export function UnitsMenu({ scope, lens, onPick, desktop, trigger }: UnitsMenuPr
 					</DrawerSection>
 					<DrawerDescription className="px-lg text-footnote">{UNITS_NOTE}</DrawerDescription>
 				</section>
-				<DrawerFooter />
 			</DrawerContent>
 		</Drawer>
 	)

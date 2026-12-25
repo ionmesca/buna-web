@@ -6,7 +6,6 @@
 // (a Read page's Add to plan), the list drops away: when-bar, the recipe, and Add to plan.
 import { type ReactNode, useDeferredValue, useId, useState } from "react"
 import type { PickableRecipe } from "@/backend/schemas/plan"
-import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -156,11 +155,6 @@ function Picker({ onPick }: { onPick(choice: { recipeId?: string; title: string 
 	)
 }
 
-const PICKER_SHEET = cn(
-	"h-[calc(100dvh-var(--spacing-xxl)*2)] pb-0",
-	"[&>[data-slot=drawer-body]]:pb-[max(var(--spacing-xl),env(safe-area-inset-bottom))]",
-)
-
 export function AddMealSheet({
 	initial,
 	recipeId,
@@ -191,10 +185,10 @@ export function AddMealSheet({
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
 			<DrawerContent
 				data-testid="add-meal-sheet"
+				size={recipeId ? "narrow" : "wide"}
 				// The sheet holds its full height while it is open, so the field never moves as results
-				// change, and the list scrolls to the sheet's edge (the safe area inside the scroller).
-				// A chosen recipe needs only its rows.
-				className={recipeId ? undefined : PICKER_SHEET}
+				// change. A chosen recipe needs only its rows.
+				className={recipeId ? undefined : "h-[calc(100dvh-var(--spacing-xxl)*2)]"}
 			>
 				<DrawerHeader>
 					<DrawerTitle>Add a meal</DrawerTitle>

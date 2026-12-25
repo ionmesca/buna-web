@@ -149,6 +149,46 @@ describe("import cards and review", () => {
 		await expect.element(screen.getByLabelText("Title")).toHaveValue("Lentil curry")
 	})
 
+	test("a review keeps its recipe on screen until it has left, saved or discarded", async () => {
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		/** Every frame from now until the review is gone: was the edited title in it? */
+		const watchItLeave = async () => {
+			const frames: boolean[] = []
+			for (;;) {
+				const review = document.querySelector("[data-slot=drawer-content]:not([role=alertdialog])")
+				if (!review) return frames
+				if (review.hasAttribute("data-ending-style"))
+					frames.push(
+						[...review.querySelectorAll("input")].some((i) => i.value === "Lentil curry, again"),
+					)
+				await new Promise(requestAnimationFrame)
+			}
+		}
+		const edit = async () => {
+			await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+			await userEvent.fill(screen.getByLabelText("Title"), "Lentil curry, again")
+		}
+		await edit()
+		await screen.getByRole("button", { name: "Close", exact: true }).first().click()
+		let leaving = watchItLeave()
+		await screen.getByRole("button", { name: "Discard edits" }).click()
+		const discarded = await leaving
+		expect(discarded.length).toBeGreaterThan(2)
+		expect(discarded).not.toContain(false)
+
+		await edit()
+		leaving = watchItLeave()
+		await screen.getByRole("button", { name: "Save" }).click()
+		const saved = await leaving
+		expect(saved.length).toBeGreaterThan(2)
+		expect(saved).not.toContain(false)
+	})
+
 	test("closing with edits asks first, by Close or Escape; closing untouched does not", async () => {
 		const app = createLibraryApp()
 		const screen = await render(

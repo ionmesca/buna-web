@@ -40,7 +40,7 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 	const subtitle = [subtitleOf(row, host.today, true), time].filter(Boolean).join(" · ")
 	return (
 		<Drawer open onOpenChange={(open) => !open && close()}>
-			<DrawerContent data-testid="resolve-sheet" className="pb-xxl">
+			<DrawerContent data-testid="resolve-sheet" size="narrow">
 				<DrawerHeader>
 					<div className="flex items-center gap-md">
 						<Thumb

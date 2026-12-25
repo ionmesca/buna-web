@@ -4,9 +4,11 @@
 import { useRef } from "react"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { SkeletonText } from "@/design-system/components/Skeleton"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
-import { Dialog, DialogContent, DialogTitle } from "@/design-system/primitives/dialog"
+import { Drawer, DrawerContent, DrawerTitle } from "@/design-system/primitives/drawer"
 import { useImportReview } from "../data"
+import type { ImportReview as ImportReviewData } from "../reads"
 import type { Extraction } from "../review"
 import { useOpenedHousehold } from "./opened-household"
 import { type CloseGuard, type LeaveGuard, ReviewEditor } from "./ReviewEditor"
@@ -20,6 +22,8 @@ export interface ImportReviewProps {
 	closeGuard?: CloseGuard
 	/** Lets the route ask before Back or a link leaves the review with edits. */
 	leaveGuard?: LeaveGuard
+	/** The sheet around it is on its way out: it goes with what it showed. */
+	leaving?: boolean
 }
 
 type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">> &
@@ -58,12 +62,15 @@ export function ImportReview({
 	onSaved,
 	closeGuard,
 	leaveGuard,
+	leaving = false,
 }: ImportReviewProps) {
 	// Read and saved in the household the review opened in, whatever another tab switches to. The
 	// read waits for that household: starting unscoped and re-reading scoped would remount the
 	// editor and lose the first edits.
 	const household = useOpenedHousehold()
 	const review = useImportReview(household.id ? jobId : null, household.id)
+	const shown = useRef<ImportReviewData | null>(null)
+	const saving = useRef(false)
 	if (household.failed)
 		return (
 			<EmptyState
@@ -98,7 +105,10 @@ export function ImportReview({
 				className="pt-xl"
 			/>
 		)
-	const { data } = review
+	// Its own save makes the job "saved" a moment before the sheet closes; the editor stays through
+	// that and the exit instead of turning into "Already in your Library".
+	if (!leaving && !saving.current) shown.current = review.data
+	const data = shown.current ?? review.data
 	if (data.status !== "review" || !data.extracted) {
 		const copy = NOT_READY[data.status] ?? PULLING
 		return (
@@ -122,6 +132,7 @@ export function ImportReview({
 			onSaved={onSaved}
 			closeGuard={closeGuard}
 			leaveGuard={leaveGuard}
+			savingRef={saving}
 		/>
 	)
 }
@@ -131,28 +142,37 @@ export interface ReviewDialogProps extends Omit<ImportReviewProps, "jobId"> {
 	jobId: string | null
 }
 
-/** The review as a sheet over the page (a phone sheet, a wide centred panel on desktop). */
-export function ReviewDialog({ jobId, onClose, onSaved, leaveGuard }: ReviewDialogProps) {
+/** The review as a sheet over the page (the phone sheet at its full height, a wide panel on desktop:
+ *  an editor needs more than the two dialog widths). Held until it has left, with what it showed. */
+export function ReviewDialog({ jobId, ...rest }: ReviewDialogProps) {
+	return (
+		<HoldOpen value={jobId}>
+			{(shown) => <OpenReview key={shown} jobId={shown} leaving={jobId === null} {...rest} />}
+		</HoldOpen>
+	)
+}
+
+function OpenReview({ jobId, onClose, onSaved, leaveGuard, leaving }: ImportReviewProps) {
 	const closeGuard: CloseGuard = useRef(null)
 	return (
-		<Dialog
-			open={jobId !== null}
+		<Drawer
+			open
 			onOpenChange={(open) => {
 				if (!open && closeGuard.current?.() !== false) onClose()
 			}}
 		>
-			<DialogContent className="desktop:max-w-2xl top-[max(var(--spacing-sm),env(safe-area-inset-top))] desktop:top-1/2 desktop:max-h-[calc(100dvh-var(--spacing-xxl)*2)]">
-				<DialogTitle className="sr-only">Review recipe</DialogTitle>
-				{jobId ? (
-					<ImportReview
-						jobId={jobId}
-						onClose={onClose}
-						onSaved={onSaved}
-						closeGuard={closeGuard}
-						leaveGuard={leaveGuard}
-					/>
-				) : null}
-			</DialogContent>
-		</Dialog>
+			{/* Solid ground: its header stays over the lines that scroll under it. */}
+			<DrawerContent className="h-full bg-background! desktop:h-auto desktop:w-[42rem]">
+				<DrawerTitle className="sr-only">Review recipe</DrawerTitle>
+				<ImportReview
+					jobId={jobId}
+					onClose={onClose}
+					onSaved={onSaved}
+					closeGuard={closeGuard}
+					leaveGuard={leaveGuard}
+					leaving={leaving}
+				/>
+			</DrawerContent>
+		</Drawer>
 	)
 }

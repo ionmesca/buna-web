@@ -29,7 +29,7 @@ export function HistoryDialog({
 	const past = sessions.status === "ready" ? sessions.data.filter((s) => !s.open) : []
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent>
+			<DialogContent size="wide">
 				<DialogHeader>
 					<DialogTitle>History</DialogTitle>
 				</DialogHeader>
@@ -41,7 +41,7 @@ export function HistoryDialog({
 						className="pt-6 pb-xl"
 					/>
 				) : (
-					<ul className="flex max-h-[60dvh] flex-col overflow-y-auto">
+					<ul className="flex flex-col">
 						{past.map((session) => (
 							<li key={session.id}>
 								<button

@@ -27,5 +27,5 @@ First pass:
   the strong green on the dish being cooked. A cooked dish is the same green at 45%: the iPhone's pale
   surface green is 1.1:1 on the page here, fainter than a dish not started (noted for native). A finished timer keeps its name.
 
-**Consequence.** The import review dialog still empties while it closes: its editor holds the route's
-unsaved-edits guard, so holding it open needs its own change.
+**Consequence.** The import review dialog still emptied while it closed: its editor holds the route's
+unsaved-edits guard, so it needed its own change ([one sheet](2026-12-24-one-sheet.md)).

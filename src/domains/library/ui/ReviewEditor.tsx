@@ -145,7 +145,7 @@ export function ReviewEditor(props: ReviewEditorProps) {
 	const issues = reviewIssues({ extraction, gaps: review.gaps, readiness: review.readiness })
 	return (
 		<div className="flex min-h-0 flex-col gap-lg">
-			<header className="sticky top-0 z-10 -mx-lg grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background px-lg pb-sm">
+			<header className="sticky top-0 z-10 -mx-sm grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background px-sm pb-sm">
 				<Button variant="quiet" size="sm" className="justify-self-start" onClick={requestClose}>
 					Close
 				</Button>

@@ -215,7 +215,7 @@ export function ReadBody(props: Props) {
 			<>
 				<Steps recipe={recipe} />
 				<GoodToKnow tips={recipe.tips} />
-				<Nutrition recipe={recipe} desktop={desktop} />
+				<Nutrition recipe={recipe} />
 				{history.status === "ready" && remembered(recipe) ? (
 					<History events={history.data} />
 				) : null}

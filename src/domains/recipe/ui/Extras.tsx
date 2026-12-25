@@ -1,21 +1,12 @@
 // Below the steps (native RecipeBody.detailsSection / historySection): the Nutrition row that opens
-// the per-serving facts (a drawer on the phone, a dialog on the desktop), and the household's
+// the per-serving facts, and the household's
 // History of this recipe.
 import type { ComponentProps, ReactElement } from "react"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-	DialogTrigger,
-} from "@/design-system/primitives/dialog"
-import {
 	Drawer,
 	DrawerContent,
 	DrawerDescription,
-	DrawerFooter,
 	DrawerHeader,
 	DrawerTitle,
 	DrawerTrigger,
@@ -57,33 +48,19 @@ function NutritionRowButton({ line, ...props }: { line: string } & ComponentProp
 	)
 }
 
-export function Nutrition({ recipe, desktop }: { recipe: Recipe; desktop: boolean }) {
+export function Nutrition({ recipe }: { recipe: Recipe }) {
 	const summary = nutritionSummary(recipe.nutrition)
 	if (!summary) return null
 	const trigger: ReactElement = <NutritionRowButton line={summary.line} />
-	if (desktop)
-		return (
-			<Dialog>
-				<DialogTrigger render={trigger} />
-				<DialogContent className="max-w-md">
-					<DialogHeader>
-						<DialogTitle>Nutrition</DialogTitle>
-						<DialogDescription>Per serving</DialogDescription>
-					</DialogHeader>
-					<NutritionPanel summary={summary} />
-				</DialogContent>
-			</Dialog>
-		)
 	return (
 		<Drawer>
 			<DrawerTrigger render={trigger} />
-			<DrawerContent>
+			<DrawerContent size="narrow">
 				<DrawerHeader>
 					<DrawerTitle>Nutrition</DrawerTitle>
 					<DrawerDescription>Per serving</DrawerDescription>
 				</DrawerHeader>
 				<NutritionPanel summary={summary} />
-				<DrawerFooter />
 			</DrawerContent>
 		</Drawer>
 	)

@@ -276,7 +276,7 @@ describe("connected apps", () => {
 		const { screen } = await open("connected-apps")
 		await screen.getByRole("button", { name: "Create manual token" }).click()
 		// The form names the household the token will open, fixed when it opened.
-		await expect.element(page.getByText("For Ana's Kitchen")).toBeVisible()
+		await expect.element(page.getByText(/^For Ana's Kitchen, /)).toBeVisible()
 		await page.getByLabelText("Name").fill("Home dashboard")
 		await page.getByRole("button", { name: "Create token" }).click()
 		await expect.element(page.getByText("Manual token created")).toBeVisible()

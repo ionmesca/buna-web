@@ -198,6 +198,14 @@ test("a tapped ingredient is gathered and crossed off, and a second tap brings i
 	await expect.element(onion).toHaveAttribute("aria-pressed", "false")
 })
 
+/** Picks a row without the driver's pointer: before a real click it can scroll the page, and the menu,
+ * which follows the bar, then moves between the press and the release. */
+const choose = async (name: string) => {
+	const row = page.getByRole("menuitem", { name })
+	await expect.element(row).toBeVisible()
+	;(row.element() as HTMLElement).click()
+}
+
 const menuRows = async () => {
 	const items = page.getByRole("menuitem").elements()
 	return items.map((item) => item.textContent?.trim())
@@ -224,16 +232,16 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 		"Archive",
 	])
 	// Want to Try files it with the Library's action; Add to collection opens the Library's picker.
-	await page.getByRole("menuitem", { name: "Add to Want to Try" }).click()
+	await choose("Add to Want to Try")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["file_recipes", { collectionId: "c_trial", recipeIds: [harness.recipes.stew] }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	expect(picked).toEqual([{ id: harness.recipes.stew, title: "Lemony chickpea stew" }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	expect(page.getByRole("group", { name: "This meal" }).elements()).toHaveLength(0)
-	await page.getByRole("menuitem", { name: "Mark as made" }).click()
+	await choose("Mark as made")
 	await expect
 		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
 		.toBe("Marked as made")
@@ -245,7 +253,7 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 	await expect.element(screen.getByText(/^Made 4 times · last cooked today/)).toBeInTheDocument()
 	// Add to plan opens Plan's add-meal sheet with this recipe (by id) chosen.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to plan" }).click()
+	await choose("Add to plan")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
@@ -273,7 +281,7 @@ test("leaving A's collection picker behind never reopens it over B or files A fr
 	const screen = await render(harness.wrap(<HostedRead recipe={harness.recipes.stew} />))
 	await expect.element(screen.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	const picker = page.getByRole("dialog", { name: "Add to collection" })
 	await expect.element(picker.getByText("Lemony chickpea stew", { exact: true })).toBeVisible()
 	await expect.element(picker.getByRole("button", { name: /^Weeknight/ })).toBeVisible()
@@ -293,7 +301,7 @@ test("leaving A's collection picker behind never reopens it over B or files A fr
 	expect(members()).toEqual([])
 	// Opening B's own picker must target B, through the real filing action and backend seam.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	await expect.element(picker.getByText("Tomato soup with toast", { exact: true })).toBeVisible()
 	await expect
 		.element(picker.getByText("Lemony chickpea stew", { exact: true }))
@@ -332,13 +340,13 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 		"Edit recipe",
 		"Archive",
 	])
-	await page.getByRole("menuitem", { name: "Skip this meal" }).click()
+	await choose("Skip this meal")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip", expectedVersion: 77 }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	// Remove follows the Plan: it takes effect at once (its Undo is the toast), no dialog first.
-	await page.getByRole("menuitem", { name: "Remove from plan" }).click()
+	await choose("Remove from plan")
 	await expect.poll(() => harness.calls.at(-1)).toEqual(["remove_slot", { slotId: "slot_dinner" }])
 	expect(page.getByRole("alertdialog").elements()).toHaveLength(0)
 	await expect.poll(() => went).toEqual(["back"])
@@ -555,7 +563,7 @@ test("an import's note and the menu's Edit recipe both open the editor over the 
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/recipes/${harness.recipes.soup}/edit`])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Edit recipe" }).click()
+	await choose("Edit recipe")
 	await expect.poll(() => harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
 })
 
