@@ -150,8 +150,9 @@ test.each(["HEAD", "pol/shell"])(
 	"leaving a cover keeps it drawn once, unframed, until the next page is ready (%s)",
 	async () => {
 		const fake = createFakeBackend()
+		const session = { status: "signedOut" }
 		const signedOut: AuthPort = {
-			getSnapshot: () => ({ status: "signedOut" }),
+			getSnapshot: () => session,
 			subscribe: () => () => {},
 		} as unknown as AuthPort
 		const runtime: BackendRuntime = {

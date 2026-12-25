@@ -9,6 +9,7 @@ import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { ReadPage } from "@/domains/recipe"
 import { useToday } from "../data"
 import { type MealAddress, readPlanOf, useMealRow } from "../meal-read"
@@ -34,6 +35,7 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 	if (meal.status === "ready" && (!settled || settled.data !== meal.data))
 		setSettled({ data: meal.data })
 	const [swapping, setSwapping] = useState(false)
+	useClosedWhenHidden(setSwapping)
 	const here = useRef(true)
 	useEffect(() => {
 		here.current = true

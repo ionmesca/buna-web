@@ -4,12 +4,26 @@
 // the dropdown's recipes, so the two menus cannot drift. Opens from the pointer, scaling from it.
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu"
 import type * as React from "react"
+import { createContext, useContext, useState } from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
+import { useFreshWhenHidden, useOwnOpen } from "../when-hidden"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
+/** Its screen was hidden with it open: the popup goes unseen, until the menu is next asked for. Only
+ *  the popup, not the root as in the other overlays: what this menu is for can be a whole list. */
+const GoneContext = createContext(false)
+
 function ContextMenu(props: ContextMenuPrimitive.Root.Props) {
-	return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
+	const own = useOwnOpen(props)
+	const turn = useFreshWhenHidden(own.open)
+	const [asked, setAsked] = useState(turn)
+	if (own.open && asked !== turn) setAsked(turn)
+	return (
+		<GoneContext value={!own.open && asked !== turn}>
+			<ContextMenuPrimitive.Root data-slot="context-menu" {...props} {...own} />
+		</GoneContext>
+	)
 }
 
 /** The finger that opened the menu lifts, and the browser would send the mouse press and the click it
@@ -44,6 +58,7 @@ function ContextMenuContent({
 	className,
 	...props
 }: ContextMenuContentProps) {
+	if (useContext(GoneContext)) return null
 	return (
 		<ContextMenuPrimitive.Portal>
 			<ContextMenuPrimitive.Positioner

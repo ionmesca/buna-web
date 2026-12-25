@@ -2,7 +2,14 @@ import { describe, expect, test } from "vitest"
 import { api } from "./api.gen"
 import { createFakeBackend, createFakeClock, type FakeContext, type FakeHandlers } from "./fake"
 import { observePages, type PagedSpec } from "./pages"
-import { type Observed, observeConnection, observeQuery, prewarmQuery, querySpec } from "./query"
+import {
+	type Observed,
+	observeConnection,
+	observeQuery,
+	prewarmQuery,
+	querySpec,
+	timedHold,
+} from "./query"
 
 // Key cursors, like Convex: a page starts after the last id of the page before it. Ordered by
 // sortKey, so a test can insert at the front.
@@ -292,6 +299,97 @@ test("a reloading page that fails keeps the rows on screen, and Retry settles th
 	expect(titles(pages.get())).toEqual(all.slice(0, 6))
 	expect(pages.get()).toMatchObject({ hasMore: true, loadingMore: false })
 	expect(pages.get()).not.toHaveProperty("moreError")
+})
+
+describe("a hold (a kept screen, hidden)", () => {
+	const HOLD = 60_000
+
+	test("a read left and come back to within its hold is still live: it shows the latest answer at once", async () => {
+		const { fake, clock, connection } = setup()
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		await fake.client.mutation(api.households.upsertHousehold, { name: "Ana and Chris" })
+		await fake.settle()
+		clock.advance(HOLD - 1)
+		track(query)
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
+	test("once its hold runs out, a read left lets go: coming back asks again", async () => {
+		const { fake, clock, connection } = setup()
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		clock.advance(HOLD)
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
+	})
+
+	test("without a hold, a read left lets go at once", async () => {
+		const { fake, connection } = setup()
+		const query = observeQuery(fake.client, household, { connection })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+
+	test("a read come back to during its hold stays live past the hold's end", async () => {
+		const { fake, clock, connection } = setup()
+		const query = observeQuery(fake.client, household, { connection, hold: timedHold(clock, HOLD) })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		track(query)
+		clock.advance(HOLD * 2)
+		await fake.client.mutation(api.households.upsertHousehold, { name: "Ana and Chris" })
+		await fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
+	test("a read left while its hold is not active lets go at once", async () => {
+		const { fake, clock, connection } = setup()
+		const hold = timedHold(clock, HOLD, () => false)
+		const query = observeQuery(fake.client, household, { connection, hold })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+
+	test("letting go of everything held ends the hold at once", async () => {
+		const { fake, clock, connection } = setup()
+		const hold = timedHold(clock, HOLD)
+		const query = observeQuery(fake.client, household, { connection, hold })
+		const leave = query.subscribe(() => {})
+		await fake.settle()
+		leave()
+		hold.releaseAll()
+		track(query)
+		expect(query.get()).toEqual({ status: "loading" })
+	})
+
+	test("held pages keep every page loaded and stay live", async () => {
+		const { fake, clock, connection } = setup(3)
+		const hold = timedHold(clock, HOLD)
+		const pages = observePages(fake.client, recipePages, { connection, hold })
+		const leave = pages.subscribe(() => {})
+		await fake.settle()
+		pages.loadMore()
+		await fake.settle()
+		leave()
+		await fake.client.mutation(api.recipes.create, { title: "Recipe 4", sortKey: 4 } as never)
+		await fake.settle()
+		track(pages)
+		expect(titles(pages.get())).toEqual(["Recipe 1", "Recipe 2", "Recipe 3", "Recipe 4"])
+	})
 })
 
 /** A screen subscribed to the store: starts the live query, as a mounted component does. */
