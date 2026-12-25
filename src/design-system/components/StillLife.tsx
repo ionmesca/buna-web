@@ -33,6 +33,7 @@ const PATIENCE_MS = 5000
 
 const GLYPH: Record<StillLifeName, IconName> = {
 	bag: "shopping",
+	calendar: "plan",
 	pot: "plan",
 	canisters: "pantry",
 	cookbook: "recipe",

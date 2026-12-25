@@ -2,16 +2,17 @@
 // window lists the same rows under day bands (DayBands). Reaching the end widens the window by a
 // week, every time it is reached (a gap week never stops it); a failed widening keeps the rows and
 // offers Retry. Shared pieces: GroupHeader and RowList.
-import { type ReactNode, useEffect, useRef } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { dayDate } from "../days"
+import { dayDate, dayLabel } from "../days"
 import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { UpcomingBands } from "./DayBands"
 import { MealRow } from "./MealRow"
+import { PlanAheadNote } from "./PlanAheadNote"
 
 /** A group's header moves with the list under its own id (`#plan-today`). */
 export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id: string }) {
@@ -90,19 +91,32 @@ function Reach({ window }: { window: PlanWindow }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const { reach, canReach, extending, reachFailed, through } = window
 	const live = canReach && !extending && !reachFailed
-	// Native shows nothing while a week loads; a placeholder row appears only if it is slow.
-	const slow = useSkeletonGrace(extending)
+	// Whether the person scrolled down to the end and is waiting there. A short Plan has its end in
+	// view already, and widening it there is quiet (native shows nothing while a week loads); only
+	// someone who scrolled down for more gets a placeholder row, and only if it is slow.
+	const [waiting, setWaiting] = useState(false)
+	const slow = useSkeletonGrace(extending && waiting)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `through` re-arms the sentinel
 	useEffect(() => {
 		const sentinel = ref.current
 		if (!sentinel || !live) return
+		// The first answer says where the end is now: still in view keeps whoever was waiting there
+		// waiting. A later answer that brings it in is a scroll; one that takes it out, a scroll away.
+		let armed = false
 		const observer = new IntersectionObserver((entries) => {
-			if (entries.some((entry) => entry.isIntersecting)) reach()
+			const inView = entries.some((entry) => entry.isIntersecting)
+			if (armed || !inView) setWaiting(inView)
+			if (inView) reach()
+			armed = true
 		})
 		observer.observe(sentinel)
 		return () => observer.disconnect()
 	}, [live, reach, through])
-	if (reachFailed) return <ReachFailed retry={reach} />
+	const retry = () => {
+		setWaiting(true) // whoever asks again is waiting for it
+		reach()
+	}
+	if (reachFailed) return <ReachFailed retry={retry} />
 	return (
 		<>
 			{slow ? (
@@ -142,6 +156,8 @@ export function PlanList({
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
 	useShownMeals([...split.today, ...split.upcoming])
+	// Until the window is as wide as it goes, a later meal may still land under the last one.
+	const ended = !window.canReach && !window.extending
 	// Bands carry their own empty days and plan-ahead note, today alone or filtered.
 	if (bands)
 		return (
@@ -151,14 +167,17 @@ export function PlanList({
 				filtered={filtered}
 				glow={glow}
 				through={window.through}
+				ended={ended}
 				after={<Reach window={window} />}
 			/>
 		)
 	const { today: now, upcoming } = split
+	const last = ended && !filtered ? upcoming.at(-1)?.date : undefined
 	const order = [
 		...(now.length ? ["#plan-today", ...now.map(movingKey)] : []),
 		...(now.length && upcoming.length ? ["#over plan-upcoming"] : []),
 		...(upcoming.length ? ["#plan-upcoming", ...upcoming.map(movingKey)] : ["#empty"]),
+		...(last ? ["#plan-ahead"] : []),
 	]
 	return (
 		// A week more under the end is drawn as it comes: it is not a change to what is here.
@@ -179,6 +198,7 @@ export function PlanList({
 					/>
 					<RowList rows={split.upcoming} label="Upcoming" glow={glow} />
 					<Reach window={window} />
+					{last ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
 				</section>
 			) : (
 				<div {...listItem("#empty")}>{empty}</div>
