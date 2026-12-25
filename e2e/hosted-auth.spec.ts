@@ -150,7 +150,9 @@ test("a return link this tab did not start is dropped: no sign-in, and a nudge t
 	await page.goto("/sign-in?next=%2Flibrary&ott=local-sent-link")
 	await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
 	await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
-	await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+		"That sign-in didn't finish. Try again.",
+	)
 	expect(exchanged).toBe(false)
 })
 
