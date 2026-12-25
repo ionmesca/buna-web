@@ -9,14 +9,14 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
-import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
+import { type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import { movingKey, type PlanMeal } from "../rows"
+import { bandDays, byDay } from "./band-days"
 import { usePlanHost } from "./context"
-import { READING } from "./layout"
+import { BAND, READING } from "./layout"
 import { MealRow } from "./MealRow"
 
 const GUTTER = "pl-lg" // a band's words, an empty day and the end note start where a row's do
-const ALWAYS = 5 // days after today that always show, empty or not
 
 function DayBand({
 	id,
@@ -37,13 +37,7 @@ function DayBand({
 	const host = usePlanHost()
 	const Heading = level
 	return (
-		<div
-			{...listItem(`#${id}`)}
-			className={cn(
-				"group/band sticky top-(--header-height) z-[1] h-(--band-height) bg-bg-band",
-				"shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
-			)}
-		>
+		<div {...listItem(`#${id}`)} className={cn("group/band", BAND)}>
 			{/* The same lanes as a row (MealRow): the count ends where the times end, and the + stands
 			    over the status circles. */}
 			<div className={cn("flex h-full items-center pr-md", GUTTER, READING)}>
@@ -108,18 +102,6 @@ function EmptyDay({ day, title }: { day: Day; title: string }) {
 
 type Glow = (row: PlanMeal) => number | null
 
-function byDay(rows: PlanMeal[]): Map<Day, PlanMeal[]> {
-	const days = new Map<Day, PlanMeal[]>()
-	for (const row of rows) days.set(row.date, [...(days.get(row.date) ?? []), row])
-	return days
-}
-
-/** The days that get a band: every one of the next six (unless filtered), then those with meals. */
-function bandDays(today: Day, meals: Map<Day, PlanMeal[]>, filtered: boolean): Day[] {
-	const near = filtered ? [] : Array.from({ length: ALWAYS }, (_, i) => addDays(today, i + 1))
-	return [...new Set([...near, ...meals.keys()])].filter((day) => day > today).sort()
-}
-
 /** What is where, for ListMotion: each day's band, then its meals or its empty line. */
 const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 	`#${id}`,
@@ -128,7 +110,7 @@ const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 
 /** Under the last day: nothing is planned after it, and the agent can plan ahead. */
 function PlanAheadNote({ after }: { after: string }) {
-	const { askAgent } = usePlanHost()
+	const { askAgent, ownAgent } = usePlanHost()
 	return (
 		<div
 			{...listItem("#plan-ahead")}
@@ -136,13 +118,15 @@ function PlanAheadNote({ after }: { after: string }) {
 		>
 			<Icon name="plan" size="sm" className="text-label-secondary" />
 			<span className="text-label-secondary">Nothing planned after {after}</span>
-			<button
-				type="button"
-				onClick={askAgent}
-				className="cursor-pointer text-action-ordinary underline underline-offset-2"
-			>
-				Ask Buna to plan ahead
-			</button>
+			{askAgent ? (
+				<button
+					type="button"
+					onClick={askAgent}
+					className="cursor-pointer text-action-ordinary underline underline-offset-2"
+				>
+					{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}
+				</button>
+			) : null}
 		</div>
 	)
 }

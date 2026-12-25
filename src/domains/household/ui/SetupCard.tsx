@@ -6,6 +6,7 @@
 // all are.
 import { useId, useState } from "react"
 import { useRunAction } from "@/actions"
+import { useAssistant } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ProgressRing } from "@/design-system/components/ProgressRing"
@@ -52,6 +53,7 @@ export interface SetupCardProps {
 export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 	const setup = useSetupStatus()
 	const device = useSetupDevice()
+	const assistant = useAssistant()
 	const [unfolded, setUnfolded] = useState(false)
 	const listId = useId()
 	const inSettings = placement === "settings"
@@ -73,7 +75,7 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 		) : null
 	const status = setup.data
 	if (!status) return null
-	const items = setupChecklist(status, { emailSkipped: device.emailSkipped })
+	const items = setupChecklist(status, { emailSkipped: device.emailSkipped, assistant })
 	const done = items.filter((item) => item.done).length
 	const allDone = done === items.length
 	if (allDone && !inSettings) return null

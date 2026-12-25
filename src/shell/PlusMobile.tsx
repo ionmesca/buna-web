@@ -21,7 +21,7 @@ export const ASK_BAR = cn(
 export function PlusMobile() {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
-	const { title, doors, onKeyDown } = usePlus()
+	const { title, doors, onKeyDown, assistant } = usePlus()
 	return (
 		<DialogPrimitive.Root
 			open={ui.plus}
@@ -48,10 +48,12 @@ export function PlusMobile() {
 				>
 					<Heading title={title} headingRef={heading} />
 					{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
-					<div className="flex items-center gap-(--chrome-gap)">
-						<div className={ASK_BAR}>
-							<AskField inBar />
-						</div>
+					<div className="flex items-center justify-end gap-(--chrome-gap)">
+						{assistant ? (
+							<div className={ASK_BAR}>
+								<AskField inBar />
+							</div>
+						) : null}
 						<DialogPrimitive.Close
 							aria-label="Close"
 							className="material-chrome grid size-(--chrome-orb-diameter) shrink-0 cursor-pointer place-items-center rounded-full text-label-primary [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] transition-[scale] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome)"

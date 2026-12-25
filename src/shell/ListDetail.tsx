@@ -3,6 +3,7 @@
 // screen's route decides what the detail is.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 
 export function ListDetail({ detail, children }: { detail?: ReactNode; children: ReactNode }) {
 	return (
@@ -22,11 +23,14 @@ export function ListDetail({ detail, children }: { detail?: ReactNode; children:
 						"min-w-0",
 						// The desktop frame's main scrolls under a sticky header: the detail keeps its own
 						// scroll below it, so its own sticky bar never slides under the screen's.
-						"in-data-[frame=desktop]:sticky in-data-[frame=desktop]:top-(--header-height) in-data-[frame=desktop]:h-[calc(100dvh-var(--header-height))] in-data-[frame=desktop]:overflow-y-auto",
+						"in-data-[frame=desktop]:sticky in-data-[frame=desktop]:top-(--header-height) in-data-[frame=desktop]:flex in-data-[frame=desktop]:h-[calc(100dvh-var(--header-height))] in-data-[frame=desktop]:flex-col",
 						"@min-[1000px]/main:shadow-[inset_var(--hairline)_0_0_var(--color-separator)]",
 					)}
 				>
-					{detail}
+					<div className="min-w-0 in-data-[frame=desktop]:min-h-0 in-data-[frame=desktop]:flex-1 in-data-[frame=desktop]:overflow-y-auto">
+						{detail}
+					</div>
+					<ScrollBar along="column" />
 				</div>
 			) : null}
 		</div>

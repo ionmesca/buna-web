@@ -26,13 +26,14 @@ function fakeTimers() {
 	return { timers, advance }
 }
 
-function setup(live = false) {
+function setup(live = false, talk = true) {
 	const runs: PlusRun[] = []
 	const clock = fakeTimers()
 	let isLive = live
 	const press = createPlusPress({
 		run: (next) => runs.push(next),
 		live: () => isLive,
+		canTalk: () => talk,
 		timers: clock.timers,
 	})
 	return { runs, press, advance: clock.advance, setLive: (value: boolean) => (isLive = value) }
@@ -58,6 +59,16 @@ describe("the + circle", () => {
 		press.release()
 		press.click({ keyboard: false })
 		expect(runs).toHaveLength(1)
+	})
+
+	it("where Talk does not apply, a hold is a tap: no call, and the + sheet opens", () => {
+		const { runs, press, advance } = setup(false, false)
+		press.down()
+		advance(LONG_PRESS_MS * 2)
+		expect(runs).toEqual([])
+		press.release()
+		press.click({ keyboard: false })
+		expect(runs).toEqual([{ name: "open_plus", input: {}, source: "pointer" }])
 	})
 
 	it("the swallowed release does not stick: the next tap opens the sheet again", () => {
