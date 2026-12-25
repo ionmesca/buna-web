@@ -448,6 +448,32 @@ describe("Library", () => {
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
 	})
 
+	test("one refused photo stops the others at once, makes no import and keeps them all", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), [
+			await pagePhoto("page-1.png"),
+			await pagePhoto("page-2.png"),
+		])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		let calls = 0
+		// The second never answers until it is told to stop.
+		app.files.upload = (_file, { signal }) => {
+			calls += 1
+			if (calls === 1) return Promise.resolve({ ok: false, trouble: "refused", message: "No." })
+			return new Promise((resolve) => {
+				const stopped = () => resolve({ ok: false, trouble: "unavailable" })
+				if (signal?.aborted) stopped()
+				signal?.addEventListener("abort", stopped)
+			})
+		}
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from photos", exact: true }).click()
+		await expect.element(screen.getByText("No.", { exact: true })).toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		expect(calls).toBe(2)
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
 	test("a lost answer for the job lets the files go, so the same pages are never read twice", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await userEvent.upload(await filePicker(screen), await pagePhoto("page-1.png"))

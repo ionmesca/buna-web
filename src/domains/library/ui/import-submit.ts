@@ -1,7 +1,7 @@
 // Submitting the import sheet, for the household it opened in: one link, many links (each its own
 // import), the recipe told as text, or photos or a PDF (every file goes up first, then one import
-// names them all). What didn't work comes back as a notice. Links the backend refused stay in the
-// field to try again; anything whose answer was lost may be in, so it is never offered again.
+// names them all). What the sheet has to explain comes back as a notice: of many links, the refused
+// ones stay in the field to try again, and those whose answer was lost (they may be in) do not.
 import { useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { type ImportFiles, useBackend } from "@/backend"
@@ -42,25 +42,31 @@ export interface ImportSubmitOptions {
 
 type Sent = { ok: true; ids: string[] } | { ok: false; message: string }
 
-/** Every file up, side by side, their ids in the pages' order; or the first one's trouble: half a
- *  recipe is not a recipe. */
+/** Every file up, side by side, their ids in the pages' order. Half a recipe is not a recipe: the
+ *  first trouble stops the rest and is the one told. */
 async function sendFiles(
 	route: ImportFiles | undefined,
 	files: readonly StagedFile[],
 	scope: { householdId: string; signal: AbortSignal },
 ): Promise<Sent> {
 	if (!route) return { ok: false, message: SEND_COPY.unavailable }
-	const uploads = await Promise.all(
-		files.map(({ blob, contentType, name }) =>
-			route.upload({ blob, contentType, ...(name ? { name } : {}) }, scope),
-		),
-	)
-	const ids: string[] = []
-	for (const upload of uploads) {
-		if (!upload.ok) return { ok: false, message: upload.message ?? SEND_COPY[upload.trouble] }
-		ids.push(upload.sessionId)
+	const together = new AbortController()
+	scope.signal.addEventListener("abort", () => together.abort(), { once: true })
+	let trouble: string | undefined
+	const sendOne = async ({ blob, contentType, name }: StagedFile) => {
+		const file = { blob, contentType, ...(name ? { name } : {}) }
+		const sent = await route.upload(file, { ...scope, signal: together.signal })
+		if (sent.ok) return sent.sessionId
+		trouble ??= sent.message ?? SEND_COPY[sent.trouble]
+		together.abort()
+		return ""
 	}
-	return { ok: true, ids }
+	try {
+		const ids = await Promise.all(files.map(sendOne))
+		return trouble === undefined ? { ok: true, ids } : { ok: false, message: trouble }
+	} finally {
+		together.abort()
+	}
 }
 
 type RunImport = ReturnType<typeof useRunAction>["run"]
