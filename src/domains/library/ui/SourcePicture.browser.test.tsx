@@ -8,10 +8,11 @@ import { SourcePicture } from "./SourcePicture"
 const FIRST = "/art/photo-bands/basil-in-leaf.webp"
 const SECOND = "/art/plates/bowl-wave-onion-512.webp"
 
-const tile = (imageUrl?: string) => (
+const tile = (imageUrl?: string, comesIn = true) => (
 	<SourcePicture
 		job={{ platform: "web", intake: "url", url: "https://example.com/soup", imageUrl }}
-		stillLife="heatingKernel"
+		stillLife={comesIn ? "heatingKernel" : "dudKernel"}
+		comesIn={comesIn}
 		marked
 		className="aspect-[4/3] w-60"
 	/>
@@ -34,6 +35,13 @@ test("a photo that comes in while its kernel is on show pops out of it, a later 
 
 test("a photo that was there already is only a photo", async () => {
 	const { container } = await render(tile(FIRST))
+	await shows(container, FIRST)
+	expect(popping(container)).toBe(false)
+})
+
+test("an import that failed doesn't pop, whatever photo it found", async () => {
+	const { container, rerender } = await render(tile())
+	await rerender(tile(FIRST, false))
 	await shows(container, FIRST)
 	expect(popping(container)).toBe(false)
 })

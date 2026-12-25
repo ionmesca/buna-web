@@ -85,6 +85,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 						badge.working ? "heatingKernel" : row.kind === "failed" ? "dudKernel" : undefined
 					}
 					working={badge.working && row.kind !== "waiting"}
+					comesIn={badge.working || row.kind === "ready" || row.kind === "saved"}
 					marked
 					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
 				/>
