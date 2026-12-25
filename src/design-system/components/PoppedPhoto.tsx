@@ -2,13 +2,14 @@
 // then it pops, and the photo opens out of the popcorn. Only for a photo that arrives while someone
 // watches; one that was there already is a FadeImage, and so is one that takes too long to wait for.
 // Reduced motion: the photo is just there.
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { POP_OPENS, POPPING } from "../art/import-scenes"
 import { useReducedMotion } from "../motion"
 import { ActedScene } from "./ActedScene"
 import { FadeImage } from "./FadeImage"
 import { StillLife } from "./StillLife"
 import { PATIENCE_MS } from "./still-life-photos"
+import { usePlay } from "./use-play"
 
 export interface PoppedPhotoProps {
 	src: string
@@ -28,7 +29,10 @@ export function PoppedPhoto({ src, alt, heating = true, onError }: PoppedPhotoPr
 	useEffect(() => {
 		const photo = new Image()
 		let live = true
-		const late = setTimeout(() => setPhase("late"), PATIENCE_MS)
+		const late = setTimeout(
+			() => setPhase((now) => (now === "waiting" ? "late" : now)),
+			PATIENCE_MS,
+		)
 		// A photo too big to decode ahead of time can still be shown.
 		const open = () => live && setPhase((now) => (now === "waiting" ? "here" : now))
 		photo.onload = () => void photo.decode().then(open, open)
@@ -57,8 +61,7 @@ function Opening({ src, alt, onError }: Omit<PoppedPhotoProps, "heating">) {
 	const moves = !useReducedMotion()
 	const stage = useRef<HTMLDivElement>(null)
 	const photo = useRef<HTMLSpanElement>(null)
-	useLayoutEffect(() => {
-		if (!moves) return
+	const open = useCallback(() => {
 		const opening = photo.current?.animate(
 			{ clipPath: ["circle(0% at 50% 56%)", "circle(85% at 50% 56%)"] },
 			{
@@ -68,8 +71,9 @@ function Opening({ src, alt, onError }: Omit<PoppedPhotoProps, "heating">) {
 				fill: "backwards",
 			},
 		)
-		return () => opening?.cancel()
-	}, [moves])
+		return opening ? [opening] : []
+	}, [])
+	usePlay(open, moves)
 	return (
 		<span className="absolute inset-0 grid place-items-center bg-surface">
 			<span ref={photo} className="absolute inset-0">

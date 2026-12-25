@@ -2,11 +2,12 @@
 // loops goes on while Buna works. The scene is sampled once into keyframes for each thing in it, so
 // the browser moves them by itself, off the main thread. The resting place is plain style: with
 // reduced motion, or a second time, it simply stands there. StillLife waits for the photos first.
-import { type CSSProperties, type RefObject, useLayoutEffect, useState } from "react"
+import { type CSSProperties, type RefObject, useCallback, useState } from "react"
 import type { FoodScene, Pose, Sprite } from "../art/food-motion"
 import { stillLifeSrc } from "../art/still-lifes"
 import { cn } from "../cn"
 import { useReducedMotion } from "../motion"
+import { usePlay } from "./use-play"
 
 const FRAMES_PER_SECOND = 60
 
@@ -24,13 +25,13 @@ const look = (sprite: Sprite, rest: Pose, pose: Pose) => ({
 	opacity: pose.opacity ?? 1,
 })
 
-/** Sets the scene going in `stage`; the return stops it. */
-export function act(stage: HTMLElement, scene: FoodScene, startAt = 0): () => void {
+/** Sets the scene going in `stage`. */
+export function act(stage: HTMLElement, scene: FoodScene, startAt = 0): Animation[] {
 	const duration = scene.seconds * 1000
 	const count = Math.round(scene.seconds * FRAMES_PER_SECOND)
 	const moments = Array.from({ length: count + 1 }, (_, i) => scene.at((i / count) * scene.seconds))
 	const rest = moments[count] ?? {}
-	const playing = Object.entries(scene.sprites).flatMap(([key, sprite]) => {
+	return Object.entries(scene.sprites).flatMap(([key, sprite]) => {
 		const place = rest[key]
 		const element = stage.querySelector(`[data-sprite="${key}"]`)
 		if (!place || !element) return []
@@ -47,9 +48,6 @@ export function act(stage: HTMLElement, scene: FoodScene, startAt = 0): () => vo
 		animation.currentTime = startAt * duration
 		return [animation]
 	})
-	return () => {
-		for (const animation of playing) animation.cancel()
-	}
 }
 
 function spriteStyle({ stage }: FoodScene, sprite: Sprite, rest: Pose): CSSProperties {
@@ -80,10 +78,11 @@ export function ActedScene({ scene, stage, ready, playing, name, className }: Ac
 	const [startAt] = useState(() => (scene.loops ? Math.random() : 0))
 	const rest = scene.at(scene.seconds)
 	// Before the paint that shows it, so its first moment is the first thing seen.
-	useLayoutEffect(() => {
-		if (!ready || !playing || !moves || !stage.current) return
-		return act(stage.current, scene, startAt)
-	}, [ready, playing, moves, stage, scene, startAt])
+	const start = useCallback(
+		() => (stage.current ? act(stage.current, scene, startAt) : []),
+		[stage, scene, startAt],
+	)
+	usePlay(start, ready && playing && moves, scene.loops)
 	return (
 		<div
 			ref={stage}

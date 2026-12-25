@@ -53,9 +53,14 @@ test("the kernel stays until the photo is here, then the photo opens out of it",
 
 test("a photo that can't be decoded ahead of time still opens", async () => {
 	const failed = vi.fn()
+	vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
 	decoding(() => Promise.reject(new Error("too big")))
 	const { container } = await render(tile(PHOTO, failed))
-	await expect.poll(() => photo(container)).not.toBeNull()
+	await vi.waitFor(() => expect(photo(container)).not.toBeNull())
+	const shown = photo(container)
+	// It is here for good: nothing swaps it once the wait would have been over.
+	await vi.advanceTimersByTimeAsync(6000)
+	expect(photo(container)).toBe(shown)
 	expect(failed).not.toHaveBeenCalled()
 })
 

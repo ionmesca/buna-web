@@ -1,6 +1,7 @@
 // What the still lifes promise: each moves once and ends at rest, a photo that can't load leaves the
 // glyph, and the words around them never move.
 import "../styles/app.css"
+import { Activity } from "react"
 import { afterEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -71,6 +72,21 @@ test("food acts its state out once, and stands where it ended from then on", asy
 	expect(opacity(scene)).toBe("1")
 	expect(playing(second.container)).toHaveLength(0)
 	expect(place(second.container, "stone").x).toBeCloseTo(end, 0)
+})
+
+test("a room that is hidden and shown again finds its scene at rest, not starting over", async () => {
+	const room = (mode: "visible" | "hidden") => (
+		<Activity mode={mode}>
+			<StillLife name="gingerbread" replay />
+		</Activity>
+	)
+	const screen = await render(room("visible"))
+	await expect.poll(() => playing(screen.container).length).toBeGreaterThan(0)
+	await expect.poll(() => Number(playing(screen.container)[0]?.currentTime)).toBeGreaterThan(0)
+	await screen.rerender(room("hidden"))
+	await screen.rerender(room("visible"))
+	await new Promise((resolve) => requestAnimationFrame(resolve))
+	expect(playing(screen.container)).toHaveLength(0)
 })
 
 test("the words stay put under a scene, before, while and after it plays", async () => {
