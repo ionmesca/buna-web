@@ -108,6 +108,7 @@ export function VoiceHost({
 	const openAsk = useRunAction("open_ask")
 	const talk = useRunAction("talk_to_buna")
 	const end = useRunAction("end_voice")
+	const plan = useRunAction("open_settings_section")
 	const lingering = useLingeringReply(surface)
 	const microphonePermission = useMicrophonePermission(
 		surface.status.state === "error" &&
@@ -158,6 +159,11 @@ export function VoiceHost({
 					content={content}
 					onOpenChat={() => void openAsk.run({ open: true })}
 					onRetry={() => void talk.run({})}
+					onPlan={() => {
+						// The failure is read: it doesn't follow the person onto the Plan page.
+						void end.run({})
+						void plan.run({ section: "plan", limit: "voice" })
+					}}
 					onDismiss={() => (content.kind === "notice" ? dismissNotice() : void end.run({}))}
 				/>
 			) : null}

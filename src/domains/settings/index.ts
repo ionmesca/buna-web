@@ -30,6 +30,7 @@ export {
 	type DevicePreferences,
 	isSettingsSection,
 	type SettingsSection,
+	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
 export { useSignedInPerson } from "./status"

@@ -24,6 +24,8 @@ test.each([
 	["consent_required", "micBlocked"],
 	["unauthenticated", "signedOut"],
 	["rate_limited", "rateLimited"],
+	["quota_exceeded", "outOfMinutes"],
+	["in_app_agent_disabled", "notEntitled"],
 	["upstream_failed", "unknown"],
 	["bad_offer", "unknown"],
 	["voice_not_configured", "unknown"],
