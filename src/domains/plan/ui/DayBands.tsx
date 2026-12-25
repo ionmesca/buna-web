@@ -7,13 +7,13 @@ import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
-import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import { movingKey, type PlanMeal } from "../rows"
 import { usePlanHost } from "./context"
 import { READING } from "./layout"
 import { MealRow } from "./MealRow"
+import { PlanAheadNote } from "./PlanAheadNote"
 
 const GUTTER = "pl-lg" // a band's words, an empty day and the end note start where a row's do
 const ALWAYS = 5 // days after today that always show, empty or not
@@ -125,27 +125,6 @@ const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 	`#${id}`,
 	...(rows.length ? rows.map(movingKey) : [`#empty ${day}`]),
 ]
-
-/** Under the last day: a calendar with a day circled, and the agent can plan ahead. */
-export function PlanAheadNote({ after }: { after: string }) {
-	const { askAgent } = usePlanHost()
-	return (
-		<div
-			{...listItem("#plan-ahead")}
-			className={cn("flex flex-col items-center gap-md pt-xxl pb-sm text-subtitle", READING)}
-		>
-			<StillLife name="calendar" className="w-36" />
-			<span className="sr-only">Nothing planned after {after}</span>
-			<button
-				type="button"
-				onClick={askAgent}
-				className="cursor-pointer text-action-ordinary underline underline-offset-2"
-			>
-				Ask Buna to plan ahead
-			</button>
-		</div>
-	)
-}
 
 export function UpcomingBands({
 	today: todayRows,

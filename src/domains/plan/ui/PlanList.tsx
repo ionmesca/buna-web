@@ -10,8 +10,9 @@ import type { PlanWindow } from "../data"
 import { dayDate, dayLabel } from "../days"
 import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
-import { PlanAheadNote, UpcomingBands } from "./DayBands"
+import { UpcomingBands } from "./DayBands"
 import { MealRow } from "./MealRow"
+import { PlanAheadNote } from "./PlanAheadNote"
 
 /** A group's header moves with the list under its own id (`#plan-today`). */
 export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id: string }) {
