@@ -12,7 +12,7 @@ export function SetupPill() {
 	return (
 		<SectionLink
 			section="setup"
-			className="flex h-(--nav-item-height) items-center gap-sm rounded-chip px-sm text-row-title text-label-primary transition-[background-color] duration-(--dur-hover) ease-out [@media(hover:hover)]:hover:bg-fill-hover active:bg-muted active:duration-0"
+			className="press-row flex h-(--nav-item-height) items-center gap-sm rounded-chip px-sm font-medium text-row-title text-label-primary"
 		>
 			<ProgressRing done={done} total={total} scale="steps" fit="icon" />
 			<span className="min-w-0 flex-1 truncate">Set up this Buna</span>

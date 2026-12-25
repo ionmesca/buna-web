@@ -27,7 +27,9 @@ function Screen({ initial = {} }: { initial?: LibrarySearch }) {
 
 /** A row of the one recipe menu: a drawer at the phone width these tests run at. */
 const menuRow = (screen: Awaited<ReturnType<typeof render>>, name: string) =>
-	screen.getByRole("dialog", { name: "Recipe actions" }).getByRole("button", { name, exact: true })
+	screen
+		.getByRole("dialog", { name: /^Recipe actions, / })
+		.getByRole("button", { name, exact: true })
 
 async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}) {
 	const app = createLibraryApp(options)
@@ -131,9 +133,21 @@ describe("Library", () => {
 
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
-		await screen.getByRole("button", { name: "Filter" }).click()
-		await screen.getByRole("button", { name: "Japanese" }).click()
-		await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+		await screen.getByRole("button", { name: "Filters" }).click()
+		const moved: Element[] = []
+		const animate = Element.prototype.animate
+		Element.prototype.animate = function (...args) {
+			if (this.matches("[data-list-item], [data-list-leaving] *")) moved.push(this)
+			return animate.apply(this, args)
+		}
+		try {
+			await screen.getByRole("button", { name: "Japanese" }).click()
+			await expect.element(screen.getByText("Everything · 1")).toBeVisible()
+			// Another question is another list: no card slides to its new place.
+			expect(moved).toEqual([])
+		} finally {
+			Element.prototype.animate = animate
+		}
 		await userEvent.keyboard("{Escape}")
 		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Clear", exact: true }).click()
@@ -157,8 +171,8 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
 		// The sheet covers the card, so it names the recipe it acts on.
 		await expect
-			.element(screen.getByRole("dialog", { name: "Recipe actions" }))
-			.toHaveAccessibleDescription("Greek salad")
+			.element(screen.getByRole("dialog", { name: "Recipe actions, Greek salad" }))
+			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
 		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
@@ -173,8 +187,23 @@ describe("Library", () => {
 			.getByRole("button", { name: "Archive" })
 			.click()
 		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
-		await screen.getByRole("button", { name: "Undo" }).last().click()
+		// The message before this one leaves for a moment with an Undo of its own.
+		const undo = screen.getByRole("button", { name: "Undo" })
+		await expect.poll(() => undo.elements().length).toBe(1)
+		await undo.click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
+	})
+
+	test("a right-click on a card opens the same menu there, for that recipe", async () => {
+		const { screen } = await open()
+		await screen.getByRole("link", { name: /Greek salad/ }).click({ button: "right" })
+		await screen.getByRole("menuitem", { name: "Archive" }).click()
+		await screen
+			.getByRole("alertdialog", { name: "Archive this recipe?" })
+			.getByRole("button", { name: "Archive" })
+			.click()
+		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: /Greek salad/ })).not.toBeInTheDocument()
 	})
 
 	test("an empty Library shows its doors; a told recipe becomes an import card", async () => {
@@ -182,7 +211,7 @@ describe("Library", () => {
 		await expect.element(screen.getByText("Bring a recipe you love")).toBeVisible()
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
 		await userEvent.type(
-			screen.getByLabelText("The recipe"),
+			screen.getByLabelText("Recipe"),
 			"Buttered toast. 2 slices bread, butter. Toast and butter.",
 		)
 		await screen.getByRole("button", { name: "Import" }).click()
@@ -192,7 +221,7 @@ describe("Library", () => {
 	test("a recipe told for one household is not imported after another tab switches; the words stay", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
-		const told = screen.getByLabelText("The recipe", { exact: true })
+		const told = screen.getByLabelText("Recipe", { exact: true })
 		await userEvent.type(told, "Buttered toast. 2 slices bread. Toast and butter.")
 		const jobs = app.fake.db.all("importJobs").length
 		const cabin = seedSecondHousehold(app.fake.db, app.household)
@@ -201,12 +230,45 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"You switched to The cabin in another tab, so nothing was imported. Close this and open it again to import into The cabin.",
+					"You switched to The cabin in another tab, so nothing was imported. Reopen this to import into The cabin.",
 				),
 			)
 			.toBeVisible()
 		await expect.element(told).toHaveValue("Buttered toast. 2 slices bread. Toast and butter.")
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("closing a recipe half told asks first, and Cancel keeps the words", async () => {
+		const { screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
+		await screen.getByRole("button", { name: "Cancel" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		await expect.element(told).toHaveValue("Buttered toast.")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await screen.getByRole("button", { name: "Discard changes" }).click()
+		await expect.element(told).not.toBeInTheDocument()
+	})
+
+	test("a told recipe on its way holds the sheet open, so a refusal finds the words still there", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		app.fake.failNext("importJobs:createJob", new Error("Server Error"))
+		const release = app.fake.hold()
+		const send = screen.getByRole("button", { name: "Import", exact: true })
+		await send.click()
+		await expect.element(send).toBeDisabled()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		release()
+		await expect.element(send).toBeEnabled()
+		await expect.element(told).toHaveValue("Buttered toast.")
 	})
 
 	test("the sheet imports nothing until it knows its household, then imports there", async () => {
@@ -223,7 +285,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(importButton).toBeDisabled()
 		app.fake.db.insert("householdMembers", { householdId, userId: userIds.ana, role: "owner" })
@@ -249,7 +311,7 @@ describe("Library", () => {
 				<ImportSheet open mode="text" onOpenChange={() => {}} />
 			</app.Providers>,
 		)
-		await userEvent.type(screen.getByLabelText("The recipe", { exact: true }), "Toast. Butter it.")
+		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
 		await expect.element(screen.getByRole("alert")).toBeVisible()
 		await expect.element(importButton).toBeDisabled()
@@ -270,9 +332,7 @@ describe("Library", () => {
 		// The green curry's import lands, and its answer is lost on the way back.
 		app.fake.dropNextAnswer("importJobs:createJob")
 		await screen.getByRole("button", { name: "Import 3" }).click()
-		await expect
-			.element(screen.getByText("1 link wasn't imported. It's still here to try again."))
-			.toBeVisible()
+		await expect.element(screen.getByText("Couldn't import 1 link. It's still here.")).toBeVisible()
 		const refused = screen.getByRole("listitem").filter({ hasText: "example.com/limit/pho" })
 		await expect
 			.element(refused.getByText("You've reached today's import limit. Try again tomorrow."))
@@ -282,7 +342,7 @@ describe("Library", () => {
 		await expect
 			.element(
 				screen.getByText(
-					"We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again.",
+					"Lost connection, so 1 link may have been imported. Check Imports before you try again.",
 				),
 			)
 			.toBeVisible()

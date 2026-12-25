@@ -3,7 +3,6 @@
 // Gates name the role, not a person (docs/decisions/2026-10-04-s8-gate-copy.md): the instance
 // owner gets the door to Settings, everyone else learns who can open it.
 
-import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
@@ -13,12 +12,12 @@ import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../dat
 import { useOpenInApp } from "./ChatLink"
 
 /** A slow first load: the thread's shape (a question, a reply, again), never an empty claim. */
-export function ThreadSkeleton({ inset = true }: { inset?: boolean }) {
+export function ThreadSkeleton() {
 	return (
-		<div aria-hidden="true" className={cn("flex flex-col gap-xl pt-md", inset && "px-lg")}>
-			<SkeletonBlock className="ms-auto h-11 w-3/5 rounded-[22px]" />
+		<div aria-hidden="true" className="flex flex-col gap-xxl px-xl pt-md desktop:px-lg">
+			<SkeletonBlock className="ms-auto h-11 w-3/5 rounded-row" />
 			<SkeletonText lines={3} />
-			<SkeletonBlock className="ms-auto h-11 w-2/5 rounded-[22px]" />
+			<SkeletonBlock className="ms-auto h-11 w-2/5 rounded-row" />
 			<SkeletonText lines={2} />
 		</div>
 	)
@@ -51,7 +50,7 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 							<button
 								type="button"
 								onClick={() => onAsk(nudge.suggestedPrompt)}
-								className="flex min-h-(--touch-target) w-full cursor-pointer items-center gap-sm rounded-card bg-card px-lg py-sm text-left text-subtitle text-label-primary shadow-hairline transition-[scale] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale)"
+								className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
 							>
 								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
 								<span className="flex-1">{nudge.message}</span>

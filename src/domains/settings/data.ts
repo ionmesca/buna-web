@@ -19,7 +19,7 @@ import {
 	invitesSchema,
 	membersSchema,
 } from "@/backend/schemas/household"
-import { connectedTokensSchema, currentUserSchema } from "@/backend/schemas/settings"
+import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { mcpAddress } from "./rules"
 
 export type {
@@ -30,14 +30,7 @@ export type {
 } from "@/backend/schemas/household"
 export type { ConnectedToken, CurrentUser } from "@/backend/schemas/settings"
 
-const currentUserSpec = querySpec(api.users.getCurrentUser, {}, (raw) =>
-	currentUserSchema.parse(raw),
-)
-
-/** The signed-in person as the backend's users table knows them (member rows use this id). */
-export function useCurrentUser() {
-	return useBackendQuery(currentUserSpec)
-}
+export { useCurrentUser, useSignedInPerson } from "./status"
 
 export function useMembers(householdId: string | null) {
 	return useBackendQuery(
@@ -85,8 +78,8 @@ const tokensSpec = querySpec(api.bearerAuth.listMyTokens, {}, (raw) =>
 )
 
 /** This person's live access tokens (revoked ones drop out), newest first. */
-export function useTokens() {
-	return useBackendQuery(tokensSpec)
+export function useTokens(asked = true) {
+	return useBackendQuery(asked ? tokensSpec : "skip")
 }
 
 /** The household's cooking preferences as stored; null where it never chose. */

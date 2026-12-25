@@ -9,10 +9,14 @@ import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import posterTall from "./assets/welcome-poster.webp"
 import posterWide from "./assets/welcome-poster-4x5.webp"
-import { ONBOARDING_TITLE, PrimaryButton, SecondaryButton } from "./Frame"
+import { PrimaryButton, SecondaryButton } from "./Frame"
 
 /** The ask in the welcome picture, in the signed-in person's own voice (no fictional names). */
 export const WELCOME_ASK = "Plan till Friday. I’m late on Thursday."
+
+/** The one hero title: 34 px extra bold on a phone, 44 px on a wide screen (prototype v5.2). */
+const HERO_TITLE =
+	"text-balance font-extrabold text-[2.125rem] leading-[1.06] tracking-[-0.026em] sm:text-[2.75rem] sm:tracking-[-0.03em]"
 
 const CARDS_DESCRIPTION =
 	"You ask Buna to plan till Friday. Buna plans 3 dinners and writes one list for the house."
@@ -115,7 +119,7 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 						<BeetMarkTile side={28} tone="logo" />
 						<span className="font-semibold text-body text-ink-on-solid">Buna</span>
 					</div>
-					<h1 className={cn(ONBOARDING_TITLE, "mt-lg text-ink-on-solid")}>
+					<h1 className={cn(HERO_TITLE, "mt-lg text-ink-on-solid")}>
 						<span className="block">Your agent plans,</span> <span className="block">you cook</span>
 					</h1>
 					<p className="sr-only">{CARDS_DESCRIPTION}</p>

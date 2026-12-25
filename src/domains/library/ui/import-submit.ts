@@ -4,7 +4,7 @@
 // imported), and the links that didn't go through: those the backend refused (the field keeps
 // only those, ready to try again) and those whose answer was lost (they may be in, so the notice
 // lists them and points to Imports instead of offering them again).
-import { type FormEvent, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { type ImportFiles, useBackend } from "@/backend"
 import { SEND_COPY, type StagedFile } from "../attachments"
@@ -183,8 +183,7 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		setNotice({ kind: "unfinished", rejected, unsure })
 	}
 
-	const submit = async (event: FormEvent) => {
-		event.preventDefault()
+	const submit = async () => {
 		// Nothing leaves before the household is known: an unscoped import would follow whichever
 		// household is current at the moment it lands.
 		const householdId = household.id

@@ -175,6 +175,7 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 			([role, q]) => [kebab(role), q] as [string, readonly number[]],
 		),
 		["display", comfortable.title ?? []],
+		["reading", comfortable.body ?? []],
 		["micro", MICRO_TYPE],
 	]
 	const snappy = Object.entries(m.durations).filter(

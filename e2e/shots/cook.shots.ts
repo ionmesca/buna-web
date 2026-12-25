@@ -73,7 +73,7 @@ export const shots: Shot[] = [
 				localStorage.setItem(key, JSON.stringify(saved))
 			}, `buna.cook.recipe.${pancakes}`)
 			await page.reload()
-			await page.getByRole("button", { name: /First side timer done/ }).waitFor()
+			await page.getByRole("button", { name: /First side timer, step \d done/ }).waitFor()
 		},
 	},
 	{

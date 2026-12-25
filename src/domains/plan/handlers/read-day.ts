@@ -96,4 +96,4 @@ export const isConflict = (raw: unknown) =>
 	(raw as { ok?: unknown }).ok === false &&
 	typeof (raw as { currentVersion?: unknown }).currentVersion === "number"
 
-export const MOVED = "Someone else changed that meal just now. Please try again."
+export const MOVED = "Someone else just changed that meal. Try again."

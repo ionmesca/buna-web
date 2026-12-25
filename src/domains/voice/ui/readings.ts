@@ -108,7 +108,7 @@ export function readingAnnouncement(phase: VoicePhase): string {
 		case "silenced":
 			return "Buna stopped. Listening"
 		case "endingSoon":
-			return "Quiet for a while. Voice ends soon."
+			return "Voice ends soon"
 		default:
 			return phaseLine(phase)
 	}

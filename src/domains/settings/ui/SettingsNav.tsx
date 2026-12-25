@@ -1,13 +1,13 @@
 // Finding a section. Desktop: the left column of grouped section links, the current one marked.
 // Phone: the Settings page itself, a profile card, then the same groups as rows with their values,
 // and Sign out (native SettingsView root).
-import { cn } from "@/design-system/cn"
+import { NAV_ROW } from "@/design-system/components/nav-row"
 import { Icon } from "@/design-system/icons/Icon"
 import type { SetupProgress } from "@/domains/household"
 import { type SectionGroup, type SettingsSection, settingsSectionTitle } from "../actions/sections"
-import type { CurrentUser } from "../data"
 import { SignOutButton } from "./AccountSection"
-import { ActionLink, Group, Monogram, Row, SectionLinkRow } from "./parts"
+import { ProfileRow } from "./ProfileRow"
+import { ActionLink, Group, ROW_CHEVRON, SectionLinkRow } from "./parts"
 import { SECTION_ICON } from "./section-icons"
 
 const progressText = (progress: SetupProgress | null) =>
@@ -25,7 +25,7 @@ export function SettingsNav({
 	return (
 		<nav aria-label="Settings sections" className="flex flex-col gap-lg">
 			{groups.map((group) => (
-				<div key={group.label} className="flex flex-col gap-px">
+				<div key={group.sections[0]} className="flex flex-col gap-px">
 					<p className="px-sm pb-xs text-group-label text-label-secondary">{group.label}</p>
 					{group.sections.map((section) => {
 						const active = section === current
@@ -36,17 +36,12 @@ export function SettingsNav({
 								action="open_settings_section"
 								input={{ section }}
 								aria-current={active ? "page" : undefined}
-								className={cn(
-									"flex min-h-8 items-center gap-sm rounded-row px-sm text-subtitle-strong",
-									active
-										? "bg-chrome-selected-wash text-label-primary"
-										: "text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover [@media(hover:hover)]:hover:text-label-primary",
-								)}
+								className={NAV_ROW}
 							>
-								<Icon name={SECTION_ICON[section]} active={active} />
+								<Icon name={SECTION_ICON[section]} active={active} size="sm" />
 								<span className="min-w-0 flex-1 truncate">{settingsSectionTitle(section)}</span>
 								{section === "setup" ? (
-									<span className="tabular text-subtitle text-label-secondary">
+									<span className="tabular text-footnote text-label-secondary">
 										{progressText(progress)}
 									</span>
 								) : null}
@@ -61,43 +56,38 @@ export function SettingsNav({
 
 export function SettingsRoot({
 	groups,
-	user,
 	householdName,
+	apps,
 	progress,
 }: {
 	groups: SectionGroup[]
-	user: CurrentUser | null
 	householdName: string | null
+	/** How many apps are connected; null until the list answers. None goes unsaid. */
+	apps: number | null
 	progress: SetupProgress | null
 }) {
 	const value = (section: SettingsSection) =>
 		section === "household"
 			? (householdName ?? undefined)
-			: section === "setup"
-				? progressText(progress)
-				: undefined
+			: section === "connected-apps"
+				? apps || undefined
+				: section === "setup"
+					? progressText(progress)
+					: undefined
 	return (
-		<div className="flex flex-col gap-xl px-lg pb-xxl">
+		<div className="flex flex-col gap-xl px-xl pb-xxl">
 			<Group>
 				<ActionLink
 					href="/settings/account"
 					action="open_settings_section"
 					input={{ section: "account" }}
-					className="block"
+					className="press-row block outline-offset-[-2px]"
 				>
-					<Row
-						leading={
-							<Monogram name={user?.name ?? user?.email ?? ""} className="size-12 text-row-title" />
-						}
-						title={<span className="text-row-title">{user?.name ?? "Your account"}</span>}
-						detail={user?.email ?? undefined}
-						trailing={<Icon name="chevronRight" size="sm" className="text-placeholder" />}
-						className="py-md"
-					/>
+					<ProfileRow trailing={ROW_CHEVRON} />
 				</ActionLink>
 			</Group>
 			{groups.map((group) => (
-				<Group key={group.label} label={group.label}>
+				<Group key={group.sections[0]} label={group.label}>
 					{group.sections.map((section) => (
 						<SectionLinkRow
 							key={section}

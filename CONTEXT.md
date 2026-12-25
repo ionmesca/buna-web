@@ -270,3 +270,39 @@ _Avoid_: illustration, clipart
 **B mark**:
 The Buna logo letter.
 _Avoid_: logo icon, beet
+
+## Words for acts
+
+One verb per act, on every screen. `scripts/check-copy.ts` holds the ones a script can.
+
+**Mark as cooked**:
+Recording that a dish was cooked, from any menu or sheet; the receipt is "Marked as cooked". "I made
+it" only answers "Did you make this?", and Cook mode ends with "I cooked it".
+_Avoid_: mark as made, mark cooked, I cooked it already
+
+**Import**:
+The one label for bringing a recipe in ("Import recipe" where it stands alone).
+_Avoid_: from a link, bring
+
+**Remove / Clear / Discard**:
+Remove takes a thing off a plan, a list, a collection or a household. Clear empties what is checked,
+chosen or typed. Discard throws away edits not saved.
+
+**Archive / Delete**:
+Archive puts a thing away, and Restore brings it back. Delete is for good, or for the thing itself.
+
+**Leave / Revoke / Stop / Skip**:
+Leave takes yourself out of a household. Revoke ends a token's or an invite's access. Stop ends
+something running. Skip passes on a meal or a step.
+
+**Retry**:
+The button that tries again after "Couldn't X". "Try again." only closes an error's sentence.
+_Avoid_: reload, please try again
+
+**No matches**:
+A search or a filter that finds nothing.
+_Avoid_: no results, nothing matches
+
+**View recipe**:
+Opening a recipe from a meal, a card or a message.
+_Avoid_: open recipe, see recipe

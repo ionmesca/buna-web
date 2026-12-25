@@ -19,6 +19,7 @@ const CLASS: Record<string, string> = {
 	caption: "text-caption",
 	diff: "text-diff font-mono",
 	display: "text-display",
+	reading: "text-reading",
 	micro: "text-micro",
 }
 const roles = Object.keys(CLASS)
@@ -38,6 +39,7 @@ const SAMPLES: Record<string, string> = {
 	caption: "⅓ cup olive oil · ⅛ tsp salt · ≈ 450 g",
 	diff: "+ 2 cloves garlic",
 	display: "Your agent plans, you cook",
+	reading: "Stir in the garlic and crushed tomatoes, then simmer until thick and glossy.",
 	micro: "3",
 }
 

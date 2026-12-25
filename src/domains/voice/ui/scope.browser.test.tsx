@@ -113,7 +113,7 @@ async function anaMidCall(app: VoiceApp, handedBack: string[]) {
 	await expect.poll(() => app.voice.submits.map((s) => s.delegationId)).toEqual(["d1"])
 	call.output("Cherry tomatoes are on your list.", 700, 1400)
 	call.outputLevel = 0.3
-	await expect.element(screen.getByRole("button", { name: /Open chat/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Open Chat/ })).toBeVisible()
 	call.input("And remind me to buy", 1500, 2100)
 	return { screen, call }
 }

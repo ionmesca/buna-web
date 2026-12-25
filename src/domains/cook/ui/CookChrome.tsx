@@ -1,13 +1,16 @@
-// Cook's chrome (recipe-proto v1): on a phone, ✕, the dish and "Step 2 of 5", and ☰ over a
-// segmented progress bar; on desktop a top row with Close (Esc), the same words and, without the
-// rail, Ingredients (I). A dinner of several dishes adds its dots and the "Rice · Dish 1 of 2"
-// chip. The progress fills from the leading edge on the progress spring (none with reduced motion).
+// Cook's chrome: on a phone, ✕, the dish and "Step 2 of 5", and ☰ over a segmented progress bar; on
+// desktop a top row with Close (Esc), the same words and, without the rail, Ingredients (I). A
+// dinner of several dishes adds its dots before the dish and, under the progress, the dish waiting
+// behind this one (native EveningDots, CookQueueChip). The progress fills from the leading edge on
+// the progress spring (none with reduced motion).
 import type { Ref } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import type { MealQueue } from "../rules"
+import { formatDuration } from "@/lib/duration"
+import type { MealQueue, QueueDish } from "../rules"
 import { Kbd } from "./Kbd"
 
 export interface ChromeProps {
@@ -81,11 +84,44 @@ export function Progress({
 	)
 }
 
+/**
+ * The dish waiting behind this one (native CookQueueChip): the rest of the dinner stays in sight, and
+ * finishing this dish is plainly not the end. Not a button: going there now would leave the pan.
+ */
+function NextDish({ dish, className }: { dish: QueueDish; className?: string }) {
+	return (
+		<div
+			className={cn(
+				"flex w-full items-center gap-sm rounded-row bg-surface px-md py-sm text-subtitle text-label-primary",
+				className,
+			)}
+		>
+			<Thumb src={dish.imageUrl} dish={dish.title} alt="" size={30} radius="chip" />
+			<span className="truncate">{dish.title}</span>{" "}
+			<span className="-ml-xs shrink-0">
+				next
+				{dish.minutes ? (
+					<span className="tabular text-label-secondary"> · {formatDuration(dish.minutes)}</span>
+				) : null}
+			</span>
+		</div>
+	)
+}
+
+/** The dish on screen, after the dinner's dots when there are several. */
+function DishTitle({ title, queue }: Pick<ChromeProps, "title" | "queue">) {
+	return (
+		<span className="flex min-w-0 max-w-full items-center gap-sm text-label-secondary">
+			{queue && queue.evening.length > 1 ? <EveningDots queue={queue} /> : null}
+			<span className="truncate">{title}</span>
+		</span>
+	)
+}
+
 export function PhoneTop(
 	props: ChromeProps & { onMenu: () => void; chromeRef: Ref<HTMLDivElement> },
 ) {
 	const { title, step, count, queue, onClose, onMenu, chromeRef } = props
-	const multi = queue && queue.evening.length > 1
 	return (
 		<div
 			ref={chromeRef}
@@ -93,12 +129,8 @@ export function PhoneTop(
 		>
 			<div className="flex h-11 items-center">
 				<IconButton icon="close" aria-label="Close cooking" onClick={onClose} />
-				<div className="flex min-w-0 flex-1 flex-col items-center text-center">
-					{multi ? (
-						<EveningDots queue={queue} />
-					) : (
-						<span className="max-w-full truncate text-footnote text-label-secondary">{title}</span>
-					)}
+				<div className="flex min-w-0 flex-1 flex-col items-center text-footnote">
+					<DishTitle title={title} queue={queue} />
 					<span className="text-subtitle-strong text-label-primary">
 						<Counter step={step} count={count} />
 					</span>
@@ -110,18 +142,10 @@ export function PhoneTop(
 					onClick={onMenu}
 				/>
 			</div>
-			<Progress step={step} count={count} className="mx-sm mt-sm" />
-			{multi ? (
-				<div
-					aria-hidden
-					className="mx-auto mt-[10px] flex h-[30px] w-fit max-w-[300px] items-center gap-1.5 rounded-capsule bg-muted px-md text-footnote font-semibold"
-				>
-					<span className="truncate">{title}</span>
-					<span className="shrink-0 font-medium text-label-secondary">
-						· Dish {queue.current + 1} of {queue.evening.length}
-					</span>
-				</div>
-			) : null}
+			<div className="mx-sm mt-sm flex flex-col gap-md">
+				<Progress step={step} count={count} />
+				{queue?.next ? <NextDish dish={queue.next} /> : null}
+			</div>
 		</div>
 	)
 }
@@ -130,7 +154,6 @@ export function DesktopTop(
 	props: ChromeProps & { rail: boolean; railOpen: boolean; onIngredients: () => void },
 ) {
 	const { title, step, count, queue, onClose, rail, railOpen, onIngredients } = props
-	const multi = queue && queue.evening.length > 1
 	return (
 		<>
 			{/* With the rail, the row stops where the rail begins, so the title sits over the steps. */}
@@ -151,11 +174,14 @@ export function DesktopTop(
 					Close
 					<Kbd>Esc</Kbd>
 				</Button>
-				<p className="flex flex-1 items-center justify-center gap-1.5 text-center text-subtitle-strong">
-					{multi ? <EveningDots queue={queue} /> : null}
-					<span className="truncate font-medium text-label-secondary">{title}</span>
+				<p className="flex min-w-0 flex-1 items-center justify-center gap-1.5 text-subtitle-strong">
+					<span className="min-w-0 font-medium">
+						<DishTitle title={title} queue={queue} />
+					</span>
 					<span aria-hidden>·</span>
-					<Counter step={step} count={count} />
+					<span className="shrink-0">
+						<Counter step={step} count={count} />
+					</span>
 				</p>
 				{rail ? (
 					<span className="w-[104px]" />
@@ -174,6 +200,12 @@ export function DesktopTop(
 				)}
 			</div>
 			<Progress step={step} count={count} className="col-span-full px-xl pb-1.5" />
+			{/* As wide as the steps under it. */}
+			<div className="col-start-1 px-xxl">
+				{queue?.next ? (
+					<NextDish dish={queue.next} className="mx-auto mt-sm max-w-[720px]" />
+				) : null}
+			</div>
 		</>
 	)
 }

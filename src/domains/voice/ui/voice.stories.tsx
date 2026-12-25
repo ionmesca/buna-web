@@ -7,6 +7,7 @@ import type { VoicePhase } from "../machine"
 import { ConsentSheet } from "./ConsentSheet"
 import { type CapsuleContent, ReplyCapsuleView } from "./ReplyCapsule"
 import type { FaceReading } from "./readings"
+import { VoiceDockView } from "./VoiceDock"
 import { VoiceFaceView } from "./VoiceFace"
 import { VoicePillView } from "./VoicePill"
 
@@ -28,6 +29,29 @@ export const Faces: Story = {
 			))}
 		</div>
 	),
+}
+
+/** Where the app's own chrome is hidden (Cook, Done): the face, and Mute and End behind it. */
+export const Docked: Story = {
+	render: () => {
+		const view = { level: half, live: true, muted: false, onToggleMute: nothing, onEnd: nothing }
+		return (
+			<Gallery>
+				<State name="At rest">
+					<VoiceDockView {...view} reading="listening" />
+				</State>
+				<State name="Tapped">
+					<VoiceDockView {...view} reading="listening" startsOpen />
+				</State>
+				<State name="Muted">
+					<VoiceDockView {...view} reading="listening" muted startsOpen />
+				</State>
+				<State name="Failed">
+					<VoiceDockView {...view} reading="failed" live={false} />
+				</State>
+			</Gallery>
+		)
+	},
 }
 
 const PHASES: Array<[string, VoicePhase]> = [

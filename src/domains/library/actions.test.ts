@@ -77,7 +77,7 @@ describe("collections", () => {
 		const { run, collections, library } = setup()
 		const old = library?.collections.wantToTry ?? ""
 		const deleted = await run("delete_collection", { collectionId: old })
-		expect(deleted).toMatchObject({ ok: true, summary: "Want to Try starts fresh" })
+		expect(deleted).toMatchObject({ ok: true, summary: "Cleared Want to Try" })
 		const fresh = (await collections()).find((c) => c.isTrial)
 		expect(fresh).toMatchObject({ name: "Want to Try", count: 0 })
 		expect(fresh?.id).not.toBe(old)
@@ -181,7 +181,7 @@ describe("imports", () => {
 		const { run } = setup()
 		expect(
 			await run("import_recipe", { url: "https://www.example.com/recipes/red-lentil-dal" }),
-		).toMatchObject({ ok: true, summary: "Already in your Library", data: { outcome: "exists" } })
+		).toMatchObject({ ok: true, summary: "Already in your library", data: { outcome: "exists" } })
 		expect(await run("import_recipe", {})).toMatchObject({ ok: false, code: "invalid_input" })
 		expect(await run("import_recipe", { url: "javascript:alert(1)" })).toMatchObject({
 			ok: false,
@@ -200,7 +200,7 @@ describe("imports", () => {
 			steps: ["Soften the onion.", "Simmer everything 20 minutes."],
 		}
 		const saved = await run("save_import", edits)
-		expect(saved).toMatchObject({ ok: true, summary: "Recipe saved to your library" })
+		expect(saved).toMatchObject({ ok: true, summary: "Saved to library" })
 		const titles = (await recipes()).map((r) => r.title)
 		expect(titles.filter((t) => t === "Coconut lentil curry")).toHaveLength(1)
 		// It stays on the list as saved, under Done, as on the iPhone.

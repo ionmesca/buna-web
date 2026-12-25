@@ -26,10 +26,14 @@ export function StepsSheet(
 	const [tab, setTab] = useState<Tab>("steps")
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
-			<DrawerContent
-				aria-label="Steps and ingredients"
-				className="max-h-[calc(100dvh-var(--spacing-xxl)*3)]"
-			>
+			{/* Native's medium height at least, so the tabs stay put when the other list is shorter. */}
+			<DrawerContent className="min-h-[50dvh]">
+				<DrawerHeader>
+					<DrawerTitle>
+						<span className="sr-only">Steps and ingredients, </span>
+						{panel.recipe.title}
+					</DrawerTitle>
+				</DrawerHeader>
 				<SegmentedTabs
 					aria-label="Steps and ingredients"
 					value={tab}
@@ -39,9 +43,6 @@ export function StepsSheet(
 						{ value: "ingredients", label: "Ingredients" },
 					]}
 				>
-					<DrawerHeader className="sr-only" close={false}>
-						<DrawerTitle>Steps and ingredients</DrawerTitle>
-					</DrawerHeader>
 					<SegmentedTabsPanel value="steps" className="pt-md">
 						<StepsList
 							recipe={panel.recipe}

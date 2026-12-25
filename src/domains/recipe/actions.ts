@@ -1,7 +1,7 @@
 // The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` and
-// `update_recipe` are the MCP tools of those names (Mark as made off the plan; the editor's Save).
+// `update_recipe` are the MCP tools of those names (Mark as cooked off the plan; the editor's Save).
 // `dismiss_import_notice` closes an import's note; `edit_recipe` opens the editor. Both writes are acknowledged like native's toasts
-// ("Marked as made", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
+// ("Marked as cooked", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
 // ingredients to the list, open a recipe, open Plan's add-meal sheet with it. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
 import { defineAction } from "@/actions"
@@ -18,7 +18,7 @@ import { recipeOnScreen } from "./screen"
 
 export const addCookLog = defineAction({
 	name: "add_cook_log",
-	title: "Mark as made",
+	title: "Mark as cooked",
 	description:
 		"Use when the household cooked a recipe that was not a planned meal. Records one cook in its history and its made count. For a planned meal, decide the meal as cooked instead.",
 	phase: "review",

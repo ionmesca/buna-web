@@ -21,6 +21,31 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** A long list between a header and a main button that stay put. */
+function PickDrawer() {
+	return (
+		<Drawer defaultOpen>
+			<DrawerContent>
+				<DrawerHeader>
+					<DrawerTitle>Add recipes</DrawerTitle>
+				</DrawerHeader>
+				<DrawerSection className="shrink-0">
+					{Array.from({ length: 30 }, (_, i) => `Recipe ${i + 1}`).map((name) => (
+						<Button key={name} variant="row">
+							{name}
+						</Button>
+					))}
+				</DrawerSection>
+				<DrawerFooter>
+					<Button variant="affirmative" size="block">
+						Add
+					</Button>
+				</DrawerFooter>
+			</DrawerContent>
+		</Drawer>
+	)
+}
+
 /** The native ActionDrawer for Shopping: one action, a chosen units option, a footnote. */
 function ShoppingDrawer({ defaultOpen }: { defaultOpen?: boolean }) {
 	return (
@@ -45,7 +70,7 @@ function ShoppingDrawer({ defaultOpen }: { defaultOpen?: boolean }) {
 					<DrawerSection>
 						<Button variant="row" aria-pressed="true">
 							Metric
-							<Icon name="check" className="text-action-affirmative" />
+							<Icon name="check" className="text-selection-mark" />
 						</Button>
 						<Button variant="row" aria-pressed="false">
 							US
@@ -55,7 +80,6 @@ function ShoppingDrawer({ defaultOpen }: { defaultOpen?: boolean }) {
 						New items use this system.
 					</DrawerDescription>
 				</section>
-				<DrawerFooter />
 			</DrawerContent>
 		</Drawer>
 	)
@@ -68,6 +92,19 @@ export const Open: Story = {
 	play: async () => {
 		const body = within(document.body)
 		await expect(await body.findByRole("dialog", { name: "Shopping" })).toBeVisible()
+	},
+}
+
+/** More than fits: the rows scroll under the title, and the main button stays in sight. */
+export const LongList: Story = {
+	tags: ["visual"],
+	render: () => <PickDrawer />,
+	play: async () => {
+		const body = within(document.body)
+		const last = await body.findByRole("button", { name: "Recipe 30" })
+		last.scrollIntoView()
+		await expect(body.getByRole("heading", { name: "Add recipes" })).toBeVisible()
+		await expect(body.getByRole("button", { name: "Add" })).toBeVisible()
 	},
 }
 

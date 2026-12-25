@@ -3,56 +3,11 @@
 // within its group: checking dims a row in place until Clear. Sections are resolved by id from the
 // list as it stands, so a bulk action never acts on ids captured before the list changed.
 
-export type Aisle =
-	| "produce"
-	| "bakery"
-	| "meat"
-	| "seafood"
-	| "dairy"
-	| "pantry"
-	| "frozen"
-	| "beverages"
-	| "household"
-	| "other"
+import { AISLES, type Aisle, aisleOf } from "@/design-system/art/aisles"
+
+export { AISLES, type Aisle, aisleOf }
 
 export type Grouping = "aisle" | "recipe"
-
-/** The store walk: aisle order, label and the design-system icon a row's chip wears. */
-export const AISLES: ReadonlyArray<{ id: Aisle; label: string; icon: string }> = [
-	{ id: "produce", label: "Produce", icon: "produce" },
-	{ id: "bakery", label: "Bakery", icon: "bakery" },
-	{ id: "meat", label: "Meat", icon: "forkKnife" },
-	{ id: "seafood", label: "Seafood", icon: "seafood" },
-	{ id: "dairy", label: "Dairy", icon: "dairy" },
-	{ id: "pantry", label: "Pantry", icon: "packaged" },
-	{ id: "frozen", label: "Frozen", icon: "frozen" },
-	{ id: "beverages", label: "Beverages", icon: "coffee" },
-	{ id: "household", label: "Household", icon: "basket" },
-	{ id: "other", label: "Other", icon: "bag" },
-]
-
-const SYNONYMS: Record<string, Aisle> = {}
-for (const [aisle, words] of Object.entries({
-	produce: "produce fruit fruits vegetables veg herbs herb|fruits & vegetables",
-	bakery: "bakery bread breads",
-	meat: "meat poultry deli",
-	seafood: "seafood fish",
-	dairy: "dairy eggs cheese|dairy & eggs",
-	pantry:
-		"pantry baking canned condiments spices grains grain oils snacks legumes legume nuts nut|dry goods",
-	frozen: "frozen",
-	beverages: "beverages drinks beverage",
-	household: "household cleaning home|paper goods",
-}) as Array<[Aisle, string]>) {
-	const [single, phrases = ""] = words.split("|")
-	for (const word of [...(single?.split(" ") ?? []), ...phrases.split(",").filter(Boolean)])
-		SYNONYMS[word] = aisle
-}
-
-/** The backend's free-form category on the store walk. Unknown (incl. personal, pet) is Other. */
-export function aisleOf(raw: string | undefined): Aisle {
-	return SYNONYMS[raw?.trim().toLowerCase() ?? ""] ?? "other"
-}
 
 export interface Amount {
 	value: number
@@ -225,6 +180,20 @@ export function sectionsFor(lines: Grocery[], grouping: Grouping): Section[] {
 	return grouping === "aisle" ? byAisle(lines) : byRecipe(lines)
 }
 
+/** What a line is called while the list moves: one name for the same line in both groupings, so a
+ *  regroup carries it over; a line shown under a second recipe is a line of its own. */
+export function movingKeys(sections: Section[]): Map<Row, string> {
+	const seen = new Map<string, number>()
+	const keys = new Map<Row, string>()
+	for (const row of sections.flatMap((section) => section.rows)) {
+		const { line } = row
+		const nth = seen.get(line.id) ?? 0
+		seen.set(line.id, nth + 1)
+		keys.set(row, nth === 0 ? line.id : `${line.id}#${nth}`)
+	}
+	return keys
+}
+
 /** One section by id, from the list as it stands now under that grouping; undefined when gone. */
 export function findSection(lines: Grocery[], grouping: Grouping, id: string): Section | undefined {
 	return sectionsFor(lines, grouping).find((section) => section.id === id)
@@ -233,8 +202,7 @@ export function findSection(lines: Grocery[], grouping: Grouping, id: string): S
 export const plural = (count: number, one: string, many: string) =>
 	`${count} ${count === 1 ? one : many}`
 
-export const NOTHING_TO_REMOVE =
-	"Everything here is also needed for another meal, so this section has nothing of its own to remove."
+export const NOTHING_TO_REMOVE = "Everything here is also needed for another meal, so it stays."
 
 /** The Remove all confirm: the button (null when nothing may go) and the one fact worth saying. */
 export function removeAllCopy(section: Section): { button: string | null; note: string | null } {
@@ -274,5 +242,5 @@ export function relativeTime(since: number, now: number): string {
 /** The list admits it stopped keeping up; the stamp is when the backend's resync first failed. */
 export function staleLine(since: number | undefined, now: number): string {
 	const base = "This list may be out of date."
-	return since === undefined ? base : `${base} It stopped updating ${relativeTime(since, now)}.`
+	return since === undefined ? base : `This list stopped updating ${relativeTime(since, now)}.`
 }

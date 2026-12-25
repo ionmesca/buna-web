@@ -5,7 +5,13 @@
 import { useRef } from "react"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/design-system/primitives/dialog"
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogFooter,
+	DialogTitle,
+} from "@/design-system/primitives/dialog"
 
 export const PRIVACY_URL = "https://heybuna.com/privacy"
 
@@ -32,7 +38,7 @@ export function ConsentSheet({ open, onAccept, onDecline }: ConsentSheetProps) {
 	const title = useRef<HTMLHeadingElement>(null)
 	return (
 		<Dialog open={open} onOpenChange={(next) => (next ? undefined : onDecline())}>
-			<DialogContent className="gap-xl px-xl pt-xl" data-voice-consent="" initialFocus={title}>
+			<DialogContent data-voice-consent="" initialFocus={title}>
 				<span className="grid size-16 place-items-center rounded-full bg-muted text-label-primary">
 					<Icon name="voice" size="chrome" />
 				</span>
@@ -57,18 +63,12 @@ export function ConsentSheet({ open, onAccept, onDecline }: ConsentSheetProps) {
 				>
 					Read our Privacy Policy
 				</a>
-				<div className="flex flex-col gap-xs">
-					<Button
-						variant="affirmative"
-						className="min-h-13 rounded-card text-row-title"
-						onClick={onAccept}
-					>
+				<DialogFooter>
+					<Button variant="affirmative" size="block" onClick={onAccept}>
 						Start talking
 					</Button>
-					<DialogClose render={<Button variant="quiet" className="text-subtitle" />}>
-						Not now
-					</DialogClose>
-				</div>
+					<DialogClose render={<Button variant="quiet" />}>Not now</DialogClose>
+				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	)

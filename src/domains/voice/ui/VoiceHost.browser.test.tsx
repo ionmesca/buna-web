@@ -1,5 +1,5 @@
 // Voice's surfaces on the fake backend and the fake voice pair (no microphone, no GPT-Live, no
-// Convex): consent, a call off Chat (face, capsule, Open chat), the Chat pill (mute, silence, end),
+// Convex): consent, a call off Chat (face, capsule, Open Chat), the Chat pill (mute, silence, end),
 // failures, the kill switch, reduced motion, and the hidden-page rule on touch devices.
 import "@/design-system/styles/app.css"
 import { StrictMode } from "react"
@@ -97,7 +97,7 @@ describe("voice consent", () => {
 describe("a call off Chat", () => {
 	beforeEach(() => enableVoice({ consented: true }))
 
-	test("listening, working, then the reply in the capsule; Open chat opens Ask", async () => {
+	test("listening, working, then the reply in the capsule; Open Chat opens Ask", async () => {
 		const app = createVoiceApp()
 		const screen = await render(<Surfaces app={app} />)
 		await bound()
@@ -113,7 +113,7 @@ describe("a call off Chat", () => {
 		call.outputLevel = 0.3
 		call.output("Cherry tomatoes are on your list.", 1000, 2400)
 		await expect.poll(() => faceReading()).toBe("speaking")
-		const capsule = screen.getByRole("button", { name: /Open chat/ })
+		const capsule = screen.getByRole("button", { name: /Open Chat/ })
 		await expect.element(capsule).toBeVisible()
 		await expect
 			.poll(() => voiceSurface.get().reply ?? "", { timeout: 4000 })
@@ -123,19 +123,19 @@ describe("a call off Chat", () => {
 		expect(app.openedAsk).toEqual([true])
 	})
 
-	test("a refused microphone shows the settings glyph and Allow microphone with Try again", async () => {
+	test("a refused microphone shows the settings glyph and Allow microphone with Retry", async () => {
 		const app = createVoiceApp()
 		app.voice.script.micProblem = "micBlocked"
 		const screen = await render(<Surfaces app={app} />)
 		await bound()
 		await screen.getByRole("button", { name: "Talk" }).click()
 		await expect
-			.element(screen.getByRole("button", { name: /Allow microphone.*Try again/ }))
+			.element(screen.getByRole("button", { name: /Allow microphone.*Retry/ }))
 			.toBeVisible()
 		await expect.element(screen.getByRole("status")).toHaveTextContent("Allow microphone")
 		expect(app.voice.starts).toEqual([])
 		app.voice.script.micProblem = undefined
-		await screen.getByRole("button", { name: /Try again/ }).click()
+		await screen.getByRole("button", { name: /Retry/ }).click()
 		await expect.poll(() => voiceSurface.get().status.state).toBe("live")
 	})
 
@@ -148,7 +148,7 @@ describe("a call off Chat", () => {
 		const reason = "Voice isn't enabled for this household yet."
 		await expect.element(screen.getByText(reason, { exact: true }).first()).toBeVisible()
 		await expect.element(screen.getByRole("status")).toHaveTextContent(reason)
-		await expect.element(screen.getByRole("button", { name: /Try again/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: /Retry/ })).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Dismiss" }).click()
 		await expect.poll(() => voiceSurface.get().status.state).toBe("idle")
 	})
@@ -163,7 +163,7 @@ describe("the Chat pill", () => {
 		await bound()
 		await screen.getByRole("button", { name: "Talk" }).click()
 		await expect.element(screen.getByText("Listening…")).toBeVisible()
-		await expect.element(screen.getByRole("button", { name: /Open chat/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: /Open Chat/ })).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Mute microphone" }).click()
 		await expect
 			.element(screen.getByRole("button", { name: "Unmute microphone" }))
@@ -195,7 +195,7 @@ describe("in Chat, and under StrictMode", () => {
 			.element(screen.getByText(BACKGROUND_END_NOTE, { exact: true }).first())
 			.toBeVisible()
 		await expect.element(screen.getByRole("status")).toHaveTextContent(BACKGROUND_END_NOTE)
-		await expect.element(screen.getByRole("button", { name: /Open chat/ })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: /Open Chat/ })).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Dismiss" }).click()
 		expect(voiceSurface.get().notice).toBeNull()
 	})

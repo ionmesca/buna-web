@@ -19,7 +19,7 @@ export interface ReadPlan {
 	 *  refused rather than deciding a dish the page does not show (S7's finish_cooking does the same). */
 	version?: number
 	/** Absent until the host has read the meal (a `?slot=` deep link before S3's read): the page
-	 *  then offers no meal verbs, and none of the recipe's own (Mark as made, Add missing) either. */
+	 *  then offers no meal verbs, and none of the recipe's own (Mark as cooked, Add missing) either. */
 	meal?: MealState
 	/** "Tomorrow · Dinner". */
 	subtitle?: string

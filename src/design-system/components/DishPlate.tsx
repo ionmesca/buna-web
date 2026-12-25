@@ -1,88 +1,12 @@
 // The face of a dish with no photo (native PlatePlaceholder): the Plate Studio plate it would be
 // served on, with a small drawing of the dish in the middle when the title says what it is, and a
-// plain plate when it does not. Never a logo. Always still: these live in lists and grids.
-// Also home to the image frame every dish picture shares (Thumb): the muted ground
-// while loading (no shimmer), the image outline, and a 250 ms fade only for a fresh download.
-import {
-	type CSSProperties,
-	type ReactNode,
-	type RefObject,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react"
+// plain plate when it does not. In a row's thumb the plate is seen from closer, so the drawing still
+// reads; dimmed in dark, like every pale picture. Never a logo. Always still: these live in lists and grids.
+import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { plateFor, plateLayout, plateSrc } from "../art/plates"
 import { cn } from "../cn"
 import { Doodle, type DoodleName } from "./Doodle"
-
-export function ImageFrame({
-	className,
-	style,
-	children,
-}: {
-	className?: string
-	style?: CSSProperties
-	children: ReactNode
-}) {
-	return (
-		<div
-			className={cn(
-				"relative shrink-0 overflow-hidden bg-muted",
-				"after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-image-outline",
-				className,
-			)}
-			style={style}
-		>
-			{children}
-		</div>
-	)
-}
-
-interface FadeImageProps {
-	src: string
-	alt: string
-	onError?: () => void
-	/** "lazy" for photos in lists and grids: fetched only as they near the screen. */
-	loading?: "lazy" | "eager"
-	/** Drawn over the image and faded with it (the plate's drawing). */
-	children?: ReactNode
-}
-
-/** Covers its frame. Already in the cache at mount: shown at once. Otherwise it fades in over
- * 250 ms ease-out once decoded. Remount (key) it to change the source. */
-export function FadeImage({ src, alt, onError, loading, children }: FadeImageProps) {
-	const ref = useRef<HTMLImageElement>(null)
-	const [phase, setPhase] = useState<"loading" | "cached" | "shown">("loading")
-	useLayoutEffect(() => {
-		const image = ref.current
-		if (image?.complete && image.naturalWidth > 0) setPhase("cached")
-	}, [])
-	const onLoad = () => {
-		const reveal = () => setPhase((p) => (p === "loading" ? "shown" : p))
-		ref.current?.decode().then(reveal, reveal)
-	}
-	return (
-		<div
-			className={cn(
-				"absolute inset-0",
-				phase === "loading" ? "opacity-0" : "opacity-100",
-				phase !== "cached" && "transition-opacity duration-(--dur-cross-off) ease-out",
-			)}
-		>
-			<img
-				ref={ref}
-				src={src}
-				alt={alt}
-				loading={loading}
-				decoding="async"
-				onLoad={onLoad}
-				onError={onError}
-				className="size-full object-cover"
-			/>
-			{children}
-		</div>
-	)
-}
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 function useFrameSize(ref: RefObject<HTMLElement | null>) {
 	const [size, setSize] = useState<{ width: number; height: number }>()
@@ -114,21 +38,23 @@ export function PlateArt({
 	const layout = size && plateLayout(plate, size.width, size.height)
 	return (
 		<div ref={ref} className="absolute inset-0">
-			<FadeImage key={plate.id} src={plateSrc(plate, small)} alt={alt}>
-				{layout?.drawing && plate.doodle ? (
-					<div
-						className="absolute top-1/2 left-1/2 -translate-1/2 mix-blend-multiply"
-						style={{ width: layout.drawing, height: layout.drawing }}
-					>
-						<Doodle
-							name={plate.doodle as DoodleName}
-							look="colour"
-							lineWidth={layout.lineWidth}
-							className="size-full"
-						/>
-					</div>
-				) : null}
-			</FadeImage>
+			<div className="absolute" style={{ inset: `${50 - 50 * (layout?.zoom ?? 1)}%` }}>
+				<FadeImage key={plate.id} src={plateSrc(plate, small)} alt={alt} pale>
+					{layout?.doodle ? (
+						<div
+							className="absolute top-1/2 left-1/2 -translate-1/2 mix-blend-multiply"
+							style={{ width: layout.drawing, height: layout.drawing }}
+						>
+							<Doodle
+								name={layout.doodle as DoodleName}
+								look="colour"
+								lineWidth={layout.lineWidth}
+								className="size-full"
+							/>
+						</div>
+					) : null}
+				</FadeImage>
+			</div>
 		</div>
 	)
 }

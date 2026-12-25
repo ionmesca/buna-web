@@ -195,7 +195,7 @@ export const exportData = defineAction({
 export const deleteAccount = withConfirmCopy(
 	defineAction({
 		name: "delete_account",
-		title: "Delete account and all data",
+		title: "Delete account",
 		description:
 			"Use when the person wants their account and data erased for good. A household they own with other members passes to its longest-standing member.",
 		phase: "orient",
@@ -210,7 +210,7 @@ export const deleteAccount = withConfirmCopy(
 	() => ({
 		title: "Delete account?",
 		description: "This permanently erases your account and all your data and can't be undone.",
-		confirmLabel: "Delete everything",
+		confirmLabel: "Delete account",
 		tone: "destructive",
 	}),
 )

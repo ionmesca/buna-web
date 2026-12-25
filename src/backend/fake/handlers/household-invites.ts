@@ -32,6 +32,22 @@ export const householdInviteHandlers: FakeHandlers = {
 				createdAt: row.createdAt,
 			}))
 	},
+	/** Public: the page an invite link opens. Null for a token that names no invite. */
+	"householdInvites:getInviteDetails": (ctx: FakeContext, args: { token: string }) => {
+		const invite = ctx.db.all("householdInvites").find((row) => row.token === args.token)
+		if (!invite) return null
+		return {
+			token: invite.token,
+			householdId: invite.householdId,
+			householdName: String(ctx.db.get(String(invite.householdId))?.name ?? invite.householdId),
+			inviterName: userName(ctx.db, invite.invitedBy),
+			inviteeEmail: invite.inviteeEmail ?? null,
+			role: invite.role,
+			status: inviteStatus(invite, ctx.now()),
+			expiresAt: invite.expiresAt,
+			acceptedAt: null,
+		}
+	},
 	"householdInvites:listMyInviteOffers": (ctx: FakeContext) => {
 		const me = callerId(ctx.db)
 		const email = me ? ctx.db.get(me)?.email : undefined

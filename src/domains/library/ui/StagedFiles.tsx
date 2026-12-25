@@ -28,7 +28,8 @@ export function StagedFiles({
 		files.pick()
 	}
 	return (
-		<div className="flex flex-col gap-xs">
+		// With nothing to show it takes no room in the form (its gap is the form's own).
+		<div className="flex flex-col gap-xs has-[>p:only-child:empty]:-mb-lg">
 			{tiles.length > 0 ? (
 				<AttachmentStrip
 					items={tiles}

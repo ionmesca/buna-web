@@ -1,15 +1,22 @@
 // Buna dropdown menu: Base UI Menu on the floating card. Full-width rows (hover wash, highlight on
 // muted), destructive rows in error ink, the chosen option marked by the green check (register 3:
-// the mark on an unchanged ground). On the phone, a menu with consequence is a Drawer instead.
+// the mark on an unchanged ground). A control that opens a menu uses components/AdaptiveMenu, which
+// is a sheet on the phone; this alone is for a right click.
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import type * as React from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
+import { useOverlayOpen } from "../presence"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
+/** Mounted already open or held by `HoldOpen`, it still arrives and leaves (presence.tsx). */
 function DropdownMenu(props: MenuPrimitive.Root.Props) {
-	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />
+	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} {...useOverlayOpen(props)} />
 }
+
+/** Ties a trigger to a menu that is mounted apart from it, and later (AdaptiveMenu). */
+const createDropdownMenuHandle = MenuPrimitive.createHandle
+type DropdownMenuHandle = ReturnType<typeof createDropdownMenuHandle>
 
 function DropdownMenuPortal(props: MenuPrimitive.Portal.Props) {
 	return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
@@ -20,9 +27,10 @@ function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
 }
 
 type DropdownMenuContentProps = WithClassName<MenuPrimitive.Popup.Props> &
-	Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">
+	Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "anchor">
 
 function DropdownMenuContent({
+	anchor,
 	align = "start",
 	alignOffset = 0,
 	side = "bottom",
@@ -34,11 +42,14 @@ function DropdownMenuContent({
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.Positioner
 				className="isolate z-50 outline-none"
+				anchor={anchor}
 				align={align}
 				alignOffset={alignOffset}
 				side={side}
 				sideOffset={sideOffset}
 				collisionPadding={16}
+				// Beside the window's edge it moves over; it never jumps to the control's far end.
+				collisionAvoidance={{ side: "flip", align: "shift" }}
 			>
 				<MenuPrimitive.Popup
 					data-slot="dropdown-menu-content"
@@ -139,8 +150,9 @@ function DropdownMenuSubContent({
 	)
 }
 
-// Ink, not green: green on the highlighted (muted) row is 2.64:1 in dark, under the 3:1 a glyph needs.
-const CHECK = "ml-auto flex shrink-0 text-label-primary"
+// The chosen mark is green (native selection mark), in the composed ink that also reads on the
+// highlighted, muted row, where the fill green is 2.64:1 in dark.
+const CHECK = "ml-auto flex shrink-0 text-affirmative-ink"
 
 function DropdownMenuCheckboxItem({
 	className,
@@ -208,10 +220,12 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"kbd
 }
 
 export {
+	createDropdownMenuHandle,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuGroup,
+	type DropdownMenuHandle,
 	DropdownMenuIcon,
 	DropdownMenuItem,
 	DropdownMenuLabel,

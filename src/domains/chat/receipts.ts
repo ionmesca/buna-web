@@ -102,23 +102,23 @@ function cleanSummary(summary: string | undefined, fallback: string): string {
 }
 
 const FALLBACK_TITLE: Record<Family, string> = {
-	slot: "Updated your plan",
-	shopping: "Updated your list",
-	pantry: "Updated your pantry",
-	recipe: "Updated a recipe",
+	slot: "Updated plan",
+	shopping: "Updated list",
+	pantry: "Updated pantry",
+	recipe: "Updated recipe",
 	memory: "Memory updated",
 	other: "Updated Buna",
 }
 
 const PLACED_TITLE: Partial<Record<`${Family}:${Operation}`, string>> = {
-	"slot:clear": "Cleared your plan",
-	"slot:remove": "Removed from your plan",
-	"slot:archive": "Archived from your plan",
-	"shopping:clear": "Cleared your list",
-	"shopping:remove": "Removed from your list",
+	"slot:clear": "Cleared plan",
+	"slot:remove": "Removed from plan",
+	"slot:archive": "Archived from plan",
+	"shopping:clear": "Cleared list",
+	"shopping:remove": "Removed from list",
 	"shopping:archive": "Archived list items",
-	"pantry:clear": "Cleared your pantry",
-	"pantry:remove": "Removed from your pantry",
+	"pantry:clear": "Cleared pantry",
+	"pantry:remove": "Removed from pantry",
 	"recipe:archive": "Archived recipe",
 }
 
@@ -135,7 +135,7 @@ function title(change: ChatChange, family: Family, op: Operation, undone: boolea
 		const [only] = change.items
 		if (change.items.length === 1 && only) return itemTitle(only)
 		if (change.items.length > 1) return `Added ${change.items.length} items`
-		return cleanSummary(change.summary, "Updated your list")
+		return cleanSummary(change.summary, "Updated list")
 	}
 	if (family === "shopping" && change.kind === "update_shopping_items" && change.items.length > 0)
 		return itemNames(change.items)
@@ -202,7 +202,7 @@ function shoppingSubtitle(change: ChatChange): string | undefined {
 function subtitle(change: ChatChange, family: Family, op: Operation, undone: boolean): string {
 	if (undone) return "Reverted"
 	if (family === "memory") return memoryDetail(change)
-	if (op === "failed") return cleanSummary(change.summary, "Some changes could not be applied")
+	if (op === "failed") return cleanSummary(change.summary, "Couldn't apply some changes")
 	if (family === "shopping") {
 		const shopping = shoppingSubtitle(change)
 		if (shopping) return shopping

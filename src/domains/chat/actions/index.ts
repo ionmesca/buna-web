@@ -23,7 +23,7 @@ export const askBuna = defineAction({
 
 export const stopReply = defineAction({
 	name: "stop_reply",
-	title: "Stop the reply",
+	title: "Stop response",
 	description:
 		"Use when the person wants Buna to stop writing the reply it is streaming. Anything Buna already changed stays, with its own Undo.",
 	phase: "ui",
@@ -38,7 +38,7 @@ export const stopReply = defineAction({
 
 export const newChat = defineAction({
 	name: "new_chat",
-	title: "Start a new chat",
+	title: "New chat",
 	description:
 		"Use when the person wants a fresh start with Buna: files the current chat to History and clears the room. Household memory stays as it is.",
 	phase: "ui",

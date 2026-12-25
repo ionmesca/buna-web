@@ -11,11 +11,14 @@ const swiftOf = Object.fromEntries(Object.entries(SWIFT_COLOR_NAMES).map(([s, cs
 const GROUPS: Array<[string, RegExp]> = [
 	["Grounds", /^(background|card|surface|muted|bg-|material-)/],
 	["Labels and lines", /^(label-|placeholder|separator|divider|ink-on-|focus-ring)/],
-	["Actions and selection", /^(action-|selection-|brand|logo|fill-|chrome-|rank-|monogram-)/],
+	[
+		"Actions and selection",
+		/^(action-|affirmative-|selection-|brand|logo|fill-|chrome-|rank-|monogram-)/,
+	],
 	["Status", /^(status-|success-|attention-|warning-|error-|sentiment-)/],
 	["Voice", /^voice-/],
 	["Provider branding", /^sign-in-/],
-	["Overlays and photo", /^(scrim-|sheen|image-outline|overlay-|tooltip-)/],
+	["Overlays and photo", /^(scrim-|sheen|image-outline|picture-dim|overlay-|tooltip-)/],
 ]
 
 const names = Object.keys(colors) as ColorToken[]

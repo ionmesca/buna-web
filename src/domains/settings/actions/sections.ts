@@ -51,14 +51,16 @@ export interface DevicePreferences {
 }
 
 export interface SectionGroup {
-	label: string
+	/** Left out when its rows speak for themselves. */
+	label?: string
 	sections: SettingsSection[]
 }
 
 /**
- * The nav's groups. Keyboard is a desktop setting (phones have no single-letter keys); Plan shows
- * only where the household is on a hosted plan; This Buna shows only to the owner of a self-hosted
- * Buna. "Delete account" is reached from Account.
+ * The nav's groups. The phone's home is native's: Account is its profile card, and the rest is one
+ * unlabelled group. Keyboard is a desktop setting (phones have no single-letter keys); Plan shows only
+ * where the household is on a hosted plan; This Buna shows only to the owner of a self-hosted Buna.
+ * "Delete account" is reached from Account.
  */
 export function sectionGroups(options: {
 	desktop: boolean
@@ -68,13 +70,12 @@ export function sectionGroups(options: {
 	const household: SettingsSection[] = options.plan
 		? ["household", "plan", "preferences", "connected-apps"]
 		: ["household", "preferences", "connected-apps"]
-	const groups: SectionGroup[] = [
-		{
-			label: "You",
-			sections: options.desktop ? ["general", "keyboard", "account"] : ["general", "account"],
-		},
-		{ label: "Household", sections: household },
-	]
+	const groups: SectionGroup[] = options.desktop
+		? [
+				{ label: "You", sections: ["general", "keyboard", "account"] },
+				{ label: "Household", sections: household },
+			]
+		: [{ sections: ["general", ...household] }]
 	if (options.thisBuna) groups.push({ label: "This Buna", sections: [...THIS_BUNA_SECTIONS] })
 	return groups
 }

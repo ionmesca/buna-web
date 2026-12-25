@@ -3,7 +3,7 @@
  * and no web-search key, on both frames. The owner is claimed and signed in (S1's sign-in page),
  * then each test opens onboarding by deep link:
  *
- *   empty     nothing to plan from: name the table, keep peanuts off, "Bring a few recipes" with no
+ *   empty     nothing to plan from: name the table, keep peanuts off, "Import a few recipes" with no
  *             web-search door, three recipes brought (fake imports, saved), then "Plan my meals"
  *             plans the three cards, and the house list shows each dinner's groceries
  *   catalog   with catalog dinners: the dish with what the table keeps off is never offered
@@ -44,7 +44,7 @@ async function openOnboarding(page: Page, step: string) {
 }
 
 async function nameTheTable(page: Page, sentence: string) {
-	await page.getByRole("textbox", { name: "Tell Buna who’s at the table" }).fill(sentence)
+	await page.getByRole("textbox", { name: "Tell Buna who's at the table" }).fill(sentence)
 	await page.getByRole("button", { name: "Send" }).click()
 }
 
@@ -86,7 +86,7 @@ test("an empty instance: bring three recipes, then Plan my meals plans three din
 	await page.getByRole("button", { name: "Looks right" }).click()
 
 	// Branch 3: nothing to plan from, and no web search to find recipes with.
-	await expect(page.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+	await expect(page.getByRole("heading", { name: "Import a few recipes" })).toBeVisible()
 	await expect(page.getByRole("button", { name: "Let Buna find some" })).toHaveCount(0)
 	const recipes = {
 		"Lemon rice": ["300 g basmati rice", "2 lemons"],

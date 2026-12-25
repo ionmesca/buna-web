@@ -1,4 +1,4 @@
-// Shared Buna recipes for the overlay primitives, so a popover, a menu and a dialog cannot drift.
+// Shared Buna recipes for the overlay primitives, so a popover, a menu and a sheet cannot drift.
 // Motion follows scout motion.md §4.3: Base UI's data-starting-style / data-ending-style with the
 // motion tokens, exits shorter than enters, distances from tokens (neutral under reduced motion).
 import type { MouseEvent } from "react"
@@ -25,31 +25,13 @@ export function deafWhileLeaving(event: MouseEvent<HTMLElement>) {
 	event.stopPropagation()
 }
 
-/** Dialog and alert-dialog backdrop. */
+/** The scrim behind a desktop dialog. */
 export const SCRIM = [
 	"fixed inset-0 z-50 bg-overlay-scrim transition-opacity duration-(--dur-dialog) ease-out",
 	"data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-(--dur-dialog-exit)",
 ].join(" ")
 
-/** Dialog popup. Phone: a warm sheet resting on the bottom edge (thumb reach, as native confirms
- *  rise from the bottom), rising `--rise-md`. Desktop (≥ 700 px): centred, scaling from the centre
- *  (the modal exemption to origin-aware scaling). Focus moves on the first frame either way. */
-export const DIALOG_POPUP = [
-	"fixed inset-x-sm bottom-[max(var(--spacing-sm),env(safe-area-inset-bottom))] z-50",
-	"flex max-h-[calc(100dvh-var(--spacing-xxl)*2)] flex-col gap-lg overflow-y-auto",
-	"rounded-panel bg-background px-lg pt-lg pb-xl text-label-primary outline-none",
-	"shadow-[var(--shadow-hairline),var(--shadow-pop)]",
-	"desktop:inset-x-auto desktop:bottom-auto desktop:top-1/2 desktop:left-1/2 desktop:w-full desktop:max-w-md",
-	"desktop:-translate-x-1/2 desktop:-translate-y-1/2",
-	"transition-[opacity,scale,translate] duration-(--dur-dialog) ease-out",
-	"data-starting-style:translate-y-(--rise-md) data-starting-style:opacity-0",
-	"data-ending-style:translate-y-(--rise-sm) data-ending-style:opacity-0 data-ending-style:duration-(--dur-dialog-exit)",
-	"desktop:data-starting-style:-translate-y-1/2 desktop:data-starting-style:scale-(--pop-scale)",
-	"desktop:data-ending-style:-translate-y-1/2 desktop:data-ending-style:scale-(--pop-scale)",
-	"data-ending-style:pointer-events-none",
-].join(" ")
-
-/** Header row of a dialog or drawer: title block leading, the ✕ trailing. */
+/** Header row of a sheet: title block leading, the ✕ trailing. */
 export const SHEET_HEADER = "flex items-start justify-between gap-md"
 
 /** Display title of a sheet (no terminal period in copy). */
@@ -58,11 +40,11 @@ export const SHEET_TITLE = "text-row-title text-label-primary text-pretty"
 /** The one line under a sheet title. */
 export const SHEET_DESCRIPTION = "text-subtitle text-label-secondary text-pretty"
 
-/** Full-width row inside a menu: hover wash, keyboard/pointer highlight on muted, instant press. */
+/** Full-width row inside a menu: hover wash, keyboard/pointer highlight on muted, press dims it. */
 export const MENU_ROW = [
 	"relative flex min-h-(--touch-target) w-full cursor-default select-none items-center gap-sm",
 	"rounded-chip px-md text-body text-label-primary outline-none pointer-fine:min-h-8",
 	"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover",
-	"data-highlighted:bg-muted data-highlighted:duration-0 active:bg-muted active:duration-0",
+	"data-highlighted:bg-muted data-highlighted:duration-0 active:opacity-(--row-press-opacity)",
 	"data-disabled:pointer-events-none data-disabled:opacity-40",
 ].join(" ")

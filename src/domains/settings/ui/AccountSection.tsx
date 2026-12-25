@@ -7,9 +7,10 @@ import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type HouseholdSummary, useCurrentUser, useHouseholds } from "../data"
-import { Group, Monogram, Row, SectionLinkRow } from "./parts"
+import { ProfileRow } from "./ProfileRow"
+import { Group, Row, SectionLinkRow } from "./parts"
 import { SIGN_OUT } from "./shell-actions"
-import { Loaded } from "./states"
+import { LoadError, Loaded } from "./states"
 
 function ExportData() {
 	const { run, pending } = useRunAction("export_data")
@@ -126,14 +127,11 @@ function Households() {
 		else if (held) setFocus({ id, on: "button" })
 	}
 	return (
-		<Loaded value={households} rows={1}>
+		<Loaded value={households} label="Households" lines={1}>
 			{(rows) =>
 				rows.length > 0 ? (
 					<>
-						<Group
-							label="Households"
-							footer="The default is the one Buna opens on, plans for and shops for."
-						>
+						<Group label="Households">
 							{rows.map((household) => (
 								<HouseholdLine
 									key={household.householdId}
@@ -175,26 +173,22 @@ export function AccountSection() {
 	const me = useCurrentUser()
 	return (
 		<>
-			<Loaded value={me} rows={1}>
-				{(user) => (
-					<Group label="Profile">
-						<Row
-							leading={<Monogram name={user?.name ?? user?.email ?? ""} className="size-11" />}
-							title={user?.name ?? "No name yet"}
-							detail={user?.email ?? undefined}
-						/>
-					</Group>
-				)}
-			</Loaded>
+			{me.status === "error" ? (
+				<LoadError message={me.error.message} retry={me.retry} />
+			) : (
+				<Group label="Profile">
+					<ProfileRow />
+				</Group>
+			)}
 			<Households />
-			<Group label="Data" footer="A copy of your household's recipes, plans, lists and context.">
+			<Group label="Data">
 				<ExportData />
 			</Group>
 			<Group>
 				<SignOutButton className="min-h-13 text-body" />
 			</Group>
 			<Group>
-				<SectionLinkRow section="delete-account" title="Delete account & all data" icon="delete" />
+				<SectionLinkRow section="delete-account" title="Delete account" icon="delete" destructive />
 			</Group>
 		</>
 	)

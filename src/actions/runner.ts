@@ -83,6 +83,8 @@ export interface RunOptions {
 	/** The screen shows a failure itself (a form's inline error): no failure toast as well, so the
 	 *  same sentence never appears twice (POL F5). Success is acknowledged as usual. */
 	failureShown?: "inline"
+	/** Told when the run is under way: at once, or once the person has answered its question yes. */
+	onStart?: () => void
 }
 
 export interface Runner {
@@ -188,6 +190,8 @@ async function execute(
 	def: ActionDef,
 	raw: unknown,
 	base: Base,
+	/** Nothing counts as running while the question is still up. */
+	started: () => void,
 ): Promise<Ending> {
 	const parsed = safeParse(def.input, raw)
 	if (!parsed.success)
@@ -204,6 +208,7 @@ async function execute(
 		const yes = await asked(deps.confirm, { def, input, source: base.source })
 		if (!yes || base.signal.aborted) return CANCELLED
 	}
+	started()
 	const loaded = await loadHandler(def)
 	if ("error" in loaded) {
 		const run = { def, input, source: base.source }
@@ -244,13 +249,17 @@ export function createRunner(deps: RunnerDeps): Runner {
 				}
 			const chatShowsIt = () => options.shownIn === "chat" && (deps.chatMounted?.() ?? false)
 			let pending = false
-			const cancelPending = acknowledgesSuccess(def, chatShowsIt())
-				? clock.after(PENDING_AFTER_MS, () => {
-						pending = true
-						deps.acks?.show({ kind: "pending", operationId, message: PENDING_COPY })
-					})
-				: () => {}
-			const ending = await execute(deps, def, raw, { signal, operationId, source: options.source })
+			let cancelPending = () => {}
+			const started = () => {
+				options.onStart?.()
+				if (!acknowledgesSuccess(def, chatShowsIt())) return
+				cancelPending = clock.after(PENDING_AFTER_MS, () => {
+					pending = true
+					deps.acks?.show({ kind: "pending", operationId, message: PENDING_COPY })
+				})
+			}
+			const base = { signal, operationId, source: options.source }
+			const ending = await execute(deps, def, raw, base, started)
 			cancelPending()
 			const result: ActionResult = ending.ok
 				? { ...ending, operationId }

@@ -5,7 +5,7 @@ confirm (`ActionDrawer.swift`): a header with the question on the left and the �
 about what happens, then a warm card of rows. Reversible actions skip it and
 use a toast with Undo instead (undo beats confirm).
 
-**Props/data.** `title` (a question, no terminal period), `description` (one line), `confirmLabel` (the
+**Props/data.** `title` (a question, no terminal period), `description` (one line, or none when the title says it all), `confirmLabel` (the
 verb), `tone: "destructive" | "affirmative"` (default destructive), `onConfirm`, `open`,
 `onOpenChange`, `dismiss: "cancel" | "close"` (default cancel).
 
@@ -19,19 +19,20 @@ verb), `tone: "destructive" | "affirmative"` (default destructive), `onConfirm`,
   committing act.
 - One button (`dismiss="close"`): no Cancel row; the ✕ and Esc are the way out (native delete-account
   drawer).
-- On the phone the sheet rests on the bottom edge; on desktop it is centred.
+- On the phone it is the same flush sheet as every other; on desktop a 448 px dialog, 12 % down.
 
 **Actions.** The confirm row closes the dialog and calls `onConfirm`. Cancel, ✕ and Esc close it without
-confirming. Outside clicks do nothing, because it is an alert dialog.
+confirming. On the phone it leaves like every sheet: a swipe down or a tap outside is a no too. On
+desktop a click outside does nothing.
 
 **Accessibility.** `role="alertdialog"`, named by the title and described by the description. The ✕
 comes first and takes first focus, so Enter never confirms by accident. Focus returns to whatever opened
 it. Rows are 44 px or taller, and the focus ring is drawn inset,
 following the card's rounded corners. Esc cancels.
 
-**Path.** `src/design-system/components/ConfirmDialog.tsx`, on `primitives/alert-dialog.tsx`. Stories:
+**Path.** `src/design-system/components/ConfirmDialog.tsx`, on `primitives/drawer.tsx` (`alert`). Stories:
 `Components/ConfirmDialog`.
 
 **Web-transfer notes.** Native presents this as a bottom drawer. The web keeps the same anatomy and the
-bottom placement on the phone, and centres it on desktop. Title `rowTitle`, message `subtitle`, margins
+same sheet on the phone, and a dialog on desktop. Title `rowTitle`, message `subtitle`, margins
 `lg`, as in `ActionDrawer.swift`.

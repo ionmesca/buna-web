@@ -13,7 +13,15 @@ export const currentUserSchema = z.pipe(
 		}),
 	),
 	z.transform((user) =>
-		user ? { id: user._id, name: user.name ?? null, email: user.email ?? null } : null,
+		user
+			? {
+					id: user._id,
+					name: user.name ?? null,
+					email: user.email ?? null,
+					/** Their picture, on the sign-in provider's server; null when they have none. */
+					photo: user.image || null,
+				}
+			: null,
 	),
 )
 
