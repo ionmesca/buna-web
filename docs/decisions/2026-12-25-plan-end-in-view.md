@@ -19,7 +19,7 @@ loads. The end itself read as a run of "Nothing planned" lines and a grey "Nothi
 - **The end is a calendar and one button.** Empty days offer a quiet "Add a meal" where a dish would be. The list, on
   a wide window and on a phone, ends well below its last day on a spiral calendar with a day circled (`calendar` still
   life) over "Ask Buna to plan ahead" ("Plan ahead" where Buna has no assistant); so does a phone with meals today and none
-  after. Ion chose it over a card and a callout. "Nothing planned after …" stays for screen readers.
+  after. The owner chose it over a card and a callout. "Nothing planned after …" stays for screen readers.
 
 **Consequence.** A quiet household opens the Plan in 3 asks instead of 26. One empty week can load up to 26
 weeks of meals at once; the read returns only planned meals, so that is what the person would scroll through anyway.
