@@ -67,6 +67,8 @@ export function GroceriesBody({
 			onDismiss={notice.dismiss}
 			headingId={`${id}-${where}`}
 			layout={where}
+			// Under "Nothing to buy" the bag is already the screen's picture.
+			picture={sections.length > 0}
 			className={className}
 		/>
 	)

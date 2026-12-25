@@ -51,6 +51,7 @@ export function PantryPanel({
 	onDismiss,
 	headingId,
 	layout,
+	picture = true,
 	className,
 }: {
 	items: Exclusion[]
@@ -58,6 +59,8 @@ export function PantryPanel({
 	headingId: string
 	/** rail: the desktop's side column, one staple per row. inline: under the list, chips that wrap. */
 	layout: "rail" | "inline"
+	/** The canisters. Off under an empty list, whose own picture already stands above. */
+	picture?: boolean
 	className?: string
 }) {
 	const { run } = useRunAction("pantry_out")
@@ -71,10 +74,12 @@ export function PantryPanel({
 					layout === "rail" ? "flex-col px-lg pt-lg pb-sm" : "items-center py-md pr-12 pl-lg",
 				)}
 			>
-				<StillLife
-					name="canisters"
-					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
-				/>
+				{picture ? (
+					<StillLife
+						name="canisters"
+						className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
+					/>
+				) : null}
 				<div className="flex min-w-0 flex-1 flex-col gap-xs">
 					<h2 id={headingId} className="text-subtitle-strong text-label-primary">
 						Already in your pantry
