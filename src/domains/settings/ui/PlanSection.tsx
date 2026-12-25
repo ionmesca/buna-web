@@ -6,7 +6,8 @@
 // Back from checkout, the moment says it worked, and the plan catches up when the provider tells us.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { Callout, calloutAction } from "@/design-system/components/Callout"
+import { Button } from "@/design-system/primitives/button"
 import { usePlan } from "../data"
 import { capReached, type Limit } from "../limits"
 import {
@@ -161,18 +162,18 @@ function Console({
 function CheckoutReturn({ outcome }: { outcome: CheckoutOutcome }) {
 	const copy = CHECKOUT_RETURN[outcome]
 	return (
-		<section
+		<Callout
+			tone="success"
 			role="status"
-			className="flex flex-col items-start gap-md rounded-card bg-success-surface p-lg"
+			title={copy.title}
+			actions={
+				<ActionLink href="/plan" action="go_plan" className={calloutAction("success")}>
+					Back to Buna
+				</ActionLink>
+			}
 		>
-			<div className="flex flex-col gap-xs">
-				<h3 className="text-row-title text-success-ink">{copy.title}</h3>
-				<p className="text-subtitle text-label-primary text-pretty">{copy.body}</p>
-			</div>
-			<ActionLink href="/plan" action="go_plan" className={buttonVariants({ size: "sm" })}>
-				Back to Buna
-			</ActionLink>
-		</section>
+			{copy.body}
+		</Callout>
 	)
 }
 

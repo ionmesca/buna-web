@@ -3,7 +3,7 @@
 // straight to checkout), with "Not now" always beside them. Everyone else reads the same words
 // with no buttons: the allowance is shared, the money is the owner's. Packs are sold only here.
 import { useState } from "react"
-import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { Callout, calloutAction, calloutDismiss } from "@/design-system/components/Callout"
 import { type Limit, limitNotice } from "../limits"
 import type { Money, PlanStatus } from "../plan"
 import { PreCheckoutDialog, useOpenBilling } from "./PlanCheckout"
@@ -24,51 +24,53 @@ export function PlanLimit({
 	if (!notice) return null
 	const options = status.canCheckout && billing.available ? notice.options : []
 	return (
-		<section
-			aria-labelledby="plan-limit-title"
-			className="flex flex-col items-start gap-md rounded-card bg-card p-lg shadow-[var(--shadow-hairline),var(--shadow-top-light)]"
-		>
-			<div className="flex flex-col gap-xs">
-				<h3 id="plan-limit-title" className="text-row-title text-label-primary">
-					{notice.title}
-				</h3>
-				<p className="text-subtitle text-label-secondary text-pretty">{notice.body}</p>
-			</div>
-			{/* A pack's label is long: on a phone the choices stack, each as wide as the card. */}
-			<div className="flex w-full flex-col items-stretch gap-sm desktop:flex-row desktop:flex-wrap desktop:items-center">
-				{options.map((option) => (
-					<Button
-						key={option.label}
-						size="sm"
-						className="whitespace-normal py-xs"
-						disabled={billing.pending}
-						onClick={() =>
-							option.kind === "plus"
-								? setAsking(true)
-								: void billing.open({ kind: "pack", pack: option.pack })
-						}
-					>
-						{option.label}
-					</Button>
-				))}
-				<ActionLink
-					href="/settings/plan"
-					action="open_settings_section"
-					input={{ section: "plan" }}
-					className={buttonVariants({ size: "sm", variant: "quiet" })}
-				>
-					Not now
-				</ActionLink>
-			</div>
-			{billing.failure ? (
-				<p role="alert" className="text-footnote text-error-ink">
-					{billing.failure}
-				</p>
-			) : null}
-			{options.length > 0 && notice.footnote ? (
-				<p className="text-footnote text-label-secondary">{notice.footnote}</p>
-			) : null}
+		<>
+			<Callout
+				titleId="plan-limit-title"
+				title={notice.title}
+				actions={
+					<>
+						{options.map((option) => (
+							<button
+								type="button"
+								key={option.label}
+								className={calloutAction()}
+								disabled={billing.pending}
+								onClick={() =>
+									option.kind === "plus"
+										? setAsking(true)
+										: void billing.open({ kind: "pack", pack: option.pack })
+								}
+							>
+								{option.label}
+							</button>
+						))}
+						<ActionLink
+							href="/settings/plan"
+							action="open_settings_section"
+							input={{ section: "plan" }}
+							className={calloutDismiss}
+						>
+							Not now
+						</ActionLink>
+					</>
+				}
+				footnote={
+					billing.failure || (options.length > 0 && notice.footnote) ? (
+						<>
+							{billing.failure ? (
+								<p role="alert" className="text-error-ink">
+									{billing.failure}
+								</p>
+							) : null}
+							{options.length > 0 && notice.footnote ? <p>{notice.footnote}</p> : null}
+						</>
+					) : undefined
+				}
+			>
+				{notice.body}
+			</Callout>
 			<PreCheckoutDialog open={asking} onOpenChange={setAsking} money={money} now={Date.now()} />
-		</section>
+		</>
 	)
 }
