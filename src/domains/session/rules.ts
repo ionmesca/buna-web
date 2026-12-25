@@ -45,7 +45,7 @@ export interface GateInput {
 export type SessionState = "loading" | "presumed" | "signedOut" | "signedIn"
 
 /** The gate's view of a session: a presumed one enters at once, as the iPhone app does. */
-export function sessionState(session: { status: SessionState; presumed?: true }): SessionState {
+export function sessionState(session: { status: SessionState; presumed?: string }): SessionState {
 	return session.status === "loading" && session.presumed ? "presumed" : session.status
 }
 

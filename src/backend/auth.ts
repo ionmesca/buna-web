@@ -123,16 +123,17 @@ export function createBetterAuth(
 	let controller: AbortController | undefined = new AbortController()
 	const authClient = makeAuthClient(base, { sameOrigin }, () => controller?.signal)
 	const token = takeOneTimeToken()
+	const remembered = rememberedAccount(localStore())
 	const early = asksTokenEarly({
 		sameOrigin,
 		returning: token !== undefined,
 		storedSession: storedCookie(),
-		remembered: sameOrigin && rememberedAccount(localStore()),
+		remembered: sameOrigin && remembered !== undefined,
 	})
 	// Remembered screens are drawn before the session answers only where they exist and the token
 	// is asked early: never on a return from Google or Apple, or before a stored session's handover.
 	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom, {
-		presumed: early && rememberedAccount(localStore()),
+		presumed: early ? remembered : undefined,
 	})
 	if (token === undefined) controller = undefined
 	else {

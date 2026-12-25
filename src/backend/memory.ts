@@ -154,7 +154,7 @@ export function createScreenMemory(options: {
 	 *  account that kept them. Answers are kept only for a session that has answered. */
 	const drawnFor = () => {
 		const session = auth.getSnapshot()
-		return session.status === "loading" && session.presumed ? kept?.owner() : account()
+		return session.status === "loading" ? session.presumed : account()
 	}
 	const wipe = () => {
 		pending.clear()
@@ -241,11 +241,13 @@ export function rememberedRead<T>(
 }
 
 /**
- * Whether an account kept screens on this device and has not signed out since: a hint, read before
- * the session answers, that this browser most likely still holds a session.
+ * The account that kept screens on this device and has not signed out since, if any: a hint, read
+ * before the session answers, that this browser most likely still holds its session.
  */
-export function rememberedAccount(storage: Pick<Storage, "getItem"> | undefined): boolean {
-	return attempt(() => shelf(storage as MemoryStorage).owner() !== undefined, false)
+export function rememberedAccount(
+	storage: Pick<Storage, "getItem"> | undefined,
+): string | undefined {
+	return attempt(() => shelf(storage as MemoryStorage).owner(), undefined)
 }
 
 const memories = new WeakMap<object, ScreenMemory>()

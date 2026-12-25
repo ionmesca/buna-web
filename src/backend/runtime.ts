@@ -94,7 +94,8 @@ function lazyChat(make: () => Promise<ChatTransport>): Pick<ChatTransport, "send
 	}
 }
 
-const isPresumed = (session: Session) => session.status === "loading" && session.presumed === true
+const isPresumed = (session: Session) =>
+	session.status === "loading" && session.presumed !== undefined
 
 /**
  * A presumed session (auth-session.ts) draws remembered screens before it answers. Their live reads

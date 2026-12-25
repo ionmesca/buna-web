@@ -108,9 +108,9 @@ test("a presumed session is presumed only until better-auth first answers", () =
 		value = next
 		for (const listener of [...atomListeners]) listener()
 	}
-	const store = sessionStore(atom, { presumed: true })
+	const store = sessionStore(atom, { presumed: "users_ana" })
 	store.subscribe(() => {})
-	expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+	expect(store.getSnapshot()).toEqual({ status: "loading", presumed: "users_ana" })
 	emit({ data: null, isPending: false })
 	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
 	emit({ data: null, isPending: true })
@@ -177,12 +177,12 @@ test("a presumed open keeps its screens while the network fails, and is signed i
 			if (asked === 5) value = signedIn
 		}
 		const atom = { get: () => ({ ...value, refetch }), subscribe: () => () => undefined }
-		const store = sessionStore(atom, { presumed: true })
+		const store = sessionStore(atom, { presumed: "users_ana" })
 		for (const wait of [1_000, 3_000, 8_000, 8_000]) {
-			expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+			expect(store.getSnapshot()).toEqual({ status: "loading", presumed: "users_ana" })
 			vi.advanceTimersByTime(wait)
 		}
-		expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+		expect(store.getSnapshot()).toEqual({ status: "loading", presumed: "users_ana" })
 		vi.advanceTimersByTime(8_000)
 		expect(store.getSnapshot()).toMatchObject({ status: "signedIn" })
 	} finally {
