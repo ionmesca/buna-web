@@ -1,5 +1,6 @@
 // Bringing recipes in (native ImportLinkView, BulkImportView and the "tell it to me" door): one link,
-// many links at once, or the recipe told as text, for the household the sheet opened in. Each link
+// photos or a PDF (with the link if there is one), many links at once, or the recipe told as text,
+// for the household the sheet opened in. Each link
 // becomes its own import; a link the Library already has says so and offers the recipe; links the
 // backend refused stay in the field with why. The cards in the grid take it from there.
 import { useId, useState } from "react"
@@ -14,10 +15,13 @@ import {
 } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import { Textarea } from "@/design-system/primitives/textarea"
+import { importLabel } from "../attachments"
 import { MAX_LINKS_AT_ONCE } from "../browse"
 import { ImportNoticeLine } from "./ImportNotice"
+import { type ImportFilesTray, useCanAttach, useImportFiles } from "./import-files"
 import { type ImportMode, useImportSubmit } from "./import-submit"
 import { type OpenedHousehold, useOpenedHousehold } from "./opened-household"
+import { StagedFiles } from "./StagedFiles"
 
 export type { ImportMode } from "./import-submit"
 
@@ -58,7 +62,7 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 			{(form) => (
 				<Drawer open onOpenChange={onOpenChange}>
 					<DrawerContent>
-						<SwitchingForm {...form} onDone={() => onOpenChange(false)} />
+						<SwitchingForm {...form} open={open} onDone={() => onOpenChange(false)} />
 					</DrawerContent>
 				</Drawer>
 			)}
@@ -70,15 +74,25 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 function SwitchingForm({
 	mode,
 	sourceUrl,
+	open,
 	onDone,
 }: {
 	mode: ImportMode
 	sourceUrl?: string
+	/** False while the sheet plays its exit: whatever is being sent stops then. */
+	open: boolean
 	onDone(): void
 }) {
 	const [current, setCurrent] = useState(mode)
 	// Fixed for the sheet's whole life, across its link, many-links and told forms.
 	const household = useOpenedHousehold()
+	// Photos and a PDF ride with the link form only; Import offers none where they can't be sent.
+	const files = useImportFiles()
+	const attachable = useCanAttach()
+	const switchTo = (next: ImportMode) => {
+		files.clear()
+		setCurrent(next)
+	}
 	return (
 		<>
 			<ImportForm
@@ -86,14 +100,22 @@ function SwitchingForm({
 				mode={current}
 				sourceUrl={sourceUrl}
 				household={household}
+				open={open}
+				{...(current === "link" && attachable ? { files } : {})}
 				onDone={onDone}
 			/>
 			{current === "link" ? (
 				<div className="flex flex-col">
-					<Button variant="quiet" onClick={() => setCurrent("many")}>
+					{files.field}
+					{attachable && files.items.length === 0 ? (
+						<Button variant="quiet" onClick={files.pick}>
+							Snap or attach
+						</Button>
+					) : null}
+					<Button variant="quiet" onClick={() => switchTo("many")}>
 						Paste many at once
 					</Button>
-					<Button variant="quiet" onClick={() => setCurrent("text")}>
+					<Button variant="quiet" onClick={() => switchTo("text")}>
 						No link? Tell it to me
 					</Button>
 				</div>
@@ -102,26 +124,43 @@ function SwitchingForm({
 	)
 }
 
+/** What the field is called for a screen reader. */
+const FIELD_NAME: Record<ImportMode, string> = {
+	text: "The recipe",
+	caption: "The caption",
+	many: "Links",
+	link: "Link",
+}
+
+const ATTACHED_PROMPT = "Buna reads what you attached. Add the link too if you have one."
+
 function ImportForm({
 	mode,
 	sourceUrl,
 	household,
+	open,
+	files,
 	onDone,
 }: {
 	mode: ImportMode
 	sourceUrl?: string
 	household: OpenedHousehold
+	open: boolean
+	files?: ImportFilesTray
 	onDone(): void
 }) {
 	const id = useId()
 	const copy = COPY[mode]
 	const [value, setValue] = useState("")
+	const staged = files?.items ?? []
 	const { notice, clear, submit, empty, intake, ready, pending } = useImportSubmit({
 		mode,
 		value,
 		setValue,
 		household,
 		sourceUrl,
+		open,
+		...(files ? { tray: files } : {}),
 		onDone,
 	})
 	const field = {
@@ -135,16 +174,13 @@ function ImportForm({
 		<form noValidate onSubmit={submit} className="flex flex-col gap-lg">
 			<DrawerHeader>
 				<DrawerTitle>{copy.title}</DrawerTitle>
-				<DrawerDescription id={`${id}-prompt`}>{copy.prompt}</DrawerDescription>
+				<DrawerDescription id={`${id}-prompt`}>
+					{staged.length > 0 ? ATTACHED_PROMPT : copy.prompt}
+				</DrawerDescription>
 			</DrawerHeader>
+			{files ? <StagedFiles files={files} locked={pending} onChange={clear} /> : null}
 			<label htmlFor={id} className="sr-only">
-				{mode === "text"
-					? "The recipe"
-					: mode === "caption"
-						? "The caption"
-						: mode === "many"
-							? "Links"
-							: "Link"}
+				{FIELD_NAME[mode]}
 			</label>
 			{mode === "link" ? (
 				<Input
@@ -170,7 +206,9 @@ function ImportForm({
 			)}
 			<ImportNoticeLine notice={notice} />
 			<Button type="submit" variant="affirmative" disabled={empty || pending || !ready}>
-				{mode === "many" && intake.links.length > 1 ? `Import ${intake.links.length}` : "Import"}
+				{mode === "many" && intake.links.length > 1
+					? `Import ${intake.links.length}`
+					: importLabel(staged)}
 			</Button>
 		</form>
 	)

@@ -4,9 +4,6 @@
 // the person asks in their own words. Recipe Import keeps its own doors.
 import type { PhotoTrouble } from "@/backend"
 
-/** Re-encoded before it leaves: a JPEG at most this many pixels on its longest edge. */
-export const PHOTO_LONGEST_EDGE = 2048
-export const PHOTO_QUALITY = 0.8
 /** The backend's cap for one Chat image (MAX_ATTACHMENT_IMAGE_BYTES). */
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 
@@ -42,19 +39,6 @@ export function screenFile(file: { type: string }): StagingTrouble | undefined {
 /** The re-encoded bytes, refused when they are still over the backend's cap. */
 export function screenEncoded(bytes: { size: number }): StagingTrouble | undefined {
 	return bytes.size > PHOTO_MAX_BYTES ? "too_large" : undefined
-}
-
-/** The size to draw a photo at so its longest edge fits `edge` (never enlarged). */
-export function fitWithin(
-	width: number,
-	height: number,
-	edge: number,
-): { width: number; height: number } {
-	const scale = Math.min(1, edge / Math.max(width, height, 1))
-	return {
-		width: Math.max(1, Math.round(width * scale)),
-		height: Math.max(1, Math.round(height * scale)),
-	}
 }
 
 /** A photo staged on this page, before it is sent. Nothing here has left the device. */

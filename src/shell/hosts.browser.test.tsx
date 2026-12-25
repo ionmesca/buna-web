@@ -69,8 +69,11 @@ describe("the acknowledgement host", () => {
 			},
 		)
 		await render(<shell.View />)
+		// The idle preload asks once, up to two seconds in (later on a busy machine): let it, so it
+		// isn't counted as a retry below.
+		await vi.waitFor(() => expect(loads).toBe(1), { timeout: 3000 })
 		shell.hosts.acks.show({ kind: "pending", operationId: "op-slow", message: "Saving…" })
-		await vi.waitFor(() => expect(loads).toBeGreaterThan(0))
+		await vi.waitFor(() => expect(loads).toBeGreaterThan(1))
 		shell.hosts.acks.dismiss?.("op-slow")
 		// The idle preload asks once too, up to two seconds late on a busy machine. Ours is behind it.
 		await new Promise((resolve) => requestIdleCallback(resolve, { timeout: 2000 }))
