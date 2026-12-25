@@ -12,7 +12,7 @@ import { listItem } from "@/design-system/components/ListMotion"
 import { ProgressRing } from "@/design-system/components/ProgressRing"
 import { RollingCount } from "@/design-system/components/RollingCount"
 import { SwipeRow } from "@/design-system/components/SwipeRow"
-import { READING } from "@/design-system/layout"
+import { BAND, READING } from "@/design-system/layout"
 import { useJustChanged } from "@/lib/just-changed"
 import type { Row, Section } from "../rules"
 
@@ -31,13 +31,6 @@ export const IN_COLUMN = cn("desktop:pr-sm desktop:pl-lg", READING)
 /** Before the check, the desktop keeps the ⋯ its own lane, on the rows and on the band above them. */
 const MENU_LANE = "desktop:mr-[calc(var(--icon-button)+var(--spacing-xs))]"
 
-/** A desktop section band (the prototype's .band): 34 px and sticky under the header, on the band
- *  fill between two hairlines, so it reads as a header over the 44 px rows. Its ground runs to the
- *  pane's edge, what it says keeps the rows' column. On the phone a band is native's plain marker. */
-export const BAND = cn(
-	"desktop:sticky desktop:top-(--header-height) desktop:z-[1] desktop:h-(--band-height) desktop:bg-bg-band",
-	"desktop:shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
-)
 /** What a band says, in the rows' lanes. */
 export const IN_BAND = cn("desktop:h-full desktop:items-center desktop:py-0", IN_COLUMN)
 

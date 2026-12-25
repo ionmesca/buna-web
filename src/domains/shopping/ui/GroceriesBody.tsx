@@ -1,7 +1,7 @@
 // The Groceries tab's body: the list in its state (skeleton after the grace, failure with Retry,
 // the taught empty, or the sections), then "Already in your pantry". Below a 780 px main column the
 // panel closes the list; at 780 and wider it rides a sticky right rail (the prototype's shop-rail),
-// and the body fills the column, so the rail's hairline runs to the bottom however short the list.
+// and the body fills the column, so the panel stays in view however short the list.
 // A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
 import { useId } from "react"
 import type { Loadable } from "@/backend"
@@ -97,7 +97,7 @@ export function GroceriesBody({
 				) : null}
 			</ListMotion>
 			{notice.visible ? (
-				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
+				<aside className="hidden p-lg @min-[780px]/main:block">
 					{panel(
 						"rail",
 						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",

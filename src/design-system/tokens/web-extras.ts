@@ -86,7 +86,7 @@ export const WEB_COLORS: Record<string, WebColor> = {
 	"bg-band": {
 		light: { mix: [ref("surface"), 80, ref("background")] },
 		dark: { mix: [ref("surface"), 70, ref("background")] },
-		reason: "Sticky group header band in desktop lists.",
+		reason: "Sticky group header band in desktop lists, inset like a row's wash.",
 	},
 	"selection-thumb": {
 		light: ref("card"),
@@ -103,6 +103,16 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		light: mixT("label-primary", 7),
 		dark: mixT("label-primary", 9),
 		reason: "In-content press wash on small desktop icon buttons. Chrome uses chrome-press-wash.",
+	},
+	"scroll-thumb": {
+		light: mixT("label-primary", 28),
+		dark: mixT("label-primary", 32),
+		reason: "The desktop's scroll thumb. Native's is the system's own.",
+	},
+	"scroll-thumb-active": {
+		light: mixT("label-primary", 50),
+		dark: mixT("label-primary", 55),
+		reason: "The scroll thumb under the mouse and while it is dragged.",
 	},
 	divider: both(mixT("separator", 70), "List dividers (DESIGN.md: hairlines drawn at 60 to 70%)."),
 	"focus-ring": both(

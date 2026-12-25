@@ -16,12 +16,12 @@ import { PointerMenu } from "@/design-system/components/PointerMenu"
 import { RollingCount } from "@/design-system/components/RollingCount"
 import { SwipeRow } from "@/design-system/components/SwipeRow"
 import { Icon } from "@/design-system/icons/Icon"
-import { READING } from "@/design-system/layout"
+import { BAND, READING } from "@/design-system/layout"
 import { useJustChanged } from "@/lib/just-changed"
 import type { PantryEntry } from "../data"
 import { pantryGroups } from "../pantry/rules"
 import { AISLES } from "../rules"
-import { BAND, FACE, IN_BAND, IN_WASH, ROW_WASH } from "./GroceryRow"
+import { FACE, IN_BAND, IN_WASH, ROW_WASH } from "./GroceryRow"
 
 const AISLE_LABEL = new Map(AISLES.map((aisle) => [aisle.id, aisle.label]))
 

@@ -9,6 +9,7 @@ import { beforeEscape, installShortcuts, shortcutTable, useRunner } from "@/acti
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { AskPanel } from "./AskHost"
 import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
@@ -106,6 +107,7 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 			>
 				{children}
 			</main>
+			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
 			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
 		</div>
 	)
