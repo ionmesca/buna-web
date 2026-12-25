@@ -53,7 +53,8 @@ for (const size of [PHONE, DESKTOP])
 		expect(at()).toMatch(/meal=|sheet=add-meal/)
 		expect(top()).toBe(left)
 		await userEvent.keyboard("{Escape}")
-		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+		// About place, not speed: a sheet leaves the page only once its spring rests.
+		await expect.poll(() => page.getByRole("dialog").elements().length, { timeout: 5000 }).toBe(0)
 		expect(top()).toBe(left)
 
 		await page.getByRole("link", { name: "Library" }).first().click()
