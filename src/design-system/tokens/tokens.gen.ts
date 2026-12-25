@@ -493,6 +493,26 @@ export const colors = {
 			"alpha": 0.09
 		}
 	},
+	"scroll-thumb": {
+		"light": {
+			"hex": "#1A1714",
+			"alpha": 0.28
+		},
+		"dark": {
+			"hex": "#F5F0E8",
+			"alpha": 0.32
+		}
+	},
+	"scroll-thumb-active": {
+		"light": {
+			"hex": "#1A1714",
+			"alpha": 0.5
+		},
+		"dark": {
+			"hex": "#F5F0E8",
+			"alpha": 0.55
+		}
+	},
 	"divider": {
 		"light": {
 			"hex": "#DDD7CC",

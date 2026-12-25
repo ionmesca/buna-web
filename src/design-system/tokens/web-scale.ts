@@ -40,6 +40,7 @@ export const LAYOUT = {
 	"text-button": 28,
 	"ask-panel-width": 384,
 	"touch-target": 44,
+	"scroll-bar-lane": 14,
 	"chrome-rest-breath": 24,
 	"measure-prose": "65ch",
 } as const
