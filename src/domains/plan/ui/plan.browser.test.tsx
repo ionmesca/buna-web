@@ -3,7 +3,7 @@
 // window keeps the rows on screen, says so, and Retry carries on to week three.
 import "@/design-system/styles/app.css"
 import { act, StrictMode, useState } from "react"
-import { afterEach, expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import {
@@ -35,7 +35,7 @@ import { addDays, dayOf, relativeDay } from "../days"
 import { MealRead, PlanScreen, planActions } from "../index"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 
-const TODAY = dayOf(Date.now())
+let TODAY = dayOf(Date.now())
 const UPCOMING = "mealSlots:listUpcomingCalendar"
 
 function runtimeFor(fake: FakeBackend): BackendRuntime {
@@ -181,6 +181,11 @@ async function mount(
 }
 
 const meal = (title: string) => page.getByRole("button", { name: `Meal options, ${title}` }).first()
+
+// Read again for each test: a run that passes midnight would seed yesterday's Plan.
+beforeEach(() => {
+	TODAY = dayOf(Date.now())
+})
 
 afterEach(() => {
 	widening.fails = false

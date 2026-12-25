@@ -11,12 +11,12 @@ import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
 import { listItem } from "@/design-system/components/ListMotion"
+import { WorkingArc } from "@/design-system/components/WorkingArc"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import type { ImportPill, ImportRow } from "../rules"
 import type { ImportJob } from "../types"
 import { Title } from "./CardText"
-import { WorkingArc } from "./ImportCard"
 import { SourcePicture } from "./SourcePicture"
 
 const PILLS: Record<ImportPill, string> = {
@@ -105,6 +105,8 @@ export interface ImportMenuProps {
 	row: ImportRow | null
 	onClose(): void
 	onPasteCaption(jobId: string): void
+	/** Leave out where photos can't be sent. */
+	onAttach?(jobId: string): void
 	onDiscard(jobId: string): void
 }
 
@@ -130,8 +132,9 @@ export function ImportMenu({ job, row, onClose, ...asks }: ImportMenuProps) {
 /** What can be done with an import, as menu rows. */
 export function useImportVerbs({
 	onPasteCaption,
+	onAttach,
 	onDiscard,
-}: Pick<ImportMenuProps, "onPasteCaption" | "onDiscard">) {
+}: Pick<ImportMenuProps, "onPasteCaption" | "onAttach" | "onDiscard">) {
 	const stop = useRunAction("cancel_import")
 	const retry = useRunAction("retry_import")
 	const remove = useRunAction("remove_import")
@@ -145,6 +148,8 @@ export function useImportVerbs({
 				icon: "paste",
 				onSelect: () => onPasteCaption(job.id),
 			})
+		if (row.canAttach && onAttach)
+			rows.push({ label: "Attach a photo", icon: "camera", onSelect: () => onAttach(job.id) })
 		if (row.canRetry)
 			rows.push({
 				label: "Retry",
