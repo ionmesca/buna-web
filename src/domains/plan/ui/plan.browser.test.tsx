@@ -724,9 +724,9 @@ test("a wide window lists the days ahead as bands: a count, an add for each day,
 	await expect
 		.element(upcoming.getByRole("list", { name: twoDishDay }).getByText("Same dinner"))
 		.toBeVisible()
-	// Day five has nothing on it yet: it says so, and adds a meal on that day.
+	// Day five has nothing on it yet: its line offers to add a meal on that day.
 	const quiet = relativeDay(addDays(TODAY, 5), TODAY)
-	await expect.element(upcoming.getByText("Nothing planned", { exact: true })).toBeVisible()
+	await expect.element(upcoming.getByText("Add a meal", { exact: true }).first()).toBeVisible()
 	await upcoming
 		.getByRole("button", { name: `Add a meal on ${quiet}` })
 		.first()

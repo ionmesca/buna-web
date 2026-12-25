@@ -7,10 +7,10 @@ import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { dayDate } from "../days"
+import { dayDate, dayLabel } from "../days"
 import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
-import { UpcomingBands } from "./DayBands"
+import { PlanAheadNote, UpcomingBands } from "./DayBands"
 import { MealRow } from "./MealRow"
 
 /** A group's header moves with the list under its own id (`#plan-today`). */
@@ -167,7 +167,9 @@ export function PlanList({
 		...(now.length ? ["#plan-today", ...now.map(movingKey)] : []),
 		...(now.length && upcoming.length ? ["#over plan-upcoming"] : []),
 		...(upcoming.length ? ["#plan-upcoming", ...upcoming.map(movingKey)] : ["#empty"]),
+		...(upcoming.length && !filtered ? ["#plan-ahead"] : []),
 	]
+	const last = upcoming.at(-1)?.date
 	return (
 		// A week more under the end is drawn as it comes: it is not a change to what is here.
 		<ListMotion order={order} scope={window.through} className="flex flex-col pb-xxl">
@@ -187,6 +189,7 @@ export function PlanList({
 					/>
 					<RowList rows={split.upcoming} label="Upcoming" glow={glow} />
 					<Reach window={window} />
+					{last && !filtered ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
 				</section>
 			) : (
 				<div {...listItem("#empty")}>{empty}</div>

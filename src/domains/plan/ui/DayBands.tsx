@@ -1,13 +1,13 @@
-// Upcoming and History on a wide window (web prototype planUpcoming, planHistory and mealRowD):
-// one sticky band per day (its name, date, dish count, and a + that adds a meal on that day), and
-// one-line rows under it. Upcoming shows every day of the next six, an empty one as "Nothing planned
-// · Add a meal", then only the days with meals; it ends on "Nothing planned after …" and the ask to
-// plan ahead. Filtered, only the days with matches show. A phone keeps native's groups (PlanList).
+// Upcoming and History on a wide window (web prototype planUpcoming, planHistory and mealRowD): one
+// sticky band per day (name, date, dish count, a + to add a meal that day) over one-line rows. Upcoming
+// shows the next six days (an empty one as a quiet "Add a meal"), then the days with meals, and ends on
+// the Plan's pot and the ask to plan ahead. Filtered, only days with matches. A phone: PlanList.
 
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import { movingKey, type PlanMeal } from "../rows"
@@ -90,16 +90,16 @@ function EmptyDay({ day, title }: { day: Day; title: string }) {
 			{...listItem(`#empty ${day}`)}
 			className={cn("flex h-11 items-center gap-md text-subtitle", GUTTER)}
 		>
-			{/* Past the slot and photo columns, where a row's title would be. */}
 			<span aria-hidden="true" className="w-5 shrink-0 @2xl/plan:w-28" />
-			<span aria-hidden="true" className="w-7 shrink-0" />
-			<span className="text-label-secondary">Nothing planned</span>
 			<button
 				type="button"
 				aria-label={`Add a meal on ${title}`}
 				onClick={() => host.openAddMeal({ date: day })}
-				className="cursor-pointer text-label-primary underline decoration-separator underline-offset-2 hover:decoration-current"
+				className="flex cursor-pointer items-center gap-md text-label-secondary hover:text-label-primary"
 			>
+				<span className="grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-separator">
+					<Icon name="add" size="sm" />
+				</span>
 				Add a meal
 			</button>
 		</p>
@@ -126,16 +126,16 @@ const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 	...(rows.length ? rows.map(movingKey) : [`#empty ${day}`]),
 ]
 
-/** Under the last day: nothing is planned after it, and the agent can plan ahead. */
-function PlanAheadNote({ after }: { after: string }) {
+/** Under the last day: the Plan's pot, and the agent can plan ahead. */
+export function PlanAheadNote({ after }: { after: string }) {
 	const { askAgent } = usePlanHost()
 	return (
 		<div
 			{...listItem("#plan-ahead")}
-			className={cn("flex items-center gap-sm pt-lg pb-sm text-subtitle", GUTTER)}
+			className={cn("flex flex-col items-center gap-md pt-xxl pb-sm text-subtitle", READING)}
 		>
-			<Icon name="plan" size="sm" className="text-label-secondary" />
-			<span className="text-label-secondary">Nothing planned after {after}</span>
+			<StillLife name="pot" className="w-32" />
+			<span className="sr-only">Nothing planned after {after}</span>
 			<button
 				type="button"
 				onClick={askAgent}
