@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>
 const loaded = (root: HTMLElement) =>
 	waitFor(() => {
 		for (const photo of root.querySelectorAll("[data-photo-band] img"))
-			expect(getComputedStyle(photo).opacity).toBe("1")
+			expect(getComputedStyle(photo.parentElement as Element).opacity).toBe("1")
 	})
 
 /** A recipe saved. */
