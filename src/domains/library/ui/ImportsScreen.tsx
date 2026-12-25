@@ -110,7 +110,7 @@ export function ImportsScreen({
 				>
 					{rows.length === 0 ? (
 						<EmptyState
-							art="recipeBox"
+							art="notepad"
 							title="Nothing here right now"
 							message="Paste a link to a recipe. It shows up here the moment it starts."
 							action={

@@ -132,12 +132,8 @@ The step-by-step view used while cooking.
 _Avoid_: cooking view, guided mode
 
 **Done**:
-The moment a person finishes cooking; it shows the tally tag and records the cook.
+The moment a person finishes cooking; it shows plates on a drying rack and records the cook.
 _Avoid_: complete, finish screen
-
-**Tally tag**:
-The kraft tag that shows how many times the household has cooked a recipe.
-_Avoid_: badge, counter
 
 **Plate**:
 The Plate Studio artwork shown for a recipe without a photo.

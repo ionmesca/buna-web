@@ -1,10 +1,13 @@
 // An import in flight, standing in the Library grid in a recipe card's footprint (native
-// ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else the
-// platform's glyph on a quiet plate; one badge in the attention grammar; the row's own title and
-// line. Tapping a ready one opens review; anything else opens the Imports page, which owns the verbs.
+// ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else a
+// kettle coming to the boil while Buna works, burnt toast when it failed, or the source's glyph when
+// it waits for a person. Where it came from stays in the corner. One badge in the attention grammar;
+// the row's own title and line. Tapping a ready one opens review; anything else opens the Imports
+// page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { StillLife } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
@@ -67,6 +70,7 @@ export interface ImportCardProps {
 export function ImportCard({ job, now, onReview, onElsewhere, className }: ImportCardProps) {
 	const row = importRow(job, now ?? Date.now())
 	const badge = BADGES[row.kind]
+	const picture = badge.working ? "kettle" : row.kind === "failed" ? "toast" : null
 	const { run: openImports } = useRunAction("open_imports")
 	const open = () => {
 		if (row.kind === "ready") onReview(job.id)
@@ -89,9 +93,18 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 					<FadeImage src={job.imageUrl} alt="" loading="lazy" />
 				) : (
 					<span className="absolute inset-0 grid place-items-center bg-surface text-[calc(28px/1.3)] text-label-secondary">
-						<Icon name={sourceGlyph(job)} />
+						{picture ? (
+							<StillLife name={picture} className="w-full" />
+						) : (
+							<Icon name={sourceGlyph(job)} />
+						)}
 					</span>
 				)}
+				{job.imageUrl || picture ? (
+					<span className="absolute bottom-sm left-sm grid size-7 place-items-center rounded-full bg-card text-action-quiet shadow-hairline">
+						<Icon name={sourceGlyph(job)} size="sm" />
+					</span>
+				) : null}
 				<span
 					className={cn(
 						"absolute top-sm left-sm flex items-center gap-xs rounded-capsule px-sm py-0.5 text-caption",

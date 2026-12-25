@@ -7,12 +7,18 @@
 import type { ReactNode } from "react"
 import { useDrawOn } from "../art/draw-on"
 import { cn } from "../cn"
-import { Icon, type IconName } from "../icons/Icon"
-import { StillLife, type StillLifeName } from "./StillLife"
+import type { IconName } from "../icons/Icon"
+import { PhotoBand, type PhotoBandName } from "./PhotoBand"
+import { StateGlyph, StillLife, type StillLifeName } from "./StillLife"
 
 export interface EmptyStateProps {
 	/** The picture. One per meaning: see art/still-lifes.ts for which says what. */
 	art?: StillLifeName
+	/**
+	 * A whole photo over the words, as wide as this block, for a moment. `art` stands in for it when it
+	 * can't load. The caller lets the block reach the edges of its page or sheet.
+	 */
+	photo?: PhotoBandName
 	/** A glyph instead of a picture, for settings and gates. */
 	icon?: IconName
 	/** The title is the page's own heading: a page with no other. */
@@ -29,22 +35,9 @@ export interface EmptyStateProps {
 	className?: string
 }
 
-/** What stands in for a picture whose photos can't load. */
-const GLYPH: Record<StillLifeName, IconName> = {
-	bag: "shopping",
-	pot: "plan",
-	canisters: "pantry",
-	cookbook: "recipe",
-	colander: "filter",
-	eggshell: "noRecipeFound",
-	toast: "warning",
-	notepad: "history",
-	pan: "stack",
-	recipeBox: "importRecipe",
-}
-
 export function EmptyState({
 	art,
+	photo,
 	icon,
 	heading = false,
 	large = false,
@@ -55,13 +48,6 @@ export function EmptyState({
 	className,
 }: EmptyStateProps) {
 	const shown = useDrawOn(reveal)
-	// Native draws the glyph at 32 pt: the icon's 1.3 em box on a 32 / 1.3 px font.
-	const glyphName = art ? GLYPH[art] : icon
-	const glyph = glyphName ? (
-		<span className="text-[calc(32px/1.3)] text-label-secondary">
-			<Icon name={glyphName} />
-		</span>
-	) : null
 	const Title = heading ? "h1" : "p"
 	return (
 		<div
@@ -72,17 +58,18 @@ export function EmptyState({
 				className,
 			)}
 		>
-			<div className="flex flex-col items-center gap-sm">
-				{art ? (
-					<StillLife
-						key={art}
-						name={art}
-						fallback={glyph}
-						className={cn("mb-sm", large && "w-50")}
+			<div className="flex w-full flex-col items-center gap-sm">
+				{photo ? (
+					<PhotoBand
+						name={photo}
+						fallback={art ? <StillLife name={art} /> : null}
+						className="mb-sm w-[calc(100%+2*var(--spacing-xl))]"
 					/>
-				) : (
-					glyph
-				)}
+				) : art ? (
+					<StillLife name={art} className={cn("mb-sm", large && "w-50")} />
+				) : icon ? (
+					<StateGlyph name={icon} />
+				) : null}
 				<Title className="text-row-title text-label-primary">{title}</Title>
 				{message ? (
 					<p className="max-w-[34ch] text-balance text-subtitle text-label-secondary">{message}</p>

@@ -1,8 +1,8 @@
 // Cook and Done on the seeded lane (S7), from e2e/seed/cook.ts: a step with its chips and a timer
 // to start, two timers running, a timer run out, the phone's Steps sheet, Done for the rice's first
 // cook (before the handoff cooks it), the handoff between the seed lunch's two dishes, and Done for
-// the pancakes' 12th cook. The ids are looked up as the owner at load time. The 31st cook's capped
-// tally and the side sheet between phone and rail are in Cook's fake-household shots
+// the pancakes' 12th cook. The ids are looked up as the owner at load time. The 31st cook
+// and the side sheet between phone and rail are in Cook's fake-household shots
 // (src/domains/cook/ui/cook.shots.browser.test.tsx), which need no extra seed.
 
 import type { Page } from "@playwright/test"
