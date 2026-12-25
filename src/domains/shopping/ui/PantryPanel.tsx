@@ -68,32 +68,7 @@ export function PantryPanel({
 		void run({ pantryItemId: item.pantryItemId, name: item.name })
 	return (
 		<section aria-labelledby={headingId} className={cn("card-surface flex flex-col", className)}>
-			<div
-				className={cn(
-					"relative flex gap-md",
-					layout === "rail" ? "flex-col px-lg pt-lg pb-sm" : "items-center py-md pr-12 pl-lg",
-				)}
-			>
-				{picture ? (
-					<StillLife
-						name="canisters"
-						className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
-					/>
-				) : null}
-				<div className="flex min-w-0 flex-1 flex-col gap-xs">
-					<h2 id={headingId} className="text-subtitle-strong text-label-primary">
-						Already in your pantry
-					</h2>
-					<p className="text-footnote text-label-secondary">Pick one if you're running low</p>
-				</div>
-				<IconButton
-					icon="close"
-					glyph="xs"
-					aria-label="Dismiss pantry notice"
-					onClick={onDismiss}
-					className="absolute top-xs right-xs text-label-secondary"
-				/>
-			</div>
+			<Heading id={headingId} layout={layout} picture={picture} onDismiss={onDismiss} />
 			<ListMotion
 				order={items.map((item) => item.id)}
 				layout={layout === "rail" ? "column" : "grid"}
@@ -155,5 +130,47 @@ function Staple({
 			<span className="min-w-0 flex-1 truncate text-left">{item.name}</span>
 			<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
 		</button>
+	)
+}
+
+/** The canisters (unless `picture` is off), the title with its hint, and the ✕. */
+function Heading({
+	id,
+	layout,
+	picture,
+	onDismiss,
+}: {
+	id: string
+	layout: "rail" | "inline"
+	picture: boolean
+	onDismiss(): void
+}) {
+	return (
+		<div
+			className={cn(
+				"relative flex gap-md",
+				layout === "rail" ? "flex-col pt-lg pr-12 pb-sm pl-lg" : "items-center py-md pr-12 pl-lg",
+			)}
+		>
+			{picture ? (
+				<StillLife
+					name="canisters"
+					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
+				/>
+			) : null}
+			<div className="flex min-w-0 flex-1 flex-col gap-xs">
+				<h2 id={id} className="text-subtitle-strong text-label-primary">
+					Already in your pantry
+				</h2>
+				<p className="text-footnote text-label-secondary">Pick one if you're running low</p>
+			</div>
+			<IconButton
+				icon="close"
+				glyph="xs"
+				aria-label="Dismiss pantry notice"
+				onClick={onDismiss}
+				className="absolute top-xs right-xs text-label-secondary"
+			/>
+		</div>
 	)
 }

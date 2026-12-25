@@ -2,6 +2,8 @@
 // the taught empty, or the sections), then "Already in your pantry". Below a 780 px main column the
 // panel closes the list; at 780 and wider it rides a sticky right rail (the prototype's shop-rail),
 // and the body fills the column, so the rail's hairline runs to the bottom however short the list.
+// The rail's card is never taller than the window (a long run of staples scrolls inside it, so its
+// top and ✕ stay in reach), and under "Nothing to buy", where the bag stands, it shows no picture.
 // A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
 import { useId } from "react"
 import type { Loadable } from "@/backend"
@@ -67,7 +69,6 @@ export function GroceriesBody({
 			onDismiss={notice.dismiss}
 			headingId={`${id}-${where}`}
 			layout={where}
-			// Under "Nothing to buy" the bag is already the screen's picture.
 			picture={sections.length > 0}
 			className={className}
 		/>
@@ -103,8 +104,6 @@ export function GroceriesBody({
 				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
 					{panel(
 						"rail",
-						// Never taller than the window: a long run of staples scrolls inside the card, so its top
-						// and its ✕ stay in reach.
 						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",
 					)}
 				</aside>
