@@ -40,6 +40,9 @@ export default mergeConfig(
 					test: {
 						name: "unit",
 						environment: "node",
+						// Some unit tests spawn shells or scan the repo; on a busy self-hosted Mac they ran
+						// past the 5 s default (one took 9 s) while passing in under a second elsewhere.
+						testTimeout: 20_000,
 						include: [
 							"src/**/*.test.{ts,tsx}",
 							"scripts/**/*.test.ts",
