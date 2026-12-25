@@ -42,6 +42,7 @@ function pantryOut(ctx: FakeContext, args: { pantryItemId: string }) {
 		listId: list._id,
 		name,
 		category: item.category ?? "other",
+		imageUrl: item.imageUrl,
 		checked: false,
 		source: "recipe",
 	})

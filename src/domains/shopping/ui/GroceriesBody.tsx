@@ -101,7 +101,9 @@ export function GroceriesBody({
 				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
 					{panel(
 						"rail",
-						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",
+						// Never taller than the window: a long run of staples scrolls inside the card, so its top
+						// and its ✕ stay in reach.
+						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",
 					)}
 				</aside>
 			) : null}

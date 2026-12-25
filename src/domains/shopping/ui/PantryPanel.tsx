@@ -92,6 +92,7 @@ export function PantryPanel({
 			<ListMotion
 				order={items.map((item) => item.id)}
 				layout={layout === "rail" ? "column" : "grid"}
+				className={cn(layout === "rail" && "min-h-0 overflow-y-auto overscroll-contain")}
 			>
 				{layout === "rail" ? (
 					<ul className="flex flex-col px-sm pb-sm">
@@ -100,7 +101,8 @@ export function PantryPanel({
 								<Staple
 									item={item}
 									onClick={() => markOut(item)}
-									className="press-row w-full gap-md px-sm py-xs text-left desktop:min-h-11"
+									className="press-row min-h-(--touch-target) w-full gap-md px-sm py-xs text-body desktop:min-h-11"
+									thumb={32}
 								/>
 							</li>
 						))}
@@ -112,7 +114,8 @@ export function PantryPanel({
 								<Staple
 									item={item}
 									onClick={() => markOut(item)}
-									className="press-scale hover-wash max-w-full gap-sm bg-background pr-md pl-xs shadow-hairline"
+									className="press-scale hover-wash relative h-9 max-w-full gap-sm bg-background pr-md pl-xs text-subtitle shadow-hairline after:absolute after:inset-x-0 after:-inset-y-1"
+									thumb={24}
 								/>
 							</li>
 						))}
@@ -127,10 +130,13 @@ export function PantryPanel({
 function Staple({
 	item,
 	onClick,
+	thumb,
 	className,
 }: {
 	item: Exclusion
 	onClick(): void
+	/** The photo's side in CSS pixels: 24 in a chip (native's chip), 32 in a row. */
+	thumb: number
 	className: string
 }) {
 	return (
@@ -138,12 +144,9 @@ function Staple({
 			type="button"
 			title="Moves it from pantry to shopping list"
 			onClick={onClick}
-			className={cn(
-				"flex min-h-(--touch-target) items-center rounded-row text-body text-label-primary",
-				className,
-			)}
+			className={cn("flex items-center rounded-row text-label-primary", className)}
 		>
-			<IngredientThumb size={32} category={item.category} imageUrl={item.imageUrl} />
+			<IngredientThumb size={thumb} category={item.category} imageUrl={item.imageUrl} />
 			<span className="min-w-0 flex-1 truncate text-left">{item.name}</span>
 			<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
 		</button>
