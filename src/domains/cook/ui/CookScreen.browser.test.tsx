@@ -218,7 +218,18 @@ describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
 	})
 
 	test("finishing the first dish cooks it and hands off, timers in reach", async () => {
-		const { app, props } = await mount(riceLastStep)
+		const { app, props } = await mount((app) => {
+			const rice = app.fake.db.get(app.cook.recipes.rice)
+			const steps = rice?.steps as Array<Record<string, unknown>>
+			app.fake.db.patch(app.cook.recipes.rice, {
+				steps: steps.map((step, i) =>
+					i === steps.length - 1 ? { ...step, timerMinutes: 10 } : step,
+				),
+			})
+			return riceLastStep(app)
+		})
+		const offer = page.getByRole("button", { name: /^Start .* timer/ })
+		await expect.element(offer).toBeVisible()
 		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
 		await expect.element(page.getByRole("heading", { name: "Steamed rice, done" })).toBeVisible()
 		await expect.element(page.getByText("Next: Chicken katsu curry.")).toBeVisible()
@@ -227,6 +238,8 @@ describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
 		}>
 		expect(dishes.map((d) => d.status)).toEqual(["cooked", "accepted"])
 		await expect.element(page.getByRole("button", { name: "Next step" })).not.toBeInTheDocument()
+		// One green button: the step is done, so its own timer is not offered over it.
+		await expect.element(offer).not.toBeInTheDocument()
 		await userEvent.click(page.getByRole("button", { name: "Start Chicken katsu curry" }))
 		expect(props.onDone).not.toHaveBeenCalled()
 		expect(props.onNextDish).toHaveBeenCalledWith(
@@ -310,7 +323,9 @@ describe("layers open from their controls", () => {
 		await expect
 			.element(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
 			.not.toBeInTheDocument()
-		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		// The chip is gone, so the focus goes to the steps, where Cook's keys still work.
+		await expect.element(page.getByRole("region", { name: "Steps" })).toHaveFocus()
+		await userEvent.keyboard("t")
 		await userEvent.click(page.getByRole("button", { name: "Close cooking" }))
 		await expect.element(page.getByRole("alertdialog", { name: "Stop cooking?" })).toBeVisible()
 		await userEvent.click(page.getByRole("button", { name: "Cancel" }))

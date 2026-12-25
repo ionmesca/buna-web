@@ -498,6 +498,42 @@ test("a form that shows its own error says it once: no failure toast for that ru
 	expect(acks.map((ack) => ack.kind)).toEqual(["success"])
 })
 
+test("an action that asks first is not under way, and says nothing, until the answer is yes", async () => {
+	const clock = createFakeClock()
+	let answer = (_yes: boolean) => {}
+	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "dialog" })], {
+		clock,
+		confirm: () =>
+			new Promise<boolean>((resolve) => {
+				answer = resolve
+			}),
+	})
+	let started = 0
+	const run = () =>
+		runner.run(
+			"check_item",
+			{ itemId: items.limes, checked: true },
+			{ source: "pointer", operationId: "op-asked", onStart: () => started++ },
+		)
+	const declined = run()
+	clock.advance(PENDING_AFTER_MS * 10)
+	expect([started, acks]).toEqual([0, []])
+	answer(false)
+	await declined
+	expect([started, acks]).toEqual([0, []])
+
+	const release = fake.hold()
+	const agreed = run()
+	answer(true)
+	await vi.waitFor(() => expect(fake.client.connectionState().hasInflightRequests).toBe(true))
+	expect(started).toBe(1)
+	clock.advance(PENDING_AFTER_MS)
+	expect(acks.map((ack) => ack.kind)).toEqual(["pending"])
+	release()
+	await agreed
+	expect(acks.map((ack) => ack.kind)).toEqual(["pending", "success"])
+})
+
 test("a slow acknowledged write shows a neutral pending line, then its answer; a quick one shows only the answer", async () => {
 	const clock = createFakeClock()
 	const { runner, acks, fake, items } = setup([toggleDef({ confirm: "undo" })], { clock })

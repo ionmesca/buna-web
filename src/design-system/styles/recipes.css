@@ -7,11 +7,19 @@
  *   press-row      a full-width row: dims under the press, never scales (native RowHighlight), and
  *                  takes the hover wash. A control inside the row answers for itself.
  *   press-scale    a card, chip or in-content control: 0.96 and a slight dim (native PressableScale).
+ *   row-more       a thing's ⋯ in a list (its row or card says who it is with data-menu-for, PointerMenu):
+ *                  a pointer finds it by resting on the thing, the keyboard by reaching it, a finger
+ *                  always sees it. Its place is kept.
  *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
+ *   thumb-surface  the chosen part of a switch on a muted track: the card's edge on the thumb's own fill,
+ *                  which in dark is lighter than the track (the card fill is darker).
  *   data-list-moving  a row crossing the others to its new place (list-motion.ts): on top, on the
  *                  page's own ground.
  *   roll           a digit that just changed (RollingCount): the new one comes in as the old one,
  *                  drawn from data-was, goes out.
+ *   scroll-edge    the fade under the phone's bar once the page has left its top (`edge-fade-top` draws
+ *                  it). The bar says so with data-scrolled; a pinned row under it takes the fade over.
+ *   pinned-row     a room's tabs or search, kept under the phone's bar (PinnedRow).
  *   shimmer        the one loading sheen, on a clipped box; still under reduced motion.
  */
 @property --wash {
@@ -81,9 +89,24 @@
 		opacity: var(--press-opacity);
 	}
 
+	@media (pointer: fine) {
+		.row-more {
+			opacity: 0;
+		}
+		:is([data-menu-for]:hover, [data-menu-open], :focus-visible) .row-more,
+		.row-more:is(:focus-visible, [data-popup-open]) {
+			opacity: 1;
+		}
+	}
+
 	.card-surface {
 		border-radius: var(--radius-card);
 		background-color: var(--color-card);
+		box-shadow: var(--shadow-hairline), var(--shadow-top-light);
+	}
+
+	.thumb-surface {
+		background-color: var(--color-selection-thumb);
 		box-shadow: var(--shadow-hairline), var(--shadow-top-light);
 	}
 
@@ -134,6 +157,44 @@
 	@media (prefers-reduced-motion: reduce) {
 		.shimmer::after {
 			display: none;
+		}
+	}
+
+	.scroll-edge {
+		position: absolute;
+		inset-inline: 0;
+		top: 100%;
+		height: var(--spacing-xxl);
+		opacity: 0;
+		transition: opacity var(--dur-color) var(--ease-out);
+	}
+	[data-top-bar][data-scrolled] > .scroll-edge,
+	[data-top-bar][data-scrolled] ~ .pinned-row > .scroll-edge,
+	[data-top-bar][data-scrolled] ~ * .pinned-row > .scroll-edge {
+		opacity: 1;
+	}
+	@media (width < 43.75rem) {
+		[data-top-bar] ~ .pinned-row,
+		[data-top-bar] ~ * .pinned-row {
+			position: sticky;
+			top: var(--top-bar-height);
+			/* The opaque bar over it would cut a focus ring short. */
+			padding-top: var(--spacing-xs);
+			/* Under the bar, whose pill casts its shadow over it, and over the rows. */
+			z-index: 19;
+			background-color: var(--color-background);
+		}
+		[data-top-bar]:has(~ .pinned-row, ~ * .pinned-row) > .scroll-edge {
+			display: none;
+		}
+		/* What takes the focus comes to rest clear of both. */
+		html:has(.pinned-row) {
+			scroll-padding-top: calc(
+				var(--top-bar-height) +
+				var(--touch-target) +
+				var(--spacing-md) +
+				var(--spacing-xs)
+			);
 		}
 	}
 }

@@ -11,6 +11,13 @@
 
 @layer base {
 	html {
+		/* The phone's bar at rest: the title or its pill, whichever is taller, 8 above and below. */
+		--top-bar-height: calc(
+			env(safe-area-inset-top) +
+			max(var(--bar-secondary), var(--text-title--line-height)) +
+			var(--spacing-sm) *
+			2
+		);
 		background-color: var(--color-background);
 		color: var(--color-label-primary);
 		font-family: var(--font-sans);

@@ -87,7 +87,7 @@ function SeatControl({
 								"flex min-h-9 min-w-0 cursor-pointer items-center justify-center rounded-capsule px-xs font-semibold text-subtitle transition-[background-color,color,box-shadow] duration-(--dur-segment) ease-out",
 								"has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring has-[:focus-visible]:outline-offset-2",
 								on
-									? "bg-selection-thumb text-label-primary [box-shadow:var(--shadow-hairline),var(--shadow-top-light)]"
+									? "thumb-surface text-label-primary"
 									: "text-label-secondary hover:text-label-primary",
 							)}
 						>

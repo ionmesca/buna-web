@@ -60,6 +60,21 @@ describe("grouping a turn's changes", () => {
 		])
 	})
 
+	test("a run in which nothing was applied offers no Undo; one that did something does", () => {
+		const failed = changeFromWire({ kind: "add_shopping_items", operation: "failed" }, "run_a")
+		const partly = changeFromWire(
+			{
+				kind: "shopping_sync",
+				operation: "failed",
+				shoppingItems: [{ itemId: "item_1", name: "limes" }],
+			},
+			"run_a",
+		)
+		expect(groupChanges([failed])[0]?.showsUndo).toBe(false)
+		expect(groupChanges([partly])[0]?.showsUndo).toBe(true)
+		expect(groupChanges([plan("1"), failed])[0]?.showsUndo).toBe(true)
+	})
+
 	test("a memory write keeps its own run and says what it undoes", () => {
 		const memory = changeFromWire({ kind: "memory_update", actionRunId: "reflect_1" }, "run_a")
 		const groups = groupChanges([plan("1"), memory])

@@ -93,6 +93,7 @@ const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	onStart: nothing,
 	onAddMinute: nothing,
 	onStop: nothing,
+	onFocusLost: nothing,
 	onClear: nothing,
 	...props,
 })

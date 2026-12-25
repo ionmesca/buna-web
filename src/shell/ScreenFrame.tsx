@@ -70,18 +70,18 @@ function useScrolled() {
 
 /** The phone's pinned bar on the page's own ground. Under it rows dissolve once the page scrolls; at
  *  rest the first row stays crisp. */
-function TopBar({ children }: { children: ReactNode }) {
+function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 	const { top, scrolled } = useScrolled()
 	return (
 		<>
 			<div ref={top} aria-hidden="true" />
-			<header className="sticky top-0 z-20 flex min-h-[calc(env(safe-area-inset-top)+var(--bar-secondary)+var(--spacing-sm)*2)] items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm">
+			<header
+				data-top-bar={page ? "page" : "room"}
+				data-scrolled={scrolled || undefined}
+				className="sticky top-0 z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm"
+			>
 				{children}
-				<div
-					aria-hidden="true"
-					data-scrolled={scrolled || undefined}
-					className="edge-fade-top absolute inset-x-0 top-full h-xxl opacity-0 transition-opacity duration-(--dur-color) ease-out data-scrolled:opacity-100"
-				/>
+				<div aria-hidden="true" className="scroll-edge edge-fade-top" />
 			</header>
 		</>
 	)
@@ -92,7 +92,7 @@ function MobileScreen({ title, badge, actions, back, cover, children }: ScreenFr
 	if (back)
 		return (
 			<>
-				<TopBar>
+				<TopBar page>
 					<NavLink
 						href={back.href}
 						action={back.action}

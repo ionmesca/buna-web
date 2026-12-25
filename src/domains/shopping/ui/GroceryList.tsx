@@ -5,10 +5,11 @@
 import { useId } from "react"
 import { useRunAction } from "@/actions"
 import { listItem } from "@/design-system/components/ListMotion"
+import { PointerMenu } from "@/design-system/components/PointerMenu"
 import type { UnitsLens } from "@/domains/measure"
 import { type Grouping, movingKeys, type Section } from "../rules"
 import { amountText } from "./amount"
-import { GroceryRow, SectionHeader } from "./GroceryRow"
+import { GroceryRow, lineMenu, SectionHeader } from "./GroceryRow"
 
 /** What is where, for ListMotion. */
 export function groceryOrder(sections: Section[]): string[] {
@@ -37,8 +38,12 @@ export function GroceryList({
 	const remove = useRunAction("delete_shopping_item")
 	const keys = movingKeys(sections)
 	const prefix = useId()
+	const removeLine = (itemId: string) => remove.run({ itemId, listId })
 	return (
-		<div className="flex flex-col">
+		<PointerMenu
+			sectionsFor={(id) => [{ rows: lineMenu(() => removeLine(id)) }]}
+			className="flex flex-col"
+		>
 			{sections.map((section, index) => {
 				const headingId = `${prefix}-${index}`
 				return (
@@ -65,7 +70,7 @@ export function GroceryList({
 										onToggle={() =>
 											void toggle.run({ itemId: row.line.id, checked: !row.line.checked })
 										}
-										onRemove={() => remove.run({ itemId: row.line.id, listId })}
+										onRemove={() => removeLine(row.line.id)}
 									/>
 								</li>
 							))}
@@ -73,6 +78,6 @@ export function GroceryList({
 					</section>
 				)
 			})}
-		</div>
+		</PointerMenu>
 	)
 }

@@ -12,7 +12,7 @@ import { recipeHref } from "../links"
 import { durationLabel, mealTypeLabel, type PlanMeal } from "../rows"
 import { rowState } from "../rules"
 import { MealBody, useMealChange, usePlanHost } from "./context"
-import { MealMenu, MealMenuArea } from "./MealMenu"
+import { MealMenu, mealArea } from "./MealMenu"
 import { spokenRow } from "./MealRow"
 import { MEAL_ICON } from "./meal-icon"
 import { StatusMark, SuggestedTag } from "./StatusMark"
@@ -62,10 +62,10 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 	const faceClass = "flex w-full cursor-pointer flex-col gap-0.5 rounded-card text-left"
 	return (
 		<ChangeHighlight changedAt={litAt}>
-			<MealMenuArea
-				row={row}
+			<div
+				{...mealArea(row)}
 				ref={ref}
-				className="press-scale hover-wash group/card flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-popup-open:bg-muted"
+				className="press-scale hover-wash flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-menu-open:bg-muted has-data-popup-open:bg-muted"
 			>
 				<MealBody row={row} href={href} label={label} className={faceClass}>
 					<CardFace row={row} />
@@ -74,11 +74,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 					<span className="tabular flex-1 text-subtitle text-label-secondary">
 						{durationLabel(row.totalMinutes) ?? ""}
 					</span>
-					<MealMenu
-						row={row}
-						label={`More for ${row.title}, ${day}`}
-						className="pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:data-popup-open:opacity-100"
-					/>
+					<MealMenu row={row} label={`More for ${row.title}, ${day}`} />
 					<button
 						type="button"
 						aria-label={`Meal options, ${row.title}, ${day}`}
@@ -89,7 +85,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 						<StatusMark status={row.status} />
 					</button>
 				</div>
-			</MealMenuArea>
+			</div>
 		</ChangeHighlight>
 	)
 }

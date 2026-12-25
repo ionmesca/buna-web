@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react"
 import { useRunAction } from "@/actions"
 import { CountBadge } from "@/design-system/components/CountBadge"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { PointerMenu } from "@/design-system/components/PointerMenu"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
@@ -63,15 +64,24 @@ function ImportGroups({ rows, open, onOpen, onOptions, ...asks }: ImportGroupsPr
 		const verbsOf = entry ? verbs(entry.job, entry.row) : []
 		return verbsOf.length > 0 ? [{ rows: verbsOf }] : []
 	}
+	const groups = GROUPS.map((group) => ({
+		...group,
+		members: rows.filter((entry) => entry.row.group === group.id),
+	})).filter((group) => group.members.length > 0)
+	const order = groups
+		.flatMap(({ id, members }) => [`#${id}`, ...members.map(({ job }) => job.id)])
+		.concat("#note")
 	return (
-		<PointerMenu sectionsFor={sectionsFor} className="flex flex-col gap-xl">
-			{GROUPS.map((group) => {
-				const members = rows.filter((entry) => entry.row.group === group.id)
-				if (members.length === 0) return null
-				return (
-					<section key={group.id} aria-labelledby={`imports-${group.id}`}>
-						<h2 id={`imports-${group.id}`} className="pb-xs text-group-label text-label-secondary">
-							{group.title}
+		<ListMotion order={order}>
+			<PointerMenu sectionsFor={sectionsFor} className="flex flex-col gap-xl">
+				{groups.map(({ id, title, members }) => (
+					<section key={id} aria-labelledby={`imports-${id}`}>
+						<h2
+							{...listItem(`#${id}`)}
+							id={`imports-${id}`}
+							className="pb-xs text-group-label text-label-secondary"
+						>
+							{title}
 						</h2>
 						<ul className={ROWS}>
 							{members.map(({ job, row }) => (
@@ -86,10 +96,12 @@ function ImportGroups({ rows, open, onOpen, onOptions, ...asks }: ImportGroupsPr
 							))}
 						</ul>
 					</section>
-				)
-			})}
-			<p className="text-caption text-label-secondary">Finished rows tidy away after a week.</p>
-		</PointerMenu>
+				))}
+				<p {...listItem("#note")} className="text-caption text-label-secondary">
+					Finished rows tidy away after a week.
+				</p>
+			</PointerMenu>
+		</ListMotion>
 	)
 }
 

@@ -12,53 +12,61 @@ import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveM
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { PointerMenu } from "@/design-system/components/PointerMenu"
 import { RollingCount } from "@/design-system/components/RollingCount"
 import { SwipeRow } from "@/design-system/components/SwipeRow"
 import { Icon } from "@/design-system/icons/Icon"
+import { READING } from "@/design-system/layout"
 import { useJustChanged } from "@/lib/just-changed"
 import type { PantryEntry } from "../data"
 import { pantryGroups } from "../pantry/rules"
 import { AISLES } from "../rules"
-import { BAND, bandRules, FACE, LANE_END } from "./GroceryRow"
+import { BAND, FACE, IN_BAND, IN_WASH, ROW_WASH } from "./GroceryRow"
 
 const AISLE_LABEL = new Map(AISLES.map((aisle) => [aisle.id, aisle.label]))
 
-function usePantryVerbs(item: PantryEntry): { rows: MenuRow[]; onRemove(): unknown } {
+type Verbs = { rows: MenuRow[]; onRemove(): unknown }
+
+/** What can be done with a line: its menu's rows, and Remove for the swipe. */
+function usePantryVerbs(): (item: PantryEntry) => Verbs {
 	const update = useRunAction("update_pantry_item")
 	const remove = useRunAction("remove_pantry_item")
-	const staple = item.confidence === "staple"
-	const onRemove = () => remove.run({ itemId: item.id })
-	const rows: MenuRow[] = [
-		{
-			label: staple ? "Move to Usually have" : "Mark as staple",
-			icon: staple ? "arrowDownCircle" : "star",
-			onSelect: () =>
-				void update.run({ itemId: item.id, patch: { confidence: staple ? "usual" : "staple" } }),
-		},
-		{
-			label: "Remove",
-			icon: "delete",
-			destructive: true,
-			onSelect: onRemove,
-		},
-	]
-	return { rows, onRemove }
+	return (item) => {
+		const staple = item.confidence === "staple"
+		const onRemove = () => remove.run({ itemId: item.id })
+		const rows: MenuRow[] = [
+			{
+				label: staple ? "Move to Usually have" : "Mark as staple",
+				icon: staple ? "arrowDownCircle" : "star",
+				onSelect: () =>
+					void update.run({ itemId: item.id, patch: { confidence: staple ? "usual" : "staple" } }),
+			},
+			{
+				label: "Remove",
+				icon: "delete",
+				destructive: true,
+				onSelect: onRemove,
+			},
+		]
+		return { rows, onRemove }
+	}
 }
 
 function PantryRow({
 	item,
+	verbs: { rows, onRemove },
 	sameAisle,
 }: {
 	item: PantryEntry
+	verbs: Verbs
 	/** Every row of the group says the same aisle: the desktop leaves the column out. */
 	sameAisle: boolean
 }) {
 	const aisle = AISLE_LABEL.get(item.aisle) ?? "Other"
-	const { rows, onRemove } = usePantryVerbs(item)
 	return (
 		<SwipeRow action={{ label: "Remove", icon: "delete", onAction: onRemove }}>
 			{/* Buna just changed this line: it lights for a moment. */}
-			<ChangeHighlight changedAt={useJustChanged(item.id)}>
+			<ChangeHighlight changedAt={useJustChanged(item.id)} className={READING}>
 				<AdaptiveMenu
 					label={item.name}
 					sections={[{ rows }]}
@@ -70,16 +78,15 @@ function PantryRow({
 						<button
 							type="button"
 							aria-label={`${item.name}, ${aisle}`}
+							data-menu-for={item.id}
 							className={cn(
 								"press-row flex min-h-15 w-full items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
 								"desktop:min-h-(--list-row-height) desktop:py-0",
-								LANE_END,
-								"data-popup-open:bg-muted",
+								ROW_WASH,
+								IN_WASH,
+								"desktop:w-[calc(100%-2*var(--spacing-sm))]",
+								"data-popup-open:bg-muted data-menu-open:bg-muted",
 							)}
-							onContextMenu={(event) => {
-								event.preventDefault()
-								event.currentTarget.click()
-							}}
 						>
 							<IngredientThumb {...FACE} category={item.aisle} imageUrl={item.imageUrl} />
 							<span className="flex min-w-0 flex-col desktop:contents">
@@ -97,7 +104,7 @@ function PantryRow({
 								aria-hidden="true"
 								className="hidden size-(--touch-target) shrink-0 place-items-center text-label-secondary desktop:-ml-row-gap desktop:grid"
 							>
-								<Icon name="more" size="sm" />
+								<Icon name="more" size="sm" className="row-more" />
 							</span>
 						</button>
 					}
@@ -109,6 +116,7 @@ function PantryRow({
 
 /** The Pantry's groups, or what stands there when it has none. */
 export function PantryList({ items, empty }: { items: PantryEntry[]; empty?: ReactNode }) {
+	const verbsOf = usePantryVerbs()
 	const groups = pantryGroups(items)
 	const order = groups.flatMap((group, index) => [
 		...(index > 0 ? [`#over ${group.id}`] : []),
@@ -118,50 +126,57 @@ export function PantryList({ items, empty }: { items: PantryEntry[]; empty?: Rea
 	return (
 		<ListMotion order={groups.length ? order : ["#empty"]} className="flex flex-col pb-xl">
 			{groups.length ? null : <div {...listItem("#empty")}>{empty}</div>}
-			{groups.map((group, index) => (
-				<section key={group.id} aria-labelledby={`pantry-${group.id}`}>
-					{index > 0 ? (
-						<div
-							aria-hidden="true"
-							className="mt-lg h-px bg-divider desktop:hidden"
-							{...listItem(`#over ${group.id}`)}
-						/>
-					) : null}
-					<div
-						{...listItem(`#${group.id}`)}
-						className={cn(
-							"flex items-baseline gap-sm px-xl pb-sm",
-							index === 0 ? "pt-sm" : "pt-md",
-							BAND,
-							LANE_END,
-							bandRules(index),
-						)}
-					>
-						<h2 id={`pantry-${group.id}`} className="text-subtitle-strong text-label-primary">
-							{group.title}
-						</h2>
-						{/* Beside the title on the phone (native); over the aisle column on the desktop (the lane
-						    spacer takes back the band's gap, as the ⋯ lane does in a row). */}
-						<span className="text-caption text-label-secondary tabular desktop:ml-auto desktop:pr-xs desktop:text-subtitle">
-							<RollingCount value={group.items.length} />
-						</span>
-						<span
-							aria-hidden="true"
-							className="hidden w-(--touch-target) shrink-0 desktop:-ml-sm desktop:block"
-						/>
-					</div>
-					<ul>
-						{group.items.map((item) => (
-							<li key={item.id} {...listItem(item.id)}>
-								<PantryRow
-									item={item}
-									sameAisle={group.items.every((other) => other.aisle === item.aisle)}
+			<PointerMenu
+				sectionsFor={(id) => {
+					const item = items.find((each) => each.id === id)
+					return item ? [{ rows: verbsOf(item).rows }] : []
+				}}
+			>
+				{groups.map((group, index) => (
+					<section key={group.id} aria-labelledby={`pantry-${group.id}`}>
+						{index > 0 ? (
+							<div
+								aria-hidden="true"
+								className="mt-lg h-px bg-divider desktop:hidden"
+								{...listItem(`#over ${group.id}`)}
+							/>
+						) : null}
+						<div {...listItem(`#${group.id}`)} className={BAND}>
+							<div
+								className={cn(
+									"flex items-baseline gap-sm px-xl pb-sm",
+									index === 0 ? "pt-sm" : "pt-md",
+									IN_BAND,
+								)}
+							>
+								<h2 id={`pantry-${group.id}`} className="text-subtitle-strong text-label-primary">
+									{group.title}
+								</h2>
+								{/* Beside the title on the phone (native); over the aisle column on the desktop (the lane
+							    spacer takes back the band's gap, as the ⋯ lane does in a row). */}
+								<span className="text-caption text-label-secondary tabular desktop:ml-auto desktop:pr-xs desktop:text-subtitle">
+									<RollingCount value={group.items.length} />
+								</span>
+								<span
+									aria-hidden="true"
+									className="hidden w-(--touch-target) shrink-0 desktop:-ml-sm desktop:block"
 								/>
-							</li>
-						))}
-					</ul>
-				</section>
-			))}
+							</div>
+						</div>
+						<ul>
+							{group.items.map((item) => (
+								<li key={item.id} {...listItem(item.id)}>
+									<PantryRow
+										item={item}
+										verbs={verbsOf(item)}
+										sameAisle={group.items.every((other) => other.aisle === item.aisle)}
+									/>
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</PointerMenu>
 		</ListMotion>
 	)
 }

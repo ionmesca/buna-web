@@ -11,6 +11,7 @@ import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
+import { READING, READING_INSET } from "@/design-system/layout"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
@@ -163,9 +164,11 @@ export function TabRow({
 	return (
 		<div
 			className={cn(
-				"@container/tabs flex min-h-(--touch-target) items-center gap-xs px-xl desktop:px-lg desktop:pt-sm",
-				// The rail's column (GroceriesBody RAIL), so the row ends where the list does.
-				rail && "@min-[780px]/main:pr-[calc(clamp(272px,32%,320px)+var(--spacing-lg))]",
+				"@container/tabs flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-xs px-xl pb-md",
+				"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
+				READING,
+				// Less the rail's column (GroceriesBody RAIL), so the row ends where the list does.
+				rail && "@min-[780px]/main:w-[calc(100%-clamp(272px,32%,320px))]",
 			)}
 		>
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
@@ -200,7 +203,13 @@ export function TabRow({
 /** The list admits when it stopped keeping up: calm, warm neutral, never error chrome. */
 export function StaleHint({ message }: { message: string }) {
 	return (
-		<p className="mx-xl mt-sm rounded-[20px] bg-muted px-md py-sm text-subtitle text-label-primary shadow-hairline">
+		<p
+			className={cn(
+				"mx-xl mb-md rounded-[20px] bg-muted px-md py-sm text-subtitle text-label-primary shadow-hairline",
+				"desktop:mx-lg",
+				READING_INSET,
+			)}
+		>
 			{message}
 		</p>
 	)

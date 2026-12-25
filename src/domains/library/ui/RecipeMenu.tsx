@@ -23,24 +23,14 @@ export interface RecipeMenuProps extends RecipeVerbs {
 	on?: "photo" | "row"
 }
 
-/** With a pointer the ⋯ waits until it, or the keyboard, is on the recipe. A finger always sees it. */
-const WAITS = cn(
-	"pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100",
-	"pointer-fine:focus-visible:opacity-100 pointer-fine:data-popup-open:opacity-100",
-)
-
 const TRIGGER = {
 	photo: cn(
 		// Two coats of the photo scrim: native's 35% disc, which holds the glyph on a pale photo.
 		"press-scale relative grid size-(--icon-button) place-items-center rounded-full text-ink-on-solid",
 		"bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
 		"before:absolute before:-inset-[7px] before:content-['']",
-		WAITS,
 	),
-	row: cn(
-		"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)",
-		WAITS,
-	),
+	row: "press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)",
 }
 
 export const recipeMenuTarget = ({ recipeId, onPickCollections, ...context }: RecipeVerbs) => ({
@@ -58,7 +48,7 @@ export function RecipeMenu({ title, on = "photo", ...verbs }: RecipeMenuProps) {
 					type="button"
 					aria-label={`Recipe actions, ${title}`}
 					data-tip=""
-					className={TRIGGER[on]}
+					className={cn("row-more", TRIGGER[on])}
 				>
 					<Icon name="more" />
 				</button>

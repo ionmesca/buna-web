@@ -5,12 +5,11 @@
 // Base UI Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
 // on the native spring when a pointer chooses; a key press jumps it (keyboard moves are frequent).
 // The words take the press, not the tab: the pill is measured as it slides, and scaling its box
-// under it would throw the measure off.
+// under it would throw the measure off. It is placed inside the list and slides in CSS, so a page that
+// scrolls under a pinned row (PinnedRow) never drags it.
 import { Tabs } from "@base-ui/react/tabs"
-import { LayoutGroup, MotionConfig, motion } from "motion/react"
-import { type ReactNode, useId, useState } from "react"
+import { type ReactNode, useState } from "react"
 import { cn } from "../cn"
-import { spring } from "../motion"
 import { CountBadge } from "./CountBadge"
 
 export interface SegmentedTabsItem<V extends string> {
@@ -35,9 +34,9 @@ export interface SegmentedTabsProps<V extends string> {
 }
 
 const LIST: Record<SegmentedTabsVariant, string> = {
-	tabs: "flex items-center gap-xs",
+	tabs: "relative isolate flex items-center gap-xs",
 	segmented:
-		"grid auto-cols-fr grid-flow-col gap-0.5 rounded-[calc(var(--radius-chip)+2px)] bg-muted p-0.5",
+		"relative isolate grid auto-cols-fr grid-flow-col gap-0.5 rounded-[calc(var(--radius-chip)+2px)] bg-muted p-0.5",
 }
 
 const TAB: Record<SegmentedTabsVariant, string> = {
@@ -46,11 +45,9 @@ const TAB: Record<SegmentedTabsVariant, string> = {
 }
 
 const PILL: Record<SegmentedTabsVariant, string> = {
-	tabs: "rounded-capsule bg-muted",
-	segmented: "card-surface rounded-chip",
+	tabs: "rounded-capsule bg-muted duration-(--dur-snappy-selection)",
+	segmented: "thumb-surface rounded-chip duration-(--dur-snappy-segment)",
 }
-
-const SPRING = { tabs: spring("snappy-selection"), segmented: spring("snappy-segment") } as const
 
 export function SegmentedTabs<V extends string>({
 	items,
@@ -61,48 +58,44 @@ export function SegmentedTabs<V extends string>({
 	children,
 	className,
 }: SegmentedTabsProps<V>) {
-	const pillId = `${useId()}-pill`
 	const [byKey, setByKey] = useState(false)
-	const transition = byKey ? { duration: 0 } : SPRING[variant]
 	return (
 		<Tabs.Root value={value} onValueChange={(next) => onValueChange(next as V)}>
-			<MotionConfig reducedMotion="user" transition={transition}>
-				<LayoutGroup id={pillId}>
-					<Tabs.List
-						activateOnFocus
-						aria-label={label}
-						onKeyDownCapture={() => setByKey(true)}
-						onPointerDownCapture={() => setByKey(false)}
-						className={cn(LIST[variant], className)}
+			<Tabs.List
+				activateOnFocus
+				aria-label={label}
+				onKeyDownCapture={() => setByKey(true)}
+				onPointerDownCapture={() => setByKey(false)}
+				className={cn(LIST[variant], className)}
+			>
+				<Tabs.Indicator
+					aria-hidden="true"
+					className={cn(
+						"absolute top-(--active-tab-top) left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left)",
+						"transition-[translate,width] ease-snappy motion-reduce:transition-none",
+						PILL[variant],
+						byKey && "transition-none",
+					)}
+				/>
+				{items.map((item) => (
+					<Tabs.Tab
+						key={item.value}
+						value={item.value}
+						className={cn(
+							"group/tab flex min-w-0 cursor-pointer items-center whitespace-nowrap text-tab text-label-secondary",
+							"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
+							variant === "tabs" ? "rounded-capsule" : "rounded-chip",
+							TAB[variant],
+						)}
 					>
-						{items.map((item) => (
-							<Tabs.Tab
-								key={item.value}
-								value={item.value}
-								className={cn(
-									"group/tab relative isolate flex min-w-0 cursor-pointer items-center whitespace-nowrap text-tab text-label-secondary",
-									"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
-									variant === "tabs" ? "rounded-capsule" : "rounded-chip",
-									TAB[variant],
-								)}
-							>
-								{item.value === value ? (
-									<motion.span
-										layoutId="pill"
-										aria-hidden="true"
-										className={cn("absolute inset-0 -z-10", PILL[variant])}
-									/>
-								) : null}
-								<span className="flex min-w-0 items-center gap-sm transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">
-									<span className="truncate">{item.label}</span>
-									{item.badge ? <span className="sr-only">, </span> : null}
-									<CountBadge count={item.badge} />
-								</span>
-							</Tabs.Tab>
-						))}
-					</Tabs.List>
-				</LayoutGroup>
-			</MotionConfig>
+						<span className="flex min-w-0 items-center gap-sm transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">
+							<span className="truncate">{item.label}</span>
+							{item.badge ? <span className="sr-only">, </span> : null}
+							<CountBadge count={item.badge} />
+						</span>
+					</Tabs.Tab>
+				))}
+			</Tabs.List>
 			{children}
 		</Tabs.Root>
 	)

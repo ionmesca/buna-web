@@ -19,7 +19,7 @@ import { durationLabel, mealTypeLabel, type PlanMeal, STATUS_WORD, subtitleOf } 
 import { rowState } from "../rules"
 import { MealBody, useMealChange, usePlanHost } from "./context"
 import { READING } from "./layout"
-import { MealMenu, MealMenuArea } from "./MealMenu"
+import { MealMenu, mealArea } from "./MealMenu"
 import { MEAL_ICON } from "./meal-icon"
 import { StatusMark, SuggestedTag } from "./StatusMark"
 
@@ -150,11 +150,11 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 	}, [changedAt])
 	return (
 		<ChangeHighlight changedAt={litAt} className={READING}>
-			<MealMenuArea
-				row={row}
+			<div
+				{...mealArea(row)}
 				ref={ref}
 				className={cn(
-					"press-row group/row flex items-center rounded-row data-popup-open:bg-muted",
+					"press-row flex items-center rounded-row data-menu-open:bg-muted has-data-popup-open:bg-muted",
 					"desktop:mx-sm has-[[aria-current=true]]:bg-muted",
 					!dense && row.dishGroup === "first" && "mt-xs",
 					!dense && row.dishGroup === "last" && "mb-xs",
@@ -163,15 +163,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				<MealBody row={row} href={href} label={label} className={bodyClass}>
 					{dense ? <BandFace row={row} /> : <RowFace row={row} withDay={withDay} />}
 				</MealBody>
-				<MealMenu
-					row={row}
-					label={`More for ${row.title}`}
-					className={cn(
-						"ml-xs hidden desktop:grid",
-						"desktop:pointer-fine:opacity-0 desktop:pointer-fine:group-hover/row:opacity-100",
-						"desktop:pointer-fine:focus-visible:opacity-100 desktop:pointer-fine:data-popup-open:opacity-100",
-					)}
-				/>
+				<MealMenu row={row} label={`More for ${row.title}`} className="ml-xs hidden desktop:grid" />
 				<button
 					type="button"
 					aria-label={`Meal options, ${row.title}`}
@@ -189,7 +181,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				>
 					<StatusMark status={row.status} />
 				</button>
-			</MealMenuArea>
+			</div>
 		</ChangeHighlight>
 	)
 }

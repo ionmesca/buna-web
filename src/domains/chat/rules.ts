@@ -160,6 +160,10 @@ export interface ChangeGroup {
 	undoLabel: "Undo this" | "Undo all" | "Undo this memory"
 }
 
+/** Nothing of it was applied, so there is nothing to take back. One that names rows changed them. */
+const leftNothing = (change: ChatChange) =>
+	isFailed(change) && !change.items.some((item) => item.itemId)
+
 function finish(runId: string, undoable: boolean, changes: ChatChange[]): ChangeGroup {
 	const explicit = changes.filter((c) => roleOf(c) === "primary")
 	const details = changes.filter((c) => roleOf(c) === "detail")
@@ -170,7 +174,7 @@ function finish(runId: string, undoable: boolean, changes: ChatChange[]): Change
 		primary: explicit.length > 0 ? explicit : details,
 		detail: explicit.length > 0 ? details : [],
 		background: changes.filter((c) => roleOf(c) === "background"),
-		showsUndo: undoable && runId !== "",
+		showsUndo: undoable && runId !== "" && !changes.every(leftNothing),
 		undoLabel: changes.every(isMemory)
 			? "Undo this memory"
 			: changes.length === 1

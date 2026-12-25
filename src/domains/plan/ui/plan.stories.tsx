@@ -13,6 +13,7 @@ import { type PlanHost, PlanHostProvider } from "./context"
 import { UpcomingBands } from "./DayBands"
 import { FeedbackControl } from "./FeedbackControl"
 import { GridCard } from "./GridCard"
+import { MealMenus } from "./MealMenu"
 import { MealRow } from "./MealRow"
 import { MoveSheet } from "./MoveSheet"
 import { PlanFilters } from "./PlanFilters"
@@ -138,7 +139,11 @@ export const DayBands: Story = {
 
 /** A right-click, or a long press, on the row: the menu opens there and the row stays marked. */
 export const MealMenuOpen: Story = {
-	render: inPlan((rows) => <MealRow row={meal(rows, "Lentil and squash soup")} />),
+	render: inPlan((rows) => (
+		<MealMenus rows={rows}>
+			<MealRow row={meal(rows, "Lentil and squash soup")} />
+		</MealMenus>
+	)),
 	play: async () => {
 		const row = await screen.findByRole("link", { name: /^Lentil/ })
 		fireEvent.contextMenu(row, { clientX: 120, clientY: 40 })

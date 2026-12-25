@@ -63,12 +63,17 @@ export interface RowProps {
 	/** A value or a control. An icon button here takes TRAILING_ICON. */
 	trailing?: ReactNode
 	className?: string
+	/** Whose rows a right-click or a long press on it opens (PointerMenu around the group). */
+	menuFor?: string
 }
 
 /** One line in a group: what it is, an optional line under it, then its value or control. */
-export function Row({ title, detail, value, leading, trailing, className }: RowProps) {
+export function Row({ title, detail, value, leading, trailing, className, menuFor }: RowProps) {
 	return (
-		<div className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}>
+		<div
+			data-menu-for={menuFor}
+			className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}
+		>
 			{leading}
 			<div className="flex min-w-0 flex-1 flex-col">
 				<span className="text-body text-label-primary">{title}</span>

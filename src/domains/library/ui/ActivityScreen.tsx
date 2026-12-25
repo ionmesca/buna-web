@@ -7,7 +7,7 @@ import { useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
-import { READING } from "@/design-system/layout"
+import { READING_INSET } from "@/design-system/layout"
 import { Button } from "@/design-system/primitives/button"
 import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
 import { type ActivityPages, useActivity } from "../data"
@@ -123,8 +123,8 @@ export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
 	const activity = useActivity(isLibraryActivity)
 	return (
 		<Frame title="Activity" back={BACK}>
-			<div className="px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
-				<div className={READING}>
+			<div className="px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+				<div className={READING_INSET}>
 					<SkeletonGate loading={activity.status === "loading"} skeleton={<ActivitySkeleton />}>
 						<ActivityList activity={activity} />
 					</SkeletonGate>

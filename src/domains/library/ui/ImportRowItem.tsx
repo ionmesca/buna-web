@@ -10,6 +10,7 @@ import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
+import { listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import type { ImportPill, ImportRow } from "../rules"
@@ -57,9 +58,10 @@ export interface ImportRowItemProps {
 export function ImportRowItem({ job, row, onOpen, open, onOptions }: ImportRowItemProps) {
 	return (
 		<li
+			{...listItem(job.id)}
 			data-menu-for={job.id}
 			data-menu-open={open ? "" : undefined}
-			className="press-row group/item flex items-center rounded-row data-menu-open:bg-muted"
+			className="press-row flex items-center rounded-row data-menu-open:bg-muted"
 		>
 			<button
 				type="button"
@@ -90,10 +92,7 @@ export function ImportRowItem({ job, row, onOpen, open, onOptions }: ImportRowIt
 						aria-label={`Import actions, ${row.title}`}
 						aria-haspopup="menu"
 						onClick={onOptions}
-						className={cn(
-							"text-label-secondary pointer-fine:opacity-0 pointer-fine:group-hover/item:opacity-100",
-							"pointer-fine:focus-visible:opacity-100 pointer-fine:group-data-menu-open/item:opacity-100",
-						)}
+						className="row-more text-label-secondary"
 					/>
 				</span>
 			) : null}

@@ -24,22 +24,27 @@ export type RunAction = (
 
 /**
  * Runs one action by name, as `source` (default "pointer"). `pending` is true while a run is in
- * flight, for disabling a button; optimistic actions do not need it.
+ * flight, for disabling a button; optimistic actions do not need it. A run that asks first is not in
+ * flight while its question is up.
  */
 export function useRunAction(name: string, source: ActionSource = "pointer") {
 	const runner = useRunner()
 	const [inFlight, setInFlight] = useState(0)
 	const run: RunAction = useCallback(
 		async (input, options) => {
-			setInFlight((n) => n + 1)
+			let started = false
 			try {
 				return await runner.run(name, input, {
 					source: options?.source ?? source,
 					signal: options?.signal,
 					failureShown: options?.failureShown,
+					onStart: () => {
+						started = true
+						setInFlight((n) => n + 1)
+					},
 				})
 			} finally {
-				setInFlight((n) => n - 1)
+				if (started) setInFlight((n) => n - 1)
 			}
 		},
 		[runner, name, source],

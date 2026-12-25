@@ -1,7 +1,6 @@
 // The Library's shared edges: the grid's columns and the rows' margins, for the content and for the
 // skeletons that hold its place.
 import { cn } from "@/design-system/cn"
-import { READING } from "@/design-system/layout"
 
 /** Phone: two columns, 12 apart and 20 down. Desktop: columns of 190 px and up, growing to about
  *  six across before a wide window gets more of them. */
@@ -23,5 +22,9 @@ export const SHELF = "w-[156px] shrink-0 snap-start desktop:w-auto"
 export const HEADING = "text-subtitle-strong text-label-primary"
 
 /** Rows run to the phone's edges; on the desktop their wash stands 8 out from the page's margin.
- *  A row drops its lesser facts by the width of this list, not the window's (`@2xl/rows`). */
-export const ROWS = cn("@container/rows flex flex-col max-desktop:-mx-xl desktop:-mx-sm", READING)
+ *  A row drops its lesser facts by the width of this list, not the window's (`@2xl/rows`). The
+ *  reading column (design-system/layout.ts) less the 8 the wash keeps from each of its edges. */
+export const ROWS = cn(
+	"@container/rows flex flex-col max-desktop:-mx-xl desktop:-mx-sm",
+	"desktop:max-w-[calc(55rem-2*var(--spacing-sm))]",
+)

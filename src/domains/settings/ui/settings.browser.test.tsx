@@ -106,6 +106,15 @@ describe("household", () => {
 		await vi.waitFor(async () => expect(members.getByText("Owner").elements()).toHaveLength(2))
 	})
 
+	test("a right-click on a member opens the same menu as its ⋯", async () => {
+		const { screen } = await open("household")
+		await screen.getByText("chris@example.com").click({ button: "right" })
+		await page.getByRole("menuitem", { name: "Make owner" }).click()
+		await expect
+			.element(page.getByRole("alertdialog").getByText("Make Chris an owner?"))
+			.toBeVisible()
+	})
+
 	test("members are told apart by their email", async () => {
 		const { screen } = await open("household")
 		const members = screen.getByRole("region", { name: "Members" })

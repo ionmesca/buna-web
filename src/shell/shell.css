@@ -93,6 +93,40 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 }
 
 /*
+ * Where ReconnectPill comes to rest. A deep page's bar is empty between ‹ and ⋯, so it stands there; a
+ * room's holds the title and the pill, so it stands under them, and under the row pinned there. The page
+ * makes room for it, so at rest it covers nothing.
+ */
+@media (width < 43.75rem) {
+	html:has([data-reconnecting]:not([data-away])) {
+		--status-room: calc(var(--touch-target) + var(--spacing-sm));
+	}
+	[data-top-bar="room"]:not(:has(~ .pinned-row, ~ * .pinned-row)) {
+		margin-bottom: var(--status-room, 0px);
+		transition: margin-bottom var(--dur-snappy-morph) var(--ease-snappy);
+	}
+	[data-top-bar="room"] ~ .pinned-row::after,
+	[data-top-bar="room"] ~ * .pinned-row::after {
+		content: "";
+		display: block;
+		height: var(--status-room, 0px);
+		transition: height var(--dur-snappy-morph) var(--ease-snappy);
+	}
+	html:has([data-top-bar="room"]) {
+		--status-top: calc(var(--top-bar-height) + var(--spacing-sm));
+	}
+	html:has([data-top-bar="room"]):has(.pinned-row) {
+		--status-top: calc(
+			var(--top-bar-height) +
+			var(--touch-target) +
+			var(--spacing-md) +
+			var(--spacing-xs) +
+			var(--spacing-sm)
+		);
+	}
+}
+
+/*
  * Chat's composer in the bar's row (RoomTabs, ChatSurface): the page keeps no room for a bar of its own,
  * and the composer starts beside the rooms button. While its field has focus the button slides out and
  * the composer runs edge to edge; while the tabs or the + sheet are open the composer steps aside.

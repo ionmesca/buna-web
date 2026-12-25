@@ -3,7 +3,7 @@
 // for a key); a running chip says which it is ("Step 1", timerNames) and m:ss, and opens Add 1
 // minute and Stop timer; a finished one keeps its name ("Step 1 Done"), pulses once if it ended in
 // view, and clears on a tap. Digits change once a second with no animation.
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
@@ -13,7 +13,7 @@ import { formatDuration } from "@/lib/duration"
 import { type CookTimer, timerStep, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
-import { TimerMenu } from "./TimerMenu"
+import { nowhere, TimerMenu } from "./TimerMenu"
 import { useNow } from "./useNow"
 
 export interface TimerDockProps {
@@ -32,6 +32,8 @@ export interface TimerDockProps {
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClear: (id: string) => void
+	/** The pressed chip has gone and took the focus with it: Cook gives it a place. */
+	onFocusLost: () => void
 }
 
 const CHIP =
@@ -48,6 +50,7 @@ export function TimerDock(props: TimerDockProps) {
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
+	useFocusKept(timers.length, props.onFocusLost)
 	return (
 		<MotionConfig
 			reducedMotion="user"
@@ -98,6 +101,16 @@ export function TimerDock(props: TimerDockProps) {
 	)
 }
 
+/** Calls `lost` when a timer that was stopped or cleared had the focus, which is now nowhere. */
+function useFocusKept(count: number, lost: () => void) {
+	const before = useRef(count)
+	useEffect(() => {
+		const fewer = count < before.current
+		before.current = count
+		if (fewer && nowhere()) lost()
+	}, [count, lost])
+}
+
 /**
  * A dock place: enters with a small rise (200 ms), leaves by fading (150 ms). With reduced motion
  * nothing travels or rises (MotionConfig's "user" setting still let the shared layout move in a
@@ -113,9 +126,11 @@ function Slot(props: {
 }) {
 	const { layoutId, rise, children, ref } = props
 	const reduced = useReducedMotion()
+	const here = useIsPresent()
 	return (
 		<motion.li
 			ref={ref}
+			inert={!here}
 			layout={reduced ? false : "position"}
 			layoutId={reduced ? undefined : layoutId}
 			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}

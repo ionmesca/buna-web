@@ -448,6 +448,12 @@ describe("Pantry", () => {
 			const menuBox = menu.element().getBoundingClientRect()
 			expect(rowBox.right - menuBox.right).toBeLessThan(24)
 			expect(menuBox.top).toBeGreaterThanOrEqual(rowBox.bottom)
+			await userEvent.keyboard("{Escape}")
+			await expect.element(menu).not.toBeInTheDocument()
+			// A right-click opens the same rows, at the pointer.
+			await honey.click({ button: "right", position: { x: 40, y: 20 } })
+			await expect.element(menu.getByRole("menuitem", { name: "Mark as staple" })).toBeVisible()
+			expect(menu.element().getBoundingClientRect().left - rowBox.left).toBeLessThan(80)
 		} finally {
 			await page.viewport(414, 896)
 		}

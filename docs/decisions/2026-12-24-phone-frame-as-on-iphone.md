@@ -30,6 +30,5 @@ On desktop:
   `--content-right`) for the toast, the could-not-open line and the reconnecting pill.
 - **The sidebar and Settings' rail** share one row (`nav-row.ts`).
 
-**Consequence.** The account door shows the person's photo or initial ([Settings](2026-12-24-settings-as-on-iphone.md)).
-The in-page tabs (Upcoming and History, Groceries and Pantry) scroll away under the title, where the iPhone
-pins them too.
+**Consequence.** The account door shows the person's photo or initial
+([Settings](2026-12-24-settings-as-on-iphone.md)). The in-page tabs stay under the title since `2026-12-24-every-screen-one-system.md`.

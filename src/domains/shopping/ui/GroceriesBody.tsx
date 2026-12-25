@@ -8,6 +8,7 @@ import type { Loadable } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
+import { READING } from "@/design-system/layout"
 import { useReceiptStrip } from "@/domains/chat"
 import type { UnitsLens } from "@/domains/measure"
 import { type GroceryList as List, usePantryExclusions } from "../data"
@@ -16,9 +17,10 @@ import { GroceryList, groceryOrder } from "./GroceryList"
 import { PantryPanel, usePantryNotice } from "./PantryPanel"
 import { GroceriesEmpty, ListLoading, LoadFailure } from "./states"
 
-// The tab row's end (Controls TabRow) repeats the rail's width.
+// The list keeps its reading column and the rail stands beside it, however wide the window: what is
+// left over goes past the panel, never between the two. TabRow (Controls) ends where the list does.
 const RAIL =
-	"@min-[780px]/main:grid @min-[780px]/main:grid-cols-[minmax(0,1fr)_clamp(272px,32%,320px)]"
+	"@min-[780px]/main:grid @min-[780px]/main:grid-cols-[minmax(0,55rem)_minmax(clamp(272px,32%,320px),1fr)]"
 
 export type PantryNotice = ReturnType<typeof usePantryNoticeState>
 
@@ -71,7 +73,7 @@ export function GroceriesBody({
 		<div className={cn("grow", notice.visible && RAIL)}>
 			<ListMotion order={order} className="min-w-0 pb-xl">
 				{strip ? (
-					<div className="px-xl pt-xs pb-sm desktop:px-lg" {...listItem("#receipt")}>
+					<div className={cn("px-xl pb-sm desktop:px-lg", READING)} {...listItem("#receipt")}>
 						<ReceiptStrip key={strip.id} {...strip} />
 					</div>
 				) : null}
@@ -96,7 +98,10 @@ export function GroceriesBody({
 			</ListMotion>
 			{notice.visible ? (
 				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
-					{panel("rail", "sticky top-[calc(var(--header-height)+var(--spacing-lg))]")}
+					{panel(
+						"rail",
+						"sticky top-[calc(var(--header-height)+var(--spacing-lg))] max-w-[calc(320px-2*var(--spacing-lg))]",
+					)}
 				</aside>
 			) : null}
 		</div>

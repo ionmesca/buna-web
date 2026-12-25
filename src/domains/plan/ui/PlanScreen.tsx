@@ -12,6 +12,7 @@ import {
 import { useRunner } from "@/actions"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
+import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
@@ -20,6 +21,7 @@ import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
 import { READING } from "./layout"
+import { MealMenus } from "./MealMenu"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
 import { type Opened, PlanSheets } from "./PlanSheets"
@@ -112,18 +114,22 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
+const suggestedCount = (rows: PlanMeal[]) => rows.filter((r) => r.status === "suggested").length
+
 /** History has no controls: the row keeps their height, so the tabs never move. */
 function TabRow({ children }: { children: ReactNode }) {
 	return (
-		<div
-			className={cn(
-				"flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md",
-				"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
-				READING,
-			)}
-		>
-			{children}
-		</div>
+		<PinnedRow>
+			<div
+				className={cn(
+					"flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md",
+					"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
+					READING,
+				)}
+			>
+				{children}
+			</div>
+		</PinnedRow>
 	)
 }
 
@@ -143,12 +149,12 @@ export function PlanScreen(props: PlanScreenProps) {
 	const ready = plan.status === "ready" ? plan.data : null
 	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
+	const known = [...allRows, ...pastRows]
 	const glow = useGlow(justAdded)
 	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
-	const suggested = allRows.filter((r) => r.status === "suggested").length
 	const shown = applyFilters(allRows, filters)
 	usePublishPlan({ tab, view, today, filters })
-	useReachForMeal(search.meal, [...allRows, ...pastRows], ready)
+	useReachForMeal(search.meal, known, ready)
 
 	return (
 		<PlanHostProvider host={host}>
@@ -159,7 +165,7 @@ export function PlanScreen(props: PlanScreenProps) {
 						value={tab}
 						onValueChange={(next) => onSearch({ tab: next === "upcoming" ? undefined : next })}
 						items={[
-							{ value: "upcoming", label: "Upcoming", badge: suggested },
+							{ value: "upcoming", label: "Upcoming", badge: suggestedCount(allRows) },
 							{ value: "history", label: "History" },
 						]}
 					/>
@@ -176,26 +182,28 @@ export function PlanScreen(props: PlanScreenProps) {
 					) : null}
 				</TabRow>
 				<PlanLead upcoming={tab === "upcoming"} />
-				{tab === "history" ? (
-					<PlanHistory bands={desktop} />
-				) : (
-					<WeekView
-						// A new filter starts the grid back at today, where its matches begin.
-						key={search.filter ?? ""}
-						window={plan}
-						rows={shown}
-						pastRows={pastRows}
-						filtered={filters.length > 0}
-						view={view}
-						bands={desktop}
-						glow={glow}
-						clearFilters={() => setFilters([])}
-					/>
-				)}
+				<MealMenus rows={known}>
+					{tab === "history" ? (
+						<PlanHistory bands={desktop} />
+					) : (
+						<WeekView
+							// A new filter starts the grid back at today, where its matches begin.
+							key={search.filter ?? ""}
+							window={plan}
+							rows={shown}
+							pastRows={pastRows}
+							filtered={filters.length > 0}
+							view={view}
+							bands={desktop}
+							glow={glow}
+							clearFilters={() => setFilters([])}
+						/>
+					)}
+				</MealMenus>
 			</div>
 			<PlanSheets
 				search={search}
-				rows={[...allRows, ...pastRows]}
+				rows={known}
 				loaded={ready !== null}
 				opened={opened}
 				closeOpened={() => setOpened(null)}

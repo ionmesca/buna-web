@@ -49,6 +49,7 @@ export function CookWheel(props: CookWheelProps) {
 			<section
 				ref={wheelRef}
 				aria-label="Steps"
+				data-steps=""
 				// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller must be reachable to be scrolled by key
 				tabIndex={0}
 				onScroll={onScroll}

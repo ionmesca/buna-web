@@ -6,6 +6,7 @@ import { type ComponentType, type ReactNode, useState } from "react"
 import { useRunAction } from "@/actions"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
+import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { useUnits } from "@/domains/measure"
 import { type GroceryList as List, useGroceries, usePantry, useShareLink } from "../data"
 import { checkedCount, type Grouping, staleLine } from "../rules"
@@ -78,21 +79,23 @@ export function ShoppingScreen({
 	)
 	return (
 		<Frame title="Shopping" actions={header}>
-			<TabRow
-				tab={tab}
-				onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
-				grouping={ready ? grouping : undefined}
-				onGrouping={(next) => {
-					onSearch({ group: next })
-					void setGrouping.run({ grouping: next })
-				}}
-				checked={tab === "groceries" ? checked : 0}
-				onClear={() => void clear.run({})}
-				rail={tab === "groceries" && ready !== null && pantry.notice.visible}
-			/>
-			{tab === "groceries" && ready && ready.staleSince !== undefined ? (
-				<StaleHint message={staleLine(ready.staleSince, now())} />
-			) : null}
+			<PinnedRow>
+				<TabRow
+					tab={tab}
+					onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
+					grouping={ready ? grouping : undefined}
+					onGrouping={(next) => {
+						onSearch({ group: next })
+						void setGrouping.run({ grouping: next })
+					}}
+					checked={tab === "groceries" ? checked : 0}
+					onClear={() => void clear.run({})}
+					rail={tab === "groceries" && ready !== null && pantry.notice.visible}
+				/>
+				{tab === "groceries" && ready && ready.staleSince !== undefined ? (
+					<StaleHint message={staleLine(ready.staleSince, now())} />
+				) : null}
+			</PinnedRow>
 			{tab === "pantry" ? (
 				<PantryBody />
 			) : (

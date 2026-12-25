@@ -36,8 +36,15 @@ export function useCookController(props: CookViewProps) {
 	const [lens] = useUnits()
 	const [sheet, setSheet] = useState(false)
 	const rootRef = useCookSurface(state.step, props.onStepChange)
-	const startable = startableTimers(recipe, state, dishKey)
+	// Between dishes the step is behind you: only what already runs stays in reach.
+	const startable = state.phase === "handoff" ? [] : startableTimers(recipe, state, dishKey)
 	const moves = useCookMoves(props, { session, startable, desktop, setSheet, rootRef })
+	// Back to the steps, where the keys page and time them; between dishes, to Cook itself.
+	const focusLost = useCallback(() => {
+		const steps = rootRef.current?.querySelector<HTMLElement>("section[data-steps]")
+		const place = steps && !steps.closest("[inert]") ? steps : rootRef.current
+		place?.focus({ preventScroll: true })
+	}, [rootRef])
 	return {
 		rootRef,
 		keys: moves.keys,
@@ -72,7 +79,12 @@ export function useCookController(props: CookViewProps) {
 					pulse: session.pulse,
 					nameOf: (timer) => timerChipName(timer, { dishKey, steps: recipe.steps }),
 				},
-				{ send, now: clock.now, start: (timer) => moves.startTimer(timer, "pointer") },
+				{
+					send,
+					now: clock.now,
+					start: (timer) => moves.startTimer(timer, "pointer"),
+					focusLost,
+				},
 			),
 		},
 	}
@@ -216,7 +228,12 @@ function dockFor(
 		state: CookState
 		byKey: boolean
 	},
-	act: { send: (event: CookEvent) => void; now: () => number; start: (timer: StepTimer) => void },
+	act: {
+		send: (event: CookEvent) => void
+		now: () => number
+		start: (timer: StepTimer) => void
+		focusLost: () => void
+	},
 ): TimerDockProps {
 	const { send, now } = act
 	return {
@@ -231,5 +248,6 @@ function dockFor(
 		onAddMinute: (id) => send({ type: "addMinute", id, now: now() }),
 		onStop: (id) => send({ type: "stopTimer", id }),
 		onClear: (id) => send({ type: "clearTimer", id, now: now() }),
+		onFocusLost: act.focusLost,
 	}
 }

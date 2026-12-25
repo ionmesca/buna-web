@@ -1,44 +1,39 @@
 // The meal menu: the verbs of the meal's state from rules.ts `mealMenu`, in native's three groups
 // (what happens to the meal, its recipe, Remove). Two doors to the same rows: the ⋯ button, and a
-// right-click or a long press anywhere on the meal, which opens from the pointer or the finger.
+// right-click or a long press anywhere on the meal, which opens from the pointer or the finger (one
+// menu for all of the Plan's meals; each says which it is with `mealArea`).
 // Recoverable verbs run at once; Remove is undone from its toast, never confirmed (decision
 // s3-remove-with-undo). Never the only home of a verb: the resolve sheet carries them all.
-import { type ComponentProps, Fragment } from "react"
+import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
-import {
-	ContextMenu,
-	ContextMenuContent,
-	ContextMenuIcon,
-	ContextMenuItem,
-	ContextMenuSeparator,
-	ContextMenuTrigger,
-} from "@/design-system/primitives/context-menu"
+import { PointerMenu } from "@/design-system/components/PointerMenu"
 import type { PlanMeal } from "../rows"
 import { type MenuEntry, mealMenu } from "../rules"
-import { usePlanHost } from "./context"
+import { type PlanHost, usePlanHost } from "./context"
 
-/** The verbs, each with the group it opens when it is not the first. */
-function useVerbs(row: PlanMeal): Array<MenuRow & { icon: IconName; opensGroup: boolean }> {
-	const host = usePlanHost()
-	const choose = (entry: MenuEntry) => {
-		if (entry.kind === "action") void host.run(entry.action, entry.input)
-		else if (entry.kind === "swap") host.openSwap(row)
-		else if (entry.kind === "move") host.openMove(row)
-		else host.openRecipe(row)
-	}
-	return mealMenu(row, host.today).map((entry, index) => {
+function choose(host: PlanHost, row: PlanMeal, entry: MenuEntry) {
+	if (entry.kind === "action") void host.run(entry.action, entry.input)
+	else if (entry.kind === "swap") host.openSwap(row)
+	else if (entry.kind === "move") host.openMove(row)
+	else host.openRecipe(row)
+}
+
+/** The verbs in their groups. */
+function sectionsOf(host: PlanHost, row: PlanMeal) {
+	const sections: Array<{ rows: MenuRow[] }> = []
+	for (const entry of mealMenu(row, host.today)) {
 		const destructive = entry.kind === "action" && entry.destructive
-		return {
+		if (destructive || entry.kind === "view" || !sections.length) sections.push({ rows: [] })
+		sections.at(-1)?.rows.push({
 			label: entry.label,
 			icon: entry.icon,
 			destructive,
-			opensGroup: index > 0 && (destructive || entry.kind === "view"),
-			onSelect: () => choose(entry),
-		}
-	})
+			onSelect: () => choose(host, row, entry),
+		})
+	}
+	return sections
 }
 
 export interface MealMenuProps {
@@ -50,12 +45,7 @@ export interface MealMenuProps {
 
 /** The ⋯ button, on a pointer device's rows and cards. */
 export function MealMenu({ row, label, className }: MealMenuProps) {
-	const verbs = useVerbs(row)
-	const sections: Array<{ rows: MenuRow[] }> = []
-	for (const { opensGroup, ...verb } of verbs) {
-		if (opensGroup || !sections.length) sections.push({ rows: [] })
-		sections.at(-1)?.rows.push(verb)
-	}
+	const sections = sectionsOf(usePlanHost(), row)
 	if (!sections.length) return null
 	return (
 		<AdaptiveMenu
@@ -67,41 +57,22 @@ export function MealMenu({ row, label, className }: MealMenuProps) {
 					icon="more"
 					size="desktop"
 					aria-label={label}
-					className={cn("text-label-secondary", className)}
+					className={cn("row-more text-label-secondary", className)}
 				/>
 			}
 		/>
 	)
 }
 
-/** The meal itself, as a row or a card: a right-click or a long press on it opens its menu there. */
-export function MealMenuArea({
-	row,
-	children,
-	...props
-}: { row: PlanMeal } & ComponentProps<typeof ContextMenuTrigger>) {
-	const verbs = useVerbs(row)
-	return (
-		<ContextMenu disabled={!verbs.length}>
-			<ContextMenuTrigger data-meal={row.key} {...props}>
-				{children}
-			</ContextMenuTrigger>
-			<ContextMenuContent className="min-w-56">
-				{verbs.map((verb) => (
-					<Fragment key={verb.label}>
-						{verb.opensGroup ? <ContextMenuSeparator /> : null}
-						<ContextMenuItem
-							variant={verb.destructive ? "destructive" : "default"}
-							onClick={verb.onSelect}
-						>
-							{verb.label}
-							<ContextMenuIcon>
-								<Icon name={verb.icon} />
-							</ContextMenuIcon>
-						</ContextMenuItem>
-					</Fragment>
-				))}
-			</ContextMenuContent>
-		</ContextMenu>
-	)
+/** Marks a meal's row or card as the thing its menu is for. */
+export const mealArea = (row: PlanMeal) => ({ "data-meal": row.key, "data-menu-for": row.key })
+
+/** Around everything that shows meals: a right-click or a long press on one opens its menu there. */
+export function MealMenus({ rows, children }: { rows: PlanMeal[]; children: ReactNode }) {
+	const host = usePlanHost()
+	const sectionsFor = (key: string) => {
+		const row = rows.find((each) => each.key === key)
+		return row ? sectionsOf(host, row) : []
+	}
+	return <PointerMenu sectionsFor={sectionsFor}>{children}</PointerMenu>
 }

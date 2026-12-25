@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
+import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -91,15 +92,17 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 	}
 	const page = (
 		<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
-			<LibraryToolbar
-				query={search.q ?? ""}
-				onQuery={(q) => set({ q })}
-				facets={facets}
-				filter={filter}
-				onFilter={setFilter}
-				view={search.view ?? "grid"}
-				onView={(view) => set({ view })}
-			/>
+			<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
+				<LibraryToolbar
+					query={search.q ?? ""}
+					onQuery={(q) => set({ q })}
+					facets={facets}
+					filter={filter}
+					onFilter={setFilter}
+					view={search.view ?? "grid"}
+					onView={(view) => set({ view })}
+				/>
+			</PinnedRow>
 			{library.status === "error" ? (
 				<EmptyState
 					art="toast"

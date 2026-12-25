@@ -1,7 +1,15 @@
 // A running timer's two choices, Add 1 minute and Stop timer (recipe-proto v1). Its head says which
 // timer and what is left; it stays open for more minutes.
+
+import { useEffect, useRef } from "react"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { type CookTimer, timerView } from "../machine"
+
+/** Focus is on nothing, or on something that is leaving. */
+export const nowhere = () => {
+	const at = document.activeElement
+	return !at || at === document.body || at.closest("[inert]") !== null
+}
 
 export function TimerMenu({
 	timer,
@@ -10,6 +18,7 @@ export function TimerMenu({
 	onAddMinute,
 	onStop,
 	onClose,
+	onFocusLost,
 }: {
 	timer: CookTimer
 	now: number
@@ -18,7 +27,17 @@ export function TimerMenu({
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClose: () => void
+	onFocusLost: () => void
 }) {
+	const lost = useRef(onFocusLost)
+	lost.current = onFocusLost
+	// Stopped, the timer's chip is not there to take the focus back when the menu has closed.
+	useEffect(
+		() => () => {
+			if (nowhere()) lost.current()
+		},
+		[],
+	)
 	return (
 		<AdaptiveMenu
 			open

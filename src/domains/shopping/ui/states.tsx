@@ -1,15 +1,20 @@
 // The list's three non-list states (native ShoppingView loadingState / failedState / empties):
 // a skeleton of the rows that are coming (after the 150 ms grace, never a count or an empty claim
 // while loading), a failure with Retry in the native words, and the two taught empties.
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import { ROW_GUTTER } from "./GroceryRow"
+import { IN_COLUMN, ROW_GUTTER } from "./GroceryRow"
 
 function SkeletonLine() {
 	return (
 		<span
-			className={`flex min-h-15 items-center gap-row-gap py-sm desktop:min-h-(--list-row-height) desktop:py-0 ${ROW_GUTTER}`}
+			className={cn(
+				"flex min-h-15 items-center gap-row-gap py-sm desktop:min-h-(--list-row-height) desktop:py-0",
+				ROW_GUTTER,
+				IN_COLUMN,
+			)}
 		>
 			<SkeletonBlock className="size-10 shrink-0 rounded-chip desktop:size-8" />
 			<SkeletonBlock className="h-md w-2/5" />
@@ -24,13 +29,25 @@ function SkeletonLine() {
 export function ListLoading({ label, rows = 6 }: { label: string; rows?: number }) {
 	const show = useSkeletonGrace(true)
 	return (
-		<div role="status" aria-label={label} className="flex flex-col pt-sm">
-			{show
-				? Array.from({ length: rows }, (_, i) => (
+		<div role="status" aria-label={label} className="flex flex-col">
+			{show ? (
+				<>
+					{/* The first section's marker, so the rows come in where they will stand. */}
+					<span
+						className={cn(
+							"-mt-xs flex h-[calc(var(--touch-target)+var(--spacing-sm))] items-center pb-sm desktop:mt-0 desktop:pb-0 desktop:h-(--band-height)",
+							ROW_GUTTER,
+							IN_COLUMN,
+						)}
+					>
+						<SkeletonBlock className="h-md w-20" />
+					</span>
+					{Array.from({ length: rows }, (_, i) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
 						<SkeletonLine key={i} />
-					))
-				: null}
+					))}
+				</>
+			) : null}
 		</div>
 	)
 }
