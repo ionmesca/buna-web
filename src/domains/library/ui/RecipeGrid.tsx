@@ -81,7 +81,7 @@ interface ItemProps {
 	onPickCollections: PickCollections
 }
 
-/** Every field a card or row may show: a new field doesn't compile until it is listed here. */
+/** Every field of a Library recipe: a new field doesn't compile until it is listed here. */
 const SHOWN = {
 	id: true,
 	title: true,

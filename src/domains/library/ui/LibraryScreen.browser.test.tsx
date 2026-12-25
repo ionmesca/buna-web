@@ -6,7 +6,7 @@ import { useState } from "react"
 import { describe, expect, test } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api } from "@/backend"
+import { api, type Id } from "@/backend"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
 	createLibraryApp,
@@ -101,9 +101,9 @@ describe("Library", () => {
 		await userEvent.keyboard("{Escape}")
 		const salad = app.library?.recipes["Greek salad"] as string
 		await app.fake.client.mutation(api.recipes.update, {
-			id: salad,
+			id: salad as Id<"recipes">,
 			title: "Village salad",
-		} as never)
+		})
 		await expect.element(screen.getByRole("link", { name: /Village salad/ })).toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: "Recipe actions, Village salad" }))
