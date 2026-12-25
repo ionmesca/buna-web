@@ -112,7 +112,11 @@ function Reach({ window }: { window: PlanWindow }) {
 		observer.observe(sentinel)
 		return () => observer.disconnect()
 	}, [live, reach, through])
-	if (reachFailed) return <ReachFailed retry={reach} />
+	const retry = () => {
+		setWaiting(true) // whoever asks again is waiting for it
+		reach()
+	}
+	if (reachFailed) return <ReachFailed retry={retry} />
 	return (
 		<>
 			{slow ? (

@@ -259,6 +259,20 @@ test("scrolled down to the end, a slow week shows its placeholder row until it l
 	await expect.poll(() => document.querySelector("[data-skeleton]")).toBeNull()
 })
 
+test("Retry after a failed widening shows its placeholder row while it asks again", async () => {
+	await page.viewport(1440, 900)
+	widening.fails = true
+	await mount({}, { latencyMs: 400 })
+	const retry = page.getByRole("button", { name: "Retry" })
+	await expect.element(retry).toBeVisible()
+	expect(document.querySelector("[data-skeleton]")).toBeNull()
+	widening.fails = false
+	await retry.click()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).not.toBeNull()
+	await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).toBeNull()
+})
+
 test("the meal menu opens from its button and from a right-click on the row", async () => {
 	await page.viewport(1440, 900)
 	await mount()
