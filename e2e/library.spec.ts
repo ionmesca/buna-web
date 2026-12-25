@@ -184,7 +184,7 @@ test("create a collection, file a recipe, rename it, delete it, and Undo", async
 	await page.getByRole("button", { name: "Delete collection" }).click()
 	await expect(page.getByText(`Deleted ${name} renamed`)).toBeVisible()
 	await page
-		.getByRole("dialog", { name: `Deleted ${name} renamed` })
+		.getByRole("listitem", { name: `Deleted ${name} renamed` })
 		.getByRole("button", { name: "Undo" })
 		.click()
 	await expect(
@@ -213,10 +213,11 @@ test("an import in flight is stopped and leaves Imports", async ({ page }) => {
 		`http://127.0.0.1:9/${path}`,
 	)
 	await page.goto("/library/imports")
-	const row = page.getByRole("button", { name: new RegExp(path) })
+	// By its start: the row's own menu is named for the import too.
+	const row = page.getByRole("button", { name: new RegExp(`^(?!Import actions).*${path}`) })
 	await expect(row).toBeVisible({ timeout: 15_000 })
 	await row.click()
-	await page.getByRole("button", { name: "Stop import" }).click()
+	await menuRow(page, "Stop import").click()
 	await expect(row).toHaveCount(0)
 	await page.reload()
 	await expect(page.getByRole("heading", { name: "Imports" })).toBeVisible()

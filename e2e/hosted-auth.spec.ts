@@ -48,7 +48,9 @@ test("provider cancellation keeps the invite destination and gives a retry", asy
 	const next = `/join?token=${encodeURIComponent(invite.token)}`
 	await hostedEdition(page)
 	await page.goto(`/sign-in?next=${encodeURIComponent(next)}&authError=1`)
-	await expect(page.getByRole("alert")).toContainText("Signing in didn't work")
+	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText(
+		"Signing in didn't work",
+	)
 	await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 	await localSocialReturn(page, "apple", next)
 	await page.getByRole("button", { name: "Continue with Apple" }).click()
@@ -79,7 +81,9 @@ test("an expired return stays busy, explains the failure and retries the same in
 	} finally {
 		release()
 	}
-	await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+		"That sign-in didn't finish. Try again.",
+	)
 	await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent(next)}`)
 	await page.unroute(verify)
 	await localSocialReturn(page, "google", next)
@@ -108,7 +112,9 @@ test("a stalled return releases the controls after 15 seconds and can retry the 
 		await page.goto(`/sign-in?next=${encodeURIComponent(next)}&ott=local-stalled`)
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeDisabled()
 		await page.clock.fastForward(15_000)
-		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+		await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+			"That sign-in didn't finish. Try again.",
+		)
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
 		await page.getByRole("button", { name: PASSWORD_WAY }).click()
@@ -146,7 +152,9 @@ for (const failure of ["empty", "network", "session"] as const) {
 				await route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } })
 			})
 		await page.goto("/sign-in?next=%2Flibrary&ott=local-failed")
-		await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+		await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+			"That sign-in didn't finish. Try again.",
+		)
 		await expect(page).toHaveURL("/sign-in?next=%2Flibrary")
 		await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 		await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
@@ -250,7 +258,9 @@ test("hosted failed-return visual review frames", async ({ page }, info) => {
 		for (const scheme of ["light", "dark"] as const) {
 			await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" })
 			await page.goto("/sign-in?next=%2Fjoin%3Ftoken%3Dfixture-invite&ott=local-expired")
-			await expect(page.getByRole("alert")).toHaveText("That sign-in didn't finish. Try again.")
+			await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveText(
+				"That sign-in didn't finish. Try again.",
+			)
 			await expect(page.getByRole("button", { name: "Continue with Apple" })).toBeEnabled()
 			await page.evaluate(async () => {
 				await document.fonts.ready
