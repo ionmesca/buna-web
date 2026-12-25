@@ -17,7 +17,7 @@ const GONE = refuse("not_found", "That meal is no longer on the plan.")
 const SAME = refuse("invalid_request", "Pick another day or meal to move it to.")
 const UNADDRESSABLE = refuse(
 	"not_addressable",
-	"Couldn't move that meal here. Ask your agent to move it.",
+	"Couldn't move that meal here. Ask Buna to move it.",
 )
 /** The meal changed since it was read: read it again and decide again. */
 const STALE = "stale" as const
@@ -29,7 +29,7 @@ function skippedCopy(skipped: unknown[]): Done {
 	if (reasons.has("allergen_conflict") || reasons.has("safety_review_stale"))
 		return refuse("allergen_conflict", "Couldn't move that meal because of a safety conflict.")
 	if (reasons.has("no_source_slot")) return GONE
-	return refuse("not_applied", "Couldn't move that meal. Please try again.")
+	return refuse("not_applied", "Couldn't move that meal. Try again.")
 }
 
 /**

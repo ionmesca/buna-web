@@ -17,20 +17,16 @@ export const Route = createFileRoute("/library/imports")({
 function Imports() {
 	const { review, sheet } = Route.useSearch()
 	const navigate = Route.useNavigate()
-	// As on the Library: leaving an edited review asks first; the screen's own steps pass by.
-	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(review))
+	// As on the Library: leaving an edited form asks first; the screen's own steps pass by.
+	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(review ?? sheet))
 	return (
-		<ScreenFrame
-			title="Imports"
-			back={{ href: "/library", action: "go_library", label: "Library" }}
-		>
-			<libraryScreens.Imports
-				review={review}
-				leaveGuard={leaveGuard}
-				onReview={(next) => void navigate({ search: { review: next }, ignoreBlocker: true })}
-				sheet={sheet}
-				onSheet={(next) => void navigate({ search: { review, sheet: next } })}
-			/>
-		</ScreenFrame>
+		<libraryScreens.Imports
+			Frame={ScreenFrame}
+			review={review}
+			leaveGuard={leaveGuard}
+			onReview={(next) => void navigate({ search: { review: next }, ignoreBlocker: true })}
+			sheet={sheet}
+			onSheet={(next) => void navigate({ search: { review, sheet: next }, ignoreBlocker: true })}
+		/>
 	)
 }

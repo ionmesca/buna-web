@@ -5,6 +5,15 @@ import { useFrame } from "@/shell/frame"
 import { useShellPreferences } from "@/shell/preferences"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
+const TO_HOME = { href: "/settings", action: "go_settings", label: "Settings" }
+/** Delete account opens from Account, so ‹ goes back there. */
+const TO_ACCOUNT = {
+	href: "/settings/account",
+	action: "open_settings_section",
+	input: { section: "account" },
+	label: "Account",
+}
+
 // /settings/$section (S10): one section. A phone gives it its own page with ‹ Settings; desktop
 // keeps the section nav beside it. An unknown section goes back to /settings.
 function Section() {
@@ -16,7 +25,7 @@ function Section() {
 	return (
 		<ScreenFrame
 			title={phone ? settingsSectionTitle(section) : "Settings"}
-			back={phone ? { href: "/settings", action: "go_settings", label: "Settings" } : undefined}
+			back={phone ? (section === "delete-account" ? TO_ACCOUNT : TO_HOME) : undefined}
 		>
 			<Suspense fallback={null}>
 				<SettingsScreen section={section} frame={frame} device={device} />

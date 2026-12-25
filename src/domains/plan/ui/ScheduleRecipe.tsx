@@ -40,17 +40,16 @@ export function ScheduleRecipe({
 			</p>
 		)
 	return (
-		<div className="flex flex-col gap-lg pt-sm pb-xl">
+		<div className="flex flex-col gap-lg">
 			<div className="flex items-center gap-row-gap">
 				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} size={48} />
-				<span className="flex min-w-0 flex-col gap-0.5">
-					<span className="line-clamp-2 text-row-title text-label-primary">{recipe.title}</span>
-					<span className="text-subtitle text-label-secondary">Choose a day and meal</span>
+				<span className="line-clamp-2 min-w-0 text-row-title text-label-primary">
+					{recipe.title}
 				</span>
 			</div>
 			<Button
 				variant="affirmative"
-				className="w-full rounded-card"
+				size="block"
 				aria-description={`Adds it to ${when}`}
 				onClick={() => onAdd({ recipeId: recipe._id, title: recipe.title })}
 			>

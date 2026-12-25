@@ -24,7 +24,7 @@ async function fresh(page: Page) {
 
 async function sayTheTable(page: Page) {
 	await fresh(page)
-	await page.getByRole("textbox", { name: "Tell Buna who’s at the table" }).fill(TABLE)
+	await page.getByRole("textbox", { name: "Tell Buna who's at the table" }).fill(TABLE)
 }
 
 async function onToCooking(page: Page) {

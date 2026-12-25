@@ -1,7 +1,7 @@
 // The Read page's chrome, per frame. Phone: ‹ and ⋯ circles pinned over the hero (a dark scrim
 // circle over a photo, the calm card circle over a plate and once the photo has scrolled away, over
-// a top dissolve the rows melt into), the body clearing the floating bar. Desktop: the sticky 48 px bar and a body measured from the
-// page's own width.
+// a top dissolve the rows melt into), the body clearing the floating bar. Desktop: the sticky 48 px
+// bar and a body measured from the page's own width.
 import {
 	type ComponentProps,
 	type MouseEvent,
@@ -104,38 +104,14 @@ export function MenuTrigger({
 	)
 }
 
-/** Native RecipeReadView's chrome-pinned top dissolve (EdgeScrim top, 120 pt, plateau 0.45): solid
- *  cream under the status bar, then a smoothstep ramp to clear, so rows resolve into the page under
- *  the circles with no hard line. The cream is opaque, so the same ramp masks the frost by alpha. */
-const VEIL = (() => {
-	const plateau = 45
-	const cream = (alpha: number) =>
-		`color-mix(in oklab, var(--color-background) ${(alpha * 100).toFixed(1)}%, transparent)`
-	const ramp = Array.from({ length: 9 }, (_, i) => {
-		const t = i / 8
-		return `${cream(1 - t * t * (3 - 2 * t))} ${(plateau + t * (100 - plateau)).toFixed(1)}%`
-	})
-	return `linear-gradient(to bottom, ${cream(1)} 0%, ${ramp.join(", ")})`
-})()
-
-/** Shown once the hero has scrolled away (native shows it only then): a frost masked by the ramp
- *  under the cream wash. Under Reduce Transparency the frost goes and the cream alone hides, as
- *  native's does; the fade is a plain opacity change, short under Reduce Motion too. */
+/** Native RecipeReadView's chrome-pinned top dissolve, there only once the hero has scrolled away:
+ *  rows resolve into the page under the circles, with no hard line and nothing behind the clock. */
 function TopDissolve() {
-	const strip =
-		"pointer-events-none absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+120px)] opacity-0 transition-opacity duration-(--dur-color) ease-out group-data-[past]/nav:opacity-100"
 	return (
-		<>
-			<div
-				aria-hidden
-				className={cn(
-					strip,
-					"backdrop-blur-md [@media(prefers-reduced-transparency:reduce)]:hidden",
-				)}
-				style={{ maskImage: VEIL, WebkitMaskImage: VEIL }}
-			/>
-			<div aria-hidden className={strip} style={{ backgroundImage: VEIL }} />
-		</>
+		<div
+			aria-hidden
+			className="edge-fade-top absolute inset-x-0 top-0 h-[calc(env(safe-area-inset-top)+120px)] opacity-0 transition-opacity duration-(--dur-color) ease-out [--edge-plateau:45%] group-data-[past]/nav:opacity-100"
+		/>
 	)
 }
 
@@ -177,13 +153,13 @@ export function PhonePage(props: {
 				className="group/nav pointer-events-none sticky top-0 z-20 h-0"
 			>
 				<TopDissolve />
-				<div className="relative flex items-center justify-between px-xl pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
+				<div className="relative flex items-center justify-between px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-xs))] *:pointer-events-auto">
 					{props.back ?? <span />}
 					{props.menu}
 				</div>
 			</div>
 			{props.hero}
-			<div className="px-xl pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
+			<div className="flex flex-col gap-xxl px-(--chrome-edge-inset) pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
 				{props.children}
 			</div>
 			{props.bar}
@@ -202,7 +178,8 @@ export function DesktopPage(props: {
 	return (
 		<article
 			aria-busy={props.busy || undefined}
-			className="@container/read relative flex min-h-full flex-col bg-background"
+			// Never shrunk to the window by the shell's column: the bar holds only as long as this does.
+			className="@container/read relative flex min-h-full shrink-0 flex-col bg-background"
 		>
 			<DesktopReadBar
 				model={props.model}
@@ -210,7 +187,7 @@ export function DesktopPage(props: {
 				menu={props.menu}
 				trailing={props.trailing}
 			/>
-			<div className="mx-auto w-full max-w-[616px] px-[28px] pt-[28px] pb-[72px] @min-[900px]/read:max-w-[1120px] @min-[900px]/read:px-10 @min-[900px]/read:pt-10 @min-[900px]/read:pb-24">
+			<div className="mx-auto w-full max-w-[616px] px-[28px] pt-[28px] pb-[72px] @min-[740px]/read:max-w-[1120px] @min-[1000px]/read:px-10 @min-[1000px]/read:pt-10 @min-[1000px]/read:pb-24">
 				{props.children}
 			</div>
 		</article>

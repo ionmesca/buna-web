@@ -43,7 +43,7 @@ export const talkToBuna = defineAction({
 
 export const endVoice = defineAction({
 	name: "end_voice",
-	title: "End the voice call",
+	title: "End voice session",
 	description:
 		"Use when the person wants to stop talking to Buna. Ends the call; anything Buna was already doing still lands in the chat.",
 	phase: "ui",
@@ -59,7 +59,7 @@ export const endVoice = defineAction({
 
 export const muteVoice = defineAction({
 	name: "mute_voice",
-	title: "Mute the microphone",
+	title: "Mute microphone",
 	description:
 		"Use when the person wants Buna to stop hearing them for a moment without ending the call.",
 	phase: "ui",

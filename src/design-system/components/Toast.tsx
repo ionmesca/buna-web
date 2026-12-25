@@ -86,8 +86,8 @@ function ToastList() {
 	})
 }
 
-/** Mount once (the shell's acknowledgement host). Phone: above the floating bar; desktop: bottom
- *  centre. */
+/** Mount once (the shell's acknowledgement host). Phone: above the floating bar, or at the foot
+ *  where there is none; desktop: bottom centre of the content column (shell.css says where that is). */
 function Toaster({
 	children,
 	className,
@@ -108,9 +108,9 @@ function Toaster({
 					className={cn(
 						// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's
 						// unwrapped width, so a long toast ran off a phone instead of truncating.
-						"pointer-events-none fixed inset-x-lg z-50 grid grid-cols-1 justify-items-center outline-none",
-						"bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
-						"desktop:bottom-xxl",
+						"pointer-events-none fixed inset-x-(--chrome-edge-inset) z-50 grid grid-cols-1 justify-items-center outline-none",
+						"bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
+						"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-xxl desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
 						className,
 					)}
 				>

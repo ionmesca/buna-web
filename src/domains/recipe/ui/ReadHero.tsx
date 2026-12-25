@@ -1,23 +1,26 @@
 // The dish's face on the Read page: the photo, or the Plate Studio plate its title earns (native
 // PlatePlaceholder; never a logo). On the phone it is the full-bleed hero that melts into the page
-// (title on cream, never over the food); on the desktop it is the framed picture beside the title.
+// (title on cream, never over the food); on the desktop it is the framed picture over the steps.
+// Both keep one size with a photo, without one and while either loads, so nothing under them moves.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame, PlateArt } from "@/design-system/components/DishPlate"
+import { PlateArt } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
+import { SkeletonBlock } from "@/design-system/components/Skeleton"
 
-function Picture({ title, imageUrl, small }: { title: string; imageUrl?: string; small: boolean }) {
+function Picture({ title, imageUrl }: { title: string; imageUrl?: string }) {
 	const [failed, setFailed] = useState<string>()
 	if (imageUrl && failed !== imageUrl)
 		return <FadeImage key={imageUrl} src={imageUrl} alt="" onError={() => setFailed(imageUrl)} />
-	return <PlateArt dish={title} small={small} />
+	return <PlateArt dish={title} small={false} />
 }
 
 /** Phone: 280 px, full width, a cream dissolve at the foot and a light scrim under the status bar. */
 export function PhoneHero({ title, imageUrl }: { title: string; imageUrl?: string }) {
 	return (
 		<div aria-hidden className="relative h-[280px] w-full overflow-hidden bg-muted">
-			<Picture title={title} imageUrl={imageUrl} small={false} />
-			<div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-b from-transparent to-background" />
+			<Picture title={title} imageUrl={imageUrl} />
+			<div className="edge-fade-bottom absolute inset-x-0 bottom-0 h-24" />
 			{imageUrl ? (
 				<div className="pointer-events-none absolute inset-x-0 top-0 h-[76px] bg-linear-to-b from-scrim-photo to-transparent" />
 			) : null}
@@ -25,16 +28,21 @@ export function PhoneHero({ title, imageUrl }: { title: string; imageUrl?: strin
 	)
 }
 
-/** Desktop: the picture beside the title; 160 by 120 in a pane, 3:2 up to 420 wide on a page. */
-export function FramedHero(props: { title: string; imageUrl?: string; className?: string }) {
+/** 3:2, and never so tall that the steps start below the first screen. */
+const FRAME = "aspect-3/2 max-h-[280px] w-full rounded-card @min-[740px]/read:max-h-80"
+
+/** Desktop: the framed picture, as wide as its column. */
+export function FramedHero({ title, imageUrl }: { title: string; imageUrl?: string }) {
 	return (
-		<ImageFrame
-			className={cn(
-				"h-[120px] w-[160px] rounded-card @min-[900px]/read:aspect-3/2 @min-[900px]/read:h-auto @min-[900px]/read:w-full @min-[900px]/read:max-w-[420px]",
-				props.className,
-			)}
-		>
-			<Picture title={props.title} imageUrl={props.imageUrl} small={false} />
+		<ImageFrame className={FRAME}>
+			<Picture title={title} imageUrl={imageUrl} />
 		</ImageFrame>
 	)
+}
+
+/** The picture's place while nothing yet says which dish it is: empty through the grace, then the
+ *  loading sheen. */
+export function HeroWaiting({ late, phone }: { late: boolean; phone?: boolean }) {
+	const size = phone ? "h-[280px] w-full rounded-none" : FRAME
+	return late ? <SkeletonBlock className={size} /> : <div aria-hidden className={cn(size)} />
 }

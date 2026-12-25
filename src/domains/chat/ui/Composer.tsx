@@ -5,7 +5,14 @@
 // the call's pill, right above; ComposerSlot.tsx). The draft is shared with the "+" field and
 // survives a reload (draft.ts). So is a staged photo, for as long as the page is open
 // (ComposerPhoto.tsx).
-import { type FocusEvent, type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react"
+import {
+	type FocusEvent,
+	type KeyboardEvent,
+	type RefObject,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react"
 import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
@@ -14,21 +21,33 @@ import { sharedChatDraft, useChatDraft } from "../draft"
 import { captureChatScope } from "../status"
 import { AttachMenu, PhotoGlyph, StagedPhoto, usePhotoPicker, usePhotoTray } from "./ComposerPhoto"
 import { type SlotKind, slotKind, Trailing } from "./ComposerSlot"
-
-const MAX_LINES = 5
+import { useAutoGrow } from "./use-auto-grow"
 
 const FIELD = cn(
 	"min-h-(--touch-target) flex-1 resize-none bg-transparent py-[11px] text-body text-label-primary",
 	"outline-hidden placeholder:text-placeholder disabled:opacity-60",
+	"placeholder-shown:overflow-hidden placeholder-shown:whitespace-nowrap",
+	// Past five lines, the ones above and below fade in the field's own air instead of being cut.
+	"[mask-image:linear-gradient(transparent,black_11px,black_calc(100%-11px),transparent)]",
 	// Grows and shrinks with the text (native .snappy(Motion.selection)); instant under RM.
 	"transition-[height] duration-(--dur-selection) ease-snappy motion-reduce:transition-none",
 )
 
-/** The capsule: the text field's focus treatment (primitives/input.tsx: one inner line, no outer
- *  ring), drawn on the capsule rather than the bare field inside it. The composer takes focus on
- *  its own, so a ring would sit there at rest (POL F38). */
+/** The capsule wears a hairline and no ring (native's pill): the caret says where typing goes. Only
+ *  the Tab key, which has to show where it landed, draws the text field's focus line on it. */
 const CAPSULE =
-	"bg-card shadow-hairline has-[textarea:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]"
+	"bg-card shadow-hairline transition-[box-shadow] duration-(--dur-color) ease-out data-tabbed:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]"
+
+/** In the phone bar's row the capsule is the bar's own glass and height. It starts beside the rooms
+ *  button and runs edge to edge while its field has focus (shell.css says where the row starts). */
+const BAR = cn(
+	"material-chrome ms-(--chat-row-start,0px) rounded-[28px] p-1.5 [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] has-[textarea:focus]:ms-0",
+	"transition-[margin,opacity,visibility] duration-(--dur-snappy-selection) ease-snappy motion-reduce:transition-opacity starting:opacity-0",
+	"data-tabbed:[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light),inset_0_0_0_1.5px_var(--color-label-secondary)]",
+)
+
+/** A finger's screen: focus there raises the keyboard, so the field waits to be asked. */
+const touchFirst = () => window.matchMedia("(pointer: coarse)").matches
 
 /**
  * Voice is S9's: offered only when its action is registered and available on this page, and no call
@@ -45,23 +64,6 @@ function useVoiceDoor(onTalk?: () => void): (() => void) | undefined {
 		void runner.run("talk_to_buna", {}, { source: "pointer" })
 		onTalk?.()
 	}
-}
-
-/** One line to five, then the field scrolls. */
-function useAutoGrow(field: RefObject<HTMLTextAreaElement | null>, text: string) {
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the text changes
-	useLayoutEffect(() => {
-		const el = field.current
-		if (!el) return
-		const line = Number.parseFloat(getComputedStyle(el).lineHeight) || 22
-		const before = el.style.height
-		el.style.height = "auto"
-		const after = `${Math.min(el.scrollHeight, line * MAX_LINES)}px`
-		// Put the old height back and commit it, so growing and shrinking transition from it.
-		el.style.height = before || after
-		void el.offsetHeight
-		el.style.height = after
-	}, [field, text])
 }
 
 /**
@@ -88,6 +90,16 @@ function useSlotFocus(field: RefObject<HTMLTextAreaElement | null>, kind: SlotKi
 			if (!event.currentTarget.contains(event.relatedTarget)) onSlot.current = false
 		},
 	}
+}
+
+/** Whether the Tab key brought the focus: it lets go inside the field it went to. */
+function useTabbed() {
+	const [tabbed, setTabbed] = useState(false)
+	const handlers = {
+		onKeyUp: (event: KeyboardEvent) => event.key === "Tab" && setTabbed(true),
+		onBlur: () => setTabbed(false),
+	}
+	return [tabbed, handlers] as const
 }
 
 /**
@@ -123,9 +135,12 @@ export interface ComposerProps {
 	onStop(): void
 	/** After Talk to Buna starts a call (the "+" sheet closes itself). */
 	onTalk?(): void
-	/** Focus the field on mount (the room and the Ask panel; not the phone sheet's first frame). */
+	/** Focus the field on mount (a desktop's room and Ask panel), except on a finger's screen. */
 	autoFocus?: boolean
 	disabled?: boolean
+	/** The phone's Chat room: the capsule stands in the tab bar's row, which is too short for the
+	 *  longer words about a photo. */
+	inBar?: boolean
 	/** No capsule of its own: something around it is the capsule (the phone's "+" bar). */
 	bare?: boolean
 	/**
@@ -145,6 +160,7 @@ export function Composer({
 	onTalk,
 	autoFocus,
 	disabled,
+	inBar = false,
 	bare = false,
 	photoDoor = "menu",
 	onPhotoChosen,
@@ -159,7 +175,6 @@ export function Composer({
 	const field = useRef<HTMLTextAreaElement>(null)
 	const voice = useVoiceDoor(onTalk)
 	const text = draft.trim()
-
 	const canSend = text !== "" && !disabled
 	const kind = slotKind(streaming, canSend, voice !== undefined)
 	const slotFocus = useSlotFocus(field, kind)
@@ -167,8 +182,9 @@ export function Composer({
 	// Not the autoFocus attribute: its focus() scrolls every scroller above the field to reach it,
 	// and that once lifted the whole desktop frame. The field is already where it belongs.
 	useLayoutEffect(() => {
-		if (autoFocus) field.current?.focus({ preventScroll: true })
+		if (autoFocus && !touchFirst()) field.current?.focus({ preventScroll: true })
 	}, [autoFocus])
+	const [tabbed, tabKey] = useTabbed()
 
 	const { send, onKeyDown } = useSend(canSend, () => {
 		setDraft("")
@@ -178,14 +194,15 @@ export function Composer({
 	const form = (
 		<form
 			{...slotFocus}
+			data-tabbed={tabbed || undefined}
 			onSubmit={(event) => {
 				event.preventDefault()
 				send()
 			}}
 			className={cn(
-				"flex items-end gap-xs rounded-[24px] py-1 pe-1",
+				"flex items-end gap-xs rounded-[26px] py-1 pe-1",
 				menu ? "ps-1" : "ps-lg",
-				!bare && CAPSULE,
+				!bare && (inBar ? BAR : CAPSULE),
 				!menu && className,
 			)}
 		>
@@ -197,7 +214,8 @@ export function Composer({
 				value={draft}
 				onChange={(event) => setDraft(event.target.value)}
 				onKeyDown={onKeyDown}
-				placeholder={photoId ? "Ask about the photo" : "Ask Buna"}
+				{...tabKey}
+				placeholder={photoId && !inBar ? "Ask about the photo" : "Ask Buna"}
 				aria-label="Ask Buna"
 				disabled={disabled}
 				enterKeyHint="send"

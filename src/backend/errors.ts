@@ -14,8 +14,8 @@ export interface UserFacingError {
 export const ERROR_COPY = {
 	generic: "Something failed on our side, so try again in a minute.",
 	conflict: "This changed since you looked. Refresh and try again.",
-	notApplied: "That didn't save, so try again.",
-	unknown: "We lost the answer, so this may not have saved. Check it before you try again.",
+	notApplied: "Couldn't save that. Try again.",
+	unknown: "Lost connection, so this may not have saved. Check before you try again.",
 } as const
 
 /** Longest server message shown verbatim; longer ones are developer prose, not copy. */

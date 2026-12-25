@@ -1,16 +1,17 @@
 // "Waiting for you": invites addressed to this person's email that signing up did not join (native
 // invite-offers-waiting-for-you). Join makes that household theirs, after the server says so.
 import { useRunAction } from "@/actions"
+import { Avatar } from "@/design-system/components/Avatar"
 import { Button } from "@/design-system/primitives/button"
 import type { InviteOfferRow } from "../data"
 import { inviteExpiryLabel } from "../rules"
-import { Group, Monogram, RolePill, Row } from "./parts"
+import { Group, RolePill, Row } from "./parts"
 
 function Offer({ offer, now }: { offer: InviteOfferRow; now: number }) {
 	const { run, pending } = useRunAction("accept_invite_offer")
 	return (
 		<Row
-			leading={<Monogram name={offer.householdName} />}
+			leading={<Avatar name={offer.householdName} />}
 			title={offer.householdName}
 			detail={`${offer.inviterName} invited you · ${inviteExpiryLabel(offer.expiresAt, now)}`}
 			trailing={

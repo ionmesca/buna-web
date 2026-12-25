@@ -108,7 +108,7 @@ describe("the first plan from the catalog", () => {
 		// The cover layer has no shell frame: each step is the page's one main landmark.
 		await expect.element(screen.getByRole("main")).toBeInTheDocument()
 		await userEvent.fill(
-			screen.getByRole("textbox", { name: "Tell Buna who’s at the table" }),
+			screen.getByRole("textbox", { name: "Tell Buna who's at the table" }),
 			"Me, Sam and Mia",
 		)
 		await expect.element(screen.getByText("Mia", { exact: true })).toBeVisible()
@@ -156,7 +156,7 @@ describe("the first plan from the catalog", () => {
 		await expect.element(screen.getByText("Baked potatoes")).toBeVisible()
 		fake.failNext("agent/proposals:acceptRecommendation", fakeDomainError("busy", "Try again."))
 		await screen.getByRole("button", { name: "Plan my meals" }).click()
-		await expect.element(screen.getByText("Couldn’t add this one")).toBeVisible()
+		await expect.element(screen.getByText("Couldn't add this one")).toBeVisible()
 		expect(fake.db.all("mealSlots")).toHaveLength(2)
 		await screen.getByRole("button", { name: "Retry" }).click()
 		await expect.poll(() => fake.db.all("mealSlots").length).toBe(3)
@@ -165,13 +165,15 @@ describe("the first plan from the catalog", () => {
 })
 
 describe("an empty instance", () => {
-	test("Bring a few recipes stays up while recipes arrive; Plan my meals then offers them", async () => {
+	test("Import a few recipes stays up while recipes arrive; Plan my meals then offers them", async () => {
 		const { fake, screen } = await mount({
 			step: "cooking",
 			draft: { text: "Me and Sam" },
 		})
 		await screen.getByRole("button", { name: "Looks right" }).click()
-		await expect.element(screen.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+		await expect
+			.element(screen.getByRole("heading", { name: "Import a few recipes" }))
+			.toBeVisible()
 		// Saved elsewhere (the Library's review): the step must not swap itself out underneath.
 		await fake.client.mutation(api.importJobs.saveImportedRecipe, {} as never)
 		await expect.element(screen.getByRole("button", { name: "Plan my meals" })).toBeVisible()
@@ -183,7 +185,9 @@ describe("an empty instance", () => {
 
 	test("asks for a few recipes, with no web-search door when the agent cannot search", async () => {
 		const { screen } = await mount({ step: "plan", draft: { text: "Me", asked: true } })
-		await expect.element(screen.getByRole("heading", { name: "Bring a few recipes" })).toBeVisible()
+		await expect
+			.element(screen.getByRole("heading", { name: "Import a few recipes" }))
+			.toBeVisible()
 		expect(screen.getByRole("button", { name: "Let Buna find some" }).query()).toBeNull()
 	})
 
@@ -204,11 +208,11 @@ describe("leaving while Looks right saves", () => {
 		await screen.getByRole("button", { name: "Looks right" }).click()
 		await expect.element(screen.getByRole("button", { name: "Skip" })).toBeDisabled()
 		await screen.getByRole("button", { name: "Back" }).click()
-		await expect.element(screen.getByRole("heading", { name: "Who’s at the table?" })).toBeVisible()
+		await expect.element(screen.getByRole("heading", { name: "Who's at the table?" })).toBeVisible()
 		release()
 		await fake.settle()
 		await new Promise((resolve) => setTimeout(resolve, 300))
-		await expect.element(screen.getByRole("heading", { name: "Who’s at the table?" })).toBeVisible()
+		await expect.element(screen.getByRole("heading", { name: "Who's at the table?" })).toBeVisible()
 		expect(store.get().asked).toBe(false)
 		expect(fake.db.all("agentChatMessages")).toEqual([])
 	})
@@ -231,7 +235,7 @@ describe("layout", () => {
 	test("on a wide screen Send sits right under the composer", async () => {
 		await page.viewport(1440, 900)
 		const { screen } = await mount({ step: "table", draft: { text: "Me, Sam, Mia and Leo" } })
-		const composer = screen.getByRole("textbox", { name: "Tell Buna who’s at the table" })
+		const composer = screen.getByRole("textbox", { name: "Tell Buna who's at the table" })
 		const send = screen.getByRole("button", { name: "Send" })
 		await expect.element(send).toBeVisible()
 		const gap = box(send.element()).top - box(composer.element()).bottom

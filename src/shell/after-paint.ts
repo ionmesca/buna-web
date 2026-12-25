@@ -16,10 +16,6 @@ export const ShortcutsSheet = deferred(
 	() => import("./ShortcutsSheet"),
 	(module) => module.ShortcutsSheet,
 )
-export const AskSheet = deferred(
-	() => import("./AskSheet"),
-	(module) => module.AskSheet,
-)
 export const PlusMobile = deferred(
 	() => import("./PlusMobile"),
 	(module) => module.PlusMobile,
@@ -32,8 +28,14 @@ export const PlusDesktop = deferred(
 	{ holdUntilWanted: true },
 )
 
+/** The names of icon-only buttons, for a pointer or the keyboard: desktop frame only. */
+export const NameTips = deferred(
+	() => import("@/design-system/components/NameTips"),
+	(module) => module.NameTips,
+)
+
 /** What each frame can open, preloaded when idle. */
 export const AFTER_PAINT = {
-	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet],
-	mobile: [AskSheet, PlusMobile, CommandPalette],
+	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet, NameTips],
+	mobile: [PlusMobile, CommandPalette],
 } as const

@@ -70,7 +70,8 @@ export function previewPathOk(path: string): boolean {
 	)
 }
 
-function troubleOfReserve(error: unknown): PhotoTrouble {
+/** What a refused reserve means for the person (shared with Recipe Import's files). */
+export function troubleOfReserve(error: unknown): PhotoTrouble {
 	if (!(error instanceof ConvexError)) return "unavailable"
 	const data = error.data as { code?: unknown } | undefined
 	const code = typeof data?.code === "string" ? data.code.toLowerCase() : ""
@@ -80,7 +81,8 @@ function troubleOfReserve(error: unknown): PhotoTrouble {
 	return "refused"
 }
 
-async function refusalOf(response: Response): Promise<{ code: string; message?: string }> {
+/** The route's own code and, when short enough to show, its sentence. */
+export async function refusalOf(response: Response): Promise<{ code: string; message?: string }> {
 	try {
 		const body = (await response.json()) as Record<string, unknown>
 		const code = [body.code, body.reason].find((v) => typeof v === "string") as string | undefined

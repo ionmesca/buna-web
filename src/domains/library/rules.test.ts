@@ -19,7 +19,7 @@ describe("an import row", () => {
 			kind: "pulling",
 			group: "working",
 			title: "example.com/recipes/ragu",
-			line: "Pulling the recipe",
+			line: "Importing the recipe",
 			canStop: true,
 			canRetry: false,
 		})
@@ -32,12 +32,12 @@ describe("an import row", () => {
 			NOW,
 		)
 		expect(reel.title).toBe("Instagram reel")
-		expect(reel.line).toBe("Pulling the recipe")
+		expect(reel.line).toBe("Importing the recipe")
 		const video = importRow(
 			job({ url: "https://www.youtube.com/watch?v=abc", platform: "youtube", title: "Dal" }),
 			NOW,
 		)
-		expect(video.line).toBe("Pulling the recipe from YouTube")
+		expect(video.line).toBe("Importing from YouTube")
 	})
 
 	test("queued work waits for a slot after five seconds, and a second attempt is retrying", () => {
@@ -62,7 +62,7 @@ describe("an import row", () => {
 		)
 	})
 
-	test("failures say what happened, and only plain failures offer Try again", () => {
+	test("failures say what happened, and only plain failures offer Retry", () => {
 		const hidden = importRow(
 			job({ status: "failed", failureKind: "login_blocked", platform: "instagram" }),
 			NOW,
@@ -79,7 +79,7 @@ describe("an import row", () => {
 		expect(unreachable).toMatchObject({
 			kind: "failed",
 			pill: "soft",
-			line: "We couldn't reach that page",
+			line: "Couldn't reach that page",
 			canRetry: true,
 		})
 		expect(importRow(job({ status: "failed", intake: "text" }), NOW)).toMatchObject({

@@ -2,14 +2,15 @@
 // said about them and their own Keep off picks, then Keep off. "Looks right" saves the table and
 // asks for the first plan; a failure stays on this screen with the reason and the button to try
 // again.
+
 import { cn } from "@/design-system/cn"
+import { Avatar } from "@/design-system/components/Avatar"
 import { Icon } from "@/design-system/icons/Icon"
 import type { KeepOffPick } from "../allergens"
 import { type Person, tableTitle } from "../rules"
 import { Frame, PrimaryButton } from "./Frame"
 import { KeepOff } from "./KeepOff"
 import { echoFor } from "./keep-off-ui"
-import { Monogram } from "./Monogram"
 
 export const seatName = (person: Person) => (person.you ? "You" : person.name)
 
@@ -18,7 +19,7 @@ function PersonRow({ person, picks, me }: { person: Person; picks: KeepOffPick[]
 	const echo = echoFor(picks, name)
 	return (
 		<li className="flex min-h-15 items-center gap-md py-xs">
-			<Monogram name={person.you && me ? me : name} size={40} />
+			<Avatar name={person.you && me ? me : name} size={40} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="text-row-title text-label-primary">{name}</span>
 				{person.note ? (

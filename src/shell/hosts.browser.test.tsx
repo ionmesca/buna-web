@@ -25,6 +25,8 @@ afterEach(() => {
 
 describe("the acknowledgement host", () => {
 	it("asks for its chunk again when the connection returns; the waiting Undo still works", async () => {
+		// Fetched ahead, so the short wait below times the asking and not a busy machine's download.
+		await import("@/design-system/components/Toast")
 		let online = false
 		let loads = 0
 		const shell = createShellHosts(
@@ -69,10 +71,12 @@ describe("the acknowledgement host", () => {
 			},
 		)
 		await render(<shell.View />)
+		// The view asks once by itself when the page is idle: let that pass before counting.
+		await vi.waitFor(() => expect(loads).toBe(1), { timeout: 4000 })
 		shell.hosts.acks.show({ kind: "pending", operationId: "op-slow", message: "Saving…" })
-		await vi.waitFor(() => expect(loads).toBeGreaterThan(0))
+		await vi.waitFor(() => expect(loads).toBeGreaterThan(1))
 		shell.hosts.acks.dismiss?.("op-slow")
-		await new Promise((resolve) => setTimeout(resolve, 500))
+		await new Promise((resolve) => setTimeout(resolve, 100))
 		const settled = loads
 		// A backoff retry would have come after one second.
 		await new Promise((resolve) => setTimeout(resolve, 1500))

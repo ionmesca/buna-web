@@ -8,7 +8,7 @@
   call that ended in the background, and on a phone it sat over the composer.
 - Decision:
   - While a call is up (any voice state but idle), `VoicePill` sits directly on the composer in all
-    three frames (room, desktop panel, phone sheet). Mute and ✕ ride on the pill, so the slot does
+    frames (room, desktop panel). Mute and ✕ ride on the pill, so the slot does
     not draw a second Mute, and Talk to Buna steps aside (one call at a time). The slot reads Stop >
     Send > Talk to Buna, with Mute one row up on the pill.
   - The "+" field's Talk to Buna runs `talk_to_buna`, then closes the "+" sheet (native closes the

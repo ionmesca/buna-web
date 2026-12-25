@@ -12,6 +12,13 @@ function ContextMenu(props: ContextMenuPrimitive.Root.Props) {
 	return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 }
 
+/** The finger that opened the menu lifts, and the browser would send the mouse press and the click it
+ *  stands for: they would close the menu again, or press what is under it. */
+function keepOpenOnLift(event: React.TouchEvent<HTMLElement>) {
+	if (event.currentTarget.hasAttribute("data-popup-open") && event.cancelable)
+		event.preventDefault()
+}
+
 function ContextMenuTrigger({
 	className,
 	...props
@@ -20,6 +27,7 @@ function ContextMenuTrigger({
 		<ContextMenuPrimitive.Trigger
 			data-slot="context-menu-trigger"
 			className={cn("select-none [-webkit-touch-callout:none]", className)}
+			onTouchEnd={keepOpenOnLift}
 			{...props}
 		/>
 	)
@@ -108,8 +116,9 @@ function ContextMenuIcon({ className, ...props }: React.ComponentProps<"span">) 
 	)
 }
 
-// Ink, not green: green on the highlighted (muted) row is under 3:1 in dark (the dropdown's rule).
-const CHECK = "ml-auto flex shrink-0 text-label-primary"
+// The chosen mark is green (native selection mark), in the composed ink that also reads on the
+// highlighted, muted row, where the fill green is 2.64:1 in dark.
+const CHECK = "ml-auto flex shrink-0 text-affirmative-ink"
 
 function ContextMenuRadioGroup(props: ContextMenuPrimitive.RadioGroup.Props) {
 	return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />
@@ -134,6 +143,26 @@ function ContextMenuRadioItem({
 	)
 }
 
+/** A row that is on, with the check after its words; one that is off is an act like the others. */
+function ContextMenuCheckboxItem({
+	className,
+	children,
+	...props
+}: WithClassName<ContextMenuPrimitive.CheckboxItem.Props>) {
+	return (
+		<ContextMenuPrimitive.CheckboxItem
+			data-slot="context-menu-checkbox-item"
+			className={cn(MENU_ROW, className)}
+			{...props}
+		>
+			{children}
+			<ContextMenuPrimitive.CheckboxItemIndicator className={CHECK}>
+				<Icon name="check" />
+			</ContextMenuPrimitive.CheckboxItemIndicator>
+		</ContextMenuPrimitive.CheckboxItem>
+	)
+}
+
 function ContextMenuSeparator({
 	className,
 	...props
@@ -149,6 +178,7 @@ function ContextMenuSeparator({
 
 export {
 	ContextMenu,
+	ContextMenuCheckboxItem,
 	ContextMenuContent,
 	ContextMenuGroup,
 	ContextMenuIcon,

@@ -10,8 +10,8 @@ import { onSlot } from "./slot-queue"
 
 type Input = z.output<typeof removeSlotInput>
 
-const COOKED_MEAL = "That meal's already cooked, so it can't be removed."
-const COOKED_DISH = "That dish is already cooked, so it can't be removed."
+const COOKED_MEAL = "Cooked meals can't be removed."
+const COOKED_DISH = "Cooked dishes can't be removed."
 const UNSAFE = "Couldn't remove that dish. Refresh and try again."
 const NOT_ON_PLAN: Done = {
 	ok: false,
@@ -24,7 +24,7 @@ const UNADDRESSABLE: Done = { ok: false, code: "not_addressable", message: UNSAF
 const SHARED: Done = {
 	ok: false,
 	code: "not_addressable",
-	message: "Couldn't remove that meal here. Ask your agent to remove it.",
+	message: "Couldn't remove that meal here. Ask Buna to remove it.",
 }
 /** The meal changed since it was read: read it again and decide again. */
 const STALE = "stale" as const
@@ -47,7 +47,7 @@ async function removeOneOf(ctx: ActionContext, row: PlanMeal, rows: PlanMeal[]):
 		return { ok: false, code: "cooked_protected", message: COOKED_DISH }
 	const result = readWriteResult(raw)
 	if (!result.ok) return result
-	return { ok: true, summary: "Dish removed", runId: result.runId ?? ctx.operationId }
+	return { ok: true, summary: "Removed from plan", runId: result.runId ?? ctx.operationId }
 }
 
 /**

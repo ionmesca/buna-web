@@ -1,6 +1,7 @@
 // A reply's Markdown as React nodes (markdown.ts parses; nothing here renders HTML from a string).
-import type { ReactNode } from "react"
-import { type Inline, parseMarkdown } from "../markdown"
+import { type ReactNode, useMemo } from "react"
+import { cn } from "@/design-system/cn"
+import { type Block, type Inline, parseMarkdown } from "../markdown"
 import { ChatLink } from "./ChatLink"
 
 function inline(nodes: Inline[], key = ""): ReactNode[] {
@@ -35,9 +36,19 @@ function inline(nodes: Inline[], key = ""): ReactNode[] {
 	})
 }
 
+/** The air above a block: a heading opens a part, a list carries on the one before it. */
+function airOf(block: Block, before: Block | undefined): string {
+	if (!before) return ""
+	if (block.kind === "heading") return "mt-lg"
+	if (before.kind === "heading") return "mt-xs"
+	if (block.kind === "list" && before.kind === "list" && (block.nested || before.nested))
+		return "mt-xs"
+	return "mt-sm"
+}
+
 /**
- * `lead` opens the first paragraph (Chat's screen-reader "Buna, "), `trail` closes the last (the
- * streaming caret), so both read and sit inline with the words.
+ * `lead` opens the first block (Chat's screen-reader "Buna, "), `trail` closes the last (the
+ * streaming caret), so both read and sit inline with the words. Lines stop at a reading measure.
  */
 export function Markdown({
 	text,
@@ -48,33 +59,52 @@ export function Markdown({
 	lead?: ReactNode
 	trail?: ReactNode
 }) {
-	const blocks = parseMarkdown(text)
+	const blocks = useMemo(() => parseMarkdown(text), [text])
+	// Marks only, so far: the caret keeps the first line's place.
+	if (blocks.length === 0) return <p>{trail}</p>
 	const last = blocks.length - 1
 	return (
-		<div className="flex flex-col gap-sm">
+		<div className="max-w-(--measure-prose) [overflow-wrap:anywhere]">
 			{blocks[0]?.kind === "list" ? lead : null}
 			{blocks.map((block, index) => {
 				const key = `b${index}`
-				if (block.kind === "paragraph")
+				const air = airOf(block, blocks[index - 1])
+				const end = index === last ? trail : null
+				if (block.kind !== "list") {
+					const Tag = block.kind === "heading" ? "h2" : "p"
 					return (
-						<p key={key}>
+						<Tag
+							key={key}
+							className={cn(
+								air,
+								block.kind === "heading" && "text-balance",
+								block.kind === "heading" &&
+									(block.level === 1 ? "font-bold text-[1.18em]" : "font-semibold text-[1.06em]"),
+							)}
+						>
 							{index === 0 ? lead : null}
 							{inline(block.children)}
-							{index === last ? trail : null}
-						</p>
+							{end}
+						</Tag>
 					)
+				}
 				const List = block.ordered ? "ol" : "ul"
 				return (
 					<List
 						key={key}
-						className={
-							block.ordered ? "list-decimal ps-6" : "list-disc ps-6 marker:text-label-secondary"
-						}
+						{...(block.start === undefined ? {} : { start: block.start })}
+						className={cn(
+							"flex flex-col gap-xs marker:text-label-secondary",
+							block.ordered ? "list-decimal marker:tabular-nums" : "list-disc",
+							block.nested ? "ps-12" : "ps-6",
+							air,
+						)}
 					>
 						{block.items.map((item, i) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: list items have no identity of their own
 							<li key={i} className="ps-1">
 								{inline(item)}
+								{i === block.items.length - 1 ? end : null}
 							</li>
 						))}
 					</List>

@@ -116,7 +116,7 @@ test("accepting a recommendation plans it, lists its groceries, and takes one Un
 	const accept = () =>
 		runner.run("accept_recommendation", { recommendationId }, { source: "pointer" })
 	const accepted = await accept()
-	expect(accepted).toMatchObject({ ok: true, summary: "Added to the plan" })
+	expect(accepted).toMatchObject({ ok: true, summary: "Added to plan" })
 	const runId = accepted.ok ? (accepted.runId ?? "") : ""
 	expect(runId).toMatch(/^accept_/)
 	// The seed's basil is already on the list; the curry adds its own three.

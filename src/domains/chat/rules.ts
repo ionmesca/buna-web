@@ -125,6 +125,19 @@ export function familyOfKind(kind: string): Family {
 export const familyOf = (change: ChatChange): Family =>
 	isMemory(change) ? "memory" : familyOfKind(change.kind)
 
+/** The rows this change touched, as `lib/just-changed` names them (native ActiveAgentRun.keys): a
+ *  meal by "<date>:<meal>", a grocery or pantry line by its id. Undoing and staples left off a list
+ *  light nothing. */
+export function changedKeys(change: ChatChange): string[] {
+	if (isUndoReceipt(change) || isFailed(change) || lower(change.kind) === "shopping_pantry_skip")
+		return []
+	const family = familyOf(change)
+	if (family === "slot")
+		return change.date && change.mealType ? [`${change.date}:${lower(change.mealType)}`] : []
+	if (family !== "shopping" && family !== "pantry") return []
+	return change.items.flatMap((item) => item.itemId ?? [])
+}
+
 type Role = "primary" | "detail" | "background"
 
 /** Visual weight: list syncs and pantry skips are consequences of another outcome, memory is quiet. */
@@ -147,6 +160,10 @@ export interface ChangeGroup {
 	undoLabel: "Undo this" | "Undo all" | "Undo this memory"
 }
 
+/** Nothing of it was applied, so there is nothing to take back. One that names rows changed them. */
+const leftNothing = (change: ChatChange) =>
+	isFailed(change) && !change.items.some((item) => item.itemId)
+
 function finish(runId: string, undoable: boolean, changes: ChatChange[]): ChangeGroup {
 	const explicit = changes.filter((c) => roleOf(c) === "primary")
 	const details = changes.filter((c) => roleOf(c) === "detail")
@@ -157,7 +174,7 @@ function finish(runId: string, undoable: boolean, changes: ChatChange[]): Change
 		primary: explicit.length > 0 ? explicit : details,
 		detail: explicit.length > 0 ? details : [],
 		background: changes.filter((c) => roleOf(c) === "background"),
-		showsUndo: undoable && runId !== "",
+		showsUndo: undoable && runId !== "" && !changes.every(leftNothing),
 		undoLabel: changes.every(isMemory)
 			? "Undo this memory"
 			: changes.length === 1

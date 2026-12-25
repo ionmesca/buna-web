@@ -39,7 +39,7 @@ export const Active: Story = {
 /** On cards too: the wash separates from the card ground in both themes. */
 export const OnCard: Story = {
 	render: () => (
-		<div className="flex max-w-120 flex-col rounded-card bg-card py-sm [box-shadow:var(--shadow-hairline),var(--shadow-top-light)]">
+		<div className="card-surface flex max-w-120 flex-col py-sm">
 			{ROWS.map((title, i) => (
 				<ChangeHighlight key={title} active={i === 1}>
 					<Row title={title} />

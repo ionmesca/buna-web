@@ -131,6 +131,17 @@ const dishSchema = z.looseObject({
 	recipeId: z.optional(z.string()),
 	title: z.optional(z.string()),
 	status: z.optional(z.string()),
+	// What the dish waiting behind this one shows. Odd values lose the picture or the time, never the dish.
+	recipe: z.catch(
+		z.optional(
+			z.looseObject({
+				imageUrl: z.catch(z.optional(z.string()), undefined),
+				thumbUrl: z.catch(z.optional(z.string()), undefined),
+				times: z.catch(z.optional(z.looseObject({ total: z.optional(num) })), undefined),
+			}),
+		),
+		undefined,
+	),
 })
 
 export const calendarSlotSchema = z.looseObject({

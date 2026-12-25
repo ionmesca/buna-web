@@ -3,21 +3,25 @@
 // row, owner ruling 2026-08-16). On Upcoming only: the instance owner's "Set up this Buna" while
 // setup is unfinished and not hidden on this device (the household's SetupCard decides; web
 // prototype selfhost.js setupCard('plan')).
+import { cn } from "@/design-system/cn"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { useReceiptStrip } from "@/domains/chat"
 import { SetupCard } from "@/domains/household"
+import { READING } from "./layout"
 
 export function PlanLead({ upcoming }: { upcoming: boolean }) {
 	const strip = useReceiptStrip("plan")
 	return (
 		<>
 			{strip ? (
-				<div className="px-xl pb-sm min-[700px]:px-lg">
+				<div className={cn("px-xl pb-sm desktop:px-lg", READING)}>
 					<ReceiptStrip key={strip.id} {...strip} />
 				</div>
 			) : null}
 			{upcoming ? (
-				<SetupCard placement="plan" className="mx-xl mb-md max-w-[760px] min-[700px]:mx-lg" />
+				<div className={cn("px-xl desktop:px-lg", READING)}>
+					<SetupCard placement="plan" className="mb-md" />
+				</div>
 			) : null}
 		</>
 	)

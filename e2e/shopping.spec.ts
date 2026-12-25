@@ -94,7 +94,7 @@ test("a pantry staple moves to the list, and Undo puts it back", async ({ page }
 	const before = await line(page, staple).count()
 
 	await chip.click()
-	const summary = `Moved ${staple} to your list`
+	const summary = `Moved ${staple} to list`
 	await expect(toast(page, summary)).toBeVisible()
 	await expect(panel.getByRole("button", { name: staple, exact: true })).toHaveCount(0)
 	await expect(line(page, staple)).toHaveCount(before + 1)

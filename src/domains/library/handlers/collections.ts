@@ -78,7 +78,7 @@ export const remove: ActionHandler<z.output<typeof collectionInput>> = {
 		)
 		const trial = Boolean((raw as { replacementId?: unknown }).replacementId)
 		const summary = trial
-			? `${name ?? "Want to Try"} starts fresh`
+			? `Cleared ${name ?? "Want to Try"}`
 			: name
 				? `Deleted ${name}`
 				: "Deleted the collection"

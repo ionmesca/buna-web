@@ -1,21 +1,23 @@
 // The app frame (ADR 0014). Public pages render bare; everything else passes S1's SessionGate,
-// then gets the desktop frame (sidebar, main column, Ask panel) or the phone frame (large titles,
-// floating tab capsule with the detached +, Ask sheet). The one shortcut listener is installed here
-// while a signed-in page is up, and leaving a page closes the + sheet (native).
+// then gets the desktop frame (sidebar, main column, Ask panel) or the phone frame (pinned titles,
+// floating tab capsule with the detached +; Ask is its Chat room). The one shortcut listener is
+// installed here while a signed-in page is up, and leaving a page closes the + sheet (native).
+import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
-import { AskPanel, useClose } from "./AskHost"
-import { bindCurrentHref } from "./actions"
-import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-paint"
+import { cn } from "@/design-system/cn"
+import { AskPanel } from "./AskHost"
+import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
-import { placeOf } from "./rooms"
+import { type Place, placeOf } from "./rooms"
+import { bindRouter, keepSettingsDoor, keptSettingsDoor } from "./router-port"
 import { Sidebar } from "./Sidebar"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
@@ -43,32 +45,49 @@ function useShortcuts(on: boolean) {
 	}, [on, runner, screen])
 }
 
-function DesktopFrame({ children }: { children: ReactNode }) {
+/** Ask is the Chat room on a phone: a link that asks for the panel (`?ask=1`), or a window that
+ *  shrinks with it open, goes there. In place, so Back still leads to the page before. */
+function useAskAsRoom() {
 	const askOpen = useAskOpen()
-	return (
-		<div data-shell="desktop" className="flex h-dvh overflow-clip bg-background">
-			<Sidebar />
-			<main id="main" className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto">
-				{children}
-			</main>
-			{askOpen ? <AskPanel /> : null}
-		</div>
-	)
+	const router = useRouter()
+	useEffect(() => {
+		if (askOpen) void router.navigate({ to: "/chat", replace: true })
+	}, [askOpen, router])
 }
 
-function MobileFrame({ children, deep }: { children: ReactNode; deep: boolean }) {
-	const askOpen = useAskOpen()
-	const closeAsk = useClose()
+function PhoneBar({ place }: { place: Place }) {
+	useAskAsRoom()
+	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
+}
+
+const AskBeside = () => <AskPanel open={useAskOpen()} />
+
+const PHONE =
+	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
+
+/** One frame in two shapes. The page has the same place in both, so a window that crosses 700 px (a
+ *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
+function Framed({ children, place }: { children: ReactNode; place: Place }) {
+	const desktop = useFrame() === "desktop"
+	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
+	const away = !desktop && place.room === "settings"
 	return (
 		<div
-			data-shell="mobile"
-			className="min-h-dvh bg-background pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
+			data-shell={desktop ? "desktop" : "mobile"}
+			data-chrome={away ? "away" : undefined}
+			className={desktop ? "flex h-dvh overflow-clip bg-background" : PHONE}
 		>
-			<main id="main" className="@container/main flex flex-col [view-transition-name:page]">
+			{desktop ? <Sidebar /> : null}
+			<main
+				id="main"
+				className={cn(
+					"@container/main flex flex-col",
+					desktop ? "min-w-0 flex-1 overflow-y-auto" : "[view-transition-name:page]",
+				)}
+			>
 				{children}
 			</main>
-			<TabCapsule deep={deep} />
-			<AskSheet when={askOpen} onLoadError={couldNotOpen(closeAsk)} open={askOpen} />
+			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
 		</div>
 	)
 }
@@ -85,6 +104,7 @@ function Overlays() {
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
+			<NameTips />
 			<ReconnectPill />
 			<LoadTrouble />
 		</>
@@ -105,13 +125,34 @@ function Voice() {
 	return <VoiceHost {...voiceHostProps(ui)} />
 }
 
-/** The shell's actions read where the router is (it moves at once), not the address bar it writes a
- *  microtask later (src/shell/actions.ts `currentHref`). */
-function useRouterHref() {
+/** What the shell's actions ask the router (router-port.ts): where it is (it moves at once; the
+ *  address bar follows a microtask later), and the way back to the page Settings was opened from. */
+function useRouterForActions() {
 	const router = useRouter()
 	useEffect(() => {
-		bindCurrentHref(() => new URL(router.history.location.href, window.location.origin).href)
-		return () => bindCurrentHref(null)
+		const { history } = router
+		let door = keptSettingsDoor(history.location.state.__TSR_key)
+		const note = () => {
+			const { href, pathname, state } = history.location
+			const { layer, room: at } = placeOf(pathname)
+			if (layer === "frame" && at !== "settings") door = { href, index: state.__TSR_index }
+			keepSettingsDoor(door, state.__TSR_key)
+		}
+		note()
+		const unsubscribe = history.subscribe(note)
+		bindRouter({
+			href: () => new URL(history.location.href, window.location.origin).href,
+			leaveSettings: () => {
+				const steps = door ? history.location.state.__TSR_index - door.index : 0
+				// The entry itself, so Back from there does not lead into Settings again.
+				if (steps > 0) history.go(-steps)
+				else history.replace(door?.href ?? "/plan")
+			},
+		})
+		return () => {
+			unsubscribe()
+			bindRouter(null)
+		}
 	}, [router])
 }
 
@@ -123,9 +164,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// its address on arrival would undo the navigation.
 	const drawn = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? pathname })
 	const place = placeOf(drawn)
-	const frame = useFrame()
 	const { SessionGate } = useShellSlots()
-	useRouterHref()
+	useRouterForActions()
 	useShortcuts(place.layer !== "bare")
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new page closes the + sheet and the palette
 	useEffect(() => shellUi.closeAll(), [pathname])
@@ -134,13 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
 	return (
 		<SessionGate>
-			{place.layer === "cover" ? (
-				children
-			) : frame === "desktop" ? (
-				<DesktopFrame>{children}</DesktopFrame>
-			) : (
-				<MobileFrame deep={place.depth > 0}>{children}</MobileFrame>
-			)}
+			{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

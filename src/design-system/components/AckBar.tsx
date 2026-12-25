@@ -46,8 +46,6 @@ const FACE: Record<AckPlacement, string> = {
 
 // Every verb keeps a 44 px target; the floating capsule is 48 px tall around it.
 const TARGET = "inline-grid min-h-(--touch-target) shrink-0 place-items-center"
-const PRESS =
-	"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity)"
 
 /** A quiet spinner in the verb's slot. A loop, so it stops under reduced motion (a still arc). */
 function Spinner() {
@@ -70,7 +68,7 @@ function Accessory({ action }: { action: AckAction | undefined }) {
 		<button
 			type="button"
 			onClick={action.onAction}
-			className={cn(TARGET, PRESS, "px-sm text-subtitle-strong text-action-ordinary")}
+			className={cn(TARGET, "press-scale", "px-sm text-subtitle-strong text-action-ordinary")}
 		>
 			{action.label}
 		</button>
@@ -106,7 +104,7 @@ export function AckBar({
 					type="button"
 					onClick={onDismiss}
 					aria-label="Dismiss"
-					className={cn(TARGET, PRESS, "size-(--touch-target) text-label-secondary")}
+					className={cn(TARGET, "press-scale", "size-(--touch-target) text-label-secondary")}
 				>
 					<Icon name="close" size="xs" />
 				</button>

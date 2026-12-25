@@ -137,7 +137,7 @@ export const pantryOut = defineAction({
 
 export const addPantryItems = defineAction({
 	name: "add_pantry_items",
-	title: "Add to the pantry",
+	title: "Add to pantry",
 	description:
 		"Use when the household has something on hand that the list should leave off. A name already in the pantry is kept, not doubled.",
 	phase: "shop",
@@ -184,7 +184,7 @@ const open = (path: string) => async () => ({
 
 export const openAddItem = defineAction({
 	name: "open_add_item",
-	title: "Add an item",
+	title: "Add item",
 	description: "Use when the person wants to type something to buy onto the Shopping list.",
 	phase: "shop",
 	input: input.openShoppingSheetInput,
@@ -198,7 +198,7 @@ export const openAddItem = defineAction({
 
 export const openAddPantry = defineAction({
 	name: "open_add_pantry",
-	title: "Add to the pantry",
+	title: "Add to pantry",
 	description: "Use when the person wants to type something the household has on hand.",
 	phase: "shop",
 	input: input.openShoppingSheetInput,

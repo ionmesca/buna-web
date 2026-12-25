@@ -92,7 +92,7 @@ function PlanPrimary({
 					{allPlanned ? "Continue" : "Plan my meals"}
 				</PrimaryButton>
 			) : move?.kind === "none_fit" ? (
-				<PrimaryButton onClick={onBring}>Bring a few recipes</PrimaryButton>
+				<PrimaryButton onClick={onBring}>Import a few recipes</PrimaryButton>
 			) : null}
 		</>
 	)
@@ -145,13 +145,13 @@ export function PlanStep(props: PlanStepProps) {
 		>
 			<KeepLines picks={props.picks} />
 			{flow.ready.status === "error" ? (
-				<Problem message="Couldn’t load your first plan." onRetry={flow.ready.retry} />
+				<Problem message="Couldn't load your first plan" onRetry={flow.ready.retry} />
 			) : flow.askError ? (
 				<Problem message={flow.askError} onRetry={flow.retryAsk} />
 			) : move?.kind === "none_fit" ? (
 				<p className="text-body text-label-primary">
-					Nothing here fits what the table keeps off yet. Bring a few recipes you love and your
-					agent plans from them.
+					Nothing here fits what the table keeps off yet. Import a few recipes and Buna plans from
+					them.
 				</p>
 			) : (
 				<SkeletonGate loading={move === null || move.kind === "suggest"} skeleton={SKELETON}>

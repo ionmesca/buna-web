@@ -13,6 +13,7 @@ import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
 import { documentVisibility, heldConnection } from "./connection"
+import type { ImportFiles } from "./import-files"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
 
@@ -46,8 +47,27 @@ function lazyPhotos(make: () => Promise<ChatPhotos>): ChatPhotos {
 	}
 }
 
+/** Recipe Import's file route loads with the first file sent, not with the first paint. */
+function lazyImportFiles(make: () => Promise<ImportFiles>): ImportFiles {
+	let files: Promise<ImportFiles> | undefined
+	return {
+		async upload(file, options) {
+			files ??= make()
+			let ready: ImportFiles
+			try {
+				ready = await files
+			} catch {
+				// Nothing left the device; the next try asks for the module afresh.
+				files = undefined
+				return { ok: false, trouble: "unavailable" }
+			}
+			return ready.upload(file, options)
+		},
+	}
+}
+
 /** The turn never left the device, so the person is told it didn't send (not "may not have saved"). */
-const CHAT_NOT_SENT = "That didn't send, so try again."
+const CHAT_NOT_SENT = "Couldn't send that. Try again."
 
 /** Chat's stream reader loads with the first message sent, not with the first paint. A failed load
  *  ends that turn as not sent, and the next message asks for the module afresh. */
@@ -129,6 +149,18 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
 			),
 		},
+		importFiles: lazyImportFiles(async () =>
+			(await import("./import-files")).createImportFiles({
+				...site,
+				reserve: async (householdId, name) =>
+					(
+						await convex.mutation(api.importAttachments.reserveUpload, {
+							householdId,
+							...(name ? { displayName: name } : {}),
+						})
+					).sessionId,
+			}),
+		),
 		clock: realClock,
 		connection: heldConnection(
 			observeConnection(client, { clock: realClock, page: documentVisibility() }),

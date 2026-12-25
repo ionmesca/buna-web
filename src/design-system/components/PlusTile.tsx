@@ -18,9 +18,6 @@ export interface PlusAction {
 	onSelect: () => void
 }
 
-const PRESS =
-	"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity)"
-
 // Native sets the glyph at a 24 pt font (--plus-glyph-size); <Icon> draws 1.3 × the font size it
 // sits in, the same mapping every native glyph takes on the web.
 const GLYPH = "inline-flex leading-none [font-size:var(--plus-glyph-size)]"
@@ -46,7 +43,7 @@ export function PlusTile({
 			aria-label={fullLabel ?? label}
 			className={cn(
 				"group flex min-w-0 flex-col items-center gap-sm rounded-card",
-				PRESS,
+				"press-scale",
 				className,
 			)}
 			{...rest}
@@ -75,7 +72,7 @@ function PlusRow({ action }: { action: PlusAction }) {
 			className={cn(
 				"flex w-full items-center gap-md rounded-row bg-card px-md py-row-gap text-left text-row-title font-normal text-label-primary",
 				"[box-shadow:var(--shadow-top-light)]",
-				PRESS,
+				"press-scale",
 			)}
 		>
 			<Icon name={action.icon} />

@@ -1,5 +1,5 @@
 // One import in every state the Imports list can show (src/domains/library/rules.ts `kindOf`), newest
-// first as listed. Stopped and saved imports are not here because the backend's list leaves them out.
+// first as listed.
 import type { FakeDb } from "../../../src/backend/fake"
 import { dishPhoto } from "./photos"
 
@@ -34,6 +34,8 @@ const read = (title: string, more: Record<string, unknown> = {}) => ({
 	},
 })
 const failed = (failureKind: string) => ({ status: "failed", failureKind })
+
+const SETTLED = new Set(["failed", "saved", "cancelled"])
 
 /** A normal day's imports: one of each kind of news, so the Library still opens on recipes. */
 const USUAL = new Set([0, 3, 5, 7, 9])
@@ -86,6 +88,11 @@ const JOBS: ReadonlyArray<readonly [number, Record<string, unknown>]> = [
 			...failed("unreadable_attachment"),
 		},
 	],
+	[
+		20 * HOUR,
+		{ ...site("recipes/brown-butter-gnocchi"), ...read("Brown butter gnocchi"), status: "saved" },
+	],
+	[50 * HOUR, { ...reel("StoppedReel9"), status: "cancelled" }],
 ]
 
 /** `every`: all of them (`?demo=imports`). Otherwise the usual few. */
@@ -93,7 +100,19 @@ export function seedDemoImports(db: FakeDb, householdId: string, now: number, ev
 	for (const [index, [ago, job]] of JOBS.entries()) {
 		if (!every && !USUAL.has(index)) continue
 		const at = now - ago
-		const settled = job.status === "failed" ? { settledAt: at } : {}
-		db.insert("importJobs", { householdId, createdAt: at, updatedAt: at, ...settled, ...job })
+		const settled = SETTLED.has(String(job.status)) ? { settledAt: at } : {}
+		// A saved import points at a recipe the Library has, so tapping its row opens it.
+		const saved =
+			job.status === "saved"
+				? { recipeId: db.all("recipes").find((recipe) => recipe.householdId === householdId)?._id }
+				: {}
+		db.insert("importJobs", {
+			householdId,
+			createdAt: at,
+			updatedAt: at,
+			...settled,
+			...saved,
+			...job,
+		})
 	}
 }

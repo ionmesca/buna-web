@@ -4,9 +4,6 @@
 // the person asks in their own words. Recipe Import keeps its own doors.
 import type { PhotoTrouble } from "@/backend"
 
-/** Re-encoded before it leaves: a JPEG at most this many pixels on its longest edge. */
-export const PHOTO_LONGEST_EDGE = 2048
-export const PHOTO_QUALITY = 0.8
 /** The backend's cap for one Chat image (MAX_ATTACHMENT_IMAGE_BYTES). */
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 
@@ -14,9 +11,9 @@ export type StagingTrouble = "not_a_photo" | "too_large" | "unreadable" | "one_o
 
 /** One sentence under the strip: about the file just offered, never a bare beep. */
 export const STAGING_COPY: Record<StagingTrouble, string> = {
-	not_a_photo: "Chat reads photos. Use Import a recipe for a PDF.",
-	too_large: "That photo is too big to send. Try one taken at a normal size.",
-	unreadable: "That photo wouldn't open. Try taking it again.",
+	not_a_photo: "Chat reads photos. Use Import recipe for a PDF.",
+	too_large: "That photo is too big. Choose a smaller one.",
+	unreadable: "Couldn't open that photo. Take it again.",
 	one_only: "One photo per message. Remove it before attaching another.",
 	being_sent: "That photo is being sent. Wait for Buna to confirm it.",
 }
@@ -26,9 +23,9 @@ export const PHOTO_COPY: Record<PhotoTrouble, string> = {
 	signed_out: "Sign in again to send a photo.",
 	quota: "That is a lot of photos for one day. Try again tomorrow.",
 	expired: "That photo is no longer ready. Remove it, then choose it again.",
-	refused: "Buna couldn't use that photo. Choose another one.",
-	unavailable: "Buna couldn't send that photo. It is still here, so you can try again.",
-	unknown: "The photo is still here. Send again to check the same request.",
+	refused: "Couldn't use that photo. Choose another.",
+	unavailable: "Couldn't send that photo. Try again.",
+	unknown: "Lost connection, so that photo may not have sent. Send it again.",
 }
 
 /** Asked to send a photo that is no longer staged (removed, or Chat moved on). */
@@ -42,19 +39,6 @@ export function screenFile(file: { type: string }): StagingTrouble | undefined {
 /** The re-encoded bytes, refused when they are still over the backend's cap. */
 export function screenEncoded(bytes: { size: number }): StagingTrouble | undefined {
 	return bytes.size > PHOTO_MAX_BYTES ? "too_large" : undefined
-}
-
-/** The size to draw a photo at so its longest edge fits `edge` (never enlarged). */
-export function fitWithin(
-	width: number,
-	height: number,
-	edge: number,
-): { width: number; height: number } {
-	const scale = Math.min(1, edge / Math.max(width, height, 1))
-	return {
-		width: Math.max(1, Math.round(width * scale)),
-		height: Math.max(1, Math.round(height * scale)),
-	}
 }
 
 /** A photo staged on this page, before it is sent. Nothing here has left the device. */
@@ -78,7 +62,7 @@ export function photoLabel(
 	name: string | undefined,
 	state: "loading" | "shown" | "broken",
 ): string {
-	if (state === "broken") return "Attached photo couldn't be loaded"
+	if (state === "broken") return "Couldn't load attached photo"
 	const named = name?.trim()
 	if (named) return `Attached photo, ${named}`
 	return state === "loading" ? "Loading attached photo" : "Attached photo"

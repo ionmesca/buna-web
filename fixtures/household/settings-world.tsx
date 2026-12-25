@@ -26,6 +26,8 @@ import { settingsWorldHandlers } from "./settings-fakes"
 
 export interface SettingsWorldOptions extends SettingsSeedOptions {
 	latencyMs?: number
+	/** The signed-in person never gave a name: neither sign-in nor the backend knows one. */
+	nameless?: boolean
 	/** What the confirm host answers without showing a dialog; unset shows the real dialog. */
 	answer?: boolean
 	/** Where navigation actions go (a router); recorded only when absent. */
@@ -51,11 +53,18 @@ export function createSettingsWorld(options: SettingsWorldOptions = {}) {
 	const settings = seedSettings(fake.db, seeded, options)
 	const as: MemberKey = options.signedInAs ?? "ana"
 	const person = HOUSEHOLD.members.find((member) => member.key === as) ?? HOUSEHOLD.members[0]
+	if (options.nameless) fake.db.patch(seeded.userIds[as], { name: "" })
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
 		auth: createFakeAuth({
-			users: [{ email: person.email, password: "fixture password", name: person.name }],
+			users: [
+				{
+					email: person.email,
+					password: "fixture password",
+					name: options.nameless ? "" : person.name,
+				},
+			],
 			signedInAs: person.email,
 		}),
 		chat: createScriptedChat((request) =>

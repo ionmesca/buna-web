@@ -31,17 +31,10 @@ export function finishLabel(dish: { title: string; count: number; hasNext: boole
 	return dish.hasNext ? `${dish.title} done` : "We ate it"
 }
 
-/** "5 min", "30 sec", "1 hr 20 min", "2 min 30 sec". */
-export function formatDuration(minutes: number): string {
-	const total = Math.max(0, Math.round(minutes * 60))
-	const hours = Math.floor(total / 3600)
-	const mins = Math.floor((total % 3600) / 60)
-	const secs = total % 60
-	const parts: string[] = []
-	if (hours) parts.push(`${hours} hr`)
-	if (mins) parts.push(`${mins} min`)
-	if (secs || parts.length === 0) parts.push(`${secs} sec`)
-	return parts.join(" ")
+/** What waits after this dish: "Next: Mexican red rice, about 25 minutes." */
+export function nextDishLine(next: { title: string; minutes?: number }): string {
+	const about = next.minutes && `, about ${next.minutes} minute${next.minutes === 1 ? "" : "s"}`
+	return `Next: ${next.title}${about || ""}.`
 }
 
 /** "m:ss", minutes uncapped ("90:00"), never negative. */
@@ -198,6 +191,7 @@ interface QueueSource {
 	recipeId?: string
 	title?: string
 	status?: string
+	recipe?: { imageUrl?: string; thumbUrl?: string; times?: { total?: number } }
 }
 
 export interface QueueDish {
@@ -205,6 +199,9 @@ export interface QueueDish {
 	recipeId: string
 	title: string
 	cooked: boolean
+	imageUrl?: string
+	/** How long the recipe takes, when it says. */
+	minutes?: number
 }
 
 export interface MealQueue {
@@ -227,7 +224,10 @@ export function mealQueue(
 		const status = dish.status ?? slot.status
 		if (!dish.dishId || !dish.recipeId || status === "skipped") return []
 		const cooked = status === "cooked"
-		return [{ dishId: dish.dishId, recipeId: dish.recipeId, title: dish.title ?? "Dish", cooked }]
+		const { dishId, recipeId, title = "Dish", recipe } = dish
+		const minutes = Math.trunc(recipe?.times?.total ?? 0) || undefined
+		const imageUrl = recipe?.thumbUrl ?? recipe?.imageUrl
+		return [{ dishId, recipeId, title, cooked, imageUrl, minutes }]
 	})
 	const current = evening.findIndex((d) => (dishId ? d.dishId === dishId : d.recipeId === recipeId))
 	if (current < 0) return undefined

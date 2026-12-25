@@ -15,16 +15,14 @@ export interface ShoppingSearch {
 const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined =>
 	allowed.find((option) => option === value)
 
-/** The route's `validateSearch`: keeps only what the contract names. */
+/** The route's `validateSearch`: keeps only what the contract names. A dropped value is written as
+ *  undefined: the router lays this over the raw search, which would show through a missing key. */
 export function parseShoppingSearch(raw: Record<string, unknown>): ShoppingSearch {
-	const search: ShoppingSearch = {}
-	const tab = pick(raw.tab, ["groceries", "pantry"] as const)
-	const group = pick(raw.group, ["aisle", "recipe"] as const)
-	const sheet = pick(raw.sheet, ["add-item", "add-pantry"] as const)
-	if (tab) search.tab = tab
-	if (group) search.group = group
-	if (sheet) search.sheet = sheet
-	return search
+	return {
+		tab: pick(raw.tab, ["groceries", "pantry"] as const),
+		group: pick(raw.group, ["aisle", "recipe"] as const),
+		sheet: pick(raw.sheet, ["add-item", "add-pantry"] as const),
+	}
 }
 
 /**

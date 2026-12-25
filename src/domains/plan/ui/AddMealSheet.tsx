@@ -1,21 +1,16 @@
-// "Add a meal" (native AddMealSheet, contract add-meal-sheet.md): recipe first, the when preset,
-// one tap adds. Recent and From your library while the field is empty; typing searches, and the
-// typed words are always one tap from a quick meal (`Add "Leftovers"`). From the tap until the
-// answer the sheet holds a neutral "Adding…" (no green, nothing landed yet); the toast with Undo
-// and the glow where the row lands come from the Plan once the backend answers. Opened with a recipe
-// (a Read page's Add to plan), the list drops away: when-bar, the recipe, and Add to plan.
-import { type ReactNode, useDeferredValue, useId, useState } from "react"
-import type { PickableRecipe } from "@/backend/schemas/plan"
+// "Add a meal" (native AddMealSheet, contract add-meal-sheet.md): recipe first (MealPicker), the when
+// preset, one tap adds. From the tap until the answer the sheet holds a neutral "Adding…"; the toast
+// with Undo and the glow where the row lands come from the Plan once the backend answers. Opened with
+// a recipe (a Read page's Add to plan), the list drops away: when-bar, the recipe, and Add to plan.
+import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
-import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
-import { Button } from "@/design-system/primitives/button"
+import { useOwnClose } from "@/design-system/presence"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { Input } from "@/design-system/primitives/input"
-import { useMealPicker } from "../data"
 import { type Day, relativeDay } from "../days"
-import { type MealType, mealTypeLabel, pickerMeta } from "../rows"
+import { type MealType, mealTypeLabel } from "../rows"
 import { usePlanHost } from "./context"
+import { MealPicker } from "./MealPicker"
 import { ScheduleRecipe } from "./ScheduleRecipe"
 import { WhenBar } from "./WhenBar"
 
@@ -24,147 +19,56 @@ export interface MealTargetChoice {
 	mealType: MealType
 }
 
-const ROW =
-	"flex w-full cursor-pointer items-center gap-row-gap rounded-row px-lg py-sm text-left hover:bg-fill-hover active:bg-muted"
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-	const id = useId()
+/** From the tap until the answer (native confirmOverlay): the sheet's own ground over what is kept
+ *  under it, and no green, because nothing has landed yet. The title and the ✕ stay above it, so a
+ *  slow connection never holds the person here. */
+function Adding({ title, place }: { title: string; place: [day: string, meal: string] }) {
 	return (
-		<section aria-labelledby={id} className="flex flex-col">
-			<h3 id={id} className="px-lg pt-md pb-1 text-group-label text-label-secondary">
-				{title}
-			</h3>
-			<ul className="flex flex-col">{children}</ul>
-		</section>
+		<div
+			role="status"
+			aria-label={`Adding ${title}. ${place.join(", ")}.`}
+			className={cn(
+				"absolute inset-0 flex flex-col items-center justify-center gap-lg rounded-t-panel p-xxl text-center desktop:rounded-panel",
+				"bg-background/98 transition-opacity duration-(--dur-color) ease-out starting:opacity-0",
+			)}
+		>
+			<span className="grid size-[66px] shrink-0 place-items-center rounded-full bg-muted text-[calc(26px/1.3)] text-label-secondary">
+				<Icon name="add" />
+			</span>
+			<span className="text-row-title text-label-primary">Adding…</span>
+			<span className="flex max-w-60 flex-col gap-0.5 text-subtitle text-label-secondary">
+				<span className="line-clamp-2">{title}</span>
+				<span>{place.join(" · ")}</span>
+			</span>
+		</div>
 	)
 }
 
-function RecipeChoice({ recipe, onPick }: { recipe: PickableRecipe; onPick(): void }) {
-	const meta = pickerMeta(recipe)
-	return (
-		<li>
-			<button type="button" className={ROW} aria-label={`Add ${recipe.title}`} onClick={onPick}>
-				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} size={48} />
-				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<span className="truncate text-row-title text-label-primary">{recipe.title}</span>
-					{meta ? (
-						<span className="truncate text-subtitle text-label-secondary">{meta}</span>
-					) : null}
-				</span>
-				<Icon name="add" size="lg" className="text-label-secondary" />
-			</button>
-		</li>
-	)
+/** What is kept under the "Adding…" is out of reach, the pressed row with it, so focus waits on the
+ *  sheet. An add that fails gives it to the field again, or to the button that was pressed, unless it
+ *  has gone to the ✕ meanwhile. */
+function useFocusWhileAdding(adding: boolean) {
+	const kept = useRef<HTMLDivElement>(null)
+	const pressed = useRef<Element | null>(null)
+	const sheet = () => kept.current?.closest<HTMLElement>("[role=dialog]")
+	const waitOnSheet = () => {
+		pressed.current = document.activeElement
+		sheet()?.focus()
+	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only as the add starts or ends
+	useLayoutEffect(() => {
+		const from = pressed.current
+		if (adding || !from || document.activeElement !== sheet()) return
+		const back = kept.current?.querySelector("input") ?? from
+		if (back instanceof HTMLElement) back.focus()
+	}, [adding])
+	return [kept, waitOnSheet] as const
 }
-
-function QuickMealChoice({ text, onPick }: { text: string; onPick(): void }) {
-	return (
-		<li>
-			<button
-				type="button"
-				className={ROW}
-				aria-label={`Add ${text} as a quick meal`}
-				onClick={onPick}
-			>
-				<span className="grid size-12 shrink-0 place-items-center rounded-row bg-muted text-label-secondary">
-					<Icon name="add" size="md" />
-				</span>
-				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-					<span className="truncate text-row-title text-label-primary">Add “{text}”</span>
-					<span className="truncate text-subtitle text-label-secondary">
-						A quick meal, no recipe needed
-					</span>
-				</span>
-			</button>
-		</li>
-	)
-}
-
-function Picker({ onPick }: { onPick(choice: { recipeId?: string; title: string }): void }) {
-	const [query, setQuery] = useState("")
-	const needle = useDeferredValue(query.trim())
-	const picker = useMealPicker(needle)
-	const recipes = picker.status === "ready" ? picker.data : { recent: [], library: [] }
-	const pick = (recipe: PickableRecipe) => onPick({ recipeId: recipe._id, title: recipe.title })
-	const fieldId = useId()
-	return (
-		<>
-			<div className="relative">
-				<label htmlFor={fieldId} className="sr-only">
-					Search your library or type a meal
-				</label>
-				<Icon
-					name="search"
-					size="sm"
-					className="pointer-events-none absolute top-1/2 left-md -translate-y-1/2 text-label-secondary"
-				/>
-				<Input
-					id={fieldId}
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Search your library, or just type"
-					className="pl-[calc(var(--spacing-md)+var(--icon-sm)+var(--spacing-sm))]"
-					maxLength={120}
-				/>
-			</div>
-			<div className="-mx-lg flex flex-col" aria-busy={picker.status === "loading" || undefined}>
-				{picker.status === "error" ? (
-					<div role="status" className="flex items-center justify-between gap-md px-lg py-md">
-						<span className="text-subtitle text-label-secondary">Couldn't load your recipes</span>
-						<Button size="sm" onClick={picker.retry}>
-							Retry
-						</Button>
-					</div>
-				) : null}
-				{needle ? (
-					<>
-						{recipes.library.length ? (
-							<Section title="Recipes">
-								{recipes.library.map((r) => (
-									<RecipeChoice key={r._id} recipe={r} onPick={() => pick(r)} />
-								))}
-							</Section>
-						) : picker.status === "ready" ? (
-							<p className="px-lg py-xl text-center text-subtitle text-label-secondary">
-								No recipe matches “{needle}”.
-							</p>
-						) : null}
-						<Section title="Quick meal">
-							<QuickMealChoice text={needle} onPick={() => onPick({ title: needle })} />
-						</Section>
-					</>
-				) : (
-					<>
-						{recipes.recent.length ? (
-							<Section title="Recent">
-								{recipes.recent.map((r) => (
-									<RecipeChoice key={r._id} recipe={r} onPick={() => pick(r)} />
-								))}
-							</Section>
-						) : null}
-						{recipes.library.length ? (
-							<Section title="From your library">
-								{recipes.library.map((r) => (
-									<RecipeChoice key={r._id} recipe={r} onPick={() => pick(r)} />
-								))}
-							</Section>
-						) : null}
-					</>
-				)}
-			</div>
-		</>
-	)
-}
-
-const PICKER_SHEET = cn(
-	"h-[calc(100dvh-var(--spacing-xxl)*2)] pb-0",
-	"[&>[data-slot=drawer-body]]:pb-[max(var(--spacing-xl),env(safe-area-inset-bottom))]",
-)
 
 export function AddMealSheet({
 	initial,
 	recipeId,
-	onClose,
+	onClose: closeSheet,
 	onAdded,
 }: {
 	initial: MealTargetChoice
@@ -175,9 +79,15 @@ export function AddMealSheet({
 	onAdded(target: MealTargetChoice): void
 }) {
 	const host = usePlanHost()
+	// Closed while it adds, it still says where the meal landed, and leaves the next sheet alone.
+	const onClose = useOwnClose(closeSheet)
 	const [when, setWhen] = useState(initial)
+	const [query, setQuery] = useState("")
 	const [adding, setAdding] = useState<string | null>(null)
+	const [kept, waitOnSheet] = useFocusWhileAdding(adding !== null)
 	const commit = async ({ recipeId, title }: { recipeId?: string; title: string }) => {
+		if (adding) return
+		waitOnSheet()
 		setAdding(title)
 		const slot = recipeId ? { ...when, recipeId } : { ...when, title }
 		const result = await host.run("replace_slot", { slot })
@@ -191,44 +101,32 @@ export function AddMealSheet({
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
 			<DrawerContent
 				data-testid="add-meal-sheet"
+				size={recipeId ? "narrow" : "wide"}
 				// The sheet holds its full height while it is open, so the field never moves as results
-				// change, and the list scrolls to the sheet's edge (the safe area inside the scroller).
-				// A chosen recipe needs only its rows.
-				className={recipeId ? undefined : PICKER_SHEET}
+				// change. A chosen recipe needs only its rows.
+				// While adding, what is kept under the overlay does not scroll either.
+				className={cn(
+					!recipeId && "h-[calc(100dvh-var(--spacing-xxl)*2)]",
+					adding && "[&_[data-slot=drawer-body]]:overflow-hidden",
+				)}
 			>
-				<DrawerHeader>
+				<DrawerHeader className="relative z-10">
 					<DrawerTitle>Add a meal</DrawerTitle>
 				</DrawerHeader>
-				{adding ? (
-					<div
-						role="status"
-						className="flex items-center gap-row-gap py-md"
-						aria-label={`Adding ${adding}. ${day}, ${mealTypeLabel(when.mealType)}.`}
-					>
-						<span className="grid size-12 place-items-center rounded-full bg-muted text-label-secondary">
-							<Icon name="add" size="md" />
-						</span>
-						<span className="flex min-w-0 flex-col gap-0.5">
-							<span className="text-row-title text-label-primary">Adding…</span>
-							<span className="truncate text-subtitle text-label-secondary">
-								{adding} · {day} · {mealTypeLabel(when.mealType)}
-							</span>
-						</span>
-					</div>
-				) : (
-					<>
-						<WhenBar today={host.today} {...when} onChange={setWhen} />
-						{recipeId ? (
-							<ScheduleRecipe
-								recipeId={recipeId}
-								when={`${day}, ${mealTypeLabel(when.mealType)}`}
-								onAdd={(choice) => void commit(choice)}
-							/>
-						) : (
-							<Picker onPick={(choice) => void commit(choice)} />
-						)}
-					</>
-				)}
+				{/* Kept as it was under the "Adding…": an add that fails gives it all back. */}
+				<div ref={kept} inert={adding !== null} className="flex shrink-0 flex-col gap-lg">
+					<WhenBar today={host.today} {...when} onChange={setWhen} />
+					{recipeId ? (
+						<ScheduleRecipe
+							recipeId={recipeId}
+							when={`${day}, ${mealTypeLabel(when.mealType)}`}
+							onAdd={(choice) => void commit(choice)}
+						/>
+					) : (
+						<MealPicker query={query} onQuery={setQuery} onPick={(choice) => void commit(choice)} />
+					)}
+				</div>
+				{adding ? <Adding title={adding} place={[day, mealTypeLabel(when.mealType)]} /> : null}
 			</DrawerContent>
 		</Drawer>
 	)

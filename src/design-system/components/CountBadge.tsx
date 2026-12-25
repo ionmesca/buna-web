@@ -4,10 +4,12 @@ import { cn } from "../cn"
 
 export interface CountBadgeProps {
 	count: number | undefined
+	/** What the number counts, where no host reads it as part of its own name. */
+	label?: string
 	className?: string
 }
 
-export function CountBadge({ count, className }: CountBadgeProps) {
+export function CountBadge({ count, label, className }: CountBadgeProps) {
 	if (!count) return null
 	return (
 		<span
@@ -16,7 +18,8 @@ export function CountBadge({ count, className }: CountBadgeProps) {
 				className,
 			)}
 		>
-			{count}
+			<span aria-hidden={label ? true : undefined}>{count}</span>
+			{label ? <span className="sr-only">{label}</span> : null}
 		</span>
 	)
 }

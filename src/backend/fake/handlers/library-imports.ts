@@ -12,6 +12,37 @@ import { callerId, defaultMembership, membershipIn } from "./household"
 
 const ACTIVE = new Set(["pending", "extracting", "review"])
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** Settled rows stay on the list for a week, as on the backend and the iPhone. */
+const SETTLED = new Set(["failed", "saved", "cancelled"])
+
+/** A link across attempts: host without www, path without a trailing slash, no query. */
+function linkOf(url: unknown): string | undefined {
+	if (typeof url !== "string") return undefined
+	try {
+		const parsed = new URL(url)
+		return parsed.hostname.toLowerCase().replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")
+	} catch {
+		return url
+	}
+}
+
+const settledAt = (job: FakeDoc) => Number(job.settledAt ?? job.createdAt)
+
+/** A failure the person has saved the same link since is done, and leaves the list (backend rule). */
+function savedSince(ctx: FakeContext, job: FakeDoc): boolean {
+	const link = linkOf(job.url)
+	if (job.status !== "failed" || link === undefined) return false
+	return ctx.db
+		.all("importJobs")
+		.some(
+			(other) =>
+				other.status === "saved" &&
+				linkOf(other.url) === link &&
+				other.householdId === job.householdId &&
+				other.requestedBy === job.requestedBy &&
+				settledAt(other) >= settledAt(job),
+		)
+}
 
 function words(slug: string) {
 	const text = slug
@@ -69,10 +100,25 @@ const DAILY_LIMIT = {
 	message: "You've reached today's import limit. Try again tomorrow.",
 }
 
-function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
+/** Each named upload must be finished and unused; a job takes it once (importAttachments.ts). */
+function consumeUploads(ctx: FakeContext, ids: unknown, householdId: string): string[] {
+	const sessions = Array.isArray(ids) ? ids.map(String) : []
+	for (const id of sessions) {
+		const slot = ctx.db.get(id)
+		if (slot?.status !== "finalized" || slot.householdId !== householdId)
+			throw fakeDomainError("invalid_request", "That upload is not ready to import.")
+	}
+	for (const id of sessions) ctx.db.patch(id, { status: "consumed" })
+	return sessions
+}
+
+type StartArgs = Record<string, string | undefined> & { attachmentSessionIds?: string[] }
+
+function startJob(ctx: FakeContext, args: StartArgs) {
 	const url = args.url?.trim()
 	const text = args.preExtractedText?.trim()
-	if (!url && !text)
+	const files = args.attachmentSessionIds ?? []
+	if (!url && !text && files.length === 0)
 		throw fakeDomainError("invalid_request", "url, preExtractedText, or attachments are required")
 	const householdId = householdFor(ctx, args.householdId)
 	if (url?.includes("/limit")) return DAILY_LIMIT
@@ -86,8 +132,10 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 		const twin = ctx.db
 			.all("importJobs")
 			.find((job) => ours(job) && job.url === url && ACTIVE.has(String(job.status)))
-		if (twin && !text) return { outcome: "duplicate", jobId: twin._id }
+		// Files make a job of their own, as on the backend: the pages are new evidence.
+		if (twin && !text && files.length === 0) return { outcome: "duplicate", jobId: twin._id }
 	}
+	const uploads = consumeUploads(ctx, files, householdId)
 	const now = ctx.now()
 	const slow = url?.includes("/slow")
 	const fails = url?.includes("/fail")
@@ -96,7 +144,8 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 		url,
 		status: slow ? "pending" : fails ? "failed" : "review",
 		platform: url ? "blog" : "unknown",
-		intakeContext: args.intakeContext ?? (url ? "url" : "manual_text"),
+		intakeContext:
+			args.intakeContext ?? (uploads.length ? "attachment" : url ? "url" : "manual_text"),
 		preExtractedText: text,
 		createdAt: now,
 		updatedAt: now,
@@ -190,7 +239,9 @@ export const libraryImportHandlers: FakeHandlers = {
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||
-					(job.status === "failed" && Number(job.settledAt ?? job.createdAt) >= since),
+					(SETTLED.has(String(job.status)) &&
+						Number(job.settledAt ?? job.createdAt) >= since &&
+						!savedSince(ctx, job)),
 			)
 			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
 	},

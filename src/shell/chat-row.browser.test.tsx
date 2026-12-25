@@ -1,0 +1,203 @@
+// Chat's composer in the phone bar's row: the tabs draw back to one button beside it and open again
+// from there, the button makes way while the field has focus, the composer stands on the keyboard, and
+// the ordinary bar is back in every other room.
+import "@/design-system/styles/app.css"
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	Outlet,
+	RouterProvider,
+} from "@tanstack/react-router"
+import { afterEach, expect, test, vi } from "vitest"
+import { cdp, page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { ChatRoom } from "@/domains/chat"
+import { chatWorld } from "../../fixtures/household/chat-world"
+import { AppShell } from "./AppShell"
+import { ScreenFrame } from "./ScreenFrame"
+import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
+import { shellUi } from "./ui-store"
+
+afterEach(async () => {
+	shellUi.reset()
+	localStorage.clear()
+	vi.restoreAllMocks()
+	await cdp().send("Emulation.setEmulatedMedia", { features: [] })
+	await page.viewport(414, 896)
+})
+
+async function openAt(entry: string, width = 390, height = 844) {
+	await page.viewport(width, height)
+	const root = createRootRoute({
+		component: () => (
+			<ShellSlotsProvider slots={{ SessionGate: PassThroughGate }}>
+				<AppShell>
+					<Outlet />
+				</AppShell>
+			</ShellSlotsProvider>
+		),
+	})
+	const router = createRouter({
+		routeTree: root.addChildren([
+			createRoute({
+				getParentRoute: () => root,
+				path: "/plan",
+				component: () => <ScreenFrame title="Plan">Meals</ScreenFrame>,
+			}),
+			createRoute({
+				getParentRoute: () => root,
+				path: "/chat",
+				component: () => (
+					<ScreenFrame title="Chat">
+						<ChatRoom frame="mobile" session={undefined} onSession={() => {}} />
+					</ScreenFrame>
+				),
+			}),
+		]),
+		history: createMemoryHistory({ initialEntries: [entry] }),
+	})
+	const world = chatWorld({ navigate: (to) => void router.navigate({ href: to }) })
+	const view = await render(world.wrap(<RouterProvider router={router} />))
+	const box = (el: Element) => {
+		const { left, right, top, bottom } = el.getBoundingClientRect()
+		return { left, right, top, bottom }
+	}
+	return {
+		view,
+		at: () => router.state.location.pathname,
+		field: view.getByRole("textbox", { name: "Ask Buna" }),
+		button: view.getByRole("button", { name: "Rooms" }),
+		tab: (name: string) => view.getByRole("navigation").getByRole("link", { name }),
+		bar: () => box(view.getByRole("navigation", { name: "Rooms" }).element()),
+		row: () => box(document.querySelector("[data-chat-dock] form") as Element),
+	}
+}
+
+test.each([320, 390, 430])(
+	"the composer stands beside the rooms button (%i wide)",
+	async (width) => {
+		const { button, row, bar } = await openAt("/chat", width)
+		await expect.element(button).toBeVisible()
+		await expect.poll(() => bar().right).toBeCloseTo(20 + 62, 0)
+		await expect.poll(() => row().left).toBeCloseTo(20 + 62 + 20, 0)
+		expect(row().right).toBeCloseTo(width - 20, 0)
+		expect(row().bottom).toBeCloseTo(bar().bottom, 0)
+		expect(row().top).toBeCloseTo(bar().top, 0)
+	},
+)
+
+test("the button opens the tabs over the composer, and a tab leaves with the whole bar", async () => {
+	const { view, at, field, button, tab, bar } = await openAt("/chat")
+	await userEvent.click(button)
+	await expect.element(tab("Plan")).toBeVisible()
+	await expect.element(tab("Chat")).toHaveFocus()
+	await expect.element(field).not.toBeInTheDocument()
+	await expect.element(view.getByRole("button", { name: "Add or ask" })).toBeVisible()
+	await userEvent.click(tab("Plan"))
+	await expect.poll(at).toBe("/plan")
+	await expect.element(button).not.toBeInTheDocument()
+	await expect.poll(() => bar().right).toBeCloseTo(390 - 20 - 56 - 20, 0)
+})
+
+test("Esc, the room's own tab and the thread put the composer back", async () => {
+	const { view, at, field, button, tab } = await openAt("/chat")
+	await userEvent.click(button)
+	await userEvent.keyboard("{Escape}")
+	await expect.element(button).toHaveFocus()
+	await userEvent.click(button)
+	await userEvent.click(tab("Chat"))
+	await expect.element(field).toBeVisible()
+	await userEvent.click(button)
+	await expect.element(tab("Plan")).toBeVisible()
+	await userEvent.click(view.getByRole("heading", { name: "Chat" }))
+	await expect.element(field).toBeVisible()
+	expect(at()).toBe("/chat")
+})
+
+test("while the field has focus the composer runs edge to edge", async () => {
+	const { field, row } = await openAt("/chat")
+	await userEvent.click(field)
+	await expect.poll(() => row().left).toBeCloseTo(20, 0)
+	;(field.element() as HTMLElement).blur()
+	await expect.poll(() => row().left).toBeCloseTo(102, 0)
+})
+
+test("the composer stands on the keyboard, and comes down with it", async () => {
+	const { field, row } = await openAt("/chat")
+	await expect.element(field).toBeVisible()
+	const view = window.visualViewport as VisualViewport
+	const height = vi.spyOn(view, "height", "get").mockReturnValue(844 - 300)
+	view.dispatchEvent(new Event("resize"))
+	await expect.poll(() => row().bottom).toBeCloseTo(844 - 300 - 8, 0)
+	height.mockRestore()
+	view.dispatchEvent(new Event("resize"))
+	await expect.poll(() => row().bottom).toBeCloseTo(844 - 8, 0)
+})
+
+test("what floats over the composer stays on it as the keyboard comes, the words grow, and it goes", async () => {
+	const { field } = await openAt("/chat")
+	await expect.element(field).toBeVisible()
+	/** How far above the composer a thing that keeps `--chat-composer-clear` stands. */
+	const probe = document.createElement("div")
+	probe.style.cssText = "position: fixed; height: 0; bottom: var(--chat-composer-clear)"
+	document.body.append(probe)
+	const gap = () => {
+		const dock = document.querySelector("[data-chat-dock]") as Element
+		return Math.abs(dock.getBoundingClientRect().top - probe.getBoundingClientRect().bottom)
+	}
+	const view = window.visualViewport as VisualViewport
+	try {
+		await expect.poll(gap).toBeLessThan(1)
+		const height = vi.spyOn(view, "height", "get").mockReturnValue(844 - 300)
+		view.dispatchEvent(new Event("resize"))
+		await expect.poll(gap).toBeLessThan(1)
+		await userEvent.fill(field, "Three dinners\nfor the weekend\nand what they need")
+		await expect.poll(gap).toBeLessThan(1)
+		await userEvent.fill(field, "")
+		height.mockRestore()
+		view.dispatchEvent(new Event("resize"))
+		await expect.poll(gap).toBeLessThan(1)
+		// It has come all the way down again.
+		await expect.poll(() => 844 - probe.getBoundingClientRect().bottom).toBeLessThan(100)
+	} finally {
+		probe.remove()
+	}
+})
+
+test("a toast rests on the composer, and Newest message makes room above it", async () => {
+	const { view } = await openAt("/chat", 390, 600)
+	const toasts = createToastManager()
+	await render(<Toaster toastManager={toasts} />)
+	const newest = view.getByRole("button", { name: "Newest message" })
+	// The thread opens at its end.
+	await expect.poll(() => window.scrollY).toBeGreaterThan(300)
+	window.scrollTo(0, 0)
+	const shown = () => newest.element().closest("[inert]") === null
+	await expect.poll(shown).toBe(true)
+	const bottom = () => newest.element().getBoundingClientRect().bottom
+	await expect.poll(() => newest.element().getAnimations().length).toBe(0)
+	const rest = bottom()
+	showToast({ message: "Rice moved to your pantry" }, toasts)
+	const toast = page.getByText("Rice moved to your pantry")
+	await expect.element(toast).toBeVisible()
+	await expect
+		.poll(() => {
+			const bar = toast.element().closest("[data-slot=toast]") as Element
+			return bar.getBoundingClientRect().top - bottom()
+		})
+		.toBeGreaterThan(0)
+	await expect.poll(bottom, { timeout: 6000 }).toBeCloseTo(rest, 0)
+})
+
+test("under reduced motion the row changes at once", async () => {
+	await cdp().send("Emulation.setEmulatedMedia", {
+		features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+	})
+	const { field, row, button } = await openAt("/chat")
+	await expect.element(button).toBeVisible()
+	await userEvent.click(field)
+	expect(row().left).toBeCloseTo(20, 0)
+})

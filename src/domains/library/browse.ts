@@ -2,7 +2,9 @@
 // shelves (Cooked, Archived), cover kinds for photoless shelves, and intake splitting.
 // Native: CookbookView.swift 742-807 (search, filters), CookbookViewModel.swift (shelves, covers),
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
+
 import { type DishKind, dishKind } from "@/design-system/art/plates"
+import { formatDuration } from "@/lib/duration"
 import type { LibraryRecipe } from "./types"
 
 /** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
@@ -86,17 +88,13 @@ export function everythingCount(count: number, hasMore: boolean): string {
 /** The meta line under a card's title: "40 min · Italian" (time, then cuisine). */
 export function metaLine(recipe: Pick<LibraryRecipe, "minutes" | "cuisine">): string {
 	const parts: string[] = []
-	if (recipe.minutes !== undefined) parts.push(formatMinutes(recipe.minutes))
+	if (recipe.minutes !== undefined) parts.push(formatDuration(recipe.minutes))
 	if (recipe.cuisine) parts.push(recipe.cuisine)
 	return parts.join(" · ")
 }
 
-export function formatMinutes(minutes: number): string {
-	if (minutes < 60) return `${Math.round(minutes)} min`
-	const hours = Math.floor(minutes / 60)
-	const rest = Math.round(minutes % 60)
-	return rest ? `${hours} h ${rest} min` : `${hours} h`
-}
+/** The shelves the Library keeps itself: named before anything has loaded. */
+export const SHELF_NAME = { cooked: "Cooked", archived: "Archived" } as const
 
 /** A virtual shelf: recipes the Library groups by what happened to them, not by a collection. */
 export interface Shelf {
@@ -115,8 +113,8 @@ export function virtualShelves(recipes: LibraryRecipe[]): Shelf[] {
 		.sort((a, b) => (b.lastMadeAt ?? 0) - (a.lastMadeAt ?? 0) || b.timesMade - a.timesMade)
 	const archived = recipes.filter((recipe) => recipe.archived)
 	return [
-		{ id: "cooked", name: "Cooked", recipes: cooked },
-		{ id: "archived", name: "Archived", recipes: archived },
+		{ id: "cooked", name: SHELF_NAME.cooked, recipes: cooked },
+		{ id: "archived", name: SHELF_NAME.archived, recipes: archived },
 	]
 }
 

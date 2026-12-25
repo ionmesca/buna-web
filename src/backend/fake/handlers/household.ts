@@ -60,9 +60,11 @@ const sanitize = (doc: FakeDoc) => ({
 	updatedAt: doc.updatedAt ?? doc._creationTime,
 })
 
+/** Their name, else their email's first part, as the backend names a person. */
 export const userName = (db: FakeDb, userId: unknown) => {
 	const user = db.get(String(userId))
-	return typeof user?.name === "string" ? user.name : "New Member"
+	const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
+	return text(user?.name) || text(user?.email).split("@")[0] || "New Member"
 }
 
 function memberRows(db: FakeDb, householdId: string) {
@@ -77,7 +79,7 @@ function memberRows(db: FakeDb, householdId: string) {
 				displayName: (m.displayName as string | undefined) ?? userName(db, m.userId),
 				name: user?.name ?? null,
 				email: user?.email ?? null,
-				image: null,
+				image: user?.image ?? null,
 				role: m.role,
 				isDefault: m.isDefault === true,
 				joinedAt: (m.joinedAt as number | undefined) ?? m._creationTime,

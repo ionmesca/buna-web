@@ -1,21 +1,21 @@
 // Shopping's parts: a line in every state, a section band, the header controls and tabs, the pantry
-// (list and the "Already in your pantry" panel), the drawers and the list's states.
+// (list and the "Already in your pantry" panel), the menus and sheets, and the list's states.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, screen, userEvent, waitFor } from "storybook/test"
 import type { UnitsLens } from "@/domains/measure"
+import { noteChanged } from "@/lib/just-changed"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { SHARE_TOKEN } from "../../../../fixtures/household/shopping"
 import { type GroceryList as List, useGroceries, usePantry, usePantryExclusions } from "../data"
-import type { Grocery, Grouping } from "../rules"
+import { type Grocery, type Grouping, sectionsFor } from "../rules"
 import { AddDrawer } from "./AddDrawer"
-import { GroupingDrawer, UnitsDrawer } from "./ChoiceDrawers"
 import { HeaderControls, StaleHint, TabRow } from "./Controls"
 import { GroceryList } from "./GroceryList"
 import { GroceryRow } from "./GroceryRow"
 import { PantryPanel } from "./PantryPanel"
 import { PantryList } from "./PantryTab"
-import { SectionDrawer } from "./SectionDrawer"
+import { SectionMenu } from "./SectionMenu"
 import { SharedListScreen } from "./SharedListScreen"
 import { GroceriesEmpty, ListLoading, LoadFailure, PantryEmpty } from "./states"
 
@@ -77,11 +77,31 @@ export const Lines: Story = {
 
 const grouped = (grouping: Grouping) =>
 	withList((list) => (
-		<GroceryList list={list} grouping={grouping} lens="original" onOpenSection={nothing} />
+		<GroceryList
+			listId={list.listId}
+			sections={sectionsFor(list.lines, grouping)}
+			grouping={grouping}
+			lens="original"
+			onOpenSection={nothing}
+		/>
 	))
 export const ByAisle: Story = { render: grouped("aisle") }
 export const ByRecipe: Story = { render: grouped("recipe") }
 export const ByAisleOnDesktop: Story = { globals: DESKTOP, render: grouped("aisle") }
+
+/** Buna just changed one line: its wash shows against the lines around it, then fades. */
+export const JustChangedByBuna: Story = {
+	render: grouped("aisle"),
+	play: async ({ canvas, canvasElement }) => {
+		const limes = await canvas.findByRole("button", { name: /^Limes/ })
+		noteChanged([limes.dataset.line as string])
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll("[data-change-highlight][data-state=on]")).toHaveLength(
+				1,
+			),
+		)
+	},
+}
 
 export const Controls: Story = {
 	render: () => (
@@ -95,7 +115,7 @@ export const Controls: Story = {
 								tab="groceries"
 								shareUrl="https://example.com/shopping/demo"
 								lens="metric"
-								onUnits={nothing}
+								onLens={nothing}
 							/>
 						</div>
 					</State>
@@ -121,13 +141,13 @@ export const Controls: Story = {
 	),
 }
 
-const pantry = (frame: "mobile" | "desktop") => () => (
+const pantry = () => (
 	<DemoParts>
-		<Ready load={usePantry}>{(items) => <PantryList items={items} frame={frame} />}</Ready>
+		<Ready load={usePantry}>{(items) => <PantryList items={items} />}</Ready>
 	</DemoParts>
 )
-export const Pantry: Story = { render: pantry("mobile") }
-export const PantryOnDesktop: Story = { globals: DESKTOP, render: pantry("desktop") }
+export const Pantry: Story = { render: pantry }
+export const PantryOnDesktop: Story = { globals: DESKTOP, render: pantry }
 
 function AlreadyThere() {
 	return <PantryPanel items={usePantryExclusions()} onDismiss={nothing} headingId="already" />
@@ -147,7 +167,7 @@ const dialogOpens = () => waitFor(() => expect(screen.getByRole("dialog")).toBeV
 export const SectionActions: Story = {
 	globals: PHONE,
 	render: withList((list) => (
-		<SectionDrawer
+		<SectionMenu
 			open
 			target={{ grouping: "aisle", id: "produce", title: "Produce" }}
 			lines={list.lines}
@@ -165,16 +185,35 @@ export const AddItem: Story = {
 	),
 	play: dialogOpens,
 }
-export const PickGrouping: Story = {
-	globals: PHONE,
-	render: () => <GroupingDrawer open value="aisle" onPick={nothing} onClose={nothing} />,
-	play: dialogOpens,
-}
-function Units() {
+function Bar() {
+	const [grouping, setGrouping] = useState<Grouping>("aisle")
 	const [lens, setLens] = useState<UnitsLens>("metric")
-	return <UnitsDrawer open value={lens} onPick={setLens} onClose={nothing} />
+	return (
+		<DemoParts>
+			<div className="flex justify-end px-xl">
+				<HeaderControls frame="mobile" tab="groceries" lens={lens} onLens={setLens} />
+			</div>
+			<TabRow
+				tab="groceries"
+				onTab={nothing}
+				grouping={grouping}
+				onGrouping={setGrouping}
+				checked={0}
+				onClear={nothing}
+			/>
+		</DemoParts>
+	)
 }
-export const PickUnits: Story = { globals: PHONE, render: () => <Units />, play: dialogOpens }
+const picks = (name: RegExp): Story => ({
+	globals: PHONE,
+	render: () => <Bar />,
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name }))
+		await dialogOpens()
+	},
+})
+export const PickGrouping = picks(/^Group by/)
+export const PickUnits = picks(/^Units/)
 
 export const SharedList: Story = {
 	parameters: { layout: "fullscreen" },

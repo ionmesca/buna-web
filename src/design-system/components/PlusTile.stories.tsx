@@ -40,13 +40,13 @@ const PLAN: PlusAction[] = [
 		icon: "sparkles",
 		onSelect: noop,
 	},
-	{ id: "import", label: "Import", fullLabel: "Import a recipe", icon: "link", onSelect: noop },
+	{ id: "import", label: "Import", fullLabel: "Import recipe", icon: "link", onSelect: noop },
 ]
 const LIBRARY: PlusAction[] = [
 	{
 		id: "link",
-		label: "From a link",
-		fullLabel: "Import from a link",
+		label: "Import",
+		fullLabel: "Import recipe",
 		icon: "link",
 		onSelect: noop,
 	},
@@ -67,7 +67,13 @@ const LIBRARY: PlusAction[] = [
 	{ id: "many", label: "Many links", fullLabel: "Paste many links", icon: "paste", onSelect: noop },
 ]
 const COOKED: PlusAction[] = [
-	{ id: "cooked", label: "Mark cooked", fullLabel: "Mark as cooked", icon: "done", onSelect: noop },
+	{
+		id: "cooked",
+		label: "Mark as cooked",
+		fullLabel: "Mark as cooked",
+		icon: "done",
+		onSelect: noop,
+	},
 ]
 
 export const Tile: Story = {

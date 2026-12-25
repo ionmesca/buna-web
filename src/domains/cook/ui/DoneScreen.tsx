@@ -26,12 +26,12 @@ function countFor(
 	return counted ? Math.max(1, Math.floor(timesMade ?? 0)) : nextCookCount(timesMade)
 }
 
-/** Done's shape while the recipe loads: the tag, the two lines, then how it went. */
+/** Done's shape while the recipe loads: the picture, the two lines, then how it went. */
 function DoneSkeleton() {
 	return (
 		<div className="fixed inset-0 bg-background px-xxl pt-[calc(env(safe-area-inset-top)+64px)] desktop:pt-16">
 			<div className="mx-auto flex max-w-[440px] flex-col items-center">
-				<SkeletonBlock className="aspect-square w-64 rounded-card" />
+				<SkeletonBlock className="aspect-[4/3] w-64 rounded-card" />
 				<SkeletonBlock className="mt-xl h-8 w-44" />
 				<SkeletonBlock className="mt-sm h-4 w-60" />
 				<div className="mt-xxl flex w-full flex-col gap-lg">

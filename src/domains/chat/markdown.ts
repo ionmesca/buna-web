@@ -1,5 +1,5 @@
-// The small Markdown that Buna's replies use (pure): paragraphs, line breaks, bullet and numbered
-// lists, **bold**, *italic*, `code`, [links](…) and bare https links. Nothing else is syntax: raw
+// The small Markdown that Buna's replies use (pure): paragraphs, line breaks, headings, bullet and
+// numbered lists, **bold**, *italic*, `code`, [links](…) and bare https links. Nothing else is syntax: raw
 // HTML, images and tables stay the text they are. The output is data, never HTML, so a reply cannot
 // inject markup; every link's target is decided later by backend/links.ts. A linear scanner with a
 // nesting cap, so hostile input (thousands of asterisks, megabytes of text) stays linear.
@@ -14,15 +14,26 @@ export type Inline =
 
 export type Block =
 	| { kind: "paragraph"; children: Inline[] }
-	| { kind: "list"; ordered: boolean; items: Inline[][] }
+	| { kind: "heading"; level: number; children: Inline[] }
+	| {
+			kind: "list"
+			ordered: boolean
+			items: Inline[][]
+			/** The first number, when a numbered list goes on after something between its items. */
+			start?: number
+			/** Points under an item of the list before it. */
+			nested?: true
+	  }
 
 /** Replies are capped well above any real answer; past this the rest is dropped, not parsed. */
 export const MARKDOWN_LIMIT = 20_000
 const MAX_DEPTH = 3
 /** How far a delimiter looks for its partner: keeps hostile runs of `[`, `*` or `` ` `` linear. */
 const REACH = 600
-const BULLET = /^\s{0,3}[-*•]\s+/
-const NUMBER = /^\s{0,3}\d{1,3}[.)]\s+/
+const BULLET = /^\s{0,8}[-*•]\s+/
+const NUMBER = /^\s{0,8}(\d{1,3})[.)]\s+/
+const HEADING = /^(#{1,6})\s+/
+const NESTED = /^\s{2,}/
 const BARE_URL = /^https?:\/\/[^\s<>()[\]]+[^\s<>()[\].,;:!?'"]/
 
 function pushText(out: Inline[], text: string) {
@@ -119,7 +130,39 @@ function listKind(line: string): "bullet" | "number" | null {
 	return null
 }
 
-/** Splits a reply into blocks: blank lines end a block, a run of list lines is one list. */
+const isBlank = (line: string | undefined) => line?.trim() === ""
+
+/** The list that starts at `from`: lines of one kind and depth, blank lines between them allowed. */
+function listAt(lines: readonly string[], from: number): { block: Block; end: number } {
+	const first = lines[from] as string
+	const kind = listKind(first)
+	const marker = kind === "bullet" ? BULLET : NUMBER
+	const nested = NESTED.test(first)
+	const belongs = (line: string | undefined) =>
+		line !== undefined && listKind(line) === kind && NESTED.test(line) === nested
+	const items: Inline[][] = []
+	let end = from
+	while (belongs(lines[end])) {
+		items.push(parseInline((lines[end] as string).replace(marker, "").trim()))
+		end += 1
+		let next = end
+		while (isBlank(lines[next])) next += 1
+		if (belongs(lines[next])) end = next
+	}
+	const start = Number(NUMBER.exec(first)?.[1] ?? 1)
+	return {
+		block: {
+			kind: "list",
+			ordered: kind === "number",
+			items,
+			...(start !== 1 ? { start } : {}),
+			...(nested ? { nested } : {}),
+		},
+		end,
+	}
+}
+
+/** Splits a reply into blocks: blank lines end a paragraph, a run of list lines is one list. */
 export function parseMarkdown(text: string): Block[] {
 	const lines = text.slice(0, MARKDOWN_LIMIT).replace(/\r\n?/g, "\n").split("\n")
 	const blocks: Block[] = []
@@ -132,21 +175,22 @@ export function parseMarkdown(text: string): Block[] {
 	let index = 0
 	while (index < lines.length) {
 		const line = lines[index] as string
-		const kind = listKind(line)
-		if (!kind) {
-			if (line.trim() === "") flush()
-			else paragraph.push(line.replace(/^#{1,6}\s+/, ""))
-			index += 1
+		const heading = HEADING.exec(line)
+		if (listKind(line)) {
+			flush()
+			const { block, end } = listAt(lines, index)
+			blocks.push(block)
+			index = end
 			continue
 		}
-		flush()
-		const items: Inline[][] = []
-		while (index < lines.length && listKind(lines[index] as string) === kind) {
-			const item = (lines[index] as string).replace(kind === "bullet" ? BULLET : NUMBER, "")
-			items.push(parseInline(item.trim()))
-			index += 1
-		}
-		blocks.push({ kind: "list", ordered: kind === "number", items })
+		if (heading || isBlank(line)) flush()
+		if (heading) {
+			const words = parseInline(line.slice(heading[0].length).trim())
+			// While a reply streams, the marks come before the words.
+			if (words.length)
+				blocks.push({ kind: "heading", level: heading[1]?.length ?? 1, children: words })
+		} else if (!isBlank(line)) paragraph.push(line)
+		index += 1
 	}
 	flush()
 	return blocks
@@ -165,7 +209,7 @@ export function plainText(text: string): string {
 			.join("")
 	return parseMarkdown(text)
 		.map((block) =>
-			block.kind === "paragraph" ? walk(block.children) : block.items.map(walk).join(". "),
+			block.kind === "list" ? block.items.map(walk).join(". ") : walk(block.children),
 		)
 		.join(" ")
 		.replace(/\s+/g, " ")

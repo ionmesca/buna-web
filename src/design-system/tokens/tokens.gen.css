@@ -74,6 +74,10 @@
 	--text-display--line-height: calc(var(--type-unit) * 2.125);
 	--text-display--letter-spacing: -0.0071em;
 	--text-display--font-weight: 700;
+	--text-reading: calc(var(--type-unit) * 1.0625);
+	--text-reading--line-height: calc(var(--type-unit) * 1.375);
+	--text-reading--letter-spacing: 0em;
+	--text-reading--font-weight: 400;
 	--text-micro: calc(var(--type-unit) * 0.6875);
 	--text-micro--line-height: calc(var(--type-unit) * 0.875);
 	--text-micro--letter-spacing: 0em;
@@ -149,8 +153,10 @@
 	--color-divider: color-mix(in srgb, var(--color-separator) 70%, transparent);
 	--color-focus-ring: var(--color-label-secondary);
 	--color-overlay-scrim: rgb(0 0 0 / 0.22);
+	--color-picture-dim: rgb(255 255 255 / 0);
 	--color-error-surface: color-mix(in srgb, var(--color-status-error) 12%, transparent);
 	--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
+	--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 	--color-sentiment-positive-fill: color-mix(in srgb, var(--color-action-affirmative) 14%, transparent);
 	--color-sentiment-negative-fill: color-mix(in srgb, var(--color-status-error) 14%, transparent);
 	--color-action-affirmative-hover: #3E6C47;
@@ -179,10 +185,16 @@
 	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 	--ease-draw: cubic-bezier(0.77, 0, 0.175, 1);
 	--animate-shimmer: shimmer var(--dur-shimmer) linear infinite;
+	--animate-steam: steam var(--dur-steam) linear infinite;
 	--breakpoint-desktop: 43.75rem; --breakpoint-desktop-wide: 56.25rem; --breakpoint-split: 62.5rem; --breakpoint-ask-docked: 68.75rem;
 	@keyframes shimmer {
 		from { transform: translateX(-100%); }
 		to { transform: translateX(100%); }
+	}
+	@keyframes steam {
+		0% { opacity: 0; transform: translateY(8%); }
+		40% { opacity: 1; }
+		100% { opacity: 0; transform: translate(-4%, -12%) rotate(-4deg); }
 	}
 }
 
@@ -252,7 +264,7 @@
 		--dur-toast-exit: 200ms;
 		--dur-highlight-hold: 2200ms;
 		--dur-shimmer: 1100ms;
-		--dur-tally-draw: 350ms;
+		--dur-steam: 2400ms;
 		--dur-cook-zoom: 400ms;
 		--dur-skeleton-grace: 150ms;
 		--press-scale: 0.96; --press-opacity: 0.9; --press-scale-chrome: 0.98; --row-press-opacity: 0.6;
@@ -323,6 +335,10 @@
 		--text-display--line-height: calc(var(--type-unit) * 2.125);
 		--text-display--letter-spacing: -0.0071em;
 		--text-display--font-weight: 700;
+		--text-reading: calc(var(--type-unit) * 1.0625);
+		--text-reading--line-height: calc(var(--type-unit) * 1.375);
+		--text-reading--letter-spacing: 0em;
+		--text-reading--font-weight: 400;
 		--text-micro: calc(var(--type-unit) * 0.6875);
 		--text-micro--line-height: calc(var(--type-unit) * 0.875);
 		--text-micro--letter-spacing: 0em;
@@ -340,11 +356,15 @@
 		--text-row-title: calc(var(--type-unit) * 0.875);
 		--text-row-title--line-height: calc(var(--type-unit) * 1.25);
 		--text-row-title--letter-spacing: 0em;
-		--text-row-title--font-weight: 500;
+		--text-row-title--font-weight: 600;
 		--text-body: calc(var(--type-unit) * 0.875);
 		--text-body--line-height: calc(var(--type-unit) * 1.25);
 		--text-body--letter-spacing: 0em;
 		--text-body--font-weight: 400;
+		--text-reading: calc(var(--type-unit) * 1);
+		--text-reading--line-height: calc(var(--type-unit) * 1.5);
+		--text-reading--letter-spacing: 0em;
+		--text-reading--font-weight: 400;
 		--text-tab: calc(var(--type-unit) * 0.8125);
 		--text-tab--line-height: calc(var(--type-unit) * 1.125);
 		--text-tab--letter-spacing: 0em;
@@ -392,6 +412,7 @@
 			--text-caption: max(16px, calc(var(--type-unit) * 0.75));
 			--text-diff: max(16px, calc(var(--type-unit) * 0.8125));
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
+			--text-reading: max(16px, calc(var(--type-unit) * 1.0625));
 			--text-micro: max(16px, calc(var(--type-unit) * 0.6875));
 		}
 		[data-density="compact"] :where(input, textarea, select) {
@@ -399,6 +420,7 @@
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
 			--text-row-title: max(16px, calc(var(--type-unit) * 0.875));
 			--text-body: max(16px, calc(var(--type-unit) * 0.875));
+			--text-reading: max(16px, calc(var(--type-unit) * 1));
 			--text-tab: max(16px, calc(var(--type-unit) * 0.8125));
 			--text-subtitle: max(16px, calc(var(--type-unit) * 0.8125));
 			--text-subtitle-strong: max(16px, calc(var(--type-unit) * 0.8125));
@@ -470,7 +492,9 @@
 			--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 			--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 			--color-overlay-scrim: rgb(0 0 0 / 0.45);
+			--color-picture-dim: #D6CABA;
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
+			--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 			--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
 			--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 			--color-tooltip-bg: var(--color-muted);
@@ -515,7 +539,9 @@
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.45);
+		--color-picture-dim: #D6CABA;
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
+		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 		--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 		--color-tooltip-bg: var(--color-muted);
@@ -559,7 +585,9 @@
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 7%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.22);
+		--color-picture-dim: rgb(255 255 255 / 0);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
+		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 		--color-action-affirmative-hover: #3E6C47;
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.2);
 		--color-tooltip-bg: var(--color-label-primary);
@@ -594,10 +622,10 @@
 			--dur-sheet: 150ms;
 			--dur-sheet-exit: 150ms;
 			--dur-toast-exit: 150ms;
-			--dur-tally-draw: 0ms;
 			--dur-cook-zoom: 150ms;
 			--press-scale: 1; --press-scale-chrome: 1;
 			--animate-shimmer: none;
+			--animate-steam: none;
 			--pop-scale: 1;
 			--enter-scale-badge: 1;
 			--icon-scale-from: 1;

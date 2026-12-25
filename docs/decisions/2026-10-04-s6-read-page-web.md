@@ -18,6 +18,8 @@
    (container `read`): under 900 px one column at most 616 px wide with a 160 by 120 picture beside
    the title; from 900 px a 1120 px page, the picture at 42 % beside the title and the ingredients in
    a sticky 340 px column beside the steps. `layout="pane"` swaps back for the title and a close ✕.
+   (Since 2026-12-24 the wide page is two columns from the top:
+   [the recipe page in two columns](2026-12-24-read-page-two-columns.md).)
 3. **Menus and sheets.** Phone: bottom drawers (recipe menu, units, nutrition). Desktop: the menu
    and units drop from their trigger; Nutrition is a dialog.
 4. **Rows nobody can serve are left out.** A menu row whose action is not registered, or whose
