@@ -7,6 +7,8 @@ interface ShellRouter {
 	href(): string
 	/** Back to the page Settings was opened from, as it was. */
 	leaveSettings(): void
+	/** Back to the page at `path` as it was left; false when it is not behind this one. */
+	backTo(path: string): boolean
 }
 let router: ShellRouter | null = null
 
@@ -21,6 +23,10 @@ export function leaveSettings(): boolean {
 	router?.leaveSettings()
 	return router !== null
 }
+
+/** A page's own ‹: back to where the page it names was left. False when that page was never open here
+ *  (a link from outside), or no router is bound: the caller opens it. */
+export const backTo = (path: string) => router?.backTo(path) ?? false
 
 /** The page Settings was opened from, and where it is in the tab's history. */
 export interface SettingsDoor {

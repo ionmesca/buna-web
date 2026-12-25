@@ -59,7 +59,20 @@ export function useLibrary(): LibraryPages {
 	useEffect(() => {
 		if (next) loadMore()
 	}, [next, loadMore])
+	const items = pages.status === "ready" ? pages.items : null
+	useEffect(() => {
+		if (items) lastSeen = items
+	}, [items])
 	return pages
+}
+
+let lastSeen: LibraryRecipe[] = []
+
+/** What the Library showed of a recipe (by id or slug), so its page opens on that title and photo
+ *  while the rest loads. Undefined for a recipe it never showed. */
+export function recipeSeed(recipe: string) {
+	const found = lastSeen.find((row) => row.id === recipe || row.slug === recipe)
+	return found && { title: found.title, imageUrl: found.imageUrl, recipeId: found.id }
 }
 
 export const collectionsSpec = remembered(querySpec(api.collections.list, {}, readCollections))

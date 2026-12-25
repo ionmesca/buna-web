@@ -1,7 +1,13 @@
 /*
  * Route motion on the phone frame only (scout motion.md §3; nav-motion.ts picks the type). The base
- * is instant: only the type-keyed rules switch motion on. The floating bar keeps its place.
+ * is instant: only the type-keyed rules switch motion on. The floating bar keeps its place. What
+ * slides is the window as it stands (root): a page is as long as its list, and one pictured by itself
+ * is laid out from its own top, so a page left scrolled slid away empty.
  */
+/* A message floats over the page, so it stays where it is while the page slides. */
+[data-slot="toast-viewport"] {
+	view-transition-name: chrome-toast;
+}
 ::view-transition-old(chrome-tabs),
 ::view-transition-old(chrome-plus),
 ::view-transition-old(chrome-dissolve) {
@@ -12,17 +18,17 @@
 ::view-transition-new(chrome-dissolve) {
 	animation: none;
 }
-::view-transition-group(page) {
+::view-transition-group(root) {
 	animation: none;
 }
-::view-transition-old(page) {
+::view-transition-old(root) {
 	display: none;
 }
-::view-transition-new(page) {
+::view-transition-new(root) {
 	animation: none;
 	mix-blend-mode: normal;
 }
-html:active-view-transition-type(nav-forward, nav-back)::view-transition-old(page) {
+html:active-view-transition-type(nav-forward, nav-back)::view-transition-old(root) {
 	display: block;
 	mix-blend-mode: normal;
 }
@@ -48,17 +54,17 @@ html:active-view-transition-type(nav-forward, nav-back)::view-transition-old(pag
 	}
 }
 
-html:active-view-transition-type(nav-forward)::view-transition-new(page) {
+html:active-view-transition-type(nav-forward)::view-transition-new(root) {
 	animation: buna-push-in var(--dur-selection) var(--ease-drawer) both;
 }
-html:active-view-transition-type(nav-forward)::view-transition-old(page) {
+html:active-view-transition-type(nav-forward)::view-transition-old(root) {
 	animation: buna-push-old var(--dur-selection) var(--ease-drawer) both;
 }
-html:active-view-transition-type(nav-back)::view-transition-old(page) {
+html:active-view-transition-type(nav-back)::view-transition-old(root) {
 	animation: buna-pop-old var(--dur-selection) var(--ease-drawer) both;
 	z-index: 1;
 }
-html:active-view-transition-type(nav-back)::view-transition-new(page) {
+html:active-view-transition-type(nav-back)::view-transition-new(root) {
 	animation: buna-pop-in var(--dur-selection) var(--ease-drawer) both;
 }
 

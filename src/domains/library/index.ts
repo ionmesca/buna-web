@@ -37,7 +37,7 @@ import {
 	reviewImport,
 } from "./navigation"
 
-export { useImportJob, useImports } from "./data"
+export { recipeSeed, useImportJob, useImports } from "./data"
 export { readImportJob } from "./reads"
 export type { ImportJob } from "./types"
 export { CollectionPicker } from "./ui/CollectionPicker"
