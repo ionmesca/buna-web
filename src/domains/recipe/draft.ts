@@ -182,8 +182,15 @@ function ingredientWrite(row: IngredientRow, source: RecipeEditSource): Ingredie
 const kept = <T extends { text: string }>(rows: T[]) =>
 	rows.map((row) => ({ ...row, text: row.text.trim() })).filter((row) => row.text.length > 0)
 
+const filled = (text: string) => text.trim().length > 0
+
+/** Only a row with nothing in it is left out. */
 const keptIngredients = (draft: RecipeDraft) =>
-	draft.ingredients.filter((row) => row.name.trim().length > 0)
+	draft.ingredients.filter((row) => [row.name, row.amount, row.note].some(filled))
+
+/** An amount or a note with no food to go with: the row waits for its name, and so does Save. */
+export const isUnnamed = (row: IngredientRow) =>
+	!filled(row.name) && (filled(row.amount) || filled(row.note))
 
 /** Where each stored ingredient sits after the edit, by its stored index; a removed one has none. */
 function ingredientMoves(source: RecipeEditSource, draft: RecipeDraft) {

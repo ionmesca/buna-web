@@ -69,6 +69,34 @@ describe("moving through the steps", () => {
 		expect(props.onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3, 4, 3])
 	})
 
+	test("a second tap on Next does not finish the cook; a press of its own does", async () => {
+		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+		await userEvent.dblClick(page.getByRole("button", { name: "Next step" }))
+		const finish = page.getByRole("button", { name: "I cooked it" })
+		await expect.element(finish).toBeVisible()
+		expect(props.onDone).not.toHaveBeenCalled()
+		await new Promise((resolve) => setTimeout(resolve, 600))
+		await userEvent.click(finish)
+		expect(props.onDone).toHaveBeenCalledTimes(1)
+	})
+
+	test("the keys go on working after a press on a step or a timer", async () => {
+		await page.viewport(1440, 900)
+		const { app } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		;(page.getByRole("button", { name: /^Step 2\. / }).element() as HTMLElement).focus()
+		await userEvent.click(page.getByRole("button", { name: /^Step 2\. / }))
+		await userEvent.keyboard("{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 3 of 5")
+		await userEvent.keyboard("k")
+		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
+		await userEvent.keyboard("{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 3 of 5")
+		app.clock.advance(301_000)
+		await userEvent.click(page.getByRole("button", { name: /Clear it/ }))
+		await userEvent.keyboard("{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
+	})
+
 	test("opens on the step the address names, and a reload comes back to it", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
@@ -272,6 +300,15 @@ describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
 		await userEvent.click(page.getByRole("button", { name: "Not yet" }))
 		expect(props.onDone).toHaveBeenCalledTimes(1)
 		expect(props.onClose).not.toHaveBeenCalled()
+	})
+
+	test("between dishes Space presses the focused button, as Enter does", async () => {
+		const { props } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
+		const start = page.getByRole("button", { name: "Start Chicken katsu curry" })
+		await expect.element(start).toHaveFocus()
+		await userEvent.keyboard(" ")
+		expect(props.onNextDish).toHaveBeenCalledTimes(1)
 	})
 })
 

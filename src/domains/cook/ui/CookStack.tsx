@@ -5,7 +5,7 @@
 // "Rice done", "We ate it"): one capsule whose width and fill change on the snappy spring while its
 // words crossfade, from Next or from scrolling (motion plan MOT-27; none for a key or reduced motion).
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
-import type { ReactNode, Ref } from "react"
+import { type MouseEvent, type ReactNode, type Ref, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { spring, useReducedMotion } from "@/design-system/motion"
@@ -67,8 +67,26 @@ function FinishWords({ children }: { children: string }) {
 	)
 }
 
+/** Presses this close together are one gesture. */
+const DOUBLE_TAP_MS = 500
+
+/**
+ * On the last step Next turns into the finish under the finger, so a second tap on Next, or a held
+ * Enter, never finishes the cook: that takes a press of its own.
+ */
+function usePress({ last, onNext, onFinish }: CookStackProps) {
+	const before = useRef(Number.NEGATIVE_INFINITY)
+	return (event: MouseEvent) => {
+		const again = event.timeStamp - before.current < DOUBLE_TAP_MS
+		before.current = event.timeStamp
+		if (!last) onNext()
+		else if (!again) onFinish()
+	}
+}
+
 function NextButton(props: CookStackProps) {
-	const { last, finishLabel, finishing, desktop, instant, onNext, onFinish } = props
+	const { last, finishLabel, finishing, desktop, instant } = props
+	const onPress = usePress(props)
 	const reduced = useReducedMotion()
 	return (
 		<MotionConfig
@@ -78,7 +96,7 @@ function NextButton(props: CookStackProps) {
 			<motion.button
 				layout={!reduced}
 				type="button"
-				onClick={last ? onFinish : onNext}
+				onClick={onPress}
 				// The finish pill's words are its name ("I cooked it", "Rice done"), so speech
 				// can say what it sees; Next's name only adds a word.
 				aria-label={last ? undefined : "Next step"}

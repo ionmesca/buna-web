@@ -2,7 +2,7 @@
 // nutrition, history, each import notice, and the loading, failed and missing states.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { type ComponentProps, useState } from "react"
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, screen, userEvent, waitFor } from "storybook/test"
 import { LineRows } from "@/design-system/components/LineRows"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { TitleAndServes } from "@/design-system/components/TitleAndServes"
@@ -218,6 +218,9 @@ export const EditHeader: Story = {
 			<State name="Nothing to save">
 				<Header onCancel={nothing} save={{ onSave: nothing, disabled: true }} />
 			</State>
+			<State name="Saving">
+				<Header busy onCancel={nothing} save={{ onSave: nothing, disabled: true }} />
+			</State>
 		</Gallery>
 	),
 }
@@ -266,6 +269,15 @@ const editing = (slug: string, title?: string): Story => ({
 	),
 })
 export const EditRows = editing("red-lentil-dal")
+/** An amount with no food to go with: its row is marked until it has a name. */
+export const EditWithoutAName: Story = {
+	...EditRows,
+	play: async () => {
+		const name = await screen.findByLabelText("Ingredient 2")
+		await userEvent.clear(name)
+		await expect(name).toBeInvalid()
+	},
+}
 export const EditRowsEmpty = editing("pizza-night")
 export const EditWithoutATitle = editing("lentil-curry", "")
 

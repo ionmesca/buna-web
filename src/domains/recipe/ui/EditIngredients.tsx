@@ -1,4 +1,5 @@
 // The editor's ingredients: name, amount, and a note that opens under the name when you write in the row.
+// A row with an amount or a note but no name is marked like a line in doubt, until it has one.
 import { type FocusEvent, useState } from "react"
 import { cn } from "@/design-system/cn"
 import {
@@ -11,8 +12,15 @@ import {
 	useRowFocus,
 } from "@/design-system/components/EditorCard"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { DOUBTED } from "@/design-system/components/LineRows"
 import type { RecipeEditSource } from "../data"
-import { type IngredientRow, rowKey } from "../draft"
+import { type IngredientRow, isUnnamed, rowKey } from "../draft"
+
+/** The wash and rule of a line in doubt, not an error's ring; the placeholders darken to be read on it. */
+const UNNAMED = cn(
+	DOUBTED,
+	"overflow-clip has-aria-invalid:shadow-none [&_input]:placeholder:text-label-secondary",
+)
 
 function Ingredient(props: {
 	row: IngredientRow
@@ -26,6 +34,7 @@ function Ingredient(props: {
 	// Opened by writing in the row, and open from then on: a row that folded as you left it would
 	// move the next one from under the pointer.
 	const [open, setOpen] = useState(row.note !== "")
+	const unnamed = isUnnamed(row)
 	const known = stored && stored.label.trim() === row.name.trim() ? stored.write : undefined
 	const onFocus = (event: FocusEvent) => {
 		if (event.target instanceof HTMLInputElement) setOpen(true)
@@ -36,6 +45,7 @@ function Ingredient(props: {
 			className={cn(
 				FIELD_ROW,
 				"grid min-h-13 grid-cols-[34px_minmax(0,1fr)_5.5rem_auto] grid-rows-[1fr_auto] items-center gap-x-md px-lg py-sm desktop:grid-cols-[34px_minmax(0,1fr)_9rem_auto]",
+				unnamed && UNNAMED,
 			)}
 		>
 			<span className="row-span-2">
@@ -44,6 +54,7 @@ function Ingredient(props: {
 			<input
 				data-first
 				aria-label={name}
+				aria-invalid={unnamed || undefined}
 				placeholder="Ingredient"
 				value={row.name}
 				onChange={(event) => onEdit({ name: event.target.value })}

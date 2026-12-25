@@ -39,12 +39,7 @@ export function useCookController(props: CookViewProps) {
 	// Between dishes the step is behind you: only what already runs stays in reach.
 	const startable = state.phase === "handoff" ? [] : startableTimers(recipe, state, dishKey)
 	const moves = useCookMoves(props, { session, startable, desktop, setSheet, rootRef })
-	// Back to the steps, where the keys page and time them; between dishes, to Cook itself.
-	const focusLost = useCallback(() => {
-		const steps = rootRef.current?.querySelector<HTMLElement>("section[data-steps]")
-		const place = steps && !steps.closest("[inert]") ? steps : rootRef.current
-		place?.focus({ preventScroll: true })
-	}, [rootRef])
+	const focusLost = useFocusKept(rootRef)
 	return {
 		rootRef,
 		keys: moves.keys,
@@ -156,10 +151,10 @@ function useCookMoves(
 	}
 	const cooking = state.phase === "cooking"
 	const last = state.step >= recipe.steps.length - 1
-	const keys = useCookKeys(ctx.rootRef, {
-		next: () => cooking && !last && go("key", { type: "next" }),
-		previous: () => cooking && go("key", { type: "previous" }),
-		timer: () => cooking && startable[0] && startTimer(startable[0], "key"),
+	const keys = useCookKeys(ctx.rootRef, cooking, {
+		next: () => !last && go("key", { type: "next" }),
+		previous: () => go("key", { type: "previous" }),
+		timer: () => startable[0] && startTimer(startable[0], "key"),
 		ingredients: () => ctx.desktop && ctx.setSheet((open) => !open),
 		escape: () => (state.phase === "handoff" ? notYet() : requestClose()),
 	})
@@ -195,6 +190,28 @@ function useCookSurface(step: number, onStepChange: ((step: number) => void) | u
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
 	useEffect(() => report.current?.(step), [step])
 	return rootRef
+}
+
+/**
+ * The pressed button may go with the press (a step tapped, a timer started, stopped or cleared, a
+ * call ended). The focus then goes back to the steps, where the keys page and time them; between
+ * dishes, to Cook itself. A timer's menu asks for the same once it has closed.
+ */
+function useFocusKept(rootRef: RefObject<HTMLDivElement | null>) {
+	const focusLost = useCallback(() => {
+		if (!nowhere()) return
+		const steps = rootRef.current?.querySelector<HTMLElement>("section[data-steps]")
+		const place = steps && !steps.closest("[inert]") ? steps : rootRef.current
+		place?.focus({ preventScroll: true })
+	}, [rootRef])
+	useEffect(focusLost)
+	return focusLost
+}
+
+/** Focus is on nothing, or on something that is leaving. */
+const nowhere = () => {
+	const at = document.activeElement
+	return !at || at === document.body || at.closest("[inert]") !== null
 }
 
 /** "I cooked it", "Rice done" or "We ate it". */

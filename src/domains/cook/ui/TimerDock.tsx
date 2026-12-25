@@ -13,7 +13,7 @@ import { formatDuration } from "@/lib/duration"
 import { type CookTimer, timerStep, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
-import { nowhere, TimerMenu } from "./TimerMenu"
+import { TimerMenu } from "./TimerMenu"
 import { useNow } from "./useNow"
 
 export interface TimerDockProps {
@@ -32,7 +32,7 @@ export interface TimerDockProps {
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClear: (id: string) => void
-	/** The pressed chip has gone and took the focus with it: Cook gives it a place. */
+	/** A timer's menu has closed: if its chip is not there to take the focus, Cook gives it a place. */
 	onFocusLost: () => void
 }
 
@@ -50,7 +50,6 @@ export function TimerDock(props: TimerDockProps) {
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
-	useFocusKept(timers.length, props.onFocusLost)
 	return (
 		<MotionConfig
 			reducedMotion="user"
@@ -99,16 +98,6 @@ export function TimerDock(props: TimerDockProps) {
 			</HoldOpen>
 		</MotionConfig>
 	)
-}
-
-/** Calls `lost` when a timer that was stopped or cleared had the focus, which is now nowhere. */
-function useFocusKept(count: number, lost: () => void) {
-	const before = useRef(count)
-	useEffect(() => {
-		const fewer = count < before.current
-		before.current = count
-		if (fewer && nowhere()) lost()
-	}, [count, lost])
 }
 
 /**

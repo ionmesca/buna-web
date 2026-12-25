@@ -42,6 +42,7 @@ export {
 	useBackend,
 	useBackendQuery,
 	useConnection,
+	useOnItsWay,
 	usePaginatedBackendQuery,
 	usePrewarm,
 	useSession,

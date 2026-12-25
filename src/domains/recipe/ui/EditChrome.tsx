@@ -16,14 +16,23 @@ export const COLUMN =
 
 export function Header({
 	onCancel,
+	busy = false,
 	save,
 }: {
 	onCancel(): void
+	/** A save is on its way: it lands or fails before anything can be left. */
+	busy?: boolean
 	save?: { onSave(): void; disabled: boolean; title?: string }
 }) {
 	return (
 		<header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm">
-			<Button variant="quiet" size="sm" className="-ml-md justify-self-start" onClick={onCancel}>
+			<Button
+				variant="quiet"
+				size="sm"
+				className="-ml-md justify-self-start"
+				disabled={busy}
+				onClick={onCancel}
+			>
 				Cancel
 			</Button>
 			<h1 className="text-row-title text-label-primary">Edit recipe</h1>

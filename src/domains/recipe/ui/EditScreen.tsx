@@ -4,8 +4,9 @@
 // the acknowledgement. Cancel, Escape, Back or a link with edits asks "Discard changes?" first;
 // untouched, nothing asks. Loading, missing, archived and failed reads say so, with a way out.
 import { useBlocker } from "@tanstack/react-router"
-import { type KeyboardEvent, useRef, useState } from "react"
+import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
+import { useOnItsWay } from "@/backend"
 import { LineRows } from "@/design-system/components/LineRows"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { TitleAndServes } from "@/design-system/components/TitleAndServes"
@@ -14,6 +15,7 @@ import { type RecipeEditSource, useRecipeEditSource } from "../data"
 import {
 	draftFrom,
 	draftProblem,
+	isUnnamed,
 	MAX_SERVINGS,
 	type RecipeDraft,
 	recipePatch,
@@ -91,12 +93,21 @@ function Cards({
 	)
 }
 
+/** To the first ingredient still without a name: its row is marked, and Save waits for it. */
+function toUnnamed(page: HTMLElement | null) {
+	const name = page?.querySelector<HTMLElement>("li [aria-invalid]")
+	name?.scrollIntoView({ block: "center" })
+	name?.focus({ preventScroll: true })
+}
+
 function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void }) {
 	// Seeded once: a live update while the person edits never rewrites what they typed.
 	const [seed] = useState(() => ({ source, draft: draftFrom(source) }))
 	const [draft, setDraft] = useState(seed.draft)
 	const [asking, setAsking] = useState(false)
+	const page = useRef<HTMLDivElement>(null)
 	const save = useRunAction("update_recipe")
+	const onItsWay = useOnItsWay(save.pending)
 	const patch = recipePatch(seed.source, draft)
 	const problem = draftProblem(draft)
 	const { leaving, blocker } = useLeaveGuard(patch !== null)
@@ -105,13 +116,22 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 		leaving.current = true
 		onClose()
 	}
-	const cancel = () => (patch ? setAsking(true) : leave())
+	// A save on its way can't be taken back, so there is nothing to discard until it has answered.
+	const cancel = () => {
+		if (onItsWay) return
+		if (patch) setAsking(true)
+		else leave()
+	}
 	const onSave = async () => {
 		if (!patch || problem || save.pending) return
+		if (draft.ingredients.some(isUnnamed)) return toUnnamed(page.current)
 		const result = await save.run(patch)
 		if (result.ok) leave()
 	}
 	const blocked = blocker.status === "blocked"
+	useEffect(() => {
+		if (blocked && onItsWay) blocker.reset?.()
+	}, [blocked, onItsWay, blocker])
 	const onKeyDown = (event: KeyboardEvent) => {
 		// The discard question handles its own Escape (it bubbles here through the portal).
 		if (event.key !== "Escape" || event.defaultPrevented || asking || blocked) return
@@ -120,10 +140,11 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 	}
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: Escape anywhere in the editor is Cancel.
-		<div className={PAGE} onKeyDown={onKeyDown}>
+		<div ref={page} className={PAGE} onKeyDown={onKeyDown}>
 			<div className={COLUMN}>
 				<Header
 					onCancel={cancel}
+					busy={onItsWay}
 					save={{
 						onSave: () => void onSave(),
 						disabled: !patch || Boolean(problem) || save.pending,
@@ -133,7 +154,7 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 				<Cards draft={draft} problem={problem} source={seed.source} set={set} />
 			</div>
 			<DiscardDialog
-				open={asking || blocked}
+				open={asking || (blocked && !onItsWay)}
 				onStay={() => {
 					setAsking(false)
 					if (blocked) blocker.reset?.()
