@@ -91,6 +91,25 @@ describe("Library", () => {
 		expect(drawn()).toBe(73)
 	})
 
+	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {
+		const { app, screen } = await open()
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await menuRow(screen, "Add to Want to Try").click()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
+		await expect.element(menuRow(screen, "In Want to Try")).toBeVisible()
+		await userEvent.keyboard("{Escape}")
+		const salad = app.library?.recipes["Greek salad"] as string
+		await app.fake.client.mutation(api.recipes.update, {
+			id: salad,
+			title: "Village salad",
+		} as never)
+		await expect.element(screen.getByRole("link", { name: /Village salad/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Recipe actions, Village salad" }))
+			.toBeVisible()
+	})
+
 	test("a filter narrows Everything; Clear brings it all back", async () => {
 		const { screen } = await open()
 		await screen.getByRole("button", { name: "Filter" }).click()

@@ -81,20 +81,29 @@ interface ItemProps {
 	onPickCollections: PickCollections
 }
 
+/** Every field a card or row may show: a new field doesn't compile until it is listed here. */
+const SHOWN = {
+	id: true,
+	title: true,
+	slug: true,
+	imageUrl: true,
+	minutes: true,
+	cuisine: true,
+	tags: true,
+	timesMade: true,
+	lastMadeAt: true,
+	addedAt: true,
+	archived: true,
+} as const satisfies Record<keyof LibraryRecipe, true>
+const FIELDS = Object.keys(SHOWN) as (keyof LibraryRecipe)[]
+
 const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 	a === b ||
-	(a.id === b.id &&
-		a.title === b.title &&
-		a.slug === b.slug &&
-		a.imageUrl === b.imageUrl &&
-		a.minutes === b.minutes &&
-		a.cuisine === b.cuisine &&
-		a.timesMade === b.timesMade &&
-		a.lastMadeAt === b.lastMadeAt &&
-		a.addedAt === b.addedAt &&
-		a.archived === b.archived &&
-		a.tags.length === b.tags.length &&
-		a.tags.every((tag, index) => tag === b.tags[index]))
+	FIELDS.every((field) =>
+		field === "tags"
+			? a.tags.length === b.tags.length && a.tags.every((tag, index) => tag === b.tags[index])
+			: a[field] === b[field],
+	)
 
 const sameItem = (a: ItemProps, b: ItemProps) =>
 	sameRecipe(a.recipe, b.recipe) &&
@@ -148,6 +157,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 	const { drawn, end } = useDrawn(all.length)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
+	// A new Set only when the backend answers with a new list of Want to Try's recipes.
 	const filed = useMemo(() => new Set(trial?.recipeIds), [trial?.recipeIds])
 	const endMark =
 		drawn < all.length ? <li ref={end} aria-hidden className="col-span-full h-px" /> : null
