@@ -11,7 +11,7 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
 | Class merging | `import { cn } from "@/design-system/cn"` (knows every Buna token name) |
 | Icons | `import { Icon } from "@/design-system/icons/Icon"`, names typed as `IconName` |
 | Primitives (Base UI, restyled) | `@/design-system/primitives/<file>`: button, dialog, alert-dialog, drawer, popover, dropdown-menu, tooltip, input, textarea, tabs, switch, checkbox |
-| Components | `@/design-system/components/<Name>`: AckBar, BeetMark, ChangeHighlight, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, IconButton, PlusTile, ProgressRing, ReceiptStrip, SegmentedTabs, Skeleton, TallyTag, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
+| Components | `@/design-system/components/<Name>`: AckBar, BeetMark, ChangeHighlight, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, IconButton, PlusTile, ProgressRing, ReceiptStrip, SegmentedTabs, Skeleton, StillLife, TallyTag, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
 | Motion in JS | `import { spring, settleMs, useReducedMotion } from "@/design-system/motion"` |
 | Theme and density | `import { applyTheme, applyDensity } from "@/design-system/theme"` |
 | Token values in TS | `import { colors, spacing, radius, durations, … } from "@/design-system/tokens/tokens.gen"` |

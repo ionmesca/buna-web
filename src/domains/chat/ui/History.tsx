@@ -35,7 +35,7 @@ export function HistoryDialog({
 				</DialogHeader>
 				{sessions.status === "ready" && past.length === 0 ? (
 					<EmptyState
-						icon="history"
+						art="notepad"
 						title="No past chats yet"
 						message="Finished chats land here, named by what they did."
 						className="pt-6 pb-xl"
@@ -117,7 +117,7 @@ export function PastSession({
 	if (detail.status === "loading") return null
 	if (!data)
 		return (
-			<EmptyState icon="history" title="Couldn't open this chat" action={back} className="pt-16" />
+			<EmptyState art="toast" title="Couldn't open this chat" action={back} className="pt-16" />
 		)
 	return (
 		<div className={cn("flex min-h-0 flex-1 flex-col", className)}>

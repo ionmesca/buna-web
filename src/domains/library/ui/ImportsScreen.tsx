@@ -88,7 +88,7 @@ export function ImportsScreen({
 		<div className="flex flex-col gap-xl px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
 			{imports.status === "error" ? (
 				<EmptyState
-					icon="warning"
+					art="toast"
 					title="Couldn't load your imports"
 					message={imports.error.message}
 					action={<Button onClick={imports.retry}>Retry</Button>}
@@ -100,7 +100,7 @@ export function ImportsScreen({
 				>
 					{rows.length === 0 ? (
 						<EmptyState
-							doodle="kitchen-clock"
+							art="recipeBox"
 							title="Nothing here right now"
 							message="Paste a link to a recipe. It shows up here the moment it starts."
 							action={

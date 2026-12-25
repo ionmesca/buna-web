@@ -20,40 +20,43 @@ const action = (
 	</button>
 )
 
-/** The five places native puts a drawing, with native copy (Plan's "week" reads as the rolling
- * plan on the web). Static on route entry. */
+/** Screens with their pictures, and a settings gate with its glyph. */
 export const Screens: Story = {
 	tags: ["visual"],
 	render: () => (
 		<div className="grid gap-xxl sm:grid-cols-2">
 			<EmptyState
-				doodle="pot"
+				art="pot"
 				title="No meals planned"
 				message="Your agent fills your plan here."
 				action={action}
 				className="pt-xl"
 			/>
 			<EmptyState
-				doodle="tote"
+				art="bag"
 				title="Nothing to buy"
 				message="The agent fills this from your planned meals."
 				className="pt-xl"
 			/>
-			<EmptyState doodle="jar" title="Nothing in the pantry" className="pt-xl" />
+			<EmptyState art="canisters" title="Nothing in the pantry" className="pt-xl" />
 			<EmptyState
-				doodle="bowl-steam"
+				art="pan"
 				title="Nothing cooked yet"
 				message="Recipes you've made show up here."
 				className="pt-xl"
 			/>
 			<EmptyState
-				doodle="cookbook"
+				art="cookbook"
 				large
 				title="Bring a recipe you love"
 				message="Share it to Buna from any app, paste a link, or photograph a page. Your book lives here, and the agent plans from it."
 				className="pt-xl"
 			/>
-			<EmptyState icon="archive" title="Nothing archived" className="pt-xl" />
+			<EmptyState
+				icon="privacy"
+				title="Only the owner of this Buna can see this"
+				className="pt-xl"
+			/>
 		</div>
 	),
 	play: async ({ canvas }) => {
@@ -62,10 +65,10 @@ export const Screens: Story = {
 	},
 }
 
-/** The list just emptied in place: words and drawing rise in together (200 ms). */
+/** The list just emptied in place: words and picture rise in together (200 ms). */
 export const Reveal: Story = {
 	args: {
-		doodle: "tote",
+		art: "bag",
 		title: "Nothing to buy",
 		message: "The agent fills this from your planned meals.",
 		reveal: true,

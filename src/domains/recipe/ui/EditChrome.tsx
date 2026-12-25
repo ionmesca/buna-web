@@ -80,7 +80,7 @@ export function EditStates({
 		return (
 			<Frame onClose={onClose}>
 				<EmptyState
-					icon="warning"
+					art="toast"
 					title="Couldn't load this recipe"
 					message="Check your connection and try again."
 					action={
@@ -95,14 +95,14 @@ export function EditStates({
 		<Frame onClose={onClose}>
 			{loaded.data?.archived ? (
 				<EmptyState
-					icon="archive"
+					art="recipeBox"
 					title="This recipe is archived"
 					message="Restore it from the Library to make changes."
 					action={close}
 				/>
 			) : (
 				<EmptyState
-					doodle="plate-done"
+					art="eggshell"
 					title="This recipe isn't here"
 					message="It may have been archived or deleted."
 					action={close}

@@ -335,7 +335,7 @@ describe("unavailable recipes", () => {
 				<CookScreen recipeId={recipeId} onClose={onLeave} onDone={vi.fn()} onNextDish={vi.fn()} />
 			</app.Providers>,
 		)
-		await expect.element(page.getByText("We couldn't find that recipe.")).toBeVisible()
+		await expect.element(page.getByText("This recipe isn't here")).toBeVisible()
 		expect(document.querySelector("[aria-busy='true']")).toBeNull()
 		await userEvent.click(page.getByRole("button", { name: "Go back" }))
 		expect(onLeave).toHaveBeenCalled()

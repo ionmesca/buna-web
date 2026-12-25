@@ -33,13 +33,15 @@ export interface CollectionScreenProps {
 
 const BACK = { href: "/library", action: "go_library", label: "Library" }
 
-const EMPTY: Record<string, { title: string; message: string }> = {
-	cooked: { title: "Nothing cooked yet", message: "Recipes you've made show up here." },
+const EMPTY: Record<string, Pick<EmptyStateProps, "art" | "title" | "message">> = {
+	cooked: { art: "pan", title: "Nothing cooked yet", message: "Recipes you've made show up here." },
 	archived: {
+		art: "recipeBox",
 		title: "Nothing archived",
 		message: "Recipes you archive land here, and you can restore them anytime.",
 	},
 	collection: {
+		art: "cookbook",
 		title: "No recipes yet",
 		message: "Add recipes from their ⋯ menu, or ask Buna to fill it.",
 	},
@@ -98,7 +100,7 @@ function ShelfContents({
 		<div className="flex flex-col gap-xl">
 			<ShelfHead shelf={shelf} onAdd={onAdd} />
 			{shelf.members.length === 0 ? (
-				<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
+				<EmptyState art={empty?.art} title={empty?.title ?? ""} message={empty?.message} />
 			) : (
 				<RecipeGrid
 					recipes={shelf.members}
@@ -131,7 +133,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 		return (
 			<Notice
 				Frame={Frame}
-				icon="warning"
+				art="toast"
 				title="Couldn't load this collection"
 				message={collections.error.message}
 				action={<Button onClick={collections.retry}>Retry</Button>}
@@ -141,7 +143,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 		return (
 			<Notice
 				Frame={Frame}
-				icon="stack"
+				art="eggshell"
 				title="This collection isn't here"
 				message="It may have been deleted. Your recipes are still in the Library."
 			/>
@@ -164,7 +166,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 			<div className="flex flex-col gap-lg px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
 				{library.status === "error" ? (
 					<EmptyState
-						icon="warning"
+						art="toast"
 						title="Couldn't load your library"
 						message={library.error.message}
 						action={<Button onClick={library.retry}>Retry</Button>}
