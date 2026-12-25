@@ -4,10 +4,12 @@
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
+import { useAssistant } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
 import { NAV_ROW } from "@/design-system/components/nav-row"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { useSignedInPerson } from "@/domains/settings"
 import { AccountAvatar } from "./AccountAvatar"
@@ -120,6 +122,7 @@ function Rooms({ current }: { current: Room | null }) {
 	const { ShoppingCount } = useShellSlots()
 	const askOpen = useAskOpen()
 	const ask = useRunAction("open_ask")
+	const assistant = useAssistant()
 	return (
 		<nav aria-label="Rooms" className="flex flex-col gap-px">
 			<RoomLink
@@ -153,16 +156,19 @@ function Rooms({ current }: { current: Room | null }) {
 				action="go_library"
 				current={current}
 			/>
-			{/* Current on the Chat page; pressed while Ask is open over another page (F36). */}
-			<button
-				type="button"
-				className={NAV_ROW}
-				aria-current={current === "chat" ? "page" : undefined}
-				aria-pressed={current === "chat" ? undefined : askOpen}
-				onClick={() => void ask.run({})}
-			>
-				<Item icon="chat" label="Ask Buna" active={current === "chat" || askOpen} />
-			</button>
+			{/* Current on the Chat page; pressed while Ask is open over another page (F36). An install
+			    without the assistant has no Ask. */}
+			{assistant ? (
+				<button
+					type="button"
+					className={NAV_ROW}
+					aria-current={current === "chat" ? "page" : undefined}
+					aria-pressed={current === "chat" ? undefined : askOpen}
+					onClick={() => void ask.run({})}
+				>
+					<Item icon="chat" label="Ask Buna" active={current === "chat" || askOpen} />
+				</button>
+			) : null}
 		</nav>
 	)
 }
@@ -193,14 +199,17 @@ export function Sidebar() {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
 	const { SidebarCollections } = useShellSlots()
 	return (
-		<aside
-			aria-label="Navigation"
-			className="flex h-dvh w-(--sidebar-width-narrow) shrink-0 flex-col gap-md overflow-y-auto border-r-(length:--hairline) border-divider bg-surface px-sm py-sm desktop-wide:w-(--sidebar-width)"
-		>
-			<ProductRow />
-			<Rooms current={current} />
-			{SidebarCollections ? <SidebarCollections /> : null}
-			<Footer current={current} />
-		</aside>
+		<>
+			<aside
+				aria-label="Navigation"
+				className="flex h-dvh w-(--sidebar-width-narrow) shrink-0 flex-col gap-md overflow-y-auto border-r-(length:--hairline) border-divider bg-surface px-sm py-sm desktop-wide:w-(--sidebar-width)"
+			>
+				<ProductRow />
+				<Rooms current={current} />
+				{SidebarCollections ? <SidebarCollections /> : null}
+				<Footer current={current} />
+			</aside>
+			<ScrollBar />
+		</>
 	)
 }

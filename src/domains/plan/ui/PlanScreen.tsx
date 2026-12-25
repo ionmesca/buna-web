@@ -10,6 +10,7 @@ import {
 	useSyncExternalStore,
 } from "react"
 import { useRunner } from "@/actions"
+import { useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
@@ -60,6 +61,7 @@ function useScreenHost(
 	{ search, onSearch, navigate, readBeside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
+	const assistant = useAssistant()
 	return useMemo<PlanHost>(
 		() => ({
 			today,
@@ -78,10 +80,12 @@ function useScreenHost(
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
 			navigate,
-			// Ask opens with "Plan the next few days" typed in: the shell's plan_ahead, as the + has it.
+			// The shell's plan_ahead, as the + has it: Ask with "Plan the next few days" typed in, or,
+			// without Buna's assistant, a prompt copied for the person's own agent.
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
+			ownAgent: !assistant,
 		}),
-		[today, setOpened, search.read, onSearch, runner, navigate, readBeside],
+		[today, setOpened, search.read, onSearch, runner, navigate, readBeside, assistant],
 	)
 }
 
