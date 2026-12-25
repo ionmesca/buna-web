@@ -4,7 +4,8 @@ import { expect, it } from "vitest"
 import { createFakeDb } from "../../../src/backend/fake/db"
 import { fakeHandlers } from "../../../src/backend/fake/handlers"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
-import { homeHandlers, inHousehold, theHousehold } from "./home"
+import { homeHandlers, inHousehold, refusalFor, theHousehold } from "./home"
+import { PUBLIC, WITHOUT_HOUSEHOLD } from "./policy"
 
 function install() {
 	let clock = 1_000
@@ -63,6 +64,11 @@ it("a person who is removed is out, and can't make a household to get back in", 
 	const householdId = theHousehold(ctx.db)?._id
 	run(ctx, "householdMembers:removeHouseholdMember", { householdId, userId: bo })
 	expect(inHousehold(ctx.db, bo)).toBe(false)
+	// Every rule the app has, but for the few that let them join again or go.
+	const open = Object.keys(fakeHandlers).filter((name) => !refusalFor(ctx.db, name, bo))
+	expect(new Set(open)).toEqual(new Set([...PUBLIC, ...WITHOUT_HOUSEHOLD]))
+	expect(refusalFor(ctx.db, "recipes:list", ana)).toBeUndefined()
+	expect(refusalFor(ctx.db, "recipes:list", undefined)).toMatchObject({ code: "unauthorized" })
 	as(ctx, bo)
 	expect(run(ctx, "householdMembers:getMyDefaultHousehold")).toBeNull()
 	expect(() => run(ctx, "users:ensureMyHousehold")).toThrow(/invite link/)

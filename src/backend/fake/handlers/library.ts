@@ -95,14 +95,13 @@ function members(ctx: FakeContext, collectionId: string) {
 
 function listCollections(ctx: FakeContext, args: { includeDeleted?: boolean }) {
 	const trialId = household(ctx)?.trialCollectionId
-	const recipes = new Map(ctx.db.all("recipes").map((row) => [row._id, row]))
 	const collections = ctx.db
 		.all("recipeCollections")
 		.filter((row) => args.includeDeleted || row.deletedAt === undefined)
 		.map((row) => {
 			const active = members(ctx, row._id)
-				.map((member) => recipes.get(String(member.recipeId)))
-				.filter((recipe): recipe is FakeDoc => recipe !== undefined && !recipe.deletedAt)
+				.map((member) => ctx.db.get(String(member.recipeId)))
+				.filter((recipe): recipe is FakeDoc => recipe !== null && !recipe.deletedAt)
 			return {
 				id: row._id,
 				name: row.name,

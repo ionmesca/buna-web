@@ -12,10 +12,10 @@ it.each([
 	["1 1/2 cups plain flour", 1.5, "cup", "Plain flour", undefined],
 	["1/2 avocado", 0.5, undefined, "Avocado", undefined],
 	["1,5 kg potatoes", 1.5, "kg", "Potatoes", undefined],
-	["2 cloves of garlic, crushed", 2, "clove", "Garlic", "crushed"],
+	["2 cloves of garlic, crushed", 2, "cloves", "Garlic", "crushed"],
 	["2 teaspoons ground cumin", 2, "tsp", "Ground cumin", undefined],
 	["A pinch of salt", 1, "pinch", "Salt", undefined],
-	["2 x 400 g tins chickpeas, drained", 2, "tin", "Chickpeas", "400 g each, drained"],
+	["2 x 400 g tins chickpeas, drained", 2, "tins", "Chickpeas", "400 g each, drained"],
 	["1 can (400 g) tomatoes", 1, "can", "Tomatoes", "400 g"],
 	["6 x 100 g cod fillets", 600, "g", "Cod fillets", undefined],
 	[

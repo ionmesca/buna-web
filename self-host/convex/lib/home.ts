@@ -7,6 +7,7 @@ import { fakeDomainError } from "../../../src/backend/fake/domain-error"
 import { sessionHandlers } from "../../../src/backend/fake/handlers/session"
 import { settingsHandlers } from "../../../src/backend/fake/handlers/settings"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { PUBLIC, WITHOUT_HOUSEHOLD } from "./policy"
 
 const oldest = (rows: FakeDoc[]) =>
 	[...rows].sort((a, b) => Number(a._creationTime) - Number(b._creationTime))[0]
@@ -21,6 +22,14 @@ const members = (db: FakeDb, householdId: string) =>
 export function inHousehold(db: FakeDb, userId: string): boolean {
 	const home = theHousehold(db)
 	return home !== undefined && members(db, home._id).some((row) => row.userId === userId)
+}
+
+/** Why this caller may not call this rule; undefined when they may. */
+export function refusalFor(db: FakeDb, name: string, userId: string | undefined) {
+	if (PUBLIC.has(name)) return undefined
+	if (!userId) return { code: "unauthorized", message: "Sign in to this Buna first." }
+	if (WITHOUT_HOUSEHOLD.has(name) || inHousehold(db, userId)) return undefined
+	return { code: "forbidden", message: "You're not in this Buna's household." }
 }
 
 /** Runs a demo rule that makes an account, then drops the household it made for that account alone. */

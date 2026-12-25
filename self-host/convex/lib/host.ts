@@ -8,15 +8,8 @@ import { internal } from "../_generated/api"
 import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
-import { homeHandlers, inHousehold } from "./home"
-import {
-	bringsSecret,
-	OFF_ROWS,
-	PUBLIC,
-	REFUSED,
-	reachesProtectedRow,
-	WITHOUT_HOUSEHOLD,
-} from "./policy"
+import { homeHandlers, refusalFor } from "./home"
+import { bringsSecret, OFF_ROWS, REFUSED, reachesProtectedRow } from "./policy"
 import { loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
 const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers, ...homeHandlers }
@@ -53,10 +46,8 @@ export async function worldFor(
 		? world.db.all("users").find((row) => String(row.email).toLowerCase() === email)
 		: undefined
 	if (user) world.db.patch("fakeSession_virtual", { userId: user._id })
-	else if (!PUBLIC.has(name))
-		throw new ConvexError({ code: "unauthorized", message: "Sign in to this Buna first." })
-	if (user && !PUBLIC.has(name) && !WITHOUT_HOUSEHOLD.has(name) && !inHousehold(world.db, user._id))
-		throw new ConvexError({ code: "forbidden", message: "You're not in this Buna's household." })
+	const refusal = refusalFor(world.db, name, user?._id)
+	if (refusal) throw new ConvexError(refusal)
 	return world
 }
 

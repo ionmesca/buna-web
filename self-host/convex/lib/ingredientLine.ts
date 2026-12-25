@@ -31,6 +31,12 @@ const SPOONS = { tsp: "volume", tbsp: "volume" }
 const COUNTED =
 	"tin can jar packet bunch clove slice pinch handful sprig stalk stick head leaf knob".split(" ")
 
+const PLURALS: Record<string, string> = {
+	bunch: "bunches",
+	leaf: "leaves",
+	pinch: "pinches",
+}
+
 /** Bought off the shelf whatever is inside. */
 const TINNED = new Set(["tin", "can", "jar"])
 
@@ -136,6 +142,9 @@ function nameAndNotes(text: string): [string, string | undefined] {
 	return [text.trim(), undefined]
 }
 
+/** "7 cloves", "2 tins": counted units read as a cook says them; measures (g, tbsp) stay as they are. */
+const pluralOf = (unit: string) => (COUNTED.includes(unit) ? (PLURALS[unit] ?? `${unit}s`) : unit)
+
 function kindOf(unit: string | undefined) {
 	if (!unit) return { unitKind: "count", unitSystem: undefined }
 	if (unit in METRIC) return { unitKind: METRIC[unit as keyof typeof METRIC], unitSystem: "metric" }
@@ -165,7 +174,7 @@ export function ingredientRow(input: string | IngredientInput) {
 		displayName: name.charAt(0).toUpperCase() + name.slice(1),
 		amount,
 		...(range ? { amountRange: range } : {}),
-		unit,
+		unit: unit && amount && amount > 1 ? pluralOf(unit) : unit,
 		...(amount === undefined ? { unitKind: undefined, unitSystem: undefined } : kindOf(unit)),
 		notes: said.notes?.trim() || [read.notes, readNotes].filter(Boolean).join(", ") || undefined,
 		category: unit && TINNED.has(unit) ? "pantry" : aisleFor(name),

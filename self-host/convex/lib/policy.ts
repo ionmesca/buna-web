@@ -14,9 +14,11 @@ export const PUBLIC = new Set([
 
 /**
  * What a signed-in person outside the household may still call: joining it again, and deleting their
- * account. The app asks which household is theirs, gets none, and shows its no-household screen.
+ * account. The app asks which household is theirs, gets none, and shows its no-household screen; it
+ * also asks whether this Buna has the assistant, to hide its doors.
  */
 export const WITHOUT_HOUSEHOLD = new Set([
+	"agent/chat:getChatStatus",
 	"householdInvites:acceptInvite",
 	"householdInvites:listMyInviteOffers",
 	"householdMembers:getMyDefaultHousehold",

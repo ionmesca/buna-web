@@ -81,6 +81,20 @@ describe("adding and finding recipes", () => {
 	})
 })
 
+describe("shopping lines", () => {
+	it("go to their aisle, unless the app names one", () => {
+		const ctx = household()
+		const listId = ctx.db.insert("shoppingLists", { status: "active" })
+		run(ctx, "shoppingItems:addItem", { listId, name: "½ kg carrots" })
+		run(ctx, "shoppingItems:addItem", { listId, name: "Oat milk", category: "beverages" })
+		const lines = ctx.db.all("shoppingItems").map((row) => [row.name, row.category])
+		expect(lines).toEqual([
+			["½ kg carrots", "produce"],
+			["Oat milk", "beverages"],
+		])
+	})
+})
+
 describe("invite links", () => {
 	it("are random, and the public details find the invite by them", () => {
 		const ctx = household()

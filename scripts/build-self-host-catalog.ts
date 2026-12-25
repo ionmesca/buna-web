@@ -72,7 +72,7 @@ const recipes = readdirSync(dir)
 				cook: record.times?.cookMinutes,
 				total: record.times?.totalMinutes,
 			}),
-			cuisine: record.taxonomy?.cuisine,
+			cuisine: record.taxonomy?.cuisine?.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
 			tags: record.taxonomy?.tags ?? [],
 			ingredients: record.ingredients.map(ingredient),
 			steps: record.steps.map((step) => {
