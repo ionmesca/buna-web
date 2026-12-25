@@ -64,6 +64,7 @@ const PHASES: Array<[string, VoicePhase]> = [
 	["Ending soon", { kind: "endingSoon" }],
 	["Lost", { kind: "lost" }],
 	["No microphone", { kind: "failed", reason: "micBlocked" }],
+	["Out of minutes", { kind: "failed", reason: "outOfMinutes" }],
 ]
 export const Pills: Story = {
 	render: () => (
@@ -77,6 +78,7 @@ export const Pills: Story = {
 						level={half}
 						onSilence={nothing}
 						onRetry={nothing}
+						onPlan={nothing}
 						onToggleMute={nothing}
 						onEnd={nothing}
 					/>
@@ -94,6 +96,7 @@ const capsule = (content: CapsuleContent): Story => ({
 				content={content}
 				onOpenChat={nothing}
 				onRetry={nothing}
+				onPlan={nothing}
 				onDismiss={nothing}
 			/>
 		</DemoParts>
@@ -112,6 +115,12 @@ export const CapsuleProblem = capsule({
 	kind: "problem",
 	text: "The connection dropped.",
 	retry: true,
+})
+export const CapsuleOutOfMinutes = capsule({
+	kind: "problem",
+	text: "You're out of voice minutes.",
+	retry: false,
+	plan: true,
 })
 
 export const Consent: Story = {

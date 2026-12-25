@@ -110,7 +110,7 @@ export function ControlRow({
 						<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
 					) : null}
 				</div>
-				<div className="shrink-0">{control}</div>
+				<div className="shrink-0 empty:hidden">{control}</div>
 			</div>
 		</div>
 	)

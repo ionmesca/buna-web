@@ -9,6 +9,12 @@ export { assistantAvailable, useAssistant, useAssistantAnswer } from "./assistan
 export type { AuthAnswer, AuthPort, Session, SessionUser } from "./auth"
 export { AUTH_COPY } from "./auth"
 export type {
+	BillingLink,
+	BillingLinkRequest,
+	BillingLinks,
+	BillingLinkTrouble,
+} from "./billing-links"
+export type {
 	ChatPhotos,
 	PhotoBytes,
 	PhotoTrouble,

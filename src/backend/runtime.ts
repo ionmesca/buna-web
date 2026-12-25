@@ -150,6 +150,10 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
 			),
 		},
+		billing: {
+			open: async (request, signal) =>
+				(await import("./billing-links")).createBillingLinks(site).open(request, signal),
+		},
 		importFiles: lazyImportFiles(async () =>
 			(await import("./import-files")).createImportFiles({
 				...site,

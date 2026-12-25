@@ -19,7 +19,7 @@ import { Button } from "@/design-system/primitives/button"
 import { gateOf, useChatStatus } from "../data"
 import { CallPill, useComposerClearance } from "./Call"
 import { Composer } from "./Composer"
-import { EmptyRoom, Gate, ThreadSkeleton, useRunsThisBuna } from "./Empty"
+import { EmptyRoom, Gate, ThreadSkeleton, useGateOwner } from "./Empty"
 import { useKeyboardInset } from "./keyboard"
 import { Thread } from "./Thread"
 import { useChatActs, useChatThread } from "./use-chat"
@@ -77,10 +77,10 @@ export function ChatSurface({
 	const root = useRef<HTMLDivElement>(null)
 	const stack = useComposerClearance()
 	const status = useChatStatus()
-	const owner = useRunsThisBuna()
 	const thread = useChatThread()
 	const acts = useChatActs(thread.store)
 	const gate = status.status === "ready" ? gateOf(status.data) : "open"
+	const owner = useGateOwner(gate)
 	const inBar = scroll === "page"
 	const fill = useFillViewport(root, inBar, gate === "open")
 	useKeyboardInset(inBar)

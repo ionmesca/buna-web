@@ -13,6 +13,9 @@ only by the owner's claim link and invites, and no assistant, voice or import. P
 recipes through admin-only functions (`self-host/AGENTS-RECIPES.md`). Buna's real backend stays private
 and unchanged; app.heybuna.com is not affected.
 
+The web app is served by the same Convex deployment (`@convex-dev/static-hosting`), so installing needs no
+second host; a separate one stays possible with `--site-url`.
+
 Consequences: the demo rules become production code for self-hosters, so they get the same care (input
 checks, no guessable secrets). One Buna serves one household, and only
 its members can read or change anything. The app hides the assistant and its setup screens (ADR 0011)

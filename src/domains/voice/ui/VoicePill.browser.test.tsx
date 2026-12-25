@@ -44,10 +44,11 @@ function Pill({ reading, handlers }: { reading: (typeof READINGS)[number]; handl
 	)
 }
 
-type Handlers = Record<"onSilence" | "onRetry" | "onToggleMute" | "onEnd", () => void>
+type Handlers = Record<"onSilence" | "onRetry" | "onPlan" | "onToggleMute" | "onEnd", () => void>
 const handlers = (): Handlers => ({
 	onSilence: vi.fn(),
 	onRetry: vi.fn(),
+	onPlan: vi.fn(),
 	onToggleMute: vi.fn(),
 	onEnd: vi.fn(),
 })
@@ -132,6 +133,19 @@ describe("the voice pill", () => {
 		} finally {
 			await cdp().send("Emulation.setEmulatedMedia", { features: [] })
 		}
+	})
+
+	test("out of minutes: the line opens Settings instead of trying again", async () => {
+		const h = handlers()
+		const reading = {
+			name: "out",
+			phase: { kind: "failed", reason: "outOfMinutes" },
+			live: false,
+		} as const
+		const screen = await render(<Pill reading={reading} handlers={h} />)
+		await screen.getByRole("button", { name: "You're out of voice minutes." }).click()
+		expect(h.onPlan).toHaveBeenCalledOnce()
+		expect(h.onRetry).not.toHaveBeenCalled()
 	})
 
 	test("the quiet warning reads in warning ink", async () => {
