@@ -6,6 +6,7 @@
 import { type ReactNode, useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { type LibraryPages, useCollections, useLibrary } from "../data"
@@ -101,23 +102,29 @@ function ShelfContents({
 }) {
 	const empty = EMPTY[shelf.system ?? "collection"] ?? EMPTY.collection
 	return (
-		<div className="flex flex-col gap-xl">
+		<ListMotion
+			layout="grid"
+			order={shelf.members.length ? ["#recipes"] : []}
+			className="flex flex-col gap-xl"
+		>
 			<ShelfHead shelf={shelf} onAdd={onAdd} />
 			{shelf.members.length === 0 ? (
 				<EmptyState art={empty?.art} title={empty?.title ?? ""} message={empty?.message} />
 			) : (
-				<RecipeGrid
-					recipes={shelf.members}
-					view="grid"
-					now={Date.now()}
-					trial={trial}
-					collection={collection ? { id: collection.id, name: collection.name } : undefined}
-					onReview={() => {}}
-					onPickCollections={onPick}
-				/>
+				<div {...listItem("#recipes")}>
+					<RecipeGrid
+						recipes={shelf.members}
+						view="grid"
+						now={Date.now()}
+						trial={trial}
+						collection={collection ? { id: collection.id, name: collection.name } : undefined}
+						onReview={() => {}}
+						onPickCollections={onPick}
+					/>
+				</div>
 			)}
 			<RestOfLibrary library={library} />
-		</div>
+		</ListMotion>
 	)
 }
 

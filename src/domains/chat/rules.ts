@@ -125,6 +125,19 @@ export function familyOfKind(kind: string): Family {
 export const familyOf = (change: ChatChange): Family =>
 	isMemory(change) ? "memory" : familyOfKind(change.kind)
 
+/** The rows this change touched, as `lib/just-changed` names them (native ActiveAgentRun.keys): a
+ *  meal by "<date>:<meal>", a grocery or pantry line by its id. Undoing and staples left off a list
+ *  light nothing. */
+export function changedKeys(change: ChatChange): string[] {
+	if (isUndoReceipt(change) || isFailed(change) || lower(change.kind) === "shopping_pantry_skip")
+		return []
+	const family = familyOf(change)
+	if (family === "slot")
+		return change.date && change.mealType ? [`${change.date}:${lower(change.mealType)}`] : []
+	if (family !== "shopping" && family !== "pantry") return []
+	return change.items.flatMap((item) => item.itemId ?? [])
+}
+
 type Role = "primary" | "detail" | "background"
 
 /** Visual weight: list syncs and pantry skips are consequences of another outcome, memory is quiet. */

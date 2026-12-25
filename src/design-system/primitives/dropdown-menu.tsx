@@ -14,6 +14,10 @@ function DropdownMenu(props: MenuPrimitive.Root.Props) {
 	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} {...useOverlayOpen(props)} />
 }
 
+/** Ties a trigger to a menu that is mounted apart from it, and later (AdaptiveMenu). */
+const createDropdownMenuHandle = MenuPrimitive.createHandle
+type DropdownMenuHandle = ReturnType<typeof createDropdownMenuHandle>
+
 function DropdownMenuPortal(props: MenuPrimitive.Portal.Props) {
 	return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
 }
@@ -216,10 +220,12 @@ function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<"kbd
 }
 
 export {
+	createDropdownMenuHandle,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuGroup,
+	type DropdownMenuHandle,
 	DropdownMenuIcon,
 	DropdownMenuItem,
 	DropdownMenuLabel,

@@ -130,6 +130,7 @@ export const DayBands: Story = {
 			today={rows.filter((row) => row.date === today)}
 			upcoming={[meal(rows, "Miso glazed salmon")]}
 			filtered={false}
+			through={today}
 			after={null}
 		/>
 	)),

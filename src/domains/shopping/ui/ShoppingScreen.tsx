@@ -39,7 +39,7 @@ function PantryBody() {
 				onRetry={pantry.retry}
 			/>
 		)
-	return pantry.data.length ? <PantryList items={pantry.data} /> : <PantryEmpty />
+	return <PantryList items={pantry.data} empty={<PantryEmpty />} />
 }
 
 function useListFacts(list: Loadable<List>, search: ShoppingSearch) {

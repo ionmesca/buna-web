@@ -5,8 +5,9 @@
 // s3-remove-with-undo). Never the only home of a verb: the resolve sheet carries them all.
 import { type ComponentProps, Fragment } from "react"
 import { cn } from "@/design-system/cn"
+import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
-import { Icon } from "@/design-system/icons/Icon"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -15,36 +16,12 @@ import {
 	ContextMenuSeparator,
 	ContextMenuTrigger,
 } from "@/design-system/primitives/context-menu"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import type { PlanMeal } from "../rows"
 import { type MenuEntry, mealMenu } from "../rules"
 import { usePlanHost } from "./context"
 
-const BUTTON_MENU = {
-	Item: DropdownMenuItem,
-	Glyph: DropdownMenuIcon,
-	Separator: DropdownMenuSeparator,
-}
-const POINTER_MENU = {
-	Item: ContextMenuItem,
-	Glyph: ContextMenuIcon,
-	Separator: ContextMenuSeparator,
-}
-
-function Entries({
-	row,
-	parts: { Item, Glyph, Separator },
-}: {
-	row: PlanMeal
-	parts: typeof BUTTON_MENU | typeof POINTER_MENU
-}) {
+/** The verbs, each with the group it opens when it is not the first. */
+function useVerbs(row: PlanMeal): Array<MenuRow & { icon: IconName; opensGroup: boolean }> {
 	const host = usePlanHost()
 	const choose = (entry: MenuEntry) => {
 		if (entry.kind === "action") void host.run(entry.action, entry.input)
@@ -54,21 +31,15 @@ function Entries({
 	}
 	return mealMenu(row, host.today).map((entry, index) => {
 		const destructive = entry.kind === "action" && entry.destructive
-		return (
-			<Fragment key={entry.label}>
-				{index > 0 && (destructive || entry.kind === "view") ? <Separator /> : null}
-				<Item variant={destructive ? "destructive" : "default"} onClick={() => choose(entry)}>
-					{entry.label}
-					<Glyph>
-						<Icon name={entry.icon} />
-					</Glyph>
-				</Item>
-			</Fragment>
-		)
+		return {
+			label: entry.label,
+			icon: entry.icon,
+			destructive,
+			opensGroup: index > 0 && (destructive || entry.kind === "view"),
+			onSelect: () => choose(entry),
+		}
 	})
 }
-
-const useHasVerbs = (row: PlanMeal) => mealMenu(row, usePlanHost().today).length > 0
 
 export interface MealMenuProps {
 	row: PlanMeal
@@ -79,23 +50,27 @@ export interface MealMenuProps {
 
 /** The ⋯ button, on a pointer device's rows and cards. */
 export function MealMenu({ row, label, className }: MealMenuProps) {
-	if (!useHasVerbs(row)) return null
+	const verbs = useVerbs(row)
+	const sections: Array<{ rows: MenuRow[] }> = []
+	for (const { opensGroup, ...verb } of verbs) {
+		if (opensGroup || !sections.length) sections.push({ rows: [] })
+		sections.at(-1)?.rows.push(verb)
+	}
+	if (!sections.length) return null
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<IconButton
-						icon="more"
-						size="desktop"
-						aria-label={label}
-						className={cn("text-label-secondary", className)}
-					/>
-				}
-			/>
-			<DropdownMenuContent align="end">
-				<Entries row={row} parts={BUTTON_MENU} />
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<AdaptiveMenu
+			label={label}
+			align="end"
+			sections={sections}
+			trigger={
+				<IconButton
+					icon="more"
+					size="desktop"
+					aria-label={label}
+					className={cn("text-label-secondary", className)}
+				/>
+			}
+		/>
 	)
 }
 
@@ -105,13 +80,27 @@ export function MealMenuArea({
 	children,
 	...props
 }: { row: PlanMeal } & ComponentProps<typeof ContextMenuTrigger>) {
+	const verbs = useVerbs(row)
 	return (
-		<ContextMenu disabled={!useHasVerbs(row)}>
+		<ContextMenu disabled={!verbs.length}>
 			<ContextMenuTrigger data-meal={row.key} {...props}>
 				{children}
 			</ContextMenuTrigger>
 			<ContextMenuContent className="min-w-56">
-				<Entries row={row} parts={POINTER_MENU} />
+				{verbs.map((verb) => (
+					<Fragment key={verb.label}>
+						{verb.opensGroup ? <ContextMenuSeparator /> : null}
+						<ContextMenuItem
+							variant={verb.destructive ? "destructive" : "default"}
+							onClick={verb.onSelect}
+						>
+							{verb.label}
+							<ContextMenuIcon>
+								<Icon name={verb.icon} />
+							</ContextMenuIcon>
+						</ContextMenuItem>
+					</Fragment>
+				))}
 			</ContextMenuContent>
 		</ContextMenu>
 	)

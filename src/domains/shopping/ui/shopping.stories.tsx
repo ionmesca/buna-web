@@ -4,10 +4,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import type { UnitsLens } from "@/domains/measure"
+import { noteChanged } from "@/lib/just-changed"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
 import { SHARE_TOKEN } from "../../../../fixtures/household/shopping"
 import { type GroceryList as List, useGroceries, usePantry, usePantryExclusions } from "../data"
-import type { Grocery, Grouping } from "../rules"
+import { type Grocery, type Grouping, sectionsFor } from "../rules"
 import { AddDrawer } from "./AddDrawer"
 import { HeaderControls, StaleHint, TabRow } from "./Controls"
 import { GroceryList } from "./GroceryList"
@@ -76,11 +77,31 @@ export const Lines: Story = {
 
 const grouped = (grouping: Grouping) =>
 	withList((list) => (
-		<GroceryList list={list} grouping={grouping} lens="original" onOpenSection={nothing} />
+		<GroceryList
+			listId={list.listId}
+			sections={sectionsFor(list.lines, grouping)}
+			grouping={grouping}
+			lens="original"
+			onOpenSection={nothing}
+		/>
 	))
 export const ByAisle: Story = { render: grouped("aisle") }
 export const ByRecipe: Story = { render: grouped("recipe") }
 export const ByAisleOnDesktop: Story = { globals: DESKTOP, render: grouped("aisle") }
+
+/** Buna just changed one line: its wash shows against the lines around it, then fades. */
+export const JustChangedByBuna: Story = {
+	render: grouped("aisle"),
+	play: async ({ canvas, canvasElement }) => {
+		const limes = await canvas.findByRole("button", { name: /^Limes/ })
+		noteChanged([limes.dataset.line as string])
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll("[data-change-highlight][data-state=on]")).toHaveLength(
+				1,
+			),
+		)
+	},
+}
 
 export const Controls: Story = {
 	render: () => (

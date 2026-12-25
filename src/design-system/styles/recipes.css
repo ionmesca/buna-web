@@ -8,6 +8,10 @@
  *                  takes the hover wash. A control inside the row answers for itself.
  *   press-scale    a card, chip or in-content control: 0.96 and a slight dim (native PressableScale).
  *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
+ *   data-list-moving  a row crossing the others to its new place (list-motion.ts): on top, on the
+ *                  page's own ground.
+ *   roll           a digit that just changed (RollingCount): the new one comes in as the old one,
+ *                  drawn from data-was, goes out.
  *   shimmer        the one loading sheen, on a clipped box; still under reduced motion.
  */
 @property --wash {
@@ -83,6 +87,38 @@
 		box-shadow: var(--shadow-hairline), var(--shadow-top-light);
 	}
 
+	[data-list-moving] {
+		position: relative;
+		z-index: 2;
+		border-radius: var(--radius-row);
+		background-color: var(--color-background);
+	}
+
+	.roll {
+		--roll-by: 0.8em;
+		position: relative;
+	}
+	[data-roll="down"] > .roll {
+		--roll-by: -0.8em;
+	}
+	.roll > span {
+		display: block;
+		animation: roll-in var(--dur-snappy-selection) var(--ease-snappy);
+	}
+	.roll::before {
+		position: absolute;
+		inset: 0;
+		text-align: center;
+		animation: roll-out var(--dur-snappy-selection) var(--ease-snappy) both;
+		content: attr(data-was);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.roll,
+		[data-roll="down"] > .roll {
+			--roll-by: 0em;
+		}
+	}
+
 	.shimmer::after {
 		position: absolute;
 		inset: 0;
@@ -99,5 +135,18 @@
 		.shimmer::after {
 			display: none;
 		}
+	}
+}
+
+@keyframes roll-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--roll-by));
+	}
+}
+@keyframes roll-out {
+	to {
+		opacity: 0;
+		transform: translateY(calc(var(--roll-by) * -1));
 	}
 }

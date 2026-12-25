@@ -7,17 +7,16 @@
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
-import type { PlanMeal } from "../rows"
+import { movingKey, type PlanMeal } from "../rows"
 import { usePlanHost } from "./context"
 import { READING } from "./layout"
 import { MealRow } from "./MealRow"
 
-/** A band's words, an empty day and the end note start where a row's do. */
-const GUTTER = "pl-lg"
-/** Days that always show, empty or not: today and the five after it. */
-const ALWAYS = 5
+const GUTTER = "pl-lg" // a band's words, an empty day and the end note start where a row's do
+const ALWAYS = 5 // days after today that always show, empty or not
 
 function DayBand({
 	id,
@@ -39,6 +38,7 @@ function DayBand({
 	const Heading = level
 	return (
 		<div
+			{...listItem(`#${id}`)}
 			className={cn(
 				"group/band sticky top-(--header-height) z-[1] h-(--band-height) bg-bg-band",
 				"shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
@@ -75,7 +75,7 @@ function DayRows({ rows, label, glow }: { rows: PlanMeal[]; label: string; glow?
 	return (
 		<ul aria-label={label} className="flex flex-col py-xs">
 			{rows.map((row) => (
-				<li key={row.key}>
+				<li key={row.key} {...listItem(movingKey(row))}>
 					<MealRow row={row} dense changedAt={glow?.(row) ?? null} />
 				</li>
 			))}
@@ -86,7 +86,10 @@ function DayRows({ rows, label, glow }: { rows: PlanMeal[]; label: string; glow?
 function EmptyDay({ day, title }: { day: Day; title: string }) {
 	const host = usePlanHost()
 	return (
-		<p className={cn("flex h-11 items-center gap-md text-subtitle", GUTTER)}>
+		<p
+			{...listItem(`#empty ${day}`)}
+			className={cn("flex h-11 items-center gap-md text-subtitle", GUTTER)}
+		>
 			{/* Past the slot and photo columns, where a row's title would be. */}
 			<span aria-hidden="true" className="w-5 shrink-0 @2xl/plan:w-28" />
 			<span aria-hidden="true" className="w-7 shrink-0" />
@@ -117,11 +120,20 @@ function bandDays(today: Day, meals: Map<Day, PlanMeal[]>, filtered: boolean): D
 	return [...new Set([...near, ...meals.keys()])].filter((day) => day > today).sort()
 }
 
+/** What is where, for ListMotion: each day's band, then its meals or its empty line. */
+const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
+	`#${id}`,
+	...(rows.length ? rows.map(movingKey) : [`#empty ${day}`]),
+]
+
 /** Under the last day: nothing is planned after it, and the agent can plan ahead. */
 function PlanAheadNote({ after }: { after: string }) {
 	const { askAgent } = usePlanHost()
 	return (
-		<div className={cn("flex items-center gap-sm pt-lg pb-sm text-subtitle", GUTTER)}>
+		<div
+			{...listItem("#plan-ahead")}
+			className={cn("flex items-center gap-sm pt-lg pb-sm text-subtitle", GUTTER)}
+		>
 			<Icon name="plan" size="sm" className="text-label-secondary" />
 			<span className="text-label-secondary">Nothing planned after {after}</span>
 			<button
@@ -141,21 +153,29 @@ export function UpcomingBands({
 	filtered,
 	glow,
 	after,
+	through,
 }: {
+	/** The last day loaded: another week is drawn as it comes, without moving in. */
+	through: Day
 	today: PlanMeal[]
 	upcoming: PlanMeal[]
 	filtered: boolean
 	glow?: Glow
-	/** Under the last day: widening the window, or its Retry. */
-	after: ReactNode
+	after: ReactNode // under the last day: widening the window, or its Retry
 }) {
 	const { today } = usePlanHost()
 	const meals = byDay(upcoming)
 	const days = bandDays(today, meals, filtered)
 	const last = days.at(-1)
+	const showsToday = todayRows.length > 0 || !filtered
+	const order = [
+		...(showsToday ? bandOrder("plan-today", today, todayRows) : []),
+		...days.flatMap((day) => bandOrder(`plan-band-${day}`, day, meals.get(day) ?? [])),
+		"#plan-ahead",
+	]
 	return (
-		<div className="@container/plan flex flex-col pb-xxl">
-			{todayRows.length || !filtered ? (
+		<ListMotion order={order} scope={through} className="@container/plan flex flex-col pb-xxl">
+			{showsToday ? (
 				<section aria-labelledby="plan-today">
 					<DayBand
 						id="plan-today"
@@ -200,7 +220,7 @@ export function UpcomingBands({
 				{last && !filtered ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
 				{after}
 			</section>
-		</div>
+		</ListMotion>
 	)
 }
 
@@ -210,8 +230,9 @@ export function HistoryBands({
 }: {
 	days: Array<{ date: Day; title: string; subtitle: string; meals: PlanMeal[] }>
 }) {
+	const order = days.flatMap((day) => bandOrder(`plan-day-${day.date}`, day.date, day.meals))
 	return (
-		<div className="@container/plan flex flex-col pb-xxl">
+		<ListMotion order={order} className="@container/plan flex flex-col pb-xxl">
 			{days.map((day) => (
 				<section key={day.date} aria-labelledby={`plan-day-${day.date}`}>
 					<DayBand
@@ -224,6 +245,6 @@ export function HistoryBands({
 					<DayRows rows={day.meals} label={day.title} />
 				</section>
 			))}
-		</div>
+		</ListMotion>
 	)
 }

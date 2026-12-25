@@ -6,12 +6,13 @@
 import { useId } from "react"
 import type { Loadable } from "@/backend"
 import { cn } from "@/design-system/cn"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { useReceiptStrip } from "@/domains/chat"
 import type { UnitsLens } from "@/domains/measure"
 import { type GroceryList as List, usePantryExclusions } from "../data"
-import type { Grouping, Section } from "../rules"
-import { GroceryList } from "./GroceryList"
+import { type Grouping, type Section, sectionsFor } from "../rules"
+import { GroceryList, groceryOrder } from "./GroceryList"
 import { PantryPanel, usePantryNotice } from "./PantryPanel"
 import { GroceriesEmpty, ListLoading, LoadFailure } from "./states"
 
@@ -52,7 +53,13 @@ export function GroceriesBody({
 				onRetry={list.retry}
 			/>
 		)
-	const panel = (where: "rail" | "inline", className: string) => (
+	const sections = sectionsFor(list.data.lines, grouping)
+	const order = [
+		...(strip ? ["#receipt"] : []),
+		...(sections.length ? groceryOrder(sections) : ["#empty"]),
+		...(notice.visible ? ["#left-off"] : []),
+	]
+	const panel = (where: "rail" | "inline", className?: string) => (
 		<PantryPanel
 			items={exclusions}
 			onDismiss={notice.dismiss}
@@ -62,24 +69,31 @@ export function GroceriesBody({
 	)
 	return (
 		<div className={cn("grow", notice.visible && RAIL)}>
-			<div className="min-w-0 pb-xl">
+			<ListMotion order={order} className="min-w-0 pb-xl">
 				{strip ? (
-					<div className="px-xl desktop:px-lg pt-xs pb-sm">
+					<div className="px-xl pt-xs pb-sm desktop:px-lg" {...listItem("#receipt")}>
 						<ReceiptStrip key={strip.id} {...strip} />
 					</div>
 				) : null}
-				{list.data.lines.length ? (
+				{sections.length ? (
 					<GroceryList
-						list={list.data}
+						listId={list.data.listId}
+						sections={sections}
 						grouping={grouping}
 						lens={lens}
 						onOpenSection={onOpenSection}
 					/>
 				) : (
-					<GroceriesEmpty />
+					<div {...listItem("#empty")}>
+						<GroceriesEmpty />
+					</div>
 				)}
-				{notice.visible ? panel("inline", "mx-xl mt-xl @min-[780px]/main:hidden") : null}
-			</div>
+				{notice.visible ? (
+					<div className="px-xl pt-xl @min-[780px]/main:hidden" {...listItem("#left-off")}>
+						{panel("inline")}
+					</div>
+				) : null}
+			</ListMotion>
 			{notice.visible ? (
 				<aside className="hidden p-lg shadow-[inset_var(--hairline)_0_0_var(--color-separator)] @min-[780px]/main:block">
 					{panel("rail", "sticky top-[calc(var(--header-height)+var(--spacing-lg))]")}

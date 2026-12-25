@@ -7,6 +7,7 @@
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
+import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
@@ -176,10 +177,17 @@ export function TabRow({
 				<button
 					type="button"
 					aria-label={`Clear ${checked} checked ${checked === 1 ? "item" : "items"}`}
-					onClick={onClear}
+					onClick={(event) => {
+						onClear()
+						// The button goes with the checks it cleared: focus stays in this row, on the tab.
+						event.currentTarget.parentElement
+							?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
+							?.focus({ preventScroll: true })
+					}}
 					className="press-scale hover-wash -mr-sm flex min-h-(--touch-target) shrink-0 items-center rounded-capsule px-sm text-subtitle text-label-primary desktop:min-h-8"
 				>
-					Clear {checked}
+					Clear&nbsp;
+					<RollingCount value={checked} />
 					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, "Clear 3" where it does not.
 					    In rem, so a larger text size drops the word sooner. */}
 					<span className="@max-[24rem]/tabs:hidden">&nbsp;checked</span>

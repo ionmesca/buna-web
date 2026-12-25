@@ -1,0 +1,216 @@
+// The one motion of a list: nothing moves on the first paint, a row that left is gone for the
+// keyboard and a screen reader at once while its picture folds away, its neighbours slide, undo in
+// the middle turns it round, and focus goes to the row that took its place.
+import "../styles/app.css"
+import { useState } from "react"
+import { flushSync } from "react-dom"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
+import { render } from "vitest-browser-react"
+import { ListMotion, listItem } from "./ListMotion"
+
+let change: (next: { rows?: string[]; scope?: string }) => void
+
+function List({ start, height = 40 }: { start: string[]; height?: number }) {
+	const [state, setState] = useState<{ rows: string[]; scope?: string }>({ rows: start })
+	change = (next) => flushSync(() => setState((now) => ({ ...now, ...next })))
+	return (
+		<ListMotion order={state.rows} scope={state.scope}>
+			{state.rows.map((row) => (
+				<div key={row} {...listItem(row)} data-testid={row} style={{ height }}>
+					{row.startsWith("#") ? (
+						<h2>{row}</h2>
+					) : (
+						<button
+							type="button"
+							onClick={() => change({ rows: state.rows.filter((other) => other !== row) })}
+						>
+							{row}
+						</button>
+					)}
+				</div>
+			))}
+		</ListMotion>
+	)
+}
+
+const ROWS = ["#one", "a", "b", "c", "#two", "d"]
+const row = (key: string) => document.querySelector<HTMLElement>(`[data-list-item="${key}"]`)
+const top = (key: string) => row(key)?.getBoundingClientRect().top ?? Number.NaN
+const leaving = () => document.querySelector<HTMLElement>("[data-list-leaving]")
+const moving = () => document.getAnimations().filter((a) => !(a instanceof CSSTransition))
+/** Freezes every running move a third of the way through. */
+const holdAll = () => {
+	for (const animation of moving()) {
+		animation.pause()
+		animation.currentTime = 120
+	}
+}
+const settled = () =>
+	expect.poll(() => moving().length + (leaving()?.childElementCount ?? 0)).toBe(0)
+const without = (...gone: string[]) => ROWS.filter((key) => !gone.includes(key))
+
+beforeEach(() => page.viewport(414, 896))
+afterEach(() => vi.restoreAllMocks())
+
+test("the first paint is still, and so is a render that changes nothing", async () => {
+	await render(<List start={ROWS} />)
+	expect(moving()).toHaveLength(0)
+	change({ rows: [...ROWS] })
+	expect(moving()).toHaveLength(0)
+})
+
+test("a removed row is out of the list at once and folds away while the next ones close up", async () => {
+	const screen = await render(<List start={ROWS} />)
+	const before = top("c")
+	change({ rows: without("b") })
+	expect(row("b")).toBeNull()
+	holdAll()
+	await expect.element(screen.getByRole("button", { name: "b" })).not.toBeInTheDocument()
+	expect(leaving()?.textContent).toBe("b")
+	expect(leaving()?.closest("[aria-hidden=true]")).not.toBeNull()
+	// Under way: neither where it was nor where it is going.
+	expect(top("c")).toBeLessThan(before)
+	expect(top("c")).toBeGreaterThan(before - 40)
+	expect(top("a")).toBe(top("#one") + 40)
+	for (const animation of moving()) animation.play()
+	await settled()
+	expect(top("c")).toBe(before - 40)
+})
+
+test("undo in the middle turns the row round from where it is", async () => {
+	await render(<List start={ROWS} />)
+	const home = top("c")
+	change({ rows: without("b") })
+	expect(row("b")).toBeNull()
+	holdAll()
+	const midway = top("c")
+	change({ rows: ROWS })
+	expect(row("b")).not.toBeNull()
+	expect(leaving()?.childElementCount).toBe(0)
+	// No jump: the next row goes back from the place it had reached.
+	expect(Math.abs(top("c") - midway)).toBeLessThan(2)
+	await settled()
+	expect(top("c")).toBe(home)
+})
+
+test("a second removal while the first is still leaving", async () => {
+	await render(<List start={ROWS} />)
+	const home = top("d")
+	change({ rows: without("a") })
+	expect(row("a")).toBeNull()
+	holdAll()
+	const midway = top("d")
+	change({ rows: without("a", "b") })
+	expect(row("b")).toBeNull()
+	expect(leaving()?.childElementCount).toBe(2)
+	expect(Math.abs(top("d") - midway)).toBeLessThan(2)
+	await settled()
+	expect(top("d")).toBe(home - 80)
+})
+
+test("a row that moves to another section crosses over; the headings keep their place in line", async () => {
+	await render(<List start={ROWS} />)
+	change({ rows: ["#one", "b", "c", "#two", "d", "a"] })
+	expect(row("a")?.dataset.listMoving).toBe("")
+	expect(row("#two")?.dataset.listMoving).toBeUndefined()
+	await settled()
+	// Cleared by the move's finish event, which comes a moment after the move itself ends.
+	await expect.poll(() => row("a")?.dataset.listMoving).toBeUndefined()
+	expect(top("a")).toBe(top("d") + 40)
+})
+
+test("another question is another list: it shows at once", async () => {
+	await render(<List start={ROWS} />)
+	change({ rows: ["d"], scope: "lentils" })
+	expect(row("a")).toBeNull()
+	expect(moving()).toHaveLength(0)
+	expect(leaving()?.childElementCount).toBe(0)
+})
+
+test("a change nobody can see plays nothing", async () => {
+	const long = Array.from({ length: 80 }, (_, i) => `r${i}`)
+	await render(<List start={long} />)
+	change({ rows: long.slice(0, 70) })
+	expect(row("r75")).toBeNull()
+	expect(moving()).toHaveLength(0)
+	// A change in sight animates the rows in sight, not the whole list.
+	change({ rows: long.slice(1, 70) })
+	expect(row("r0")).toBeNull()
+	expect(moving().length).toBeGreaterThan(10)
+	expect(moving().length).toBeLessThan(30)
+})
+
+test("two parts under one name are an error while developing", async () => {
+	const reported = vi.spyOn(window, "reportError").mockImplementation(() => {})
+	await render(<List start={ROWS} />)
+	change({ rows: without("b") })
+	expect(reported).not.toHaveBeenCalled()
+	document.querySelector("[data-testid=c]")?.setAttribute("data-list-item", "a")
+	change({ rows: ROWS })
+	expect(String(reported.mock.calls[0]?.[0])).toContain('two parts are named "a"')
+})
+
+test("with reduced motion a row that arrives fades, and nothing slides or folds", async () => {
+	const real = window.matchMedia.bind(window)
+	vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+		query.includes("reduced-motion")
+			? ({ ...real(query), matches: true } as MediaQueryList)
+			: real(query),
+	)
+	await render(<List start={ROWS} />)
+	change({ rows: without("b") })
+	expect(row("b")).toBeNull()
+	expect(moving()).toHaveLength(0)
+	change({ rows: ROWS })
+	expect(row("b")).not.toBeNull()
+	expect(moving().map((a) => (a.effect as KeyframeEffect).target)).toEqual([row("b")])
+})
+
+describe("focus", () => {
+	test("goes to the same control in the row that took the place", async () => {
+		const screen = await render(<List start={ROWS} />)
+		screen.getByRole("button", { name: "b" }).element().focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(screen.getByRole("button", { name: "c" })).toHaveFocus()
+		// Past a heading, to the next row there is.
+		await userEvent.keyboard("{Enter}")
+		await expect.element(screen.getByRole("button", { name: "d" })).toHaveFocus()
+		// The last row's place goes to the one before it.
+		await userEvent.keyboard("{Enter}")
+		await expect.element(screen.getByRole("button", { name: "a" })).toHaveFocus()
+	})
+
+	test.each([
+		["pressed another part of the page", () => page.getByText("Elsewhere").click()],
+		[
+			"only scrolled with a finger on the row",
+			async () => {
+				const press = { bubbles: true, pointerType: "touch" }
+				row("b")?.dispatchEvent(new PointerEvent("pointerdown", press))
+				row("b")?.dispatchEvent(new PointerEvent("pointercancel", press))
+			},
+		],
+	])("is left alone when the person %s since", async (_name, moveOn) => {
+		await render(
+			<>
+				<List start={ROWS} />
+				<p>Elsewhere</p>
+			</>,
+		)
+		row("b")?.querySelector("button")?.focus()
+		row("b")?.querySelector("button")?.blur()
+		await moveOn()
+		change({ rows: without("b") })
+		await settled()
+		expect(document.activeElement).toBe(document.body)
+	})
+
+	test("stays where it is when another row leaves", async () => {
+		const screen = await render(<List start={ROWS} />)
+		screen.getByRole("button", { name: "d" }).element().focus()
+		change({ rows: without("a") })
+		await settled()
+		await expect.element(screen.getByRole("button", { name: "d" })).toHaveFocus()
+	})
+})

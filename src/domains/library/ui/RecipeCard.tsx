@@ -5,6 +5,7 @@
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { DishPlate, PHOTO_WASH } from "@/design-system/components/DishPlate"
+import { listItem } from "@/design-system/components/ListMotion"
 import { Thumb } from "@/design-system/components/Thumb"
 import { formatDuration } from "@/lib/duration"
 import { metaLine } from "../browse"
@@ -56,7 +57,10 @@ const madeLine = (recipe: LibraryRecipe) =>
 
 export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 	return (
-		<li className={cn("flex min-h-(--touch-target) items-center gap-sm", className)}>
+		<li
+			{...listItem(recipe.id)}
+			className={cn("flex min-h-(--touch-target) items-center gap-sm", className)}
+		>
 			<ActionLink
 				href={recipeHref(recipe.id)}
 				action="open_recipe"

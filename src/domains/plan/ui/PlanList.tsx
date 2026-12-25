@@ -3,26 +3,37 @@
 // week, every time it is reached (a gap week never stops it); a failed widening keeps the rows and
 // offers Retry. Shared pieces: GroupHeader and RowList.
 import { type ReactNode, useEffect, useRef } from "react"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
 import { dayDate } from "../days"
-import { markDishGroups, type PlanMeal } from "../rows"
+import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { UpcomingBands } from "./DayBands"
 import { MealRow } from "./MealRow"
 
-export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id?: string }) {
+/** A group's header moves with the list under its own id (`#plan-today`). */
+export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id: string }) {
 	return (
-		<h2 id={id} className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 desktop:px-lg">
+		<h2
+			id={id}
+			{...listItem(`#${id}`)}
+			className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 desktop:px-lg"
+		>
 			<span className="text-subtitle-strong text-label-primary">{title}</span>
 			{sub ? <span className="text-subtitle text-label-secondary">{sub}</span> : null}
 		</h2>
 	)
 }
 
-/** Between two groups, from edge to edge (native `divider`). */
-export const Divider = () => <hr className="mt-md border-0 border-t border-divider" />
+/** Between two groups, from edge to edge (native `divider`); `over` is the id of the group under it. */
+export const Divider = ({ over }: { over?: string }) => (
+	<hr
+		{...(over ? listItem(`#over ${over}`) : null)}
+		className="mt-md border-0 border-t border-divider"
+	/>
+)
 
 export function RowList({
 	rows,
@@ -38,7 +49,7 @@ export function RowList({
 	return (
 		<ul aria-label={label} className="flex flex-col">
 			{rows.map((row) => (
-				<li key={row.key}>
+				<li key={row.key} {...listItem(movingKey(row))}>
 					<MealRow row={row} withDay={withDay} changedAt={glow?.(row) ?? null} />
 				</li>
 			))}
@@ -138,18 +149,26 @@ export function PlanList({
 				upcoming={split.upcoming}
 				filtered={filtered}
 				glow={glow}
+				through={window.through}
 				after={<Reach window={window} />}
 			/>
 		)
+	const { today: now, upcoming } = split
+	const order = [
+		...(now.length ? ["#plan-today", ...now.map(movingKey)] : []),
+		...(now.length && upcoming.length ? ["#over plan-upcoming"] : []),
+		...(upcoming.length ? ["#plan-upcoming", ...upcoming.map(movingKey)] : ["#empty"]),
+	]
 	return (
-		<div className="flex flex-col pb-xxl">
+		// A week more under the end is drawn as it comes: it is not a change to what is here.
+		<ListMotion order={order} scope={window.through} className="flex flex-col pb-xxl">
 			{split.today.length ? (
 				<section aria-labelledby="plan-today">
 					<GroupHeader id="plan-today" title="Today" sub={dayDate(today)} />
 					<RowList rows={split.today} label="Today" glow={glow} />
 				</section>
 			) : null}
-			{split.today.length && split.upcoming.length ? <Divider /> : null}
+			{split.today.length && split.upcoming.length ? <Divider over="plan-upcoming" /> : null}
 			{split.upcoming.length ? (
 				<section aria-labelledby="plan-upcoming" className="pt-1.5">
 					<GroupHeader
@@ -161,8 +180,8 @@ export function PlanList({
 					<Reach window={window} />
 				</section>
 			) : (
-				empty
+				<div {...listItem("#empty")}>{empty}</div>
 			)}
-		</div>
+		</ListMotion>
 	)
 }

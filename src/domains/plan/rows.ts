@@ -84,6 +84,9 @@ export interface PlanMeal {
 	dishGroup?: "first" | "middle" | "last"
 }
 
+/** The row's name while the list moves: the same dish, also when it becomes its meal's only one. */
+export const movingKey = (row: PlanMeal) => (row.dishId ? `${row.slotId}#${row.dishId}` : row.key)
+
 export interface HistoryDay {
 	date: Day
 	title: string

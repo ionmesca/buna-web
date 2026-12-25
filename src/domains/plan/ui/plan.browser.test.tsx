@@ -27,6 +27,7 @@ import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
 import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../../fixtures/household/session"
@@ -799,4 +800,26 @@ test("filtered to today's matches alone, a wide window keeps its bands and asks 
 	await expect.element(page.getByText("1 dish", { exact: true })).toBeVisible()
 	expect(page.getByText("Nothing planned", { exact: true }).elements()).toHaveLength(0)
 	expect(page.getByRole("button", { name: "Ask Buna to plan ahead" }).elements()).toHaveLength(0)
+})
+
+test("a meal Buna just changed lights up, alone, in whichever view shows it", async () => {
+	await page.viewport(390, 844)
+	await mount({ view: "list" })
+	const changed = page.getByRole("link", { name: /^Miso glazed salmon, Tomorrow, Dinner/ }).first()
+	const lit = () => [...document.querySelectorAll("[data-change-highlight][data-state=on]")]
+	const onlyThatOneIsLit = async () => {
+		await expect.poll(() => lit().length).toBe(1)
+		expect(lit()[0]?.parentElement?.contains(changed.element())).toBe(true)
+	}
+	await expect.element(changed).toBeInTheDocument()
+	expect(lit()).toHaveLength(0)
+	const change = () => noteChanged([`${addDays(TODAY, 1)}:dinner`])
+	change()
+	await onlyThatOneIsLit()
+	await page.viewport(1440, 844)
+	change()
+	await onlyThatOneIsLit()
+	await page.getByRole("button", { name: "Grid", exact: true }).click()
+	change()
+	await onlyThatOneIsLit()
 })

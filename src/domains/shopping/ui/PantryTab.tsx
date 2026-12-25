@@ -5,11 +5,17 @@
 // On the desktop it is the prototype's one line, like Groceries beside it: the aisle in a trailing
 // column, then a quiet ⋯ in the 44 px lane the check ring uses there, which says the row opens a
 // menu; the menu drops from that end, and the band's count stands over the aisle column.
+import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
+import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { RollingCount } from "@/design-system/components/RollingCount"
+import { SwipeRow } from "@/design-system/components/SwipeRow"
 import { Icon } from "@/design-system/icons/Icon"
+import { useJustChanged } from "@/lib/just-changed"
 import type { PantryEntry } from "../data"
 import { pantryGroups } from "../pantry/rules"
 import { AISLES } from "../rules"
@@ -17,11 +23,12 @@ import { BAND, bandRules, FACE, LANE_END } from "./GroceryRow"
 
 const AISLE_LABEL = new Map(AISLES.map((aisle) => [aisle.id, aisle.label]))
 
-function usePantryRows(item: PantryEntry): MenuRow[] {
+function usePantryVerbs(item: PantryEntry): { rows: MenuRow[]; onRemove(): unknown } {
 	const update = useRunAction("update_pantry_item")
 	const remove = useRunAction("remove_pantry_item")
 	const staple = item.confidence === "staple"
-	return [
+	const onRemove = () => remove.run({ itemId: item.id })
+	const rows: MenuRow[] = [
 		{
 			label: staple ? "Move to Usually have" : "Mark as staple",
 			icon: staple ? "arrowDownCircle" : "star",
@@ -32,70 +39,99 @@ function usePantryRows(item: PantryEntry): MenuRow[] {
 			label: "Remove",
 			icon: "delete",
 			destructive: true,
-			onSelect: () => void remove.run({ itemId: item.id }),
+			onSelect: onRemove,
 		},
 	]
+	return { rows, onRemove }
 }
 
-function PantryRow({ item }: { item: PantryEntry }) {
+function PantryRow({
+	item,
+	sameAisle,
+}: {
+	item: PantryEntry
+	/** Every row of the group says the same aisle: the desktop leaves the column out. */
+	sameAisle: boolean
+}) {
 	const aisle = AISLE_LABEL.get(item.aisle) ?? "Other"
-	const rows = usePantryRows(item)
+	const { rows, onRemove } = usePantryVerbs(item)
 	return (
-		<AdaptiveMenu
-			label={item.name}
-			sections={[{ rows }]}
-			// Desktop: the menu's end sits just inside the ⋯ lane, clear of the window's 16 px collision
-			// margin (closer, and it flips to the row's far start).
-			align="end"
-			alignOffset={20}
-			trigger={
-				<button
-					type="button"
-					aria-label={`${item.name}, ${aisle}`}
-					className={cn(
-						"press-row flex min-h-15 w-full items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
-						"desktop:min-h-(--list-row-height) desktop:py-0",
-						LANE_END,
-						"data-popup-open:bg-muted",
-					)}
-					onContextMenu={(event) => {
-						event.preventDefault()
-						event.currentTarget.click()
-					}}
-				>
-					<IngredientThumb {...FACE} category={item.aisle} imageUrl={item.imageUrl} />
-					<span className="flex min-w-0 flex-col desktop:contents">
-						<span className="truncate text-row-title text-label-primary">{item.name}</span>
-						<span className="truncate text-subtitle text-label-secondary desktop:ml-auto desktop:shrink-0 desktop:pr-xs desktop:pl-md">
-							{aisle}
-						</span>
-					</span>
-					<span
-						aria-hidden="true"
-						className="hidden size-(--touch-target) shrink-0 place-items-center text-label-secondary desktop:-ml-row-gap desktop:grid"
-					>
-						<Icon name="more" size="sm" />
-					</span>
-				</button>
-			}
-		/>
+		<SwipeRow action={{ label: "Remove", icon: "delete", onAction: onRemove }}>
+			{/* Buna just changed this line: it lights for a moment. */}
+			<ChangeHighlight changedAt={useJustChanged(item.id)}>
+				<AdaptiveMenu
+					label={item.name}
+					sections={[{ rows }]}
+					// Desktop: the menu's end sits just inside the ⋯ lane, clear of the window's 16 px collision
+					// margin (closer, and it flips to the row's far start).
+					align="end"
+					alignOffset={20}
+					trigger={
+						<button
+							type="button"
+							aria-label={`${item.name}, ${aisle}`}
+							className={cn(
+								"press-row flex min-h-15 w-full items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
+								"desktop:min-h-(--list-row-height) desktop:py-0",
+								LANE_END,
+								"data-popup-open:bg-muted",
+							)}
+							onContextMenu={(event) => {
+								event.preventDefault()
+								event.currentTarget.click()
+							}}
+						>
+							<IngredientThumb {...FACE} category={item.aisle} imageUrl={item.imageUrl} />
+							<span className="flex min-w-0 flex-col desktop:contents">
+								<span className="truncate text-row-title text-label-primary">{item.name}</span>
+								<span
+									className={cn(
+										"truncate text-subtitle text-label-secondary desktop:ml-auto desktop:shrink-0 desktop:pr-xs desktop:pl-md",
+										sameAisle && "desktop:invisible",
+									)}
+								>
+									{aisle}
+								</span>
+							</span>
+							<span
+								aria-hidden="true"
+								className="hidden size-(--touch-target) shrink-0 place-items-center text-label-secondary desktop:-ml-row-gap desktop:grid"
+							>
+								<Icon name="more" size="sm" />
+							</span>
+						</button>
+					}
+				/>
+			</ChangeHighlight>
+		</SwipeRow>
 	)
 }
 
-export function PantryList({ items }: { items: PantryEntry[] }) {
+/** The Pantry's groups, or what stands there when it has none. */
+export function PantryList({ items, empty }: { items: PantryEntry[]; empty?: ReactNode }) {
+	const groups = pantryGroups(items)
+	const order = groups.flatMap((group, index) => [
+		...(index > 0 ? [`#over ${group.id}`] : []),
+		`#${group.id}`,
+		...group.items.map((item) => item.id),
+	])
 	return (
-		<div className="flex flex-col pb-xl">
-			{pantryGroups(items).map((group, index) => (
-				<section
-					key={group.id}
-					aria-labelledby={`pantry-${group.id}`}
-					className={cn(
-						index > 0 && "mt-lg border-t border-divider desktop:mt-0 desktop:border-t-0",
-					)}
-				>
+		<ListMotion order={groups.length ? order : ["#empty"]} className="flex flex-col pb-xl">
+			{groups.length ? null : <div {...listItem("#empty")}>{empty}</div>}
+			{groups.map((group, index) => (
+				<section key={group.id} aria-labelledby={`pantry-${group.id}`}>
+					{index > 0 ? (
+						<div
+							aria-hidden="true"
+							className="mt-lg h-px bg-divider desktop:hidden"
+							{...listItem(`#over ${group.id}`)}
+						/>
+					) : null}
 					<div
+						{...listItem(`#${group.id}`)}
 						className={cn(
-							"flex items-baseline gap-sm px-xl pt-md pb-sm",
+							"flex items-baseline gap-sm px-xl pb-sm",
+							index === 0 ? "pt-sm" : "pt-md",
 							BAND,
 							LANE_END,
 							bandRules(index),
@@ -107,7 +143,7 @@ export function PantryList({ items }: { items: PantryEntry[] }) {
 						{/* Beside the title on the phone (native); over the aisle column on the desktop (the lane
 						    spacer takes back the band's gap, as the ⋯ lane does in a row). */}
 						<span className="text-caption text-label-secondary tabular desktop:ml-auto desktop:pr-xs desktop:text-subtitle">
-							{group.items.length}
+							<RollingCount value={group.items.length} />
 						</span>
 						<span
 							aria-hidden="true"
@@ -116,13 +152,16 @@ export function PantryList({ items }: { items: PantryEntry[] }) {
 					</div>
 					<ul>
 						{group.items.map((item) => (
-							<li key={item.id}>
-								<PantryRow item={item} />
+							<li key={item.id} {...listItem(item.id)}>
+								<PantryRow
+									item={item}
+									sameAisle={group.items.every((other) => other.aisle === item.aisle)}
+								/>
 							</li>
 						))}
 					</ul>
 				</section>
 			))}
-		</div>
+		</ListMotion>
 	)
 }

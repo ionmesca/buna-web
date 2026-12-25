@@ -9,7 +9,7 @@ import { useRunner } from "@/actions"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import type { IconName } from "@/design-system/icons/Icon"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, Outlive } from "@/design-system/presence"
 import {
 	ARCHIVE_CONFIRM as ARCHIVE,
 	MENU_SECTIONS,
@@ -62,20 +62,23 @@ export function RecipeMenu(props: RecipeMenuProps) {
 		void run(item)
 	}
 
+	// Archiving removes the card this question belongs to: it finishes closing after the card has gone.
 	const confirm = (
-		<HoldOpen value={asking}>
-			{({ item, copy }) => (
-				<ConfirmDialog
-					open
-					onOpenChange={(open) => !open && setAsking(null)}
-					title={copy.title}
-					description={copy.message}
-					confirmLabel={copy.confirmLabel}
-					tone={copy.tone}
-					onConfirm={() => void run(item)}
-				/>
-			)}
-		</HoldOpen>
+		<Outlive open={asking !== null}>
+			<HoldOpen value={asking}>
+				{({ item, copy }) => (
+					<ConfirmDialog
+						open
+						onOpenChange={(open) => !open && setAsking(null)}
+						title={copy.title}
+						description={copy.message}
+						confirmLabel={copy.confirmLabel}
+						tone={copy.tone}
+						onConfirm={() => void run(item)}
+					/>
+				)}
+			</HoldOpen>
+		</Outlive>
 	)
 
 	if (sections.length === 0) return null

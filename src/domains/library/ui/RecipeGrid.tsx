@@ -4,8 +4,11 @@
 // near the screen are drawn: a page's worth first, a page more as the end comes within reach. A card
 // is drawn again only when what it shows changes: a live answer that repeats the remembered one, a
 // later page, or a ticking clock leaves the cards already drawn alone.
+// A card that is added, archived or taken out moves with ListMotion; typing in the search, List or
+// Grid, and a further page show at once.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonCard } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { LIBRARY_PAGE, type LibraryPages } from "../data"
@@ -20,6 +23,8 @@ export const GRID =
 export interface RecipeGridProps {
 	recipes: LibraryRecipe[]
 	view: "grid" | "list"
+	/** The words searched for: each letter is another list, which shows at once. */
+	query?: string
 	/** Imports in flight, at the head of the grid. */
 	imports?: ImportJob[]
 	now: number
@@ -133,7 +138,7 @@ const Item = memo(function Item(props: ItemProps) {
 	)
 	if (view === "list") return <RecipeRow recipe={recipe} menu={menu} />
 	return (
-		<li className="min-w-0">
+		<li {...listItem(recipe.id)} className="min-w-0">
 			<RecipeCard recipe={recipe} menu={menu} />
 		</li>
 	)
@@ -149,7 +154,7 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 }
 
 export function RecipeGrid(props: RecipeGridProps) {
-	const { recipes: all, view, imports = [], now, trial, collection } = props
+	const { recipes: all, view, query = "", imports = [], now, trial, collection } = props
 	const { drawn, end } = useDrawn(all.length)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
@@ -170,23 +175,29 @@ export function RecipeGrid(props: RecipeGridProps) {
 		/>
 	))
 	const pending = imports.filter((job) => job.status !== "saved" && job.status !== "cancelled")
+	const scope = `${view} ${drawn} ${query}`
+	const keys = recipes.map((recipe) => recipe.id)
 	if (view === "list")
 		return (
-			<ul className="flex flex-col divide-y divide-divider">
+			<ListMotion order={keys} scope={scope}>
+				<ul className="flex flex-col divide-y divide-divider">
+					{items}
+					{endMark}
+				</ul>
+			</ListMotion>
+		)
+	return (
+		<ListMotion layout="grid" order={[...pending.map((job) => job.id), ...keys]} scope={scope}>
+			<ul className={GRID}>
+				{pending.map((job) => (
+					<li key={job.id} {...listItem(job.id)} className="min-w-0">
+						<ImportCard job={job} now={now} onReview={props.onReview} />
+					</li>
+				))}
 				{items}
 				{endMark}
 			</ul>
-		)
-	return (
-		<ul className={GRID}>
-			{pending.map((job) => (
-				<li key={job.id} className="min-w-0">
-					<ImportCard job={job} now={now} onReview={props.onReview} />
-				</li>
-			))}
-			{items}
-			{endMark}
-		</ul>
+		</ListMotion>
 	)
 }
 

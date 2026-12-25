@@ -2,7 +2,9 @@
 // backend took the turn, or at the end when it never did. What the page tells a caller about a
 // send (SendAnswer) is read off the turn and the transport's last word.
 import { type ChatTransport, type ChatTurnEnd, type ChatTurnRequest, ERROR_COPY } from "@/backend"
+import { noteChanged } from "@/lib/just-changed"
 import { applyEvent, endTurn, type LiveTurn } from "./machine"
+import { changedKeys, changeFromWire } from "./rules"
 
 /** What `send` resolves with once the backend took the turn, or refused it. */
 export type SendAnswer =
@@ -87,6 +89,7 @@ export function streamTurn(
 			.send(request, {
 				signal,
 				onEvent(event) {
+					if (event.type === "change") noteChanged(changedKeys(changeFromWire(event.change)))
 					hooks.change((turn) => applyEvent(turn, event))
 					const turn = hooks.current()
 					const admitted = turn && answerOf(turn)

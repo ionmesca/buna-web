@@ -1,36 +1,54 @@
 // The Groceries list: sections in store-walk or recipe order, each a marker and its rows. A tap
 // sends the state the row should end in (not "flip"), so rapid taps settle on the last one; the
 // row repaints from the optimistic answer in the same frame and never moves until Clear.
+// The rows and markers wear the names GroceriesBody's ListMotion moves them by (`groceryOrder`).
 import { useId } from "react"
 import { useRunAction } from "@/actions"
+import { listItem } from "@/design-system/components/ListMotion"
 import type { UnitsLens } from "@/domains/measure"
-import type { GroceryList as List } from "../data"
-import { type Grouping, type Section, sectionsFor } from "../rules"
+import { type Grouping, movingKeys, type Section } from "../rules"
 import { amountText } from "./amount"
 import { GroceryRow, SectionHeader } from "./GroceryRow"
 
+/** What is where, for ListMotion. */
+export function groceryOrder(sections: Section[]): string[] {
+	const keys = movingKeys(sections)
+	return sections.flatMap((section, index) => [
+		...(index > 0 ? [`#over ${section.id}`] : []),
+		`#${section.id}`,
+		...section.rows.map((row) => keys.get(row) ?? row.key),
+	])
+}
+
 export function GroceryList({
-	list,
+	listId,
+	sections,
 	grouping,
 	lens,
 	onOpenSection,
 }: {
-	list: List
+	listId?: string
+	sections: Section[]
 	grouping: Grouping
 	lens: UnitsLens
 	onOpenSection(section: Section): void
 }) {
 	const toggle = useRunAction("toggle_shopping_item")
 	const remove = useRunAction("delete_shopping_item")
+	const keys = movingKeys(sections)
 	const prefix = useId()
 	return (
 		<div className="flex flex-col">
-			{sectionsFor(list.lines, grouping).map((section, index) => {
+			{sections.map((section, index) => {
 				const headingId = `${prefix}-${index}`
 				return (
 					<section key={`${grouping}:${section.id}`} aria-labelledby={headingId}>
 						{index > 0 ? (
-							<div aria-hidden="true" className="mt-lg h-px bg-divider desktop:hidden" />
+							<div
+								aria-hidden="true"
+								className="mt-lg h-px bg-divider desktop:hidden"
+								{...listItem(`#over ${section.id}`)}
+							/>
 						) : null}
 						<SectionHeader
 							section={section}
@@ -40,14 +58,14 @@ export function GroceryList({
 						/>
 						<ul>
 							{section.rows.map((row) => (
-								<li key={row.key}>
+								<li key={row.key} {...listItem(keys.get(row) ?? row.key)}>
 									<GroceryRow
 										row={row}
 										amount={amountText(row.amount, lens)}
 										onToggle={() =>
 											void toggle.run({ itemId: row.line.id, checked: !row.line.checked })
 										}
-										onRemove={() => void remove.run({ itemId: row.line.id, listId: list.listId })}
+										onRemove={() => remove.run({ itemId: row.line.id, listId })}
 									/>
 								</li>
 							))}

@@ -80,7 +80,13 @@ function Body({ shareToken }: { shareToken: string }) {
 				sectionsFor(lines, grouping).map((section, index) => (
 					<section key={section.id} aria-labelledby={`${prefix}-${index}`}>
 						{index > 0 ? <div aria-hidden="true" className="mt-lg h-px bg-divider" /> : null}
-						<div className={cn("flex items-center gap-sm pt-md pb-xs", ROW_GUTTER)}>
+						<div
+							className={cn(
+								"flex items-center gap-sm pb-sm",
+								index === 0 ? "pt-sm" : "pt-md",
+								ROW_GUTTER,
+							)}
+						>
 							<h2
 								id={`${prefix}-${index}`}
 								className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"

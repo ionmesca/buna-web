@@ -29,6 +29,11 @@ closes the menu and changes nothing.
 `menuitem`, `menuitemradio` or `menuitemcheckbox`. Focus goes into whatever the row opened, then back to the
 control.
 
+**Cost.** With a `trigger`, a closed menu is the control and nothing else: the menu mounts the first time it
+opens and stays, so a long list pays for the menus people use. The control says `aria-haspopup` and
+`aria-expanded` from the start, and the first opening animates and answers the keyboard like every other. A
+menu whose row leaves while it is open finishes closing beside the list (`Outlive`, `presence.tsx`).
+
 **Path.** `src/design-system/components/AdaptiveMenu.tsx` (and the phone sheet), `AnchoredMenu.tsx` (the desktop
 shape), `menu-rows.ts` (the rows). Screens import AdaptiveMenu only. Stories: `Components/AdaptiveMenu`.
 

@@ -180,6 +180,20 @@ export function sectionsFor(lines: Grocery[], grouping: Grouping): Section[] {
 	return grouping === "aisle" ? byAisle(lines) : byRecipe(lines)
 }
 
+/** What a line is called while the list moves: one name for the same line in both groupings, so a
+ *  regroup carries it over; a line shown under a second recipe is a line of its own. */
+export function movingKeys(sections: Section[]): Map<Row, string> {
+	const seen = new Map<string, number>()
+	const keys = new Map<Row, string>()
+	for (const row of sections.flatMap((section) => section.rows)) {
+		const { line } = row
+		const nth = seen.get(line.id) ?? 0
+		seen.set(line.id, nth + 1)
+		keys.set(row, nth === 0 ? line.id : `${line.id}#${nth}`)
+	}
+	return keys
+}
+
 /** One section by id, from the list as it stands now under that grouping; undefined when gone. */
 export function findSection(lines: Grocery[], grouping: Grouping, id: string): Section | undefined {
 	return sectionsFor(lines, grouping).find((section) => section.id === id)

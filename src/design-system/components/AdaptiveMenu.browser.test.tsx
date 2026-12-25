@@ -49,7 +49,8 @@ function CollectionMenu({ onRename = () => {} }: { onRename?: () => void }) {
 	)
 }
 
-const opener = () => page.getByRole("button", { name: "Open" })
+const opener = (options?: { includeHidden: boolean }) =>
+	page.getByRole("button", { name: "Open", ...options })
 
 test("on the phone the rows are a sheet named after the thing, the destructive one last", async () => {
 	await page.viewport(...PHONE)
@@ -240,4 +241,35 @@ test("a second click on the control of an open menu closes it, also in a pinned 
 	} finally {
 		container.remove()
 	}
+})
+
+/** Lists have one of these on every row, so a closed one costs its button and nothing else. */
+test.each([
+	["phone", PHONE, "dialog", "button"],
+	["desktop", DESKTOP, "menu", "menuitem"],
+] as const)(
+	"%s: a control says it opens a menu before there is one, and opens it from the keyboard or by code",
+	async (_, size, popup, role) => {
+		await page.viewport(...size)
+		await render(<CollectionMenu />)
+		await expect.element(opener()).toHaveAttribute("aria-haspopup", popup)
+		await expect.element(opener()).toHaveAttribute("aria-expanded", "false")
+		;(opener().element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await expect.element(page.getByRole(role, { name: "Rename" })).toBeVisible()
+		expect(opener({ includeHidden: true }).element().getAttribute("aria-expanded")).toBe("true")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(page.getByRole(role, { name: "Rename" })).not.toBeInTheDocument()
+		await expect.element(opener()).toHaveFocus()
+	},
+)
+
+test("the first press of all, with no pointer and no focus before it, opens the menu and it moves in", async () => {
+	await page.viewport(...PHONE)
+	await render(<CollectionMenu />)
+	;(opener().element() as HTMLElement).click()
+	await expect
+		.poll(() => document.querySelector("[role=dialog]")?.getAnimations().length ?? 0)
+		.toBeGreaterThan(0)
+	await expect.element(page.getByRole("button", { name: "Rename" })).toBeVisible()
 })

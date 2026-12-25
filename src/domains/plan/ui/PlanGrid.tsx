@@ -7,12 +7,13 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { monthDay } from "../days"
+import { type Day, monthDay } from "../days"
 import { type GridColumn, gridColumns } from "../grid"
-import type { PlanMeal } from "../rows"
+import { movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { GridCard } from "./GridCard"
 import { GridToolbar } from "./GridToolbar"
@@ -34,16 +35,23 @@ function useColumnCount() {
 	return { ref, count }
 }
 
+const shownIn = (column: GridColumn, open: boolean) =>
+	open ? [...column.meals, ...column.hidden] : column.meals
+
 function DayColumn({
 	column,
+	open,
+	onOpen,
 	glow,
 }: {
 	column: GridColumn
+	/** Every meal of a full day shows, not only the first three. */
+	open: boolean
+	onOpen(open: boolean): void
 	glow?: (row: PlanMeal) => number | null
 }) {
 	const host = usePlanHost()
-	const [open, setOpen] = useState(false)
-	const shown = open ? [...column.meals, ...column.hidden] : column.meals
+	const shown = shownIn(column, open)
 	const suggested = column.hidden.filter((r) => r.status === "suggested").length
 	const headingId = `plan-col-${column.date}`
 	const named = column.label === "Today" || column.label === "Tomorrow"
@@ -70,7 +78,7 @@ function DayColumn({
 			{shown.length ? (
 				<ul className="flex flex-col gap-xs" aria-label={`Meals on ${column.label}`}>
 					{shown.map((row) => (
-						<li key={row.key}>
+						<li key={row.key} {...listItem(movingKey(row))}>
 							<GridCard row={row} changedAt={glow?.(row) ?? null} />
 						</li>
 					))}
@@ -78,6 +86,7 @@ function DayColumn({
 			) : (
 				<button
 					type="button"
+					{...listItem(`#empty ${column.date}`)}
 					onClick={() => host.openAddMeal({ date: column.date })}
 					className="press-scale hover-wash flex min-h-32 flex-col items-center justify-center gap-xs rounded-card border border-divider border-dashed text-subtitle text-label-secondary"
 				>
@@ -89,7 +98,8 @@ function DayColumn({
 			{column.more ? (
 				<button
 					type="button"
-					onClick={() => setOpen((o) => !o)}
+					{...listItem(`#more ${column.date}`)}
+					onClick={() => onOpen(!open)}
 					aria-expanded={open}
 					className="press-scale hover-wash rounded-capsule px-sm py-xs text-left text-subtitle text-label-secondary"
 				>
@@ -154,11 +164,17 @@ export function PlanGrid({
 	const host = usePlanHost()
 	const { ref, count } = useColumnCount()
 	const [page, setPage] = useState(0)
+	const [openDays, setOpenDays] = useState<Day[]>([])
 	const columns = gridColumns(rows, host.today)
 	// A filter can shorten the run of days under a later page: never page past the last day.
 	const start = Math.min(page, Math.max(0, columns.length - count + 1))
 	const atEnd = start + count >= columns.length
 	const visible = columns.slice(start, start + count)
+	const order = visible.flatMap((column) => [
+		`#${column.date}`,
+		...shownIn(column, openDays.includes(column.date)).map(movingKey),
+		...(column.meals.length ? [] : [`#empty ${column.date}`]),
+	])
 	useShownMeals(visible.flatMap((column) => column.meals))
 	const planned = new Set(rows.filter((r) => r.date >= host.today).map((r) => r.date)).size
 	const later = () => {
@@ -176,19 +192,32 @@ export function PlanGrid({
 				onEarlier={() => setPage(Math.max(0, start - count))}
 				onLater={later}
 			/>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows only move focus between the real controls inside; the grid itself is not a control */}
-			<div
-				// The cards' own padding hangs outside the margin, so their photos line up with the tabs.
-				className={cn("-mx-xs grid gap-md", window.extending && "opacity-80")}
-				style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
-				aria-busy={window.extending || undefined}
-				onKeyDown={moveAcrossDays}
-			>
-				{visible.map((column) => (
-					<DayColumn key={column.date} column={column} glow={glow} />
-				))}
-				{visible.length < count ? <PlanMore /> : null}
-			</div>
+			{/* Earlier and Later show other days, which are simply there. */}
+			<ListMotion layout="grid" order={order} scope={`${start} ${count}`}>
+				{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows only move focus between the real controls inside; the grid itself is not a control */}
+				<div
+					// The cards' own padding hangs outside the margin, so their photos line up with the tabs.
+					className={cn("-mx-xs grid gap-md", window.extending && "opacity-80")}
+					style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
+					aria-busy={window.extending || undefined}
+					onKeyDown={moveAcrossDays}
+				>
+					{visible.map((column) => (
+						<DayColumn
+							key={column.date}
+							column={column}
+							open={openDays.includes(column.date)}
+							onOpen={(open) =>
+								setOpenDays((days) =>
+									open ? [...days, column.date] : days.filter((day) => day !== column.date),
+								)
+							}
+							glow={glow}
+						/>
+					))}
+					{visible.length < count ? <PlanMore /> : null}
+				</div>
+			</ListMotion>
 			{window.reachFailed ? (
 				<div className="flex items-center gap-md" role="status">
 					<span className="text-subtitle text-label-secondary">Couldn't load more days</span>

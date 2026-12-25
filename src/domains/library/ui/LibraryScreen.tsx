@@ -191,6 +191,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					<RecipeGrid
 						recipes={visible}
 						view={search.view ?? "grid"}
+						query={query}
 						imports={browsing ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}

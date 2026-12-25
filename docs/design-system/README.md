@@ -11,7 +11,7 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
 | Class merging | `import { cn } from "@/design-system/cn"` (knows every Buna token name) |
 | Icons | `import { Icon } from "@/design-system/icons/Icon"`, names typed as `IconName` |
 | Primitives (Base UI, restyled) | `@/design-system/primitives/<file>`: button, dialog, drawer, popover, dropdown-menu, tooltip, input, textarea, tabs, switch, checkbox |
-| Components | `@/design-system/components/<Name>`: AckBar, AdaptiveMenu, BeetMark, ChangeHighlight, Chip, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, FilterDrawer, IconButton, IngredientThumb, InputDrawer, LayoutSwitch, NameTips (once), PhotoBand, PlusTile, ProgressRing, ReceiptStrip, SegmentedTabs, Skeleton, StillLife, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
+| Components | `@/design-system/components/<Name>`: AckBar, AdaptiveMenu, BeetMark, ChangeHighlight, Chip, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, FilterDrawer, IconButton, IngredientThumb, InputDrawer, LayoutSwitch, ListMotion, NameTips (once), PhotoBand, PlusTile, ProgressRing, ReceiptStrip, RollingCount, SegmentedTabs, Skeleton, StillLife, SwipeRow, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
 | Motion in JS | `import { spring, settleMs, useReducedMotion } from "@/design-system/motion"` |
 | Theme and density | `import { applyTheme, applyDensity } from "@/design-system/theme"` |
 | Token values in TS | `import { colors, spacing, radius, durations, … } from "@/design-system/tokens/tokens.gen"` |
@@ -42,6 +42,7 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
   `duration-(--dur-spring-progress) ease-progress`; native durations `--dur-press`, `--dur-color`,
   `--dur-expand`, …; web overlays `--dur-popover`, `--dur-dialog`, `--dur-sheet` with `ease-enter` /
   `ease-drawer`; distances `--rise-*`, `--pop-scale`. All of them collapse under reduced motion.
+  A list whose rows come, go or change places is a `ListMotion`; no screen animates a row by hand.
   `scripts/check-motion.ts` rejects stray curves, `transition-all`, `ease-in` and scale from 0.
 - **Layout:** `--sidebar-width` (`-narrow`), `--header-height`, `--list-row-height`, `--band-height`, `--nav-item-height`, `--icon-button`, `--text-button`, `--ask-panel-width`, `--touch-target`, `--measure-prose` and the breakpoints
   `desktop` (700), `desktop-wide` (900), `split` (1000), `ask-docked` (1100).

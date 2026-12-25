@@ -80,6 +80,7 @@ export const MUST_PASS: ContrastPair[] = [
 	{ fg: "status-attention", bg: "card", kind: "graphic", where: "attention glyph on a card" },
 	{ fg: "status-error", bg: "background", kind: "graphic", where: "destructive glyph" },
 	{ fg: "status-error", bg: "card", kind: "graphic", where: "destructive glyph on a card" },
+	{ fg: "ink-on-solid", bg: "status-error", kind: "graphic", where: "Remove behind a swiped row" },
 	{
 		fg: "ink-on-solid",
 		bg: "action-affirmative",

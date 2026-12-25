@@ -1,15 +1,17 @@
 // One dish in a grid column (web prototype planCard): a wide photo or plate, the meal line with
 // its glyph ("Dinner", "Same dinner", Suggested), the title, the time and the status circle. The
 // card body and the circle are separate controls, each named after the meal and its day.
+import { useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
+import { useFadeOnChange } from "@/design-system/motion"
 import { relativeDay } from "../days"
 import { recipeHref } from "../links"
 import { durationLabel, mealTypeLabel, type PlanMeal } from "../rows"
 import { rowState } from "../rules"
-import { MealBody, usePlanHost } from "./context"
+import { MealBody, useMealChange, usePlanHost } from "./context"
 import { MealMenu, MealMenuArea } from "./MealMenu"
 import { spokenRow } from "./MealRow"
 import { MEAL_ICON } from "./meal-icon"
@@ -26,7 +28,10 @@ function CardFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				radius="card"
-				className={cn("aspect-2/1 h-auto w-full", recedes && "opacity-55 grayscale-60")}
+				className={cn(
+					"aspect-2/1 h-auto w-full transition-[opacity,filter] duration-(--dur-color) ease-out",
+					recedes && "opacity-55 grayscale-60",
+				)}
 			/>
 			<span className="flex items-center gap-xs pt-sm text-subtitle text-label-secondary">
 				<Icon name={MEAL_ICON[row.mealType]} />
@@ -50,12 +55,16 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 	const state = rowState(row, host.today)
 	const href = state.opensRecipe ? recipeHref(row) : undefined
 	const day = relativeDay(row.date, host.today)
+	const ref = useRef<HTMLDivElement>(null)
+	useFadeOnChange(ref, row.recipeId ?? row.title)
+	const litAt = useMealChange(row, changedAt)
 	const label = spokenRow(row, host.today, true)
 	const faceClass = "flex w-full cursor-pointer flex-col gap-0.5 rounded-card text-left"
 	return (
-		<ChangeHighlight changedAt={changedAt}>
+		<ChangeHighlight changedAt={litAt}>
 			<MealMenuArea
 				row={row}
+				ref={ref}
 				className="press-scale hover-wash group/card flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-popup-open:bg-muted"
 			>
 				<MealBody row={row} href={href} label={label} className={faceClass}>

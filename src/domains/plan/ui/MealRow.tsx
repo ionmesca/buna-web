@@ -12,12 +12,12 @@ import { cn } from "@/design-system/cn"
 import { ChangeHighlight } from "@/design-system/components/ChangeHighlight"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
-import { prefersReducedMotion } from "@/design-system/motion"
+import { prefersReducedMotion, useFadeOnChange } from "@/design-system/motion"
 import { dayLabel } from "../days"
 import { recipeHref } from "../links"
 import { durationLabel, mealTypeLabel, type PlanMeal, STATUS_WORD, subtitleOf } from "../rows"
 import { rowState } from "../rules"
-import { MealBody, usePlanHost } from "./context"
+import { MealBody, useMealChange, usePlanHost } from "./context"
 import { READING } from "./layout"
 import { MealMenu, MealMenuArea } from "./MealMenu"
 import { MEAL_ICON } from "./meal-icon"
@@ -43,6 +43,9 @@ export function spokenRow(row: PlanMeal, today: string, withDay: boolean): strin
 	return parts.join(", ")
 }
 
+/** Skipping a meal, and taking it back, both fade its photo. */
+const RECEDES = "transition-[opacity,filter] duration-(--dur-color) ease-out"
+
 function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	const { today } = usePlanHost()
 	const recedes = rowState(row, today).recedes
@@ -53,10 +56,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 				src={row.imageUrl}
 				alt=""
 				dish={row.title}
-				className={cn(
-					"size-14 desktop:size-10",
-					recedes && "opacity-55 grayscale-60 transition-[opacity,filter]",
-				)}
+				className={cn("size-14 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span
@@ -106,7 +106,7 @@ function BandFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				size={28}
-				className={cn("size-7", recedes && "opacity-55 grayscale-60")}
+				className={cn("size-7", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span
 				className={cn(
@@ -135,6 +135,9 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 	)
 	const label = spokenRow(row, host.today, withDay)
 	const ref = useRef<HTMLDivElement>(null)
+	// Swapped in place: the row is the same meal of the day with another dish in it.
+	useFadeOnChange(ref, row.recipeId ?? row.title)
+	const litAt = useMealChange(row, changedAt)
 	// A change that lands off screen (an add under the fold) comes into view before it glows, once
 	// and only while fresh: a row remounted later (a filter, History and back) never scrolls again.
 	useEffect(() => {
@@ -146,7 +149,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 		})
 	}, [changedAt])
 	return (
-		<ChangeHighlight changedAt={changedAt} className={READING}>
+		<ChangeHighlight changedAt={litAt} className={READING}>
 			<MealMenuArea
 				row={row}
 				ref={ref}

@@ -6,6 +6,7 @@ import {
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuGroup,
+	type DropdownMenuHandle,
 	DropdownMenuIcon,
 	DropdownMenuItem,
 	DropdownMenuLabel,
@@ -34,14 +35,16 @@ export function RowText({ row }: { row: MenuRow }) {
 		</span>
 	)
 }
-export function AnchoredMenu(props: MenuShapeProps) {
+
+/** With a `handle`, its trigger is mounted apart from it (AdaptiveMenu). */
+export function AnchoredMenu(props: MenuShapeProps & { handle?: DropdownMenuHandle }) {
 	const { label, title = label, description, sections, trigger, open, onOpenChange } = props
 	const { anchor, finalFocus } = useHanging(props)
 	const about = useId()
 	const wordy = description || sections.some((s) => s.note || s.rows.some((row) => row.detail))
 	return (
-		<DropdownMenu open={open} onOpenChange={(next) => onOpenChange(next)}>
-			{trigger ? <DropdownMenuTrigger render={trigger} /> : null}
+		<DropdownMenu open={open} onOpenChange={(next) => onOpenChange(next)} handle={props.handle}>
+			{trigger && !props.handle ? <DropdownMenuTrigger render={trigger} /> : null}
 			<DropdownMenuContent
 				aria-label={trigger ? undefined : label}
 				aria-describedby={description ? about : undefined}

@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Exclusion } from "../data"
 import { exclusionDigest } from "../pantry/rules"
@@ -81,23 +82,25 @@ export function PantryPanel({
 					className="-mt-md -mr-md text-label-secondary"
 				/>
 			</div>
-			<ul className="flex flex-wrap gap-sm">
-				{items.map((item) => (
-					<li key={item.id}>
-						<button
-							type="button"
-							title="Moves it to your shopping list and out of your pantry"
-							onClick={() => void run({ pantryItemId: item.pantryItemId, name: item.name })}
-							className={cn(
-								"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",
-							)}
-						>
-							<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
-							{item.name}
-						</button>
-					</li>
-				))}
-			</ul>
+			<ListMotion order={items.map((item) => item.id)} layout="grid">
+				<ul className="flex flex-wrap gap-sm">
+					{items.map((item) => (
+						<li key={item.id} {...listItem(item.id)}>
+							<button
+								type="button"
+								title="Moves it to your shopping list and out of your pantry"
+								onClick={() => void run({ pantryItemId: item.pantryItemId, name: item.name })}
+								className={cn(
+									"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",
+								)}
+							>
+								<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
+								{item.name}
+							</button>
+						</li>
+					))}
+				</ul>
+			</ListMotion>
 		</section>
 	)
 }

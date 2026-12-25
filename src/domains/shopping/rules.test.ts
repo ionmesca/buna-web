@@ -10,6 +10,7 @@ import {
 	findSection,
 	type Grocery,
 	type GrocerySource,
+	movingKeys,
 	removeAllCopy,
 	sectionsFor,
 	staleLine,
@@ -207,4 +208,16 @@ test("the pantry notice's dismissal is about one set of staples, in any order", 
 	expect(exclusionDigest(["b", "a"])).toBe(exclusionDigest(["a", "b"]))
 	expect(exclusionDigest(["a", "b"])).not.toBe(exclusionDigest(["a", "b", "c"]))
 	expect(exclusionDigest(["a"])).toMatch(/^[0-9a-f]+$/)
+})
+
+test("a line keeps its name when the list is regrouped; under a second recipe it is another", () => {
+	const lines = [
+		line("limes", "produce", { sources: [recipe("r1", "Tacos"), recipe("r2", "Curry")] }),
+		line("cod", "seafood", { sources: [recipe("r1", "Tacos")] }),
+	]
+	const names = (grouping: "aisle" | "recipe") => [
+		...movingKeys(sectionsFor(lines, grouping)).values(),
+	]
+	expect(names("aisle")).toEqual(["limes", "cod"])
+	expect(names("recipe")).toEqual(["limes", "cod", "limes#1"])
 })

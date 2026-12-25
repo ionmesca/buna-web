@@ -1,7 +1,7 @@
 // Change and result decoding, and per-run grouping (agent-result-card.md › Grouping and Undo).
 import { describe, expect, test } from "vitest"
 import { resultDetail } from "./card-detail"
-import { changeFromWire, groupChanges, resultFromWire } from "./rules"
+import { changedKeys, changeFromWire, groupChanges, resultFromWire } from "./rules"
 
 describe("a change from the wire", () => {
 	test("keeps the run that wrote it, over the turn's run", () => {
@@ -149,4 +149,17 @@ test("a card's detail line: the backend's words, a day on the wire as a weekday,
 		"Order 2026-13-40",
 	)
 	expect(resultDetail({}, "en-GB")).toBe("")
+})
+
+test("a change names the rows it touched; undoing and staples left off a list light nothing", () => {
+	const keys = (raw: Record<string, unknown>) => changedKeys(changeFromWire(raw))
+	expect(keys({ kind: "plan_slot", date: "2026-12-26", mealType: "Dinner" })).toEqual([
+		"2026-12-26:dinner",
+	])
+	const items = [{ itemId: "i1", name: "Limes" }, { name: "Garlic" }]
+	expect(keys({ kind: "shopping_add", items })).toEqual(["i1"])
+	expect(keys({ kind: "pantry_update", items })).toEqual(["i1"])
+	expect(keys({ kind: "shopping_pantry_skip", items })).toEqual([])
+	expect(keys({ kind: "undo", items })).toEqual([])
+	expect(keys({ kind: "recipe_update", recipeId: "r1" })).toEqual([])
 })

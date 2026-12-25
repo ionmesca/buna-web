@@ -7,10 +7,12 @@ import {
 	type MouseEvent,
 	type ReactNode,
 	useContext,
+	useState,
 } from "react"
 import type { ActionResult } from "@/actions"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
+import { useJustChanged } from "@/lib/just-changed"
 import type { Day } from "../days"
 import { mealParam } from "../links"
 import type { PlanMeal } from "../rows"
@@ -46,6 +48,16 @@ export function usePlanHost(): PlanHost {
 	const host = useContext(Context)
 	if (!host) throw new Error("usePlanHost needs <PlanHostProvider> above it")
 	return host
+}
+
+/** When this meal last changed, for its wash: an add made here (`added`), or something Buna did. */
+export function useMealChange(row: PlanMeal, added: number | null | undefined): number | null {
+	const byBuna = useJustChanged(`${row.date}:${row.mealType}`) ?? 0
+	const now = Math.max(added ?? 0, byBuna)
+	// Only a later change is a new one: Buna's, once seen, leaves the older add behind.
+	const [latest, setLatest] = useState(now)
+	if (now > latest) setLatest(now)
+	return Math.max(now, latest) || null
 }
 
 /** An in-app link: a real anchor (new tab, copy link) that moves without a reload on a plain click. */

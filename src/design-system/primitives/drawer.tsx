@@ -150,6 +150,10 @@ function Drawer({
 	)
 }
 
+/** Ties a trigger to a phone sheet that is mounted apart from it, and later (AdaptiveMenu). */
+const createDrawerHandle = DrawerPrimitive.createHandle
+type DrawerHandle = ReturnType<typeof createDrawerHandle>
+
 function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
 	const Trigger = part(
 		useSheetShape(),
@@ -546,12 +550,14 @@ function DrawerDescription({
 }
 
 export {
+	createDrawerHandle,
 	Drawer,
 	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
 	DrawerFooter,
 	DrawerGroup,
+	type DrawerHandle,
 	DrawerHeader,
 	DrawerOverlay,
 	DrawerPortal,

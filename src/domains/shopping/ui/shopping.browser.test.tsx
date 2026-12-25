@@ -23,6 +23,7 @@ import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
 import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import {
 	type SeededShopping,
@@ -233,9 +234,45 @@ describe("Groceries", () => {
 		await page.getByRole("button", { name: "Clear 3 checked items" }).click()
 		await expect.element(toast("Cleared 3 items")).toBeVisible()
 		await expect.element(row(/^Cod fillets/)).not.toBeInTheDocument()
+		// The button left with its checks: focus is on the tab beside it, not lost.
+		await expect.element(page.getByRole("tab", { name: "Groceries" })).toHaveFocus()
 		await page.getByRole("button", { name: "Undo" }).click()
 		await fake.settle()
 		await expect.element(row("Cod fillets, 500 g")).toHaveAttribute("aria-pressed", "true")
+	})
+
+	test("a line Buna just changed lights for a moment, and not again on coming back", async () => {
+		const { remount } = await mount()
+		await expect.element(row("Limes, 4")).toBeVisible()
+		const lit = () => [...document.querySelectorAll("[data-change-highlight][data-state=on]")]
+		expect(lit()).toHaveLength(0)
+		const id = row("Limes, 4").element().getAttribute("data-line") ?? ""
+		noteChanged([id])
+		await expect
+			.poll(() => lit().map((wash) => wash.parentElement?.textContent))
+			.toEqual(["Limes4"])
+		await expect.poll(() => lit().length, { timeout: 4000 }).toBe(0)
+		await remount()
+		await expect.element(row("Limes, 4")).toBeVisible()
+		expect(lit()).toHaveLength(0)
+	})
+
+	test("on the desktop each line has its ⋯, and focus goes on to the next line's", async () => {
+		await page.viewport(1280, 800)
+		try {
+			await mount({ frame: "desktop" })
+			const more = (name: string) => page.getByRole("button", { name: `More for ${name}` })
+			;(more("Limes").element() as HTMLElement).focus()
+			await userEvent.keyboard("{Enter}")
+			await expect.element(page.getByRole("menuitem", { name: "Remove" })).toHaveFocus()
+			await userEvent.keyboard("{Enter}")
+			await expect.element(row("Limes, 4")).not.toBeInTheDocument()
+			await expect
+				.poll(() => document.activeElement?.getAttribute("aria-label"))
+				.toMatch(/^More for /)
+		} finally {
+			await page.viewport(414, 896)
+		}
 	})
 
 	test("one line goes from its menu, and Undo returns it", async () => {
@@ -335,6 +372,26 @@ describe("Groceries", () => {
 })
 
 describe("Already in your pantry", () => {
+	test("a Pantry aisle on the list keeps its own place when the line above it goes", async () => {
+		await mount()
+		await expect
+			.element(page.getByRole("region", { name: "Already in your pantry" }))
+			.toBeInTheDocument()
+		const heading = page.getByRole("heading", { name: "Pantry", exact: true })
+		await row("Greek yoghurt, 250 g").click({ button: "right" })
+		await page.getByRole("menuitem", { name: "Remove" }).click()
+		const slides = () =>
+			(heading.element().closest("[data-list-item]")?.getAnimations() ?? []).flatMap(
+				(motion) => (motion.effect as KeyframeEffect).getKeyframes()[0]?.transform ?? [],
+			)
+		await expect.poll(slides).toHaveLength(1)
+		// Up over the one section that went, never in from where the panel stands.
+		const { m41: x, m42: y } = new DOMMatrixReadOnly(String(slides()[0]))
+		expect(x).toBe(0)
+		expect(y).toBeGreaterThan(0)
+		expect(y).toBeLessThan(150)
+	})
+
 	test("a chip moves the staple to the list at once, and Undo puts it back", async () => {
 		const { fake } = await mount()
 		const panel = page.getByRole("region", { name: "Already in your pantry" })
