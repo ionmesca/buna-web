@@ -6,7 +6,7 @@
 import { memo, useMemo, useState } from "react"
 import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Chip } from "./ingredients"

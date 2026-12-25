@@ -27,5 +27,5 @@ motion); shown (fades in 250 ms `ease-out`, or at once when cached, with neither
 
 **Assets**: `public/art/plates/<id>.webp` (2048 × 1024) and `<id>-512.webp`, 16 plates, 836 KB in all.
 
-**Paths**: `src/design-system/components/DishPlate.tsx` (also `ImageFrame`, `FadeImage`,
-`PlateArt` and `PHOTO_WASH`, shared with Thumb); native `PlatePlaceholder.swift`.
+**Paths**: `src/design-system/components/DishPlate.tsx` (also `PlateArt`) and `FadeImage.tsx`
+(`ImageFrame`, `FadeImage` and `PHOTO_WASH`, shared with every picture); native `PlatePlaceholder.swift`.

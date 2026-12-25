@@ -2,19 +2,52 @@
 // with Retry, or the content (kept on screen while reconnecting).
 import type { ReactNode } from "react"
 import type { Loadable } from "@/backend"
-import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
+import { cn } from "@/design-system/cn"
+import { SkeletonBlock, SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { Group, Row } from "./parts"
 
-/** A group-shaped skeleton: `rows` muted rows on a card. */
-export function GroupSkeleton({ rows = 3 }: { rows?: number }) {
+export interface GroupSkeletonProps {
+	/** The heading the group will have, there from the start. */
+	label?: string
+	rows?: number
+	/** Rows that open with a person. */
+	people?: boolean
+	/** Lines of detail under each title. */
+	lines?: number
+	/** The first row holds a control, a touch target tall on a phone. */
+	control?: boolean
+}
+
+/** A bar in the line box of the words it stands for. */
+const bar = (width: string, key?: number) => (
+	<span key={key} className="flex h-lh items-center">
+		<SkeletonBlock className={cn("h-md", width)} />
+	</span>
+)
+
+/** The group that is coming: its heading, and as many rows, as tall. */
+export function GroupSkeleton({ label, rows = 1, people, lines = 0, control }: GroupSkeletonProps) {
 	return (
-		<div className="card-surface flex flex-col gap-xs p-xs">
-			{Array.from({ length: rows }, (_, index) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-				<SkeletonRow key={index} />
-			))}
-		</div>
+		<Group label={label}>
+			{Array.from({ length: rows }, (_, index) =>
+				people ? (
+					// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+					<SkeletonRow key={index} className="min-h-16 px-lg" />
+				) : (
+					<Row
+						// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
+						key={index}
+						title={bar("w-2/5")}
+						detail={
+							lines > 0 ? Array.from({ length: lines }, (_, line) => bar("w-3/5", line)) : undefined
+						}
+						className={cn(control && index === 0 && "min-h-15 desktop:min-h-13")}
+					/>
+				),
+			)}
+		</Group>
 	)
 }
 
@@ -31,20 +64,28 @@ export function LoadError({ message, retry }: { message: string; retry(): void }
 	)
 }
 
-/** Loading (skeleton after the 150 ms grace), error (copy and Retry), or the content. */
+/** Loading, error (copy and Retry), or the content. The skeleton holds its room from the first frame,
+ *  so nothing below it moves, and shows once the 150 ms grace is over. */
 export function Loaded<T>({
 	value,
-	rows,
 	children,
-}: {
+	...shape
+}: GroupSkeletonProps & {
 	value: Loadable<T>
-	rows?: number
 	children: (data: T) => ReactNode
 }) {
 	if (value.status === "error")
 		return <LoadError message={value.error.message} retry={value.retry} />
 	return (
-		<SkeletonGate loading={value.status === "loading"} skeleton={<GroupSkeleton rows={rows} />}>
+		<SkeletonGate
+			immediate
+			loading={value.status === "loading"}
+			skeleton={
+				<div className="transition-opacity delay-(--dur-skeleton-grace) duration-(--dur-color) ease-out starting:opacity-0">
+					<GroupSkeleton {...shape} />
+				</div>
+			}
+		>
 			{/* Groups inside one read keep the section's spacing, whatever wrapper the gate adds. */}
 			<div className="flex flex-col gap-xl">
 				{value.status === "ready" ? children(value.data) : null}

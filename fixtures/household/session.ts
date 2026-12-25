@@ -106,28 +106,12 @@ export function setViewer(db: FakeDb, userId: string | null): void {
 }
 
 /**
- * Test-local fakes for reads S10 (`householdInvites:getInviteDetails`) and S2
- * (`agent/onboarding:getState`) own and have not registered yet, shaped as the backend answers.
- * Session's tests spread them over `fakeHandlers`; the app's fake backend never registers them from
+ * A test-local fake for the read S2 owns and has not registered yet (`agent/onboarding:getState`),
+ * shaped as the backend answers.
+ * Session's tests spread it over `fakeHandlers`; the app's fake backend never registers it from
  * here. Memberships come from S10's real fake (`householdMembers:listHouseholdsForUser`).
  */
 export const sessionReadFakes: FakeHandlers = {
-	"householdInvites:getInviteDetails": (ctx: FakeContext, args: { token: string }) => {
-		const invite = ctx.db.all("householdInvites").find((row) => row.token === args.token)
-		if (!invite) return null
-		const expired = invite.status === "pending" && Number(invite.expiresAt) <= ctx.now()
-		return {
-			token: invite.token,
-			householdId: invite.householdId,
-			householdName: String(ctx.db.get(String(invite.householdId))?.name ?? invite.householdId),
-			inviterName: String(ctx.db.get(String(invite.invitedBy))?.name ?? "New Member"),
-			inviteeEmail: invite.inviteeEmail ?? null,
-			role: invite.role,
-			status: expired ? "expired" : invite.status,
-			expiresAt: invite.expiresAt,
-			acceptedAt: null,
-		}
-	},
 	"agent/onboarding:getState": (ctx: FakeContext) => ({
 		isFirstSession:
 			ctx.db.all("mealSlots").length === 0 && ctx.db.all("agentChatMessages").length === 0,

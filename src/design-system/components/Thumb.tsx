@@ -4,7 +4,8 @@
 // Plate Studio plate at once (the plain plate when the dish is unknown), never a spinner or a logo.
 import { useState } from "react"
 import { cn } from "../cn"
-import { FadeImage, ImageFrame, PlateArt } from "./DishPlate"
+import { PlateArt } from "./DishPlate"
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 const RADIUS = { row: "rounded-row", card: "rounded-card", chip: "rounded-chip" } as const
 

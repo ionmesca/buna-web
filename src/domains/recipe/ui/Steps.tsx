@@ -2,7 +2,7 @@
 // no rules between steps, a number chip (or the step's photo), and the step's timers as read-only
 // fact chips. A duration printed in a recipe is a fact here; Cook is where timers start.
 import { useState } from "react"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"

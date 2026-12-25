@@ -4,6 +4,7 @@
 // reflow under the finger; state never rests on colour alone (the glyph changes too).
 import { type KeyboardEvent, useId, useState } from "react"
 import { cn } from "@/design-system/cn"
+import { Avatar, initialOf } from "@/design-system/components/Avatar"
 import { Chip } from "@/design-system/components/Chip"
 import { Icon } from "@/design-system/icons/Icon"
 import { Input } from "@/design-system/primitives/input"
@@ -18,7 +19,6 @@ import {
 	typedPreview,
 	visibleChips,
 } from "./keep-off-ui"
-import { initialOf, Monogram } from "./Monogram"
 
 function PickChip({
 	item,
@@ -112,7 +112,7 @@ function SeatControl({
 /** A seat's face when names do not fit: the table's members glyph for Everyone, else a disc. */
 function SeatFace({ name }: { name: string }) {
 	if (name === EVERYONE) return <Icon name="members" size="sm" />
-	return <Monogram name={name} size={28} />
+	return <Avatar name={name} size={28} />
 }
 
 function TypedField({ seat, onDone }: { seat: string; onDone: (text: string) => void }) {
@@ -134,7 +134,7 @@ function TypedField({ seat, onDone }: { seat: string; onDone: (text: string) => 
 							<Icon name="members" size="xs" />
 						</span>
 					) : (
-						<Monogram name={seat} size={24} />
+						<Avatar name={seat} size={24} />
 					)}
 				</span>
 				<Input

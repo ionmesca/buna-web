@@ -488,7 +488,7 @@ test("the instance owner's unfinished setup tops Upcoming, folded on a phone, an
 	).toBeTruthy()
 	// On a phone the card folds to its progress and the next step, so tonight is above the fold.
 	const setup = page.getByRole("region", { name: "Set up this Buna" })
-	await expect.element(setup.getByText(/^Turn on Ask Buna and planning/)).toBeVisible()
+	await expect.element(setup.getByText(/^Turn on Ask Buna/)).toBeVisible()
 	await expect.element(setup.getByText("You own this Buna")).not.toBeVisible()
 	await expect.element(setup.getByText("Turn on voice")).not.toBeVisible()
 	expect(today.getBoundingClientRect().top).toBeLessThan(window.innerHeight)

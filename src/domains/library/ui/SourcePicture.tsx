@@ -4,7 +4,7 @@
 // from as a small mark in the corner, over that or the photo.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { ImportJob } from "../types"

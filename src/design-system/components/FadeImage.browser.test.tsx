@@ -2,7 +2,7 @@ import "../styles/app.css"
 import { expect, test, vi } from "vitest"
 import { render } from "vitest-browser-react"
 import { plateFor, plateSrc } from "../art/plates"
-import { FadeImage, ImageFrame } from "./DishPlate"
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 const photo = plateSrc(plateFor(undefined), true)
 const shimmer = () => document.querySelector("[data-shimmer]")

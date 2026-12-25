@@ -20,7 +20,7 @@ interface ItemCopy {
 const COPY: Record<SetupItemId, ItemCopy> = {
 	own: { title: "You own this Buna", doneDetail: "Keys, email and setup are yours to manage." },
 	agent: {
-		title: "Turn on Ask Buna and planning",
+		title: "Turn on Ask Buna",
 		detail: "Add an OpenRouter key. It runs Ask Buna, planning and recipe import.",
 		doneDetail: "On. A key is set on the server.",
 		section: "keys",
@@ -72,7 +72,12 @@ function SkipEmail() {
 			})
 	}
 	return (
-		<Button variant="quiet" size="sm" className={PHONE_TARGET} onClick={skip}>
+		<Button
+			variant="quiet"
+			size="sm"
+			className={cn(PHONE_TARGET, "max-desktop:-ml-md")}
+			onClick={skip}
+		>
 			Skip
 		</Button>
 	)

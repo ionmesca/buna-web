@@ -4,12 +4,13 @@
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
-import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
 import { NAV_ROW } from "@/design-system/components/nav-row"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { useSignedInPerson } from "@/domains/settings"
+import { AccountAvatar } from "./AccountAvatar"
 import { PlusDesktop } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { couldNotOpen } from "./LoadTrouble"
@@ -74,17 +75,11 @@ function RoomLink({
 }
 
 function Me() {
-	const session = useSession()
-	const name = session.status === "signedIn" ? session.user.name : ""
+	const { name } = useSignedInPerson()
 	if (!name) return null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
-			<span
-				aria-hidden="true"
-				className="grid size-6 shrink-0 place-items-center rounded-full bg-monogram-wash text-micro text-monogram-ink"
-			>
-				{name.slice(0, 1).toUpperCase()}
-			</span>
+			<AccountAvatar size={24} />
 			<span className="min-w-0 flex-1 truncate">{name}</span>
 		</div>
 	)
@@ -102,7 +97,10 @@ function ProductRow() {
 				aria-label="Buna, go to Plan"
 				className={cn(NAV_ROW, "flex-1 gap-sm font-semibold")}
 			>
-				<BeetMarkTile side={22} tone="logo" />
+				{/* In a span, out of reach of the row's ink for its own icon: the mark is white on green. */}
+				<span className="flex">
+					<BeetMarkTile side={22} tone="logo" />
+				</span>
 				<span>Buna</span>
 			</NavLink>
 			<IconButton

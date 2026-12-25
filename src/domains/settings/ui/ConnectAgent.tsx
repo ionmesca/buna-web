@@ -6,7 +6,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { AGENT_CLIENTS, type AgentClient, agentSetupPrompt, clientSetup } from "../agent-setup"
 import { CopyField, copyText } from "./copy"
-import { Group } from "./parts"
+import { Group, GroupHeading } from "./parts"
 
 function ClientCard({ client, url }: { client: AgentClient; url: string }) {
 	const meta = AGENT_CLIENTS.find((entry) => entry.id === client)
@@ -14,7 +14,9 @@ function ClientCard({ client, url }: { client: AgentClient; url: string }) {
 	return (
 		<div className="flex flex-col gap-md p-lg">
 			<div className="flex flex-col gap-xs">
-				<h4 className="text-row-title text-label-primary">{meta?.title}</h4>
+				<GroupHeading inside className="text-row-title text-label-primary">
+					{meta?.title}
+				</GroupHeading>
 				{meta?.subtitle ? (
 					<p className="text-subtitle text-label-secondary text-pretty">{meta.subtitle}</p>
 				) : null}
@@ -75,10 +77,10 @@ export function ConnectAgent({ url }: { url: string }) {
 				</div>
 			</Group>
 			<section aria-labelledby="pick-assistant" className="flex flex-col gap-sm">
-				<h3 id="pick-assistant" className="px-lg text-group-label text-label-secondary">
+				<GroupHeading id="pick-assistant" className="px-lg text-group-label text-label-secondary">
 					Or pick your assistant
-				</h3>
-				<div className="flex flex-wrap gap-sm px-xs">
+				</GroupHeading>
+				<div className="flex flex-wrap gap-sm">
 					{AGENT_CLIENTS.map((entry) => (
 						<button
 							key={entry.id}

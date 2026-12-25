@@ -2,13 +2,14 @@
 // link shows its last eight characters and how long it has left, with Copy and Revoke. A member
 // never sees this group (the backend refuses them the list).
 import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { InviteRow } from "../data"
 import { inviteExpiryLabel, inviteLink, shortToken } from "../rules"
 import { copyText } from "./copy"
-import { Group, Row } from "./parts"
+import { Group, Row, TRAILING_ICON } from "./parts"
 
 const linkFor = (token: string) => inviteLink(location.origin, token)
 
@@ -43,7 +44,7 @@ function InviteLine({ invite, now }: { invite: InviteRow; now: number }) {
 			title={<span className="tabular font-mono">{shortToken(invite.token)}</span>}
 			detail={inviteExpiryLabel(invite.expiresAt, now)}
 			trailing={
-				<span className="flex shrink-0 items-center">
+				<span className={cn("flex shrink-0 items-center", TRAILING_ICON)}>
 					<IconButton
 						aria-label={`Copy invite link ${ending}`}
 						icon="copy"
@@ -64,7 +65,7 @@ function InviteLine({ invite, now }: { invite: InviteRow; now: number }) {
 
 export function InviteList({ invites, now }: { invites: InviteRow[]; now: number }) {
 	return (
-		<Group label="Invites" footer="Anyone with a link joins as a member. Links last 7 days.">
+		<Group label="Invites" footer="Anyone with a link joins as a member.">
 			<CreateInvite />
 			{invites.map((invite) => (
 				<InviteLine key={invite.token} invite={invite} now={now} />

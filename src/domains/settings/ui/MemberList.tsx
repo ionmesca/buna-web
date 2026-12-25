@@ -1,13 +1,14 @@
-// The household's members, owners first: a monogram, the name ("(you)" on your own row), the role,
+// The household's members, owners first: photo, name ("(you)" on your own row) and email, the role,
 // and for an owner a ⋯ on everyone else with Make owner and Remove from household (each asks first,
 // through the action's dialog).
 import { useRunAction } from "@/actions"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
+import { Avatar } from "@/design-system/components/Avatar"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { MemberRow } from "../data"
 import { memberMenu } from "../rules"
-import { Group, Monogram, RolePill, Row } from "./parts"
+import { Group, RolePill, Row, TRAILING_ICON } from "./parts"
 
 function MemberMenu({
 	householdId,
@@ -40,7 +41,12 @@ function MemberMenu({
 			align="end"
 			sections={[{ rows }]}
 			trigger={
-				<Button variant="quiet" size="icon" aria-label={`${member.displayName} options`}>
+				<Button
+					variant="quiet"
+					size="icon"
+					className={TRAILING_ICON}
+					aria-label={`${member.displayName} options`}
+				>
 					<Icon name="more" size="md" />
 				</Button>
 			}
@@ -67,12 +73,18 @@ export function MemberList({
 				return (
 					<Row
 						key={member.userId}
-						leading={<Monogram name={member.displayName} />}
+						className="min-h-16"
+						leading={<Avatar name={member.displayName} photo={member.image} />}
 						title={
-							<>
+							<span className="block truncate font-medium">
 								{member.displayName}
-								{isMe ? <span className="text-label-secondary"> (you)</span> : null}
-							</>
+								{isMe ? (
+									<span className="font-normal text-footnote text-label-secondary"> (you)</span>
+								) : null}
+							</span>
+						}
+						detail={
+							member.email ? <span className="block truncate">{member.email}</span> : undefined
 						}
 						trailing={
 							<>

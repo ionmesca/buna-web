@@ -135,12 +135,6 @@ export function Ready<T>({
 	return data === undefined ? null : children(data)
 }
 
-/** Parameters for a story whose part breaks these axe rules until its own polish. Every other rule
- *  still fails the story. */
-export const knownFindings = (...rules: string[]) => ({
-	a11y: { config: { rules: rules.map((id) => ({ id, enabled: false })) } },
-})
-
 /** A labelled state inside a gallery story. */
 export function State({ name, children }: { name: string; children: ReactNode }) {
 	return (

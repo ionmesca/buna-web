@@ -4,7 +4,7 @@
 // owns the caps and any refusal line; the strip only shows the add tile when given one.
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
-import { FadeImage, ImageFrame } from "./DishPlate"
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 export type AttachmentTile =
 	| {

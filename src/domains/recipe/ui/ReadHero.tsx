@@ -4,7 +4,8 @@
 // Both keep one size with a photo, without one and while either loads, so nothing under them moves.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame, PlateArt } from "@/design-system/components/DishPlate"
+import { PlateArt } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 
 function Picture({ title, imageUrl }: { title: string; imageUrl?: string }) {

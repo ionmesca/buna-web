@@ -6,7 +6,7 @@
 // page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { PHOTO_WASH } from "@/design-system/components/DishPlate"
+import { PHOTO_WASH } from "@/design-system/components/FadeImage"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { CardText } from "./CardText"

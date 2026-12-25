@@ -5,7 +5,7 @@ import { type CSSProperties, useState } from "react"
 import { aisleIcon } from "../art/aisles"
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
-import { FadeImage, ImageFrame } from "./DishPlate"
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 export interface IngredientThumbProps {
 	imageUrl?: string

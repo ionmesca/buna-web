@@ -3,10 +3,10 @@
 // Enter sends, Shift+Enter adds a line. Only Send is pinned to the bottom.
 import type { CSSProperties, KeyboardEvent } from "react"
 import { cn } from "@/design-system/cn"
+import { Avatar } from "@/design-system/components/Avatar"
 import { Textarea } from "@/design-system/primitives/textarea"
 import { readHouse } from "../rules"
 import { Frame, PrimaryButton } from "./Frame"
-import { Monogram } from "./Monogram"
 
 export interface TableStepProps {
 	text: string
@@ -41,7 +41,7 @@ function TableFaces({ text, me }: { text: string; me?: string }) {
 					key={person.you ? "you" : person.name}
 					className="flex w-(--face) flex-col items-center gap-xs transition-[opacity,translate] duration-(--dur-color) ease-out starting:translate-y-(--rise-xs) starting:opacity-0 motion-reduce:starting:translate-y-0"
 				>
-					<Monogram name={person.you ? me || "You" : person.name} size="var(--face)" />
+					<Avatar name={person.you ? me || "You" : person.name} size="var(--face)" />
 					<span className="w-full truncate text-center text-subtitle-strong text-label-secondary">
 						{person.you ? "You" : person.name}
 					</span>

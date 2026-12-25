@@ -1,5 +1,5 @@
 // The serves stepper (native servesStepper and InlineStepper): minus and plus round the count in one
-// muted capsule. The Read page shows the count, the editor lets you type it, Settings has none yet.
+// muted capsule. The Read page shows the count, the editor lets you type it, in Settings it may not be set.
 import type { ReactNode } from "react"
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"

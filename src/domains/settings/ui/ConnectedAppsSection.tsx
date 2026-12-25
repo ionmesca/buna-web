@@ -11,7 +11,7 @@ import { useHousehold } from "@/domains/household"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import { type ConnectedToken, useMcpAddress, useTokens } from "../data"
 import { ConnectAgent } from "./ConnectAgent"
-import { Group, Lede, Row } from "./parts"
+import { Group, Lede, ROW_CHEVRON, Row, TRAILING_ICON } from "./parts"
 import { Loaded } from "./states"
 import { TokenDialog, type TokenHousehold } from "./TokenDialog"
 
@@ -40,6 +40,7 @@ function TokenRow({ token }: { token: ConnectedToken }) {
 					aria-label={`Revoke ${token.label}${token.prefix ? `, ${token.prefix}…` : ""}`}
 					icon="close"
 					register="content"
+					className={TRAILING_ICON}
 					onClick={() => void revoke.run({ tokenId: token.id })}
 				/>
 			}
@@ -88,7 +89,7 @@ export function ConnectedAppsSection() {
 	return (
 		<>
 			<Lede>Apps and agents with access to your household.</Lede>
-			<Loaded value={tokens} rows={2}>
+			<Loaded value={tokens} label="Connected" lines={2}>
 				{(rows) => <Tokens tokens={rows} />}
 			</Loaded>
 			<Lede>Let your AI assistant use Buna. You approve access once in your browser.</Lede>
@@ -106,7 +107,7 @@ export function ConnectedAppsSection() {
 				>
 					<Icon name="key" size="md" className="text-label-secondary" />
 					<span className="flex-1">Create manual token</span>
-					<Icon name="chevronRight" size="sm" className="text-placeholder" />
+					{ROW_CHEVRON}
 				</Button>
 			</Group>
 			{forHousehold ? (

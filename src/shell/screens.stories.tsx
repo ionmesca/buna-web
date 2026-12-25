@@ -3,12 +3,7 @@
 // stories open at 390; the toolbar's viewport, theme and density apply to all of them.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, screen, waitFor } from "storybook/test"
-import {
-	DemoApp,
-	type DemoOptions,
-	knownFindings,
-	without,
-} from "../../fixtures/household/demo-world"
+import { DemoApp, type DemoOptions, without } from "../../fixtures/household/demo-world"
 
 const meta = {
 	title: "Screens",
@@ -83,8 +78,22 @@ export const Onboarding = at("/plan", "Plan my meals", { scene: "empty" })
 
 export const Settings = at("/settings", "Account")
 export const SettingsHousehold = at("/settings/household", "Chris")
-export const SettingsPhone: Story = {
-	...at("/settings", "Account", { phone: true }),
-	// The groups' h3 headings follow the page's h1 on a phone: Settings' own polish fixes the order.
-	parameters: knownFindings("heading-order"),
-}
+export const SettingsPhone = at("/settings", "Connected apps", { phone: true })
+/** Nothing chosen yet: "Not set" everywhere, and no way down from it. */
+export const SettingsPreferencesUnset = at("/settings/preferences", "Default servings", {
+	phone: true,
+	arrange: ({ db }) => {
+		for (const { _id } of db.all("households"))
+			db.patch(_id, { defaultServings: undefined, schedule: undefined })
+	},
+})
+/** Nobody has to stay: with another owner in the household, an owner can leave it too. */
+export const SettingsHouseholdLeave = at("/settings/household", "Leave household", {
+	phone: true,
+	arrange: ({ db }) => {
+		for (const { _id } of db.all("householdMembers")) db.patch(_id, { role: "owner" })
+	},
+})
+export const JoinHousehold = at("/join?token=invite-demo-pending", "Join Ana's Kitchen", {
+	phone: true,
+})

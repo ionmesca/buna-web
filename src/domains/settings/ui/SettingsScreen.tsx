@@ -14,7 +14,7 @@ import {
 	settingsSectionTitle,
 	THIS_BUNA_SECTIONS,
 } from "../actions/sections"
-import { useCurrentUser } from "../data"
+import { useTokens } from "../data"
 import { AccountSection } from "./AccountSection"
 import { ConnectedAppsSection } from "./ConnectedAppsSection"
 import { DeleteAccount } from "./DeleteAccount"
@@ -22,6 +22,7 @@ import { GeneralSection } from "./GeneralSection"
 import { HouseholdSection } from "./HouseholdSection"
 import { KeyboardSection } from "./KeyboardSection"
 import { PreferencesSection } from "./PreferencesSection"
+import { GroupLevel } from "./parts"
 import { SettingsNav, SettingsRoot } from "./SettingsNav"
 import { EmailSection, KeysSection, SetupSection } from "./ThisBunaSections"
 
@@ -69,13 +70,14 @@ function NotYours() {
 export function SettingsScreen({ section, frame, device }: SettingsScreenProps) {
 	const instance = useInstanceStatus()
 	const household = useHousehold()
-	const me = useCurrentUser()
 	const progress = useSetupProgress()
 	const thisBuna =
 		instance.status === "ready" &&
 		instance.data.isInstanceOwner &&
 		instance.data.edition === "self_host"
 	const desktop = frame === "desktop"
+	const home = !desktop && section === null
+	const tokens = useTokens(home)
 	const groups = useMemo(() => sectionGroups({ desktop, thisBuna }), [desktop, thisBuna])
 	const shown: SettingsSection | null = section ?? (desktop ? "general" : null)
 	const gated = shown !== null && THIS_BUNA_SECTIONS.includes(shown) && !thisBuna
@@ -91,25 +93,31 @@ export function SettingsScreen({ section, frame, device }: SettingsScreenProps) 
 		shown && PUBLISHES_ITSELF.includes(shown) && !gated ? null : <SectionContext section={shown} />
 	if (!desktop)
 		return (
-			<div data-settings={shown ?? "root"}>
-				{context}
-				{shown === null ? (
-					<SettingsRoot
-						groups={groups}
-						user={me.status === "ready" ? me.data : null}
-						householdName={household.status === "ready" ? (household.data?.name ?? null) : null}
-						progress={progress}
-					/>
-				) : (
-					<div className="px-xl pt-sm pb-xxl">{body}</div>
-				)}
-			</div>
+			<GroupLevel value={2}>
+				<div data-settings={shown ?? "root"}>
+					{context}
+					{shown === null ? (
+						<SettingsRoot
+							groups={groups}
+							householdName={household.status === "ready" ? (household.data?.name ?? null) : null}
+							apps={tokens.status === "ready" ? tokens.data.length : null}
+							progress={progress}
+						/>
+					) : (
+						<div className="px-xl pt-sm pb-xxl">{body}</div>
+					)}
+				</div>
+			</GroupLevel>
 		)
 	return (
 		<div data-settings={shown ?? "general"} className="flex items-start gap-xl px-lg">
 			{context}
 			<aside className="sticky top-(--header-height) w-52 shrink-0 py-xl">
-				<SettingsNav groups={groups} current={shown ?? "general"} progress={progress} />
+				<SettingsNav
+					groups={groups}
+					current={shown === "delete-account" ? "account" : (shown ?? "general")}
+					progress={progress}
+				/>
 			</aside>
 			<div className="flex min-w-0 max-w-[700px] flex-1 flex-col gap-lg py-xl">
 				<h2 className="px-lg text-title text-label-primary">

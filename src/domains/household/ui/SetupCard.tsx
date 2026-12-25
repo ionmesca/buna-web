@@ -101,7 +101,7 @@ export function SetupCard({ placement = "plan", className }: SetupCardProps) {
 						Set up this Buna
 					</h2>
 					<p className="text-subtitle text-label-secondary">
-						{done} of {items.length} done. Only you can see this.
+						{done} of {items.length} done
 					</p>
 				</div>
 				<IconButton

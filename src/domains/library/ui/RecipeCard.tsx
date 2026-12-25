@@ -5,7 +5,8 @@
 // how often it was made in their own columns. A pointer finds the ⋯ by resting on the recipe.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
-import { DishPlate, PHOTO_WASH } from "@/design-system/components/DishPlate"
+import { DishPlate } from "@/design-system/components/DishPlate"
+import { PHOTO_WASH } from "@/design-system/components/FadeImage"
 import { Thumb } from "@/design-system/components/Thumb"
 import { formatDuration } from "@/lib/duration"
 import { metaLine } from "../browse"

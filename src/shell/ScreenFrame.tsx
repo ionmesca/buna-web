@@ -11,6 +11,7 @@ import { useRunAction } from "@/actions"
 import { TopBarPill } from "@/design-system/components/TopBarPill"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { AccountAvatar } from "./AccountAvatar"
 import { useFrame } from "./frame"
 import { NavLink } from "./NavLink"
 
@@ -23,7 +24,7 @@ export interface ScreenFrameProps {
 	 *  the same card circle. */
 	actions?: ReactNode
 	/** A deep page: where ‹ goes, and the action that takes it there. */
-	back?: { href: string; action: string; label: string }
+	back?: { href: string; action: string; label: string; input?: Record<string, unknown> }
 	/** Settings' own home, a page over the rooms: on a phone, Done leaves it for where you were. */
 	cover?: boolean
 	children: ReactNode
@@ -36,9 +37,10 @@ function Account() {
 			href="/settings"
 			action="go_settings"
 			aria-label="Account and settings"
-			className="relative grid size-(--bar-secondary) shrink-0 place-items-center rounded-full bg-muted text-label-secondary after:absolute after:inset-0 after:rounded-[inherit] after:transition-[background-color] after:duration-(--dur-press) after:ease-out active:after:bg-chrome-press-wash"
+			className="relative grid size-(--bar-secondary) shrink-0 place-items-center rounded-full after:absolute after:inset-0 after:rounded-[inherit] after:transition-[background-color] after:duration-(--dur-press) after:ease-out active:after:bg-chrome-press-wash"
 		>
-			<Icon name="avatar" size="md" />
+			{/* The pill's own edge ends the disc; a second line there would double it. */}
+			<AccountAvatar size="var(--bar-secondary)" className="after:hidden" />
 		</NavLink>
 	)
 }
@@ -94,6 +96,7 @@ function MobileScreen({ title, badge, actions, back, cover, children }: ScreenFr
 					<NavLink
 						href={back.href}
 						action={back.action}
+						input={back.input}
 						aria-label={`Back to ${back.label}`}
 						className={buttonVariants({ variant: "chrome", size: "icon" })}
 					>
@@ -140,6 +143,7 @@ function DesktopScreen({ title, badge, actions, back, children }: ScreenFramePro
 								<NavLink
 									href={back.href}
 									action={back.action}
+									input={back.input}
 									className="rounded-chip text-label-secondary hover:text-label-primary"
 								>
 									{back.label}
