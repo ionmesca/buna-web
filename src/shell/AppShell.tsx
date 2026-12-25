@@ -4,7 +4,7 @@
 // installed here while a signed-in page is up, and leaving a page closes the + sheet (native).
 import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
-import { type ReactNode, useEffect } from "react"
+import { type ReactNode, useEffect, useMemo } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
@@ -15,12 +15,15 @@ import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-p
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
+import { KeptScreens, KeptSlot } from "./kept"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
+import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
 import { type Place, placeOf } from "./rooms"
 import { bindRouter, keepSettingsDoor, keptSettingsDoor } from "./router-port"
 import { Sidebar } from "./Sidebar"
+import { backThrough } from "./scroll-place"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
 import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
@@ -69,6 +72,22 @@ function usePlanAheadCopy() {
 	}, [assistant])
 }
 
+/** The pages one press away. Their code is here before the press: without it the router clears the
+ *  page being left while it loads, and the slide starts from an empty screen. */
+const NEXT_PAGES = ["/plan", "/shopping/", "/library/", "/recipes/$recipeId/"] as const
+
+function useNextPages() {
+	const router = useRouter()
+	const parts = useMemo(
+		() =>
+			NEXT_PAGES.map((id) => ({
+				preload: async () => void (await router.loadRouteChunk(router.routesById[id])),
+			})),
+		[router],
+	)
+	useIdlePreload(parts)
+}
+
 function PhoneBar({ place }: { place: Place }) {
 	useAskAsRoom()
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
@@ -89,6 +108,7 @@ const PHONE =
 function Framed({ children, place }: { children: ReactNode; place: Place }) {
 	const desktop = useFrame() === "desktop"
 	usePlanAheadCopy()
+	useNextPages()
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
 	const away = !desktop && place.room === "settings"
 	return (
@@ -100,12 +120,10 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 			{desktop ? <Sidebar /> : null}
 			<main
 				id="main"
-				className={cn(
-					"@container/main flex flex-col",
-					desktop ? "min-w-0 flex-1 overflow-y-auto" : "[view-transition-name:page]",
-				)}
+				className={cn("@container/main flex flex-col", desktop && "min-w-0 flex-1 overflow-y-auto")}
 			>
 				{children}
+				<KeptSlot />
 			</main>
 			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
 			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
@@ -152,6 +170,7 @@ function useRouterForActions() {
 	const router = useRouter()
 	useEffect(() => {
 		const { history } = router
+		const back = backThrough(router)
 		let door = keptSettingsDoor(history.location.state.__TSR_key)
 		const note = () => {
 			const { href, pathname, state } = history.location
@@ -168,6 +187,11 @@ function useRouterForActions() {
 				// The entry itself, so Back from there does not lead into Settings again.
 				if (steps > 0) history.go(-steps)
 				else history.replace(door?.href ?? "/plan")
+			},
+			backTo: (path) => {
+				const goes = back(path)
+				if (goes) noteNavigationSource("pointer")
+				return goes
 			},
 		})
 		return () => {
@@ -192,10 +216,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 	useEffect(() => shellUi.closeAll(), [pathname])
 	if (place.layer === "bare") return children
 	// One gate for covers and framed pages, so what sits beside the page (the overlays, Voice's
-	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
+	// host and its call) stays mounted when Cook opens from a Read page and when it closes. The kept
+	// screens (kept.tsx) live above the frame too, so a trip through Cook or a new frame keeps them.
 	return (
 		<SessionGate>
-			{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
+			<KeptScreens>
+				{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
+			</KeptScreens>
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

@@ -150,6 +150,12 @@ export function createScreenMemory(options: {
 		const session = auth.getSnapshot()
 		return session.status === "signedIn" ? session.user.id : undefined
 	}
+	/** Whose screens are drawn: the signed-in account, or, while a presumed session answers, the
+	 *  account that kept them. Answers are kept only for a session that has answered. */
+	const drawnFor = () => {
+		const session = auth.getSnapshot()
+		return session.status === "loading" ? session.presumed : account()
+	}
 	const wipe = () => {
 		pending.clear()
 		cancelWrite?.()
@@ -176,7 +182,7 @@ export function createScreenMemory(options: {
 
 	return {
 		recall(key) {
-			const owner = account()
+			const owner = drawnFor()
 			if (!owner) return undefined
 			if (owner === pendingOwner && pending.has(key)) return { raw: pending.get(key) }
 			return kept?.owner() === owner ? kept.read(key) : undefined
@@ -204,15 +210,16 @@ export function rememberedRead<T>(
 	spec: { parse(raw: unknown): T; remember?: boolean } | "skip",
 ) {
 	const keeps = spec !== "skip" && spec.remember === true && memory !== undefined
-	let recalled: { data: T } | undefined
-	if (keeps) {
-		const raw = memory.recall(key)
+	const recall = (): { data: T } | undefined => {
+		const raw = keeps ? memory.recall(key) : undefined
 		try {
-			recalled = raw ? { data: spec.parse(raw.raw) } : undefined
+			return raw && keeps ? { data: spec.parse(raw.raw) } : undefined
 		} catch {
-			recalled = undefined // kept by an older version, in a shape this one no longer reads
+			return undefined // kept by an older version, in a shape this one no longer reads
 		}
 	}
+	let recalled = recall()
+	let answered = false
 	let release: (() => void) | undefined
 	const settle = () => {
 		release?.()
@@ -222,12 +229,17 @@ export function rememberedRead<T>(
 		/** The remembered answer while no live one has come; the same object until it changes. */
 		current: () => recalled,
 		watch() {
+			// Watched again after a while unwatched (a kept screen whose hold ran out): what it last
+			// showed stands in again until the live answer comes back.
+			if (answered) recalled = recall()
+			answered = false
 			if (recalled && memory) release ??= memory.showing()
 			return settle
 		},
 		/** A live answer (or, with `undefined`, an error) arrived. */
 		live(value: unknown) {
 			recalled = undefined
+			answered = true
 			settle()
 			if (keeps && value !== undefined) memory.keep(key, value)
 		},
@@ -235,11 +247,13 @@ export function rememberedRead<T>(
 }
 
 /**
- * Whether an account kept screens on this device and has not signed out since: a hint, read before
- * the session answers, that this browser most likely still holds a session.
+ * The account that kept screens on this device and has not signed out since, if any: a hint, read
+ * before the session answers, that this browser most likely still holds its session.
  */
-export function rememberedAccount(storage: Pick<Storage, "getItem"> | undefined): boolean {
-	return attempt(() => shelf(storage as MemoryStorage).owner() !== undefined, false)
+export function rememberedAccount(
+	storage: Pick<Storage, "getItem"> | undefined,
+): string | undefined {
+	return attempt(() => shelf(storage as MemoryStorage).owner(), undefined)
 }
 
 const memories = new WeakMap<object, ScreenMemory>()

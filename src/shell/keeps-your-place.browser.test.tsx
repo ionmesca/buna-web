@@ -19,6 +19,7 @@ async function openAt(path: string, [width, height]: [number, number], scene: Sc
 		back: () => history.back(),
 		go: (to: string) => history.push(to),
 		at: () => history.location.href,
+		entries: () => history.length,
 	}
 }
 
@@ -37,6 +38,16 @@ async function scrollTo(y: number) {
 		.toBe(y)
 	await new Promise((resolve) => setTimeout(resolve, 100))
 	return top()
+}
+/** The pages have finished sliding: a slide broken off by the next one is an error in the log. */
+async function slid() {
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	const sliding = () =>
+		document.getAnimations().filter(({ effect }) => {
+			const part = effect instanceof KeyframeEffect ? effect.pseudoElement : null
+			return part?.startsWith("::view-transition")
+		}).length
+	await expect.poll(sliding).toBe(0)
 }
 const PHONE = [390, 844] as [number, number]
 const DESKTOP = [1280, 700] as [number, number]
@@ -71,6 +82,135 @@ for (const size of [PHONE, DESKTOP])
 		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
 		await expect.poll(top).toBeGreaterThan(400)
 	})
+
+/** A recipe on the page being looked at: a kept page that was left is still there, hidden. */
+const RECIPE = '#main a[href*="/recipes/"]:not([inert] *)'
+const inView = () =>
+	[...document.querySelectorAll<HTMLElement>(RECIPE)].find((link) => {
+		const { top, bottom } = link.getBoundingClientRect()
+		return top > 150 && bottom < window.innerHeight - 120
+	}) as HTMLElement
+
+for (const size of [PHONE, DESKTOP])
+	test(`a recipe's own way back returns to the Library as it was left (${size[0]} px)`, async () => {
+		const { at } = await openAt("/library?q=salad", size)
+		const searched = at()
+		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+		const link = () => document.querySelector<HTMLElement>(RECIPE)
+		await expect.poll(link).toBeTruthy()
+		link()?.click()
+		await expect.poll(at).toMatch(/^\/recipes\//)
+		await page
+			.getByRole("link", { name: /^(Back to )?Library$/ })
+			.last()
+			.click()
+		// The search is still there: it is the page that was left, not a new one.
+		await expect.poll(at).toBe(searched)
+	})
+
+test("pressing ‹ twice in a hurry goes back once", async () => {
+	const { at } = await openAt("/plan", PHONE)
+	await page.getByRole("link", { name: "Library" }).first().click()
+	await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+	await expect.poll(() => document.querySelector(RECIPE)).toBeTruthy()
+	document.querySelector<HTMLElement>(RECIPE)?.click()
+	const back = page.getByRole("link", { name: "Back to Library" })
+	await expect.element(back).toBeInTheDocument()
+	await slid()
+	const link = back.element() as HTMLElement
+	link.click()
+	link.click()
+	await expect.poll(at).toBe("/library")
+	await new Promise((resolve) => setTimeout(resolve, 300))
+	expect(at()).toBe("/library")
+})
+
+test("a recipe opened from a meal's sheet leads back to the Plan with the sheet closed", async () => {
+	const { at } = await openAt("/plan", PHONE)
+	await page
+		.getByRole("button", { name: /^Meal options, / })
+		.first()
+		.click()
+	await expect.element(page.getByRole("dialog")).toBeVisible()
+	await page.getByRole("dialog").getByText("View recipe").click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await expect.element(page.getByRole("link", { name: "Back to Plan" })).toBeInTheDocument()
+	await slid()
+	await page.getByRole("link", { name: "Back to Plan" }).click()
+	await expect.poll(at).toBe("/plan")
+	await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+})
+
+test("pressing the page you are on adds nothing to go back through", async () => {
+	const { at, entries } = await openAt("/plan", PHONE)
+	const tab = () => page.getByRole("link", { name: "Library" }).first()
+	await tab().click()
+	await expect.poll(at).toBe("/library")
+	await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+	await slid()
+	const before = entries()
+	await tab().click()
+	await tab().click()
+	expect(entries()).toBe(before)
+})
+
+for (const size of [PHONE, DESKTOP])
+	test(`a scrolled Library stands where it was, also once its imports arrive (${size[0]} px)`, async () => {
+		const { at } = await openAt("/library", size)
+		await expect
+			.element(page.getByText("Something broke", { exact: false }).first())
+			.toBeInTheDocument()
+		const left = await scrollTo(700)
+		await expect.poll(inView).toBeTruthy()
+		inView().click()
+		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.poll(top).toBe(0)
+		await page
+			.getByRole("link", { name: /^(Back to )?Library$/ })
+			.last()
+			.click()
+		await expect
+			.element(page.getByText("Something broke", { exact: false }).first())
+			.toBeInTheDocument()
+		await expect.poll(top).toBe(left)
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(top()).toBe(left)
+	})
+
+test("a phone's slide moves from the list as it stands to the recipe's photo and title", async () => {
+	const start = document.startViewTransition.bind(document)
+	let done: Promise<unknown> = Promise.resolve()
+	const seen: Array<{ before: string; pictured: string; after?: string }> = []
+	document.startViewTransition = ((options: StartViewTransitionOptions) => {
+		const main = document.querySelector("#main") as HTMLElement
+		const slide = { before: main.innerText, pictured: getComputedStyle(main).viewTransitionName }
+		seen.push(slide)
+		const running = start(options)
+		void running.updateCallbackDone.then(() => {
+			Object.assign(slide, { after: document.querySelector("#main h1")?.textContent })
+		})
+		done = running.finished
+		return running
+	}) as typeof document.startViewTransition
+	try {
+		await openAt("/library", PHONE)
+		await expect
+			.element(page.getByText("Something broke", { exact: false }).first())
+			.toBeInTheDocument()
+		await scrollTo(700)
+		const link = inView()
+		link.click()
+		await expect.poll(() => seen[0]?.after).toBeTruthy()
+		expect(seen[0]?.before).toContain("Everything")
+		expect(link.textContent).toContain(seen[0]?.after)
+		// A page pictured by itself is laid out from its top, so a scrolled one slid away empty.
+		expect(seen[0]?.pictured).toBe("none")
+	} finally {
+		// The next test turns the window, which would break off a slide still running.
+		await done
+		document.startViewTransition = start
+	}
+})
 
 test("another list on the same page starts at its top", async () => {
 	await openAt("/shopping", PHONE)

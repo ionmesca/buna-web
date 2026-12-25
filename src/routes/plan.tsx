@@ -3,6 +3,7 @@ import { useCallback } from "react"
 import { useRecipeFiling } from "@/domains/library"
 import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
 import { useFrame } from "@/shell/frame"
+import { KeptScreen } from "@/shell/kept"
 import { ListDetail } from "@/shell/ListDetail"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
@@ -12,11 +13,10 @@ import { ScreenFrame } from "@/shell/ScreenFrame"
 // `read` unread.
 export const Route = createFileRoute("/plan")({
 	validateSearch: planSearchSchema,
-	component: PlanRoute,
+	component: () => <KeptScreen id="plan" Screen={Plan} search={Route.useSearch()} />,
 })
 
-function PlanRoute() {
-	const search = Route.useSearch()
+function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 	const navigate = Route.useNavigate()
 	const desktop = useFrame() === "desktop"
 	const onSearch = useCallback(

@@ -42,10 +42,12 @@ function Counter({ frames }: { frames: number[] }) {
 describe("the glow loop", () => {
 	test("at most 30 frames a second, none while the page is hidden", async () => {
 		const frames: number[] = []
+		const from = performance.now()
 		await render(<Counter frames={frames} />)
-		await new Promise((resolve) => setTimeout(resolve, 1000))
-		expect(frames.length).toBeGreaterThan(10)
-		expect(frames.length).toBeLessThanOrEqual(MAX_FPS + 2)
+		// A busy machine draws fewer frames, so the time they took is measured, not assumed.
+		await expect.poll(() => frames.length, { timeout: 5000 }).toBeGreaterThan(20)
+		const seconds = (performance.now() - from) / 1000
+		expect(frames.length).toBeLessThanOrEqual(MAX_FPS * seconds + 2)
 		setHidden(true)
 		const hiddenAt = frames.length
 		await new Promise((resolve) => setTimeout(resolve, 400))

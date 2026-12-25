@@ -15,7 +15,7 @@
 import { Component, createRef, type ReactNode } from "react"
 import { cn } from "../cn"
 import { ListMover } from "../list-motion"
-import { type Before, ITEM, LIST, type ListLayout } from "../list-spots"
+import { type Before, CARD, ITEM, LIST, type ListLayout } from "../list-spots"
 import { OverlayHome } from "../presence"
 
 export interface ListMotionProps {
@@ -31,6 +31,9 @@ export interface ListMotionProps {
 
 /** Marks a part of the list that moves with it. A heading's or a divider's key starts with "#". */
 export const listItem = (key: string) => ({ [ITEM]: key })
+
+/** Marks the card a list fills, so that its edge goes with the rows instead of ahead of them. */
+export const listCard = { [CARD]: "" }
 
 const same = (a: readonly string[], b: readonly string[]) =>
 	a.length === b.length && a.every((key, index) => key === b[index])

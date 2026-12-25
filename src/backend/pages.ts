@@ -150,7 +150,7 @@ export function observePages<T>(
 	const addPage = (cursor: string | null) => {
 		const entry: (typeof pages)[number] = {
 			cursor,
-			page: observeQuery(client, pageSpec(spec, cursor), options),
+			page: observeQuery(client, pageSpec(spec, cursor), { ...options, hold: undefined }), // held by this one
 		}
 		pages.push(entry)
 		if (active) entry.stop = entry.page.subscribe(onChange)
@@ -184,7 +184,7 @@ export function observePages<T>(
 				entry.stop = undefined
 			}
 		}
-	})
+	}, options.hold)
 
 	return {
 		get: refresh,

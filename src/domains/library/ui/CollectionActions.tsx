@@ -6,6 +6,7 @@ import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { Icon } from "@/design-system/icons/Icon"
 import { buttonVariants } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import type { Collection } from "../types"
 import { NameDrawer } from "./NameDrawer"
 
@@ -17,7 +18,9 @@ export interface CollectionActionsProps {
 
 export function CollectionActions({ collection, collections, onDelete }: CollectionActionsProps) {
 	const [renaming, setRenaming] = useState(false)
+	useClosedWhenHidden(setRenaming)
 	const [confirming, setConfirming] = useState(false)
+	useClosedWhenHidden(setConfirming)
 	return (
 		<>
 			<AdaptiveMenu

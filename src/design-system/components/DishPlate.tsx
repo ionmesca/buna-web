@@ -13,7 +13,12 @@ function useFrameSize(ref: RefObject<HTMLElement | null>) {
 	useLayoutEffect(() => {
 		const node = ref.current
 		if (!node) return
-		const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight })
+		// The same size keeps the same object, so a plate shown again (a kept screen) is not drawn again.
+		const measure = () => {
+			const width = node.clientWidth
+			const height = node.clientHeight
+			setSize((now) => (now?.width === width && now.height === height ? now : { width, height }))
+		}
 		measure()
 		const observer = new ResizeObserver(measure)
 		observer.observe(node)
