@@ -7,6 +7,7 @@ import { withEarlyToken } from "./auth-early-token"
 import type { AuthPort, SignInWays } from "./auth-port"
 import { type SessionAtom, sessionStore } from "./auth-session"
 import type { AuthRoute } from "./config"
+import { rememberedAccount } from "./memory"
 
 export type { AuthAnswer } from "./auth-answers"
 export { AUTH_COPY, authAnswerFrom } from "./auth-answers"
@@ -33,6 +34,14 @@ function takeOneTimeToken(): string | undefined {
 
 /** Where the crossDomain client kept the session cookie (session-handover.ts). */
 const STORED_COOKIE_KEY = "better-auth_cookie"
+
+const localStore = () => {
+	try {
+		return typeof window === "undefined" ? undefined : window.localStorage
+	} catch {
+		return undefined
+	}
+}
 
 const storedCookie = () => {
 	try {
@@ -78,6 +87,23 @@ function lazySignIn(
 			(input: never) => load().then((ways) => (ways[key] as Way)(input), unreachable),
 		]),
 	) as SignInWays
+}
+
+/**
+ * Whether this open asks for its Convex token beside the session read (auth-early-token.ts): only a
+ * browser that most likely holds a session. Across origins the stored session says so. A same-origin
+ * session is an HttpOnly cookie nothing here can read, so the hint is an account that kept screens on
+ * this device and has not signed out since (memory.ts wipes them at sign-out). A return from Google or
+ * Apple, and a handover that is about to swap the cookie, wait for the session like before.
+ */
+export function asksTokenEarly(open: {
+	sameOrigin: boolean
+	returning: boolean
+	storedSession: boolean
+	remembered: boolean
+}): boolean {
+	if (open.returning) return false
+	return open.sameOrigin ? !open.storedSession && open.remembered : open.storedSession
 }
 
 /**
@@ -138,8 +164,13 @@ export function createBetterAuth(
 			return data?.token ?? null
 		},
 	}
-	// A browser holding a stored session asks for its Convex token beside the session read
-	// (auth-early-token.ts). Same-origin sessions are HttpOnly, so nothing here can tell.
-	const early = !sameOrigin && token === undefined && storedCookie()
-	return { port, authClient: early ? withEarlyToken(authClient) : authClient }
+	const early = asksTokenEarly({
+		sameOrigin,
+		returning: token !== undefined,
+		storedSession: storedCookie(),
+		remembered: sameOrigin && rememberedAccount(localStore()),
+	})
+	if (!early) return { port, authClient }
+	const sessionId = () => authClient.$store.atoms.session?.get().data?.session?.id
+	return { port, authClient: withEarlyToken(authClient, { sessionId }) }
 }

@@ -2,7 +2,13 @@ import { describe, expect, test } from "vitest"
 import { api } from "./api.gen"
 import type { Session } from "./auth"
 import { createFakeBackend, createFakeClock, type FakeHandlers } from "./fake"
-import { createScreenMemory, MEMORY_WRITE_MS, type MemoryStorage, SETTLE_CAP_MS } from "./memory"
+import {
+	createScreenMemory,
+	MEMORY_WRITE_MS,
+	type MemoryStorage,
+	rememberedAccount,
+	SETTLE_CAP_MS,
+} from "./memory"
 import { observePages, type PagedSpec } from "./pages"
 import { observeConnection, observeQuery, querySpec, remembered } from "./query"
 
@@ -131,6 +137,19 @@ describe("remembered screens", () => {
 		expect(storage.keys()).toEqual([])
 		again.auth.set("users_ana")
 		expect(again.watch(household).get()).toEqual({ status: "loading" })
+	})
+
+	test("a device says an account is likely still signed in until that account signs out", async () => {
+		const storage = deviceStorage()
+		expect(rememberedAccount(storage)).toBe(false)
+		expect(rememberedAccount(undefined)).toBe(false)
+		const first = open(storage)
+		first.watch(household)
+		await first.fake.settle()
+		first.clock.advance(MEMORY_WRITE_MS)
+		expect(rememberedAccount(storage)).toBe(true)
+		open(storage).auth.set(null)
+		expect(rememberedAccount(storage)).toBe(false)
 	})
 
 	test("an answer kept in a shape this version no longer reads is not drawn", async () => {
