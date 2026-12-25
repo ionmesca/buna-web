@@ -89,7 +89,7 @@ async function phoneShell(theme: "light" | "dark") {
 }
 
 for (const theme of ["light", "dark"] as const) {
-	test(`the phone Ask field shows its focus line when focused (${theme})`, async () => {
+	test(`the phone Ask field shows its focus line for the Tab key, not for a tap (${theme})`, async () => {
 		const view = await phoneShell(theme)
 		shellUi.open("plus", true)
 		const field = view.getByRole("textbox", { name: "Ask Buna" })
@@ -100,10 +100,14 @@ for (const theme of ["light", "dark"] as const) {
 		expect(shadow()).not.toContain("1.5px")
 		await userEvent.click(field)
 		await expect.element(field).toHaveFocus()
-		expect(shadow()).toContain("1.5px")
-		expect(shadow()).toContain("inset")
-		await userEvent.keyboard("{Tab}")
 		expect(shadow()).not.toContain("1.5px")
+		await userEvent.tab()
+		await userEvent.tab({ shift: true })
+		await expect.element(field).toHaveFocus()
+		await expect.poll(shadow).toContain("1.5px")
+		expect(shadow()).toContain("inset")
+		await userEvent.tab()
+		await expect.poll(shadow).not.toContain("1.5px")
 	})
 
 	test(`the phone tab capsule and gaps go solid under reduced transparency (${theme})`, async () => {

@@ -3,29 +3,40 @@
 // a live turn shows only what the page does not have yet (the bubble just sent, the reply as it
 // streams). Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read
 // straight off the rows (a web thread rendered from listMessages needs no alignment step).
-import { hasLiveContent, isActive, isStreaming, type LiveTurn, workingLabel } from "./machine"
+import { hasLiveContent, isStreaming, type LiveTurn, workingLabel } from "./machine"
 import type { TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
 import { sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
 
 export type { ThreadMessage, ThreadPage }
 
-type Gap = { gap: boolean }
+/** The air above a row (native AgentThreadView): the next piece of one reply, the same speaker again
+ *  (or a row beside a session cue, which already parts them), or a change of speaker. */
+export type Above = "part" | "row" | "turn"
 
-export type ChatRow =
+type Bare =
 	| { kind: "divider"; key: string }
 	| { kind: "memory-marker"; key: string }
-	| ({ kind: "user"; key: string; text: string; pending: boolean; photo?: TurnPhoto } & Gap)
-	| ({
+	| {
+			kind: "user"
+			key: string
+			text: string
+			/** Sent from this page and not saved yet. */
+			pending: boolean
+			/** Waiting for the reply before it. */
+			queued: boolean
+			photo?: TurnPhoto
+	  }
+	| {
 			kind: "reply"
 			key: string
 			text: string
 			reasoning: string
 			streaming: boolean
 			interrupted: boolean
-	  } & Gap)
-	| ({ kind: "working"; key: string; label?: string; queued: boolean } & Gap)
-	| ({
+	  }
+	| { kind: "working"; key: string; label?: string }
+	| {
 			kind: "failed"
 			key: string
 			message: string
@@ -36,10 +47,12 @@ export type ChatRow =
 			resend?: boolean
 			/** The turn carried the staged photo: it goes again with it. */
 			photo?: boolean
-	  } & Gap)
-	| ({ kind: "results"; key: string; results: ChatResult[] } & Gap)
-	| ({ kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean } & Gap)
+	  }
+	| { kind: "results"; key: string; results: ChatResult[] }
+	| { kind: "changes"; key: string; group: ChangeGroup; undone: boolean; undoing: boolean }
 	| { kind: "fresh-start"; key: string }
+
+export type ChatRow = Bare & { above: Above }
 
 export interface ThreadInput {
 	/** null while the first page loads. */
@@ -90,10 +103,10 @@ function cardRows(
 	cards: { results: ChatResult[]; changes: ChatChange[] },
 	runId: string | undefined,
 	input: ThreadInput,
-): ChatRow[] {
-	const rows: ChatRow[] = []
+): Bare[] {
+	const rows: Bare[] = []
 	if (cards.results.length > 0)
-		rows.push({ kind: "results", key: `${key}:results`, results: cards.results, gap: false })
+		rows.push({ kind: "results", key: `${key}:results`, results: cards.results })
 	for (const group of groupChanges(cards.changes, runId)) {
 		const undone = group.changes.some((c) => c.undone) || input.undone.has(group.runId)
 		const undoing = !undone && input.undoing.has(group.runId)
@@ -103,7 +116,6 @@ function cardRows(
 			group,
 			undone,
 			undoing,
-			gap: false,
 		})
 	}
 	return rows
@@ -123,18 +135,10 @@ function photoOf(message: ThreadMessage, live: LiveTurn | undefined): TurnPhoto 
 	return live?.photo
 }
 
-/** A durable user row still waiting for its reply. */
-function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): ChatRow[] {
+/** A saved question still waiting for its reply. */
+function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Bare[] {
 	if (hasReply) return []
-	if (message.executionState === "running" || message.executionState === "queued")
-		return [
-			{
-				kind: "working",
-				key: `${key}:working`,
-				queued: message.executionState === "queued",
-				gap: false,
-			},
-		]
+	if (message.executionState === "running") return [{ kind: "working", key: `${key}:working` }]
 	if (message.executionState === "failed")
 		return [
 			{
@@ -143,7 +147,6 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ch
 				message: "Buna couldn't finish that.",
 				// The words alone would ask something else than the photo did.
 				...(message.attachments?.length ? {} : { retry: message.content }),
-				gap: false,
 			},
 		]
 	return []
@@ -154,12 +157,11 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ch
  * clientTurnId, a reply and its cards by their run), so nothing remounts or replays its entrance.
  */
 const turnKey = (clientTurnId: string) => `turn:${clientTurnId}`
-const replyKey = (runId: string | undefined, fallback: string) =>
-	runId ? `run:${runId}` : fallback
+const replyKey = (runId: string | undefined, own: string) => (runId ? `run:${runId}` : own)
 
-function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
+function liveReplyRows(turn: LiveTurn, input: ThreadInput): Bare[] {
 	const key = replyKey(turn.runId, `${turnKey(turn.clientTurnId)}:live`)
-	const rows: ChatRow[] = []
+	const rows: Bare[] = []
 	const streaming = isStreaming(turn)
 	if (turn.text || turn.reasoning)
 		rows.push({
@@ -169,15 +171,13 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
 			reasoning: turn.reasoning,
 			streaming,
 			interrupted: turn.phase === "stopped",
-			gap: false,
 		})
-	else if (isActive(turn)) {
+	else if (streaming) {
 		const label = workingLabel(turn.tool)
+		// By its question, not its run: the run is named a moment later and the line must not restart.
 		rows.push({
 			kind: "working",
-			key: `${key}:working`,
-			queued: turn.phase === "queued",
-			gap: false,
+			key: `${turnKey(turn.clientTurnId)}:working`,
 			...(label ? { label } : {}),
 		})
 	}
@@ -187,7 +187,6 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): ChatRow[] {
 			kind: "failed",
 			key: `${key}:failed`,
 			message: turn.failure.message,
-			gap: false,
 			...(turn.failure.admitted || (turn.failure.stale && turn.photo)
 				? {}
 				: {
@@ -206,7 +205,7 @@ function rowsOfItem(
 	input: ThreadInput,
 	replies: ReadonlySet<string>,
 	live: ReadonlySet<string>,
-): ChatRow[] {
+): Bare[] {
 	if (item.from === "live-user")
 		return [
 			{
@@ -214,8 +213,8 @@ function rowsOfItem(
 				key: turnKey(item.turn.clientTurnId),
 				text: item.turn.message,
 				pending: true,
+				queued: item.turn.phase === "queued",
 				...(item.turn.photo ? { photo: item.turn.photo } : {}),
-				gap: false,
 			},
 		]
 	if (item.from === "live-reply") return liveReplyRows(item.turn, input)
@@ -236,14 +235,14 @@ function rowsOfItem(
 				key,
 				text: message.content,
 				pending: false,
+				queued: message.executionState === "queued" && !answered,
 				...(photo ? { photo } : {}),
-				gap: false,
 			},
 			...pendingRows(message, key, answered),
 		]
 	}
 	const key = replyKey(message.runId, own)
-	const rows: ChatRow[] = []
+	const rows: Bare[] = []
 	if (message.content || message.reasoning)
 		rows.push({
 			kind: "reply",
@@ -252,23 +251,23 @@ function rowsOfItem(
 			reasoning: message.reasoning ?? "",
 			streaming: false,
 			interrupted: message.replyComplete === false,
-			gap: false,
 		})
 	return [...rows, ...cardRows(key, cardsOf(message), message.runId, input)]
 }
 
-const speakerOf = (row: ChatRow): Speaker | null =>
-	row.kind === "user" ? "you" : "gap" in row ? "buna" : null
+const CUES: ReadonlySet<Bare["kind"]> = new Set(["divider", "memory-marker", "fresh-start"])
+const speakerOf = (row: Bare): Speaker | null =>
+	row.kind === "user" ? "you" : CUES.has(row.kind) ? null : "buna"
 
-/** Marks the first row of each new speaker, which takes the wider turn gap. */
-function withGaps(rows: ChatRow[]): ChatRow[] {
+/** Gives each row its air. `starts`: the rows that open a message rather than carry one on. */
+function placed(rows: Bare[], starts: ReadonlySet<Bare>): ChatRow[] {
 	let previous: Speaker | null = null
 	return rows.map((row) => {
 		const speaker = speakerOf(row)
-		if (!speaker) return row
-		const gap = previous !== null && previous !== speaker
+		const turned = speaker !== null && previous !== null && previous !== speaker
+		const carriesOn = speaker !== null && previous === speaker && !starts.has(row)
 		previous = speaker
-		return gap ? { ...row, gap } : row
+		return { ...row, above: turned ? "turn" : carriesOn ? "part" : "row" }
 	})
 }
 
@@ -287,12 +286,15 @@ export function threadRows(input: ThreadInput): ChatRow[] {
 		input.page,
 		input.now,
 	)
-	const rows: ChatRow[] = []
+	const rows: Bare[] = []
+	const starts = new Set<Bare>()
 	items.forEach((item, index) => {
 		if (cues.dividers.has(index)) rows.push({ kind: "divider", key: `divider:${index}` })
 		if (cues.fadeIndex === index) rows.push({ kind: "memory-marker", key: "memory-marker" })
-		rows.push(...rowsOfItem(item, input, replies, live))
+		const own = rowsOfItem(item, input, replies, live)
+		if (own[0]) starts.add(own[0])
+		rows.push(...own)
 	})
 	if (cues.freshStart && rows.length > 0) rows.push({ kind: "fresh-start", key: "fresh-start" })
-	return withGaps(rows)
+	return placed(rows, starts)
 }

@@ -86,6 +86,9 @@ async function goRoom(page: Page, room: "Plan" | "Shopping" | "Library") {
 			await expect(nav).toBeVisible({ timeout: 2_000 })
 		}).toPass({ timeout: 10_000 })
 	}
+	// In Chat the composer has the bar's row, and the tabs open from the rooms button.
+	const rooms = nav.getByRole("button", { name: "Rooms" })
+	if (phone(page) && (await rooms.isVisible())) await rooms.tap()
 	await nav.getByRole("link", { name: new RegExp(`^${room}( \\d+)?$`) }).click()
 	await expect(page).toHaveURL(new RegExp(`/${room.toLowerCase()}(\\?|$)`))
 }

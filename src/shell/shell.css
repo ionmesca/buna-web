@@ -92,6 +92,32 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	--chrome-footprint: 0px;
 }
 
+/*
+ * Chat's composer in the bar's row (RoomTabs, ChatSurface): the page keeps no room for a bar of its own,
+ * and the composer starts beside the rooms button. While its field has focus the button slides out and
+ * the composer runs edge to edge; while the tabs or the + sheet are open the composer steps aside.
+ */
+[data-shell="mobile"] {
+	--rooms-button: 3.875rem;
+	--chat-row-start: calc(var(--rooms-button) + var(--chrome-gap));
+}
+[data-shell="mobile"]:has([data-chat-dock]) {
+	padding-bottom: 0;
+}
+html:has([data-chat-dock]) {
+	--chrome-footprint: calc(var(--chat-composer-clear, 0px) - env(safe-area-inset-bottom));
+}
+[data-shell="mobile"]:has([data-chat-dock] textarea:focus) [data-rooms="button"] {
+	pointer-events: none;
+	opacity: 0;
+	translate: calc(-1 * var(--rooms-button)) 0;
+}
+html:has([data-shell="plus"]) [data-chat-dock] form,
+[data-shell="mobile"]:has([data-rooms="open"]) [data-chat-dock] form {
+	visibility: hidden;
+	opacity: 0;
+}
+
 /* Three dots that brighten in turn (native ConnectionWaitDots: one every .42 s); still under reduced
  * motion. */
 @keyframes shell-wait {

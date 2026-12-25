@@ -22,6 +22,7 @@ export const FIRST_PAINT_ICONS = [
 	"avatar",
 	"chat",
 	"chevronLeft",
+	"chevronUp",
 	"close",
 	"keyboard",
 	"library",

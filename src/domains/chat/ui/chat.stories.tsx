@@ -23,8 +23,8 @@ const inChat = (children: React.ReactNode) => () => (
 		<Gallery>{children}</Gallery>
 	</DemoParts>
 )
-const line = { gap: false }
-const said = { ...line, kind: "user" as const, pending: false }
+const line = { above: "row" as const }
+const said = { ...line, kind: "user" as const, pending: false, queued: false }
 const reply = {
 	...line,
 	kind: "reply" as const,
@@ -45,11 +45,9 @@ export const Lines: Story = {
 					text: "And something for Sunday, when there will be six of us, two of whom don't eat meat and one who says they don't like lentils but always has seconds.",
 				}}
 			/>
-			<Working row={{ ...line, kind: "working", key: "w1", queued: false }} />
-			<Working
-				row={{ ...line, kind: "working", key: "w2", queued: false, label: "Checking your pantry" }}
-			/>
-			<Working row={{ ...line, kind: "working", key: "w3", queued: true }} />
+			<Working row={{ ...line, kind: "working", key: "w1" }} />
+			<Working row={{ ...line, kind: "working", key: "w2", label: "Checking your pantry" }} />
+			<UserBubble row={{ ...said, key: "u3", queued: true, text: "And milk" }} />
 			<Reply row={{ ...reply, key: "r1", text: "Dal, in about half an hour." }} />
 			<Reply
 				row={{
@@ -94,6 +92,13 @@ export const LongReply: Story = {
 				"- half a tin of coconut milk",
 				"",
 				"The [dal](/recipes/red-lentil-dal) is the one you liked last time.",
+				"",
+				"## If you cook for six",
+				"",
+				"1. Double the lentils and the stock.",
+				"   - keep the salt back until the end",
+				"",
+				"2. Start the rice when the lentils go soft.",
 			].join("\n")}
 		/>,
 	),
@@ -147,6 +152,9 @@ export const Receipts: Story = {
 			</State>
 			<State name="Planned, and the list with it">
 				<Receipt of={["meal", "list"]} />
+			</State>
+			<State name="Planned, with the list and what it learned">
+				<Receipt of={["meal", "list", "memory"]} />
 			</State>
 			<State name="Remembered">
 				<Receipt of={["memory"]} />
@@ -208,6 +216,9 @@ export const Composers: Story = {
 			</State>
 			<State name="Buna is answering">
 				<Composer streaming onSend={async () => true} onStop={nothing} />
+			</State>
+			<State name="In the phone bar's row">
+				<Composer streaming={false} onSend={async () => true} onStop={nothing} inBar />
 			</State>
 			<State name="Off">
 				<Composer streaming={false} onSend={async () => true} onStop={nothing} disabled />

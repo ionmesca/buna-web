@@ -135,7 +135,7 @@ describe("Chat", () => {
 		await expect.element(page.getByRole("button", { name: "Undo all" })).toBeVisible()
 		await expect.element(page.getByText("Buna remembers from here")).toBeVisible()
 		expect(announced(), "history is not read out").toBe("")
-		expect(clearance()).toMatch(/^\d+px$/)
+		expect(clearance()).toMatch(/^calc\(\d+px \+ 0px\)$/)
 		await shot("thread")
 	})
 
@@ -192,7 +192,8 @@ describe("Chat", () => {
 		const box = field.element() as HTMLTextAreaElement
 		const line = Number.parseFloat(getComputedStyle(box).lineHeight)
 		await userEvent.fill(field, "1\n2\n3\n4\n5\n6\n7\n8")
-		expect(box.getBoundingClientRect().height).toBeLessThanOrEqual(line * 5 + 1)
+		const air = 2 * Number.parseFloat(getComputedStyle(box).paddingTop)
+		await expect.poll(() => box.getBoundingClientRect().height).toBeCloseTo(line * 5 + air, 0)
 		expect(box.scrollHeight).toBeGreaterThan(box.clientHeight)
 	})
 
@@ -322,7 +323,7 @@ describe("Chat", () => {
 		const { world } = await mount({ transport })
 		await userEvent.fill(page.getByRole("textbox", { name: "Ask Buna" }), "And Saturday?")
 		await userEvent.keyboard("{Enter}")
-		await expect.element(page.getByText("Waiting for the reply before it")).toBeVisible()
+		await expect.element(page.getByText("Queued")).toBeVisible()
 		await recordChatTurn(world.fake.client, {
 			message: "And Saturday?",
 			clientTurnId,
@@ -333,7 +334,7 @@ describe("Chat", () => {
 		// It never streamed here, and a screen reader still hears it.
 		await expect.poll(announced).toBe("Buna, Saturday is pasta.")
 		await world.runner.run("new_chat", {}, { source: "pointer" })
-		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(page.getByText("Queued")).not.toBeInTheDocument()
 		await expect.element(conversation()).not.toBeInTheDocument()
 	})
 
@@ -362,7 +363,7 @@ describe("Chat", () => {
 		await expect.element(said("Sunday is soup.")).toBeVisible()
 		await new Promise((resolve) => setTimeout(resolve, 400))
 		await world.runner.run("new_chat", {}, { source: "pointer" })
-		await expect.element(page.getByText("Waiting for the reply before it")).not.toBeInTheDocument()
+		await expect.element(page.getByText("Queued")).not.toBeInTheDocument()
 		await expect.element(conversation()).not.toBeInTheDocument()
 	})
 
@@ -371,7 +372,7 @@ describe("Chat", () => {
 			send: async () => true,
 			stop() {},
 			undo() {},
-			accept: async () => undefined,
+			accept: async () => false,
 			retry() {},
 			newChat() {},
 		}
@@ -380,7 +381,8 @@ describe("Chat", () => {
 			key: "u1",
 			text: "And the weekend?",
 			pending: false,
-			gap: false,
+			queued: false,
+			above: "row",
 		}
 		const reply = (key: string, text: string): ChatRow => ({
 			kind: "reply",
@@ -389,7 +391,7 @@ describe("Chat", () => {
 			reasoning: "",
 			streaming: false,
 			interrupted: false,
-			gap: false,
+			above: "row",
 		})
 		const both = [asked, reply("r1", "Saturday is pasta."), reply("r2", "Sunday is soup.")]
 		// The question first, then both replies in one update.

@@ -47,7 +47,7 @@ export function PhotoThumb({ photo }: { photo: TurnPhoto }) {
 	const shown = useSavedPhoto(photo)
 	const label = photoLabel(photo.name, shown.state)
 	return (
-		<ImageFrame className="h-[112px] w-[156px] max-w-full rounded-row">
+		<ImageFrame className="aspect-[156/112] w-full min-w-[156px] rounded-chip">
 			{shown.state === "shown" ? (
 				<FadeImage key={shown.url} src={shown.url} alt={label} />
 			) : (

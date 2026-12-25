@@ -14,9 +14,7 @@ import type { VoiceHostProps } from "./ui/VoiceHost"
 
 export {
 	useVoiceStatus,
-	useVoiceSurface,
 	type VoiceStatus,
-	type VoiceSurface,
 } from "./actions/status"
 export { voiceEnabled } from "./actions/switch"
 

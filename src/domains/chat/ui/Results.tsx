@@ -8,9 +8,9 @@ import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import { resultDetail } from "../card-detail"
-import type { ChatResult } from "../rules"
+import { type ChatResult, familyOfKind } from "../rules"
 import { useOpenInApp } from "./ChatLink"
-import { ENTER } from "./motion"
+import { Swap, useEntrance } from "./motion"
 
 /**
  * The decision the card reports (native AgentResultCard.eyebrow). An accepted import went to the
@@ -31,16 +31,69 @@ export function eyebrowOf(result: Pick<ChatResult, "kind" | "state">): string {
 	}
 }
 
-function Mark({ state, label }: { state: ChatResult["state"]; label: string }) {
-	if (state === "accepted")
-		return (
-			<span className="grid size-6 shrink-0 place-items-center rounded-full bg-status-success text-ink-on-solid">
-				<Icon name="check" size="xs" label={label} />
-			</span>
-		)
-	if (state === "rejected")
-		return <Icon name="skipped" size="md" className="shrink-0 text-label-secondary" />
-	return null
+const ACCEPTED = { icon: "done", tint: "text-status-success", active: true } as const
+const REJECTED = { icon: "skipped", tint: "text-label-secondary", active: false } as const
+/** Plan's own mark for a dish still waiting on the person (StatusMark there). */
+const WAITING = { icon: "circleDashed", tint: "text-status-attention", active: false } as const
+const TO_READ = { icon: "recipe", tint: "text-label-secondary", active: false } as const
+
+function markOf(result: ChatResult) {
+	if (result.state === "accepted") return ACCEPTED
+	if (result.state === "rejected") return REJECTED
+	return result.accept || familyOfKind(result.kind) === "slot" ? WAITING : TO_READ
+}
+
+function Mark({ result }: { result: ChatResult }) {
+	const mark = markOf(result)
+	return (
+		<Swap state={mark.icon} className={cn("grid size-7 shrink-0 place-items-center", mark.tint)}>
+			<Icon name={mark.icon} active={mark.active} size={mark === TO_READ ? "lg" : "chrome"} />
+		</Swap>
+	)
+}
+
+/** The one act a suggestion offers. It folds away once the answer is in, so nothing below jumps. */
+function Accept({
+	result,
+	onAccept,
+}: {
+	result: ChatResult
+	onAccept: (result: ChatResult) => Promise<boolean>
+}) {
+	const [applying, setApplying] = useState(false)
+	// Kept while it folds: the backend takes the offer away the moment it is used.
+	const [offer] = useState(result.accept?.label)
+	const open = result.accept !== undefined && result.state !== "accepted"
+	return (
+		<div
+			className={cn(
+				"grid transition-[grid-template-rows,opacity,visibility] duration-(--dur-snappy-expand) ease-snappy motion-reduce:transition-[opacity]",
+				open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr] opacity-0",
+			)}
+		>
+			<div className="overflow-hidden">
+				<button
+					type="button"
+					disabled={applying || !open}
+					aria-label={`${applying ? "Applying…" : offer}: add ${result.title} to the plan`}
+					onClick={() => {
+						setApplying(true)
+						// It says so until the card itself changes; a refusal offers it again.
+						void onAccept(result).then((ok) => ok || setApplying(false))
+					}}
+					className={cn(
+						"press-row flex min-h-(--touch-target) w-full items-center justify-between border-t-(length:--hairline) border-divider ps-md pe-2.5 text-subtitle-strong pointer-fine:min-h-9",
+						applying ? "text-label-secondary" : "text-affirmative-ink",
+					)}
+				>
+					<Swap state={applying ? "applying" : "offer"}>{applying ? "Applying…" : offer}</Swap>
+					<Swap state={applying ? "applying" : "offer"} className="grid size-7 place-items-center">
+						<Icon name={applying ? "more" : "check"} size="sm" />
+					</Swap>
+				</button>
+			</div>
+		</div>
+	)
 }
 
 function useTarget(result: ChatResult): string | undefined {
@@ -57,64 +110,43 @@ export function ResultCard({
 	onAccept,
 }: {
 	result: ChatResult
-	/** Absent for a past sitting: no Use. */
-	onAccept?: (result: ChatResult) => Promise<unknown>
+	/** Absent for a past sitting: no Use. Resolves false when it did not go through. */
+	onAccept?: (result: ChatResult) => Promise<boolean>
 }) {
 	const to = useTarget(result)
 	const open = useOpenInApp()
-	const [accepting, setAccepting] = useState(false)
+	// Once offered, the act stays to fold away.
+	const [offered, setOffered] = useState(false)
+	if (result.accept && !offered) setOffered(true)
 	const eyebrow = eyebrowOf(result)
 	const detail = resultDetail(result)
+	const row = "flex w-full items-center gap-row-gap p-1.5 pe-2.5"
 	const body = (
 		<>
 			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" dish={result.title} />
 			<span className="flex min-w-0 flex-1 flex-col text-left">
-				<span className="text-subtitle-strong text-label-secondary">{eyebrow}</span>
+				<Swap state={eyebrow} className="text-group-label text-label-secondary">
+					{eyebrow}
+				</Swap>
 				<span className="truncate text-row-title text-label-primary">{result.title}</span>
 				{detail ? (
-					<span className="line-clamp-2 text-subtitle text-label-secondary">{detail}</span>
+					<span className="truncate text-subtitle text-label-secondary">{detail}</span>
 				) : null}
 			</span>
-			<Mark state={result.state} label={eyebrow} />
+			<Mark result={result} />
 		</>
 	)
 	return (
-		<div className={cn("card-surface overflow-hidden", ENTER)}>
+		<div className={cn("card-surface overflow-hidden rounded-row", useEntrance())}>
 			{to ? (
-				<button
-					type="button"
-					onClick={() => open(to)}
-					className="press-row flex w-full items-center gap-md p-sm pe-md"
-				>
+				<button type="button" onClick={() => open(to)} className={cn("press-row", row)}>
 					{body}
-					<Icon
-						name="recipe"
-						size="md"
-						className="shrink-0 text-label-secondary"
-						label="Open recipe"
-					/>
+					<span className="sr-only">Open recipe</span>
 				</button>
 			) : (
-				<div className="flex items-center gap-md p-sm pe-md">{body}</div>
+				<div className={row}>{body}</div>
 			)}
-			{onAccept && result.accept && result.state !== "accepted" ? (
-				<button
-					type="button"
-					disabled={accepting}
-					aria-label={`${result.accept.label}: add ${result.title} to the plan`}
-					onClick={() => {
-						setAccepting(true)
-						void onAccept(result).finally(() => setAccepting(false))
-					}}
-					className={cn(
-						"press-row flex min-h-(--touch-target) w-full items-center justify-between border-t-(length:--hairline) border-divider px-lg",
-						"text-row-title text-affirmative-ink disabled:opacity-60",
-					)}
-				>
-					<span>{accepting ? "Adding…" : result.accept.label}</span>
-					<Icon name="check" size="md" />
-				</button>
-			) : null}
+			{onAccept && offered ? <Accept result={result} onAccept={onAccept} /> : null}
 		</div>
 	)
 }
@@ -124,7 +156,7 @@ export function Results({
 	onAccept,
 }: {
 	results: ChatResult[]
-	onAccept?: (result: ChatResult) => Promise<unknown>
+	onAccept?: (result: ChatResult) => Promise<boolean>
 }) {
 	return (
 		// The receipts' cap (Receipts.tsx): the Ask panel's width, so Use stays near its suggestion.

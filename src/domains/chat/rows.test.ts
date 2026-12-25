@@ -86,7 +86,12 @@ test("a sent message shows at once, then the reply streams beneath it", () => {
 		["working", undefined],
 	])
 	const live = rows(page([]), [streaming("Friday is")])
-	expect(live[1]).toMatchObject({ kind: "reply", text: "Friday is", streaming: true, gap: true })
+	expect(live[1]).toMatchObject({
+		kind: "reply",
+		text: "Friday is",
+		streaming: true,
+		above: "turn",
+	})
 })
 
 test("the durable rows take over from the live turn without showing anything twice", () => {
@@ -114,15 +119,16 @@ test("while only the question has landed, the live reply sits right under it", (
 		["user", "turn:ct_1"],
 		["reply", "run:r1:reply"],
 		["user", "turn:ct_other"],
-		["working", "turn:ct_other:working"],
 	])
+	expect(list.at(-1)).toMatchObject({ queued: true })
 })
 
-test("a queued or running question with no live stream shows the working line from its row", () => {
+test("with no live stream, a running question shows the working line and a queued one says so itself", () => {
 	const running = msg({ ...asked, executionState: "running" })
 	expect(kinds(rows(page([running])))).toEqual(["user", "working"])
 	const queued = msg({ ...asked, executionState: "queued" })
-	expect(rows(page([queued]))[1]).toMatchObject({ kind: "working", queued: true })
+	expect(kinds(rows(page([queued])))).toEqual(["user"])
+	expect(rows(page([queued]))[0]).toMatchObject({ kind: "user", queued: true })
 })
 
 test("a failed question offers to send the words again", () => {
@@ -158,9 +164,16 @@ test("a run undone on this page reads as undone", () => {
 	expect(list.at(-1)).toMatchObject({ kind: "changes", undone: true })
 })
 
-test("speaker changes take the wider gap; rows of one speaker do not", () => {
-	const list = rows(page([asked, answered]))
-	expect(list.map((r) => ("gap" in r ? r.gap : null))).toEqual([false, true, false])
+test("a turn, a second reply and a reply's own cards each stand a different distance apart", () => {
+	const again = msg({ ...answered, id: "m5", runId: "r2", createdAt: 40 })
+	const list = rows(page([asked, answered, again]))
+	expect(list.map((r) => [r.kind, r.above])).toEqual([
+		["user", "row"],
+		["reply", "turn"],
+		["changes", "part"],
+		["reply", "row"],
+		["changes", "part"],
+	])
 })
 
 test("New chat hides everything up to the cut", () => {

@@ -3,6 +3,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useEffect } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { useScreenContext } from "@/context"
 import { DemoApp, DemoParts, Gallery, State } from "../../fixtures/household/demo-world"
 import { Kbd } from "./Kbd"
 import { couldNotOpen, LOAD_TROUBLE, LoadTrouble, sayUpdated } from "./LoadTrouble"
@@ -48,6 +49,24 @@ export const PhoneTabs: Story = {
 		</DemoParts>
 	),
 	play: () => seen("Rooms", "navigation"),
+}
+
+/** What Chat says while its composer is up. */
+function ComposerUp() {
+	useScreenContext("chat", "ui", { open: true, frame: "room", gate: "open" })
+	return null
+}
+export const PhoneTabsInChat: Story = {
+	globals: PHONE,
+	render: () => (
+		<DemoParts path="/chat">
+			<div data-shell="mobile" className="h-dvh">
+				<ComposerUp />
+				<TabCapsule />
+			</div>
+		</DemoParts>
+	),
+	play: () => seen("Rooms", "button"),
 }
 
 export const Palette: Story = {

@@ -56,6 +56,7 @@ export function usePhotoPicker(onChosen?: () => void): { field: ReactNode; pick(
 /** The capsule's +: Ask about a photo, or Import a recipe (the Library's import sheet). */
 export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolean }) {
 	const runner = useRunner()
+	const mouse = useRef(false)
 	return (
 		<AdaptiveMenu
 			label="Attach"
@@ -72,7 +73,20 @@ export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolea
 					],
 				},
 			]}
-			trigger={<IconButton icon="add" aria-label="Attach" register="chrome" disabled={disabled} />}
+			trigger={
+				<IconButton
+					icon="add"
+					aria-label="Attach"
+					register="chrome"
+					disabled={disabled}
+					// A field that loses focus moves the phone's capsule, and the + out from under a mouse
+					// before it comes up. So the field keeps it; a finger's press still puts the keyboard away.
+					onPointerDown={(event) => {
+						mouse.current = event.pointerType === "mouse"
+					}}
+					onMouseDown={(event) => mouse.current && event.preventDefault()}
+				/>
+			}
 		/>
 	)
 }

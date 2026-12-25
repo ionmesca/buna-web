@@ -72,7 +72,7 @@ const READ_ONLY: ChatActs = {
 	send: async () => false,
 	stop: () => {},
 	undo: () => {},
-	accept: async () => {},
+	accept: async () => false,
 	retry: () => {},
 	newChat: () => {},
 }
