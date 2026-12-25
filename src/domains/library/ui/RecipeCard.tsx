@@ -66,7 +66,7 @@ export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 	return (
 		<div
 			className={cn(
-				"press-row flex items-center rounded-row in-data-menu-open:bg-muted has-data-popup-open:bg-muted",
+				"press-row flex items-center rounded-row in-data-menu-open:bg-muted has-data-open:bg-muted",
 				className,
 			)}
 		>

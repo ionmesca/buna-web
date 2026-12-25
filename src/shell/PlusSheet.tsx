@@ -138,7 +138,7 @@ export function DesktopTrigger({
 			shortcut={singleKeys ? "c" : undefined}
 			className={cn(
 				HOLDABLE,
-				"data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash",
+				"data-open:text-label-primary data-open:before:bg-chrome-selected-wash",
 				className,
 			)}
 		/>

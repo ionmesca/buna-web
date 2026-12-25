@@ -26,7 +26,7 @@ import {
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
-import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
@@ -95,7 +95,7 @@ async function mount(
 	const search = typeof initial === "function" ? initial(plan) : initial
 	let runner: Runner
 	const screen = createScreenContext()
-	const toasts = createToastManager()
+	const toasts = createToaster()
 	const acks = {
 		show(ack: Ack) {
 			if (ack.kind === "pending") return
@@ -158,9 +158,8 @@ async function mount(
 		<BackendProvider runtime={runtimeFor(fake)}>
 			<ScreenContextProvider store={screen}>
 				<ActionsProvider runner={runner}>
-					<Toaster toastManager={toasts}>
-						<Screen />
-					</Toaster>
+					<Screen />
+					<Toaster toaster={toasts} />
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>,
@@ -714,6 +713,8 @@ for (const strict of [false, true])
 	for (const reduced of [false, true])
 		test(`a meal added below the fold scrolls once across a quick remount, and the next add scrolls (${strict ? "StrictMode" : "ordinary effects"}, ${reduced ? "reduced motion" : "full motion"})`, async () => {
 			await page.viewport(390, 844)
+			// Where the last test left the page, the row may be in view before it is brought there.
+			window.scrollTo(0, 0)
 			await cdp().send("Emulation.setEmulatedMedia", {
 				features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
 			})

@@ -3,23 +3,20 @@
 // the rows of the thing under it; the gaps between things keep the browser's own menu. Each thing
 // says who it is with `data-menu-for`, and wears `data-menu-open` while its menu is up.
 // Never the only home of a verb: the thing's ⋯ button carries the same rows.
-import { Fragment, type ReactNode, type SyntheticEvent, useRef, useState } from "react"
+import { Fragment, type ReactNode, useRef, useState } from "react"
 import { Icon } from "../icons/Icon"
 import {
-	ContextMenu,
-	ContextMenuCheckboxItem,
-	ContextMenuContent,
-	ContextMenuGroup,
-	ContextMenuIcon,
-	ContextMenuItem,
-	ContextMenuLabel,
-	ContextMenuSeparator,
-	ContextMenuTrigger,
-} from "../primitives/context-menu"
+	Menu,
+	MenuCheckboxItem,
+	MenuContent,
+	MenuContextTrigger,
+	MenuGroup,
+	MenuGroupLabel,
+	MenuIcon,
+	MenuItem,
+	MenuSeparator,
+} from "../primitives/menu"
 import { keyOf, type MenuRow, type MenuSection, ordered } from "./menu-rows"
-
-/** What a press reports to Base UI's own handler, and how to keep it from acting. */
-type Press = SyntheticEvent<HTMLElement> & { preventBaseUIHandler(): void }
 
 export interface PointerMenuProps {
 	/** The menu of the thing with this `data-menu-for`, asked for as it opens. No rows, no menu. */
@@ -28,74 +25,79 @@ export interface PointerMenuProps {
 	className?: string
 }
 
+/** The thing a press on the list landed on. */
+const thingAt = (target: EventTarget | null | undefined) =>
+	target instanceof Element ? target.closest<HTMLElement>("[data-menu-for]") : null
+
 export function PointerMenu({ sectionsFor, children, className }: PointerMenuProps) {
 	const [sections, setSections] = useState<readonly MenuSection[]>([])
 	const pressed = useRef<HTMLElement | null>(null)
 	const mark = (on: boolean) => pressed.current?.toggleAttribute("data-menu-open", on)
-	const aim = (event: Press) => {
-		const target = event.target instanceof Element ? event.target : null
-		const thing = target?.closest<HTMLElement>("[data-menu-for]")
-		const rows = thing ? sectionsFor(thing.dataset.menuFor ?? "") : []
-		if (!thing || rows.length === 0) {
-			event.preventBaseUIHandler()
-			// The list's own listener on the document would still hold the browser's menu back.
-			event.stopPropagation()
-			return
-		}
-		mark(false)
-		pressed.current = thing
-		setSections(rows)
-	}
+	const rowsOf = (thing: HTMLElement | null) =>
+		thing ? sectionsFor(thing.dataset.menuFor ?? "") : []
 	return (
-		<ContextMenu onOpenChange={mark}>
-			<ContextMenuTrigger className={className} onContextMenu={aim} onTouchStart={aim}>
+		<Menu
+			onOpenChange={(open, details) => {
+				if (!open) return mark(false)
+				const thing = thingAt(details.event?.target)
+				const rows = rowsOf(thing)
+				if (rows.length === 0) return details.cancel()
+				mark(false)
+				pressed.current = thing
+				mark(true)
+				setSections(rows)
+			}}
+		>
+			<MenuContextTrigger
+				className={className}
+				// A gap between things: the menu never hears of it, and the browser shows its own.
+				onContextMenuCapture={(event) => {
+					if (rowsOf(thingAt(event.target)).length === 0) event.stopPropagation()
+				}}
+			>
 				{children}
-			</ContextMenuTrigger>
-			<ContextMenuContent className="min-w-56 max-w-80">
+			</MenuContextTrigger>
+			<MenuContent className="min-w-56 max-w-80">
 				{sections.map((section, index) => (
 					<Fragment key={section.label ?? keyOf(section.rows[0] as MenuRow)}>
-						{index > 0 ? <ContextMenuSeparator /> : null}
+						{index > 0 ? <MenuSeparator /> : null}
 						<Rows section={section} />
 					</Fragment>
 				))}
-			</ContextMenuContent>
-		</ContextMenu>
+			</MenuContent>
+		</Menu>
 	)
 }
 
 function Rows({ section }: { section: MenuSection }) {
 	const rows = ordered(section.rows)
 	return (
-		<ContextMenuGroup>
-			{section.label ? <ContextMenuLabel>{section.label}</ContextMenuLabel> : null}
+		<MenuGroup>
+			{section.label ? <MenuGroupLabel>{section.label}</MenuGroupLabel> : null}
 			{rows.map((row, index) => (
 				<Fragment key={keyOf(row)}>
-					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? (
-						<ContextMenuSeparator />
-					) : null}
+					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? <MenuSeparator /> : null}
 					{row.selected === undefined ? (
-						<ContextMenuItem
-							variant={row.destructive ? "destructive" : "default"}
-							onClick={() => row.onSelect()}
-						>
+						<MenuItem destructive={row.destructive} onSelect={() => row.onSelect()}>
 							{row.label}
 							{row.icon ? (
-								<ContextMenuIcon>
+								<MenuIcon>
 									<Icon name={row.icon} />
-								</ContextMenuIcon>
+								</MenuIcon>
 							) : null}
-						</ContextMenuItem>
+						</MenuItem>
 					) : (
-						<ContextMenuCheckboxItem
+						<MenuCheckboxItem
+							value={keyOf(row)}
 							checked={row.selected}
-							closeOnClick
-							onClick={() => row.onSelect()}
+							closeOnSelect
+							onCheckedChange={() => row.onSelect()}
 						>
 							{row.label}
-						</ContextMenuCheckboxItem>
+						</MenuCheckboxItem>
 					)}
 				</Fragment>
 			))}
-		</ContextMenuGroup>
+		</MenuGroup>
 	)
 }

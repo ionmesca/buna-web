@@ -94,7 +94,7 @@
 			opacity: 0;
 		}
 		:is([data-menu-for]:hover, [data-menu-open], :focus-visible) .row-more,
-		.row-more:is(:focus-visible, [data-popup-open]) {
+		.row-more:is(:focus-visible, [data-open]) {
 			opacity: 1;
 		}
 	}

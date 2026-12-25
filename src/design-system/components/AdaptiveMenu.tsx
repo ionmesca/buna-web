@@ -5,25 +5,21 @@
 // destructive row is always last in its section, in error ink (never a card of its own, as native).
 // A row acts in the same tap that closes the menu, so it may open a file picker, or another sheet:
 // that one rises while this one leaves, and focus ends in it, then back on the control.
-import { type ReactElement, useState } from "react"
+import { type ComponentProps, cloneElement, type ReactElement, useState } from "react"
 import { cn } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
 import { Outlive } from "../presence"
 import { Button, type ButtonProps } from "../primitives/button"
 import {
-	createDrawerHandle,
 	Drawer,
 	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
 	DrawerGroup,
-	type DrawerHandle,
 	DrawerHeader,
 	DrawerTitle,
-	DrawerTrigger,
 } from "../primitives/drawer"
-import { createDropdownMenuHandle, DropdownMenuTrigger } from "../primitives/dropdown-menu"
 import { AnchoredMenu, RowText } from "./AnchoredMenu"
 import {
 	type AdaptiveMenuProps,
@@ -37,7 +33,7 @@ import {
 
 export type { AdaptiveMenuProps, MenuRow, MenuSection } from "./menu-rows"
 
-export function AdaptiveMenu(props: AdaptiveMenuProps) {
+export function AdaptiveMenu({ trigger, ...props }: AdaptiveMenuProps) {
 	const desktop = useDesktopFrame()
 	// Held here, above both shapes. In the app a room is drawn anew when the window crosses 700 px, so
 	// a menu that is open then closes with it.
@@ -48,58 +44,72 @@ export function AdaptiveMenu(props: AdaptiveMenuProps) {
 		props.onOpenChange?.(next)
 	}
 	const shape = { ...props, open, onOpenChange }
-	if (props.trigger)
+	if (trigger)
 		return (
-			<WithTrigger key={String(desktop)} desktop={desktop} trigger={props.trigger} {...shape} />
+			<WithTrigger
+				key={String(desktop)}
+				desktop={desktop}
+				trigger={trigger as ReactElement<Control>}
+				{...shape}
+			/>
 		)
 	return desktop ? <AnchoredMenu {...shape} /> : <SheetMenu {...shape} />
 }
 
-/** The control alone, until it is first pressed or focused: a list of hundreds has a ⋯ on every row,
- *  and a closed menu there is only its button. The control itself never changes, so the press or the
- *  key that brings the menu in also opens it. */
+type Control = Pick<
+	ComponentProps<"button">,
+	"aria-haspopup" | "aria-expanded" | "onMouseDown" | "onClick" | "onKeyDown"
+> & { "data-open"?: "" }
+
+/** The control alone, until its menu is first asked for: a list of hundreds has a ⋯ on every row, and
+ *  a closed menu there is only its button. A mouse opens it on the way down, as menus do. */
 function WithTrigger({
 	desktop,
 	trigger,
 	...props
-}: MenuShapeProps & { desktop: boolean; trigger: ReactElement }) {
-	const [wanted, setWanted] = useState(props.open)
-	const [link] = useState(() =>
-		desktop
-			? { Trigger: DropdownMenuTrigger, Shape: AnchoredMenu, handle: createDropdownMenuHandle() }
-			: { Trigger: DrawerTrigger, Shape: SheetMenu, handle: createDrawerHandle() },
-	)
-	const Trigger = link.Trigger as typeof DropdownMenuTrigger
-	const want = () => setWanted(true)
+}: MenuShapeProps & { desktop: boolean; trigger: ReactElement<Control> }) {
+	const { open } = props
+	const [asked, setAsked] = useState(open)
+	if (open && !asked) setAsked(true)
+	const show = () => {
+		if (!open) props.onOpenChange(true)
+	}
+	const Shape = desktop ? AnchoredMenu : SheetMenu
 	return (
 		<>
-			<Trigger
-				handle={link.handle as ReturnType<typeof createDropdownMenuHandle>}
-				render={trigger}
-				aria-expanded={props.open}
-				onPointerDown={want}
-				onFocus={want}
-				// Pressed by code or by a screen reader, with no pointer and no focus before it.
-				onClick={() => {
-					if (wanted) return
-					want()
-					props.onOpenChange(true)
-				}}
-			/>
-			{wanted || props.open ? (
-				<Outlive open={props.open}>
-					<link.Shape {...props} trigger={trigger} handle={link.handle as never} />
+			{cloneElement(trigger, {
+				"aria-haspopup": desktop ? "menu" : "dialog",
+				"aria-expanded": open,
+				"data-open": open ? "" : undefined,
+				onClick: show,
+				...(desktop && {
+					onMouseDown: (event) => {
+						if (event.button !== 0) return
+						// The press must not take the focus back from the menu it opens.
+						event.preventDefault()
+						show()
+					},
+					onKeyDown: (event) => {
+						if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+						event.preventDefault()
+						show()
+					},
+				}),
+			})}
+			{asked ? (
+				<Outlive open={open}>
+					<Shape {...props} />
 				</Outlive>
 			) : null}
 		</>
 	)
 }
 
-function SheetMenu(props: MenuShapeProps & { handle?: DrawerHandle }) {
-	const { label, title = label, description, sections, open, onOpenChange, handle } = props
+function SheetMenu(props: MenuShapeProps) {
+	const { label, title = label, description, sections, open, onOpenChange } = props
 	const { finalFocus } = useHanging(props)
 	return (
-		<Drawer open={open} onOpenChange={(next) => onOpenChange(next)} handle={handle}>
+		<Drawer open={open} onOpenChange={(next) => onOpenChange(next)}>
 			<DrawerContent finalFocus={finalFocus}>
 				<DrawerHeader>
 					<DrawerTitle>

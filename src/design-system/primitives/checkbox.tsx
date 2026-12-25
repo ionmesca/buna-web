@@ -1,13 +1,16 @@
-// Buna checkbox: Base UI Checkbox in the native check language (ProgressRing): a round outline in
+// Buna checkbox: UI SDK Checkbox in the native check language (ProgressRing): a round outline in
 // label-secondary, checked = the solid affirmative disc with an on-solid check. 44 px hit area.
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
+import { CheckboxIndicator, Checkbox as CheckboxPrimitive } from "@ui-sdk/react/checkbox"
+import type { ComponentProps } from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 
-function Checkbox({ className, ...props }: WithClassName<CheckboxPrimitive.Root.Props>) {
+function Checkbox({
+	className,
+	...props
+}: WithClassName<ComponentProps<typeof CheckboxPrimitive>>) {
 	return (
-		<CheckboxPrimitive.Root
-			data-slot="checkbox"
+		<CheckboxPrimitive
 			className={cn(
 				"relative flex size-6 shrink-0 items-center justify-center rounded-capsule border-2 border-label-secondary",
 				"transition-[background-color,border-color,scale] duration-(--dur-press) ease-out",
@@ -19,9 +22,7 @@ function Checkbox({ className, ...props }: WithClassName<CheckboxPrimitive.Root.
 			)}
 			{...props}
 		>
-			<CheckboxPrimitive.Indicator
-				data-slot="checkbox-indicator"
-				keepMounted={false}
+			<CheckboxIndicator
 				className="flex text-footnote"
 				render={(indicatorProps, state) => (
 					<span {...indicatorProps}>
@@ -29,7 +30,7 @@ function Checkbox({ className, ...props }: WithClassName<CheckboxPrimitive.Root.
 					</span>
 				)}
 			/>
-		</CheckboxPrimitive.Root>
+		</CheckboxPrimitive>
 	)
 }
 

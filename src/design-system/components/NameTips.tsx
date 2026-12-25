@@ -28,7 +28,7 @@ const tipped = (target: EventTarget | null) =>
  *  cannot see the row it sits in, so the tip leaves that out. */
 function read(button: Element, instant: boolean): Tip | null {
 	const name = button.getAttribute("aria-label")?.split(", ")[0]
-	if (!name || !button.isConnected || button.hasAttribute("data-popup-open")) return null
+	if (!name || !button.isConnected || button.getAttribute("aria-expanded") === "true") return null
 	return { button, name, keys: button.getAttribute("aria-keyshortcuts"), instant }
 }
 

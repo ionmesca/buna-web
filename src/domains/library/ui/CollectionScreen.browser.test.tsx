@@ -153,7 +153,10 @@ describe("collection page", () => {
 		await screen.getByRole("button", { name: "Collection actions" }).click()
 		await screen.getByRole("dialog").getByRole("button", { name: "Rename" }).click()
 		await userEvent.fill(screen.getByLabelText("Name"), "Fast dinners")
-		await screen.getByRole("button", { name: "Rename" }).click()
+		await screen
+			.getByRole("dialog", { name: "Rename collection" })
+			.getByRole("button", { name: "Rename" })
+			.click()
 		await expect.element(screen.getByRole("heading", { name: "Fast dinners" })).toBeVisible()
 		// Cards already drawn follow the new name.
 		await screen

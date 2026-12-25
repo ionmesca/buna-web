@@ -312,7 +312,9 @@ describe("Library", () => {
 		)
 		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
-		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect
+			.element(screen.getByRole("alert").filter({ hasText: "Lost connection" }))
+			.toBeVisible()
 		await expect.element(importButton).toBeDisabled()
 		app.fake.failQuery("households:getHousehold", undefined)
 		await screen.getByRole("button", { name: "Retry" }).click()

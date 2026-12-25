@@ -19,7 +19,7 @@ const devtools = () => cdp() as unknown as Touches
 beforeEach(() => page.viewport(414, 896))
 afterEach(() => page.viewport(414, 896))
 
-const sheets = () => [...document.querySelectorAll<HTMLElement>("[data-slot=drawer-content]")]
+const sheets = () => [...document.querySelectorAll<HTMLElement>("[data-shape]")]
 const sheet = () => {
 	const top = sheets().at(-1)
 	if (!top) throw new Error("no sheet")
@@ -54,6 +54,7 @@ async function drag(from: { x: number; y: number }, by: number, ms: number) {
 	for (let i = 1; i <= steps; i += 1) {
 		at += ms / steps / 1000
 		await touch("touchMove", (by * i) / steps)
+		if (ms > 300) await new Promise((resolve) => setTimeout(resolve, ms / steps))
 	}
 	const moved = sheets().length ? top() : null
 	at += 0.008

@@ -49,7 +49,7 @@ export interface AdaptiveMenuProps {
 }
 
 /** What the two shapes take: the same menu, its open state held above them. */
-export type MenuShapeProps = AdaptiveMenuProps & {
+export type MenuShapeProps = Omit<AdaptiveMenuProps, "trigger"> & {
 	open: boolean
 	onOpenChange(open: boolean): void
 }
@@ -65,12 +65,11 @@ export const ordered = (rows: readonly MenuRow[]) => [
 	...rows.filter((row) => row.destructive),
 ]
 
-/** The control a menu without a trigger hangs from, which also gets focus back. */
-export function useHanging({ open, trigger }: MenuShapeProps) {
+/** The control a menu hangs from, which also gets focus back. */
+export function useHanging({ open }: MenuShapeProps) {
 	const pressed = useOpener(open)
-	if (trigger) return {}
 	return {
-		anchor: () => pressed.current,
+		anchor: pressed.current,
 		finalFocus: backTo(pressed),
 	}
 }

@@ -142,7 +142,9 @@ export const CouldNotOpen: Story = {
 		</DemoParts>
 	),
 	play: () =>
-		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.other)),
+		waitFor(() =>
+			expect(screen.getByText(LOAD_TROUBLE.other).closest("[role=alert]")).toBeVisible(),
+		),
 }
 export const UpdatedWhileOpen: Story = {
 	render: () => (
@@ -151,7 +153,9 @@ export const UpdatedWhileOpen: Story = {
 		</DemoParts>
 	),
 	play: () =>
-		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.updated)),
+		waitFor(() =>
+			expect(screen.getByText(LOAD_TROUBLE.updated).closest("[role=alert]")).toBeVisible(),
+		),
 }
 
 export const Setup: Story = {

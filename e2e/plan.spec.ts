@@ -23,8 +23,8 @@ async function visit(page: Page, path: string) {
 const row = (page: Page, title: string) =>
 	page.locator("[data-meal]").filter({ hasText: title }).first().locator("a, button").first()
 
-/** The shared toast is a Base UI toast: a non-modal dialog named by its message, in its viewport. */
-const toasts = (page: Page) => page.locator("[data-slot=toast-viewport]").getByRole("dialog")
+/** The shared toast: a list item named by its message, in its viewport. */
+const toasts = (page: Page) => page.locator("[data-slot=toast-region]").getByRole("listitem")
 
 /** Takes the last decision back with its toast's Undo. */
 const undo = (page: Page, message: string) =>

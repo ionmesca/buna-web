@@ -59,9 +59,9 @@ const askDoor = (page: Page) =>
 		? page.getByRole("link", { name: "Chat", exact: true })
 		: page.getByRole("button", { name: "Ask Buna", exact: true })
 
-/** The shared toast is a Base UI toast: a non-modal dialog named by its message. */
+/** The shared toast: a list item named by its message. */
 const toast = (page: Page, message: string | RegExp) =>
-	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
+	page.locator("[data-slot=toast-region]").getByRole("listitem").filter({ hasText: message })
 
 /** A Plan row's body, named "Title, [day,] Meal, [dish n of m,] Status". */
 const planRow = (page: Page, title: string) =>

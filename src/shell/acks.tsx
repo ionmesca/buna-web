@@ -9,9 +9,8 @@ import { couldNotOpen } from "./LoadTrouble"
 
 export type ToastModule = typeof import("@/design-system/components/Toast")
 
-/** The toast host, loaded after first paint. Base UI's manager drops a toast nobody is subscribed
- *  to yet, so work for the host waits until its provider has mounted (its effects run before the
- *  host's own), then runs at once. While work waits the host is wanted, so a failed load is asked
+/** The toast host, loaded after first paint. Work for the host waits until its region has mounted
+ *  (its effects run before the host's own), then runs at once. While work waits the host is wanted, so a failed load is asked
  *  for again (deferred.tsx), and each new acknowledgement asks at once; work dropped meanwhile (a
  *  newer acknowledgement, its run's dismiss) stops the asking when nothing else waits. A host only
  *  a reload can mend says so, with Reload (LoadTrouble.tsx). */
@@ -117,7 +116,7 @@ export function createAckSink(
 			}
 			const id = toastOf.get(operationId)
 			if (!id) return
-			withToasts(({ toast }) => toast.close(id))
+			withToasts(({ toast }) => toast.dismiss(id))
 			toastOf.delete(operationId)
 		},
 	}

@@ -1,7 +1,8 @@
-// Buna button: Base UI Button with the native registers (DESIGN.md › The registers, The action
+// Buna button: UI SDK Button with the native registers (DESIGN.md › The registers, The action
 // inks). One `affirmative` per component; everything reversible is `ordinary`.
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
+import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import type { ComponentProps } from "react"
 import { cn, type WithClassName } from "../cn"
 
 const buttonVariants = cva(
@@ -62,15 +63,17 @@ const buttonVariants = cva(
 	},
 )
 
-type ButtonProps = WithClassName<ButtonPrimitive.Props> & VariantProps<typeof buttonVariants>
+type ButtonProps = Omit<WithClassName<ComponentProps<typeof ButtonPrimitive>>, "onClick"> &
+	Pick<ComponentProps<"button">, "onClick"> &
+	VariantProps<typeof buttonVariants>
 
 function Button({ className, variant, size, ...props }: ButtonProps) {
 	return (
 		<ButtonPrimitive
-			data-slot="button"
 			data-tip={size?.startsWith("icon") ? "" : undefined}
 			className={cn(buttonVariants({ variant, size }), className)}
-			{...props}
+			// UI SDK hands `onClick` any element, since `render` may draw a link; ours say what they draw.
+			{...(props as ComponentProps<typeof ButtonPrimitive>)}
 		/>
 	)
 }

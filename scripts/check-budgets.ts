@@ -26,12 +26,12 @@ export const BUDGETS = {
 } as const
 
 const BANNED_PACKAGES: Array<[RegExp, string]> = [
-	[/^lucide-react$/, "Buna uses Phosphor through <Icon> (ADR 0007)"],
-	[/^(sonner|vaul)$/, "Base UI toast and drawer only (ADR 0007)"],
-	[/^@radix-ui\//, "Base UI only (owner ruling 6, ADR 0007)"],
+	[/^lucide-react$/, "Buna uses Phosphor through <Icon> (ADR 0017)"],
+	[/^(sonner|vaul)$/, "UI SDK toast and drawer only (ADR 0017)"],
+	[/^(@radix-ui|@base-ui)\//, "UI SDK only (ADR 0017)"],
 	[
 		/^(react-aria|react-aria-components|@headlessui\/.*|@mui\/.*)$/,
-		"one primitive library: Base UI",
+		"one primitive library: UI SDK",
 	],
 	[/^@fontsource(-variable)?\//, "fonts are self-hosted from the native files (plan 1.10)"],
 	[/^(@tanstack\/react-query|zustand|redux|@reduxjs\/toolkit)$/, "Convex is the store (ADR 0002)"],

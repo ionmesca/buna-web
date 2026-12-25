@@ -20,8 +20,7 @@ whatever was pressed. `side`, `align` and `alignOffset` place it on the desktop.
 - `stays` keeps the menu open for another go (Add 1 minute).
 
 **Actions.** A row acts in the same tap that closes the menu, so it may open a file picker. A row that
-opens another sheet hands over: on the phone the first sheet stays until the second covers it
-(`primitives/hand-over.ts`), so the page never flashes between them. Choosing the current choice again
+opens another sheet hands over: on the phone the first sheet stays until the second covers it, so the page never flashes between them. Choosing the current choice again
 closes the menu and changes nothing.
 
 **Accessibility.** The phone sheet is a `dialog` named "Recipe actions, Lentil curry"; its rows are buttons, with

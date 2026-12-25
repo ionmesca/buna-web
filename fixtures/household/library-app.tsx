@@ -26,7 +26,7 @@ import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
 import { createFakeImportFiles, type FakeImportFiles } from "../../src/backend/fake/import-files"
 import { observeConnection } from "../../src/backend/query"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
-import { createToastManager, showToast, Toaster } from "../../src/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "../../src/design-system/components/Toast"
 import { libraryActions } from "../../src/domains/library"
 import { Route as ImportsRoute } from "../../src/routes/library.imports"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
@@ -135,7 +135,7 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 	const acks: Ack[] = []
 	const navigations: string[] = []
 	const confirms: string[] = []
-	const toasts = createToastManager()
+	const toasts = createToaster()
 	const screen = createScreenContext()
 	const runner: Runner = createRunner({
 		registry: createRegistry([...libraryActions, undoRun, openRecipeStandIn, goLibraryStandIn]),
@@ -171,7 +171,8 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 			<BackendProvider runtime={runtime}>
 				<ScreenContextProvider store={screen}>
 					<ActionsProvider runner={runner}>
-						<Toaster toastManager={toasts}>{children}</Toaster>
+						{children}
+						<Toaster toaster={toasts} />
 					</ActionsProvider>
 				</ScreenContextProvider>
 			</BackendProvider>

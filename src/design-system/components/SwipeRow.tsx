@@ -28,7 +28,7 @@ export interface SwipeRowProps {
 const OPEN = 80
 /** A move this long is a swipe or a scroll, not a tap (iOS's 10 pt). */
 const SLOP = 10
-/** Held still this long, the finger is opening the row's menu (Base UI's long press is 500 ms). */
+/** Held still this long, the finger is opening the row's menu (UI SDK's long press is 500 ms). */
 const HOLD_MS = 450
 /** Swiped past this share of the row, letting go does the action. */
 const FULL = 0.55

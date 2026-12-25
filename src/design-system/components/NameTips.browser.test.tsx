@@ -6,7 +6,9 @@ import { IconButton } from "./IconButton"
 import { NameTips } from "./NameTips"
 
 const tip = () =>
-	document.querySelector<HTMLElement>("[data-slot=tooltip-content]:not([data-ending-style])")
+	document.querySelector<HTMLElement>(
+		"[data-slot=tooltip-content]:not([hidden], [data-ending-style])",
+	)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const bar = async () => {

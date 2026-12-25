@@ -2,8 +2,9 @@
  * The one stylesheet (components.json "tailwind.css"). Tokens are generated from the native app
  * (../tokens/tokens.gen.css, ADR 0008); shadcn's variable names exist only as aliases of Buna roles
  * (./shadcn-compat.css, ADR 0007). Stock shadcn colours, the .dark class and tw-animate are gone:
- * overlays animate with Base UI's data-starting-style / data-ending-style and the motion tokens.
+ * overlays animate with UI SDK's data-starting-style / data-ending-style and the motion tokens.
  */
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "../tokens/tokens.gen.css";
 @import "./shadcn-compat.css";
@@ -39,7 +40,7 @@
 	}
 
 	/* The page is one layer: nothing pinned in it rises over a menu's or a sheet's own ground, which
-	   Base UI puts at the end of <body>. Without this a click on a pinned band went through an open menu. */
+	   the design system draws at the end of <body>. Without this a click on a pinned band went through an open menu. */
 	#root {
 		isolation: isolate;
 	}

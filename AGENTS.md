@@ -60,7 +60,7 @@ Installing someone's own Buna (their own Convex backend, `self-host/`): follow `
 - `src/backend`: the ONLY code that imports `convex/*`, `better-auth/*`, `@convex-dev/*`, calls `fetch`
   (or any other network global), or names a Convex function. Its factory picks the real or fake adapter;
   fakes in `src/backend/fake` load only behind a dev or e2e flag (ADR 0004).
-- `src/design-system`: tokens, shadcn Base UI primitives (restyled), Buna components, `<Icon>`. A leaf.
+- `src/design-system`: tokens, UI SDK primitives (in Buna's look), Buna components, `<Icon>`. A leaf.
 - `src/app`: the composition root (action catalogue, providers). Only `src/main.tsx` imports it.
 - `src/lib`: generic helpers with no domain words.
 
@@ -72,8 +72,8 @@ Installing someone's own Buna (their own Convex backend, `self-host/`): follow `
    `dark:` colour classes.
 3. One green: `action-affirmative` marks the one committing act per component. Ordinary actions are ink.
 4. Icons: `<Icon name="plan" active />`. Phosphor Regular, Fill when active. Never lucide.
-5. Shared UI: shadcn CLI first (`bunx --bun shadcn@latest add <name>`, Base UI flavour), then restyle
-   with Buna tokens, then a story. Never the stock shadcn look, colours or icons.
+5. Shared UI: wrap the UI SDK part in `primitives/` (read `node_modules/@ui-sdk/react/docs/components/<part>.md`
+   first, ADR 0017), style it with Buna tokens, then a story. Never a stock look, colours or icons.
 6. Every shared component has a story (light, dark, phone, desktop). A shell or domain part you change gets
    its state in `src/shell/*.stories.tsx` or `src/domains/<d>/ui/<d>.stories.tsx`, on the demo household
    (`fixtures/household/demo-world.tsx`). Every animation respects reduced motion.
