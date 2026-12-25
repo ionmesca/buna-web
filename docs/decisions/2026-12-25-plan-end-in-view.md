@@ -14,10 +14,12 @@ loads. The end itself read as a run of "Nothing planned" lines and a grey "Nothi
   (`machine.ts`); weeks that find meals still widen a week at a time. A failed jump rolls back to the last good width.
 - **A placeholder only for someone waiting.** The loading row shows when the person scrolled the end into view,
   and stays while they wait there; a window that widens with its end already in view does it quietly.
-- **The end is one card that asks.** Empty days offer a quiet "Add a meal" where a dish would be; the list, on a wide
-  window and on a phone, ends on a card in the import note's shape (20 px corners, a 12 px tile) holding a spiral
-  calendar (`calendar` still life, Ion's pick of five Codex photos) and "Ask Buna to plan ahead"; the whole card is
-  the button. "Nothing planned after …" stays for screen readers.
+- **The end shows when it is the end.** The calendar and its button come once the window is as wide as it goes, so
+  a meal found further out never pushes them down. They arrive once, with the list's own motion.
+- **The end is a calendar and one button.** Empty days offer a quiet "Add a meal" where a dish would be. The list, on
+  a wide window and on a phone, ends well below its last day on a spiral calendar with a day circled (`calendar` still
+  life) over "Ask Buna to plan ahead" ("Plan ahead" where Buna has no assistant); so does a phone with meals today and none
+  after. Ion chose it over a card and a callout. "Nothing planned after …" stays for screen readers.
 
 **Consequence.** A quiet household opens the Plan in 3 asks instead of 26. One empty week can load up to 26
 weeks of meals at once; the read returns only planned meals, so that is what the person would scroll through anyway.

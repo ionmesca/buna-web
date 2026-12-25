@@ -6,8 +6,10 @@ import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
+import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { AskPanel } from "./AskHost"
 import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
@@ -48,11 +50,23 @@ function useShortcuts(on: boolean) {
 /** Ask is the Chat room on a phone: a link that asks for the panel (`?ask=1`), or a window that
  *  shrinks with it open, goes there. In place, so Back still leads to the page before. */
 function useAskAsRoom() {
-	const askOpen = useAskOpen()
+	const wanted = useAskOpen()
+	const assistant = useAssistant()
+	const askOpen = wanted && assistant
 	const router = useRouter()
 	useEffect(() => {
 		if (askOpen) void router.navigate({ to: "/chat", replace: true })
 	}, [askOpen, router])
+}
+
+/** Without the assistant, Plan ahead copies a prompt instead (./plan-ahead), loaded ahead of the
+ *  press: a browser lets a page write the clipboard only right after a click, which a fetch would
+ *  outlast. */
+function usePlanAheadCopy() {
+	const assistant = useAssistant()
+	useEffect(() => {
+		if (!assistant) void import("./plan-ahead")
+	}, [assistant])
 }
 
 function PhoneBar({ place }: { place: Place }) {
@@ -60,7 +74,12 @@ function PhoneBar({ place }: { place: Place }) {
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
 }
 
-const AskBeside = () => <AskPanel open={useAskOpen()} />
+/** Without the assistant there is no Ask: a link that asks for the panel opens only the page. */
+function AskBeside() {
+	const open = useAskOpen()
+	const assistant = useAssistant()
+	return assistant ? <AskPanel open={open} /> : null
+}
 
 const PHONE =
 	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
@@ -69,6 +88,7 @@ const PHONE =
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
 function Framed({ children, place }: { children: ReactNode; place: Place }) {
 	const desktop = useFrame() === "desktop"
+	usePlanAheadCopy()
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
 	const away = !desktop && place.room === "settings"
 	return (
@@ -87,6 +107,7 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 			>
 				{children}
 			</main>
+			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
 			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
 		</div>
 	)

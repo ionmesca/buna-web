@@ -1,6 +1,7 @@
 // The Library's sheets, driven by its URL (`sheet=import`, `sheet=collection`, `review=<job>`) and
 // the picker's local state: bring recipes in, name a new collection, review an import, file a
-// recipe into collections.
+// recipe into collections. Without the assistant there is no import sheet.
+import { useAssistant } from "@/backend"
 import { useCollections } from "../data"
 import { CollectionPicker } from "./CollectionPicker"
 import { ReviewDialog } from "./ImportReview"
@@ -28,10 +29,11 @@ export function LibrarySheets({
 	leaveGuard,
 }: LibrarySheetsProps) {
 	const collections = useCollections()
+	const assistant = useAssistant()
 	return (
 		<>
 			<ImportSheet
-				open={search.sheet === "import"}
+				open={search.sheet === "import" && assistant}
 				mode={importMode}
 				leaveGuard={leaveGuard}
 				onOpenChange={(open) => onSearch({ sheet: open ? "import" : undefined })}

@@ -124,10 +124,12 @@ function PlanMore() {
 				<Icon name="add" />
 				Add a meal
 			</Button>
-			<Button size="sm" variant="quiet" onClick={host.askAgent}>
-				<Icon name="sparkles" />
-				Plan ahead
-			</Button>
+			{host.askAgent ? (
+				<Button size="sm" variant="quiet" onClick={host.askAgent}>
+					<Icon name="sparkles" />
+					Plan ahead
+				</Button>
+			) : null}
 		</section>
 	)
 }

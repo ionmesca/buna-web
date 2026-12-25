@@ -61,14 +61,15 @@ export function RowList({
 /** The quiet ask for more: the agent plans the days ahead (native "Let's plan your week", worded
  *  for a rolling horizon, never a week). */
 export function PlanAheadLink() {
-	const { askAgent } = usePlanHost()
+	const { askAgent, ownAgent } = usePlanHost()
+	if (!askAgent) return null
 	return (
 		<button
 			type="button"
 			onClick={askAgent}
 			className="mx-auto cursor-pointer text-subtitle text-action-ordinary underline underline-offset-2"
 		>
-			Ask Buna to plan ahead
+			{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}
 		</button>
 	)
 }
@@ -151,6 +152,8 @@ export function PlanList({
 	}
 	const days = new Set(split.upcoming.map((r) => r.date)).size
 	useShownMeals([...split.today, ...split.upcoming])
+	// Until the window is as wide as it goes, a later meal may still land under the last one.
+	const ended = !window.canReach && !window.extending
 	// Bands carry their own empty days and plan-ahead note, today alone or filtered.
 	if (bands)
 		return (
@@ -160,17 +163,18 @@ export function PlanList({
 				filtered={filtered}
 				glow={glow}
 				through={window.through}
+				ended={ended}
 				after={<Reach window={window} />}
 			/>
 		)
 	const { today: now, upcoming } = split
+	const last = ended && !filtered ? upcoming.at(-1)?.date : undefined
 	const order = [
 		...(now.length ? ["#plan-today", ...now.map(movingKey)] : []),
 		...(now.length && upcoming.length ? ["#over plan-upcoming"] : []),
 		...(upcoming.length ? ["#plan-upcoming", ...upcoming.map(movingKey)] : ["#empty"]),
-		...(upcoming.length && !filtered ? ["#plan-ahead"] : []),
+		...(last ? ["#plan-ahead"] : []),
 	]
-	const last = upcoming.at(-1)?.date
 	return (
 		// A week more under the end is drawn as it comes: it is not a change to what is here.
 		<ListMotion order={order} scope={window.through} className="flex flex-col pb-xxl">
@@ -190,7 +194,7 @@ export function PlanList({
 					/>
 					<RowList rows={split.upcoming} label="Upcoming" glow={glow} />
 					<Reach window={window} />
-					{last && !filtered ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
+					{last ? <PlanAheadNote after={dayLabel(last, today)} /> : null}
 				</section>
 			) : (
 				<div {...listItem("#empty")}>{empty}</div>

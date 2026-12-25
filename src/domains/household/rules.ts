@@ -17,21 +17,29 @@ export interface SetupItem {
 	done: boolean
 	/** Shown as a small tag while the row is not done. */
 	tag?: "Recommended" | "Optional"
+	/** Its detail names what this install lacks (keys and email, without the assistant). */
+	noDetail?: true
 }
 
 export interface SetupOptions {
 	/** The owner chose "Skip" on the email row on this device (invites stay links). */
 	emailSkipped?: boolean
+	/** The install has the assistant. Without it there are no keys or email to set: owning and
+	 *  inviting are the whole setup. Left out, it counts as there. */
+	assistant?: boolean
 }
 
-/** The five rows of "Set up this Buna", in order. Web search is optional and lives under keys. */
+/** The five rows of "Set up this Buna" (two without the assistant), in order. Web search is optional and lives under keys. */
 export function setupChecklist(status: SetupStatus, options: SetupOptions = {}): SetupItem[] {
+	const own: SetupItem = { id: "own", done: true }
+	const invite: SetupItem = { id: "invite", done: status.invitesSent }
+	if (options.assistant === false) return [{ ...own, noDetail: true }, invite]
 	return [
-		{ id: "own", done: true },
+		own,
 		{ id: "agent", done: status.agentKeySet, tag: "Recommended" },
 		{ id: "voice", done: status.voiceKeySet },
 		{ id: "email", done: status.emailKeySet || options.emailSkipped === true, tag: "Optional" },
-		{ id: "invite", done: status.invitesSent },
+		invite,
 	]
 }
 

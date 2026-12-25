@@ -220,8 +220,12 @@ for (const [width, height] of [
 		await mount({}, { latencyMs: 250 })
 		// The Plan's own first load has its skeleton; count only what comes after the first week.
 		await expect.element(meal("Miso glazed salmon")).toBeVisible()
+		const lamb = page.getByText("Slow roast lamb shoulder")
+		const end = page.getByRole("button", { name: "Ask Buna to plan ahead" })
 		let flashes = 0
+		let early = 0
 		const watch = new MutationObserver((records) => {
+			if (end.elements().length && !lamb.elements().length) early++
 			for (const record of records)
 				for (const node of record.addedNodes)
 					if (node instanceof Element && node.querySelector("[data-skeleton]")) flashes++
@@ -229,10 +233,13 @@ for (const [width, height] of [
 		watch.observe(document.body, { childList: true, subtree: true })
 		try {
 			// Week two is empty, so the third ask goes all the way out and finds the lamb in week three.
-			await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+			await expect.element(lamb.first()).toBeInTheDocument()
+			await expect.element(end).toBeInTheDocument()
 			await new Promise((resolve) => setTimeout(resolve, 1000))
 			expect(asked).toEqual([addDays(TODAY, 7), addDays(TODAY, 14), addDays(TODAY, 26 * 7)])
 			expect(flashes).toBe(0)
+			// The end comes once, under the last meal, never where a later one is about to land.
+			expect(early).toBe(0)
 		} finally {
 			watch.disconnect()
 		}
