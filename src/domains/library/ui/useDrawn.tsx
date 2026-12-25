@@ -33,21 +33,22 @@ interface Drawing {
 }
 
 /** How many of `total` to draw. Search and filters still work over every recipe; only drawing
- *  waits, and gives way to a tap or a scroll. */
+ *  waits. */
 export function useDrawn(total: number, screenfulFirst: boolean): Drawing {
 	// What scrolls changes with the frame, so the watch starts again.
 	const desktop = useDesktopFrame()
 	const [drawn, setDrawn] = useState(screenfulFirst && !desktop ? SCREENFUL : LIBRARY_PAGE)
 	const [mark, end] = useState<HTMLElement | null>(null)
 	const observable = typeof IntersectionObserver !== "undefined"
-	// The rest of the first page follows on its own, once the screenful is up.
+	// The rest of the first page follows on its own, once the screenful is up, and gives
+	// way to a tap.
 	useEffect(() => startTransition(() => setDrawn((count) => Math.max(count, LIBRARY_PAGE))), [])
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `desktop` chooses the scroller
 	useEffect(() => {
 		if (!mark || drawn < LIBRARY_PAGE || drawn >= total || !observable) return
 		const observer = new IntersectionObserver(
 			([entry]) => {
-				if (entry?.isIntersecting) startTransition(() => setDrawn((count) => count + LIBRARY_PAGE))
+				if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
 			},
 			{ root: scroller(mark), rootMargin: AHEAD },
 		)
