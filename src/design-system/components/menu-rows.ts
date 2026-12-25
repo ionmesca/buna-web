@@ -69,6 +69,21 @@ export const ordered = (rows: readonly MenuRow[]) => [
  *  again. */
 let closing: HTMLElement | null = null
 
+/** Held this long, a press on the control is on its way to a row; let go sooner, it only opened the menu. */
+const DRAG_MS = 250
+
+/** Press, drag to a row, let go: the row runs, as in the system's menus. */
+function runWhereLetGo(down: MouseEvent) {
+	document.addEventListener(
+		"mouseup",
+		(up) => {
+			const row = up.target instanceof Element ? up.target.closest("[role^=menuitem]") : null
+			if (row instanceof HTMLElement && up.timeStamp - down.timeStamp > DRAG_MS) row.click()
+		},
+		{ once: true, capture: true },
+	)
+}
+
 /** What makes a control open a menu: a press, and on the desktop already its way down, as menus do,
  *  and an arrow key. `show` also hears the click that ends a press. */
 export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void) => ({
@@ -84,7 +99,9 @@ export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void
 			if (closing) return
 			// Once the browser has given the control its focus: a menu that opened before that would lose
 			// it again, and a focus the pointer never had draws a ring on whatever gets it next.
-			if (event.button === 0) setTimeout(() => show(control))
+			if (event.button !== 0) return
+			setTimeout(() => show(control))
+			runWhereLetGo(event)
 		},
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
 			if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return

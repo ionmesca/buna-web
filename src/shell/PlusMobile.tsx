@@ -7,6 +7,7 @@ import { cn } from "@/design-system/cn"
 import { PlusPanel } from "@/design-system/components/PlusTile"
 import { Icon } from "@/design-system/icons/Icon"
 import { overPage } from "@/design-system/primitives/over-page"
+import { usePageAway } from "@/design-system/primitives/page-away"
 import { AskField, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
 import { shellUi, useShellUi } from "./ui-store"
 
@@ -22,10 +23,12 @@ export const ASK_BAR = cn(
 export function PlusMobile() {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
+	usePageAway(ui.plus)
 	const { title, doors, onKeyDown, assistant } = usePlus()
 	return (
 		<Dialog
 			container={overPage()}
+			modal="trap-focus"
 			open={ui.plus}
 			onOpenChange={(open) => {
 				if (!open) shellUi.close("plus")
@@ -41,6 +44,7 @@ export function PlusMobile() {
 				aria-label={title}
 				data-instant={ui.instant ? "" : undefined}
 				data-shell="plus"
+				data-over=""
 				className={cn(
 					"fixed inset-x-(--chrome-edge-inset) top-auto flex flex-col gap-(--chrome-stack-gap) outline-none",
 					"bottom-[calc(var(--chrome-bottom-inset)+env(safe-area-inset-bottom))] origin-bottom-right",

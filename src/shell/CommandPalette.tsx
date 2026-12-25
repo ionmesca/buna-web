@@ -10,6 +10,7 @@ import { paletteItems, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { Icon } from "@/design-system/icons/Icon"
 import { overPage } from "@/design-system/primitives/over-page"
+import { usePageAway } from "@/design-system/primitives/page-away"
 import { useChatStore } from "@/domains/chat"
 import { useVoiceStatus } from "@/domains/voice"
 import { Kbd } from "./Kbd"
@@ -63,9 +64,11 @@ export function CommandPalette() {
 	// Opened before this chunk had loaded: it starts from what was typed meanwhile (PaletteEarly).
 	const [query, setQuery] = useState(takeEarlyQuery)
 	const input = useRef<HTMLInputElement>(null)
+	usePageAway(ui.palette)
 	return (
 		<Dialog
 			container={overPage()}
+			modal="trap-focus"
 			open={ui.palette}
 			onOpenChange={(open) => {
 				if (!open) shellUi.close("palette")
@@ -80,6 +83,7 @@ export function CommandPalette() {
 				finalFocus={takeEarlyReturn}
 				aria-label="Search and commands"
 				data-shell="palette"
+				data-over=""
 				className="fixed inset-x-sm top-[max(var(--spacing-lg),env(safe-area-inset-top))] bottom-auto mx-auto max-w-[40rem] overflow-hidden rounded-panel bg-background text-label-primary shadow-[var(--shadow-hairline),var(--shadow-pop)] outline-none desktop:top-[18dvh]"
 			>
 				<Command label="Search and commands" shouldFilter={false} loop>

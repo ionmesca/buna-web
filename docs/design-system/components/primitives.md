@@ -46,9 +46,12 @@ sit in (first and last rows round with it, so the inset focus ring follows the c
 | Tooltip | opacity, scale from `--pop-scale`, `--dur-tooltip`, from `--transform-origin` | opacity, `--dur-popover-exit`; a neighbour's name shows at once |
 | Popover, menu | opacity, scale from `--pop-scale`, `--dur-popover`, from `--transform-origin` | opacity only, `--dur-popover-exit` |
 | Any sheet, desktop | scrim fades; opacity, scale from `--pop-scale`, `--dur-dialog`, `ease-out` | opacity only, `--dur-dialog-exit` |
-| Any sheet, phone | UI SDK's spring (iOS response 0.34 s); under a finger it is the browser's own scrolling, and the scrim thins with it | the same spring, from the finger's speed. Until it has gone, `drawer-shield` keeps a second tap off the page |
+| Any sheet, phone | UI SDK's spring at `response` 0.24 s (its own, the system's, is 0.34); under a finger it is the browser's own scrolling, and the scrim thins with it | the same spring, from the finger's speed. Until it has gone, `drawer-shield` keeps a second tap off the page |
 | One phone sheet opening another | the second as above | the first holds until it is covered, and the scrims cross so the page stays as dim (UI SDK's own hand-over) |
 | Button press | `scale: --press-scale`, `opacity: --press-opacity`, `--dur-press` (chrome: `--press-scale-chrome` and a wash) | |
+
+While a sheet is up the page behind it, and any sheet under it, is `aria-hidden` (`page-away.ts`), not
+`inert`: `inert` restyles every element of a long page as the sheet opens and again as it closes.
 
 Under reduced motion the distance tokens go neutral, so every rise and scale becomes a fade. The phone
 sheet drops its 100 % slide for a fade, and the tab pill jumps.

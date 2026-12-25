@@ -60,6 +60,7 @@ import { HoldContext, useOverlayOpen } from "../presence"
 import { Button } from "./button"
 import { useOpener } from "./opener"
 import { overPage } from "./over-page"
+import { usePageAway } from "./page-away"
 import {
 	FLOATING_SURFACE,
 	POP_MOTION,
@@ -115,21 +116,22 @@ function useEarlierEscape(
 	}
 }
 
+/** The phone sheet's spring, by iOS's measure (`response`, in seconds; no bounce). UI SDK's own is the
+ *  system's 0.34, which on a tap felt slow to leave. */
+const SHEET_SPRING = { response: 0.24 }
+
 /** A leaving sheet and its backdrop take no more taps (UI SDK makes them inert), so the second tap of a
  *  double tap would land on the page behind. Until they are gone, something under them catches it. */
 function useShield(controlled: boolean | undefined) {
 	const [own, setOwn] = useState(false)
 	const open = controlled ?? own
 	const [there, setThere] = useState(open)
-	const [rests, setRests] = useState(false)
 	if (open && !there) setThere(true)
-	if (!open && rests) setRests(false)
 	return {
+		open,
 		up: there && !open,
-		rests,
 		heard: setOwn,
 		settled: (nowOpen: boolean) => {
-			setRests(nowOpen)
 			if (!nowOpen) setThere(false)
 		},
 	}
@@ -164,11 +166,10 @@ function Drawer({
 	})
 	const props = {
 		container: overPage(),
-		// Making the page inert restyles every element in it, which held a sheet's first frames up. On its
-		// way in the backdrop keeps the page out of reach, and once it rests the page goes inert. A popover
+		// Focus stays inside, and the page behind is put away without a restyle (page-away.ts). A popover
 		// leaves the page in use (the list behind Filters follows each choice), but a picker opened by the
 		// caller's own button has no trigger to hand Tab back to, so it holds focus as the others do.
-		modal: (shape !== "popover" && shield.rests) || ("trap-focus" as const),
+		modal: "trap-focus" as const,
 		...given,
 		...presence,
 		onOpenChange,
@@ -177,6 +178,7 @@ function Drawer({
 			presence.onOpenChangeComplete?.(open)
 		},
 	}
+	usePageAway(shape !== "popover" && shield.open)
 	const pressed = useOpener(given.open)
 	const hung = given.open === undefined ? undefined : pressed.current
 	const frame = useMemo(
@@ -192,7 +194,7 @@ function Drawer({
 		<SheetContext.Provider value={frame}>
 			<HoldContext value={null}>
 				{shape === "drawer" ? (
-					<SheetRoot {...props} />
+					<SheetRoot physics={SHEET_SPRING} {...props} />
 				) : shape === "dialog" ? (
 					<DialogRoot
 						closeOnOutsidePress={!alert}
@@ -327,6 +329,7 @@ function DialogSheet({ className, children, initialFocus, size, ...props }: Draw
 			<DialogContent
 				initialFocus={focusOf(initialFocus ?? body)}
 				data-shape="dialog"
+				data-over=""
 				className={cn(DIALOG_SHEET, DIALOG_WIDTH[size ?? "wide"], className)}
 				{...(props as ComponentProps<typeof DialogContent>)}
 			>
@@ -399,6 +402,7 @@ function BottomSheet({
 			<SheetContent
 				initialFocus={focusOf(initialFocus)}
 				data-shape="drawer"
+				data-over=""
 				className={cn(PHONE_SHEET, className)}
 				{...props}
 			>
