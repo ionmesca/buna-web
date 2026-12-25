@@ -1,8 +1,9 @@
 // The empty screens' still lifes: studio photos of real kitchen things, cut out like the catalog's
 // ingredient pictures (public/art/still-lifes). Each is a few layers on a 160 x 120 stage that start
-// a little out of place and come to rest once. Only position, turn and opacity move, so the browser
-// composites it without redrawing. Steam alone keeps going, and only where Buna is working. One
-// picture per meaning: two screens that say the same thing show the same thing.
+// a little out of place and come to rest once, each the way that thing would. Only position, turn,
+// size and opacity move, so the browser composites it without redrawing. Steam alone keeps going, and
+// only where Buna is working. One picture per meaning: two screens that say the same thing show the
+// same thing.
 
 export const STAGE = { width: 160, height: 120 } as const
 
@@ -18,8 +19,9 @@ export interface StillLifeLayer {
 	turn?: number
 	/** What it turns around (CSS transform-origin). Its middle by default. */
 	pivot?: string
-	/** How far from its resting place it starts, in stage units and degrees. */
-	from?: { x?: number; y?: number; turn?: number }
+	/** How it starts: how far from its resting place, in stage units and degrees, and its size across
+	 * and up against the size it rests at. */
+	from?: { x?: number; y?: number; turn?: number; scale?: readonly [number, number] }
 	/** Milliseconds it takes to settle, and to wait first. */
 	ms: number
 	delay?: number
@@ -158,15 +160,81 @@ export const STILL_LIVES = {
 			delay: 160,
 		},
 	],
-	/** Put away for later: archived. */
-	jarShelf: [{ src: "jar-shelf", x: 14, y: 34, w: 132, h: 71.3, from: { y: -10 }, ms: 480 }],
-	/** The first recipe is still to come. The same pot as `wiltedBasil`, at the same size. */
-	seedling: [{ src: "seedling", x: 46, y: 12.8, w: 68.1, h: 99.2, from: { y: -6 }, ms: 420 }],
-	/** An invite that can't be used any more. */
-	wiltedBasil: [
-		{ src: "wilted-basil", x: 31.4, y: 4.7, w: 101.1, h: 107.3, from: { y: -6 }, ms: 420 },
+	/** Put away for later: archived. The jars are set down one after the other. */
+	jarShelf: [
+		{ src: "shelf", x: 14, y: 75.5, w: 132.1, h: 30.1, ms: 200 },
+		{
+			src: "jar-apricots",
+			x: 23.1,
+			y: 34,
+			w: 39.5,
+			h: 45.4,
+			from: { y: -14 },
+			ms: 420,
+			delay: 120,
+		},
+		{
+			src: "jar-pickles",
+			x: 62.3,
+			y: 33.3,
+			w: 38.1,
+			h: 46.1,
+			from: { y: -14 },
+			ms: 420,
+			delay: 230,
+		},
+		{
+			src: "jar-cherries",
+			x: 100.2,
+			y: 33.6,
+			w: 37.3,
+			h: 45.8,
+			from: { y: -14 },
+			ms: 420,
+			delay: 340,
+		},
 	],
-	/** Buna is working on it. The steam rises for as long as this is on screen. */
+	/** The first recipe is still to come: it grows. The same pot as `wiltedBasil`, at the same size. */
+	seedling: [
+		{ src: "basil-pot", x: 45.7, y: 37.6, w: 68.7, h: 78, ms: 200 },
+		{
+			src: "sprout",
+			x: 58,
+			y: 12.4,
+			w: 42,
+			h: 35.8,
+			pivot: "53% 98%",
+			from: { scale: [0.4, 0.3], turn: -8 },
+			ms: 820,
+			delay: 140,
+		},
+	],
+	/** An invite that can't be used any more: the leaves sink, and one comes off. */
+	wiltedBasil: [
+		{ src: "wilted-pot", x: 47.3, y: 33.4, w: 65.2, h: 82, ms: 200 },
+		{
+			src: "fallen-leaf",
+			x: 58.6,
+			y: 94.2,
+			w: 20.7,
+			h: 7.8,
+			from: { x: -5, y: -30, turn: -55 },
+			ms: 560,
+			delay: 380,
+		},
+		{
+			src: "wilted-leaves",
+			x: 31.1,
+			y: 4.4,
+			w: 101.7,
+			h: 81.9,
+			pivot: "48% 43%",
+			from: { scale: [0.95, 1.12] },
+			ms: 900,
+			waits: true,
+		},
+	],
+	/** Buna is working on it. The steam rises for as long as it does. */
 	kettle: [
 		{ src: "kettle", x: 50, y: 34, w: 73.2, h: 78.1, from: { y: -6 }, ms: 420 },
 		{ src: "kettle-steam", x: 35.9, y: 25.9, w: 19.7, h: 41.3, ms: 200, steam: 1 },
@@ -176,8 +244,42 @@ export const STILL_LIVES = {
 	tastingSpoon: [
 		{ src: "tasting-spoon", x: 28, y: 44.2, w: 104, h: 67.8, from: { y: -6 }, ms: 420 },
 	],
-	/** Cooked, eaten, washed up. */
-	dryingRack: [{ src: "drying-rack", x: 28, y: 29.6, w: 104, h: 82.4, from: { y: -12 }, ms: 560 }],
+	/** Cooked, eaten, washed up: the plates go in one by one, the mug last. */
+	dryingRack: [
+		{ src: "rack", x: 27.6, y: 63.9, w: 104.8, h: 48.6, ms: 200 },
+		{
+			src: "plate-large",
+			x: 37.7,
+			y: 29.2,
+			w: 34.3,
+			h: 57.3,
+			from: { y: -18 },
+			ms: 420,
+			delay: 120,
+		},
+		{
+			src: "plate-medium",
+			x: 51.6,
+			y: 38,
+			w: 29.9,
+			h: 49.3,
+			from: { y: -18 },
+			ms: 420,
+			delay: 230,
+		},
+		{ src: "plate-small", x: 66.9, y: 48.2, w: 25, h: 41.7, from: { y: -18 }, ms: 420, delay: 340 },
+		{
+			src: "mug",
+			x: 91.6,
+			y: 65.6,
+			w: 34.5,
+			h: 29.3,
+			from: { y: -14, turn: 5 },
+			ms: 420,
+			delay: 480,
+		},
+		{ src: "rack-front", x: 27.6, y: 68.2, w: 104.2, h: 44.2, ms: 200 },
+	],
 } as const satisfies Record<string, readonly StillLifeLayer[]>
 
 export type StillLifeName = keyof typeof STILL_LIVES

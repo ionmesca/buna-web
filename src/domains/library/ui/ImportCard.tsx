@@ -1,9 +1,9 @@
 // An import in flight, standing in the Library grid in a recipe card's footprint (native
 // ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else a
-// kettle coming to the boil while Buna works, burnt toast when it failed, or the source's glyph when
-// it waits for a person. Where it came from stays in the corner. One badge in the attention grammar;
-// the row's own title and line. Tapping a ready one opens review; anything else opens the Imports
-// page, which owns the verbs.
+// kettle while Buna works, steaming once the import has its turn, burnt toast when it failed, or the
+// source's glyph when it waits for a person. Where it came from stays in the corner. One badge in the
+// attention grammar; the row's own title and line. Tapping a ready one opens review; anything else
+// opens the Imports page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { PHOTO_WASH } from "@/design-system/components/FadeImage"
@@ -81,6 +81,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 				<SourcePicture
 					job={job}
 					stillLife={badge.working ? "kettle" : row.kind === "failed" ? "toast" : undefined}
+					steaming={row.kind !== "waiting"}
 					marked
 					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
 				/>
