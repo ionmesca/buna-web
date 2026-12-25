@@ -34,8 +34,9 @@ export interface PlanHost {
 	run(name: string, input: unknown): Promise<ActionResult>
 	/** Client-side navigation to a same-origin path. */
 	navigate(to: string): void
-	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent. */
-	askAgent(): void
+	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent. Absent on
+	 *  an install without the assistant, and every door to it with it. */
+	askAgent?: () => void
 }
 
 const Context = createContext<PlanHost | null>(null)

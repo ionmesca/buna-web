@@ -61,6 +61,7 @@ export function RowList({
  *  for a rolling horizon, never a week). */
 export function PlanAheadLink() {
 	const { askAgent } = usePlanHost()
+	if (!askAgent) return null
 	return (
 		<button
 			type="button"

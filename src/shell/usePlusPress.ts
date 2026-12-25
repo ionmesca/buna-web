@@ -3,6 +3,7 @@
 // and the desktop sidebar + share it.
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from "react"
 import { useRunner } from "@/actions"
+import { useScreenContextStore } from "@/context"
 import { useVoiceStatus } from "@/domains/voice"
 import { createPlusPress, plusLabel } from "./plus-press"
 
@@ -10,6 +11,7 @@ export type PlusPress = ReturnType<typeof usePlusPress>
 
 export function usePlusPress() {
 	const runner = useRunner()
+	const screen = useScreenContextStore()
 	const voice = useVoiceStatus()
 	const live = voice.state === "live" || voice.state === "connecting"
 	const liveNow = useRef(live)
@@ -19,8 +21,9 @@ export function usePlusPress() {
 			createPlusPress({
 				run: (next) => void runner.run(next.name, next.input, { source: next.source }),
 				live: () => liveNow.current,
+				canTalk: () => runner.registry.get("talk_to_buna")?.available?.({ screen }) ?? true,
 			}),
-		[runner],
+		[runner, screen],
 	)
 	useEffect(() => () => press.dispose(), [press])
 	return {

@@ -51,11 +51,14 @@ export interface PlusPress {
 export function createPlusPress({
 	run,
 	live,
+	canTalk = () => true,
 	delay = LONG_PRESS_MS,
 	timers = realTimers,
 }: {
 	run(next: PlusRun): void
 	live(): boolean
+	/** Whether a hold may start a call (Talk applies here); when not, a hold is only a tap. */
+	canTalk?(): boolean
 	delay?: number
 	timers?: Timers
 }): PlusPress {
@@ -71,6 +74,7 @@ export function createPlusPress({
 		down() {
 			stop()
 			spoke = false
+			if (!canTalk()) return
 			timer = timers.set(() => {
 				timer = null
 				spoke = true

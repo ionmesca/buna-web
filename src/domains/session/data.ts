@@ -2,7 +2,15 @@
 // the backend sees, onboarding state) through the pure rules in rules.ts; the claim, sign-in and
 // join pages read instance status and invite details. Every read is skipped until it can answer.
 import { useEffect, useState } from "react"
-import { api, type Loadable, querySpec, useBackend, useBackendQuery, useSession } from "@/backend"
+import {
+	api,
+	type Loadable,
+	querySpec,
+	useAssistantAnswer,
+	useBackend,
+	useBackendQuery,
+	useSession,
+} from "@/backend"
 import {
 	currentUserSchema,
 	householdSummariesSchema,
@@ -74,12 +82,19 @@ export function useSessionGate(path: string, href: string): Gate {
 			? querySpec(api.agent.onboarding.getState, {}, (raw) => onboardingStateSchema.parse(raw))
 			: "skip",
 	)
+	// Onboarding is the agent's first plan: an install without the assistant goes straight in.
+	const assistant = useAssistantAnswer()
 	return gateFor({
 		path,
 		href,
 		session: session.status,
 		households,
-		onboarding: onboardingFrom(dataOf(onboarding)),
+		onboarding:
+			assistant === false
+				? "done"
+				: assistant === undefined
+					? "unknown"
+					: onboardingFrom(dataOf(onboarding)),
 	})
 }
 

@@ -2,8 +2,10 @@
 // the palette, + tiles, tests and later a browser agent all run these by name; nothing in the shell
 // calls the router or opens an overlay any other way. Small and always needed, so the handlers ship
 // with the first chunk instead of loading on first use.
+
 import { z } from "zod/mini"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
 import { currentFrame } from "./frame"
@@ -157,6 +159,7 @@ export const openAsk = defineAction({
 	...navigation,
 	input: askInput,
 	name: "open_ask",
+	available: assistantAvailable,
 	title: "Ask Buna",
 	description:
 		"Use when the person wants to type to Buna from where they are: opens the Ask panel beside the page on desktop, or Chat on a phone. A draft puts an ask in the field for them to send.",
@@ -173,6 +176,7 @@ export const planAhead = defineAction({
 	...navigation,
 	phase: "plan",
 	name: "plan_ahead",
+	available: assistantAvailable,
 	title: "Plan ahead",
 	description:
 		"Use when the person wants Buna to plan the next few days: opens Ask Buna with that ask typed in, for them to send.",

@@ -6,6 +6,7 @@ import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { AskPanel } from "./AskHost"
@@ -48,7 +49,9 @@ function useShortcuts(on: boolean) {
 /** Ask is the Chat room on a phone: a link that asks for the panel (`?ask=1`), or a window that
  *  shrinks with it open, goes there. In place, so Back still leads to the page before. */
 function useAskAsRoom() {
-	const askOpen = useAskOpen()
+	const wanted = useAskOpen()
+	const assistant = useAssistant()
+	const askOpen = wanted && assistant
 	const router = useRouter()
 	useEffect(() => {
 		if (askOpen) void router.navigate({ to: "/chat", replace: true })
@@ -60,7 +63,12 @@ function PhoneBar({ place }: { place: Place }) {
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
 }
 
-const AskBeside = () => <AskPanel open={useAskOpen()} />
+/** Without the assistant there is no Ask: a link that asks for the panel opens only the page. */
+function AskBeside() {
+	const open = useAskOpen()
+	const assistant = useAssistant()
+	return assistant ? <AskPanel open={open} /> : null
+}
 
 const PHONE =
 	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"

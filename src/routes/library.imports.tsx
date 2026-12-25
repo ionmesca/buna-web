@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
 import { ScreenFrame } from "@/shell/ScreenFrame"
+import { WithAssistant } from "@/shell/WithAssistant"
 
 // /library/imports?review=<job>&sheet=import (S5). The import sheet is a step Back closes.
 const search = z.object({
@@ -11,7 +12,12 @@ const search = z.object({
 
 export const Route = createFileRoute("/library/imports")({
 	validateSearch: search,
-	component: Imports,
+	// Imports need the assistant: without it the address leads to the Library.
+	component: () => (
+		<WithAssistant otherwise="/library">
+			<Imports />
+		</WithAssistant>
+	),
 })
 
 function Imports() {
