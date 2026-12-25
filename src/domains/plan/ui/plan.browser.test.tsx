@@ -66,16 +66,20 @@ async function mount(
 		strict = false,
 		pageRecipe,
 		world,
+		latencyMs,
 	}: {
 		readBeside?: boolean
 		strict?: boolean
 		/** Read the meal as a page link that names this recipe (`/recipes/<id>?slot=`). */
 		pageRecipe?: (plan: SeededPlan) => string
+		/** How long each answer takes. */
+		latencyMs?: number
 		/** More of the household's world before the Plan mounts. */
 		world?: (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) => void
 	} = {},
 ) {
 	const fake = createFakeBackend({
+		latencyMs,
 		handlers: {
 			...pickerRecipeFakes,
 			...fakeHandlers,
@@ -822,3 +826,74 @@ test("a meal Buna just changed lights up, alone, in whichever view shows it", as
 	change()
 	await onlyThatOneIsLit()
 })
+
+test("typing on keeps the results under the finger until the next ones are in", async () => {
+	await page.viewport(390, 844)
+	await mount({ sheet: "add-meal" }, { latencyMs: 150 })
+	const sheet = page.getByTestId("add-meal-sheet")
+	const field = sheet.getByRole("textbox", { name: "Search your library or type a meal" })
+	const adds = () =>
+		sheet
+			.getByRole("button", { name: /^Add / })
+			.elements()
+			.map((row) => row.getAttribute("aria-label"))
+	const quick = (words: string) =>
+		sheet.getByRole("button", { name: `Add ${words} as a quick meal` })
+	await expect.element(sheet.getByText("From your library")).toBeVisible()
+	const library = adds()
+
+	// The words can be added at once, under the rows that were there.
+	await field.fill("lamb")
+	await expect.element(quick("lamb")).toBeVisible()
+	expect(adds()).toEqual([...library, "Add lamb as a quick meal"])
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder", "Add lamb as a quick meal"])
+
+	await field.fill("zzz")
+	await expect.element(quick("zzz")).toBeVisible()
+	expect(adds()).toEqual(["Add Slow roast lamb shoulder", "Add zzz as a quick meal"])
+	await expect.poll(adds).toEqual(["Add zzz as a quick meal"])
+	await expect.element(sheet.getByText("No matches")).toBeVisible()
+
+	await field.fill("lamb")
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder", "Add lamb as a quick meal"])
+	await field.fill("")
+	await expect.poll(adds).toEqual(["Add Slow roast lamb shoulder"])
+	await expect.poll(adds).toEqual(library)
+})
+
+test("a sheet closed while it adds leaves the next one alone, and still lights its meal", async () => {
+	await page.viewport(390, 844)
+	const { fake, reroute } = await mount({ sheet: "add-meal" })
+	const sheet = page.getByTestId("add-meal-sheet")
+	await sheet.getByRole("textbox").fill("Leftovers")
+	const release = fake.hold()
+	await sheet.getByRole("button", { name: "Add Leftovers as a quick meal" }).click()
+	await expect.element(sheet.getByRole("status", { name: /^Adding Leftovers/ })).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(() => sheet.elements().length).toBe(0)
+	await reroute({ sheet: "add-meal", date: addDays(TODAY, 5) })
+	await sheet.getByRole("textbox").fill("Pizza")
+	release()
+	await expect.element(page.getByText("Leftovers").first()).toBeInTheDocument()
+	await new Promise((resolve) => setTimeout(resolve, 500))
+	await expect.element(sheet.getByRole("textbox")).toHaveValue("Pizza")
+})
+
+for (const [door, over] of [
+	["Swap this meal", "swap-drawer"],
+	["Move to another day", "move-sheet"],
+] as const)
+	test(`Back from "${door}" leads to the meal's sheet alone`, async () => {
+		await page.viewport(390, 844)
+		const { plan, reroute } = await mount((seeded) => ({ meal: seeded.slots.tomorrowDinner }))
+		await page.getByTestId("resolve-sheet").getByRole("button", { name: door }).click()
+		await expect.element(page.getByTestId(over)).toBeVisible()
+		await expect.poll(() => page.getByTestId("resolve-sheet").elements().length).toBe(0)
+		// Back: the address holds the meal again.
+		await reroute({ meal: plan.slots.tomorrowDinner })
+		await expect.element(page.getByTestId("resolve-sheet")).toBeVisible()
+		await expect.poll(() => page.getByTestId(over).elements().length).toBe(0)
+		// And it is gone for good, not waiting for the meal's sheet to close.
+		await userEvent.keyboard("{Escape}")
+		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+	})

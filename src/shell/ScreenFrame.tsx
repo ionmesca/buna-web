@@ -87,7 +87,9 @@ function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 	)
 }
 
-function MobileScreen({ title, badge, actions, back, cover, children }: ScreenFrameProps) {
+type BarProps = Omit<ScreenFrameProps, "children">
+
+function MobileBar({ title, badge, actions, back, cover }: BarProps) {
 	const heading = "min-w-0 text-title text-label-primary text-balance"
 	if (back)
 		return (
@@ -109,61 +111,60 @@ function MobileScreen({ title, badge, actions, back, cover, children }: ScreenFr
 					<h1 className={`${heading} min-h-lh`}>{title}</h1>
 					{badge}
 				</div>
-				{children}
 			</>
 		)
 	return (
-		<>
-			<TopBar>
-				<div className="flex min-w-0 items-center gap-sm">
-					<h1 className={heading}>{title}</h1>
-					{badge}
-				</div>
-				{cover ? (
-					<Done />
-				) : (
-					<TopBarPill aria-label={`${title} actions`} end={<Account />} className="shrink-0">
-						{actions}
-					</TopBarPill>
-				)}
-			</TopBar>
-			{children}
-		</>
+		<TopBar>
+			<div className="flex min-w-0 items-center gap-sm">
+				<h1 className={heading}>{title}</h1>
+				{badge}
+			</div>
+			{cover ? (
+				<Done />
+			) : (
+				<TopBarPill aria-label={`${title} actions`} end={<Account />} className="shrink-0">
+					{actions}
+				</TopBarPill>
+			)}
+		</TopBar>
 	)
 }
 
-function DesktopScreen({ title, badge, actions, back, children }: ScreenFrameProps) {
+function DesktopBar({ title, badge, actions, back }: BarProps) {
+	return (
+		<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
+			<div className="flex min-w-0 flex-1 items-center gap-sm">
+				<h1 className="flex min-w-0 items-center gap-xs truncate text-subtitle-strong text-label-primary">
+					{back ? (
+						<>
+							<NavLink
+								href={back.href}
+								action={back.action}
+								input={back.input}
+								className="rounded-chip text-label-secondary hover:text-label-primary"
+							>
+								{back.label}
+							</NavLink>
+							<span aria-hidden="true" className="text-label-secondary">
+								›
+							</span>
+						</>
+					) : null}
+					<span className="truncate">{title}</span>
+				</h1>
+				{badge}
+			</div>
+			{actions}
+		</header>
+	)
+}
+
+/** The bar changes with the frame; the page under it stays mounted, with what is typed in it. */
+export function ScreenFrame({ children, ...bar }: ScreenFrameProps) {
 	return (
 		<>
-			<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
-				<div className="flex min-w-0 flex-1 items-center gap-sm">
-					<h1 className="flex min-w-0 items-center gap-xs truncate text-subtitle-strong text-label-primary">
-						{back ? (
-							<>
-								<NavLink
-									href={back.href}
-									action={back.action}
-									input={back.input}
-									className="rounded-chip text-label-secondary hover:text-label-primary"
-								>
-									{back.label}
-								</NavLink>
-								<span aria-hidden="true" className="text-label-secondary">
-									›
-								</span>
-							</>
-						) : null}
-						<span className="truncate">{title}</span>
-					</h1>
-					{badge}
-				</div>
-				{actions}
-			</header>
+			{useFrame() === "desktop" ? <DesktopBar {...bar} /> : <MobileBar {...bar} />}
 			{children}
 		</>
 	)
-}
-
-export function ScreenFrame(props: ScreenFrameProps) {
-	return useFrame() === "desktop" ? <DesktopScreen {...props} /> : <MobileScreen {...props} />
 }

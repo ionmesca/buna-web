@@ -7,6 +7,7 @@ import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
 import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
+import { cn } from "@/design-system/cn"
 import { AskPanel } from "./AskHost"
 import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
@@ -44,19 +45,6 @@ function useShortcuts(on: boolean) {
 	}, [on, runner, screen])
 }
 
-function DesktopFrame({ children }: { children: ReactNode }) {
-	const askOpen = useAskOpen()
-	return (
-		<div data-shell="desktop" className="flex h-dvh overflow-clip bg-background">
-			<Sidebar />
-			<main id="main" className="@container/main flex min-w-0 flex-1 flex-col overflow-y-auto">
-				{children}
-			</main>
-			<AskPanel open={askOpen} />
-		</div>
-	)
-}
-
 /** Ask is the Chat room on a phone: a link that asks for the panel (`?ask=1`), or a window that
  *  shrinks with it open, goes there. In place, so Back still leads to the page before. */
 function useAskAsRoom() {
@@ -67,20 +55,39 @@ function useAskAsRoom() {
 	}, [askOpen, router])
 }
 
-function MobileFrame({ children, place }: { children: ReactNode; place: Place }) {
+function PhoneBar({ place }: { place: Place }) {
 	useAskAsRoom()
+	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
+}
+
+const AskBeside = () => <AskPanel open={useAskOpen()} />
+
+const PHONE =
+	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
+
+/** One frame in two shapes. The page has the same place in both, so a window that crosses 700 px (a
+ *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
+function Framed({ children, place }: { children: ReactNode; place: Place }) {
+	const desktop = useFrame() === "desktop"
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
-	const away = place.room === "settings"
+	const away = !desktop && place.room === "settings"
 	return (
 		<div
-			data-shell="mobile"
+			data-shell={desktop ? "desktop" : "mobile"}
 			data-chrome={away ? "away" : undefined}
-			className="min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
+			className={desktop ? "flex h-dvh overflow-clip bg-background" : PHONE}
 		>
-			<main id="main" className="@container/main flex flex-col [view-transition-name:page]">
+			{desktop ? <Sidebar /> : null}
+			<main
+				id="main"
+				className={cn(
+					"@container/main flex flex-col",
+					desktop ? "min-w-0 flex-1 overflow-y-auto" : "[view-transition-name:page]",
+				)}
+			>
 				{children}
 			</main>
-			<TabCapsule deep={place.depth > 0} away={away} />
+			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
 		</div>
 	)
 }
@@ -157,7 +164,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// its address on arrival would undo the navigation.
 	const drawn = useMatches({ select: (matches) => matches.at(-1)?.pathname ?? pathname })
 	const place = placeOf(drawn)
-	const frame = useFrame()
 	const { SessionGate } = useShellSlots()
 	useRouterForActions()
 	useShortcuts(place.layer !== "bare")
@@ -168,13 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// host and its call) stays mounted when Cook opens from a Read page and when it closes.
 	return (
 		<SessionGate>
-			{place.layer === "cover" ? (
-				children
-			) : frame === "desktop" ? (
-				<DesktopFrame>{children}</DesktopFrame>
-			) : (
-				<MobileFrame place={place}>{children}</MobileFrame>
-			)}
+			{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

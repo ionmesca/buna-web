@@ -120,7 +120,9 @@ it("an open palette offers live call controls when connecting finishes and remov
 		</app.Providers>,
 	)
 	await expect.element(screen.getByRole("status")).toBeInTheDocument()
-	const starting = app.runner.run("talk_to_buna", {}, { source: "pointer" })
+	// Until voice knows whose page this is, Talk only answers that it is still loading.
+	const talk = async () => (await app.runner.run("talk_to_buna", {}, { source: "pointer" })).ok
+	await expect.poll(talk).toBe(true)
 	await expect.poll(() => app.voice.current()).toBeDefined()
 	shellUi.open("palette")
 	const end = screen.getByRole("option", { name: "End voice session" })
@@ -130,7 +132,6 @@ it("an open palette offers live call controls when connecting finishes and remov
 	await expect.element(mute).not.toBeInTheDocument()
 	await expect.element(silence).not.toBeInTheDocument()
 	app.voice.current()?.started()
-	await starting
 	await expect.element(mute).toBeVisible()
 	await expect.element(silence).toBeVisible()
 	await app.runner.run("end_voice", {}, { source: "pointer" })

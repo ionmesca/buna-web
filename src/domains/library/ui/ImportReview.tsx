@@ -4,14 +4,13 @@
 import { useRef } from "react"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, useOwnClose } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { Drawer, DrawerContent, DrawerTitle } from "@/design-system/primitives/drawer"
 import { useImportReview } from "../data"
-import type { ImportReview as ImportReviewData } from "../reads"
 import type { Extraction } from "../review"
-import { useOpenedHousehold } from "./opened-household"
 import { type CloseGuard, type LeaveGuard, ReviewEditor, ReviewHeader } from "./ReviewEditor"
+import { type ReviewSession, useReviewSession } from "./review-draft"
 
 export interface ImportReviewProps {
 	jobId: string
@@ -57,21 +56,17 @@ const NOT_READY: Record<string, NotReady> = {
 	},
 }
 
-export function ImportReview({
-	jobId,
-	onClose,
-	onSaved,
-	closeGuard,
-	leaveGuard,
-	leaving = false,
-}: ImportReviewProps) {
+export function ImportReview(props: ImportReviewProps) {
+	return <ReviewBody {...props} session={useReviewSession()} />
+}
+
+function ReviewBody(props: ImportReviewProps & { session: ReviewSession }) {
+	const { jobId, onClose, leaving = false, ...editor } = props
 	// Read and saved in the household the review opened in, whatever another tab switches to. The
 	// read waits for that household: starting unscoped and re-reading scoped would remount the
 	// editor and lose the first edits.
-	const household = useOpenedHousehold()
+	const { household, shown, saving } = props.session
 	const review = useImportReview(household.id ? jobId : null, household.id)
-	const shown = useRef<ImportReviewData | null>(null)
-	const saving = useRef(false)
 	if (household.failed)
 		return (
 			<EmptyState
@@ -128,12 +123,8 @@ export function ImportReview({
 		<ReviewEditor
 			key={data.jobId}
 			review={{ ...data, extracted: data.extracted as Extraction }}
-			household={household}
 			onClose={onClose}
-			onSaved={onSaved}
-			closeGuard={closeGuard}
-			leaveGuard={leaveGuard}
-			savingRef={saving}
+			{...editor}
 		/>
 	)
 }
@@ -153,7 +144,9 @@ export function ReviewDialog({ jobId, ...rest }: ReviewDialogProps) {
 	)
 }
 
-function OpenReview({ jobId, onClose, onSaved, leaveGuard, leaving }: ImportReviewProps) {
+function OpenReview({ jobId, onSaved, leaveGuard, leaving, ...rest }: ImportReviewProps) {
+	const onClose = useOwnClose(rest.onClose)
+	const session = useReviewSession()
 	const closeGuard: CloseGuard = useRef(null)
 	return (
 		<Drawer
@@ -165,13 +158,14 @@ function OpenReview({ jobId, onClose, onSaved, leaveGuard, leaving }: ImportRevi
 			{/* Solid ground: its header stays over the lines that scroll under it. */}
 			<DrawerContent className="h-full bg-background! desktop:h-auto desktop:w-[42rem]">
 				<DrawerTitle className="sr-only">Review recipe</DrawerTitle>
-				<ImportReview
+				<ReviewBody
 					jobId={jobId}
 					onClose={onClose}
 					onSaved={onSaved}
 					closeGuard={closeGuard}
 					leaveGuard={leaveGuard}
 					leaving={leaving}
+					session={session}
 				/>
 			</DrawerContent>
 		</Drawer>

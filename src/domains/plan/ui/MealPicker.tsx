@@ -1,6 +1,6 @@
 // What to add, in "Add a meal": Recent and From your library while the field is empty; typing
 // searches, and the typed words are always one tap from a quick meal (`Add "Leftovers"`).
-import { type ReactNode, useDeferredValue, useId, useState } from "react"
+import { type ReactNode, useDeferredValue, useId } from "react"
 import type { PickableRecipe } from "@/backend/schemas/plan"
 import { cn } from "@/design-system/cn"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
@@ -102,15 +102,18 @@ function PickerLoading() {
 }
 
 export function MealPicker({
+	query,
+	onQuery,
 	onPick,
 }: {
+	query: string
+	onQuery(query: string): void
 	onPick(choice: { recipeId?: string; title: string }): void
 }) {
-	const [query, setQuery] = useState("")
 	const needle = useDeferredValue(query.trim())
 	const picker = useMealPicker(needle)
 	const slow = useSkeletonGrace(picker.status === "loading")
-	const recipes = picker.status === "ready" ? picker.data : { recent: [], library: [] }
+	const rows = picker.status === "ready" ? picker.data : null
 	const pick = (recipe: PickableRecipe) => onPick({ recipeId: recipe._id, title: recipe.title })
 	const fieldId = useId()
 	return (
@@ -127,7 +130,7 @@ export function MealPicker({
 				<Input
 					id={fieldId}
 					value={query}
-					onChange={(event) => setQuery(event.target.value)}
+					onChange={(event) => onQuery(event.target.value)}
 					placeholder="Search your library, or just type"
 					className="pl-[calc(var(--spacing-md)+var(--icon-sm)+var(--spacing-sm))]"
 					maxLength={120}
@@ -143,24 +146,24 @@ export function MealPicker({
 					</div>
 				) : null}
 				{slow && !needle ? <PickerLoading /> : null}
+				{rows ? (
+					<>
+						<RecipeSection title="Recent" recipes={rows.recent} onPick={pick} />
+						<RecipeSection
+							title={rows.found ? "Recipes" : "From your library"}
+							recipes={rows.library}
+							onPick={pick}
+						/>
+					</>
+				) : null}
+				{needle && rows?.found && !rows.library.length ? (
+					<p className="px-lg py-xl text-center text-subtitle text-label-secondary">No matches</p>
+				) : null}
 				{needle ? (
-					<>
-						<RecipeSection title="Recipes" recipes={recipes.library} onPick={pick} />
-						{picker.status === "ready" && !recipes.library.length ? (
-							<p className="px-lg py-xl text-center text-subtitle text-label-secondary">
-								No matches
-							</p>
-						) : null}
-						<Section title="Quick meal">
-							<QuickMealChoice text={needle} onPick={() => onPick({ title: needle })} />
-						</Section>
-					</>
-				) : (
-					<>
-						<RecipeSection title="Recent" recipes={recipes.recent} onPick={pick} />
-						<RecipeSection title="From your library" recipes={recipes.library} onPick={pick} />
-					</>
-				)}
+					<Section title="Quick meal">
+						<QuickMealChoice text={needle} onPick={() => onPick({ title: needle })} />
+					</Section>
+				) : null}
 			</div>
 		</>
 	)

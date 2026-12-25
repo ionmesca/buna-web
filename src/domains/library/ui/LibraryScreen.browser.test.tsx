@@ -237,6 +237,39 @@ describe("Library", () => {
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
 	})
 
+	test("closing a recipe half told asks first, and Cancel keeps the words", async () => {
+		const { screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByText("Discard changes?")).toBeVisible()
+		await screen.getByRole("button", { name: "Cancel" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		await expect.element(told).toHaveValue("Buttered toast.")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await screen.getByRole("button", { name: "Discard changes" }).click()
+		await expect.element(told).not.toBeInTheDocument()
+	})
+
+	test("a told recipe on its way holds the sheet open, so a refusal finds the words still there", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await screen.getByRole("button", { name: "No link? Tell it to me" }).click()
+		const told = screen.getByLabelText("Recipe", { exact: true })
+		await userEvent.type(told, "Buttered toast.")
+		app.fake.failNext("importJobs:createJob", new Error("Server Error"))
+		const release = app.fake.hold()
+		const send = screen.getByRole("button", { name: "Import", exact: true })
+		await send.click()
+		await expect.element(send).toBeDisabled()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		release()
+		await expect.element(send).toBeEnabled()
+		await expect.element(told).toHaveValue("Buttered toast.")
+	})
+
 	test("the sheet imports nothing until it knows its household, then imports there", async () => {
 		const app = createLibraryApp()
 		const { householdId, userIds } = app.household

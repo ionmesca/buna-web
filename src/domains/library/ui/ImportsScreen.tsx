@@ -213,6 +213,7 @@ export function ImportsScreen({
 					open={caption !== null || sheet === "import"}
 					mode={caption !== null ? "caption" : "link"}
 					sourceUrl={caption || undefined}
+					leaveGuard={leaveGuard}
 					onOpenChange={(next) => {
 						if (next) return
 						if (caption !== null) setCaption(null)

@@ -75,21 +75,23 @@ export function Row({ title, detail, value, leading, trailing, className, menuFo
 			className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}
 		>
 			{leading}
-			<div className="flex min-w-0 flex-1 flex-col">
+			{/* Beside a value the title keeps its words, and the value gives way. */}
+			<div className={cn("flex flex-1 flex-col", value === undefined ? "min-w-0" : "min-w-min")}>
 				<span className="text-body text-label-primary">{title}</span>
 				{detail ? (
 					<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
 				) : null}
 			</div>
 			{value !== undefined ? (
-				<span className="tabular shrink-0 text-body text-label-secondary">{value}</span>
+				<span className="tabular truncate text-body text-label-secondary">{value}</span>
 			) : null}
 			{trailing}
 		</div>
 	)
 }
 
-/** A row whose control sits under the words on a phone and beside them on desktop. */
+/** A row whose control sits under the words on a phone, and beside them on desktop where the card has
+ *  room for both. */
 export function ControlRow({
 	title,
 	detail,
@@ -100,14 +102,16 @@ export function ControlRow({
 	control: ReactNode
 }) {
 	return (
-		<div className="flex flex-col gap-md px-lg py-md desktop:flex-row desktop:items-center">
-			<div className="flex min-w-0 flex-1 flex-col">
-				<span className="text-body text-label-primary">{title}</span>
-				{detail ? (
-					<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
-				) : null}
+		<div className="@container/row px-lg py-md">
+			<div className="flex flex-col gap-md desktop:@min-[22rem]/row:flex-row desktop:@min-[22rem]/row:items-center">
+				<div className="flex min-w-0 flex-1 flex-col">
+					<span className="text-body text-label-primary">{title}</span>
+					{detail ? (
+						<span className="text-footnote text-label-secondary text-pretty">{detail}</span>
+					) : null}
+				</div>
+				<div className="shrink-0">{control}</div>
 			</div>
-			<div className="shrink-0">{control}</div>
 		</div>
 	)
 }

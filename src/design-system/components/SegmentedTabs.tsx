@@ -44,6 +44,10 @@ const TAB: Record<SegmentedTabsVariant, string> = {
 	segmented: "justify-center px-sm py-1.75",
 }
 
+/** A finger gets 44 px of height around a tab that draws less. */
+const REACH =
+	"relative after:absolute after:inset-x-0 after:top-1/2 after:h-(--touch-target) after:-translate-y-1/2 pointer-fine:after:hidden"
+
 const PILL: Record<SegmentedTabsVariant, string> = {
 	tabs: "rounded-capsule bg-muted duration-(--dur-snappy-selection)",
 	segmented: "thumb-surface rounded-chip duration-(--dur-snappy-segment)",
@@ -86,6 +90,7 @@ export function SegmentedTabs<V extends string>({
 							"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
 							variant === "tabs" ? "rounded-capsule" : "rounded-chip",
 							TAB[variant],
+							REACH,
 						)}
 					>
 						<span className="flex min-w-0 items-center gap-sm transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">

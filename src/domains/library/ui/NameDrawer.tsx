@@ -4,7 +4,7 @@
 import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { InputDrawer, InputDrawerField } from "@/design-system/components/InputDrawer"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, useOwnClose } from "@/design-system/presence"
 import { collectionNameProblem } from "../rules"
 import type { Collection } from "../types"
 
@@ -30,8 +30,9 @@ function NameForm({
 	collections,
 	renaming,
 	onCreated,
-	onOpenChange,
+	onOpenChange: change,
 }: Omit<NameDrawerProps, "open">) {
+	const onOpenChange = useOwnClose(change)
 	const [name, setName] = useState(renaming?.name ?? "")
 	const [landed, setLanded] = useState(false)
 	const create = useRunAction("create_collection")

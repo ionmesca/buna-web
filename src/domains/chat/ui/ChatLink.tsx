@@ -12,7 +12,7 @@ export function useOpenInApp(): (to: string) => void {
 	const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined
 	return useCallback(
 		(to: string) => {
-			if (router) router.history.push(to)
+			if (router) void router.navigate({ href: to })
 			else window.location.assign(to)
 		},
 		[router],

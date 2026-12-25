@@ -5,6 +5,7 @@ import {
 	createMemoryHistory,
 	createRootRoute,
 	createRouter,
+	type RouterHistory,
 	RouterProvider,
 } from "@tanstack/react-router"
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react"
@@ -58,14 +59,15 @@ function createWorld(
 	return { runtime, runner, screen, shell }
 }
 
-/** The app at `path` with its own history; `open` starts with one of the shell's overlays up. */
+/** The app at `path` with its own history (or the caller's, to go Back in); `open` starts with one of the shell's overlays up. */
 export function DemoApp({
 	path,
 	open,
+	history,
 	...options
-}: DemoOptions & { path: string; open?: Overlay }) {
+}: DemoOptions & { path: string; open?: Overlay; history?: RouterHistory }) {
 	const [{ world, router }] = useState(() => {
-		const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }))
+		const router = createAppRouter(history ?? createMemoryHistory({ initialEntries: [path] }))
 		return { router, world: createWorld(options, (to) => void router.navigate({ href: to })) }
 	})
 	useEffect(() => {

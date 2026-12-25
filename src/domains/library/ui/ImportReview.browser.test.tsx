@@ -3,7 +3,7 @@
 import "@/design-system/styles/app.css"
 import { useState } from "react"
 import { describe, expect, test } from "vitest"
-import { userEvent } from "vitest/browser"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
 import { RECONNECT_GRACE_MS } from "@/backend/query"
@@ -134,6 +134,63 @@ describe("import cards and review", () => {
 			.toBeVisible()
 		await expect.element(title).toHaveValue("Coconut lentil curry")
 		expect(app.fake.db.get(String(app.library?.imports.ready))?.status).toBe("review")
+	})
+
+	test("a save that is refused says why in the review, where the person is, and keeps the edits", async () => {
+		await page.viewport(390, 844)
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		const title = screen.getByLabelText("Title")
+		await userEvent.fill(title, "Coconut lentil curry")
+		const last = screen.getByLabelText("Step 1")
+		last.element().scrollIntoView({ block: "end" })
+		app.fake.failNext("importJobs:saveImportedRecipe", new Error("Server Error"))
+		await screen.getByRole("button", { name: "Save" }).click()
+		const why = screen.getByRole("alert")
+		await expect
+			.element(why)
+			.toHaveTextContent("Something failed on our side, so try again in a minute.")
+		// In sight, above the sheet's own scrolled rows.
+		const { left, top, width, height } = why.element().getBoundingClientRect()
+		expect(why.element()).toContainElement(
+			document.elementFromPoint(left + width / 2, top + height / 2) as HTMLElement,
+		)
+		await expect.element(title).toHaveValue("Coconut lentil curry")
+		await screen.getByRole("button", { name: "Save" }).click()
+		await expect.element(screen.getByText("Saved to library")).toBeVisible()
+	})
+
+	test("a save on its way holds the review open, across a turned phone, and a refusal shows there", async () => {
+		await page.viewport(390, 844)
+		const app = createLibraryApp()
+		const screen = await render(
+			<app.Providers>
+				<Cards />
+			</app.Providers>,
+		)
+		await screen.getByRole("button", { name: /^Review\. Lentil curry/ }).click()
+		const title = screen.getByLabelText("Title")
+		await userEvent.fill(title, "Coconut lentil curry")
+		app.fake.failNext("importJobs:saveImportedRecipe", new Error("Server Error"))
+		const release = app.fake.hold()
+		const save = screen.getByRole("button", { name: "Save" })
+		await save.click()
+		await userEvent.keyboard("{Escape}")
+		await screen.getByRole("button", { name: "Close" }).click()
+		await expect.element(screen.getByText("Discard changes?")).not.toBeInTheDocument()
+		await page.viewport(844, 390)
+		await expect.element(save).toBeDisabled()
+		release()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect.element(title).toHaveValue("Coconut lentil curry")
+		await save.click()
+		await expect.element(screen.getByText("Saved to library")).toBeVisible()
+		await page.viewport(414, 896)
 	})
 
 	test("when the household can't be read, the review says so, and Retry opens it", async () => {

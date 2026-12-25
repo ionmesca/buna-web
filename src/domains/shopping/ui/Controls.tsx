@@ -131,7 +131,7 @@ function GroupingMenu({
 				<button
 					type="button"
 					aria-label={`Group by: ${current.label}`}
-					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-popup-open:bg-muted desktop:min-h-8"
+					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-popup-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
 				>
 					{current.short}
 					<Icon name="chevronDown" size="xs" />
@@ -189,10 +189,13 @@ export function TabRow({
 					}}
 					className="press-scale hover-wash -mr-sm flex min-h-(--touch-target) shrink-0 items-center rounded-capsule px-sm text-subtitle text-label-primary desktop:min-h-8"
 				>
-					Clear&nbsp;
-					<RollingCount value={checked} />
-					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, "Clear 3" where it does not.
-					    In rem, so a larger text size drops the word sooner. */}
+					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, else "Clear 3", and "Clear" on
+					    the narrowest screens. In rem, so a larger text size drops a word sooner. */}
+					Clear
+					<span className="flex @max-[19.5rem]/tabs:hidden">
+						&nbsp;
+						<RollingCount value={checked} />
+					</span>
 					<span className="@max-[24rem]/tabs:hidden">&nbsp;checked</span>
 				</button>
 			) : null}

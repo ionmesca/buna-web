@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import {
+	type DemoOptions,
 	DemoParts,
 	Gallery,
 	Ready,
@@ -52,11 +53,12 @@ const withCollections = (children: (collections: Collection[]) => React.ReactNod
 		<Ready load={useCollections}>{children}</Ready>
 	</DemoParts>
 )
-const withImports = (children: (jobs: ImportJob[]) => React.ReactNode) => () => (
-	<DemoParts path="/library/imports" scene="imports">
-		<Ready load={useImports}>{children}</Ready>
-	</DemoParts>
-)
+const withImports =
+	(children: (jobs: ImportJob[]) => React.ReactNode, arrange?: DemoOptions["arrange"]) => () => (
+		<DemoParts path="/library/imports" scene="imports" arrange={arrange}>
+			<Ready load={useImports}>{children}</Ready>
+		</DemoParts>
+	)
 
 /** With a photo, without one, and with the longest title in the book. */
 const samples = (recipes: LibraryRecipe[]) => {
@@ -252,14 +254,32 @@ const importSheet = (mode: ImportMode): Story => ({
 export const ImportALink = importSheet("link")
 export const ImportMany = importSheet("many")
 export const ImportFromText = importSheet("text")
+export const HalfToldRecipe: Story = {
+	...ImportFromText,
+	play: async () => {
+		await userEvent.type(await screen.findByLabelText("Recipe"), "Grandma's lentil soup.")
+		await userEvent.keyboard("{Escape}")
+		await waitFor(() => expect(screen.getByRole("alertdialog")).toBeVisible())
+	},
+}
 
+const review = (jobs: ImportJob[]) => {
+	const ready = jobs.find((job) => importRow(job, Date.now()).kind === "ready")
+	return ready ? <ImportReview jobId={ready.id} onClose={nothing} /> : null
+}
 export const Review: Story = {
-	render: withImports((jobs) => {
-		const ready = jobs.find((job) => importRow(job, Date.now()).kind === "ready")
-		return ready ? <ImportReview jobId={ready.id} onClose={nothing} /> : null
-	}),
+	render: withImports(review),
 	play: async () => {
 		await screen.findAllByRole("textbox")
+	},
+}
+export const ReviewNotSaved: Story = {
+	render: withImports(review, (fake) =>
+		fake.failNext("importJobs:saveImportedRecipe", new Error("Server Error")),
+	),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: "Save" }))
+		await expect(await screen.findByRole("alert")).toBeVisible()
 	},
 }
 export const AddToCollection: Story = {

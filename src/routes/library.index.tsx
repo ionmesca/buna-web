@@ -30,9 +30,11 @@ export const Route = createFileRoute("/library/")({
 function Library() {
 	const current = Route.useSearch()
 	const navigate = Route.useNavigate()
-	// Back, Forward or a link that leaves an edited review asks first, in the editor's own words.
+	// Back, Forward or a link that leaves an edited review or a recipe half told asks first.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.
-	const leaveGuard = libraryScreens.useReviewLeaveGuard(Boolean(current.review))
+	const leaveGuard = libraryScreens.useReviewLeaveGuard(
+		Boolean(current.review) || current.sheet === "import",
+	)
 	return (
 		<libraryScreens.Library
 			Frame={ScreenFrame}

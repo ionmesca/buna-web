@@ -4,8 +4,10 @@
 // becomes its own import; a link the Library already has says so and offers the recipe; links the
 // backend refused stay in the field with why. The cards in the grid take it from there.
 import { useState } from "react"
+import { useOnItsWay } from "@/backend"
+import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { InputDrawer, InputDrawerField } from "@/design-system/components/InputDrawer"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, useOwnClose } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { importLabel } from "../attachments"
 import { MAX_LINKS_AT_ONCE } from "../browse"
@@ -13,6 +15,7 @@ import { ImportNoticeLine } from "./ImportNotice"
 import { type ImportFilesTray, useCanAttach, useImportFiles } from "./import-files"
 import { type ImportMode, useImportSubmit } from "./import-submit"
 import { useOpenedHousehold } from "./opened-household"
+import { type LeaveGuard, useDiscardGuards } from "./review-guards"
 import { StagedFiles } from "./StagedFiles"
 
 export type { ImportMode } from "./import-submit"
@@ -62,12 +65,14 @@ export interface ImportSheetProps {
 	/** Caption mode: the post the caption belongs to. */
 	sourceUrl?: string
 	onOpenChange(open: boolean): void
+	/** Held by the route's blocker: asked before Back or a link leaves a recipe half told. */
+	leaveGuard?: LeaveGuard
 }
 
-export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheetProps) {
+export function ImportSheet({ open, mode, sourceUrl, ...rest }: ImportSheetProps) {
 	return (
 		<HoldOpen value={open && { mode, sourceUrl }}>
-			{(form) => <ImportForm {...form} open={open} onOpenChange={onOpenChange} />}
+			{(form) => <ImportForm {...form} {...rest} open={open} />}
 		</HoldOpen>
 	)
 }
@@ -109,7 +114,7 @@ function useTray(mode: ImportMode): ImportFilesTray | undefined {
 	return useCanAttach() && mode === "link" ? files : undefined
 }
 
-function ImportForm({ mode: opened, sourceUrl, open, onOpenChange }: ImportSheetProps) {
+function ImportForm({ mode: opened, sourceUrl, open, onOpenChange, leaveGuard }: ImportSheetProps) {
 	// The link sheet can turn into the many-links one or the told-recipe one.
 	const [mode, setMode] = useState(opened)
 	// Fixed for the sheet's whole life, across its link, many-links and told forms.
@@ -118,6 +123,7 @@ function ImportForm({ mode: opened, sourceUrl, open, onOpenChange }: ImportSheet
 	const staged = files?.items ?? []
 	const copy = COPY[mode]
 	const [value, setValue] = useState("")
+	const close = useOwnClose(() => onOpenChange(false))
 	const { notice, clear, submit, empty, intake, ready, pending } = useImportSubmit({
 		mode,
 		value,
@@ -127,7 +133,15 @@ function ImportForm({ mode: opened, sourceUrl, open, onOpenChange }: ImportSheet
 		// False while the sheet plays its exit: whatever is being sent stops then.
 		open,
 		...(files ? { tray: files } : {}),
-		onDone: () => onOpenChange(false),
+		onDone: close,
+	})
+	const onItsWay = useOnItsWay(pending)
+	// A recipe told in the person's own words is not somewhere else to paste again.
+	const { requestClose, question } = useDiscardGuards({
+		edited: mode === "text" && value.trim() !== "",
+		busy: onItsWay && mode === "text",
+		onClose: close,
+		leaveGuard,
 	})
 	const type = (next: string) => {
 		setValue(next)
@@ -140,7 +154,7 @@ function ImportForm({ mode: opened, sourceUrl, open, onOpenChange }: ImportSheet
 	}
 	return (
 		<InputDrawer
-			onOpenChange={onOpenChange}
+			onOpenChange={(open) => !open && requestClose()}
 			size="wide"
 			title={copy.title}
 			description={staged.length > 0 ? ATTACHED_PROMPT : copy.prompt}
@@ -168,6 +182,12 @@ function ImportForm({ mode: opened, sourceUrl, open, onOpenChange }: ImportSheet
 			more={mode === "link" ? <OtherWays files={files} onPick={turnInto} /> : null}
 		>
 			<ImportNoticeLine notice={notice} />
+			<ConfirmDialog
+				{...question}
+				title="Discard changes?"
+				description="Your edits won't be saved."
+				confirmLabel="Discard changes"
+			/>
 		</InputDrawer>
 	)
 }

@@ -95,9 +95,12 @@ function Provenance(props: { url?: string; readiness?: string; issues: ImportIss
 export function ReviewHeader({
 	onClose,
 	save,
+	refusal,
 }: {
 	onClose(): void
 	save?: { onSave(): void; disabled: boolean; title?: string }
+	/** Why Save did not go through: under the button just pressed, wherever the page is scrolled. */
+	refusal?: string | null
 }) {
 	return (
 		<header className="sticky -top-xs z-10 -mt-xs grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background pt-xs pb-sm desktop:-top-lg desktop:-mt-lg desktop:pt-lg">
@@ -117,6 +120,11 @@ export function ReviewHeader({
 					Save
 				</Button>
 			) : null}
+			{refusal ? (
+				<p role="alert" className="col-span-full px-lg text-subtitle text-error-ink text-pretty">
+					{refusal}
+				</p>
+			) : null}
 			<div aria-hidden className="edge-fade-top absolute inset-x-0 top-full h-xl" />
 		</header>
 	)
@@ -132,9 +140,10 @@ const countOf = (typed: string) => {
 
 export function ReviewEditor(props: ReviewEditorProps) {
 	const { review, onClose } = props
-	const { draft, set, edited, problem, refusal, saving, onSave } = useReviewDraft(props)
+	const { draft, set, edited, problem, refusal, saving, onItsWay, onSave } = useReviewDraft(props)
 	const { requestClose, question } = useDiscardGuards({
 		edited,
+		busy: onItsWay,
 		onClose,
 		closeGuard: props.closeGuard,
 		leaveGuard: props.leaveGuard,
@@ -154,12 +163,8 @@ export function ReviewEditor(props: ReviewEditorProps) {
 					disabled: Boolean(problem) || saving,
 					title: problem ?? undefined,
 				}}
+				refusal={refusal}
 			/>
-			{refusal ? (
-				<p role="alert" className="px-lg text-subtitle text-error-ink text-pretty">
-					{refusal}
-				</p>
-			) : null}
 			<Provenance url={review.url} readiness={review.readiness} issues={issues} />
 			<TitleAndServes
 				title={draft.title}

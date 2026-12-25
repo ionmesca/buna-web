@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
+import { useOwnClose } from "@/design-system/presence"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { type Day, relativeDay } from "../days"
 import { type MealType, mealTypeLabel } from "../rows"
@@ -67,7 +68,7 @@ function useFocusWhileAdding(adding: boolean) {
 export function AddMealSheet({
 	initial,
 	recipeId,
-	onClose,
+	onClose: closeSheet,
 	onAdded,
 }: {
 	initial: MealTargetChoice
@@ -78,7 +79,10 @@ export function AddMealSheet({
 	onAdded(target: MealTargetChoice): void
 }) {
 	const host = usePlanHost()
+	// Closed while it adds, it still says where the meal landed, and leaves the next sheet alone.
+	const onClose = useOwnClose(closeSheet)
 	const [when, setWhen] = useState(initial)
+	const [query, setQuery] = useState("")
 	const [adding, setAdding] = useState<string | null>(null)
 	const [kept, waitOnSheet] = useFocusWhileAdding(adding !== null)
 	const commit = async ({ recipeId, title }: { recipeId?: string; title: string }) => {
@@ -119,7 +123,7 @@ export function AddMealSheet({
 							onAdd={(choice) => void commit(choice)}
 						/>
 					) : (
-						<MealPicker onPick={(choice) => void commit(choice)} />
+						<MealPicker query={query} onQuery={setQuery} onPick={(choice) => void commit(choice)} />
 					)}
 				</div>
 				{adding ? <Adding title={adding} place={[day, mealTypeLabel(when.mealType)]} /> : null}

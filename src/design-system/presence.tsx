@@ -8,6 +8,9 @@
 //
 //     <HoldOpen value={meal}>{(meal) => <MealSheet meal={meal} onClose={close} />}</HoldOpen>
 //
+//   Answered after it left: a sheet that closes itself once its write lands closes through
+//   `useOwnClose`, so a late answer never closes the sheet opened after it.
+//
 //   Leaving after its row: a menu or a question that a list's row draws, and whose answer removes
 //   that row, goes in `Outlive`. It then lives beside the rows (in ListMotion's `OverlayHome`) and
 //   finishes closing after its row has gone.
@@ -15,6 +18,7 @@ import {
 	createContext,
 	Fragment,
 	type ReactNode,
+	useCallback,
 	useContext,
 	useEffect,
 	useId,
@@ -87,6 +91,20 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 			<Fragment key={held.turn}>{children(held.value)}</Fragment>
 		</HoldContext>
 	)
+}
+
+/** `close`, for as long as this sheet (inside a `HoldOpen`) is the one that is open. An answer that
+ *  comes after the person closed the sheet must not close the next one, or act on another page. */
+export function useOwnClose<A extends unknown[]>(close: (...args: A) => void) {
+	const open = useContext(HoldContext)?.open !== false
+	const own = useRef<((...args: A) => void) | null>(null)
+	useLayoutEffect(() => {
+		own.current = open ? close : null
+		return () => {
+			own.current = null
+		}
+	})
+	return useCallback((...args: A) => own.current?.(...args), [])
 }
 
 interface OverlayRoot {

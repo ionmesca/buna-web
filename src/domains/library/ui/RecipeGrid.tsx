@@ -7,6 +7,7 @@
 // in the search, a filter, List or Grid, and a further page show at once.
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import { RecipeMenuArea } from "@/domains/recipe"
 import { LIBRARY_PAGE, type LibraryPages } from "../data"
@@ -53,7 +54,10 @@ function scroller(node: HTMLElement): HTMLElement | null {
 function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | null) => void } {
 	const [drawn, setDrawn] = useState(LIBRARY_PAGE)
 	const [mark, end] = useState<HTMLElement | null>(null)
+	// What scrolls changes with the frame, so the watch starts again.
+	const desktop = useDesktopFrame()
 	const observable = typeof IntersectionObserver !== "undefined"
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `desktop` chooses the scroller
 	useEffect(() => {
 		if (!mark || drawn >= total || !observable) return
 		const observer = new IntersectionObserver(
@@ -64,7 +68,7 @@ function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | nul
 		)
 		observer.observe(mark)
 		return () => observer.disconnect()
-	}, [mark, drawn, total, observable])
+	}, [mark, drawn, total, observable, desktop])
 	return { drawn: observable ? drawn : total, end }
 }
 
