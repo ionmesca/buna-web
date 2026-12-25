@@ -2,6 +2,7 @@
 // the link field and the one line about the file just refused.
 import { AttachmentStrip } from "@/design-system/components/AttachmentStrip"
 import { canAddMore } from "../attachments"
+import { useBroughtFiles } from "./import-doors"
 import type { ImportFilesTray } from "./import-files"
 
 /**
@@ -11,18 +12,28 @@ import type { ImportFilesTray } from "./import-files"
  */
 export function StagedFiles({
 	files,
-	locked,
+	sending,
 	onChange,
 }: {
 	files: ImportFilesTray
-	locked: boolean
+	sending: boolean
 	onChange(): void
 }) {
-	const tiles = files.items.map((item) =>
+	const staged = files.items.map((item) =>
 		item.kind === "document"
 			? { id: item.id, document: true as const, ...(item.name ? { name: item.name } : {}) }
 			: { id: item.id, src: item.preview ?? "" },
 	)
+	const waiting = Array.from({ length: files.waiting }, (_, index) => ({
+		id: `waiting-${index}`,
+		waiting: true as const,
+	}))
+	const tiles = [...staged, ...waiting]
+	useBroughtFiles((brought) => {
+		if (sending) return
+		onChange()
+		files.take(brought)
+	})
 	const add = () => {
 		onChange()
 		files.pick()
@@ -33,14 +44,16 @@ export function StagedFiles({
 			{tiles.length > 0 ? (
 				<AttachmentStrip
 					items={tiles}
-					{...(locked
-						? {}
+					// Its room for the overhanging ✕ sits outside, so the tiles line up with the field.
+					className="-mx-1.5"
+					{...(sending
+						? { sending }
 						: {
 								onRemove: (id: string) => {
 									onChange()
 									files.remove(id)
 								},
-								...(canAddMore(files.items)
+								...(files.waiting === 0 && canAddMore(files.items)
 									? { add: { label: "Attach another", onAdd: add } }
 									: {}),
 							})}

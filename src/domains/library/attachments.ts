@@ -43,7 +43,7 @@ export const REFUSAL_COPY: Record<FileRefusal, string> = {
 	batchTooLarge: "That's more than Buna can send at once. Remove one and try again.",
 	oneDocumentOnly: "One PDF per import. Remove this one to attach a different one.",
 	unsupportedType: "Buna reads photos and PDFs. That file is neither.",
-	unreadableImage: "That photo wouldn't open. Try taking it again.",
+	unreadableImage: "That photo wouldn't open. Try a screenshot of it.",
 }
 
 /** Why the files never reached the importer (native ImportViewModel.failUpload). */
@@ -60,7 +60,8 @@ export const SEND_COPY: Record<PhotoTrouble, string> = {
 /** Which kind a picked file is, by what the browser says it is. */
 export function kindOf(file: { type: string; name?: string }): FileKind | undefined {
 	if (file.type === "application/pdf" || /\.pdf$/i.test(file.name ?? "")) return "document"
-	if (file.type.startsWith("image/")) return "image"
+	// Some browsers name no type for an iPhone's own photo files.
+	if (file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name ?? "")) return "image"
 	return undefined
 }
 
@@ -94,11 +95,12 @@ export function canAddMore(items: readonly StagedFile[]): boolean {
 	return !first || (first.kind === "image" && items.length < MAX_IMAGES)
 }
 
-/** The Import button says what it will do with what is attached. */
-export function importLabel(items: readonly StagedFile[]): string {
-	if (items.length === 0) return "Import"
+/** The Import button says what it will do with what is attached, photos still being prepared too. */
+export function importLabel(items: readonly StagedFile[], waiting = 0): string {
+	const count = items.length + waiting
+	if (count === 0) return "Import"
 	if (items.some((item) => item.kind === "document")) return "Import from PDF"
-	return items.length > 1 ? "Import from photos" : "Import from photo"
+	return count > 1 ? "Import from photos" : "Import from photo"
 }
 
 /** A PDF's name, short and on one line, before it goes anywhere (native StagedAttachment). */

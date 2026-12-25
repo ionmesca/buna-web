@@ -67,7 +67,12 @@ describe("an import row", () => {
 			job({ status: "failed", failureKind: "login_blocked", platform: "instagram" }),
 			NOW,
 		)
-		expect(hidden).toMatchObject({ kind: "needs_caption", pill: "urgent", canRetry: false })
+		expect(hidden).toMatchObject({
+			kind: "needs_caption",
+			pill: "urgent",
+			canRetry: false,
+			canAttach: true,
+		})
 		expect(hidden.line).toBe("Instagram hid the caption")
 		expect(
 			importRow(job({ status: "failed", failureKind: "client_extraction_required" }), NOW).line,
