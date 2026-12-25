@@ -40,7 +40,12 @@ export default mergeConfig(
 					test: {
 						name: "unit",
 						environment: "node",
-						include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "tests/**/*.test.{ts,tsx}"],
+						include: [
+							"src/**/*.test.{ts,tsx}",
+							"scripts/**/*.test.ts",
+							"tests/**/*.test.{ts,tsx}",
+							"self-host/**/*.test.ts",
+						],
 						// tests/contract needs the local backend: its own project (P0.3), never `check`.
 						exclude: [...configDefaults.exclude, "**/*.browser.test.*", "tests/contract/**"],
 					},

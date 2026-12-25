@@ -34,6 +34,8 @@ data, deployment names or secrets here. What crosses is the generated contract i
 
 CI runs `check`, `check-dist` and `check:ds` on every pull request.
 
+Installing someone's own Buna (their own Convex backend, `self-host/`): follow `self-host/INSTALL.md`.
+
 ## Shape (layers point down; `.dependency-cruiser.cjs` enforces it)
 
 - `src/routes`: thin, at most 60 lines. Parse params and search with Zod, guard, prewarm, render one screen.
@@ -87,7 +89,7 @@ CI runs `check`, `check-dist` and `check:ds` on every pull request.
 
 ## Safety (hard)
 
-- No production, ever. Never deploy a backend from this repo, and never `vercel deploy --prod`: a merge
+- No production, ever. Never deploy to Buna's own backend from this repo, and never `vercel deploy --prod`: a merge
   to `main` deploys the app. `scripts/lib/convex-guard.sh` refuses the protected deployments.
 - No accounts or passwords on any cloud backend. Test accounts exist only on the local backend.
 - No model spend in tests: scripted chat transport, `scripts/fake-openai.ts`, fake voice.
