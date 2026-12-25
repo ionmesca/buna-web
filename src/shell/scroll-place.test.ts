@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { samePlace } from "./scroll-place"
+import { samePlace, stepsBack, withoutSheets } from "./scroll-place"
 
 const at = (pathname: string, search: Record<string, unknown> = {}) => ({ pathname, search })
 
@@ -34,4 +34,17 @@ test.each([
 	["a past chat", at("/chat"), at("/chat", { session: "a" })],
 ])("%s is another place", (_, from, to) => {
 	expect(samePlace(from, to)).toBe(false)
+})
+
+test("‹ counts the entries back to the page it names, the nearest one first", () => {
+	expect(stepsBack(["/library"], "/library")).toBe(1)
+	expect(stepsBack(["/recipes/a", "/library", "/plan", "/library"], "/library")).toBe(2)
+	expect(stepsBack(["/plan"], "/library")).toBe(0)
+	expect(stepsBack(undefined, "/library")).toBe(0)
+})
+
+test("‹ leads to the page, not back into what was open over it", () => {
+	expect(withoutSheets({ q: "soup", sheet: "import" })).toEqual({ q: "soup" })
+	expect(withoutSheets({ tab: "history", meal: "a" })).toEqual({ tab: "history" })
+	expect(withoutSheets({ q: "soup" })).toBeNull()
 })
