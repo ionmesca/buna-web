@@ -13,6 +13,7 @@ import type { BackendClient } from "./client"
 import type { Clock } from "./clock"
 import type { Connection } from "./connection"
 import { ERROR_COPY, toUserFacingError, type UserFacingError } from "./errors"
+import { type Hold, lazyListeners } from "./hold"
 import { rememberedRead, type ScreenMemory } from "./memory"
 import type { Observed } from "./observed"
 
@@ -68,29 +69,8 @@ export const keyOf = (name: string, args: Record<string, unknown> = {}) =>
 
 export const specKey = (spec: QuerySpec<unknown>) => keyOf(getFunctionName(spec.ref), spec.args)
 
-/** A store of listeners that starts on the first subscriber and stops after the last. */
-export function lazyListeners(start: () => () => void) {
-	const listeners = new Set<() => void>()
-	let stop: (() => void) | undefined
-	return {
-		emit: () => {
-			for (const listener of [...listeners]) listener()
-		},
-		subscribe(listener: () => void) {
-			listeners.add(listener)
-			if (listeners.size === 1) stop = start()
-			return () => {
-				listeners.delete(listener)
-				if (listeners.size === 0) {
-					stop?.()
-					stop = undefined
-				}
-			}
-		},
-	}
-}
-
 export { type Connection, observeConnection, RECONNECT_GRACE_MS } from "./connection"
+export { type Hold, lazyListeners, timedHold } from "./hold"
 
 type Raw =
 	| { kind: "loading" }
@@ -101,6 +81,8 @@ export interface ObserveOptions {
 	connection: Observed<Connection>
 	/** Where a `remember` spec's answers are kept; without one nothing is remembered. */
 	memory?: ScreenMemory
+	/** Keep watching after the last subscriber leaves, while this says so (a kept screen, hidden). */
+	hold?: Hold
 }
 
 const unexpectedShape: UserFacingError = { code: "unexpected_shape", message: ERROR_COPY.generic }
@@ -163,7 +145,7 @@ function loadableOf<T>(
 export function observeQuery<T>(
 	client: BackendClient,
 	spec: QuerySpec<T> | "skip",
-	{ connection, memory }: ObserveOptions,
+	{ connection, memory, hold }: ObserveOptions,
 ): Observed<Loadable<T>> {
 	let raw: Raw = { kind: "loading" }
 	let snapshot: Loadable<T> = { status: "loading" }
@@ -195,7 +177,7 @@ export function observeQuery<T>(
 			stopConnection()
 			settle()
 		}
-	})
+	}, hold)
 	let retry = () => {}
 
 	function watch(active: QuerySpec<T>) {

@@ -119,6 +119,10 @@ export interface Exclusion {
 	name: string
 	/** The pantry row the "I'm out" tap names. */
 	pantryItemId: string
+	/** The staple's photo, when the backend has one. */
+	imageUrl?: string
+	/** Its aisle: the glyph that stands in for a missing photo. */
+	category?: string
 }
 
 const exclusionsSpec = querySpec(api.mealShoppingSync.pantryExclusions, {}, (raw) =>

@@ -24,6 +24,7 @@ import {
 	DrawerTrigger,
 } from "../primitives/drawer"
 import { createDropdownMenuHandle, DropdownMenuTrigger } from "../primitives/dropdown-menu"
+import { useClosedWhenHidden } from "../when-hidden"
 import { AnchoredMenu, RowText } from "./AnchoredMenu"
 import {
 	type AdaptiveMenuProps,
@@ -42,6 +43,7 @@ export function AdaptiveMenu(props: AdaptiveMenuProps) {
 	// Held here, above both shapes. In the app a room is drawn anew when the window crosses 700 px, so
 	// a menu that is open then closes with it.
 	const [own, setOwn] = useState(false)
+	useClosedWhenHidden(setOwn)
 	const open = props.open ?? own
 	const onOpenChange = (next: boolean) => {
 		setOwn(next)

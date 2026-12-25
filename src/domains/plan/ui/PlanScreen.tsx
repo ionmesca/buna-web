@@ -15,6 +15,7 @@ import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
 import type { MealType, PlanMeal } from "../rows"
@@ -137,13 +138,20 @@ function TabRow({ children }: { children: ReactNode }) {
 	)
 }
 
+/** The swap drawer or the move sheet, closed when the Plan is left with it open. */
+function useOpened() {
+	const opened = useState<Opened>(null)
+	useClosedWhenHidden(opened[1], null)
+	return opened
+}
+
 export function PlanScreen(props: PlanScreenProps) {
 	const { search, onSearch } = props
 	const today = useToday()
 	const desktop = useDesktop()
 	const plan = usePlanWindow(today)
 	const history = usePlanHistory(today)
-	const [opened, setOpened] = useState<Opened>(null)
+	const [opened, setOpened] = useOpened()
 	const [justAdded, setJustAdded] = useState<JustAdded>(null)
 	const filters = parseFilters(search.filter)
 	const tab = search.tab ?? "upcoming"

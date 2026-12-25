@@ -8,6 +8,7 @@ import { memoryFor } from "./memory"
 import { observePages, type Paged, type PagedSpec } from "./pages"
 import {
 	type Connection,
+	type Hold,
 	type Loadable,
 	observeQuery,
 	prewarmQuery,
@@ -17,6 +18,28 @@ import {
 import type { BackendRuntime } from "./runtime"
 
 const RuntimeContext = createContext<BackendRuntime | null>(null)
+
+/** What keeps reads below live once their screen stops watching (none: they stop at once). */
+const HoldContext = createContext<Hold | undefined>(undefined)
+
+/**
+ * For a screen that is kept while hidden (shell/kept.tsx): its reads follow `hold` (`timedHold`), so
+ * showing it again finds them current instead of asking the backend again.
+ */
+export function HoldReads({ hold, children }: { hold: Hold; children: ReactNode }) {
+	return <HoldContext.Provider value={hold}>{children}</HoldContext.Provider>
+}
+
+function useObserveOptions() {
+	const runtime = useBackend()
+	const hold = useContext(HoldContext)
+	const { client, connection } = runtime
+	const memory = memoryFor(runtime)
+	return useMemo(
+		() => ({ client, options: { connection, memory, hold } }),
+		[client, connection, memory, hold],
+	)
+}
 
 type ProviderAuthClient = Parameters<typeof ConvexBetterAuthProvider>[0]["authClient"]
 
@@ -47,14 +70,10 @@ export function useBackend(): BackendRuntime {
 
 /** A live query: loading, ready (with `reconnecting` after the grace window) or error with retry. */
 export function useBackendQuery<T>(spec: QuerySpec<T> | "skip"): Loadable<T> {
-	const runtime = useBackend()
-	const { client, connection } = runtime
+	const { client, options } = useObserveOptions()
 	const key = spec === "skip" ? "skip" : specKey(spec as QuerySpec<unknown>)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the spec is identified by its key
-	const observed = useMemo(
-		() => observeQuery(client, spec, { connection, memory: memoryFor(runtime) }),
-		[client, connection, key],
-	)
+	const observed = useMemo(() => observeQuery(client, spec, options), [client, options, key])
 	return useSyncExternalStore(observed.subscribe, observed.get, observed.get)
 }
 
@@ -63,13 +82,9 @@ export function usePaginatedBackendQuery<T>(
 	spec: PagedSpec<T>,
 	key: string,
 ): Paged<T> & { loadMore(): void } {
-	const runtime = useBackend()
-	const { client, connection } = runtime
+	const { client, options } = useObserveOptions()
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the spec is identified by its key
-	const observed = useMemo(
-		() => observePages(client, spec, { connection, memory: memoryFor(runtime) }),
-		[client, connection, key],
-	)
+	const observed = useMemo(() => observePages(client, spec, options), [client, options, key])
 	const state = useSyncExternalStore(observed.subscribe, observed.get, observed.get)
 	return { ...state, loadMore: observed.loadMore }
 }
