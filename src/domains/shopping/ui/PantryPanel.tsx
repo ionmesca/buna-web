@@ -73,7 +73,7 @@ export function PantryPanel({
 			>
 				<StillLife
 					name="canisters"
-					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "w-18")}
+					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "-ml-sm w-18")}
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-xs">
 					<h2 id={headingId} className="text-subtitle-strong text-label-primary">
