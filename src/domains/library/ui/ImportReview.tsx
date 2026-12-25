@@ -30,7 +30,7 @@ type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">> &
 	Pick<EmptyStateProps, "photo">
 
 const PULLING: NotReady = {
-	art: "kettle",
+	art: "heatingKernel",
 	title: "Still importing the recipe",
 	message: "It opens here the moment it's ready.",
 }
@@ -45,12 +45,12 @@ const NOT_READY: Record<string, NotReady> = {
 		message: "This import was saved.",
 	},
 	cancelled: {
-		art: "notepad",
+		art: "coldKernel",
 		title: "This import was stopped",
 		message: "Import the link again to bring it back.",
 	},
 	failed: {
-		art: "toast",
+		art: "dudKernel",
 		title: "This import didn't work",
 		message: "Imports says what happened and what to try.",
 	},

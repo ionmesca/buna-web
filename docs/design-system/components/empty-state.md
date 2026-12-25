@@ -3,8 +3,8 @@
 **Purpose**: the one empty-state composition: a still life or glyph, a title, an optional
 teaching line, an optional action. Empties name the agent's role, never a dead "Nothing here".
 
-**Props/data**: `<EmptyState art? photo? icon? heading? large? title message? action? reveal? className? />`.
-`art` is a still life ([still-life.md](still-life.md)) at 160 px, or 200 px with `large`. `photo` is a
+**Props/data**: `<EmptyState art? photo? icon? heading? title message? action? reveal? className? />`.
+`art` is a still life ([still-life.md](still-life.md)). `photo` is a
 whole photo as wide as the block ([photo-band.md](photo-band.md)), with `art` standing in if it can't
 load. `icon`
 is a glyph at native's 32 px instead, for settings and gates. A picture whose photos can't load
@@ -16,26 +16,28 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 
 | `art` | Says | Where |
 |---|---|---|
+| `peaPod` | Nothing to cook: the peas have rolled out | Plan, a recipe with no steps |
 | `bag` | Nothing to buy | Shopping, a shared list |
-| `pot` | Nothing to cook | Plan, a recipe with no steps |
 | `canisters` | The pantry is empty | Pantry |
-| `seedling` | The first recipe is still to come | Library first run (large) |
+| `pancakes` | What could be on your plate | Library first run |
 | `cookbook` | Your recipes live here | An empty collection, the recipe picker |
-| `colander` | Nothing matches | Library search, Plan filters |
-| `skillet` | Nothing cooked yet | Cooked, Plan's History |
+| `avocado` | Nothing matches: the one you want rolled away | Library search, Plan filters |
+| `egg` | Nothing cooked yet | Cooked, Plan's History |
 | `jarShelf` | Put away for later | Archived, an archived recipe opened to edit |
-| `kettle` | Buna is working on it | An import still being read, its tile and its page |
-| `notepad` | Nothing noted yet | Activity, past chats, Imports, a stopped import |
-| `eggshell` | It isn't here | A recipe, meal, collection, shared link or page that is gone |
-| `toast` | It didn't load | Every "Couldn't load" with Retry, a failed import |
+| `coldKernel` | Nothing is coming in | Imports, a stopped import |
+| `heatingKernel` | Buna is working on it | An import still being read, its tile and its page |
+| `dudKernel` | It never popped | A failed import, its tile and its page |
+| `bread` | What goes by leaves crumbs | Activity |
+| `fortuneCookie` | Nothing written yet | Past chats |
+| `gingerbread` | It isn't here: he ran away | A recipe, meal, collection, shared link or page that is gone |
+| `toast` | It didn't load | Every "Couldn't load" with Retry |
 
 A line inside a page that has other content (no cook log, nothing planned on a day) stays plain text.
 More pictures stand on screens that are not empty: `tastingSpoon` on the import note, `dryingRack` on
-Done, `wiltedBasil` on an invite that can't be used. The basil plant is only ever the seedling, the
-wilted one and the one in full leaf on a saved import: one pot, three ways it can go.
+Done, `clementine` on an invite (its last segment slides in) and `peel` on one that can't be used.
 
 **States**: the words are there at once on route entry (a fade after an instant room switch reads
-as lag); only the picture settles, once. `reveal`: the list just emptied in place: words and
+as lag); only the picture moves, once. `reveal`: the list just emptied in place: words and
 picture rise in together, opacity + `translateY(var(--rise))` over 200 ms `ease-out`; reduced
 motion makes it a plain fade.
 

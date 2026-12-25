@@ -5,6 +5,7 @@
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
+import { PoppedPhoto } from "@/design-system/components/PoppedPhoto"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { ImportJob } from "../types"
@@ -25,22 +26,28 @@ export interface SourcePictureProps {
 	job: Source
 	/** Stands in for the glyph while there is no photo. */
 	stillLife?: StillLifeName
-	/** The kettle's steam (StillLife). */
-	steaming?: boolean
+	/** Whether an import's kernel trembles (StillLife). */
+	working?: boolean
 	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
 	marked?: boolean
 	/** Size, radius and the glyph's own size. */
 	className?: string
 }
 
-export function SourcePicture({ job, stillLife, steaming, marked, className }: SourcePictureProps) {
+export function SourcePicture({ job, stillLife, working, marked, className }: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
 	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
+	// Someone was watching its kernel: the photo pops out of it.
+	const heating = !photo && stillLife === "heatingKernel"
+	const [heated, setHeated] = useState(heating)
+	if (heating && !heated) setHeated(true)
 	const glyph = <Icon name={sourceGlyph(job)} />
 	const ground = "absolute inset-0 grid place-items-center bg-surface text-label-secondary"
 	return (
 		<ImageFrame className={cn("relative shrink-0", className)}>
-			{photo ? (
+			{photo && heated ? (
+				<PoppedPhoto key={photo} src={photo} alt="" onError={() => setFailed(photo)} />
+			) : photo ? (
 				<FadeImage
 					key={photo}
 					src={photo}
@@ -51,11 +58,7 @@ export function SourcePicture({ job, stillLife, steaming, marked, className }: S
 				/>
 			) : (
 				<span className={ground}>
-					{stillLife ? (
-						<StillLife name={stillLife} steaming={steaming} className="w-full" />
-					) : (
-						glyph
-					)}
+					{stillLife ? <StillLife name={stillLife} working={working} className="w-full" /> : glyph}
 				</span>
 			)}
 			{marked && (photo || stillLife) ? (

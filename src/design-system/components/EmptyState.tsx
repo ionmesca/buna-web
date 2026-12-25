@@ -1,7 +1,7 @@
 // The one empty-state composition (native EmptyState.swift): a still life or glyph, a title, an
 // optional teaching line, an optional action. Empties teach the interface: they name the agent's
 // role instead of a dead "Nothing here". The words are there at once on route entry (an instant room
-// switch must not lag behind a fade); only the picture settles, once. `reveal` is for a list that
+// switch must not lag behind a fade); only the picture moves, once. `reveal` is for a list that
 // just emptied in place: words and picture rise in together, opacity + var(--rise) over 200 ms
 // ease-out (a plain fade under reduced motion).
 import type { ReactNode } from "react"
@@ -12,7 +12,7 @@ import { PhotoBand, type PhotoBandName } from "./PhotoBand"
 import { StateGlyph, StillLife, type StillLifeName } from "./StillLife"
 
 export interface EmptyStateProps {
-	/** The picture. One per meaning: see art/still-lifes.ts for which says what. */
+	/** The picture. One per meaning: see art/still-lifes.ts and art/food-scenes.ts for which says what. */
 	art?: StillLifeName
 	/**
 	 * A whole photo over the words, as wide as this block, for a moment. `art` stands in for it when it
@@ -23,8 +23,6 @@ export interface EmptyStateProps {
 	icon?: IconName
 	/** The title is the page's own heading: a page with no other. */
 	heading?: boolean
-	/** The picture at 200 px instead of 160, where the page has nothing else on it. */
-	large?: boolean
 	title: string
 	/** The teaching line. Omit it where the title is self-evident. */
 	message?: string
@@ -40,7 +38,6 @@ export function EmptyState({
 	photo,
 	icon,
 	heading = false,
-	large = false,
 	title,
 	message,
 	action,
@@ -66,7 +63,7 @@ export function EmptyState({
 						className="mb-sm w-[calc(100%+2*var(--spacing-xl))]"
 					/>
 				) : art ? (
-					<StillLife name={art} className={cn("mb-sm", large && "w-50")} />
+					<StillLife name={art} className="mb-sm" />
 				) : icon ? (
 					<StateGlyph name={icon} />
 				) : null}

@@ -1,4 +1,4 @@
-// A whole still-life photo, edge to edge, for a moment: joining a household, a recipe saved. The
+// A whole still-life photo, edge to edge, for a moment: a recipe saved. The
 // tallest thing in it stands out over the photo's top edge (public/art/photo-bands, one file each).
 // Every other state shows a StillLife. Its box is reserved, so the words never shift, and it fades in
 // once it has loaded. A photo that can't load, or takes too long, leaves the fallback in its place.
@@ -7,8 +7,6 @@ import { type ReactNode, useEffect, useState } from "react"
 import { cn } from "../cn"
 
 const PHOTOS = {
-	/** Someone set you a place: joining a household. */
-	"table-for-four": { width: 1024, height: 888 },
 	/** Grown and ready to pick from: a recipe saved. */
 	"basil-in-leaf": { width: 1344, height: 828 },
 } as const

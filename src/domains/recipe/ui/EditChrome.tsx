@@ -114,7 +114,7 @@ export function EditStates({
 				/>
 			) : (
 				<EmptyState
-					art="eggshell"
+					art="gingerbread"
 					title="This recipe isn't here"
 					message="It may have been archived or deleted."
 					action={close}
