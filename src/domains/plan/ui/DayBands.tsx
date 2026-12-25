@@ -1,7 +1,7 @@
 // Upcoming and History on a wide window (web prototype planUpcoming, planHistory and mealRowD): one
 // sticky band per day (name, date, dish count, a + to add a meal that day) over one-line rows. Upcoming
 // shows the next six days (an empty one as a quiet "Add a meal"), then the days with meals, and ends on
-// the Plan's pot and the ask to plan ahead. Filtered, only days with matches. A phone: PlanList.
+// a calendar and the ask to plan ahead. Filtered, only days with matches. A phone: PlanList.
 
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
@@ -126,7 +126,7 @@ const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 	...(rows.length ? rows.map(movingKey) : [`#empty ${day}`]),
 ]
 
-/** Under the last day: the Plan's pot, and the agent can plan ahead. */
+/** Under the last day: a calendar with a day circled, and the agent can plan ahead. */
 export function PlanAheadNote({ after }: { after: string }) {
 	const { askAgent } = usePlanHost()
 	return (
@@ -134,7 +134,7 @@ export function PlanAheadNote({ after }: { after: string }) {
 			{...listItem("#plan-ahead")}
 			className={cn("flex flex-col items-center gap-md pt-xxl pb-sm text-subtitle", READING)}
 		>
-			<StillLife name="pot" className="w-32" />
+			<StillLife name="calendar" className="w-36" />
 			<span className="sr-only">Nothing planned after {after}</span>
 			<button
 				type="button"
