@@ -3,7 +3,8 @@
 // plan owner's one control: Get Cloud Plus (through the step before checkout) or Manage
 // subscription. Everyone in the household sees the meters, because the allowance is shared; only
 // the owner sees the control. No pack is sold here: packs are offered where something ran out.
-// Back from checkout, the moment says it worked, and the plan catches up when the provider tells us.
+// Back from checkout, the note waits with the person until the provider has told us, then says it
+// worked: the note, the plan row and the meters change together, live.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Callout, calloutAction } from "@/design-system/components/Callout"
@@ -13,8 +14,10 @@ import { capReached, type Limit } from "../limits"
 import {
 	BALANCE_FOOTNOTE,
 	balanceBuckets,
+	CHECKOUT_LANDING,
 	CHECKOUT_RETURN,
 	type CheckoutOutcome,
+	hasLanded,
 	moneyFor,
 	type PlanStatus,
 	planFacts,
@@ -93,10 +96,11 @@ function Meter({ row }: { row: Extract<UsageRow, { kind: "meter" }> }) {
 			<div aria-hidden="true" className="h-1.5 overflow-hidden rounded-capsule bg-muted">
 				<div
 					className={cn(
-						"h-full rounded-capsule",
+						"h-full rounded-capsule transition-[translate,background-color] duration-(--dur-spring-progress) ease-(--ease-progress) motion-reduce:transition-none",
 						row.near ? "bg-status-warning" : "bg-label-secondary/50",
 					)}
-					style={{ width: `${row.percent}%` }}
+					// Slid, not resized: a plan that grows lets the bar fall back without a layout.
+					style={{ translate: `${row.percent - 100}% 0` }}
 				/>
 			</div>
 		</div>
@@ -159,16 +163,18 @@ function Console({
 	)
 }
 
-function CheckoutReturn({ outcome }: { outcome: CheckoutOutcome }) {
-	const copy = CHECKOUT_RETURN[outcome]
+function CheckoutReturn({ outcome, status }: { outcome: CheckoutOutcome; status: PlanStatus }) {
+	const landed = hasLanded(outcome, status)
+	const copy = (landed ? CHECKOUT_RETURN : CHECKOUT_LANDING)[outcome]
+	const tone = landed ? "success" : "plain"
 	return (
 		<Callout
-			tone="success"
+			tone={tone}
 			role="status"
 			title={copy.title}
-			picture={outcome === "success" ? "pavlova" : undefined}
+			picture={landed && outcome === "success" ? "pavlova" : undefined}
 			actions={
-				<ActionLink href="/plan" action="go_plan" className={calloutAction("success")}>
+				<ActionLink href="/plan" action="go_plan" className={calloutAction(tone)}>
 					Back to Buna
 				</ActionLink>
 			}
@@ -186,7 +192,7 @@ export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; l
 				status ? (
 					<>
 						{checkout ? (
-							<CheckoutReturn outcome={checkout} />
+							<CheckoutReturn outcome={checkout} status={status} />
 						) : limit ? (
 							<PlanLimit limit={limit} status={status} money={money()} />
 						) : null}

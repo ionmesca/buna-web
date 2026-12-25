@@ -5,6 +5,7 @@
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
 import {
 	type Allowance,
+	landPlus,
 	seedBillingStatus,
 	spendAllowance,
 } from "../../../fixtures/household/billing"
@@ -24,6 +25,8 @@ import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
 const DEMO_PASSWORD = "demo-password"
+/** How long the demo's payment takes to reach the backend. */
+const LANDS_AFTER_MS = 3000
 
 /** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
@@ -104,7 +107,7 @@ export function createDemo(
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
 			photos: createFakePhotos(fake.db),
 		}),
-		billing: createFakeBillingLinks({ origin: window.location.origin, demo: true }),
+		billing: createFakeBillingLinks({ origin: window.location.origin }),
 		importFiles: createFakeImportFiles(fake.db),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
@@ -117,8 +120,17 @@ export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
 	// `?demo=plus&limit=voice`: the Plan page as a person sent there by a used-up month sees it.
-	const limit = new URLSearchParams(window.location.search).get("limit")
+	const asked = new URLSearchParams(window.location.search)
+	const limit = asked.get("limit")
 	const usedUp =
 		limit === "messages" || limit === "voice" || limit === "imports" ? limit : undefined
-	return createDemo(scene, undefined, usedUp).runtime
+	const { fake, runtime } = createDemo(scene, undefined, usedUp)
+	// Back from checkout: the provider tells the backend a moment after the person is here.
+	if (scene === "free" && asked.get("checkout") === "success")
+		setTimeout(() => {
+			landPlus(fake.db)
+			fake.refresh()
+			sessionStorage.setItem("buna.demo", "plus")
+		}, LANDS_AFTER_MS)
+	return runtime
 }

@@ -7,7 +7,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
-import { spendAllowance } from "../../../../fixtures/household/billing"
+import { landPlus, spendAllowance } from "../../../../fixtures/household/billing"
 import { personPhoto } from "../../../../fixtures/household/demo/photos"
 import {
 	createSettingsWorld,
@@ -64,13 +64,24 @@ describe("Plan", () => {
 		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
 	})
 
-	test("just back from paying, the page says so and never offers Plus again", async () => {
-		const { screen } = await open("plan", { plan: "free", checkout: "success" })
-		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
+	test("just back from paying, it waits for the plan, then says so, and never offers it twice", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		const note = screen.getByRole("status")
+		await expect.element(note.getByText("Setting up Cloud Plus")).toBeVisible()
 		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: "Get Cloud Plus" }))
 			.not.toBeInTheDocument()
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		await expect.element(note.getByText("You're on Cloud Plus")).toBeVisible()
+		await expect.element(screen.getByText("8 of 200 used")).toBeVisible()
+	})
+
+	test("a pack that hasn't arrived yet isn't called ready", async () => {
+		const { screen } = await open("plan", { plan: "free", checkout: "pack_success" })
+		await expect.element(screen.getByText("Adding your pack")).toBeVisible()
+		await expect.element(screen.getByText("Your pack is ready")).not.toBeInTheDocument()
 	})
 
 	test("a self-hosted Buna has no plan: the link opens General", async () => {

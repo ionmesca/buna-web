@@ -133,7 +133,9 @@ const onPlan = (
 export const PlanFree = onPlan("free")
 /** Cloud Plus partway through the month, with pack minutes left: two buckets, never one number. */
 export const PlanPlus = onPlan("plus")
-/** Back from checkout. */
+/** Back from checkout, before the provider has told us: it waits, and never says it worked yet. */
+export const PlanSettingUp = onPlan("free", "success")
+/** Back from checkout, and it is true. */
 export const PlanAfterCheckout = onPlan("plus", "success")
 /** Sent here by a used-up month: what ran out, when it's back, and what helps (Plus or a pack). */
 export const PlanLimitFreeMessages = onPlan("free", undefined, "messages")

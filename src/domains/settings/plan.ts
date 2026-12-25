@@ -70,7 +70,8 @@ function meter(id: string, label: string, used: number, cap: number, unit: strin
 		kind: "meter",
 		id,
 		label,
-		value: `${used} of ${cap}${unit}`,
+		// Pack credits pay for what goes over, and are counted in their own bucket.
+		value: `${Math.min(used, cap)} of ${cap}${unit}`,
 		percent: Math.min(100, Math.round(share * 100)),
 		near: share >= 0.8,
 	}
@@ -166,7 +167,24 @@ export function preCheckout(money: Money, now: number) {
 
 export type CheckoutOutcome = "success" | "pack_success"
 
-/** The moment back from checkout: it reassures, it does not sell. */
+/**
+ * Whether what was just bought is on the household yet. The page's address only says checkout sent
+ * the person back; the provider tells the backend a moment later, and only then is it true.
+ */
+export function hasLanded(outcome: CheckoutOutcome, status: PlanStatus): boolean {
+	return outcome === "success"
+		? status.plan === "cloud_plus"
+		: status.packs.messages + status.packs.voice > 0
+}
+
+const LANDING_BODY = "This page updates by itself. You can keep using Buna meanwhile."
+/** Back from checkout, until it lands (usually a few seconds). */
+export const CHECKOUT_LANDING: typeof CHECKOUT_RETURN = {
+	success: { title: "Setting up Cloud Plus", body: LANDING_BODY },
+	pack_success: { title: "Adding your pack", body: LANDING_BODY },
+}
+
+/** The moment it has landed: it reassures, it does not sell. */
 export const CHECKOUT_RETURN: Record<CheckoutOutcome, { title: string; body: string }> = {
 	success: {
 		title: "You're on Cloud Plus",

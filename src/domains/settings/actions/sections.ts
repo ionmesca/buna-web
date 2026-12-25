@@ -41,8 +41,23 @@ export function settingsSectionTitle(section: SettingsSection): string {
 	return TITLES[section]
 }
 
+/** Where a section's ‹ goes on a phone: Settings, and Account for Delete account, which opens there. */
+export function settingsSectionBack(section: SettingsSection) {
+	return section === "delete-account"
+		? {
+				href: "/settings/account",
+				action: "open_settings_section",
+				input: { section: "account" },
+				label: TITLES.account,
+			}
+		: { href: "/settings", action: "go_settings", label: "Settings" }
+}
+
 /** Owner-only sections of a self-hosted Buna. */
 export const THIS_BUNA_SECTIONS: readonly SettingsSection[] = ["setup", "keys", "email"]
+
+/** Sections that set up or connect the assistant: an install without it has none of them. */
+export const ASSISTANT_SECTIONS: readonly SettingsSection[] = ["keys", "email", "connected-apps"]
 
 /** This device's preferences, as the shell keeps them (theme, single-letter shortcuts). */
 export interface DevicePreferences {
@@ -65,7 +80,10 @@ export interface SectionGroup {
 export function sectionGroups(options: {
 	desktop: boolean
 	thisBuna: boolean
+	/** A hosted Buna with billing on: the household's plan. */
 	plan?: boolean
+	/** The install has the assistant; without it, its sections leave (ASSISTANT_SECTIONS). */
+	assistant: boolean
 }): SectionGroup[] {
 	const household: SettingsSection[] = options.plan
 		? ["household", "plan", "preferences", "connected-apps"]
@@ -77,5 +95,9 @@ export function sectionGroups(options: {
 			]
 		: [{ sections: ["general", ...household] }]
 	if (options.thisBuna) groups.push({ label: "This Buna", sections: [...THIS_BUNA_SECTIONS] })
-	return groups
+	if (options.assistant) return groups
+	return groups.map((group) => ({
+		...group,
+		sections: group.sections.filter((section) => !ASSISTANT_SECTIONS.includes(section)),
+	}))
 }

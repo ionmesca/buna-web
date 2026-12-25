@@ -26,9 +26,11 @@ import {
 
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
+	ASSISTANT_SECTIONS,
 	type DevicePreferences,
 	isSettingsSection,
 	type SettingsSection,
+	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
 export { useSignedInPerson } from "./status"

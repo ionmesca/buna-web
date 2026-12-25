@@ -3,6 +3,7 @@
 // page. This Buna (Setup, AI and keys, Email) exists only for the owner of a self-hosted Buna; a deep
 // link from anyone else says so instead of showing it. Loaded lazily with the Settings room.
 import { type ReactNode, useMemo } from "react"
+import { useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { useHousehold, useInstanceStatus, useSetupProgress } from "@/domains/household"
@@ -89,6 +90,8 @@ export function SettingsScreen({ section, frame, device, checkout, limit }: Sett
 	const instance = useInstanceStatus()
 	const plan = usePlan()
 	const onPlan = plan.status === "ready" && plan.data !== null
+	// Without the assistant its sections leave the nav (the route sends their links to Settings).
+	const assistant = useAssistant()
 	const household = useHousehold()
 	const progress = useSetupProgress()
 	const thisBuna =
@@ -99,8 +102,8 @@ export function SettingsScreen({ section, frame, device, checkout, limit }: Sett
 	const home = !desktop && section === null
 	const tokens = useTokens(home)
 	const groups = useMemo(
-		() => sectionGroups({ desktop, thisBuna, plan: onPlan }),
-		[desktop, thisBuna, onPlan],
+		() => sectionGroups({ desktop, thisBuna, assistant, plan: onPlan }),
+		[desktop, thisBuna, assistant, onPlan],
 	)
 	// Plan where nothing is sold (a self-hosted Buna, billing off) is General, as /settings is.
 	const unsold = section === "plan" && plan.status === "ready" && !onPlan

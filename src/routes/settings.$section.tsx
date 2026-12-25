@@ -1,19 +1,17 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { Suspense } from "react"
 import { z } from "zod/mini"
-import { isSettingsSection, SettingsScreen, settingsSectionTitle } from "@/domains/settings"
+import {
+	ASSISTANT_SECTIONS,
+	isSettingsSection,
+	SettingsScreen,
+	settingsSectionBack,
+	settingsSectionTitle,
+} from "@/domains/settings"
 import { useFrame } from "@/shell/frame"
 import { useShellPreferences } from "@/shell/preferences"
 import { ScreenFrame } from "@/shell/ScreenFrame"
-
-const TO_HOME = { href: "/settings", action: "go_settings", label: "Settings" }
-/** Delete account opens from Account, so ‹ goes back there. */
-const TO_ACCOUNT = {
-	href: "/settings/account",
-	action: "open_settings_section",
-	input: { section: "account" },
-	label: "Account",
-}
+import { WithAssistant } from "@/shell/WithAssistant"
 
 // /settings/$section (S10): one section. A phone gives it its own page with ‹ Settings; desktop
 // keeps the section nav beside it. An unknown section goes back to /settings. ?checkout= is where
@@ -25,10 +23,10 @@ function Section() {
 	const device = useShellPreferences()
 	if (!isSettingsSection(section)) return null
 	const phone = frame === "mobile"
-	return (
+	const page = (
 		<ScreenFrame
 			title={phone ? settingsSectionTitle(section) : "Settings"}
-			back={phone ? (section === "delete-account" ? TO_ACCOUNT : TO_HOME) : undefined}
+			back={phone ? settingsSectionBack(section) : undefined}
 		>
 			<Suspense fallback={null}>
 				<SettingsScreen
@@ -41,6 +39,9 @@ function Section() {
 			</Suspense>
 		</ScreenFrame>
 	)
+	// The assistant's own sections lead to Settings on an install without it.
+	if (!ASSISTANT_SECTIONS.includes(section)) return page
+	return <WithAssistant otherwise="/settings">{page}</WithAssistant>
 }
 
 export const Route = createFileRoute("/settings/$section")({

@@ -74,6 +74,32 @@ export function seedBillingStatus(
 	)
 }
 
+type BillingRow = ReturnType<typeof billingStatusFor> & { _id: string }
+
+/** The provider told the backend: the household is on Cloud Plus from now, this month's use kept.
+ *  Live queries hear of it on `fake.refresh()`, as they would from the server. */
+export function landPlus(db: FakeDb, now = Date.now()): void {
+	const row = db.all("billingStatus")[0] as BillingRow | undefined
+	if (!row) return
+	const plus = billingStatusFor("plus", {
+		now,
+		householdId: row.householdId,
+		ownerUserId: String(db.all("users")[0]?._id ?? ""),
+	})
+	db.patch(row._id as never, {
+		...plus,
+		usage: row.usage,
+		credits: {
+			...row.credits,
+			monthlyAllowanceRemaining: {
+				agentMessages: Math.max(0, plus.limits.agentCallsPerPeriod - row.usage.agentCalls),
+				voiceMinutes: Math.max(0, plus.limits.voiceMinutesPerPeriod - row.usage.voiceMinutes),
+			},
+		},
+		billing: { ...plus.billing, currentPeriodEnd: now + 31 * DAY },
+	})
+}
+
 export type Allowance = "messages" | "voice" | "imports"
 
 const USAGE_KEY = { messages: "agentCalls", voice: "voiceMinutes", imports: "imports" } as const
@@ -87,9 +113,7 @@ const PACK_KEY = { messages: "agentMessages", voice: "voiceMinutes" } as const
 /** One allowance used up for the month, and no pack covering it: how a person arrives from a
  *  limit (`/settings/plan?limit=`, the demo's `?demo=plus&limit=voice`). */
 export function spendAllowance(db: FakeDb, allowance: Allowance): void {
-	const row = db.all("billingStatus")[0] as
-		| (ReturnType<typeof billingStatusFor> & { _id: string })
-		| undefined
+	const row = db.all("billingStatus")[0] as BillingRow | undefined
 	if (!row) return
 	const cap = row.limits[LIMIT_KEY[allowance]]
 	const packs =

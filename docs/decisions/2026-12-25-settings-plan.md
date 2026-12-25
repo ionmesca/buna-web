@@ -33,6 +33,10 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   real currency from the buyer's country; the page's guess can be wrong for someone travelling, and
   the checkout shows the final number either way.
 
+- **Back from checkout, the page waits for the truth.** `?checkout=success` only says where the person
+  came from. Until the household is on Plus the note says it is being set up; when the backend hears
+  from the provider, the note, the plan row and the meters change together, live.
+
 **Consequence.** `?demo=free` and `?demo=plus` show the page on the demo household, and checkout comes
-straight back to it. The billing icon gained its Fill glyph (selected nav row); the iPhone manifest
+straight back to it, with Cloud Plus landing three seconds later. The billing icon gained its Fill glyph (selected nav row); the iPhone manifest
 needs the same change so a refresh keeps it.
