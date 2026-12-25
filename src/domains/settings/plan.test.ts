@@ -4,6 +4,7 @@ import { billingStatusFor } from "../../../fixtures/household/billing"
 import {
 	balanceBuckets,
 	CHECKOUT_RETURN,
+	hasLanded,
 	moneyFor,
 	planFacts,
 	preCheckout,
@@ -115,6 +116,35 @@ describe("what's left", () => {
 				amounts: ["40 minutes"],
 			},
 		])
+	})
+})
+
+describe("voice, metered to the second", () => {
+	const call = () => {
+		const raw = status("plus")
+		raw.usage.voiceMinutes = 100 / 60
+		raw.credits.monthlyAllowanceRemaining.voiceMinutes = 30 - 100 / 60
+		raw.credits.packBalances.voiceMinutes = 0.4
+		const value = planStatusSchema.parse(raw)
+		if (!value) throw new Error("expected a plan")
+		return value
+	}
+	test("is said in whole minutes, and part of a minute is none left", () => {
+		const voice = usageRows(call()).find((row) => row.id === "voice")
+		expect(voice?.value).toBe("1 of 30 minutes used")
+		expect(balanceBuckets(call()).map((bucket) => bucket.amounts)).toEqual([
+			["58 messages", "28 minutes"],
+		])
+	})
+})
+
+describe("back from buying a pack", () => {
+	test("credits left from an earlier pack are not the new one", () => {
+		const before = parsed("plus")
+		expect(hasLanded("pack_success", before, 40)).toBe(false)
+		const after = { ...before, packs: { ...before.packs, voice: 80 } }
+		expect(hasLanded("pack_success", after, 40)).toBe(true)
+		expect(hasLanded("pack_success", before)).toBe(true)
 	})
 })
 

@@ -5,6 +5,7 @@
 import { useState } from "react"
 import { Callout, calloutAction, calloutDismiss } from "@/design-system/components/Callout"
 import { type Limit, limitNotice } from "../limits"
+import { keepPackBalance } from "../pack-balance"
 import type { Money, PlanStatus } from "../plan"
 import { PreCheckoutDialog, useOpenBilling } from "./PlanCheckout"
 import { ActionLink } from "./parts"
@@ -36,11 +37,11 @@ export function PlanLimit({
 								key={option.label}
 								className={calloutAction()}
 								disabled={billing.pending}
-								onClick={() =>
-									option.kind === "plus"
-										? setAsking(true)
-										: void billing.open({ kind: "pack", pack: option.pack })
-								}
+								onClick={() => {
+									if (option.kind === "plus") return setAsking(true)
+									keepPackBalance(status)
+									void billing.open({ kind: "pack", pack: option.pack })
+								}}
 							>
 								{option.label}
 							</button>

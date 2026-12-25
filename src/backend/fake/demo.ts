@@ -5,6 +5,7 @@
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
 import {
 	type Allowance,
+	landPack,
 	landPlus,
 	seedBillingStatus,
 	spendAllowance,
@@ -126,7 +127,13 @@ export function createDemoRuntime(): BackendRuntime {
 		limit === "messages" || limit === "voice" || limit === "imports" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
-	if (scene === "free" && asked.get("checkout") === "success")
+	const checkout = asked.get("checkout")
+	if (checkout === "pack_success")
+		setTimeout(() => {
+			landPack(fake.db)
+			fake.refresh()
+		}, LANDS_AFTER_MS)
+	if (scene === "free" && checkout === "success")
 		setTimeout(() => {
 			landPlus(fake.db)
 			fake.refresh()

@@ -100,6 +100,21 @@ export function landPlus(db: FakeDb, now = Date.now()): void {
 	})
 }
 
+/** The provider told the backend: a large pack is on the household's balance. */
+export function landPack(db: FakeDb, now = Date.now()): void {
+	const row = db.all("billingStatus")[0] as BillingRow | undefined
+	if (!row) return
+	const { agentMessages, voiceMinutes } = row.credits.packBalances
+	db.patch(row._id as never, {
+		credits: {
+			...row.credits,
+			packBalances: { agentMessages: agentMessages + 100, voiceMinutes: voiceMinutes + 90 },
+			nearestPackExpiryDate:
+				row.credits.nearestPackExpiryDate ?? new Date(now + 365 * DAY).toISOString().slice(0, 10),
+		},
+	})
+}
+
 export type Allowance = "messages" | "voice" | "imports"
 
 const USAGE_KEY = { messages: "agentCalls", voice: "voiceMinutes", imports: "imports" } as const

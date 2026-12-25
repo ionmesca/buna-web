@@ -4,6 +4,7 @@
 // decision), with December's numbers. Dates are absolute ("Resets January 1"), meters never go red
 // (honey from 80%), and the allowance and the pack credits are never added into one number.
 import type { PlanStatus } from "@/backend/schemas/billing"
+import { packBalance } from "./pack-balance"
 
 export type { PlanStatus }
 
@@ -60,6 +61,9 @@ export function planFacts(status: PlanStatus, money: Money, now: number): PlanFa
 	}
 }
 
+/** Voice is metered to the second and said in whole minutes, as on the iPhone. */
+const whole = (amount: number) => Math.floor(amount)
+
 export type UsageRow =
 	| { kind: "meter"; id: string; label: string; value: string; percent: number; near: boolean }
 	| { kind: "fact"; id: string; label: string; value: string }
@@ -71,7 +75,7 @@ function meter(id: string, label: string, used: number, cap: number, unit: strin
 		id,
 		label,
 		// Pack credits pay for what goes over, and are counted in their own bucket.
-		value: `${Math.min(used, cap)} of ${cap}${unit}`,
+		value: `${whole(Math.min(used, cap))} of ${cap}${unit}`,
 		percent: Math.min(100, Math.round(share * 100)),
 		near: share >= 0.8,
 	}
@@ -87,7 +91,12 @@ export function usageRows(status: PlanStatus): UsageRow[] {
 			: meter("messages", "Agent messages", used.messages, limits.messages, " used"),
 	)
 	if (limits.voice === null)
-		rows.push({ kind: "fact", id: "voice", label: "Voice", value: `${used.voice} minutes used` })
+		rows.push({
+			kind: "fact",
+			id: "voice",
+			label: "Voice",
+			value: `${whole(used.voice)} minutes used`,
+		})
 	else if (limits.voice > 0)
 		rows.push(meter("voice", "Voice", used.voice, limits.voice, " minutes used"))
 	else
@@ -96,8 +105,8 @@ export function usageRows(status: PlanStatus): UsageRow[] {
 			id: "voice",
 			label: "Voice",
 			value:
-				status.packs.voice > 0
-					? `${status.packs.voice} pack minutes`
+				whole(status.packs.voice) > 0
+					? `${whole(status.packs.voice)} pack minutes`
 					: `Not on ${PLAN_NAMES[status.plan]}`,
 		})
 	if (limits.imports !== null)
@@ -114,7 +123,8 @@ export interface BalanceBucket {
 
 export const BALANCE_FOOTNOTE = "Monthly allowance is used first, then pack credits."
 
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`
+const plural = (amount: number, noun: string) =>
+	`${whole(amount)} ${noun}${whole(amount) === 1 ? "" : "s"}`
 
 /** What is left, as two buckets: the allowance resets on the 1st, pack credits do not. */
 export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
@@ -122,7 +132,8 @@ export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
 	const allowance: string[] = []
 	if (status.allowanceLeft.messages !== null)
 		allowance.push(plural(status.allowanceLeft.messages, "message"))
-	if (status.allowanceLeft.voice) allowance.push(plural(status.allowanceLeft.voice, "minute"))
+	if (whole(status.allowanceLeft.voice ?? 0) > 0)
+		allowance.push(plural(status.allowanceLeft.voice ?? 0, "minute"))
 	if (allowance.length > 0)
 		buckets.push({
 			id: "allowance",
@@ -131,8 +142,8 @@ export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
 			amounts: allowance,
 		})
 	const packs: string[] = []
-	if (status.packs.messages > 0) packs.push(plural(status.packs.messages, "message"))
-	if (status.packs.voice > 0) packs.push(plural(status.packs.voice, "minute"))
+	if (whole(status.packs.messages) > 0) packs.push(plural(status.packs.messages, "message"))
+	if (whole(status.packs.voice) > 0) packs.push(plural(status.packs.voice, "minute"))
 	if (packs.length > 0) {
 		const expires = status.packs.expires ? Date.parse(`${status.packs.expires}T00:00:00Z`) : NaN
 		buckets.push({
@@ -171,10 +182,15 @@ export type CheckoutOutcome = "success" | "pack_success"
  * Whether what was just bought is on the household yet. The page's address only says checkout sent
  * the person back; the provider tells the backend a moment later, and only then is it true.
  */
-export function hasLanded(outcome: CheckoutOutcome, status: PlanStatus): boolean {
+export function hasLanded(
+	outcome: CheckoutOutcome,
+	status: PlanStatus,
+	/** Pack credits the household had before it left for checkout. */
+	packBalanceBefore = 0,
+): boolean {
 	return outcome === "success"
 		? status.plan === "cloud_plus"
-		: status.packs.messages + status.packs.voice > 0
+		: packBalance(status) > packBalanceBefore
 }
 
 const LANDING_BODY = "This page updates by itself. You can keep using Buna meanwhile."

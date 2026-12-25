@@ -56,7 +56,7 @@ describe("a limit on Free", () => {
 	})
 	test("voice after a pack ran out: out of minutes", () => {
 		const status = parsed("free", (raw) => {
-			raw.credits.nearestPackExpiryDate = "2027-11-20"
+			raw.usage.voiceMinutes = 40
 		})
 		expect(noticeFor("voice", status, "$").title).toBe("You're out of voice minutes")
 	})

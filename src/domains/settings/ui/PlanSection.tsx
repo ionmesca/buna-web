@@ -11,6 +11,7 @@ import { Callout, calloutAction } from "@/design-system/components/Callout"
 import { Button } from "@/design-system/primitives/button"
 import { usePlan } from "../data"
 import { capReached, type Limit } from "../limits"
+import { keptPackBalance } from "../pack-balance"
 import {
 	BALANCE_FOOTNOTE,
 	balanceBuckets,
@@ -164,7 +165,7 @@ function Console({
 }
 
 function CheckoutReturn({ outcome, status }: { outcome: CheckoutOutcome; status: PlanStatus }) {
-	const landed = hasLanded(outcome, status)
+	const landed = hasLanded(outcome, status, keptPackBalance())
 	const copy = (landed ? CHECKOUT_RETURN : CHECKOUT_LANDING)[outcome]
 	const tone = landed ? "success" : "plain"
 	return (

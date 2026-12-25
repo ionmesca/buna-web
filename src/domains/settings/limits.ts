@@ -93,7 +93,8 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 			`Minutes reset ${reset}, and text chat still works in the meantime. A pack adds more now.`,
 			[small, large],
 		)
-	if (status.packs.expires !== null)
+	// Free has no voice of its own: minutes used this month came from a pack.
+	if (status.used.voice > 0)
 		return notice(
 			"You're out of voice minutes",
 			"That pack is used up. Cloud Plus refills voice every month, or grab another pack.",
