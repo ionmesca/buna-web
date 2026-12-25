@@ -36,7 +36,14 @@ export interface SourcePictureProps {
 	className?: string
 }
 
-export function SourcePicture({ job, stillLife, working, comesIn, marked, className }: SourcePictureProps) {
+export function SourcePicture({
+	job,
+	stillLife,
+	working,
+	comesIn,
+	marked,
+	className,
+}: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
 	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
 	// The first photo to come in while someone watches its kernel pops out of it; a later one, or one
