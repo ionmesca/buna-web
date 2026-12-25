@@ -8,7 +8,7 @@ import { FIELD_ROW, FIELD_TEXT } from "@/design-system/components/EditorCard"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, useClosedWhenHidden } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -138,6 +138,7 @@ function NewCollectionRow({
 }) {
 	const id = useId()
 	const [naming, setNaming] = useState(false)
+	useClosedWhenHidden(setNaming)
 	const [name, setName] = useState("")
 	const create = useRunAction("create_collection")
 	const file = useRunAction("file_recipes")

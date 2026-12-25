@@ -187,8 +187,8 @@
 		[data-top-bar]:has(~ .pinned-row, ~ * .pinned-row) > .scroll-edge {
 			display: none;
 		}
-		/* What takes the focus comes to rest clear of both. */
-		html:has(.pinned-row) {
+		/* What takes the focus comes to rest clear of both. Not for a row in a hidden (inert) part. */
+		html:has(.pinned-row:not([inert] *)) {
 			scroll-padding-top: calc(
 				var(--top-bar-height) +
 				var(--touch-target) +

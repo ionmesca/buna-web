@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { useClosedWhenHidden } from "@/design-system/presence"
 import {
 	findSection,
 	type Grocery,
@@ -61,6 +62,7 @@ export function SectionMenu({
 	onClose(): void
 }) {
 	const [removing, setRemoving] = useState(false)
+	useClosedWhenHidden(setRemoving)
 	const section =
 		target && target.grouping === grouping
 			? findSection(lines, target.grouping, target.id)

@@ -15,22 +15,22 @@ import {
 	createContext,
 	memo,
 	type ReactNode,
+	type RefObject,
 	Suspense,
 	useCallback,
 	useContext,
-	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react"
 import { createPortal } from "react-dom"
-import { HoldReads, timedHold, useBackend, useSession } from "@/backend"
+import { type Hold, HoldReads, useSession } from "@/backend"
+import { KEPT_READS_HOLD_MS, useScreenHolds } from "./kept-holds"
 
 export type KeptId = "plan" | "library" | "shopping"
 
-/** How long a hidden kept screen's reads stay live: a return within it finds them current. */
-export const KEPT_READS_HOLD_MS = 10 * 60_000
+export { KEPT_READS_HOLD_MS }
 
 // biome-ignore lint/suspicious/noExplicitAny: each kept screen has its own search shape
 type KeptComponent = ComponentType<{ search: any }>
@@ -53,7 +53,6 @@ interface Kept {
 }
 
 type Hand = (id: KeptId, entry: Omit<KeptEntry, "account"> | null) => void
-type ScreenHold = ReturnType<typeof timedHold> & { hidden: boolean }
 
 const HandContext = createContext<Hand | null>(null)
 const PlaceContext = createContext<HTMLElement | null>(null)
@@ -91,74 +90,62 @@ function useAccount(): string | null {
 	return now
 }
 
-/** One hold per kept screen, holding only while it is hidden, let go when the screen goes. */
-function useScreenHolds(drawn: KeptId[], shown: KeptId | null) {
-	const { clock } = useBackend()
-	const [holds] = useState(() => new Map<KeptId, ScreenHold>())
-	const holdOf = (id: KeptId) => {
-		let hold = holds.get(id)
-		if (!hold) {
-			const made: ScreenHold = Object.assign(
-				timedHold(clock, KEPT_READS_HOLD_MS, () => made.hidden),
-				{ hidden: false },
-			)
-			hold = made
-			holds.set(id, hold)
-		}
-		return hold
-	}
-	// Before the commit's effects let go of a screen being hidden (its reads leave in passive effects).
-	useLayoutEffect(() => {
-		for (const [id, hold] of holds) hold.hidden = id !== shown
-	})
-	useEffect(() => {
-		for (const [id, hold] of holds)
-			if (!drawn.includes(id)) {
-				hold.releaseAll()
-				holds.delete(id)
-			}
-	})
-	// Shown again, its reads came back during this commit; any still held were left behind (a pane
-	// or a sheet its new search closed) and go now.
-	useEffect(() => {
-		if (shown) holds.get(shown)?.releaseAll()
-	}, [holds, shown])
-	useEffect(
-		() => () => {
-			for (const hold of holds.values()) hold.releaseAll()
-		},
-		[holds],
-	)
-	return holdOf
-}
-
 /** The kept screen itself: drawn again only when its screen or search changes. */
 const Drawn = memo(function Drawn({ Screen, search }: { Screen: KeptComponent; search: unknown }) {
 	return <Screen search={search} />
 })
 
-/** Keeps the kept screens for everything below it; the frame shows them at `<KeptSlot />`. */
 /** A finite CSS animation (a count's roll, an arrival) plays again when its element comes back from
- *  `display: none`. A screen that returns shows as it was left: those finish before the first frame. */
-function Shown({ children }: { children: ReactNode }) {
-	const box = useRef<HTMLDivElement>(null)
-	const returning = useRef(false)
-	// Runs when the screen is first drawn, then each time it is shown again.
+ *  `display: none`. A room that returns shows as it was left: those finish before the first frame. */
+function Settle({
+	box,
+	hidden,
+}: {
+	box: RefObject<HTMLElement | null>
+	hidden: RefObject<boolean>
+}) {
+	// Runs when the room is first drawn (twice in development) and each time it is shown again.
 	useLayoutEffect(() => {
-		if (!returning.current) {
-			returning.current = true
-			return
-		}
+		if (!hidden.current) return
 		for (const animation of box.current?.getAnimations({ subtree: true }) ?? [])
 			if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish()
-	}, [])
+	}, [box, hidden])
+	return null
+}
+
+/** One kept room. Hidden, it is inert: nothing in it takes focus, and page-wide styles that ask
+ *  what is on the page (`html:has(…)`) skip it with `:not([inert] *)`. */
+function KeptRoom({
+	shown,
+	hold,
+	Screen,
+	search,
+}: {
+	shown: boolean
+	hold: Hold
+	Screen: KeptComponent
+	search: unknown
+}) {
+	const box = useRef<HTMLDivElement>(null)
+	const hidden = useRef(false)
+	useLayoutEffect(() => {
+		if (!shown) hidden.current = true
+	}, [shown])
 	return (
-		<div ref={box} className="contents">
-			{children}
+		<div ref={box} className="contents" inert={!shown}>
+			<Activity mode={shown ? "visible" : "hidden"}>
+				<Suspense fallback={null}>
+					<HoldReads hold={hold}>
+						<Settle box={box} hidden={hidden} />
+						<Drawn Screen={Screen} search={search} />
+					</HoldReads>
+				</Suspense>
+			</Activity>
 		</div>
 	)
 }
 
+/** Keeps the kept screens for everything below it; the frame shows them at `<KeptSlot />`. */
 export function KeptScreens({ children }: { children: ReactNode }) {
 	const account = useAccount()
 	const [kept, setKept] = useState<Kept>({ screens: {}, shown: null })
@@ -178,15 +165,13 @@ export function KeptScreens({ children }: { children: ReactNode }) {
 	const screens = drawn.map((id) => {
 		const { Screen, search, account: owner } = kept.screens[id] as KeptEntry
 		return (
-			<Activity key={`${id}:${owner}`} mode={kept.shown === id ? "visible" : "hidden"}>
-				<Suspense fallback={null}>
-					<HoldReads hold={holdOf(id)}>
-						<Shown>
-							<Drawn Screen={Screen} search={search} />
-						</Shown>
-					</HoldReads>
-				</Suspense>
-			</Activity>
+			<KeptRoom
+				key={`${id}:${owner}`}
+				shown={kept.shown === id}
+				hold={holdOf(id)}
+				Screen={Screen}
+				search={search}
+			/>
 		)
 	})
 	return (

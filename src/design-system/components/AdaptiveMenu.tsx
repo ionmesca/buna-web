@@ -5,11 +5,11 @@
 // destructive row is always last in its section, in error ink (never a card of its own, as native).
 // A row acts in the same tap that closes the menu, so it may open a file picker, or another sheet:
 // that one rises while this one leaves, and focus ends in it, then back on the control.
-import { type ReactElement, useLayoutEffect, useState } from "react"
+import { type ReactElement, useState } from "react"
 import { cn } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
-import { Outlive } from "../presence"
+import { Outlive, useClosedWhenHidden } from "../presence"
 import { Button, type ButtonProps } from "../primitives/button"
 import {
 	createDrawerHandle,
@@ -42,9 +42,7 @@ export function AdaptiveMenu(props: AdaptiveMenuProps) {
 	// Held here, above both shapes. In the app a room is drawn anew when the window crosses 700 px, so
 	// a menu that is open then closes with it.
 	const [own, setOwn] = useState(false)
-	// A screen kept between visits (shell/kept.tsx) is hidden with what is open on it: a menu that
-	// opened from its own trigger closes as it goes, so a return finds it closed, as on a new screen.
-	useLayoutEffect(() => () => setOwn(false), [])
+	useClosedWhenHidden(setOwn)
 	const open = props.open ?? own
 	const onOpenChange = (next: boolean) => {
 		setOwn(next)

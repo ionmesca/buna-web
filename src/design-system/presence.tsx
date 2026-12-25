@@ -133,6 +133,15 @@ export function useOverlayOpen({ open, onOpenChangeComplete }: OverlayRoot): Ove
 	}
 }
 
+/**
+ * A screen kept between visits (shell/kept.tsx) is hidden with whatever is open on it. For a menu,
+ * sheet or confirm whose owner holds its open state: it closes as the screen goes, so a return finds
+ * it closed, as on a screen drawn anew. `setOpen` must be a state setter (stable).
+ */
+export function useClosedWhenHidden(setOpen: (open: false) => void): void {
+	useLayoutEffect(() => () => setOpen(false), [setOpen])
+}
+
 interface Home {
 	put(id: string, overlay: ReactNode, open: boolean): void
 	leave(id: string): void

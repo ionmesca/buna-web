@@ -171,8 +171,11 @@ test("a room visited before comes back as it was left, and its new search reache
 	await page.getByRole("button", { name: "Add one to library" }).click()
 	await page.getByRole("button", { name: "Add one to library" }).click()
 	await expect.element(page.getByText("plan newest: 1")).not.toBeVisible()
+	// Hidden, a room is inert: no focus there, and page-wide styles that ask what is on the page skip it.
+	expect(page.getByText("plan newest: 1").element().closest("[inert]")).not.toBeNull()
 	await go("Go to plan")
 	await expect.element(page.getByText("plan newest: 1")).toBeVisible()
+	expect(page.getByText("plan newest: 1").element().closest("[inert]")).toBeNull()
 	await expect.element(page.getByText("library newest: 2")).not.toBeVisible()
 	await go("Sort library")
 	await expect.element(page.getByText("library a to z: 2")).toBeVisible()

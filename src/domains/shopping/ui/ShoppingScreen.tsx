@@ -7,6 +7,7 @@ import { useRunAction } from "@/actions"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
+import { useClosedWhenHidden } from "@/design-system/presence"
 import { useUnits } from "@/domains/measure"
 import { type GroceryList as List, useGroceries, usePantry, useShareLink } from "../data"
 import { checkedCount, type Grouping, staleLine } from "../rules"
@@ -72,6 +73,7 @@ export function ShoppingScreen({
 	const setGrouping = useRunAction("set_shopping_grouping")
 	const clear = useRunAction("clear_checked_shopping_items")
 	const [sectionOpen, setSectionOpen] = useState(false)
+	useClosedWhenHidden(setSectionOpen)
 	const [section, setSection] = useState<SectionRef | null>(null)
 	const pantry = usePantryNoticeState()
 	const header = (
