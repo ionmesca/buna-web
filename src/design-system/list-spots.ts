@@ -6,6 +6,8 @@
 export const ITEM = "data-list-item"
 /** A whole list. A list can stand inside another's part (a panel of chips): each moves its own. */
 export const LIST = "data-list-motion"
+/** A card that holds a list and is as tall as it: its edge goes with the rows. */
+export const CARD = "data-list-card"
 export const isHeading = (key: string) => key.startsWith("#")
 
 /** column: rows under each other. grid: cards side by side, which fade where they stand. */
@@ -31,6 +33,11 @@ export interface Before {
 	moving: boolean
 	/** The row that had focus, or was pressed, last, and whether its focus ring showed. */
 	current: { key: string; control: number; ring: boolean } | null
+	/** The list's own corner. */
+	left: number
+	top: number
+	/** The card around it (CARD): its height, and how far down the page around that is scrolled. */
+	card: { height: number; page: Element | null; scrolled: number } | null
 }
 
 const FOLD = /inset\(0(?:px)? 0(?:px)? ([\d.]+)%/
@@ -42,6 +49,24 @@ export function spotOf(node: HTMLElement, key: string, moving: boolean): Spot {
 	const folded = FOLD.exec(style.clipPath)?.[1]
 	const shown = folded === undefined ? 1 : Math.max(0, 1 - Number(folded) / 100)
 	return { key, node, left, top, width, height, shown, opacity: Number(style.opacity) }
+}
+
+export const OPEN = { shown: 1, opacity: 1 }
+export const SHUT = { shown: 0, opacity: 0 }
+
+/** A clip runs only between two clips. A row that is not folding has none, so its focus ring and the
+ *  shadow of its card stay whole. */
+export function frame(
+	x: number,
+	y: number,
+	{ shown, opacity }: { shown: number; opacity: number },
+	folding = shown < 1,
+): Keyframe {
+	return {
+		transform: `translate(${x}px, ${y}px)`,
+		clipPath: folding ? `inset(0px 0px ${(1 - shown) * 100}% 0px)` : "none",
+		opacity,
+	}
 }
 
 const bottomOf = (spot: Spot) => spot.top + spot.height * spot.shown
