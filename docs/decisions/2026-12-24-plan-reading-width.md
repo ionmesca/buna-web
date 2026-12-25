@@ -7,7 +7,8 @@
 - Decision:
   - Tabs row, setup card, day bands and rows share one column, at most 880 px wide, from the left edge
     (`READING` in `src/design-system/layout.ts`, which the Library's lists keep too). A narrower pane uses all of its width.
-  - A band's ground and hairlines still run to the pane's edge. Its dish count ends where the times end,
+  - A band is a tint inset like a row's wash, with no lines (2026-12-25; it used to run to the pane's
+    edge between two hairlines). Its dish count ends where the times end,
     and its + stands over the circles.
   - The toolbar stays on that column in the grid too, so the List/Grid switch never moves under the
     pointer. The grid itself uses the full width: its days are columns, not lines to read across.

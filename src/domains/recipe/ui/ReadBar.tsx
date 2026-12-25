@@ -29,9 +29,8 @@ const PHONE_CONTROL =
 	"grid h-[46px] shrink-0 cursor-pointer grid-flow-col place-items-center gap-xs rounded-capsule px-sm text-label-secondary transition-[scale,background-color] duration-(--dur-snappy-press) ease-snappy active:scale-(--press-scale-chrome) active:bg-chrome-press-wash"
 
 /** The phone's floating capsule, standing where the tabs were (they recede on a deep page). It
- *  renders on the body, beside the shell's chrome: inside `main` (whose view-transition name makes
- *  it a stacking context) the page's edge fade painted over it and the bar read as faded
- *  (owner report, 2026-11-12). */
+ *  renders on the body, beside the shell's chrome: inside `main` the page's edge fade painted over
+ *  it and the bar read as faded (owner report, 2026-11-12). */
 export function PhoneReadBar({ model }: { model: BarModel }) {
 	const primary = PRIMARY[model.primary.kind]
 	const crowded = Boolean(model.markCooked || model.cart)

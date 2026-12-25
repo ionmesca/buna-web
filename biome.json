@@ -20,7 +20,8 @@
       "!test-results",
       "!playwright-report",
       "!bun.lock",
-      "!self-host/convex/_generated"
+      "!self-host/convex/_generated",
+      "!self-host/catalog/recipes.json"
     ]
   },
   "formatter": {

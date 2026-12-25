@@ -5,6 +5,7 @@
 
 export type { GenericId as Id } from "convex/values"
 export { api } from "./api.gen"
+export { assistantAvailable, useAssistant, useAssistantAnswer } from "./assistant"
 export type { AuthAnswer, AuthPort, Session, SessionUser } from "./auth"
 export { AUTH_COPY } from "./auth"
 export type {

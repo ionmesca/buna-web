@@ -25,13 +25,15 @@ export interface SourcePictureProps {
 	job: Source
 	/** Stands in for the glyph while there is no photo. */
 	stillLife?: StillLifeName
+	/** The kettle's steam (StillLife). */
+	steaming?: boolean
 	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
 	marked?: boolean
 	/** Size, radius and the glyph's own size. */
 	className?: string
 }
 
-export function SourcePicture({ job, stillLife, marked, className }: SourcePictureProps) {
+export function SourcePicture({ job, stillLife, steaming, marked, className }: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
 	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
 	const glyph = <Icon name={sourceGlyph(job)} />
@@ -49,7 +51,11 @@ export function SourcePicture({ job, stillLife, marked, className }: SourcePictu
 				/>
 			) : (
 				<span className={ground}>
-					{stillLife ? <StillLife name={stillLife} className="w-full" /> : glyph}
+					{stillLife ? (
+						<StillLife name={stillLife} steaming={steaming} className="w-full" />
+					) : (
+						glyph
+					)}
 				</span>
 			)}
 			{marked && (photo || stillLife) ? (

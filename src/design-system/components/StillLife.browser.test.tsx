@@ -50,14 +50,33 @@ test("photos that never arrive leave the fallback too", async () => {
 	await expect.element(page.getByText("glyph")).toBeInTheDocument()
 })
 
+const steam = (root: Element) => root.getAnimations({ subtree: true }).filter(isLoop)
+
 test("the kettle settles, and its steam goes on in two wisps out of step", async () => {
 	const { container } = await render(<StillLife name="kettle" replay />)
-	const steam = () => container.getAnimations({ subtree: true }).filter(isLoop)
-	await expect.poll(() => steam().length).toBe(2)
-	expect(steam().map((wisp) => wisp.effect?.getTiming().delay)).toEqual([
-		0,
-		-WEB_DURATIONS.steam / 2,
-	])
+	await expect.poll(() => steam(container).length).toBe(2)
+	const [first = 0, second = 0] = steam(container).map((wisp) =>
+		Number(wisp.effect?.getTiming().delay),
+	)
+	expect(first).toBeGreaterThanOrEqual(0)
+	expect(second - first).toBeCloseTo(WEB_DURATIONS.steam / 2, 0)
+})
+
+test("a kettle that waits for its turn has no steam until it gets it", async () => {
+	const screen = await render(<StillLife name="kettle" steaming={false} replay />)
+	await expect.poll(() => layers(screen.container).map(opacity)).toEqual(["1"])
+	expect(steam(screen.container)).toHaveLength(0)
+	await screen.rerender(<StillLife name="kettle" replay />)
+	await expect.poll(() => steam(screen.container).length).toBe(2)
+})
+
+test("every picture ends at rest: in place, at its own size", async () => {
+	const screen = await render(<StillLife name="seedling" replay />)
+	const sprout = () => getComputedStyle(layers(screen.container)[1] as Element)
+	expect(sprout().scale).toBe("0.4 0.3")
+	await expect.poll(() => sprout().scale).toBe("1")
+	expect(sprout().translate).toMatch(/^(none|0(px|%)?( 0(px|%)?)?)$/)
+	expect(sprout().rotate).toBe("0deg")
 })
 
 const isLoop = (animation: Animation) => animation.effect?.getTiming().iterations === Infinity

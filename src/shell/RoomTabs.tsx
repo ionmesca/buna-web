@@ -1,8 +1,10 @@
-// The four room tabs of the phone's bar, and what they become in Chat (native's rooms button). There
-// the composer stands in the bar's row, so the capsule draws back to one cell: the room you are in and
-// a chevron. A tap opens the tabs again over the row, and the room, the thread or Esc puts them back.
+// The room tabs of the phone's bar (no Chat on an install without the assistant), and what they
+// become in Chat (native's rooms button). There the composer stands in the bar's row, so the capsule
+// draws back to one cell: the room you are in and a chevron. A tap opens the tabs again over the
+// row, and the room, the thread or Esc puts them back.
 import { useLocation } from "@tanstack/react-router"
 import { type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
@@ -85,9 +87,10 @@ export function useRoomsButton(): RoomsButton {
 	return { inChat, shut: inChat && !open, setOpen }
 }
 
-/** The wash behind the current tab (native ActiveTabTuning), one cell wide. It leaves with the bar
- *  from the tab it was on, and is already on the right one when the bar returns. */
-function CurrentWash({ at, gone, shut }: { at: number; gone: boolean; shut: boolean }) {
+/** The wash behind the current tab (native ActiveTabTuning), one cell of `cells` wide. It leaves
+ *  with the bar from the tab it was on, and is already on the right one when the bar returns. */
+type WashProps = { at: number; cells: number; gone: boolean; shut: boolean }
+function CurrentWash({ at, cells, gone, shut }: WashProps) {
 	const [last, setLast] = useState(at)
 	if (at >= 0 && at !== last) setLast(at)
 	return (
@@ -95,8 +98,9 @@ function CurrentWash({ at, gone, shut }: { at: number; gone: boolean; shut: bool
 			key={gone ? "gone" : "here"}
 			aria-hidden="true"
 			data-slot="current-tab"
-			className="pointer-events-none absolute inset-y-xs left-xs -z-10 w-[calc((100%-2*var(--spacing-xs))/4)] rounded-capsule bg-chrome-selected-wash transition-[translate,opacity] duration-(--dur-snappy-selection) ease-snappy motion-reduce:transition-none"
+			className="pointer-events-none absolute inset-y-xs left-xs -z-10 rounded-capsule bg-chrome-selected-wash transition-[translate,opacity] duration-(--dur-snappy-selection) ease-snappy motion-reduce:transition-none"
 			style={{
+				width: `calc((100% - 2 * var(--spacing-xs)) / ${cells})`,
 				translate: `${(at >= 0 ? at : last) * 100}%`,
 				opacity: shut || (at < 0 && last < 0) ? 0 : 1,
 			}}
@@ -173,6 +177,9 @@ export function RoomTabs({
 	rooms: RoomsButton
 }) {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
+	// An install without the assistant has no Chat room: its tab leaves the bar, not just the view.
+	const assistant = useAssistant()
+	const tabs = assistant ? TABS : TABS.filter((tab) => tab.room !== "chat")
 	const { inChat, shut } = rooms
 	const { nav, pressed } = useFollowingFocus(shut)
 	const turn = (open: boolean) => {
@@ -201,8 +208,13 @@ export function RoomTabs({
 				covered && instant && "duration-0",
 			)}
 		>
-			<CurrentWash at={TABS.findIndex((tab) => tab.room === current)} gone={gone} shut={shut} />
-			{TABS.map((tab) => (
+			<CurrentWash
+				at={tabs.findIndex((tab) => tab.room === current)}
+				cells={tabs.length}
+				gone={gone}
+				shut={shut}
+			/>
+			{tabs.map((tab) => (
 				<RoomTab
 					key={tab.room}
 					tab={tab}

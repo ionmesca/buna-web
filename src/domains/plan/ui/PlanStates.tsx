@@ -10,6 +10,7 @@ import { markDishGroups, type PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
 import { useShownMeals } from "./context"
 import { READING } from "./layout"
+import { PlanAheadNote } from "./PlanAheadNote"
 import { Divider, GroupHeader, PlanAheadLink, RowList } from "./PlanList"
 
 /** The plan on its way, in the shape of its rows: a day, then photo, two lines and the circle; under a
@@ -50,13 +51,9 @@ export function PlanError({ message, retry }: { message: string; retry(): void }
 	)
 }
 
-/** Nothing ahead after Today's meals: the agent plans what comes next. */
+/** Nothing ahead after Today's meals: the same end the list has after its last day. */
 export function NothingAhead() {
-	return (
-		<div className="flex flex-col items-center gap-md px-xl pt-lg pb-sm">
-			<PlanAheadLink />
-		</div>
-	)
+	return <PlanAheadNote />
 }
 
 export function WeekEmpty({

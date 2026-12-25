@@ -1,7 +1,9 @@
 // The Library's actions (metadata; handlers load on first use). Names, phases and risks match the
 // backend's MCP tools where the job matches (src/app/catalog.test.ts holds them to it). Writes pass
 // the operation id as the backend run id, so Undo (undo_run) reverses exactly this run.
+
 import { defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import {
 	collectionInput,
 	createCollectionInput,
@@ -117,6 +119,7 @@ export const ensureTrialCollection = defineAction({
 
 export const importRecipe = defineAction({
 	name: "import_recipe",
+	available: assistantAvailable,
 	title: "Import recipe",
 	description:
 		"Use when the person brings a recipe from a link, or as text (told, pasted, or a post's caption). It lands in Imports for review before it joins the Library.",
@@ -133,6 +136,7 @@ export const importRecipe = defineAction({
 /** The import sheet's import: held to the household the sheet opened in. People only. */
 export const importIntoHousehold = defineAction({
 	name: "import_into_household",
+	available: assistantAvailable,
 	title: "Import a recipe into a household",
 	description:
 		"Use when the import sheet submits a link or a told recipe: import_recipe's job, for the household the sheet opened in, so a switch in another tab never moves it.",
@@ -176,6 +180,7 @@ export const removeImport = defineAction({
 
 export const retryImport = defineAction({
 	name: "retry_import",
+	available: assistantAvailable,
 	title: "Try an import again",
 	description: "Use when an import failed and the person wants Buna to try it again.",
 	phase: "plan",

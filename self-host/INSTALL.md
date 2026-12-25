@@ -99,6 +99,17 @@ npx convex run admin:status          # add --prod on route B
 `claimed: true` once the owner has signed up; `secretSet: true`; `siteUrl` is the app's address. Then,
 in the app: add a meal to the plan, open a recipe, add it to the shopping list.
 
+## Add Buna's recipes
+
+Once the owner has claimed the Buna, fill its library with Buna's catalog: 259 recipes, each crediting
+its source, with photos served from heybuna.com.
+
+```sh
+bun run self-host:catalog            # add --prod on route B
+```
+
+Running it again adds only what is missing. Leave it out for an empty library.
+
 ## Running it
 
 On route B, add `--prod` to every command below (`npx convex run --prod …`, `npx convex export --prod …`,
@@ -110,7 +121,8 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | Someone forgot their password | `npx convex run admin:setPassword '{"email":"…","password":"…"}'`, run by the person in their own terminal; it signs them out everywhere |
 | Back up everything | `npx convex export --path buna-backup.zip` |
 | Update to a newer Buna | `git pull && bun install && bun run build && bun run self-host:setup --site-url <same as before>`, then upload `dist/` again |
-| A new claim link (nobody claimed yet, or the owner deleted their account) | `npx convex run admin:claimLink` |
+| Add recipes from a newer catalog | `bun run self-host:catalog` after `git pull` |
+| A new claim link (nobody claimed yet, or everyone in the household deleted their account) | `npx convex run admin:claimLink` |
 
 ## When something goes wrong
 

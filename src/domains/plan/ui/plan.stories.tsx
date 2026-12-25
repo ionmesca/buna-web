@@ -132,6 +132,7 @@ export const DayBands: Story = {
 			upcoming={[meal(rows, "Miso glazed salmon")]}
 			filtered={false}
 			through={today}
+			ended
 			after={null}
 		/>
 	)),

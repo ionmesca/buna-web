@@ -114,6 +114,7 @@ async function show(
 	container?: HTMLElement,
 	social?: AuthPort["signInSocial"],
 	returned?: AuthPort["getSnapshot"],
+	mode: BackendRuntime["mode"] = "fake",
 ) {
 	const auth = {
 		...fakeAuthOver(fake.db),
@@ -121,7 +122,7 @@ async function show(
 		...(returned ? { getSnapshot: returned } : {}),
 	}
 	const runtime: BackendRuntime = {
-		mode: "fake",
+		mode,
 		client: fake.client,
 		auth,
 		chat: {} as BackendRuntime["chat"],
@@ -861,6 +862,23 @@ describe("the gate", () => {
 		await none.screen.getByRole("button", { name: "Start a fresh household" }).click()
 		await started.promise
 		expect(await fake.client.query(api.householdMembers.listHouseholdsForUser, {})).toHaveLength(1)
+	})
+
+	test("a self-hosted Buna without the assistant has one household: ask for an invite", async () => {
+		const fake = world((db) => {
+			setViewer(db, db.insert("users", { name: "Sam", email: "sam@example.com" }))
+			db.insert("instance", { edition: "self_host" })
+			db.insert("chatStatus", { enabled: false })
+		})
+		const gate = (go: (to: string) => void) => (
+			<GateView gate={{ kind: "noHousehold" }} go={go}>
+				never
+			</GateView>
+		)
+		const { screen } = await show(fake, gate, undefined, undefined, undefined, "live")
+		await expect.element(screen.getByText(/invite link to join/)).toBeVisible()
+		await expect.element(screen.getByRole("button", { name: "Delete this account" })).toBeVisible()
+		expect(screen.container.textContent).not.toContain("fresh")
 	})
 })
 
