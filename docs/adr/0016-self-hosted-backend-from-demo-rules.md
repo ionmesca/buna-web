@@ -1,6 +1,6 @@
 # A self-hosted backend built from the demo rules
 
-Status: proposed, 2026-12-24. Waits for the owner. Would amend the consequence in ADR 0015.
+Status: accepted, 2026-12-25 (owner). Amends the consequence in ADR 0015.
 
 ADR 0015 keeps Buna's backend private, so nobody can run their own Buna today. Open-source users expect
 to, and an app that only talks to one company's backend is open in name only. Opening the real backend
