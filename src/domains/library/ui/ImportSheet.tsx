@@ -62,16 +62,18 @@ const COPY: Record<ImportMode, Copy> = {
 export interface ImportSheetProps {
 	open: boolean
 	mode: ImportMode
-	/** Caption mode: the post the caption belongs to. */
+	/** The post the caption belongs to, or the link the photos are for. */
 	sourceUrl?: string
+	/** Asked for as "Attach a photo": the picker opens with the sheet. */
+	attach?: boolean
 	onOpenChange(open: boolean): void
 	/** Held by the route's blocker: asked before Back or a link leaves a recipe half told. */
 	leaveGuard?: LeaveGuard
 }
 
-export function ImportSheet({ open, mode, sourceUrl, ...rest }: ImportSheetProps) {
+export function ImportSheet({ open, mode, sourceUrl, attach, ...rest }: ImportSheetProps) {
 	return (
-		<HoldOpen value={open && { mode, sourceUrl }}>
+		<HoldOpen value={open && { mode, sourceUrl, attach }}>
 			{(form) => <ImportForm {...form} {...rest} open={open} />}
 		</HoldOpen>
 	)
@@ -93,7 +95,7 @@ function OtherWays({
 	return (
 		<>
 			{files?.field}
-			{files?.items.length === 0 ? (
+			{files?.items.length === 0 && files.waiting === 0 ? (
 				<Button variant="quiet" className={WAY} onClick={files.pick}>
 					Snap or attach
 				</Button>
@@ -109,22 +111,24 @@ function OtherWays({
 }
 
 /** Photos and a PDF ride with the link form only; nothing offers them where they can't be sent. */
-function useTray(mode: ImportMode): ImportFilesTray | undefined {
-	const files = useImportFiles()
+function useTray(mode: ImportMode, attach = false): ImportFilesTray | undefined {
+	const files = useImportFiles({ opens: attach })
 	return useCanAttach() && mode === "link" ? files : undefined
 }
 
-function ImportForm({ mode: opened, sourceUrl, open, onOpenChange, leaveGuard }: ImportSheetProps) {
+function ImportForm({ mode: opened, sourceUrl, attach, open, ...sheet }: ImportSheetProps) {
+	const { onOpenChange, leaveGuard } = sheet
 	// The link sheet can turn into the many-links one or the told-recipe one.
 	const [mode, setMode] = useState(opened)
 	// Fixed for the sheet's whole life, across its link, many-links and told forms.
 	const household = useOpenedHousehold()
-	const files = useTray(mode)
+	const files = useTray(mode, attach)
 	const staged = files?.items ?? []
+	const waiting = files?.waiting ?? 0
 	const copy = COPY[mode]
-	const [value, setValue] = useState("")
+	const [value, setValue] = useState((opened === "link" && sourceUrl) || "")
 	const close = useOwnClose(() => onOpenChange(false))
-	const { notice, clear, submit, empty, intake, ready, pending } = useImportSubmit({
+	const { notice, clear, submit, empty, intake, ready, pending, sending } = useImportSubmit({
 		mode,
 		value,
 		setValue,
@@ -157,15 +161,15 @@ function ImportForm({ mode: opened, sourceUrl, open, onOpenChange, leaveGuard }:
 			onOpenChange={(open) => !open && requestClose()}
 			size="wide"
 			title={copy.title}
-			description={staged.length > 0 ? ATTACHED_PROMPT : copy.prompt}
+			description={staged.length + waiting > 0 ? ATTACHED_PROMPT : copy.prompt}
 			action={
 				mode === "many" && intake.links.length > 1
 					? `Import ${intake.links.length}`
-					: importLabel(staged)
+					: importLabel(staged, waiting)
 			}
 			ready={!empty && !pending && ready}
 			onSubmit={() => void submit()}
-			above={files ? <StagedFiles files={files} locked={pending} onChange={clear} /> : null}
+			above={files ? <StagedFiles files={files} sending={sending} onChange={clear} /> : null}
 			fields={
 				<InputDrawerField
 					key={mode}

@@ -34,7 +34,7 @@ export interface ImportSubmitOptions {
 	 * Link mode: photos or a PDF to send with (or instead of) the link. Import waits while a photo
 	 * is still being prepared; files whose job's answer was lost are let go (never sent twice).
 	 */
-	tray?: Pick<ImportFilesTray, "items" | "preparing" | "clear">
+	tray?: Pick<ImportFilesTray, "items" | "waiting" | "clear">
 	/** False once the sheet is closing: an upload in flight stops and makes no import. */
 	open?: boolean
 	onDone(): void
@@ -189,7 +189,7 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		if (!told) return submitLinks(householdId)
 		const result = await importRecipe.run({
 			preExtractedText: value.trim(),
-			...(sourceUrl ? { url: sourceUrl } : {}),
+			...(mode === "caption" && sourceUrl ? { url: sourceUrl } : {}),
 			householdId,
 		})
 		if (result.ok) onDone()
@@ -205,6 +205,8 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		intake,
 		/** Import waits, disabled, until the sheet knows its household. */
 		ready: household.id !== undefined,
-		pending: importRecipe.pending || sending || (options.tray?.preparing ?? false),
+		pending: importRecipe.pending || sending || (options.tray?.waiting ?? 0) > 0,
+		/** What is staged is on its way: nothing can join or leave it. */
+		sending: importRecipe.pending || sending,
 	}
 }

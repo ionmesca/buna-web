@@ -66,3 +66,35 @@ export const OneDocument: Story = {
 		await expect(args.onRemove).toHaveBeenCalledWith("d")
 	},
 }
+
+/** Two photos picked, the second still being prepared: its place is held, so the row never jumps. */
+export const Preparing: Story = {
+	args: {
+		items: [
+			{ id: "a", src: PHOTOS[0] as string },
+			{ id: "b", waiting: true },
+		],
+		onRemove: fn(),
+	},
+	play: async ({ canvas }) => {
+		await expect(canvas.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		await expect(canvas.getAllByRole("button")).toHaveLength(1)
+	},
+}
+
+/** On their way: every tile works, and none can leave. */
+export const Sending: Story = {
+	args: {
+		items: [
+			...PHOTOS.map((src) => ({ id: src, src })),
+			{ id: "d", document: true, name: "Soups.pdf" },
+		],
+		sending: true,
+	},
+	play: async ({ canvas }) => {
+		await expect(canvas.getByRole("list", { name: "Attached" })).toHaveAttribute(
+			"aria-busy",
+			"true",
+		)
+	},
+}
