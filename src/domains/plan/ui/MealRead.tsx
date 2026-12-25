@@ -7,7 +7,7 @@
 // Hosts key it by its address (slot, dish), so a swap still landing from another meal moves nothing.
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { HoldOpen } from "@/design-system/presence"
+import { HoldOpen, useClosedWhenHidden } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { ReadPage } from "@/domains/recipe"
 import { useToday } from "../data"
@@ -34,6 +34,7 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 	if (meal.status === "ready" && (!settled || settled.data !== meal.data))
 		setSettled({ data: meal.data })
 	const [swapping, setSwapping] = useState(false)
+	useClosedWhenHidden(setSwapping)
 	const here = useRef(true)
 	useEffect(() => {
 		here.current = true

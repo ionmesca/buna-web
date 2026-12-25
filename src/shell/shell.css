@@ -101,7 +101,7 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	html:has([data-reconnecting]:not([data-away])) {
 		--status-room: calc(var(--touch-target) + var(--spacing-sm));
 	}
-	[data-top-bar="room"]:not(:has(~ .pinned-row, ~ * .pinned-row)) {
+	[data-top-bar="room"]:not(:has(~ .pinned-row, ~ * .pinned-row:not([inert] *))) {
 		margin-bottom: var(--status-room, 0px);
 		transition: margin-bottom var(--dur-snappy-morph) var(--ease-snappy);
 	}

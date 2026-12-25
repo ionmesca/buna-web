@@ -15,6 +15,7 @@ import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
+import { useClosedWhenHidden } from "@/design-system/presence"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
 import type { MealType, PlanMeal } from "../rows"
@@ -144,6 +145,7 @@ export function PlanScreen(props: PlanScreenProps) {
 	const plan = usePlanWindow(today)
 	const history = usePlanHistory(today)
 	const [opened, setOpened] = useState<Opened>(null)
+	useClosedWhenHidden(setOpened, null)
 	const [justAdded, setJustAdded] = useState<JustAdded>(null)
 	const filters = parseFilters(search.filter)
 	const tab = search.tab ?? "upcoming"

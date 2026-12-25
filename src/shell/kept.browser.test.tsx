@@ -20,11 +20,19 @@ import {
 	createScriptedChat,
 	type FakeHandlers,
 } from "@/backend/fake"
-import { createFakeAuth } from "@/backend/fake/fakeAuth"
+import { createFakeAuth, presumeFirst } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
+import { PointerMenu } from "@/design-system/components/PointerMenu"
 import { RollingCount } from "@/design-system/components/RollingCount"
+import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
+import {
+	Drawer,
+	DrawerContent,
+	DrawerTitle,
+	DrawerTrigger,
+} from "@/design-system/primitives/drawer"
 import { KEPT_READS_HOLD_MS, KeptScreen, KeptScreens, KeptSlot } from "./kept"
 
 type Search = { room: string; sort?: string }
@@ -242,25 +250,6 @@ test("a room kept for one account is never shown to the next, who starts afresh"
 	expect(document.body.textContent).not.toContain(": 1")
 })
 
-/** `auth` on an open drawn before its session answers: presumed to be `account`'s until `answer`. */
-function presumedAs(account: string | undefined, auth: AuthPort) {
-	let answered = false
-	const listeners = new Set<() => void>()
-	const presumed = { status: "loading", presumed: account ?? "" } as const
-	const port: AuthPort = {
-		...auth,
-		getSnapshot: () => (answered ? auth.getSnapshot() : presumed),
-		subscribe(listener) {
-			listeners.add(listener)
-			return () => listeners.delete(listener)
-		},
-	}
-	const answer = () => {
-		answered = true
-		for (const listener of [...listeners]) listener()
-	}
-	return { port, answer }
-}
 const idOf = (auth: AuthPort) => {
 	const session = auth.getSnapshot()
 	return session.status === "signedIn" ? session.user.id : undefined
@@ -269,7 +258,7 @@ const idOf = (auth: AuthPort) => {
 test("a room drawn before the session answers stays as it is once it does", async () => {
 	let answer = () => {}
 	mount(Tally, undefined, (auth) => {
-		const open = presumedAs(idOf(auth), auth)
+		const open = presumeFirst(auth, idOf(auth) ?? "")
 		answer = open.answer
 		return open.port
 	})
@@ -284,7 +273,7 @@ test("a room drawn before the session answers stays as it is once it does", asyn
 test("a room drawn for the account last here starts afresh when the session is another's", async () => {
 	let answer = () => {}
 	mount(Tally, undefined, (auth) => {
-		const open = presumedAs("users_before", auth)
+		const open = presumeFirst(auth, "users_before")
 		answer = open.answer
 		return open.port
 	})
@@ -325,7 +314,106 @@ test("a room comes back as it was left: no count rolls again, and a menu left op
 	goTo({ room: "plan" })
 	await expect.element(page.getByRole("button", { name: "Count up" })).toBeVisible()
 	const main = document.querySelector("main")
-	const playing = main?.getAnimations({ subtree: true }).filter((a) => a.playState === "running")
+	const playing = main
+		?.getAnimations({ subtree: true })
+		.filter((a) => a instanceof CSSAnimation && a.playState === "running")
 	expect(playing).toEqual([])
 	await expect.element(page.getByText("Rename the room")).not.toBeInTheDocument()
+})
+
+/** A sheet asked for by the address (`sort: "sheet"`), as Plan's meal is, and one with its trigger. */
+function Sheets({ search }: { search: Search }) {
+	return (
+		<section>
+			<p>Sheets room</p>
+			<HoldOpen value={search.sort === "sheet"}>
+				{() => (
+					<Drawer open>
+						<DrawerContent>
+							<DrawerTitle>Asked for by the address</DrawerTitle>
+						</DrawerContent>
+					</Drawer>
+				)}
+			</HoldOpen>
+			<Drawer>
+				<DrawerTrigger render={<Button>Filter the room</Button>} />
+				<DrawerContent>
+					<DrawerTitle>Opened by its trigger</DrawerTitle>
+				</DrawerContent>
+			</Drawer>
+			<PointerMenu
+				sectionsFor={() => [{ rows: [{ label: "Opened by a right-click", onSelect: () => {} }] }]}
+			>
+				<p data-menu-for="row">A row with a menu</p>
+			</PointerMenu>
+			<AdaptiveMenu
+				label="Room actions"
+				trigger={<Button>Room actions</Button>}
+				sections={[{ rows: [{ label: "Rename the room", onSelect: () => {} }] }]}
+			/>
+		</section>
+	)
+}
+
+/** The titles of sheets drawn in any of the next `count` frames. */
+async function sheetsDrawn(count: number) {
+	const drawn = new Set<string>()
+	for (let i = 0; i < count; i++) {
+		await new Promise(requestAnimationFrame)
+		for (const sheet of document.querySelectorAll<HTMLElement>("[role=dialog], [role=menu]"))
+			if (sheet.checkVisibility()) drawn.add(sheet.textContent ?? "")
+	}
+	return [...drawn]
+}
+
+test("a sheet open when its room is left is gone on return, and never seen leaving", async () => {
+	let goTo: (place: Place) => void = () => {}
+	mount(Sheets, (go) => {
+		goTo = go
+	})
+	const opened: Array<[string, () => Promise<void>]> = [
+		["Opened by its trigger", () => go("Filter the room")],
+		["Rename the room", () => go("Room actions")],
+		[
+			"Opened by a right-click",
+			() => page.getByText("A row with a menu").click({ button: "right" }),
+		],
+	]
+	for (const [title, openIt] of opened) {
+		await openIt()
+		await expect.element(page.getByText(title)).toBeVisible()
+		goTo({ room: "library" })
+		await expect.element(page.getByText("library newest: 0")).toBeVisible()
+		goTo({ room: "plan" })
+		expect(await sheetsDrawn(20)).toEqual([])
+		await expect.element(page.getByText("Sheets room")).toBeVisible()
+	}
+
+	goTo({ room: "plan", sort: "sheet" })
+	await expect.element(page.getByText("Asked for by the address")).toBeVisible()
+	goTo({ room: "library" })
+	await expect.element(page.getByText("library newest: 0")).toBeVisible()
+	goTo({ room: "plan" }) // by its tab: the address no longer asks for the sheet
+	expect(await sheetsDrawn(20)).toEqual([])
+
+	goTo({ room: "plan", sort: "sheet" })
+	await expect.element(page.getByText("Asked for by the address")).toBeVisible()
+	goTo({ room: "library" })
+	await expect.element(page.getByText("library newest: 0")).toBeVisible()
+	goTo({ room: "plan", sort: "sheet" }) // by Back: the address still asks for it
+	await expect.element(page.getByText("Asked for by the address")).toBeVisible()
+})
+
+test("a page's bar keeps its fade when only a hidden room has a row pinned under one", async () => {
+	const screen = await render(
+		<main>
+			<div data-top-bar data-testid="bar">
+				<div className="scroll-edge" data-testid="fade" />
+			</div>
+			<div className="contents" inert>
+				<div className="pinned-row" style={{ display: "none" }} />
+			</div>
+		</main>,
+	)
+	expect(getComputedStyle(screen.getByTestId("fade").element()).display).not.toBe("none")
 })

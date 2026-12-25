@@ -184,7 +184,7 @@
 			z-index: 19;
 			background-color: var(--color-background);
 		}
-		[data-top-bar]:has(~ .pinned-row, ~ * .pinned-row) > .scroll-edge {
+		[data-top-bar]:has(~ .pinned-row, ~ * .pinned-row:not([inert] *)) > .scroll-edge {
 			display: none;
 		}
 		/* What takes the focus comes to rest clear of both. Not for a row in a hidden (inert) part. */

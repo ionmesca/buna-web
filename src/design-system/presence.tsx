@@ -54,7 +54,9 @@ interface Held<T> {
 
 export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 	const outer = useContext(HoldContext)
-	const wanted = value !== null && value !== undefined && value !== false
+	// A hidden screen's sheet goes with it, unseen. Back on screen, it opens only if still asked for.
+	const away = useAway()
+	const wanted = !away && value !== null && value !== undefined && value !== false
 	const open = wanted && outer?.open !== false
 	const [held, setHeld] = useState<Held<T> | null>(open ? { value, open, turn: 0 } : null)
 	const overlays = useRef(0)
@@ -62,7 +64,8 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 		// Asked for again while leaving: a new sheet, so nothing typed or sent in the last one shows.
 		if (!held?.open) setHeld({ value, open, turn: (held?.turn ?? 0) + 1 })
 		else if (held.value !== value) setHeld({ ...held, value })
-	} else if (held?.open) setHeld({ ...held, open: false })
+	} else if (away && held) setHeld(null)
+	else if (held?.open) setHeld({ ...held, open: false })
 
 	const shown = held?.open
 	useEffect(() => {
@@ -136,10 +139,71 @@ export function useOverlayOpen({ open, onOpenChangeComplete }: OverlayRoot): Ove
 /**
  * A screen kept between visits (shell/kept.tsx) is hidden with whatever is open on it. For a menu,
  * sheet or confirm whose owner holds its open state: it closes as the screen goes, so a return finds
- * it closed, as on a screen drawn anew. `setOpen` must be a state setter (stable).
+ * it closed, as on a screen drawn anew. `setOpen` must be a state setter (stable); `null` closes one
+ * whose state is what it shows.
  */
-export function useClosedWhenHidden(setOpen: (open: false) => void): void {
-	useLayoutEffect(() => () => setOpen(false), [setOpen])
+export function useClosedWhenHidden(setOpen: (closed: false) => void): void
+export function useClosedWhenHidden(setOpen: (closed: null) => void, closed: null): void
+export function useClosedWhenHidden(
+	setOpen: ((closed: false) => void) | ((closed: null) => void),
+	closed: false | null = false,
+): void {
+	useLayoutEffect(
+		() => () => (setOpen as (closed: false | null) => void)(closed),
+		[setOpen, closed],
+	)
+}
+
+/** A key for an overlay's root: a new one when its screen is hidden with it open. Drawn anew, it
+ *  comes back closed, where one that was closed unseen would be seen leaving. */
+export function useFreshWhenHidden(open: boolean | undefined): number {
+	const [turn, setTurn] = useState(0)
+	const now = useRef(open)
+	useLayoutEffect(() => {
+		now.current = open
+	})
+	useLayoutEffect(
+		() => () => {
+			if (now.current) setTurn((n) => n + 1)
+		},
+		[],
+	)
+	return turn
+}
+
+/** True while the screen around this is hidden (kept.tsx), and until it is back. */
+function useAway(): boolean {
+	const [away, setAway] = useState(false)
+	useLayoutEffect(() => {
+		setAway(false)
+		return () => setAway(true)
+	}, [])
+	return away
+}
+
+interface OwnRoot<Details extends { isCanceled: boolean }> {
+	open?: boolean | undefined
+	defaultOpen?: boolean | undefined
+	onOpenChange?: ((open: boolean, details: Details) => void) | undefined
+}
+
+/** For a primitive's root that opens from its own trigger: the open state its caller left to it, so
+ *  that it closes with a screen that is hidden. A root its caller controls passes through. */
+export function useOwnOpen<Details extends { isCanceled: boolean }>({
+	open,
+	defaultOpen = false,
+	onOpenChange,
+}: OwnRoot<Details>): Pick<OwnRoot<Details>, "open" | "onOpenChange"> {
+	const [own, setOwn] = useState(defaultOpen)
+	useClosedWhenHidden(setOwn)
+	if (open !== undefined) return { open, onOpenChange }
+	return {
+		open: own,
+		onOpenChange: (next, details) => {
+			onOpenChange?.(next, details)
+			if (!details.isCanceled) setOwn(next)
+		},
+	}
 }
 
 interface Home {

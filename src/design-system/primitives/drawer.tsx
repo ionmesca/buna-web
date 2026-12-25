@@ -29,7 +29,7 @@ import {
 import { cn, type WithClassName } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
-import { HoldContext, useOverlayOpen } from "../presence"
+import { HoldContext, useFreshWhenHidden, useOverlayOpen, useOwnOpen } from "../presence"
 import { Button } from "./button"
 import { handOver } from "./hand-over"
 import { useOpener } from "./opener"
@@ -111,8 +111,10 @@ function Drawer({
 }: DrawerProps) {
 	const shape: SheetShape = useDesktopFrame() ? desktop : "drawer"
 	const presence = useOverlayOpen(given)
-	const onOpenChange = useEarlierEscape(given.open, given.onOpenChange)
-	const props = { ...given, ...presence, onOpenChange }
+	const own = useOwnOpen(given)
+	const onOpenChange = useEarlierEscape(given.open, own.onOpenChange)
+	const props = { ...given, open: own.open, ...presence, onOpenChange }
+	const turn = useFreshWhenHidden(props.open)
 	const pressed = useOpener(given.open)
 	const controlled = given.open !== undefined
 	const frame = useMemo(
@@ -128,9 +130,10 @@ function Drawer({
 		<SheetContext.Provider value={frame}>
 			<HoldContext value={null}>
 				{shape === "drawer" ? (
-					<DrawerPrimitive.Root data-slot="drawer" swipeDirection="down" {...props} />
+					<DrawerPrimitive.Root key={turn} data-slot="drawer" swipeDirection="down" {...props} />
 				) : shape === "dialog" ? (
 					<DialogPrimitive.Root
+						key={turn}
 						data-slot="drawer"
 						disablePointerDismissal={alert}
 						{...(props as DialogPrimitive.Root.Props)}
@@ -140,6 +143,7 @@ function Drawer({
 					// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
 					// closes it; focus returns to the control that was focused).
 					<PopoverPrimitive.Root
+						key={turn}
 						data-slot="drawer"
 						modal="trap-focus"
 						{...(props as PopoverPrimitive.Root.Props)}
