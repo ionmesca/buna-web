@@ -4,20 +4,14 @@
 // RecipeDetailStore.swift and PantryMatcher.swift. Types are structural so this file stays free
 // of the backend (.dependency-cruiser.cjs › rules-are-pure).
 
+import { formatDuration } from "@/lib/duration"
+
 const NBSP = " "
 
 /** A route param is a Convex id, a fake-backend id, or a recipe slug (heybuna.com/recipes/<slug>). */
 export function recipeKey(param: string): { id: string } | { slug: string } {
 	const looksLikeId = /^[0-9a-z]{30,40}$/.test(param) || /^[a-zA-Z]+_\d+$/.test(param)
 	return looksLikeId && !param.includes("-") ? { id: param } : { slug: param }
-}
-
-/** "25 min", "1 hr", "1 hr 5 min". */
-export function formatDuration(minutes: number): string {
-	if (minutes < 60) return `${minutes} min`
-	const h = Math.floor(minutes / 60)
-	const m = minutes % 60
-	return m === 0 ? `${h} hr` : `${h} hr ${m} min`
 }
 
 /** "today", "yesterday", "3 days ago", "a week ago", "2 weeks ago", "3 months ago", "over a year ago". */
@@ -206,28 +200,6 @@ export function mealGates(meal: MealState) {
 		/** A suggested meal's primary is "Add to plan" (accept); everything else cooks. */
 		primary: meal.status === "suggested" ? ("accept" as const) : ("cook" as const),
 	}
-}
-
-// The backend's free-form category onto native's aisle set, as the aisle's glyph.
-const AISLES: ReadonlyArray<readonly [string, string]> = [
-	["produce", "produce|fruit|fruits|vegetables|veg|fruits & vegetables|herbs|herb"],
-	["bakery", "bakery|bread|breads"],
-	["forkKnife", "meat|poultry|deli"],
-	["seafood", "seafood|fish"],
-	["dairy", "dairy|eggs|dairy & eggs|cheese"],
-	[
-		"packaged",
-		"pantry|baking|canned|condiments|spices|dry goods|grains|grain|oils|snacks|legumes|legume|nuts|nut",
-	],
-	["frozen", "frozen"],
-	["coffee", "beverages|drinks|beverage"],
-	["basket", "household|cleaning|paper goods|home"],
-]
-
-/** An ingredient with no photo wears its aisle's glyph (native GroceryCategory(backend:).symbol). */
-export function aisleIcon(category: string | undefined): string {
-	const word = category?.trim().toLowerCase() ?? ""
-	return AISLES.find(([, words]) => words.split("|").includes(word))?.[0] ?? "bag"
 }
 
 /** "Weeknight Pantry", "@soupnights", "example.com" or "Original recipe": never a raw URL. */

@@ -51,7 +51,7 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 							<button
 								type="button"
 								onClick={() => onAsk(nudge.suggestedPrompt)}
-								className="flex min-h-(--touch-target) w-full cursor-pointer items-center gap-sm rounded-card bg-card px-lg py-sm text-left text-subtitle text-label-primary shadow-hairline transition-[scale] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale)"
+								className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
 							>
 								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
 								<span className="flex-1">{nudge.message}</span>

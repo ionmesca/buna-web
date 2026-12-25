@@ -463,7 +463,7 @@ function DrawerSection({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="drawer-section"
 			className={cn(
-				"flex flex-col overflow-hidden rounded-card bg-card shadow-hairline",
+				"card-surface flex flex-col overflow-hidden",
 				"[&>*+*]:border-t-(length:--hairline) [&>*+*]:border-divider",
 				className,
 			)}

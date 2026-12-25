@@ -3,8 +3,10 @@
 // one-line rows under it. Upcoming shows every day of the next six, an empty one as "Nothing planned
 // · Add a meal", then only the days with meals; it ends on "Nothing planned after …" and the ask to
 // plan ahead. Filtered, only the days with matches show. A phone keeps native's groups (PlanList).
+
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import type { PlanMeal } from "../rows"
@@ -52,18 +54,14 @@ function DayBand({
 				</span>
 			) : null}
 			{day ? (
-				<button
-					type="button"
+				<IconButton
+					icon="add"
+					size="desktop"
+					shape="chip"
 					aria-label={`Add a meal on ${title}`}
 					onClick={() => host.openAddMeal({ date: day })}
-					className={cn(
-						"grid size-6 cursor-pointer place-items-center rounded-chip text-label-secondary",
-						"hover:bg-fill-hover hover:text-label-primary",
-						"pointer-fine:opacity-0 pointer-fine:group-hover/band:opacity-100 pointer-fine:focus-visible:opacity-100",
-					)}
-				>
-					<Icon name="add" size="sm" />
-				</button>
+					className="size-6 text-label-secondary hover:text-label-primary pointer-fine:opacity-0 pointer-fine:group-hover/band:opacity-100 pointer-fine:focus-visible:opacity-100"
+				/>
 			) : null}
 		</div>
 	)

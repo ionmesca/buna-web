@@ -40,11 +40,11 @@ export const SHEET_TITLE = "text-row-title text-label-primary text-pretty"
 /** The one line under a sheet title. */
 export const SHEET_DESCRIPTION = "text-subtitle text-label-secondary text-pretty"
 
-/** Full-width row inside a menu: hover wash, keyboard/pointer highlight on muted, instant press. */
+/** Full-width row inside a menu: hover wash, keyboard/pointer highlight on muted, press dims it. */
 export const MENU_ROW = [
 	"relative flex min-h-(--touch-target) w-full cursor-default select-none items-center gap-sm",
 	"rounded-chip px-md text-body text-label-primary outline-none pointer-fine:min-h-8",
 	"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover",
-	"data-highlighted:bg-muted data-highlighted:duration-0 active:bg-muted active:duration-0",
+	"data-highlighted:bg-muted data-highlighted:duration-0 active:opacity-(--row-press-opacity)",
 	"data-disabled:pointer-events-none data-disabled:opacity-40",
 ].join(" ")

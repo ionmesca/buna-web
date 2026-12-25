@@ -79,12 +79,12 @@ export function ResultCard({
 		</>
 	)
 	return (
-		<div className={cn("overflow-hidden rounded-card bg-card shadow-hairline", ENTER)}>
+		<div className={cn("card-surface overflow-hidden", ENTER)}>
 			{to ? (
 				<button
 					type="button"
 					onClick={() => open(to)}
-					className="flex w-full cursor-pointer items-center gap-md p-sm pe-md transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover"
+					className="press-row flex w-full items-center gap-md p-sm pe-md"
 				>
 					{body}
 					<Icon
@@ -107,8 +107,8 @@ export function ResultCard({
 						void onAccept(result).finally(() => setAccepting(false))
 					}}
 					className={cn(
-						"flex min-h-(--touch-target) w-full items-center justify-between border-t-(length:--hairline) border-divider px-lg",
-						"text-row-title text-success-ink enabled:cursor-pointer enabled:hover:bg-fill-hover disabled:opacity-60",
+						"press-row flex min-h-(--touch-target) w-full items-center justify-between border-t-(length:--hairline) border-divider px-lg",
+						"text-row-title text-affirmative-ink disabled:opacity-60",
 					)}
 				>
 					<span>{accepting ? "Adding…" : result.accept.label}</span>

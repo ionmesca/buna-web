@@ -108,8 +108,9 @@ function ContextMenuIcon({ className, ...props }: React.ComponentProps<"span">) 
 	)
 }
 
-// Ink, not green: green on the highlighted (muted) row is under 3:1 in dark (the dropdown's rule).
-const CHECK = "ml-auto flex shrink-0 text-label-primary"
+// The chosen mark is green (native selection mark), in the composed ink that also reads on the
+// highlighted, muted row, where the fill green is 2.64:1 in dark.
+const CHECK = "ml-auto flex shrink-0 text-affirmative-ink"
 
 function ContextMenuRadioGroup(props: ContextMenuPrimitive.RadioGroup.Props) {
 	return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />

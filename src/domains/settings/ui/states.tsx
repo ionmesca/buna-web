@@ -9,7 +9,7 @@ import { Button } from "@/design-system/primitives/button"
 /** A group-shaped skeleton: `rows` muted rows on a card. */
 export function GroupSkeleton({ rows = 3 }: { rows?: number }) {
 	return (
-		<div className="flex flex-col gap-xs rounded-card bg-card p-xs shadow-hairline">
+		<div className="card-surface flex flex-col gap-xs p-xs">
 			{Array.from({ length: rows }, (_, index) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
 				<SkeletonRow key={index} />
@@ -21,10 +21,7 @@ export function GroupSkeleton({ rows = 3 }: { rows?: number }) {
 /** A read that did not arrive: its copy and a Retry. */
 export function LoadError({ message, retry }: { message: string; retry(): void }) {
 	return (
-		<div
-			role="alert"
-			className="flex flex-col items-start gap-md rounded-card bg-card p-lg shadow-hairline"
-		>
+		<div role="alert" className="card-surface flex flex-col items-start gap-md p-lg">
 			<p className="text-body text-label-primary text-pretty">{message}</p>
 			<Button onClick={retry}>
 				<Icon name="retry" />

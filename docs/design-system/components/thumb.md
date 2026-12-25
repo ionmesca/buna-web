@@ -7,7 +7,7 @@ grammar: muted ground, then the photo, or the dish's plate when there is none.
 `className`; default 64). `radius`: `row` (default), `card`, `chip`. `dish` is the title, so the
 fallback plate is the right one; omit it for the plain plate.
 
-**States**: loading (`bg-muted`, never a shimmer); loaded (fades in 250 ms `ease-out` after
+**States**: loading (`bg-muted`, then the `shimmer` after the 150 ms grace); loaded (fades in 250 ms `ease-out` after
 decode, or at once when `img.complete` at mount); no `src` or a load error (the `DishPlate`
 art at once, never a spinner, never a logo). Thumbs up to 128 px use the 512 px plate.
 

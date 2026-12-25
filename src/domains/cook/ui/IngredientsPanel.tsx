@@ -4,9 +4,9 @@
 // Also the Steps tab: every step, the current one marked, a tap goes there.
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import type { UnitsLens } from "@/domains/measure"
-import { IngredientFace } from "./IngredientFace"
-import { amountText, categoryIcon, ingredientName, servingsLine } from "./ingredients"
+import { amountText, ingredientName, servingsLine } from "./ingredients"
 
 export interface IngredientsPanelProps {
 	recipe: CookRecipe
@@ -47,12 +47,7 @@ export function IngredientsPanel({
 								linked?.has(i) && "bg-card",
 							)}
 						>
-							<IngredientFace
-								imageUrl={ing.imageUrl}
-								icon={categoryIcon(ing.category)}
-								className="size-9 rounded-row"
-								glyphSize="sm"
-							/>
+							<IngredientThumb size={36} category={ing.category} imageUrl={ing.imageUrl} />
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="text-body text-label-primary">{ingredientName(ing)}</span>
 								{ing.notes ? (
@@ -90,7 +85,7 @@ export function StepsList({
 						type="button"
 						aria-current={i === step ? "step" : undefined}
 						onClick={() => onSelect(i)}
-						className="grid w-full grid-cols-[38px_minmax(0,1fr)] gap-x-md rounded-row py-[10px] text-left transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover active:bg-fill-press"
+						className="press-row grid w-full grid-cols-[38px_minmax(0,1fr)] gap-x-md rounded-row py-[10px] text-left"
 					>
 						<span
 							className={cn(

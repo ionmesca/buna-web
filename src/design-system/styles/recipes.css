@@ -1,0 +1,103 @@
+/*
+ * How things answer a pointer and a finger, and the one card. Plain classes in the components layer,
+ * so any utility on the same element wins. Everything is CSS: a list of hundreds adds no listeners.
+ *
+ *   hover-wash     a pointer that hovers lays a thin wash over the ground the thing has, never
+ *                  instead of it. Nothing on touch, so no hover sticks after a tap.
+ *   press-row      a full-width row: dims under the press, never scales (native RowHighlight), and
+ *                  takes the hover wash. A control inside the row answers for itself.
+ *   press-scale    a card, chip or in-content control: 0.96 and a slight dim (native PressableScale).
+ *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
+ *   shimmer        the one loading sheen, on a clipped box; still under reduced motion.
+ */
+@property --wash {
+	syntax: "<color>";
+	inherits: false;
+	initial-value: transparent;
+}
+
+@layer components {
+	.hover-wash,
+	.press-row {
+		background-image: linear-gradient(var(--wash), var(--wash));
+	}
+	@media (hover: hover) {
+		:is(.hover-wash, .press-row):hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
+			--wash: var(--color-fill-hover);
+		}
+	}
+
+	/* A row's own ground marks the current one, and that switches at once (F87): only the wash fades. */
+	.press-row {
+		transition:
+			opacity var(--dur-press) var(--ease-out),
+			--wash var(--dur-hover) var(--ease-out),
+			color var(--dur-color) var(--ease-out);
+	}
+	.hover-wash:not(.press-row),
+	.press-scale {
+		transition:
+			scale var(--dur-press) var(--ease-out),
+			opacity var(--dur-press) var(--ease-out),
+			--wash var(--dur-hover) var(--ease-out),
+			background-color var(--dur-color) var(--ease-out),
+			color var(--dur-color) var(--ease-out);
+	}
+	.press-row,
+	.press-scale {
+		cursor: pointer;
+		&:is(:disabled, [data-disabled], [aria-disabled="true"]) {
+			cursor: default;
+		}
+	}
+	.press-row:active:not(
+		:disabled,
+		[data-disabled],
+		[aria-disabled="true"],
+		:has(:is(a, button, input, label, [role="button"]):active)
+	) {
+		opacity: var(--row-press-opacity);
+	}
+	/* A row that is a box around its own link or button: the box answers for that body, so the photo,
+	   the words and the marks beside them dim as one. */
+	.press-row:has(> [data-row-body]:active) {
+		opacity: var(--row-press-opacity);
+	}
+	.press-scale:active:not(
+		:disabled,
+		[data-disabled],
+		[aria-disabled="true"],
+		:has(:is(a, button, input, label, [role="button"]):active)
+	) {
+		scale: var(--press-scale);
+		opacity: var(--press-opacity);
+	}
+	.press-scale:has(> [data-row-body]:active) {
+		scale: var(--press-scale);
+		opacity: var(--press-opacity);
+	}
+
+	.card-surface {
+		border-radius: var(--radius-card);
+		background-color: var(--color-card);
+		box-shadow: var(--shadow-hairline), var(--shadow-top-light);
+	}
+
+	.shimmer::after {
+		position: absolute;
+		inset: 0;
+		background-image: linear-gradient(
+			to right,
+			transparent,
+			color-mix(in srgb, var(--color-ink-on-solid) 18%, transparent),
+			transparent
+		);
+		animation: var(--animate-shimmer);
+		content: "";
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.shimmer::after {
+			display: none;
+		}
+	}
+}

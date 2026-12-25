@@ -25,7 +25,7 @@ export function Group({
 					{label}
 				</h3>
 			) : null}
-			<div className="overflow-hidden rounded-card bg-card shadow-[var(--shadow-hairline),var(--shadow-top-light)] [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
+			<div className="card-surface overflow-hidden [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
 				{children}
 			</div>
 			{footer ? (
@@ -109,9 +109,6 @@ export function ActionLink({ href, action, input, ...rest }: ActionLinkProps) {
 	return <a href={href} onClick={onClick} {...rest} />
 }
 
-const ROW_PRESS =
-	"outline-offset-[-2px] transition-[background-color] duration-(--dur-hover) ease-out [@media(hover:hover)]:hover:bg-fill-hover active:bg-muted active:duration-0"
-
 /** A row that opens a Settings section. */
 export function SectionLinkRow({
 	section,
@@ -129,7 +126,7 @@ export function SectionLinkRow({
 			href={`/settings/${section}`}
 			action="open_settings_section"
 			input={{ section }}
-			className={cn("block", ROW_PRESS)}
+			className="press-row block outline-offset-[-2px]"
 		>
 			<Row
 				title={title}

@@ -1,20 +1,18 @@
 // What Cook shows of a recipe's ingredients: the chips on a step (the preparation graph's uses
 // with their own amounts when it is fresh, else the step's linked ingredients, a line two steps
-// share marked "in all"), the rail's rows, the "Serves 4 · In metric" line and a
-// glyph per grocery category. Amounts come from Measure, in this device's units lens.
+// share marked "in all"), the rail's rows and the "Serves 4 · In metric" line. Amounts come from
+// Measure, in this device's units lens.
 
 import type { CookIngredient, CookRecipe } from "@/backend/schemas/cook"
-import type { IconName } from "@/design-system/icons/Icon"
 import { formatAmount, type UnitsLens } from "@/domains/measure"
 
 export interface Chip {
 	key: string
 	name: string
 	amount?: string
-	/** Absent for a component or implicit use: a text-only chip. */
-	icon?: IconName
-	/** The ingredient's atlas photo, drawn in place of the glyph when it loads. */
-	imageUrl?: string
+	/** The listed ingredient behind it, for its square: absent for a component or implicit use, which
+	 *  is a text-only chip. */
+	ingredient?: Pick<CookIngredient, "category" | "imageUrl">
 }
 
 /** "olive-oil" → "Olive oil" (native RecipeIngredient.humanize): many rows carry only a slug. */
@@ -26,32 +24,6 @@ const humanize = (raw: string) => {
 /** The ingredient's warm name: its display name, else its name made readable, else its line. */
 export const ingredientName = (ing: CookIngredient) =>
 	ing.displayName?.trim() || humanize(ing.name ?? "") || ing.raw?.trim() || "Ingredient"
-
-const CATEGORY: Record<string, IconName> = {
-	produce: "produce",
-	fruit: "produce",
-	vegetable: "produce",
-	herb: "leaf",
-	herbs: "leaf",
-	dairy: "dairy",
-	egg: "dairy",
-	eggs: "dairy",
-	bakery: "bakery",
-	bread: "bakery",
-	seafood: "seafood",
-	fish: "seafood",
-	meat: "forkKnife",
-	frozen: "frozen",
-	pantry: "pantry",
-	spice: "pantry",
-	spices: "pantry",
-	grain: "pantry",
-	coffee: "coffee",
-}
-
-/** The aisle's glyph (native GroceryCategory.symbol); a packet when the aisle is unknown. */
-export const categoryIcon = (category: string | undefined): IconName =>
-	CATEGORY[(category ?? "").toLowerCase()] ?? "packaged"
 
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	if (ing.amount === undefined) return undefined
@@ -77,7 +49,7 @@ const fold = (text: string) =>
 /** One preparation use of a listed ingredient (native preparationChips): its own amount, scaled. */
 function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, scale: number): Chip {
 	const label = ingredientName(ing)
-	const base = { key: `use-${use.id}`, icon: categoryIcon(ing.category), imageUrl: ing.imageUrl }
+	const base = { key: `use-${use.id}`, ingredient: ing }
 	const optional = (name: string) => (use.role === "optional" ? `${name} (optional)` : name)
 	if ((use.form === "yolks" || use.form === "whites") && use.amount !== undefined) {
 		const count = use.amount * scale
@@ -147,8 +119,7 @@ export function stepChips(
 				key: `i${index}`,
 				name: ingredientName(ing),
 				amount,
-				icon: categoryIcon(ing.category),
-				imageUrl: ing.imageUrl,
+				ingredient: ing,
 			},
 		]
 	})

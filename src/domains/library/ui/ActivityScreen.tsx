@@ -100,7 +100,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 					<h2 id={`activity-${day.key}`} className="px-0.5 text-group-label text-label-secondary">
 						{day.title}
 					</h2>
-					<ul className="flex flex-col divide-y divide-divider rounded-card bg-card shadow-hairline">
+					<ul className="card-surface flex flex-col divide-y divide-divider">
 						{day.items.map((item) => (
 							<ActivityRow key={item.id} item={item} now={now} />
 						))}

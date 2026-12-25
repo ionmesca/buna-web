@@ -32,8 +32,14 @@ export const PlusDesktop = deferred(
 	{ holdUntilWanted: true },
 )
 
+/** The names of icon-only buttons, for a pointer or the keyboard: desktop frame only. */
+export const NameTips = deferred(
+	() => import("@/design-system/components/NameTips"),
+	(module) => module.NameTips,
+)
+
 /** What each frame can open, preloaded when idle. */
 export const AFTER_PAINT = {
-	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet],
+	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet, NameTips],
 	mobile: [AskSheet, PlusMobile, CommandPalette],
 } as const

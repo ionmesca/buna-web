@@ -31,19 +31,6 @@ export function finishLabel(dish: { title: string; count: number; hasNext: boole
 	return dish.hasNext ? `${dish.title} done` : "We ate it"
 }
 
-/** "5 min", "30 sec", "1 hr 20 min", "2 min 30 sec". */
-export function formatDuration(minutes: number): string {
-	const total = Math.max(0, Math.round(minutes * 60))
-	const hours = Math.floor(total / 3600)
-	const mins = Math.floor((total % 3600) / 60)
-	const secs = total % 60
-	const parts: string[] = []
-	if (hours) parts.push(`${hours} hr`)
-	if (mins) parts.push(`${mins} min`)
-	if (secs || parts.length === 0) parts.push(`${secs} sec`)
-	return parts.join(" ")
-}
-
 /** "m:ss", minutes uncapped ("90:00"), never negative. */
 export function formatClock(seconds: number): string {
 	const s = Math.max(0, Math.floor(seconds))

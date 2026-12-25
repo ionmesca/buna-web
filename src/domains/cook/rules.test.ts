@@ -8,7 +8,6 @@ import {
 	doneSubtitle,
 	finishLabel,
 	formatClock,
-	formatDuration,
 	localDay,
 	mealFromSearch,
 	mealQueue,
@@ -62,14 +61,6 @@ describe("the finish button", () => {
 })
 
 describe("timers", () => {
-	test("durations speak in minutes, hours, and seconds under a minute", () => {
-		expect(formatDuration(5)).toBe("5 min")
-		expect(formatDuration(0.5)).toBe("30 sec")
-		expect(formatDuration(60)).toBe("1 hr")
-		expect(formatDuration(80)).toBe("1 hr 20 min")
-		expect(formatDuration(2.5)).toBe("2 min 30 sec")
-	})
-
 	test("a clock reads minutes and seconds, never below zero", () => {
 		expect(formatClock(0)).toBe("0:00")
 		expect(formatClock(65)).toBe("1:05")

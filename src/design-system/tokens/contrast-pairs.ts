@@ -30,6 +30,7 @@ export const MUST_PASS: ContrastPair[] = [
 	...onGrounds("label-primary", "text", "primary text"),
 	...onGrounds("label-secondary", "text", "secondary text"),
 	...onGrounds("error-ink", "text", "error and destructive text"),
+	...onGrounds("affirmative-ink", "text", "green words, the check on a chosen row"),
 	...onGrounds("focus-ring", "graphic", "keyboard focus ring"),
 	{ fg: "placeholder", bg: "card", kind: "text", where: "field placeholder (fields sit on card)" },
 	{ fg: "placeholder", bg: "background", kind: "text", where: "field placeholder on the page" },
@@ -131,7 +132,7 @@ export const KNOWN_FAILS: KnownFail[] = [
 		ratio: 3.92,
 		kind: "text",
 		where: "green as a text colour",
-		use: "a filled affirmative control (register 1)",
+		use: "affirmative-ink, or a filled affirmative control (register 1)",
 	},
 	{
 		fg: "action-affirmative",
@@ -140,7 +141,7 @@ export const KNOWN_FAILS: KnownFail[] = [
 		ratio: 3.17,
 		kind: "text",
 		where: "green as a text colour",
-		use: "a filled affirmative control (register 1)",
+		use: "affirmative-ink, or a filled affirmative control (register 1)",
 	},
 	{
 		fg: "placeholder",
@@ -158,6 +159,6 @@ export const KNOWN_FAILS: KnownFail[] = [
 		ratio: 2.64,
 		kind: "graphic",
 		where: "green check on a muted fill",
-		use: "the check sits on card or background",
+		use: "affirmative-ink",
 	},
 ]

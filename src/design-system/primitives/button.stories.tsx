@@ -89,7 +89,7 @@ export const Overview: Story = {
 					Done
 				</Button>
 			</section>
-			<section className="flex max-w-sm flex-col overflow-hidden rounded-card bg-card shadow-hairline">
+			<section className="card-surface flex max-w-sm flex-col overflow-hidden">
 				<Button variant="row">
 					Share list
 					<Icon name="share" className="text-label-secondary" />

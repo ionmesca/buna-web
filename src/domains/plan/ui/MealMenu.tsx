@@ -4,6 +4,7 @@
 // Never the only home of a verb: the resolve sheet carries them all.
 import { Fragment } from "react"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import {
 	DropdownMenu,
@@ -39,15 +40,15 @@ export function MealMenu({ row, open, onOpenChange, label, className }: MealMenu
 	return (
 		<DropdownMenu open={open} onOpenChange={onOpenChange}>
 			<DropdownMenuTrigger
-				aria-label={label}
-				className={cn(
-					"grid size-(--icon-button) shrink-0 cursor-pointer place-items-center rounded-full text-label-secondary",
-					"hover:bg-fill-hover data-popup-open:bg-muted",
-					className,
-				)}
-			>
-				<Icon name="more" size="sm" />
-			</DropdownMenuTrigger>
+				render={
+					<IconButton
+						icon="more"
+						size="desktop"
+						aria-label={label}
+						className={cn("text-label-secondary", className)}
+					/>
+				}
+			/>
 			<DropdownMenuContent align="end">
 				{entries.map((entry) => {
 					const destructive = entry.kind === "action" && entry.destructive

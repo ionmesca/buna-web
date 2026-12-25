@@ -4,6 +4,7 @@
 // reflow under the finger; state never rests on colour alone (the glyph changes too).
 import { type KeyboardEvent, useId, useState } from "react"
 import { cn } from "@/design-system/cn"
+import { Chip } from "@/design-system/components/Chip"
 import { Icon } from "@/design-system/icons/Icon"
 import { Input } from "@/design-system/primitives/input"
 import type { KeepOffPick } from "../allergens"
@@ -19,29 +20,27 @@ import {
 } from "./keep-off-ui"
 import { initialOf, Monogram } from "./Monogram"
 
-const CHIP =
-	"relative inline-flex min-h-11 items-center gap-xs rounded-capsule px-lg text-body transition-[background-color,color,scale] duration-(--dur-press) ease-out active:not-aria-disabled:scale-(--press-scale) outline-offset-2"
-
-const CHIP_STATE: Record<ChipState, string> = {
-	unpicked: "bg-muted text-label-primary hover:bg-fill-hover",
-	picked: "bg-selection-solid text-selection-on-solid",
-	inherited: "bg-muted text-label-secondary cursor-default",
-}
-
-function Chip({ item, state, onToggle }: { item: string; state: ChipState; onToggle: () => void }) {
+function PickChip({
+	item,
+	state,
+	onToggle,
+}: {
+	item: string
+	state: ChipState
+	onToggle: () => void
+}) {
 	const inherited = state === "inherited"
 	return (
-		<button
-			type="button"
-			aria-pressed={inherited ? undefined : state === "picked"}
+		<Chip
+			size="lg"
+			selected={inherited ? undefined : state === "picked"}
 			aria-disabled={inherited || undefined}
 			aria-label={inherited ? `${item}, kept off for everyone` : undefined}
 			onClick={inherited ? undefined : onToggle}
-			className={cn(CHIP, CHIP_STATE[state])}
 		>
 			<Icon name={state === "unpicked" ? "add" : "skipped"} size="sm" />
 			{item}
-		</button>
+		</Chip>
 	)
 }
 
@@ -191,21 +190,18 @@ export function KeepOff({ seats, picks, onPicks, me }: KeepOffProps) {
 			</p>
 			<div className="mt-md flex flex-wrap gap-sm">
 				{visibleChips(picks, moreOpen).map((item) => (
-					<Chip
+					<PickChip
 						key={item}
 						item={item}
 						state={chipState(picks, item, current)}
 						onToggle={() => onPicks(togglePick(picks, item, current))}
 					/>
 				))}
-				<button
-					type="button"
+				<Chip
+					size="lg"
 					aria-expanded={moreOpen}
 					onClick={() => setMoreOpen((open) => !open)}
-					className={cn(
-						CHIP,
-						"text-label-primary shadow-[inset_0_0_0_1px_var(--color-separator)] hover:bg-fill-hover",
-					)}
+					className="bg-transparent shadow-[inset_0_0_0_1px_var(--color-separator)]"
 				>
 					{moreOpen ? "Less" : "More"}
 					<Icon
@@ -213,19 +209,16 @@ export function KeepOff({ seats, picks, onPicks, me }: KeepOffProps) {
 						size="sm"
 						className="text-label-secondary"
 					/>
-				</button>
-				<button
-					type="button"
+				</Chip>
+				<Chip
+					size="lg"
 					aria-expanded={typing}
 					onClick={() => setTyping(true)}
-					className={cn(
-						CHIP,
-						"border border-separator border-dashed text-label-primary hover:bg-fill-hover",
-					)}
+					className="border border-separator border-dashed bg-transparent"
 				>
 					<Icon name="edit" size="sm" />
 					Something else
-				</button>
+				</Chip>
 			</div>
 			{typing ? (
 				<TypedField

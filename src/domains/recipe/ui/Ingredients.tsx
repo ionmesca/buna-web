@@ -3,11 +3,10 @@
 // as gathered (the check pops in, the name dims and strikes); amounts follow the lens and servings.
 import type { ComponentProps } from "react"
 import { cn } from "@/design-system/cn"
-import { ImageFrame } from "@/design-system/components/DishPlate"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { Icon } from "@/design-system/icons/Icon"
 import { type Amount, formatAmount, type UnitsLens, UnitsMenu } from "@/domains/measure"
 import type { Recipe } from "../data"
-import { aisleIcon } from "../rules"
 import type { ReadState } from "./read-state"
 
 type Ingredient = Recipe["ingredients"][number]
@@ -33,7 +32,7 @@ function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProp
 			{...props}
 			type="button"
 			aria-label={`Units, ${UNIT_LABEL[lens]}`}
-			className="inline-flex h-(--touch-target) shrink-0 cursor-pointer items-center gap-xs rounded-capsule bg-muted px-md text-subtitle-strong text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity) desktop:h-8"
+			className="press-scale hover-wash inline-flex h-(--touch-target) shrink-0 items-center gap-xs rounded-capsule bg-muted px-md text-subtitle-strong text-label-primary desktop:h-8"
 		>
 			<span className="grid">
 				<span className="invisible col-start-1 row-start-1">Original</span>
@@ -50,7 +49,7 @@ function Serves({ recipe, state }: { recipe: Recipe; state: ReadState }) {
 	if (!recipe.hasSourceServings)
 		return <p className="text-caption text-label-secondary">Servings not provided</p>
 	const step =
-		"grid size-(--touch-target) cursor-pointer place-items-center text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out enabled:active:scale-(--press-scale) disabled:cursor-default disabled:opacity-40 desktop:size-8"
+		"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 desktop:size-8"
 	return (
 		<fieldset
 			aria-label="Servings"
@@ -60,6 +59,7 @@ function Serves({ recipe, state }: { recipe: Recipe; state: ReadState }) {
 				type="button"
 				className={step}
 				aria-label="Fewer servings"
+				data-tip=""
 				disabled={state.servings <= 1}
 				onClick={() => state.stepServings(-1)}
 			>
@@ -73,31 +73,13 @@ function Serves({ recipe, state }: { recipe: Recipe; state: ReadState }) {
 				type="button"
 				className={step}
 				aria-label="More servings"
+				data-tip=""
 				disabled={state.servings >= 20}
 				onClick={() => state.stepServings(1)}
 			>
 				<Icon name="add" />
 			</button>
 		</fieldset>
-	)
-}
-
-function Thumb({ ingredient, dimmed }: { ingredient: Ingredient; dimmed: boolean }) {
-	return (
-		<ImageFrame
-			className={cn(
-				"grid size-[38px] place-items-center rounded-chip text-label-secondary transition-[filter] duration-(--dur-cross-off)",
-				dimmed && "grayscale-60",
-			)}
-		>
-			{ingredient.imageUrl ? (
-				<img src={ingredient.imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-			) : (
-				<span className="text-[15px]">
-					<Icon name={aisleIcon(ingredient.category) as IconName} />
-				</span>
-			)}
-		</ImageFrame>
 	)
 }
 
@@ -116,9 +98,14 @@ function Row(props: {
 				aria-pressed={gathered}
 				aria-label={spoken}
 				onClick={props.onToggle}
-				className="-mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] cursor-pointer items-center gap-md rounded-row px-sm py-sm text-left [@media(hover:hover)]:hover:bg-fill-hover"
+				className="press-row -mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row px-sm py-sm text-left"
 			>
-				<Thumb ingredient={ingredient} dimmed={gathered} />
+				<IngredientThumb
+					size={38}
+					category={ingredient.category}
+					imageUrl={ingredient.imageUrl}
+					dimmed={gathered}
+				/>
 				<span className="flex min-w-0 flex-1 flex-col gap-[2px]">
 					<span
 						className={cn(

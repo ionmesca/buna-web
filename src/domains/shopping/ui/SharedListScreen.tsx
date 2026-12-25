@@ -4,12 +4,13 @@
 import { useId } from "react"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { ProgressRing } from "@/design-system/components/ProgressRing"
 import { useUnits } from "@/domains/measure"
 import { useSharedList } from "../data"
 import { type Row, sectionsFor } from "../rules"
 import { amountText } from "./amount"
-import { IngredientChip, ROW_GUTTER } from "./GroceryRow"
+import { FACE, ROW_GUTTER } from "./GroceryRow"
 import { ListLoading, LoadFailure } from "./states"
 
 function SharedRow({ row, amount }: { row: Row; amount?: string }) {
@@ -22,7 +23,12 @@ function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-row-gap">
-				<IngredientChip aisle={line.aisle} imageUrl={line.imageUrl} dimmed={line.checked} />
+				<IngredientThumb
+					{...FACE}
+					category={line.aisle}
+					imageUrl={line.imageUrl}
+					dimmed={line.checked}
+				/>
 				<span
 					className={cn(
 						"min-w-0 truncate text-row-title",

@@ -37,7 +37,7 @@ function NutritionRowButton({ line, ...props }: { line: string } & ComponentProp
 		<button
 			{...props}
 			type="button"
-			className="-mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] cursor-pointer items-center gap-sm rounded-row px-sm py-md text-left [@media(hover:hover)]:hover:bg-fill-hover active:bg-muted"
+			className="press-row -mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] items-center gap-sm rounded-row px-sm py-md text-left"
 		>
 			<span className="flex-1 text-row-title text-label-primary">Nutrition</span>
 			<span className="truncate text-subtitle text-label-secondary">{line}</span>

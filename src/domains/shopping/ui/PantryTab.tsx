@@ -7,6 +7,7 @@
 // menu; the menu drops from that end, and the band's count stands over the aisle column.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { Icon } from "@/design-system/icons/Icon"
 import {
 	DropdownMenu,
@@ -19,7 +20,7 @@ import type { PantryEntry } from "../data"
 import { pantryGroups } from "../pantry/rules"
 import { AISLES } from "../rules"
 import type { Frame } from "./Controls"
-import { BAND, bandRules, IngredientChip, LANE_END } from "./GroceryRow"
+import { BAND, bandRules, FACE, LANE_END } from "./GroceryRow"
 
 const AISLE_LABEL = new Map(AISLES.map((aisle) => [aisle.id, aisle.label]))
 
@@ -60,17 +61,17 @@ function PantryRow({ item, frame }: { item: PantryEntry; frame: Frame }) {
 			<DropdownMenuTrigger
 				aria-label={`${item.name}, ${aisle}`}
 				className={cn(
-					"flex min-h-15 w-full cursor-pointer items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
+					"press-row flex min-h-15 w-full items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
 					"desktop:min-h-(--list-row-height) desktop:py-0",
 					LANE_END,
-					"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover active:bg-fill-press active:duration-0 data-popup-open:bg-muted",
+					"data-popup-open:bg-muted",
 				)}
 				onContextMenu={(event) => {
 					event.preventDefault()
 					event.currentTarget.click()
 				}}
 			>
-				<IngredientChip aisle={item.aisle} imageUrl={item.imageUrl} />
+				<IngredientThumb {...FACE} category={item.aisle} imageUrl={item.imageUrl} />
 				<span className="flex min-w-0 flex-col desktop:contents">
 					<span className="truncate text-row-title text-label-primary">{item.name}</span>
 					<span className="truncate text-subtitle text-label-secondary desktop:ml-auto desktop:shrink-0 desktop:pr-xs desktop:pl-md">

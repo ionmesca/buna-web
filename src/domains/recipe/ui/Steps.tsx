@@ -3,8 +3,8 @@
 // fact chips. A duration printed in a recipe is a fact here; Cook is where timers start.
 import { ImageFrame } from "@/design-system/components/DishPlate"
 import { Icon } from "@/design-system/icons/Icon"
+import { formatDuration } from "@/lib/duration"
 import type { Recipe } from "../data"
-import { formatDuration } from "../rules"
 
 type Step = Recipe["steps"][number]
 

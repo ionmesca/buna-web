@@ -21,13 +21,11 @@ import { usePlusPress } from "./usePlusPress"
 const closePlus = couldNotOpen(() => shellUi.close("plus"))
 
 const ITEM = cn(
-	"group/nav flex h-(--nav-item-height) w-full min-w-0 cursor-pointer items-center gap-sm rounded-chip px-sm",
-	"text-left text-row-title text-label-primary outline-offset-[-2px] select-none",
-	// Only the pointer's hover fades; a room switch (often a key) changes the highlight at once.
-	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
+	"press-row group/nav flex h-(--nav-item-height) w-full min-w-0 items-center gap-sm rounded-chip px-sm",
+	"text-left font-medium text-row-title text-label-primary outline-offset-[-2px] select-none",
 	// The row fill marks the current page only; a pressed toggle (Ask open over a page) shows its
 	// filled icon alone, so the sidebar never shows two current pages (F87).
-	"active:bg-muted active:duration-0 aria-[current=page]:bg-muted",
+	"aria-[current=page]:bg-muted",
 )
 
 function Item({
@@ -115,6 +113,7 @@ function ProductRow() {
 			<IconButton
 				icon="search"
 				aria-label="Search and commands"
+				shortcut="mod+k"
 				register="chrome"
 				size="desktop"
 				onClick={() => void palette.run({})}

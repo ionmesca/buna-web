@@ -3,56 +3,11 @@
 // within its group: checking dims a row in place until Clear. Sections are resolved by id from the
 // list as it stands, so a bulk action never acts on ids captured before the list changed.
 
-export type Aisle =
-	| "produce"
-	| "bakery"
-	| "meat"
-	| "seafood"
-	| "dairy"
-	| "pantry"
-	| "frozen"
-	| "beverages"
-	| "household"
-	| "other"
+import { AISLES, type Aisle, aisleOf } from "@/design-system/art/aisles"
+
+export { AISLES, type Aisle, aisleOf }
 
 export type Grouping = "aisle" | "recipe"
-
-/** The store walk: aisle order, label and the design-system icon a row's chip wears. */
-export const AISLES: ReadonlyArray<{ id: Aisle; label: string; icon: string }> = [
-	{ id: "produce", label: "Produce", icon: "produce" },
-	{ id: "bakery", label: "Bakery", icon: "bakery" },
-	{ id: "meat", label: "Meat", icon: "forkKnife" },
-	{ id: "seafood", label: "Seafood", icon: "seafood" },
-	{ id: "dairy", label: "Dairy", icon: "dairy" },
-	{ id: "pantry", label: "Pantry", icon: "packaged" },
-	{ id: "frozen", label: "Frozen", icon: "frozen" },
-	{ id: "beverages", label: "Beverages", icon: "coffee" },
-	{ id: "household", label: "Household", icon: "basket" },
-	{ id: "other", label: "Other", icon: "bag" },
-]
-
-const SYNONYMS: Record<string, Aisle> = {}
-for (const [aisle, words] of Object.entries({
-	produce: "produce fruit fruits vegetables veg herbs herb|fruits & vegetables",
-	bakery: "bakery bread breads",
-	meat: "meat poultry deli",
-	seafood: "seafood fish",
-	dairy: "dairy eggs cheese|dairy & eggs",
-	pantry:
-		"pantry baking canned condiments spices grains grain oils snacks legumes legume nuts nut|dry goods",
-	frozen: "frozen",
-	beverages: "beverages drinks beverage",
-	household: "household cleaning home|paper goods",
-}) as Array<[Aisle, string]>) {
-	const [single, phrases = ""] = words.split("|")
-	for (const word of [...(single?.split(" ") ?? []), ...phrases.split(",").filter(Boolean)])
-		SYNONYMS[word] = aisle
-}
-
-/** The backend's free-form category on the store walk. Unknown (incl. personal, pet) is Other. */
-export function aisleOf(raw: string | undefined): Aisle {
-	return SYNONYMS[raw?.trim().toLowerCase() ?? ""] ?? "other"
-}
 
 export interface Amount {
 	value: number

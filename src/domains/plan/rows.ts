@@ -2,6 +2,7 @@
 // a slot of several dishes is several rows. A bench (`reserve`) slot, a slot with nothing to name,
 // and a dish whose recipe is gone show no row. Rows keep the backend's version and dish ids, so a
 // write built from them can echo exactly what it read.
+import { formatDuration } from "@/lib/duration"
 import { type Day, dayLabel, monthDay, relativeDay } from "./days"
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack"
@@ -259,10 +260,7 @@ export function subtitleOf(row: PlanMeal, today: Day, withDay = row.date > today
 /** "35 min", "2 hr", "2 hr 20 min" (durations only: never a clock time or a deadline). */
 export function durationLabel(minutes: number | undefined): string | undefined {
 	if (!minutes || minutes <= 0) return undefined
-	const hours = Math.floor(minutes / 60)
-	const rest = Math.round(minutes % 60)
-	if (hours === 0) return `${rest} min`
-	return rest ? `${hours} hr ${rest} min` : `${hours} hr`
+	return formatDuration(Math.round(minutes))
 }
 
 export const STATUS_WORD: Record<MealStatus, string> = {

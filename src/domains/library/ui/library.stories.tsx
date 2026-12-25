@@ -18,7 +18,7 @@ import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
 import { EmptyLibrary } from "./EmptyLibrary"
-import { FilterChip, FilterDrawer } from "./FilterDrawer"
+import { FilterDrawer } from "./FilterDrawer"
 import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
 import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
@@ -198,14 +198,6 @@ const toolbars = () => (
 export const Toolbars: Story = { globals: PHONE, render: toolbars }
 export const ToolbarsOnDesktop: Story = { globals: DESKTOP, render: toolbars }
 
-export const FilterChips: Story = {
-	render: () => (
-		<div className="flex gap-sm">
-			<FilterChip label="Quick" selected onToggle={nothing} />
-			<FilterChip label="Vegetarian" selected={false} onToggle={nothing} />
-		</div>
-	),
-}
 function Filters({ recipes }: { recipes: LibraryRecipe[] }) {
 	const [filter, setFilter] = useState(NO_FILTER)
 	return (

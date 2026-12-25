@@ -100,10 +100,7 @@ function Tappable({
 				if (strip) openReceipt(strip)
 				open(to)
 			}}
-			className={cn(
-				className,
-				"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale)",
-			)}
+			className={cn(className, "press-scale hover-wash")}
 		>
 			{children}
 		</button>
@@ -126,7 +123,7 @@ function PrimaryCard({
 		<Tappable
 			to={to}
 			strip={to ? stripFor(change, runId, gone, to) : undefined}
-			className="flex w-full items-center gap-md rounded-card bg-card p-sm pe-md shadow-hairline"
+			className="card-surface flex w-full items-center gap-md p-sm pe-md"
 		>
 			{receipt.imageUrl ? (
 				<Thumb src={receipt.imageUrl} alt="" size={44} radius="chip" dish={receipt.title} />
@@ -203,9 +200,8 @@ export function ReceiptGroup({ group, undone, undoing, onUndo }: ReceiptGroupPro
 					aria-live="polite"
 					onClick={() => onUndo(group.runId)}
 					className={cn(
-						"flex min-h-(--touch-target) items-center gap-sm self-start rounded-capsule px-xs",
-						"text-subtitle-strong transition-[color,opacity] duration-(--dur-color) ease-out",
-						"enabled:cursor-pointer enabled:hover:bg-fill-hover enabled:active:opacity-(--press-opacity)",
+						"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm self-start rounded-capsule px-xs",
+						"text-subtitle-strong",
 						undone || undoing ? "text-label-secondary" : "text-label-primary",
 					)}
 				>

@@ -20,12 +20,12 @@ close up and a wide frame shows the whole plate on its table. The drawing (`Dood
 look, still, `mix-blend-mode: multiply`) is 0.75 × rim × the plate's square, its line never
 under 1.4 px on screen, and dropped under 20 px.
 
-**States**: loading (`bg-muted`, no shimmer); shown (fades in 250 ms `ease-out`, or at once
-when cached). Photos carry their own light: no dark variant. Always still.
+**States**: loading (`bg-muted`, and the `shimmer` once the 150 ms grace has passed; still under reduced
+motion); shown (fades in 250 ms `ease-out`, or at once when cached, with neither). Photos carry their own light: no dark variant. Always still.
 
 **Accessibility**: decorative by default (`alt=""`); the title beside it names the dish.
 
 **Assets**: `public/art/plates/<id>.webp` (2048 × 1024) and `<id>-512.webp`, 16 plates, 836 KB in all.
 
 **Paths**: `src/design-system/components/DishPlate.tsx` (also `ImageFrame`, `FadeImage`,
-`PlateArt`, shared with Thumb); native `PlatePlaceholder.swift`.
+`PlateArt` and `PHOTO_WASH`, shared with Thumb); native `PlatePlaceholder.swift`.

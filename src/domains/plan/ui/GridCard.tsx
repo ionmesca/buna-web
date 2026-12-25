@@ -63,7 +63,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: right-click is an accelerator; the ⋯ button is the keyboard door to the same menu */}
 			<div
 				data-meal={row.key}
-				className="group/card flex flex-col rounded-card p-xs hover:bg-fill-hover has-[[aria-current=true]]:bg-muted"
+				className="press-scale hover-wash group/card flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted"
 				onContextMenu={(event) => {
 					event.preventDefault()
 					setMenuOpen(true)
@@ -86,8 +86,9 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 					<button
 						type="button"
 						aria-label={`Meal options, ${row.title}, ${day}`}
+						data-tip=""
 						onClick={() => host.openMeal(row)}
-						className="grid size-(--icon-button) cursor-pointer place-items-center rounded-full hover:bg-fill-hover"
+						className="press-scale hover-wash grid size-(--icon-button) place-items-center rounded-full"
 					>
 						<StatusMark status={row.status} />
 					</button>

@@ -66,10 +66,8 @@ export function FeedbackControl({
 								data-testid={`feedback-${value}`}
 								onClick={() => setSentiment(on ? null : value)}
 								className={cn(
-									"grid h-12 cursor-pointer place-items-center rounded-card text-[calc(var(--icon-lg)/1.3)]",
-									"transition-[background-color,color,scale] duration-(--dur-color) ease-out",
-									"active:scale-(--press-scale)",
-									on ? tile.on : "bg-muted text-label-secondary hover:bg-fill-hover",
+									"press-scale grid h-12 place-items-center rounded-card text-[calc(var(--icon-lg)/1.3)]",
+									on ? tile.on : "hover-wash bg-muted text-label-secondary",
 								)}
 							>
 								<Icon name={tile.icon} active={on} />

@@ -2,9 +2,11 @@
 // own amounts (sugar split 50 g and 150 g across two steps, not 200 g twice), then the components
 // it touches and the implicit supplies as text; a stale or invalid graph falls back to the step's
 // linked ingredients with their whole amounts.
+
 import { describe, expect, test } from "vitest"
 import { cookRecipeSchema } from "@/backend/schemas/cook"
-import { categoryIcon, linkedIndices, servingsLine, stepChips } from "./ingredients"
+import { aisleIcon } from "@/design-system/art/aisles"
+import { linkedIndices, servingsLine, stepChips } from "./ingredients"
 
 const fresh = { available: true, valid: true, stale: false }
 
@@ -43,17 +45,19 @@ const recipe = (preparationStatus?: Record<string, boolean>) =>
 	})
 
 const faces = (chips: ReturnType<typeof stepChips>) =>
-	chips.map((c) => [c.amount ?? "", c.name, c.icon ?? "text"].join(" | "))
+	chips.map((c) =>
+		[c.amount ?? "", c.name, c.ingredient ? aisleIcon(c.ingredient.category) : "text"].join(" | "),
+	)
 
 describe("with a fresh preparation graph", () => {
 	test("each step shows its own share of an ingredient, and egg parts by name", () => {
 		const r = recipe(fresh)
 		expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-			"50 g | Sugar | pantry",
+			"50 g | Sugar | packaged",
 			"4 | egg yolks | dairy",
 		])
 		expect(faces(stepChips(r, 1, "original", 1))).toEqual([
-			"150 g | Sugar | pantry",
+			"150 g | Sugar | packaged",
 			"1 | egg white | dairy",
 			" | Batter | text",
 		])
@@ -62,14 +66,14 @@ describe("with a fresh preparation graph", () => {
 	test("amounts scale; a unit that repeats the name is the name; seasoning reads to taste", () => {
 		const r = recipe(fresh)
 		expect(faces(stepChips(r, 2, "original", 1))).toEqual([
-			"1 | Garlic cloves | packaged",
+			"1 | Garlic cloves | bag",
 			"1 | egg | dairy",
-			" | Salt, to taste | packaged",
+			" | Salt, to taste | bag",
 			" | Cooking water | text",
 		])
 		expect(stepChips(r, 0, "original", 2)[0]?.amount).toBe("100 g")
 		expect(faces(stepChips(r, 2, "original", 2)).slice(0, 2)).toEqual([
-			"2 | Garlic cloves | packaged",
+			"2 | Garlic cloves | bag",
 			"2 | Eggs | dairy",
 		])
 	})
@@ -88,7 +92,7 @@ describe("without a fresh graph", () => {
 		const r = recipe(status)
 		// Both steps link the sugar and the eggs, so neither step claims the whole amount.
 		expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-			"200 g in all | Sugar | pantry",
+			"200 g in all | Sugar | packaged",
 			"4 in all | Eggs | dairy",
 		])
 		expect(stepChips(r, 2, "original", 1)).toEqual([])
@@ -109,8 +113,8 @@ test("a line only one step links keeps its plain amount", () => {
 		],
 	})
 	expect(faces(stepChips(r, 0, "original", 1))).toEqual([
-		"500 ml in all | Vegetable broth | packaged",
-		"about 1 tsp | Ground cumin | packaged",
+		"500 ml in all | Vegetable broth | bag",
+		"about 1 tsp | Ground cumin | bag",
 	])
 })
 
@@ -146,11 +150,6 @@ describe("labels", () => {
 			steps: [{ text: "Butter the bread.", ingredientIndices: [0, 1] }],
 		})
 		expect(stepChips(r, 0, "original", 2).map((c) => c.amount)).toEqual(["about 12 tbsp", "2 loaf"])
-	})
-
-	test("the aisle picks the glyph, case-blind, with a packet for anything else", () => {
-		expect(categoryIcon("Produce")).toBe("produce")
-		expect(categoryIcon(undefined)).toBe("packaged")
 	})
 
 	test("the servings line names the lens, and drops servings a recipe does not state", () => {

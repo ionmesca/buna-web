@@ -64,7 +64,9 @@ function ChoiceDrawer<V extends string>({
 									<span className="text-footnote text-label-secondary">{option.detail}</span>
 								) : null}
 							</span>
-							{option.value === value ? <Icon name="check" className="text-label-primary" /> : null}
+							{option.value === value ? (
+								<Icon name="check" className="text-affirmative-ink" />
+							) : null}
 						</Button>
 					))}
 				</DrawerSection>

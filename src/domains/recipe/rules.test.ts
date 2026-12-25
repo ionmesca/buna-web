@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest"
 import {
 	factParts,
-	formatDuration,
 	historyEntries,
 	householdLine,
 	mealGates,
@@ -23,8 +22,7 @@ test("a route param is an id or a slug", () => {
 	expect(recipeKey("ratatouille")).toEqual({ slug: "ratatouille" })
 })
 
-test("durations and the facts line", () => {
-	expect([25, 60, 65, 120].map(formatDuration)).toEqual(["25 min", "1 hr", "1 hr 5 min", "2 hr"])
+test("the facts line", () => {
 	expect(
 		factParts({
 			times: { total: 35 },

@@ -11,7 +11,7 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
 | Class merging | `import { cn } from "@/design-system/cn"` (knows every Buna token name) |
 | Icons | `import { Icon } from "@/design-system/icons/Icon"`, names typed as `IconName` |
 | Primitives (Base UI, restyled) | `@/design-system/primitives/<file>`: button, dialog, drawer, popover, dropdown-menu, tooltip, input, textarea, tabs, switch, checkbox |
-| Components | `@/design-system/components/<Name>`: AckBar, BeetMark, ChangeHighlight, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, IconButton, InputDrawer, PhotoBand, PlusTile, ProgressRing, ReceiptStrip, SegmentedTabs, Skeleton, StillLife, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
+| Components | `@/design-system/components/<Name>`: AckBar, BeetMark, ChangeHighlight, Chip, ConfirmDialog, CountBadge, DishPlate, Doodle, EmptyState, IconButton, IngredientThumb, InputDrawer, LayoutSwitch, NameTips (once), PhotoBand, PlusTile, ProgressRing, ReceiptStrip, SegmentedTabs, Skeleton, StillLife, Thumb, Toast (`Toaster` once, then `showToast`), TopBarPill |
 | Motion in JS | `import { spring, settleMs, useReducedMotion } from "@/design-system/motion"` |
 | Theme and density | `import { applyTheme, applyDensity } from "@/design-system/theme"` |
 | Token values in TS | `import { colors, spacing, radius, durations, … } from "@/design-system/tokens/tokens.gen"` |
@@ -32,6 +32,11 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
   `rounded-capsule`.
 - **Elevation:** `shadow-hairline` (resting), `shadow-bar`, `shadow-detached`, `shadow-card-lift`,
   `shadow-pop`, `shadow-top-light` (dark only). Materials: `material-chrome`, `material-sheet`.
+- **Recipes** (`styles/recipes.css`, plain classes; any utility on the same element wins): `press-row` for
+  a full-width row (dims under the press, a wash under a pointer), `press-scale` for a card, chip or small
+  control (0.96), `hover-wash` (a wash over the ground a thing has, never instead of it), `card-surface`
+  (the one card: fill, hairline, top light in dark), `shimmer` (the loading sheen). Never write
+  `active:bg-*` or a hand-made press. A row whose link is inside it marks the link `data-row-body`.
 - **Motion:** springs as `duration-(--dur-snappy-<name>) ease-snappy` and
   `duration-(--dur-spring-progress) ease-progress`; native durations `--dur-press`, `--dur-color`,
   `--dur-expand`, …; web overlays `--dur-popover`, `--dur-dialog`, `--dur-sheet` with `ease-enter` /

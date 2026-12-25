@@ -2,7 +2,9 @@
 // shelves (Cooked, Archived), cover kinds for photoless shelves, and intake splitting.
 // Native: CookbookView.swift 742-807 (search, filters), CookbookViewModel.swift (shelves, covers),
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
+
 import { type DishKind, dishKind } from "@/design-system/art/plates"
+import { formatDuration } from "@/lib/duration"
 import type { LibraryRecipe } from "./types"
 
 /** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
@@ -86,16 +88,9 @@ export function everythingCount(count: number, hasMore: boolean): string {
 /** The meta line under a card's title: "40 min · Italian" (time, then cuisine). */
 export function metaLine(recipe: Pick<LibraryRecipe, "minutes" | "cuisine">): string {
 	const parts: string[] = []
-	if (recipe.minutes !== undefined) parts.push(formatMinutes(recipe.minutes))
+	if (recipe.minutes !== undefined) parts.push(formatDuration(recipe.minutes))
 	if (recipe.cuisine) parts.push(recipe.cuisine)
 	return parts.join(" · ")
-}
-
-export function formatMinutes(minutes: number): string {
-	if (minutes < 60) return `${Math.round(minutes)} min`
-	const hours = Math.floor(minutes / 60)
-	const rest = Math.round(minutes % 60)
-	return rest ? `${hours} h ${rest} min` : `${hours} h`
 }
 
 /** A virtual shelf: recipes the Library groups by what happened to them, not by a collection. */

@@ -49,7 +49,7 @@ export function ImportRowItem({
 			<button
 				type="button"
 				onClick={onOpen}
-				className="flex min-h-(--touch-target) w-full items-center gap-md rounded-row py-sm text-left outline-offset-2 [@media(hover:hover)]:hover:bg-fill-hover"
+				className="press-row flex min-h-(--touch-target) w-full items-center gap-md rounded-row py-sm text-left outline-offset-2"
 			>
 				{job.imageUrl ? (
 					<Thumb src={job.imageUrl} alt="" size={44} />

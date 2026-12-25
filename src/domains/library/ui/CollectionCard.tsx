@@ -9,6 +9,7 @@ import type { DishKind } from "@/design-system/art/plates"
 import { PLATES } from "@/design-system/art/plates"
 import { cn } from "@/design-system/cn"
 import { CountBadge } from "@/design-system/components/CountBadge"
+import { FadeImage } from "@/design-system/components/DishPlate"
 import { Doodle, type DoodleName } from "@/design-system/components/Doodle"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeCountLine } from "../rules"
@@ -24,15 +25,7 @@ function Mosaic({ urls }: { urls: string[] }) {
 				const url = urls[index]
 				return (
 					<span key={index} className={PANE}>
-						{url ? (
-							<img
-								src={url}
-								alt=""
-								loading="lazy"
-								decoding="async"
-								className="absolute inset-0 size-full object-cover"
-							/>
-						) : null}
+						{url ? <FadeImage key={url} src={url} alt="" loading="lazy" /> : null}
 					</span>
 				)
 			})}
@@ -124,8 +117,7 @@ export function CollectionCard(props: CollectionCardProps) {
 			action={props.action}
 			input={props.input}
 			className={cn(
-				"flex min-w-0 flex-col gap-sm rounded-card bg-card p-sm shadow-hairline outline-offset-2",
-				"transition-[background-color] duration-(--dur-hover) ease-out [@media(hover:hover)]:hover:bg-fill-hover",
+				"card-surface press-scale hover-wash flex min-w-0 flex-col gap-sm p-sm outline-offset-2",
 				props.className,
 			)}
 		>
@@ -155,7 +147,7 @@ export function NewCollectionCard({ onCreate }: { onCreate(): void }) {
 		<button
 			type="button"
 			onClick={onCreate}
-			className="flex w-full min-w-0 flex-col gap-sm rounded-card p-sm text-left outline-offset-2"
+			className="press-scale hover-wash flex w-full min-w-0 flex-col gap-sm rounded-card p-sm text-left outline-offset-2"
 		>
 			<span className="grid aspect-[4/3] w-full place-items-center rounded-chip border-[1.3px] border-placeholder border-dashed text-[calc(20px/1.3)] text-label-secondary">
 				<Icon name="add" />

@@ -139,8 +139,9 @@ function DropdownMenuSubContent({
 	)
 }
 
-// Ink, not green: green on the highlighted (muted) row is 2.64:1 in dark, under the 3:1 a glyph needs.
-const CHECK = "ml-auto flex shrink-0 text-label-primary"
+// The chosen mark is green (native selection mark), in the composed ink that also reads on the
+// highlighted, muted row, where the fill green is 2.64:1 in dark.
+const CHECK = "ml-auto flex shrink-0 text-affirmative-ink"
 
 function DropdownMenuCheckboxItem({
 	className,

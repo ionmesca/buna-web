@@ -25,10 +25,7 @@ function StatusPill({ state }: { state: KeyCard["state"] }) {
 
 function KeyCardView({ card }: { card: KeyCard }) {
 	return (
-		<section
-			aria-label={card.provider}
-			className="flex flex-col gap-md rounded-card bg-card p-lg shadow-[var(--shadow-hairline),var(--shadow-top-light)]"
-		>
+		<section aria-label={card.provider} className="card-surface flex flex-col gap-md p-lg">
 			<div className="flex items-start gap-md">
 				<div className="flex min-w-0 flex-1 flex-col">
 					<h3 className="text-row-title text-label-primary">

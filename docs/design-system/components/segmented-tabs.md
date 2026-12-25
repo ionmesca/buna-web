@@ -10,7 +10,7 @@ settings-sized segmented control. Native `SplitTabBar` and `AppSegmented`.
 `segmented`: equal cells on a `muted` track, the active one a `card` pill (hairline + top light instead of
 native's small drop shadow). A badge > 0 shows an attention count beside the label.
 
-**Actions.** Click a tab, or arrow keys (selection follows focus). The pill slides with motion `layoutId` on
+**Actions.** The words take the press (0.96), never the tab: the pill is measured as it slides. Click a tab, or arrow keys (selection follows focus). The pill slides with motion `layoutId` on
 `snappy-selection` (tabs) or `snappy-segment` (segmented); a keyboard change jumps it (duration 0), because
 keys are frequent. `MotionConfig reducedMotion="user"` drops the slide under reduced motion.
 

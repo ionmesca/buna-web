@@ -96,7 +96,7 @@ export function ConnectAgent({ url }: { url: string }) {
 						</button>
 					))}
 				</div>
-				<div className="rounded-card bg-card shadow-[var(--shadow-hairline),var(--shadow-top-light)]">
+				<div className="card-surface">
 					<ClientCard client={client} url={url} />
 				</div>
 			</section>

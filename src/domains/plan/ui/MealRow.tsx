@@ -119,7 +119,7 @@ function BandFace({ row }: { row: PlanMeal }) {
 			/>
 			<span
 				className={cn(
-					"min-w-0 truncate text-body font-medium",
+					"min-w-0 truncate text-row-title",
 					recedes ? "text-label-secondary" : "text-label-primary",
 				)}
 			>
@@ -162,8 +162,8 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				ref={ref}
 				data-meal={row.key}
 				className={cn(
-					"group/row flex items-center rounded-row transition-[background-color] duration-(--dur-hover)",
-					"min-[700px]:mx-sm min-[700px]:hover:bg-fill-hover has-[[aria-current=true]]:bg-muted",
+					"press-row group/row flex items-center rounded-row",
+					"min-[700px]:mx-sm has-[[aria-current=true]]:bg-muted",
 					!dense && row.dishGroup === "first" && "mt-xs",
 					!dense && row.dishGroup === "last" && "mb-xs",
 				)}
@@ -189,11 +189,12 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				<button
 					type="button"
 					aria-label={`Meal options, ${row.title}`}
+					data-tip=""
 					data-testid="meal-status"
 					onClick={() => host.openMeal(row)}
 					className={cn(
 						"relative grid shrink-0 cursor-pointer place-items-center",
-						"before:absolute before:inset-1.5 before:-z-10 before:rounded-full before:transition-[background-color]",
+						"before:absolute before:inset-1.5 before:-z-10 before:rounded-full before:transition-[background-color] before:duration-(--dur-hover)",
 						"hover:before:bg-fill-hover",
 						dense
 							? "h-11 pr-xs pl-md"

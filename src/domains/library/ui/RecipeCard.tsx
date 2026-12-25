@@ -4,9 +4,10 @@
 // the same in one line, with the time and how often it was made in their own columns on desktop.
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
-import { DishPlate } from "@/design-system/components/DishPlate"
+import { DishPlate, PHOTO_WASH } from "@/design-system/components/DishPlate"
 import { Thumb } from "@/design-system/components/Thumb"
-import { formatMinutes, metaLine } from "../browse"
+import { formatDuration } from "@/lib/duration"
+import { metaLine } from "../browse"
 import type { LibraryRecipe } from "../types"
 import { ActionLink, recipeHref } from "./ActionLink"
 
@@ -17,9 +18,6 @@ export interface RecipeCardProps {
 	className?: string
 }
 
-const HOVER =
-	"transition-[opacity] duration-(--dur-hover) ease-out [@media(hover:hover)]:hover:opacity-90"
-
 export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 	const meta = metaLine(recipe)
 	return (
@@ -28,7 +26,7 @@ export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 				href={recipeHref(recipe.id)}
 				action="open_recipe"
 				input={{ recipeId: recipe.id }}
-				className={cn("flex min-w-0 flex-col gap-sm rounded-card outline-offset-4", HOVER)}
+				className="press-scale group/card flex min-w-0 flex-col gap-sm rounded-card outline-offset-4"
 			>
 				{recipe.imageUrl ? (
 					<Thumb
@@ -36,10 +34,10 @@ export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 						alt=""
 						dish={recipe.title}
 						radius="card"
-						className="aspect-[4/3] h-auto w-full"
+						className={cn("aspect-[4/3] h-auto w-full", PHOTO_WASH)}
 					/>
 				) : (
-					<DishPlate dish={recipe.title} size="card" />
+					<DishPlate dish={recipe.title} size="card" className={PHOTO_WASH} />
 				)}
 				<span className="flex min-w-0 flex-col gap-0.5 px-0.5">
 					<span className="line-clamp-2 text-subtitle-strong text-label-primary [overflow-wrap:anywhere]">
@@ -63,11 +61,7 @@ export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 				href={recipeHref(recipe.id)}
 				action="open_recipe"
 				input={{ recipeId: recipe.id }}
-				className={cn(
-					"grid min-w-0 flex-1 grid-cols-[2.5rem_1fr] items-center gap-sm rounded-row py-xs outline-offset-2",
-					"desktop:grid-cols-[2.5rem_1fr_9rem_6rem_6rem]",
-					HOVER,
-				)}
+				className="press-row -ml-sm grid min-w-0 flex-1 grid-cols-[2.5rem_1fr] items-center gap-sm rounded-row py-xs pl-sm outline-offset-2 desktop:grid-cols-[2.5rem_1fr_9rem_6rem_6rem]"
 			>
 				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} size={40} />
 				<span className="flex min-w-0 flex-col">
@@ -80,7 +74,7 @@ export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 					{recipe.cuisine ?? recipe.tags[0] ?? ""}
 				</span>
 				<span className="hidden text-subtitle text-label-secondary tabular-nums desktop:block">
-					{recipe.minutes ? formatMinutes(recipe.minutes) : ""}
+					{recipe.minutes ? formatDuration(recipe.minutes) : ""}
 				</span>
 				<span className="hidden text-subtitle text-label-secondary tabular-nums desktop:block">
 					{madeLine(recipe)}

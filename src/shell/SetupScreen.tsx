@@ -38,7 +38,7 @@ export function SetupScreen({ missing }: { missing: ReadonlyArray<keyof typeof N
 				This copy of Buna doesn't know which backend to use yet. Set these values in config.js, then
 				reload.
 			</p>
-			<ul className="flex flex-col gap-xs rounded-card bg-card p-lg shadow-hairline">
+			<ul className="card-surface flex flex-col gap-xs p-lg">
 				{missing.map((name) => (
 					<li key={name} className="font-mono text-subtitle text-label-primary">
 						{NAMES[name]}
@@ -59,9 +59,7 @@ export function BootFailedScreen({ message }: { message: string }) {
 			<p className="text-body text-label-secondary">
 				Check convexUrl and convexSiteUrl in config.js, or try again in a moment.
 			</p>
-			<p className="rounded-card bg-card p-lg font-mono text-subtitle text-label-secondary shadow-hairline">
-				{message}
-			</p>
+			<p className="card-surface p-lg font-mono text-subtitle text-label-secondary">{message}</p>
 			<ReloadButton />
 		</CalmPage>
 	)

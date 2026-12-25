@@ -7,6 +7,7 @@
 @import "tailwindcss";
 @import "../tokens/tokens.gen.css";
 @import "./shadcn-compat.css";
+@import "./recipes.css";
 
 @layer base {
 	html {

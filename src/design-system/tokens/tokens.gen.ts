@@ -543,6 +543,16 @@ export const colors = {
 			"alpha": 1
 		}
 	},
+	"affirmative-ink": {
+		"light": {
+			"hex": "#43714B",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#89A88B",
+			"alpha": 1
+		}
+	},
 	"sentiment-positive-fill": {
 		"light": {
 			"hex": "#477B51",
@@ -844,7 +854,7 @@ export const typeRoles = {
 		"compact": {
 			"size": 14,
 			"lineHeight": 20,
-			"weight": 500,
+			"weight": 600,
 			"trackingEm": 0
 		},
 		"mono": false

@@ -18,7 +18,7 @@ import { useSetupDevice } from "../device"
 import { setupChecklist } from "../rules"
 import { SetupChecklist } from "./SetupChecklist"
 
-const CARD = "rounded-card bg-card shadow-[var(--shadow-hairline),var(--shadow-top-light)]"
+const CARD = "card-surface"
 
 function HideButton() {
 	const { run } = useRunAction("hide_setup_card")

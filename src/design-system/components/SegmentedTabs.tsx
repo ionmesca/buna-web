@@ -4,6 +4,8 @@
 // track, equal-width cells). Flat in content; glass stays on chrome.
 // Base UI Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
 // on the native spring when a pointer chooses; a key press jumps it (keyboard moves are frequent).
+// The words take the press, not the tab: the pill is measured as it slides, and scaling its box
+// under it would throw the measure off.
 import { Tabs } from "@base-ui/react/tabs"
 import { LayoutGroup, MotionConfig, motion } from "motion/react"
 import { type ReactNode, useId, useState } from "react"
@@ -45,7 +47,7 @@ const TAB: Record<SegmentedTabsVariant, string> = {
 
 const PILL: Record<SegmentedTabsVariant, string> = {
 	tabs: "rounded-capsule bg-muted",
-	segmented: "rounded-chip bg-card [box-shadow:var(--shadow-hairline),var(--shadow-top-light)]",
+	segmented: "card-surface rounded-chip",
 }
 
 const SPRING = { tabs: spring("snappy-selection"), segmented: spring("snappy-segment") } as const
@@ -78,7 +80,7 @@ export function SegmentedTabs<V extends string>({
 								key={item.value}
 								value={item.value}
 								className={cn(
-									"relative isolate flex min-w-0 cursor-pointer items-center gap-sm whitespace-nowrap text-tab text-label-secondary",
+									"group/tab relative isolate flex min-w-0 cursor-pointer items-center whitespace-nowrap text-tab text-label-secondary",
 									"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
 									variant === "tabs" ? "rounded-capsule" : "rounded-chip",
 									TAB[variant],
@@ -91,9 +93,11 @@ export function SegmentedTabs<V extends string>({
 										className={cn("absolute inset-0 -z-10", PILL[variant])}
 									/>
 								) : null}
-								<span className="truncate">{item.label}</span>
-								{item.badge ? <span className="sr-only">, </span> : null}
-								<CountBadge count={item.badge} />
+								<span className="flex min-w-0 items-center gap-sm transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">
+									<span className="truncate">{item.label}</span>
+									{item.badge ? <span className="sr-only">, </span> : null}
+									<CountBadge count={item.badge} />
+								</span>
 							</Tabs.Tab>
 						))}
 					</Tabs.List>

@@ -24,10 +24,10 @@ export interface RecipeMenuProps {
 
 const TRIGGER = {
 	photo: cn(
-		"relative grid size-8 place-items-center rounded-full bg-scrim-photo text-ink-on-solid",
+		"press-scale relative grid size-8 place-items-center rounded-full bg-scrim-photo text-ink-on-solid",
 		"before:absolute before:-inset-1.5 before:content-['']",
 	),
-	row: "grid size-(--touch-target) place-items-center rounded-full text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover pointer-fine:size-8",
+	row: "press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-8",
 }
 
 // The Read page's frame breakpoint (ADR 0014): the menu is anchored from 700 px, a drawer below.
@@ -62,7 +62,12 @@ export function RecipeMenu({
 			title={title}
 			desktop={desktop}
 			trigger={
-				<button type="button" aria-label={`Recipe actions, ${title}`} className={TRIGGER[on]}>
+				<button
+					type="button"
+					aria-label={`Recipe actions, ${title}`}
+					data-tip=""
+					className={TRIGGER[on]}
+				>
 					<Icon name="more" />
 				</button>
 			}

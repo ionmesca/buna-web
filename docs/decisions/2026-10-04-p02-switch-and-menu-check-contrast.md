@@ -6,5 +6,7 @@
   state glyphs.
 - Decision: The off switch keeps the native fill inside a 1px `placeholder` ring (4.5:1 or more on
   every ground, now a must-pass pair). Menu checkbox and radio indicators use `label-primary`.
+- Update: the menu check is green again, in `affirmative-ink`, which passes. See
+  [2026-12-24-touch-and-hover](2026-12-24-touch-and-hover.md).
 - Consequence: A small, deliberate departure from the native look, logged for the web rebuild. The on
   state and the rest of the menu are unchanged.

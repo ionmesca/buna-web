@@ -125,7 +125,7 @@ function CookCount({ count }: { count: number }) {
 		return () => clearTimeout(settled)
 	}, [started])
 	return (
-		<b className="font-bold text-status-success">
+		<b className="font-bold text-affirmative-ink">
 			your{" "}
 			<span className="inline-grid overflow-hidden">
 				{rolling ? (

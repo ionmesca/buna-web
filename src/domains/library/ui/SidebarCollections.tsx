@@ -6,10 +6,8 @@ import { useCollections } from "../data"
 import { ActionLink, collectionHref } from "./ActionLink"
 
 const ROW = cn(
-	"flex h-(--nav-item-height) w-full min-w-0 items-center gap-sm rounded-chip px-sm",
+	"press-row flex h-(--nav-item-height) w-full min-w-0 items-center gap-sm rounded-chip px-sm",
 	"text-subtitle text-label-primary outline-offset-[-2px] select-none",
-	"hover:bg-fill-hover hover:transition-[background-color] hover:duration-(--dur-hover) hover:ease-out",
-	"active:bg-muted active:duration-0",
 )
 
 export function SidebarCollections() {

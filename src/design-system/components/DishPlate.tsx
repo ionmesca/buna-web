@@ -1,8 +1,9 @@
 // The face of a dish with no photo (native PlatePlaceholder): the Plate Studio plate it would be
 // served on, with a small drawing of the dish in the middle when the title says what it is, and a
 // plain plate when it does not. Never a logo. Always still: these live in lists and grids.
-// Also home to the image frame every dish picture shares (Thumb): the muted ground
-// while loading (no shimmer), the image outline, and a 250 ms fade only for a fresh download.
+// Also home to the image frame every dish picture shares (Thumb): the muted ground, the
+// image outline, and one way of arriving: the loading shimmer once the grace has passed, then a
+// 250 ms fade. A picture already in the cache shows at once, with neither.
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -38,49 +39,84 @@ export function ImageFrame({
 	)
 }
 
+/** For the picture of a card that has no ground of its own: a pointer over the card (`group/card`)
+ *  lays the wash over the picture, on the frame's own overlay. */
+export const PHOTO_WASH =
+	"after:transition-[background-color] after:duration-(--dur-hover) after:ease-out group-hover/card:after:bg-fill-press"
+
 interface FadeImageProps {
 	src: string
 	alt: string
 	onError?: () => void
 	/** "lazy" for photos in lists and grids: fetched only as they near the screen. */
 	loading?: "lazy" | "eager"
+	/** What stands in the frame until the picture covers it. The shimmer unless told otherwise. */
+	waiting?: ReactNode
 	/** Drawn over the image and faded with it (the plate's drawing). */
 	children?: ReactNode
 }
 
+/** The loading sheen of an image frame. CSS alone: it holds back for the grace, then fades in. Off
+ *  screen (`content-visibility`) nothing runs, so a long grid of pictures yet to come costs none. */
+const SHIMMER = (
+	<span
+		aria-hidden="true"
+		data-shimmer=""
+		className="shimmer absolute inset-0 [content-visibility:auto] transition-opacity delay-(--dur-skeleton-grace) duration-(--dur-color) ease-out starting:opacity-0"
+	/>
+)
+
 /** Covers its frame. Already in the cache at mount: shown at once. Otherwise it fades in over
- * 250 ms ease-out once decoded. Remount (key) it to change the source. */
-export function FadeImage({ src, alt, onError, loading, children }: FadeImageProps) {
+ * 250 ms ease-out once decoded, over what was waiting. One that fails leaves the frame's plain
+ * ground. Remount (key) it to change the source. */
+export function FadeImage({
+	src,
+	alt,
+	onError,
+	loading,
+	waiting = SHIMMER,
+	children,
+}: FadeImageProps) {
 	const ref = useRef<HTMLImageElement>(null)
-	const [phase, setPhase] = useState<"loading" | "cached" | "shown">("loading")
+	const [phase, setPhase] = useState<"loading" | "arriving" | "settled" | "failed">("loading")
 	useLayoutEffect(() => {
 		const image = ref.current
-		if (image?.complete && image.naturalWidth > 0) setPhase("cached")
+		if (image?.complete && image.naturalWidth > 0) setPhase("settled")
 	}, [])
 	const onLoad = () => {
-		const reveal = () => setPhase((p) => (p === "loading" ? "shown" : p))
+		const reveal = () => setPhase((p) => (p === "loading" ? "arriving" : p))
 		ref.current?.decode().then(reveal, reveal)
 	}
+	// Nothing is on its way any more, so the sheen goes; a caller's own stand-in stays.
+	const fail = () => {
+		setPhase("failed")
+		onError?.()
+	}
+	const shown = phase === "arriving" || phase === "settled"
 	return (
-		<div
-			className={cn(
-				"absolute inset-0",
-				phase === "loading" ? "opacity-0" : "opacity-100",
-				phase !== "cached" && "transition-opacity duration-(--dur-cross-off) ease-out",
-			)}
-		>
-			<img
-				ref={ref}
-				src={src}
-				alt={alt}
-				loading={loading}
-				decoding="async"
-				onLoad={onLoad}
-				onError={onError}
-				className="size-full object-cover"
-			/>
-			{children}
-		</div>
+		<>
+			{phase === "settled" || (phase === "failed" && waiting === SHIMMER) ? null : waiting}
+			<div
+				className={cn(
+					"absolute inset-0",
+					shown ? "opacity-100" : "opacity-0",
+					phase !== "settled" && "transition-opacity duration-(--dur-cross-off) ease-out",
+				)}
+				onTransitionEnd={() => setPhase((p) => (p === "arriving" ? "settled" : p))}
+			>
+				<img
+					ref={ref}
+					src={src}
+					alt={alt}
+					loading={loading}
+					decoding="async"
+					onLoad={onLoad}
+					onError={fail}
+					className="size-full object-cover"
+				/>
+				{children}
+			</div>
+		</>
 	)
 }
 

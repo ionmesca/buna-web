@@ -23,8 +23,7 @@ export interface FeedbackFormProps {
 	onSkip: () => void
 }
 
-const TILE =
-	"grid h-12 flex-1 place-items-center rounded-card transition-[background-color,color,box-shadow,scale] duration-(--dur-color) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)"
+const TILE = "press-scale grid h-12 flex-1 place-items-center rounded-card"
 
 export function FeedbackForm(props: FeedbackFormProps) {
 	const { sentiment, onSentiment, note, onNote, lastNote, pending, failed, escSkips } = props
@@ -40,7 +39,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
 				aria-label={label}
 				aria-pressed={on}
 				onClick={() => onSentiment(on ? null : value)}
-				className={cn(TILE, on ? tint : "bg-muted text-label-secondary hover:bg-fill-press")}
+				className={cn(TILE, on ? tint : "hover-wash bg-muted text-label-secondary")}
 			>
 				{/* Native draws the thumbs as 22 pt type; a web icon's box is 1.3 × its type, so 28 px. */}
 				<Icon name={value === "up" ? "thumbsUp" : "thumbsDown"} active={on} size="chrome" />

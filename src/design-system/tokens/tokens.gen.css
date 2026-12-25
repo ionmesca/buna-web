@@ -151,6 +151,7 @@
 	--color-overlay-scrim: rgb(0 0 0 / 0.22);
 	--color-error-surface: color-mix(in srgb, var(--color-status-error) 12%, transparent);
 	--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
+	--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 	--color-sentiment-positive-fill: color-mix(in srgb, var(--color-action-affirmative) 14%, transparent);
 	--color-sentiment-negative-fill: color-mix(in srgb, var(--color-status-error) 14%, transparent);
 	--color-action-affirmative-hover: #3E6C47;
@@ -346,7 +347,7 @@
 		--text-row-title: calc(var(--type-unit) * 0.875);
 		--text-row-title--line-height: calc(var(--type-unit) * 1.25);
 		--text-row-title--letter-spacing: 0em;
-		--text-row-title--font-weight: 500;
+		--text-row-title--font-weight: 600;
 		--text-body: calc(var(--type-unit) * 0.875);
 		--text-body--line-height: calc(var(--type-unit) * 1.25);
 		--text-body--letter-spacing: 0em;
@@ -477,6 +478,7 @@
 			--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 			--color-overlay-scrim: rgb(0 0 0 / 0.45);
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
+			--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 			--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
 			--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 			--color-tooltip-bg: var(--color-muted);
@@ -522,6 +524,7 @@
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.45);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
+		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 		--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 		--color-tooltip-bg: var(--color-muted);
@@ -566,6 +569,7 @@
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 7%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.22);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
+		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 		--color-action-affirmative-hover: #3E6C47;
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.2);
 		--color-tooltip-bg: var(--color-label-primary);

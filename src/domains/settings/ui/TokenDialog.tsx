@@ -34,7 +34,7 @@ function AccessChoice({ value, onChange }: { value: Access; onChange(access: Acc
 				{ACCESS.map((option) => (
 					<label
 						key={option.value}
-						className="flex cursor-pointer items-center justify-between gap-md px-lg py-row-gap outline-offset-[-2px] first:rounded-t-card last:rounded-b-card has-focus-visible:outline-2 has-focus-visible:outline-focus-ring [@media(hover:hover)]:hover:bg-fill-hover"
+						className="press-row flex cursor-pointer items-center justify-between gap-md px-lg py-row-gap outline-offset-[-2px] first:rounded-t-card last:rounded-b-card has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
 					>
 						<input
 							type="radio"

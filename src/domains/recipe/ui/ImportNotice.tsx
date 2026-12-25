@@ -7,6 +7,7 @@ import { useState } from "react"
 import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { IconButton } from "@/design-system/components/IconButton"
 import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
@@ -20,9 +21,6 @@ const MESSAGES: Record<Kind, string> = {
 		"Buna wrote the steps and estimated the amounts. The post only named the ingredients.",
 }
 
-const PRESS =
-	"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity)"
-
 export interface ImportNoticeCardProps {
 	notice: Kind
 	/** Opens the recipe editor; absent hides the action (an archived recipe, no editor). */
@@ -33,7 +31,8 @@ export interface ImportNoticeCardProps {
 }
 
 /** The card itself, drawn from props (stories and tests render it bare). */
-const ACTION = `${PRESS} -mx-xs rounded-chip px-xs py-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:min-h-(--touch-target)`
+const ACTION =
+	"press-scale hover-wash -mx-xs rounded-chip px-xs py-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:min-h-(--touch-target)"
 
 export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: ImportNoticeCardProps) {
 	return (
@@ -49,14 +48,13 @@ export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: Impor
 					className="mt-xs w-16 shrink-0"
 				/>
 				<p className="min-w-0 flex-1 py-sm text-subtitle text-label-primary">{MESSAGES[notice]}</p>
-				<button
-					type="button"
-					onClick={onDismiss}
+				<IconButton
+					icon="close"
+					glyph="xs"
 					aria-label="Close note"
-					className={`${PRESS} inline-grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover`}
-				>
-					<Icon name="close" size="xs" />
-				</button>
+					onClick={onDismiss}
+					className="text-label-secondary"
+				/>
 			</div>
 			{onEdit || onArchive ? (
 				<div className="flex gap-lg pb-xs pl-[calc(--spacing(16)+var(--spacing-md))]">

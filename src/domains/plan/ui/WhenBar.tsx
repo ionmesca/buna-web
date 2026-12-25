@@ -2,18 +2,12 @@
 // so tapping a recipe is the whole action. The move sheet leads with "To" instead. A chip opens its options inline (the next seven days,
 // or the four meals); choosing one sets it and closes.
 import { useState } from "react"
-import { cn } from "@/design-system/cn"
+import { Chip } from "@/design-system/components/Chip"
 import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, relativeDay } from "../days"
 import { type MealType, mealTypeLabel } from "../rows"
 
 const MEALS: readonly MealType[] = ["breakfast", "lunch", "dinner", "snack"]
-
-const CHIP = cn(
-	"inline-flex min-h-(--touch-target) cursor-pointer items-center gap-xs rounded-capsule bg-muted px-md",
-	"text-subtitle-strong text-label-primary hover:bg-fill-hover pointer-fine:min-h-8",
-	"aria-expanded:bg-fill-press aria-pressed:bg-selection-solid aria-pressed:text-selection-on-solid",
-)
 
 export function WhenBar({
 	lead = "For",
@@ -37,58 +31,52 @@ export function WhenBar({
 		<div className="flex flex-col gap-sm">
 			<div className="flex items-center gap-sm">
 				<span className="text-subtitle text-label-secondary">{lead}</span>
-				<button
-					type="button"
-					className={CHIP}
+				<Chip
+					className="aria-expanded:bg-fill-press"
 					aria-expanded={open === "day"}
 					aria-label={`Day: ${relativeDay(date, today)}`}
 					onClick={() => toggle("day")}
 				>
 					{relativeDay(date, today)}
 					<Icon name="chevronDown" size="xs" className="text-label-secondary" />
-				</button>
-				<button
-					type="button"
-					className={CHIP}
+				</Chip>
+				<Chip
+					className="aria-expanded:bg-fill-press"
 					aria-expanded={open === "meal"}
 					aria-label={`Meal type: ${mealTypeLabel(mealType)}`}
 					onClick={() => toggle("meal")}
 				>
 					{mealTypeLabel(mealType)}
 					<Icon name="chevronDown" size="xs" className="text-label-secondary" />
-				</button>
+				</Chip>
 			</div>
 			{open ? (
 				<fieldset className="flex flex-wrap gap-xs">
 					<legend className="sr-only">{open === "day" ? "Day" : "Meal type"}</legend>
 					{open === "day"
 						? days.map((day) => (
-								<button
+								<Chip
 									key={day}
-									type="button"
-									className={CHIP}
-									aria-pressed={day === date}
+									selected={day === date}
 									onClick={() => {
 										onChange({ date: day, mealType })
 										setOpen(null)
 									}}
 								>
 									{relativeDay(day, today)}
-								</button>
+								</Chip>
 							))
 						: MEALS.map((meal) => (
-								<button
+								<Chip
 									key={meal}
-									type="button"
-									className={CHIP}
-									aria-pressed={meal === mealType}
+									selected={meal === mealType}
 									onClick={() => {
 										onChange({ date, mealType: meal })
 										setOpen(null)
 									}}
 								>
 									{mealTypeLabel(meal)}
-								</button>
+								</Chip>
 							))}
 				</fieldset>
 			) : null}

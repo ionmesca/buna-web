@@ -61,6 +61,7 @@ export function PlanLink({
 	onOpen?(): void
 	className?: string
 	children: ReactNode
+	"data-row-body"?: string
 } & Omit<ComponentProps<"a">, "href">) {
 	const { navigate } = usePlanHost()
 	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -100,6 +101,7 @@ export function MealBody({
 			<PlanLink
 				href={href}
 				onOpen={() => host.openRecipe(row)}
+				data-row-body=""
 				className={className}
 				aria-label={label}
 				aria-current={host.reading === mealParam(row) ? "true" : undefined}
@@ -110,6 +112,7 @@ export function MealBody({
 	return (
 		<button
 			type="button"
+			data-row-body=""
 			className={className}
 			aria-label={label}
 			onClick={() => host.openMeal(row)}

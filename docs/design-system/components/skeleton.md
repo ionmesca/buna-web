@@ -11,7 +11,7 @@ immediate?, className })` and the hook `useSkeletonGrace(loading, immediate?)`.
 200 ms; data lands, the content fades in (opacity only). Data already present at mount renders at once.
 `immediate` (a retry after a failure) skips the grace.
 
-**Motion.** One sheen per block: an `::after` gradient (white 18%, as native) moved by `transform`
+**Motion.** One sheen per block, the `shimmer` recipe photos also use: an `::after` gradient (white 18%, as native) moved by `transform`
 (`animate-shimmer`, 1100 ms linear). Static under reduced motion.
 
 **Accessibility.** Every skeleton is `aria-hidden`; the gate's wrapper carries `aria-busy` while loading.

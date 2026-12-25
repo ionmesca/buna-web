@@ -23,8 +23,7 @@ export interface MealTargetChoice {
 	mealType: MealType
 }
 
-const ROW =
-	"flex w-full cursor-pointer items-center gap-row-gap rounded-row px-lg py-sm text-left hover:bg-fill-hover active:bg-muted"
+const ROW = "press-row flex w-full items-center gap-row-gap rounded-row px-lg py-sm text-left"
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	const id = useId()

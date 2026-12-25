@@ -28,6 +28,7 @@ import { VoiceHost } from "@/domains/voice"
 import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
 import { shellActions } from "./actions"
+import { shellPreferences } from "./preferences"
 import type { ShellSlots } from "./slots"
 import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
 import { shellUi } from "./ui-store"
@@ -129,6 +130,16 @@ for (const theme of ["light", "dark"] as const) {
 		expect(getComputedStyle(edge).backgroundImage).toMatch(/64px, .* 0px\)$/)
 	})
 }
+
+test("the sidebar + names the key that opens it, only while single keys work", async () => {
+	const view = await phoneShell("light")
+	await page.viewport(1440, 900)
+	const plus = view.getByRole("button", { name: "Add or ask" })
+	await expect.element(plus).toHaveAttribute("aria-keyshortcuts", "C")
+	shellPreferences.set({ singleKeys: false })
+	await expect.element(plus).not.toHaveAttribute("aria-keyshortcuts")
+	shellPreferences.set({ singleKeys: true })
+})
 
 test.each(["HEAD", "pol/shell"])(
 	"leaving a cover keeps it drawn once, unframed, until the next page is ready (%s)",

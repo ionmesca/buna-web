@@ -32,8 +32,8 @@ const buttonVariants = cva(
 				chrome:
 					"bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)] hover:after:bg-fill-hover active:after:bg-chrome-press-wash active:after:duration-0",
 				/** A full-width row in a card block (drawer and confirm rows): label leads, glyph trails.
-				 *  Press is a muted wash with a mouse and a fade on touch, never a scale. */
-				row: "w-full justify-between rounded-none first:rounded-t-card last:rounded-b-card px-lg py-row-gap text-left text-label-primary outline-offset-[-2px] hover:after:bg-fill-hover active:after:bg-muted active:after:duration-0 pointer-coarse:active:opacity-(--row-press-opacity)",
+				 *  Press dims the row (`press-row`, styles/recipes.css), never a scale or a wash. */
+				row: "w-full justify-between rounded-none first:rounded-t-card last:rounded-b-card px-lg py-row-gap text-left text-label-primary outline-offset-[-2px] hover:after:bg-fill-hover active:not-disabled:opacity-(--row-press-opacity)",
 			},
 			size: {
 				/** The one main button of a sheet or form. Phone: full width, 52 px, card corners.
@@ -68,6 +68,7 @@ function Button({ className, variant, size, ...props }: ButtonProps) {
 	return (
 		<ButtonPrimitive
 			data-slot="button"
+			data-tip={size?.startsWith("icon") ? "" : undefined}
 			className={cn(buttonVariants({ variant, size }), className)}
 			{...props}
 		/>

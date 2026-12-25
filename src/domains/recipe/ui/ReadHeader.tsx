@@ -68,7 +68,7 @@ function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={video ? `Watch original by ${name}` : `Open original by ${name}`}
-			className="-mx-xs inline-flex max-w-full items-center gap-xs self-start rounded-chip px-xs py-xs text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity) [@media(hover:hover)]:hover:bg-fill-hover"
+			className="press-scale hover-wash -mx-xs inline-flex max-w-full items-center gap-xs self-start rounded-chip px-xs py-xs text-label-primary"
 		>
 			{glyph}
 			<span className="truncate text-subtitle-strong">{name}</span>
@@ -104,7 +104,7 @@ function Household({ recipe, now }: { recipe: Recipe; now: number }) {
 			{line.up > 0 || line.down > 0 ? (
 				<p aria-hidden className="flex gap-sm text-caption font-semibold tabular">
 					{line.up > 0 ? (
-						<span className="flex items-center gap-xs text-status-success">
+						<span className="flex items-center gap-xs text-affirmative-ink">
 							<Icon name="thumbsUp" active />
 							{line.up}
 						</span>

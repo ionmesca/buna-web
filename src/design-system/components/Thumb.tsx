@@ -1,6 +1,6 @@
 // A dish photo with the image outline (native DishThumb), fetched only as it nears the screen, since
-// a list or grid can hold hundreds. Muted ground while it loads, never a shimmer; it fades in over
-// 250 ms once decoded, or shows at once when already cached. No photo, or one that fails: the dish's
+// a list or grid can hold hundreds. While it loads, the shimmer every loading state wears, after the
+// short grace; it fades in over 250 ms once decoded, or shows at once when already cached. No photo, or one that fails: the dish's
 // Plate Studio plate at once (the plain plate when the dish is unknown), never a spinner or a logo.
 import { useState } from "react"
 import { cn } from "../cn"

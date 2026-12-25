@@ -116,7 +116,7 @@ export function FirstPlanCards({
 						<li
 							key={card.id}
 							className={cn(
-								"overflow-hidden rounded-card bg-card shadow-hairline transition-opacity duration-(--dur-color) ease-out",
+								"card-surface overflow-hidden transition-opacity duration-(--dur-color) ease-out",
 								dim,
 							)}
 						>

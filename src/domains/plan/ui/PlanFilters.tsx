@@ -2,7 +2,7 @@
 // within a group and AND across. The funnel says when filters apply; the choice lives in the URL
 // (`?filter=`), so a filtered Plan is a link.
 import { cn } from "@/design-system/cn"
-import { Icon } from "@/design-system/icons/Icon"
+import { IconButton } from "@/design-system/components/IconButton"
 import {
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -33,15 +33,16 @@ export function PlanFilters({
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger
-				aria-label={active ? `Filters, ${value.length} applied` : "Filters"}
-				className={cn(
-					"grid size-(--touch-target) cursor-pointer place-items-center rounded-full text-label-secondary",
-					"hover:bg-fill-hover data-popup-open:bg-muted min-[700px]:size-(--icon-button)",
-					active && "text-label-primary",
-				)}
-			>
-				<Icon name="filter" active={active} size="md" />
-			</DropdownMenuTrigger>
+				render={
+					<IconButton
+						icon="filter"
+						glyph="md"
+						filled={active}
+						aria-label={active ? `Filters, ${value.length} applied` : "Filters"}
+						className={cn("min-[700px]:size-(--icon-button)", !active && "text-label-secondary")}
+					/>
+				}
+			/>
 			<DropdownMenuContent align="end">
 				<DropdownMenuGroup>
 					<DropdownMenuLabel>Meal</DropdownMenuLabel>

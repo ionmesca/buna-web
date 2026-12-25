@@ -3,8 +3,10 @@
 // three, four or five columns by the panel's width, paged with Earlier and Later, and a "Plan more"
 // column after the last day. A list of days, each a heading over its own list of meals; Left and
 // Right move focus to the same place in the day before or after.
+
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
@@ -57,14 +59,13 @@ function DayColumn({
 					) : null}
 					<span className="sr-only">, {monthDay(column.date)}</span>
 				</h3>
-				<button
-					type="button"
+				<IconButton
+					icon="add"
+					size="desktop"
 					aria-label={`Add a meal on ${column.label}`}
 					onClick={() => host.openAddMeal({ date: column.date })}
-					className="ml-auto grid size-(--icon-button) cursor-pointer place-items-center rounded-full text-label-secondary hover:bg-fill-hover"
-				>
-					<Icon name="add" size="sm" />
-				</button>
+					className="ml-auto text-label-secondary"
+				/>
 			</header>
 			{shown.length ? (
 				<ul className="flex flex-col gap-xs" aria-label={`Meals on ${column.label}`}>
@@ -78,7 +79,7 @@ function DayColumn({
 				<button
 					type="button"
 					onClick={() => host.openAddMeal({ date: column.date })}
-					className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-xs rounded-card border border-divider border-dashed text-subtitle text-label-secondary hover:bg-fill-hover"
+					className="press-scale hover-wash flex min-h-32 flex-col items-center justify-center gap-xs rounded-card border border-divider border-dashed text-subtitle text-label-secondary"
 				>
 					<Icon name="add" />
 					Add a meal
@@ -90,7 +91,7 @@ function DayColumn({
 					type="button"
 					onClick={() => setOpen((o) => !o)}
 					aria-expanded={open}
-					className="cursor-pointer rounded-capsule px-sm py-xs text-left text-subtitle text-label-secondary hover:bg-fill-hover"
+					className="press-scale hover-wash rounded-capsule px-sm py-xs text-left text-subtitle text-label-secondary"
 				>
 					{open
 						? "Show less"

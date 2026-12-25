@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -22,7 +23,7 @@ import { EmptyLibrary } from "./EmptyLibrary"
 import { FilterDrawer } from "./FilterDrawer"
 import type { ImportMode } from "./ImportSheet"
 import { LibrarySheets } from "./LibrarySheets"
-import { LibraryToolbar, type LibraryView, ViewToggle } from "./LibraryToolbar"
+import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
 import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
@@ -47,8 +48,8 @@ function ActivityLink() {
 			href="/library/activity"
 			action="open_activity"
 			aria-label="Activity"
-			title="Activity"
-			className="grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary hover:bg-fill-hover pointer-fine:size-(--icon-button)"
+			data-tip=""
+			className="press-scale hover-wash grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)"
 		>
 			<Icon name="history" />
 		</ActionLink>
@@ -59,7 +60,7 @@ function ActivityLink() {
 function HeaderActions({ view, onView }: { view: LibraryView; onView(view: LibraryView): void }) {
 	return (
 		<>
-			<ViewToggle view={view} onView={onView} className="max-desktop:hidden" />
+			<LayoutSwitch value={view} onValueChange={onView} className="max-desktop:hidden" />
 			<ActivityLink />
 		</>
 	)

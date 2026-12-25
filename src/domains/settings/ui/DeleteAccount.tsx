@@ -47,7 +47,7 @@ export function DeleteAccount() {
 				type="submit"
 				variant="row"
 				disabled={!armed || remove.pending}
-				className="min-h-13 justify-start gap-md rounded-card bg-card text-error-ink shadow-hairline"
+				className="min-h-13 justify-start gap-md card-surface text-error-ink"
 			>
 				<Icon name="delete" size="md" />
 				<span className="flex-1">{remove.pending ? "Deleting…" : "Delete account & all data"}</span>

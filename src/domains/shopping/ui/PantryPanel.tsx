@@ -5,6 +5,7 @@
 import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Exclusion } from "../data"
 import { exclusionDigest } from "../pantry/rules"
@@ -55,7 +56,7 @@ export function PantryPanel({
 	return (
 		<section
 			aria-labelledby={headingId}
-			className={cn("flex flex-col gap-md rounded-card bg-card p-lg shadow-hairline", className)}
+			className={cn("card-surface flex flex-col gap-md p-lg", className)}
 		>
 			<div className="flex items-start gap-sm">
 				<div className="flex min-w-0 flex-1 flex-col gap-xs">
@@ -72,14 +73,13 @@ export function PantryPanel({
 						<span className="hidden desktop:inline">Pick one</span> if you're running low
 					</p>
 				</div>
-				<button
-					type="button"
+				<IconButton
+					icon="close"
+					glyph="xs"
 					aria-label="Dismiss pantry notice"
 					onClick={onDismiss}
-					className="-mt-md -mr-md grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full text-label-secondary transition-[background-color,scale] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale)"
-				>
-					<Icon name="close" size="xs" />
-				</button>
+					className="-mt-md -mr-md text-label-secondary"
+				/>
 			</div>
 			<ul className="flex flex-wrap gap-sm">
 				{items.map((item) => (
@@ -89,8 +89,7 @@ export function PantryPanel({
 							title="Moves it to your shopping list and out of your pantry"
 							onClick={() => void run({ pantryItemId: item.pantryItemId, name: item.name })}
 							className={cn(
-								"flex min-h-(--touch-target) cursor-pointer items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",
-								"transition-[scale,background-color] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale)",
+								"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",
 							)}
 						>
 							<Icon name="addToShopping" className="shrink-0 text-label-secondary" />

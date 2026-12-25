@@ -68,7 +68,7 @@ function Provenance({
 				</p>
 			</div>
 			{issues.length > 0 ? (
-				<ul className="flex flex-col gap-xs rounded-card bg-card p-md shadow-hairline">
+				<ul className="card-surface flex flex-col gap-xs p-md">
 					{issues.map((issue) => (
 						<li key={issue.code} className="flex items-start gap-sm text-subtitle">
 							<span className="pt-0.5 text-warning-ink">

@@ -6,7 +6,7 @@
 // page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame, PHOTO_WASH } from "@/design-system/components/DishPlate"
 import { StillLife } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
@@ -84,11 +84,11 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 			aria-label={`${badge.label}. ${row.title}, ${row.line}`}
 			aria-description={row.kind === "ready" ? "Opens the review" : "Opens Imports"}
 			className={cn(
-				"group flex w-full min-w-0 flex-col gap-sm rounded-card text-left outline-offset-4",
+				"press-scale group/card flex w-full min-w-0 flex-col gap-sm rounded-card text-left outline-offset-4",
 				className,
 			)}
 		>
-			<ImageFrame className="relative aspect-[4/3] w-full rounded-card">
+			<ImageFrame className={cn("relative aspect-[4/3] w-full rounded-card", PHOTO_WASH)}>
 				{job.imageUrl ? (
 					<FadeImage src={job.imageUrl} alt="" loading="lazy" />
 				) : (

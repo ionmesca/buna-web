@@ -102,7 +102,7 @@ test("a photoless shelf's cover draws its commonest dish, and a photo anywhere m
 
 test("the card meta line reads time, then cuisine", () => {
 	expect(metaLine({ minutes: 40, cuisine: "Italian" })).toBe("40 min · Italian")
-	expect(metaLine({ minutes: 90 })).toBe("1 h 30 min")
+	expect(metaLine({ minutes: 90 })).toBe("1 hr 30 min")
 	expect(metaLine({})).toBe("")
 	expect(everythingCount(48, true)).toBe("48+")
 })

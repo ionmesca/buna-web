@@ -4,8 +4,8 @@
 // Others sit at 45% ink (80% when more contrast is asked for) and go to their step on a tap.
 import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { Icon } from "@/design-system/icons/Icon"
-import { IngredientFace } from "./IngredientFace"
 import type { Chip } from "./ingredients"
 
 export interface StepCardProps {
@@ -99,15 +99,14 @@ function StepChips({ chips }: { chips: Chip[] }) {
 					key={chip.key}
 					className={cn(
 						"inline-flex h-9 max-w-full items-center gap-sm whitespace-nowrap rounded-row bg-card pr-md text-subtitle text-label-primary shadow-hairline",
-						chip.icon ? "pl-1.5" : "pl-md",
+						chip.ingredient ? "pl-1.5" : "pl-md",
 					)}
 				>
-					{chip.icon ? (
-						<IngredientFace
-							imageUrl={chip.imageUrl}
-							icon={chip.icon}
-							className="size-6 rounded-[7px]"
-							glyphClassName="size-3.5"
+					{chip.ingredient ? (
+						<IngredientThumb
+							size={24}
+							category={chip.ingredient.category}
+							imageUrl={chip.ingredient.imageUrl}
 						/>
 					) : null}
 					<span className="truncate">{chip.name}</span>

@@ -8,7 +8,7 @@ import { installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { AskPanel, useClose } from "./AskHost"
 import { bindCurrentHref } from "./actions"
-import { AFTER_PAINT, AskSheet, CommandPalette, ShortcutsSheet } from "./after-paint"
+import { AFTER_PAINT, AskSheet, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
@@ -85,6 +85,7 @@ function Overlays() {
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
+			<NameTips />
 			<ReconnectPill />
 			<LoadTrouble />
 		</>

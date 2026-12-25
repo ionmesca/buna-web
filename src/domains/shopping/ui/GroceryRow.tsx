@@ -3,8 +3,9 @@
 // moves it (only Clear does). The amount sits in its own trailing column, the check in the 44 px
 // slot the section ring above shares. Remove is the row's long-press / right-click menu.
 import { cn } from "@/design-system/cn"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { ProgressRing } from "@/design-system/components/ProgressRing"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { Icon } from "@/design-system/icons/Icon"
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -12,37 +13,10 @@ import {
 	ContextMenuItem,
 	ContextMenuTrigger,
 } from "@/design-system/primitives/context-menu"
-import { AISLES, type Aisle, type Row, type Section } from "../rules"
+import type { Row, Section } from "../rules"
 
-const ICON = new Map(AISLES.map((aisle) => [aisle.id, aisle.icon as IconName]))
-
-/** The ingredient's photo, or its aisle's glyph on muted (native IngredientThumb). */
-export function IngredientChip({
-	aisle,
-	imageUrl,
-	dimmed = false,
-}: {
-	aisle: Aisle
-	imageUrl?: string
-	dimmed?: boolean
-}) {
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"grid size-10 shrink-0 place-items-center overflow-hidden rounded-chip bg-muted text-label-secondary shadow-image-outline desktop:size-8",
-				"transition-[filter] duration-(--dur-cross-off) ease-out",
-				dimmed && "grayscale-60",
-			)}
-		>
-			{imageUrl ? (
-				<img src={imageUrl} alt="" className="size-full object-cover" loading="lazy" />
-			) : (
-				<Icon name={ICON.get(aisle) ?? "bag"} className="size-4 desktop:size-3.5" />
-			)}
-		</span>
-	)
-}
+/** The grocery's square: 40 px on the phone, 32 on the desktop's one-line rows. */
+export const FACE = { size: 40, desktopSize: 32 } as const
 
 // The row's trailing inset hands the ring's 44 px slot the page gutter: the 28 px circle lands on
 // the same line as the section ring above it.
@@ -85,15 +59,19 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 				data-checked={checked || undefined}
 				data-line={line.id}
 				className={cn(
-					"group/row flex min-h-15 w-full cursor-pointer items-center py-sm text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-0",
-					"transition-[background-color] duration-(--dur-hover) ease-out hover:bg-fill-hover active:bg-fill-press active:duration-0",
+					"press-row group/row flex min-h-15 w-full items-center py-sm text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-0",
 					ROW_GUTTER,
 				)}
 			>
 				{/* Checked recedes through the chip's dim, the secondary ink and the strike, never a
 				    layer opacity: dimmed secondary text would fall under 4.5:1. */}
 				<span className="flex min-w-0 flex-1 items-center gap-row-gap">
-					<IngredientChip aisle={line.aisle} imageUrl={line.imageUrl} dimmed={checked} />
+					<IngredientThumb
+						{...FACE}
+						category={line.aisle}
+						imageUrl={line.imageUrl}
+						dimmed={checked}
+					/>
 					<span
 						className={cn(
 							"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",
@@ -159,7 +137,7 @@ export function SectionHeader({
 				type="button"
 				aria-label={section.label}
 				onClick={onOpenActions}
-				className="grid shrink-0 cursor-pointer place-items-center rounded-full transition-[scale] duration-(--dur-press) ease-out active:scale-(--press-scale)"
+				className="press-scale grid shrink-0 place-items-center rounded-full"
 			>
 				{/* The 44 px lane keeps its width (the circle stays over the rows' rings); the band
 				    is 34 px tall, so the slot is too. */}

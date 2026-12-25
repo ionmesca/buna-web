@@ -130,7 +130,7 @@ export function TabRow({
 					type="button"
 					aria-label={`Group by: ${grouping === "aisle" ? "By aisle" : "By recipe"}`}
 					onClick={onGrouping}
-					className="flex min-h-(--touch-target) cursor-pointer items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary transition-[scale,background-color] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale) desktop:min-h-8"
+					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary desktop:min-h-8"
 				>
 					{grouping === "aisle" ? "Aisle" : "Recipe"}
 					<Icon name="chevronDown" size="xs" />
@@ -142,7 +142,7 @@ export function TabRow({
 					type="button"
 					aria-label={`Clear ${checked} checked ${checked === 1 ? "item" : "items"}`}
 					onClick={onClear}
-					className="-mr-sm flex min-h-(--touch-target) shrink-0 cursor-pointer items-center rounded-capsule px-sm text-subtitle text-label-primary transition-[scale,background-color] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale) desktop:min-h-8"
+					className="press-scale hover-wash -mr-sm flex min-h-(--touch-target) shrink-0 items-center rounded-capsule px-sm text-subtitle text-label-primary desktop:min-h-8"
 				>
 					Clear {checked}
 					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, "Clear 3" where it does not.

@@ -37,10 +37,10 @@ export function SettingsNav({
 								input={{ section }}
 								aria-current={active ? "page" : undefined}
 								className={cn(
-									"flex min-h-8 items-center gap-sm rounded-row px-sm text-subtitle-strong",
+									"press-row flex min-h-8 items-center gap-sm rounded-row px-sm text-subtitle-strong",
 									active
 										? "bg-chrome-selected-wash text-label-primary"
-										: "text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover [@media(hover:hover)]:hover:text-label-primary",
+										: "text-label-secondary hover:text-label-primary",
 								)}
 							>
 								<Icon name={SECTION_ICON[section]} active={active} />
