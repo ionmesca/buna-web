@@ -212,8 +212,9 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await page.getByRole("button", { name: "Done", exact: true }).click()
 		await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
 		await expect(page.getByText(/^Cooked 2 times · last time today/)).toBeVisible()
+		// Back to the Plan as it was left: on a computer, with the recipe still open beside it.
 		await backTo(page, "Plan").click()
-		await expect(page).toHaveURL(/\/plan$/)
+		await expect(page).toHaveURL(phone(page) ? /\/plan$/ : /\/plan\?read=/)
 		await expect(planRow(page, name)).toHaveAccessibleName(`${name}, Lunch, Cooked`)
 	} finally {
 		await clearLunch(today)
