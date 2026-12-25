@@ -41,6 +41,8 @@ interface KeptEntry {
 	key: string
 	/** The signed-in account it was drawn for (null: none). */
 	account: string | null
+	/** False: dropped, not kept, once its route is left. */
+	keep: boolean
 }
 
 interface Kept {
@@ -56,10 +58,18 @@ const HandContext = createContext<Hand | null>(null)
 const PlaceContext = createContext<HTMLElement | null>(null)
 
 function handOver(now: Kept, id: KeptId, entry: KeptEntry | null): Kept {
-	if (entry === null) return now.shown === id ? { ...now, shown: null } : now
+	if (entry === null) {
+		if (now.shown !== id) return now
+		if (now.screens[id]?.keep) return { ...now, shown: null }
+		const { [id]: _left, ...kept } = now.screens
+		return { screens: kept, shown: null }
+	}
 	const held = now.screens[id]
 	const same =
-		held?.Screen === entry.Screen && held.key === entry.key && held.account === entry.account
+		held?.Screen === entry.Screen &&
+		held.key === entry.key &&
+		held.account === entry.account &&
+		held.keep === entry.keep
 	if (same) return now.shown === id ? now : { ...now, shown: id }
 	// Screens kept for another account go: nothing of theirs stays in memory.
 	const mine = Object.entries(now.screens).filter(([, kept]) => kept?.account === entry.account)
@@ -107,6 +117,11 @@ function useScreenHolds(drawn: KeptId[], shown: KeptId | null) {
 				holds.delete(id)
 			}
 	})
+	// Shown again, its reads came back during this commit; any still held were left behind (a pane
+	// or a sheet its new search closed) and go now.
+	useEffect(() => {
+		if (shown) holds.get(shown)?.releaseAll()
+	}, [holds, shown])
 	useEffect(
 		() => () => {
 			for (const hold of holds.values()) hold.releaseAll()
@@ -184,14 +199,17 @@ export function KeptScreen<S>({
 	id,
 	Screen,
 	search,
+	keep = true,
 }: {
 	id: KeptId
 	Screen: ComponentType<{ search: S }>
 	search: S
+	/** False while the screen should be drawn fresh after it is left (see `keep` on the entry). */
+	keep?: boolean
 }) {
 	const hand = useContext(HandContext)
 	useLayoutEffect(() => {
-		hand?.(id, { Screen: Screen as KeptComponent, search, key: JSON.stringify(search) })
+		hand?.(id, { Screen: Screen as KeptComponent, search, key: JSON.stringify(search), keep })
 	})
 	useLayoutEffect(() => () => hand?.(id, null), [hand, id])
 	return hand ? null : <Screen search={search} />

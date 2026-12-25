@@ -25,8 +25,15 @@ const search = z.object({
 
 export const Route = createFileRoute("/library/")({
 	validateSearch: search,
-	component: () => <KeptScreen id="library" Screen={Library} search={Route.useSearch()} />,
+	component: LibraryRoute,
 })
+
+// A Library left with a review open is not kept: its edits were discarded or saved, so a return to
+// the review draws it fresh, as before.
+function LibraryRoute() {
+	const current = Route.useSearch()
+	return <KeptScreen id="library" Screen={Library} search={current} keep={!current.review} />
+}
 
 function Library({ search: current }: { search: ReturnType<typeof Route.useSearch> }) {
 	const navigate = Route.useNavigate()

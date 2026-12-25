@@ -48,10 +48,14 @@ function scroller(node: HTMLElement): HTMLElement | null {
  * How many of `total` to draw: a page, then a page more each time the end mark comes within
  * `AHEAD` of the screen. Search and filters still work over every recipe; only drawing waits.
  */
-function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | null) => void } {
+function useDrawn(
+	total: number,
+	desktop: boolean,
+): { drawn: number; end: (node: HTMLElement | null) => void } {
 	const [drawn, setDrawn] = useState(LIBRARY_PAGE)
 	const [mark, end] = useState<HTMLElement | null>(null)
 	const observable = typeof IntersectionObserver !== "undefined"
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new frame has a new scroller, so look again
 	useEffect(() => {
 		if (!mark || drawn >= total || !observable) return
 		const observer = new IntersectionObserver(
@@ -62,7 +66,7 @@ function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | nul
 		)
 		observer.observe(mark)
 		return () => observer.disconnect()
-	}, [mark, drawn, total, observable])
+	}, [mark, drawn, total, observable, desktop])
 	return { drawn: observable ? drawn : total, end }
 }
 
@@ -154,7 +158,7 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, imports = [], now, trial, collection } = props
 	const desktop = useDesktop()
-	const { drawn, end } = useDrawn(all.length)
+	const { drawn, end } = useDrawn(all.length, desktop)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
 	// A new Set only when the backend answers with a new list of Want to Try's recipes.
