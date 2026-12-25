@@ -83,6 +83,9 @@ function RoomLink({
 function Me() {
 	const session = useSession()
 	const name = session.status === "signedIn" ? session.user.name : ""
+	// A presumed open draws the rooms before the session names the person: keep the row's place.
+	if (session.status === "loading")
+		return <div aria-hidden="true" className="h-(--list-row-height)" />
 	if (!name) return null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">

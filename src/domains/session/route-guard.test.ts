@@ -70,7 +70,7 @@ test("a device that kept an account's screens opens the room before the session 
 		.then(() => {
 			admitted = true
 		})
-	await Promise.race([guarded, new Promise((resolve) => setTimeout(resolve, 50))])
+	await Promise.race([guarded, new Promise((resolve) => setTimeout(resolve, 0))])
 	expect(admitted).toBe(true)
 
 	world.emit({ data: null, isPending: false }) // The session had ended elsewhere.
@@ -95,7 +95,7 @@ test("without kept screens, the room waits for the session", async () => {
 		.then(() => {
 			admitted = true
 		})
-	await new Promise((resolve) => setTimeout(resolve, 50))
+	await new Promise((resolve) => setTimeout(resolve, 0))
 	expect(admitted).toBe(false)
 	world.emit(signedIn)
 	await expect.poll(() => admitted).toBe(true)

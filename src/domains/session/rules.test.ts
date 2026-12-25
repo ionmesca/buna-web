@@ -115,6 +115,8 @@ describe("the gate", () => {
 	test("enters at once where this device kept the account's screens", () => {
 		const restoring = { session: "presumed", households: "unknown", onboarding: "unknown" } as const
 		expect(gateFor({ ...restoring, path: "/plan", href: "/plan" })).toEqual({ kind: "enter" })
+		const step = "/onboarding/welcome"
+		expect(gateFor({ ...restoring, path: step, href: step })).toEqual({ kind: "wait" })
 	})
 
 	test("signed out goes to sign-in and comes back to the same page", () => {

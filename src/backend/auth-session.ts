@@ -80,13 +80,18 @@ export function sessionStore(atom: SessionAtom, open: { presumed?: boolean } = {
 			if (!value.isPending && !value.isRefetching) retries = 0
 			return session
 		}
-		if (retries >= SESSION_RETRY_MS.length) return session
+		// A presumed open is showing the person's screens: the network failing is no reason to take
+		// them away and sign them out, so it keeps asking at the longest wait.
+		if (retries >= SESSION_RETRY_MS.length && !presumed) return session
 		if (!retryTimer)
-			retryTimer = setTimeout(() => {
-				retryTimer = undefined
-				retries += 1
-				void atom.get().refetch?.()
-			}, SESSION_RETRY_MS[retries])
+			retryTimer = setTimeout(
+				() => {
+					retryTimer = undefined
+					retries += 1
+					void atom.get().refetch?.()
+				},
+				SESSION_RETRY_MS[Math.min(retries, SESSION_RETRY_MS.length - 1)],
+			)
 		return { status: "loading" }
 	}
 	const answered = (): Session =>

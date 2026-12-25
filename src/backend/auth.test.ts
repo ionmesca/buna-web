@@ -158,6 +158,33 @@ test("a session read keeps failing, and after the retries the person is signed o
 	}
 })
 
+test("a presumed open keeps its screens while the network fails, and is signed in when it answers", () => {
+	vi.useFakeTimers()
+	try {
+		let value: { data?: unknown; error?: unknown; isPending?: boolean } = {
+			data: null,
+			isPending: false,
+			error: { status: 503 },
+		}
+		const atom = {
+			get: () => ({ ...value, refetch: async () => undefined }),
+			subscribe: () => () => undefined,
+		}
+		const store = sessionStore(atom, { presumed: true })
+		for (const wait of [1_000, 3_000, 8_000, 8_000, 8_000]) {
+			expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+			vi.advanceTimersByTime(wait)
+		}
+		value = {
+			isPending: false,
+			data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } },
+		}
+		expect(store.getSnapshot()).toMatchObject({ status: "signedIn" })
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
 test("a sign-in whose code won't load says what an unreachable Buna says", () => {
 	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })

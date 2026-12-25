@@ -1,6 +1,6 @@
 # Remembered screens draw before the session answers
 
-**Status:** proposed, 25 Dec 2026, waiting for Ion's look.
+**Status:** proposed, 25 Dec 2026, waiting for review.
 
 ## Context
 
@@ -22,11 +22,16 @@ session first answers:
 - If the session had ended (signed out elsewhere, expired), the gate sends the person to sign-in,
   the kept screens are wiped (as at any sign-out), and Convex is let go with no token.
 
-A return from Google or Apple and a stored-session handover still wait, as before.
+A return from Google or Apple, a stored-session handover and onboarding still wait, as before. A
+session read the network keeps failing stays presumed and keeps asking, instead of signing the person
+out and wiping their screens.
 
 ## Consequences
 
 - Opens are 0.1 to 0.3 s sooner on the phone profile, more on a slow network
   (numbers in the web-performance notes of 25 Dec).
-- The avatar letter appears when the session answers, a moment after the screen.
+- The avatar letter and the sidebar name appear when the session answers, a moment after the screen
+  (the sidebar keeps the row's place).
+- While presumed, Convex waits for the token: a public page opened on such a device (a shared
+  Shopping list) waits for the session too, and a change asked for waits with it.
 - A session that ended elsewhere shows the last screens for a moment before sign-in.

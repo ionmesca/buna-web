@@ -23,7 +23,8 @@ const PUBLIC_PATHS = [
 /** Reachable with no household: the way to deleting the account. */
 const NO_HOUSEHOLD_PATHS = [/^\/settings\/account\/?$/]
 /** Reachable while onboarding is due: onboarding itself and Settings. */
-const DURING_ONBOARDING_PATHS = [/^\/onboarding(\/|$)/, /^\/settings(\/|$)/]
+const ONBOARDING_PATHS = [/^\/onboarding(\/|$)/]
+const DURING_ONBOARDING_PATHS = [...ONBOARDING_PATHS, /^\/settings(\/|$)/]
 
 const matches = (patterns: readonly RegExp[], path: string) => patterns.some((p) => p.test(path))
 
@@ -63,6 +64,8 @@ export type Gate =
 export function gateFor(input: GateInput): Gate {
 	if (matches(PUBLIC_PATHS, input.path)) return { kind: "enter" }
 	if (input.session === "loading") return { kind: "wait" }
+	// Onboarding drafts and names are the signed-in person's: it waits for the session to say who.
+	if (input.session === "presumed" && matches(ONBOARDING_PATHS, input.path)) return { kind: "wait" }
 	if (input.session === "signedOut") return { kind: "signIn", next: safeNext(input.href) }
 	if (input.households === "none")
 		return matches(NO_HOUSEHOLD_PATHS, input.path) ? { kind: "enter" } : { kind: "noHousehold" }
