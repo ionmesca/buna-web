@@ -12,7 +12,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import { movingKey, type PlanMeal } from "../rows"
 import { usePlanHost } from "./context"
-import { READING } from "./layout"
+import { BAND, READING } from "./layout"
 import { MealRow } from "./MealRow"
 
 const GUTTER = "pl-lg" // a band's words, an empty day and the end note start where a row's do
@@ -37,13 +37,7 @@ function DayBand({
 	const host = usePlanHost()
 	const Heading = level
 	return (
-		<div
-			{...listItem(`#${id}`)}
-			className={cn(
-				"group/band sticky top-(--header-height) z-[1] h-(--band-height) bg-bg-band",
-				"shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
-			)}
-		>
+		<div {...listItem(`#${id}`)} className={cn("group/band", BAND)}>
 			{/* The same lanes as a row (MealRow): the count ends where the times end, and the + stands
 			    over the status circles. */}
 			<div className={cn("flex h-full items-center pr-md", GUTTER, READING)}>

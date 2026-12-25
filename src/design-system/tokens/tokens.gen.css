@@ -150,6 +150,8 @@
 	--color-selection-thumb: var(--color-card);
 	--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4%, transparent);
 	--color-fill-press: color-mix(in srgb, var(--color-label-primary) 7%, transparent);
+	--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 28%, transparent);
+	--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 50%, transparent);
 	--color-divider: color-mix(in srgb, var(--color-separator) 70%, transparent);
 	--color-focus-ring: var(--color-label-secondary);
 	--color-overlay-scrim: rgb(0 0 0 / 0.22);
@@ -226,6 +228,7 @@
 		--text-button: 28px;
 		--ask-panel-width: 384px;
 		--touch-target: 44px;
+		--scroll-bar-lane: 14px;
 		--chrome-rest-breath: 24px;
 		--measure-prose: 65ch;
 		--icon-xs: 16px;
@@ -491,6 +494,8 @@
 			--color-selection-thumb: color-mix(in srgb, #FFFFFF 14%, var(--color-muted));
 			--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 			--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
+			--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 32%, transparent);
+			--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 55%, transparent);
 			--color-overlay-scrim: rgb(0 0 0 / 0.45);
 			--color-picture-dim: #D6CABA;
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
@@ -538,6 +543,8 @@
 		--color-selection-thumb: color-mix(in srgb, #FFFFFF 14%, var(--color-muted));
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4.5%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 9%, transparent);
+		--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 32%, transparent);
+		--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 55%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.45);
 		--color-picture-dim: #D6CABA;
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
@@ -584,6 +591,8 @@
 		--color-selection-thumb: var(--color-card);
 		--color-fill-hover: color-mix(in srgb, var(--color-label-primary) 4%, transparent);
 		--color-fill-press: color-mix(in srgb, var(--color-label-primary) 7%, transparent);
+		--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 28%, transparent);
+		--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 50%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.22);
 		--color-picture-dim: rgb(255 255 255 / 0);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));

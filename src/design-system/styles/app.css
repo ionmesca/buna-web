@@ -38,6 +38,17 @@
 		line-height: var(--text-body--line-height);
 	}
 
+	/* What scrolls inside a page (a menu, a sheet, a code block) has the system's bar in Buna's
+	   colours, on no track of its own. A touch screen's bars are left alone, and so are forced colours. */
+	@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+		:root {
+			scrollbar-color: var(--color-scroll-thumb) transparent;
+		}
+		* {
+			scrollbar-width: thin;
+		}
+	}
+
 	/* The page is one layer: nothing pinned in it rises over a menu's or a sheet's own ground, which
 	   Base UI puts at the end of <body>. Without this a click on a pinned band went through an open menu. */
 	#root {
@@ -155,5 +166,21 @@
 	}
 	.no-scrollbar::-webkit-scrollbar {
 		display: none;
+	}
+
+	/* A scroller with a ScrollBar beside it; and the bar, only where the system's own is hidden. */
+	.scroll-bar {
+		display: none;
+	}
+	@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+		.scroll-bar {
+			display: block;
+		}
+		[data-scroller] {
+			scrollbar-width: none;
+		}
+		[data-scroller]::-webkit-scrollbar {
+			display: none;
+		}
 	}
 }
