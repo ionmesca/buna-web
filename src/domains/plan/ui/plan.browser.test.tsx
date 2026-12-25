@@ -57,6 +57,8 @@ function runtimeFor(fake: FakeBackend): BackendRuntime {
 
 /** A switch on the calendar read: while on, any window past the first week fails. */
 const widening = { fails: false }
+/** The `to` of every calendar read, in order. */
+const asked: string[] = []
 const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string }) => unknown
 
 async function mount(
@@ -84,6 +86,7 @@ async function mount(
 			...pickerRecipeFakes,
 			...fakeHandlers,
 			[UPCOMING]: (ctx: FakeContext, args: { from: string; to: string }) => {
+				asked.push(args.to)
 				if (widening.fails && args.to > addDays(TODAY, 7)) throw new Error("Network went away")
 				return upcoming(ctx, args)
 			},
@@ -181,6 +184,7 @@ const meal = (title: string) => page.getByRole("button", { name: `Meal options, 
 
 afterEach(() => {
 	widening.fails = false
+	asked.length = 0
 })
 
 test("a failed widening keeps the rows, says so, and Retry carries on to week three", async () => {
@@ -203,6 +207,69 @@ test("a failed widening keeps the rows, says so, and Retry carries on to week th
 		await new Promise((resolve) => setTimeout(resolve, 150))
 	}
 	await expect.element(lamb).toBeVisible()
+})
+
+for (const [width, height] of [
+	[1440, 900],
+	[390, 844],
+] as const)
+	test(`a short Plan opens quietly at ${width}: its end in view looks ahead in three asks, with no loading row`, async () => {
+		await page.viewport(width, height)
+		// Slower than the placeholder's grace, like the live backend.
+		await mount({}, { latencyMs: 250 })
+		// The Plan's own first load has its skeleton; count only what comes after the first week.
+		await expect.element(meal("Miso glazed salmon")).toBeVisible()
+		const lamb = page.getByText("Slow roast lamb shoulder")
+		const end = page.getByRole("button", { name: "Ask Buna to plan ahead" })
+		let flashes = 0
+		let early = 0
+		const watch = new MutationObserver((records) => {
+			if (end.elements().length && !lamb.elements().length) early++
+			for (const record of records)
+				for (const node of record.addedNodes)
+					if (node instanceof Element && node.querySelector("[data-skeleton]")) flashes++
+		})
+		watch.observe(document.body, { childList: true, subtree: true })
+		try {
+			// Week two is empty, so the third ask goes all the way out and finds the lamb in week three.
+			await expect.element(lamb.first()).toBeInTheDocument()
+			await expect.element(end).toBeInTheDocument()
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			expect(asked).toEqual([addDays(TODAY, 7), addDays(TODAY, 14), addDays(TODAY, 26 * 7)])
+			expect(flashes).toBe(0)
+			// The end comes once, under the last meal, never where a later one is about to land.
+			expect(early).toBe(0)
+		} finally {
+			watch.disconnect()
+		}
+	})
+
+test("scrolled down to the end, a slow week shows its placeholder row until it lands", async () => {
+	// Short enough that the first week's end starts out of view.
+	await page.viewport(390, 420)
+	await mount({}, { latencyMs: 400 })
+	await expect.element(meal("Miso glazed salmon")).toBeVisible()
+	await new Promise((resolve) => setTimeout(resolve, 300))
+	// Nothing was reached without a scroll.
+	expect(asked).toEqual([addDays(TODAY, 7)])
+	page.getByTestId("plan-reach").element().scrollIntoView()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).not.toBeNull()
+	await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).toBeNull()
+})
+
+test("Retry after a failed widening shows its placeholder row while it asks again", async () => {
+	await page.viewport(1440, 900)
+	widening.fails = true
+	await mount({}, { latencyMs: 400 })
+	const retry = page.getByRole("button", { name: "Retry" })
+	await expect.element(retry).toBeVisible()
+	expect(document.querySelector("[data-skeleton]")).toBeNull()
+	widening.fails = false
+	await retry.click()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).not.toBeNull()
+	await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).toBeNull()
 })
 
 test("the meal menu opens from its button and from a right-click on the row", async () => {
@@ -685,9 +752,9 @@ test("a wide window lists the days ahead as bands: a count, an add for each day,
 	await expect
 		.element(upcoming.getByRole("list", { name: twoDishDay }).getByText("Same dinner"))
 		.toBeVisible()
-	// Day five has nothing on it yet: it says so, and adds a meal on that day.
+	// Day five has nothing on it yet: its line offers to add a meal on that day.
 	const quiet = relativeDay(addDays(TODAY, 5), TODAY)
-	await expect.element(upcoming.getByText("Nothing planned", { exact: true })).toBeVisible()
+	await expect.element(upcoming.getByText("Add a meal", { exact: true }).first()).toBeVisible()
 	await upcoming
 		.getByRole("button", { name: `Add a meal on ${quiet}` })
 		.first()

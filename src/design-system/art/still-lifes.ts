@@ -44,6 +44,8 @@ export const STILL_LIVES = {
 			delay: 120,
 		},
 	],
+	/** Nothing planned past the last day: the end of the Plan, where Buna can plan ahead. */
+	calendar: [{ src: "calendar", x: 27.7, y: 22, w: 104.6, h: 86.2, from: { y: -10 }, ms: 420 }],
 	/** Nothing to cook: no meals planned, no steps. */
 	pot: [
 		{ src: "pot", x: 14, y: 54, w: 104, h: 56, ms: 200 },
