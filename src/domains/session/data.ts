@@ -19,6 +19,7 @@ import {
 	type Membership,
 	membershipFrom,
 	onboardingFrom,
+	sessionState,
 } from "./rules"
 
 export type { InviteDetails }
@@ -77,7 +78,7 @@ export function useSessionGate(path: string, href: string): Gate {
 	return gateFor({
 		path,
 		href,
-		session: session.status,
+		session: sessionState(session),
 		households,
 		onboarding: onboardingFrom(dataOf(onboarding)),
 	})

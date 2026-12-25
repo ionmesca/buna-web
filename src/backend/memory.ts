@@ -150,6 +150,12 @@ export function createScreenMemory(options: {
 		const session = auth.getSnapshot()
 		return session.status === "signedIn" ? session.user.id : undefined
 	}
+	/** Whose screens are drawn: the signed-in account, or, while a presumed session answers, the
+	 *  account that kept them. Answers are kept only for a session that has answered. */
+	const drawnFor = () => {
+		const session = auth.getSnapshot()
+		return session.status === "loading" && session.presumed ? kept?.owner() : account()
+	}
 	const wipe = () => {
 		pending.clear()
 		cancelWrite?.()
@@ -176,7 +182,7 @@ export function createScreenMemory(options: {
 
 	return {
 		recall(key) {
-			const owner = account()
+			const owner = drawnFor()
 			if (!owner) return undefined
 			if (owner === pendingOwner && pending.has(key)) return { raw: pending.get(key) }
 			return kept?.owner() === owner ? kept.read(key) : undefined

@@ -94,7 +94,7 @@ describe("the gate", () => {
 
 	test("public pages open for anyone, whatever the session", () => {
 		for (const path of ["/sign-in", "/claim", "/join", "/setup", "/shopping/tok_123"])
-			for (const session of ["loading", "signedOut", "signedIn"] as const)
+			for (const session of ["loading", "presumed", "signedOut", "signedIn"] as const)
 				expect(gateFor({ ...signedIn, session, path, href: path }), `${path} ${session}`).toEqual({
 					kind: "enter",
 				})
@@ -110,6 +110,11 @@ describe("the gate", () => {
 		expect(gateFor({ ...signedIn, session: "loading", path: "/plan", href: "/plan" })).toEqual({
 			kind: "wait",
 		})
+	})
+
+	test("enters at once where this device kept the account's screens", () => {
+		const restoring = { session: "presumed", households: "unknown", onboarding: "unknown" } as const
+		expect(gateFor({ ...restoring, path: "/plan", href: "/plan" })).toEqual({ kind: "enter" })
 	})
 
 	test("signed out goes to sign-in and comes back to the same page", () => {

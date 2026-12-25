@@ -93,6 +93,31 @@ test("every subscriber hears a session change, from one subscription to better-a
 	expect(atomListeners.size).toBe(0)
 })
 
+test("a presumed session is presumed only until better-auth first answers", () => {
+	let value: { data?: unknown; isPending?: boolean } = { data: null, isPending: true }
+	const atomListeners = new Set<() => void>()
+	const atom = {
+		get: () => value,
+		subscribe(listener: () => void) {
+			atomListeners.add(listener)
+			listener()
+			return () => atomListeners.delete(listener)
+		},
+	}
+	const emit = (next: typeof value) => {
+		value = next
+		for (const listener of [...atomListeners]) listener()
+	}
+	const store = sessionStore(atom, { presumed: true })
+	store.subscribe(() => {})
+	expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+	emit({ data: null, isPending: false })
+	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
+	emit({ data: null, isPending: true })
+	expect(store.getSnapshot()).toEqual({ status: "loading" })
+	expect(sessionStore(atom).getSnapshot()).toEqual({ status: "loading" })
+})
+
 test("a session read the network failed is retried before anyone is signed out (#408)", () => {
 	vi.useFakeTimers()
 	try {

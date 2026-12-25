@@ -35,9 +35,17 @@ export interface GateInput {
 	path: string
 	/** Pathname plus search, for the return trip after sign-in. */
 	href: string
-	session: "loading" | "signedOut" | "signedIn"
+	/** `presumed`: still restoring, on a device whose account kept its screens (sessionState). */
+	session: SessionState
 	households: Membership
 	onboarding: OnboardingNeed
+}
+
+export type SessionState = "loading" | "presumed" | "signedOut" | "signedIn"
+
+/** The gate's view of a session: a presumed one enters at once, as the iPhone app does. */
+export function sessionState(session: { status: SessionState; presumed?: true }): SessionState {
+	return session.status === "loading" && session.presumed ? "presumed" : session.status
 }
 
 export type Gate =
@@ -49,7 +57,8 @@ export type Gate =
 
 /**
  * What the app shows for this person on this path. Loading memberships or onboarding state never
- * blocks (no spinner on the happy path, as native's HouseholdGuard); only a restoring session waits.
+ * blocks (no spinner on the happy path, as native's HouseholdGuard); only a restoring session waits,
+ * and not even that on a device whose account kept its screens (it goes to sign-in if it ends).
  */
 export function gateFor(input: GateInput): Gate {
 	if (matches(PUBLIC_PATHS, input.path)) return { kind: "enter" }
