@@ -11,13 +11,14 @@ function Page({ rows = 40, inner = false }: { rows?: number; inner?: boolean }) 
 		<div style={{ display: "flex", width: 300, height: 400 }}>
 			<div id="page" style={{ flex: 1, overflowY: "auto" }}>
 				{inner ? (
-					<>
-						<div id="inner" style={{ height: 200, overflowY: "auto" }}>
+					<div data-slot="detail" style={{ position: "sticky", top: 0, marginLeft: 150 }}>
+						<div id="inner" style={{ height: 400, overflowY: "auto" }}>
 							<div style={{ height: 900 }}>inner</div>
 						</div>
 						<ScrollBar along="column" />
-					</>
+					</div>
 				) : null}
+				<input aria-label="Field" />
 				{Array.from({ length: rows }, (_, i) => `Row ${i + 1}`).map((row) => (
 					<div key={row} style={{ height: 40 }}>
 						{row}
@@ -38,6 +39,15 @@ const point = (id: string, type: string, x: number, y: number) =>
 		new PointerEvent(type, { bubbles: true, pointerType: "mouse", clientX: x, clientY: y }),
 	)
 
+/** The mouse comes to the scroller's end edge, and its bar comes. */
+async function call(id: string) {
+	const { right, top } = el(id).getBoundingClientRect()
+	point(id, "pointermove", right - 10, top + 100)
+	await expect.poll(() => shown(id)).toBe(true)
+}
+const atEnd = (id: string) =>
+	Math.abs(el(id).scrollHeight - el(id).clientHeight - el(id).scrollTop) < 2
+
 describe("ScrollBar", () => {
 	test("takes no room, and the system's bar is gone", async () => {
 		await render(<Page />)
@@ -48,9 +58,10 @@ describe("ScrollBar", () => {
 	test("shows on a scroll, stands where the page does, then goes", async () => {
 		await render(<Page />)
 		expect(shown("page")).toBe(false)
-		el("page").scrollTop = 1200
+		el("page").scrollTop = 5000
 		await expect.poll(() => shown("page")).toBe(true)
 		const bar = thumb("page").getBoundingClientRect()
+		expect(atEnd("page")).toBe(true)
 		expect(Math.abs(bar.bottom - el("page").getBoundingClientRect().bottom)).toBeLessThan(1)
 		await expect.poll(() => shown("page"), { timeout: 3000 }).toBe(false)
 	})
@@ -75,23 +86,51 @@ describe("ScrollBar", () => {
 
 	test("a drag moves the page as far as the thumb goes, and leaves the focus alone", async () => {
 		await render(<Page />)
-		const { right, top } = el("page").getBoundingClientRect()
-		point("page", "pointermove", right - 10, top + 100)
-		await expect.poll(() => shown("page")).toBe(true)
+		const field = document.querySelector("input")
+		field?.focus()
+		await call("page")
 		await userEvent.dragAndDrop(thumb("page"), el("page"), {
 			sourcePosition: { x: 8, y: 20 },
 			targetPosition: { x: 290, y: 395 },
 		})
-		expect(el("page").scrollTop).toBe(1200)
-		expect(document.activeElement).toBe(document.body)
+		expect(atEnd("page")).toBe(true)
+		expect(document.activeElement).toBe(field)
 		expect(lane("page").hasAttribute("data-dragging")).toBe(false)
 	})
 
-	test("a scroller inside the page calls its own bar, not the page's", async () => {
+	test("a wheel over the thumb still turns the page", async () => {
+		await render(<Page />)
+		await call("page")
+		await userEvent.hover(thumb("page"))
+		await userEvent.wheel(thumb("page"), { delta: { y: 120 } })
+		await expect.poll(() => el("page").scrollTop).toBe(120)
+	})
+
+	test("follows a page that grows while it shows, and goes when the page fits", async () => {
+		const screen = await render(<Page />)
+		await call("page")
+		await userEvent.hover(thumb("page"))
+		const before = thumb("page").offsetHeight
+		await screen.rerender(<Page rows={120} />)
+		await expect.poll(() => thumb("page").offsetHeight).toBeLessThan(before)
+		await screen.rerender(<Page rows={2} />)
+		await expect.poll(() => shown("page")).toBe(false)
+	})
+
+	test("a pane in the page keeps the edge: its thumb drags the pane, and the page's stands beside it", async () => {
 		await render(<Page inner />)
-		const { right, top } = el("inner").getBoundingClientRect()
-		point("inner", "pointermove", right - 10, top + 50)
-		await expect.poll(() => shown("inner")).toBe(true)
+		await call("inner")
+		await userEvent.hover(thumb("inner"))
 		expect(shown("page")).toBe(false)
+		await userEvent.dragAndDrop(thumb("inner"), el("inner"), {
+			sourcePosition: { x: 8, y: 20 },
+			targetPosition: { x: 140, y: 395 },
+		})
+		expect(atEnd("inner")).toBe(true)
+		expect(el("page").scrollTop).toBe(0)
+		el("page").scrollTop = 40
+		await expect.poll(() => shown("page")).toBe(true)
+		const pane = el("inner").getBoundingClientRect()
+		expect(thumb("page").getBoundingClientRect().right).toBeLessThanOrEqual(pane.left)
 	})
 })
