@@ -79,6 +79,12 @@ test("an early ask still on its way when the window closes is let go for a fresh
 
 test("a token's session is read from its payload, and nonsense reads as none", () => {
 	expect(tokenSessionId(jwt("x", "session-z"))).toBe("session-z")
+	// JWTs are base64url: "-" and "_" where base64 has "+" and "/".
+	const urlSafe = btoa(JSON.stringify({ sessionId: "s~~~" }))
+		.replace(/\+/g, "-")
+		.replace(/\//g, "_")
+	expect(urlSafe).toMatch(/[-_]/)
+	expect(tokenSessionId(`h.${urlSafe.replace(/=+$/, "")}.s`)).toBe("s~~~")
 	expect(tokenSessionId("not-a-jwt")).toBeUndefined()
 	expect(tokenSessionId("a.%%%.c")).toBeUndefined()
 })
