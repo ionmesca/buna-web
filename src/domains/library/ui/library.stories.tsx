@@ -37,7 +37,12 @@ type Story = StoryObj<typeof meta>
 const nothing = () => {}
 const PHONE = { density: "comfortable", viewport: { value: "phone", isRotated: false } }
 const DESKTOP = { density: "compact", viewport: { value: "desktop", isRotated: false } }
-const dialogOpens = () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible())
+/** Open and at rest: contrast is read where the sheet ends up, not over the page it rises across. */
+const dialogOpens = () =>
+	waitFor(() => {
+		expect(screen.getByRole("dialog")).toBeVisible()
+		expect(screen.getByRole("dialog").getAnimations()).toHaveLength(0)
+	})
 
 const useRecipes = () => {
 	const library = useLibrary()

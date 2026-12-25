@@ -28,12 +28,14 @@ const sheet = () => {
 const top = () => Math.round(sheet().getBoundingClientRect().top)
 const settled = async () => {
 	await vi.waitFor(() => expect(sheets().length).toBeGreaterThan(0))
-	// Drawn, then still for a few frames: a phone sheet waits hidden for the code that moves it.
+	// Drawn and in its place, then still for a few frames: a phone sheet waits hidden for the code that
+	// moves it.
 	let still = 0
 	while (still < 4) {
 		await new Promise(requestAnimationFrame)
 		const moving =
 			sheet().offsetHeight === 0 ||
+			top() === 0 ||
 			sheet().hasAttribute("data-starting-style") ||
 			sheet().getAnimations().length > 0
 		still = moving ? 0 : still + 1

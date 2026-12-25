@@ -23,6 +23,7 @@ import { createFakeVoice } from "@/backend/fake/voice"
 import { observeConnection } from "@/backend/query"
 import { loadVoiceAdapters } from "@/backend/voice-live"
 import { createScreenContext, ScreenContextProvider, type ScreenContextStore } from "@/context"
+import { showToast, Toaster } from "@/design-system/components/Toast"
 import { AskContent, ChatScope, PlusAskField } from "@/domains/chat"
 import { VoiceHost } from "@/domains/voice"
 import { chatWorld } from "../../fixtures/household/chat-world"
@@ -87,6 +88,21 @@ async function phoneShell(theme: "light" | "dark") {
 	await expect.element(view.getByRole("navigation", { name: "Rooms" })).toBeVisible()
 	return view
 }
+
+test("a message still up leaves the phone's + panel in the clear", async () => {
+	const view = await phoneShell("light")
+	await render(<Toaster />)
+	await expect.poll(() => document.querySelector("[data-slot=toast-region]")).toBeTruthy()
+	showToast({ message: "Added to Want to Try", actionLabel: "Undo", onAction: () => {} })
+	await expect.element(page.getByText("Added to Want to Try")).toBeVisible()
+	shellUi.open("plus", true)
+	await expect.element(view.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
+	const box = (part: string) => document.querySelector(part)?.getBoundingClientRect() as DOMRect
+	await expect
+		.poll(() => box("[data-slot=toast]").bottom)
+		.toBeLessThanOrEqual(box("[data-shell=plus]").top)
+	shellUi.close("plus")
+})
 
 for (const theme of ["light", "dark"] as const) {
 	test(`the phone Ask field shows its focus line for the Tab key, not for a tap (${theme})`, async () => {

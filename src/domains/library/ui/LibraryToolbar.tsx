@@ -56,13 +56,13 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 	const [query, onQuery] = useTyped(props.query, props.onQuery)
 	return (
 		<>
-			<label className={cn("relative min-w-0 flex-1", className)}>
-				<span className="sr-only">Search recipes</span>
+			<div className={cn("relative min-w-0 flex-1", className)}>
 				<span className="pointer-events-none absolute top-1/2 left-md -translate-y-1/2 text-label-secondary">
 					<Icon name="search" />
 				</span>
 				<input
 					type="search"
+					aria-label="Search recipes"
 					value={query}
 					placeholder="Search recipes"
 					onChange={(event) => onQuery(event.target.value)}
@@ -86,7 +86,7 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 						onClick={() => onQuery("")}
 					/>
 				) : null}
-			</label>
+			</div>
 			<LibraryFilters facets={facets} filter={filter} onFilter={onFilter} />
 		</>
 	)
