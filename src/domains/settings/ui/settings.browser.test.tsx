@@ -357,7 +357,7 @@ describe("household", () => {
 	test("a refused Make default puts the button back, and focus with it", async () => {
 		const { world, screen } = await open("account", {
 			signedInAs: "chris",
-			latencyMs: 150,
+			latencyMs: 600,
 			before: (w) =>
 				w.fake.db.insert("householdMembers", {
 					householdId: w.settings.otherHouseholdId,
