@@ -4,6 +4,7 @@ import { ChatRoom, ChatRoomActions } from "@/domains/chat"
 import { useFrame } from "@/shell/frame"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 import { useChatOnScreen } from "@/shell/ui-store"
+import { WithAssistant } from "@/shell/WithAssistant"
 
 // /chat?session=<id>: today's room, or a past sitting from History (read-only). Other keys
 // (the shell's ?ask=1) pass through untouched.
@@ -16,7 +17,12 @@ export const Route = createFileRoute("/chat")({
 		const { session, ...rest } = search.parse(raw)
 		return session ? { ...rest, session } : rest
 	},
-	component: ChatRoute,
+	// An install without the assistant has no Chat: the address leads to Plan.
+	component: () => (
+		<WithAssistant otherwise="/plan">
+			<ChatRoute />
+		</WithAssistant>
+	),
 })
 
 function ChatRoute() {

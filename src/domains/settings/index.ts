@@ -26,6 +26,7 @@ import {
 
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
+	ASSISTANT_SECTIONS,
 	type DevicePreferences,
 	isSettingsSection,
 	type SettingsSection,
