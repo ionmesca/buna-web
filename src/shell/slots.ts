@@ -2,9 +2,9 @@
 // before the shell lands). The shell renders frames; domains supply what goes inside.
 import type { ComponentType, ReactNode } from "react"
 
-/** Where an Ask surface is shown: the docked desktop panel, or the phone sheet. */
+/** The Ask surface beside the page: the desktop panel (a phone has the Chat room). */
 export interface AskContentProps {
-	frame: "panel" | "sheet"
+	frame: "panel"
 	onClose(): void
 }
 
@@ -23,7 +23,7 @@ export interface VoiceFaceProps {
 /** Voice's one host inside the signed-in frame (S9): binds the call controller and renders the
  *  consent sheet and the reply capsule shown away from Chat. */
 export interface VoiceHostProps {
-	/** A Chat surface is on screen (the Chat page, or Ask open as a panel or sheet). */
+	/** A Chat surface is on screen (the Chat page, or the Ask panel). */
 	chatOnScreen: boolean
 	/** The + sheet is open. */
 	plusOpen: boolean

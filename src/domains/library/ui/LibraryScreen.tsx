@@ -90,7 +90,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		set({ sheet: "import" })
 	}
 	const page = (
-		<div className="flex flex-col gap-lg px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+		<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
 			<LibraryToolbar
 				query={search.q ?? ""}
 				onQuery={(q) => set({ q })}
@@ -184,7 +184,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 				/>
 			) : null}
 			<section aria-labelledby="library-everything" className="flex flex-col gap-md">
-				<h2 id="library-everything" className="px-0.5 text-group-label text-label-secondary">
+				<h2 id="library-everything" className="text-group-label text-label-secondary">
 					Everything · {everythingCount(visible.length, library.hasMore)}
 				</h2>
 				{visible.length === 0 && !browsing ? (

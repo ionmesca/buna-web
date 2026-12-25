@@ -15,7 +15,10 @@ import { useOpenInApp } from "./ChatLink"
 /** A slow first load: the thread's shape (a question, a reply, again), never an empty claim. */
 export function ThreadSkeleton({ inset = true }: { inset?: boolean }) {
 	return (
-		<div aria-hidden="true" className={cn("flex flex-col gap-xl pt-md", inset && "px-lg")}>
+		<div
+			aria-hidden="true"
+			className={cn("flex flex-col gap-xl pt-md", inset && "px-xl desktop:px-lg")}
+		>
 			<SkeletonBlock className="ms-auto h-11 w-3/5 rounded-[22px]" />
 			<SkeletonText lines={3} />
 			<SkeletonBlock className="ms-auto h-11 w-2/5 rounded-[22px]" />

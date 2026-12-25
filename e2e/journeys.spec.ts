@@ -51,6 +51,12 @@ test.afterEach(async ({ page: _page }, info) => {
 
 const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 700
 
+/** Where Ask Buna shows, and its door: a panel beside the room, or the Chat room on a phone. */
+const askFrame = (page: Page) =>
+	phone(page) ? page.getByRole("main") : page.getByRole("complementary", { name: "Ask Buna" })
+const askDoor = (page: Page) =>
+	page.getByRole(phone(page) ? "link" : "button", { name: "Ask Buna", exact: true })
+
 /** The shared toast is a Base UI toast: a non-modal dialog named by its message. */
 const toast = (page: Page, message: string | RegExp) =>
 	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
@@ -69,7 +75,10 @@ async function goRoom(page: Page, room: "Plan" | "Shopping" | "Library") {
 		? page.getByRole("navigation", { name: "Rooms" })
 		: page.getByRole("complementary", { name: "Navigation" })
 	if (phone(page)) {
-		const back = page.getByRole("link", { name: /^Back to / })
+		// Settings, a page over the rooms, ends with Done on its own home.
+		const back = page
+			.getByRole("link", { name: /^Back to / })
+			.or(page.getByRole("button", { name: "Done", exact: true }))
 		// The URL can change before a deep page unmounts; recheck if its Back disappears.
 		await expect(async () => {
 			if (await nav.isVisible()) return
@@ -281,8 +290,8 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 			turn.submitted = true
 	})
 	await page.goto("/plan")
-	await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
-	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
+	await askDoor(page).click()
+	const frame = askFrame(page)
 	const after = await ask(frame, message)
 	const receipt = after
 		.getByRole("button", { name: /lunch/i })
@@ -290,10 +299,10 @@ test("3. a chat receipt opens its meal only when tapped, and the Plan leads with
 		.first()
 	// Admission and the fake model can take longer than the default five seconds.
 	await expect(receipt).toBeVisible({ timeout: 15_000 })
-	// The change is made, and nothing walks anywhere by itself (owner ruling): the Plan and its Ask
-	// stay as they were until the tap.
+	// The change is made, and nothing walks anywhere by itself (owner ruling): Ask stays as it was
+	// until the tap.
 	await page.waitForTimeout(1000)
-	await expect(page).toHaveURL(/\/plan\?ask=1$/)
+	await expect(page).toHaveURL(phone(page) ? /\/chat$/ : /\/plan\?ask=1$/)
 	await expect(frame).toBeVisible()
 	await expect(page.getByTestId("resolve-sheet")).toHaveCount(0)
 	await expect(page.getByLabel(/^Change: /)).toHaveCount(0)
@@ -329,7 +338,7 @@ test("3b. a message sent the moment Ask opens on a fresh load still reaches Buna
 	// A send made while Chat is still learning its household goes out once it knows (S8 r2/r3;
 	// first-send.browser.test.tsx holds the race open deterministically).
 	await page.goto("/plan?ask=1")
-	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
+	const frame = askFrame(page)
 	const message = `Add lemons to the shopping list (${suffix().trim()})`
 	await frame.getByRole("textbox", { name: "Ask Buna" }).fill(message)
 	await frame.getByRole("textbox", { name: "Ask Buna" }).press("Enter")
@@ -400,14 +409,16 @@ test("4c. the + sheet's Ask field and Chat share one draft", async ({ page }) =>
 	await closePlus(page, sheet)
 
 	// Typed in the +, it is in Ask.
-	await page.getByRole("button", { name: "Ask Buna", exact: true }).click()
-	const frame = page.getByRole(phone(page) ? "dialog" : "complementary", { name: "Ask Buna" })
+	await askDoor(page).click()
+	const frame = askFrame(page)
 	const composer = frame.getByRole("textbox", { name: "Ask Buna" })
 	await expect(composer).toHaveValue(first)
 	// Typed in Ask, it is in the +.
 	await composer.fill(second)
-	await frame.getByRole("button", { name: /^Close/ }).click()
-	await expect(frame).toHaveCount(0)
+	if (!phone(page)) {
+		await frame.getByRole("button", { name: /^Close/ }).click()
+		await expect(frame).toHaveCount(0)
+	}
 	await goRoom(page, "Shopping")
 	const again = await plusDoors(page, "Shopping")
 	await expect(again.sheet.getByRole("textbox", { name: "Ask Buna" })).toHaveValue(second)

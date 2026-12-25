@@ -64,7 +64,7 @@ export function GroceriesBody({
 		<div className={cn("grow", notice.visible && RAIL)}>
 			<div className="min-w-0 pb-xl">
 				{strip ? (
-					<div className="px-lg pt-xs pb-sm">
+					<div className="px-xl desktop:px-lg pt-xs pb-sm">
 						<ReceiptStrip key={strip.id} {...strip} />
 					</div>
 				) : null}

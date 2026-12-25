@@ -8,7 +8,6 @@ import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
-import { TopBarPill } from "@/design-system/components/TopBarPill"
 import { Icon } from "@/design-system/icons/Icon"
 import { type UnitsLens, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
@@ -87,8 +86,8 @@ export function HeaderControls({
 			</button>
 		</>
 	)
-	if (frame === "desktop") return <div className="flex items-center gap-xs">{buttons}</div>
-	return <TopBarPill aria-label="Shopping actions">{buttons}</TopBarPill>
+	// The phone's frame puts them in its top-bar pill, before the account.
+	return frame === "desktop" ? <div className="flex items-center gap-xs">{buttons}</div> : buttons
 }
 
 const TABS = [
@@ -119,7 +118,7 @@ export function TabRow({
 	return (
 		<div
 			className={cn(
-				"@container/tabs flex min-h-(--touch-target) items-center gap-xs px-lg desktop:pt-sm",
+				"@container/tabs flex min-h-(--touch-target) items-center gap-xs px-xl desktop:px-lg desktop:pt-sm",
 				// The rail's column (GroceriesBody RAIL), so the row ends where the list does.
 				rail && "@min-[780px]/main:pr-[calc(clamp(272px,32%,320px)+var(--spacing-lg))]",
 			)}

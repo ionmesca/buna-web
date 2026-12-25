@@ -69,3 +69,49 @@ html:active-view-transition-type(nav-back)::view-transition-new(page) {
 		animation: none;
 	}
 }
+
+/*
+ * What stands beside and under the page, for the messages that float over it (Toast, LoadTrouble,
+ * ReconnectPill): they centre on the content column, not on the window, and rest above the phone's
+ * bar only while there is one.
+ */
+html:has([data-shell="desktop"]) {
+	--content-left: var(--sidebar-width-narrow);
+}
+@media (min-width: 56.25rem) {
+	html:has([data-shell="desktop"]) {
+		--content-left: var(--sidebar-width);
+	}
+}
+@media (min-width: 68.75rem) {
+	html:has([data-shell="ask-panel"]:not([data-away])) {
+		--content-right: var(--ask-panel-width);
+	}
+}
+html:has([data-shell="mobile"][data-chrome="away"]) {
+	--chrome-footprint: 0px;
+}
+
+/* Three dots that brighten in turn (native ConnectionWaitDots: one every .42 s); still under reduced
+ * motion. */
+@keyframes shell-wait {
+	0%,
+	61%,
+	100% {
+		opacity: 0.3;
+	}
+	28%,
+	33% {
+		opacity: 1;
+	}
+}
+.shell-wait-dot {
+	opacity: 0.3;
+	animation: shell-wait 1.26s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.shell-wait-dot {
+		opacity: 0.6;
+		animation: none;
+	}
+}

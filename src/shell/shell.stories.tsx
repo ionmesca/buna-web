@@ -83,10 +83,18 @@ export const AskPanel: Story = {
 	play: () => seen("Ask Buna", "complementary"),
 }
 
+/** On a phone the same link is the Chat room. */
 export const AskOnPhone: Story = {
 	globals: PHONE,
 	render: () => <DemoApp path="/plan?ask=1" />,
-	play: () => seen("Ask Buna"),
+	play: () => seen("Chat", "heading"),
+}
+
+/** Settings is a page over the rooms: no tabs, no +, and Done to leave. */
+export const SettingsOnPhone: Story = {
+	globals: PHONE,
+	render: () => <DemoApp path="/settings" />,
+	play: () => seen("Done", "button"),
 }
 
 export const Reconnecting: Story = {

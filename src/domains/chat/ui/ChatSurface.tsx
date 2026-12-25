@@ -120,7 +120,7 @@ export function ChatSurface({
 							streaming={thread.streaming}
 							onSend={acts.send}
 							onStop={acts.stop}
-							autoFocus={frame !== "sheet"}
+							autoFocus={frame !== "sheet" && scroll === "self"}
 						/>
 					</div>
 				) : null}

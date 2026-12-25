@@ -167,7 +167,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				) : null
 			}
 		>
-			<div className="flex flex-col gap-lg px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+			<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
 				{library.status === "error" ? (
 					<EmptyState
 						art="toast"

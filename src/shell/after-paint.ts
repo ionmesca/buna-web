@@ -16,10 +16,6 @@ export const ShortcutsSheet = deferred(
 	() => import("./ShortcutsSheet"),
 	(module) => module.ShortcutsSheet,
 )
-export const AskSheet = deferred(
-	() => import("./AskSheet"),
-	(module) => module.AskSheet,
-)
 export const PlusMobile = deferred(
 	() => import("./PlusMobile"),
 	(module) => module.PlusMobile,
@@ -41,5 +37,5 @@ export const NameTips = deferred(
 /** What each frame can open, preloaded when idle. */
 export const AFTER_PAINT = {
 	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet, NameTips],
-	mobile: [AskSheet, PlusMobile, CommandPalette],
+	mobile: [PlusMobile, CommandPalette],
 } as const

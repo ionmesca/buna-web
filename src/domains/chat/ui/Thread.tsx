@@ -151,7 +151,10 @@ export function Thread({
 			)}
 		>
 			{header}
-			<ol aria-label="Conversation" className={cn("flex flex-col pt-md pb-lg", inset && "px-lg")}>
+			<ol
+				aria-label="Conversation"
+				className={cn("flex flex-col pt-md pb-lg", inset && "px-xl desktop:px-lg")}
+			>
 				{rows.map((row) => (
 					<li
 						key={row.key}

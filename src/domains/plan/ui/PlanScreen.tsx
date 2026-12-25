@@ -129,7 +129,7 @@ export function PlanScreen(props: PlanScreenProps) {
 	return (
 		<PlanHostProvider host={host}>
 			<div className="flex flex-col">
-				<div className="flex items-center gap-sm px-lg pt-sm pb-md">
+				<div className="flex items-center gap-sm px-xl desktop:px-lg desktop:pt-sm pb-md">
 					<SegmentedTabs
 						aria-label="Plan views"
 						value={tab}

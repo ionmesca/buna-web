@@ -19,6 +19,7 @@ export const FIRST_PAINT = "src/design-system/icons/first-paint.gen.ts"
  *  list equal to the names those files spell out. */
 export const FIRST_PAINT_ICONS = [
 	"add",
+	"avatar",
 	"chat",
 	"chevronLeft",
 	"close",

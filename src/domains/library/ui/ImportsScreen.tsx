@@ -57,10 +57,7 @@ function ImportGroups({
 				if (members.length === 0) return null
 				return (
 					<section key={group.id} aria-labelledby={`imports-${group.id}`}>
-						<h2
-							id={`imports-${group.id}`}
-							className="px-0.5 pb-xs text-group-label text-label-secondary"
-						>
+						<h2 id={`imports-${group.id}`} className="pb-xs text-group-label text-label-secondary">
 							{group.title}
 						</h2>
 						<ul className="flex flex-col divide-y divide-divider">
@@ -71,7 +68,7 @@ function ImportGroups({
 					</section>
 				)
 			})}
-			<p className="px-0.5 text-caption text-label-secondary">
+			<p className="text-caption text-label-secondary">
 				Each line says what happened. Tap a row for the full story. Finished rows tidy away after a
 				week.
 			</p>
@@ -95,7 +92,7 @@ export function ImportsScreen({
 	const rows = jobs.map((job) => ({ job, row: importRow(job, now) }))
 	const opened = rows.find((entry) => entry.job.id === open)
 	return (
-		<div className="flex flex-col gap-xl px-lg pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+		<div className="flex flex-col gap-xl px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
 			{imports.status === "error" ? (
 				<EmptyState
 					art="toast"

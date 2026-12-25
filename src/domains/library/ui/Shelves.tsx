@@ -25,12 +25,10 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 	const summary = importsSummary(rows)
 	return (
 		<section aria-label="Collections" className="flex flex-col gap-sm">
-			<h2 className="hidden px-0.5 text-group-label text-label-secondary desktop:block">
-				Collections
-			</h2>
+			<h2 className="hidden text-group-label text-label-secondary desktop:block">Collections</h2>
 			<ul
 				className={cn(
-					"-mx-lg flex snap-x snap-mandatory scroll-px-lg gap-md overflow-x-auto px-lg pb-xs [scrollbar-width:none]",
+					"-mx-xl flex snap-x snap-mandatory scroll-px-xl gap-md overflow-x-auto px-xl pb-xs desktop:-mx-lg desktop:scroll-px-lg desktop:px-lg [scrollbar-width:none]",
 					"desktop:mx-0 desktop:grid desktop:grid-cols-[repeat(auto-fill,minmax(136px,1fr))] desktop:overflow-visible desktop:px-0",
 				)}
 			>

@@ -1,7 +1,7 @@
 // Finding a section. Desktop: the left column of grouped section links, the current one marked.
 // Phone: the Settings page itself, a profile card, then the same groups as rows with their values,
 // and Sign out (native SettingsView root).
-import { cn } from "@/design-system/cn"
+import { NAV_ROW } from "@/design-system/components/nav-row"
 import { Icon } from "@/design-system/icons/Icon"
 import type { SetupProgress } from "@/domains/household"
 import { type SectionGroup, type SettingsSection, settingsSectionTitle } from "../actions/sections"
@@ -36,17 +36,12 @@ export function SettingsNav({
 								action="open_settings_section"
 								input={{ section }}
 								aria-current={active ? "page" : undefined}
-								className={cn(
-									"press-row flex min-h-8 items-center gap-sm rounded-row px-sm text-subtitle-strong",
-									active
-										? "bg-chrome-selected-wash text-label-primary"
-										: "text-label-secondary hover:text-label-primary",
-								)}
+								className={NAV_ROW}
 							>
-								<Icon name={SECTION_ICON[section]} active={active} />
+								<Icon name={SECTION_ICON[section]} active={active} size="sm" />
 								<span className="min-w-0 flex-1 truncate">{settingsSectionTitle(section)}</span>
 								{section === "setup" ? (
-									<span className="tabular text-subtitle text-label-secondary">
+									<span className="tabular text-footnote text-label-secondary">
 										{progressText(progress)}
 									</span>
 								) : null}
@@ -77,7 +72,7 @@ export function SettingsRoot({
 				? progressText(progress)
 				: undefined
 	return (
-		<div className="flex flex-col gap-xl px-lg pb-xxl">
+		<div className="flex flex-col gap-xl px-xl pb-xxl">
 			<Group>
 				<ActionLink
 					href="/settings/account"

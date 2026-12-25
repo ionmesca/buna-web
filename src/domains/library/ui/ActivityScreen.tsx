@@ -97,7 +97,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 					aria-labelledby={`activity-${day.key}`}
 					className="flex flex-col gap-sm"
 				>
-					<h2 id={`activity-${day.key}`} className="px-0.5 text-group-label text-label-secondary">
+					<h2 id={`activity-${day.key}`} className="text-group-label text-label-secondary">
 						{day.title}
 					</h2>
 					<ul className="card-surface flex flex-col divide-y divide-divider">
@@ -108,7 +108,7 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 				</section>
 			))}
 			{activity.moreError ? (
-				<p role="alert" className="px-0.5 text-subtitle text-label-secondary">
+				<p role="alert" className="text-subtitle text-label-secondary">
 					Couldn't load older activity.
 				</p>
 			) : null}
@@ -121,7 +121,7 @@ export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
 	const activity = useActivity(isLibraryActivity)
 	return (
 		<Frame title="Activity" back={BACK}>
-			<div className="px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
+			<div className="px-xl desktop:px-lg desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
 				<SkeletonGate
 					loading={activity.status === "loading"}
 					skeleton={

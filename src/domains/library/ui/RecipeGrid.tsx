@@ -209,7 +209,7 @@ export function GridSkeleton({ className }: { className?: string }) {
 export function RestOfLibrary({ library }: { library: LibraryPages }) {
 	if (library.status !== "ready" || !library.moreError) return null
 	return (
-		<div role="alert" className="flex items-center justify-between gap-md px-0.5">
+		<div role="alert" className="flex items-center justify-between gap-md">
 			<p className="text-subtitle text-label-secondary">Couldn't load the rest of your library</p>
 			<Button
 				variant="ordinary"

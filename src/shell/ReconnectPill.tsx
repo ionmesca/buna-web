@@ -1,16 +1,38 @@
-// "Reconnecting…" (native ReconnectingBanner): a small glass pill at the top while the backend
-// connection is down past the grace window. Content stays on screen underneath; nothing is cleared.
+// "Reconnecting…" (native ReconnectingBanner): a quiet pill that drops in at the top while the
+// backend connection is down past the grace window, and lifts away when it is back. Content stays on
+// screen underneath; nothing is cleared. Never error chrome: three dots brighten in turn.
+import "./shell.css"
+import { useRef } from "react"
 import { useConnection } from "@/backend"
+import { useArrival } from "./use-arrival"
+
+function WaitDots() {
+	return (
+		<span aria-hidden="true" className="flex gap-[5px]">
+			{[0, 1, 2].map((dot) => (
+				<span
+					key={dot}
+					className="shell-wait-dot size-[5px] rounded-full bg-action-quiet"
+					style={{ animationDelay: `${dot * 420}ms` }}
+				/>
+			))}
+		</span>
+	)
+}
 
 export function ReconnectPill() {
-	const connection = useConnection()
-	if (connection !== "reconnecting") return null
+	const pill = useRef<HTMLParagraphElement>(null)
+	const { drawn, away } = useArrival(pill, useConnection() === "reconnecting")
+	if (!drawn) return null
 	return (
-		<div className="pointer-events-none fixed inset-x-0 top-[max(var(--spacing-sm),env(safe-area-inset-top))] z-40 flex justify-center">
+		<div className="pointer-events-none fixed top-[calc(env(safe-area-inset-top)+var(--spacing-md))] right-(--content-right,0px) left-(--content-left,0px) z-40 flex justify-center desktop:top-1.5">
 			<p
+				ref={pill}
 				role="status"
-				className="material-chrome rounded-capsule px-md py-xs text-footnote text-label-secondary [box-shadow:var(--shadow-detached),var(--shadow-hairline)]"
+				data-away={away || undefined}
+				className="flex items-center gap-sm rounded-capsule bg-muted px-md py-sm text-subtitle text-label-primary shadow-hairline transition-[opacity,translate] duration-(--dur-snappy-morph) ease-snappy data-away:-translate-y-[calc(100%+var(--spacing-sm))] data-away:opacity-0 motion-reduce:data-away:translate-y-0"
 			>
+				<WaitDots />
 				Reconnecting…
 			</p>
 		</div>

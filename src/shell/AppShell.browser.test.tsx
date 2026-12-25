@@ -113,7 +113,8 @@ for (const theme of ["light", "dark"] as const) {
 		const edge = document.querySelector("[data-shell='edge-dissolve']")
 		if (!edge) throw new Error("No edge dissolve")
 		expect(getComputedStyle(tabs).backdropFilter).not.toBe("none")
-		expect(getComputedStyle(edge).backgroundImage).not.toContain("transparent 0px")
+		const closed = /^linear-gradient\(to top, rgb\([^)]*\) 64px, .* 64px\)$/
+		expect(getComputedStyle(edge).maskImage).not.toMatch(closed)
 		await cdp().send("Emulation.setEmulatedMedia", {
 			features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
 		})
@@ -127,7 +128,7 @@ for (const theme of ["light", "dark"] as const) {
 		}
 		// The solid ground reaches 64 px: the bar's 8 px inset plus its 56 px height,
 		// including the space between the tabs and the detached + circle.
-		expect(getComputedStyle(edge).backgroundImage).toMatch(/64px, .* 0px\)$/)
+		expect(getComputedStyle(edge).maskImage).toMatch(closed)
 	})
 }
 
