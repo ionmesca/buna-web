@@ -70,6 +70,9 @@ describe("ScrollBar", () => {
 		expect(atEnd("page")).toBe(true)
 		expect(Math.abs(bar.bottom - el("page").getBoundingClientRect().bottom)).toBeLessThan(1)
 		await expect.poll(() => shown("page"), { timeout: 3000 }).toBe(false)
+		// Gone for good, not for the one frame before it is placed again.
+		await new Promise((done) => setTimeout(done, 200))
+		expect(shown("page")).toBe(false)
 	})
 
 	test("comes when the mouse nears the edge, not in the middle of the page", async () => {

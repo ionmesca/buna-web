@@ -96,6 +96,9 @@ export function attachScrollBar(scroller: HTMLElement, lane: HTMLElement, thumb:
 	const hide = () => {
 		held = false
 		lane.removeAttribute("data-shown")
+		// The next frame is already asked for, and would show it again.
+		cancelAnimationFrame(frame)
+		frame = 0
 	}
 	// While it shows it follows the page every frame: a list that grows, a page that is swapped.
 	const place = () => {
