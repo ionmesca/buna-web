@@ -68,7 +68,7 @@ export function PantryPanel({
 			<div
 				className={cn(
 					"relative flex gap-md",
-					layout === "rail" ? "flex-col px-lg pt-lg pb-sm" : "items-center py-md pr-xxl pl-lg",
+					layout === "rail" ? "flex-col px-lg pt-lg pb-sm" : "items-center py-md pr-12 pl-lg",
 				)}
 			>
 				<StillLife

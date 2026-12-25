@@ -127,8 +127,8 @@ export const pantryHandlers: FakeHandlers = {
 				id: row._id,
 				name: String(row.name),
 				pantryItemId: row._id,
-				imageUrl: row.imageUrl === undefined ? undefined : String(row.imageUrl),
-				category: row.category === undefined ? undefined : String(row.category),
+				imageUrl: typeof row.imageUrl === "string" ? row.imageUrl : undefined,
+				category: typeof row.category === "string" ? row.category : undefined,
 			}))
 			.sort((a, b) => a.name.localeCompare(b.name)),
 	}),
