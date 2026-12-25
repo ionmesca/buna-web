@@ -152,6 +152,19 @@ describe("collection page", () => {
 		await userEvent.fill(screen.getByLabelText("Name"), "Fast dinners")
 		await screen.getByRole("button", { name: "Rename" }).click()
 		await expect.element(screen.getByRole("heading", { name: "Fast dinners" })).toBeVisible()
+		// Cards already drawn follow the new name.
+		await screen
+			.getByRole("button", { name: /^Recipe actions, / })
+			.first()
+			.click()
+		await expect
+			.element(
+				screen
+					.getByRole("dialog", { name: "Recipe actions" })
+					.getByRole("button", { name: "Remove from Fast dinners" }),
+			)
+			.toBeVisible()
+		await userEvent.keyboard("{Escape}")
 
 		await screen.getByRole("button", { name: "Collection actions" }).click()
 		await screen.getByRole("menuitem", { name: "Delete" }).click()
