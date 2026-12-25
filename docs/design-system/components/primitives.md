@@ -1,7 +1,7 @@
 # Primitives
 
 **Purpose.** The UI SDK parts every screen builds on, restyled so nothing of the stock look
-survives. Added with `bunx --bun shadcn@latest add …` (style `base-nova`), then rewritten in Buna tokens.
+survives. Written by hand in Buna tokens, from the docs in `node_modules/@ui-sdk/react/docs` (ADR 0017).
 Import by path: `@/design-system/primitives/<file>`.
 
 ## Restyle rules applied
@@ -43,8 +43,8 @@ sit in (first and last rows round with it, so the inset focus ring follows the c
 
 | Overlay | Enter | Exit |
 | --- | --- | --- |
-| Tooltip | opacity, scale from `--pop-scale`, `--dur-tooltip`, from `--transform-origin` | opacity, `--dur-popover-exit`; `data-instant` = 0 ms |
-| Popover, menu | opacity, scale from `--pop-scale`, `--dur-popover`, from `--transform-origin` | opacity only, `--dur-popover-exit`; `data-instant` = 0 ms |
+| Tooltip | opacity, scale from `--pop-scale`, `--dur-tooltip`, from `--transform-origin` | opacity, `--dur-popover-exit`; a neighbour's name shows at once |
+| Popover, menu | opacity, scale from `--pop-scale`, `--dur-popover`, from `--transform-origin` | opacity only, `--dur-popover-exit` |
 | Any sheet, desktop | scrim fades; opacity, scale from `--pop-scale`, `--dur-dialog`, `ease-out` | opacity only, `--dur-dialog-exit` |
 | Any sheet, phone | UI SDK's spring (iOS response 0.34 s); under a finger it is the browser's own scrolling, and the scrim thins with it | the same spring, from the finger's speed. Until it has gone, `drawer-shield` keeps a second tap off the page |
 | One phone sheet opening another | the second as above | the first holds until it is covered, and the scrims cross so the page stays as dim (UI SDK's own hand-over) |

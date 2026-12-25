@@ -2,6 +2,7 @@ import "../styles/app.css"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { Drawer, DrawerContent, DrawerTitle } from "../primitives/drawer"
 import { IconButton } from "./IconButton"
 import { NameTips } from "./NameTips"
 
@@ -64,6 +65,26 @@ describe("the names of icon-only buttons", () => {
 		await vi.waitFor(() => expect(tip()?.textContent).toContain("Search"))
 		await userEvent.keyboard("{Escape}")
 		await vi.waitFor(() => expect(tip()).toBeNull())
+	})
+
+	test("one Escape puts the name away and closes the sheet around its button", async () => {
+		const screen = await render(
+			<>
+				<Drawer defaultOpen>
+					<DrawerContent>
+						<DrawerTitle>Notes</DrawerTitle>
+						<IconButton icon="search" aria-label="Search" />
+					</DrawerContent>
+				</Drawer>
+				<NameTips />
+			</>,
+		)
+		await wait(150)
+		over(screen.getByRole("button", { name: "Search" }).element(), "mouse")
+		await vi.waitFor(() => expect(tip()?.textContent).toBe("Search"))
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByRole("dialog", { name: "Notes" })).not.toBeInTheDocument()
+		expect(tip()).toBeNull()
 	})
 
 	test("never show to a finger", async () => {

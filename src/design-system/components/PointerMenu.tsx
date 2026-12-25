@@ -35,24 +35,31 @@ export function PointerMenu({ sectionsFor, children, className }: PointerMenuPro
 	const mark = (on: boolean) => pressed.current?.toggleAttribute("data-menu-open", on)
 	const rowsOf = (thing: HTMLElement | null) =>
 		thing ? sectionsFor(thing.dataset.menuFor ?? "") : []
+	/** The menu is the pressed thing's from here on. False where there is nothing to offer. */
+	const aim = (target: EventTarget | null | undefined) => {
+		const thing = thingAt(target)
+		const rows = rowsOf(thing)
+		if (rows.length === 0) return false
+		mark(false)
+		pressed.current = thing
+		mark(true)
+		setSections(rows)
+		return true
+	}
 	return (
 		<Menu
 			onOpenChange={(open, details) => {
-				if (!open) return mark(false)
-				const thing = thingAt(details.event?.target)
-				const rows = rowsOf(thing)
-				if (rows.length === 0) return details.cancel()
-				mark(false)
-				pressed.current = thing
-				mark(true)
-				setSections(rows)
+				if (!open) mark(false)
+				else if (!aim(details.event?.target)) details.cancel()
 			}}
 		>
 			<MenuContextTrigger
 				className={className}
-				// A gap between things: the menu never hears of it, and the browser shows its own.
+				// Aimed on its way down: a right-click on another thing moves an open menu there without
+				// closing it, so `onOpenChange` never says so. In a gap between things the menu never hears
+				// of it, and the browser shows its own.
 				onContextMenuCapture={(event) => {
-					if (rowsOf(thingAt(event.target)).length === 0) event.stopPropagation()
+					if (!aim(event.target)) event.stopPropagation()
 				}}
 			>
 				{children}

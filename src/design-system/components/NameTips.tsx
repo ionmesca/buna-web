@@ -82,6 +82,10 @@ export function NameTips() {
 		document.addEventListener("pointerdown", close, options)
 		document.addEventListener("click", close, options)
 		document.addEventListener("scroll", close, options)
+		// From the window, before the tip's own layer hears it: one Escape puts the name away and still
+		// closes the sheet or menu around the button.
+		const onKey = (event: KeyboardEvent) => event.key === "Escape" && close()
+		window.addEventListener("keydown", onKey, options)
 		hide.current = close
 		return () => {
 			events.abort()

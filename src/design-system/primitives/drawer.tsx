@@ -165,8 +165,10 @@ function Drawer({
 	const props = {
 		container: overPage(),
 		// Making the page inert restyles every element in it, which held a sheet's first frames up. On its
-		// way in the backdrop keeps the page out of reach, and once it rests the page goes inert.
-		modal: shield.rests || ("trap-focus" as const),
+		// way in the backdrop keeps the page out of reach, and once it rests the page goes inert. A popover
+		// leaves the page in use (the list behind Filters follows each choice), but a picker opened by the
+		// caller's own button has no trigger to hand Tab back to, so it holds focus as the others do.
+		modal: (shape !== "popover" && shield.rests) || ("trap-focus" as const),
 		...given,
 		...presence,
 		onOpenChange,
@@ -197,10 +199,8 @@ function Drawer({
 						{...(props as ComponentProps<typeof DialogRoot>)}
 					/>
 				) : (
-					// A picker opened by the caller's own button has no trigger to hand Tab back to,
-					// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
-					// closes it; focus returns to the control that was focused).
-					<PopoverRoot modal="trap-focus" {...(props as ComponentProps<typeof PopoverRoot>)} />
+					// Esc or a click outside closes it; focus returns to the control that was focused.
+					<PopoverRoot {...(props as ComponentProps<typeof PopoverRoot>)} />
 				)}
 			</HoldContext>
 			{shield.up && shape !== "popover"

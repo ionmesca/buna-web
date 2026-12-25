@@ -54,3 +54,23 @@ it("says when nothing goes by that name", async () => {
 	await userEvent.keyboard("zzz")
 	await expect.element(screen.getByText("No matches")).toBeVisible()
 })
+
+it("says the Library could not be read, never that nothing matches", async () => {
+	const app = createLibraryApp({
+		handlers: {
+			"recipes:list": () => {
+				throw new Error("down")
+			},
+		},
+	})
+	const screen = await render(
+		<app.Providers>
+			<CommandPalette />
+		</app.Providers>,
+	)
+	shellUi.open("palette")
+	await expect.element(screen.getByRole("combobox")).toHaveFocus()
+	await userEvent.keyboard("zzz")
+	await expect.element(screen.getByText("Couldn't load your library")).toBeVisible()
+	expect(screen.getByText("No matches").elements()).toHaveLength(0)
+})

@@ -15,7 +15,14 @@ export function useLibraryMatches(query: string) {
 	)
 	return {
 		...found,
-		/** Still reading: an empty answer is not "No matches" yet. */
-		loading: library.status === "loading" || (library.status === "ready" && library.hasMore),
+		/** Everything was read: only then does an empty answer mean "No matches". */
+		complete: library.status === "ready" && !library.hasMore && collections.status === "ready",
+		/** Set when some of it could not be read, so an answer may be missing. */
+		unread:
+			library.status === "error"
+				? ("all" as const)
+				: library.status === "ready" && library.moreError
+					? ("rest" as const)
+					: undefined,
 	}
 }

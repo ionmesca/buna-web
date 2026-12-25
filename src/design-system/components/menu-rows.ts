@@ -65,13 +65,23 @@ export const ordered = (rows: readonly MenuRow[]) => [
 	...rows.filter((row) => row.destructive),
 ]
 
+/** The control whose open menu the press under way is putting away: that same press must not open it
+ *  again. */
+let closing: HTMLElement | null = null
+
 /** What makes a control open a menu: a press, and on the desktop already its way down, as menus do,
  *  and an arrow key. `show` also hears the click that ends a press. */
 export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void) => ({
-	onClick: (event: MouseEvent<HTMLElement>) => show(event.currentTarget),
+	onClick: (event: MouseEvent<HTMLElement>) => {
+		const closes = closing === event.currentTarget
+		closing = null
+		if (!closes) show(event.currentTarget)
+	},
 	...(desktop && {
 		onMouseDown: (event: MouseEvent<HTMLElement>) => {
 			const control = event.currentTarget
+			closing = control.getAttribute("aria-expanded") === "true" ? control : null
+			if (closing) return
 			// Once the browser has given the control its focus: a menu that opened before that would lose
 			// it again, and a focus the pointer never had draws a ring on whatever gets it next.
 			if (event.button === 0) setTimeout(() => show(control))

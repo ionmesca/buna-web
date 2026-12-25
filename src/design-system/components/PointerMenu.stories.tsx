@@ -79,6 +79,20 @@ export const Choose: Story = {
 	},
 }
 
+/** A right-click on another row takes the open menu there, rows and mark with it. */
+export const MovesToAnother: Story = {
+	render: () => <List />,
+	play: async ({ canvas, userEvent }) => {
+		fireEvent.contextMenu(canvas.getByText("Lentil curry"), { clientX: 120, clientY: 40 })
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+		fireEvent.contextMenu(canvas.getByText("Pizza night"), { clientX: 120, clientY: 90 })
+		await waitFor(() => expect(canvas.getByText("Pizza night")).toHaveAttribute("data-menu-open"))
+		await expect(canvas.getByText("Lentil curry")).not.toHaveAttribute("data-menu-open")
+		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }))
+		await expect(canvas.getByText("Deleted Pizza night")).toBeVisible()
+	},
+}
+
 /** Between the rows, and on one with nothing to offer, the browser keeps its own menu. */
 export const NothingThere: Story = {
 	render: () => <List />,

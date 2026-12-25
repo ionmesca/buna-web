@@ -4,7 +4,7 @@
 import "@/design-system/styles/app.css"
 import { type ReactNode, useState } from "react"
 import { afterEach, describe, expect, test } from "vitest"
-import { page, userEvent } from "vitest/browser"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, type Id } from "@/backend"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
@@ -101,6 +101,36 @@ test("search and filters sit in the header on the desktop, and under the title o
 	await page.viewport(414, 896)
 	await expect.element(body.getByRole("searchbox", { name: "Search recipes" })).toBeVisible()
 	expect(header.getByRole("searchbox").elements()).toHaveLength(0)
+})
+
+/** A tap as a finger makes it: the browser's own touch, then the click it sends after. */
+async function tap(control: Element) {
+	const frame = window.frameElement?.getBoundingClientRect()
+	const box = control.getBoundingClientRect()
+	const x = box.x + box.width / 2 + (frame?.x ?? 0)
+	const y = box.y + box.height / 2 + (frame?.y ?? 0)
+	const send = (type: string, touchPoints: { x: number; y: number }[]) =>
+		(cdp() as { send(method: string, params: object): Promise<unknown> }).send(
+			"Input.dispatchTouchEvent",
+			{ type, touchPoints },
+		)
+	await send("touchStart", [{ x, y }])
+	await send("touchEnd", [])
+}
+
+test("on a tablet, tapping an open card's ⋯ again puts its menu away", async () => {
+	await page.viewport(1000, 800)
+	const { screen } = await open()
+	const more = screen.getByRole("button", { name: "Recipe actions, Greek salad" })
+	await expect.element(more).toBeInTheDocument()
+	more.element().scrollIntoView({ block: "center" })
+	await tap(more.element())
+	await expect.element(screen.getByRole("menu")).toBeVisible()
+	await expect.poll(() => screen.getByRole("menu").element().getAnimations().length).toBe(0)
+	await tap(more.element())
+	await expect.element(screen.getByRole("menu")).not.toBeInTheDocument()
+	await new Promise((resolve) => setTimeout(resolve, 200))
+	expect(screen.getByRole("menu").elements()).toHaveLength(0)
 })
 
 describe("Library", () => {

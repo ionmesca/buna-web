@@ -1,5 +1,5 @@
 /*
- * The one stylesheet (components.json "tailwind.css"). Tokens are generated from the native app
+ * The one stylesheet. Tokens are generated from the native app
  * (../tokens/tokens.gen.css, ADR 0008); shadcn's variable names exist only as aliases of Buna roles
  * (./shadcn-compat.css, ADR 0007). Stock shadcn colours, the .dark class and tw-animate are gone:
  * overlays animate with UI SDK's data-starting-style / data-ending-style and the motion tokens.
