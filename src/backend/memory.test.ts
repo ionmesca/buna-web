@@ -276,6 +276,8 @@ describe("remembered screens", () => {
 			connection: second.connection,
 			memory: second.memory,
 		})
+		// Before anyone watches: this is what the first render draws.
+		expect(again.get()).toMatchObject({ status: "ready" })
 		again.subscribe(() => {})
 		again.loadMore()
 		expect(again.get()).toMatchObject({

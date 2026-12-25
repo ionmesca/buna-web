@@ -230,6 +230,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
+						screenfulFirst
 						onReview={(review) => onSearch({ review })}
 						onPickCollections={onPick}
 					/>
