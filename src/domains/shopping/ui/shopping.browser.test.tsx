@@ -186,6 +186,7 @@ function openRecipeStub(opened: string[]) {
 	}) as unknown as ActionDef
 }
 
+const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 const row = (name: string | RegExp) => page.getByRole("button", { name })
 const toast = (message: string) => page.getByText(message, { exact: true })
 
@@ -406,6 +407,55 @@ describe("Already in your pantry", () => {
 		await fake.settle()
 		await expect.element(panel.getByRole("button", { name: "Olive oil" })).toBeVisible()
 		await expect.poll(line).toBeNull()
+	})
+
+	test("each staple shows its photo, or its aisle without one", async () => {
+		await mount({
+			prepare: (fake) => {
+				const oil = fake.db.all("pantryItems").find((item) => item.name === "Olive oil")
+				if (oil) fake.db.patch(oil._id, { imageUrl: PIXEL })
+			},
+		})
+		const panel = page.getByRole("region", { name: "Already in your pantry" })
+		await expect.element(panel).toBeVisible()
+		const chip = (name: string) => panel.getByRole("button", { name }).element()
+		expect(chip("Olive oil").querySelector("img")?.src).toBe(PIXEL)
+		expect(chip("Sea salt").querySelector("img")).toBeNull()
+		expect(panel.element().querySelector("[data-still-life=canisters]")).not.toBeNull()
+	})
+
+	test("under an empty list, whose bag already stands there, it shows no picture", async () => {
+		await mount({
+			prepare: (fake) => {
+				for (const line of fake.db.all("shoppingItems"))
+					fake.db.patch(line._id, { archivedAt: Date.now() })
+			},
+		})
+		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
+		const panel = page.getByRole("region", { name: "Already in your pantry" })
+		await expect.element(panel).toBeVisible()
+		expect(panel.element().querySelector("[data-still-life]")).toBeNull()
+	})
+
+	test("beside the list, the last staple leaves without the list growing wider", async () => {
+		await page.viewport(1280, 800)
+		await mount({
+			frame: "desktop",
+			prepare: (fake) => {
+				for (const item of fake.db.all("pantryItems"))
+					if (item.name !== "Olive oil") fake.db.patch(item._id, { excluded: false })
+			},
+		})
+		const panel = page.getByRole("region", { name: "Already in your pantry" })
+		await expect.element(panel).toBeVisible()
+		const width = () =>
+			page.getByRole("heading", { name: "Produce" }).element().closest("[data-list-motion]")
+				?.clientWidth
+		const before = width()
+		expect(before).toBeLessThan(1000)
+		await panel.getByRole("button", { name: "Olive oil" }).click()
+		await expect.element(panel).not.toBeInTheDocument()
+		expect(width()).toBe(before)
 	})
 
 	test("dismissed, it stays away for the same staples", async () => {

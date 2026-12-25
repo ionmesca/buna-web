@@ -7,11 +7,14 @@ import type * as React from "react"
 import { cn, type WithClassName } from "../cn"
 import { Icon } from "../icons/Icon"
 import { useOverlayOpen } from "../presence"
+import { useFreshWhenHidden } from "../when-hidden"
 import { FLOATING_SURFACE, MENU_ROW, POP_MOTION } from "./surfaces"
 
 /** Mounted already open or held by `HoldOpen`, it still arrives and leaves (presence.tsx). */
 function DropdownMenu(props: MenuPrimitive.Root.Props) {
-	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} {...useOverlayOpen(props)} />
+	const presence = useOverlayOpen(props)
+	const turn = useFreshWhenHidden(presence.open)
+	return <MenuPrimitive.Root key={turn} data-slot="dropdown-menu" {...props} {...presence} />
 }
 
 /** Ties a trigger to a menu that is mounted apart from it, and later (AdaptiveMenu). */

@@ -113,6 +113,8 @@ const exclusionRowSchema = z.looseObject({
 	id: z.string(),
 	name: z.string().check(z.minLength(1)),
 	pantryItemId: z.string().check(z.minLength(1)),
+	imageUrl: z.catch(z.optional(z.string()), undefined),
+	category: z.catch(z.optional(z.string()), undefined),
 })
 
 /**

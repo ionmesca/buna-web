@@ -108,7 +108,7 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	html:has([data-reconnecting]:not([data-away])) {
 		--status-room: calc(var(--touch-target) + var(--spacing-sm));
 	}
-	[data-top-bar="room"]:not(:has(~ .pinned-row, ~ * .pinned-row)) {
+	[data-top-bar="room"]:not(:has(~ .pinned-row, ~ * .pinned-row:not([inert] *))) {
 		margin-bottom: var(--status-room, 0px);
 		transition: margin-bottom var(--dur-snappy-morph) var(--ease-snappy);
 	}
@@ -119,10 +119,11 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 		height: var(--status-room, 0px);
 		transition: height var(--dur-snappy-morph) var(--ease-snappy);
 	}
-	html:has([data-top-bar="room"]) {
+	/* `:not([inert] *)`: a room kept hidden between visits (kept.tsx) is not on the page. */
+	html:has([data-top-bar="room"]:not([inert] *)) {
 		--status-top: calc(var(--top-bar-height) + var(--spacing-sm));
 	}
-	html:has([data-top-bar="room"]):has(.pinned-row) {
+	html:has([data-top-bar="room"]:not([inert] *)):has(.pinned-row:not([inert] *)) {
 		--status-top: calc(
 			var(--top-bar-height) +
 			var(--touch-target) +

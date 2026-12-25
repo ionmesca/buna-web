@@ -11043,11 +11043,23 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "category": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
                   "id": {
                     "fieldType": {
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "imageUrl": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   },
                   "name": {
                     "fieldType": {
