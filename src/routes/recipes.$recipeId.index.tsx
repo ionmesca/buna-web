@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { useRunAction } from "@/actions"
-import { useRecipeFiling } from "@/domains/library"
+import { useRecipeFiling, useRecipeSeed } from "@/domains/library"
 import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
+import { backTo } from "@/shell/router-port"
 
 // /recipes/$recipeId?from=&slot=&dish=&servings= (S6). The id may be a slug from a
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
@@ -35,9 +36,11 @@ function RecipeRoute() {
 	const navigate = Route.useNavigate()
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
 	const go = useRunAction(room.action ?? "go_library")
-	const goBack = () => (room.action ? void go.run({}) : void navigate({ to: room.href as "/chat" }))
+	const open = () => (room.action ? go.run({}) : navigate({ to: room.href as "/chat" }))
+	const goBack = () => void (backTo(room.href) || open())
 	// The menu's Want to Try and Add to collection are the Library's, as on its cards.
 	const filing = useRecipeFiling()
+	const seed = useRecipeSeed(recipeId)
 	const page = {
 		recipe: recipeId,
 		filing,
@@ -52,5 +55,5 @@ function RecipeRoute() {
 		void navigate({ params: { recipeId: id }, search: true, replace: true })
 	const meal = slot && { slotId: slot, dishId: dish, onRecipeChange: follow }
 	if (meal) return <MealRead key={`${recipeId}:${slot}:${dish ?? ""}`} {...page} {...meal} />
-	return <ReadPage key={recipeId} {...page} />
+	return <ReadPage key={recipeId} {...page} seed={seed} />
 }

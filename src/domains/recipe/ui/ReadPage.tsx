@@ -62,7 +62,6 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 	const loading = loaded.status === "loading"
 	const late = useSkeletonGrace(loading)
 	const seed = loading ? props.seed : undefined
-	const picture = props.seed
 	const header = seed ? (
 		<div>
 			<h1 className="text-display text-balance wrap-break-word text-label-primary">{seed.title}</h1>
@@ -90,8 +89,8 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 			<PhonePage
 				busy={loading}
 				hero={
-					picture ? (
-						<PhoneHero title={picture.title} imageUrl={picture.imageUrl} />
+					seed ? (
+						<PhoneHero title={seed.title} imageUrl={seed.imageUrl} />
 					) : loading ? (
 						<HeroWaiting phone late={late} />
 					) : (
@@ -100,7 +99,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 				}
 				back={
 					props.back ? (
-						<BackLink circle overPhoto={Boolean(picture?.imageUrl)} back={props.back} />
+						<BackLink circle overPhoto={Boolean(seed?.imageUrl)} back={props.back} />
 					) : undefined
 				}
 			>
@@ -121,8 +120,8 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 				<ReadColumns
 					pane={pane}
 					hero={
-						picture ? (
-							<FramedHero title={picture.title} imageUrl={picture.imageUrl} />
+						seed ? (
+							<FramedHero title={seed.title} imageUrl={seed.imageUrl} />
 						) : (
 							<HeroWaiting late={late} />
 						)
