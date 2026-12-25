@@ -56,8 +56,8 @@ export function withEarlyToken<C extends { convex: { token: TokenCall } }>(
 		if (!first || left <= 0) return convex.token(options)
 		const landed = first.then(usable)
 		// It left first, so it usually lands first: wait a little for it. Past that, a fresh ask
-		// goes out and the first usable answer of the two wins, so a stalled early ask never holds
-		// the socket for long and a slow one that does land is not wasted.
+		// goes out and whichever comes first wins, the early one only if usable, so a stalled early
+		// ask never holds the socket for long and a slow one that does land is not wasted.
 		let timer: ReturnType<typeof setTimeout> | undefined
 		const grace = new Promise<"waited">((resolve) => {
 			timer = setTimeout(() => resolve("waited"), Math.min(left, EARLY_GRACE_MS))

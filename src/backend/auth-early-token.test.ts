@@ -102,6 +102,17 @@ test("past the grace a fresh ask goes out, and the first answer of the two wins"
 		await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS)
 		held[2]?.(jwt("slow-early"))
 		expect((await second).data?.token).toBe(jwt("slow-early"))
+		// A slow early answer that is empty or for another session never wins: the fresh one does.
+		for (const unusable of [null, jwt("theirs", "session-b")]) {
+			const odd = withEarlyToken(client, holding("session-a"))
+			const asked = odd.convex.token()
+			await vi.advanceTimersByTimeAsync(EARLY_GRACE_MS)
+			const [earlyAnswer, freshAnswer] = held.slice(-2)
+			earlyAnswer?.(unusable as string)
+			await vi.advanceTimersByTimeAsync(0)
+			freshAnswer?.(jwt("fresh-after"))
+			expect((await asked).data?.token).toBe(jwt("fresh-after"))
+		}
 	} finally {
 		vi.useRealTimers()
 	}
