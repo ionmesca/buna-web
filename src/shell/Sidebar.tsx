@@ -4,7 +4,7 @@
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
-import { useAssistant } from "@/backend"
+import { useAssistant, useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -77,7 +77,11 @@ function RoomLink({
 }
 
 function Me() {
+	const session = useSession()
 	const { name } = useSignedInPerson()
+	// A presumed open draws the rooms before the session names the person: keep the row's place.
+	if (session.status === "loading")
+		return <div aria-hidden="true" className="h-(--list-row-height)" />
 	if (!name) return null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
