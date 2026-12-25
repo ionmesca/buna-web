@@ -123,9 +123,11 @@ function ItemRow({
 						</span>
 					) : null}
 				</span>
-				<span className="text-subtitle text-label-secondary text-pretty">
-					{skipped ? SKIPPED : item.done ? copy.doneDetail : copy.detail}
-				</span>
+				{item.noDetail ? null : (
+					<span className="text-subtitle text-label-secondary text-pretty">
+						{skipped ? SKIPPED : item.done ? copy.doneDetail : copy.detail}
+					</span>
+				)}
 			</div>
 			{!item.done && copy.section ? (
 				<div className="col-start-2 flex items-center gap-xs desktop:col-start-3">

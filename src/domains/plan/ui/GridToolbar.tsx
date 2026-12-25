@@ -33,9 +33,11 @@ export function GridToolbar({
 				· today to {dayDate(through)}
 			</p>
 			<span className="grow" />
-			<Button size="sm" variant="quiet" onClick={askAgent}>
-				Plan ahead
-			</Button>
+			{askAgent ? (
+				<Button size="sm" variant="quiet" onClick={askAgent}>
+					Plan ahead
+				</Button>
+			) : null}
 			<Button size="sm" variant="quiet" disabled={atStart} onClick={onToday}>
 				Today
 			</Button>

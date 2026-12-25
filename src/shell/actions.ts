@@ -2,8 +2,10 @@
 // the palette, + tiles, tests and later a browser agent all run these by name; nothing in the shell
 // calls the router or opens an overlay any other way. Small and always needed, so the handlers ship
 // with the first chunk instead of loading on first use.
+
 import { z } from "zod/mini"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
 import { currentFrame } from "./frame"
@@ -157,6 +159,7 @@ export const openAsk = defineAction({
 	...navigation,
 	input: askInput,
 	name: "open_ask",
+	available: assistantAvailable,
 	title: "Ask Buna",
 	description:
 		"Use when the person wants to type to Buna from where they are: opens the Ask panel beside the page on desktop, or Chat on a phone. A draft puts an ask in the field for them to send.",
@@ -168,18 +171,22 @@ export const openAsk = defineAction({
 const PLAN_AHEAD_ASK = "Plan the next few days"
 
 /** The Plan's door to the agent (native PlusMenuPages.plan "Plan ahead", a stand-in there too):
- *  Ask opens with the ask typed in, for the person to send. Plan's own links run it by name. */
+ *  Ask opens with the ask typed in, for the person to send. Without Buna's assistant, it copies a
+ *  prompt for the person's own agent instead. Plan's own links run it by name. */
 export const planAhead = defineAction({
 	...navigation,
 	phase: "plan",
 	name: "plan_ahead",
 	title: "Plan ahead",
 	description:
-		"Use when the person wants Buna to plan the next few days: opens Ask Buna with that ask typed in, for them to send.",
+		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or copies a prompt for their own agent where Buna has no assistant.",
 	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
-	load: async () => ({
-		default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) },
-	}),
+	// The copy is chosen here, not in run: a copy that can't load after a deploy is then the runner's
+	// "Buna has been updated" rather than a failure. Its toast stays out of the first load.
+	load: async () =>
+		assistantAvailable()
+			? { default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) } }
+			: import("./plan-ahead").then((module) => ({ default: { run: module.copyPlanAheadPrompt } })),
 })
 
 export const openPlus = defineAction({
