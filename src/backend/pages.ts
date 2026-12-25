@@ -173,9 +173,11 @@ export function observePages<T>(
 			addPage(last.data.cursor)
 		else if (pages.every((entry) => entry.page.get().status === "ready")) shown = null
 	}
+	// From the start, before anyone watches: a remembered first page is there for the first render,
+	// where a list that began empty drew its loading state and then faded in.
+	addPage(null)
 	const store = lazyListeners(() => {
 		active = true
-		if (pages.length === 0) addPage(null)
 		for (const entry of pages) entry.stop ??= entry.page.subscribe(onChange)
 		return () => {
 			active = false

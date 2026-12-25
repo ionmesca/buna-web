@@ -137,6 +137,23 @@ describe("Library", () => {
 		expect(drawn()).toBe(73)
 	})
 
+	test("the first screenful is drawn first, on a page already as long as it will be", async () => {
+		// Every change to the page: how many recipes it had, and how long it was.
+		const seen: Array<{ cards: number; height: number }> = []
+		const look = () => {
+			const cards = document.querySelectorAll('a[href*="/recipes/"]').length
+			const height = document.documentElement.scrollHeight
+			if (cards > 0 && seen.at(-1)?.cards !== cards) seen.push({ cards, height })
+		}
+		const watch = new MutationObserver(look)
+		watch.observe(document.body, { childList: true, subtree: true })
+		await open({ extra: 60 })
+		await expect.poll(() => seen.at(-1)?.cards).toBe(48)
+		watch.disconnect()
+		expect(seen[0]?.cards).toBe(12)
+		expect(seen[0]?.height).toBeGreaterThan((seen.at(-1)?.height ?? 0) * 0.9)
+	})
+
 	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {
 		const { app, screen } = await open()
 		await screen.getByRole("button", { name: "Recipe actions, Greek salad" }).click()
