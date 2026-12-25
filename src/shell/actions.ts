@@ -10,6 +10,7 @@ import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
 import { currentFrame } from "./frame"
 import { noteNavigationSource } from "./nav-motion"
+import { copyPlanAheadPrompt } from "./plan-ahead"
 import { shellPreferences } from "./preferences"
 import { currentHref, leaveSettings } from "./router-port"
 import { type Overlay, shellUi } from "./ui-store"
@@ -171,18 +172,23 @@ export const openAsk = defineAction({
 const PLAN_AHEAD_ASK = "Plan the next few days"
 
 /** The Plan's door to the agent (native PlusMenuPages.plan "Plan ahead", a stand-in there too):
- *  Ask opens with the ask typed in, for the person to send. Plan's own links run it by name. */
+ *  Ask opens with the ask typed in, for the person to send. Without Buna's assistant, it copies a
+ *  prompt for the person's own agent instead. Plan's own links run it by name. */
 export const planAhead = defineAction({
 	...navigation,
 	phase: "plan",
 	name: "plan_ahead",
-	available: assistantAvailable,
 	title: "Plan ahead",
 	description:
-		"Use when the person wants Buna to plan the next few days: opens Ask Buna with that ask typed in, for them to send.",
+		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or copies a prompt for their own agent where Buna has no assistant.",
 	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
 	load: async () => ({
-		default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) },
+		default: {
+			run: (ctx) =>
+				assistantAvailable()
+					? askHandler.run(ctx, { draft: PLAN_AHEAD_ASK })
+					: copyPlanAheadPrompt(),
+		},
 	}),
 })
 

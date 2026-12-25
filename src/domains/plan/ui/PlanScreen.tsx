@@ -80,10 +80,10 @@ function useScreenHost(
 				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
 			navigate,
-			// Ask opens with "Plan the next few days" typed in: the shell's plan_ahead, as the + has it.
-			askAgent: assistant
-				? () => void runner.run("plan_ahead", {}, { source: "pointer" })
-				: undefined,
+			// The shell's plan_ahead, as the + has it: Ask with "Plan the next few days" typed in, or,
+			// without Buna's assistant, a prompt copied for the person's own agent.
+			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
+			ownAgent: !assistant,
 		}),
 		[today, setOpened, search.read, onSearch, runner, navigate, readBeside, assistant],
 	)

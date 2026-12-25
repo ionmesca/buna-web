@@ -116,7 +116,7 @@ const bandOrder = (id: string, day: Day, rows: PlanMeal[]) => [
 
 /** Under the last day: nothing is planned after it, and the agent can plan ahead. */
 function PlanAheadNote({ after }: { after: string }) {
-	const { askAgent } = usePlanHost()
+	const { askAgent, ownAgent } = usePlanHost()
 	return (
 		<div
 			{...listItem("#plan-ahead")}
@@ -130,7 +130,7 @@ function PlanAheadNote({ after }: { after: string }) {
 					onClick={askAgent}
 					className="cursor-pointer text-action-ordinary underline underline-offset-2"
 				>
-					Ask Buna to plan ahead
+					{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}
 				</button>
 			) : null}
 		</div>
