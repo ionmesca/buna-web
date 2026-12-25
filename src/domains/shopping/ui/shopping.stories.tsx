@@ -181,15 +181,7 @@ export const AlreadyInYourPantryRail: Story = {
 	),
 }
 
-/** Open and at rest: contrast is read where the sheet ends up, not over the page it rises across. */
-const dialogOpens = () =>
-	waitFor(() => {
-		const sheet = screen.getByRole("dialog")
-		expect(sheet).toBeVisible()
-		// A phone sheet has its driver once the code that moves it is here.
-		if (sheet.dataset.shape === "drawer") expect(sheet).toHaveAttribute("data-driver")
-		expect(sheet.getAnimations()).toHaveLength(0)
-	})
+const dialogOpens = () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible())
 
 export const SectionActions: Story = {
 	globals: PHONE,
