@@ -21,6 +21,13 @@ import type { ImportPill, ImportRow } from "../rules"
 import type { ImportJob } from "../types"
 import { sourceGlyph, WorkingArc } from "./ImportCard"
 
+/** The pill's word. A stopped row reads "Review", as on the iPhone (#55 restyles the pill). */
+const PILL_WORD: Partial<Record<ImportRow["kind"], string>> = {
+	ready: "Review",
+	stopped: "Review",
+	failed: "Failed",
+}
+
 const PILLS: Record<ImportPill, string> = {
 	urgent: "bg-status-warning text-ink-on-bright",
 	strong: "bg-attention-solid text-ink-on-solid",
@@ -62,7 +69,7 @@ export function ImportRowItem({
 					<span
 						className={cn("shrink-0 rounded-capsule px-sm py-0.5 text-caption", PILLS[row.pill])}
 					>
-						{row.kind === "ready" ? "Review" : row.kind === "failed" ? "Failed" : "Needs you"}
+						{PILL_WORD[row.kind] ?? "Needs you"}
 					</span>
 				) : null}
 			</button>

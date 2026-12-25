@@ -19,6 +19,7 @@ import { createFakeBillingLinks } from "./billing"
 import { createFakeBackend } from "./FakeConvexClient"
 import { createFakeAuth } from "./fakeAuth"
 import { fakeHandlers } from "./handlers"
+import { createFakeImportFiles } from "./import-files"
 import { createFakePhotos } from "./photos"
 import { createScriptedChat } from "./scriptedChat"
 
@@ -104,6 +105,7 @@ export function createDemo(
 			photos: createFakePhotos(fake.db),
 		}),
 		billing: createFakeBillingLinks({ origin: window.location.origin, demo: true }),
+		importFiles: createFakeImportFiles(fake.db),
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],

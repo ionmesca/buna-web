@@ -1,4 +1,4 @@
-// The import sheet's one line under the field: not a link, already in the Library (with the way to
+// The import sheet's one line under the field: not a link, files that didn't go up, already in the Library (with the way to
 // it), the household changed in another tab, no household to import to (Retry when the lookup
 // failed), or the links that didn't go through: refused ones and why, and ones whose answer was
 // lost, which may be in, so they point to Imports. A month's imports used up points to Plan.
@@ -115,6 +115,12 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 					</Button>
 				) : null}
 			</div>
+		)
+	if (notice.kind === "files")
+		return (
+			<p role="alert" className={`${ALERT} text-pretty`}>
+				{notice.message}
+			</p>
 		)
 	return (
 		<p role="status" className="flex items-center justify-between gap-sm px-xs text-subtitle">

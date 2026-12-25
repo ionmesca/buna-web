@@ -39,6 +39,24 @@ async function open(options: LibraryAppOptions = {}, initial: LibrarySearch = {}
 	return { app, screen }
 }
 
+/** The sheet's hidden file field (the browser's picker opens from it). */
+async function filePicker(screen: Awaited<ReturnType<typeof render>>) {
+	await expect.element(screen.getByRole("button", { name: "Snap or attach" })).toBeVisible()
+	const field = screen.container.ownerDocument.querySelector<HTMLInputElement>("input[type=file]")
+	if (!field) throw new Error("the sheet has a file field")
+	return field
+}
+
+/** A small page-shaped photo, as a camera or the library hands one over. */
+async function pagePhoto(name: string) {
+	const canvas = new OffscreenCanvas(60, 80)
+	const context = canvas.getContext("2d")
+	if (context) context.fillRect(10, 10, 40, 4)
+	return new File([await canvas.convertToBlob({ type: "image/png" })], name, { type: "image/png" })
+}
+
+const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" })
+
 describe("Library", () => {
 	test("shelves, then Everything newest first with imports at its head", async () => {
 		const { screen } = await open()
@@ -306,6 +324,62 @@ describe("Library", () => {
 		await expect
 			.element(screen.getByRole("link", { name: "Open Settings" }))
 			.toHaveAttribute("href", "/settings/plan?limit=imports")
+	})
+
+	test("photos or a PDF go up first, then become one import that names them", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const field = await filePicker(screen)
+		await userEvent.upload(field, [await pagePhoto("page-1.png"), await pagePhoto("page-2.png")])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		await expect
+			.element(screen.getByText("Buna reads what you attached. Add the link too if you have one."))
+			.toBeVisible()
+		// A PDF can't join photos; the line says so, and removing a photo answers it.
+		await userEvent.upload(field, pdf("Soup.pdf"))
+		await expect
+			.element(screen.getByText("One PDF or a few photos, not both in the same import."))
+			.toBeVisible()
+		await screen.getByRole("button", { name: "Remove photo 2 of 2" }).click()
+		await expect
+			.element(screen.getByText("One PDF or a few photos, not both in the same import."))
+			.not.toBeInTheDocument()
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from photo", exact: true }).click()
+		await expect.poll(() => app.fake.db.all("importJobs").length).toBe(jobs + 1)
+		const job = app.fake.db.all("importJobs").at(-1)
+		expect(job?.intakeContext).toBe("attachment")
+		expect(app.fake.db.all("importUploadSessions").map((slot) => slot.status)).toEqual(["consumed"])
+	})
+
+	test("a file the route refused keeps the sheet open with the route's own sentence", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), pdf("Long.pdf"))
+		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		app.files.failNext("refused", "Buna reads up to 12 pages at a time. Send fewer pages.")
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from PDF", exact: true }).click()
+		await expect
+			.element(screen.getByText("Buna reads up to 12 pages at a time. Send fewer pages."))
+			.toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("a lost answer for the job lets the files go, so the same pages are never read twice", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), await pagePhoto("page-1.png"))
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).toBeVisible()
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import from photo", exact: true }).click()
+		await expect
+			.element(
+				screen.getByText(
+					"Buna sent your files but couldn't confirm the import started. Check Imports in a moment before trying again.",
+				),
+			)
+			.toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Import", exact: true })).toBeDisabled()
 	})
 
 	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {

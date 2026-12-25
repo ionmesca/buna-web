@@ -1,8 +1,9 @@
 // Imports (native ImportsPageView, contract imports-list.md): every import the household started,
-// grouped by who owes the next move: Needs you, Working, Done. A ready row opens review; the rest
-// open their drawer. Loads as row skeletons; empty says how imports start, with the door to start
+// grouped by who owes the next move: Needs you, Working, Done. A ready row opens review, a saved
+// one its recipe; the rest open their drawer. Loads as row skeletons; empty says how imports start, with the door to start
 // one (a browser has no share sheet, so the import sheet opens right here).
 import { useState } from "react"
+import { useRunAction } from "@/actions"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
@@ -35,11 +36,20 @@ type Entry = { job: ImportJob; row: ImportRow }
 
 function ImportGroups({
 	rows,
-	onOpen,
+	onReview,
+	onDrawer,
 }: {
 	rows: Entry[]
-	onOpen(job: ImportJob, row: ImportRow): void
+	onReview(jobId: string): void
+	onDrawer(jobId: string): void
 }) {
+	const openRecipe = useRunAction("open_recipe")
+	const onOpen = (job: ImportJob, row: ImportRow) =>
+		row.kind === "ready"
+			? onReview(job.id)
+			: row.kind === "saved" && job.recipeId
+				? void openRecipe.run({ recipeId: job.recipeId })
+				: onDrawer(job.id)
 	return (
 		<div className="flex flex-col gap-xl">
 			{GROUPS.map((group) => {
@@ -110,10 +120,7 @@ export function ImportsScreen({
 							}
 						/>
 					) : (
-						<ImportGroups
-							rows={rows}
-							onOpen={(job, row) => (row.kind === "ready" ? onReview(job.id) : setOpen(job.id))}
-						/>
+						<ImportGroups rows={rows} onReview={onReview} onDrawer={setOpen} />
 					)}
 				</SkeletonGate>
 			)}
