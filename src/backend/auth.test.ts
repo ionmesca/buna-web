@@ -1,7 +1,14 @@
 // The auth seam (ADR 0004, 0012): what the app sees of a better-auth session, and the copy a failed
 // sign-in shows. The fake adapter follows the same contract.
 import { expect, test, vi } from "vitest"
-import { AUTH_COPY, authAnswerFrom, sessionFrom, sessionStore, UNREACHABLE_ANSWER } from "./auth"
+import {
+	AUTH_COPY,
+	asksTokenEarly,
+	authAnswerFrom,
+	sessionFrom,
+	sessionStore,
+	UNREACHABLE_ANSWER,
+} from "./auth"
 import { createFakeAuth } from "./fake/fakeAuth"
 
 test("a session is loading until better-auth answers, then signed in or out", () => {
@@ -144,4 +151,19 @@ test("a dropped return leaves whoever is signed in signed in (a later sign-out i
 	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
 	store.setSocialReturn("dropped")
 	expect(store.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" })
+})
+
+test("only an open that most likely holds a session asks for its token early", () => {
+	const open = { sameOrigin: true, returning: false, storedSession: false, remembered: true }
+	// This origin's cookie can't be read, so screens kept by an account that hasn't signed out say so.
+	expect(asksTokenEarly(open)).toBe(true)
+	expect(asksTokenEarly({ ...open, remembered: false })).toBe(false)
+	// A return from Google or Apple and a handover of a stored session wait for the session read.
+	expect(asksTokenEarly({ ...open, returning: true })).toBe(false)
+	expect(asksTokenEarly({ ...open, storedSession: true })).toBe(false)
+	// Across origins the stored session is the hint.
+	const across = { ...open, sameOrigin: false, remembered: false }
+	expect(asksTokenEarly({ ...across, storedSession: true })).toBe(true)
+	expect(asksTokenEarly(across)).toBe(false)
+	expect(asksTokenEarly({ ...across, storedSession: true, returning: true })).toBe(false)
 })
