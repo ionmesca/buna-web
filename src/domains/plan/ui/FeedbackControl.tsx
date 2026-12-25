@@ -49,8 +49,9 @@ export function FeedbackControl({
 	const promptId = useId()
 	return (
 		<div className={cn("flex flex-col gap-lg", className)}>
-			<fieldset className="flex flex-col gap-md" aria-labelledby={promptId}>
-				<legend id={promptId} className="text-row-title text-label-primary">
+			{/* A legend takes no part in the fieldset's gap, so it carries its own. */}
+			<fieldset aria-labelledby={promptId}>
+				<legend id={promptId} className="mb-md text-row-title text-label-primary">
 					{prompt}
 				</legend>
 				<div className="grid grid-cols-2 gap-md">
@@ -87,7 +88,8 @@ export function FeedbackControl({
 			/>
 			<Button
 				variant="affirmative"
-				className="min-h-13.5 w-full rounded-card"
+				size="block"
+				className="desktop:w-full"
 				disabled={busy}
 				data-testid="feedback-save"
 				onClick={() => onSave(sentiment, note.trim())}
@@ -97,7 +99,7 @@ export function FeedbackControl({
 			{quietTitle && onQuiet ? (
 				<Button
 					variant="quiet"
-					className="w-full"
+					className="w-full text-subtitle"
 					aria-label={quietTitle === "Skip" ? "Skip feedback" : undefined}
 					onClick={onQuiet}
 				>

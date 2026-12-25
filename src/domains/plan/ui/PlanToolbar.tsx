@@ -25,7 +25,8 @@ export function PlanToolbar({
 }) {
 	const host = usePlanHost()
 	return (
-		<div className="flex items-center gap-xs">
+		// The last glyph, not its button's empty rim, ends on the page's edge over the rows' marks.
+		<div className="-mr-2.5 flex items-center gap-xs desktop:-mr-[7px]">
 			<PlanFilters rows={rows} value={filters} onChange={onFilters} />
 			{desktop ? (
 				<>

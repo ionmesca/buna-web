@@ -18,6 +18,7 @@ import {
 import { mealTypeLabel, type PlanMeal } from "../rows"
 import { moveButtonLabel, moveChoice, type Place } from "../rules"
 import { usePlanHost } from "./context"
+import { MEAL_SHEET } from "./layout"
 import { WhenBar } from "./WhenBar"
 
 export function MoveSheet({
@@ -50,7 +51,7 @@ export function MoveSheet({
 	}
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
-			<DrawerContent data-testid="move-sheet" size="narrow">
+			<DrawerContent data-testid="move-sheet" size="narrow" className={MEAL_SHEET}>
 				<DrawerHeader>
 					<DrawerTitle>Move {row.title}</DrawerTitle>
 				</DrawerHeader>

@@ -12,6 +12,13 @@ function ContextMenu(props: ContextMenuPrimitive.Root.Props) {
 	return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
 }
 
+/** The finger that opened the menu lifts, and the browser would send the mouse press and the click it
+ *  stands for: they would close the menu again, or press what is under it. */
+function keepOpenOnLift(event: React.TouchEvent<HTMLElement>) {
+	if (event.currentTarget.hasAttribute("data-popup-open") && event.cancelable)
+		event.preventDefault()
+}
+
 function ContextMenuTrigger({
 	className,
 	...props
@@ -20,6 +27,7 @@ function ContextMenuTrigger({
 		<ContextMenuPrimitive.Trigger
 			data-slot="context-menu-trigger"
 			className={cn("select-none [-webkit-touch-callout:none]", className)}
+			onTouchEnd={keepOpenOnLift}
 			{...props}
 		/>
 	)

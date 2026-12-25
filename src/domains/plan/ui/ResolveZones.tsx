@@ -1,8 +1,9 @@
-// The one zone of the meal's sheet its state needs (ResolveSheet.tsx): the question, or the verbs.
+// The one zone of the meal's sheet its state needs (ResolveSheet.tsx): the question, or the meal's one
+// or two decisions. Everything quieter (Swap, Move, Start cooking, the recipe) is the sheet's card.
 import type { ReactNode } from "react"
+import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import { Button } from "@/design-system/primitives/button"
-import { cookHref } from "../links"
+import { Button, type ButtonProps } from "@/design-system/primitives/button"
 import type { PlanMeal } from "../rows"
 import { rowState, skipTitle } from "../rules"
 import { usePlanHost } from "./context"
@@ -30,9 +31,15 @@ function useDecide(row: PlanMeal, close: () => void) {
 	}
 }
 
+/** A decision: the sheet's block button, as wide as the sheet on the desktop too, because the two
+ *  stand under each other as equals. */
+function Decision({ className, ...props }: ButtonProps) {
+	return <Button size="block" className={cn("desktop:w-full", className)} {...props} />
+}
+
 function Primary({
 	label,
-	icon = "done",
+	icon,
 	onClick,
 }: {
 	label: string
@@ -40,14 +47,16 @@ function Primary({
 	onClick(): void
 }) {
 	return (
-		<Button variant="affirmative" className="w-full rounded-card" onClick={onClick}>
-			<Icon name={icon} active={icon === "done"} />
+		<Decision variant="affirmative" className="gap-sm" onClick={onClick}>
+			{icon ? <Icon name={icon} active={icon === "done"} /> : null}
 			{label}
-		</Button>
+		</Decision>
 	)
 }
 
 type ZoneProps = { row: PlanMeal; close(): void }
+
+const ZONE = "flex flex-col gap-md"
 
 function CookedZone({ row, close }: ZoneProps) {
 	const host = usePlanHost()
@@ -77,15 +86,15 @@ function SkippedZone({ row, close }: ZoneProps) {
 	const { isPast, isToday } = rowState(row, host.today)
 	const back = () => decide("accept", true)
 	return (
-		<div className="flex flex-col gap-md">
+		<div className={ZONE}>
 			<Prompt>You skipped this</Prompt>
 			{isPast || isToday ? (
-				<Primary label="Cooked it after all" onClick={() => decide("cook", false)} />
+				<Primary label="Cooked it after all" icon="done" onClick={() => decide("cook", false)} />
 			) : (
 				<Primary label="Back to plan" icon="undo" onClick={back} />
 			)}
 			{isToday ? (
-				<Button variant="quiet" className="w-full" onClick={back}>
+				<Button variant="quiet" className="w-full text-subtitle" onClick={back}>
 					Back to plan
 				</Button>
 			) : null}
@@ -94,66 +103,29 @@ function SkippedZone({ row, close }: ZoneProps) {
 }
 
 function PastZone({ row, close }: ZoneProps) {
-	const host = usePlanHost()
 	const decide = useDecide(row, close)
-	const cook = cookHref(row)
 	return (
-		<div className="flex flex-col gap-md">
+		<div className={ZONE}>
 			<Prompt>Did you make this?</Prompt>
-			<Primary label="I made it" onClick={() => decide("cook", false)} />
-			<Button className="w-full rounded-card" onClick={() => decide("skip", true)}>
-				Skipped
-			</Button>
-			{cook ? (
-				<Button variant="quiet" className="w-full" onClick={() => host.navigate(cook)}>
-					Start cooking
-				</Button>
-			) : null}
+			<Primary label="I made it" icon="done" onClick={() => decide("cook", false)} />
+			<Decision onClick={() => decide("skip", true)}>Skipped</Decision>
 		</div>
 	)
 }
 
-/** Ahead of its day: no prompt (nothing to ask about a meal still to come), just the verbs. */
+/** Ahead of its day: no prompt (nothing to ask about a meal still to come), just the decisions. */
 function AheadZone({ row, close }: ZoneProps) {
 	const host = usePlanHost()
 	const decide = useDecide(row, close)
-	const state = rowState(row, host.today)
-	const cook = cookHref(row)
 	return (
-		<div className="flex flex-col gap-md">
-			{row.status === "planned" && state.isToday ? (
-				<Primary label="I cooked it already" onClick={() => decide("cook", false)} />
+		<div className={ZONE}>
+			{row.status === "planned" && rowState(row, host.today).isToday ? (
+				<Primary label="I cooked it already" icon="done" onClick={() => decide("cook", false)} />
 			) : null}
 			{row.status === "suggested" ? (
-				<Button
-					variant="affirmative"
-					className="w-full rounded-card"
-					onClick={() => decide("accept", true)}
-				>
-					Keep this meal
-				</Button>
+				<Primary label="Keep this meal" onClick={() => decide("accept", true)} />
 			) : null}
-			<Button className="w-full rounded-card" onClick={() => decide("skip", true)}>
-				{skipTitle(row)}
-			</Button>
-			{/* Tonight is when Cook mode helps (yesterday's undecided meal offers it too). */}
-			{cook && row.status === "planned" && state.isToday ? (
-				<Button variant="quiet" className="w-full" onClick={() => host.navigate(cook)}>
-					Start cooking
-				</Button>
-			) : null}
-			{state.canSwap ? (
-				<Button
-					variant="quiet"
-					className="w-full"
-					onClick={() => {
-						close()
-						host.openSwap(row)
-					}}
-				>
-					Swap this meal
-				</Button>
-			) : null}
+			<Decision onClick={() => decide("skip", true)}>{skipTitle(row)}</Decision>
 		</div>
 	)
 }

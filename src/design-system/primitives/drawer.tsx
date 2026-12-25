@@ -253,9 +253,12 @@ const DIALOG_WIDTH = { narrow: "w-[28rem]", wide: "w-[35rem]" } as const
 
 const BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
 
+/** The sheet's one margin: 16, or what the caller sets on DrawerContent (`[--sheet-inset:…]`). */
+const INSET = "px-[var(--sheet-inset,var(--spacing-lg))]"
+
 /** The room under the last thing in a sheet: the home indicator's, unless the keyboard covers it. */
 const FOOT =
-	"pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--drawer-keyboard-inset,0px)))] desktop:pb-lg"
+	"pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--drawer-keyboard-inset,0px)))] desktop:pb-[var(--sheet-inset,var(--spacing-lg))]"
 
 type PopupProps = WithClassName<DrawerPrimitive.Popup.Props>
 
@@ -282,14 +285,17 @@ function SheetParts({
 	const Body = part(useSheetShape(), DrawerPrimitive.Content, "div", "div")
 	return (
 		<>
-			{header ? <div className="shrink-0 px-lg pt-xs pb-md desktop:pt-lg">{header}</div> : null}
+			{header ? (
+				<div className={cn("shrink-0 pt-xs pb-md desktop:pt-lg", INSET)}>{header}</div>
+			) : null}
 			<Body
 				{...(focus ? { ref: focus, tabIndex: -1 } : {})}
 				data-slot="drawer-body"
 				className={cn(
 					BODY,
 					focus && "outline-none",
-					"gap-lg px-lg pt-xs",
+					"gap-lg pt-xs",
+					INSET,
 					!header && "desktop:rounded-t-panel desktop:pt-lg",
 					// What scrolls to the dialog's edge follows its corners.
 					footer ? "pb-xs" : `${FOOT} desktop:rounded-b-panel`,
@@ -297,7 +303,7 @@ function SheetParts({
 			>
 				{nodes}
 			</Body>
-			{footer ? <div className={cn("shrink-0 px-lg pt-md", FOOT)}>{footer}</div> : null}
+			{footer ? <div className={cn("shrink-0 pt-md", INSET, FOOT)}>{footer}</div> : null}
 		</>
 	)
 }

@@ -102,7 +102,8 @@ export function MealBody({
 				href={href}
 				onOpen={() => host.openRecipe(row)}
 				data-row-body=""
-				className={className}
+				// A held finger opens the meal's menu; it must not lift the link to drag it.
+				className={cn("pointer-coarse:[-webkit-user-drag:none]", className)}
 				aria-label={label}
 				aria-current={host.reading === mealParam(row) ? "true" : undefined}
 			>

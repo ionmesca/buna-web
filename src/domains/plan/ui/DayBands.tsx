@@ -11,9 +11,11 @@ import { Icon } from "@/design-system/icons/Icon"
 import { addDays, type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import type { PlanMeal } from "../rows"
 import { usePlanHost } from "./context"
+import { READING } from "./layout"
 import { MealRow } from "./MealRow"
 
-const GUTTER = "pr-md pl-lg"
+/** A band's words, an empty day and the end note start where a row's do. */
+const GUTTER = "pl-lg"
 /** Days that always show, empty or not: today and the five after it. */
 const ALWAYS = 5
 
@@ -38,31 +40,33 @@ function DayBand({
 	return (
 		<div
 			className={cn(
-				"group/band sticky top-(--header-height) z-[1] flex h-[34px] items-center gap-sm bg-bg-band",
+				"group/band sticky top-(--header-height) z-[1] h-(--band-height) bg-bg-band",
 				"shadow-[inset_0_var(--hairline)_0_var(--color-separator),inset_0_calc(var(--hairline)*-1)_0_var(--color-separator)]",
-				GUTTER,
 			)}
 		>
-			<Heading id={id} className="flex min-w-0 items-baseline gap-sm truncate">
-				<span className="text-subtitle-strong text-label-primary">{title}</span>
-				<span className="text-subtitle text-label-secondary">{sub}</span>
-			</Heading>
-			<span className="grow" />
-			{count ? (
-				<span className="tabular text-subtitle text-label-secondary">
-					{count === 1 ? "1 dish" : `${count} dishes`}
+			{/* The same lanes as a row (MealRow): the count ends where the times end, and the + stands
+			    over the status circles. */}
+			<div className={cn("flex h-full items-center pr-md", GUTTER, READING)}>
+				<Heading id={id} className="flex min-w-0 flex-1 items-baseline gap-sm truncate">
+					<span className="text-subtitle-strong text-label-primary">{title}</span>
+					<span className="text-subtitle text-label-secondary">{sub}</span>
+				</Heading>
+				<span className="tabular shrink-0 text-subtitle text-label-secondary">
+					{count ? (count === 1 ? "1 dish" : `${count} dishes`) : null}
 				</span>
-			) : null}
-			{day ? (
-				<IconButton
-					icon="add"
-					size="desktop"
-					shape="chip"
-					aria-label={`Add a meal on ${title}`}
-					onClick={() => host.openAddMeal({ date: day })}
-					className="size-6 text-label-secondary hover:text-label-primary pointer-fine:opacity-0 pointer-fine:group-hover/band:opacity-100 pointer-fine:focus-visible:opacity-100"
-				/>
-			) : null}
+				<span className="ml-[calc(var(--spacing-xs)+var(--icon-button)+var(--spacing-md))] grid size-6 shrink-0 place-items-center">
+					{day ? (
+						<IconButton
+							icon="add"
+							size="desktop"
+							shape="chip"
+							aria-label={`Add a meal on ${title}`}
+							onClick={() => host.openAddMeal({ date: day })}
+							className="size-6 text-label-secondary hover:text-label-primary pointer-fine:opacity-0 pointer-fine:group-hover/band:opacity-100 pointer-fine:focus-visible:opacity-100"
+						/>
+					) : null}
+				</span>
+			</div>
 		</div>
 	)
 }
@@ -83,8 +87,9 @@ function EmptyDay({ day, title }: { day: Day; title: string }) {
 	const host = usePlanHost()
 	return (
 		<p className={cn("flex h-11 items-center gap-md text-subtitle", GUTTER)}>
-			{/* Under the photo column, as a row's title would be. */}
+			{/* Past the slot and photo columns, where a row's title would be. */}
 			<span aria-hidden="true" className="w-5 shrink-0 @2xl/plan:w-28" />
+			<span aria-hidden="true" className="w-7 shrink-0" />
 			<span className="text-label-secondary">Nothing planned</span>
 			<button
 				type="button"
@@ -95,15 +100,6 @@ function EmptyDay({ day, title }: { day: Day; title: string }) {
 				Add a meal
 			</button>
 		</p>
-	)
-}
-
-function EndNote({ children }: { children: ReactNode }) {
-	return (
-		<div className={cn("flex items-center gap-md pt-lg pb-sm text-subtitle", GUTTER)}>
-			<Icon name="plan" size="sm" className="text-label-secondary" />
-			{children}
-		</div>
 	)
 }
 
@@ -125,7 +121,8 @@ function bandDays(today: Day, meals: Map<Day, PlanMeal[]>, filtered: boolean): D
 function PlanAheadNote({ after }: { after: string }) {
 	const { askAgent } = usePlanHost()
 	return (
-		<EndNote>
+		<div className={cn("flex items-center gap-sm pt-lg pb-sm text-subtitle", GUTTER)}>
+			<Icon name="plan" size="sm" className="text-label-secondary" />
 			<span className="text-label-secondary">Nothing planned after {after}</span>
 			<button
 				type="button"
@@ -134,7 +131,7 @@ function PlanAheadNote({ after }: { after: string }) {
 			>
 				Ask Buna to plan ahead
 			</button>
-		</EndNote>
+		</div>
 	)
 }
 
@@ -227,9 +224,6 @@ export function HistoryBands({
 					<DayRows rows={day.meals} label={day.title} />
 				</section>
 			))}
-			<EndNote>
-				<span className="text-label-secondary">Cooked and skipped meals collect here.</span>
-			</EndNote>
 		</div>
 	)
 }

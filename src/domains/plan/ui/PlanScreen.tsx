@@ -1,9 +1,17 @@
 // The Plan room: Upcoming (a list, or day columns on desktop) and History, the filters, and the
 // meal's sheet, the swap drawer and the add-meal sheet. Every addressable state is a search param
 // (ADR 0006) owned by the route; this screen reads `search` and asks for changes with `onSearch`.
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+	useSyncExternalStore,
+} from "react"
 import { useRunner } from "@/actions"
 import { useScreenContext } from "@/context"
+import { cn } from "@/design-system/cn"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
@@ -11,6 +19,7 @@ import type { MealType, PlanMeal } from "../rows"
 import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
+import { READING } from "./layout"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
 import { type Opened, PlanSheets } from "./PlanSheets"
@@ -103,6 +112,21 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
+/** History has no controls: the row keeps their height, so the tabs never move. */
+function TabRow({ children }: { children: ReactNode }) {
+	return (
+		<div
+			className={cn(
+				"flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md",
+				"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
+				READING,
+			)}
+		>
+			{children}
+		</div>
+	)
+}
+
 export function PlanScreen(props: PlanScreenProps) {
 	const { search, onSearch } = props
 	const today = useToday()
@@ -129,7 +153,7 @@ export function PlanScreen(props: PlanScreenProps) {
 	return (
 		<PlanHostProvider host={host}>
 			<div className="flex flex-col">
-				<div className="flex items-center gap-sm px-xl desktop:px-lg desktop:pt-sm pb-md">
+				<TabRow>
 					<SegmentedTabs
 						aria-label="Plan views"
 						value={tab}
@@ -150,7 +174,7 @@ export function PlanScreen(props: PlanScreenProps) {
 							onView={(next) => onSearch({ view: next === "list" ? undefined : next })}
 						/>
 					) : null}
-				</div>
+				</TabRow>
 				<PlanLead upcoming={tab === "upcoming"} />
 				{tab === "history" ? (
 					<PlanHistory bands={desktop} />

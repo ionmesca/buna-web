@@ -16,6 +16,34 @@ import {
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
 import { durationLabel, type PlanMeal } from "../rows"
+import { MEAL_SHEET } from "./layout"
+
+function Alternative({
+	option,
+	onPick,
+}: {
+	option: PlanMeal["alternatives"][number]
+	onPick(): void
+}) {
+	const time = durationLabel(option.totalMinutes)
+	return (
+		<button
+			type="button"
+			data-testid={`swap-option-${option.index}`}
+			onClick={onPick}
+			className="press-row flex w-full items-center gap-md p-md text-left outline-offset-[-2px]"
+		>
+			<Thumb src={option.imageUrl} alt="" dish={option.title} size={72} />
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<span className="line-clamp-2 text-row-title text-label-primary">{option.title}</span>
+				{time ? <span className="text-subtitle text-label-secondary">{time}</span> : null}
+				{option.reason ? (
+					<span className="line-clamp-2 text-subtitle text-label-secondary">{option.reason}</span>
+				) : null}
+			</span>
+		</button>
+	)
+}
 
 export function SwapDrawer({
 	row,
@@ -49,7 +77,7 @@ export function SwapDrawer({
 	}
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
-			<DrawerContent data-testid="swap-drawer" initialFocus={title}>
+			<DrawerContent data-testid="swap-drawer" initialFocus={title} className={MEAL_SHEET}>
 				<DrawerHeader>
 					<DrawerTitle ref={title} tabIndex={-1} className="outline-none">
 						Instead of this meal
@@ -63,34 +91,13 @@ export function SwapDrawer({
 						"[&>*+*]:border-t-(length:--hairline) [&>*+*]:border-divider",
 					)}
 				>
-					{options.map((option) => {
-						const time = durationLabel(option.totalMinutes)
-						return (
-							<li key={option.index}>
-								<button
-									type="button"
-									data-testid={`swap-option-${option.index}`}
-									onClick={() => swap(option.index)}
-									className="press-row flex w-full items-center gap-md p-md text-left outline-offset-[-2px]"
-								>
-									<Thumb src={option.imageUrl} alt="" dish={option.title} size={72} />
-									<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-										<span className="text-row-title text-label-primary">{option.title}</span>
-										{time ? (
-											<span className="text-subtitle text-label-secondary">{time}</span>
-										) : null}
-										{option.reason ? (
-											<span className="line-clamp-2 text-subtitle text-label-secondary">
-												{option.reason}
-											</span>
-										) : null}
-									</span>
-								</button>
-							</li>
-						)
-					})}
+					{options.map((option) => (
+						<li key={option.index}>
+							<Alternative option={option} onPick={() => swap(option.index)} />
+						</li>
+					))}
 				</ul>
-				<DrawerDescription className="text-footnote">
+				<DrawerDescription className="px-lg text-caption">
 					None of these? Skipping tells your agent to rethink this meal.
 				</DrawerDescription>
 			</DrawerContent>

@@ -14,16 +14,15 @@ import { MealRow } from "./MealRow"
 
 export function GroupHeader({ title, sub, id }: { title: string; sub?: string; id?: string }) {
 	return (
-		<h2 id={id} className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 min-[700px]:px-lg">
+		<h2 id={id} className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 desktop:px-lg">
 			<span className="text-subtitle-strong text-label-primary">{title}</span>
 			{sub ? <span className="text-subtitle text-label-secondary">{sub}</span> : null}
 		</h2>
 	)
 }
 
-export const Divider = () => (
-	<hr className="mx-xl mt-md border-0 border-t border-divider min-[700px]:mx-lg" />
-)
+/** Between two groups, from edge to edge (native `divider`). */
+export const Divider = () => <hr className="mt-md border-0 border-t border-divider" />
 
 export function RowList({
 	rows,

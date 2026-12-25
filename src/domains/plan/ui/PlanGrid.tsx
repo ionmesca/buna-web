@@ -49,7 +49,7 @@ function DayColumn({
 	const named = column.label === "Today" || column.label === "Tomorrow"
 	return (
 		<section aria-labelledby={headingId} className="flex min-w-0 flex-col gap-xs">
-			<header className="flex items-center gap-xs px-xs">
+			<header className="flex items-center gap-xs pl-xs">
 				<h3 id={headingId} className="flex min-w-0 items-baseline gap-xs truncate">
 					<span className="text-subtitle-strong text-label-primary">
 						{named ? column.label : column.short}
@@ -64,7 +64,7 @@ function DayColumn({
 					size="desktop"
 					aria-label={`Add a meal on ${column.label}`}
 					onClick={() => host.openAddMeal({ date: column.date })}
-					className="ml-auto text-label-secondary"
+					className="-mr-[3px] ml-auto text-label-secondary"
 				/>
 			</header>
 			{shown.length ? (
@@ -178,7 +178,8 @@ export function PlanGrid({
 			/>
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: the arrows only move focus between the real controls inside; the grid itself is not a control */}
 			<div
-				className={cn("grid gap-md", window.extending && "opacity-80")}
+				// The cards' own padding hangs outside the margin, so their photos line up with the tabs.
+				className={cn("-mx-xs grid gap-md", window.extending && "opacity-80")}
 				style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
 				aria-busy={window.extending || undefined}
 				onKeyDown={moveAcrossDays}
