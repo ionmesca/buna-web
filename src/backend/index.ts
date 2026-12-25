@@ -38,6 +38,7 @@ export {
 export { type Connection, type Loadable, type QuerySpec, querySpec, remembered } from "./query"
 export {
 	BackendProvider,
+	HoldReads,
 	useBackend,
 	useBackendQuery,
 	useConnection,

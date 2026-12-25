@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
+import { KeptScreen } from "@/shell/kept"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job> (S5).
@@ -24,11 +25,10 @@ const search = z.object({
 
 export const Route = createFileRoute("/library/")({
 	validateSearch: search,
-	component: Library,
+	component: () => <KeptScreen id="library" Screen={Library} search={Route.useSearch()} />,
 })
 
-function Library() {
-	const current = Route.useSearch()
+function Library({ search: current }: { search: ReturnType<typeof Route.useSearch> }) {
 	const navigate = Route.useNavigate()
 	// Back, Forward or a link that leaves an edited review asks first, in the editor's own words.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.

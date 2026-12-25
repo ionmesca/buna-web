@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react"
 import { iconsReady } from "@/design-system/icons/Icon"
 import { sessionRouting } from "@/domains/session"
 import { AppShell } from "@/shell/AppShell"
+import { KeptScreens } from "@/shell/kept"
 import { RouteError } from "@/shell/RouteError"
 
 const NotFoundScreen = lazy(() =>
@@ -21,7 +22,9 @@ export const Route = createRootRouteWithContext<sessionRouting.SessionRouteConte
 	loader: () => iconsReady().catch(() => undefined),
 	component: () => (
 		<AppShell>
-			<Outlet />
+			<KeptScreens>
+				<Outlet />
+			</KeptScreens>
 		</AppShell>
 	),
 	// A route that cannot draw (a chunk gone after a deploy, or any other error): a calm page, Reload.

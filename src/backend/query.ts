@@ -68,23 +68,40 @@ export const keyOf = (name: string, args: Record<string, unknown> = {}) =>
 
 export const specKey = (spec: QuerySpec<unknown>) => keyOf(getFunctionName(spec.ref), spec.args)
 
-/** A store of listeners that starts on the first subscriber and stops after the last. */
-export function lazyListeners(start: () => () => void) {
+/** How long a store keeps going after its last subscriber leaves, and the clock that times it. */
+export interface Hold {
+	clock: Clock
+	ms: number
+}
+
+/**
+ * A store of listeners that starts on the first subscriber and stops after the last, or, with a
+ * `hold`, that long after the last unless a subscriber comes back first (it then goes on as it was).
+ */
+export function lazyListeners(start: () => () => void, hold?: Hold) {
 	const listeners = new Set<() => void>()
 	let stop: (() => void) | undefined
+	let held: (() => void) | undefined
+	const halt = () => {
+		held = undefined
+		stop?.()
+		stop = undefined
+	}
 	return {
 		emit: () => {
 			for (const listener of [...listeners]) listener()
 		},
 		subscribe(listener: () => void) {
 			listeners.add(listener)
-			if (listeners.size === 1) stop = start()
+			if (listeners.size === 1) {
+				if (held) held()
+				else stop = start()
+				held = undefined
+			}
 			return () => {
-				listeners.delete(listener)
-				if (listeners.size === 0) {
-					stop?.()
-					stop = undefined
-				}
+				if (!listeners.delete(listener) || listeners.size > 0) return
+				if (hold) held = hold.clock.after(hold.ms, halt)
+				else halt()
 			}
 		},
 	}
@@ -101,6 +118,8 @@ export interface ObserveOptions {
 	connection: Observed<Connection>
 	/** Where a `remember` spec's answers are kept; without one nothing is remembered. */
 	memory?: ScreenMemory
+	/** Keep watching this long after the last subscriber leaves (a kept screen, hidden). */
+	hold?: Hold
 }
 
 const unexpectedShape: UserFacingError = { code: "unexpected_shape", message: ERROR_COPY.generic }
@@ -163,7 +182,7 @@ function loadableOf<T>(
 export function observeQuery<T>(
 	client: BackendClient,
 	spec: QuerySpec<T> | "skip",
-	{ connection, memory }: ObserveOptions,
+	{ connection, memory, hold }: ObserveOptions,
 ): Observed<Loadable<T>> {
 	let raw: Raw = { kind: "loading" }
 	let snapshot: Loadable<T> = { status: "loading" }
@@ -195,7 +214,7 @@ export function observeQuery<T>(
 			stopConnection()
 			settle()
 		}
-	})
+	}, hold)
 	let retry = () => {}
 
 	function watch(active: QuerySpec<T>) {
