@@ -39,8 +39,8 @@ async function copy(text: string): Promise<boolean> {
 }
 
 export async function copyPlanAheadPrompt(): Promise<Done> {
+	// The runner shows a failure's message itself.
 	if (!(await copy(PLAN_AHEAD_PROMPT))) {
-		showToast({ message: "Couldn't copy the prompt" })
 		return { ok: false, code: "clipboard", message: "Couldn't copy the prompt" }
 	}
 	showToast({ message: "Copied a prompt for your own agent" })

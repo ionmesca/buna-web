@@ -181,15 +181,12 @@ export const planAhead = defineAction({
 	description:
 		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or copies a prompt for their own agent where Buna has no assistant.",
 	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
-	load: async () => ({
-		default: {
-			run: (ctx) =>
-				assistantAvailable()
-					? askHandler.run(ctx, { draft: PLAN_AHEAD_ASK })
-					: // Its toast stays out of the first load: only a self-hosted Buna ever copies.
-						import("./plan-ahead").then((module) => module.copyPlanAheadPrompt()),
-		},
-	}),
+	// The copy is chosen here, not in run: a copy that can't load after a deploy is then the runner's
+	// "Buna has been updated" rather than a failure. Its toast stays out of the first load.
+	load: async () =>
+		assistantAvailable()
+			? { default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) } }
+			: import("./plan-ahead").then((module) => ({ default: { run: module.copyPlanAheadPrompt } })),
 })
 
 export const openPlus = defineAction({

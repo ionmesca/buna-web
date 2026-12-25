@@ -58,6 +58,16 @@ function useAskAsRoom() {
 	}, [askOpen, router])
 }
 
+/** Without the assistant, Plan ahead copies a prompt instead (./plan-ahead), loaded ahead of the
+ *  press: a browser lets a page write the clipboard only right after a click, which a fetch would
+ *  outlast. */
+function usePlanAheadCopy() {
+	const assistant = useAssistant()
+	useEffect(() => {
+		if (!assistant) void import("./plan-ahead")
+	}, [assistant])
+}
+
 function PhoneBar({ place }: { place: Place }) {
 	useAskAsRoom()
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
@@ -77,6 +87,7 @@ const PHONE =
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
 function Framed({ children, place }: { children: ReactNode; place: Place }) {
 	const desktop = useFrame() === "desktop"
+	usePlanAheadCopy()
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
 	const away = !desktop && place.room === "settings"
 	return (
