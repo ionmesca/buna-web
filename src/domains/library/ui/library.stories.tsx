@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
 import {
+	type DemoOptions,
 	DemoParts,
 	Gallery,
 	Ready,
@@ -13,22 +14,21 @@ import {
 import { filterFacets, type LibraryFilter, NO_FILTER } from "../browse"
 import { useCollections, useImports, useLibrary } from "../data"
 import { importRow } from "../rules"
-import type { Collection, DraftLine, ImportJob, LibraryRecipe } from "../types"
+import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
 import { EmptyLibrary } from "./EmptyLibrary"
-import { FilterChip, FilterDrawer } from "./FilterDrawer"
 import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
-import { ImportDrawer, ImportRowItem } from "./ImportRowItem"
+import { ImportMenu, ImportRowItem } from "./ImportRowItem"
 import { type ImportMode, ImportSheet } from "./ImportSheet"
 import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { GRID, ROWS } from "./layout"
 import { NameDrawer } from "./NameDrawer"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { GRID, GridSkeleton } from "./RecipeGrid"
 import { RecipePicker } from "./RecipePicker"
-import { ReviewLines } from "./ReviewLines"
+import { ActivitySkeleton, ImportsSkeleton, LibrarySkeleton, ShelfSkeleton } from "./Skeletons"
 
 const meta = { title: "Library" } satisfies Meta
 export default meta
@@ -53,11 +53,12 @@ const withCollections = (children: (collections: Collection[]) => React.ReactNod
 		<Ready load={useCollections}>{children}</Ready>
 	</DemoParts>
 )
-const withImports = (children: (jobs: ImportJob[]) => React.ReactNode) => () => (
-	<DemoParts path="/library/imports" scene="imports">
-		<Ready load={useImports}>{children}</Ready>
-	</DemoParts>
-)
+const withImports =
+	(children: (jobs: ImportJob[]) => React.ReactNode, arrange?: DemoOptions["arrange"]) => () => (
+		<DemoParts path="/library/imports" scene="imports" arrange={arrange}>
+			<Ready load={useImports}>{children}</Ready>
+		</DemoParts>
+	)
 
 /** With a photo, without one, and with the longest title in the book. */
 const samples = (recipes: LibraryRecipe[]) => {
@@ -79,9 +80,11 @@ const cards = withRecipes((recipes) => (
 export const RecipeCards: Story = { globals: PHONE, render: cards }
 export const RecipeCardsOnDesktop: Story = { globals: DESKTOP, render: cards }
 const rows = withRecipes((recipes) => (
-	<ul>
+	<ul className={ROWS}>
 		{samples(recipes).map((recipe) => (
-			<RecipeRow key={recipe.id} recipe={recipe} />
+			<li key={recipe.id}>
+				<RecipeRow recipe={recipe} />
+			</li>
 		))}
 	</ul>
 ))
@@ -97,34 +100,52 @@ export const ImportCards: Story = {
 		</div>
 	)),
 }
-export const ImportRows: Story = {
-	render: withImports((jobs) => (
-		<ul>
-			{jobs.map((job) => (
-				<ImportRowItem key={job.id} job={job} row={importRow(job, Date.now())} onOpen={nothing} />
+/** Every state, then the ones that rest under Done, and a photo that fails. */
+const importRows = withImports((jobs) => {
+	const [ready] = jobs.filter((job) => job.imageUrl)
+	const resting: ImportJob[] = ready
+		? [
+				{ ...ready, id: "saved", status: "saved" },
+				{ ...ready, id: "stopped", status: "cancelled" },
+				{ ...ready, id: "broken", imageUrl: "/no-such-photo.jpg" },
+			]
+		: []
+	return (
+		<ul className={ROWS}>
+			{[...jobs, ...resting].map((job) => (
+				<ImportRowItem
+					key={job.id}
+					job={job}
+					row={importRow(job, Date.now())}
+					onOpen={nothing}
+					onOptions={nothing}
+				/>
 			))}
 		</ul>
-	)),
-}
-const importDrawer = (is: (row: ReturnType<typeof importRow>) => boolean): Story => ({
+	)
+})
+export const ImportRows: Story = { globals: PHONE, render: importRows }
+export const ImportRowsOnDesktop: Story = { globals: DESKTOP, render: importRows }
+const importMenu = (is: (row: ReturnType<typeof importRow>) => boolean): Story => ({
 	globals: PHONE,
 	render: withImports((jobs) => {
 		const job = jobs.find((each) => is(importRow(each, Date.now())))
 		if (!job) return null
 		return (
-			<ImportDrawer
+			<ImportMenu
 				job={job}
 				row={importRow(job, Date.now())}
 				onClose={nothing}
 				onPasteCaption={nothing}
+				onDiscard={nothing}
 			/>
 		)
 	}),
 	play: dialogOpens,
 })
-export const ImportWorking = importDrawer((row) => row.canStop)
-export const ImportFailed = importDrawer((row) => row.canRetry)
-export const ImportNeedsCaption = importDrawer((row) => row.kind === "needs_caption")
+export const ImportWorking = importMenu((row) => row.canStop)
+export const ImportFailed = importMenu((row) => row.canRetry)
+export const ImportNeedsCaption = importMenu((row) => row.kind === "needs_caption")
 
 export const Collections: Story = {
 	render: withRecipes((recipes) => {
@@ -134,6 +155,13 @@ export const Collections: Story = {
 			<div className={GRID}>
 				<CollectionCard title="Weeknights" count={12} coverUrls={covers.slice(0, 4)} {...card} />
 				<CollectionCard title="Two photos" count={2} coverUrls={covers.slice(0, 2)} {...card} />
+				<CollectionCard title="Three photos" count={3} coverUrls={covers.slice(0, 3)} {...card} />
+				<CollectionCard
+					title="A photo that fails"
+					count={1}
+					coverUrls={["/no-such-photo.jpg"]}
+					{...card}
+				/>
 				<CollectionCard title="One photo" count={1} coverUrls={covers.slice(0, 1)} {...card} />
 				<CollectionCard title="No photos" count={3} coverUrls={[]} tagKind="unknown" {...card} />
 				<CollectionCard title="Empty" count={0} coverUrls={[]} {...card} />
@@ -167,7 +195,8 @@ export const CollectionMenu: Story = {
 	play: async () => userEvent.click(await screen.findByRole("button", { name: /actions/ })),
 }
 
-function Toolbar({ start }: { start: LibraryFilter }) {
+const FACETS = { tags: ["batch cooking", "quick", "vegetarian"], cuisines: ["Greek", "Italian"] }
+function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: typeof FACETS }) {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState(start)
 	const [view, setView] = useState<LibraryView>("grid")
@@ -177,7 +206,7 @@ function Toolbar({ start }: { start: LibraryFilter }) {
 			onQuery={setQuery}
 			filter={filter}
 			onFilter={setFilter}
-			onOpenFilters={nothing}
+			facets={facets}
 			view={view}
 			onView={setView}
 		/>
@@ -198,31 +227,21 @@ const toolbars = () => (
 export const Toolbars: Story = { globals: PHONE, render: toolbars }
 export const ToolbarsOnDesktop: Story = { globals: DESKTOP, render: toolbars }
 
-export const FilterChips: Story = {
-	render: () => (
-		<div className="flex gap-sm">
-			<FilterChip label="Quick" selected onToggle={nothing} />
-			<FilterChip label="Vegetarian" selected={false} onToggle={nothing} />
-		</div>
-	),
-}
-function Filters({ recipes }: { recipes: LibraryRecipe[] }) {
-	const [filter, setFilter] = useState(NO_FILTER)
-	return (
-		<FilterDrawer
-			open
-			onOpenChange={nothing}
+const filters = (globals: Story["globals"]): Story => ({
+	globals,
+	render: withRecipes((recipes) => (
+		<Toolbar
+			start={{ tags: ["quick"], maxMinutes: [], cuisines: [] }}
 			facets={filterFacets(recipes)}
-			filter={filter}
-			onChange={setFilter}
 		/>
-	)
-}
-export const FilterSheet: Story = {
-	globals: PHONE,
-	render: withRecipes((recipes) => <Filters recipes={recipes} />),
-	play: dialogOpens,
-}
+	)),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: /^Filters/ }))
+		await dialogOpens()
+	},
+})
+export const FilterSheet = filters(PHONE)
+export const FilterPopover = filters(DESKTOP)
 
 const importSheet = (mode: ImportMode): Story => ({
 	render: () => (
@@ -235,35 +254,34 @@ const importSheet = (mode: ImportMode): Story => ({
 export const ImportALink = importSheet("link")
 export const ImportMany = importSheet("many")
 export const ImportFromText = importSheet("text")
+export const HalfToldRecipe: Story = {
+	...ImportFromText,
+	play: async () => {
+		await userEvent.type(await screen.findByLabelText("Recipe"), "Grandma's lentil soup.")
+		await userEvent.keyboard("{Escape}")
+		await waitFor(() => expect(screen.getByRole("alertdialog")).toBeVisible())
+	},
+}
 
+const review = (jobs: ImportJob[]) => {
+	const ready = jobs.find((job) => importRow(job, Date.now()).kind === "ready")
+	return ready ? <ImportReview jobId={ready.id} onClose={nothing} /> : null
+}
 export const Review: Story = {
-	render: withImports((jobs) => {
-		const ready = jobs.find((job) => importRow(job, Date.now()).kind === "ready")
-		return ready ? <ImportReview jobId={ready.id} onClose={nothing} /> : null
-	}),
+	render: withImports(review),
 	play: async () => {
 		await screen.findAllByRole("textbox")
 	},
 }
-const LINES: DraftLine[] = [
-	"1 red onion, finely sliced",
-	"Olive oil",
-	"2 × 400 g tins of chopped tomatoes, or six very ripe ones, skinned and seeded",
-].map((text, index) => ({ key: `l${index}`, text, from: index }))
-function Lines() {
-	const [lines, setLines] = useState(LINES)
-	return (
-		<ReviewLines
-			label="Ingredients"
-			noun="Ingredient"
-			lines={lines}
-			doubted={new Set([1])}
-			onChange={setLines}
-		/>
-	)
+export const ReviewNotSaved: Story = {
+	render: withImports(review, (fake) =>
+		fake.failNext("importJobs:saveImportedRecipe", new Error("Server Error")),
+	),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: "Save" }))
+		await expect(await screen.findByRole("alert")).toBeVisible()
+	},
 }
-export const ReviewFields: Story = { render: () => <Lines /> }
-
 export const AddToCollection: Story = {
 	render: withRecipes(([recipe]) => <CollectionPicker recipe={recipe ?? null} onClose={nothing} />),
 	play: dialogOpens,
@@ -288,4 +306,24 @@ export const Empty: Story = {
 		</DemoParts>
 	),
 }
-export const Loading: Story = { render: () => <GridSkeleton /> }
+const loading = () => (
+	<Gallery>
+		<State name="The Library">
+			<LibrarySkeleton view="grid" rail />
+		</State>
+		<State name="Searched, as a list">
+			<LibrarySkeleton view="list" rail={false} />
+		</State>
+		<State name="A collection">
+			<ShelfSkeleton />
+		</State>
+		<State name="Imports">
+			<ImportsSkeleton />
+		</State>
+		<State name="Activity">
+			<ActivitySkeleton />
+		</State>
+	</Gallery>
+)
+export const Loading: Story = { globals: PHONE, render: loading }
+export const LoadingOnDesktop: Story = { globals: DESKTOP, render: loading }

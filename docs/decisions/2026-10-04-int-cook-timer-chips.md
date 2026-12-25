@@ -9,7 +9,7 @@
      with `appAttentionInk` ("Running is a complete blue state") and a finished one
      `appSuccessSurface` / `appSuccessInk`; the web's `attention-*` and `success-*` tokens are
      those colours. The current step's chip is the card with an affirmative Start, as native.
-  2. Names stay. Owner ruling 1 makes Cook follow recipe-proto v1, whose dock deliberately names
+  2. (Replaced 2026-12-24: `2026-12-24-cook-steady.md`.) Names stay. Owner ruling 1 makes Cook follow recipe-proto v1, whose dock deliberately names
      a running timer ("brief 6.4, revised": two timers on one step, "Rice" and "Curry sauce",
      read apart); "Step N" stays in its options and in its accessible name. Native's "Step N"
      face is a one-line change in `TimerDock.tsx` if the owner prefers it.

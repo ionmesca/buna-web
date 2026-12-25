@@ -4,7 +4,7 @@
 // while it loads, never a spinner; a broken-photo glyph when it can't be shown.
 import { useEffect, useState } from "react"
 import { useBackend } from "@/backend"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { Icon } from "@/design-system/icons/Icon"
 import { photoLabel, type TurnPhoto } from "../photo"
 
@@ -47,7 +47,7 @@ export function PhotoThumb({ photo }: { photo: TurnPhoto }) {
 	const shown = useSavedPhoto(photo)
 	const label = photoLabel(photo.name, shown.state)
 	return (
-		<ImageFrame className="h-[112px] w-[156px] max-w-full rounded-row">
+		<ImageFrame className="aspect-[156/112] w-full min-w-[156px] rounded-chip">
 			{shown.state === "shown" ? (
 				<FadeImage key={shown.url} src={shown.url} alt={label} />
 			) : (

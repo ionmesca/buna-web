@@ -129,7 +129,7 @@ test("Stop lets go of a streaming reply, and nothing later moves it", () => {
 	expect(turn).toMatchObject({ phase: "stopped", text: "Half a" })
 })
 
-test("a turn let go before its request left says Not sent, with Try again, never nothing", () => {
+test("a turn let go before its request left says Not sent, with Retry, never nothing", () => {
 	const stopped = endTurn(stopTurn(startTurn("Plan", "ct_1", 0)), {
 		status: "aborted",
 		sent: false,

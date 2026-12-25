@@ -1,5 +1,5 @@
-// A part someone opened that could not load (deferred.tsx: the palette, the + sheet, Ask on the
-// phone, the Shortcuts sheet, a confirm question, a toast host only a reload can mend): instead of
+// A part someone opened that could not load (deferred.tsx: the palette, the + sheet, the
+// Shortcuts sheet, a confirm question, a toast host only a reload can mend): instead of
 // nothing, it closes, the focus stays with its trigger, and one calm line says so with Reload. A
 // chunk that will not load while online is almost always a tab left open across a deploy
 // (route-error-copy.ts). The line is the floating AckBar's face without its motion import: it has
@@ -65,7 +65,7 @@ export function LoadTrouble() {
 	const cameFrom = useRef<HTMLElement | null>(null)
 	if (!now) return null
 	return (
-		<div className="pointer-events-none fixed inset-x-lg bottom-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+2*var(--chrome-stack-gap)+--spacing(12)+env(safe-area-inset-bottom))] z-50 grid justify-items-center desktop:bottom-[calc(var(--spacing-xxl)+var(--chrome-stack-gap)+--spacing(12))]">
+		<div className="pointer-events-none fixed inset-x-(--chrome-edge-inset) bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+2*var(--chrome-stack-gap)+--spacing(12)+env(safe-area-inset-bottom))] z-50 grid justify-items-center desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--spacing-xxl)+var(--chrome-stack-gap)+--spacing(12))]">
 			<div
 				role="alert"
 				onFocus={(event: FocusEvent<HTMLDivElement>) => {

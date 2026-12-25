@@ -86,7 +86,7 @@ export const WEB_COLORS: Record<string, WebColor> = {
 	"bg-band": {
 		light: { mix: [ref("surface"), 80, ref("background")] },
 		dark: { mix: [ref("surface"), 70, ref("background")] },
-		reason: "Sticky group header band in desktop lists.",
+		reason: "Sticky group header band in desktop lists, inset like a row's wash.",
 	},
 	"selection-thumb": {
 		light: ref("card"),
@@ -104,6 +104,16 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: mixT("label-primary", 9),
 		reason: "In-content press wash on small desktop icon buttons. Chrome uses chrome-press-wash.",
 	},
+	"scroll-thumb": {
+		light: mixT("label-primary", 28),
+		dark: mixT("label-primary", 32),
+		reason: "The desktop's scroll thumb. Native's is the system's own.",
+	},
+	"scroll-thumb-active": {
+		light: mixT("label-primary", 50),
+		dark: mixT("label-primary", 55),
+		reason: "The scroll thumb under the mouse and while it is dragged.",
+	},
 	divider: both(mixT("separator", 70), "List dividers (DESIGN.md: hairlines drawn at 60 to 70%)."),
 	"focus-ring": both(
 		ref("label-secondary"),
@@ -114,6 +124,12 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { rgba: [0, 0, 0, 0.45] },
 		reason: "Modal and sheet dim (light = native photo scrim strength).",
 	},
+	"picture-dim": {
+		light: { rgba: [255, 255, 255, 0] },
+		dark: { hex: "#D6CABA" },
+		reason:
+			"Multiplied over pale pictures only (plates, ingredients, tags), whose white tiles are otherwise the brightest thing on a dark page (native has the same glare). White becomes warm paper; the food's own colours keep their strength, which a dark veil would grey.",
+	},
 	"error-surface": both(
 		mixT("status-error", 12),
 		"Allergy chip and error passage ground: native appStatusError.opacity(0.12).",
@@ -123,6 +139,12 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { mix: [ref("status-error"), 65, ref("label-primary")] },
 		reason:
 			"Error TEXT that passes AA on every ground (native status-error is 4.01:1 on dark card, 3.47 in the allergy chip). Composed from existing tokens; status-error stays for glyphs and fills.",
+	},
+	"affirmative-ink": {
+		light: { mix: [ref("action-affirmative"), 90, ref("label-primary")] },
+		dark: { mix: [ref("action-affirmative"), 65, ref("label-primary")] },
+		reason:
+			"Green WORDS on a neutral ground, and the check on a chosen row, passing AA everywhere (native writes them in the fill green: 3.17:1 on dark card). success-ink is for finished things on their own pale green.",
 	},
 	"sentiment-positive-fill": both(
 		mixT("action-affirmative", 14),

@@ -1,13 +1,16 @@
 // An import in flight, standing in the Library grid in a recipe card's footprint (native
-// ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else the
-// platform's glyph on a quiet plate; one badge in the attention grammar; the row's own title and
-// line. Tapping a ready one opens review; anything else opens the Imports page, which owns the verbs.
+// ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else a
+// kettle coming to the boil while Buna works, burnt toast when it failed, or the source's glyph when
+// it waits for a person. Where it came from stays in the corner. One badge in the attention grammar;
+// the row's own title and line. Tapping a ready one opens review; anything else opens the Imports
+// page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { PHOTO_WASH } from "@/design-system/components/FadeImage"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
+import { CardText } from "./CardText"
+import { SourcePicture } from "./SourcePicture"
 
 type Tone = "quiet" | "strong" | "urgent"
 
@@ -27,16 +30,6 @@ const TONES: Record<Tone, string> = {
 	quiet: "bg-card text-action-quiet shadow-hairline",
 	strong: "bg-attention-solid text-ink-on-solid",
 	urgent: "bg-status-warning text-ink-on-bright",
-}
-
-/** The glyph for where it came from (native PlatformGlyph). */
-export function sourceGlyph(job: Pick<ImportJob, "platform" | "intake" | "url">): IconName {
-	if (job.platform === "instagram") return "instagram"
-	if (job.platform === "youtube") return "youtube"
-	if (job.platform === "tiktok") return "video"
-	if (job.intake === "attachment") return "camera"
-	if (job.intake === "text" || !job.url) return "note"
-	return "globe"
 }
 
 /** The one in-flight arc (native ImportSpinnerArc); a still arc under reduced motion. */
@@ -80,34 +73,28 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 			aria-label={`${badge.label}. ${row.title}, ${row.line}`}
 			aria-description={row.kind === "ready" ? "Opens the review" : "Opens Imports"}
 			className={cn(
-				"group flex w-full min-w-0 flex-col gap-sm rounded-card text-left outline-offset-4",
+				"press-scale group/card flex w-full min-w-0 flex-col gap-sm rounded-card text-left outline-offset-4",
 				className,
 			)}
 		>
-			<ImageFrame className="relative aspect-[4/3] w-full rounded-card">
-				{job.imageUrl ? (
-					<FadeImage src={job.imageUrl} alt="" loading="lazy" />
-				) : (
-					<span className="absolute inset-0 grid place-items-center bg-surface text-[calc(28px/1.3)] text-label-secondary">
-						<Icon name={sourceGlyph(job)} />
-					</span>
-				)}
+			<span className="relative">
+				<SourcePicture
+					job={job}
+					stillLife={badge.working ? "kettle" : row.kind === "failed" ? "toast" : undefined}
+					marked
+					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
+				/>
 				<span
 					className={cn(
-						"absolute top-sm left-sm flex items-center gap-xs rounded-capsule px-sm py-0.5 text-caption",
+						"absolute top-sm left-sm flex items-center gap-xs rounded-capsule px-[9px] py-[5px] text-caption font-semibold",
 						TONES[badge.tone],
 					)}
 				>
 					{badge.working ? <WorkingArc /> : null}
 					{badge.label}
 				</span>
-			</ImageFrame>
-			<span className="flex min-w-0 flex-col gap-0.5 px-0.5">
-				<span className="line-clamp-2 text-subtitle-strong text-label-primary [overflow-wrap:anywhere]">
-					{row.title}
-				</span>
-				<span className="truncate text-caption text-label-secondary">{row.line}</span>
 			</span>
+			<CardText title={row.title} line={row.line} />
 		</button>
 	)
 }

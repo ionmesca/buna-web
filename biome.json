@@ -19,7 +19,8 @@
       "!storybook-static",
       "!test-results",
       "!playwright-report",
-      "!bun.lock"
+      "!bun.lock",
+      "!self-host/convex/_generated"
     ]
   },
   "formatter": {

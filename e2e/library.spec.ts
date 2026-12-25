@@ -9,15 +9,11 @@ import { holdImportsAtReview } from "./support/held-review.ts"
 
 const suffix = () => Date.now().toString(36)
 
-/** A row of the one recipe menu: anchored on the desktop, a drawer on the phone. */
+/** A row of the open menu: anchored on the desktop, a drawer on the phone. */
 const menuRow = (page: Page, name: string) =>
 	page
 		.getByRole("menuitem", { name, exact: true })
-		.or(
-			page
-				.getByRole("dialog", { name: "Recipe actions" })
-				.getByRole("button", { name, exact: true }),
-		)
+		.or(page.getByRole("dialog").getByRole("button", { name, exact: true }))
 
 async function openLibrary(page: Page, search = "") {
 	await page.goto(`/library${search}`)
@@ -36,7 +32,7 @@ test("a told recipe saves itself under its own title and lands in the Library", 
 	await expect(page.getByText("That doesn't look like a link. Paste a recipe URL.")).toBeVisible()
 	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
 	await page
-		.getByLabel("The recipe", { exact: true })
+		.getByLabel("Recipe", { exact: true })
 		.fill(
 			`Recipe name: ${title}. Serves two. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.`,
 		)
@@ -54,7 +50,7 @@ async function tellARecipe(page: Page) {
 	await openLibrary(page, "?sheet=import")
 	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
 	await page
-		.getByLabel("The recipe", { exact: true })
+		.getByLabel("Recipe", { exact: true })
 		.fill(
 			`Recipe name: Toast ${suffix()}. Ingredients: 2 slices bread; 1 tbsp butter. Toast the bread. Butter it.`,
 		)
@@ -77,7 +73,7 @@ test("Back from an edited review asks first, pressed twice too; Cancel stays, Di
 		.click()
 	const title = page.getByLabel("Title")
 	await title.fill(edited)
-	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	const ask = page.getByRole("alertdialog", { name: "Discard changes?" })
 	await back(page)
 	await expect(ask).toBeVisible()
 	// A second Back while the question is up stays put too, and leaves history whole.
@@ -88,7 +84,7 @@ test("Back from an edited review asks first, pressed twice too; Cancel stays, Di
 	await expect(page).toHaveURL(/review=/)
 	await back(page)
 	await expect(ask).toBeVisible()
-	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await ask.getByRole("button", { name: "Discard changes" }).click()
 	await expect(page.getByRole("heading", { name: "Review recipe" })).toHaveCount(0)
 	await expect(page).not.toHaveURL(/review=/)
 	await expect(page).toHaveURL(/\/library$/)
@@ -101,13 +97,13 @@ test("a jump of several entries or a link away asks too, and Discard keeps histo
 	await tellARecipe(page)
 	const card = page.getByRole("button", { name: /^Review\./ }).first()
 	const title = page.getByLabel("Title")
-	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	const ask = page.getByRole("alertdialog", { name: "Discard changes?" })
 	await card.click()
 	await title.fill(`Jumped ${suffix()}`)
 	await page.evaluate(() => history.go(-2))
 	await expect(ask).toBeVisible()
 	await expect(page).toHaveURL(/review=/)
-	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await ask.getByRole("button", { name: "Discard changes" }).click()
 	await expect(page).toHaveURL(/\/library\?sheet=import$/)
 	// The entries in between are still there: Forward lands on the plain Library.
 	await page.evaluate(() => history.forward())
@@ -124,7 +120,7 @@ test("a jump of several entries or a link away asks too, and Discard keeps histo
 	)
 	await expect(ask).toBeVisible()
 	await expect(page).toHaveURL(/review=/)
-	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await ask.getByRole("button", { name: "Discard changes" }).click()
 	await expect(page).toHaveURL(/\/plan/)
 	await back(page)
 	await expect(page).toHaveURL(/\/library\?review=/)
@@ -139,11 +135,11 @@ test("Back from an edited review opened on Imports asks first too", async ({ pag
 		.click()
 	const title = page.getByLabel("Title")
 	await title.fill(`Edited on Imports ${suffix()}`)
-	const ask = page.getByRole("alertdialog", { name: "Discard your edits?" })
+	const ask = page.getByRole("alertdialog", { name: "Discard changes?" })
 	await back(page)
 	await expect(ask).toBeVisible()
 	await expect(page).toHaveURL(/\/library\/imports\?review=/)
-	await ask.getByRole("button", { name: "Discard edits" }).click()
+	await ask.getByRole("button", { name: "Discard changes" }).click()
 	await expect(page.getByRole("heading", { name: "Review recipe" })).toHaveCount(0)
 	await expect(page).toHaveURL(/\/library\/imports$/)
 })
@@ -179,12 +175,12 @@ test("create a collection, file a recipe, rename it, delete it, and Undo", async
 		.click()
 	await expect(page.getByRole("link", { name: /Miso salmon/ })).toBeVisible()
 	await page.getByRole("button", { name: "Collection actions" }).click()
-	await page.getByRole("menuitem", { name: "Rename" }).click()
+	await menuRow(page, "Rename").click()
 	await page.getByLabel("Name", { exact: true }).fill(`${name} renamed`)
 	await page.getByRole("button", { name: "Rename" }).click()
 	await expect(page.getByRole("heading", { name: `${name} renamed` })).toBeVisible()
 	await page.getByRole("button", { name: "Collection actions" }).click()
-	await page.getByRole("menuitem", { name: "Delete" }).click()
+	await menuRow(page, "Delete").click()
 	await page.getByRole("button", { name: "Delete collection" }).click()
 	await expect(page.getByText(`Deleted ${name} renamed`)).toBeVisible()
 	await page
@@ -220,7 +216,7 @@ test("an import in flight is stopped and leaves Imports", async ({ page }) => {
 	const row = page.getByRole("button", { name: new RegExp(path) })
 	await expect(row).toBeVisible({ timeout: 15_000 })
 	await row.click()
-	await page.getByRole("button", { name: "Stop this import" }).click()
+	await page.getByRole("button", { name: "Stop import" }).click()
 	await expect(row).toHaveCount(0)
 	await page.reload()
 	await expect(page.getByRole("heading", { name: "Imports" })).toBeVisible()

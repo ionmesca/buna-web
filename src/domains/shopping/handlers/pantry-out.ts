@@ -28,7 +28,7 @@ const handler: ActionHandler<Input> = {
 		)
 		const answer = raw as { success?: boolean; alreadyOut?: boolean }
 		const name = input.name?.trim()
-		const summary = name ? `Moved ${name} to your list` : "Moved to your list"
+		const summary = name ? `Moved ${name} to list` : "Moved to list"
 		if (answer.success === false && answer.alreadyOut === true) return { ok: true, summary }
 		return fromWrite(raw, summary)
 	},

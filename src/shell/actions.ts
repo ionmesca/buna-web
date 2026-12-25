@@ -2,12 +2,16 @@
 // the palette, + tiles, tests and later a browser agent all run these by name; nothing in the shell
 // calls the router or opens an overlay any other way. Small and always needed, so the handlers ship
 // with the first chunk instead of loading on first use.
+
 import { z } from "zod/mini"
 import { type ActionContext, type ActionHandler, type Done, defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
+import { currentFrame } from "./frame"
 import { noteNavigationSource } from "./nav-motion"
 import { shellPreferences } from "./preferences"
+import { currentHref, leaveSettings } from "./router-port"
 import { type Overlay, shellUi } from "./ui-store"
 
 const noInput = z.strictObject({})
@@ -112,32 +116,42 @@ const askInput = z
 		}),
 	)
 
-/**
- * Where the app is now. The router moves its location the moment it navigates and writes the
- * address bar a microtask later, so a handler reading `window.location` can act on a page the app
- * has already left (a receipt in the phone's Ask sheet closes the sheet, then opens its meal; a
- * close read from the address bar sent the person back to the bare page). The shell binds the
- * router's reading (AppShell); until then, and in unit tests, the address bar.
- */
-let currentHref: () => string = () => window.location.href
-
-export function bindCurrentHref(read: (() => string) | null): void {
-	currentHref = read ?? (() => window.location.href)
-}
+export const closeSettings = defineAction({
+	...room,
+	name: "close_settings",
+	title: "Close settings",
+	description:
+		"Use when the person is done with their settings and wants the page they opened them from.",
+	// The phone's Settings is a page over the rooms; on desktop the sidebar stays beside it.
+	available: () => currentFrame() === "mobile" && new URL(currentHref()).pathname === "/settings",
+	load: async () => ({
+		default: {
+			async run(ctx): Promise<Done> {
+				noteNavigationSource(ctx.source)
+				if (!leaveSettings()) ctx.navigate("/plan")
+				return { ok: true, summary: "Settings closed" }
+			},
+		},
+	}),
+})
 
 const askHandler: ActionHandler<z.output<typeof askInput>> = {
 	async run(ctx, input): Promise<Done> {
 		const url = new URL(currentHref())
-		const isOpen = url.searchParams.get("ask") === "1"
-		const next = input.draft ? true : (input.open ?? !isOpen)
+		// Beside the page on desktop (`?ask=1`); a phone has no beside, so there Ask is the Chat room.
+		const phone = currentFrame() === "mobile"
+		const isOpen = phone ? url.pathname === "/chat" : url.searchParams.get("ask") === "1"
+		const next = input.draft ? true : (input.open ?? (phone || !isOpen))
 		shellUi.closeAll()
 		if (input.draft) await seedAskDraft(input.draft)
-		if (next === isOpen) return { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		const done: Done = { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		if (next === isOpen || (phone && !next)) return done
 		if (next) url.searchParams.set("ask", "1")
 		else url.searchParams.delete("ask")
+		shellUi.pace(instant(ctx))
 		noteNavigationSource(ctx.source)
-		ctx.navigate(`${url.pathname}${url.search}${url.hash}`)
-		return { ok: true, summary: next ? "Ask Buna is open" : "Closed" }
+		ctx.navigate(phone ? "/chat" : `${url.pathname}${url.search}${url.hash}`)
+		return done
 	},
 }
 
@@ -145,9 +159,10 @@ export const openAsk = defineAction({
 	...navigation,
 	input: askInput,
 	name: "open_ask",
+	available: assistantAvailable,
 	title: "Ask Buna",
 	description:
-		"Use when the person wants to type to Buna from where they are: opens the Ask panel on desktop or the Ask sheet on a phone, without leaving the page. A draft puts an ask in the field for them to send.",
+		"Use when the person wants to type to Buna from where they are: opens the Ask panel beside the page on desktop, or Chat on a phone. A draft puts an ask in the field for them to send.",
 	shortcut: { ...ROOM, key: "a" },
 	load: async () => ({ default: askHandler }),
 })
@@ -156,18 +171,22 @@ export const openAsk = defineAction({
 const PLAN_AHEAD_ASK = "Plan the next few days"
 
 /** The Plan's door to the agent (native PlusMenuPages.plan "Plan ahead", a stand-in there too):
- *  Ask opens with the ask typed in, for the person to send. Plan's own links run it by name. */
+ *  Ask opens with the ask typed in, for the person to send. Without Buna's assistant, it copies a
+ *  prompt for the person's own agent instead. Plan's own links run it by name. */
 export const planAhead = defineAction({
 	...navigation,
 	phase: "plan",
 	name: "plan_ahead",
 	title: "Plan ahead",
 	description:
-		"Use when the person wants Buna to plan the next few days: opens Ask Buna with that ask typed in, for them to send.",
+		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or copies a prompt for their own agent where Buna has no assistant.",
 	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
-	load: async () => ({
-		default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) },
-	}),
+	// The copy is chosen here, not in run: a copy that can't load after a deploy is then the runner's
+	// "Buna has been updated" rather than a failure. Its toast stays out of the first load.
+	load: async () =>
+		assistantAvailable()
+			? { default: { run: (ctx) => askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }) } }
+			: import("./plan-ahead").then((module) => ({ default: { run: module.copyPlanAheadPrompt } })),
 })
 
 export const openPlus = defineAction({
@@ -261,6 +280,7 @@ export const shellActions = [
 	goShopping,
 	goLibrary,
 	goSettings,
+	closeSettings,
 	openAsk,
 	planAhead,
 	openPlus,

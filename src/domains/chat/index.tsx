@@ -69,7 +69,7 @@ function door<P extends object>(load: () => Promise<{ default: ComponentType<P> 
 	}
 }
 
-/** The shell's AskContent slot: Chat in the desktop panel or the phone sheet. */
+/** The shell's AskContent slot: Chat in the desktop panel. */
 export const AskContent = door<AskContentProps>(() => import("./ui/AskContent"))
 
 /** The shell's PlusAskField slot: the "+" sheet's field on the shared draft. */

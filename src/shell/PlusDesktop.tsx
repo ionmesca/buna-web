@@ -17,7 +17,7 @@ import type { PlusPress } from "./usePlusPress"
 export function PlusDesktop({ press }: { press: PlusPress }) {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
-	const { title, doors, onKeyDown } = usePlus()
+	const { title, doors, onKeyDown, assistant } = usePlus()
 	const [mounted, setMounted] = useState(false)
 	useEffect(() => {
 		const frame = requestAnimationFrame(() => setMounted(true))
@@ -51,7 +51,7 @@ export function PlusDesktop({ press }: { press: PlusPress }) {
 					>
 						<Heading title={title} headingRef={heading} />
 						{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
-						<AskField />
+						{assistant ? <AskField /> : null}
 					</PopoverPrimitive.Popup>
 				</PopoverPrimitive.Positioner>
 			</PopoverPrimitive.Portal>

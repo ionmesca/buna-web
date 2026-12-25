@@ -43,13 +43,12 @@ function couldNotOpen(page: Page) {
 }
 
 /** Every running animation, named, so a failure says what moved. */
-// The palette and the frame never animate. A room's loading placeholders (the skeleton shimmer) are
-// content, not chrome, and may still be running when ⌘K lands on a cold Plan.
+// The palette and the frame never animate. A room's own loops (the skeleton shimmer, the steam over a
+// running import) are content, not chrome, and may still be running when ⌘K lands on a cold Plan.
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
 		document.getAnimations().flatMap((animation) => {
-			if ((animation as Animation & { animationName?: string }).animationName === "shimmer")
-				return []
+			if (/^(shimmer|steam)$/.test((animation as CSSAnimation).animationName ?? "")) return []
 			const named = animation as Animation & { transitionProperty?: string; animationName?: string }
 			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
 			return `${named.transitionProperty ?? named.animationName ?? "?"} on ${target?.getAttribute("data-shell") ?? target?.tagName ?? "?"}`
@@ -66,7 +65,7 @@ async function roomSettled(page: Page) {
 	await page.waitForFunction(() => {
 		const moving = document
 			.getAnimations()
-			.some((a) => (a as Animation & { animationName?: string }).animationName !== "shimmer")
+			.some((a) => !/^(shimmer|steam)$/.test((a as CSSAnimation).animationName ?? ""))
 		const photoArriving = [...document.images].some(
 			(image) =>
 				!image.complete ||
@@ -307,6 +306,11 @@ test.describe("phone frame", () => {
 		await expect(page).toHaveURL(/\/library$/)
 		await page.getByRole("link", { name: "Account and settings" }).tap()
 		await expect(page).toHaveURL(/\/settings$/)
+		// Settings is a page over the rooms: no bar, and Done goes back where it was opened.
+		await expect(tabs).toHaveCount(0)
+		await page.getByRole("button", { name: "Done" }).tap()
+		await expect(page).toHaveURL(/\/library$/)
+		await expect(tabs).toBeVisible()
 	})
 
 	test("+ opens the sheet over the dimmed page with the Ask field and a close", async ({
@@ -337,42 +341,27 @@ test.describe("phone frame", () => {
 		await expect(page.getByRole("dialog", { name: "Shopping" })).toBeVisible()
 	})
 
-	test("Ask Buna opens as a sheet and closes back to the page", async ({ page }) => {
+	test("The Chat tab opens the Chat room, and Back returns to the page", async ({ page }) => {
 		await visit(page, "/plan")
-		await page
-			.getByRole("navigation", { name: "Rooms" })
-			.getByRole("button", { name: "Ask Buna" })
-			.tap()
-		await expect(page).toHaveURL(/\/plan\?ask=1$/)
-		const sheet = page.getByRole("dialog", { name: "Ask Buna" })
-		await expect(sheet).toBeVisible()
-		await sheet.getByRole("button", { name: "Close" }).tap()
+		await page.getByRole("navigation", { name: "Rooms" }).getByRole("link", { name: "Chat" }).tap()
+		await expect(page).toHaveURL(/\/chat$/)
+		await expect(page.getByRole("heading", { level: 1, name: "Chat" })).toBeVisible()
+		await page.goBack()
 		await expect(page).toHaveURL(/\/plan$/)
 	})
 
-	test("a + sheet or Ask sheet that cannot load says so with Reload; once it can, + opens", async ({
-		page,
-	}) => {
+	test("a + sheet that cannot load says so with Reload; once it can, + opens", async ({ page }) => {
 		const restorePlus = await unloadable(page, "PlusMobile")
-		const restoreAsk = await unloadable(page, "AskSheet")
 		await visit(page, "/plan")
 		await page.getByRole("button", { name: "Add or ask" }).tap()
 		await expect(couldNotOpen(page)).toBeVisible()
+		await expect(couldNotOpen(page).getByRole("button", { name: "Reload" })).toBeVisible()
+		// Nothing is left half-open: the page is back as it was.
 		await expect(page.getByRole("dialog", { name: "Plan" })).toHaveCount(0)
 		await couldNotOpen(page).getByRole("button", { name: "Dismiss" }).tap()
 		await expect(couldNotOpen(page)).toHaveCount(0)
 
-		await page
-			.getByRole("navigation", { name: "Rooms" })
-			.getByRole("button", { name: "Ask Buna" })
-			.tap()
-		await expect(couldNotOpen(page)).toBeVisible()
-		await expect(couldNotOpen(page).getByRole("button", { name: "Reload" })).toBeVisible()
-		// Nothing is left half-open: the page is back as it was.
-		await expect(page).toHaveURL(/\/plan$/)
-
 		await restorePlus()
-		await restoreAsk()
 		await page.getByRole("button", { name: "Add or ask" }).tap()
 		await expect(page.getByRole("dialog", { name: "Plan" })).toBeVisible()
 		await expect(couldNotOpen(page)).toHaveCount(0)

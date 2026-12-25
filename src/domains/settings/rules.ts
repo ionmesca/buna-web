@@ -95,7 +95,6 @@ export interface KeyCard {
 	provider: string
 	/** What the key runs, one line. */
 	job: string
-	unlocks: string[]
 	envName: string
 	/** Copyable; the person pastes their key in place of the placeholder, on their own machine. */
 	command: string
@@ -135,7 +134,6 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 					id: "agent",
 					provider: "OpenRouter",
 					job: "Runs Ask Buna, planning and recipe import.",
-					unlocks: ["Ask Buna", "Planning", "Recipe import"],
 					envName: "OPENROUTER_API_KEY",
 					getKeyAt: "https://openrouter.ai/keys",
 					optional: false,
@@ -145,7 +143,7 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 			...(onOpenAi
 				? {
 						state: "unknown" as const,
-						line: "Your OpenAI key is set, and the server reports the two together, so Buna can't tell whether this key is set too. To set it, run this where you deployed Buna.",
+						line: "The server reports this key and the OpenAI key together, so Buna can't tell whether it's set. To set it, run this where you deployed Buna.",
 					}
 				: {}),
 		},
@@ -154,7 +152,6 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 				id: "voice",
 				provider: "OpenAI",
 				job: "Runs voice, and lets Ask Buna read photos.",
-				unlocks: ["Voice", "Photos in chat"],
 				envName: "OPENAI_API_KEY",
 				getKeyAt: "https://platform.openai.com/api-keys",
 				optional: false,
@@ -166,7 +163,6 @@ export function keyCards(flags: KeyFlags): KeyCard[] {
 				id: "webSearch",
 				provider: "Tavily",
 				job: "Lets Buna look for recipes on the web.",
-				unlocks: ["Find recipes on the web"],
 				envName: "TAVILY_API_KEY",
 				getKeyAt: "https://app.tavily.com",
 				optional: true,
@@ -183,7 +179,6 @@ export function emailCard(flags: KeyFlags): KeyCard {
 			id: "email",
 			provider: "Resend",
 			job: "Sends invites and password resets by email.",
-			unlocks: ["Email invites", "Password reset"],
 			envName: "RESEND_API_KEY",
 			getKeyAt: "https://resend.com/api-keys",
 			optional: true,

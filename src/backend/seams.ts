@@ -5,6 +5,7 @@ import type { AuthPort, BetterAuthClient } from "./auth"
 import type { ChatTransport } from "./chat-stream"
 import type { BackendClient } from "./client"
 import type { Clock } from "./clock"
+import type { ImportFiles } from "./import-files"
 import type { Connection, Observed } from "./query"
 
 export interface BackendRuntime {
@@ -13,6 +14,8 @@ export interface BackendRuntime {
 	auth: AuthPort
 	chat: ChatTransport
 	clock: Clock
+	/** Recipe Import's photo and PDF route; absent where files can't be sent (Import offers none). */
+	importFiles?: ImportFiles
 	connection: Observed<Connection> & { dispose(): void }
 	/** Origins backend links may point at besides heybuna.com (links.ts). */
 	appOrigins: string[]

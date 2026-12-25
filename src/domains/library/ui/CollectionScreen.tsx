@@ -6,21 +6,26 @@
 import { type ReactNode, useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
+import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
+import { SHELF_NAME } from "../browse"
 import { type LibraryPages, useCollections, useLibrary } from "../data"
 import { recipeCountLine } from "../rules"
 import { type ShelfCard, shelfCards } from "../shelves"
 import type { Collection } from "../types"
 import { CollectionActions } from "./CollectionActions"
-import { ShelfCover } from "./CollectionCard"
+import { SHELF_GLYPH, ShelfCover } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
-import { GridSkeleton, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import { RecipePicker } from "./RecipePicker"
+import { ShelfSkeleton } from "./Skeletons"
 
 /** The frame the route wraps the page in (the shell's ScreenFrame). */
 export type FrameComponent = (props: {
 	title: string
+	/** A count beside the title. */
+	badge?: ReactNode
 	actions?: ReactNode
 	back?: { href: string; action: string; label: string }
 	children: ReactNode
@@ -31,15 +36,23 @@ export interface CollectionScreenProps {
 	Frame: FrameComponent
 }
 
+const isSystemShelf = (id: string): id is keyof typeof SHELF_NAME => id in SHELF_NAME
+
 const BACK = { href: "/library", action: "go_library", label: "Library" }
 
-const EMPTY: Record<string, { title: string; message: string }> = {
-	cooked: { title: "Nothing cooked yet", message: "Recipes you've made show up here." },
+const EMPTY: Record<string, Pick<EmptyStateProps, "art" | "title" | "message">> = {
+	cooked: {
+		art: "skillet",
+		title: "Nothing cooked yet",
+		message: "Recipes you've made show up here.",
+	},
 	archived: {
+		art: "jarShelf",
 		title: "Nothing archived",
 		message: "Recipes you archive land here, and you can restore them anytime.",
 	},
 	collection: {
+		art: "cookbook",
 		title: "No recipes yet",
 		message: "Add recipes from their ⋯ menu, or ask Buna to fill it.",
 	},
@@ -58,9 +71,14 @@ function Notice({ Frame, ...state }: { Frame: FrameComponent } & EmptyStateProps
  *  the cover, the name, and Add recipes for a collection. */
 function ShelfHead({ shelf, onAdd }: { shelf: ShelfCard; onAdd?(): void }) {
 	return (
-		<div className="flex items-center gap-md">
+		<div className="flex items-center gap-md max-desktop:-mt-sm">
 			<div className="w-16 shrink-0 max-desktop:hidden">
-				<ShelfCover coverUrls={shelf.coverUrls} count={shelf.count} tagKind={shelf.tagKind} />
+				<ShelfCover
+					coverUrls={shelf.coverUrls}
+					count={shelf.count}
+					tagKind={shelf.tagKind}
+					glyph={shelf.system && SHELF_GLYPH[shelf.system]}
+				/>
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<p aria-hidden className="truncate text-title text-label-primary max-desktop:hidden">
@@ -95,23 +113,29 @@ function ShelfContents({
 }) {
 	const empty = EMPTY[shelf.system ?? "collection"] ?? EMPTY.collection
 	return (
-		<div className="flex flex-col gap-xl">
+		<ListMotion
+			layout="grid"
+			order={shelf.members.length ? ["#recipes"] : []}
+			className="flex flex-col gap-xl"
+		>
 			<ShelfHead shelf={shelf} onAdd={onAdd} />
 			{shelf.members.length === 0 ? (
-				<EmptyState icon="stack" title={empty?.title ?? ""} message={empty?.message} />
+				<EmptyState art={empty?.art} title={empty?.title ?? ""} message={empty?.message} />
 			) : (
-				<RecipeGrid
-					recipes={shelf.members}
-					view="grid"
-					now={Date.now()}
-					trial={trial}
-					collection={collection ? { id: collection.id, name: collection.name } : undefined}
-					onReview={() => {}}
-					onPickCollections={onPick}
-				/>
+				<div {...listItem("#recipes")}>
+					<RecipeGrid
+						recipes={shelf.members}
+						view="grid"
+						now={Date.now()}
+						trial={trial}
+						collection={collection ? { id: collection.id, name: collection.name } : undefined}
+						onReview={() => {}}
+						onPickCollections={onPick}
+					/>
+				</div>
 			)}
 			<RestOfLibrary library={library} />
-		</div>
+		</ListMotion>
 	)
 }
 
@@ -131,7 +155,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 		return (
 			<Notice
 				Frame={Frame}
-				icon="warning"
+				art="toast"
 				title="Couldn't load this collection"
 				message={collections.error.message}
 				action={<Button onClick={collections.retry}>Retry</Button>}
@@ -141,7 +165,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 		return (
 			<Notice
 				Frame={Frame}
-				icon="stack"
+				art="eggshell"
 				title="This collection isn't here"
 				message="It may have been deleted. Your recipes are still in the Library."
 			/>
@@ -153,7 +177,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 	}
 	return (
 		<Frame
-			title={shelf?.name ?? ""}
+			title={shelf?.name ?? (isSystemShelf(collectionId) ? SHELF_NAME[collectionId] : "")}
 			back={BACK}
 			actions={
 				collection ? (
@@ -161,16 +185,16 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 				) : null
 			}
 		>
-			<div className="flex flex-col gap-lg px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:pt-lg desktop:pb-xxl">
+			<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
 				{library.status === "error" ? (
 					<EmptyState
-						icon="warning"
+						art="toast"
 						title="Couldn't load your library"
 						message={library.error.message}
 						action={<Button onClick={library.retry}>Retry</Button>}
 					/>
 				) : (
-					<SkeletonGate loading={loading} skeleton={<GridSkeleton />}>
+					<SkeletonGate loading={loading} skeleton={<ShelfSkeleton />}>
 						{shelf ? (
 							<ShelfContents
 								shelf={shelf}

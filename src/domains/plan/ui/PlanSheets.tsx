@@ -3,6 +3,7 @@
 // a recipe, it is chosen), and the swap drawer and the move sheet from the screen. A meal that has
 // left the plan closes its sheet.
 
+import { useEffect, useEffectEvent } from "react"
 import { HoldOpen } from "@/design-system/presence"
 import { findMeal } from "../links"
 import type { PlanMeal } from "../rows"
@@ -37,6 +38,12 @@ export function PlanSheets({
 	onAdded(target: MealTargetChoice): void
 }) {
 	const { today } = usePlanHost()
+	// Back from Swap or Move leads to the sheet it was opened from: one sheet at a time.
+	const addressed = search.meal ?? search.sheet
+	const closeOver = useEffectEvent(closeOpened)
+	useEffect(() => {
+		if (addressed) closeOver()
+	}, [addressed])
 	const meal = findMeal(rows, search.meal)
 	const row = opened ? rows.find((r) => r.key === opened.key) : undefined
 	const swap = opened?.sheet === "swap" ? row : undefined

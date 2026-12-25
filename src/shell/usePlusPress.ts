@@ -3,6 +3,7 @@
 // and the desktop sidebar + share it.
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from "react"
 import { useRunner } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import { useVoiceStatus } from "@/domains/voice"
 import { createPlusPress, plusLabel } from "./plus-press"
 
@@ -19,6 +20,8 @@ export function usePlusPress() {
 			createPlusPress({
 				run: (next) => void runner.run(next.name, next.input, { source: next.source }),
 				live: () => liveNow.current,
+				// Without the assistant a hold is only a tap: there is no one to talk to.
+				canTalk: assistantAvailable,
 			}),
 		[runner],
 	)

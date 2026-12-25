@@ -2,6 +2,7 @@
 // puts it back, newest first. Same envelopes as the backend: `nothing_to_undo` for an unknown or
 // already undone run, and an applied receipt naming the inverse run.
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { sequenced } from "../sequence"
 
 const TABLE = "changeRows"
 
@@ -29,7 +30,7 @@ export const changeLogHandlers: FakeHandlers = {
 				},
 			}
 		inverseCounter += 1
-		const inverse = `undo_${inverseCounter}`
+		const inverse = `undo_${sequenced(inverseCounter)}`
 		for (const row of rows.reverse()) {
 			const entityId = String(row.entityId)
 			const before = row.before as Record<string, unknown>

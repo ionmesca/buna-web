@@ -1,7 +1,7 @@
 # Doodle
 
-**Purpose**: the kitchen drawings (30, owner-made), drawn in a 120 box. Five empty screens wear
-one (quiet look); plates and tags wear one (colour look). Never beside a B mark.
+**Purpose**: the kitchen drawings (30, owner-made), drawn in a 120 box. Plates and tags wear
+one (colour look). Empty screens wear a [still life](still-life.md) instead. Never beside a B mark.
 
 **Props/data**: `<Doodle name look? draw? lineWidth? delay? className? />`. `name` is a key of
 `src/design-system/art/doodles.art.ts` (converted from native `plans/assets/doodles.json`).
@@ -19,5 +19,3 @@ list or grid. Reduced motion: a 150 ms fade, no pen.
 **Actions**: none. **Accessibility**: `aria-hidden`; the screen's words carry the meaning.
 
 **Paths**: `src/design-system/components/Doodle.tsx`; native `DoodleView.swift`.
-**Web note**: native's `onceKey` (draw only the first time a screen ever shows) is not ported:
-web empties are static on route entry, so nothing on the web draws on per screen yet.

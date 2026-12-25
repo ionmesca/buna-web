@@ -9,6 +9,11 @@ const firstSectionDoor = (page: Page) =>
 		.getByRole("button", { name: / checked\. Section actions\.$/ })
 		.first()
 		.click()
+/** A row of the open menu: a menu item on the desktop, a drawer button on the phone. */
+const menuRow = (page: Page, name: string) =>
+	page
+		.getByRole("menuitem", { name })
+		.or(page.getByRole("dialog").getByRole("button", { name, exact: true }))
 const firstLine = (page: Page) => page.locator("button[data-line]").first()
 
 // The runner shoots a whole domain inside one test, under Playwright's default 30 s. Thirteen
@@ -33,7 +38,7 @@ export const shots: Shot[] = [
 		path: "/shopping",
 		setup: async (page) => {
 			await firstSectionDoor(page)
-			await page.getByRole("button", { name: "Remove all items" }).click()
+			await menuRow(page, "Remove all items").click()
 		},
 	},
 	{
@@ -62,7 +67,7 @@ export const shots: Shot[] = [
 		path: "/shopping?tab=pantry",
 		setup: async (page) => {
 			await page.getByRole("region", { name: "Staples" }).getByRole("button").first().click()
-			await page.getByRole("menuitem", { name: "Remove" }).waitFor()
+			await menuRow(page, "Remove").waitFor()
 		},
 	},
 	{ name: "shared-list-missing", path: "/shopping/no-such-link" },

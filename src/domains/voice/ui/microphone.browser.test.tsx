@@ -74,7 +74,7 @@ async function blocked() {
 
 for (const scheme of ["light", "dark"] as const) {
 	for (const width of [390, 1440]) {
-		test(`denied at ${width} ${scheme}: browser instructions in full, no Try again`, async () => {
+		test(`denied at ${width} ${scheme}: browser instructions in full, no Retry`, async () => {
 			permission("denied")
 			await page.viewport(width, 900)
 			await cdp().send("Emulation.setEmulatedMedia", {
@@ -85,9 +85,7 @@ for (const scheme of ["light", "dark"] as const) {
 				const message = screen.getByText(denied, { exact: true }).last()
 				await expect.element(message).toBeVisible()
 				await expect.element(screen.getByRole("status")).toHaveTextContent(denied)
-				await expect
-					.element(screen.getByRole("button", { name: /Try again/ }))
-					.not.toBeInTheDocument()
+				await expect.element(screen.getByRole("button", { name: /Retry/ })).not.toBeInTheDocument()
 				expect(message.element().clientHeight).toBeGreaterThanOrEqual(
 					message.element().scrollHeight,
 				)
@@ -111,29 +109,29 @@ for (const scheme of ["light", "dark"] as const) {
 	}
 }
 
-test("prompt offers Try again, which starts once the microphone can be used", async () => {
+test("prompt offers Retry, which starts once the microphone can be used", async () => {
 	permission("prompt")
 	const { screen, app } = await blocked()
 	await expect
-		.element(screen.getByRole("button", { name: /Allow microphone.*Try again/ }))
+		.element(screen.getByRole("button", { name: /Allow microphone.*Retry/ }))
 		.toBeVisible()
 	app.voice.script.micProblem = undefined
-	await screen.getByRole("button", { name: /Try again/ }).click()
+	await screen.getByRole("button", { name: /Retry/ }).click()
 	await expect.poll(() => voiceSurface.get().status.state).toBe("live")
 })
 
-test("an unsupported microphone permission query keeps Try again", async () => {
+test("an unsupported microphone permission query keeps Retry", async () => {
 	vi.spyOn(navigator.permissions, "query").mockRejectedValue(
 		new TypeError("Unsupported permission"),
 	)
 	const { screen } = await blocked()
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).toBeVisible()
 })
 
-test("without the Permissions API, the capsule keeps Try again", async () => {
+test("without the Permissions API, the capsule keeps Retry", async () => {
 	vi.spyOn(navigator, "permissions", "get").mockReturnValue(undefined as unknown as Permissions)
 	const { screen } = await blocked()
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).toBeVisible()
 })
 
 test("permission change events update the showing capsule without starting voice", async () => {
@@ -142,32 +140,32 @@ test("permission change events update the showing capsule without starting voice
 	await expect.element(screen.getByRole("status")).toHaveTextContent(denied)
 	status.state = "prompt"
 	status.dispatchEvent(new Event("change"))
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).toBeVisible()
 	status.state = "denied"
 	status.dispatchEvent(new Event("change"))
 	await expect.element(screen.getByRole("status")).toHaveTextContent(denied)
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).not.toBeInTheDocument()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).not.toBeInTheDocument()
 	status.state = "granted"
 	status.dispatchEvent(new Event("change"))
 	await expect.element(screen.getByRole("status")).toHaveTextContent("Allow microphone")
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).toBeVisible()
 	expect(app.voice.starts).toEqual([])
 	app.voice.script.micProblem = undefined
-	await screen.getByRole("button", { name: /Try again/ }).click()
+	await screen.getByRole("button", { name: /Retry/ }).click()
 	await expect.poll(() => voiceSurface.get().status.state).toBe("live")
 })
 
-test("denied then granted offers Try again and explicitly restarts voice", async () => {
+test("denied then granted offers Retry and explicitly restarts voice", async () => {
 	const status = permission("denied")
 	const { screen, app } = await blocked()
 	await expect.element(screen.getByRole("status")).toHaveTextContent(denied)
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).not.toBeInTheDocument()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).not.toBeInTheDocument()
 	status.state = "granted"
 	status.dispatchEvent(new Event("change"))
-	await expect.element(screen.getByRole("button", { name: /Try again/ })).toBeVisible()
+	await expect.element(screen.getByRole("button", { name: /Retry/ })).toBeVisible()
 	expect(app.voice.starts).toEqual([])
 	app.voice.script.micProblem = undefined
-	await screen.getByRole("button", { name: /Try again/ }).click()
+	await screen.getByRole("button", { name: /Retry/ }).click()
 	await expect.poll(() => voiceSurface.get().status.state).toBe("live")
 })
 

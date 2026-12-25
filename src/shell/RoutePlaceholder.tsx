@@ -21,16 +21,3 @@ export function RoutePlaceholder({
 		</ScreenFrame>
 	)
 }
-
-/** A page outside the frame (sign-in, claim, Cook) until its package lands. */
-export function BarePlaceholder({ title, note }: { title: string; note?: string }) {
-	return (
-		<main
-			data-placeholder={title}
-			className="grid min-h-dvh place-content-center gap-xs p-xl text-center"
-		>
-			<h1 className="text-title text-label-primary">{title}</h1>
-			<p className="text-subtitle text-label-secondary">{note ?? "This screen is on its way."}</p>
-		</main>
-	)
-}

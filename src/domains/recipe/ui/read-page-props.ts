@@ -42,6 +42,6 @@ export interface ReadPageProps {
 	onSwap?(): void
 	/** Want to Try and Add to collection, when the host carries the Library's (its card menu's). */
 	filing?: ReadFiling
-	/** The clock for "last cooked" (tests pin it). */
+	/** The clock for "last time" (tests pin it). */
 	now?: number
 }

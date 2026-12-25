@@ -7,8 +7,10 @@
 export const COMPACT_TYPE: Record<string, readonly [number, number, number, number]> = {
 	title: [24, 30, 700, -0.01],
 	display: [28, 34, 700, -0.0071],
-	rowTitle: [14, 20, 500, 0],
+	rowTitle: [14, 20, 600, 0],
 	body: [14, 20, 400, 0],
+	/** Steps and tips: text read at arm's length, so it keeps close to the phone's size. */
+	reading: [16, 24, 400, 0],
 	tab: [13, 18, 500, 0],
 	subtitle: [13, 18, 400, 0],
 	subtitleStrong: [13, 18, 600, 0],
@@ -38,6 +40,7 @@ export const LAYOUT = {
 	"text-button": 28,
 	"ask-panel-width": 384,
 	"touch-target": 44,
+	"scroll-bar-lane": 14,
 	"chrome-rest-breath": 24,
 	"measure-prose": "65ch",
 } as const
@@ -64,7 +67,7 @@ export const WEB_DURATIONS = {
 	"toast-exit": 200,
 	"highlight-hold": 2200,
 	shimmer: 1100,
-	"tally-draw": 350, // the newest tally mark (TALLY.md)
+	steam: 2400, // one wisp over a working kettle, as native's SteamingPot
 	"cook-zoom": 400,
 	"skeleton-grace": 150,
 } as const
@@ -73,7 +76,7 @@ export const WEB_DURATIONS = {
 export const WEB_EASINGS = {
 	enter: "cubic-bezier(0.23, 1, 0.32, 1)", // popovers, toasts, drawers entering: a strong ease-out
 	drawer: "cubic-bezier(0.32, 0.72, 0, 1)", // sheets and the mobile push (iOS sheet curve)
-	draw: "cubic-bezier(0.77, 0, 0.175, 1)", // pen draw-on: tally mark, doodles (doodle motion spec)
+	draw: "cubic-bezier(0.77, 0, 0.175, 1)", // pen draw-on: doodles (doodle motion spec)
 } as const
 
 /** Movement lives only here, so reduced motion can neutralise all of it in one block. */

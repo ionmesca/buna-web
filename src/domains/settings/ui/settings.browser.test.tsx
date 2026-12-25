@@ -7,6 +7,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
+import { personPhoto } from "../../../../fixtures/household/demo/photos"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
@@ -75,7 +76,7 @@ describe("who sees This Buna", () => {
 		const openRouter = screen.getByRole("region", { name: "OpenRouter" })
 		await expect.element(openRouter.getByText("Unknown", { exact: true })).toBeVisible()
 		await expect
-			.element(openRouter.getByText(/^Your OpenAI key is set, and the server reports the two/))
+			.element(openRouter.getByText(/^The server reports this key and the OpenAI key/))
 			.toBeVisible()
 		await expect.element(openRouter.getByText("Set on the server")).not.toBeInTheDocument()
 	})
@@ -103,6 +104,21 @@ describe("household", () => {
 		await dialog.getByRole("button", { name: "Make owner" }).click()
 		const members = screen.getByRole("region", { name: "Members" })
 		await vi.waitFor(async () => expect(members.getByText("Owner").elements()).toHaveLength(2))
+	})
+
+	test("a right-click on a member opens the same menu as its ⋯", async () => {
+		const { screen } = await open("household")
+		await screen.getByText("chris@example.com").click({ button: "right" })
+		await page.getByRole("menuitem", { name: "Make owner" }).click()
+		await expect
+			.element(page.getByRole("alertdialog").getByText("Make Chris an owner?"))
+			.toBeVisible()
+	})
+
+	test("members are told apart by their email", async () => {
+		const { screen } = await open("household")
+		const members = screen.getByRole("region", { name: "Members" })
+		await expect.element(members.getByText("chris@example.com")).toBeVisible()
 	})
 
 	test("a member sees the household but no invites, no ⋯, and can leave", async () => {
@@ -276,7 +292,7 @@ describe("connected apps", () => {
 		const { screen } = await open("connected-apps")
 		await screen.getByRole("button", { name: "Create manual token" }).click()
 		// The form names the household the token will open, fixed when it opened.
-		await expect.element(page.getByText("For Ana's Kitchen")).toBeVisible()
+		await expect.element(page.getByText(/^For Ana's Kitchen, /)).toBeVisible()
 		await page.getByLabelText("Name").fill("Home dashboard")
 		await page.getByRole("button", { name: "Create token" }).click()
 		await expect.element(page.getByText("Manual token created")).toBeVisible()
@@ -331,28 +347,92 @@ describe("this device and the household's preferences", () => {
 		expect(household?.schedule).toEqual({ weeknightMaxMinutes: 45, weekendMaxMinutes: 90 })
 		expect(document.body.textContent).not.toMatch(/dinner time/i)
 	})
+
+	test("with no default servings, minus is off and + starts at 4", async () => {
+		const { world, screen } = await open("preferences", {
+			before: (w) =>
+				w.fake.db.patch(w.seeded.householdId, { defaultServings: undefined, schedule: undefined }),
+		})
+		const servings = screen.getByRole("group", { name: "Default servings" })
+		const saved = () => world.fake.db.get(world.seeded.householdId)?.defaultServings
+		await expect.element(servings).toHaveTextContent("Not set")
+		await expect.element(servings.getByRole("button", { name: "Fewer servings" })).toBeDisabled()
+		expect(saved()).toBeUndefined()
+		await servings.getByRole("button", { name: "More servings" }).click()
+		await expect.element(servings).toHaveTextContent("4")
+		await vi.waitFor(() => expect(saved()).toBe(4))
+	})
+
+	test("a refused change to servings goes back to the number before it, and says so", async () => {
+		const { world, screen } = await open("preferences", { latencyMs: 100 })
+		world.fake.failNext(
+			"households:upsertHousehold",
+			fakeDomainError("forbidden", "Only a member can change this household."),
+		)
+		const servings = screen.getByRole("group", { name: "Default servings" })
+		await servings.getByRole("button", { name: "More servings" }).click()
+		await expect.element(servings).toHaveTextContent("4")
+		await expect.element(servings).toHaveTextContent("3")
+		await expect.element(page.getByText("Only a member can change this household.")).toBeVisible()
+	})
 })
 
 describe("account and setup", () => {
+	test("the photo sign-in gave stands for the person, and their letter when it won't load", async () => {
+		const photo = (image: string) => ({
+			before: (w: ReturnType<typeof createSettingsWorld>) =>
+				w.fake.db.patch(w.seeded.userIds.ana, { image }),
+		})
+		const { screen } = await open("account", photo(personPhoto("ana")))
+		const profile = screen.getByRole("region", { name: "Profile" })
+		await vi.waitFor(() => expect(profile.element().querySelector("img")).toBeVisible())
+		expect(profile.element().querySelector("img")?.referrerPolicy).toBe("no-referrer")
+		await screen.unmount()
+
+		const broken = (await open("account", photo("data:image/png;base64,broken"))).screen
+		const letter = broken.getByRole("region", { name: "Profile" })
+		await expect.element(letter.getByText("A", { exact: true })).toBeVisible()
+		await vi.waitFor(() => expect(letter.element().querySelector("img")).toBeNull())
+	})
+
+	test.each([
+		["connected-apps", "Connected"],
+		["account", "Households"],
+		["preferences", "Cooking"],
+	] as const)("%s loads as tall as it stands, on a phone and a desktop", async (section, name) => {
+		for (const [width, frame] of [
+			[390, "mobile"],
+			[1280, "desktop"],
+		] as const) {
+			await page.viewport(width, 900)
+			const { screen } = await open(section, { frame, latencyMs: 300 })
+			const card = () =>
+				screen.getByRole("region", { name }).element().querySelector(".card-surface") as HTMLElement
+			expect(card().querySelector("[data-skeleton]")).not.toBeNull()
+			const loading = card().offsetHeight
+			await vi.waitFor(() => expect(document.querySelector("[data-skeleton]")).toBeNull())
+			expect(card().offsetHeight).toBe(loading)
+			await screen.unmount()
+		}
+	})
+
 	test("delete needs DELETE typed, then the confirm, then signs out", async () => {
 		const { world, screen } = await open("delete-account")
-		const button = screen.getByRole("button", { name: "Delete account & all data" })
+		const button = screen.getByRole("button", { name: "Delete account" })
 		await expect.element(button).toBeDisabled()
 		await screen.getByLabelText("Type DELETE to confirm").fill("DELETE")
 		await button.click()
 		await expect.element(page.getByText("Delete account?")).toBeVisible()
-		await page.getByRole("button", { name: "Delete everything" }).click()
+		await page.getByRole("button", { name: "Delete account" }).click()
 		await vi.waitFor(() => expect(world.fake.db.get(world.seeded.userIds.ana)).toBeNull())
 	})
 
 	test("skipping email counts it done, and Undo brings it back", async () => {
-		// The Setup page says the count in its intro, once: the Plan card's own header (its title
-		// and "Only you can see this") would only repeat the page.
+		// The Setup page says the count once: the Plan card's own header would only repeat the page.
 		const { screen } = await open("setup")
-		const intro = (done: number) =>
-			screen.getByText(`What this Buna needs to work fully. ${done} of 5 done.`)
+		const intro = (done: number) => screen.getByText(`${done} of 5 done.`)
 		await expect.element(intro(2)).toBeVisible()
-		await expect.element(screen.getByText(/Only you can see this/)).not.toBeInTheDocument()
+		await expect.element(screen.getByText("Set up this Buna")).not.toBeInTheDocument()
 		await screen.getByRole("button", { name: "Skip" }).click()
 		await expect.element(intro(3)).toBeVisible()
 		await page.getByRole("button", { name: "Undo" }).click()

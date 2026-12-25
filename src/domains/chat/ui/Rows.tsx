@@ -1,69 +1,112 @@
 // The thread's text rows (native AgentThreadView, ChatSessionBoundary): the person's bubble, Buna's
-// flat reply with no speaker label (a screen reader hears "Buna, …"), the Thinking/Thoughts
-// disclosure, the working line, a failed turn with Try again, and the three session cues.
+// flat reply with no speaker label (a screen reader hears "Buna, …"), its Thoughts, the working line,
+// a failed turn with Retry, and the three session cues.
 
+import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { ChatRow } from "../rows"
 import { Markdown } from "./Markdown"
+import { Swap, useEntrance, useLetGo } from "./motion"
 import { PhotoThumb } from "./PhotoThumb"
 
 type RowOf<K extends ChatRow["kind"]> = Extract<ChatRow, { kind: K }>
 
-const BUBBLE = cn(
-	"max-w-[85%] whitespace-pre-wrap break-words rounded-[20px] bg-muted px-lg py-sm",
-	"text-body text-label-primary shadow-hairline",
-)
+/** Buna's prose, and what stands in for it: the phone's body, with more air on a wide page. */
+const PROSE = "text-body text-label-primary desktop:leading-prose"
 
 export function UserBubble({ row }: { row: RowOf<"user"> }) {
-	if (row.photo)
-		return (
-			<div className="flex justify-end">
-				{/* 8 px around a 12 px photo keeps its corner concentric with the bubble's 20 px. */}
-				<div className={cn(BUBBLE, "flex flex-col gap-sm p-sm")}>
-					<PhotoThumb photo={row.photo} />
-					<p className="px-xs pb-xs">
-						<span className="sr-only">You, </span>
-						{row.text}
-					</p>
-				</div>
-			</div>
-		)
+	const words = (
+		<>
+			<span className="sr-only">You, </span>
+			{row.text}
+		</>
+	)
 	return (
-		<div className="flex justify-end">
-			<p className={BUBBLE}>
-				<span className="sr-only">You, </span>
-				{row.text}
-			</p>
+		<div className={cn("flex flex-col items-end gap-xs", useEntrance())}>
+			<div
+				className={cn(
+					"whitespace-pre-wrap rounded-row bg-muted text-body text-label-primary shadow-hairline [overflow-wrap:anywhere]",
+					// With a photo the words keep to its width, so the two read as one thing.
+					row.photo ? "max-w-[min(84%,16rem)] p-xs" : "max-w-[84%] px-md py-sm",
+				)}
+			>
+				{row.photo ? (
+					<>
+						<PhotoThumb photo={row.photo} />
+						<p className="px-sm pt-sm pb-xs">{words}</p>
+					</>
+				) : (
+					<p>{words}</p>
+				)}
+			</div>
+			{row.queued ? (
+				<p className="flex items-center gap-xs text-caption text-label-secondary">
+					<Icon name="clock" />
+					Queued
+				</p>
+			) : null}
 		</div>
 	)
 }
 
-function Thoughts({ reasoning, thinking }: { reasoning: string; thinking: boolean }) {
+function Dots({ small = false }: { small?: boolean }) {
 	return (
-		<details className="group text-subtitle text-label-secondary">
-			<summary
+		<span aria-hidden className={cn("chat-dots inline-flex", small ? "gap-0.5" : "gap-1")}>
+			<span />
+			<span />
+			<span />
+		</span>
+	)
+}
+
+/** Closed until asked for. The words open under the line, which stays where it was pressed. */
+function Thoughts({ reasoning, thinking }: { reasoning: string; thinking: boolean }) {
+	const [open, setOpen] = useState(false)
+	const letGo = useLetGo()
+	return (
+		<div className="text-label-secondary">
+			<button
+				type="button"
+				aria-expanded={open}
+				onClick={() => {
+					letGo?.()
+					setOpen(!open)
+				}}
+				// One line tall, so the first words take its place without a jump; the target is a finger's.
+				className="press-row relative flex min-h-(--text-body--line-height) items-center gap-xs rounded-chip text-group-label hover:bg-none hover:text-label-primary after:absolute after:-inset-x-sm after:-inset-y-[11px]"
+			>
+				<Icon
+					name="chevronRight"
+					className={cn(
+						"-ms-0.5 transition-[rotate] duration-(--dur-snappy-expand) ease-snappy motion-reduce:transition-none",
+						open && "rotate-90",
+					)}
+				/>
+				{thinking ? "Thinking…" : "Thoughts"}
+				{thinking ? <Dots small /> : null}
+			</button>
+			<div
 				className={cn(
-					"inline-flex min-h-(--touch-target) cursor-pointer list-none items-center gap-xs rounded-chip",
-					"[&::-webkit-details-marker]:hidden hover:text-label-primary",
+					"grid transition-[grid-template-rows,opacity,visibility] duration-(--dur-snappy-expand) ease-snappy motion-reduce:transition-[opacity]",
+					open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr] opacity-0",
 				)}
 			>
-				<span className="underline decoration-divider underline-offset-4 group-open:decoration-current">
-					{thinking ? "Thinking…" : "Thoughts"}
-				</span>
-			</summary>
-			<p className="whitespace-pre-wrap border-l-(length:--hairline) border-divider ps-md pb-sm">
-				{reasoning}
-			</p>
-		</details>
+				<div className="overflow-hidden">
+					<p className="max-w-(--measure-prose) whitespace-pre-wrap ps-lg pt-xs text-caption text-pretty">
+						{reasoning}
+					</p>
+				</div>
+			</div>
+		</div>
 	)
 }
 
 export function Reply({ row }: { row: RowOf<"reply"> }) {
 	const thinking = row.streaming && row.text === ""
 	return (
-		<div className="flex flex-col gap-xs text-body text-label-primary">
+		<div className={cn("flex flex-col gap-sm", PROSE, useEntrance(true))}>
 			{row.reasoning ? <Thoughts reasoning={row.reasoning} thinking={thinking} /> : null}
 			{row.text ? (
 				<Markdown
@@ -71,7 +114,8 @@ export function Reply({ row }: { row: RowOf<"reply"> }) {
 					lead={<span className="sr-only">Buna, </span>}
 					trail={
 						row.streaming ? (
-							<span aria-hidden className="chat-caret ms-0.5 text-label-secondary">
+							// No width of its own, so it never wraps a line that the finished reply would not.
+							<span aria-hidden className="chat-caret inline-block w-0 whitespace-nowrap">
 								▍
 							</span>
 						) : null
@@ -79,22 +123,23 @@ export function Reply({ row }: { row: RowOf<"reply"> }) {
 				/>
 			) : null}
 			{row.interrupted ? (
-				<p className="text-subtitle text-label-secondary">Reply interrupted</p>
+				<p className="flex items-center gap-sm text-subtitle text-label-secondary">
+					<Icon name="chatDots" className="shrink-0" />
+					Reply interrupted
+				</p>
 			) : null}
 		</div>
 	)
 }
 
+/** One line of the reply to come, so the reply takes its place without a jump. */
 export function Working({ row }: { row: RowOf<"working"> }) {
-	const label = row.queued ? "Waiting for the reply before it" : (row.label ?? "Working on it")
 	return (
-		<div className="flex min-h-(--touch-target) items-center gap-sm text-subtitle text-label-secondary">
-			<span aria-hidden className="chat-dots inline-flex gap-1">
-				<span />
-				<span />
-				<span />
-			</span>
-			<span>{label}</span>
+		<div className={cn("flex min-h-[1lh] items-center gap-sm", PROSE, useEntrance(true))}>
+			<Dots />
+			<Swap state={row.label ?? ""} className="text-subtitle text-label-secondary">
+				{row.label ?? "Working on it"}
+			</Swap>
 		</div>
 	)
 }
@@ -107,28 +152,32 @@ export function Failed({
 	onRetry(message: string, turnId?: string, resend?: boolean, photo?: boolean): void
 }) {
 	return (
-		<div className="flex flex-col items-start gap-xs">
-			<p className="flex items-start gap-sm text-subtitle text-label-secondary">
-				<Icon name="warning" size="md" className="mt-0.5 shrink-0" />
-				<span>{row.message}</span>
-			</p>
-			{row.retry ? (
-				<Button
-					variant="ordinary"
-					size="sm"
-					onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
-				>
-					<Icon name="retry" size="sm" />
-					Try again
-				</Button>
-			) : null}
+		<div
+			className={cn("flex items-start gap-sm text-subtitle text-label-secondary", useEntrance())}
+		>
+			<span className="flex h-[1lh] shrink-0 items-center">
+				<Icon name="warning" />
+			</span>
+			<div className="flex min-w-0 flex-col items-start gap-sm">
+				<p>{row.message}</p>
+				{row.retry ? (
+					<Button
+						variant="ordinary"
+						size="sm"
+						onClick={() => onRetry(row.retry ?? "", row.turnId, row.resend, row.photo)}
+					>
+						<Icon name="retry" size="sm" />
+						Retry
+					</Button>
+				) : null}
+			</div>
 		</div>
 	)
 }
 
 export function Divider() {
 	return (
-		<div className="flex items-center gap-md py-sm text-subtitle-strong text-label-secondary">
+		<div className="flex items-center gap-md py-xs text-group-label text-label-secondary">
 			<span aria-hidden className="h-(--hairline) flex-1 bg-divider" />
 			<span aria-hidden>New chat</span>
 			<span className="sr-only">New chat starts here</span>
@@ -144,7 +193,7 @@ export function MemoryMarker() {
 				aria-hidden
 				className="h-(--hairline) w-full bg-linear-to-r from-transparent via-divider to-transparent"
 			/>
-			<p className="text-footnote font-semibold text-label-secondary">Buna remembers from here</p>
+			<p className="text-group-label text-label-secondary">Buna remembers from here</p>
 		</div>
 	)
 }
@@ -152,7 +201,7 @@ export function MemoryMarker() {
 export function FreshStart() {
 	return (
 		<p className="px-lg py-md text-center text-subtitle text-label-secondary">
-			This chat has gone quiet. The next message starts a new one.
+			The next message starts a new chat.
 		</p>
 	)
 }

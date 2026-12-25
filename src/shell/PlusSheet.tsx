@@ -9,12 +9,13 @@
 import { useLocation } from "@tanstack/react-router"
 import type { ComponentProps, KeyboardEvent } from "react"
 import { type ActionDef, plusTileIn, useRunner } from "@/actions"
+import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import type { PlusAction } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
-import { shellPreferences } from "./preferences"
+import { shellPreferences, useShellPreferences } from "./preferences"
 import { placeOf, plusTilesFor } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi } from "./ui-store"
@@ -25,6 +26,8 @@ export function usePlus() {
 	const screen = useScreenContextStore()
 	const place = placeOf(useLocation({ select: (l) => l.pathname }))
 	const defs = plusTilesFor(runner.registry, place.plusRoom, screen)
+	// Without the assistant the sheet has no Ask field, only the room's doors.
+	const assistant = useAssistant()
 	const pick = (def: ActionDef) => {
 		shellUi.close("plus")
 		void runner.run(def.name, {}, { source: "plus" })
@@ -52,7 +55,7 @@ export function usePlus() {
 		event.preventDefault()
 		pick(def)
 	}
-	return { title: place.title, doors, onKeyDown }
+	return { title: place.title, doors, onKeyDown, assistant }
 }
 
 /** `inBar`: the phone's bar is the field's capsule already, so the field draws no capsule of its own. */
@@ -109,6 +112,7 @@ export function DesktopTrigger({
 	...props
 }: ComponentProps<"button"> & { live: boolean; label: string }) {
 	const { VoiceFace } = useShellSlots()
+	const { singleKeys } = useShellPreferences()
 	if (live && VoiceFace)
 		return (
 			<button
@@ -131,6 +135,7 @@ export function DesktopTrigger({
 			aria-label={label}
 			register="chrome"
 			size="desktop"
+			shortcut={singleKeys ? "c" : undefined}
 			className={cn(
 				HOLDABLE,
 				"data-popup-open:text-label-primary data-popup-open:before:bg-chrome-selected-wash",

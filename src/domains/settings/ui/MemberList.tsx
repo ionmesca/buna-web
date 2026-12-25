@@ -1,64 +1,58 @@
-// The household's members, owners first: a monogram, the name ("(you)" on your own row), the role,
+// The household's members, owners first: photo, name ("(you)" on your own row) and email, the role,
 // and for an owner a ⋯ on everyone else with Make owner and Remove from household (each asks first,
 // through the action's dialog).
 import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
+import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
+import { Avatar } from "@/design-system/components/Avatar"
+import { PointerMenu } from "@/design-system/components/PointerMenu"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/design-system/primitives/dropdown-menu"
 import type { MemberRow } from "../data"
 import { memberMenu } from "../rules"
-import { Group, Monogram, RolePill, Row } from "./parts"
+import { Group, RolePill, Row, TRAILING_ICON } from "./parts"
 
-function MemberMenu({
-	householdId,
-	member,
-	items,
-}: {
-	/** The household on screen: the question is about it, whatever becomes default meanwhile. */
-	householdId: string
-	member: MemberRow
-	items: ReturnType<typeof memberMenu>
-}) {
+/** What an owner can do about a member. `householdId` is the household on screen: the question is about
+ *  it, whatever becomes default meanwhile. */
+function useMemberMenu(householdId: string) {
 	const makeOwner = useRunAction("transfer_ownership")
 	const remove = useRunAction("remove_member")
+	return (member: MemberRow, items: ReturnType<typeof memberMenu>): MenuRow[] => {
+		if (items.length === 0) return []
+		const rows: MenuRow[] = []
+		if (items.includes("make_owner"))
+			rows.push({
+				label: "Make owner",
+				icon: "owner",
+				onSelect: () => void makeOwner.run({ householdId, userId: member.userId }),
+			})
+		rows.push({
+			label: "Remove from household",
+			icon: "removeCircle",
+			destructive: true,
+			onSelect: () => void remove.run({ householdId, userId: member.userId }),
+		})
+		return rows
+	}
+}
+
+function MemberMenu({ name, rows }: { name: string; rows: MenuRow[] }) {
 	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={<Button variant="quiet" size="icon" aria-label={`${member.displayName} options`} />}
-			>
-				<Icon name="more" size="md" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end">
-				<DropdownMenuGroup>
-					{items.includes("make_owner") ? (
-						<DropdownMenuItem
-							onClick={() => void makeOwner.run({ householdId, userId: member.userId })}
-						>
-							Make owner
-							<DropdownMenuIcon>
-								<Icon name="owner" />
-							</DropdownMenuIcon>
-						</DropdownMenuItem>
-					) : null}
-					<DropdownMenuItem
-						variant="destructive"
-						onClick={() => void remove.run({ householdId, userId: member.userId })}
-					>
-						Remove from household
-						<DropdownMenuIcon>
-							<Icon name="removeCircle" />
-						</DropdownMenuIcon>
-					</DropdownMenuItem>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
+		<AdaptiveMenu
+			label={name}
+			align="end"
+			sections={[{ rows }]}
+			trigger={
+				<Button
+					variant="quiet"
+					size="icon"
+					className={cn("row-more", TRAILING_ICON)}
+					aria-label={`${name} options`}
+				>
+					<Icon name="more" size="md" />
+				</Button>
+			}
+		/>
 	)
 }
 
@@ -73,32 +67,60 @@ export function MemberList({
 	meId: string | null
 	iAmOwner: boolean
 }) {
+	const menuOf = useMemberMenu(householdId)
+	const rowsFor = (member: MemberRow) =>
+		menuOf(member, meId ? memberMenu(member, { meId, iAmOwner }) : [])
+	const sectionsFor = (id: string) => {
+		const member = members.find((each) => each.userId === id)
+		const rows = member ? rowsFor(member) : []
+		return rows.length > 0 ? [{ rows }] : []
+	}
+	const someMenu = members.some((member) => rowsFor(member).length > 0)
 	return (
-		<Group label="Members">
-			{members.map((member) => {
-				const items = meId ? memberMenu(member, { meId, iAmOwner }) : []
-				const isMe = member.userId === meId
-				return (
-					<Row
-						key={member.userId}
-						leading={<Monogram name={member.displayName} />}
-						title={
-							<>
-								{member.displayName}
-								{isMe ? <span className="text-label-secondary"> (you)</span> : null}
-							</>
-						}
-						trailing={
-							<>
-								<RolePill role={member.role} />
-								{items.length > 0 ? (
-									<MemberMenu householdId={householdId} member={member} items={items} />
-								) : null}
-							</>
-						}
-					/>
-				)
-			})}
-		</Group>
+		<PointerMenu sectionsFor={sectionsFor}>
+			<Group label="Members">
+				{members.map((member) => {
+					const rows = rowsFor(member)
+					const isMe = member.userId === meId
+					return (
+						<Row
+							key={member.userId}
+							className="min-h-16"
+							menuFor={member.userId}
+							leading={<Avatar name={member.displayName} photo={member.image} />}
+							title={
+								<span className="block truncate font-medium">
+									{member.displayName}
+									{isMe ? (
+										<span className="font-normal text-footnote text-label-secondary"> (you)</span>
+									) : null}
+								</span>
+							}
+							detail={
+								member.email ? <span className="block truncate">{member.email}</span> : undefined
+							}
+							trailing={
+								<>
+									<RolePill role={member.role} />
+									{rows.length > 0 ? (
+										<MemberMenu name={member.displayName} rows={rows} />
+									) : (
+										// Where the others' ⋯ waits for the pointer, so the roles stand in one column.
+										<span
+											aria-hidden="true"
+											className={cn(
+												"hidden w-(--touch-target)",
+												TRAILING_ICON,
+												someMenu && "desktop:block",
+											)}
+										/>
+									)}
+								</>
+							}
+						/>
+					)
+				})}
+			</Group>
+		</PointerMenu>
 	)
 }

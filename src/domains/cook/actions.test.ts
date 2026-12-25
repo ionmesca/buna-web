@@ -165,7 +165,7 @@ describe.skipIf(!planBuilt)("a cook of a planned meal", () => {
 		expect(result).toMatchObject({
 			ok: false,
 			code: "dish_changed",
-			message: "Someone changed this dish on the plan, so it wasn't marked cooked.",
+			message: "Someone changed this dish, so it wasn't marked as cooked.",
 		})
 		expect(dish(curryNight, cook.dishes.rice)).toEqual({
 			dishId: cook.dishes.rice,

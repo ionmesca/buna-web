@@ -10,7 +10,7 @@ export const AGENT_CLIENTS: ReadonlyArray<{ id: AgentClient; title: string; subt
 	{
 		id: "claudeAI",
 		title: "Claude",
-		subtitle: "Connectors are added on the web, then they appear in your Claude app.",
+		subtitle: "Add Buna on the web, then it appears in your Claude app.",
 	},
 	{
 		id: "claudeCode",
@@ -18,11 +18,7 @@ export const AGENT_CLIENTS: ReadonlyArray<{ id: AgentClient; title: string; subt
 		subtitle: "Run this, then approve once in your browser.",
 	},
 	{ id: "codex", title: "Codex", subtitle: "Run these, then approve once in your browser." },
-	{
-		id: "cursor",
-		title: "Cursor",
-		subtitle: "Cursor runs on your computer, so we copy the link for you.",
-	},
+	{ id: "cursor", title: "Cursor" },
 ]
 
 export type ClientSetup =
@@ -52,7 +48,7 @@ export function clientSetup(client: AgentClient, url: string): ClientSetup {
 			return {
 				kind: "steps",
 				steps: [
-					"Custom connections need a ChatGPT Business, Enterprise, or Edu workspace today.",
+					"Custom connections need a ChatGPT Business, Enterprise or Edu workspace.",
 					"Workspace settings, then Apps, then Create. Paste the address below.",
 					"Approve Buna in your browser when asked.",
 				],
@@ -65,7 +61,7 @@ export function clientSetup(client: AgentClient, url: string): ClientSetup {
 				copies: url,
 				opens: "https://claude.ai/settings/connectors?modal=add-custom-connector",
 				captions: [
-					"We copy the address for you. Paste it in the dialog that opens, then approve Buna.",
+					"This copies the address. Paste it in the dialog that opens, then approve Buna.",
 				],
 			}
 		case "claudeCode":
@@ -83,7 +79,7 @@ export function clientSetup(client: AgentClient, url: string): ClientSetup {
 				copies: cursorDeepLink(url),
 				captions: [
 					"Open the link on your computer. Cursor asks to add Buna.",
-					"If the link does not work, paste the address into Cursor's MCP settings.",
+					"If the link doesn't work, paste the address into Cursor's MCP settings.",
 				],
 				address: url,
 			}

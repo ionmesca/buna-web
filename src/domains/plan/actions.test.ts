@@ -93,7 +93,7 @@ test("cooking one dish of a dinner leaves the other dish as it was, and Undo rev
 		action: "cook",
 		dishId: tacos?.dishId,
 	})
-	expect(cooked).toMatchObject({ ok: true, summary: "Marked cooked" })
+	expect(cooked).toMatchObject({ ok: true, summary: "Marked as cooked" })
 	await fake.settle()
 	expect([row(slot, 0)?.status, row(slot, 1)?.status]).toEqual(["cooked", "planned"])
 	if (!cooked.ok || !cooked.runId) throw new Error("no run id")
@@ -146,7 +146,7 @@ test("a swap shows the chosen alternative and keeps the backend's position", asy
 		slotId: slot,
 		alternativeIndex: option?.index,
 	})
-	expect(result).toMatchObject({ ok: true, summary: "Shopping list updated" })
+	expect(result).toMatchObject({ ok: true, summary: "Updated shopping list" })
 	await fake.settle()
 	expect(row(slot)).toMatchObject({ title: "Pesto pasta salad", status: "planned" })
 })
@@ -199,7 +199,7 @@ test("removing a meal hides it, removing one dish keeps the rest, and cooked mea
 	expect(
 		// The Read page knows only the slot and the dish, not the day.
 		await run("remove_slot", { slotId: plan.slots.twoDishDinner, dishId: rice?.dishId }),
-	).toMatchObject({ ok: true, summary: "Dish removed" })
+	).toMatchObject({ ok: true, summary: "Removed from plan" })
 	await fake.settle()
 	expect(rows().some((r) => r.slotId === plan.slots.suggestedAhead)).toBe(false)
 	expect(
@@ -261,7 +261,7 @@ test("removing a meal's only dish keeps a dish another member added after it was
 	}
 	// The meal-wide removal is refused as stale; read again, it is one dish of two.
 	const removed = await run("remove_slot", { slotId, dishId: pasta.dishId, date: pasta.date })
-	expect(removed).toMatchObject({ ok: true, summary: "Dish removed" })
+	expect(removed).toMatchObject({ ok: true, summary: "Removed from plan" })
 	await fake.settle()
 	expect(
 		rows()

@@ -3,12 +3,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useEffect } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { useScreenContext } from "@/context"
 import { DemoApp, DemoParts, Gallery, State } from "../../fixtures/household/demo-world"
 import { Kbd } from "./Kbd"
 import { couldNotOpen, LOAD_TROUBLE, LoadTrouble, sayUpdated } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
+import { NotFoundScreen } from "./NotFoundScreen"
 import { ReconnectPill } from "./ReconnectPill"
-import { BarePlaceholder } from "./RoutePlaceholder"
 import { ScreenFrame } from "./ScreenFrame"
 import { BootFailedScreen, RouteErrorScreen, SetupScreen } from "./SetupScreen"
 import { Sidebar } from "./Sidebar"
@@ -50,6 +51,24 @@ export const PhoneTabs: Story = {
 	play: () => seen("Rooms", "navigation"),
 }
 
+/** What Chat says while its composer is up. */
+function ComposerUp() {
+	useScreenContext("chat", "ui", { open: true, frame: "room", gate: "open" })
+	return null
+}
+export const PhoneTabsInChat: Story = {
+	globals: PHONE,
+	render: () => (
+		<DemoParts path="/chat">
+			<div data-shell="mobile" className="h-dvh">
+				<ComposerUp />
+				<TabCapsule />
+			</div>
+		</DemoParts>
+	),
+	play: () => seen("Rooms", "button"),
+}
+
 export const Palette: Story = {
 	globals: DESKTOP,
 	render: () => <DemoApp path="/plan" open="palette" />,
@@ -83,10 +102,18 @@ export const AskPanel: Story = {
 	play: () => seen("Ask Buna", "complementary"),
 }
 
+/** On a phone the same link is the Chat room. */
 export const AskOnPhone: Story = {
 	globals: PHONE,
 	render: () => <DemoApp path="/plan?ask=1" />,
-	play: () => seen("Ask Buna"),
+	play: () => seen("Chat", "heading"),
+}
+
+/** Settings is a page over the rooms: no tabs, no +, and Done to leave. */
+export const SettingsOnPhone: Story = {
+	globals: PHONE,
+	render: () => <DemoApp path="/settings" />,
+	play: () => seen("Done", "button"),
 }
 
 export const Reconnecting: Story = {
@@ -138,7 +165,7 @@ export const RouteUpdated: Story = { render: () => <RouteErrorScreen updated /> 
 export const NotFound: Story = {
 	render: () => (
 		<DemoParts>
-			<BarePlaceholder title="Nothing here" note="This page doesn't exist." />
+			<NotFoundScreen />
 		</DemoParts>
 	),
 }

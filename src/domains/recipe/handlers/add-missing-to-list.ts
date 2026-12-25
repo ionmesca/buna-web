@@ -36,7 +36,8 @@ const handler: ActionHandler<Input> = {
 		const recipe = recipeSchema.parse(
 			await ctx.backend.query(api.recipes.getById, { id: recipeId as Id<"recipes"> }),
 		)
-		if (!recipe) return { ok: false, code: "not_found", message: "We couldn't find that recipe." }
+		if (!recipe)
+			return { ok: false, code: "not_found", message: "That recipe is no longer in your library." }
 		const pantry = pantryEntriesSchema.parse(
 			await ctx.backend.query(api.pantryItems.listItems, { view: "compact" }),
 		)

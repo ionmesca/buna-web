@@ -1,36 +1,21 @@
 // Every link Chat draws goes through backend/links.ts: app links open in the app (a heybuna.com
 // recipe link opens the in-app Read page), other web links open outside with noopener, and anything
 // else is plain text. Receipts and cards open their place only on tap (owner ruling: Chat never
-// navigates by itself). On a phone the Ask sheet closes first, so the place is what you see.
+// navigates by itself).
 import { useRouter } from "@tanstack/react-router"
-import { createContext, type MouseEvent, type ReactNode, useCallback, useContext } from "react"
+import { type MouseEvent, type ReactNode, useCallback } from "react"
 import { type AppLink, resolveHref, useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
-
-const BeforeOpen = createContext<(() => void) | null>(null)
-
-/** Runs `onBeforeOpen` (the sheet's close) before any in-app link from inside opens. */
-export function ChatLinkScope({
-	onBeforeOpen,
-	children,
-}: {
-	onBeforeOpen?: () => void
-	children: ReactNode
-}) {
-	return <BeforeOpen.Provider value={onBeforeOpen ?? null}>{children}</BeforeOpen.Provider>
-}
 
 /** Opens an in-app path: through the router when there is one, else a plain page load. */
 export function useOpenInApp(): (to: string) => void {
 	const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | undefined
-	const beforeOpen = useContext(BeforeOpen)
 	return useCallback(
 		(to: string) => {
-			beforeOpen?.()
-			if (router) router.history.push(to)
+			if (router) void router.navigate({ href: to })
 			else window.location.assign(to)
 		},
-		[router, beforeOpen],
+		[router],
 	)
 }
 

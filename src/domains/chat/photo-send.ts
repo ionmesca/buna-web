@@ -1,6 +1,6 @@
 // Sending the staged photo with a turn (native AgentSessionViewModel.startAttachmentSubmission and
 // AgentChatAttachmentPreparer). The photo goes up first; the turn then names only its upload slot.
-// One request keeps one envelope until Buna takes it: Try again resends the same turn id with the
+// One request keeps one envelope until Buna takes it: Retry resends the same turn id with the
 // same slot, a slot whose upload answer was lost is probed and resent at most once, and words
 // changed after the bytes went up are a new question, so the photo is chosen again rather than
 // rebound to a slot Buna may already hold.

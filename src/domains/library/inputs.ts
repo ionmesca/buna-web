@@ -64,8 +64,19 @@ export const importRecipeInput = z
  * must stay the MCP tool's.
  */
 export const importIntoHouseholdInput = z
-	.strictObject({ ...importFields, householdId })
-	.check(z.refine(somethingToImport, NOTHING))
+	.strictObject({
+		...importFields,
+		householdId,
+		attachmentSessionIds: z
+			.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(5)))
+			.check(z.describe("Photos or one PDF the sheet already sent, by their upload sessions.")),
+	})
+	.check(
+		z.refine(
+			(input) => somethingToImport(input) || (input.attachmentSessionIds?.length ?? 0) > 0,
+			NOTHING,
+		),
+	)
 
 export const importJobInput = z.strictObject({ jobId })
 

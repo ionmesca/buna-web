@@ -2,7 +2,7 @@
 // fields so the sheet cannot drift from the listener. Single letters can be turned off here
 // (WCAG 2.1.4); ⌘K and Esc always work.
 import { shortcutTable, useRunAction, useRunner } from "@/actions"
-import { cn } from "@/design-system/cn"
+import { useAssistant } from "@/backend"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Dialog,
@@ -48,6 +48,7 @@ function Group({ title, rows, singleKeys }: { title: string; rows: Row[]; single
 
 function useRows() {
 	const runner = useRunner()
+	const assistant = useAssistant()
 	const title = (name: string) => runner.registry.get(name)?.title ?? name
 	const table = shortcutTable(runner.registry).filter((binding) => binding.scope === "global")
 	const keyOf = (name: string) => table.find((binding) => binding.name === name)?.key
@@ -59,7 +60,7 @@ function useRows() {
 		...row("open_palette"),
 		...row("open_plus"),
 		{ label: "Then pick a tile", keys: ["1–4"] },
-		...row("open_ask"),
+		...(assistant ? row("open_ask") : []),
 		...row("show_shortcuts", "This sheet"),
 		{ label: "Close", keys: ["Esc"], always: true },
 	]
@@ -83,7 +84,8 @@ export function ShortcutsSheet() {
 		>
 			<DialogContent
 				data-shell="shortcuts"
-				className={cn("desktop:max-w-xl", ui.instant && "duration-0")}
+				size="wide"
+				className={ui.instant ? "duration-0" : undefined}
 			>
 				<DialogHeader>
 					<DialogTitle>Keyboard shortcuts</DialogTitle>

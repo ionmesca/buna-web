@@ -180,4 +180,4 @@ export function unitsLensOptions(scope: "recipe" | "list"): UnitsLensOption[] {
 }
 
 /** The caveat under every lens (native spoons ruling), so a tablespoon under Metric reads as meant. */
-export const UNITS_NOTE = "Spoons stay spoons. A tablespoon is the same in every system."
+export const UNITS_NOTE = "Spoons stay spoons."

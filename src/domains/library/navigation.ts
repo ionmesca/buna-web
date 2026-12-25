@@ -1,7 +1,9 @@
 // The Library's navigations: the + tiles open a sheet (the sheet collects the input and runs the
 // write), and a shelf, the Imports page or a review opens by address. They move the person, so only
 // a person's own tap, key or palette pick runs them (the runner keeps agents from navigating).
+
 import { defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import { collectionInput, importJobInput, noInput } from "./inputs"
 
 const to = (path: (input: Record<string, string>) => string) => async () => ({
@@ -22,7 +24,8 @@ const navigation = {
 
 export const openImport = defineAction({
 	name: "open_import",
-	title: "Import from a link",
+	available: assistantAvailable,
+	title: "Import recipe",
 	description:
 		"Use when the person wants to bring recipes in from one link or many, or by pasting the recipe text.",
 	phase: "plan",
@@ -30,7 +33,7 @@ export const openImport = defineAction({
 	...navigation,
 	// A door on the Plan too (native PlusMenuPages.plan "Import"): recipes in, then onto the days.
 	plusTile: [
-		{ room: "library", order: 1, icon: "link", label: "From a link" },
+		{ room: "library", order: 1, icon: "link", label: "Import" },
 		{ room: "plan", order: 3, icon: "link", label: "Import" },
 	],
 	load: to(() => "/library?sheet=import"),
@@ -60,6 +63,7 @@ export const openCollection = defineAction({
 
 export const openImports = defineAction({
 	name: "open_imports",
+	available: assistantAvailable,
 	title: "Imports",
 	description:
 		"Use when the person wants to see their imports: what is coming in, what needs them, and what failed.",

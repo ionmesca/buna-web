@@ -2,16 +2,17 @@
 // puts in the first chunk (scripts/check-dist.ts allows a lazy room's `actions/`): the action
 // metadata, the kill switch and consent (switch.ts), and the status the shell reads (status.ts).
 // The actions drive the person's own microphone and call, so a browser agent never gets them
-// (`agent: false`). Each is available only when voice is on for this build and device; the
-// server's own gates answer on start.
+// (`agent: false`). Each is available only when voice is on for this build and device and the
+// install has the assistant; the server's own gates answer on start.
 
 import { defineAction } from "@/actions"
+import { assistantAvailable } from "@/backend"
 import { endVoiceInput, muteVoiceInput, silenceVoiceInput, talkToBunaInput } from "./inputs"
 import { scopeChanges } from "./scope-changes"
 import { voiceSurface } from "./status"
 import { voiceEnabled } from "./switch"
 
-const available = () => voiceEnabled()
+const available = () => voiceEnabled() && assistantAvailable()
 
 /** End applies while a call or its notice is on screen (connecting, live, failed, unavailable or
  *  closing; End is also how the notice is dismissed); Mute and Stop Buna talking only on a live
@@ -43,7 +44,7 @@ export const talkToBuna = defineAction({
 
 export const endVoice = defineAction({
 	name: "end_voice",
-	title: "End the voice call",
+	title: "End voice session",
 	description:
 		"Use when the person wants to stop talking to Buna. Ends the call; anything Buna was already doing still lands in the chat.",
 	phase: "ui",
@@ -59,7 +60,7 @@ export const endVoice = defineAction({
 
 export const muteVoice = defineAction({
 	name: "mute_voice",
-	title: "Mute the microphone",
+	title: "Mute microphone",
 	description:
 		"Use when the person wants Buna to stop hearing them for a moment without ending the call.",
 	phase: "ui",

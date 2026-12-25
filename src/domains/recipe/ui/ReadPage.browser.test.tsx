@@ -1,7 +1,7 @@
 // The Read page in real Chromium over the fake backend: Ana's Kitchen with its recipes, the recipe
 // actions, and stand-ins for the sibling verbs the page calls by name (Cook, the plan's meal verbs,
 // archive and restore), which record what they were asked. Native behaviour: amounts through both
-// unit systems and the serves stepper, the one menu in library and plan contexts, Mark as made,
+// unit systems and the serves stepper, the one menu in library and plan contexts, Mark as cooked,
 // Add missing, gather, and the not-found, failed and archived states.
 import "@/design-system/styles/app.css"
 import type { ReactNode } from "react"
@@ -198,8 +198,68 @@ test("a tapped ingredient is gathered and crossed off, and a second tap brings i
 	await expect.element(onion).toHaveAttribute("aria-pressed", "false")
 })
 
+const box = (element: { element(): Element }) => element.element().getBoundingClientRect()
+
+test("ticking an ingredient never moves its amount", async () => {
+	const screen = await open(harness.recipes.stew)
+	const onion = row(screen, /^Onion, diced, 1$/)
+	const amount = onion.getByText("1", { exact: true })
+	const before = box(amount)
+	await onion.click()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	expect(box(amount).left).toBe(before.left)
+	expect(box(amount).top).toBe(before.top)
+})
+
+test("on a wide page the title and ingredients stand beside the picture and the steps, the ingredients in reach to the end", async () => {
+	const screen = await open(harness.recipes.stew)
+	const ingredients = screen.getByRole("heading", { name: "Ingredients" })
+	const steps = screen.getByRole("heading", { name: "Steps" })
+	expect(box(steps).left).toBeGreaterThan(box(ingredients).right)
+	// The picture never sets how far the ingredients are from the title.
+	const gap = () => box(ingredients).top - box(screen.getByRole("heading", { level: 1 })).bottom
+	const beside = gap()
+	await page.viewport(PHONE.width, PHONE.height)
+	await expect.poll(() => box(steps).left - box(ingredients).left).toBe(0)
+	expect(Math.abs(gap() - beside)).toBeLessThan(40)
+
+	await page.viewport(DESKTOP.width, 500)
+	await expect.poll(() => box(steps).left - box(ingredients).right).toBeGreaterThan(0)
+	steps.element().scrollIntoView({ block: "start" })
+	await expect.element(ingredients).toBeInViewport()
+})
+
+test("a recipe nobody has cooked has no History, and one without steps no Steps", async () => {
+	const soup = harness.recipes.soup
+	harness.fake.db.patch(soup, { steps: [] })
+	const screen = await open(soup)
+	await expect.element(screen.getByRole("heading", { name: "Ingredients" })).toBeVisible()
+	expect(screen.getByRole("heading", { name: "History" }).elements()).toHaveLength(0)
+	expect(screen.getByRole("heading", { name: "Steps" }).elements()).toHaveLength(0)
+})
+
+test("on a narrow phone a suggested meal's Add to plan keeps its words, and Swap its name", async () => {
+	await page.viewport(320, 640)
+	const screen = await open(harness.recipes.stew, {
+		plan: { ...PLANNED, meal: { status: "suggested", when: "future", alternatives: 2 } },
+		onSwap: () => {},
+	})
+	const words = screen.getByText("Add to plan", { exact: true }).element()
+	expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth)
+	await expect.element(screen.getByRole("button", { name: "Swap this meal" })).toBeVisible()
+})
+
+/** Picks a row without the driver's pointer: before a real click it can scroll the page, and the menu,
+ * which follows the bar, then moves between the press and the release. */
+const choose = async (name: string) => {
+	const row = page.getByRole("menuitem", { name })
+	await expect.element(row).toBeVisible()
+	;(row.element() as HTMLElement).click()
+}
+
 const menuRows = async () => {
-	const items = page.getByRole("menuitem").elements()
+	// "In Want to Try" is a row that is on, so it is a checked item, not a plain one.
+	const items = [...document.querySelectorAll("[role=menu] [role^=menuitem]")]
 	return items.map((item) => item.textContent?.trim())
 }
 
@@ -209,43 +269,43 @@ const filing = (filed = false) => ({
 	pickCollections: (recipe: { id: string; title: string }) => picked.push(recipe),
 })
 
-test("from the Library the menu is the card's menu in native order, and Mark as made writes one cook log", async () => {
+test("from the Library the menu is the card's menu in native order, and Mark as cooked writes one cook log", async () => {
 	const screen = await open(harness.recipes.stew, { filing: filing() })
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await expect.element(page.getByRole("menuitem", { name: "Mark as made" })).toBeVisible()
+	await expect.element(page.getByRole("menuitem", { name: "Mark as cooked" })).toBeVisible()
 	// The same rows as a Library card (native RecipeMenu.swift, owner ruling BUN-369).
 	expect(await menuRows()).toEqual([
 		"Add to plan",
 		"Add to Want to Try",
 		"Add to collection",
-		"Mark as made",
+		"Mark as cooked",
 		"Share recipe",
 		"Edit recipe",
 		"Archive",
 	])
 	// Want to Try files it with the Library's action; Add to collection opens the Library's picker.
-	await page.getByRole("menuitem", { name: "Add to Want to Try" }).click()
+	await choose("Add to Want to Try")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["file_recipes", { collectionId: "c_trial", recipeIds: [harness.recipes.stew] }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	expect(picked).toEqual([{ id: harness.recipes.stew, title: "Lemony chickpea stew" }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	expect(page.getByRole("group", { name: "This meal" }).elements()).toHaveLength(0)
-	await page.getByRole("menuitem", { name: "Mark as made" }).click()
+	await choose("Mark as cooked")
 	await expect
 		.poll(() => harness.acks.find((ack) => ack.kind === "success")?.message)
-		.toBe("Marked as made")
+		.toBe("Marked as cooked")
 	const manual = harness.fake.db
 		.all("cookLogs")
 		.filter((log) => log.recipeId === harness.recipes.stew && log.eventType === "manual")
 	expect(manual).toHaveLength(3)
 	expect(harness.fake.db.get(harness.recipes.stew)?.timesMade).toBe(4)
-	await expect.element(screen.getByText(/^Made 4 times · last cooked today/)).toBeInTheDocument()
+	await expect.element(screen.getByText(/^Cooked 4 times · last time today/)).toBeInTheDocument()
 	// Add to plan opens Plan's add-meal sheet with this recipe (by id) chosen.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to plan" }).click()
+	await choose("Add to plan")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/plan?sheet=add-meal&recipe=${harness.recipes.stew}`])
@@ -273,7 +333,7 @@ test("leaving A's collection picker behind never reopens it over B or files A fr
 	const screen = await render(harness.wrap(<HostedRead recipe={harness.recipes.stew} />))
 	await expect.element(screen.getByRole("heading", { name: "Lemony chickpea stew" })).toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	const picker = page.getByRole("dialog", { name: "Add to collection" })
 	await expect.element(picker.getByText("Lemony chickpea stew", { exact: true })).toBeVisible()
 	await expect.element(picker.getByRole("button", { name: /^Weeknight/ })).toBeVisible()
@@ -293,7 +353,7 @@ test("leaving A's collection picker behind never reopens it over B or files A fr
 	expect(members()).toEqual([])
 	// Opening B's own picker must target B, through the real filing action and backend seam.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Add to collection" }).click()
+	await choose("Add to collection")
 	await expect.element(picker.getByText("Tomato soup with toast", { exact: true })).toBeVisible()
 	await expect
 		.element(picker.getByText("Lemony chickpea stew", { exact: true }))
@@ -323,7 +383,7 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 	await expect.element(page.getByRole("menuitem", { name: "Skip this meal" })).toBeVisible()
 	// The recipe's group keeps every verb but the two the meal already says (plan it, mark it made).
 	expect(await menuRows()).toEqual([
-		"I cooked it already",
+		"Mark as cooked",
 		"Skip this meal",
 		"Remove from plan",
 		"In Want to Try",
@@ -332,13 +392,13 @@ test("from a plan meal the menu puts the meal's verbs above the recipe's, in nat
 		"Edit recipe",
 		"Archive",
 	])
-	await page.getByRole("menuitem", { name: "Skip this meal" }).click()
+	await choose("Skip this meal")
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["set_slot_status", { slotIds: ["slot_dinner"], action: "skip", expectedVersion: 77 }])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	// Remove follows the Plan: it takes effect at once (its Undo is the toast), no dialog first.
-	await page.getByRole("menuitem", { name: "Remove from plan" }).click()
+	await choose("Remove from plan")
 	await expect.poll(() => harness.calls.at(-1)).toEqual(["remove_slot", { slotId: "slot_dinner" }])
 	expect(page.getByRole("alertdialog").elements()).toHaveLength(0)
 	await expect.poll(() => went).toEqual(["back"])
@@ -432,14 +492,20 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		.element(screen.getByRole("button", { name: "Add 5 ingredients to shopping list" }))
 		.toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	const drawer = page.getByRole("dialog", { name: "Recipe actions" })
-	await expect.element(drawer.getByRole("button", { name: "Mark as made" })).toBeVisible()
+	const drawer = page.getByRole("dialog", { name: /^Recipe actions, / })
+	await expect.element(drawer.getByRole("button", { name: "Mark as cooked" })).toBeVisible()
 	const labels = drawer
 		.getByRole("button")
 		.elements()
 		.map((item) => item.textContent?.trim())
 		.filter(Boolean)
-	expect(labels).toEqual(["Add to plan", "Mark as made", "Share recipe", "Edit recipe", "Archive"])
+	expect(labels).toEqual([
+		"Add to plan",
+		"Mark as cooked",
+		"Share recipe",
+		"Edit recipe",
+		"Archive",
+	])
 	await drawer.getByRole("button", { name: "Archive" }).click()
 	await expect
 		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
@@ -453,7 +519,7 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 
 test("an archived recipe says so and offers only Restore and Delete forever", async () => {
 	const screen = await open(harness.recipes.risotto)
-	await expect.element(screen.getByText("In your archive.")).toBeVisible()
+	await expect.element(screen.getByText("Archived")).toBeVisible()
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await expect.element(page.getByRole("menuitem", { name: "Restore" })).toBeVisible()
 	expect(await menuRows()).toEqual(["Restore", "Delete forever"])
@@ -492,7 +558,7 @@ test("a read that fails after the page loaded keeps the page, its progress and a
 	await onion.click()
 	harness.fake.failQuery("recipes:getById", new Error("offline"))
 	await harness.runner.run("add_cook_log", { recipeId: harness.recipes.stew }, { source: "test" })
-	await expect.element(screen.getByText("Couldn't refresh this recipe.")).toBeVisible()
+	await expect.element(screen.getByText("Couldn't refresh this recipe")).toBeVisible()
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 	harness.fake.failQuery("recipes:getById", undefined)
 	const release = harness.fake.hold()
@@ -500,7 +566,7 @@ test("a read that fails after the page loaded keeps the page, its progress and a
 	// While the retry reloads, the page and its progress stay.
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 	release()
-	await expect.element(screen.getByText("Couldn't refresh this recipe.")).not.toBeInTheDocument()
+	await expect.element(screen.getByText("Couldn't refresh this recipe")).not.toBeInTheDocument()
 	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
 })
 
@@ -555,7 +621,7 @@ test("an import's note and the menu's Edit recipe both open the editor over the 
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["navigate", `/recipes/${harness.recipes.soup}/edit`])
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
-	await page.getByRole("menuitem", { name: "Edit recipe" }).click()
+	await choose("Edit recipe")
 	await expect.poll(() => harness.calls.filter(([name]) => name === "navigate")).toHaveLength(2)
 })
 

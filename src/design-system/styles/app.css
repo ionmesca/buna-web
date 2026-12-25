@@ -7,9 +7,17 @@
 @import "tailwindcss";
 @import "../tokens/tokens.gen.css";
 @import "./shadcn-compat.css";
+@import "./recipes.css";
 
 @layer base {
 	html {
+		/* The phone's bar at rest: the title or its pill, whichever is taller, 8 above and below. */
+		--top-bar-height: calc(
+			env(safe-area-inset-top) +
+			max(var(--bar-secondary), var(--text-title--line-height)) +
+			var(--spacing-sm) *
+			2
+		);
 		background-color: var(--color-background);
 		color: var(--color-label-primary);
 		font-family: var(--font-sans);
@@ -28,6 +36,23 @@
 		background-color: var(--color-background);
 		font-size: var(--text-body);
 		line-height: var(--text-body--line-height);
+	}
+
+	/* What scrolls inside a page (a menu, a sheet, a code block) has the system's bar in Buna's
+	   colours, on no track of its own. A touch screen's bars are left alone, and so are forced colours. */
+	@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+		:root {
+			scrollbar-color: var(--color-scroll-thumb) transparent;
+		}
+		* {
+			scrollbar-width: thin;
+		}
+	}
+
+	/* The page is one layer: nothing pinned in it rises over a menu's or a sheet's own ground, which
+	   Base UI puts at the end of <body>. Without this a click on a pinned band went through an open menu. */
+	#root {
+		isolation: isolate;
 	}
 
 	/* One focus ring for every control: label-secondary, 2px, offset 2px. Never animated. */
@@ -95,6 +120,43 @@
 		}
 	}
 
+	/* The one edge fade (native EdgeFade): page cream, solid for --edge-plateau at the chrome's edge,
+	   then a smoothstep to clear. Never a two-stop gradient: its ends read as hard lines. The curve
+	   is a mask, so it is the same in light and dark. */
+	.edge-fade-top,
+	.edge-fade-bottom {
+		--edge-solid: var(--edge-plateau, 0px);
+		--edge-run: var(--edge-ramp, calc(100% - var(--edge-solid)));
+		pointer-events: none;
+		background-color: var(--color-background);
+		mask-image: linear-gradient(
+			var(--edge-toward),
+			var(--color-background) var(--edge-solid),
+			color-mix(in oklab, var(--color-background) 95.7%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.125),
+			color-mix(in oklab, var(--color-background) 84.4%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.25),
+			color-mix(in oklab, var(--color-background) 68.4%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.375),
+			color-mix(in oklab, var(--color-background) 50%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.5),
+			color-mix(in oklab, var(--color-background) 31.6%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.625),
+			color-mix(in oklab, var(--color-background) 15.6%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.75),
+			color-mix(in oklab, var(--color-background) 4.3%, transparent)
+				calc(var(--edge-solid) + var(--edge-run) * 0.875),
+			transparent calc(var(--edge-solid) + var(--edge-run))
+		);
+	}
+	/* Under a top bar: solid at the top. Over the bottom: solid at the bottom. */
+	.edge-fade-top {
+		--edge-toward: to bottom;
+	}
+	.edge-fade-bottom {
+		--edge-toward: to top;
+	}
+
 	.tabular {
 		font-variant-numeric: tabular-nums;
 	}
@@ -104,5 +166,21 @@
 	}
 	.no-scrollbar::-webkit-scrollbar {
 		display: none;
+	}
+
+	/* A scroller with a ScrollBar beside it; and the bar, only where the system's own is hidden. */
+	.scroll-bar {
+		display: none;
+	}
+	@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+		.scroll-bar {
+			display: block;
+		}
+		[data-scroller] {
+			scrollbar-width: none;
+		}
+		[data-scroller]::-webkit-scrollbar {
+			display: none;
+		}
 	}
 }

@@ -25,7 +25,7 @@ export function GridToolbar({
 }) {
 	const { askAgent } = usePlanHost()
 	return (
-		<div className="flex items-center gap-sm">
+		<div className="-mr-[7px] flex items-center gap-sm">
 			<p className="text-subtitle text-label-secondary">
 				<span className="tabular text-subtitle-strong text-label-primary">
 					{planned === 1 ? "1 day planned" : `${planned} days planned`}
@@ -33,9 +33,11 @@ export function GridToolbar({
 				· today to {dayDate(through)}
 			</p>
 			<span className="grow" />
-			<Button size="sm" variant="quiet" onClick={askAgent}>
-				Plan ahead
-			</Button>
+			{askAgent ? (
+				<Button size="sm" variant="quiet" onClick={askAgent}>
+					Plan ahead
+				</Button>
+			) : null}
 			<Button size="sm" variant="quiet" disabled={atStart} onClick={onToday}>
 				Today
 			</Button>
