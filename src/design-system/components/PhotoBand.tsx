@@ -40,17 +40,13 @@ export function PhotoBand({ name, fallback, className }: PhotoBandProps) {
 		<div
 			aria-hidden
 			data-photo-band={name}
-			// A short window cuts the foot of the photo, so the buttons below stay in view.
+			// At most half the window's height: past that the photo loses its foot, never its top. A
+			// phone on its side has no room for it at all.
 			className={cn(
-				"grid aspect-(--band) w-full shrink-0 place-items-center overflow-hidden [@media(max-height:700px)]:aspect-(--band-short)",
+				"grid max-h-[50svh] w-full shrink-0 place-items-center overflow-hidden [@media(max-height:480px)]:hidden",
 				className,
 			)}
-			style={
-				{
-					"--band": `${width} / ${height}`,
-					"--band-short": `${width} / ${Math.round(height * 0.75)}`,
-				} as React.CSSProperties
-			}
+			style={{ aspectRatio: `${width} / ${height}` }}
 		>
 			{phase === "failed" ? (
 				fallback

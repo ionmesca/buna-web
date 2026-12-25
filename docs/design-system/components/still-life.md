@@ -19,12 +19,12 @@ from the moment the kettle starts to settle until the picture goes; reduced moti
 still.
 
 **Cost**: only `translate`, `rotate` and `opacity` change, so nothing is laid out or painted again.
-11 to 34 KB a picture, loaded with the screen that needs it, never with the first load.
+11 to 35 KB a picture, loaded with the screen that needs it, never with the first load.
 
 **Adding one**: only for a new meaning. Same light (soft, upper left), eye level, transparent
 ground, no text, no plate of food. Cut each moving part out, save it at three pixels to a stage unit
 (four for the basil pots, shown at 200 px; five for `dryingRack`, shown at 256 px), WebP q80, and rest everything on the same
-ground line (y 112).
+ground line (y 112); only the shelf hangs higher.
 
 **Actions**: none. **Accessibility**: `aria-hidden`; the screen's words carry the meaning.
 

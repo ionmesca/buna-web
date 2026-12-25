@@ -91,6 +91,24 @@ describe("import cards and review", () => {
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).not.toBeInTheDocument()
 	})
 
+	test("an import that was already saved says so, its photo reaching the sheet's own edges", async () => {
+		const app = createLibraryApp()
+		const job = app.fake.db.all("importJobs").find((row) => row.status === "review")
+		app.fake.db.patch(job?._id as string, { status: "saved" })
+		const screen = await render(
+			<app.Providers>
+				<ReviewDialog jobId={job?._id as string} onClose={() => {}} />
+			</app.Providers>,
+		)
+		await expect.element(screen.getByText("Already in your Library")).toBeVisible()
+		const sheet = screen.getByRole("dialog").element()
+		const photo = sheet.querySelector("[data-photo-band=basil-in-leaf]") as HTMLElement
+		await expect
+			.poll(() => photo.getBoundingClientRect().width)
+			.toBeCloseTo(sheet.getBoundingClientRect().width, 0)
+		expect(sheet.scrollWidth).toBe(sheet.clientWidth)
+	})
+
 	test("a review opened in one household is not saved after another tab switches; edits stay", async () => {
 		const app = createLibraryApp()
 		const screen = await render(

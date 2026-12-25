@@ -26,12 +26,23 @@ export interface JoinScreenProps {
 const HOME = "/"
 const signInThen = (to: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(to)}`
 
+/**
+ * Whether this page showed the invite while it was open. The invite reads as used the moment this
+ * very page has joined, and that is no reason to say it can't be used on the way into the app.
+ */
+function useWasOpen(invite: InviteDetails | null): boolean {
+	const [open, setOpen] = useState<string>()
+	if (invite?.status === "pending" && open !== invite.token) setOpen(invite.token)
+	return invite !== null && open === invite.token
+}
+
 export function JoinScreen({ token, go }: JoinScreenProps) {
 	useLinkedAuth()
 	const [socialPending, setSocialPending] = useState(false)
 	const session = useSession()
 	const instance = useInstance()
 	const invite = useInvite(token?.trim() || undefined)
+	const wasOpen = useWasOpen(invite.status === "ready" ? invite.data : null)
 
 	if (!token?.trim())
 		return (
@@ -60,7 +71,8 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 
 	const here = `/join?token=${encodeURIComponent(token.trim())}`
 	const details = invite.data
-	const closed = closedInvite(details.status)
+	const joinedHere = wasOpen && details.status === "accepted"
+	const closed = joinedHere ? null : closedInvite(details.status)
 	const lede = `${details.inviterName} invited you. Members share the plan and the shopping list.`
 	const signInLink = (
 		<AppAnchor to={signInThen(here)} go={go} className="self-start">

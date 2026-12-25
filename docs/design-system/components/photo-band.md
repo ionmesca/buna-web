@@ -12,15 +12,16 @@ stands out over the photo's top edge. Every other state shows a [still life](sti
 `EmptyState` it is `photo`; a session page takes it as `photo` on `AuthPage`.
 
 **Look**: the full width of the page, card or sheet, never a small tile. No rounded corners, no fade
-into the page, a clean lower edge. The same photo in light and dark. On a window 700 px tall or less
-the foot of the photo is cut, so the buttons below stay in view.
+into the page, a clean lower edge. The same photo in light and dark. It takes
+at most half the window's height: past that its foot is cut, never its top. A phone on its side (480 px
+tall or less) goes without.
 
 **States**: the box is reserved, so the words never shift. The photo fades in over `--dur-color` once
 it has loaded. One that can't load, or takes over five seconds, leaves `fallback` in the same box.
 
 **Adding one**: only for a moment, never for a screen that empties again or a failure. One file in
-`public/art/photo-bands`: the photo from 20% down the object, with the same photo's cut-out of the
-object's top above it on transparent ground.
+`public/art/photo-bands`: the photo from a little way down its tallest thing, with the
+same photo's cut-out of what stands above that line on transparent ground.
 
 **Accessibility**: `aria-hidden`; the words say it.
 

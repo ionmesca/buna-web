@@ -1,5 +1,5 @@
-// The frame every session page shares (sign-in, claim, join, no household): the B mark chip, a
-// title, a lede, then the page's own body. On a phone it sits straight on the page background, like
+// The frame every session page shares (sign-in, claim, join, no household): the B mark chip (an
+// invite has its own picture there), a title, a lede, then the page's own body. On a phone it sits straight on the page background, like
 // native's sign-in gate; from 640 px it is a card centred in the upper third (web prototype claim).
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
