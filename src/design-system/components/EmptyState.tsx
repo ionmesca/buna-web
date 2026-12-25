@@ -8,11 +8,17 @@ import type { ReactNode } from "react"
 import { useDrawOn } from "../art/draw-on"
 import { cn } from "../cn"
 import type { IconName } from "../icons/Icon"
+import { PhotoBand, type PhotoBandName } from "./PhotoBand"
 import { StateGlyph, StillLife, type StillLifeName } from "./StillLife"
 
 export interface EmptyStateProps {
 	/** The picture. One per meaning: see art/still-lifes.ts for which says what. */
 	art?: StillLifeName
+	/**
+	 * A whole photo over the words, as wide as this block, for a moment. `art` stands in for it when it
+	 * can't load. The caller lets the block reach the edges of its page or sheet.
+	 */
+	photo?: PhotoBandName
 	/** A glyph instead of a picture, for settings and gates. */
 	icon?: IconName
 	/** The title is the page's own heading: a page with no other. */
@@ -31,6 +37,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({
 	art,
+	photo,
 	icon,
 	heading = false,
 	large = false,
@@ -51,8 +58,14 @@ export function EmptyState({
 				className,
 			)}
 		>
-			<div className="flex flex-col items-center gap-sm">
-				{art ? (
+			<div className="flex w-full flex-col items-center gap-sm">
+				{photo ? (
+					<PhotoBand
+						name={photo}
+						fallback={art ? <StillLife name={art} /> : null}
+						className="mb-sm w-[calc(100%+2*var(--spacing-xl))]"
+					/>
+				) : art ? (
 					<StillLife name={art} className={cn("mb-sm", large && "w-50")} />
 				) : icon ? (
 					<StateGlyph name={icon} />

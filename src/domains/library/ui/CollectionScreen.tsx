@@ -40,7 +40,7 @@ const EMPTY: Record<string, Pick<EmptyStateProps, "art" | "title" | "message">> 
 		message: "Recipes you've made show up here.",
 	},
 	archived: {
-		art: "jamJars",
+		art: "jarShelf",
 		title: "Nothing archived",
 		message: "Recipes you archive land here, and you can restore them anytime.",
 	},

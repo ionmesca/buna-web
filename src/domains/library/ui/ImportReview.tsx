@@ -22,7 +22,8 @@ export interface ImportReviewProps {
 	leaveGuard?: LeaveGuard
 }
 
-type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">>
+type NotReady = Required<Pick<EmptyStateProps, "art" | "title" | "message">> &
+	Pick<EmptyStateProps, "photo">
 
 const PULLING: NotReady = {
 	art: "kettle",
@@ -33,7 +34,12 @@ const PULLING: NotReady = {
 const NOT_READY: Record<string, NotReady> = {
 	pending: PULLING,
 	extracting: PULLING,
-	saved: { art: "cookbook", title: "Already in your Library", message: "This import was saved." },
+	saved: {
+		photo: "basil-in-leaf",
+		art: "cookbook",
+		title: "Already in your Library",
+		message: "This import was saved.",
+	},
 	cancelled: {
 		art: "notepad",
 		title: "This import was stopped",
@@ -98,10 +104,12 @@ export function ImportReview({
 		return (
 			<EmptyState
 				art={copy.art}
+				photo={copy.photo}
 				title={copy.title}
 				message={data.status === "failed" ? (data.error ?? copy.message) : copy.message}
 				action={<Button onClick={onClose}>Close</Button>}
-				className="pt-xl"
+				// The photo reaches the sheet's own edges.
+				className={copy.photo ? "-mx-lg pt-0" : "pt-xl"}
 			/>
 		)
 	}

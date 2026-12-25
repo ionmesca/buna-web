@@ -46,7 +46,7 @@ export const Screens: Story = {
 				className="pt-xl"
 			/>
 			<EmptyState
-				art="cookbook"
+				art="seedling"
 				large
 				title="Bring a recipe you love"
 				message="Share it to Buna from any app, paste a link, or photograph a page. Your book lives here, and the agent plans from it."

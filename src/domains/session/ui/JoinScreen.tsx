@@ -54,6 +54,7 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 			<AuthNotice
 				title="This invite link doesn't work"
 				lede="It may be copied wrong. Ask whoever invited you for a new one."
+				art="wiltedBasil"
 			/>
 		)
 
@@ -69,7 +70,7 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 
 	if (closed)
 		return (
-			<AuthPage title={`Join ${details.householdName}`}>
+			<AuthPage title={`Join ${details.householdName}`} art="wiltedBasil">
 				<FormAlert action={closedExit(closed.signIn, session.status === "signedIn", go)}>
 					{closed.message}
 				</FormAlert>
@@ -77,7 +78,7 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 		)
 	if (session.status === "signedIn")
 		return (
-			<AuthPage title={`Join ${details.householdName}`} lede={lede}>
+			<AuthPage title={`Join ${details.householdName}`} lede={lede} photo="table-for-four">
 				<AcceptInvite details={details} email={session.user.email} go={go} />
 			</AuthPage>
 		)
@@ -85,7 +86,7 @@ export function JoinScreen({ token, go }: JoinScreenProps) {
 	const hosted = instance.status === "ready" && instance.data.edition === "cloud"
 	const passwordJoin = instance.status === "ready" && instance.data.edition === "self_host"
 	return (
-		<AuthPage title={`Join ${details.householdName}`} lede={lede}>
+		<AuthPage title={`Join ${details.householdName}`} lede={lede} photo="table-for-four">
 			{passwordJoin ? (
 				<PasswordJoin details={details} here={here} go={go} signInLink={signInLink} />
 			) : (

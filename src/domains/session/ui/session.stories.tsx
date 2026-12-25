@@ -22,10 +22,12 @@ import { SignInScreen } from "./SignInScreen"
 function AuthStory({
 	edition,
 	join = false,
+	token = INVITE_TOKEN,
 	returned,
 }: {
 	edition: "cloud" | "self_host"
 	join?: boolean
+	token?: string
 	returned?: Session
 }) {
 	const [{ runtime, runner }] = useState(() => {
@@ -53,7 +55,7 @@ function AuthStory({
 	return (
 		<BackendProvider runtime={runtime}>
 			<ActionsProvider runner={runner}>
-				{join ? <JoinScreen token={INVITE_TOKEN} go={() => {}} /> : <SignInScreen go={() => {}} />}
+				{join ? <JoinScreen token={token} go={() => {}} /> : <SignInScreen go={() => {}} />}
 			</ActionsProvider>
 		</BackendProvider>
 	)
@@ -90,6 +92,16 @@ export const SelfHostJoin: Story = {
 	render: () => <AuthStory edition="self_host" join />,
 	play: async ({ canvas }) => {
 		await expect(await canvas.findByLabelText("Your name")).toBeVisible()
+	},
+}
+
+/** A link nobody made: the wilted basil says so. */
+export const BrokenInvite: Story = {
+	render: () => <AuthStory edition="cloud" join token="not-an-invite" />,
+	play: async ({ canvas }) => {
+		await expect(
+			await canvas.findByRole("heading", { name: "This invite link doesn't work" }),
+		).toBeVisible()
 	},
 }
 

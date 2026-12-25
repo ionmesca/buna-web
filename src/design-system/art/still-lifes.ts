@@ -7,7 +7,7 @@
 export const STAGE = { width: 160, height: 120 } as const
 
 export interface StillLifeLayer {
-	/** public/art/still-lifes/<src>.webp, three pixels to a stage unit (five for Done's). */
+	/** public/art/still-lifes/<src>.webp, three pixels to a stage unit, more where it shows larger. */
 	src: string
 	/** Where it rests, in stage units. The height comes with the picture. */
 	x: number
@@ -65,7 +65,7 @@ export const STILL_LIVES = {
 		{ src: "canister-wide", x: 72, y: 54.5, w: 65, h: 57.7, from: { x: 14 }, ms: 560 },
 		{ src: "canister-small", x: 58, y: 77, w: 35, h: 35.3, from: { y: 10 }, ms: 560, delay: 120 },
 	],
-	/** No recipes yet. */
+	/** Your recipes live here. */
 	cookbook: [
 		{
 			src: "cookbook",
@@ -159,7 +159,13 @@ export const STILL_LIVES = {
 		},
 	],
 	/** Put away for later: archived. */
-	jamJars: [{ src: "jam-jars", x: 28, y: 43, w: 104, h: 69.1, from: { y: -10 }, ms: 480 }],
+	jarShelf: [{ src: "jar-shelf", x: 14, y: 34, w: 132, h: 71.3, from: { y: -10 }, ms: 480 }],
+	/** The first recipe is still to come. The same pot as `wiltedBasil`, at the same size. */
+	seedling: [{ src: "seedling", x: 46, y: 12.8, w: 68.1, h: 99.2, from: { y: -6 }, ms: 420 }],
+	/** An invite that can't be used any more. */
+	wiltedBasil: [
+		{ src: "wilted-basil", x: 31.4, y: 4.7, w: 101.1, h: 107.3, from: { y: -6 }, ms: 420 },
+	],
 	/** Buna is working on it. The steam rises for as long as this is on screen. */
 	kettle: [
 		{ src: "kettle", x: 50, y: 34, w: 73.2, h: 78.1, from: { y: -6 }, ms: 420 },
