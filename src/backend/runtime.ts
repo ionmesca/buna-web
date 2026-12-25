@@ -11,6 +11,7 @@ import type { BackendClient } from "./client"
 import { realClock } from "./clock"
 import type { BunaConfig } from "./config"
 import { documentVisibility } from "./connection"
+import type { ImportFiles } from "./import-files"
 import { observeConnection } from "./query"
 import type { BackendRuntime } from "./seams"
 
@@ -41,6 +42,17 @@ function lazyPhotos(make: () => Promise<ChatPhotos>): ChatPhotos {
 	return {
 		upload: async (photo, options) => (await ready()).upload(photo, options),
 		load: async (saved, signal) => (await ready()).load(saved, signal),
+	}
+}
+
+/** Recipe Import's file route loads with the first file sent, not with the first paint. */
+function lazyImportFiles(make: () => Promise<ImportFiles>): ImportFiles {
+	let files: Promise<ImportFiles> | undefined
+	return {
+		async upload(file, options) {
+			files ??= make()
+			return (await files).upload(file, options)
+		},
 	}
 }
 
@@ -99,6 +111,18 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 				(await import("./chat-photos")).createChatPhotos({ ...site, reserve }),
 			),
 		},
+		importFiles: lazyImportFiles(async () =>
+			(await import("./import-files")).createImportFiles({
+				...site,
+				reserve: async (name) =>
+					(
+						await convex.mutation(
+							api.importAttachments.reserveUpload,
+							name ? { displayName: name } : {},
+						)
+					).sessionId,
+			}),
+		),
 		clock: realClock,
 		connection: observeConnection(client, { clock: realClock, page: documentVisibility() }),
 		appOrigins: config.appOrigins,

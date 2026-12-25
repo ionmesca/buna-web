@@ -23,6 +23,7 @@ import {
 	sseTurn,
 } from "../../src/backend/fake"
 import { createFakeAuth } from "../../src/backend/fake/fakeAuth"
+import { createFakeImportFiles, type FakeImportFiles } from "../../src/backend/fake/import-files"
 import { observeConnection } from "../../src/backend/query"
 import { createScreenContext, ScreenContextProvider } from "../../src/context"
 import { createToastManager, showToast, Toaster } from "../../src/design-system/components/Toast"
@@ -75,6 +76,8 @@ const goLibraryStandIn = defineAction({
 
 export interface LibraryApp {
 	fake: FakeBackend
+	/** The import sheet's photo and PDF route. */
+	files: FakeImportFiles
 	household: SeededHousehold
 	library: SeededLibrary | undefined
 	runner: Runner
@@ -113,6 +116,7 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 					imports: options.noImports ? false : undefined,
 				})
 	const ana = HOUSEHOLD.members[0]
+	const files = createFakeImportFiles(fake.db)
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
@@ -123,6 +127,7 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 		chat: createScriptedChat((request) =>
 			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "", "Nothing was changed."),
 		),
+		importFiles: files,
 		clock: realClock,
 		connection: observeConnection(fake.client, { clock: realClock }),
 		appOrigins: [],
@@ -172,7 +177,7 @@ export function createLibraryApp(options: LibraryAppOptions = {}): LibraryApp {
 			</BackendProvider>
 		)
 	}
-	return { fake, household, library, runner, acks, navigations, confirms, Providers }
+	return { fake, files, household, library, runner, acks, navigations, confirms, Providers }
 }
 
 /** Mount the real Imports route with isolated history, leaving the shell's session gate out. */

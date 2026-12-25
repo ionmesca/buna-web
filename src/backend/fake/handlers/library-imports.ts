@@ -69,10 +69,25 @@ const DAILY_LIMIT = {
 	message: "You've reached today's import limit. Try again tomorrow.",
 }
 
-function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
+/** Each named upload must be finished and unused; a job takes it once (importAttachments.ts). */
+function consumeUploads(ctx: FakeContext, ids: unknown): string[] {
+	const sessions = Array.isArray(ids) ? ids.map(String) : []
+	for (const id of sessions) {
+		const slot = ctx.db.get(id)
+		if (slot?.status !== "finalized")
+			throw fakeDomainError("invalid_request", "That upload is not ready to import.")
+	}
+	for (const id of sessions) ctx.db.patch(id, { status: "consumed" })
+	return sessions
+}
+
+type StartArgs = Record<string, string | undefined> & { attachmentSessionIds?: string[] }
+
+function startJob(ctx: FakeContext, args: StartArgs) {
 	const url = args.url?.trim()
 	const text = args.preExtractedText?.trim()
-	if (!url && !text)
+	const files = args.attachmentSessionIds ?? []
+	if (!url && !text && files.length === 0)
 		throw fakeDomainError("invalid_request", "url, preExtractedText, or attachments are required")
 	const householdId = householdFor(ctx, args.householdId)
 	if (url?.includes("/limit")) return DAILY_LIMIT
@@ -88,6 +103,7 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 			.find((job) => ours(job) && job.url === url && ACTIVE.has(String(job.status)))
 		if (twin && !text) return { outcome: "duplicate", jobId: twin._id }
 	}
+	const uploads = consumeUploads(ctx, files)
 	const now = ctx.now()
 	const slow = url?.includes("/slow")
 	const fails = url?.includes("/fail")
@@ -96,7 +112,8 @@ function startJob(ctx: FakeContext, args: Record<string, string | undefined>) {
 		url,
 		status: slow ? "pending" : fails ? "failed" : "review",
 		platform: url ? "blog" : "unknown",
-		intakeContext: args.intakeContext ?? (url ? "url" : "manual_text"),
+		intakeContext:
+			args.intakeContext ?? (uploads.length ? "attachment" : url ? "url" : "manual_text"),
 		preExtractedText: text,
 		createdAt: now,
 		updatedAt: now,
