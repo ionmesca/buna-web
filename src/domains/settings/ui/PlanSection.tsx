@@ -25,11 +25,12 @@ import { Loaded } from "./states"
 
 const money = () => moneyFor(Intl.DateTimeFormat().resolvedOptions().timeZone)
 
-function PlanControl({ status }: { status: PlanStatus }) {
+function PlanControl({ status, paid }: { status: PlanStatus; paid: boolean }) {
 	const billing = useOpenBilling()
 	const [asking, setAsking] = useState(false)
 	if (!billing.available) return null
-	if (status.plan === "cloud_free" && status.canCheckout)
+	// Just paid: the plan reads Free until the provider tells the backend. Never offer it twice.
+	if (status.plan === "cloud_free" && status.canCheckout && !paid)
 		return (
 			<>
 				<Button size="sm" onClick={() => setAsking(true)}>
@@ -90,8 +91,8 @@ function Meter({ row }: { row: Extract<UsageRow, { kind: "meter" }> }) {
 	)
 }
 
-function Console({ status }: { status: PlanStatus }) {
-	const facts = planFacts(status, money())
+function Console({ status, paid }: { status: PlanStatus; paid: boolean }) {
+	const facts = planFacts(status, money(), Date.now())
 	const buckets = balanceBuckets(status)
 	return (
 		<>
@@ -104,7 +105,7 @@ function Console({ status }: { status: PlanStatus }) {
 							{facts.renewal ? <span className="block">{facts.renewal}</span> : null}
 						</>
 					}
-					control={<PlanControl status={status} />}
+					control={<PlanControl status={status} paid={paid} />}
 				/>
 			</Group>
 			<Group label="This month">
@@ -159,11 +160,15 @@ function CheckoutReturn({ outcome }: { outcome: CheckoutOutcome }) {
 export function PlanSection({ checkout }: { checkout?: CheckoutOutcome }) {
 	const plan = usePlan()
 	return (
-		<>
-			{checkout ? <CheckoutReturn outcome={checkout} /> : null}
-			<Loaded value={plan} rows={4}>
-				{(status) => (status ? <Console status={status} /> : null)}
-			</Loaded>
-		</>
+		<Loaded value={plan} rows={4}>
+			{(status) =>
+				status ? (
+					<>
+						{checkout ? <CheckoutReturn outcome={checkout} /> : null}
+						<Console status={status} paid={checkout === "success"} />
+					</>
+				) : null
+			}
+		</Loaded>
 	)
 }

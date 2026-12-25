@@ -31,6 +31,7 @@ async function open(
 	section: SettingsSection | null,
 	options: SettingsWorldOptions & {
 		frame?: "desktop" | "mobile"
+		checkout?: "success" | "pack_success"
 		/** Seeds more before the first render (direct db writes don't wake live queries). */
 		before?: (world: ReturnType<typeof createSettingsWorld>) => void
 	} = {},
@@ -39,7 +40,12 @@ async function open(
 	options.before?.(world)
 	const screen = await render(
 		<world.Providers>
-			<SettingsScreen section={section} frame={options.frame ?? "desktop"} device={DEVICE} />
+			<SettingsScreen
+				section={section}
+				frame={options.frame ?? "desktop"}
+				device={DEVICE}
+				checkout={options.checkout}
+			/>
 		</world.Providers>,
 	)
 	return { world, screen }
@@ -51,6 +57,15 @@ describe("Plan", () => {
 		const nav = screen.getByRole("navigation", { name: "Settings sections" })
 		await expect.element(nav.getByRole("link", { name: "Plan" })).toBeVisible()
 		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
+	})
+
+	test("just back from paying, the page says so and never offers Plus again", async () => {
+		const { screen } = await open("plan", { plan: "free", checkout: "success" })
+		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
+		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Get Cloud Plus" }))
+			.not.toBeInTheDocument()
 	})
 
 	test("a self-hosted Buna has no plan: the link opens General", async () => {

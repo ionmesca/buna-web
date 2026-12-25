@@ -47,11 +47,12 @@ export interface PlanFacts {
 	renewal: string | null
 }
 
-export function planFacts(status: PlanStatus, money: Money): PlanFacts {
+export function planFacts(status: PlanStatus, money: Money, now: number): PlanFacts {
+	// Only a live Plus subscription renews; a household back on Free keeps the old date on record.
 	const renewal =
-		status.renewsAt === null
-			? null
-			: `${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`
+		status.plan === "cloud_plus" && status.renewsAt !== null && status.renewsAt > now
+			? `${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`
+			: null
 	return {
 		name: PLAN_NAMES[status.plan],
 		price: status.plan === "cloud_plus" ? `${money}8 a month · tax included` : `${money}0`,
@@ -145,8 +146,10 @@ export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
 
 /** The step before the provider's checkout: the final, tax-inclusive price, said before the card. */
 export function preCheckout(money: Money, now: number) {
+	// The same day next month in the buyer's own calendar; January 31 renews on February 28.
 	const date = new Date(now)
-	const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()))
+	const lastDay = new Date(Date.UTC(date.getFullYear(), date.getMonth() + 2, 0)).getUTCDate()
+	const next = Date.UTC(date.getFullYear(), date.getMonth() + 1, Math.min(date.getDate(), lastDay))
 	return {
 		title: "Cloud Plus",
 		price: `${money}8 a month`,

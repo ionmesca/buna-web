@@ -38,7 +38,7 @@ describe("billing blindness (native D:2026-08-01)", () => {
 
 describe("the plan row", () => {
 	test("Plus names its price with tax and its renewal date", () => {
-		expect(planFacts(parsed("plus"), "€")).toEqual({
+		expect(planFacts(parsed("plus"), "€", NOW)).toEqual({
 			name: "Cloud Plus",
 			price: "€8 a month · tax included",
 			renewal: "Renews January 12",
@@ -46,14 +46,19 @@ describe("the plan row", () => {
 	})
 	test("a cancelled plan says when it ends", () => {
 		const ending = { ...parsed("plus"), ending: true }
-		expect(planFacts(ending, "$").renewal).toBe("Ends January 12")
+		expect(planFacts(ending, "$", NOW).renewal).toBe("Ends January 12")
 	})
 	test("Free costs nothing and renews nothing", () => {
-		expect(planFacts(parsed("free"), "$")).toEqual({
+		expect(planFacts(parsed("free"), "$", NOW)).toEqual({
 			name: "Cloud Free",
 			price: "$0",
 			renewal: null,
 		})
+	})
+	test("back on Free, an old period end on record is not a renewal", () => {
+		const downgraded = { ...parsed("free"), renewsAt: NOW + 86_400_000 }
+		expect(planFacts(downgraded, "$", NOW).renewal).toBeNull()
+		expect(planFacts(parsed("plus"), "$", NOW + 40 * 86_400_000).renewal).toBeNull()
 	})
 	test("euros only for a European time zone", () => {
 		expect(moneyFor("Europe/Berlin")).toBe("€")
@@ -121,6 +126,11 @@ describe("checkout copy", () => {
 			"One plan covers everyone in your household.",
 			"Renews monthly, on January 25. Cancel anytime.",
 		])
+	})
+	test("the last day of a month renews on the last day of the next", () => {
+		expect(preCheckout("$", new Date(2027, 0, 31, 12).getTime()).lines[2]).toBe(
+			"Renews monthly, on February 28. Cancel anytime.",
+		)
 	})
 	test("no em dashes in any of it", () => {
 		const words = JSON.stringify([CHECKOUT_RETURN, preCheckout("€", NOW)])
