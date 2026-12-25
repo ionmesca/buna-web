@@ -8,6 +8,7 @@ import { EmptyState } from "@/design-system/components/EmptyState"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
+import { useDesktopFrame } from "@/design-system/frame"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -22,8 +23,9 @@ import { ActionLink } from "./ActionLink"
 import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
 import type { ImportMode } from "./ImportSheet"
+import { ActiveFilters } from "./LibraryFilters"
 import { LibrarySheets } from "./LibrarySheets"
-import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { LibrarySearchField, LibraryToolbar, type LibraryToolbarProps } from "./LibraryToolbar"
 import { HEADING } from "./layout"
 import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
@@ -37,7 +39,8 @@ export interface LibraryScreenProps {
 	search: LibrarySearch
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
-	/** The shell's frame; the Library puts List or Grid (desktop) and its Activity door there. */
+	/** The shell's frame; the Library puts its Activity door there, and on the desktop its search,
+	 *  its filters and List or Grid. */
 	Frame?: FrameComponent
 	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
 	leaveGuard?: LeaveGuard
@@ -58,11 +61,18 @@ function ActivityLink() {
 	)
 }
 
-/** The desktop header's List or Grid, then the Activity door (phones keep the switch by search). */
-function HeaderActions({ view, onView }: { view: LibraryView; onView(view: LibraryView): void }) {
+/** The desktop header's search, filters and List or Grid, then the Activity door. Phones keep all but
+ *  the door in the row under the title. */
+function HeaderActions({ desktop, tools }: { desktop: boolean; tools: LibraryToolbarProps }) {
+	const { view, onView, ...search } = tools
 	return (
 		<>
-			<LayoutSwitch value={view} onValueChange={onView} className="max-desktop:hidden" />
+			{desktop ? (
+				<>
+					<LibrarySearchField {...search} className="max-w-80 grow-3" />
+					<LayoutSwitch value={view} onValueChange={onView} />
+				</>
+			) : null}
 			<ActivityLink />
 		</>
 	)
@@ -90,19 +100,25 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		setImportMode(mode)
 		set({ sheet: "import" })
 	}
+	const tools: LibraryToolbarProps = {
+		query: search.q ?? "",
+		onQuery: (q) => set({ q }),
+		facets,
+		filter,
+		onFilter: setFilter,
+		view: search.view ?? "grid",
+		onView: (view) => set({ view }),
+	}
+	const desktop = useDesktopFrame()
 	const page = (
 		<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
-			<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
-				<LibraryToolbar
-					query={search.q ?? ""}
-					onQuery={(q) => set({ q })}
-					facets={facets}
-					filter={filter}
-					onFilter={setFilter}
-					view={search.view ?? "grid"}
-					onView={(view) => set({ view })}
-				/>
-			</PinnedRow>
+			{Frame && desktop ? (
+				<ActiveFilters filter={filter} onFilter={setFilter} />
+			) : (
+				<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
+					<LibraryToolbar {...tools} />
+				</PinnedRow>
+			)}
 			{library.status === "error" ? (
 				<EmptyState
 					art="toast"
@@ -136,10 +152,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		</div>
 	)
 	return Frame ? (
-		<Frame
-			title="Library"
-			actions={<HeaderActions view={search.view ?? "grid"} onView={(view) => set({ view })} />}
-		>
+		<Frame title="Library" actions={<HeaderActions desktop={desktop} tools={tools} />}>
 			{page}
 		</Frame>
 	) : (

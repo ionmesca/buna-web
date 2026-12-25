@@ -129,7 +129,7 @@ test.describe("desktop frame", () => {
 		// A letter typed into the palette is a search, not a shortcut (even before the field has focus).
 		await page.keyboard.press("l")
 		await expect(page).toHaveURL(/\/plan$/)
-		await expect(palette.getByPlaceholder("Go to a page or run a command")).toBeFocused()
+		await expect(palette.getByPlaceholder("Search recipes, pages and commands")).toBeFocused()
 		await page.keyboard.type("ib")
 		await expect(page).toHaveURL(/\/plan$/)
 		await expect(palette.getByRole("option", { name: "Library" })).toBeVisible()

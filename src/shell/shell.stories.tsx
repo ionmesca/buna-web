@@ -78,6 +78,17 @@ export const Palette: Story = {
 	},
 }
 
+/** Something typed finds the household's recipes and collections too. */
+export const PaletteFindsRecipes: Story = {
+	globals: DESKTOP,
+	render: () => <DemoApp path="/plan" open="palette" />,
+	play: async () => {
+		const field = await screen.findByRole("combobox", {}, { timeout: 5000 })
+		await userEvent.type(field, "soup")
+		await screen.findAllByRole("option", { name: /soup/i })
+	},
+}
+
 export const Shortcuts: Story = {
 	globals: DESKTOP,
 	render: () => <DemoApp path="/plan" open="shortcuts" />,

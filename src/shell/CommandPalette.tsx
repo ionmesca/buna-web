@@ -1,5 +1,6 @@
 // The command palette (⌘K): cmdk inside a UI SDK Dialog, grouped by phase, listing the actions that
-// are available here and need no input (src/actions/palette.ts). It never animates, opened by the
+// are available here and need no input (src/actions/palette.ts), then what the Library holds by that
+// name (PaletteLibrary). It never animates, opened by the
 // key or by the search button alike (motion.md §4.3, the Raycast rule). Picking an item runs it as
 // source "palette".
 import { Dialog, DialogBackdrop, DialogContent } from "@ui-sdk/react/dialog"
@@ -14,6 +15,7 @@ import { useVoiceStatus } from "@/domains/voice"
 import { Kbd } from "./Kbd"
 import { paletteGroups } from "./keys"
 import { takeEarlyQuery, takeEarlyReturn } from "./PaletteEarly"
+import { PALETTE_GROUP, PALETTE_ROW, PaletteLibrary } from "./PaletteLibrary"
 import { shellUi, useShellUi } from "./ui-store"
 
 const SELF = "open_palette"
@@ -36,21 +38,14 @@ function Results({ query }: { query: string }) {
 	}
 	return (
 		<Command.List className="max-h-[min(60dvh,26rem)] overflow-y-auto overscroll-contain p-xs">
-			<Command.Empty className="px-md py-lg text-subtitle text-label-secondary">
-				No matches
-			</Command.Empty>
 			{groups.map((group) => (
-				<Command.Group
-					key={group.phase}
-					heading={group.heading}
-					className="[&_[cmdk-group-heading]]:px-md [&_[cmdk-group-heading]]:pt-sm [&_[cmdk-group-heading]]:pb-xs [&_[cmdk-group-heading]]:text-group-label [&_[cmdk-group-heading]]:text-label-secondary"
-				>
+				<Command.Group key={group.phase} heading={group.heading} className={PALETTE_GROUP}>
 					{group.items.map((item) => (
 						<Command.Item
 							key={item.name}
 							value={item.name}
 							onSelect={() => pick(item.name)}
-							className="flex min-h-(--touch-target) cursor-default items-center gap-sm rounded-chip px-md text-body text-label-primary select-none pointer-fine:min-h-9 data-[selected=true]:bg-muted"
+							className={PALETTE_ROW}
 						>
 							<span className="min-w-0 flex-1 truncate">{item.title}</span>
 							{item.shortcut ? <Kbd shortcut={item.shortcut} /> : null}
@@ -58,6 +53,7 @@ function Results({ query }: { query: string }) {
 					))}
 				</Command.Group>
 			))}
+			{query.trim() ? <PaletteLibrary query={query} /> : null}
 		</Command.List>
 	)
 }
@@ -93,7 +89,7 @@ export function CommandPalette() {
 							ref={input}
 							value={query}
 							onValueChange={setQuery}
-							placeholder="Go to a page or run a command"
+							placeholder="Search recipes, pages and commands"
 							className="h-12 min-w-0 flex-1 bg-transparent text-body text-label-primary outline-hidden placeholder:text-label-secondary"
 						/>
 						<Kbd shortcut="Esc" />

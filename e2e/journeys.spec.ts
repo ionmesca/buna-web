@@ -472,7 +472,7 @@ test("5. desktop: C is the + on a room and Cook on a Read; ⌘K shows its groups
 
 	// The palette runs a navigation from anywhere, Cook included.
 	await page.keyboard.press("ControlOrMeta+k")
-	await expect(palette.getByPlaceholder("Go to a page or run a command")).toBeFocused()
+	await expect(palette.getByPlaceholder("Search recipes, pages and commands")).toBeFocused()
 	await page.keyboard.type("shopping")
 	await palette.getByRole("option", { name: "Shopping", exact: true }).click()
 	await expect(page).toHaveURL(/\/shopping$/)

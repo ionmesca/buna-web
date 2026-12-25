@@ -2,9 +2,9 @@
 // a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
-import { useState } from "react"
-import { describe, expect, test } from "vitest"
-import { userEvent } from "vitest/browser"
+import { type ReactNode, useState } from "react"
+import { afterEach, describe, expect, test } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, type Id } from "@/backend"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
@@ -57,6 +57,51 @@ async function pagePhoto(name: string) {
 }
 
 const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" })
+
+/** A frame like the shell's: the title and the screen's own controls in one bar. */
+function Bar(props: { title: string; actions?: ReactNode; children: ReactNode }) {
+	return (
+		<>
+			<header className="flex items-center gap-sm">
+				<h1 className="flex-1">{props.title}</h1>
+				{props.actions}
+			</header>
+			<main>{props.children}</main>
+		</>
+	)
+}
+
+function Framed() {
+	const [search, setSearch] = useState<LibrarySearch>({})
+	return <LibraryScreen search={search} onSearch={setSearch} Frame={Bar} />
+}
+
+afterEach(() => page.viewport(414, 896))
+
+test("search and filters sit in the header on the desktop, and under the title on a phone", async () => {
+	await page.viewport(1280, 900)
+	const app = createLibraryApp({})
+	const screen = await render(
+		<app.Providers>
+			<Framed />
+		</app.Providers>,
+	)
+	const header = screen.getByRole("banner")
+	const body = screen.getByRole("main")
+	await userEvent.type(header.getByRole("searchbox", { name: "Search recipes" }), "greek salad")
+	await expect.element(body.getByText(/^Everything · 1$/)).toBeVisible()
+	await header.getByRole("button", { name: "Clear search" }).click()
+	await header.getByRole("button", { name: /^Filters/ }).click()
+	await screen.getByRole("button", { name: "Under 30 min" }).click()
+	// What applies is said over the recipes, where it can be taken off again.
+	await expect
+		.element(body.getByRole("button", { name: "Remove filter Under 30 min" }))
+		.toBeInTheDocument()
+	await userEvent.keyboard("{Escape}")
+	await page.viewport(414, 896)
+	await expect.element(body.getByRole("searchbox", { name: "Search recipes" })).toBeVisible()
+	expect(header.getByRole("searchbox").elements()).toHaveLength(0)
+})
 
 describe("Library", () => {
 	test("shelves, then Everything newest first with imports at its head", async () => {
