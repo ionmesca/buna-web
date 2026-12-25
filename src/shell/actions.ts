@@ -10,7 +10,6 @@ import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
 import { currentFrame } from "./frame"
 import { noteNavigationSource } from "./nav-motion"
-import { copyPlanAheadPrompt } from "./plan-ahead"
 import { shellPreferences } from "./preferences"
 import { currentHref, leaveSettings } from "./router-port"
 import { type Overlay, shellUi } from "./ui-store"
@@ -187,7 +186,8 @@ export const planAhead = defineAction({
 			run: (ctx) =>
 				assistantAvailable()
 					? askHandler.run(ctx, { draft: PLAN_AHEAD_ASK })
-					: copyPlanAheadPrompt(),
+					: // Its toast stays out of the first load: only a self-hosted Buna ever copies.
+						import("./plan-ahead").then((module) => module.copyPlanAheadPrompt()),
 		},
 	}),
 })
