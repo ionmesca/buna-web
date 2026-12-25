@@ -33,14 +33,20 @@ adds recipes instead (see [AGENTS-RECIPES.md](AGENTS-RECIPES.md)). How it works:
 Runs the backend on this machine. Your data stays in this folder (`.convex/`). Not for daily use: it
 stops when the computer does, and phones on your network can't reach it.
 
+In one terminal, start the backend and leave it running (it stops when this command stops):
+
 ```sh
-npx convex dev --once          # makes a local backend; in a terminal, pick "Start without an account"
+npx convex dev                 # makes a local backend; in a terminal, pick "Start without an account"
+```
+
+In a second terminal:
+
+```sh
 bun run self-host:setup --site-url http://localhost:5173
 bun run dev                    # the app on http://localhost:5173
 ```
 
 Setup ends with a claim link. Open it, enter your name, email and a password, and you own this Buna.
-Keep `npx convex dev` running in another terminal while you use it if you change any backend code.
 
 ## Route B: Convex cloud (free plan, for your household)
 

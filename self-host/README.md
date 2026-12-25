@@ -44,8 +44,8 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
 ## Working on it
 
 ```sh
-npx convex dev --once                                     # a local backend, no account
-bun run self-host:setup --site-url http://localhost:5173  # secret, site, claim link
+npx convex dev                                            # a local backend; leave it running
+bun run self-host:setup --site-url http://localhost:5173  # in a second terminal: secret, site, claim link
 bun run dev
 bun run test self-host                                    # its unit tests
 ```

@@ -37,6 +37,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) =>
 			max: 100_000,
 			customRules: { "/sign-in/email": { window: 60, max: 20 } },
 		},
+		// A client can send any X-Forwarded-For; reading none keeps every caller in the one count above.
+		advanced: { ipAddress: { ipAddressHeaders: ["x-buna-no-client-ip"] } },
 		emailAndPassword: { enabled: Boolean(secret()), minPasswordLength: 8, autoSignIn: false },
 		databaseHooks: {
 			user: {

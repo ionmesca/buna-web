@@ -51,12 +51,25 @@ function convex(command: string[], options: { show?: boolean; input?: string } =
 /** Buna's own deployments are never a self-hosted one; a maintainer's key can tell them apart. */
 function refuseBunasOwn() {
 	const env = { ...readDotenv(join(repoRoot, ".env.local")), ...process.env }
-	const name = env.CONVEX_DEPLOYMENT?.replace(/^[a-z]+:/, "").split(/\s/)[0]
-	if (!name) return
+	// CONVEX_DEPLOYMENT is "dev:name", a deploy key "prod:name|secret": both name the deployment.
+	const names = [env.CONVEX_DEPLOYMENT, env.CONVEX_DEPLOY_KEY]
+		.map(
+			(value) =>
+				value
+					?.split("|")[0]
+					.replace(/^[a-z]+:/, "")
+					.split(/\s/)[0],
+		)
+		.filter((name): name is string => Boolean(name))
 	const denylist = openDenylist()
-	const verdict = deploymentVerdict(name, denylist)
-	if (verdict === "refused" || denylist?.digest(name) === PREVIEW_DEPLOYMENT)
-		die("this checkout points at one of Buna's own deployments; use your own")
+	for (const name of names)
+		if (
+			deploymentVerdict(name, denylist) === "refused" ||
+			denylist?.digest(name) === PREVIEW_DEPLOYMENT
+		)
+			die("this checkout points at one of Buna's own deployments; use your own")
+	if (env.CONVEX_DEPLOY_KEY && !prod)
+		die("a CONVEX_DEPLOY_KEY is set; pass --prod if it is your own production deployment")
 }
 
 const site = siteUrl()
