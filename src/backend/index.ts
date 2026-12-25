@@ -9,6 +9,12 @@ export { assistantAvailable, useAssistant, useAssistantAnswer } from "./assistan
 export type { AuthAnswer, AuthPort, Session, SessionUser } from "./auth"
 export { AUTH_COPY } from "./auth"
 export type {
+	BillingLink,
+	BillingLinkRequest,
+	BillingLinks,
+	BillingLinkTrouble,
+} from "./billing-links"
+export type {
 	ChatPhotos,
 	PhotoBytes,
 	PhotoTrouble,
@@ -37,9 +43,18 @@ export {
 	type OptimisticUpdate,
 	trackedPort,
 } from "./port"
-export { type Connection, type Loadable, type QuerySpec, querySpec, remembered } from "./query"
+export {
+	type Connection,
+	type Hold,
+	type Loadable,
+	type QuerySpec,
+	querySpec,
+	remembered,
+	timedHold,
+} from "./query"
 export {
 	BackendProvider,
+	HoldReads,
 	useBackend,
 	useBackendQuery,
 	useConnection,

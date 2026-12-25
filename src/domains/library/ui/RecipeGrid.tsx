@@ -1,21 +1,21 @@
 // Recipes as a grid of cards or a list of rows, each with its ⋯ menu, which also opens on a
 // right-click or a long press; in-flight imports lead the grid in the cards' own footprint
-// (import-card.md). Like native's lazy grid, only the cards near the screen are drawn: a page's worth
-// first, a page more as the end comes within reach. A card is drawn again only when what it shows
+// (import-card.md). Like native's lazy grid, only the cards near the screen are drawn
+// (useDrawn). A card is drawn again only when what it shows
 // changes: a live answer that repeats the remembered one, a later page, or a ticking clock leaves the
 // cards already drawn alone. A card that is added, archived or taken out moves with ListMotion; typing
 // in the search, a filter, List or Grid, and a further page show at once.
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
-import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import { RecipeMenuArea } from "@/domains/recipe"
-import { LIBRARY_PAGE, type LibraryPages } from "../data"
+import type { LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { GRID, ROWS } from "./layout"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
 import { RecipeMenu, recipeMenuTarget } from "./RecipeMenu"
+import { Reserved, useDrawn } from "./useDrawn"
 
 export interface RecipeGridProps {
 	recipes: LibraryRecipe[]
@@ -30,46 +30,10 @@ export interface RecipeGridProps {
 	trial?: Collection
 	/** On a collection page, for "Remove from <name>". */
 	collection?: { id: string; name: string }
+	/** On a phone, one screenful before the rest (useDrawn): for a page that opens at its top. */
+	screenfulFirst?: boolean
 	onReview(jobId: string): void
 	onPickCollections(recipe: { id: string; title: string }): void
-}
-
-/** How far below the screen the next page of cards is drawn: about two screens. */
-const AHEAD = "0px 0px 1600px 0px"
-
-/** The element the page scrolls in (the shell's <main> on desktop), or null for the window. */
-function scroller(node: HTMLElement): HTMLElement | null {
-	for (let at = node.parentElement; at; at = at.parentElement) {
-		const { overflowY } = getComputedStyle(at)
-		if ((overflowY === "auto" || overflowY === "scroll") && at.scrollHeight > at.clientHeight)
-			return at
-	}
-	return null
-}
-
-/**
- * How many of `total` to draw: a page, then a page more each time the end mark comes within
- * `AHEAD` of the screen. Search and filters still work over every recipe; only drawing waits.
- */
-function useDrawn(total: number): { drawn: number; end: (node: HTMLElement | null) => void } {
-	const [drawn, setDrawn] = useState(LIBRARY_PAGE)
-	const [mark, end] = useState<HTMLElement | null>(null)
-	// What scrolls changes with the frame, so the watch starts again.
-	const desktop = useDesktopFrame()
-	const observable = typeof IntersectionObserver !== "undefined"
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `desktop` chooses the scroller
-	useEffect(() => {
-		if (!mark || drawn >= total || !observable) return
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
-			},
-			{ root: scroller(mark), rootMargin: AHEAD },
-		)
-		observer.observe(mark)
-		return () => observer.disconnect()
-	}, [mark, drawn, total, observable, desktop])
-	return { drawn: observable ? drawn : total, end }
 }
 
 type PickCollections = RecipeGridProps["onPickCollections"]
@@ -160,13 +124,19 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, asked = "", imports = [], now, trial, collection } = props
-	const { drawn, end } = useDrawn(all.length)
+	const { screenfulFirst = false } = props
+	const { drawn, reserved, end } = useDrawn(all.length, screenfulFirst)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
 	// A new Set only when the backend answers with a new list of Want to Try's recipes.
 	const filed = useMemo(() => new Set(trial?.recipeIds), [trial?.recipeIds])
 	const endMark =
-		drawn < all.length ? <li ref={end} aria-hidden className="col-span-full h-px" /> : null
+		drawn < all.length ? (
+			<>
+				<li ref={end} aria-hidden className="col-span-full h-px" />
+				<Reserved count={reserved} view={view} />
+			</>
+		) : null
 	const itemProps = (recipe: LibraryRecipe) => ({
 		recipe,
 		trialId: trial?.id,

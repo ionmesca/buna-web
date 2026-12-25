@@ -26,11 +26,11 @@ adds recipes instead (see [AGENTS-RECIPES.md](AGENTS-RECIPES.md)). How it works:
 ## What you need
 
 - Git, [Bun](https://bun.sh) 1.3 or newer, Node 22 or newer (`node -v`, `bun -v`).
-- This repo, cloned, and its packages: `bun install`.
+- This repo, cloned, and its packages: `bun install`. That is all: setup builds the app.
 
 ## Route A: try it on this computer (no account, 5 minutes)
 
-Runs the backend on this machine. Your data stays in this folder (`.convex/`). Not for daily use: it
+Runs everything on this machine. Your data stays in this folder (`.convex/`). Not for daily use: it
 stops when the computer does, and phones on your network can't reach it.
 
 In one terminal, start the backend and leave it running (it stops when this command stops):
@@ -42,34 +42,24 @@ npx convex dev                 # makes a local backend; in a terminal, pick "Sta
 In a second terminal:
 
 ```sh
-bun run self-host:setup --site-url http://localhost:5173
-bun run dev                    # the app on http://localhost:5173
+bun run self-host:setup        # builds the app, puts it on that backend, prints your claim link
 ```
 
-Setup ends with a claim link. Open it, enter your name, email and a password, and you own this Buna.
+Open the claim link, enter your name, email and a password, and you own this Buna.
 
 ## Route B: Convex cloud (free plan, for your household)
 
-Convex's free plan holds about 0.5 GB of data and 1 million calls a month, far more than a household
-uses. It stops rather than bills you if you go over.
+The app and the backend both run on Convex, at one address: `https://<name>.convex.site`. Nothing else to
+host. Convex's free plan holds about 0.5 GB of data and 1 million calls a month, far more than a
+household uses. It stops rather than bills you if you go over.
 
 1. The person logs in once, in their own terminal: `npx convex login`.
    An agent without that login can instead make a temporary project by following
    https://convex.dev/auth.md. The person must claim it with the link it gives within 5 days, or it is
    deleted with its data.
 2. Make the project: `npx convex dev --once --configure new` (name it, for example, `buna`).
-3. Build the web app: `bun run build`.
-4. Set up the backend on the project's production deployment, with the address the app will have:
-
-   ```sh
-   bun run self-host:setup --site-url https://buna.example.com --prod
-   ```
-
-   This writes `dist/config.js`, which points the app at your backend.
-5. Put `dist/` on any static host (Vercel, Netlify, Cloudflare Pages, a plain web server). Every
-   unknown path must fall back to `index.html`; `vercel.json` has the rules this repo uses. Don't cache
-   `config.js` for long.
-6. Open the claim link from step 4 on the site's address.
+3. `bun run self-host:setup --prod`
+4. Open the claim link it prints. On a phone, add the page to the home screen.
 
 ## Route C: your own server (Docker)
 
@@ -86,9 +76,22 @@ For people who already run a home server. Convex's backend is open source and ru
    CONVEX_SELF_HOSTED_ADMIN_KEY=...
    ```
 
-3. `bun run build`, then `bun run self-host:setup --site-url https://buna.your-server.example`
-   (no `--prod`: a self-hosted backend has one deployment).
-4. Serve `dist/` as in route B, step 5, and open the claim link.
+3. `bun run self-host:setup` (no `--prod`: a self-hosted backend has one deployment). The app is then at
+   the backend's HTTP actions address, `CONVEX_SITE_ORIGIN` in its settings.
+4. Open the claim link.
+
+## The app somewhere else
+
+To use your own domain, or a web host you already have, say where the app will live:
+
+```sh
+bun run self-host:setup --site-url https://buna.example.com      # add --prod on route B
+```
+
+Setup then builds the app into `dist/`, with a `config.js` that points it at your backend. Upload `dist/`
+there, now and after every update: every unknown path must fall back to `index.html` (`vercel.json` has the rules this
+repo uses), and don't cache `config.js` for long. Setup remembers the address on later runs;
+to go back, pass the backend's own address as `--site-url`.
 
 ## Check that it works
 
@@ -120,7 +123,7 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | Add someone to the household | Settings › Household › Create invite link, then send them the link |
 | Someone forgot their password | `npx convex run admin:setPassword '{"email":"…","password":"…"}'`, run by the person in their own terminal; it signs them out everywhere |
 | Back up everything | `npx convex export --path buna-backup.zip` |
-| Update to a newer Buna | `git pull && bun install && bun run build && bun run self-host:setup --site-url <same as before>`, then upload `dist/` again |
+| Update to a newer Buna | `git pull && bun install && bun run self-host:setup`; with your own web host, then upload `dist/` again |
 | Add recipes from a newer catalog | `bun run self-host:catalog` after `git pull` |
 | A new claim link (nobody claimed yet, or everyone in the household deleted their account) | `npx convex run admin:claimLink` |
 
@@ -128,8 +131,8 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 
 | What you see | What to do |
 | --- | --- |
-| The app shows a Setup screen naming `convexUrl` | `dist/config.js` is missing or old: run setup again after `bun run build` |
+| The page is titled "Convex Static Hosting", or shows a Setup screen naming `convexUrl` | Run setup again; with your own web host, then upload `dist/` again |
 | Sign-in says the email and password don't match, for everyone | `admin:status` shows `secretSet: false`: run setup again |
 | "That link isn't valid" on an invite | The link was mistyped, used or revoked: make a new one |
-| Sign-in works on localhost but not on the site | `--site-url` was not the site's exact address: run setup again with it |
+| Sign-in fails on your own host only | `--site-url` was not the site's exact address: run setup again with it |
 | `npx convex dev --once` asks to log in on a server | Use route B (log in once) or route C |

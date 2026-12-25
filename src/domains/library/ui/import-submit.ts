@@ -1,9 +1,7 @@
-// Submitting the import sheet: one link, many links (each its own import), the recipe told as
-// text, or photos or a PDF (sent first, every one, then named by the job, with the link if given), all for the household the sheet opened in. What comes back as a notice: a paste that is
-// not a link, a link the Library already has, a household switched in another tab (nothing is
-// imported), and the links that didn't go through: those the backend refused (the field keeps
-// only those, ready to try again) and those whose answer was lost (they may be in, so the notice
-// lists them and points to Imports instead of offering them again).
+// Submitting the import sheet, for the household it opened in: one link, many links (each its own
+// import), the recipe told as text, or photos or a PDF (every file goes up first, then one import
+// names them all). What the sheet has to explain comes back as a notice: of many links, the refused
+// ones stay in the field to try again, and those whose answer was lost (they may be in) do not.
 import { useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { type ImportFiles, useBackend } from "@/backend"
@@ -22,7 +20,11 @@ export type ImportNotice =
 	| { kind: "exists"; recipeId: string }
 	| { kind: "moved"; to: string }
 	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
+	/** No household to import to (Retry when the lookup failed), or told words the server refused. */
 	| { kind: "household"; message: string; retry?: () => void }
+	/** The household's imports for the month ran out: the backend's sentence, the way to Plan, and
+	 *  in a paste of many, the links before it that didn't go through. */
+	| { kind: "limit"; message: string; rejected: RejectedLink[]; unsure: string[] }
 	| { kind: "files"; message: string }
 
 export interface ImportSubmitOptions {
@@ -42,23 +44,36 @@ export interface ImportSubmitOptions {
 	onDone(): void
 }
 
+const INLINE = { failureShown: "inline" } as const
+
 type Sent = { ok: true; ids: string[] } | { ok: false; message: string }
 
-/** Every file up, in order, or the first one's trouble: half a recipe is not a recipe. */
+/** Every file up, side by side, their ids in the pages' order. Half a recipe is not a recipe: the
+ *  first trouble stops the rest and is the one told. */
 async function sendFiles(
 	route: ImportFiles | undefined,
 	files: readonly StagedFile[],
 	scope: { householdId: string; signal: AbortSignal },
 ): Promise<Sent> {
 	if (!route) return { ok: false, message: SEND_COPY.unavailable }
-	const ids: string[] = []
-	for (const file of files) {
-		const bytes = { blob: file.blob, contentType: file.contentType }
-		const sent = await route.upload(file.name ? { ...bytes, name: file.name } : bytes, scope)
-		if (!sent.ok) return { ok: false, message: sent.message ?? SEND_COPY[sent.trouble] }
-		ids.push(sent.sessionId)
+	const together = new AbortController()
+	if (scope.signal.aborted) together.abort()
+	scope.signal.addEventListener("abort", () => together.abort(), { once: true })
+	let trouble: string | undefined
+	const sendOne = async ({ blob, contentType, name }: StagedFile) => {
+		const file = { blob, contentType, ...(name ? { name } : {}) }
+		const sent = await route.upload(file, { ...scope, signal: together.signal })
+		if (sent.ok) return sent.sessionId
+		trouble ??= sent.message ?? SEND_COPY[sent.trouble]
+		together.abort()
+		return ""
 	}
-	return { ok: true, ids }
+	try {
+		const ids = await Promise.all(files.map(sendOne))
+		return trouble === undefined ? { ok: true, ids } : { ok: false, message: trouble }
+	} finally {
+		together.abort()
+	}
 }
 
 type RunImport = ReturnType<typeof useRunAction>["run"]
@@ -84,12 +99,14 @@ async function importFilesInto(
 	// A sheet closed while its files went up makes no import.
 	if (via.signal.aborted) return undefined
 	if (!sent.ok) return { kind: "files", message: sent.message }
-	const result = await via.run({
-		householdId,
-		attachmentSessionIds: sent.ids,
-		...(url ? { url } : {}),
-	})
-	if (!result.ok) return result.outcome === "unknown" ? "lost" : undefined
+	const result = await via.run(
+		{ householdId, attachmentSessionIds: sent.ids, ...(url ? { url } : {}) },
+		INLINE,
+	)
+	if (!result.ok && result.code === "quota_exceeded")
+		return { kind: "limit", message: result.message, rejected: [], unsure: [] }
+	if (!result.ok)
+		return result.outcome === "unknown" ? "lost" : { kind: "files", message: result.message }
 	const data = result.data as { outcome?: string; recipeId?: string } | undefined
 	if (data?.outcome === "exists" && data.recipeId)
 		return { kind: "exists", recipeId: data.recipeId }
@@ -152,10 +169,15 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
 		const rejected: RejectedLink[] = []
 		const unsure: string[] = []
-		for (const url of links) {
-			const result = await importRecipe.run({ url, householdId })
+		for (const [index, url] of links.entries()) {
+			// Every failure is said here, under the field, never again in a toast.
+			const result = await importRecipe.run({ url, householdId }, INLINE)
+			if (!result.ok && result.code === "quota_exceeded") {
+				// The month's imports ran out: what wasn't imported stays in the field for later.
+				setValue([...rejected.map((link) => link.url), ...links.slice(index)].join("\n"))
+				return setNotice({ kind: "limit", message: result.message, rejected, unsure })
+			}
 			if (!result.ok) {
-				if (mode === "link") return
 				// Sent and unanswered may have landed: never offer it again as if it hadn't.
 				if (result.outcome === "unknown") unsure.push(url)
 				else rejected.push({ url, reason: result.message })
@@ -178,12 +200,15 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 		if (household.moved) return setNotice({ kind: "moved", to: household.moved.to })
 		if (files.length > 0) return submitFiles(householdId)
 		if (!told) return submitLinks(householdId)
-		const result = await importRecipe.run({
-			preExtractedText: value.trim(),
-			...(sourceUrl ? { url: sourceUrl } : {}),
-			householdId,
-		})
-		if (result.ok) onDone()
+		const result = await importRecipe.run(
+			{ preExtractedText: value.trim(), ...(sourceUrl ? { url: sourceUrl } : {}), householdId },
+			INLINE,
+		)
+		if (result.ok) return onDone()
+		if (result.code === "quota_exceeded")
+			return setNotice({ kind: "limit", message: result.message, rejected: [], unsure: [] })
+		// The words stay in the field; the line under it says why they didn't go.
+		setNotice({ kind: "household", message: result.message })
 	}
 
 	// No household could be fixed: say why (and offer Retry) rather than leave Import dead.

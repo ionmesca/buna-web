@@ -150,7 +150,7 @@ export function observePages<T>(
 	const addPage = (cursor: string | null) => {
 		const entry: (typeof pages)[number] = {
 			cursor,
-			page: observeQuery(client, pageSpec(spec, cursor), options),
+			page: observeQuery(client, pageSpec(spec, cursor), { ...options, hold: undefined }), // held by this one
 		}
 		pages.push(entry)
 		if (active) entry.stop = entry.page.subscribe(onChange)
@@ -173,9 +173,9 @@ export function observePages<T>(
 			addPage(last.data.cursor)
 		else if (pages.every((entry) => entry.page.get().status === "ready")) shown = null
 	}
+	addPage(null) // before anyone watches: a remembered first page is what the first render draws
 	const store = lazyListeners(() => {
 		active = true
-		if (pages.length === 0) addPage(null)
 		for (const entry of pages) entry.stop ??= entry.page.subscribe(onChange)
 		return () => {
 			active = false
@@ -184,7 +184,7 @@ export function observePages<T>(
 				entry.stop = undefined
 			}
 		}
-	})
+	}, options.hold)
 
 	return {
 		get: refresh,

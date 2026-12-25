@@ -93,3 +93,51 @@ export function observeConnection(
 		},
 	}
 }
+
+/**
+ * `connection`, read as reconnecting while `held` stays true past RETURN_GRACE_MS. A presumed open
+ * (auth-session.ts) draws remembered screens while Convex holds every request for the first token
+ * (runtime.ts); if the session can't be reached, those screens would look live with nothing saving.
+ */
+export function heldConnection(
+	connection: Observed<Connection> & { dispose(): void },
+	held: Observed<boolean>,
+	clock: Clock,
+): Observed<Connection> & { dispose(): void } {
+	const listeners = new Set<() => void>()
+	let late = false
+	let cancel: (() => void) | undefined
+	const emit = () => {
+		for (const listener of [...listeners]) listener()
+	}
+	const read = () => {
+		if (held.get()) {
+			cancel ??= clock.after(RETURN_GRACE_MS, () => {
+				late = held.get()
+				if (late) emit()
+			})
+			return
+		}
+		cancel?.()
+		cancel = undefined
+		if (!late) return
+		late = false
+		emit()
+	}
+	read()
+	const stopHeld = held.get() ? held.subscribe(read) : undefined
+	const stopConnection = connection.subscribe(emit)
+	return {
+		dispose() {
+			stopHeld?.()
+			stopConnection()
+			cancel?.()
+			connection.dispose()
+		},
+		get: () => (late ? "reconnecting" : connection.get()),
+		subscribe(listener) {
+			listeners.add(listener)
+			return () => listeners.delete(listener)
+		},
+	}
+}

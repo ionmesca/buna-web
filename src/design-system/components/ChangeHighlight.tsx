@@ -3,7 +3,7 @@
 // transitions, so a second change retargets from wherever the wash is instead of restarting.
 // Neutral emphasis, never an accent; hidden from assistive tech (the receipt already says it).
 
-import { type ReactNode, useEffect, useState } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { cn } from "../cn"
 import { webDurations } from "../motion"
 
@@ -23,8 +23,11 @@ export interface ChangeHighlightProps {
 function useLit(changedAt: ChangeHighlightProps["changedAt"]): boolean {
 	const [lit, setLit] = useState(false)
 	const [change, setChange] = useState(0)
+	// The key last lit: a row shown again (a kept screen) does not light for a change it already showed.
+	const shown = useRef<ChangeHighlightProps["changedAt"]>(null)
 	useEffect(() => {
-		if (changedAt == null) return
+		if (changedAt == null || shown.current === changedAt) return
+		shown.current = changedAt
 		setLit(true)
 		setChange((n) => n + 1)
 	}, [changedAt])

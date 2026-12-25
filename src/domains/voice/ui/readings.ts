@@ -45,9 +45,9 @@ function livePhaseReading(phase: VoicePhase): FaceReading {
 	}
 }
 
-/** Trying again can help unless the household has no voice or nobody is signed in. */
+/** Trying again can help unless the household has no voice, no minutes left, or nobody is signed in. */
 export function retryHelps(reason: VoiceErrorReason): boolean {
-	return reason !== "notEntitled" && reason !== "signedOut"
+	return reason !== "notEntitled" && reason !== "signedOut" && reason !== "outOfMinutes"
 }
 
 /** A failed face's glyph: settings for the microphone, retry when trying again helps, else a mark. */
@@ -65,7 +65,7 @@ export interface PillLine {
 	ownWords: boolean
 	tone: "primary" | "secondary" | "warning" | "error"
 	/** What a tap on the line does. */
-	tap: "silence" | "retry" | null
+	tap: "silence" | "retry" | "plan" | null
 }
 
 export function pillLine(phase: VoicePhase): PillLine {
@@ -84,7 +84,12 @@ export function pillLine(phase: VoicePhase): PillLine {
 				text,
 				ownWords: false,
 				tone: "error",
-				tap: phaseRetries(phase) && retryHelps(phase.reason) ? "retry" : null,
+				tap:
+					phase.reason === "outOfMinutes"
+						? "plan"
+						: phaseRetries(phase) && retryHelps(phase.reason)
+							? "retry"
+							: null,
 			}
 		default:
 			return { text, ownWords: false, tone: "secondary", tap: null }
@@ -113,7 +118,7 @@ export function readingAnnouncement(phase: VoicePhase): string {
 export function problemOf(
 	phase: VoicePhase,
 	microphonePermission?: PermissionState,
-): { text: string; retry: boolean } | null {
+): { text: string; retry: boolean; plan?: true } | null {
 	if (phase.kind === "lost") return { text: VOICE_ERROR_COPY.connectionLost, retry: true }
 	if (phase.kind !== "failed") return null
 	return {
@@ -122,5 +127,6 @@ export function problemOf(
 				? phaseLine(phase, microphonePermission)
 				: VOICE_ERROR_COPY[phase.reason],
 		retry: phaseRetries(phase, microphonePermission) && retryHelps(phase.reason),
+		...(phase.reason === "outOfMinutes" ? { plan: true as const } : {}),
 	}
 }

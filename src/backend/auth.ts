@@ -122,8 +122,19 @@ export function createBetterAuth(
 	const base = sameOrigin ? window.location.origin : siteUrl
 	let controller: AbortController | undefined = new AbortController()
 	const authClient = makeAuthClient(base, { sameOrigin }, () => controller?.signal)
-	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom)
 	const token = takeOneTimeToken()
+	const remembered = rememberedAccount(localStore())
+	const early = asksTokenEarly({
+		sameOrigin,
+		returning: token !== undefined,
+		storedSession: storedCookie(),
+		remembered: sameOrigin && remembered !== undefined,
+	})
+	// Remembered screens are drawn before the session answers only where they exist and the token
+	// is asked early: never on a return from Google or Apple, or before a stored session's handover.
+	const session = sessionStore(authClient.$store.atoms.session as unknown as SessionAtom, {
+		presumed: early ? remembered : undefined,
+	})
 	if (token === undefined) controller = undefined
 	else {
 		session.setSocialReturn("verifying")
@@ -164,12 +175,6 @@ export function createBetterAuth(
 			return data?.token ?? null
 		},
 	}
-	const early = asksTokenEarly({
-		sameOrigin,
-		returning: token !== undefined,
-		storedSession: storedCookie(),
-		remembered: sameOrigin && rememberedAccount(localStore()),
-	})
 	if (!early) return { port, authClient }
 	const sessionId = () => authClient.$store.atoms.session?.get().data?.session?.id
 	return { port, authClient: withEarlyToken(authClient, { sessionId }) }

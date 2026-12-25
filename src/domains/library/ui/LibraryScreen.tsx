@@ -4,6 +4,7 @@
 // (view, query, filters, sheet, review) and passes it in; only the picker stays local.
 import { useEffect, useMemo, useState } from "react"
 import { useRunAction } from "@/actions"
+import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
@@ -11,6 +12,7 @@ import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import {
 	everythingCount,
 	filterCount,
@@ -69,12 +71,14 @@ function HeaderActions({ view, onView }: { view: LibraryView; onView(view: Libra
 	)
 }
 
-/** Want to Try always exists once the Library opens (native ensures it on appear). */
+/** Want to Try always exists once the Library opens (native ensures it on appear). A Library drawn
+ *  before the session answers waits for it: a session that had ended has nothing to write to. */
 function useEnsureTrial() {
 	const { run } = useRunAction("ensure_trial_collection")
+	const signedIn = useSession().status === "signedIn"
 	useEffect(() => {
-		void run({})
-	}, [run])
+		if (signedIn) void run({})
+	}, [run, signedIn])
 }
 
 export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
@@ -82,6 +86,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 	const library = useLibrary()
 	const [importMode, setImportMode] = useState<ImportMode>("link")
 	const [picking, setPicking] = useState<{ id: string; title: string } | null>(null)
+	useClosedWhenHidden(setPicking, null)
 	const set = (patch: LibrarySearch) => onSearch(cleanSearch({ ...search, ...patch }))
 	const filter = filterOf(search)
 	const setFilter = (next: LibraryFilter) => set(filterSearch(next))
@@ -225,6 +230,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
+						screenfulFirst
 						onReview={(review) => onSearch({ review })}
 						onPickCollections={onPick}
 					/>
