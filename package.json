@@ -43,6 +43,7 @@
   "dependencies": {
     "@base-ui/react": "1.8.0",
     "@convex-dev/better-auth": "0.13.1",
+    "@convex-dev/static-hosting": "0.2.2",
     "@phosphor-icons/react": "2.1.10",
     "@tanstack/react-router": "1.170.41",
     "better-auth": "1.7.27",
