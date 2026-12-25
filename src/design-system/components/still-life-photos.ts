@@ -4,7 +4,7 @@
 import { type RefObject, useEffect, useState } from "react"
 
 /** How long the photos may take before the fallback shows. */
-const PATIENCE_MS = 5000
+export const PATIENCE_MS = 5000
 
 const seen = new Set<string>()
 

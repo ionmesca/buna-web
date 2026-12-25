@@ -34,10 +34,16 @@ export function act(stage: HTMLElement, scene: FoodScene, startAt = 0): () => vo
 		const place = rest[key]
 		const element = stage.querySelector(`[data-sprite="${key}"]`)
 		if (!place || !element) return []
-		const animation = element.animate(
-			moments.map((moment) => look(sprite, place, moment[key] ?? place)),
-			{ duration, iterations: scene.loops ? Number.POSITIVE_INFINITY : 1 },
+		const frames = moments.map((moment) => look(sprite, place, moment[key] ?? place))
+		const [first] = frames
+		const stands = frames.every(
+			(frame) => frame.transform === first?.transform && frame.opacity === first.opacity,
 		)
+		if (stands) return []
+		const animation = element.animate(frames, {
+			duration,
+			iterations: scene.loops ? Number.POSITIVE_INFINITY : 1,
+		})
 		animation.currentTime = startAt * duration
 		return [animation]
 	})

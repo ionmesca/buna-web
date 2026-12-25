@@ -37,16 +37,17 @@ export interface SourcePictureProps {
 export function SourcePicture({ job, stillLife, working, marked, className }: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
 	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
-	// Someone was watching its kernel: the photo pops out of it.
-	const heating = !photo && stillLife === "heatingKernel"
-	const [heated, setHeated] = useState(heating)
-	if (heating && !heated) setHeated(true)
+	// The first photo to come in while someone watches its kernel pops out of it; a later one, or one
+	// that was there already, is only a photo.
+	const [pops, setPops] = useState<"never" | "next" | { photo: string }>("never")
+	if (pops === "never" && !photo && stillLife === "heatingKernel") setPops("next")
+	if (pops === "next" && photo) setPops({ photo })
 	const glyph = <Icon name={sourceGlyph(job)} />
 	const ground = "absolute inset-0 grid place-items-center bg-surface text-label-secondary"
 	return (
 		<ImageFrame className={cn("relative shrink-0", className)}>
-			{photo && heated ? (
-				<PoppedPhoto key={photo} src={photo} alt="" onError={() => setFailed(photo)} />
+			{photo && typeof pops === "object" && pops.photo === photo ? (
+				<PoppedPhoto src={photo} alt="" heating={working} onError={() => setFailed(photo)} />
 			) : photo ? (
 				<FadeImage
 					key={photo}

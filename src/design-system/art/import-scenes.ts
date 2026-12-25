@@ -19,6 +19,7 @@ const shadow = (w: number, h: number): Sprite => ({ src: "shadow", w, h })
 const TILE = { width: 160, height: 120 }
 const GROUND = 94
 const KERNEL = kernel(38)
+const POPCORN: Sprite = { src: "popcorn", w: 58, h: 50.8 }
 const STANDS = { x: 80, y: GROUND - KERNEL.h / 2 }
 
 /** Heat that comes on and goes off between two moments. */
@@ -44,12 +45,14 @@ const heatingKernel: FoodScene = {
 	stage: TILE,
 	seconds: 3.4,
 	loops: true,
-	sprites: { shadow: shadow(52, 8), kernel: KERNEL },
+	// The popcorn is there from the start, out of sight, so that it is loaded when it pops.
+	sprites: { shadow: shadow(52, 8), kernel: KERNEL, popcorn: POPCORN },
 	at(t) {
 		const shake = trembling(t, 0.55 * burst(t, 0.3, 1.5) + burst(t, 1.9, 3.3))
 		return {
 			shadow: { x: 80, y: GROUND - 1, scale: [1 - shake.up / 40, 1] },
 			kernel: { x: STANDS.x + shake.x * 0.8, y: STANDS.y - shake.up * 0.8, turn: shake.turn },
+			popcorn: { x: 80, y: GROUND - 25, opacity: 0 },
 		}
 	},
 }
@@ -82,7 +85,7 @@ export const POP_OPENS = { after: 0.75, takes: 0.5 } as const
 export const POPPING: FoodScene = {
 	stage: TILE,
 	seconds: POP_OPENS.after + POP_OPENS.takes,
-	sprites: { shadow: shadow(52, 8), kernel: KERNEL, popcorn: { src: "popcorn", w: 58, h: 50.8 } },
+	sprites: { shadow: shadow(52, 8), kernel: KERNEL, popcorn: POPCORN },
 	at(t) {
 		const pops = 0.3
 		const shake = trembling(t, 1.2 * part(t, 0, pops))

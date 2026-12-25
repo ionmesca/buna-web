@@ -1,52 +1,62 @@
 // A recipe's photo coming in where its kernel was heating: the kernel stays until the photo is here,
 // then it pops, and the photo opens out of the popcorn. Only for a photo that arrives while someone
-// watches; one that was there already is a FadeImage. Reduced motion: the photo is just there.
+// watches; one that was there already is a FadeImage, and so is one that takes too long to wait for.
+// Reduced motion: the photo is just there.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { POP_OPENS, POPPING } from "../art/import-scenes"
-import { stillLifeSrc } from "../art/still-lifes"
 import { useReducedMotion } from "../motion"
 import { ActedScene } from "./ActedScene"
 import { FadeImage } from "./FadeImage"
 import { StillLife } from "./StillLife"
+import { PATIENCE_MS } from "./still-life-photos"
 
 export interface PoppedPhotoProps {
 	src: string
 	alt: string
+	/** Buna is still reading the import: its kernel trembles until the photo is here. */
+	heating?: boolean
 	onError?: () => void
 }
 
 /** Covers its frame, as FadeImage does. Remount (key) it to change the source. */
-export function PoppedPhoto({ src, alt, onError }: PoppedPhotoProps) {
-	const [here, setHere] = useState(false)
+export function PoppedPhoto({ src, alt, heating = true, onError }: PoppedPhotoProps) {
+	const [phase, setPhase] = useState<"waiting" | "here" | "late">("waiting")
 	const failed = useRef(onError)
 	useLayoutEffect(() => {
 		failed.current = onError
 	})
 	useEffect(() => {
+		const photo = new Image()
 		let live = true
-		const load = (from: string) => Object.assign(new Image(), { src: from }).decode()
-		// Without its popcorn the photo still opens.
-		const popcorn = load(stillLifeSrc("popcorn")).catch(() => {})
-		Promise.all([load(src), popcorn]).then(
-			() => live && setHere(true),
-			() => live && failed.current?.(),
-		)
+		const late = setTimeout(() => setPhase("late"), PATIENCE_MS)
+		// A photo too big to decode ahead of time can still be shown.
+		const open = () => live && setPhase((now) => (now === "waiting" ? "here" : now))
+		photo.onload = () => void photo.decode().then(open, open)
+		photo.onerror = () => {
+			clearTimeout(late)
+			failed.current?.()
+		}
+		photo.src = src
 		return () => {
 			live = false
+			clearTimeout(late)
+			photo.onload = null
+			photo.onerror = null
 		}
 	}, [src])
-	if (here) return <Opening src={src} alt={alt} onError={onError} />
+	if (phase === "late") return <FadeImage src={src} alt={alt} onError={onError} />
+	if (phase === "here") return <Opening src={src} alt={alt} onError={onError} />
 	return (
 		<span className="absolute inset-0 grid place-items-center bg-surface">
-			<StillLife name="heatingKernel" className="w-full" />
+			<StillLife name="heatingKernel" working={heating} className="w-full" />
 		</span>
 	)
 }
 
-function Opening({ src, alt, onError }: PoppedPhotoProps) {
+function Opening({ src, alt, onError }: Omit<PoppedPhotoProps, "heating">) {
 	const moves = !useReducedMotion()
 	const stage = useRef<HTMLDivElement>(null)
-	const photo = useRef<HTMLDivElement>(null)
+	const photo = useRef<HTMLSpanElement>(null)
 	useLayoutEffect(() => {
 		if (!moves) return
 		const opening = photo.current?.animate(

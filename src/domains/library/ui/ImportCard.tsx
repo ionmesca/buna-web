@@ -84,7 +84,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 					stillLife={
 						badge.working ? "heatingKernel" : row.kind === "failed" ? "dudKernel" : undefined
 					}
-					working={row.kind !== "waiting"}
+					working={badge.working && row.kind !== "waiting"}
 					marked
 					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
 				/>
