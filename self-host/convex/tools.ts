@@ -4,26 +4,22 @@
 // self-host/AGENTS-RECIPES.md.
 import { ConvexError, v } from "convex/values"
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server"
+import { currentOwner } from "./lib/home"
 import { runRule } from "./lib/host"
 import { OFF_ROWS } from "./lib/policy"
 import { type RecipeInput, recipeRow } from "./lib/recipeInput"
 import { loadWorld, retrying, saveWorld, type World } from "./lib/world"
 
-/** The world as the owner sees it: the person who claimed this Buna. */
+/** The world as an owner of the household sees it. */
 async function ownersWorld(ctx: QueryCtx): Promise<World> {
 	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId: "nobody" } })
-	const claim = world.db.all("instanceClaim").find((row) => row.state === "claimed")
-	if (typeof claim?.claimedBy !== "string")
+	const owner = currentOwner(world.db)
+	if (!owner)
 		throw new ConvexError({
 			code: "unclaimed",
-			message: "Claim this Buna first (admin:claimLink).",
+			message: "This Buna has no owner. Claim it first (admin:claimLink).",
 		})
-	if (!world.db.get(claim.claimedBy))
-		throw new ConvexError({
-			code: "unclaimed",
-			message: "The owner deleted their account. Make a new claim link (admin:claimLink).",
-		})
-	world.db.patch("fakeSession_virtual", { userId: claim.claimedBy })
+	world.db.patch("fakeSession_virtual", { userId: owner })
 	return world
 }
 

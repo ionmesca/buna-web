@@ -4,7 +4,7 @@ import { expect, it } from "vitest"
 import { createFakeDb } from "../../../src/backend/fake/db"
 import { fakeHandlers } from "../../../src/backend/fake/handlers"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
-import { homeHandlers, inHousehold, refusalFor, theHousehold } from "./home"
+import { currentOwner, homeHandlers, inHousehold, refusalFor, theHousehold } from "./home"
 import { PUBLIC, WITHOUT_HOUSEHOLD } from "./policy"
 
 function install() {
@@ -35,10 +35,14 @@ function claim(ctx: FakeContext, name: string) {
 	return userId(ctx, email)
 }
 
-function join(ctx: FakeContext, owner: string, name: string) {
+function invite(ctx: FakeContext, owner: string, role: string) {
 	as(ctx, owner)
-	const invite = { householdId: theHousehold(ctx.db)?._id, role: "member" }
-	const { token } = run(ctx, "householdInvites:createInvite", invite) as { token: string }
+	const args = { householdId: theHousehold(ctx.db)?._id, role }
+	return (run(ctx, "householdInvites:createInvite", args) as { token: string }).token
+}
+
+function join(ctx: FakeContext, owner: string, name: string, role = "member") {
+	const token = invite(ctx, owner, role)
 	const email = `${name.toLowerCase()}@example.com`
 	const input = { inviteToken: token, email, name, password: "********" }
 	expect(run(ctx, "selfHost:acceptInviteWithPassword", input)).toMatchObject({ ok: true })
@@ -103,4 +107,54 @@ it("a new claim after the owner left takes over the same household", () => {
 	expect(ctx.db.all("households").map((row) => row._id)).toEqual([home])
 	expect(inHousehold(ctx.db, dee)).toBe(true)
 	expect(ctx.db.all("householdMembers")).toMatchObject([{ userId: dee, role: "owner" }])
+})
+
+it("open invite links die when someone is removed, and theirs when they leave", () => {
+	const ctx = install()
+	const ana = claim(ctx, "Ana")
+	const householdId = theHousehold(ctx.db)?._id
+	const bo = join(ctx, ana, "Bo", "owner")
+	const kept = invite(ctx, bo, "owner")
+	as(ctx, ana)
+	run(ctx, "householdMembers:removeHouseholdMember", { householdId, userId: bo })
+	as(ctx, bo)
+	expect(() => run(ctx, "householdInvites:acceptInvite", { token: kept })).toThrow(/revoked/)
+
+	const cy = join(ctx, ana, "Cy", "owner")
+	const theirs = invite(ctx, cy, "owner")
+	const hers = invite(ctx, ana, "member")
+	as(ctx, cy)
+	run(ctx, "householdMembers:leaveHousehold", { householdId })
+	const status = (token: string) =>
+		ctx.db.all("householdInvites").find((row) => row.token === token)?.status
+	expect([status(theirs), status(hers)]).toEqual(["revoked", "pending"])
+})
+
+it("the household keeps an owner, whoever claimed it", () => {
+	const ctx = install()
+	expect(currentOwner(ctx.db)).toBeUndefined()
+	const ana = claim(ctx, "Ana")
+	const householdId = theHousehold(ctx.db)?._id
+	const bo = join(ctx, ana, "Bo")
+	as(ctx, ana)
+	expect(() =>
+		run(ctx, "householdMembers:removeHouseholdMember", { householdId, userId: ana }),
+	).toThrow(/Leave/)
+	run(ctx, "householdMembers:leaveHousehold", { householdId })
+	expect(currentOwner(ctx.db)).toBe(bo)
+	as(ctx, bo)
+	run(ctx, "users:deleteAccount")
+	expect(currentOwner(ctx.db)).toBeUndefined()
+})
+
+it("repeating a claim whose account is gone doesn't count as claimed", () => {
+	const ctx = install()
+	const ana = claim(ctx, "Ana")
+	as(ctx, ana)
+	run(ctx, "users:deleteAccount")
+	const again = { token: "claim", email: "ana@example.com", name: "Ana", password: "********" }
+	expect(run(ctx, "selfHost:claimOwner", { ...again, attemptId: "Ana" })).toMatchObject({
+		ok: false,
+		code: "claim_taken",
+	})
 })

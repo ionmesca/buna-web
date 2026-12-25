@@ -25,6 +25,14 @@ it.each([
 		"Onion (small, or half a big one)",
 		"diced",
 	],
+	["1,000 g flour", 1000, "g", "Flour", undefined],
+	["1⁄2 cup milk", 0.5, "cup", "Milk", undefined],
+	["400g/14oz tin tomatoes", 1, "tin", "Tomatoes", "400 g"],
+	["2 (400g) tins chickpeas", 2, "tins", "Chickpeas", "400g"],
+	["1 heaped tbsp sugar", 1, "tbsp", "Sugar", undefined],
+	["2 large cloves garlic", 2, "cloves", "Garlic", undefined],
+	["2 cm piece of ginger", 2, "cm", "Ginger", undefined],
+	["4 fl oz cream", 4, "fl oz", "Cream", undefined],
 	["2 lemons", 2, undefined, "Lemons", undefined],
 	["1 l water", 1, "l", "Water", undefined],
 	["Salt and pepper", undefined, undefined, "Salt and pepper", undefined],
@@ -32,6 +40,15 @@ it.each([
 	const row = ingredientRow(line)
 	expect({ ...row }).toMatchObject({ raw: line, displayName })
 	expect([row.amount, row.unit, row.notes]).toEqual([amount, unit, notes])
+})
+
+it.each([
+	"1 cup plus 2 tbsp flour",
+	"1 lb 2 oz potatoes",
+	"1/2-inch piece ginger",
+	"70% dark chocolate",
+])("leaves %s as written rather than read half of it", (line) => {
+	expect(ingredientRow(line)).toMatchObject({ displayName: line, amount: undefined })
 })
 
 it("keeps both ends of a range", () => {
@@ -55,6 +72,10 @@ it("takes what an agent says outright over what the line reads as", () => {
 	expect(
 		ingredientRow({ line: "Juice of 1/2 lemon", name: "lemon juice", amount: 1.5, unit: "tbsp" }),
 	).toMatchObject({ raw: "Juice of 1/2 lemon", name: "lemon juice", amount: 1.5, unit: "tbsp" })
+	expect(ingredientRow({ line: "flour", amount: 200, unit: "Grams" })).toMatchObject({
+		unit: "g",
+		unitKind: "mass",
+	})
 })
 
 it.each([

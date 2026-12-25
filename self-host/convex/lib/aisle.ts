@@ -5,7 +5,7 @@
 
 const RULES: ReadonlyArray<readonly [aisle: string, words: string]> = [
 	["frozen", "frozen"],
-	["produce", "(lemon|lime) juice|garlic cloves|sugar snap peas|baking potato(es)?"],
+	["produce", "(lemon|lime) juice|garlic cloves|cloves garlic|sugar snap peas|baking potato(es)?"],
 	["bakery", "tortillas?"],
 	[
 		"pantry",

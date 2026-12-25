@@ -122,7 +122,7 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | Back up everything | `npx convex export --path buna-backup.zip` |
 | Update to a newer Buna | `git pull && bun install && bun run build && bun run self-host:setup --site-url <same as before>`, then upload `dist/` again |
 | Add recipes from a newer catalog | `bun run self-host:catalog` after `git pull` |
-| A new claim link (nobody claimed yet, or the owner deleted their account) | `npx convex run admin:claimLink` |
+| A new claim link (nobody claimed yet, or everyone in the household deleted their account) | `npx convex run admin:claimLink` |
 
 ## When something goes wrong
 
