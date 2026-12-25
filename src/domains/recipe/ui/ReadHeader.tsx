@@ -2,7 +2,6 @@
 // the review note, the household's memory of it, and why a planned meal is here. Title on cream,
 // never over the food.
 import type { ReactNode } from "react"
-import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
 import { factParts, householdLine, sourceGlyph, sourceName } from "../rules"
@@ -21,7 +20,7 @@ function FactsLine({ parts }: { parts: string[] }) {
 			{parts.map((part, index) => (
 				<span key={part} className="whitespace-nowrap">
 					{index > 0 ? (
-						<span aria-hidden className="px-sm">
+						<span aria-hidden className="px-md">
 							·
 						</span>
 					) : null}
@@ -51,13 +50,13 @@ function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 	const video = source.embedUrl !== undefined
 	const web = isWebLink(href)
 	const glyph = (
-		<span className="text-label-secondary">
+		<span className="text-subtitle text-label-secondary">
 			<Icon name={sourceGlyph(source) as IconName} />
 		</span>
 	)
 	if (!web)
 		return (
-			<p className="-mx-xs inline-flex max-w-full items-center gap-xs self-start px-xs py-xs text-label-primary">
+			<p className="-mx-xs -my-xs inline-flex max-w-full items-center gap-xs self-start px-xs py-xs text-label-primary">
 				{glyph}
 				<span className="truncate text-subtitle-strong">{name}</span>
 			</p>
@@ -68,7 +67,8 @@ function SourceLine({ source }: { source: NonNullable<Recipe["source"]> }) {
 			target="_blank"
 			rel="noopener noreferrer"
 			aria-label={video ? `Watch original by ${name}` : `Open original by ${name}`}
-			className="press-scale hover-wash -mx-xs inline-flex max-w-full items-center gap-xs self-start rounded-chip px-xs py-xs text-label-primary"
+			// Its room for a finger is outside its line, so the four lines of the header keep one pitch.
+			className="press-scale hover-wash -mx-xs -my-xs inline-flex max-w-full items-center gap-xs self-start rounded-chip px-xs py-xs text-label-primary"
 		>
 			{glyph}
 			<span className="truncate text-subtitle-strong">{name}</span>
@@ -143,17 +143,18 @@ export interface ReadHeaderProps {
 	stale?: ReactNode
 	/** The import's one note, under the title and facts (native RecipeBody's slot). */
 	notice?: ReactNode
-	className?: string
 }
 
 export function ReadHeader(props: ReadHeaderProps) {
-	const { recipe, now, plan, archivedAction, stale, notice, className } = props
+	const { recipe, now, plan, archivedAction, stale, notice } = props
 	return (
-		<header className={cn("flex flex-col gap-xxl", className)}>
+		<header className="flex min-w-0 flex-col gap-xxl">
 			<div className="flex flex-col gap-sm">
 				{/* The recipe's name keeps native's 28 pt title on the desktop too (the compact frame's
 				    title role is 24): the display role is that size in both densities. */}
-				<h1 className="text-display text-balance text-label-primary">{recipe.title}</h1>
+				<h1 className="text-display text-balance wrap-break-word text-label-primary">
+					{recipe.title}
+				</h1>
 				<FactsLine parts={factParts(recipe)} />
 				{recipe.source ? <SourceLine source={recipe.source} /> : null}
 				{recipe.archivedAt !== undefined ? (

@@ -53,7 +53,7 @@ let counter = 0
 /** A stable key for a row while it is edited (rows move as others are removed). */
 export const rowKey = () => `row-${++counter}`
 
-const MAX_SERVINGS = 100
+export const MAX_SERVINGS = 100
 
 /** The one amount field's text: "800 g", "½ tsp", "2–3 cloves", "a pinch". */
 export function seedAmount(write: IngredientWrite): string {

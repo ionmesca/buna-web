@@ -160,3 +160,55 @@ test("an archived recipe, or one the household doesn't have, offers a way back i
 	await missing.getByRole("button", { name: "Back to recipe" }).click()
 	expect(harness.closed).toEqual(["closed"])
 })
+
+const focused = () => document.activeElement?.getAttribute("aria-label")
+
+test("Return opens the next step, and Backspace in an empty one folds it back into the last", async () => {
+	const screen = await harness.open(harness.recipes.soup)
+	await screen.getByLabelText("Step 1", { exact: true }).click()
+	await userEvent.keyboard("{Enter}")
+	await expect.poll(focused).toBe("Step 2")
+	await expect.element(screen.getByLabelText("Step 3", { exact: true })).toBeVisible()
+	await userEvent.keyboard("{Backspace}")
+	await expect.poll(focused).toBe("Step 1")
+	await expect.element(screen.getByLabelText("Step 3", { exact: true })).not.toBeInTheDocument()
+	// Back to what is stored: nothing to save.
+	await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+})
+
+test("removing a row keeps the keyboard's place, down to Add", async () => {
+	const screen = await harness.open(harness.recipes.soup)
+	await screen.getByRole("button", { name: "Remove step 1" }).click()
+	await expect.poll(focused).toBe("Remove step 1")
+	await userEvent.keyboard("{Enter}")
+	await expect.poll(() => document.activeElement?.textContent).toBe("Add step")
+	await userEvent.keyboard("{Enter}")
+	await expect.poll(focused).toBe("Step 1")
+})
+
+test("an ingredient offers its note once you write in the row", async () => {
+	const screen = await harness.open(harness.recipes.soup)
+	const note = screen.getByRole("textbox", { name: "Ingredient 1 note" })
+	await expect.element(screen.getByLabelText("Ingredient 1", { exact: true })).toBeVisible()
+	;(note.element() as HTMLElement).focus()
+	expect(focused()).not.toBe("Ingredient 1 note")
+	await screen.getByLabelText("Ingredient 1", { exact: true }).click()
+	await note.fill("ripe")
+	await screen.getByRole("button", { name: "Save" }).click()
+	await expect.poll(() => harness.closed).toEqual(["closed"])
+	const saved = harness.fake.db.get(harness.recipes.soup)?.ingredients as Array<{ notes?: string }>
+	expect(saved[0]?.notes).toBe("ripe")
+})
+
+test("serves steps up from its count, and still takes a typed one", async () => {
+	const screen = await harness.open(harness.recipes.stew)
+	const serves = screen.getByLabelText("Serves", { exact: true })
+	await expect.element(serves).toHaveValue(4)
+	await screen.getByRole("button", { name: "More servings" }).click()
+	await expect.element(serves).toHaveValue(5)
+	await serves.fill("0")
+	await expect
+		.element(screen.getByRole("status"))
+		.toHaveTextContent("Serves takes a whole number from 1 to 100")
+	await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+})

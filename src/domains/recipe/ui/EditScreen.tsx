@@ -7,11 +7,15 @@ import { useBlocker } from "@tanstack/react-router"
 import { type KeyboardEvent, useId, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { FIELD } from "@/design-system/primitives/input"
+import { Icon } from "@/design-system/icons/Icon"
 import { type RecipeEditSource, useRecipeEditSource } from "../data"
-import { draftFrom, draftProblem, type RecipeDraft, recipePatch } from "../draft"
+import { draftFrom, draftProblem, MAX_SERVINGS, type RecipeDraft, recipePatch } from "../draft"
 import { COLUMN, DiscardDialog, EditStates, Header, PAGE } from "./EditChrome"
-import { IngredientRows, LineRows } from "./EditRows"
+import { IngredientRows } from "./EditIngredients"
+import { LineRows } from "./EditLines"
+import { FIELD_ROW, FIELD_TEXT, Section } from "./EditSection"
+import { ServingsStepper } from "./Stepper"
+import { StepNumber } from "./Steps"
 
 export interface EditScreenProps {
 	/** The route's `$recipeId`: an id, or a slug. */
@@ -20,41 +24,55 @@ export interface EditScreenProps {
 	onClose(): void
 }
 
-function TitleAndServes({
+/** The title, then the serves (native's Recipe section). Serves steps, and still takes a typed count. */
+export function TitleAndServes({
 	draft,
+	problem,
 	set,
 }: {
 	draft: RecipeDraft
+	problem?: string
 	set(patch: Partial<RecipeDraft>): void
 }) {
-	const ids = { title: useId(), servings: useId() }
-	const field = cn(FIELD, "h-(--touch-target) pointer-fine:h-9")
+	const id = useId()
+	const untitled = draft.title.trim() === ""
+	const count = Number.parseInt(draft.servings, 10) || 0
 	return (
-		<div className="grid grid-cols-[1fr_6rem] gap-sm">
-			<label htmlFor={ids.title} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Title</span>
+		<Section label="Recipe" problem={problem}>
+			<div className={FIELD_ROW}>
 				<input
-					id={ids.title}
-					value={draft.title}
+					aria-label="Title"
 					placeholder="Recipe title"
+					aria-invalid={untitled || undefined}
+					value={draft.title}
 					onChange={(event) => set({ title: event.target.value })}
-					className={field}
+					className={cn(FIELD_TEXT, "min-h-13 px-lg text-row-title")}
 				/>
-			</label>
-			<label htmlFor={ids.servings} className="flex flex-col gap-xs">
-				<span className="px-xs text-group-label text-label-secondary">Serves</span>
-				<input
-					id={ids.servings}
-					type="number"
-					inputMode="numeric"
-					min={1}
-					max={100}
-					value={draft.servings}
-					onChange={(event) => set({ servings: event.target.value })}
-					className={field}
-				/>
-			</label>
-		</div>
+			</div>
+			<div className="flex min-h-13 items-center justify-between gap-md border-divider border-t-(length:--hairline) px-lg py-xs">
+				<label htmlFor={id} className="text-body text-label-primary">
+					Serves
+				</label>
+				<ServingsStepper
+					fewer={count > 1}
+					more={count < MAX_SERVINGS}
+					onStep={(delta) => set({ servings: String(count + delta) })}
+					className="has-[input:focus-visible]:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)] has-aria-invalid:shadow-[inset_0_0_0_1.5px_var(--color-status-error)]"
+				>
+					<input
+						id={id}
+						type="number"
+						inputMode="numeric"
+						min={1}
+						max={MAX_SERVINGS}
+						aria-invalid={(problem !== undefined && !untitled) || undefined}
+						value={draft.servings}
+						onChange={(event) => set({ servings: event.target.value })}
+						className="w-10 bg-transparent text-center text-subtitle-strong text-label-primary tabular outline-hidden [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+					/>
+				</ServingsStepper>
+			</div>
+		</Section>
 	)
 }
 
@@ -110,27 +128,27 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 						title: problem,
 					}}
 				/>
-				{problem ? (
-					<p role="status" className="px-xs text-subtitle text-label-secondary">
-						{problem}
-					</p>
-				) : null}
-				<TitleAndServes draft={draft} set={set} />
-				<IngredientRows rows={draft.ingredients} onChange={(ingredients) => set({ ingredients })} />
+				<TitleAndServes draft={draft} problem={problem} set={set} />
+				<IngredientRows
+					rows={draft.ingredients}
+					source={seed.source.ingredients}
+					onChange={(ingredients) => set({ ingredients })}
+				/>
 				<LineRows
 					label="Steps"
 					noun="Step"
-					numbered
+					mark={(index) => <StepNumber>{index + 1}</StepNumber>}
 					rows={draft.steps}
 					onChange={(steps) => set({ steps })}
 				/>
 				<LineRows
 					label="Good to know"
 					noun="Tip"
+					mark={() => <Icon name="aiMark" size="sm" className="text-label-secondary" />}
 					rows={draft.tips}
 					onChange={(tips) => set({ tips })}
 				/>
-				<p className="px-xs text-caption text-label-secondary">
+				<p className="px-lg text-caption text-label-secondary">
 					Photo changes come later. Empty rows are dropped when you save.
 				</p>
 			</div>

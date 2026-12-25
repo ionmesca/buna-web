@@ -995,6 +995,7 @@ export const themeNames = {
 		"caption",
 		"diff",
 		"display",
+		"reading",
 		"micro",
 		"button"
 	],

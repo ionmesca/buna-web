@@ -15,6 +15,7 @@ import { ImportNotice } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
 import { type BarModel, PhoneReadBar } from "./ReadBar"
 import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
+import { ReadColumns } from "./ReadColumns"
 import { ReadHeader } from "./ReadHeader"
 import { FramedHero, PhoneHero } from "./ReadHero"
 import { RecipeMenu } from "./RecipeMenu"
@@ -57,11 +58,9 @@ function PhoneLayout({ props, parts }: { props: Props; parts: Parts }) {
 			menu={parts.menu}
 			bar={<PhoneReadBar model={parts.model} />}
 		>
-			<div className="flex flex-col gap-xxl">
-				{parts.header}
-				{parts.ingredients}
-				{parts.rest}
-			</div>
+			{parts.header}
+			{parts.ingredients}
+			{parts.rest}
 		</PhonePage>
 	)
 }
@@ -76,16 +75,14 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-5 @min-[900px]/read:grid-cols-[minmax(0,1fr)_40%] @min-[900px]/read:gap-x-10">
-				{parts.header}
-				<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} className="justify-self-end" />
-			</div>
-			<div className="mt-xxl flex flex-col gap-xxl @min-[900px]/read:mt-12 @min-[900px]/read:grid @min-[900px]/read:grid-cols-[340px_minmax(0,1fr)] @min-[900px]/read:items-start @min-[900px]/read:gap-x-12">
-				<div className="@min-[900px]/read:sticky @min-[900px]/read:top-16">{parts.ingredients}</div>
-				<div className="flex min-w-0 flex-col gap-xxl @min-[900px]/read:max-w-[calc(68ch+50px)]">
-					{parts.rest}
-				</div>
-			</div>
+			<ReadColumns
+				pane={pane}
+				hero={<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} />}
+				header={parts.header}
+				ingredients={parts.ingredients}
+			>
+				{parts.rest}
+			</ReadColumns>
 		</DesktopPage>
 	)
 }
@@ -199,26 +196,24 @@ export function ReadBody(props: Props) {
 						</Button>
 					) : undefined
 				}
-				className="min-w-0 @min-[900px]/read:max-w-[480px]"
 			/>
 		),
-		ingredients: (
-			<Ingredients
-				recipe={recipe}
-				state={state}
-				lens={lens}
-				onPickLens={pickLens}
-				desktop={desktop}
-			/>
-		),
+		ingredients:
+			recipe.ingredients.length > 0 ? (
+				<Ingredients
+					recipe={recipe}
+					state={state}
+					lens={lens}
+					onPickLens={pickLens}
+					desktop={desktop}
+				/>
+			) : null,
 		rest: (
 			<>
 				<Steps recipe={recipe} />
 				<GoodToKnow tips={recipe.tips} />
 				<Nutrition recipe={recipe} />
-				{history.status === "ready" && remembered(recipe) ? (
-					<History events={history.data} />
-				) : null}
+				{history.status === "ready" ? <History events={history.data} /> : null}
 			</>
 		),
 	}

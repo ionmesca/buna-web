@@ -1,7 +1,8 @@
 // Steps and Good to know (native RecipeBody.stepsSection / goodToKnowSection): one calm column,
 // no rules between steps, a number chip (or the step's photo), and the step's timers as read-only
 // fact chips. A duration printed in a recipe is a fact here; Cook is where timers start.
-import { ImageFrame } from "@/design-system/components/DishPlate"
+import { useState } from "react"
+import { FadeImage, ImageFrame } from "@/design-system/components/DishPlate"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
 import type { Recipe } from "../data"
@@ -13,24 +14,37 @@ const minutesLabel = (minutes: number) =>
 		? formatDuration(minutes)
 		: `${Math.floor(minutes)} min ${Math.round((minutes % 1) * 60)} sec`
 
+/** The number chip, on the page and in the editor. The step says its number to a screen reader. */
+export function StepNumber({ children }: { children: number }) {
+	return (
+		<span
+			aria-hidden
+			className="grid min-h-[25px] min-w-[25px] place-items-center rounded-full bg-muted text-[11px] font-bold text-label-secondary tabular"
+		>
+			{children}
+		</span>
+	)
+}
+
+/** A step is not a dish, so a photo that fails leaves the calm frame, never a plate (native). */
+function StepPhoto({ src }: { src: string }) {
+	const [failed, setFailed] = useState<string>()
+	return (
+		<ImageFrame className="size-[54px] rounded-row">
+			{failed === src ? null : (
+				<FadeImage key={src} src={src} alt="" loading="lazy" onError={() => setFailed(src)} />
+			)}
+		</ImageFrame>
+	)
+}
+
 function StepRow({ step }: { step: Step }) {
 	const number = step.index + 1
 	return (
 		<li className="flex items-start gap-md py-lg">
-			{step.imageUrl ? (
-				<ImageFrame className="size-[54px] rounded-row">
-					<img src={step.imageUrl} alt="" className="absolute inset-0 size-full object-cover" />
-				</ImageFrame>
-			) : (
-				<span
-					aria-hidden
-					className="grid min-h-[25px] min-w-[25px] place-items-center rounded-full bg-muted text-[11px] font-bold text-label-secondary tabular"
-				>
-					{number}
-				</span>
-			)}
+			{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : <StepNumber>{number}</StepNumber>}
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-sm">
-				<p className="text-body text-pretty text-label-primary">
+				<p className="max-w-(--measure-prose) text-reading text-pretty text-label-primary">
 					<span className="sr-only">Step {number}. </span>
 					{step.text}
 				</p>
@@ -74,11 +88,11 @@ export function GoodToKnow({ tips }: { tips: readonly string[] }) {
 			</h2>
 			<ul className="flex flex-col gap-sm">
 				{tips.map((tip) => (
-					<li key={tip} className="flex items-start gap-sm text-body text-label-primary">
-						<span className="pt-[2px] text-label-secondary">
-							<Icon name="aiMark" />
+					<li key={tip} className="flex items-start gap-sm text-reading text-label-primary">
+						<span className="flex h-[1lh] items-center text-label-secondary">
+							<Icon name="aiMark" size="sm" />
 						</span>
-						<span className="text-pretty">{tip}</span>
+						<span className="max-w-(--measure-prose) text-pretty">{tip}</span>
 					</li>
 				))}
 			</ul>

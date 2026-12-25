@@ -23,7 +23,8 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
   `text-error-ink`, …). Themes flip by themselves; never write `dark:` or a raw colour.
 - **Type:** one class per role sets size, line height, tracking and weight: `text-title`,
   `text-row-title`, `text-body`, `text-tab`, `text-subtitle`, `text-subtitle-strong`, `text-group-label`,
-  `text-footnote`, `text-caption`, `text-diff` (with `font-mono`), `text-display`, `text-micro`. The desktop
+  `text-footnote`, `text-caption`, `text-diff` (with `font-mono`), `text-display`, `text-reading`
+  (steps and tips: body on the phone, 16/24 on the desktop), `text-micro`. The desktop
   frame sets `data-density="compact"`; screens never size type by hand. Long reading adds `leading-prose`.
 - **Spacing:** the native steps `xs 4`, `sm 8`, `md 12`, `row-gap 14`, `lg 16`, `xl 20`, `xxl 24` for
   `p-*`, `m-*`, `gap-*`, `inset-*`, `h-*`, `size-*`; any multiple of 4px as `p-3` and so on. `w-`, `max-w-`,

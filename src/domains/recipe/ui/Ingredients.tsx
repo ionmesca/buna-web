@@ -8,6 +8,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { type Amount, formatAmount, type UnitsLens, UnitsMenu } from "@/domains/measure"
 import type { Recipe } from "../data"
 import type { ReadState } from "./read-state"
+import { ServingsStepper } from "./Stepper"
 
 type Ingredient = Recipe["ingredients"][number]
 
@@ -34,7 +35,7 @@ function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProp
 			aria-label={`Units, ${UNIT_LABEL[lens]}`}
 			className="press-scale hover-wash inline-flex h-(--touch-target) shrink-0 items-center gap-xs rounded-capsule bg-muted px-md text-subtitle-strong text-label-primary desktop:h-8"
 		>
-			<span className="grid">
+			<span className="grid justify-items-center">
 				<span className="invisible col-start-1 row-start-1">Original</span>
 				<span className="col-start-1 row-start-1">{UNIT_LABEL[lens]}</span>
 			</span>
@@ -48,38 +49,17 @@ function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProp
 function Serves({ recipe, state }: { recipe: Recipe; state: ReadState }) {
 	if (!recipe.hasSourceServings)
 		return <p className="text-caption text-label-secondary">Servings not provided</p>
-	const step =
-		"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 desktop:size-8"
 	return (
-		<fieldset
-			aria-label="Servings"
-			className="m-0 flex shrink-0 items-center rounded-capsule border-0 bg-muted p-0"
+		<ServingsStepper
+			fewer={state.servings > 1}
+			more={state.servings < 20}
+			onStep={state.stepServings}
 		>
-			<button
-				type="button"
-				className={step}
-				aria-label="Fewer servings"
-				data-tip=""
-				disabled={state.servings <= 1}
-				onClick={() => state.stepServings(-1)}
-			>
-				<Icon name="minus" />
-			</button>
 			<output aria-live="polite" className="min-w-15 text-center tabular">
 				<span className="text-subtitle-strong">{state.servings}</span>
 				<span className="text-caption text-label-secondary"> serves</span>
 			</output>
-			<button
-				type="button"
-				className={step}
-				aria-label="More servings"
-				data-tip=""
-				disabled={state.servings >= 20}
-				onClick={() => state.stepServings(1)}
-			>
-				<Icon name="add" />
-			</button>
-		</fieldset>
+		</ServingsStepper>
 	)
 }
 
@@ -121,14 +101,17 @@ function Row(props: {
 						<span className="text-subtitle text-label-secondary">{ingredient.notes}</span>
 					) : null}
 				</span>
-				{amount ? (
-					<span className="text-subtitle text-label-secondary tabular">{amount}</span>
-				) : null}
-				{gathered ? (
-					<span className="text-status-success [animation:var(--pop-in,none)] starting:scale-60 starting:opacity-0 transition-[scale,opacity] duration-(--dur-cross-off) ease-snappy motion-reduce:starting:scale-100">
-						<Icon name="check" />
+				<span className="flex shrink-0 items-center gap-xs text-subtitle text-label-secondary tabular">
+					{amount}
+					{/* The check's place is kept, so a tick never moves the amounts. */}
+					<span className="size-(--icon-xs)">
+						{gathered ? (
+							<span className="grid text-affirmative-ink starting:scale-60 starting:opacity-0 transition-[scale,opacity] duration-(--dur-cross-off) ease-snappy motion-reduce:starting:scale-100">
+								<Icon name="check" size="xs" />
+							</span>
+						) : null}
 					</span>
-				) : null}
+				</span>
 			</button>
 		</li>
 	)
@@ -142,17 +125,14 @@ export function Ingredients(props: {
 	desktop: boolean
 }) {
 	const { recipe, state, lens } = props
-	if (recipe.ingredients.length === 0) return null
 	return (
 		<section aria-labelledby="read-ingredients" className="flex flex-col gap-md">
-			<div className="flex flex-wrap items-center justify-between gap-sm">
-				<h2
-					id="read-ingredients"
-					className="w-full text-row-title text-label-primary @min-[420px]/read:w-auto"
-				>
+			{/* One row while the label and both controls fit; else the controls take the next one, apart. */}
+			<div className="flex flex-wrap items-center gap-sm">
+				<h2 id="read-ingredients" className="grow-999 pr-lg text-row-title text-label-primary">
 					Ingredients
 				</h2>
-				<div className="flex flex-1 items-center justify-between gap-sm @min-[420px]/read:flex-none">
+				<div className="flex grow items-center justify-between gap-sm">
 					<UnitsMenu
 						scope="recipe"
 						lens={lens}

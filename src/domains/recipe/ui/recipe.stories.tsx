@@ -5,18 +5,35 @@ import { type ComponentProps, useState } from "react"
 import { expect, screen, waitFor } from "storybook/test"
 import type { UnitsLens } from "@/domains/measure"
 import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
-import { type Recipe, useCookHistory, useRecipe } from "../data"
+import {
+	type Recipe,
+	type RecipeEditSource,
+	useCookHistory,
+	useRecipe,
+	useRecipeEditSource,
+} from "../data"
+import { draftFrom, draftProblem } from "../draft"
 import { DiscardDialog, Header } from "./EditChrome"
+import { IngredientRows } from "./EditIngredients"
+import { LineRows } from "./EditLines"
+import { TitleAndServes } from "./EditScreen"
 import { History, Nutrition } from "./Extras"
 import { ImportNoticeCard } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
 import { type BarModel, DesktopReadBar, PhoneReadBar } from "./ReadBar"
 import { Crumb } from "./ReadChrome"
+import { ReadColumns } from "./ReadColumns"
 import { ReadHeader } from "./ReadHeader"
 import { FramedHero, PhoneHero } from "./ReadHero"
-import { ReadFailed, ReadNotFound, ReadSkeleton } from "./ReadStates"
+import {
+	HeaderSkeleton,
+	IngredientsSkeleton,
+	ReadFailed,
+	ReadNotFound,
+	StepsSkeleton,
+} from "./ReadStates"
 import { useReadState } from "./read-state"
-import { GoodToKnow, Steps } from "./Steps"
+import { GoodToKnow, StepNumber, Steps } from "./Steps"
 
 const meta = { title: "Recipe" } satisfies Meta
 export default meta
@@ -91,6 +108,31 @@ export const IngredientsOnDesktop: Story = {
 	render: recipe("red-lentil-dal", (it) => <IngredientList recipe={it} desktop />),
 }
 
+const wide = (slug: string): Story => ({
+	globals: DESKTOP,
+	parameters: { layout: "fullscreen" },
+	render: () => (
+		<DemoParts path={`/recipes/${slug}`}>
+			<div className="@container/read bg-background p-10">
+				<Of slug={slug}>
+					{(it) => (
+						<ReadColumns
+							hero={<FramedHero title={it.title} imageUrl={it.imageUrl} />}
+							header={<ReadHeader recipe={it} now={Date.now()} />}
+							ingredients={it.ingredients.length > 0 && <IngredientList recipe={it} desktop />}
+						>
+							<Steps recipe={it} />
+						</ReadColumns>
+					)}
+				</Of>
+			</div>
+		</DemoParts>
+	),
+})
+export const Columns = wide("red-lentil-dal")
+export const ColumnsLongTitleNoSteps = wide(LONG)
+export const ColumnsNoIngredients = wide("pizza-night")
+
 export const Method: Story = {
 	render: recipe("red-lentil-dal", (it) => (
 		<>
@@ -136,7 +178,6 @@ const PLANNED: BarModel = { ...COOK, markCooked: nothing, swap: nothing }
 const SUGGESTED: BarModel = {
 	primary: { kind: "accept", run: nothing },
 	swap: nothing,
-	cart: { count: 2, run: nothing },
 }
 // The phone's bar floats at the foot of the page, so each one has a story to itself.
 const phoneBar = (model: BarModel): Story => ({
@@ -179,6 +220,50 @@ export const EditHeader: Story = {
 		</Gallery>
 	),
 }
+function Editing({ slug, title }: { slug: string; title?: string }) {
+	const source = answered(useRecipeEditSource(slug))
+	return source ? <EditingRows source={source} title={title} /> : null
+}
+function EditingRows({ source, title }: { source: RecipeEditSource; title?: string }) {
+	const [draft, setDraft] = useState(() => {
+		const stored = draftFrom(source)
+		return title === undefined ? stored : { ...stored, title }
+	})
+	return (
+		<>
+			<TitleAndServes
+				draft={draft}
+				problem={draftProblem(draft)}
+				set={(change) => setDraft({ ...draft, ...change })}
+			/>
+			<IngredientRows
+				rows={draft.ingredients}
+				source={source.ingredients}
+				onChange={(ingredients) => setDraft({ ...draft, ingredients })}
+			/>
+			<LineRows
+				label="Steps"
+				noun="Step"
+				mark={(index) => <StepNumber>{index + 1}</StepNumber>}
+				rows={draft.steps}
+				onChange={(steps) => setDraft({ ...draft, steps })}
+			/>
+		</>
+	)
+}
+const editing = (slug: string, title?: string): Story => ({
+	render: () => (
+		<DemoParts path={`/recipes/${slug}/edit`}>
+			<Gallery>
+				<Editing slug={slug} title={title} />
+			</Gallery>
+		</DemoParts>
+	),
+})
+export const EditRows = editing("red-lentil-dal")
+export const EditRowsEmpty = editing("pizza-night")
+export const EditWithoutATitle = editing("lentil-curry", "")
+
 export const DiscardChanges: Story = {
 	render: () => <DiscardDialog open onStay={nothing} onDiscard={nothing} />,
 	play: () => waitFor(() => expect(screen.getByRole("alertdialog")).toBeVisible()),
@@ -193,8 +278,12 @@ export const States: Story = {
 			<State name="Not here">
 				<ReadNotFound back={back} />
 			</State>
-			<State name="Loading, the title known">
-				<ReadSkeleton titled />
+			<State name="Loading">
+				<div className="flex flex-col gap-xxl">
+					<HeaderSkeleton />
+					<IngredientsSkeleton />
+					<StepsSkeleton />
+				</div>
 			</State>
 		</Gallery>
 	),

@@ -5,14 +5,14 @@ import type { ReactNode } from "react"
 import type { Loadable } from "@/backend"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
+import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { RecipeEditSource } from "../data"
 
 export const PAGE =
-	"fixed inset-0 overflow-y-auto bg-background text-label-primary [scrollbar-gutter:stable]"
+	"fixed inset-0 overflow-y-auto bg-background text-label-primary [scrollbar-gutter:stable_both-edges]"
 export const COLUMN =
-	"mx-auto flex w-full max-w-[640px] flex-col gap-xl px-lg pb-[calc(env(safe-area-inset-bottom)+var(--spacing-xxl))]"
+	"mx-auto flex w-full max-w-[640px] flex-col gap-xxl px-(--chrome-edge-inset) pb-[calc(env(safe-area-inset-bottom)+var(--spacing-xxl))]"
 
 export function Header({
 	onCancel,
@@ -22,8 +22,8 @@ export function Header({
 	save?: { onSave(): void; disabled: boolean; title?: string }
 }) {
 	return (
-		<header className="sticky top-0 z-10 -mx-lg grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background px-lg pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm">
-			<Button variant="quiet" size="sm" className="justify-self-start" onClick={onCancel}>
+		<header className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center gap-sm bg-background pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm">
+			<Button variant="quiet" size="sm" className="-ml-md justify-self-start" onClick={onCancel}>
 				Cancel
 			</Button>
 			<h1 className="text-row-title text-label-primary">Edit recipe</h1>
@@ -31,7 +31,8 @@ export function Header({
 				<Button
 					variant="ordinary"
 					size="sm"
-					className="justify-self-end"
+					// Nothing to save is plain grey words (native); the button arrives with the first edit.
+					className="justify-self-end disabled:bg-transparent disabled:text-placeholder disabled:opacity-100"
 					disabled={save.disabled}
 					title={save.title}
 					onClick={save.onSave}
@@ -39,6 +40,8 @@ export function Header({
 					Save
 				</Button>
 			) : null}
+			{/* Rows dissolve as they reach the bar. At rest it lies on the gap above the first card. */}
+			<div aria-hidden className="edge-fade-top absolute inset-x-0 top-full h-xxl" />
 		</header>
 	)
 }
@@ -66,8 +69,8 @@ export function EditStates({
 		return (
 			<Frame onClose={onClose}>
 				<div aria-hidden className="flex flex-col gap-lg">
-					<SkeletonBlock className="h-9 w-full" />
-					<SkeletonText lines={4} />
+					<SkeletonBlock className="h-26 w-full rounded-card" />
+					<SkeletonBlock className="h-60 w-full rounded-card" />
 				</div>
 			</Frame>
 		)

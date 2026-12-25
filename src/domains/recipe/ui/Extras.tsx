@@ -76,39 +76,36 @@ const SENTIMENT: Record<CookLogEvent["sentiment"], { icon: IconName; ink: string
 const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" })
 
 export function History({ events }: { events: readonly CookLogEvent[] }) {
+	if (events.length === 0) return null
 	return (
 		<section aria-labelledby="read-history" className="flex flex-col gap-md">
 			<h2 id="read-history" className="text-row-title text-label-primary">
 				History
 			</h2>
-			{events.length === 0 ? (
-				<p className="text-subtitle text-label-secondary">No cooks logged yet.</p>
-			) : (
-				<ul className="flex flex-col gap-lg">
-					{events.map((event) => {
-						const sentiment = SENTIMENT[event.sentiment]
-						return (
-							<li key={event.id} className="flex items-start gap-md">
-								<span className={`grid w-5 place-items-center pt-[2px] ${sentiment.ink}`}>
-									<Icon
-										name={sentiment.icon}
-										active={event.sentiment !== "none"}
-										label={sentiment.word}
-									/>
+			<ul className="flex flex-col gap-lg">
+				{events.map((event) => {
+					const sentiment = SENTIMENT[event.sentiment]
+					return (
+						<li key={event.id} className="flex items-start gap-md">
+							<span className={`grid w-5 place-items-center pt-[2px] ${sentiment.ink}`}>
+								<Icon
+									name={sentiment.icon}
+									active={event.sentiment !== "none"}
+									label={sentiment.word}
+								/>
+							</span>
+							<span className="flex min-w-0 flex-col gap-[2px]">
+								<span className="text-subtitle-strong text-label-primary">
+									{event.occurredAt === undefined ? "Cooked" : shortDate.format(event.occurredAt)}
 								</span>
-								<span className="flex min-w-0 flex-col gap-[2px]">
-									<span className="text-subtitle-strong text-label-primary">
-										{event.occurredAt === undefined ? "Cooked" : shortDate.format(event.occurredAt)}
-									</span>
-									{event.note ? (
-										<span className="text-subtitle text-label-secondary">{event.note}</span>
-									) : null}
-								</span>
-							</li>
-						)
-					})}
-				</ul>
-			)}
+								{event.note ? (
+									<span className="text-subtitle text-label-secondary">{event.note}</span>
+								) : null}
+							</span>
+						</li>
+					)
+				})}
+			</ul>
 		</section>
 	)
 }

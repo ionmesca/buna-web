@@ -9,6 +9,8 @@ export const COMPACT_TYPE: Record<string, readonly [number, number, number, numb
 	display: [28, 34, 700, -0.0071],
 	rowTitle: [14, 20, 600, 0],
 	body: [14, 20, 400, 0],
+	/** Steps and tips: text read at arm's length, so it keeps close to the phone's size. */
+	reading: [16, 24, 400, 0],
 	tab: [13, 18, 500, 0],
 	subtitle: [13, 18, 400, 0],
 	subtitleStrong: [13, 18, 600, 0],

@@ -198,6 +198,57 @@ test("a tapped ingredient is gathered and crossed off, and a second tap brings i
 	await expect.element(onion).toHaveAttribute("aria-pressed", "false")
 })
 
+const box = (element: { element(): Element }) => element.element().getBoundingClientRect()
+
+test("ticking an ingredient never moves its amount", async () => {
+	const screen = await open(harness.recipes.stew)
+	const onion = row(screen, /^Onion, diced, 1$/)
+	const amount = onion.getByText("1", { exact: true })
+	const before = box(amount)
+	await onion.click()
+	await expect.element(onion).toHaveAttribute("aria-pressed", "true")
+	expect(box(amount).left).toBe(before.left)
+	expect(box(amount).top).toBe(before.top)
+})
+
+test("on a wide page the title and ingredients stand beside the picture and the steps, the ingredients in reach to the end", async () => {
+	const screen = await open(harness.recipes.stew)
+	const ingredients = screen.getByRole("heading", { name: "Ingredients" })
+	const steps = screen.getByRole("heading", { name: "Steps" })
+	expect(box(steps).left).toBeGreaterThan(box(ingredients).right)
+	// The picture never sets how far the ingredients are from the title.
+	const gap = () => box(ingredients).top - box(screen.getByRole("heading", { level: 1 })).bottom
+	const beside = gap()
+	await page.viewport(PHONE.width, PHONE.height)
+	await expect.poll(() => box(steps).left - box(ingredients).left).toBe(0)
+	expect(Math.abs(gap() - beside)).toBeLessThan(40)
+
+	await page.viewport(DESKTOP.width, 500)
+	await expect.poll(() => box(steps).left - box(ingredients).right).toBeGreaterThan(0)
+	steps.element().scrollIntoView({ block: "start" })
+	await expect.element(ingredients).toBeInViewport()
+})
+
+test("a recipe nobody has cooked has no History, and one without steps no Steps", async () => {
+	const soup = harness.recipes.soup
+	harness.fake.db.patch(soup, { steps: [] })
+	const screen = await open(soup)
+	await expect.element(screen.getByRole("heading", { name: "Ingredients" })).toBeVisible()
+	expect(screen.getByRole("heading", { name: "History" }).elements()).toHaveLength(0)
+	expect(screen.getByRole("heading", { name: "Steps" }).elements()).toHaveLength(0)
+})
+
+test("on a narrow phone a suggested meal's Add to plan keeps its words, and Swap its name", async () => {
+	await page.viewport(320, 640)
+	const screen = await open(harness.recipes.stew, {
+		plan: { ...PLANNED, meal: { status: "suggested", when: "future", alternatives: 2 } },
+		onSwap: () => {},
+	})
+	const words = screen.getByText("Add to plan", { exact: true }).element()
+	expect(words.scrollWidth).toBeLessThanOrEqual(words.clientWidth)
+	await expect.element(screen.getByRole("button", { name: "Swap this meal" })).toBeVisible()
+})
+
 /** Picks a row without the driver's pointer: before a real click it can scroll the page, and the menu,
  * which follows the bar, then moves between the press and the release. */
 const choose = async (name: string) => {
