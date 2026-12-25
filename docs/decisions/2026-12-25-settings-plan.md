@@ -12,8 +12,13 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
 - A Plan section in Settings, shown only when `billing:getStatus` names a hosted plan with billing on
   (billing blindness: a self-hosted Buna never sees a plan, a price or a meter; a link to it opens
   General). It follows the July upgrade-surfaces decision and BillingScreen: the plan with its price
-  and renewal, this month's meters (honey from 80%, never red), what is left as two buckets, and one
-  control for the plan owner.
+  and renewal, this month's meters (honey from 80%, never red) with any pack credits in a row of their
+  own, and one control for the plan owner. BillingScreen's "What's left" is not repeated here: it is the
+  meters said again.
+- **One cake stand for the plan** (`PlanCake`): a small meringue nest on Cloud Free, the whole pavlova
+  on Cloud Plus, standing out over the card's edge. When Cloud Plus lands while the person is there,
+  the pavlova is put together in place in under two seconds, from layers cut out of the same photo
+  (`public/art/plan-cake`), which only that moment loads. Reduced motion fades one into the other.
 - Get Cloud Plus first states the final, tax-inclusive price, the household line and the renewal
   date, then leaves for the provider. Back from checkout, a short note says it worked.
 - Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
@@ -35,7 +40,8 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
 
 - **Back from checkout, the page waits for the truth.** `?checkout=success` only says where the person
   came from. Until the household is on Plus the note says it is being set up; when the backend hears
-  from the provider, the note, the plan row and the meters change together, live.
+  from the provider, the words on the plan's card, its row,
+  its picture and the meters change together, live.
 
 **Consequence.** `?demo=free` and `?demo=plus` show the page on the demo household, and checkout comes
 straight back to it, with Cloud Plus landing three seconds later. The billing icon gained its Fill glyph (selected nav row); the iPhone manifest

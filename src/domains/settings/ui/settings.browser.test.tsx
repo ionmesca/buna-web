@@ -78,6 +78,21 @@ describe("Plan", () => {
 		await expect.element(screen.getByText("8 of 200 used")).toBeVisible()
 	})
 
+	test("the cake is put together as Cloud Plus lands, and the finished one stays", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		const files = () =>
+			[...document.querySelectorAll<HTMLImageElement>("[data-plan-cake] img")]
+				.filter((img) => getComputedStyle(img).opacity === "1" && !img.dataset.layer)
+				.map((img) => img.src.split("/").pop())
+		await expect.poll(files).toEqual(["empty.webp", "free.webp"])
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
+		const cake = document.querySelector("[data-plan-cake]")
+		await expect.poll(() => cake?.getAnimations({ subtree: true }).length).toBeGreaterThan(5)
+		await expect.poll(files, { timeout: 6000 }).toContain("plus.webp")
+	})
+
 	test("a pack that hasn't arrived yet isn't called ready", async () => {
 		const { screen } = await open("plan", { plan: "free", checkout: "pack_success" })
 		await expect.element(screen.getByText("Adding your pack")).toBeVisible()
@@ -102,7 +117,7 @@ describe("Plan", () => {
 		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 	})
 
-	test("on Plus, the owner manages the subscription; packs are their own bucket", async () => {
+	test("on Plus, the owner manages the subscription; pack credits stand apart", async () => {
 		const owner = await open("plan", { plan: "plus" })
 		await expect
 			.element(owner.screen.getByRole("button", { name: "Manage subscription" }))

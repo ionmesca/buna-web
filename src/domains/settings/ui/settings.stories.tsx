@@ -131,7 +131,7 @@ const onPlan = (
 })
 /** Cloud Free, messages near the cap (honey) and imports used up; the owner can get Cloud Plus. */
 export const PlanFree = onPlan("free")
-/** Cloud Plus partway through the month, with pack minutes left: two buckets, never one number. */
+/** Cloud Plus partway through the month, with pack minutes left: a row of their own, never one number. */
 export const PlanPlus = onPlan("plus")
 /** Back from checkout, before the provider has told us: it waits, and never says it worked yet. */
 export const PlanSettingUp = onPlan("free", "success")

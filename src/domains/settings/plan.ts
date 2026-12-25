@@ -1,5 +1,5 @@
 // Settings › Plan, as pure functions (no React, no backend): what the plan row, the meters and the
-// two balance buckets say, the step before checkout and the moment after it. The copy is the one
+// pack credits say, the step before checkout and the moment after it. The copy is the one
 // ratified for the hosted plans in July (native BillingScreen and the July upgrade-surfaces
 // decision), with December's numbers. Dates are absolute ("Resets January 1"), meters never go red
 // (honey from 80%), and the allowance and the pack credits are never added into one number.
@@ -114,46 +114,35 @@ export function usageRows(status: PlanStatus): UsageRow[] {
 	return rows
 }
 
-export interface BalanceBucket {
-	id: "allowance" | "pack"
+export interface PackCredits {
 	label: string
 	note: string | null
 	amounts: string[]
 }
 
-export const BALANCE_FOOTNOTE = "Monthly allowance is used first, then pack credits."
-
 const plural = (amount: number, noun: string) =>
 	`${whole(amount)} ${noun}${whole(amount) === 1 ? "" : "s"}`
 
-/** What is left, as two buckets: the allowance resets on the 1st, pack credits do not. */
-export function balanceBuckets(status: PlanStatus): BalanceBucket[] {
-	const buckets: BalanceBucket[] = []
-	const allowance: string[] = []
-	if (status.allowanceLeft.messages !== null)
-		allowance.push(plural(status.allowanceLeft.messages, "message"))
-	if (whole(status.allowanceLeft.voice ?? 0) > 0)
-		allowance.push(plural(status.allowanceLeft.voice ?? 0, "minute"))
-	if (allowance.length > 0)
-		buckets.push({
-			id: "allowance",
-			label: `${PLAN_NAMES[status.plan]} allowance`,
-			note: `Resets ${resetsOn(status.period)}`,
-			amounts: allowance,
-		})
-	const packs: string[] = []
-	if (whole(status.packs.messages) > 0) packs.push(plural(status.packs.messages, "message"))
-	if (whole(status.packs.voice) > 0) packs.push(plural(status.packs.voice, "minute"))
-	if (packs.length > 0) {
-		const expires = status.packs.expires ? Date.parse(`${status.packs.expires}T00:00:00Z`) : NaN
-		buckets.push({
-			id: "pack",
-			label: "Pack credits",
-			note: Number.isFinite(expires) ? `Valid through ${MONTH_YEAR.format(expires)}` : null,
-			amounts: packs,
-		})
+/** Bought credits still on the balance, apart from the month's meters: they do not reset. */
+export function packCredits({ packs }: PlanStatus): PackCredits | null {
+	const amounts: string[] = []
+	if (whole(packs.messages) > 0) amounts.push(plural(packs.messages, "message"))
+	if (whole(packs.voice) > 0) amounts.push(plural(packs.voice, "minute"))
+	if (amounts.length === 0) return null
+	const expires = packs.expires ? Date.parse(`${packs.expires}T00:00:00Z`) : NaN
+	return {
+		label: "Pack credits",
+		note: Number.isFinite(expires) ? `Valid through ${MONTH_YEAR.format(expires)}` : null,
+		amounts,
 	}
-	return buckets
+}
+
+/** Under the meters: when they start again, and with a pack, which is used first. */
+export function monthFootnote(status: PlanStatus): string {
+	const resets = `Resets ${resetsOn(status.period)}.`
+	return packCredits(status)
+		? `${resets} Monthly allowance is used first, then pack credits.`
+		: resets
 }
 
 /** The step before the provider's checkout: the final, tax-inclusive price, said before the card. */

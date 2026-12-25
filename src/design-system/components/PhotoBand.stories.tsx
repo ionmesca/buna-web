@@ -32,13 +32,6 @@ export const BasilInLeaf: Story = {
 	play: ({ canvasElement }) => loaded(canvasElement),
 }
 
-/** Cloud Plus just bought. On a card it stands out over the top edge: see Callout's WithPicture. */
-export const Pavlova: Story = {
-	tags: ["visual"],
-	args: { name: "pavlova" },
-	play: ({ canvasElement }) => loaded(canvasElement),
-}
-
 /** The photo can't load: the fallback takes its place, and nothing moves. */
 export const Failed: Story = {
 	args: { fallback: <StillLife name="cookbook" /> },

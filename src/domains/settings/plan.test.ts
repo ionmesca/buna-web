@@ -2,10 +2,11 @@ import { describe, expect, test } from "vitest"
 import { planStatusSchema } from "@/backend/schemas/billing"
 import { billingStatusFor } from "../../../fixtures/household/billing"
 import {
-	balanceBuckets,
 	CHECKOUT_RETURN,
 	hasLanded,
 	moneyFor,
+	monthFootnote,
+	packCredits,
 	planFacts,
 	preCheckout,
 	resetsOn,
@@ -100,22 +101,20 @@ describe("this month", () => {
 	})
 })
 
-describe("what's left", () => {
-	test("allowance and pack credits stay two buckets", () => {
-		expect(balanceBuckets(parsed("plus"))).toEqual([
-			{
-				id: "allowance",
-				label: "Cloud Plus allowance",
-				note: "Resets January 1",
-				amounts: ["58 messages", "6 minutes"],
-			},
-			{
-				id: "pack",
-				label: "Pack credits",
-				note: "Valid through November 2027",
-				amounts: ["40 minutes"],
-			},
-		])
+describe("pack credits", () => {
+	test("stand apart from the month's meters, with how long they last", () => {
+		expect(packCredits(parsed("plus"))).toEqual({
+			label: "Pack credits",
+			note: "Valid through November 2027",
+			amounts: ["40 minutes"],
+		})
+		expect(packCredits(parsed("free"))).toBeNull()
+	})
+	test("which is used first is said only to a household that has some", () => {
+		expect(monthFootnote(parsed("free"))).toBe("Resets January 1.")
+		expect(monthFootnote(parsed("plus"))).toBe(
+			"Resets January 1. Monthly allowance is used first, then pack credits.",
+		)
 	})
 })
 
@@ -123,7 +122,6 @@ describe("voice, metered to the second", () => {
 	const call = () => {
 		const raw = status("plus")
 		raw.usage.voiceMinutes = 100 / 60
-		raw.credits.monthlyAllowanceRemaining.voiceMinutes = 30 - 100 / 60
 		raw.credits.packBalances.voiceMinutes = 0.4
 		const value = planStatusSchema.parse(raw)
 		if (!value) throw new Error("expected a plan")
@@ -132,9 +130,7 @@ describe("voice, metered to the second", () => {
 	test("is said in whole minutes, and part of a minute is none left", () => {
 		const voice = usageRows(call()).find((row) => row.id === "voice")
 		expect(voice?.value).toBe("1 of 30 minutes used")
-		expect(balanceBuckets(call()).map((bucket) => bucket.amounts)).toEqual([
-			["58 messages", "28 minutes"],
-		])
+		expect(packCredits(call())).toBeNull()
 	})
 })
 
