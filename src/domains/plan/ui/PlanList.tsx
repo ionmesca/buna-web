@@ -2,12 +2,12 @@
 // window lists the same rows under day bands (DayBands). Reaching the end widens the window by a
 // week, every time it is reached (a gap week never stops it); a failed widening keeps the rows and
 // offers Retry. Shared pieces: GroupHeader and RowList.
-import { type ReactNode, useEffect, useRef } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { dayDate } from "../days"
+import { type Day, dayDate } from "../days"
 import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { UpcomingBands } from "./DayBands"
@@ -89,14 +89,23 @@ function Reach({ window }: { window: PlanWindow }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const { reach, canReach, extending, reachFailed, through } = window
 	const live = canReach && !extending && !reachFailed
-	// Native shows nothing while a week loads; a placeholder row appears only if it is slow.
-	const slow = useSkeletonGrace(extending)
+	// The window the person scrolled to the end of. A short Plan has its end in view already, and
+	// widening it there is quiet (native shows nothing while a week loads); only someone who
+	// scrolled down to wait for more gets a placeholder row, and only if it is slow.
+	const [scrolledAt, setScrolledAt] = useState<Day | null>(null)
+	const slow = useSkeletonGrace(extending && scrolledAt === through)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `through` re-arms the sentinel
 	useEffect(() => {
 		const sentinel = ref.current
 		if (!sentinel || !live) return
+		// The first answer says where the end is now; a later one means a scroll brought it in.
+		let armed = false
 		const observer = new IntersectionObserver((entries) => {
-			if (entries.some((entry) => entry.isIntersecting)) reach()
+			if (entries.some((entry) => entry.isIntersecting)) {
+				if (armed) setScrolledAt(through)
+				reach()
+			}
+			armed = true
 		})
 		observer.observe(sentinel)
 		return () => observer.disconnect()

@@ -57,6 +57,8 @@ function runtimeFor(fake: FakeBackend): BackendRuntime {
 
 /** A switch on the calendar read: while on, any window past the first week fails. */
 const widening = { fails: false }
+/** The `to` of every calendar read, in order. */
+const asked: string[] = []
 const upcoming = fakeHandlers[UPCOMING] as (ctx: FakeContext, args: { to: string }) => unknown
 
 async function mount(
@@ -84,6 +86,7 @@ async function mount(
 			...pickerRecipeFakes,
 			...fakeHandlers,
 			[UPCOMING]: (ctx: FakeContext, args: { from: string; to: string }) => {
+				asked.push(args.to)
 				if (widening.fails && args.to > addDays(TODAY, 7)) throw new Error("Network went away")
 				return upcoming(ctx, args)
 			},
@@ -182,6 +185,7 @@ const meal = (title: string) => page.getByRole("button", { name: `Meal options, 
 
 afterEach(() => {
 	widening.fails = false
+	asked.length = 0
 })
 
 test("a failed widening keeps the rows, says so, and Retry carries on to week three", async () => {
@@ -205,6 +209,34 @@ test("a failed widening keeps the rows, says so, and Retry carries on to week th
 	}
 	await expect.element(lamb).toBeVisible()
 })
+
+for (const [width, height] of [
+	[1440, 900],
+	[390, 844],
+] as const)
+	test(`a short Plan opens quietly at ${width}: its end in view looks ahead in three asks, with no loading row`, async () => {
+		await page.viewport(width, height)
+		// Slower than the placeholder's grace, like the live backend.
+		await mount({}, { latencyMs: 250 })
+		// The Plan's own first load has its skeleton; count only what comes after the first week.
+		await expect.element(meal("Miso glazed salmon")).toBeVisible()
+		let flashes = 0
+		const watch = new MutationObserver((records) => {
+			for (const record of records)
+				for (const node of record.addedNodes)
+					if (node instanceof Element && node.querySelector("[data-skeleton]")) flashes++
+		})
+		watch.observe(document.body, { childList: true, subtree: true })
+		try {
+			// Week two is empty, so the third ask goes all the way out and finds the lamb in week three.
+			await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+			await new Promise((resolve) => setTimeout(resolve, 1000))
+			expect(asked).toEqual([addDays(TODAY, 7), addDays(TODAY, 14), addDays(TODAY, 26 * 7)])
+			expect(flashes).toBe(0)
+		} finally {
+			watch.disconnect()
+		}
+	})
 
 test("the meal menu opens from its button and from a right-click on the row", async () => {
 	await page.viewport(1440, 900)
