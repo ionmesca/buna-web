@@ -170,12 +170,13 @@ function readNutrition(raw: Record_["nutritionSummary"]): Nutrition | undefined 
 }
 
 /**
- * The photo to show: the backend's screen-sized copy while it was made from the current photo (a
- * phone photo is often 3000 px and several MB), else the photo itself.
+ * The picture to show: the backend's screen-sized copy while it was made from the current photo (a
+ * phone photo is often 3000 px and several MB), else the photo itself. Without a photo it is the one
+ * the backend drew from the ingredients, which has no source.
  */
-function screenPhoto(raw: Record_) {
-	if (!raw.imageUrl) return undefined
-	return raw.displayUrl && raw.displaySourceUrl === raw.imageUrl ? raw.displayUrl : raw.imageUrl
+function screenPicture(raw: Record_) {
+	const photo = raw.imageUrl || undefined
+	return raw.displayUrl && raw.displaySourceUrl === photo ? raw.displayUrl : photo
 }
 
 function toRecipe(raw: Record_): Recipe {
@@ -191,7 +192,7 @@ function toRecipe(raw: Record_): Recipe {
 		id: raw._id,
 		slug: raw.slug,
 		title: raw.title?.trim() || "Recipe",
-		imageUrl: screenPhoto(raw),
+		imageUrl: screenPicture(raw),
 		cuisine: raw.cuisine,
 		times: {
 			prep: raw.times?.prep,

@@ -155,3 +155,8 @@ test("a recipe shows its screen-sized photo copy only while it was made from the
 	expect(read({ imageUrl: photo })).toBe(photo)
 	expect(read({ displayUrl: copy, displaySourceUrl: copy })).toBeUndefined()
 })
+
+test("a recipe without a photo shows the picture drawn from its ingredients", () => {
+	const drawn = "https://files.example/drawn.webp"
+	expect(recipeSchema.parse({ _id: "r1", title: "Dal", displayUrl: drawn })?.imageUrl).toBe(drawn)
+})
