@@ -35,6 +35,8 @@ export interface FakeBackend {
 	failQuery(name: string, error: unknown): void
 	/** Resolves once every pending result and runnable write has landed. */
 	settle(): Promise<void>
+	/** The live queries answer again: rows changed on the server's side, by no write of this app's. */
+	refresh(): void
 }
 
 type Ref = Parameters<typeof getFunctionName>[0]
@@ -148,5 +150,6 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 		dropNextAnswer: (name) => drops.add(name),
 		failQuery: (name, error) => live.failQuery(name, error),
 		settle: () => live.settle(),
+		refresh: () => live.refresh(),
 	}
 }

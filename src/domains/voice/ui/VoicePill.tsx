@@ -53,6 +53,12 @@ function EndButton({ onEnd }: { onEnd(): void }) {
 	)
 }
 
+const TAP_DESCRIPTION = {
+	silence: "Silences Buna. Voice stays on.",
+	retry: "Tries again",
+	plan: "Opens Settings",
+} as const
+
 export interface VoicePillViewProps {
 	phase: VoicePhase
 	/** Mute shows only while the connection is live. */
@@ -63,6 +69,8 @@ export interface VoicePillViewProps {
 	lineHidden?: boolean
 	onSilence(): void
 	onRetry(): void
+	/** Out of voice minutes: Settings › Plan, on what helps. */
+	onPlan(): void
 	onToggleMute(): void
 	onEnd(): void
 	className?: string
@@ -113,10 +121,14 @@ export function VoicePillView(props: VoicePillViewProps) {
 			{line.tap ? (
 				<button
 					type="button"
-					onClick={line.tap === "silence" ? props.onSilence : props.onRetry}
-					aria-description={
-						line.tap === "silence" ? "Silences Buna. Voice stays on." : "Tries again"
+					onClick={
+						line.tap === "silence"
+							? props.onSilence
+							: line.tap === "plan"
+								? props.onPlan
+								: props.onRetry
 					}
+					aria-description={TAP_DESCRIPTION[line.tap]}
 					className="min-w-0 flex-1 cursor-pointer rounded-chip py-xs text-left outline-offset-2"
 				>
 					{words}
@@ -167,6 +179,7 @@ export function VoicePill({ className }: { className?: string }) {
 	const talk = useRunAction("talk_to_buna")
 	const mute = useRunAction("mute_voice")
 	const end = useRunAction("end_voice")
+	const plan = useRunAction("open_settings_section")
 	const phase = phaseOf(status)
 	if (!phase) return null
 	const live = status.state === "live"
@@ -180,6 +193,11 @@ export function VoicePill({ className }: { className?: string }) {
 			lineHidden={status.state === "connecting" && !connectingShown}
 			onSilence={() => void silence.run({})}
 			onRetry={() => void talk.run({})}
+			onPlan={() => {
+				// The failure is read: it doesn't follow the person onto the Plan page.
+				void end.run({})
+				void plan.run({ section: "plan", limit: "voice" })
+			}}
 			onToggleMute={() => void mute.run({ muted: !muted })}
 			onEnd={() => void end.run({})}
 			{...(className ? { className } : {})}

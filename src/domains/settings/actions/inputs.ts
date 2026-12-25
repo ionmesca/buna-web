@@ -58,7 +58,12 @@ export const openSectionInput = z.strictObject({
 		.enum(SETTINGS_SECTIONS)
 		.check(
 			z.describe(
-				"Which part: general, keyboard, account, household, preferences, connected-apps; setup, keys or email for the owner only.",
+				"Which part: general, keyboard, account, household, plan (Buna Cloud only), preferences, connected-apps; setup, keys or email for the owner only.",
 			),
 		),
+	limit: z.optional(
+		z
+			.enum(["messages", "voice", "imports"])
+			.check(z.describe("With plan: the allowance that ran out, so the page says what helps.")),
+	),
 })

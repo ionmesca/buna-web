@@ -7,6 +7,7 @@ import { describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type AuthPort, api, type Id } from "@/backend"
+import { fakeDomainError } from "@/backend/fake"
 import { presumeFirst } from "@/backend/fake/fakeAuth"
 import { seedSecondHousehold } from "../../../../fixtures/household/library"
 import {
@@ -396,6 +397,19 @@ describe("Library", () => {
 			.toBeVisible()
 		await screen.getByRole("button", { name: "Paste many at once" }).click()
 		await expect.element(screen.getByLabelText("Links", { exact: true })).toBeVisible()
+	})
+
+	test("a month's imports used up: the backend's sentence, and the way to Plan", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const said =
+			"You've used all 10 Buna Cloud Free imports this month. Buna Cloud Plus includes 100 a month."
+		app.fake.failNext("importJobs:createJob", fakeDomainError("quota_exceeded", said))
+		await userEvent.type(screen.getByLabelText("Link", { exact: true }), "https://example.com/pho")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect.element(screen.getByText(said)).toBeVisible()
+		await expect
+			.element(screen.getByRole("link", { name: "Open Settings" }))
+			.toHaveAttribute("href", "/settings/plan?limit=imports")
 	})
 
 	test("photos or a PDF go up first, then become one import that names them", async () => {

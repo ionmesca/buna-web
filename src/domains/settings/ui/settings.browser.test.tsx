@@ -5,14 +5,16 @@ import "../../../design-system/styles/app.css"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { api } from "@/backend"
+import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
+import { landPlus, spendAllowance } from "../../../../fixtures/household/billing"
 import { personPhoto } from "../../../../fixtures/household/demo/photos"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
 } from "../../../../fixtures/household/settings-world"
 import type { SettingsSection } from "../actions/sections"
+import { PACK_VALIDITY } from "../limits"
 import { SettingsScreen } from "./SettingsScreen"
 
 const DEVICE = { theme: "system", singleKeys: true } as const
@@ -32,6 +34,8 @@ async function open(
 	section: SettingsSection | null,
 	options: SettingsWorldOptions & {
 		frame?: "desktop" | "mobile"
+		checkout?: "success" | "pack_success"
+		limit?: "messages" | "voice" | "imports"
 		/** Seeds more before the first render (direct db writes don't wake live queries). */
 		before?: (world: ReturnType<typeof createSettingsWorld>) => void
 	} = {},
@@ -40,11 +44,154 @@ async function open(
 	options.before?.(world)
 	const screen = await render(
 		<world.Providers>
-			<SettingsScreen section={section} frame={options.frame ?? "desktop"} device={DEVICE} />
+			<SettingsScreen
+				section={section}
+				frame={options.frame ?? "desktop"}
+				device={DEVICE}
+				checkout={options.checkout}
+				limit={options.limit}
+			/>
 		</world.Providers>,
 	)
 	return { world, screen }
 }
+
+describe("Plan", () => {
+	test("shows on a hosted plan", async () => {
+		const { screen } = await open("plan", { plan: "free" })
+		const nav = screen.getByRole("navigation", { name: "Settings sections" })
+		await expect.element(nav.getByRole("link", { name: "Plan" })).toBeVisible()
+		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
+	})
+
+	test("just back from paying, it waits for the plan, then says so, and never offers it twice", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		const note = screen.getByRole("status")
+		await expect.element(note.getByText("Setting up Cloud Plus")).toBeVisible()
+		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
+		await expect
+			.element(screen.getByRole("button", { name: "Get Cloud Plus" }))
+			.not.toBeInTheDocument()
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		await expect.element(note.getByText("You're on Cloud Plus")).toBeVisible()
+		await expect.element(screen.getByText("8 of 200 used")).toBeVisible()
+	})
+
+	test("the cake is put together as Cloud Plus lands, and the finished one stays", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		const files = () =>
+			[...document.querySelectorAll<HTMLImageElement>("[data-plan-cake] img")]
+				.filter((img) => getComputedStyle(img).opacity === "1" && !img.dataset.layer)
+				.map((img) => img.src.split("/").pop())
+		await expect.poll(files).toEqual(["empty.webp", "free.webp"])
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
+		const cake = document.querySelector("[data-plan-cake]")
+		await expect.poll(() => cake?.getAnimations({ subtree: true }).length).toBeGreaterThan(5)
+		await expect.poll(files, { timeout: 6000 }).toContain("plus.webp")
+	})
+
+	test("the picture is wider than a phone, the page is not", async () => {
+		await page.viewport(375, 800)
+		const { screen } = await open("plan", { plan: "plus", frame: "mobile" })
+		await expect.element(screen.getByText("142 of 200 used")).toBeVisible()
+		expect(document.documentElement.scrollWidth).toBe(375)
+	})
+
+	test("a pack that hasn't arrived yet isn't called ready", async () => {
+		const { screen } = await open("plan", { plan: "free", checkout: "pack_success" })
+		await expect.element(screen.getByText("Adding your pack")).toBeVisible()
+		await expect.element(screen.getByText("Your pack is ready")).not.toBeInTheDocument()
+	})
+
+	test("a self-hosted Buna has no plan: the link opens General", async () => {
+		const { screen } = await open("plan")
+		await expect.element(screen.getByRole("heading", { name: "General" })).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: "Plan" })).not.toBeInTheDocument()
+	})
+
+	test("Get Cloud Plus states the price first; a refused checkout says so and stays", async () => {
+		const { world, screen } = await open("plan", { plan: "free" })
+		world.billing.failNext("unavailable")
+		await screen.getByRole("button", { name: "Get Cloud Plus" }).click()
+		const dialog = screen.getByRole("dialog")
+		await expect.element(dialog.getByText(/is the final number you pay/)).toBeVisible()
+		await dialog.getByRole("button", { name: "Continue to checkout" }).click()
+		await expect.element(page.getByText(ERROR_COPY.generic)).toBeVisible()
+		await dialog.getByRole("button", { name: "Not now" }).click()
+		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
+	})
+
+	test("on Plus, the owner manages the subscription; pack credits stand apart", async () => {
+		const owner = await open("plan", { plan: "plus" })
+		await expect
+			.element(owner.screen.getByRole("button", { name: "Manage subscription" }))
+			.toBeVisible()
+		await expect.element(owner.screen.getByText("Pack credits")).toBeVisible()
+	})
+
+	test("arriving from a used-up allowance, the owner reads what ran out and what helps", async () => {
+		const { world, screen } = await open("plan", {
+			plan: "free",
+			limit: "messages",
+			before: (world) => spendAllowance(world.fake.db, "messages"),
+		})
+		const notice = screen.getByRole("region", { name: /^That's all 10 messages for / })
+		await expect.element(notice).toBeVisible()
+		await expect.element(notice.getByRole("button", { name: "Get Cloud Plus" })).toBeVisible()
+		world.billing.failNext("unavailable")
+		await notice.getByRole("button", { name: /pack: 100 messages and 90 voice minutes/ }).click()
+		await expect.element(notice.getByText(ERROR_COPY.generic)).toBeVisible()
+		await expect.element(notice.getByText(PACK_VALIDITY)).toBeVisible()
+		await expect.element(notice.getByRole("link", { name: "Not now" })).toBeVisible()
+	})
+
+	test("a member reads the same limit with nothing to buy", async () => {
+		const { screen } = await open("plan", {
+			plan: "plus",
+			limit: "voice",
+			signedInAs: "chris",
+			before: (world) => {
+				spendAllowance(world.fake.db, "voice")
+				const row = world.fake.db.all("billingStatus")[0]
+				if (row)
+					world.fake.db.patch(row._id, {
+						actions: { checkoutAvailable: false, portalAvailable: false },
+					})
+			},
+		})
+		const notice = screen.getByRole("region", { name: /^You've used \w+'s 30 voice minutes$/ })
+		await expect.element(notice).toBeVisible()
+		await expect.element(notice.getByRole("button")).not.toBeInTheDocument()
+		await expect.element(notice.getByText(PACK_VALIDITY)).not.toBeInTheDocument()
+	})
+
+	test("a link to a limit that hasn't run out opens the plain page", async () => {
+		const { screen } = await open("plan", { plan: "plus", limit: "imports" })
+		await expect.element(screen.getByText("31 of 100 used")).toBeVisible()
+		await expect.element(screen.getByRole("link", { name: "Not now" })).not.toBeInTheDocument()
+	})
+
+	test("on Plus, a member sees the meters but not the owner's control", async () => {
+		const member = await open("plan", {
+			plan: "plus",
+			signedInAs: "chris",
+			before: (world) => {
+				const row = world.fake.db.all("billingStatus")[0]
+				if (row)
+					world.fake.db.patch(row._id, {
+						actions: { checkoutAvailable: false, portalAvailable: false },
+					})
+			},
+		})
+		await expect.element(member.screen.getByText("142 of 200 used")).toBeVisible()
+		await expect
+			.element(member.screen.getByRole("button", { name: "Manage subscription" }))
+			.not.toBeInTheDocument()
+	})
+})
 
 describe("who sees This Buna", () => {
 	test("the instance owner gets Setup, AI and keys and Email in the nav", async () => {
@@ -210,7 +357,7 @@ describe("household", () => {
 	test("a refused Make default puts the button back, and focus with it", async () => {
 		const { world, screen } = await open("account", {
 			signedInAs: "chris",
-			latencyMs: 150,
+			latencyMs: 600,
 			before: (w) =>
 				w.fake.db.insert("householdMembers", {
 					householdId: w.settings.otherHouseholdId,

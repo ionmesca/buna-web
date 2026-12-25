@@ -90,7 +90,7 @@
 		},
 		"billing": {
 			"phosphor": "credit-card",
-			"active": false,
+			"active": true,
 			"label": "Billing"
 		},
 		"bookOpen": {
