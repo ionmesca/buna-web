@@ -98,9 +98,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 					)
 				}
 				back={
-					props.back ? (
-						<BackLink circle overPhoto={isPhoto(seed)} back={props.back} />
-					) : undefined
+					props.back ? <BackLink circle overPhoto={isPhoto(seed)} back={props.back} /> : undefined
 				}
 			>
 				{header}
