@@ -166,6 +166,7 @@ function CheckoutReturn({ outcome }: { outcome: CheckoutOutcome }) {
 			tone="success"
 			role="status"
 			title={copy.title}
+			picture={outcome === "success" ? "pavlova" : undefined}
 			actions={
 				<ActionLink href="/plan" action="go_plan" className={calloutAction("success")}>
 					Back to Buna

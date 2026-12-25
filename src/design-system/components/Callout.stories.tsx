@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 import { Callout, calloutAction, calloutDismiss } from "./Callout"
 
 const meta = {
@@ -55,6 +55,38 @@ export const Tones: Story = {
 		await expect(
 			canvas.getByRole("region", { name: "That's all 10 messages for December" }),
 		).toBeVisible()
+	},
+}
+
+/** A moment worth a photo: the pavlova takes the card's top corners and stands out above it. */
+export const WithPicture: Story = {
+	tags: ["visual"],
+	render: () => (
+		<div className="max-w-md">
+			<Callout
+				tone="success"
+				role="status"
+				title="You're on Cloud Plus"
+				picture="pavlova"
+				actions={
+					<a href="#plan" className={calloutAction("success")}>
+						Back to Buna
+					</a>
+				}
+			>
+				Everyone in your household now has 200 messages, 30 voice minutes and 100 imports a month.
+			</Callout>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		await waitFor(() => {
+			for (const photo of canvasElement.querySelectorAll("[data-photo-band] img"))
+				expect(getComputedStyle(photo).opacity).toBe("1")
+		})
+		const card = canvasElement.querySelector("[role=status]") as HTMLElement
+		const band = canvasElement.querySelector("[data-photo-band]") as HTMLElement
+		// What rises above the photo stands out over the card's top edge.
+		await expect(band.getBoundingClientRect().top).toBeLessThan(card.getBoundingClientRect().top)
 	},
 }
 
