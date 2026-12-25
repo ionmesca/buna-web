@@ -1,6 +1,7 @@
 // How much of a long grid is drawn: only what is near the screen, like native's lazy grid. A page's
-// worth first and a page more as the end comes within reach; on a phone, one screenful before that
-// page, so the Library is on screen before the cards below it are drawn.
+// worth first and a page more as the end comes within reach. The Library on a phone draws one
+// screenful before that page, so it is on screen before the cards below it are drawn; a page that
+// Back returns to scrolled (a collection) draws its first page whole.
 import { startTransition, useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { useDesktopFrame } from "@/design-system/frame"
@@ -33,10 +34,10 @@ interface Drawing {
 
 /** How many of `total` to draw. Search and filters still work over every recipe; only drawing
  *  waits, and gives way to a tap or a scroll. */
-export function useDrawn(total: number): Drawing {
+export function useDrawn(total: number, screenfulFirst: boolean): Drawing {
 	// What scrolls changes with the frame, so the watch starts again.
 	const desktop = useDesktopFrame()
-	const [drawn, setDrawn] = useState(desktop ? LIBRARY_PAGE : SCREENFUL)
+	const [drawn, setDrawn] = useState(screenfulFirst && !desktop ? SCREENFUL : LIBRARY_PAGE)
 	const [mark, end] = useState<HTMLElement | null>(null)
 	const observable = typeof IntersectionObserver !== "undefined"
 	// The rest of the first page follows on its own, once the screenful is up.
@@ -57,8 +58,8 @@ export function useDrawn(total: number): Drawing {
 	return { drawn, reserved: Math.max(0, Math.min(total, LIBRARY_PAGE) - drawn), end }
 }
 
-/** The places of the cards still to be drawn, as tall as a card with two lines under it or a row:
- *  the page is as long as it will be, so it can be scrolled back to where it was left. */
+/** The places of the cards still to be drawn, as tall as the tallest card (a title on two lines)
+ *  or a row: never shorter than it will be, or a reload could not scroll back to where it was. */
 export function Reserved({ count, view }: { count: number; view: "grid" | "list" }) {
 	return Array.from({ length: count }, (_, index) => (
 		<li
@@ -66,7 +67,7 @@ export function Reserved({ count, view }: { count: number; view: "grid" | "list"
 			key={index}
 			aria-hidden
 			className={cn(
-				view === "list" ? "h-20" : "after:block after:h-14 before:block before:aspect-4/3",
+				view === "list" ? "h-20" : "after:block after:h-19 before:block before:aspect-4/3",
 			)}
 		/>
 	))

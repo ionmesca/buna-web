@@ -137,12 +137,13 @@ describe("Library", () => {
 		expect(drawn()).toBe(73)
 	})
 
-	test("the first screenful is drawn first, on a page already as long as it will be", async () => {
-		// Every change to the page: how many recipes it had, and how long it was.
+	test("the first screenful is drawn first, in a grid already as long as it will be", async () => {
+		// Every change to the grid: how many recipes it had, and how long it was.
 		const seen: Array<{ cards: number; height: number }> = []
 		const look = () => {
-			const cards = document.querySelectorAll('a[href*="/recipes/"]').length
-			const height = document.documentElement.scrollHeight
+			const links = document.querySelectorAll('a[href*="/recipes/"]')
+			const cards = links.length
+			const height = links[0]?.closest("ul")?.clientHeight ?? 0
 			if (cards > 0 && seen.at(-1)?.cards !== cards) seen.push({ cards, height })
 		}
 		const watch = new MutationObserver(look)
@@ -151,7 +152,7 @@ describe("Library", () => {
 		await expect.poll(() => seen.at(-1)?.cards).toBe(48)
 		watch.disconnect()
 		expect(seen[0]?.cards).toBe(12)
-		expect(seen[0]?.height).toBeGreaterThan((seen.at(-1)?.height ?? 0) * 0.9)
+		expect(seen[0]?.height).toBeGreaterThanOrEqual(seen.at(-1)?.height ?? 0)
 	})
 
 	test("a drawn card follows its recipe: a new title, and Want to Try filed from its menu", async () => {

@@ -30,6 +30,8 @@ export interface RecipeGridProps {
 	trial?: Collection
 	/** On a collection page, for "Remove from <name>". */
 	collection?: { id: string; name: string }
+	/** On a phone, one screenful before the rest (useDrawn): for a page that opens at its top. */
+	screenfulFirst?: boolean
 	onReview(jobId: string): void
 	onPickCollections(recipe: { id: string; title: string }): void
 }
@@ -120,7 +122,8 @@ function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...arg
 
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, asked = "", imports = [], now, trial, collection } = props
-	const { drawn, reserved, end } = useDrawn(all.length)
+	const { screenfulFirst = false } = props
+	const { drawn, reserved, end } = useDrawn(all.length, screenfulFirst)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
 	const onPickCollections = useSteady(props.onPickCollections)
 	// A new Set only when the backend answers with a new list of Want to Try's recipes.
