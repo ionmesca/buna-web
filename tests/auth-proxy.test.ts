@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { forwardAuth, upstreamFrom } from "../api/auth/[...path].ts"
+import { forwardAuth, upstreamFrom } from "../api/auth.ts"
+import vercel from "../vercel.json" with { type: "json" }
 
 describe("which Convex site the app's /api/auth reaches", () => {
 	it("takes the site named outright, else the one beside the deployment", () => {
@@ -22,6 +23,12 @@ describe("which Convex site the app's /api/auth reaches", () => {
 		expect(upstreamFrom({})).toBeNull()
 		expect(upstreamFrom({ VITE_CONVEX_URL: "https://example.test" })).toBeNull()
 		expect(upstreamFrom({ VITE_CONVEX_SITE_URL: "ftp://example.test" })).toBeNull()
+	})
+})
+
+describe("the way in on Vercel", () => {
+	it("sends every path under /api/auth to the one function, before the app's own fallback", () => {
+		expect(vercel.rewrites[0]).toEqual({ source: "/api/auth/:path*", destination: "/api/auth" })
 	})
 })
 
