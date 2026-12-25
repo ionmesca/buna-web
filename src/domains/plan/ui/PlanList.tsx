@@ -7,7 +7,7 @@ import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonRow, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanWindow } from "../data"
-import { type Day, dayDate } from "../days"
+import { dayDate } from "../days"
 import { markDishGroups, movingKey, type PlanMeal } from "../rows"
 import { usePlanHost, useShownMeals } from "./context"
 import { UpcomingBands } from "./DayBands"
@@ -89,22 +89,22 @@ function Reach({ window }: { window: PlanWindow }) {
 	const ref = useRef<HTMLDivElement>(null)
 	const { reach, canReach, extending, reachFailed, through } = window
 	const live = canReach && !extending && !reachFailed
-	// The window the person scrolled to the end of. A short Plan has its end in view already, and
-	// widening it there is quiet (native shows nothing while a week loads); only someone who
-	// scrolled down to wait for more gets a placeholder row, and only if it is slow.
-	const [scrolledAt, setScrolledAt] = useState<Day | null>(null)
-	const slow = useSkeletonGrace(extending && scrolledAt === through)
+	// Whether the person scrolled down to the end and is waiting there. A short Plan has its end in
+	// view already, and widening it there is quiet (native shows nothing while a week loads); only
+	// someone who scrolled down for more gets a placeholder row, and only if it is slow.
+	const [waiting, setWaiting] = useState(false)
+	const slow = useSkeletonGrace(extending && waiting)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new `through` re-arms the sentinel
 	useEffect(() => {
 		const sentinel = ref.current
 		if (!sentinel || !live) return
-		// The first answer says where the end is now; a later one means a scroll brought it in.
+		// The first answer says where the end is now: still in view keeps whoever was waiting there
+		// waiting. A later answer that brings it in is a scroll; one that takes it out, a scroll away.
 		let armed = false
 		const observer = new IntersectionObserver((entries) => {
-			if (entries.some((entry) => entry.isIntersecting)) {
-				if (armed) setScrolledAt(through)
-				reach()
-			}
+			const inView = entries.some((entry) => entry.isIntersecting)
+			if (armed || !inView) setWaiting(inView)
+			if (inView) reach()
 			armed = true
 		})
 		observer.observe(sentinel)

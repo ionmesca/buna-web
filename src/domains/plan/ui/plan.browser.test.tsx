@@ -238,6 +238,20 @@ for (const [width, height] of [
 		}
 	})
 
+test("scrolled down to the end, a slow week shows its placeholder row until it lands", async () => {
+	// Short enough that the first week's end starts out of view.
+	await page.viewport(390, 420)
+	await mount({}, { latencyMs: 400 })
+	await expect.element(meal("Miso glazed salmon")).toBeVisible()
+	await new Promise((resolve) => setTimeout(resolve, 300))
+	// Nothing was reached without a scroll.
+	expect(asked).toEqual([addDays(TODAY, 7)])
+	page.getByTestId("plan-reach").element().scrollIntoView()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).not.toBeNull()
+	await expect.element(page.getByText("Slow roast lamb shoulder").first()).toBeInTheDocument()
+	await expect.poll(() => document.querySelector("[data-skeleton]")).toBeNull()
+})
+
 test("the meal menu opens from its button and from a right-click on the row", async () => {
 	await page.viewport(1440, 900)
 	await mount()
