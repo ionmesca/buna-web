@@ -1,12 +1,16 @@
 // "Already in your pantry" (native PantryExclusionSection.swift, BUN-416): the staples the planned
-// meals leaned on, so the list left them off. A plain card (card fill, hairline, no shadow). Tapping
-// a chip says "I'm out": it leaves at once, the line joins the list, and the toast offers Undo. No
-// sparkle and no provenance badge (owner rejected both). Dismissal holds until the set changes.
+// meals leaned on, so the list left them off. A plain card (card fill, hairline, no shadow) led by the
+// Pantry's own picture, the canisters. Each staple shows its photo, as on the list. In the desktop
+// rail they stand one per row; under the list on a phone they wrap as chips. Tapping one says "I'm
+// out": it leaves at once, the line joins the list, and the toast offers Undo. No sparkle and no
+// provenance badge (owner rejected both). Dismissal holds until the set changes.
 import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
+import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import type { Exclusion } from "../data"
 import { exclusionDigest } from "../pantry/rules"
@@ -46,59 +50,102 @@ export function PantryPanel({
 	items,
 	onDismiss,
 	headingId,
+	layout,
 	className,
 }: {
 	items: Exclusion[]
 	onDismiss(): void
 	headingId: string
+	/** rail: the desktop's side column, one staple per row. inline: under the list, chips that wrap. */
+	layout: "rail" | "inline"
 	className?: string
 }) {
 	const { run } = useRunAction("pantry_out")
+	const markOut = (item: Exclusion) =>
+		void run({ pantryItemId: item.pantryItemId, name: item.name })
 	return (
-		<section
-			aria-labelledby={headingId}
-			className={cn("card-surface flex flex-col gap-md p-lg", className)}
-		>
-			<div className="flex items-start gap-sm">
+		<section aria-labelledby={headingId} className={cn("card-surface flex flex-col", className)}>
+			<div
+				className={cn(
+					"relative flex gap-md",
+					layout === "rail" ? "flex-col px-lg pt-lg pb-sm" : "items-center py-md pr-xxl pl-lg",
+				)}
+			>
+				<StillLife
+					name="canisters"
+					className={cn("shrink-0", layout === "rail" ? "-ml-xs w-28" : "w-18")}
+				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-xs">
-					<h2
-						id={headingId}
-						className="flex items-center gap-sm text-subtitle-strong text-label-primary"
-					>
-						<Icon name="pantry" className="shrink-0 text-label-secondary" />
+					<h2 id={headingId} className="text-subtitle-strong text-label-primary">
 						Already in your pantry
 					</h2>
-					<p className="pl-[calc(1.3em+var(--spacing-sm))] text-footnote text-label-secondary">
-						Pick one if you're running low
-					</p>
+					<p className="text-footnote text-label-secondary">Pick one if you're running low</p>
 				</div>
 				<IconButton
 					icon="close"
 					glyph="xs"
 					aria-label="Dismiss pantry notice"
 					onClick={onDismiss}
-					className="-mt-md -mr-md text-label-secondary"
+					className="absolute top-xs right-xs text-label-secondary"
 				/>
 			</div>
-			<ListMotion order={items.map((item) => item.id)} layout="grid">
-				<ul className="flex flex-wrap gap-sm">
-					{items.map((item) => (
-						<li key={item.id} {...listItem(item.id)}>
-							<button
-								type="button"
-								title="Moves it from pantry to shopping list"
-								onClick={() => void run({ pantryItemId: item.pantryItemId, name: item.name })}
-								className={cn(
-									"press-scale hover-wash flex min-h-(--touch-target) items-center gap-sm rounded-row bg-background px-md text-body text-label-primary shadow-hairline desktop:min-h-9",
-								)}
-							>
-								<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
-								{item.name}
-							</button>
-						</li>
-					))}
-				</ul>
+			<ListMotion
+				order={items.map((item) => item.id)}
+				layout={layout === "rail" ? "column" : "grid"}
+			>
+				{layout === "rail" ? (
+					<ul className="flex flex-col px-sm pb-sm">
+						{items.map((item) => (
+							<li key={item.id} {...listItem(item.id)}>
+								<Staple
+									item={item}
+									onClick={() => markOut(item)}
+									className="press-row w-full gap-md px-sm py-xs text-left desktop:min-h-11"
+								/>
+							</li>
+						))}
+					</ul>
+				) : (
+					<ul className="flex flex-wrap gap-sm px-lg pb-lg">
+						{items.map((item) => (
+							<li key={item.id} {...listItem(item.id)} className="max-w-full">
+								<Staple
+									item={item}
+									onClick={() => markOut(item)}
+									className="press-scale hover-wash max-w-full gap-sm bg-background pr-md pl-xs shadow-hairline"
+								/>
+							</li>
+						))}
+					</ul>
+				)}
 			</ListMotion>
 		</section>
+	)
+}
+
+/** One staple: its photo, its name and the cart that says the tap adds it to the list. */
+function Staple({
+	item,
+	onClick,
+	className,
+}: {
+	item: Exclusion
+	onClick(): void
+	className: string
+}) {
+	return (
+		<button
+			type="button"
+			title="Moves it from pantry to shopping list"
+			onClick={onClick}
+			className={cn(
+				"flex min-h-(--touch-target) items-center rounded-row text-body text-label-primary",
+				className,
+			)}
+		>
+			<IngredientThumb size={32} category={item.category} imageUrl={item.imageUrl} />
+			<span className="min-w-0 flex-1 truncate text-left">{item.name}</span>
+			<Icon name="addToShopping" className="shrink-0 text-label-secondary" />
+		</button>
 	)
 }

@@ -150,7 +150,15 @@ export const Pantry: Story = { render: pantry }
 export const PantryOnDesktop: Story = { globals: DESKTOP, render: pantry }
 
 function AlreadyThere() {
-	return <PantryPanel items={usePantryExclusions()} onDismiss={nothing} headingId="already" />
+	const items = usePantryExclusions()
+	return (
+		<>
+			<PantryPanel items={items} onDismiss={nothing} headingId="already" layout="inline" />
+			<div className="w-72">
+				<PantryPanel items={items} onDismiss={nothing} headingId="already-rail" layout="rail" />
+			</div>
+		</>
+	)
 }
 export const AlreadyInYourPantry: Story = {
 	render: () => (

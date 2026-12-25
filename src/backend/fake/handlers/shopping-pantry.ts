@@ -123,7 +123,13 @@ export const pantryHandlers: FakeHandlers = {
 	"mealShoppingSync:pantryExclusions": (ctx: FakeContext) => ({
 		items: livePantry(ctx)
 			.filter((row) => row.excluded === true)
-			.map((row) => ({ id: row._id, name: String(row.name), pantryItemId: row._id }))
+			.map((row) => ({
+				id: row._id,
+				name: String(row.name),
+				pantryItemId: row._id,
+				imageUrl: row.imageUrl === undefined ? undefined : String(row.imageUrl),
+				category: row.category === undefined ? undefined : String(row.category),
+			}))
 			.sort((a, b) => a.name.localeCompare(b.name)),
 	}),
 	"mealShoppingSync:pantryOut": pantryOut,

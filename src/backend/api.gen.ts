@@ -190,7 +190,7 @@ export interface Api {
 		getPlanStatus: Q<{ from?: string; householdId?: string; mealTypes?: string; to?: string }, unknown>
 	}
 	mealShoppingSync: {
-		pantryExclusions: Q<{ householdId?: string }, { items: Array<{ id: string; name: string; pantryItemId: string }> }>
+		pantryExclusions: Q<{ householdId?: string }, { items: Array<{ category: string; id: string; imageUrl?: string; name: string; pantryItemId: string }> }>
 		pantryOut: M<{ actor?: string; householdId?: string; pantryItemId: Id<"pantryItems">; requestId?: string; tokenId?: Id<"bearerTokens"> }, { alreadyOut: boolean; itemIds: Array<Id<"shoppingItems">>; listId?: Id<"shoppingLists">; receipt?: { affected: Array<string>; counts?: Record<string, number>; links?: { appUrl?: string }; operationId: string; outcome: "applied" | "partial" | "queued" | "refused"; recovery: { class: "reversible"; undoHandle: string } | { class: "restorable"; restoreDoor: string } | { class: "compensatable"; compensator: string } | { class: "cancellable-async"; jobId: string } | { class: "irreversible"; statement: string }; replayed?: boolean; sideEffects?: Array<string>; skipped?: Record<string, number>; versions?: Record<string, number> }; runId?: string; success: boolean }>
 		previewSyncForRange: Q<{ from: string; householdId?: string; to: string }, unknown>
 		resyncShoppingForRange: M<{ actor?: string; from: string; householdId?: string; requestId?: string; to: string; tokenId?: Id<"bearerTokens"> }, unknown>

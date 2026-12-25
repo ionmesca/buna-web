@@ -66,6 +66,7 @@ export function GroceriesBody({
 			items={exclusions}
 			onDismiss={notice.dismiss}
 			headingId={`${id}-${where}`}
+			layout={where}
 			className={className}
 		/>
 	)
