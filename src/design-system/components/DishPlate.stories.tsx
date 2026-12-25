@@ -54,7 +54,29 @@ export const Kinds: Story = {
 	},
 }
 
-/** Thumb (the small photo; the drawing steps aside under 20 px), card, and the Read hero. */
+/** A row's thumb, at the phone's and the desktop's size: every kind reads, and a title that names
+ * nothing holds a spoon. */
+export const InRows: Story = {
+	tags: ["visual"],
+	render: () => (
+		<div className="flex flex-col gap-xl">
+			{["size-14", "size-7 rounded-chip"].map((size) => (
+				<div key={size} className="flex flex-wrap gap-md">
+					{DISH_KINDS.map((kind) => (
+						<DishPlate key={kind} dish={SAMPLE[kind]} size="thumb" className={size} />
+					))}
+				</div>
+			))}
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		await waitFor(() =>
+			expect(canvasElement.querySelectorAll("[data-doodle]")).toHaveLength(2 * DISH_KINDS.length),
+		)
+	},
+}
+
+/** Thumb (the small photo, seen from closer up to 80 px), card, and the Read hero. */
 export const Sizes: Story = {
 	tags: ["visual"],
 	render: () => (

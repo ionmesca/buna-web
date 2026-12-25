@@ -62,6 +62,9 @@ export default mergeConfig(
 						include: ["src/**/*.browser.test.{ts,tsx}"],
 						setupFiles: ["src/test/browser-setup.ts"],
 						browser: chromium,
+						// How long a check may wait for a move to end or a part to load. A pass is as quick as
+						// before; on a busy self-hosted Mac the 1 s default ran out with moves still under way.
+						expect: { poll: { timeout: 5_000 } },
 					},
 				},
 				{

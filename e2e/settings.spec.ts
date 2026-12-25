@@ -65,7 +65,7 @@ test.describe("as the owner", () => {
 		const made = after.find((label) => !before.includes(label)) ?? ""
 		const ending = made.replace("Revoke invite ending ", "")
 		if (canRead) {
-			await expect(page.getByText("Invite link copied")).toBeVisible()
+			await expect(page.getByText("Link copied")).toBeVisible()
 			const link = await page.evaluate(() => navigator.clipboard.readText())
 			expect(new URL(link).pathname).toBe("/join")
 			expect(new URL(link).searchParams.get("token")?.endsWith(ending)).toBe(true)

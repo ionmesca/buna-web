@@ -17,12 +17,7 @@ export function SkeletonBlock({ className }: SkeletonBlockProps) {
 		<span
 			aria-hidden="true"
 			data-skeleton=""
-			className={cn(
-				"relative block overflow-hidden rounded-xs bg-muted",
-				"after:absolute after:inset-0 after:animate-shimmer after:bg-linear-to-r after:from-transparent after:via-ink-on-solid/18 after:to-transparent",
-				"motion-reduce:after:hidden",
-				className,
-			)}
+			className={cn("shimmer relative block overflow-hidden rounded-xs bg-muted", className)}
 		/>
 	)
 }

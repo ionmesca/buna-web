@@ -4,7 +4,7 @@
 // owns the caps and any refusal line; the strip only shows the add tile when given one.
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
-import { FadeImage, ImageFrame } from "./DishPlate"
+import { FadeImage, ImageFrame } from "./FadeImage"
 
 export type AttachmentTile =
 	| {
@@ -33,10 +33,9 @@ const TILE = "size-16 rounded-row"
 // The badge stays small on a 64 px tile; its ::before grows the target past 44 px without moving
 // anything (native: padding in, negative padding out).
 const REMOVE = cn(
-	"absolute -top-1.5 -right-1.5 grid size-[19px] cursor-pointer place-items-center rounded-full",
+	"press-scale absolute -top-1.5 -right-1.5 grid size-[19px] place-items-center rounded-full",
 	"bg-card text-[9px] text-label-primary shadow-hairline",
 	"before:absolute before:-inset-[13px] before:content-['']",
-	"transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity)",
 )
 
 /** "Photo 2 of 3", as native names a tile. */
@@ -104,8 +103,7 @@ export function AttachmentStrip({ items, onRemove, add, className }: AttachmentS
 						onClick={add.onAdd}
 						className={cn(
 							TILE,
-							"grid cursor-pointer place-items-center border border-separator border-dashed text-label-secondary",
-							"transition-[scale,opacity] duration-(--dur-press) ease-out hover:bg-fill-hover active:scale-(--press-scale) active:opacity-(--press-opacity)",
+							"press-scale hover-wash grid place-items-center border border-separator border-dashed text-label-secondary",
 						)}
 					>
 						<Icon name="add" />

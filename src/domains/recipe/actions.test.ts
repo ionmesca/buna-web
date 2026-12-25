@@ -47,7 +47,7 @@ function setup({ failAddAt, failUndo }: { failAddAt?: number; failUndo?: boolean
 	return { fake, recipes, screen, runner, visited, listed, asked, sent }
 }
 
-test("Mark as made writes one cook log and counts it on the recipe, even when retried", async () => {
+test("Mark as cooked writes one cook log and counts it on the recipe, even when retried", async () => {
 	const { fake, recipes, runner } = setup()
 	const watch = fake.client.watchQuery(api.recipes.getById, {
 		id: recipes.stew as Id<"recipes">,
@@ -63,7 +63,7 @@ test("Mark as made writes one cook log and counts it on the recipe, even when re
 	)
 	await expect.poll(() => (watch.localQueryResult() as { timesMade: number }).timesMade).toBe(4)
 	release()
-	expect(await pending).toMatchObject({ ok: true, summary: "Marked as made" })
+	expect(await pending).toMatchObject({ ok: true, summary: "Marked as cooked" })
 	const again = await runner.run(
 		"add_cook_log",
 		{ recipeId: recipes.stew },

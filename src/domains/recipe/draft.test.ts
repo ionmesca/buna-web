@@ -2,7 +2,14 @@
 // goes back as stored, and an edit changes only what was touched.
 import { expect, test } from "vitest"
 import { type RecipeEditSource, recipeEditSchema } from "@/backend/schemas/recipe-edit"
-import { draftFrom, draftProblem, parseAmount, type RecipeDraft, recipePatch } from "./draft"
+import {
+	draftFrom,
+	draftProblem,
+	isUnnamed,
+	parseAmount,
+	type RecipeDraft,
+	recipePatch,
+} from "./draft"
 
 const stored = {
 	_id: "recipes_1",
@@ -151,6 +158,25 @@ test("a step edit swaps only the text; new rows and tips go out as typed, empty 
 		unit: "slices",
 	})
 	expect(patch?.tips).toEqual(["Serve hot."])
+})
+
+test("an ingredient without a name is an edit until it is named or emptied, never dropped", () => {
+	const draft = edit((d) => {
+		d.ingredients.push({ key: "a", name: "", amount: "200 g", note: "from the freezer" })
+	})
+	expect(recipePatch(source, draft)).not.toBeNull()
+	expect(draft.ingredients.map(isUnnamed)).toEqual([false, false, false, true])
+	// A stored one whose name is cleared keeps its place, and the steps their links to it.
+	const cleared = edit((d) => {
+		if (d.ingredients[1]) d.ingredients[1].name = " "
+	})
+	expect(cleared.ingredients.map(isUnnamed)).toEqual([false, true, false])
+	expect(recipePatch(source, cleared)?.steps).toBeUndefined()
+	const blank = edit((d) => {
+		d.ingredients.push({ key: "b", name: "", amount: " ", note: "" })
+	})
+	expect(blank.ingredients.some(isUnnamed)).toBe(false)
+	expect(recipePatch(source, blank)).toBeNull()
 })
 
 test("amounts read the way people type them", () => {

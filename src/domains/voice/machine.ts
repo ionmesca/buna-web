@@ -47,12 +47,12 @@ export type VoiceErrorReason =
 	| "rateLimited"
 	| "unknown"
 
-/** Fragments take ". Tap to retry." in the bar; full sentences say their own next step. */
+/** Fragments take ". Retry" in the bar; full sentences say their own next step. */
 export const VOICE_ERROR_COPY: Record<VoiceErrorReason, string> = {
 	micBlocked: "Allow microphone",
 	micInUse: "Another app is using the mic",
 	connectionLost: "Lost connection",
-	unknown: "Voice didn't start",
+	unknown: "Couldn't start voice",
 	micNotFound: "No microphone found.",
 	signedOut: "Sign in to use voice.",
 	notEntitled: "Voice isn't enabled for this household yet.",
@@ -183,13 +183,13 @@ export function phaseLine(phase: VoicePhase, microphonePermission?: PermissionSt
 		case "endingSoon":
 			return "Voice ends soon."
 		case "lost":
-			return "Lost connection. Tap to retry."
+			return "Lost connection. Retry"
 		default: {
 			if (phase.reason === "micBlocked" && microphonePermission === "denied")
 				return "Buna can't hear you. Allow the microphone for this site in your browser."
 			const message = VOICE_ERROR_COPY[phase.reason]
 			if (message.endsWith(".")) return message
-			return phaseRetries(phase, microphonePermission) ? `${message}. Tap to retry.` : `${message}.`
+			return phaseRetries(phase, microphonePermission) ? `${message}. Retry` : `${message}.`
 		}
 	}
 }

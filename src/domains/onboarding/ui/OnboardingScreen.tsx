@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
+import { useSignedInPerson } from "@/domains/settings"
 import { useOnboardingState } from "../data"
 import { type OnboardingStep, readHouse, toSetUpInput } from "../rules"
 import { CookingStep, seatName } from "./CookingStep"
@@ -113,8 +114,7 @@ function StepView({
 	const go = (to: OnboardingStep) => onNavigate(`/onboarding/${to}`)
 	const looksRight = useLooksRight(() => go("plan"))
 	const finish = useFinish(onNavigate)
-	const session = useSession()
-	const me = session.status === "signedIn" ? session.user.name : undefined
+	const { name: me } = useSignedInPerson()
 	const house = readHouse(draft.text)
 	const skipping = skip.pending
 	switch (step) {

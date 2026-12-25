@@ -2,20 +2,13 @@
 // never shows the value (its first and last characters only); Copy puts it on the clipboard, and
 // closing forgets it. Only for tools that cannot open a browser. The token is for the household the
 // form names, fixed when it opened, never "whichever is current" at submit.
-import { type FormEvent, useId, useState } from "react"
+import { useState } from "react"
 import { useRunAction } from "@/actions"
+import { InputDrawer, InputDrawerField } from "@/design-system/components/InputDrawer"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "@/design-system/primitives/dialog"
-import { Input } from "@/design-system/primitives/input"
+import { DrawerSection } from "@/design-system/primitives/drawer"
 import { maskToken } from "../agent-setup"
 import { copyText } from "./copy"
 
@@ -23,9 +16,9 @@ const ACCESS = [
 	{
 		value: "readonly",
 		label: "Read-only",
-		detail: "GET requests only. Ideal for dashboards and displays.",
+		detail: "For dashboards and displays.",
 	},
-	{ value: "full", label: "Full access", detail: "Read and write across the selected household." },
+	{ value: "full", label: "Full access", detail: "Read and write across the household." },
 ] as const
 
 type Access = (typeof ACCESS)[number]["value"]
@@ -33,94 +26,33 @@ type Access = (typeof ACCESS)[number]["value"]
 /** The household a token opens, as the form names it. */
 export type TokenHousehold = { id: string; name: string }
 
-function CreateForm({
-	household,
-	onCreated,
-}: {
-	household: TokenHousehold
-	onCreated(token: string): void
-}) {
-	const { run, pending } = useRunAction("create_token")
-	const [label, setLabel] = useState("")
-	const [access, setAccess] = useState<Access>("readonly")
-	const nameId = useId()
-	const submit = async (event: FormEvent) => {
-		event.preventDefault()
-		const result = await run({ householdId: household.id, label: label.trim(), access })
-		if (result.ok) onCreated((result.data as { token: string }).token)
-	}
+function AccessChoice({ value, onChange }: { value: Access; onChange(access: Access): void }) {
 	return (
-		<form onSubmit={submit} className="flex flex-col gap-lg">
-			<p className="text-subtitle-strong text-label-primary">{`For ${household.name}`}</p>
-			<div className="flex flex-col gap-xs">
-				<label htmlFor={nameId} className="text-subtitle-strong text-label-secondary">
-					Name
-				</label>
-				<Input
-					id={nameId}
-					value={label}
-					maxLength={60}
-					placeholder="Kitchen tablet"
-					autoComplete="off"
-					onChange={(event) => setLabel(event.target.value)}
-				/>
-				<p className="text-footnote text-label-secondary">
-					Use the app or agent name you'll recognize later.
-				</p>
-			</div>
-			<fieldset className="flex flex-col gap-xs">
-				<legend className="pb-xs text-subtitle-strong text-label-secondary">Access</legend>
+		<fieldset className="flex flex-col">
+			<legend className="px-lg pb-sm text-group-label text-label-secondary">Access</legend>
+			<DrawerSection>
 				{ACCESS.map((option) => (
 					<label
 						key={option.value}
-						className="flex cursor-pointer items-start gap-md rounded-row bg-card p-md shadow-hairline has-checked:shadow-[inset_0_0_0_1.5px_var(--color-label-secondary)]"
+						className="press-row flex cursor-pointer items-center justify-between gap-md px-lg py-row-gap outline-offset-[-2px] first:rounded-t-card last:rounded-b-card has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
 					>
 						<input
 							type="radio"
 							name="access"
 							value={option.value}
-							checked={access === option.value}
-							onChange={() => setAccess(option.value)}
-							className="mt-1 size-4 accent-(--color-action-affirmative)"
+							checked={value === option.value}
+							onChange={() => onChange(option.value)}
+							className="peer sr-only"
 						/>
 						<span className="flex flex-col">
-							<span className="text-body text-label-primary">{option.label}</span>
+							<span className="text-row-title text-label-primary">{option.label}</span>
 							<span className="text-subtitle text-label-secondary">{option.detail}</span>
 						</span>
+						<Icon name="check" className="invisible text-selection-mark peer-checked:visible" />
 					</label>
 				))}
-			</fieldset>
-			<p className="text-footnote text-label-secondary text-pretty">
-				Manual tokens expire. Store the token in a keychain or environment variable and rotate it
-				before expiry.
-			</p>
-			<DialogFooter>
-				<Button type="submit" variant="affirmative" disabled={pending || label.trim() === ""}>
-					Create token
-				</Button>
-			</DialogFooter>
-		</form>
-	)
-}
-
-function Created({ token, onDone }: { token: string; onDone(): void }) {
-	return (
-		<div className="flex flex-col gap-lg">
-			<div className="flex items-center gap-sm rounded-row bg-muted py-xs pr-xs pl-md">
-				<code className="min-w-0 flex-1 truncate py-sm font-mono text-subtitle text-label-primary">
-					{maskToken(token)}
-				</code>
-				<Button variant="quiet" size="sm" onClick={() => void copyText(token)}>
-					<Icon name="copy" />
-					Copy token
-				</Button>
-			</div>
-			<DialogFooter>
-				<Button variant="ordinary" onClick={onDone}>
-					Done
-				</Button>
-			</DialogFooter>
-		</div>
+			</DrawerSection>
+		</fieldset>
 	)
 }
 
@@ -141,24 +73,59 @@ export function TokenDialog({ household, open, onOpenChange }: TokenDialogProps)
 }
 
 function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "open">) {
+	const { run, pending } = useRunAction("create_token")
 	const [token, setToken] = useState<string | null>(null)
+	const [label, setLabel] = useState("")
+	const [access, setAccess] = useState<Access>("readonly")
+	const create = async () => {
+		const result = await run({ householdId: household.id, label: label.trim(), access })
+		if (result.ok) setToken((result.data as { token: string }).token)
+	}
+	if (token)
+		return (
+			<InputDrawer
+				onOpenChange={onOpenChange}
+				title="Manual token created"
+				description="Copy it now. It's shown only once."
+				fields={
+					<div className="flex items-center gap-sm py-sm pr-sm pl-lg">
+						<code className="min-w-0 flex-1 truncate font-mono text-subtitle text-label-primary">
+							{maskToken(token)}
+						</code>
+						<Button variant="quiet" size="sm" onClick={() => void copyText(token)}>
+							<Icon name="copy" />
+							Copy token
+						</Button>
+					</div>
+				}
+				action="Done"
+				tone="ordinary"
+				ready
+				onSubmit={() => onOpenChange(false)}
+			/>
+		)
 	return (
-		<Dialog open onOpenChange={onOpenChange}>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{token ? "Manual token created" : "Create manual token"}</DialogTitle>
-					<DialogDescription>
-						{token
-							? "Copy this now. The full token is shown only once. Rotate it before it expires."
-							: "For scripts and clients that cannot open the Buna approval page."}
-					</DialogDescription>
-				</DialogHeader>
-				{token ? (
-					<Created token={token} onDone={() => onOpenChange(false)} />
-				) : (
-					<CreateForm household={household} onCreated={setToken} />
-				)}
-			</DialogContent>
-		</Dialog>
+		<InputDrawer
+			onOpenChange={onOpenChange}
+			title="Create manual token"
+			description={`For ${household.name}, in tools that can't open a browser.`}
+			fields={
+				<InputDrawerField
+					label="Name"
+					value={label}
+					onValueChange={setLabel}
+					maxLength={60}
+					placeholder="Kitchen tablet"
+				/>
+			}
+			action="Create token"
+			ready={!pending && label.trim() !== ""}
+			onSubmit={() => void create()}
+		>
+			<AccessChoice value={access} onChange={setAccess} />
+			<p className="px-lg text-footnote text-label-secondary text-pretty">
+				Manual tokens expire. Store yours in a keychain or environment variable.
+			</p>
+		</InputDrawer>
 	)
 }

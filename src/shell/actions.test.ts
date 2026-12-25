@@ -5,9 +5,10 @@ import { z } from "zod"
 import { createRegistry, createRunner, defineAction } from "@/actions"
 import { createFakeBackend } from "@/backend/fake"
 import { createScreenContext } from "@/context"
-import { bindCurrentHref, shellActions } from "./actions"
+import { shellActions } from "./actions"
 import { createPlusPress, LONG_PRESS_MS } from "./plus-press"
 import { shellPreferences } from "./preferences"
+import { bindRouter } from "./router-port"
 import { shellUi, voiceHostProps } from "./ui-store"
 
 // Stands in for S9's action of the same name and input, so the + circle's long press is checked
@@ -46,12 +47,15 @@ function harness() {
 }
 
 afterEach(() => {
-	bindCurrentHref(null)
+	bindRouter(null)
 	shellUi.reset()
 	vi.useRealTimers()
 	vi.unstubAllGlobals()
 	calls.length = 0
 })
+
+const DESKTOP = { matchMedia: () => ({ matches: true }) }
+const PHONE = { matchMedia: () => ({ matches: false }) }
 
 test("go_* actions move to their room and close any open overlay", async () => {
 	const { runner, visited } = harness()
@@ -88,6 +92,7 @@ test("a stray field is refused, never silently dropped", async () => {
 test("open_ask with a draft opens Ask, plan_ahead is that ask, and a draft never comes with open: false", async () => {
 	const stored = new Map<string, string>()
 	vi.stubGlobal("window", {
+		...DESKTOP,
 		location: { href: "https://buna.test/plan" },
 		localStorage: {
 			getItem: (key: string) => stored.get(key) ?? null,
@@ -119,20 +124,55 @@ test("open_ask with a draft opens Ask, plan_ahead is that ask, and a draft never
 })
 
 test("closing Ask reads where the app is, so it never takes back a navigation that already left", async () => {
-	// A receipt tapped in the phone's Ask sheet closes the sheet, then opens its meal. The router is
+	// Something in Ask closes it, then opens a meal. The router is
 	// on the meal at once; the address bar still says ?ask=1 for a moment. Closing from the address
 	// bar would send the person back to the bare Plan and lose the meal.
-	vi.stubGlobal("window", { location: { href: "https://buna.test/plan?ask=1" } })
+	vi.stubGlobal("window", { ...DESKTOP, location: { href: "https://buna.test/plan?ask=1" } })
 	const { runner, visited } = harness()
-	bindCurrentHref(() => "https://buna.test/plan?meal=slot1")
+	const leaveSettings = vi.fn()
+	bindRouter({ href: () => "https://buna.test/plan?meal=slot1", leaveSettings })
 	expect(await runner.run("open_ask", { open: false }, { source: "pointer" })).toMatchObject({
 		ok: true,
 	})
 	expect(visited).toEqual([])
 	// Still on Ask: closing it leaves the page as it is.
-	bindCurrentHref(() => "https://buna.test/plan?tab=history&ask=1")
+	bindRouter({ href: () => "https://buna.test/plan?tab=history&ask=1", leaveSettings })
 	await runner.run("open_ask", { open: false }, { source: "pointer" })
 	expect(visited).toEqual(["/plan?tab=history"])
+})
+
+test("on a phone Ask is the Chat room: every door goes there, and closing goes nowhere", async () => {
+	let href = "https://buna.test/recipes/r1"
+	vi.stubGlobal("window", { ...PHONE, location: { href } })
+	const { runner, visited } = harness()
+	bindRouter({ href: () => href, leaveSettings: () => {} })
+	await runner.run("open_ask", {}, { source: "pointer" })
+	expect(visited).toEqual(["/chat"])
+	href = "https://buna.test/chat"
+	// Already there: the tab, the toggle and a close leave the person where they are.
+	await runner.run("open_ask", { open: true }, { source: "pointer" })
+	await runner.run("open_ask", {}, { source: "webmcp" })
+	await runner.run("open_ask", { open: false }, { source: "webmcp" })
+	expect(visited).toEqual(["/chat"])
+})
+
+test("close_settings is the phone's way out of Settings, and only there", async () => {
+	let href = "https://buna.test/settings"
+	vi.stubGlobal("window", { ...PHONE, location: { href } })
+	const { runner } = harness()
+	const leaveSettings = vi.fn()
+	bindRouter({ href: () => href, leaveSettings })
+	expect(await runner.run("close_settings", {}, { source: "pointer" })).toMatchObject({ ok: true })
+	expect(leaveSettings).toHaveBeenCalledOnce()
+	href = "https://buna.test/plan"
+	expect(await runner.run("close_settings", {}, { source: "webmcp" })).toMatchObject({
+		ok: false,
+		code: "unavailable",
+	})
+	href = "https://buna.test/settings"
+	vi.stubGlobal("window", { ...DESKTOP, location: { href } })
+	expect(await runner.run("close_settings", {}, { source: "palette" })).toMatchObject({ ok: false })
+	expect(leaveSettings).toHaveBeenCalledOnce()
 })
 
 test("the theme and single-letter shortcuts are per-device preferences", async () => {
@@ -151,7 +191,7 @@ test("the theme and single-letter shortcuts are per-device preferences", async (
 
 test("the + circle runs the real actions: tap, held press, and tap during a call", async () => {
 	vi.useFakeTimers()
-	vi.stubGlobal("window", { location: { href: "https://buna.test/plan" } })
+	vi.stubGlobal("window", { ...PHONE, location: { href: "https://buna.test/plan" } })
 	const { runner, visited } = harness()
 	let live = false
 	const press = createPlusPress({
@@ -176,7 +216,7 @@ test("the + circle runs the real actions: tap, held press, and tap during a call
 	live = true
 	press.click({ keyboard: false })
 	await vi.runAllTimersAsync()
-	expect(visited).toEqual(["/plan?ask=1"])
+	expect(visited).toEqual(["/chat"])
 	expect(shellUi.get().plus).toBe(false)
 })
 

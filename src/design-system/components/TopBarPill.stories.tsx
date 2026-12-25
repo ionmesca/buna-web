@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
+import { Icon } from "../icons/Icon"
 import { IconButton } from "./IconButton"
 import { TopBarPill } from "./TopBarPill"
 
@@ -45,6 +46,39 @@ export const Overview: Story = {
 		await expect(pill).toBeVisible()
 		await expect(pill.querySelectorAll("button")).toHaveLength(3)
 		await expect(canvas.getByRole("button", { name: "Share list" })).toBeEnabled()
+	},
+}
+
+/** With an account door: it closes the pill as its last cell, and stands alone without the rest. */
+export const WithEnd: Story = {
+	render: () => {
+		const door = (
+			<a
+				href="#account"
+				aria-label="Account"
+				className="grid size-(--bar-secondary) place-items-center rounded-full bg-muted text-label-secondary"
+			>
+				<Icon name="avatar" size="md" />
+			</a>
+		)
+		return (
+			<div className="flex max-w-120 flex-col gap-xl">
+				<div className="flex items-center justify-between">
+					<h2 className="text-title text-label-primary">Library</h2>
+					<TopBarPill aria-label="Library actions" end={door}>
+						<IconButton register="chrome" icon="history" aria-label="Activity" />
+					</TopBarPill>
+				</div>
+				<div className="flex items-center justify-between">
+					<h2 className="text-title text-label-primary">Plan</h2>
+					<TopBarPill aria-label="Plan actions" end={door} />
+				</div>
+			</div>
+		)
+	},
+	play: async ({ canvas }) => {
+		const alone = canvas.getByRole("group", { name: "Plan actions" })
+		await expect(alone.getBoundingClientRect().width).toBe(alone.getBoundingClientRect().height)
 	},
 }
 

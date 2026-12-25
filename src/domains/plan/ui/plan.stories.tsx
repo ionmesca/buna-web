@@ -3,15 +3,17 @@
 // Screens (src/shell/screens.stories.tsx).
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test"
 import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
 import { usePlanHistory, usePlanWindow, useToday } from "../data"
 import type { MealStatus, PlanMeal } from "../rows"
 import type { FilterId } from "../rules"
 import { AddMealSheet } from "./AddMealSheet"
 import { type PlanHost, PlanHostProvider } from "./context"
+import { UpcomingBands } from "./DayBands"
 import { FeedbackControl } from "./FeedbackControl"
 import { GridCard } from "./GridCard"
+import { MealMenus } from "./MealMenu"
 import { MealRow } from "./MealRow"
 import { MoveSheet } from "./MoveSheet"
 import { PlanFilters } from "./PlanFilters"
@@ -37,7 +39,13 @@ function useMeals(): PlanMeal[] | null {
 	return [...plan.today, ...plan.upcoming, ...history.flatMap((day) => day.meals)]
 }
 
-function WithMeals({ children }: { children(rows: PlanMeal[], today: string): React.ReactNode }) {
+function WithMeals({
+	children,
+	run = async () => refused as never,
+}: {
+	children(rows: PlanMeal[], today: string): React.ReactNode
+	run?: PlanHost["run"]
+}) {
 	const today = useToday()
 	const rows = useMeals()
 	const host: PlanHost = {
@@ -47,7 +55,7 @@ function WithMeals({ children }: { children(rows: PlanMeal[], today: string): Re
 		openSwap: nothing,
 		openMove: nothing,
 		openAddMeal: nothing,
-		run: async () => refused as never,
+		run,
 		navigate: nothing,
 		askAgent: nothing,
 	}
@@ -55,11 +63,12 @@ function WithMeals({ children }: { children(rows: PlanMeal[], today: string): Re
 	return <PlanHostProvider host={host}>{children(rows, today)}</PlanHostProvider>
 }
 
-const inPlan = (children: (rows: PlanMeal[], today: string) => React.ReactNode) => () => (
-	<DemoParts>
-		<WithMeals>{children}</WithMeals>
-	</DemoParts>
-)
+const inPlan =
+	(children: (rows: PlanMeal[], today: string) => React.ReactNode, run?: PlanHost["run"]) => () => (
+		<DemoParts>
+			<WithMeals run={run}>{children}</WithMeals>
+		</DemoParts>
+	)
 
 function meal(rows: PlanMeal[], title: string): PlanMeal {
 	const found = rows.find((row) => row.title === title)
@@ -114,6 +123,34 @@ export const DenseRows: Story = {
 	)),
 }
 
+/** Two days as bands on a wide window: one with its meals, and the days after it with none. */
+export const DayBands: Story = {
+	globals: { density: "compact", viewport: { value: "desktop", isRotated: false } },
+	render: inPlan((rows, today) => (
+		<UpcomingBands
+			today={rows.filter((row) => row.date === today)}
+			upcoming={[meal(rows, "Miso glazed salmon")]}
+			filtered={false}
+			through={today}
+			after={null}
+		/>
+	)),
+}
+
+/** A right-click, or a long press, on the row: the menu opens there and the row stays marked. */
+export const MealMenuOpen: Story = {
+	render: inPlan((rows) => (
+		<MealMenus rows={rows}>
+			<MealRow row={meal(rows, "Lentil and squash soup")} />
+		</MealMenus>
+	)),
+	play: async () => {
+		const row = await screen.findByRole("link", { name: /^Lentil/ })
+		fireEvent.contextMenu(row, { clientX: 120, clientY: 40 })
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+	},
+}
+
 export const GridCards: Story = {
 	render: inPlan((rows) => (
 		<div className="grid grid-cols-[repeat(auto-fill,150px)] gap-lg">
@@ -143,7 +180,12 @@ function Filters({ rows }: { rows: PlanMeal[] }) {
 }
 export const FiltersOpen: Story = {
 	render: inPlan((rows) => <Filters rows={rows} />),
-	play: async () => userEvent.click(await screen.findByRole("button", { name: /filter/i })),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: /filter/i }))
+		// Checked once it has arrived, not while it fades in.
+		const filters = await screen.findByRole("dialog", { name: "Filters" })
+		await waitFor(() => expect(filters.getAnimations({ subtree: true })).toHaveLength(0))
+	},
 }
 
 function When({ lead, today }: { lead: "For" | "To"; today: string }) {
@@ -191,6 +233,16 @@ export const MealSheetCooked: Story = {
 	)),
 	play: dialogOpens,
 }
+export const MealSheetPast: Story = {
+	render: inPlan((rows) => <ResolveSheet row={unmarked(rows)} onClose={nothing} />),
+	play: dialogOpens,
+}
+export const MealSheetSkipped: Story = {
+	render: inPlan((rows) => (
+		<ResolveSheet row={meal(rows, "Charred broccoli grain bowl")} onClose={nothing} />
+	)),
+	play: dialogOpens,
+}
 export const MoveMealSheet: Story = {
 	render: inPlan((rows) => (
 		<MoveSheet row={meal(rows, "Fish tacos")} rows={rows} onClose={nothing} />
@@ -208,11 +260,40 @@ export const AddMeal: Story = {
 	play: dialogOpens,
 }
 
+/** Between the tap and the backend's answer. */
+export const AddingAMeal: Story = {
+	render: inPlan(
+		(_, today) => (
+			<AddMealSheet
+				initial={{ date: today, mealType: "lunch" }}
+				onClose={nothing}
+				onAdded={nothing}
+			/>
+		),
+		() => new Promise<never>(nothing),
+	),
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: "Add Lentil curry" }))
+		await waitFor(() => expect(screen.getByText("Adding…")).toBeVisible())
+	},
+}
+
 export const Feedback: Story = {
 	render: () => (
 		<Gallery>
 			<State name="After a cook">
 				<FeedbackControl onSave={nothing} quietTitle="Didn't cook it" onQuiet={nothing} />
+			</State>
+			<State name="On Done, with last time's note">
+				<FeedbackControl
+					onSave={nothing}
+					quietTitle="Skip"
+					onQuiet={nothing}
+					lastNote="A squeeze more lime next time."
+				/>
+			</State>
+			<State name="Couldn't save">
+				<FeedbackControl onSave={nothing} trouble="Couldn't save that" />
 			</State>
 			<State name="Saving">
 				<FeedbackControl onSave={nothing} busy />

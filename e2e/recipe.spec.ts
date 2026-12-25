@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test"
 
 // S6 Read journeys on the seeded lane (e2e/seed/recipe.ts): the deep link by slug, amounts under
-// both unit systems, and Mark as made counting one cook, once, after a reload. Desktop opens
+// both unit systems, and Mark as cooked counting one cook, once, after a reload. Desktop opens
 // anchored menus, the phone opens drawers; the helpers take either.
 
 const STEW = "/recipes/lemony-chickpea-stew"
@@ -29,13 +29,13 @@ async function pickUnits(page: Page, label: "Original" | "Metric" | "US") {
 	await expect(page.getByRole("button", { name: `Units, ${label}` })).toBeVisible()
 }
 
-/** "Made 3 times" read off the household line (its spoken copy). */
+/** "Cooked 3 times" read off the household line (its spoken copy). */
 async function timesMade(page: Page): Promise<number> {
 	const line = await page
-		.getByText(/^Made \d+ times?/)
+		.getByText(/^Cooked \d+ times?/)
 		.first()
 		.textContent()
-	const count = Number(line?.match(/^Made (\d+)/)?.[1])
+	const count = Number(line?.match(/^Cooked (\d+)/)?.[1])
 	if (!Number.isFinite(count)) throw new Error(`No household line: ${line}`)
 	return count
 }
@@ -56,15 +56,15 @@ test("amounts read as written, then under Metric and US", async ({ page }) => {
 	await expect(page.getByRole("button", { name: "Units, US" })).toBeVisible()
 })
 
-test("Mark as made from the menu writes one cook log", async ({ page }) => {
+test("Mark as cooked from the menu writes one cook log", async ({ page }) => {
 	await open(page)
 	const before = await timesMade(page)
 	await page.getByRole("button", { name: "Recipe actions" }).click()
 	await expect(choice(page, "Share recipe")).toBeVisible()
-	await choice(page, "Mark as made").click()
-	await expect(page.getByText("Marked as made")).toBeVisible()
+	await choice(page, "Mark as cooked").click()
+	await expect(page.getByText("Marked as cooked")).toBeVisible()
 	await expect(
-		page.getByText(new RegExp(`^Made ${before + 1} times · last cooked today`)),
+		page.getByText(new RegExp(`^Cooked ${before + 1} times · last time today`)),
 	).toBeAttached()
 	await page.reload()
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
@@ -114,19 +114,18 @@ test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to p
 }) => {
 	await readFromPlan(page, /^Lentil and squash soup, /, "Lentil and squash soup")
 	await page.getByRole("button", { name: "Recipe actions" }).click()
-	await expect(choice(page, "I cooked it already")).toBeVisible()
 	await expect(choice(page, "Skip this meal")).toBeVisible()
-	// The meal counts through its slot: no Mark as made beside it.
-	await expect(choice(page, "Mark as made")).toHaveCount(0)
+	// The meal counts through its slot: one Mark as cooked, the meal's, and no second one.
+	await expect(choice(page, "Mark as cooked")).toHaveCount(1)
 	await page.keyboard.press("Escape")
 
 	// The agent's suggestion for tomorrow: its page's primary keeps it on the plan, and Undo takes
 	// it back (the seeded lane is shared, so the journey leaves the suggestion as it found it).
 	await readFromPlan(page, /^Miso glazed salmon, Tomorrow/, "Miso glazed salmon")
 	await page.getByRole("button", { name: "Add to plan" }).click()
-	await expect(toast(page, "On the plan")).toBeVisible()
+	await expect(toast(page, "Added to plan")).toBeVisible()
 	await expect(page.getByRole("button", { name: "Add to plan" })).toHaveCount(0)
-	await toast(page, "On the plan").getByRole("button", { name: "Undo" }).click()
+	await toast(page, "Added to plan").getByRole("button", { name: "Undo" }).click()
 	await expect(page.getByRole("button", { name: "Add to plan" })).toBeVisible()
 })
 
@@ -140,7 +139,7 @@ test("Add to plan from a recipe's Read page opens Plan's sheet with it chosen, a
 	await expect(page).toHaveURL(/\/plan\?sheet=add-meal&recipe=(?!lemony)[^&]+$/)
 	const sheet = page.getByTestId("add-meal-sheet")
 	await expect(sheet.getByText("Lemony chickpea stew")).toBeVisible()
-	await expect(sheet.getByText("Choose a day and meal")).toBeVisible()
+	await expect(sheet.getByRole("button", { name: /^Day: / })).toBeVisible()
 	await sheet.getByRole("button", { name: /^Meal type: / }).click()
 	await sheet.getByRole("button", { name: "Snack", exact: true }).click()
 	await sheet.getByRole("button", { name: "Add to plan" }).click()
@@ -183,7 +182,7 @@ test("Swap on a meal's Read page chooses among the agent's alternatives, and the
 	await expect(page.getByRole("heading", { level: 1, name: "Crispy tofu bowl" })).toBeVisible()
 	await expect(page).toHaveURL(phone(page) ? /\/recipes\/[^/?]+\?.*slot=/ : /\/plan\?read=/)
 	// Undo puts the suggestion back, as the seeded lane expects it.
-	await toast(page, "Shopping list updated").getByRole("button", { name: "Undo" }).click()
+	await toast(page, "Updated shopping list").getByRole("button", { name: "Undo" }).click()
 	// Leaving before the undo lands would cut it off: wait for its own acknowledgement.
 	await expect(toast(page, "Undone")).toBeVisible()
 	await page.goto("/plan")

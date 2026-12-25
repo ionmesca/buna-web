@@ -58,7 +58,7 @@ export interface LiveTurn {
 	 * Why it failed. `admitted` false means the backend never ran it: nothing changed. `uncertain`
 	 * means the line dropped before the backend said either way, so a retry resends the same turn id
 	 * and the backend's idempotency answers instead of running it twice. `stale`: its photo can't
-	 * be sent again; the person chooses it again (the strip says so), so there is no Try again.
+	 * be sent again; the person chooses it again (the strip says so), so there is no Retry.
 	 */
 	failure?: {
 		code: string
@@ -72,8 +72,7 @@ export interface LiveTurn {
 
 const ADMISSION_COPY: Record<string, string> = {
 	attachment_expired: "That photo is no longer ready. Remove it, then choose it again.",
-	attachment_fingerprint_conflict:
-		"That message id belongs to a different photo. Nothing new was submitted.",
+	attachment_fingerprint_conflict: "Couldn't send that photo. Choose it again.",
 }
 
 const RUNNING: ReadonlySet<TurnPhase> = new Set(["sending", "running", "queued"])
@@ -188,7 +187,7 @@ export function applyEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
 
 /**
  * A turn let go before its request left (Stop pressed, or the run cancelled, while the page waited
- * for its session): it never reached Buna, so it says so and offers Try again, never nothing.
+ * for its session): it never reached Buna, so it says so and offers Retry, never nothing.
  */
 const notSent = (turn: LiveTurn): LiveTurn => ({
 	...turn,
@@ -231,7 +230,7 @@ export function endTurn(turn: LiveTurn, end: TurnEnd): LiveTurn {
 		}
 		// The transport's word on whether the message landed wins, even over a failure the stream
 		// already raised (a malformed stream): unknown before admission was readable means it may
-		// have run, so Try again resends under the same turn id. A refusal ends "rejected".
+		// have run, so Retry resends under the same turn id. A refusal ends "rejected".
 		const uncertain = unknown && !admitted(turn)
 		return { ...rest, phase: "failed", failure: uncertain ? { ...failure, uncertain } : failure }
 	}

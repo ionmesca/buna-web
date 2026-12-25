@@ -27,7 +27,7 @@ export const recipeActions = [
 ] as const
 
 export { type Recipe, recipeQuery } from "./data"
-export { type RecipeMenuContext, recipeMenuItems } from "./menu"
+export { recipeMenuItems } from "./menu"
 export { recipePath } from "./path"
 export type { MealState } from "./rules"
 /** The recipe on screen (a Read page's "recipe" context): Cook and the C key act on it. */
@@ -35,5 +35,5 @@ export { recipeOnScreen } from "./screen"
 /** The recipe editor (the /recipes/$recipeId/edit route): it loads with that route. */
 export { RecipeEditor } from "./ui/EditScreen"
 export { ReadPage } from "./ui/ReadPage"
-export { RecipeMenu } from "./ui/RecipeMenu"
+export { RecipeMenu, RecipeMenuArea } from "./ui/RecipeMenu"
 export type { ReadPlan } from "./ui/read-actions"

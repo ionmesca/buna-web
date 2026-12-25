@@ -15,8 +15,5 @@
   screen that has one), but `check-stories` refuses a story file Storybook finds nothing in.
 - The photos are app artwork, not open source: `fixtures/household/demo/photos/NOTICE.md`. Nothing in
   `fixtures/` ships: `check-dist` refuses it.
-- Known findings: four stories switch off the axe rules named here (`knownFindings`) until their polish.
-  Cook (desktop and phone): the steps around the current one are dimmed to 45%, under the contrast
-  minimum, and the step wheel cannot take keyboard focus. Settings (phone): group labels are `h3`
-  straight after the page's `h1`. Onboarding's first plan: a card left out is dimmed to 60%, under the
-  contrast minimum. Remove the exception with the fix.
+- No story switches an axe rule off. Four did at first (Cook on both sizes, Settings on a phone,
+  Onboarding's first plan); each exemption went with its fix.

@@ -2,9 +2,9 @@ import { createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
 import { routeTree } from "./routeTree.gen"
 import { navTransitionTypes, supportsTypedViewTransitions } from "./shell/nav-motion"
+import { keepPlaceBehindSheets, PAGE_SCROLLER } from "./shell/scroll-place"
 
-/** The app's router; stories pass a memory history (fixtures/household/demo-world.tsx). */
-export const createAppRouter = (history?: RouterHistory) =>
+const buildRouter = (history?: RouterHistory) =>
 	createRouter({
 		routeTree,
 		// Boot supplies the live auth seam through RouterProvider before the first match loads.
@@ -15,11 +15,16 @@ export const createAppRouter = (history?: RouterHistory) =>
 		defaultPendingMinMs: 0,
 		defaultPreload: "intent",
 		scrollRestoration: true,
+		scrollToTopSelectors: [PAGE_SCROLLER],
 		// Phone deep pages slide; everything else changes at once. Without type selectors TanStack would
 		// start an untyped transition on every navigation, so the guard turns them off entirely.
 		defaultViewTransition: supportsTypedViewTransitions() ? { types: navTransitionTypes } : false,
 		history,
 	})
+
+/** The app's router; stories pass a memory history (fixtures/household/demo-world.tsx). */
+export const createAppRouter = (history?: RouterHistory) =>
+	keepPlaceBehindSheets(buildRouter(history))
 
 export const router = createAppRouter()
 

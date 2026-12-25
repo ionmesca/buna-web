@@ -1,27 +1,40 @@
-// The Cook wheel's geometry (recipe-proto v1 brief 6.2, native CookStepsList): a column of step
-// cards in a scroller. The current step rests on a reading line, unless it is tall enough to run
-// into the bottom stack's fade; then it rises, never above the line's minimum, until its last
-// line clears. The current step is the last card whose top has crossed a fixed detection line, so
-// a raised card still counts. Scrolling by hand moves the step; a step chosen by Next, a key or
-// the steps list scrolls the wheel (smooth for a pointer, at once for a key or reduced motion).
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useBackend } from "@/backend"
+// The Cook wheel's geometry (native CookStepsList): a column of step cards in a scroller. The
+// current step rests on a reading line, a tenth of the way down under the chrome, unless it is tall
+// enough to run into the bottom stack's fade; then it rises, never above the line's minimum, until
+// its last line clears. The current step is the last card whose top has crossed a fixed detection
+// line, so a raised card still counts. Scrolling by hand moves the step; a step chosen by Next, a
+// tap or the steps list brings the wheel along: it glides on the house spring (glide.ts), and is
+// there at once for a key (ADR 0014) or with reduced motion. When the room changes (a timer starts
+// or stops, the window turns) a card at its rest settles again; one the person has read on in stays
+// under their eyes.
+import { type RefObject, useCallback, useLayoutEffect, useRef, useState } from "react"
+import { createGlide, type Glide } from "./glide"
 
 const FADE = 56
+/** The top scrim ends here under the chrome, so a card raised to the minimum is never under it. */
+export const TOP_FADE = 20
 const GAP = 8
 const DETECT = 30
 
 export type MoveOrigin = "scroll" | "pointer" | "key"
 
 export interface WheelGeometry {
-	/** Column padding: the first card on the reading line, the last able to reach its rest. */
+	/** Column padding: the first card on the reading line, the last able to be read to its end. */
 	paddingTop: number
 	paddingBottom: number
 	/** Height of the scrim behind the bottom stack (opaque behind it, then a 56 px fade). */
 	bottomScrim: number
 }
 
+/** Where the person is: the step, and how far they have read on in it by hand. */
+export interface Place {
+	step: number
+	/** Absent at rest: how far the card's top has gone past the reading line, and its height then. */
+	read?: { past: number; height: number }
+}
+
 interface Lines {
+	width: number
 	height: number
 	def: number
 	min: number
@@ -34,32 +47,32 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 const restOf = (card: HTMLElement, l: Lines) =>
 	clamp(Math.round(l.stackTop - GAP - FADE - card.offsetHeight), l.min, l.def)
 
-/** Phone: the line sits under the chrome. Desktop: 30% down the wheel. */
-function measure(
-	wheel: HTMLElement,
-	stack: HTMLElement | null,
-	chromeBottom: number | undefined,
-): Lines {
+/**
+ * The iPhone lines the card's own 15% up with the screen's 15%; a card that takes a third of the
+ * screen then rests a tenth of the way down, which is the line here for every card.
+ */
+function measure(wheel: HTMLElement, stack: HTMLElement, chromeBottom: number): Lines {
 	const height = wheel.clientHeight
 	const top = wheel.getBoundingClientRect().top
 	let stackTop = height
-	for (const child of Array.from(stack?.children ?? []))
+	for (const child of Array.from(stack.children))
 		if ((child as HTMLElement).offsetHeight)
 			stackTop = Math.min(stackTop, child.getBoundingClientRect().top - top)
-	if (chromeBottom === undefined)
-		return {
-			height,
-			def: Math.round(height * 0.3),
-			min: Math.max(56, Math.round(height * 0.12)),
-			stackTop,
-		}
-	return { height, def: chromeBottom + 38, min: chromeBottom + 10, stackTop }
+	return {
+		width: wheel.clientWidth,
+		height,
+		def: chromeBottom + Math.max(32, Math.round((height - chromeBottom) * 0.1)),
+		min: chromeBottom + TOP_FADE,
+		stackTop,
+	}
 }
 
 function geometryOf(l: Lines, last: HTMLElement | null | undefined): WheelGeometry {
+	// Where the last card may end: at its rest, and never behind the timers and the finish button.
+	const end = last ? Math.min(restOf(last, l) + last.offsetHeight, l.stackTop - GAP - FADE) : 0
 	return {
 		paddingTop: l.def,
-		paddingBottom: last ? Math.max(0, l.height - (restOf(last, l) + last.offsetHeight)) : 0,
+		paddingBottom: last ? Math.max(0, l.height - end) : 0,
 		bottomScrim: Math.max(0, Math.round(l.height - l.stackTop + GAP + FADE)),
 	}
 }
@@ -73,119 +86,149 @@ export interface WheelOptions {
 	step: number
 	count: number
 	onStep: (step: number) => void
-	/** Phone: the chrome over the wheel ends here (px from the wheel's top). Desktop: undefined. */
-	chromeBottom: number | undefined
-	stackRef: RefObject<HTMLElement | null>
+	/** The chrome over the wheel ends here (px from the wheel's top). Desktop's sits above it: 0. */
+	chromeBottom: number
+	/** The timers and Next, floating over the wheel's end. */
+	stack: HTMLElement | null
 	reduced: boolean
 	/** Who moved the step last; the wheel follows anything but its own scroll. */
 	origin: RefObject<MoveOrigin>
+	/** Kept by the parent, so it outlives the wheel when a phone turned on its side changes frame. */
+	place: RefObject<Place | null>
 }
 
 export function useWheel(options: WheelOptions) {
-	const { step, count, chromeBottom, stackRef, reduced } = options
+	const { count, chromeBottom, stack } = options
 	const wheelRef = useRef<HTMLDivElement>(null)
 	const cards = useRef<Array<HTMLElement | null>>([])
-	const target = useRef<number | null>(null)
 	const lines = useRef<Lines | null>(null)
+	const glide = useRef<Glide | null>(null)
 	const [geometry, setGeometry] = useState<WheelGeometry>({
 		paddingTop: 0,
 		paddingBottom: 0,
 		bottomScrim: 0,
 	})
-
-	const scrollTo = useCallback((index: number, behavior: ScrollBehavior) => {
-		const wheel = wheelRef.current
-		const card = cards.current[index]
-		const l = lines.current
-		if (!wheel || !card || !l) return
-		target.current = behavior === "smooth" ? index : null
-		wheel.scrollTo({ top: card.offsetTop - restOf(card, l), behavior })
+	const columnRef = useCallback((column: HTMLElement | null) => {
+		glide.current = column && createGlide(column)
 	}, [])
+	const redrawn = useRef(false)
+	const parts = { wheelRef, cards, lines, glide, redrawn }
+	const { hold, ...hand } = useWheelScroll(options, parts, geometry)
 
 	const layout = useCallback(() => {
-		if (!wheelRef.current) return
-		const l = measure(wheelRef.current, stackRef.current, chromeBottom)
+		if (!wheelRef.current || !stack) return
+		const l = measure(wheelRef.current, stack, chromeBottom)
 		const before = lines.current
 		lines.current = l
 		const next = geometryOf(l, cards.current[count - 1])
 		setGeometry((g) => (same(g, next) ? g : next))
-		// The stack grew or shrank (a timer started): the current card re-settles above it.
-		if (before && Math.abs(before.stackTop - l.stackTop) > 1 && target.current === null)
-			scrollTo(step, reduced ? "auto" : "smooth")
-	}, [stackRef, chromeBottom, count, scrollTo, step, reduced])
+		redrawn.current = before?.height !== l.height || before.width !== l.width
+		hold()
+	}, [stack, chromeBottom, count, hold])
 
 	useLayoutEffect(() => {
 		layout()
 		const observer = new ResizeObserver(() => layout())
 		if (wheelRef.current) observer.observe(wheelRef.current)
-		if (stackRef.current) observer.observe(stackRef.current)
+		if (stack) observer.observe(stack)
 		for (const card of cards.current) if (card) observer.observe(card)
 		return () => observer.disconnect()
-	}, [layout, stackRef])
+	}, [layout, stack])
 
-	const scroll = useWheelScroll(options, { wheelRef, cards, target, lines, scrollTo }, geometry)
-	const cardRef = useCallback(
-		(index: number) => (el: HTMLElement | null) => {
-			cards.current[index] = el
-		},
-		[],
-	)
-	return { wheelRef, cardRef, geometry, ...scroll }
+	const cardRef = useCallback((index: number, el: HTMLElement | null) => {
+		cards.current[index] = el
+	}, [])
+	/** How far the bottom stack reaches up from the wheel's bottom edge. */
+	const clear = Math.max(0, geometry.bottomScrim - GAP - FADE)
+	return { wheelRef, columnRef, cardRef, geometry, clear, ...hand }
 }
 
 interface WheelParts {
 	wheelRef: RefObject<HTMLDivElement | null>
 	cards: RefObject<Array<HTMLElement | null>>
-	target: RefObject<number | null>
 	lines: RefObject<Lines | null>
-	scrollTo: (index: number, behavior: ScrollBehavior) => void
+	glide: RefObject<Glide | null>
+	/** The last measure found another window, not just a taller or lower stack. */
+	redrawn: RefObject<boolean>
 }
 
 /** The two directions: the step follows a hand on the wheel; the wheel follows any other move. */
 function useWheelScroll(options: WheelOptions, parts: WheelParts, geometry: WheelGeometry) {
-	const { step, onStep, reduced, origin } = options
-	const { wheelRef, cards, target, lines, scrollTo } = parts
-	const { clock } = useBackend()
-	const settle = useRef<() => void>(() => {})
+	const { step, onStep, reduced, origin, place } = options
+	const { wheelRef, cards, lines, glide, redrawn } = parts
+	/** The column has its padding, and the first card its place. */
 	const placed = useRef(false)
+	/** Where the wheel last put itself; a scroll event from anywhere else is a hand. */
+	const own = useRef(Number.NaN)
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the step or the padding lands
+	/** Puts the wheel where the place says: the card at its rest, or as far on as it was read. */
+	const go = useCallback(
+		(gliding: boolean) => {
+			const wheel = wheelRef.current
+			const l = lines.current
+			const at = place.current
+			const card = at && cards.current[at.step]
+			if (!wheel || !l || !card) return
+			const top = at.read
+				? l.def - (at.read.past * card.offsetHeight) / at.read.height
+				: restOf(card, l)
+			const before = wheel.scrollTop
+			if (Math.abs(card.offsetTop - top - before) < 1) return
+			if (!gliding) glide.current?.stop()
+			wheel.scrollTop = card.offsetTop - top
+			own.current = wheel.scrollTop
+			if (gliding) glide.current?.from(wheel.scrollTop - before)
+		},
+		[wheelRef, cards, lines, glide, place],
+	)
+	/** The room changed: keep the place. A card at its rest glides to the new one, in the same window. */
+	const hold = useCallback(() => {
+		const still = redrawn.current || place.current?.read || reduced
+		if (placed.current) go(!still && origin.current !== "key")
+	}, [go, place, origin, reduced, redrawn])
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a step chosen by anything but a hand
+	useLayoutEffect(() => {
+		if (!placed.current || origin.current === "scroll") return
+		place.current = { step }
+		go(origin.current === "pointer" && !reduced)
+	}, [step])
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the padding lands
 	useLayoutEffect(() => {
 		if (!lines.current || geometry.paddingTop === 0) return
-		if (!placed.current) {
-			placed.current = true
-			scrollTo(step, "auto")
-			return
-		}
-		if (origin.current === "scroll") return
-		scrollTo(step, origin.current === "pointer" && !reduced ? "smooth" : "auto")
-	}, [step, geometry.paddingTop])
+		if (placed.current) return hold()
+		placed.current = true
+		if (place.current?.step !== step) place.current = { step }
+		go(false)
+	}, [geometry])
 
 	const onScroll = useCallback(() => {
 		const wheel = wheelRef.current
 		const l = lines.current
-		if (!wheel || !l) return
+		if (!wheel || !l || Math.abs(wheel.scrollTop - own.current) < 1) return
+		own.current = Number.NaN
 		let current = 0
 		cards.current.forEach((card, i) => {
 			if (card && card.offsetTop - wheel.scrollTop <= l.def + DETECT) current = i
 		})
-		// A smooth scroll on its way to a step does not drag the step through the ones between.
-		settle.current()
-		settle.current = clock.after(160, () => {
-			target.current = null
-		})
-		if (target.current !== null && current !== target.current) return
+		const card = cards.current[current]
+		if (!card) return
+		const top = card.offsetTop - wheel.scrollTop
+		const read = { past: l.def - top, height: card.offsetHeight }
+		place.current =
+			Math.abs(top - restOf(card, l)) <= 2 ? { step: current } : { step: current, read }
 		if (current !== step) {
 			origin.current = "scroll"
 			onStep(current)
 		}
-	}, [clock, onStep, step, origin, wheelRef, lines, cards, target])
+	}, [onStep, step, origin, place, wheelRef, lines, cards])
 
-	/** A hand on the wheel takes over from a scroll still on its way. */
-	const release = useCallback(() => {
-		target.current = null
-	}, [target])
+	/** A hand on the wheel catches a glide where it is: the scroll goes to what is on screen. */
+	const grab = useCallback(() => {
+		const left = glide.current?.stop() ?? 0
+		if (left && wheelRef.current) wheelRef.current.scrollTop -= left
+	}, [glide, wheelRef])
 
-	useEffect(() => () => settle.current(), [])
-	return { onScroll, release }
+	return { hold, onScroll, grab }
 }

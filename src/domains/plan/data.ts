@@ -144,10 +144,21 @@ export function usePlanHistory(today: Day): Loadable<HistoryDay[]> {
 	return useBackendQuery(useMemo(() => historySpec(today), [today]))
 }
 
-/** The add-meal picker: recently cooked first, then the Library; a search when there is a query. */
-export function useMealPicker(
-	query: string,
-): Loadable<{ recent: PickableRecipe[]; library: PickableRecipe[] }> {
+export interface PickerRows {
+	/** What a search found, or the library as it stands. */
+	found: boolean
+	recent: PickableRecipe[]
+	library: PickableRecipe[]
+}
+
+/** The most rows a search answers with. */
+const FOUND = 20
+
+/**
+ * The add-meal picker: recently cooked first, then the Library; a search when there is a query. The
+ * rows on screen stay until the next answer is in, so what a finger is on its way to never moves.
+ */
+export function useMealPicker(query: string): Loadable<PickerRows> {
 	const needle = query.trim()
 	const browse = useBackendQuery(
 		useMemo(
@@ -155,7 +166,7 @@ export function useMealPicker(
 				needle
 					? "skip"
 					: querySpec(api.recipes.list, { lean: true, limit: 60 }, (raw) =>
-							recipePageSchema.parse(raw),
+							libraryRows(recipePageSchema.parse(raw).recipes),
 						),
 			[needle],
 		),
@@ -164,27 +175,34 @@ export function useMealPicker(
 		useMemo(
 			() =>
 				needle
-					? querySpec(api.recipes.search, { query: needle, limit: 20 }, (raw) =>
-							recipeSearchSchema.parse(raw),
-						)
+					? querySpec(api.recipes.search, { query: needle, limit: FOUND }, (raw) => ({
+							found: true,
+							recent: [],
+							library: recipeSearchSchema.parse(raw),
+						}))
 					: "skip",
 			[needle],
 		),
 	)
-	if (needle) {
-		if (search.status !== "ready") return search
-		return { ...search, data: { recent: [], library: search.data } }
-	}
-	if (browse.status !== "ready") return browse
-	const cooked = browse.data.recipes
+	const answer: Loadable<PickerRows> = needle ? search : browse
+	const shown = useRef<PickerRows | null>(null)
+	useEffect(() => {
+		if (answer.status === "ready") shown.current = answer.data
+	}, [answer])
+	const kept = shown.current
+	if (answer.status !== "loading" || !kept) return answer
+	// No longer than a search's own answer, so the typed words stay as near as they will be under it.
+	const library = needle ? kept.library.slice(0, FOUND) : kept.library
+	return { status: "ready", data: { ...kept, library }, reconnecting: false }
+}
+
+function libraryRows(recipes: PickableRecipe[]): PickerRows {
+	const recent = recipes
 		.filter((r) => r.lastMadeAt !== undefined)
 		.sort((a, b) => (b.lastMadeAt ?? 0) - (a.lastMadeAt ?? 0))
 		.slice(0, 4)
-	const recentIds = new Set(cooked.map((r) => r._id))
-	return {
-		...browse,
-		data: { recent: cooked, library: browse.data.recipes.filter((r) => !recentIds.has(r._id)) },
-	}
+	const recentIds = new Set(recent.map((r) => r._id))
+	return { found: false, recent, library: recipes.filter((r) => !recentIds.has(r._id)) }
 }
 
 /** The recipe a Read page sent to the add-meal sheet; null when it is gone from the library. */

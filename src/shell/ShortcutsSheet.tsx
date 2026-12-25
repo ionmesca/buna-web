@@ -2,7 +2,6 @@
 // fields so the sheet cannot drift from the listener. Single letters can be turned off here
 // (WCAG 2.1.4); ⌘K and Esc always work.
 import { shortcutTable, useRunAction, useRunner } from "@/actions"
-import { cn } from "@/design-system/cn"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Dialog,
@@ -83,7 +82,8 @@ export function ShortcutsSheet() {
 		>
 			<DialogContent
 				data-shell="shortcuts"
-				className={cn("desktop:max-w-xl", ui.instant && "duration-0")}
+				size="wide"
+				className={ui.instant ? "duration-0" : undefined}
 			>
 				<DialogHeader>
 					<DialogTitle>Keyboard shortcuts</DialogTitle>

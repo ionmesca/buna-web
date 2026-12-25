@@ -523,6 +523,16 @@ export const colors = {
 			"alpha": 0.45
 		}
 	},
+	"picture-dim": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 0
+		},
+		"dark": {
+			"hex": "#D6CABA",
+			"alpha": 1
+		}
+	},
 	"error-surface": {
 		"light": {
 			"hex": "#B9473B",
@@ -540,6 +550,16 @@ export const colors = {
 		},
 		"dark": {
 			"hex": "#E29488",
+			"alpha": 1
+		}
+	},
+	"affirmative-ink": {
+		"light": {
+			"hex": "#43714B",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#89A88B",
 			"alpha": 1
 		}
 	},
@@ -844,7 +864,7 @@ export const typeRoles = {
 		"compact": {
 			"size": 14,
 			"lineHeight": 20,
-			"weight": 500,
+			"weight": 600,
 			"trackingEm": 0
 		},
 		"mono": false
@@ -985,6 +1005,7 @@ export const themeNames = {
 		"caption",
 		"diff",
 		"display",
+		"reading",
 		"micro",
 		"button"
 	],

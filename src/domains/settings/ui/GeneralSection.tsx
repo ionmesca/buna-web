@@ -46,7 +46,6 @@ export function GeneralSection({ device }: { device: DevicePreferences }) {
 			<Group label="Appearance">
 				<ControlRow
 					title="Theme"
-					detail="Follows your device unless you pick one."
 					control={
 						<SegmentedTabs
 							variant="segmented"

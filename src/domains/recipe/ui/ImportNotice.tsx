@@ -7,6 +7,7 @@ import { useState } from "react"
 import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { IconButton } from "@/design-system/components/IconButton"
 import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
@@ -20,9 +21,6 @@ const MESSAGES: Record<Kind, string> = {
 		"Buna wrote the steps and estimated the amounts. The post only named the ingredients.",
 }
 
-const PRESS =
-	"cursor-pointer transition-[scale,opacity] duration-(--dur-press) ease-out active:scale-(--press-scale) active:opacity-(--press-opacity)"
-
 export interface ImportNoticeCardProps {
 	notice: Kind
 	/** Opens the recipe editor; absent hides the action (an archived recipe, no editor). */
@@ -32,34 +30,37 @@ export interface ImportNoticeCardProps {
 	onDismiss: () => void
 }
 
-/** The card itself, drawn from props (stories and tests render it bare). */
-const ACTION = `${PRESS} -mx-xs rounded-chip px-xs py-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:min-h-(--touch-target)`
+// Under a finger each action answers for 44 px without taking the room.
+const ACTION =
+	"press-scale hover-wash relative -m-xs rounded-chip p-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-xs pointer-coarse:after:-inset-y-sm"
 
+/** The card itself, drawn from props (stories and tests render it bare). */
 export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: ImportNoticeCardProps) {
 	return (
 		<section
 			aria-label="Import note"
 			data-testid="import-notice"
-			className="flex flex-col gap-xs rounded-row bg-muted py-xs pr-xs pl-md"
+			className="relative flex flex-col gap-sm rounded-row bg-muted p-md"
 		>
-			<div className="flex items-start gap-md">
+			<div className="flex items-start gap-md pr-xxl text-subtitle text-label-primary">
 				<StillLife
 					name="tastingSpoon"
 					fallback={<Icon name="attention" size="sm" className="text-warning-ink" />}
-					className="mt-xs w-16 shrink-0"
+					className="w-16 shrink-0"
 				/>
-				<p className="min-w-0 flex-1 py-sm text-subtitle text-label-primary">{MESSAGES[notice]}</p>
-				<button
-					type="button"
-					onClick={onDismiss}
+				<p className="min-w-0 flex-1 text-pretty">{MESSAGES[notice]}</p>
+				{/* Centred on the first line, its room for a finger over the card's padding. */}
+				<IconButton
+					icon="close"
+					size="adaptive"
+					glyph="xs"
 					aria-label="Close note"
-					className={`${PRESS} inline-grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary [@media(hover:hover)]:hover:bg-fill-hover`}
-				>
-					<Icon name="close" size="xs" />
-				</button>
+					onClick={onDismiss}
+					className="absolute top-0 right-0 text-label-secondary pointer-fine:top-[6px] pointer-fine:right-[6px]"
+				/>
 			</div>
 			{onEdit || onArchive ? (
-				<div className="flex gap-lg pb-xs pl-[calc(--spacing(16)+var(--spacing-md))]">
+				<div className="flex gap-lg pl-[calc(--spacing(16)+var(--spacing-md))]">
 					{onEdit ? (
 						<button type="button" onClick={onEdit} className={ACTION}>
 							Edit

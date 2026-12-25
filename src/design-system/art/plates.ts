@@ -109,6 +109,8 @@ export interface Plate {
 	rim: number
 	/** The drawing on the plate (art/doodles.art.ts), in its own inks. The plain plate has none. */
 	doodle?: string
+	/** What a plate without a drawing holds in a row, where a bare one reads as a missing picture. */
+	rowDoodle?: string
 }
 
 export const PLATES: Record<DishKind, Plate> = {
@@ -128,7 +130,7 @@ export const PLATES: Record<DishKind, Plate> = {
 	tomato: { id: "side-bistro-tomato", rim: 0.3374, doodle: "tomato" },
 	lemon: { id: "side-wave-onion", rim: 0.3374, doodle: "lemon" },
 	// A thin dark lip on oat, never a green ring: it repeats down a grid, and green means "tap here".
-	unknown: { id: "side-lipline-ink", rim: 0.3365 },
+	unknown: { id: "side-lipline-ink", rim: 0.3365, rowDoodle: "wooden-spoon" },
 }
 
 export const DISH_KINDS = Object.keys(PLATES) as DishKind[]
@@ -143,18 +145,25 @@ export function plateSrc(plate: Plate, small: boolean): string {
 	return small ? `/art/plates/${plate.id}-512.webp` : `/art/plates/${plate.id}.webp`
 }
 
+/** Up to this side a frame is a row's thumb (28 to 72 px in the app). */
+const ROW_SIDE = 80
+
 /**
- * How a plate sits in a frame, from native: the 2:1 shot fills the frame's height (cropping the
- * table at the sides) until the frame is wider than 2:1, then its width. The drawing is three
- * quarters of the rim radius across, drawn with a line that never thins below 1.4 px on screen,
- * and dropped under 20 px, where the plate alone does the work.
+ * How a plate sits in a frame. From native: the 2:1 shot fills the frame's height (cropping the
+ * table at the sides) until the frame is wider than 2:1, then its width, and the drawing is three
+ * quarters of the rim radius across, never under 20 px. In a row's thumb, where native leaves the
+ * plate bare, the same shot is seen from closer: the plate fills the tile, and the drawing is
+ * 0.62 of it. A line never thins below 1.4 px on screen.
  */
 export function plateLayout(plate: Plate, width: number, height: number) {
+	const row = Math.max(width, height) <= ROW_SIDE
 	const side = Math.max(height, width / 2)
-	const drawing = plate.doodle ? 0.75 * plate.rim * side : 0
-	const shown = drawing >= 20
+	const drawing = row ? 0.62 * side : Math.max(20, 0.75 * plate.rim * side)
 	return {
-		drawing: shown ? drawing : 0,
-		lineWidth: shown ? Math.max(3.4, (1.4 * 120) / drawing) : 0,
+		/** How much larger than the frame the shot is laid out. */
+		zoom: row ? 0.47 / plate.rim : 1,
+		doodle: plate.doodle ?? (row ? plate.rowDoodle : undefined),
+		drawing,
+		lineWidth: Math.max(3.4, (1.4 * 120) / drawing),
 	}
 }

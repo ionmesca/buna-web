@@ -6,7 +6,7 @@ import { Button } from "@/design-system/primitives/button"
 import { ActionLink, recipeHref } from "./ActionLink"
 import type { ImportNotice, RejectedLink } from "./import-submit"
 
-const ALERT = "px-xs text-subtitle text-error-ink"
+const ALERT = "px-lg text-subtitle text-error-ink"
 
 /** "example.com/recipes/pho": a link as a person reads it. */
 const shortLink = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "")
@@ -19,8 +19,8 @@ function RejectedLinks({ links }: { links: RejectedLink[] }) {
 		<>
 			<p className="text-subtitle text-error-ink">
 				{links.length === 1
-					? "1 link wasn't imported. It's still here to try again."
-					: `${links.length} links weren't imported. They're still here to try again.`}
+					? "Couldn't import 1 link. It's still here."
+					: `Couldn't import ${links.length} links. They're still here.`}
 			</p>
 			<ul className="flex flex-col gap-xs">
 				{/* splitIntake hands over each link once, so the link is its own key. */}
@@ -45,8 +45,8 @@ function UnsureLinks({ links, linkOut }: { links: string[]; linkOut: boolean }) 
 		<>
 			<p className="text-subtitle text-label-primary text-pretty">
 				{links.length === 1
-					? "We lost the answer for 1 link, so it may have been imported. Check Imports before you try it again."
-					: `We lost the answers for ${links.length} links, so they may have been imported. Check Imports before you try them again.`}
+					? "Lost connection, so 1 link may have been imported. Check Imports before you try again."
+					: `Lost connection, so ${links.length} links may have been imported. Check Imports before you try again.`}
 			</p>
 			<ul className="flex flex-col gap-xs">
 				{links.map((url) => (
@@ -79,19 +79,19 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 	if (notice.kind === "moved")
 		return (
 			<p role="alert" className={`${ALERT} text-pretty`}>
-				{`You switched to ${notice.to} in another tab, so nothing was imported. Close this and open it again to import into ${notice.to}.`}
+				{`You switched to ${notice.to} in another tab, so nothing was imported. Reopen this to import into ${notice.to}.`}
 			</p>
 		)
 	if (notice.kind === "unfinished")
 		return (
-			<div role="alert" className="flex flex-col gap-sm px-xs">
+			<div role="alert" className="flex flex-col gap-sm px-lg">
 				<RejectedLinks links={notice.rejected} />
 				<UnsureLinks links={notice.unsure} linkOut={notice.rejected.length === 0} />
 			</div>
 		)
 	if (notice.kind === "household")
 		return (
-			<div role="alert" className="flex items-center justify-between gap-sm px-xs">
+			<div role="alert" className="flex items-center justify-between gap-sm px-lg">
 				<p className="text-subtitle text-error-ink text-pretty">{notice.message}</p>
 				{notice.retry ? (
 					<Button variant="quiet" size="sm" onClick={notice.retry}>
@@ -107,15 +107,15 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 			</p>
 		)
 	return (
-		<p role="status" className="flex items-center justify-between gap-sm px-xs text-subtitle">
-			Already in your Library.
+		<p role="status" className="flex items-center justify-between gap-sm px-lg text-subtitle">
+			Already in your library
 			<ActionLink
 				href={recipeHref(notice.recipeId)}
 				action="open_recipe"
 				input={{ recipeId: notice.recipeId }}
 				className="text-subtitle-strong underline"
 			>
-				See recipe
+				View recipe
 			</ActionLink>
 		</p>
 	)

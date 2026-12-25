@@ -45,7 +45,7 @@ export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 		if (answer.outcome === "exists")
 			return {
 				ok: true,
-				summary: "Already in your Library",
+				summary: "Already in your library",
 				data: { outcome: "exists", recipeId: answer.recipeId, slug: answer.slug ?? null },
 			}
 		if (answer.outcome === "paused" || answer.outcome === "rate_limited")

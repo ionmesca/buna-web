@@ -25,7 +25,7 @@ export function GridToolbar({
 }) {
 	const { askAgent } = usePlanHost()
 	return (
-		<div className="flex items-center gap-sm">
+		<div className="-mr-[7px] flex items-center gap-sm">
 			<p className="text-subtitle text-label-secondary">
 				<span className="tabular text-subtitle-strong text-label-primary">
 					{planned === 1 ? "1 day planned" : `${planned} days planned`}

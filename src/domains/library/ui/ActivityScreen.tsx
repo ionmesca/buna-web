@@ -6,12 +6,14 @@
 import { useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
+import { SkeletonGate } from "@/design-system/components/Skeleton"
+import { READING_INSET } from "@/design-system/layout"
 import { Button } from "@/design-system/primitives/button"
 import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
 import { type ActivityPages, useActivity } from "../data"
 import type { ActivityItem } from "../types"
 import type { FrameComponent } from "./CollectionScreen"
+import { ActivitySkeleton } from "./Skeletons"
 
 const BACK = { href: "/library", action: "go_library", label: "Library" }
 
@@ -97,10 +99,10 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 					aria-labelledby={`activity-${day.key}`}
 					className="flex flex-col gap-sm"
 				>
-					<h2 id={`activity-${day.key}`} className="px-0.5 text-group-label text-label-secondary">
+					<h2 id={`activity-${day.key}`} className="text-group-label text-label-secondary">
 						{day.title}
 					</h2>
-					<ul className="flex flex-col divide-y divide-divider rounded-card bg-card shadow-hairline">
+					<ul className="card-surface flex flex-col divide-y divide-divider">
 						{day.items.map((item) => (
 							<ActivityRow key={item.id} item={item} now={now} />
 						))}
@@ -108,8 +110,8 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 				</section>
 			))}
 			{activity.moreError ? (
-				<p role="alert" className="px-0.5 text-subtitle text-label-secondary">
-					Couldn't load older activity.
+				<p role="alert" className="text-subtitle text-label-secondary">
+					Couldn't load older activity
 				</p>
 			) : null}
 			{more}
@@ -121,19 +123,12 @@ export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
 	const activity = useActivity(isLibraryActivity)
 	return (
 		<Frame title="Activity" back={BACK}>
-			<div className="px-lg pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+var(--spacing-xl))] desktop:max-w-3xl desktop:pt-lg desktop:pb-xxl">
-				<SkeletonGate
-					loading={activity.status === "loading"}
-					skeleton={
-						<div className="flex flex-col gap-sm">
-							<SkeletonRow />
-							<SkeletonRow />
-							<SkeletonRow />
-						</div>
-					}
-				>
-					<ActivityList activity={activity} />
-				</SkeletonGate>
+			<div className="px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+				<div className={READING_INSET}>
+					<SkeletonGate loading={activity.status === "loading"} skeleton={<ActivitySkeleton />}>
+						<ActivityList activity={activity} />
+					</SkeletonGate>
+				</div>
 			</div>
 		</Frame>
 	)

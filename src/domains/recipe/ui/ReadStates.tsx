@@ -6,25 +6,31 @@ import { SkeletonBlock, SkeletonRow, SkeletonText } from "@/design-system/compon
 import { Button } from "@/design-system/primitives/button"
 import type { ReadBack } from "./read-page-props"
 
-export function ReadSkeleton({ titled }: { titled: boolean }) {
+export function HeaderSkeleton() {
 	return (
-		<div aria-hidden className="flex flex-col gap-xxl">
-			{titled ? null : (
-				<div className="flex flex-col gap-sm">
-					<SkeletonBlock className="h-8 w-3/4" />
-					<SkeletonText lines={1} className="w-1/2" />
-				</div>
-			)}
-			<div className="flex flex-col gap-md">
-				<SkeletonBlock className="h-6 w-28" />
-				<SkeletonRow />
-				<SkeletonRow />
-				<SkeletonRow />
-			</div>
-			<div className="flex flex-col gap-md">
-				<SkeletonBlock className="h-6 w-20" />
-				<SkeletonText lines={3} />
-			</div>
+		<div aria-hidden className="flex flex-col gap-sm">
+			<SkeletonBlock className="h-8 w-3/4" />
+			<SkeletonText lines={1} className="w-1/2" />
+		</div>
+	)
+}
+
+export function IngredientsSkeleton() {
+	return (
+		<div aria-hidden className="flex flex-col gap-md">
+			<SkeletonBlock className="h-6 w-28" />
+			<SkeletonRow />
+			<SkeletonRow />
+			<SkeletonRow />
+		</div>
+	)
+}
+
+export function StepsSkeleton() {
+	return (
+		<div aria-hidden className="flex flex-col gap-md">
+			<SkeletonBlock className="h-6 w-20" />
+			<SkeletonText lines={3} />
 		</div>
 	)
 }

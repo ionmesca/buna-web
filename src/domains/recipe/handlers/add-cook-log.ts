@@ -36,7 +36,7 @@ const handler: ActionHandler<Input> = {
 			},
 			{ optimisticUpdate: countIt },
 		)
-		return fromWrite(raw, "Marked as made")
+		return fromWrite(raw, "Marked as cooked")
 	},
 }
 
