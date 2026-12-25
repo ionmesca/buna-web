@@ -21,7 +21,10 @@
 3. **Imports use `importJobs:*`** (the REST routes have no CORS). `getVisibleJobs` returns only
    active and recently failed jobs, so stopped and saved rows leave the list at once; the web has
    no "Done" section in practice. `dismissJob` is internal, so **"Remove from Imports" is not
-   offered on the web**; failed rows age out after 7 days as on the backend. Photo and PDF imports
+   offered on the web**; failed rows age out after 7 days as on the backend.
+   *Superseded:* Remove from Imports came with `importJobs:removeJob` (29 Nov 2026), and since
+   24 Dec 2026 `getVisibleJobs` returns the same rows as the iPhone's list: saved and stopped
+   imports stay under Done for a week, and a failure the same link has saved since leaves. Photo and PDF imports
    (`attachmentSessionIds`, upload sessions) are not built tonight: a gap.
 4. **Row states** follow native exactly (`importRow` in `rules.ts`, 9 kinds; native's tenth,
    "saved as duplicate", needs the summary's `duplicateOfRecipeId`, which `getVisibleJobs` never

@@ -12,6 +12,37 @@ import { callerId, defaultMembership, membershipIn } from "./household"
 
 const ACTIVE = new Set(["pending", "extracting", "review"])
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** Settled rows stay on the list for a week, as on the backend and the iPhone. */
+const SETTLED = new Set(["failed", "saved", "cancelled"])
+
+/** A link across attempts: host without www, path without a trailing slash, no query. */
+function linkOf(url: unknown): string | undefined {
+	if (typeof url !== "string") return undefined
+	try {
+		const parsed = new URL(url)
+		return parsed.hostname.toLowerCase().replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")
+	} catch {
+		return url
+	}
+}
+
+const settledAt = (job: FakeDoc) => Number(job.settledAt ?? job.createdAt)
+
+/** A failure the person has saved the same link since is done, and leaves the list (backend rule). */
+function savedSince(ctx: FakeContext, job: FakeDoc): boolean {
+	const link = linkOf(job.url)
+	if (job.status !== "failed" || link === undefined) return false
+	return ctx.db
+		.all("importJobs")
+		.some(
+			(other) =>
+				other.status === "saved" &&
+				linkOf(other.url) === link &&
+				other.householdId === job.householdId &&
+				other.requestedBy === job.requestedBy &&
+				settledAt(other) >= settledAt(job),
+		)
+}
 
 function words(slug: string) {
 	const text = slug
@@ -208,7 +239,9 @@ export const libraryImportHandlers: FakeHandlers = {
 			.filter(
 				(job) =>
 					ACTIVE.has(String(job.status)) ||
-					(job.status === "failed" && Number(job.settledAt ?? job.createdAt) >= since),
+					(SETTLED.has(String(job.status)) &&
+						Number(job.settledAt ?? job.createdAt) >= since &&
+						!savedSince(ctx, job)),
 			)
 			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
 	},

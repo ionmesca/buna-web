@@ -64,9 +64,13 @@ export const cancel: ActionHandler<z.output<typeof importJobInput>> = {
 			api.importJobs.cancelJob,
 			{ jobId: asJob(input.jobId) },
 			{
-				// A stopped job leaves the visible list (it shows only active and failed jobs).
+				// A stopped job moves to Done, where it stays for a week.
 				optimisticUpdate: (store, args) =>
-					editJobs(store, (rows) => rows.filter((row) => row._id !== args.jobId)),
+					editJobs(store, (rows) =>
+						rows.map((row) =>
+							row._id === args.jobId ? { ...row, status: "cancelled", settledAt: Date.now() } : row,
+						),
+					),
 			},
 		)
 		return { ok: true, summary: "Stopped" }
