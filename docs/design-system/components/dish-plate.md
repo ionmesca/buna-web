@@ -28,4 +28,4 @@ when cached). Photos carry their own light: no dark variant. Always still.
 **Assets**: `public/art/plates/<id>.webp` (2048 × 1024) and `<id>-512.webp`, 16 plates, 836 KB in all.
 
 **Paths**: `src/design-system/components/DishPlate.tsx` (also `ImageFrame`, `FadeImage`,
-`PlateArt`, shared with Thumb and TallyTag); native `PlatePlaceholder.swift`.
+`PlateArt`, shared with Thumb); native `PlatePlaceholder.swift`.

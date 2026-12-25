@@ -225,8 +225,9 @@ describe("motion", () => {
 			"push-old-x",
 		])
 			expect(reduced).toMatch(new RegExp(`--${name}: (1|0px|0%);`))
-		// Loops stop: the skeleton sheen holds still.
+		// Loops stop: the skeleton sheen and the steam hold still.
 		expect(reduced).toContain("--animate-shimmer: none;")
+		expect(reduced).toContain("--animate-steam: none;")
 	})
 })
 

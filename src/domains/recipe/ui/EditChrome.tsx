@@ -95,7 +95,7 @@ export function EditStates({
 		<Frame onClose={onClose}>
 			{loaded.data?.archived ? (
 				<EmptyState
-					art="recipeBox"
+					art="jarShelf"
 					title="This recipe is archived"
 					message="Restore it from the Library to make changes."
 					action={close}

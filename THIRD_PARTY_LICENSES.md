@@ -17,7 +17,7 @@ Every npm package bundled into the app's JavaScript keeps its own licence. The b
 texts into `dist/bundled-licenses.md` and copies this file next to it, so both are served with the app
 (`/bundled-licenses.md`, `/THIRD_PARTY_LICENSES.md`).
 
-Owner-made art (Plate Studio plates, doodles, the tally tag) is not open source yet: see
+Owner-made art (Plate Studio plates, doodles, still lifes) is not open source yet: see
 `public/art/NOTICE.md`.
 
 ---

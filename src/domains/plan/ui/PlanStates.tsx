@@ -96,7 +96,7 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 export function HistoryEmpty() {
 	return (
 		<EmptyState
-			art="pan"
+			art="skillet"
 			title="Nothing cooked yet"
 			message="Cooked and skipped meals collect here."
 		/>
