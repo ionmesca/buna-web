@@ -39,6 +39,11 @@ function sessionAs(id: string | null) {
 			listeners.add(listener)
 			return () => listeners.delete(listener)
 		},
+		/** A new open, before the session answers: presumed (auth-session.ts) or plainly loading. */
+		restore(presumed: boolean) {
+			session = presumed ? { status: "loading", presumed: true } : { status: "loading" }
+			for (const listener of [...listeners]) listener()
+		},
 		set(next: string | null) {
 			session = next
 				? { status: "signedIn", user: { id: next, name: "Chris", email: "chris@example.test" } }
@@ -109,6 +114,28 @@ describe("remembered screens", () => {
 		})
 		await second.fake.settle()
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
+	test("while a presumed session answers, its screens are drawn; if it had ended, they are wiped", async () => {
+		const storage = deviceStorage()
+		const first = open(storage)
+		first.watch(household)
+		await first.fake.settle()
+		first.clock.advance(MEMORY_WRITE_MS)
+
+		const plain = sessionAs("users_ana")
+		plain.restore(false)
+		expect(open(storage, plain).watch(household).get()).toEqual({ status: "loading" })
+
+		const presumed = sessionAs("users_ana")
+		presumed.restore(true)
+		expect(open(storage, presumed).watch(household).get()).toEqual({
+			status: "ready",
+			data: { name: "Ana's Kitchen" },
+			reconnecting: false,
+		})
+		presumed.set(null)
+		expect(storage.length).toBe(0)
 	})
 
 	test("a read that is not marked remembered is never kept or drawn from memory", async () => {

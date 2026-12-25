@@ -93,6 +93,31 @@ test("every subscriber hears a session change, from one subscription to better-a
 	expect(atomListeners.size).toBe(0)
 })
 
+test("a presumed session is presumed only until better-auth first answers", () => {
+	let value: { data?: unknown; isPending?: boolean } = { data: null, isPending: true }
+	const atomListeners = new Set<() => void>()
+	const atom = {
+		get: () => value,
+		subscribe(listener: () => void) {
+			atomListeners.add(listener)
+			listener()
+			return () => atomListeners.delete(listener)
+		},
+	}
+	const emit = (next: typeof value) => {
+		value = next
+		for (const listener of [...atomListeners]) listener()
+	}
+	const store = sessionStore(atom, { presumed: true })
+	store.subscribe(() => {})
+	expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+	emit({ data: null, isPending: false })
+	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
+	emit({ data: null, isPending: true })
+	expect(store.getSnapshot()).toEqual({ status: "loading" })
+	expect(sessionStore(atom).getSnapshot()).toEqual({ status: "loading" })
+})
+
 test("a session read the network failed is retried before anyone is signed out (#408)", () => {
 	vi.useFakeTimers()
 	try {
@@ -128,6 +153,38 @@ test("a session read keeps failing, and after the retries the person is signed o
 			vi.advanceTimersByTime(wait)
 		}
 		expect(store.getSnapshot().status).toBe("signedOut")
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
+test("a presumed open keeps its screens while the network fails, and is signed in when it answers", () => {
+	vi.useFakeTimers()
+	try {
+		let value: { data?: unknown; error?: unknown; isPending?: boolean } = {
+			data: null,
+			isPending: false,
+			error: { status: 503 },
+		}
+		const signedIn = {
+			isPending: false,
+			data: { user: { id: "u1", name: "Ana", email: "a@b.test" } },
+		}
+		let asked = 0
+		// The network comes back on the fifth ask, after the usual three retries have run out.
+		const refetch = async () => {
+			asked += 1
+			if (asked === 5) value = signedIn
+		}
+		const atom = { get: () => ({ ...value, refetch }), subscribe: () => () => undefined }
+		const store = sessionStore(atom, { presumed: true })
+		for (const wait of [1_000, 3_000, 8_000, 8_000]) {
+			expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+			vi.advanceTimersByTime(wait)
+		}
+		expect(store.getSnapshot()).toEqual({ status: "loading", presumed: true })
+		vi.advanceTimersByTime(8_000)
+		expect(store.getSnapshot()).toMatchObject({ status: "signedIn" })
 	} finally {
 		vi.useRealTimers()
 	}

@@ -4,9 +4,9 @@ import { expect, test } from "vitest"
 import type { AuthPort } from "@/backend"
 import { type SessionAtom, sessionStore } from "@/backend/auth"
 import { sessionRouting } from "./index"
-import { gateFor } from "./rules"
+import { gateFor, sessionState } from "./rules"
 
-function authWorld(initial: ReturnType<SessionAtom["get"]>) {
+function authWorld(initial: ReturnType<SessionAtom["get"]>, open: { presumed?: boolean } = {}) {
 	let value = initial
 	const listeners = new Set<() => void>()
 	const atom: SessionAtom = {
@@ -18,7 +18,7 @@ function authWorld(initial: ReturnType<SessionAtom["get"]>) {
 		},
 	}
 	const auth: AuthPort = {
-		...sessionStore(atom),
+		...sessionStore(atom, open),
 		signInSocial: async () => ({ ok: true }),
 		signInEmail: async () => ({ ok: true }),
 		sendSignInCode: async () => ({ ok: true }),
@@ -60,6 +60,46 @@ for (const restoring of [true, false]) {
 		expect(firstGate).toEqual({ kind: "signIn", next: "/plan?view=grid" })
 	})
 }
+
+test("a device that kept an account's screens opens the room before the session answers", async () => {
+	const world = authWorld({ isPending: true }, { presumed: true })
+	const location = { pathname: "/plan", href: "/plan" }
+	let admitted = false
+	const guarded = sessionRouting
+		.guardSession(world.auth, location, new AbortController().signal)
+		.then(() => {
+			admitted = true
+		})
+	await Promise.race([guarded, new Promise((resolve) => setTimeout(resolve, 0))])
+	expect(admitted).toBe(true)
+
+	world.emit({ data: null, isPending: false }) // The session had ended elsewhere.
+	const gate = (session = world.auth.getSnapshot()) =>
+		gateFor({
+			path: location.pathname,
+			href: location.href,
+			session: sessionState(session),
+			households: "unknown",
+			onboarding: "unknown",
+		})
+	expect(gate()).toEqual({ kind: "signIn", next: "/plan" })
+	world.emit({ isPending: true }) // Signing in again: the next answer is waited for.
+	expect(gate()).toEqual({ kind: "wait" })
+})
+
+test("without kept screens, the room waits for the session", async () => {
+	const world = authWorld({ isPending: true })
+	let admitted = false
+	void sessionRouting
+		.guardSession(world.auth, { pathname: "/plan", href: "/plan" }, new AbortController().signal)
+		.then(() => {
+			admitted = true
+		})
+	await new Promise((resolve) => setTimeout(resolve, 0))
+	expect(admitted).toBe(false)
+	world.emit(signedIn)
+	await expect.poll(() => admitted).toBe(true)
+})
 
 test("unobserved snapshot reads stay stable and cancelled restoration releases auth", async () => {
 	const world = authWorld({ isPending: true })

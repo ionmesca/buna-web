@@ -2,7 +2,7 @@
 // onboarding; this guard only restores the session and keeps signed-out visitors out of room chunks.
 import { redirect } from "@tanstack/react-router"
 import type { AuthPort, Session } from "@/backend"
-import { gateFor } from "./rules"
+import { gateFor, sessionState } from "./rules"
 import { redirectFor } from "./ui/SessionGate"
 
 export { Splash } from "./ui/Splash"
@@ -46,7 +46,7 @@ export async function guardSession(
 		gateFor({
 			path: location.pathname,
 			href: location.href,
-			session: session.status,
+			session: sessionState(session),
 			households: "unknown",
 			onboarding: "unknown",
 		})

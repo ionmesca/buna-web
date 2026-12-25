@@ -23,7 +23,8 @@ const PUBLIC_PATHS = [
 /** Reachable with no household: the way to deleting the account. */
 const NO_HOUSEHOLD_PATHS = [/^\/settings\/account\/?$/]
 /** Reachable while onboarding is due: onboarding itself and Settings. */
-const DURING_ONBOARDING_PATHS = [/^\/onboarding(\/|$)/, /^\/settings(\/|$)/]
+const ONBOARDING_PATHS = [/^\/onboarding(\/|$)/]
+const DURING_ONBOARDING_PATHS = [...ONBOARDING_PATHS, /^\/settings(\/|$)/]
 
 const matches = (patterns: readonly RegExp[], path: string) => patterns.some((p) => p.test(path))
 
@@ -35,9 +36,17 @@ export interface GateInput {
 	path: string
 	/** Pathname plus search, for the return trip after sign-in. */
 	href: string
-	session: "loading" | "signedOut" | "signedIn"
+	/** `presumed`: still restoring, on a device whose account kept its screens (sessionState). */
+	session: SessionState
 	households: Membership
 	onboarding: OnboardingNeed
+}
+
+export type SessionState = "loading" | "presumed" | "signedOut" | "signedIn"
+
+/** The gate's view of a session: a presumed one enters at once, as the iPhone app does. */
+export function sessionState(session: { status: SessionState; presumed?: true }): SessionState {
+	return session.status === "loading" && session.presumed ? "presumed" : session.status
 }
 
 export type Gate =
@@ -49,11 +58,14 @@ export type Gate =
 
 /**
  * What the app shows for this person on this path. Loading memberships or onboarding state never
- * blocks (no spinner on the happy path, as native's HouseholdGuard); only a restoring session waits.
+ * blocks (no spinner on the happy path, as native's HouseholdGuard); only a restoring session waits,
+ * and not even that on a device whose account kept its screens (it goes to sign-in if it ends).
  */
 export function gateFor(input: GateInput): Gate {
 	if (matches(PUBLIC_PATHS, input.path)) return { kind: "enter" }
 	if (input.session === "loading") return { kind: "wait" }
+	// Onboarding drafts and names are the signed-in person's: it waits for the session to say who.
+	if (input.session === "presumed" && matches(ONBOARDING_PATHS, input.path)) return { kind: "wait" }
 	if (input.session === "signedOut") return { kind: "signIn", next: safeNext(input.href) }
 	if (input.households === "none")
 		return matches(NO_HOUSEHOLD_PATHS, input.path) ? { kind: "enter" } : { kind: "noHousehold" }
