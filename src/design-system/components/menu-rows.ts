@@ -1,6 +1,6 @@
 // A menu's rows as its caller writes them, and what its two shapes (the phone's sheet in
 // AdaptiveMenu, the desktop's AnchoredMenu) read off them.
-import type { ReactElement } from "react"
+import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import type { IconName } from "../icons/Icon"
 import { backTo, useOpener } from "../primitives/opener"
 
@@ -64,6 +64,25 @@ export const ordered = (rows: readonly MenuRow[]) => [
 	...rows.filter((row) => !row.destructive),
 	...rows.filter((row) => row.destructive),
 ]
+
+/** What makes a control open a menu: a press, and on the desktop already its way down, as menus do,
+ *  and an arrow key. `show` also hears the click that ends a press. */
+export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void) => ({
+	onClick: (event: MouseEvent<HTMLElement>) => show(event.currentTarget),
+	...(desktop && {
+		onMouseDown: (event: MouseEvent<HTMLElement>) => {
+			if (event.button !== 0) return
+			// The press must not take the focus back from the menu it opens.
+			event.preventDefault()
+			show(event.currentTarget)
+		},
+		onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+			if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+			event.preventDefault()
+			show(event.currentTarget)
+		},
+	}),
+})
 
 /** The control a menu hangs from, which also gets focus back. */
 export function useHanging({ open }: MenuShapeProps) {

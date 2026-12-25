@@ -207,7 +207,8 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					<RecipeGrid
 						recipes={visible}
 						view={search.view ?? "grid"}
-						asked={JSON.stringify([query, filter])}
+						// The first answer about imports puts them at the head at once: the page is still arriving.
+						asked={JSON.stringify([query, filter, imports.status === "loading"])}
 						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}

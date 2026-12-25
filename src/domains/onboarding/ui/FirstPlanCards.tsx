@@ -130,7 +130,7 @@ export function FirstPlanCards({
 								src={card.imageUrl}
 								alt=""
 								dish={card.title}
-								radius="chip"
+								radius="card"
 								className={cn("aspect-[16/10] h-auto w-full rounded-none", photo)}
 							/>
 							<div className="flex items-center gap-md px-lg py-md">

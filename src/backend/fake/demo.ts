@@ -5,6 +5,7 @@
 import { HOUSEHOLD, seedHousehold } from "../../../fixtures/household"
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
+import { seedManyRecipes } from "../../../fixtures/household/demo/many"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
@@ -21,8 +22,8 @@ const DEMO_PASSWORD = "demo-password"
 
 /** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
- *  connection drops once the page is up. */
-const SCENES = ["full", "imports", "empty", "errors", "slow", "offline"] as const
+ *  connection drops once the page is up. many: about 150 recipes, for judging speed. */
+const SCENES = ["full", "imports", "empty", "errors", "slow", "offline", "many"] as const
 export type Scene = (typeof SCENES)[number]
 
 const isScene = (value: string | null): value is Scene => SCENES.some((scene) => scene === value)
@@ -75,6 +76,7 @@ export function createDemo(scene: Scene, latencyMs = scene === "slow" ? 4000 : 1
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
+	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))

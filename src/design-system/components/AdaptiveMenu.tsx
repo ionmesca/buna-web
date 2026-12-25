@@ -27,6 +27,7 @@ import {
 	keyOf,
 	type MenuRow,
 	type MenuShapeProps,
+	opensMenu,
 	ordered,
 	useHanging,
 } from "./menu-rows"
@@ -56,13 +57,11 @@ export function AdaptiveMenu({ trigger, ...props }: AdaptiveMenuProps) {
 	return desktop ? <AnchoredMenu {...shape} /> : <SheetMenu {...shape} />
 }
 
-type Control = Pick<
-	ComponentProps<"button">,
-	"aria-haspopup" | "aria-expanded" | "onMouseDown" | "onClick" | "onKeyDown"
-> & { "data-open"?: "" }
+type Control = Pick<ComponentProps<"button">, "aria-haspopup" | "aria-expanded"> &
+	ReturnType<typeof opensMenu> & { "data-open"?: "" }
 
 /** The control alone, until its menu is first asked for: a list of hundreds has a ⋯ on every row, and
- *  a closed menu there is only its button. A mouse opens it on the way down, as menus do. */
+ *  a closed menu there is only its button. */
 function WithTrigger({
 	desktop,
 	trigger,
@@ -81,20 +80,7 @@ function WithTrigger({
 				"aria-haspopup": desktop ? "menu" : "dialog",
 				"aria-expanded": open,
 				"data-open": open ? "" : undefined,
-				onClick: show,
-				...(desktop && {
-					onMouseDown: (event) => {
-						if (event.button !== 0) return
-						// The press must not take the focus back from the menu it opens.
-						event.preventDefault()
-						show()
-					},
-					onKeyDown: (event) => {
-						if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-						event.preventDefault()
-						show()
-					},
-				}),
+				...opensMenu(desktop, show),
 			})}
 			{asked ? (
 				<Outlive open={open}>

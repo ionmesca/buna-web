@@ -145,25 +145,24 @@ export function plateSrc(plate: Plate, small: boolean): string {
 	return small ? `/art/plates/${plate.id}-512.webp` : `/art/plates/${plate.id}.webp`
 }
 
-/** Up to this side a frame is a row's thumb (28 to 72 px in the app). */
-const ROW_SIDE = 80
+/** The frame's side as the shot fills it, for CSS to work out: nothing is measured. */
+const SIDE = "max(100cqh, 50cqw)"
 
 /**
  * How a plate sits in a frame. From native: the 2:1 shot fills the frame's height (cropping the
  * table at the sides) until the frame is wider than 2:1, then its width, and the drawing is three
  * quarters of the rim radius across, never under 20 px. In a row's thumb, where native leaves the
  * plate bare, the same shot is seen from closer: the plate fills the tile, and the drawing is
- * 0.62 of it. A line never thins below 1.4 px on screen.
+ * 0.62 of it. Lengths are in the units of the frame, which is a CSS container (recipes.css
+ * `plate-art`, which also keeps a line from thinning below 1.4 px on screen).
  */
-export function plateLayout(plate: Plate, width: number, height: number) {
-	const row = Math.max(width, height) <= ROW_SIDE
-	const side = Math.max(height, width / 2)
-	const drawing = row ? 0.62 * side : Math.max(20, 0.75 * plate.rim * side)
+export function plateLayout(plate: Plate, row: boolean) {
 	return {
 		/** How much larger than the frame the shot is laid out. */
 		zoom: row ? 0.47 / plate.rim : 1,
 		doodle: plate.doodle ?? (row ? plate.rowDoodle : undefined),
-		drawing,
-		lineWidth: Math.max(3.4, (1.4 * 120) / drawing),
+		drawing: row
+			? `calc(0.62 * ${SIDE})`
+			: `max(20px, calc(${(0.75 * plate.rim).toFixed(4)} * ${SIDE}))`,
 	}
 }
