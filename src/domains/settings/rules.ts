@@ -50,33 +50,6 @@ export function memberMenu(
 	return member.role === "owner" ? ["remove"] : ["make_owner", "remove"]
 }
 
-const KNOWN_PLANS = new Set(["cloud_free", "cloud_plus"])
-const USAGE_FIELDS = ["agentCalls", "voiceMinutes", "imports"] as const
-const LIMIT_FIELDS = ["agentCallsPerPeriod", "voiceMinutesPerPeriod", "importsPerPeriod"] as const
-
-const recordOf = (value: unknown): Record<string, unknown> | null =>
-	value && typeof value === "object" && !Array.isArray(value)
-		? (value as Record<string, unknown>)
-		: null
-
-/**
- * Billing blindness (native D:2026-08-01): no plan row, walls or counters unless
- * `billing:getStatus` says billing is on, names a cloud plan, and carries usage and limits in full.
- * A self-hosted install (plan `self_host`) never shows billing.
- */
-export function billingVisible(status: unknown): boolean {
-	const s = recordOf(status)
-	if (!s) return false
-	if (s.billingEnabled !== true || !KNOWN_PLANS.has(String(s.plan))) return false
-	const usage = recordOf(s.usage)
-	const limits = recordOf(s.limits)
-	if (!usage || !limits) return false
-	return (
-		USAGE_FIELDS.every((field) => typeof usage[field] === "number") &&
-		LIMIT_FIELDS.every((field) => field in limits)
-	)
-}
-
 /** Where an MCP client connects: the backend's site URL plus /mcp. */
 export function mcpAddress(siteUrl: string): string {
 	return `${siteUrl.replace(/\/+$/, "")}/mcp`

@@ -47,7 +47,8 @@ describe("the glow loop", () => {
 		// A busy machine draws fewer frames, so the time they took is measured, not assumed.
 		await expect.poll(() => frames.length, { timeout: 5000 }).toBeGreaterThan(20)
 		const seconds = (performance.now() - from) / 1000
-		expect(frames.length).toBeLessThanOrEqual(MAX_FPS * seconds + 2)
+		// The loop lets a frame come 1 ms early, so its cap is just under 31; two are drawn as it starts.
+		expect(frames.length).toBeLessThanOrEqual((MAX_FPS + 1) * seconds + 2)
 		setHidden(true)
 		const hiddenAt = frames.length
 		await new Promise((resolve) => setTimeout(resolve, 400))
