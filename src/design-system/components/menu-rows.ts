@@ -71,10 +71,10 @@ export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void
 	onClick: (event: MouseEvent<HTMLElement>) => show(event.currentTarget),
 	...(desktop && {
 		onMouseDown: (event: MouseEvent<HTMLElement>) => {
-			if (event.button !== 0) return
-			// The press must not take the focus back from the menu it opens.
-			event.preventDefault()
-			show(event.currentTarget)
+			const control = event.currentTarget
+			// Once the browser has given the control its focus: a menu that opened before that would lose
+			// it again, and a focus the pointer never had draws a ring on whatever gets it next.
+			if (event.button === 0) setTimeout(() => show(control))
 		},
 		onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
 			if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return

@@ -88,6 +88,20 @@ test("on the desktop it is a menu: arrows, a typed letter, Enter, Esc", async ()
 	expect(onRename).toHaveBeenCalledTimes(1)
 })
 
+test("on the desktop a mouse draws no focus ring, on the menu or on what its row opens", async () => {
+	await page.viewport(...DESKTOP)
+	await render(<CollectionMenu />)
+	await userEvent.click(opener())
+	const ringed = () => document.querySelector(":focus-visible")
+	const menu = page.getByRole("menu")
+	await expect.poll(() => menu.element().contains(document.activeElement)).toBe(true)
+	expect(ringed()).toBeNull()
+	await userEvent.click(page.getByRole("menuitem", { name: "Delete" }))
+	const question = page.getByRole("alertdialog")
+	await expect.poll(() => question.element().contains(document.activeElement)).toBe(true)
+	expect(ringed()).toBeNull()
+})
+
 test.each([
 	["phone", PHONE, "button"],
 	["desktop", DESKTOP, "menuitem"],

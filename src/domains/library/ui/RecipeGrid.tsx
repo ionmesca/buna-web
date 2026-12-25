@@ -5,11 +5,11 @@
 // changes: a live answer that repeats the remembered one, a later page, or a ticking clock leaves the
 // cards already drawn alone. A card that is added, archived or taken out moves with ListMotion; typing
 // in the search, a filter, List or Grid, and a further page show at once.
-import { memo, useEffect, useState } from "react"
+import { type ComponentProps, memo, useEffect, useState } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
-import { type RecipeInList, RecipeMenuArea } from "@/domains/recipe"
+import { RecipeMenuArea } from "@/domains/recipe"
 import { afterPaint } from "@/lib/after-paint"
 import { LIBRARY_PAGE, type LibraryPages } from "../data"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
@@ -125,6 +125,8 @@ const Item = memo(
 	(a, b) => sameRecipe(a.recipe, b.recipe) && a.view === b.view,
 )
 
+type RecipeOf = ComponentProps<typeof RecipeMenuArea>["recipeOf"]
+
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, asked = "", imports = [], now, trial, collection } = props
 	const { drawn, end } = useDrawn(all.length)
@@ -133,7 +135,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 		drawn < all.length ? <li ref={end} aria-hidden className="col-span-full h-px" /> : null
 	const items = recipes.map((recipe) => <Item key={recipe.id} view={view} recipe={recipe} />)
 	/** What the menu of one of them says and does, worked out when it is asked for. */
-	const recipeOf = (id: string): RecipeInList | undefined => {
+	const recipeOf = (id: string): ReturnType<RecipeOf> => {
 		const recipe = all.find((each) => each.id === id)
 		if (!recipe) return undefined
 		const trialId = trial?.id
