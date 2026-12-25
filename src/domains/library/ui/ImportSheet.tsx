@@ -62,7 +62,7 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 			{(form) => (
 				<Drawer open onOpenChange={onOpenChange}>
 					<DrawerContent>
-						<SwitchingForm {...form} onDone={() => onOpenChange(false)} />
+						<SwitchingForm {...form} open={open} onDone={() => onOpenChange(false)} />
 					</DrawerContent>
 				</Drawer>
 			)}
@@ -74,10 +74,13 @@ export function ImportSheet({ open, mode, sourceUrl, onOpenChange }: ImportSheet
 function SwitchingForm({
 	mode,
 	sourceUrl,
+	open,
 	onDone,
 }: {
 	mode: ImportMode
 	sourceUrl?: string
+	/** False while the sheet plays its exit: whatever is being sent stops then. */
+	open: boolean
 	onDone(): void
 }) {
 	const [current, setCurrent] = useState(mode)
@@ -97,6 +100,7 @@ function SwitchingForm({
 				mode={current}
 				sourceUrl={sourceUrl}
 				household={household}
+				open={open}
 				{...(current === "link" && attachable ? { files } : {})}
 				onDone={onDone}
 			/>
@@ -134,12 +138,14 @@ function ImportForm({
 	mode,
 	sourceUrl,
 	household,
+	open,
 	files,
 	onDone,
 }: {
 	mode: ImportMode
 	sourceUrl?: string
 	household: OpenedHousehold
+	open: boolean
 	files?: ImportFilesTray
 	onDone(): void
 }) {
@@ -153,8 +159,8 @@ function ImportForm({
 		setValue,
 		household,
 		sourceUrl,
-		files: staged,
-		...(files ? { dropFiles: files.clear } : {}),
+		open,
+		...(files ? { tray: files } : {}),
 		onDone,
 	})
 	const field = {

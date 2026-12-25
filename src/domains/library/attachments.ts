@@ -5,7 +5,7 @@ import type { PhotoTrouble } from "@/backend"
 
 export const MAX_IMAGES = 5
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
-/** Under the upload route's 20 MiB body ceiling. */
+/** The upload route's own ceiling for one PDF. */
 export const MAX_DOCUMENT_BYTES = 18 * 1024 * 1024
 export const MAX_TOTAL_BYTES = 25 * 1024 * 1024
 

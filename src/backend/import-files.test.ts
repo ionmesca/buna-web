@@ -60,6 +60,10 @@ test("reserves a slot named for the file, then posts the bytes to it with the be
 
 test.each([
 	[json(401, {}), { ok: false, trouble: "signed_out" }],
+	[
+		json(403, { error: "That upload is not yours to finish." }),
+		{ ok: false, trouble: "refused", message: "That upload is not yours to finish." },
+	],
 	[json(410, {}), { ok: false, trouble: "expired" }],
 	[json(429, { code: "rate_limited" }), { ok: false, trouble: "quota" }],
 	[json(409, { reason: "commit_failed" }), { ok: false, trouble: "unavailable" }],

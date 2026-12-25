@@ -46,8 +46,7 @@ export function createImportFiles(options: {
 				return { ok: false, trouble: "unavailable" }
 			}
 			if (response.ok) return { ok: true, sessionId }
-			if (response.status === 401 || response.status === 403)
-				return { ok: false, trouble: "signed_out" }
+			if (response.status === 401) return { ok: false, trouble: "signed_out" }
 			const { code, message } = await refusalOf(response)
 			if (response.status === 410 || code.includes("expired"))
 				return { ok: false, trouble: "expired" }

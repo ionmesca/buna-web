@@ -51,7 +51,15 @@ function lazyImportFiles(make: () => Promise<ImportFiles>): ImportFiles {
 	return {
 		async upload(file, options) {
 			files ??= make()
-			return (await files).upload(file, options)
+			let ready: ImportFiles
+			try {
+				ready = await files
+			} catch {
+				// Nothing left the device; the next try asks for the module afresh.
+				files = undefined
+				return { ok: false, trouble: "unavailable" }
+			}
+			return ready.upload(file, options)
 		},
 	}
 }

@@ -2,7 +2,7 @@
 // policy): the browser's own file picker (on a phone it offers the camera and the photo library),
 // photos re-encoded before they are staged, the caps checked when a file is offered and again as
 // it lands, and one line about the file just refused. Sending them is import-submit's job.
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { useBackend } from "@/backend"
 import { useInstanceStatus } from "@/domains/household"
 import { encodePhoto } from "@/lib/encode-photo"
@@ -18,6 +18,8 @@ import {
 
 export interface ImportFilesTray {
 	items: StagedFile[]
+	/** A picked photo is still being re-encoded. */
+	preparing: boolean
 	/** The sentence about the file just refused, if one was. */
 	note?: string
 	/** The hidden file field; render it once. */
@@ -56,6 +58,31 @@ async function prepare(file: File, items: readonly StagedFile[]): Promise<Prepar
 	}
 }
 
+/** The hidden file field: photos and PDFs, several at once; the browser's picker opens from it. */
+function FilePicker({
+	input,
+	onFiles,
+}: {
+	input: RefObject<HTMLInputElement | null>
+	onFiles(files: File[]): void
+}) {
+	return (
+		<input
+			ref={input}
+			type="file"
+			accept="image/*,application/pdf"
+			multiple
+			hidden
+			tabIndex={-1}
+			onChange={(event) => {
+				const files = [...(event.target.files ?? [])]
+				event.target.value = ""
+				if (files.length) onFiles(files)
+			}}
+		/>
+	)
+}
+
 const release = (item: StagedFile) => item.preview && URL.revokeObjectURL(item.preview)
 
 /**
@@ -73,6 +100,7 @@ export function useCanAttach(): boolean {
 export function useImportFiles(): ImportFilesTray {
 	const [items, setItems] = useState<StagedFile[]>([])
 	const [refusal, setRefusal] = useState<FileRefusal>()
+	const [preparing, setPreparing] = useState(0)
 	// The tray as it stands right now: preparing a photo suspends, so a late file is judged
 	// against what landed meanwhile, not against the tray it was offered to.
 	const current = useRef<StagedFile[]>([])
@@ -85,6 +113,15 @@ export function useImportFiles(): ImportFilesTray {
 	}, [])
 
 	const take = async (files: File[]) => {
+		setPreparing((n) => n + 1)
+		try {
+			await takeEach(files)
+		} finally {
+			if (alive.current) setPreparing((n) => n - 1)
+		}
+	}
+
+	const takeEach = async (files: File[]) => {
 		for (const file of files) {
 			const prepared = await prepare(file, current.current)
 			if (!alive.current) {
@@ -111,24 +148,11 @@ export function useImportFiles(): ImportFilesTray {
 		}
 	}, [])
 
-	const field = (
-		<input
-			ref={input}
-			type="file"
-			accept="image/*,application/pdf"
-			multiple
-			hidden
-			tabIndex={-1}
-			onChange={(event) => {
-				const files = [...(event.target.files ?? [])]
-				event.target.value = ""
-				if (files.length) void take(files)
-			}}
-		/>
-	)
+	const field = <FilePicker input={input} onFiles={(files) => void take(files)} />
 
 	return {
 		items,
+		preparing: preparing > 0,
 		...(refusal ? { note: REFUSAL_COPY[refusal] } : {}),
 		field,
 		pick: () => input.current?.click(),
