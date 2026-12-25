@@ -114,12 +114,12 @@ export async function createBackendRuntime(config: RunnableConfig): Promise<Back
 		importFiles: lazyImportFiles(async () =>
 			(await import("./import-files")).createImportFiles({
 				...site,
-				reserve: async (name) =>
+				reserve: async (householdId, name) =>
 					(
-						await convex.mutation(
-							api.importAttachments.reserveUpload,
-							name ? { displayName: name } : {},
-						)
+						await convex.mutation(api.importAttachments.reserveUpload, {
+							householdId,
+							...(name ? { displayName: name } : {}),
+						})
 					).sessionId,
 			}),
 		),

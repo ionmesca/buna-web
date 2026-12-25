@@ -4,8 +4,6 @@
 // becomes its own import; a link the Library already has says so and offers the recipe; links the
 // backend refused stay in the field with why. The cards in the grid take it from there.
 import { useId, useState } from "react"
-import { useBackend } from "@/backend"
-import { AttachmentStrip } from "@/design-system/components/AttachmentStrip"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import {
@@ -17,12 +15,13 @@ import {
 } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import { Textarea } from "@/design-system/primitives/textarea"
-import { canAddMore, importLabel } from "../attachments"
+import { importLabel } from "../attachments"
 import { MAX_LINKS_AT_ONCE } from "../browse"
 import { ImportNoticeLine } from "./ImportNotice"
-import { type ImportFilesTray, useImportFiles } from "./import-files"
+import { type ImportFilesTray, useCanAttach, useImportFiles } from "./import-files"
 import { type ImportMode, useImportSubmit } from "./import-submit"
 import { type OpenedHousehold, useOpenedHousehold } from "./opened-household"
+import { StagedFiles } from "./StagedFiles"
 
 export type { ImportMode } from "./import-submit"
 
@@ -86,7 +85,7 @@ function SwitchingForm({
 	const household = useOpenedHousehold()
 	// Photos and a PDF ride with the link form only; Import offers none where they can't be sent.
 	const files = useImportFiles()
-	const attachable = useBackend().importFiles !== undefined
+	const attachable = useCanAttach()
 	const switchTo = (next: ImportMode) => {
 		files.clear()
 		setCurrent(next)
@@ -118,31 +117,6 @@ function SwitchingForm({
 				</div>
 			) : null}
 		</>
-	)
-}
-
-/** The staged photos or PDF above the field, and the one line about the file just refused. */
-function StagedFiles({ files }: { files: ImportFilesTray }) {
-	if (files.items.length === 0 && !files.note) return null
-	return (
-		<div className="flex flex-col gap-xs">
-			{files.items.length > 0 ? (
-				<AttachmentStrip
-					items={files.items.map((item) =>
-						item.kind === "document"
-							? { id: item.id, document: true as const, ...(item.name ? { name: item.name } : {}) }
-							: { id: item.id, src: item.preview ?? "" },
-					)}
-					onRemove={files.remove}
-					{...(canAddMore(files.items)
-						? { add: { label: "Attach another", onAdd: files.pick } }
-						: {})}
-				/>
-			) : null}
-			<p role="status" className="px-xs text-caption text-label-secondary text-pretty">
-				{files.note}
-			</p>
-		</div>
 	)
 }
 
@@ -180,6 +154,7 @@ function ImportForm({
 		household,
 		sourceUrl,
 		files: staged,
+		...(files ? { dropFiles: files.clear } : {}),
 		onDone,
 	})
 	const field = {
@@ -197,7 +172,7 @@ function ImportForm({
 					{staged.length > 0 ? ATTACHED_PROMPT : copy.prompt}
 				</DrawerDescription>
 			</DrawerHeader>
-			{files ? <StagedFiles files={files} /> : null}
+			{files ? <StagedFiles files={files} locked={pending} onChange={clear} /> : null}
 			<label htmlFor={id} className="sr-only">
 				{FIELD_NAME[mode]}
 			</label>

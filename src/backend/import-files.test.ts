@@ -6,6 +6,7 @@ import { expect, test } from "vitest"
 import { createImportFiles } from "./import-files"
 
 const SITE = "https://site.example"
+const HOME = { householdId: "home_1" }
 const PDF = {
 	blob: new Blob([new Uint8Array(8)]),
 	contentType: "application/pdf",
@@ -21,9 +22,9 @@ function setup(
 	const files = createImportFiles({
 		siteUrl: SITE,
 		getToken: async () => (options.token === undefined ? "token_1" : options.token),
-		reserve: async (name) => {
+		reserve: async (householdId, name) => {
 			if (options.reserve) throw options.reserve
-			names.push(name)
+			names.push(`${householdId}:${name}`)
 			return `slot_${names.length}`
 		},
 		fetch: async (input, init) => {
@@ -46,8 +47,8 @@ const json = (status: number, body: unknown) =>
 
 test("reserves a slot named for the file, then posts the bytes to it with the bearer", async () => {
 	const { files, calls, names } = setup([json(200, { outcome: "finalized" })])
-	expect(await files.upload(PDF)).toEqual({ ok: true, sessionId: "slot_1" })
-	expect(names).toEqual(["Soup.pdf"])
+	expect(await files.upload(PDF, HOME)).toEqual({ ok: true, sessionId: "slot_1" })
+	expect(names).toEqual(["home_1:Soup.pdf"])
 	expect(calls).toEqual([
 		{
 			url: `${SITE}/api/v1/import/upload?sessionId=slot_1`,
@@ -76,14 +77,14 @@ test.each([
 		},
 	],
 ])("reads each answer as what to do next", async (answer, expected) => {
-	expect(await setup([answer]).files.upload(PDF)).toEqual(expected)
+	expect(await setup([answer]).files.upload(PDF, HOME)).toEqual(expected)
 })
 
 test("sends nothing signed out, and says why a slot couldn't be had", async () => {
 	const out = setup([], { token: null })
-	expect(await out.files.upload(PDF)).toEqual({ ok: false, trouble: "signed_out" })
+	expect(await out.files.upload(PDF, HOME)).toEqual({ ok: false, trouble: "signed_out" })
 	expect(out.calls).toEqual([])
 	const full = setup([], { reserve: new ConvexError({ code: "quota_exceeded" }) })
-	expect(await full.files.upload(PDF)).toEqual({ ok: false, trouble: "quota" })
+	expect(await full.files.upload(PDF, HOME)).toEqual({ ok: false, trouble: "quota" })
 	expect(full.calls).toEqual([])
 })

@@ -70,11 +70,11 @@ const DAILY_LIMIT = {
 }
 
 /** Each named upload must be finished and unused; a job takes it once (importAttachments.ts). */
-function consumeUploads(ctx: FakeContext, ids: unknown): string[] {
+function consumeUploads(ctx: FakeContext, ids: unknown, householdId: string): string[] {
 	const sessions = Array.isArray(ids) ? ids.map(String) : []
 	for (const id of sessions) {
 		const slot = ctx.db.get(id)
-		if (slot?.status !== "finalized")
+		if (slot?.status !== "finalized" || slot.householdId !== householdId)
 			throw fakeDomainError("invalid_request", "That upload is not ready to import.")
 	}
 	for (const id of sessions) ctx.db.patch(id, { status: "consumed" })
@@ -101,9 +101,10 @@ function startJob(ctx: FakeContext, args: StartArgs) {
 		const twin = ctx.db
 			.all("importJobs")
 			.find((job) => ours(job) && job.url === url && ACTIVE.has(String(job.status)))
-		if (twin && !text) return { outcome: "duplicate", jobId: twin._id }
+		// Files make a job of their own, as on the backend: the pages are new evidence.
+		if (twin && !text && files.length === 0) return { outcome: "duplicate", jobId: twin._id }
 	}
-	const uploads = consumeUploads(ctx, files)
+	const uploads = consumeUploads(ctx, files, householdId)
 	const now = ctx.now()
 	const slow = url?.includes("/slow")
 	const fails = url?.includes("/fail")

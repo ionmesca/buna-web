@@ -24,12 +24,13 @@ export function createFakeImportFiles(db: FakeDb): FakeImportFiles {
 		failNext(trouble, message) {
 			failures.push({ trouble, ...(message ? { message } : {}) })
 		},
-		async upload(file) {
+		async upload(file, { householdId }) {
 			sent += 1
 			const failure = failures.shift()
 			if (failure) return { ok: false, ...failure }
 			const sessionId = db.insert(IMPORT_UPLOADS, {
 				status: "finalized",
+				householdId,
 				contentType: file.contentType,
 				byteSize: file.blob.size,
 				...(file.name ? { displayName: file.name } : {}),

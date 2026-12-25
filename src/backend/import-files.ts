@@ -6,24 +6,28 @@
 import { type PhotoBytes, type PhotoUpload, refusalOf, troubleOfReserve } from "./chat-photos"
 
 export interface ImportFiles {
-	/** Sends one file and answers the session id a job can name. */
-	upload(file: PhotoBytes, options?: { signal?: AbortSignal }): Promise<PhotoUpload>
+	/** Sends one file for a household and answers the session id a job there can name. */
+	upload(
+		file: PhotoBytes,
+		options: { householdId: string; signal?: AbortSignal },
+	): Promise<PhotoUpload>
 }
 
 export function createImportFiles(options: {
 	siteUrl: string
 	getToken(): Promise<string | null>
-	reserve(name?: string): Promise<string>
+	/** The slot, reserved in the household the job will be made in. */
+	reserve(householdId: string, name?: string): Promise<string>
 	fetch?: (input: string, init?: RequestInit) => Promise<Response>
 }): ImportFiles {
 	const doFetch = options.fetch ?? ((input, init) => globalThis.fetch(input, init))
 	return {
-		async upload(file, { signal } = {}) {
+		async upload(file, { householdId, signal }) {
 			const token = await options.getToken()
 			if (!token) return { ok: false, trouble: "signed_out" }
 			let sessionId: string
 			try {
-				sessionId = await options.reserve(file.name)
+				sessionId = await options.reserve(householdId, file.name)
 			} catch (error) {
 				return { ok: false, trouble: troubleOfReserve(error) }
 			}

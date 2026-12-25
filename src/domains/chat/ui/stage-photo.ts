@@ -10,7 +10,10 @@ export async function stagePhoto(file: File): Promise<StagedPhoto | StagingTroub
 	const encoded = await encodePhoto(file)
 	if (!encoded) return "unreadable"
 	const late = screenEncoded(encoded.blob)
-	if (late) return late
+	if (late) {
+		URL.revokeObjectURL(encoded.preview)
+		return late
+	}
 	return {
 		id: crypto.randomUUID(),
 		blob: encoded.blob,

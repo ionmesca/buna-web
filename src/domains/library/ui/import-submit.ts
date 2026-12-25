@@ -4,7 +4,7 @@
 // imported), and the links that didn't go through: those the backend refused (the field keeps
 // only those, ready to try again) and those whose answer was lost (they may be in, so the notice
 // lists them and points to Imports instead of offering them again).
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { type ImportFiles, useBackend } from "@/backend"
 import { SEND_COPY, type StagedFile } from "../attachments"
@@ -33,6 +33,8 @@ export interface ImportSubmitOptions {
 	sourceUrl?: string
 	/** Link mode: photos or a PDF to send with (or instead of) the link. */
 	files?: readonly StagedFile[]
+	/** The files can't be sent again (their job's answer was lost): let them go. */
+	dropFiles?(): void
 	onDone(): void
 }
 
@@ -42,15 +44,13 @@ type Sent = { ok: true; ids: string[] } | { ok: false; message: string }
 async function sendFiles(
 	route: ImportFiles | undefined,
 	files: readonly StagedFile[],
+	scope: { householdId: string; signal: AbortSignal },
 ): Promise<Sent> {
 	if (!route) return { ok: false, message: SEND_COPY.unavailable }
 	const ids: string[] = []
 	for (const file of files) {
-		const sent = await route.upload({
-			blob: file.blob,
-			contentType: file.contentType,
-			...(file.name ? { name: file.name } : {}),
-		})
+		const bytes = { blob: file.blob, contentType: file.contentType }
+		const sent = await route.upload(file.name ? { ...bytes, name: file.name } : bytes, scope)
 		if (!sent.ok) return { ok: false, message: sent.message ?? SEND_COPY[sent.trouble] }
 		ids.push(sent.sessionId)
 	}
@@ -59,28 +59,48 @@ async function sendFiles(
 
 type RunImport = ReturnType<typeof useRunAction>["run"]
 
-/** Files up, then the job that names them: done, a notice to show, or nothing (the action said). */
+/** The job may have started; sending the files again could read the same pages twice. */
+const LOST =
+	"Buna sent your files but couldn't confirm the import started. Check Imports in a moment before trying again."
+
+/**
+ * Files up, then the job that names them: done, a notice to show, "lost" (the job's answer never
+ * came, so the files must not go again), or nothing (the action said, or the sheet closed).
+ */
 async function importFilesInto(
 	householdId: string,
 	field: string,
 	files: readonly StagedFile[],
-	via: { route: ImportFiles | undefined; run: RunImport },
-): Promise<"done" | ImportNotice | undefined> {
+	via: { route: ImportFiles | undefined; run: RunImport; signal: AbortSignal },
+): Promise<"done" | "lost" | ImportNotice | undefined> {
 	// The link is optional beside files, but what is in the field has to be one.
 	const url = splitIntake(field).links[0]
 	if (field.trim() && !url) return { kind: "invalid" }
-	const sent = await sendFiles(via.route, files)
+	const sent = await sendFiles(via.route, files, { householdId, signal: via.signal })
+	// A sheet closed while its files went up makes no import.
+	if (via.signal.aborted) return undefined
 	if (!sent.ok) return { kind: "files", message: sent.message }
 	const result = await via.run({
 		householdId,
 		attachmentSessionIds: sent.ids,
 		...(url ? { url } : {}),
 	})
-	if (!result.ok) return undefined
+	if (!result.ok) return result.outcome === "unknown" ? "lost" : undefined
 	const data = result.data as { outcome?: string; recipeId?: string } | undefined
 	if (data?.outcome === "exists" && data.recipeId)
 		return { kind: "exists", recipeId: data.recipeId }
 	return "done"
+}
+
+/** Aborted when the sheet goes: an upload in flight stops, and no job is made from it. */
+function useClosed() {
+	const closed = useRef(new AbortController())
+	useEffect(() => {
+		const controller = new AbortController()
+		closed.current = controller
+		return () => controller.abort()
+	}, [])
+	return closed
 }
 
 export function useImportSubmit(options: ImportSubmitOptions) {
@@ -89,6 +109,7 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 	const [notice, setNotice] = useState<ImportNotice | null>(null)
 	const [sending, setSending] = useState(false)
 	const { importFiles } = useBackend()
+	const closed = useClosed()
 	// The sheet's own import, held to its household; agents use import_recipe (the current one).
 	const importRecipe = useRunAction("import_into_household")
 	const intake = splitIntake(value)
@@ -122,12 +143,14 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 
 	const submitFiles = async (householdId: string) => {
 		setSending(true)
-		const outcome = await importFilesInto(householdId, value, files, {
-			route: importFiles,
-			run: importRecipe.run,
-		}).finally(() => setSending(false))
-		if (outcome === "done") onDone()
-		else if (outcome) setNotice(outcome)
+		const { signal } = closed.current
+		const via = { route: importFiles, run: importRecipe.run, signal }
+		const outcome = await importFilesInto(householdId, value, files, via)
+		if (signal.aborted) return
+		setSending(false)
+		if (outcome === "done") return onDone()
+		if (outcome === "lost") options.dropFiles?.()
+		if (outcome) setNotice(outcome === "lost" ? { kind: "files", message: LOST } : outcome)
 	}
 
 	const submit = async (event: FormEvent) => {

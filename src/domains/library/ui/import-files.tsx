@@ -3,6 +3,8 @@
 // photos re-encoded before they are staged, the caps checked when a file is offered and again as
 // it lands, and one line about the file just refused. Sending them is import-submit's job.
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
+import { useBackend } from "@/backend"
+import { useInstanceStatus } from "@/domains/household"
 import { encodePhoto } from "@/lib/encode-photo"
 import {
 	cleanName,
@@ -55,6 +57,18 @@ async function prepare(file: File, items: readonly StagedFile[]): Promise<Prepar
 }
 
 const release = (item: StagedFile) => item.preview && URL.revokeObjectURL(item.preview)
+
+/**
+ * Whether this install can take photos and PDFs: the hosted backend has the upload route, a
+ * self-hosted one has no importer to read them, so it never shows the door. The demo always can.
+ */
+export function useCanAttach(): boolean {
+	const backend = useBackend()
+	const instance = useInstanceStatus()
+	if (!backend.importFiles) return false
+	if (backend.mode === "fake") return true
+	return instance.status === "ready" && instance.data.edition === "cloud"
+}
 
 export function useImportFiles(): ImportFilesTray {
 	const [items, setItems] = useState<StagedFile[]>([])

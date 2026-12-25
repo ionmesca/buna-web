@@ -351,6 +351,23 @@ describe("Library", () => {
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
 	})
 
+	test("a lost answer for the job lets the files go, so the same pages are never read twice", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), await pagePhoto("page-1.png"))
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).toBeVisible()
+		app.fake.dropNextAnswer("importJobs:createJob")
+		await screen.getByRole("button", { name: "Import from photo", exact: true }).click()
+		await expect
+			.element(
+				screen.getByText(
+					"Buna sent your files but couldn't confirm the import started. Check Imports in a moment before trying again.",
+				),
+			)
+			.toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 1 of 1" })).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Import", exact: true })).toBeDisabled()
+	})
+
 	test("with every recipe archived the rail stays, so Archived can still restore them", async () => {
 		const { app, screen } = await open({ noImports: true })
 		for (const id of Object.values(app.library?.recipes ?? {}))
