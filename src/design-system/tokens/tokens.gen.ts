@@ -523,6 +523,16 @@ export const colors = {
 			"alpha": 0.45
 		}
 	},
+	"picture-dim": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 0
+		},
+		"dark": {
+			"hex": "#D6CABA",
+			"alpha": 1
+		}
+	},
 	"error-surface": {
 		"light": {
 			"hex": "#B9473B",

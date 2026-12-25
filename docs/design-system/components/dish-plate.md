@@ -17,11 +17,17 @@ drawings come from native main (ecc43a67 plus 43cc9429), so a recipe wears the s
 **Layout (native)**: every plate is a 2:1 table shot whose centre square is the square render.
 It fills the frame's height up to 2:1 and its width beyond, so a square frame shows the plate
 close up and a wide frame shows the whole plate on its table. The drawing (`Doodle`, colour
-look, still, `mix-blend-mode: multiply`) is 0.75 × rim × the plate's square, its line never
-under 1.4 px on screen, and dropped under 20 px.
+look, still, `mix-blend-mode: multiply`) is 0.75 × rim × the plate's square and never under 20 px,
+its line never under 1.4 px on screen.
+
+**In a row (web)**: in a frame up to 80 px on its longer side the same shot is seen from closer. The
+plate, rim included, is 0.94 of the tile and the drawing 0.62 of it, so 28 px still says fish or
+pizza; native drops the drawing there and leaves an empty plate. A dish the title does not name holds
+the wooden spoon in a row, and only there: a card keeps the plain plate.
 
 **States**: loading (`bg-muted`, and the `shimmer` once the 150 ms grace has passed; still under reduced
-motion); shown (fades in 250 ms `ease-out`, or at once when cached, with neither). Photos carry their own light: no dark variant. Always still.
+motion); shown (fades in 250 ms `ease-out`, or at once when cached, with neither). In dark, `picture-dim` is multiplied over the plate
+and its drawing (`FadeImage pale`); light is untouched. Always still.
 
 **Accessibility**: decorative by default (`alt=""`); the title beside it names the dish.
 

@@ -1,7 +1,8 @@
 # Thumb
 
 **Purpose**: a square dish photo (native `DishThumb`) with the image outline and one loading
-grammar: muted ground, then the photo, or the dish's plate when there is none.
+grammar: muted ground, then the photo, or the dish's plate when there is none (in a row, seen from
+closer with its drawing large: `dish-plate.md`). A photo is never dimmed.
 
 **Props/data**: `<Thumb src alt size? radius? dish? className? />`. `size` in px (or size by
 `className`; default 64). `radius`: `row` (default), `card`, `chip`. `dish` is the title, so the

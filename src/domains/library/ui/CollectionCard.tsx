@@ -9,7 +9,7 @@ import { PLATES } from "@/design-system/art/plates"
 import { cn } from "@/design-system/cn"
 import { CountBadge } from "@/design-system/components/CountBadge"
 import { Doodle, type DoodleName } from "@/design-system/components/Doodle"
-import { FadeImage } from "@/design-system/components/FadeImage"
+import { FadeImage, PALE_DIM } from "@/design-system/components/FadeImage"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeCountLine } from "../rules"
 import { ActionLink } from "./ActionLink"
@@ -69,6 +69,7 @@ export function TagCover({ kind, className }: { kind: DishKind; className?: stri
 					<Doodle name={doodle} look="colour" lineWidth={4} className="w-full" />
 				</span>
 			) : null}
+			{PALE_DIM}
 		</div>
 	)
 }

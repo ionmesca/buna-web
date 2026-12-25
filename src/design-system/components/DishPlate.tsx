@@ -1,6 +1,7 @@
 // The face of a dish with no photo (native PlatePlaceholder): the Plate Studio plate it would be
 // served on, with a small drawing of the dish in the middle when the title says what it is, and a
-// plain plate when it does not. Never a logo. Always still: these live in lists and grids.
+// plain plate when it does not. In a row's thumb the plate is seen from closer, so the drawing still
+// reads; dimmed in dark, like every pale picture. Never a logo. Always still: these live in lists and grids.
 import { type RefObject, useLayoutEffect, useRef, useState } from "react"
 import { plateFor, plateLayout, plateSrc } from "../art/plates"
 import { cn } from "../cn"
@@ -37,21 +38,23 @@ export function PlateArt({
 	const layout = size && plateLayout(plate, size.width, size.height)
 	return (
 		<div ref={ref} className="absolute inset-0">
-			<FadeImage key={plate.id} src={plateSrc(plate, small)} alt={alt}>
-				{layout?.drawing && plate.doodle ? (
-					<div
-						className="absolute top-1/2 left-1/2 -translate-1/2 mix-blend-multiply"
-						style={{ width: layout.drawing, height: layout.drawing }}
-					>
-						<Doodle
-							name={plate.doodle as DoodleName}
-							look="colour"
-							lineWidth={layout.lineWidth}
-							className="size-full"
-						/>
-					</div>
-				) : null}
-			</FadeImage>
+			<div className="absolute" style={{ inset: `${50 - 50 * (layout?.zoom ?? 1)}%` }}>
+				<FadeImage key={plate.id} src={plateSrc(plate, small)} alt={alt} pale>
+					{layout?.doodle ? (
+						<div
+							className="absolute top-1/2 left-1/2 -translate-1/2 mix-blend-multiply"
+							style={{ width: layout.drawing, height: layout.drawing }}
+						>
+							<Doodle
+								name={layout.doodle as DoodleName}
+								look="colour"
+								lineWidth={layout.lineWidth}
+								className="size-full"
+							/>
+						</div>
+					) : null}
+				</FadeImage>
+			</div>
 		</div>
 	)
 }

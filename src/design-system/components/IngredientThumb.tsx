@@ -51,6 +51,7 @@ export function IngredientThumb({
 					alt=""
 					loading="lazy"
 					waiting={glyph}
+					pale
 					onError={() => setFailed(imageUrl)}
 				/>
 			) : (

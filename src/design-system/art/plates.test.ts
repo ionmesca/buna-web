@@ -96,17 +96,30 @@ describe("plates", () => {
 			expect(DOODLES[PLATES[kind].doodle ?? ""], kind).toBeDefined()
 	})
 
-	it("sizes the drawing from the frame like native, and drops it under 20 px", () => {
+	it("sizes the drawing from the frame like native, and never under 20 px", () => {
 		const pasta = PLATES.pasta
 		// A square card 300 tall: the plate's square is 300, the drawing 0.75 × rim × 300.
 		expect(plateLayout(pasta, 300, 300).drawing).toBeCloseTo(84.285, 2)
 		expect(plateLayout(pasta, 300, 300).lineWidth).toBe(3.4)
 		// Wider than 2:1 fills the width: 800 × 300 has a 400 square.
 		expect(plateLayout(pasta, 800, 300).drawing).toBeCloseTo(112.38, 2)
-		// A 44 px thumb: 12.4 px of drawing is too small to read, so it is just the plate.
-		expect(plateLayout(pasta, 44, 44).drawing).toBe(0)
-		// A 72 px thumb keeps a 1.4 px line on screen: 1.4 × 120 / 20.2.
-		expect(plateLayout(pasta, 72, 72).lineWidth).toBeCloseTo(8.3, 1)
-		expect(plateLayout(PLATES.unknown, 300, 300).drawing).toBe(0)
+		// A narrow Plan card, 136 × 68: native's 17.2 px would not read.
+		expect(plateLayout(PLATES.tomato, 136, 68).drawing).toBe(20)
+		expect(plateLayout(pasta, 300, 300).zoom).toBe(1)
+		expect(plateLayout(PLATES.unknown, 300, 300).doodle).toBeUndefined()
+	})
+
+	it("comes closer in a row's thumb: the plate fills the tile and every drawing reads", () => {
+		for (const kind of DISH_KINDS)
+			for (const side of [28, 40, 56, 72]) {
+				const { zoom, doodle, drawing, lineWidth } = plateLayout(PLATES[kind], side, side)
+				// The whole plate, rim included, just inside the tile's edges.
+				expect(2 * PLATES[kind].rim * zoom, kind).toBeCloseTo(0.94, 5)
+				expect(DOODLES[doodle ?? ""], kind).toBeDefined()
+				expect(drawing / side).toBeCloseTo(0.62, 5)
+				expect((lineWidth * drawing) / 120).toBeGreaterThanOrEqual(1.399)
+			}
+		// A dish the title does not name holds a spoon in a row, and only there.
+		expect(plateLayout(PLATES.unknown, 56, 56).doodle).toBe("wooden-spoon")
 	})
 })
