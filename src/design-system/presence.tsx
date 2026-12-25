@@ -27,6 +27,7 @@ import {
 	useRef,
 	useState,
 } from "react"
+import { useAway } from "./when-hidden"
 
 interface Hold {
 	open: boolean
@@ -54,7 +55,9 @@ interface Held<T> {
 
 export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 	const outer = useContext(HoldContext)
-	const wanted = value !== null && value !== undefined && value !== false
+	// A hidden screen's sheet goes with it, unseen. Back on screen, it opens only if still asked for.
+	const away = useAway()
+	const wanted = !away && value !== null && value !== undefined && value !== false
 	const open = wanted && outer?.open !== false
 	const [held, setHeld] = useState<Held<T> | null>(open ? { value, open, turn: 0 } : null)
 	const overlays = useRef(0)
@@ -62,7 +65,8 @@ export function HoldOpen<T>({ value, children }: HoldOpenProps<T>) {
 		// Asked for again while leaving: a new sheet, so nothing typed or sent in the last one shows.
 		if (!held?.open) setHeld({ value, open, turn: (held?.turn ?? 0) + 1 })
 		else if (held.value !== value) setHeld({ ...held, value })
-	} else if (held?.open) setHeld({ ...held, open: false })
+	} else if (away && held) setHeld(null)
+	else if (held?.open) setHeld({ ...held, open: false })
 
 	const shown = held?.open
 	useEffect(() => {

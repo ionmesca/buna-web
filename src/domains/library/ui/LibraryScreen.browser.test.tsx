@@ -3,7 +3,7 @@
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { useState } from "react"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type AuthPort, api, type Id } from "@/backend"
@@ -437,6 +437,43 @@ describe("Library", () => {
 		expect(app.fake.db.all("importUploadSessions").map((slot) => slot.status)).toEqual(["consumed"])
 	})
 
+	test("photos go up side by side, and the import still names them in the pages' order", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const upload = app.files.upload.bind(app.files)
+		const landed: (string | undefined)[] = []
+		const started: string[] = []
+		let everyoneStarted = () => {}
+		const all = new Promise<void>((resolve) => {
+			everyoneStarted = resolve
+		})
+		// The first page is held until both have started, and lands last.
+		app.files.upload = async (file, scope) => {
+			const place = started.push("page")
+			if (place === 2) everyoneStarted()
+			await all
+			if (place === 1) await new Promise((resolve) => setTimeout(resolve, 60))
+			const sent = await upload(file, scope)
+			landed[place - 1] = sent.ok ? sent.sessionId : undefined
+			return sent
+		}
+		await userEvent.upload(await filePicker(screen), [
+			await pagePhoto("page-1.png"),
+			await pagePhoto("page-2.png"),
+		])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		const createJob = vi.spyOn(app.fake.client, "mutation")
+		await screen.getByRole("button", { name: "Import from photos", exact: true }).click()
+		await expect.poll(() => landed.length).toBe(2)
+		await expect
+			.poll(() =>
+				createJob.mock.calls.flatMap(
+					([, args]) =>
+						(args as { attachmentSessionIds?: string[] } | undefined)?.attachmentSessionIds ?? [],
+				),
+			)
+			.toEqual(landed)
+	})
+
 	test("a file the route refused keeps the sheet open with the route's own sentence", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		await userEvent.upload(await filePicker(screen), pdf("Long.pdf"))
@@ -448,6 +485,32 @@ describe("Library", () => {
 			.element(screen.getByText("Buna reads up to 12 pages at a time. Send fewer pages."))
 			.toBeVisible()
 		await expect.element(screen.getByRole("img", { name: "Long.pdf" })).toBeVisible()
+		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
+	})
+
+	test("one refused photo stops the others at once, makes no import and keeps them all", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		await userEvent.upload(await filePicker(screen), [
+			await pagePhoto("page-1.png"),
+			await pagePhoto("page-2.png"),
+		])
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		let calls = 0
+		// The second never answers until it is told to stop.
+		app.files.upload = (_file, { signal }) => {
+			calls += 1
+			if (calls === 1) return Promise.resolve({ ok: false, trouble: "refused", message: "No." })
+			return new Promise((resolve) => {
+				const stopped = () => resolve({ ok: false, trouble: "unavailable" })
+				if (signal?.aborted) stopped()
+				signal?.addEventListener("abort", stopped)
+			})
+		}
+		const jobs = app.fake.db.all("importJobs").length
+		await screen.getByRole("button", { name: "Import from photos", exact: true }).click()
+		await expect.element(screen.getByText("No.", { exact: true })).toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Photo 2 of 2" })).toBeVisible()
+		expect(calls).toBe(2)
 		expect(app.fake.db.all("importJobs")).toHaveLength(jobs)
 	})
 

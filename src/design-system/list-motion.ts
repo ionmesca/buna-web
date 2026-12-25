@@ -10,17 +10,21 @@
 //   moving     (out of its old order) crosses the others on the page's own ground
 //
 // Nothing outside the window is animated. A change nobody can see (above or below) plays nothing, so
-// the browser's own scroll anchoring holds the page still.
+// the browser's own scroll anchoring holds the page still. What stands around the list: list-card.ts.
 
+import { cardOf, hug, inPlace, surroundings } from "./list-card"
 import {
 	type Before,
+	frame,
 	ITEM,
 	inView,
 	isHeading,
 	LIST,
 	type ListLayout,
 	movers,
+	OPEN,
 	runs,
+	SHUT,
 	type Spot,
 	seam,
 	spotOf,
@@ -95,12 +99,19 @@ export class ListMover {
 			const at = under === undefined ? 0 : flow.findIndex((spot) => spot.key === under) + 1
 			flow.splice(at, 0, spotOf(node, key, true))
 		}
-		return { flow, current: this.#current, moving: this.#running.size > 0 }
+		const moving = this.#running.size > 0
+		return { flow, current: this.#current, moving, ...surroundings(this.#box) }
 	}
 
 	/** Just after the change: plays from there to here. */
-	play({ flow: old, current, moving }: Before, layout: ListLayout) {
-		for (const spot of old) this.#stop(spot.node)
+	play(before: Before, layout: ListLayout) {
+		const { flow, current, moving } = before
+		const card = cardOf(this.#box)
+		for (const node of [card, ...flow.map((spot) => spot.node)]) if (node) this.#stop(node)
+		// First, for it can move the page: everything after it is measured where it will be seen.
+		if (card && !prefersReducedMotion())
+			hug(card, before, (frames) => this.#run(card, frames, "move"))
+		const old = inPlace(before, this.#box)
 		const now = this.#flow()
 		const was = new Map(old.map((spot) => [spot.key, spot]))
 		const is = new Map(now.map((spot) => [spot.key, spot]))
@@ -275,23 +286,5 @@ export class ListMover {
 			} else if (performance.now() < until) this.#watch = requestAnimationFrame(look)
 		}
 		look()
-	}
-}
-
-const OPEN = { shown: 1, opacity: 1 }
-const SHUT = { shown: 0, opacity: 0 }
-
-/** A clip runs only between two clips. A row that is not folding has none, so its focus ring and the
- *  shadow of its card stay whole. */
-function frame(
-	x: number,
-	y: number,
-	{ shown, opacity }: { shown: number; opacity: number },
-	folding = shown < 1,
-): Keyframe {
-	return {
-		transform: `translate(${x}px, ${y}px)`,
-		clipPath: folding ? `inset(0px 0px ${(1 - shown) * 100}% 0px)` : "none",
-		opacity,
 	}
 }

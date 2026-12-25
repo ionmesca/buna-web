@@ -1,6 +1,6 @@
 // The files a message or an import is carrying before it is sent (native AttachmentStrip): a row of
-// 64 px thumbnails (a document wears its glyph and name), each with a small ✕ that overhangs its corner, and a dashed add tile while there is
-// room. Evidence for the message, never the subject of the screen, so it stays small. The caller
+// 64 px thumbnails (a document wears its glyph and name), each with a small ✕ that overhangs its
+// corner, and a dashed add tile while there is room. Evidence for the message, never the subject of the screen, so it stays small. The caller
 // owns the caps and any refusal line; the strip only shows the add tile when given one.
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"

@@ -116,6 +116,20 @@ describe("remembered screens", () => {
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
 	})
 
+	test("a read watched again after a while shows what it last showed until it answers", async () => {
+		const app = open(deviceStorage())
+		const query = observeQuery(app.fake.client, household, app)
+		const leave = query.subscribe(() => {})
+		await app.fake.settle()
+		app.clock.advance(MEMORY_WRITE_MS)
+		leave()
+		app.fake.db.patch(String(app.fake.db.all("households")[0]?._id), { name: "Ana and Chris" })
+		query.subscribe(() => {})
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
+		await app.fake.settle()
+		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana and Chris" } })
+	})
+
 	test("while a presumed session answers, its screens are drawn; if it had ended, they are wiped", async () => {
 		const storage = deviceStorage()
 		const first = open(storage)
