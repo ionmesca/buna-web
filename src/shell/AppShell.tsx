@@ -5,7 +5,7 @@
 import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect } from "react"
-import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { beforeEscape, installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
@@ -123,7 +123,7 @@ function Overlays() {
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
-			<NameTips />
+			<NameTips beforeEscape={beforeEscape} />
 			<ReconnectPill />
 			<LoadTrouble />
 		</>

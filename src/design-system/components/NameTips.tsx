@@ -32,7 +32,13 @@ function read(button: Element, instant: boolean): Tip | null {
 	return { button, name, keys: button.getAttribute("aria-keyshortcuts"), instant }
 }
 
-export function NameTips() {
+interface NameTipsProps {
+	/** The app's Escape listener (`beforeEscape` in src/actions, where every window key lives): it runs
+	 *  what it is given before anything open hears the key, and returns the function that stops it. */
+	beforeEscape: (run: () => void) => () => void
+}
+
+export function NameTips({ beforeEscape }: NameTipsProps) {
 	// The last tip stays while it fades out.
 	const [tip, setTip] = useState<Tip | null>(null)
 	const [open, setOpen] = useState(false)
@@ -82,16 +88,16 @@ export function NameTips() {
 		document.addEventListener("pointerdown", close, options)
 		document.addEventListener("click", close, options)
 		document.addEventListener("scroll", close, options)
-		// From the window, before the tip's own layer hears it: one Escape puts the name away and still
+		// Before the tip's own layer hears it: one Escape puts the name away and still
 		// closes the sheet or menu around the button.
-		const onKey = (event: KeyboardEvent) => event.key === "Escape" && close()
-		window.addEventListener("keydown", onKey, options)
+		const stopEscape = beforeEscape(close)
 		hide.current = close
 		return () => {
 			events.abort()
+			stopEscape()
 			clearTimeout(timer)
 		}
-	}, [])
+	}, [beforeEscape])
 	return (
 		<Tooltip open={open} onOpenChange={(next) => !next && hide.current()}>
 			{tip ? (

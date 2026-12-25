@@ -6,6 +6,13 @@ import { Drawer, DrawerContent, DrawerTitle } from "../primitives/drawer"
 import { IconButton } from "./IconButton"
 import { NameTips } from "./NameTips"
 
+/** As the app's (src/actions/shortcuts.ts), which the design system may not import. */
+const beforeEscape = (run: () => void) => {
+	const onKey = (event: KeyboardEvent) => event.key === "Escape" && run()
+	window.addEventListener("keydown", onKey, true)
+	return () => window.removeEventListener("keydown", onKey, true)
+}
+
 const tip = () =>
 	document.querySelector<HTMLElement>(
 		"[data-slot=tooltip-content]:not([hidden], [data-ending-style])",
@@ -19,7 +26,7 @@ const bar = async () => {
 			<IconButton icon="search" aria-label="Search" shortcut="mod+k" />
 			<IconButton icon="filter" aria-label="Filters, 2 applied" />
 			<p>Words</p>
-			<NameTips />
+			<NameTips beforeEscape={beforeEscape} />
 		</div>,
 	)
 	// The real cursor reports what the new page put under it, once, a moment after it is drawn.
@@ -76,7 +83,7 @@ describe("the names of icon-only buttons", () => {
 						<IconButton icon="search" aria-label="Search" />
 					</DrawerContent>
 				</Drawer>
-				<NameTips />
+				<NameTips beforeEscape={beforeEscape} />
 			</>,
 		)
 		await wait(150)

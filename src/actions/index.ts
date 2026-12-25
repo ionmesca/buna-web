@@ -29,6 +29,6 @@ export {
 	type RunnerDeps,
 	type UpdatedRun,
 } from "./runner"
-export { installShortcuts, shortcutTable } from "./shortcuts"
+export { beforeEscape, installShortcuts, shortcutTable } from "./shortcuts"
 export { toModelContextTools } from "./to-model-context-tool"
 export { undoRun } from "./undo-run"
