@@ -29,7 +29,7 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 		<section aria-label="Collections" className="flex flex-col gap-md">
 			<h2 className={`${HEADING} max-desktop:hidden`}>Collections</h2>
 			<ListMotion layout="grid" order={order}>
-				<ul className={RAIL}>
+				<ul className={RAIL} data-rail>
 					{imports.length > 0 ? (
 						<li className={SHELF} {...listItem("#imports")}>
 							<CollectionCard

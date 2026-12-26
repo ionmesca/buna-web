@@ -27,7 +27,7 @@ import { ActiveFilters } from "./LibraryFilters"
 import { LibrarySheets } from "./LibrarySheets"
 import { HeaderActions, LibraryToolbar, type LibraryToolbarProps } from "./LibraryToolbar"
 import { HEADING } from "./layout"
-import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { type Beside, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
 import { LibrarySkeleton, ShelvesSkeleton } from "./Skeletons"
@@ -42,6 +42,8 @@ export interface LibraryScreenProps {
 	/** The shell's frame; the Library puts its Activity door there, and on the desktop its search,
 	 *  its filters and List or Grid. */
 	Frame?: FrameComponent
+	/** On the desktop a recipe reads beside the Library. */
+	beside?: Beside
 	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
 	leaveGuard?: LeaveGuard
 }
@@ -56,7 +58,8 @@ function useEnsureTrial() {
 	}, [run, signedIn])
 }
 
-export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
+export function LibraryScreen(props: LibraryScreenProps) {
+	const { search, onSearch, Frame, beside, leaveGuard } = props
 	useEnsureTrial()
 	const library = useLibrary()
 	const [importMode, setImportMode] = useState<ImportMode>("link")
@@ -106,6 +109,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 						library={library}
 						search={search}
 						filter={filter}
+						beside={beside}
 						onSearch={set}
 						onImport={openImport}
 						onPick={setPicking}
@@ -150,12 +154,14 @@ interface LibraryBodyProps {
 	library: LibraryPages
 	search: LibrarySearch
 	filter: LibraryFilter
+	beside?: Beside
 	onSearch(patch: LibrarySearch): void
 	onImport(mode: ImportMode): void
 	onPick(recipe: { id: string; title: string }): void
 }
 
-function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: LibraryBodyProps) {
+function LibraryBody(props: LibraryBodyProps) {
+	const { library, search, filter, beside, onSearch, onImport, onPick } = props
 	const collections = useCollections()
 	const imports = useImports()
 	const still = useStandStill(imports.status === "loading")
@@ -210,6 +216,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
 						screenfulFirst
+						beside={beside}
 						onReview={(review) => onSearch({ review })}
 						onPickCollections={onPick}
 					/>

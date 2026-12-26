@@ -24,7 +24,10 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 			void navigate({
 				search: (prev) =>
 					Object.fromEntries(
-						Object.entries({ ...prev, ...patch }).filter(([, value]) => value !== undefined),
+						// The right side holds one card: a recipe takes Ask's place.
+						Object.entries({ ...prev, ...patch, ...(patch.read && { ask: undefined }) }).filter(
+							([, value]) => value !== undefined,
+						),
 					),
 			}),
 		[navigate],
@@ -49,10 +52,13 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 		/>
 	) : undefined
 	return (
-		<ScreenFrame title="Plan">
-			<ListDetail detail={read}>
-				<PlanScreen {...{ search, onSearch }} navigate={go} readBeside={desktop} />
-			</ListDetail>
-		</ScreenFrame>
+		<ListDetail detail={read} at={desktop ? search.read : undefined} onClose={closeRead}>
+			<PlanScreen
+				{...{ search, onSearch }}
+				Frame={ScreenFrame}
+				navigate={go}
+				readBeside={desktop}
+			/>
+		</ListDetail>
 	)
 }

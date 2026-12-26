@@ -74,7 +74,11 @@ export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
 					›
 				</span>
 			) : null}
-			{title ? <span className="truncate">{title}</span> : null}
+			{title ? (
+				<span data-crumb-title className="truncate">
+					{title}
+				</span>
+			) : null}
 		</p>
 	)
 }

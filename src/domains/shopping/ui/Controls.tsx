@@ -3,7 +3,7 @@
 // units control naming the lens in force, its glyph in the phone pill and its word on the desktop.
 // Tab row: Groceries / Pantry, the grouping switch naming its mode, and Clear N checked at the
 // trailing end of a row that never changes height, so the first check moves nothing under the finger.
-// Beside the pantry rail the row ends at the list column, so Clear sits over the checks it clears.
+// On the desktop that row stands in the header, beside the title.
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -11,7 +11,7 @@ import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
-import { READING, READING_INSET } from "@/design-system/layout"
+import { READING_INSET } from "@/design-system/layout"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
@@ -148,7 +148,6 @@ export function TabRow({
 	onGrouping,
 	checked,
 	onClear,
-	rail = false,
 }: {
 	tab: ShoppingTab
 	onTab(tab: ShoppingTab): void
@@ -158,19 +157,9 @@ export function TabRow({
 	/** Checked lines on the loaded list; Clear shows only above zero. */
 	checked: number
 	onClear(): void
-	/** The pantry rail is showing beside the list (GroceriesBody's RAIL). */
-	rail?: boolean
 }) {
 	return (
-		<div
-			className={cn(
-				"@container/tabs flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-xs px-xl pb-md",
-				"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
-				READING,
-				// Less the rail's column (GroceriesBody RAIL), so the row ends where the list does.
-				rail && "@min-[780px]/main:w-[calc(100%-clamp(272px,32%,320px))]",
-			)}
-		>
+		<div className="@container/tabs flex min-w-0 flex-1 items-center gap-xs max-desktop:min-h-[calc(var(--touch-target)+var(--spacing-md))] max-desktop:px-xl max-desktop:pb-md">
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
 				<GroupingMenu grouping={grouping} onGrouping={onGrouping} />
@@ -209,7 +198,7 @@ export function StaleHint({ message }: { message: string }) {
 		<p
 			className={cn(
 				"mx-xl mb-md rounded-[20px] bg-muted px-md py-sm text-subtitle text-label-primary shadow-hairline",
-				"desktop:mx-lg",
+				"desktop:mx-lg desktop:mt-sm",
 				READING_INSET,
 			)}
 		>

@@ -17,6 +17,12 @@ import { RecipeCard, RecipeRow } from "./RecipeCard"
 import { RecipeMenuButton } from "./RecipeMenu"
 import { Reserved, useDrawn } from "./useDrawn"
 
+/** A recipe read beside the list: which one, and how to open another there. */
+export interface Beside {
+	reading?: string
+	onRead(recipeId: string): void
+}
+
 export interface RecipeGridProps {
 	recipes: LibraryRecipe[]
 	view: "grid" | "list"
@@ -32,6 +38,8 @@ export interface RecipeGridProps {
 	collection?: { id: string; name: string }
 	/** On a phone, one screenful before the rest (useDrawn): for a page that opens at its top. */
 	screenfulFirst?: boolean
+	/** Reads a recipe beside the list (desktop). */
+	beside?: Beside
 	onReview(jobId: string): void
 	onPickCollections(recipe: { id: string; title: string }): void
 }
@@ -39,6 +47,8 @@ export interface RecipeGridProps {
 interface ItemProps {
 	recipe: LibraryRecipe
 	view: "grid" | "list"
+	reading: boolean
+	onRead?(recipeId: string): void
 }
 
 /** Every field of a Library recipe: a new field doesn't compile until it is listed here. */
@@ -67,18 +77,22 @@ const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 
 /** One recipe as a card or a row, with its ⋯. */
 const Item = memo(
-	function Item({ view, recipe }: ItemProps) {
+	function Item({ view, recipe, reading, onRead }: ItemProps) {
 		const Shape = view === "list" ? RecipeRow : RecipeCard
 		return (
 			<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
 				<Shape
-					recipe={recipe}
+					{...{ recipe, reading, onRead }}
 					menu={<RecipeMenuButton title={recipe.title} on={view === "list" ? "row" : "photo"} />}
 				/>
 			</li>
 		)
 	},
-	(a, b) => sameRecipe(a.recipe, b.recipe) && a.view === b.view,
+	(a, b) =>
+		sameRecipe(a.recipe, b.recipe) &&
+		a.view === b.view &&
+		a.reading === b.reading &&
+		a.onRead === b.onRead,
 )
 
 type RecipeOf = ComponentProps<typeof RecipeMenuArea>["recipeOf"]
@@ -95,7 +109,10 @@ export function RecipeGrid(props: RecipeGridProps) {
 				<Reserved count={reserved} view={view} />
 			</>
 		) : null
-	const items = recipes.map((recipe) => <Item key={recipe.id} view={view} recipe={recipe} />)
+	const { reading, onRead } = props.beside ?? {}
+	const items = recipes.map((recipe) => (
+		<Item key={recipe.id} reading={recipe.id === reading} {...{ view, recipe, onRead }} />
+	))
 	/** What the menu of one of them says and does, worked out when it is asked for. */
 	const recipeOf = (id: string): ReturnType<RecipeOf> => {
 		const recipe = all.find((each) => each.id === id)
@@ -130,7 +147,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 	return (
 		<RecipeMenuArea recipeOf={recipeOf}>
 			<ListMotion layout="grid" order={[...pending.map((job) => job.id), ...keys]} scope={scope}>
-				<ul className={GRID}>
+				<ul className={GRID} data-cards>
 					{pending.map((job) => (
 						<li key={job.id} {...listItem(job.id)} className="min-w-0">
 							<ImportCard job={job} now={now} onReview={props.onReview} />

@@ -13,6 +13,7 @@ import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { AskPanel } from "./AskHost"
 import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
+import { Cards, TableHome, UnderTheCards } from "./cards"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
 import { KeptScreens, KeptSlot } from "./kept"
@@ -103,11 +104,11 @@ function AskBeside() {
 const PHONE =
 	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
 
-const DESKTOP = "flex h-dvh overflow-clip bg-background pr-[env(safe-area-inset-right)]"
+const DESKTOP = "flex h-dvh overflow-clip bg-bg-shell pr-[env(safe-area-inset-right)]"
 
 /** One frame in two shapes. The page has the same place in both, so a window that crosses 700 px (a
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
-function Framed({ children, place }: { children: ReactNode; place: Place }) {
+function Framed({ children, place, path }: { children: ReactNode; place: Place; path: string }) {
 	const desktop = useFrame() === "desktop"
 	usePlanAheadCopy()
 	useNextPages()
@@ -120,15 +121,22 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 			className={desktop ? DESKTOP : PHONE}
 		>
 			{desktop ? <Sidebar /> : null}
-			<main
-				id="main"
-				className={cn("@container/main flex flex-col", desktop && "min-w-0 flex-1 overflow-y-auto")}
-			>
-				{children}
-				<KeptSlot />
-			</main>
-			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
-			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
+			<div className={desktop ? "flex min-w-0 flex-1 flex-col pt-sm pr-sm" : "contents"}>
+				<Cards desktop={desktop} ask={desktop ? <AskBeside /> : null}>
+					<main
+						id="main"
+						className={cn(
+							"@container/main flex flex-col",
+							desktop && "relative min-w-0 flex-1 overflow-y-auto",
+						)}
+					>
+						{children}
+						<KeptSlot />
+					</main>
+					{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
+				</Cards>
+				{desktop ? <UnderTheCards pathname={path} /> : <PhoneBar place={place} />}
+			</div>
 		</div>
 	)
 }
@@ -222,9 +230,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// screens (kept.tsx) live above the frame too, so a trip through Cook or a new frame keeps them.
 	return (
 		<SessionGate>
-			<KeptScreens>
-				{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
-			</KeptScreens>
+			<TableHome>
+				<KeptScreens>
+					{place.layer === "cover" ? (
+						children
+					) : (
+						<Framed place={place} path={drawn}>
+							{children}
+						</Framed>
+					)}
+				</KeptScreens>
+			</TableHome>
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />
