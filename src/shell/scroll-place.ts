@@ -31,6 +31,8 @@ const TRAIL = 12
 declare module "@tanstack/react-router" {
 	interface HistoryState {
 		trail?: string[]
+		/** The page right behind had a recipe open beside its list: where Cook leads back to. */
+		beside?: boolean
 	}
 }
 
@@ -47,14 +49,17 @@ export function withoutSheets(search: Record<string, unknown>) {
 }
 
 /** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
+ *  Without a path, to the list this page was opened beside; false when it was opened anywhere else.
  *  Going back takes a moment, and a second press in it must not go back twice. */
-export function backThrough(router: AnyRouter): (path: string) => boolean {
+export function backThrough(router: AnyRouter): (path?: string) => boolean {
 	const { history } = router
 	let leaving = false
-	return (path) => {
+	return (to) => {
 		if (leaving) return true
-		const steps = stepsBack(history.location.state.trail, path)
-		if (steps === 0) return false
+		const { trail, beside } = history.location.state
+		const path = to ?? (beside ? trail?.[0] : undefined)
+		const steps = path ? stepsBack(trail, path) : 0
+		if (!path || steps === 0) return false
 		leaving = true
 		const landed = () => {
 			clearTimeout(late)
@@ -85,9 +90,10 @@ export function keepPlaceBehindSheets<R extends AnyRouter>(router: R): R {
 		const trail = adds
 			? [here.pathname, ...(here.state.trail ?? [])].slice(0, TRAIL)
 			: here.state.trail
+		const beside = adds ? Boolean(here.search.read) : here.state.beside
 		return commit({
 			...next,
-			state: trail ? { ...next.state, trail } : next.state,
+			state: trail ? { ...next.state, trail, beside } : next.state,
 			resetScroll: next.resetScroll ?? !samePlace(here, next),
 		})
 	}

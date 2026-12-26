@@ -68,7 +68,7 @@ export function AskPanel({ open }: { open: boolean }) {
 			// voice pill and composer, so focus reaches Send without scrolling the clipped frame.
 			className={cn(
 				"z-20 ask-panel flex w-(--ask-panel-width) shrink-0 flex-col overflow-y-auto overscroll-contain bg-background",
-				"fixed top-sm right-[calc(var(--spacing-sm)+env(safe-area-inset-right))] bottom-sm rounded-panel shadow-[var(--shadow-hairline),var(--shadow-pop)]",
+				"fixed top-sm right-[calc(var(--spacing-sm)+env(safe-area-inset-right))] bottom-(--content-bottom) rounded-panel shadow-[var(--shadow-hairline),var(--shadow-pop)]",
 				"ask-docked:static ask-docked:rounded-card ask-docked:shadow-(--card-line)",
 				// Floating it slides over the page; docked the page makes room for it as it comes.
 				"transition-[translate,margin] duration-(--dur-sheet) ease-drawer data-away:duration-(--dur-sheet-exit) motion-reduce:transition-none",

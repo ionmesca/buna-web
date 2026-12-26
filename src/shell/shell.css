@@ -84,6 +84,7 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
  */
 html:has([data-shell="desktop"]) {
 	--content-left: calc(var(--sidebar-width-narrow) + env(safe-area-inset-left));
+	--content-bottom: calc(var(--table-foot) + env(safe-area-inset-bottom));
 }
 @media (min-width: 56.25rem) {
 	html:has([data-shell="desktop"]) {
@@ -190,6 +191,8 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
  */
 .table-cards {
 	--card-line: 0 0 0 var(--hairline) var(--color-separator);
+	/* A card's height, for what stands still in it while it scrolls. */
+	--page-height: calc(100dvh - var(--spacing-sm) - var(--content-bottom));
 	--detail-width: clamp(27.5rem, 47cqi, 47rem);
 	container: table / inline-size;
 	position: relative;
@@ -211,6 +214,12 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 }
 .page-card > #main {
 	border-radius: inherit;
+}
+/* A phone turned on its side: the strip gives the page what it can. */
+@media (height < 30rem) {
+	html:has([data-shell="desktop"]) {
+		--content-bottom: calc(2rem + env(safe-area-inset-bottom));
+	}
 }
 /* The page's old look, under the new one while it fades (beside-motion.ts). */
 [data-old-page] {

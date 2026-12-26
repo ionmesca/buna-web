@@ -118,7 +118,6 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 		>
 			{instead ?? (
 				<ReadColumns
-					pane={pane}
 					hero={
 						seed ? (
 							<FramedHero title={seed.title} imageUrl={seed.imageUrl} />

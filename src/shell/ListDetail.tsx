@@ -76,8 +76,9 @@ function useOnThePage() {
 }
 
 /** While a card stands beside the page, its place says so (`data-open`, shell.css); not while its room
- *  is kept hidden. Focus goes with it: into the card where it covers the page, and back to where it was
- *  when the card goes with the focus in it. */
+ *  is kept hidden. Focus goes with it: into the card where it covers the page or nothing has the focus
+ *  (Safari gives a pressed link none, and Escape would reach nobody), and back to where it was when the
+ *  card goes with the focus in it. */
 function useStands(card: RefObject<HTMLElement | null>, stands: boolean) {
 	useLayoutEffect(() => {
 		const node = card.current
@@ -85,7 +86,8 @@ function useStands(card: RefObject<HTMLElement | null>, stands: boolean) {
 		if (!stands || !node || !place) return
 		const before = document.activeElement
 		place.dataset.open = ""
-		if (getComputedStyle(node).position === "absolute") node.focus({ preventScroll: true })
+		const covers = getComputedStyle(node).position === "absolute"
+		if (covers || !before || before === document.body) node.focus({ preventScroll: true })
 		return () => {
 			delete place.dataset.open
 			const now = document.activeElement

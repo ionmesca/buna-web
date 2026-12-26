@@ -115,7 +115,7 @@ function Rail({ children }: { children: ReactNode }) {
 			>
 				{children ? (
 					<div
-						className="sticky top-[calc(var(--header-height)+var(--spacing-lg))] flex max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] flex-col"
+						className="sticky top-[calc(var(--header-height)+var(--spacing-lg))] flex max-h-[calc(var(--page-height,100dvh)-var(--header-height)-2*var(--spacing-lg))] flex-col"
 						{...listItem("#left-off")}
 					>
 						{children}

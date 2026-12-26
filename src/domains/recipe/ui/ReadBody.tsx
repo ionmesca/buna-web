@@ -76,7 +76,6 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
 			<ReadColumns
-				pane={pane}
 				hero={<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} />}
 				header={parts.header}
 				ingredients={parts.ingredients}

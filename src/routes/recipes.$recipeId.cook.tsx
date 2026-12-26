@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { z } from "zod/mini"
 import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
+import { backBeside } from "@/shell/router-port"
 
 // /recipes/$recipeId/cook?slot=&dish=&servings=&step= (S7). `slot`/`dish` name the planned dish
 // being cooked (the Read page's own address for it); `servings` scales the amounts as Read showed
@@ -35,7 +36,7 @@ function CookRoute() {
 				onStepChange={(next) =>
 					go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
 				}
-				onClose={() => go(recipePath(recipeId, meal, servings))}
+				onClose={() => backBeside() || go(recipePath(recipeId, meal, servings))}
 				onDone={() => go(cookPath(recipeId, { meal, done: true }))}
 				onNextDish={(next) =>
 					go(

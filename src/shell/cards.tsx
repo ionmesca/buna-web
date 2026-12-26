@@ -66,7 +66,7 @@ export function UnderTheCards({ pathname }: { pathname: string }) {
 	const { run } = useRunAction("open_ask")
 	const chat = placeOf(pathname).room === "chat"
 	return (
-		<footer className="flex h-(--table-foot) shrink-0 [@media(height<30rem)]:h-8 items-center justify-end">
+		<footer className="flex h-(--content-bottom) shrink-0 items-center pb-[env(safe-area-inset-bottom)] justify-end">
 			{useAssistant() ? (
 				<button
 					type="button"
