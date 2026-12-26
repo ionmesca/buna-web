@@ -17,6 +17,8 @@ export interface IngredientThumbProps {
 	desktopSize?: number
 	/** Checked off or gathered: the square loses its colour. */
 	dimmed?: boolean
+	/** On a recipe the food lies on the page itself: no square, no outline. */
+	bare?: boolean
 	className?: string
 }
 
@@ -26,6 +28,7 @@ export function IngredientThumb({
 	size = 40,
 	desktopSize = size,
 	dimmed = false,
+	bare = false,
 	className,
 }: IngredientThumbProps) {
 	const [failed, setFailed] = useState<string>()
@@ -40,6 +43,7 @@ export function IngredientThumb({
 				"size-(--face) rounded-chip [--face:var(--face-phone)] desktop:[--face:var(--face-desktop)]",
 				"transition-[filter] duration-(--dur-cross-off) ease-out",
 				dimmed && "grayscale-60",
+				bare && "bare-picture",
 				className,
 			)}
 			style={{ "--face-phone": `${size}px`, "--face-desktop": `${desktopSize}px` } as CSSProperties}

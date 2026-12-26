@@ -39,7 +39,7 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"pointer-events-auto relative inline-flex h-11 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+	"pointer-events-auto relative inline-flex h-12 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
 const NAME = "min-w-0 max-w-[22ch] truncate font-normal"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
@@ -87,7 +87,7 @@ export function TimerDock(props: TimerDockProps) {
 										) : null}
 										<span>{lengthOf(timer)}</span>
 									</span>
-									<span className="inline-flex h-8 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
+									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
 										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 									</span>
 								</button>

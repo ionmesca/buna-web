@@ -10,19 +10,23 @@ export interface UnitsMenuProps {
 	scope: "recipe" | "list"
 	lens: UnitsLens
 	onPick(lens: UnitsLens): void
+	/** Leave out "Original", for a recipe that is written in one system anyway. */
+	oneSystem?: boolean
 	/** The control that opens it. */
 	trigger: ReactElement
 	/** Desktop: the edge of the control the menu lines up with. */
 	align?: "start" | "end"
 }
 
-export function UnitsMenu({ scope, lens, onPick, trigger, align }: UnitsMenuProps) {
-	const rows = unitsLensOptions(scope).map((option) => ({
-		label: option.label,
-		detail: option.detail,
-		selected: option.lens === lens,
-		onSelect: () => onPick(option.lens),
-	}))
+export function UnitsMenu({ scope, lens, onPick, trigger, align, oneSystem }: UnitsMenuProps) {
+	const rows = unitsLensOptions(scope)
+		.filter((option) => !(oneSystem && option.lens === "original"))
+		.map((option) => ({
+			label: option.label,
+			detail: option.detail,
+			selected: option.lens === lens,
+			onSelect: () => onPick(option.lens),
+		}))
 	return (
 		<AdaptiveMenu
 			label="Units"

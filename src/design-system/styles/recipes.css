@@ -11,6 +11,10 @@
  *                  a pointer finds it by resting on the thing, the keyboard by reaching it, a finger
  *                  always sees it. Its place is kept.
  *   plate-art      a dish's plate and its drawing, sized by the frame they are in (art/plates.ts).
+ *   bare-picture   a photo with no square of its own: its edges melt into the page, and in light the page
+ *                  shows through the white it was taken on.
+ *                  In dark that would swallow the food, so it stays dimmed. What it lies on
+ *                  needs a ground (`bg-background`), or a press that fades it shows the white again.
  *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
  *   thumb-surface  the chosen part of a switch on a muted track: the card's edge on the thumb's own fill,
  *                  which in dark is lighter than the track (the card fill is darker).
@@ -111,6 +115,23 @@
 	.plate-drawing path[stroke-width] {
 		vector-effect: non-scaling-stroke;
 		stroke-width: max(1.4px, calc(var(--drawing) * 3.4 / 120));
+	}
+
+	.bare-picture {
+		background-color: transparent;
+		mask-image: radial-gradient(closest-side, var(--color-label-primary) 84%, transparent);
+		mix-blend-mode: multiply;
+		&::after {
+			display: none;
+		}
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme="light"]) .bare-picture {
+			mix-blend-mode: normal;
+		}
+	}
+	[data-theme="dark"] .bare-picture {
+		mix-blend-mode: normal;
 	}
 
 	.card-surface {

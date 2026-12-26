@@ -5,6 +5,8 @@ import type { RecipeNote } from "./notation"
 
 export const WEEKNIGHTS: Record<string, RecipeNote> = {
 	"Red lentil dal": {
+		description:
+			"Soft red lentils in coconut milk, with fried halloumi on top. One pan for the dal, one for the cheese.",
 		serves: 4,
 		times: [10, 30],
 		skill: "easy",
@@ -52,6 +54,7 @@ export const WEEKNIGHTS: Record<string, RecipeNote> = {
 				uses: ["Sea salt", "Coriander"],
 			},
 		],
+		allergens: { contains: ["milk"], mayContain: ["mustard"] },
 		tips: [
 			"It thickens overnight. Leftovers make a good filling for flatbreads.",
 			"Mia likes it without the coriander, so put that on the table.",

@@ -44,6 +44,8 @@ export const MUST_PASS: ContrastPair[] = [
 	{ fg: "warning-ink", bg: "card", kind: "text", where: "advisory line on a card" },
 	{ fg: "label-primary", bg: "error-surface", kind: "text", where: "allergy chip text" },
 	{ fg: "error-ink", bg: "error-surface", kind: "text", where: "error passage text" },
+	{ fg: "label-primary", bg: "tip-surface", kind: "text", where: "a cook's tip" },
+	{ fg: "warning-ink", bg: "tip-surface", kind: "graphic", where: "the bulb on a tip" },
 	{ fg: "monogram-ink", bg: "monogram-wash", kind: "text", where: "avatar monogram" },
 	{ fg: "tooltip-fg", bg: "tooltip-bg", kind: "text", where: "tooltip" },
 	{ fg: "label-primary", bg: "chrome-selected-wash", kind: "text", where: "selected tab pill" },

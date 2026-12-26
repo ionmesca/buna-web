@@ -28,6 +28,8 @@ export const Matrix: Story = {
 					<IngredientThumb size={size} category="produce" imageUrl={photo} />
 					<IngredientThumb size={size} category="produce" imageUrl="/missing.webp" />
 					<IngredientThumb size={size} category="produce" imageUrl={photo} dimmed />
+					<IngredientThumb size={size} category="produce" imageUrl={photo} bare />
+					<IngredientThumb size={size} category="produce" bare />
 				</div>
 			))}
 		</div>

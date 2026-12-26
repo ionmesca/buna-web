@@ -1,6 +1,6 @@
 // The dish's face on the Read page: the photo, or the Plate Studio plate its title earns (native
 // PlatePlaceholder; never a logo). On the phone it is the full-bleed hero that melts into the page
-// (title on cream, never over the food); on the desktop it is the framed picture over the steps.
+// (title on cream, never over the food); on the desktop it is the framed picture over the title.
 // Both keep one size with a photo, without one and while either loads, so nothing under them moves.
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -43,8 +43,7 @@ export function PhoneHero({ of }: { of: Face }) {
 	)
 }
 
-/** 3:2, and never so tall that the steps start below the first screen. */
-const FRAME = "aspect-3/2 max-h-[280px] w-full rounded-card @min-[740px]/read:max-h-80"
+const FRAME = "aspect-9/5 w-full rounded-card"
 
 /** Desktop: the framed picture, as wide as its column. A drawn picture stands on a table at its foot,
  *  so a frame wider than the picture trims it at the top first. */

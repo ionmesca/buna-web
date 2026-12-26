@@ -48,7 +48,7 @@ describe("icon catalogue", () => {
 		expect(Object.keys(ICONS).sort()).toEqual(
 			[...Object.keys(manifest.icons), ...Object.keys(WEB_ICONS)].sort(),
 		)
-		expect(Object.keys(ICONS)).toHaveLength(131)
+		expect(Object.keys(ICONS)).toHaveLength(133)
 	})
 
 	it("has a Fill glyph exactly where native, or a row only the web selects, has an active state", () => {
@@ -60,7 +60,9 @@ describe("icon catalogue", () => {
 				.filter(([, i]) => i.active)
 				.map(([n]) => n),
 			...WEB_ACTIVE,
-			...Object.keys(WEB_ICONS),
+			...Object.entries(WEB_ICONS)
+				.filter(([, i]) => i.active)
+				.map(([n]) => n),
 		]
 		expect(withFill.sort()).toEqual(active.sort())
 	})

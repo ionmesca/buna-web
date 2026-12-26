@@ -163,6 +163,10 @@
 	--color-sentiment-negative-fill: color-mix(in srgb, var(--color-status-error) 14%, transparent);
 	--color-action-affirmative-hover: #3E6C47;
 	--color-attention-solid: #2F6FED;
+	--color-macro-protein: #6B4230;
+	--color-macro-carbs: #C98F4E;
+	--color-macro-fat: #EBD08F;
+	--color-tip-surface: #FBF1D3;
 	--color-logo: #3FBD4B;
 	--color-chrome-press-wash-photo: rgb(255 255 255 / 0.2);
 	--color-rank-wash: color-mix(in srgb, var(--color-label-primary) 10%, transparent);
@@ -495,6 +499,9 @@
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 			--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 			--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
+			--color-macro-protein: #B07A5E;
+			--color-macro-carbs: #D69C5B;
+			--color-tip-surface: #3A3120;
 			--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 			--color-tooltip-bg: var(--color-muted);
 			--color-tooltip-fg: var(--color-label-primary);
@@ -544,6 +551,9 @@
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 65%, var(--color-label-primary));
 		--color-action-affirmative-hover: color-mix(in srgb, var(--color-action-affirmative) 87.5%, #000000);
+		--color-macro-protein: #B07A5E;
+		--color-macro-carbs: #D69C5B;
+		--color-tip-surface: #3A3120;
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.22);
 		--color-tooltip-bg: var(--color-muted);
 		--color-tooltip-fg: var(--color-label-primary);
@@ -592,6 +602,9 @@
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));
 		--color-action-affirmative-hover: #3E6C47;
+		--color-macro-protein: #6B4230;
+		--color-macro-carbs: #C98F4E;
+		--color-tip-surface: #FBF1D3;
 		--color-chrome-press-wash-photo: rgb(255 255 255 / 0.2);
 		--color-tooltip-bg: var(--color-label-primary);
 		--color-tooltip-fg: var(--color-background);

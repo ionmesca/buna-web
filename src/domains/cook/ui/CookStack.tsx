@@ -106,7 +106,7 @@ function NextButton(props: CookStackProps) {
 				aria-busy={last && finishing ? true : undefined}
 				aria-disabled={last && finishing ? true : undefined}
 				className={cn(
-					"inline-flex h-12 min-w-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule text-row-title desktop:h-11",
+					"inline-flex h-12 min-w-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule text-row-title",
 					"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
 					last
 						? "bg-action-affirmative pr-xl pl-lg text-ink-on-solid shadow-detached hover:bg-action-affirmative-hover"

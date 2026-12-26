@@ -623,6 +623,46 @@ export const colors = {
 			"alpha": 1
 		}
 	},
+	"macro-protein": {
+		"light": {
+			"hex": "#6B4230",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#B07A5E",
+			"alpha": 1
+		}
+	},
+	"macro-carbs": {
+		"light": {
+			"hex": "#C98F4E",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#D69C5B",
+			"alpha": 1
+		}
+	},
+	"macro-fat": {
+		"light": {
+			"hex": "#EBD08F",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#EBD08F",
+			"alpha": 1
+		}
+	},
+	"tip-surface": {
+		"light": {
+			"hex": "#FBF1D3",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#3A3120",
+			"alpha": 1
+		}
+	},
 	"logo": {
 		"light": {
 			"hex": "#3FBD4B",

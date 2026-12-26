@@ -1,13 +1,18 @@
 import { describe, expect, test } from "vitest"
 import {
-	factParts,
 	historyEntries,
 	householdLine,
+	inSections,
+	listed,
+	macros,
 	mealGates,
 	missingIngredients,
 	nutritionSummary,
+	recipeFacts,
 	recipeKey,
 	relativePast,
+	shortDescription,
+	stepIngredients,
 } from "./rules"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
@@ -22,15 +27,55 @@ test("a route param is an id or a slug", () => {
 	expect(recipeKey("ratatouille")).toEqual({ slug: "ratatouille" })
 })
 
-test("the facts line", () => {
+test("the facts under the title", () => {
+	const facts = (source: Parameters<typeof recipeFacts>[0]) =>
+		recipeFacts(source).map((fact) => fact.text)
 	expect(
-		factParts({
-			times: { total: 35 },
-			skill: "Easy",
-			nutrition: { calories: 380, confidence: "medium" },
-		}),
-	).toEqual(["35 min", "Easy", "380 kcal"])
-	expect(factParts({ times: {}, nutrition: { calories: 380, confidence: "none" } })).toEqual([])
+		facts({ times: { total: 35 }, nutrition: { calories: 1380, confidence: "medium" } }),
+	).toEqual(["35 min", "1,380 kcal"])
+	expect(facts({ times: {}, nutrition: { calories: 380, confidence: "none" } })).toEqual([])
+})
+
+test("a description stops at a whole sentence, or at a whole word", () => {
+	expect(shortDescription("  Warm\n and  soft. ")).toBe("Warm and soft.")
+	expect(shortDescription(" ")).toBeUndefined()
+	expect(shortDescription(`Good. ${"soup ".repeat(80)}`)).toBe("Good.")
+	const cut = shortDescription("soup ".repeat(80))
+	expect(cut).toMatch(/ soup…$/)
+	expect(cut?.length).toBeLessThanOrEqual(321)
+})
+
+test("a list in words", () => {
+	expect(listed(["Milk"])).toBe("Milk")
+	expect(listed(["Milk", "Eggs", "Gluten"])).toBe("Milk, Eggs and Gluten")
+})
+
+test("macros weigh by their calories, and what is unknown is left out", () => {
+	expect(macros({ proteinG: 21, fatG: 4.25 })).toEqual([
+		{ name: "Protein", kcal: 84, text: "21 g" },
+		{ name: "Fat", kcal: 38.25, text: "4.3 g" },
+	])
+	expect(macros(undefined)).toEqual([])
+})
+
+test("ingredients keep the parts they were written in", () => {
+	const rows = [{ section: "Dough", n: 1 }, { n: 2 }, { section: "Dough", n: 3 }]
+	expect(inSections(rows)).toEqual([
+		{ title: "Dough", items: [rows[0], rows[2]] },
+		{ title: undefined, items: [rows[1]] },
+	])
+})
+
+test("an ingredient two steps use is counted in all", () => {
+	const recipe = {
+		ingredients: ["butter", "onion"],
+		steps: [{ ingredientIndices: [0, 1, 1] }, { ingredientIndices: [0, 9] }],
+	}
+	expect(stepIngredients(recipe, { ingredientIndices: [0, 1, 1] })).toEqual([
+		{ ingredient: "butter", shared: true },
+		{ ingredient: "onion", shared: false },
+	])
+	expect(stepIngredients(recipe, { ingredientIndices: [9] })).toEqual([])
 })
 
 describe("the household line", () => {
@@ -72,7 +117,6 @@ test("nutrition shows what was measured, in UK label order, with an honest footn
 		source: "computed",
 		confidence: "medium",
 	})
-	expect(summary?.line).toBe("380 kcal per serving")
 	expect(summary?.caption).toBe("An estimate from the recipe's ingredients.")
 	expect(summary?.rows).toEqual([
 		{ label: "Calories", value: "380 kcal", subordinate: false },
@@ -82,7 +126,6 @@ test("nutrition shows what was measured, in UK label order, with an honest footn
 		{ label: "Sodium", value: "640 mg", subordinate: false },
 	])
 	expect(nutritionSummary({ proteinG: 3, source: "imported", confidence: "high" })).toMatchObject({
-		line: "Per serving",
 		caption: "As published by the recipe's source.",
 	})
 	expect(nutritionSummary({ source: "computed", confidence: "high" })).toBeNull()

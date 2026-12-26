@@ -163,7 +163,7 @@ export function PhonePage(props: {
 				</div>
 			</div>
 			{props.hero}
-			<div className="flex flex-col gap-xxl px-(--chrome-edge-inset) pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
+			<div className="flex flex-col gap-10 px-(--chrome-edge-inset) pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
 				{props.children}
 			</div>
 			{props.bar}
@@ -194,7 +194,11 @@ export function DesktopPage(props: {
 				menu={props.menu}
 				trailing={props.trailing}
 			/>
-			<div className="mx-auto w-full max-w-[616px] px-[28px] pt-[28px] pb-[72px] @min-[740px]/read:max-w-[1120px] @min-[1000px]/read:px-10 @min-[1000px]/read:pt-10 @min-[1000px]/read:pb-24">
+			{/* A recipe is read at arm's length, so its words keep the phone's sizes. */}
+			<div
+				data-density="comfortable"
+				className="mx-auto flex w-full max-w-[680px] flex-col gap-10 px-[28px] pt-[22px] pb-[72px] [&>:first-child]:-mb-3.5"
+			>
 				{props.children}
 			</div>
 		</article>
