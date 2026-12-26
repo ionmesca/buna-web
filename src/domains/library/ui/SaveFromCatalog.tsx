@@ -6,7 +6,6 @@ import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import { recipePath } from "@/domains/recipe"
 import { useImportJob } from "../data"
-import { useOpenedHousehold } from "./opened-household"
 
 /** A saved copy takes a second or two. Longer, and Imports shows how it is getting on. */
 const PATIENCE_MS = 10_000
@@ -25,19 +24,20 @@ export interface SaveFromCatalogProps {
 }
 
 export function SaveFromCatalog({ slug, wait, go }: SaveFromCatalogProps) {
-	const { run } = useRunAction("import_into_household")
+	// The household is the backend's to say: this page has no form that one could be fixed for, and the
+	// one remembered from the last visit may no longer be the person's.
+	const { run } = useRunAction("import_recipe")
 	const signedIn = useSession().status === "signedIn"
-	const { id: householdId, failed } = useOpenedHousehold()
 	const [jobId, setJobId] = useState<string>()
 	const asked = useRef(false)
-	const lost = !SLUG.test(slug) || Boolean(failed)
+	const lost = !SLUG.test(slug)
 
 	useEffect(() => {
 		if (asked.current) return
 		if (lost) return go(LIBRARY)
-		if (!signedIn || !householdId) return
+		if (!signedIn) return
 		asked.current = true
-		void run({ url: `https://heybuna.com/catalog/${slug}`, householdId }).then((result) => {
+		void run({ url: `https://heybuna.com/catalog/${slug}` }).then((result) => {
 			const data = (result.ok ? result.data : undefined) as
 				| { recipeId?: string; jobId?: string }
 				| undefined
@@ -46,7 +46,7 @@ export function SaveFromCatalog({ slug, wait, go }: SaveFromCatalogProps) {
 			// A refusal says why in its toast.
 			else go(LIBRARY)
 		})
-	}, [lost, signedIn, householdId, slug, run, go])
+	}, [lost, signedIn, slug, run, go])
 
 	return (
 		<>

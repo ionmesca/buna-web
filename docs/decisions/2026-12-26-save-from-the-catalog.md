@@ -6,8 +6,10 @@
 - Decision:
   - **`/save/<recipe>`** is where the catalog's Save button leads. It imports that catalog link into the
     current household; the backend copies the recipe as the catalog has it, with no review, and counts it
-    against no allowance. The recipe takes the entry's place, so Back leads to the catalog.
-  - A recipe the Library already has from the same source opens as it is. Nothing is overwritten.
+    against no import allowance. The few recipes the catalog may not hand out whole have no Save button;
+    a link to one, typed by hand, is an ordinary import and counts as one. The recipe takes the entry's place, so Back leads to the catalog.
+  - A recipe the Library already has, from the same source or word for word, opens as it is; an archived
+    one comes back. Nothing is overwritten.
   - Signed out, sign-in comes first and leads back. Someone new is let through before onboarding, so the
     recipe they came for waits in their Library.
   - What takes longer than ten seconds or fails is Imports' to show. A refusal says why in a toast.
