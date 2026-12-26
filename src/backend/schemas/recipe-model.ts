@@ -35,14 +35,17 @@ export interface RecipeIngredient {
 
 export interface RecipeTimer {
 	id: string
+	/** What it times: "Simmer the sauce". */
 	label: string
 	minutes: number
+	/** Where a stated range starts. */
+	fromMinutes?: number
 }
 
 export interface RecipeStep {
 	index: number
 	text: string
-	/** Runnable timers; empty unless the recipe's cook details are trusted (cook_ready or never imported). */
+	/** The timers Cook offers for this step (`offersTime`). */
 	timers: RecipeTimer[]
 	ingredientIndices: number[]
 	equipment: string[]

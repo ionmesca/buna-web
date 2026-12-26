@@ -10,7 +10,6 @@ import {
 	initialCook,
 	restoreCook,
 	saveCook,
-	timerChipName,
 	timerStep,
 	timerView,
 } from "./machine"
@@ -186,32 +185,9 @@ function never(): never {
 	throw new Error("missing")
 }
 
-describe("what a chip calls its timer", () => {
-	const two = [
-		{ id: "a", label: "First side", durationMinutes: 2 },
-		{ id: "b", label: "Second side", durationMinutes: 2 },
-	]
-	const steps = [
-		{ text: "Rest.", timerMinutes: 5 },
-		{ text: "Fry.", timers: two },
-	]
-	const here = { dishKey: "d2", steps }
-	const timer = (id: string, stepIndex: number, label: string) => ({
-		id,
-		stepIndex,
-		label,
-		seconds: 60,
-		endsAt: T0,
-	})
-
-	test("its step, or its own name when the step has several", () => {
-		expect(timerChipName(timer("d2/0:t", 0, "Rest"), here)).toBe("Step 1")
-		expect(timerChipName(timer("d2/1:a", 1, "First side"), here)).toBe("First side")
-	})
-
-	test("another dish's timer goes by its own name, and has no step here", () => {
-		const cod = timer("d1/0:t", 0, "Cod")
-		expect(timerChipName(cod, here)).toBe("Cod")
+describe("the step a running timer belongs to", () => {
+	test("is counted from one, and none here when it is another dish's", () => {
+		const cod = { id: "d1/0:t", stepIndex: 0, label: "Poach the cod", seconds: 60, endsAt: T0 }
 		expect(timerStep(cod, "d2")).toBeUndefined()
 		expect(timerStep(cod, "d1")).toBe(1)
 	})

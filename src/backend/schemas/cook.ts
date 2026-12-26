@@ -16,6 +16,7 @@ const timerSchema = z.looseObject({
 	id: z.string(),
 	label: z.string(),
 	durationMinutes: num,
+	durationMinutesMin: z.catch(z.optional(num), undefined),
 })
 
 const stepSchema = z.looseObject({

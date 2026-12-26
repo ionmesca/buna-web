@@ -8,7 +8,7 @@ import { useBackend } from "@/backend"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { useReducedMotion } from "@/design-system/motion"
 import { useUnits } from "@/domains/measure"
-import { type CookEvent, type CookState, hasLiveTimer, timerChipName } from "../machine"
+import { type CookEvent, type CookState, hasLiveTimer } from "../machine"
 import { finishLabel, type MealAddress, nextCookCount, type StepTimer, stepTimers } from "../rules"
 import { askToNotify, holdScreenOn, warmChime } from "./alarms"
 import { DESKTOP, useMatches } from "./media"
@@ -37,7 +37,8 @@ export function useCookController(props: CookViewProps) {
 	const [sheet, setSheet] = useState(false)
 	const rootRef = useCookSurface(state.step, props.onStepChange)
 	// Between dishes the step is behind you: only what already runs stays in reach.
-	const startable = state.phase === "handoff" ? [] : startableTimers(recipe, state, dishKey)
+	const offered = state.phase === "handoff" ? [] : offeredTimers(recipe, state)
+	const startable = offered.filter((t) => !state.timers.some((r) => r.id === `${dishKey}/${t.id}`))
 	const moves = useCookMoves(props, { session, startable, desktop, setSheet, rootRef })
 	const focusLost = useFocusKept(rootRef)
 	return {
@@ -69,10 +70,10 @@ export function useCookController(props: CookViewProps) {
 					state,
 					dishKey,
 					startable,
+					nameStartable: offered.length > 1,
 					desktop,
 					byKey: moves.byKey,
 					pulse: session.pulse,
-					nameOf: (timer) => timerChipName(timer, { dishKey, steps: recipe.steps }),
 				},
 				{
 					send,
@@ -218,13 +219,9 @@ const nowhere = () => {
 const labelFor = ({ recipe, queue }: CookViewProps) =>
 	finishLabel({ title: recipe.title, count: queue?.evening.length ?? 1, hasNext: !!queue?.next })
 
-/** The current step's timers that are not already running for this dish. */
-function startableTimers(recipe: CookRecipe, state: CookState, dishKey: string) {
-	const step = recipe.steps[state.step] ?? { text: "" }
-	return stepTimers(step, state.step, recipe.importReadiness).filter(
-		(t) => !state.timers.some((r) => r.id === `${dishKey}/${t.id}`),
-	)
-}
+/** The current step's timers, started or not. */
+const offeredTimers = (recipe: CookRecipe, state: CookState) =>
+	stepTimers(recipe.steps[state.step] ?? { text: "" }, state.step, recipe.importReadiness)
 
 /**
  * The finish press. The count Done shows is taken now, before any write can move it. A planned
@@ -241,7 +238,7 @@ function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress | undef
 }
 
 function dockFor(
-	view: Pick<TimerDockProps, "dishKey" | "startable" | "desktop" | "pulse" | "nameOf"> & {
+	view: Pick<TimerDockProps, "dishKey" | "startable" | "nameStartable" | "desktop" | "pulse"> & {
 		state: CookState
 		byKey: boolean
 	},
@@ -257,10 +254,10 @@ function dockFor(
 		timers: view.state.timers,
 		dishKey: view.dishKey,
 		startable: view.startable,
+		nameStartable: view.nameStartable,
 		desktop: view.desktop,
 		instant: view.byKey,
 		pulse: view.pulse,
-		nameOf: view.nameOf,
 		onStart: act.start,
 		onAddMinute: (id) => send({ type: "addMinute", id, now: now() }),
 		onStop: (id) => send({ type: "stopTimer", id }),

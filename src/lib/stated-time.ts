@@ -1,5 +1,5 @@
-// The durations a step's own text states, for Cook's timer rule (rules.ts `stepTimers`). Pure: no
-// React, no backend. Mirrors native StatedTime.swift.
+// The durations a step's own text states, and which of a recipe's timers may be offered by them.
+// Pure: no React, no backend. Mirrors native StatedTime.swift.
 
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:½|¼|¾))?|½|¼|¾)`
 const STATED_TIME = new RegExp(
@@ -23,4 +23,15 @@ export function statedMinutes(text: string): number[] {
 		for (const value of [match[1], match[2]]) if (value) minutes.push(number(value) * scale)
 	}
 	return minutes
+}
+
+/**
+ * Whether a timer may be offered. A trusted recipe (never imported, or a cook-ready import) offers
+ * all of them. Any other import offers a timer only when the step's own text states that time: the
+ * cook reads that text anyway, so the timer is as right as the step, and a time the model made up
+ * stays off (owner ruling, 2026-11-12).
+ */
+export function offersTime(minutes: number, text: string, trusted: boolean): boolean {
+	if (!(minutes > 0)) return false
+	return trusted || statedMinutes(text).some((stated) => Math.abs(stated - minutes) < 0.01)
 }

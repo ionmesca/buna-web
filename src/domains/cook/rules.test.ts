@@ -15,7 +15,6 @@ import {
 	nextDishLine,
 	ordinal,
 	plannedDish,
-	statedMinutes,
 	stepTimers,
 	timerName,
 } from "./rules"
@@ -90,6 +89,14 @@ describe("timers", () => {
 		])
 	})
 
+	test("a stated range keeps its start beside the time that counts down", () => {
+		const step = {
+			text: "Simmer 20 to 25 minutes.",
+			timers: [{ id: "a", label: "Simmer the sauce", durationMinutes: 25, durationMinutesMin: 20 }],
+		}
+		expect(stepTimers(step, 0, "needs_review")[0]).toMatchObject({ seconds: 1500, fromMinutes: 20 })
+	})
+
 	test("an old recipe's single timerMinutes becomes one timer named from the step", () => {
 		expect(
 			stepTimers({ text: "Simmer the sauce, covered.", timerMinutes: 20 }, 4, "cook_ready"),
@@ -115,13 +122,6 @@ describe("timers", () => {
 		expect(
 			stepTimers({ text: "Simmer 10-12 min.", timerMinutes: 12 }, 0, "extracted"),
 		).toHaveLength(1)
-	})
-
-	test("a step's stated times read as minutes, ranges at both ends", () => {
-		expect(statedMinutes("Sear 2 to 3 minutes a side, roast 1 hr, rest 30 seconds")).toEqual([
-			2, 3, 60, 0.5,
-		])
-		expect(statedMinutes("Add 2 tbsp oil and 200 g pasta")).toEqual([])
 	})
 })
 

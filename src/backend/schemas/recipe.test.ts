@@ -38,7 +38,7 @@ test("a recipe row reads tolerantly: odd fields read as absent, indexes stay put
 	expect(recipeSchema.parse(null)).toBeNull()
 })
 
-test("timers run only for trusted cook details; a legacy timer names itself from its step", () => {
+test("timers need trusted cook details or a step that states the time; an old one is named from its step", () => {
 	const step = {
 		text: "Add the mince and brown it, stirring.",
 		timerMinutes: 8,
@@ -51,6 +51,15 @@ test("timers run only for trusted cook details; a legacy timer names itself from
 	const review = recipeSchema.parse({ _id: "r", importReadiness: "needs_review", steps: [step] })
 	expect(review?.steps[0]?.timers).toEqual([])
 	expect(review?.importReadiness).toBe("needs_review")
+
+	const stated = {
+		text: "Simmer for 20 to 25 minutes.",
+		timers: [{ id: "s", label: "Simmer the sauce", durationMinutes: 25, durationMinutesMin: 20 }],
+	}
+	const simmer = recipeSchema.parse({ _id: "r", importReadiness: "extracted", steps: [stated] })
+	expect(simmer?.steps[0]?.timers).toEqual([
+		{ id: "s", label: "Simmer the sauce", minutes: 25, fromMinutes: 20 },
+	])
 })
 
 test("nutrition, source and archive read as the page shows them", () => {
