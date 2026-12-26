@@ -34,7 +34,7 @@ export interface CookFeedback {
 
 export type { Day } from "./days"
 export type { MealStatus, MealType, PlanMeal } from "./rows"
-export { planSearchSchema } from "./search"
+export { type PlanSearch, planSearchSchema } from "./search"
 export { FeedbackControl, type FeedbackControlProps } from "./ui/FeedbackControl"
 /** A planned meal's recipe on its Read page (S6), as a page or the pane beside the list. */
 export { MealRead } from "./ui/MealRead"

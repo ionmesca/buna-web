@@ -99,16 +99,19 @@ export function useInstanceStatus(): Loadable<InstanceStatus> {
 	return useBackendQuery(instanceSpec)
 }
 
-const setupSpec = querySpec(api.selfHost.setupStatus, {}, (raw): SetupStatus | null =>
-	raw.ok
-		? {
-				agentKeySet: raw.agentKeySet,
-				voiceKeySet: raw.voiceKeySet,
-				emailKeySet: raw.emailKeySet,
-				webSearchKeySet: raw.webSearchKeySet,
-				invitesSent: raw.invitesSent,
-			}
-		: null,
+/** Remembered: Plan's card stands above the meals, so one that came late would push them down. */
+const setupSpec = remembered(
+	querySpec(api.selfHost.setupStatus, {}, (raw): SetupStatus | null =>
+		raw.ok
+			? {
+					agentKeySet: raw.agentKeySet,
+					voiceKeySet: raw.voiceKeySet,
+					emailKeySet: raw.emailKeySet,
+					webSearchKeySet: raw.webSearchKeySet,
+					invitesSent: raw.invitesSent,
+				}
+			: null,
+	),
 )
 
 /**

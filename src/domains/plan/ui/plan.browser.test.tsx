@@ -157,7 +157,7 @@ async function mount(
 			</div>
 		)
 	}
-	await render(
+	const { unmount } = await render(
 		<BackendProvider runtime={runtimeFor(fake)}>
 			<ScreenContextProvider store={screen}>
 				<ActionsProvider runner={runner}>
@@ -174,6 +174,7 @@ async function mount(
 		plan,
 		navigations,
 		screen,
+		unmount,
 		// A route search change keeps PlanScreen alive while its keyed rows remount.
 		reroute: async (patch: PlanSearchPatch) => {
 			await act(() => patchSearch(patch))
@@ -546,6 +547,22 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 	await expect
 		.element(page.getByTestId("resolve-sheet").getByText("Slow roast lamb shoulder"))
 		.toBeVisible()
+})
+
+test("opened again, the setup card stands above the meals before the backend answers", async () => {
+	const world = (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) =>
+		void seedClaimedInstance(fake.db, household, { now: Date.now() })
+	const card = page.getByRole("heading", { name: "Set up this Buna" })
+	localStorage.clear()
+	const first = await mount({}, { world })
+	await expect.element(card).toBeVisible()
+	await expect
+		.poll(() => Object.keys(localStorage).some((key) => key.includes("setupStatus")))
+		.toBe(true)
+	await first.unmount()
+	await mount({}, { world, latencyMs: 60_000 })
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+	await expect.element(card).toBeVisible()
 })
 
 test("the instance owner's unfinished setup tops Upcoming, folded on a phone, and stays off History", async () => {

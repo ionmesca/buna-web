@@ -1,4 +1,5 @@
-// Screens kept alive once visited (Plan, Library, Shopping): going back to one shows it as it was
+// Screens kept alive once visited (Plan, Library, Shopping), and drawn ahead of the first visit while
+// the page is idle (kept-ahead.ts): going back to one shows it as it was
 // left, already drawn, instead of drawing it again. The route still decides what is on screen: its
 // component hands its search to the host here, and the host draws every kept screen in React's
 // <Activity>, visible while its route is matched and hidden (state kept, effects paused) otherwise.
@@ -17,6 +18,7 @@ import {
 	type ReactNode,
 	type RefObject,
 	Suspense,
+	startTransition,
 	useCallback,
 	useContext,
 	useLayoutEffect,
@@ -26,14 +28,10 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { type Hold, HoldReads, useSession } from "@/backend"
+import { type KeptComponent, type KeptId, useRoomsAhead } from "./kept-ahead"
 import { KEPT_READS_HOLD_MS, useScreenHolds } from "./kept-holds"
 
-export type KeptId = "plan" | "library" | "shopping"
-
 export { KEPT_READS_HOLD_MS }
-
-// biome-ignore lint/suspicious/noExplicitAny: each kept screen has its own search shape
-type KeptComponent = ComponentType<{ search: any }>
 
 interface KeptEntry {
 	Screen: KeptComponent
@@ -74,6 +72,13 @@ function handOver(now: Kept, id: KeptId, entry: KeptEntry | null): Kept {
 	// Screens kept for another account go: nothing of theirs stays in memory.
 	const mine = Object.entries(now.screens).filter(([, kept]) => kept?.account === entry.account)
 	return { screens: { ...Object.fromEntries(mine), [id]: entry }, shown: id }
+}
+
+/** `id` drawn hidden before its first visit, as a visit with nothing in its address would draw it. */
+function drawAhead(now: Kept, id: KeptId, Screen: KeptComponent, account: string): Kept {
+	if (now.shown === null || now.screens[id]?.account === account) return now
+	const entry = { Screen, search: {}, key: "{}", account, keep: true }
+	return { ...now, screens: { ...now.screens, [id]: entry } }
 }
 
 /** The signed-in account, or the one a restoring session is presumed to be: the answer that it is
@@ -159,6 +164,10 @@ export function KeptScreens({ children }: { children: ReactNode }) {
 		() => (id, entry) => setKept((now) => handOver(now, id, entry && { ...entry, account })),
 		[account],
 	)
+	useRoomsAhead(account, kept.shown !== null, (id, Screen) => {
+		if (account !== null)
+			startTransition(() => setKept((now) => drawAhead(now, id, Screen, account)))
+	})
 	const drawn = (Object.keys(kept.screens) as KeptId[]).filter(
 		(id) => kept.screens[id]?.account === account || id === kept.shown,
 	)
