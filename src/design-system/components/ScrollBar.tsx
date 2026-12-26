@@ -35,7 +35,7 @@ export function ScrollBar({
 			<div
 				ref={lane}
 				className={cn(
-					"pointer-events-none absolute right-(--scroll-bar-inset,0px) bottom-0 w-(--scroll-bar-lane)",
+					"pointer-events-none absolute right-0 bottom-0 w-(--scroll-bar-lane)",
 					along === "row" ? "top-0" : "h-(--scroll-bar-view)",
 					className,
 				)}

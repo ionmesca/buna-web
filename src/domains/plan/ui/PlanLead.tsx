@@ -14,12 +14,12 @@ export function PlanLead({ upcoming }: { upcoming: boolean }) {
 	return (
 		<>
 			{strip ? (
-				<div className={cn("px-xl pb-sm desktop:px-lg", READING)}>
+				<div className={cn("px-xl pb-sm desktop:px-lg desktop:pt-sm", READING)}>
 					<ReceiptStrip key={strip.id} {...strip} />
 				</div>
 			) : null}
 			{upcoming ? (
-				<div className={cn("px-xl desktop:px-lg", READING)}>
+				<div className={cn("px-xl desktop:px-lg desktop:*:mt-sm", READING)}>
 					<SetupCard placement="plan" className="mb-md" />
 				</div>
 			) : null}

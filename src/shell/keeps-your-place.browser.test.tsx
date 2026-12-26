@@ -97,6 +97,12 @@ const inView = () => {
 	}) as HTMLElement
 }
 
+/** Out of a recipe: a phone's ‹ from its page, a desktop's × beside the list. */
+const wayBack = (size: [number, number]) =>
+	size === PHONE
+		? page.getByRole("link", { name: "Back to Library" })
+		: page.getByRole("button", { name: "Close", exact: true })
+
 for (const size of [PHONE, DESKTOP])
 	test(`a recipe's own way back returns to the Library as it was left (${size[0]} px)`, async () => {
 		const { at } = await openAt("/library?q=salad", size)
@@ -105,13 +111,10 @@ for (const size of [PHONE, DESKTOP])
 		const link = () => document.querySelector<HTMLElement>(RECIPE)
 		await expect.poll(link).toBeTruthy()
 		link()?.click()
-		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.poll(at).toMatch(size === PHONE ? /^\/recipes\// : /q=salad&read=/)
 		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
 		await slid()
-		await page
-			.getByRole("link", { name: /^(Back to )?Library$/ })
-			.last()
-			.click()
+		await wayBack(size).click()
 		// The search is still there: it is the page that was left, not a new one.
 		await expect.poll(at).toBe(searched)
 	})
@@ -171,15 +174,11 @@ for (const size of [PHONE, DESKTOP])
 		const left = await scrollTo(700)
 		await expect.poll(inView).toBeTruthy()
 		inView().click()
-		await expect.poll(at).toMatch(/^\/recipes\//)
-		await expect.poll(top).toBe(0)
-		// Until the recipe's own way back is there, the last link of that name is the room's in the sidebar.
+		await expect.poll(at).toMatch(/^\/recipes\/|read=/)
+		if (size === PHONE) await expect.poll(top).toBe(0)
 		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
 		await slid()
-		await page
-			.getByRole("link", { name: /^(Back to )?Library$/ })
-			.last()
-			.click()
+		await wayBack(size).click()
 		await expect
 			.element(page.getByText("Something broke", { exact: false }).first())
 			.toBeInTheDocument()

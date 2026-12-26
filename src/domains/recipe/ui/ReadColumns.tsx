@@ -13,11 +13,9 @@ export interface ReadColumnsProps {
 	/** Leave out (not an empty element) when the recipe has none: every part here takes a gap. */
 	ingredients?: ReactNode
 	children: ReactNode
-	/** A pane's own scroll starts under the screen's header; a page's starts at the window's top. */
-	pane?: boolean
 }
 
-export function ReadColumns({ hero, header, ingredients, children, pane }: ReadColumnsProps) {
+export function ReadColumns({ hero, header, ingredients, children }: ReadColumnsProps) {
 	return (
 		<div
 			className={cn(
@@ -36,9 +34,7 @@ export function ReadColumns({ hero, header, ingredients, children, pane }: ReadC
 							// padding is room for a row's wash, a focus ring and the gap under the bar.
 							"@min-[740px]/read:sticky @min-[740px]/read:top-(--header-height) @min-[740px]/read:flex @min-[740px]/read:flex-col",
 							"@min-[740px]/read:-mx-sm @min-[740px]/read:-mt-lg",
-							pane
-								? "@min-[740px]/read:max-h-[calc(100dvh-var(--header-height)*2)]"
-								: "@min-[740px]/read:max-h-[calc(100dvh-var(--header-height))]",
+							"@min-[740px]/read:max-h-[calc(var(--page-height,100dvh)-var(--header-height))]",
 						)}
 					>
 						<div className="@min-[740px]/read:min-h-0 @min-[740px]/read:overflow-y-auto @min-[740px]/read:px-sm @min-[740px]/read:pt-lg @min-[740px]/read:pb-xxl">

@@ -92,13 +92,13 @@ function BandFace({ row }: { row: PlanMeal }) {
 	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
 	return (
 		<>
-			<span className="flex w-5 shrink-0 items-center gap-sm text-subtitle text-label-secondary @2xl/plan:w-28">
+			<span className="flex w-5 shrink-0 items-center gap-sm text-subtitle text-label-secondary @lg/plan:w-28">
 				<Icon
 					name={MEAL_ICON[row.mealType]}
 					size="sm"
 					className={sameMeal ? "invisible" : undefined}
 				/>
-				<span className="hidden truncate @2xl/plan:inline">
+				<span className="hidden truncate @lg/plan:inline">
 					{sameMeal ? `Same ${row.mealType}` : mealTypeLabel(row.mealType)}
 				</span>
 			</span>
@@ -120,7 +120,10 @@ function BandFace({ row }: { row: PlanMeal }) {
 			</span>
 			<SuggestedTag status={row.status} />
 			<span className="grow" />
-			<span className="tabular w-[90px] shrink-0 text-right text-subtitle text-label-secondary">
+			<span
+				data-end="time"
+				className="tabular w-[90px] shrink-0 text-right text-subtitle text-label-secondary"
+			>
 				{durationLabel(row.totalMinutes) ?? ""}
 			</span>
 		</>
@@ -171,6 +174,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 					aria-label={`Meal options, ${row.title}`}
 					data-tip=""
 					data-testid="meal-status"
+					data-end="status"
 					onClick={() => host.openMeal(row)}
 					className={cn(
 						"relative grid shrink-0 cursor-pointer place-items-center",

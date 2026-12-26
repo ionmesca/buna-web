@@ -84,6 +84,7 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
  */
 html:has([data-shell="desktop"]) {
 	--content-left: calc(var(--sidebar-width-narrow) + env(safe-area-inset-left));
+	--content-bottom: calc(var(--table-foot) + env(safe-area-inset-bottom));
 }
 @media (min-width: 56.25rem) {
 	html:has([data-shell="desktop"]) {
@@ -92,7 +93,7 @@ html:has([data-shell="desktop"]) {
 }
 @media (min-width: 68.75rem) {
 	html:has([data-shell="ask-panel"]:not([data-away])) {
-		--content-right: var(--ask-panel-width);
+		--content-right: calc(var(--ask-panel-width) + var(--spacing-sm));
 	}
 }
 html:has([data-shell="mobile"][data-chrome="away"]) {
@@ -181,5 +182,200 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 	.shell-wait-dot {
 		opacity: 0.6;
 		animation: none;
+	}
+}
+
+/*
+ * The desktop's table and its cards (cards.tsx). The page is a card that scrolls by itself; a recipe or
+ * Ask is a second card at its right, from 56rem of table on. Narrower, it covers the page.
+ */
+.table-cards {
+	--card-line: 0 0 0 var(--hairline) var(--color-separator);
+	/* A card's height, for what stands still in it while it scrolls. */
+	--page-height: calc(100dvh - var(--spacing-sm) - var(--content-bottom));
+	--detail-width: clamp(27.5rem, 47cqi, 47rem);
+	container: table / inline-size;
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	gap: var(--spacing-sm);
+}
+.table-card {
+	position: relative;
+	display: flex;
+	min-width: 0;
+	background: var(--color-background);
+	border-radius: var(--radius-card);
+	box-shadow: var(--card-line);
+}
+.page-card {
+	flex: 1;
+}
+.page-card > main {
+	border-radius: inherit;
+}
+/* A phone turned on its side: the strip gives the page what it can. */
+@media (height < 30rem) {
+	html:has([data-shell="desktop"]) {
+		--content-bottom: calc(2rem + env(safe-area-inset-bottom));
+	}
+}
+/* The page's old look, under the new one while it fades (beside-motion.ts). */
+[data-old-page] {
+	position: absolute;
+	inset: 0 auto 0 0;
+	overflow: hidden;
+	border-radius: inherit;
+	pointer-events: none;
+}
+.detail-card {
+	z-index: 1;
+	flex: 0 0 var(--detail-width);
+}
+.detail-card[data-leaving] {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: var(--detail-width);
+}
+@container table (width < 56rem) {
+	.detail-card,
+	.detail-card[data-leaving] {
+		position: absolute;
+		inset: 0;
+		width: auto;
+	}
+	/* Covered, the page is out of reach once the card has come. */
+	.table-cards:has(> [data-open]) .page-card {
+		visibility: hidden;
+		transition: visibility 0s var(--dur-sheet);
+	}
+}
+/* The right side holds one card: Ask comes over the recipe, which waits under it as it was, out of
+ * reach once it is covered. */
+@media (min-width: 68.75rem) {
+	.table-cards:has(> [data-open]) > .ask-panel {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: var(--detail-width);
+		margin: 0;
+	}
+	.table-cards:has(> .ask-panel:not([data-away])) .detail-card {
+		visibility: hidden;
+		transition: visibility 0s var(--dur-sheet);
+	}
+	@container table (width < 56rem) {
+		.table-cards:has(> [data-open]) > .ask-panel {
+			width: auto;
+			inset: 0;
+		}
+	}
+}
+[data-old-page] .card-bar {
+	visibility: hidden;
+}
+[data-old-page] :is(*, ::before, ::after) {
+	animation: none;
+	transition: none;
+}
+/* While a card comes or goes, the page's ground runs on to the window's edge under it, and the card
+ * carries the gap at its side: the page's edge moves with it, and nothing is painted twice. */
+.table-cards[data-moving="opens"]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--color-background);
+	border-radius: var(--radius-card);
+	box-shadow: var(--card-line);
+}
+@property --gave {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+/* The page's own header stays under the card that slides over it. */
+.table-cards[data-moving] .page-card {
+	isolation: isolate;
+}
+.table-cards[data-moving="opens"] .page-card {
+	box-shadow: none;
+}
+.table-cards[data-moving="opens"] .page-card > main {
+	margin-right: calc(-1 * var(--gave));
+	padding-right: var(--gave);
+}
+.table-cards[data-moving] .detail-card {
+	box-shadow:
+		var(--card-line),
+		0 0 0 var(--spacing-sm) var(--color-bg-shell);
+}
+.table-cards[data-moving] .detail-card::before {
+	--notch: transparent calc(var(--radius-card) - 0.5px), var(--color-bg-shell) var(--radius-card);
+	content: "";
+	position: absolute;
+	inset: 0 calc(100% + var(--spacing-sm)) 0 auto;
+	width: var(--radius-card);
+	background:
+		radial-gradient(circle at 0 100%, var(--notch)) top / 100% var(--radius-card) no-repeat,
+		radial-gradient(circle at 0 0, var(--notch)) bottom / 100% var(--radius-card) no-repeat;
+}
+.table-cards[data-moving] [data-slot="scroll-bar"] {
+	visibility: hidden;
+}
+/* Another recipe in the same card: the card stays, what is on it changes. */
+.detail-card > [data-next] > article > :last-child {
+	animation: detail-next var(--dur-color) ease-out;
+}
+@keyframes detail-next {
+	from {
+		opacity: 0;
+	}
+}
+
+/*
+ * A header on a card: one height for what stands in it, and no line until the page has scrolled under
+ * it. Where a scroll cannot drive an animation the line is always there.
+ */
+.card-bar [role="tab"] {
+	padding-block: 6px;
+}
+.card-bar input[type="search"] {
+	height: 2rem;
+}
+.card-bar::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 0;
+	height: var(--hairline);
+	background: var(--color-divider);
+}
+@supports (animation-timeline: scroll()) {
+	.card-bar::after {
+		opacity: 0;
+		animation: card-scrolled linear both;
+		animation-timeline: scroll(nearest);
+		animation-range: 0 12px;
+	}
+	/* A recipe beside a list has its name in its bar once the name itself has gone under it. */
+	.detail-card article {
+		timeline-scope: --recipe-name;
+	}
+	.detail-card h1 {
+		view-timeline: --recipe-name block;
+		view-timeline-inset: var(--header-height) 0px;
+	}
+	.detail-card [data-crumb-title] {
+		opacity: 0;
+		animation: card-scrolled linear both;
+		animation-timeline: --recipe-name;
+		animation-range: exit 0% exit 100%;
+	}
+}
+@keyframes card-scrolled {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
 	}
 }

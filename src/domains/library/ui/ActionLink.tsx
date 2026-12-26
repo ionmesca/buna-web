@@ -9,15 +9,18 @@ export interface ActionLinkProps extends Omit<ComponentProps<"a">, "href" | "onC
 	/** The navigation action a plain click runs. */
 	action: string
 	input?: Record<string, unknown>
+	/** What a plain click does instead, where the page can show it beside itself. */
+	onOpen?(): void
 }
 
-export function ActionLink({ href, action, input, ...rest }: ActionLinkProps) {
+export function ActionLink({ href, action, input, onOpen, ...rest }: ActionLinkProps) {
 	const { run } = useRunAction(action)
 	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return
 		event.preventDefault()
-		void run(input ?? {})
+		if (onOpen) onOpen()
+		else void run(input ?? {})
 	}
 	return <a href={href} onClick={onClick} {...rest} />
 }

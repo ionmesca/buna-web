@@ -24,8 +24,13 @@ export interface ShoppingScreenProps {
 	/** Merges into the URL's search (the route's navigate). */
 	onSearch(patch: Partial<ShoppingSearch>): void
 	frame: Frame
-	/** The shell's screen chrome: title, header controls, then the body. */
-	Frame: ComponentType<{ title: string; actions?: ReactNode; children: ReactNode }>
+	/** The shell's screen chrome: title, tabs, header controls, then the body. */
+	Frame: ComponentType<{
+		title: string
+		tabs?: ReactNode
+		actions?: ReactNode
+		children: ReactNode
+	}>
 	/** For the staleness line's "2 hours ago"; the real clock by default. */
 	now?: () => number
 }
@@ -81,25 +86,34 @@ export function ShoppingScreen({
 	const header = (
 		<HeaderControls frame={frame} tab={tab} shareUrl={shareUrl} lens={lens} onLens={setLens} />
 	)
+	const row = (
+		<TabRow
+			tab={tab}
+			onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
+			grouping={ready ? grouping : undefined}
+			onGrouping={(next) => {
+				onSearch({ group: next })
+				void setGrouping.run({ grouping: next })
+			}}
+			checked={tab === "groceries" ? checked : 0}
+			onClear={() => void clear.run({})}
+		/>
+	)
+	const stale =
+		tab === "groceries" && ready && ready.staleSince !== undefined ? (
+			<StaleHint message={staleLine(ready.staleSince, now())} />
+		) : null
+	const desktop = frame === "desktop"
 	return (
-		<Frame title="Shopping" actions={header}>
-			<PinnedRow>
-				<TabRow
-					tab={tab}
-					onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
-					grouping={ready ? grouping : undefined}
-					onGrouping={(next) => {
-						onSearch({ group: next })
-						void setGrouping.run({ grouping: next })
-					}}
-					checked={tab === "groceries" ? checked : 0}
-					onClear={() => void clear.run({})}
-					rail={tab === "groceries" && ready !== null && pantry.rail}
-				/>
-				{tab === "groceries" && ready && ready.staleSince !== undefined ? (
-					<StaleHint message={staleLine(ready.staleSince, now())} />
-				) : null}
-			</PinnedRow>
+		<Frame title="Shopping" tabs={desktop ? row : undefined} actions={header}>
+			{desktop ? (
+				stale
+			) : (
+				<PinnedRow>
+					{row}
+					{stale}
+				</PinnedRow>
+			)}
 			{tab === "pantry" ? (
 				<PantryBody />
 			) : (

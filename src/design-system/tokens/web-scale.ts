@@ -33,6 +33,7 @@ export const LAYOUT = {
 	"sidebar-width": 240,
 	"sidebar-width-narrow": 208,
 	"header-height": 48,
+	"table-foot": 40,
 	"list-row-height": 44,
 	"band-height": 34,
 	"nav-item-height": 32,

@@ -45,7 +45,7 @@ function DayBand({
 					<span className="text-subtitle-strong text-label-primary">{title}</span>
 					<span className="text-subtitle text-label-secondary">{sub}</span>
 				</Heading>
-				<span className="tabular shrink-0 text-subtitle text-label-secondary">
+				<span data-end="count" className="tabular shrink-0 text-subtitle text-label-secondary">
 					{count ? (count === 1 ? "1 dish" : `${count} dishes`) : null}
 				</span>
 				<span className="ml-[calc(var(--spacing-xs)+var(--icon-button)+var(--spacing-md))] grid size-6 shrink-0 place-items-center">
@@ -84,7 +84,7 @@ function EmptyDay({ day, title }: { day: Day; title: string }) {
 			{...listItem(`#empty ${day}`)}
 			className={cn("flex h-11 items-center gap-md text-subtitle", GUTTER)}
 		>
-			<span aria-hidden="true" className="w-5 shrink-0 @2xl/plan:w-28" />
+			<span aria-hidden="true" className="w-5 shrink-0 @lg/plan:w-28" />
 			<button
 				type="button"
 				aria-label={`Add a meal on ${title}`}

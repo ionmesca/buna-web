@@ -8,3 +8,6 @@ no route animation (keyboard-first, instant). Below 700 px it uses a mobile fram
 app: large titles, a floating tab capsule with a detached + button, the `comfortable` density (native
 sizes), safe areas, and a native-like push slide between a room and its deep pages. Both frames render
 the same domain screens; only the shell and density differ.
+
+Amended 2026-12-26 (docs/decisions/2026-12-26-page-card-and-panel.md): the main panel is a card that
+scrolls by itself, and a recipe opens in a second card beside it once the two have 56rem.

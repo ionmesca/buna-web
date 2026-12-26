@@ -167,7 +167,7 @@ test("a press slides the Ask panel in and out; it is out of reach while it leave
 	const panel = view.getByRole("complementary", { name: "Ask Buna" })
 	const node = panel.element()
 	await expect.poll(() => node.getAnimations().length).toBeGreaterThan(0)
-	await expect.poll(() => left(node)).toBe(1440 - 384)
+	await expect.poll(() => left(node)).toBe(1440 - 384 - 8)
 	await userEvent.click(view.getByRole("button", { name: "Close Ask Buna" }))
 	await expect.element(panel).not.toBeInTheDocument()
 	await expect.poll(() => node.isConnected).toBe(false)
@@ -181,7 +181,7 @@ test("a key shows and hides the Ask panel at once", async () => {
 	await expect.poll(aside).not.toBeNull()
 	const node = aside() as HTMLElement
 	expect(node.getAnimations()).toHaveLength(0)
-	expect(left(node)).toBe(1440 - 384)
+	expect(left(node)).toBe(1440 - 384 - 8)
 	await userEvent.keyboard("{Escape}")
 	await expect.poll(aside).toBeNull()
 })

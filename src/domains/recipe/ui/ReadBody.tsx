@@ -68,13 +68,13 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 	const pane = props.layout === "pane"
 	return (
 		<DesktopPage
+			name={recipe.title}
 			model={parts.model}
 			menu={parts.menu}
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
 			<ReadColumns
-				pane={pane}
 				hero={<FramedHero of={recipe} />}
 				header={parts.header}
 				ingredients={parts.ingredients}
