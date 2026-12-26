@@ -821,8 +821,8 @@ describe("join by invite", () => {
 		expect(fake.db.all("householdInvites")[0]).toMatchObject({ status: "accepted" })
 		await new Promise((done) => setTimeout(done, 100))
 		await expect.element(field(screen, "Your name")).toBeVisible()
-		expect(screen.container.querySelector("[data-photo-band=table-for-four]")).not.toBeNull()
-		expect(screen.container.querySelector("[data-still-life=wiltedBasil]")).toBeNull()
+		expect(screen.container.querySelector("[data-still-life=clementine]")).not.toBeNull()
+		expect(screen.container.querySelector("[data-still-life=peel]")).toBeNull()
 	})
 
 	test("signed in: Join accepts the invite", async () => {
@@ -855,7 +855,7 @@ describe("join by invite", () => {
 		await expect
 			.element(a.screen.getByRole("alert"))
 			.toHaveTextContent("This invite has expired. Ask for a new one.")
-		expect(a.screen.container.querySelector("[data-still-life=wiltedBasil]")).not.toBeNull()
+		expect(a.screen.container.querySelector("[data-still-life=peel]")).not.toBeNull()
 		await a.auth.signInEmail({ email: "sam@example.com", password: FIXTURE_PASSWORD })
 		await a.screen.getByRole("link", { name: "Open Buna" }).click()
 		expect(a.go).toHaveBeenCalledWith("/")

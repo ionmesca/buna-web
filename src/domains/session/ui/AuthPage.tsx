@@ -4,7 +4,6 @@
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
-import { PhotoBand, type PhotoBandName } from "@/design-system/components/PhotoBand"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Button } from "@/design-system/primitives/button"
 import { FormAlert } from "./fields"
@@ -16,8 +15,6 @@ export interface AuthPageProps {
 	drawMark?: boolean
 	/** A picture of how things stand, in place of the B mark. */
 	art?: StillLifeName
-	/** A whole photo in its place: edge to edge on a phone, across the card from 640 px. */
-	photo?: PhotoBandName
 	children?: ReactNode
 	className?: string
 }
@@ -32,7 +29,6 @@ export function AuthPage({
 	lede,
 	drawMark = false,
 	art,
-	photo,
 	children,
 	className,
 }: AuthPageProps) {
@@ -41,8 +37,6 @@ export function AuthPage({
 		<main
 			className={cn(
 				"flex min-h-dvh flex-col items-center bg-background px-lg pt-[max(48px,10vh)] pb-10 sm:px-lg",
-				// The photo brings its own air on top, and never makes the page scroll sideways.
-				photo && "overflow-x-clip max-sm:pt-xl",
 			)}
 		>
 			<div
@@ -56,17 +50,7 @@ export function AuthPage({
 				)}
 			>
 				<header className="mb-xl flex flex-col items-center gap-md text-center">
-					{photo ? (
-						<PhotoBand
-							name={photo}
-							fallback={mark}
-							className="w-screen sm:w-[calc(100%+2*var(--spacing)*7)]"
-						/>
-					) : art ? (
-						<StillLife name={art} className="w-50" fallback={mark} />
-					) : (
-						mark
-					)}
+					{art ? <StillLife name={art} fallback={mark} /> : mark}
 					<div className="flex flex-col gap-xs">
 						<h1 className="text-balance text-title text-label-primary">{title}</h1>
 						{lede ? <p className="text-pretty text-subtitle text-label-secondary">{lede}</p> : null}

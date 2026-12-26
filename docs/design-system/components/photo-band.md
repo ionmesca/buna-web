@@ -5,11 +5,10 @@ stands out over the photo's top edge. Every other state shows a [still life](sti
 
 | `name` | Says | Where |
 |---|---|---|
-| `table-for-four` | There's a place set for you | An invite to join a household |
 | `basil-in-leaf` | It's grown, it's yours | An import that is already in the Library |
 
 **Props/data**: `<PhotoBand name fallback? className? />`. `className` sets the width. Through
-`EmptyState` it is `photo`; a session page takes it as `photo` on `AuthPage`.
+`EmptyState` it is `photo`.
 
 **Look**: the full width of the page, card or sheet, never a small tile. No rounded corners, no fade
 into the page, a clean lower edge. The same photo in light and dark. It takes

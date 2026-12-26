@@ -78,14 +78,14 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 	if (activity.items.length === 0)
 		return activity.hasMore ? (
 			<EmptyState
-				art="notepad"
+				art="bread"
 				title="Nothing to show on this page"
 				message="There's older activity to load."
 				action={more}
 			/>
 		) : (
 			<EmptyState
-				art="notepad"
+				art="bread"
 				title="No activity yet"
 				message="Changes to your library show up here."
 			/>

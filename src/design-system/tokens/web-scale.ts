@@ -68,7 +68,6 @@ export const WEB_DURATIONS = {
 	"toast-exit": 200,
 	"highlight-hold": 2200,
 	shimmer: 1100,
-	steam: 2400, // one wisp over a working kettle, as native's SteamingPot
 	"cook-zoom": 400,
 	"skeleton-grace": 150,
 } as const

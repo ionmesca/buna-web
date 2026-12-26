@@ -63,7 +63,7 @@ function Body({ shareToken }: { shareToken: string }) {
 	if (!shared.data)
 		return (
 			<EmptyState
-				art="eggshell"
+				art="gingerbread"
 				title="This link doesn't lead to a list"
 				message="It may have been turned off. Ask whoever shared it for a new one."
 			/>

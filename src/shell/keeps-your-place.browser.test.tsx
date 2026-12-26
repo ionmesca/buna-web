@@ -9,6 +9,7 @@ import { render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
 import { DemoApp } from "../../fixtures/household/demo-world"
 
+// A test may end as a page starts to slide, and turning the window would break that slide off.
 afterEach(async () => {
 	await slid()
 	await page.viewport(414, 896)
@@ -46,13 +47,9 @@ async function scrollTo(y: number) {
  *  error in the log. */
 async function slid() {
 	await new Promise((resolve) => setTimeout(resolve, 100))
-	const sliding = () =>
-		document.getAnimations().filter(({ effect }) => {
-			const part = effect instanceof KeyframeEffect ? effect.pseudoElement : null
-			return part?.startsWith("::view-transition")
-		}).length
-	// One that has begun but does not move yet counts too.
-	await expect.poll(() => document.activeViewTransition ?? sliding(), { timeout: 5000 }).toBe(0)
+	// Active from the moment it is asked for, so also before its first frame is drawn.
+	const sliding = () => document.documentElement.matches(":active-view-transition")
+	await expect.poll(sliding).toBe(false)
 }
 const PHONE = [390, 844] as [number, number]
 const DESKTOP = [1280, 700] as [number, number]
