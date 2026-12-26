@@ -108,9 +108,12 @@ describe("moving through the steps", () => {
 describe("timers", () => {
 	test("T starts the step's timer; it counts on the clock and, run out, waits to be cleared", async () => {
 		const { app } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await expect
+			.element(page.getByRole("button", { name: "Start Rest the batter timer, 5 min" }))
+			.toHaveTextContent("5 minStart")
 		await userEvent.keyboard("t")
 		const running = page.getByRole("button", { name: /Rest the batter timer, step 2, 5:00 left/ })
-		await expect.element(running).toBeVisible()
+		await expect.element(running).toHaveTextContent("Rest the batter5:00")
 		app.clock.advance(61_500) // the digits change a millisecond after each whole second
 		await expect
 			.element(page.getByRole("button", { name: /Rest the batter timer, step 2, 3:59 left/ }))
@@ -118,25 +121,36 @@ describe("timers", () => {
 		app.clock.advance(239_000)
 		const done = page.getByRole("button", { name: "Rest the batter timer, step 2 done. Clear it" })
 		await expect.element(done).toBeVisible()
-		await expect.element(done).toHaveTextContent("Step 2Done")
+		await expect.element(done).toHaveTextContent("Rest the batterDone")
 		await expect.element(page.getByText("Timer done")).toBeInTheDocument()
 		await userEvent.click(done)
 		await expect.element(done).not.toBeInTheDocument()
 	})
 
-	test("phone: two running timers share the dock's row, and nothing runs off the screen", async () => {
+	test("phone: timers stand one under another, the last beside Next, waiting or running", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
+		const box = (name: string | RegExp) =>
+			page.getByRole("button", { name }).element().getBoundingClientRect()
+		const middle = (name: string | RegExp) => Math.round(box(name).top + box(name).height / 2)
+		const stacked = async (first: RegExp, last: RegExp) => {
+			await expect.poll(() => middle(last) - middle("Next step")).toBe(0)
+			await expect.poll(() => middle(first)).toBeLessThan(box(last).top)
+			await expect.poll(() => Math.abs(box(first).left - box(last).left)).toBeLessThan(1)
+			// The steps end above the first one, not behind it.
+			const clear = () =>
+				document.documentElement.style.getPropertyValue("--cook-stack-clear").replace("px", "")
+			await expect.poll(() => Number(clear())).toBeGreaterThanOrEqual(844 - box(first).top - 1)
+		}
+		// Waiting together, the two say which is which.
+		await expect
+			.element(page.getByRole("button", { name: /Start First side timer/ }))
+			.toHaveTextContent("First side2 minStart")
+		await stacked(/Start First side timer/, /Start Second side timer/)
 		await userEvent.click(page.getByRole("button", { name: /Start First side timer/ }))
 		await userEvent.click(page.getByRole("button", { name: /Start Second side timer/ }))
-		const chips = () =>
-			[/First side timer, step 4/, /Second side timer, step 4/].map((name) =>
-				page.getByRole("button", { name }).element().getBoundingClientRect(),
-			)
-		// A started chip travels to its running place first; then both rest on one row.
-		await expect.poll(() => new Set(chips().map((chip) => Math.round(chip.top))).size).toBe(1)
-		expect(Math.max(...chips().map((chip) => chip.right))).toBeLessThanOrEqual(window.innerWidth)
-		const dock = page.getByRole("list", { name: "Timers" }).element()
-		expect(dock.scrollWidth).toBeLessThanOrEqual(dock.clientWidth)
+		await stacked(/First side timer, step 4/, /Second side timer, step 4/)
+		const root = document.documentElement
+		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
 	})
 
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
@@ -284,7 +298,7 @@ describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
 		const { unmount } = await mount(meal("rice"))
 		await userEvent.keyboard("t")
 		const own = page.getByRole("button", { name: /^Simmer timer, step 2, 12:00 left/ })
-		await expect.element(own).toHaveTextContent("Step 212:00")
+		await expect.element(own).toHaveTextContent("Simmer12:00")
 		await unmount()
 		await mount(meal("curry"))
 		const chip = page.getByRole("button", { name: /^Simmer timer, 1\d:\d\d left/ })
