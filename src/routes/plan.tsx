@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useCallback } from "react"
 import { useRecipeFiling } from "@/domains/library"
-import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
+import { MealRead, PlanScreen, type PlanSearch, planSearchSchema } from "@/domains/plan"
 import { useFrame } from "@/shell/frame"
-import { KeptScreen } from "@/shell/kept"
+import { keptRoom } from "@/shell/kept-room"
 import { ListDetail } from "@/shell/ListDetail"
 import { useBeside } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
@@ -14,10 +14,10 @@ import { ScreenFrame } from "@/shell/ScreenFrame"
 // `read` unread.
 export const Route = createFileRoute("/plan")({
 	validateSearch: planSearchSchema,
-	component: () => <KeptScreen id="plan" Screen={Plan} search={Route.useSearch()} />,
+	component: keptRoom("plan", Plan),
 })
 
-function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
+function Plan({ search }: { search: PlanSearch }) {
 	const navigate = Route.useNavigate()
 	const desktop = useFrame() === "desktop"
 	const onSearch = useCallback(

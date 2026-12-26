@@ -6,13 +6,13 @@ import {
 	type ShoppingSearch,
 } from "@/domains/shopping"
 import { useFrame } from "@/shell/frame"
-import { KeptScreen } from "@/shell/kept"
+import { keptRoom } from "@/shell/kept-room"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /shopping?tab=groceries|pantry&group=aisle|recipe (+ ?sheet=add-item|add-pantry from the "+" tiles).
 export const Route = createFileRoute("/shopping/")({
 	validateSearch: (search: Record<string, unknown>): ShoppingSearch => parseShoppingSearch(search),
-	component: () => <KeptScreen id="shopping" Screen={Shopping} search={Route.useSearch()} />,
+	component: keptRoom("shopping", Shopping),
 })
 
 function Shopping({ search }: { search: ShoppingSearch }) {

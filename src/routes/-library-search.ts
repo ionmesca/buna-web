@@ -20,3 +20,4 @@ export const librarySearch = z.object({
 	review: z.catch(z.optional(z.string().check(z.maxLength(64))), undefined),
 	...readBesideSearch,
 })
+export type LibrarySearch = z.output<typeof librarySearch>

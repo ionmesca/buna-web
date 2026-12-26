@@ -1,22 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { libraryScreens } from "@/domains/library"
-import { KeptScreen } from "@/shell/kept"
+import { keptRoom } from "@/shell/kept-room"
 import { ReadBeside } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
-import { librarySearch } from "./-library-search"
+import { type LibrarySearch, librarySearch } from "./-library-search"
 
 export const Route = createFileRoute("/library/")({
 	validateSearch: librarySearch,
-	component: LibraryRoute,
+	// Left mid-form, it is not kept: what was discarded stays gone.
+	component: keptRoom("library", Library, (now) => !now.review && !now.sheet),
 })
 
-function LibraryRoute() {
-	const current = Route.useSearch()
-	const keep = !current.review && !current.sheet // Left mid-form: what was discarded stays gone.
-	return <KeptScreen id="library" Screen={Library} search={current} keep={keep} />
-}
-
-function Library({ search: current }: { search: ReturnType<typeof Route.useSearch> }) {
+function Library({ search: current }: { search: LibrarySearch }) {
 	const navigate = Route.useNavigate()
 	// Back, Forward or a link that leaves an edited review or a recipe half told asks first.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.

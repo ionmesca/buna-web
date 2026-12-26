@@ -126,17 +126,24 @@ export function deferred<M, P extends object>(
 	return Object.assign(Part, { preload, useReady: () => useLoaded() !== null })
 }
 
-/** Loads the given parts once the page is idle (Safari has no requestIdleCallback: a short timer). */
+/** Runs `run` once the page is idle (Safari has no requestIdleCallback: a short timer). Returns the
+ *  way to call it off. */
+export function whenIdle(run: () => void): () => void {
+	if ("requestIdleCallback" in window) {
+		const handle = window.requestIdleCallback(run, { timeout: 2000 })
+		return () => window.cancelIdleCallback(handle)
+	}
+	const handle = setTimeout(run, 300)
+	return () => clearTimeout(handle)
+}
+
+/** Loads the given parts once the page is idle. */
 export function useIdlePreload(parts: ReadonlyArray<{ preload(): Promise<void> }>) {
-	useEffect(() => {
-		const run = () => {
-			for (const part of parts) part.preload().catch(() => undefined)
-		}
-		if ("requestIdleCallback" in window) {
-			const handle = window.requestIdleCallback(run, { timeout: 2000 })
-			return () => window.cancelIdleCallback(handle)
-		}
-		const handle = setTimeout(run, 300)
-		return () => clearTimeout(handle)
-	}, [parts])
+	useEffect(
+		() =>
+			whenIdle(() => {
+				for (const part of parts) part.preload().catch(() => undefined)
+			}),
+		[parts],
+	)
 }

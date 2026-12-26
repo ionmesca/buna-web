@@ -4,7 +4,7 @@
 // so Back never returns to a page that would only redirect again.
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
 import { lazy, type ReactNode, Suspense, useCallback, useEffect } from "react"
-import { useSessionGate } from "../data"
+import { useReportTimeZone, useSessionGate } from "../data"
 import { type Gate, SIGN_IN_PATH } from "../rules"
 import { Splash } from "./Splash"
 
@@ -52,6 +52,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
 	const location = useLocation()
 	const gate = useSessionGate(location.pathname, location.href)
 	const go = useGo()
+	useReportTimeZone(gate.kind === "enter")
 	return (
 		<GateView gate={gate} go={go}>
 			{children}

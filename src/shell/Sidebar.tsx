@@ -76,10 +76,11 @@ function RoomLink({
 function Me() {
 	const session = useSession()
 	const { name } = useSignedInPerson()
-	// A presumed open draws the rooms before the session names the person: keep the row's place.
-	if (session.status === "loading")
-		return <div aria-hidden="true" className="h-(--list-row-height)" />
-	if (!name) return null
+	// Nobody named yet, on an open that draws the rooms before the session answers: keep the row's place.
+	if (!name)
+		return session.status === "loading" ? (
+			<div aria-hidden="true" className="h-(--list-row-height)" />
+		) : null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
 			<AccountAvatar size={24} />
