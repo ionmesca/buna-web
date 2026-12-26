@@ -105,8 +105,9 @@ export function collectionPages(collectionId: string): PagedSpec<LibraryRecipe> 
 	}
 }
 
-export const importsSpec = querySpec(api.importJobs.getVisibleJobs, {}, (raw) =>
-	latestImports(readImportJobs(raw)),
+/** Remembered: the Library's shelves wait for the imports, whose card stands among them. */
+export const importsSpec = remembered(
+	querySpec(api.importJobs.getVisibleJobs, {}, (raw) => latestImports(readImportJobs(raw))),
 )
 
 /** The household's visible import jobs (`importJobs:getVisibleJobs`), newest first, one per link

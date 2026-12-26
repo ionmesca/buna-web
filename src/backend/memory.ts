@@ -14,7 +14,7 @@ export type MemoryStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" |
 const INDEX = "buna.screens"
 const ENTRY = "buna.screens/"
 /** Kept answers beyond this many, the least recently kept go (Plan's keys carry today's date). */
-export const MEMORY_ENTRIES = 24
+export const MEMORY_ENTRIES = 30
 /** A larger answer is not kept: storage is small and shared with the rest of the app. */
 export const MEMORY_ENTRY_CHARS = 400_000
 /** A burst of live updates is written once, this long after the first. */

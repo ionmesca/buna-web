@@ -86,6 +86,21 @@ describe("Library", () => {
 		await expect.poll(() => trials(again.app)).toBe(1)
 	})
 
+	test("opened again, the shelves are there with the recipes, before the backend answers", async () => {
+		localStorage.clear()
+		const first = await open()
+		await expect.element(first.screen.getByText("1 needs you")).toBeVisible()
+		await expect
+			.poll(() => Object.keys(localStorage).some((key) => key.includes("getVisibleJobs")))
+			.toBe(true)
+		await first.screen.unmount()
+		const { screen } = await open({ latencyMs: 60_000 })
+		await expect.element(screen.getByRole("link", { name: /Tomato and bread soup/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("region", { name: "Collections" }).getByText("1 needs you"))
+			.toBeVisible()
+	})
+
 	test("shelves, then Everything newest first with imports at its head", async () => {
 		const { screen } = await open()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
