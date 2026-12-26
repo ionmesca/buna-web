@@ -13,10 +13,12 @@ test("on a phone a long toast stays inside its lane and truncates", async () => 
 	// The toast and its lane render in a portal; a toast added before the host subscribes is dropped.
 	await expect.poll(() => document.querySelector("[data-slot='toast-region']")).toBeTruthy()
 	showToast({ message: "Something failed on our side, so try again in a minute." }, manager)
-	const toast = page.getByText("Something failed on our side, so try again in a minute.")
+	const toast = page.getByRole("listitem", {
+		name: "Something failed on our side, so try again in a minute.",
+	})
 	await expect.element(toast).toBeVisible()
 	const lane = document.querySelector("[data-slot='toast-region']") as Element
-	const face = toast.element().closest("[data-slot='toast']") as Element
+	const face = toast.element()
 	const box = face.getBoundingClientRect()
 	expect(box.left).toBeGreaterThanOrEqual(lane.getBoundingClientRect().left)
 	expect(box.right).toBeLessThanOrEqual(lane.getBoundingClientRect().right)

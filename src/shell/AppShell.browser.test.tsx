@@ -94,7 +94,7 @@ test("a message still up leaves the phone's + panel in the clear", async () => {
 	await render(<Toaster />)
 	await expect.poll(() => document.querySelector("[data-slot=toast-region]")).toBeTruthy()
 	showToast({ message: "Added to Want to Try", actionLabel: "Undo", onAction: () => {} })
-	await expect.element(page.getByText("Added to Want to Try")).toBeVisible()
+	await expect.element(page.getByRole("listitem", { name: "Added to Want to Try" })).toBeVisible()
 	shellUi.open("plus", true)
 	await expect.element(view.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
 	const box = (part: string) => document.querySelector(part)?.getBoundingClientRect() as DOMRect

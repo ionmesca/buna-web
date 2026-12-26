@@ -54,7 +54,9 @@ describe("the acknowledgement host", () => {
 		await new Promise((resolve) => setTimeout(resolve, 100))
 		online = true
 		nowOnline()
-		await expect.element(screen.getByText("Tacos removed"), { timeout: 500 }).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Tacos removed" }), { timeout: 500 })
+			.toBeVisible()
 
 		await userEvent.click(screen.getByRole("button", { name: "Undo" }))
 		expect(run).toHaveBeenCalledWith(UNDO_ACTION, { runId: "op-remove" }, { source: "pointer" })

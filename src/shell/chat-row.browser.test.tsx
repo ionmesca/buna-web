@@ -181,14 +181,10 @@ test("a toast rests on the composer, and Newest message makes room above it", as
 	await expect.poll(() => newest.element().getAnimations().length).toBe(0)
 	const rest = bottom()
 	showToast({ message: "Rice moved to your pantry" }, toasts)
-	const toast = page.getByText("Rice moved to your pantry")
+	// By its role: the announcement for screen readers says the same words.
+	const toast = page.getByRole("listitem", { name: "Rice moved to your pantry" })
 	await expect.element(toast).toBeVisible()
-	await expect
-		.poll(() => {
-			const bar = toast.element().closest("[data-slot=toast]") as Element
-			return bar.getBoundingClientRect().top - bottom()
-		})
-		.toBeGreaterThan(0)
+	await expect.poll(() => toast.element().getBoundingClientRect().top - bottom()).toBeGreaterThan(0)
 	await expect.poll(bottom, { timeout: 6000 }).toBeCloseTo(rest, 0)
 })
 

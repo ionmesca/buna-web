@@ -173,7 +173,9 @@ describe("collection page", () => {
 		await screen.getByRole("dialog").getByRole("button", { name: "Delete" }).click()
 		await expect.element(screen.getByText("Delete Fast dinners?")).toBeVisible()
 		await screen.getByRole("button", { name: "Delete collection" }).click()
-		await expect.element(screen.getByText("Deleted Fast dinners")).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Deleted Fast dinners" }))
+			.toBeVisible()
 		expect(app.navigations).toContain("/library")
 		await screen.getByRole("button", { name: "Undo" }).click()
 		await expect

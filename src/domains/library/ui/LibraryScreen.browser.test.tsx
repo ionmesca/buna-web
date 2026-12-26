@@ -229,9 +229,15 @@ describe("Library", () => {
 	})
 
 	test("cards show a photo's small copy, and draw a page at a time as the end comes near", async () => {
-		const { app, screen } = await open({ extra: 60 })
+		// Before the page asks: a change made straight in the store is not announced to it.
+		const app = createLibraryApp({ extra: 60 })
 		const miso = app.library?.recipes["Miso salmon"] as string
 		app.fake.db.patch(miso, { thumbUrl: "/art/plates/bowl-wave-onion-512.webp" })
+		const screen = await render(
+			<app.Providers>
+				<Screen />
+			</app.Providers>,
+		)
 		await expect.element(screen.getByText("Everything · 73")).toBeVisible()
 		const misoCard = screen.getByRole("link", { name: /Miso salmon/ })
 		await expect
@@ -326,7 +332,7 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Create" }).click()
 		const shelves = screen.getByRole("region", { name: "Collections" })
 		await expect.element(shelves.getByText("Soups")).toBeVisible()
-		await expect.element(screen.getByText("Created Soups")).toBeVisible()
+		await expect.element(screen.getByRole("listitem", { name: "Created Soups" })).toBeVisible()
 		await screen.getByRole("button", { name: "Undo" }).click()
 		await expect.element(shelves.getByText("Soups")).not.toBeInTheDocument()
 	})
@@ -340,7 +346,9 @@ describe("Library", () => {
 			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
-		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Added to Weeknight favourites" }))
+			.toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: /^Weeknight favourites/ }))
 			.toHaveAttribute("aria-pressed", "true")
