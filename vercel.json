@@ -15,7 +15,7 @@
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     {
-      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|last-screen\\.js|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|last-screen\\.js|\\.well-known/|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
@@ -40,6 +40,10 @@
     {
       "source": "/(config|last-screen).js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
     },
     {
       "source": "/assets/(.*)",

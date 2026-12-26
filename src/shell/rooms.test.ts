@@ -25,6 +25,7 @@ describe("placeOf", () => {
 		["/shopping/abc123", null, null, 0, "bare"],
 		["/sign-in", null, null, 0, "bare"],
 		["/claim", null, null, 0, "bare"],
+		["/save/banana-bread", null, null, 0, "bare"],
 		["/nowhere", null, null, 0, "bare"],
 	] as const)("%s → room %s, + room %s, depth %i, %s", (path, room, plusRoom, depth, layer) => {
 		expect(placeOf(path)).toMatchObject({ room, plusRoom, depth, layer })
