@@ -206,7 +206,10 @@ test("a question whose answer removes its own row still moves out", async () => 
 	await page.viewport(414, 896)
 	const screen = await render(<Shelf />)
 	await screen.getByRole("button", { name: "Archive" }).click()
-	await expect.poll(() => question()?.getAnimations().length).toBe(0)
+	// In its place, not still waiting to move in: answered there, it has no way to go and never moves.
+	await expect
+		.poll(() => question()?.matches(":not([data-starting-style])") && question()?.getAnimations())
+		.toEqual([])
 	const moved = watchQuestion()
 	click("Yes")
 	await expect.element(screen.getByRole("button", { name: "Archive" })).not.toBeInTheDocument()
