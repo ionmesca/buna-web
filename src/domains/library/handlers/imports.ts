@@ -18,6 +18,10 @@ function editJobs(store: OptimisticLocalStore, edit: (rows: Row[]) => Row[]) {
 	}
 }
 
+/** Buna's own catalog: its recipes are copied as they are, with nothing to import or review. */
+const fromCatalog = (url?: string) =>
+	Boolean(url && /^https:\/\/(www\.)?heybuna\.com\/catalog\/./.test(url))
+
 const asJob = (id: string) => id as Id<"importJobs">
 
 /** import_recipe (an agent: the current household) and import_into_household (the sheet's). */
@@ -52,7 +56,7 @@ export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 			return { ok: false, code: answer.code, message: answer.message }
 		return {
 			ok: true,
-			summary: "Importing the recipe",
+			summary: fromCatalog(input.url) ? "Saving to your library" : "Importing the recipe",
 			data: { outcome: String(answer.outcome), jobId: String(answer.jobId) },
 		}
 	},

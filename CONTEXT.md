@@ -102,6 +102,11 @@ _Avoid_: folder, list, tag
 Bringing a recipe in from a link, a photo or text, with a review before it is saved.
 _Avoid_: scrape, upload
 
+**Save** (from the catalog):
+One press on a recipe at heybuna.com/catalog puts it in the Library as the catalog has it, and opens
+it. No review, and it uses none of the month's imports.
+_Avoid_: import, copy, fork
+
 **Import note**:
 The one note an import leaves on the recipe it saved, saying what Buna did beyond reading the
 source (wrote the steps, found no method, estimated the amounts). Closed for good once read.
