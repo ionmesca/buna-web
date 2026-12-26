@@ -30,6 +30,7 @@ import { createPortal } from "react-dom"
 import { type Hold, HoldReads, useSession } from "@/backend"
 import { type KeptComponent, type KeptId, useRoomsAhead } from "./kept-ahead"
 import { KEPT_READS_HOLD_MS, useScreenHolds } from "./kept-holds"
+import { useLastScreen, useStalePictures } from "./last-screen"
 
 export { KEPT_READS_HOLD_MS }
 
@@ -122,11 +123,13 @@ function Settle({
 /** One kept room. Hidden, it is inert: nothing in it takes focus, and page-wide styles that ask
  *  what is on the page (`html:has(…)`) skip it with `:not([inert] *)`. */
 function KeptRoom({
+	id,
 	shown,
 	hold,
 	Screen,
 	search,
 }: {
+	id: KeptId
 	shown: boolean
 	hold: Hold
 	Screen: KeptComponent
@@ -134,6 +137,7 @@ function KeptRoom({
 }) {
 	const box = useRef<HTMLDivElement>(null)
 	const hidden = useRef(false)
+	useLastScreen(id, box, shown)
 	useLayoutEffect(() => {
 		if (!shown) hidden.current = true
 	}, [shown])
@@ -172,11 +176,13 @@ export function KeptScreens({ children }: { children: ReactNode }) {
 		(id) => kept.screens[id]?.account === account || id === kept.shown,
 	)
 	const holdOf = useScreenHolds(drawn, kept.shown)
+	useStalePictures(kept.shown)
 	const screens = drawn.map((id) => {
 		const { Screen, search, account: owner } = kept.screens[id] as KeptEntry
 		return (
 			<KeptRoom
 				key={`${id}:${owner}`}
+				id={id}
 				shown={kept.shown === id}
 				hold={holdOf(id)}
 				Screen={Screen}

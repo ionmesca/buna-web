@@ -15,7 +15,7 @@
   "no household" would send someone somewhere the live answer would not), chat, settings, share
   credentials and anything a deep page reads. Since 26 Dec 2026 also marked, because their late
   answers moved or flashed what was already drawn: the visible imports (the Library's shelves wait for
-  them), the instance owner's setup status (Plan's card stands above the meals) and the signed-in
+  them), Shopping's left-out staples, the instance owner's setup status (Plan's card stands above the meals) and the signed-in
   person (the account button's initial).
 - Paint-only: an action with `effect: "write"` asked for while a remembered answer is on screen
   waits (at most 8 s) for the live answers before it runs, so a change is never made from a row
@@ -24,7 +24,7 @@
   session the backend no longer knows) and when another account signs in on the device. Since
   25 Dec 2026 they are drawn before the session answers (2026-12-25-presumed-session.md), so a
   session that ended elsewhere shows them for a moment before sign-in. A kept
-  answer this version can no longer parse is ignored. At most 30 answers, each under 400 KB.
+  answer this version can no longer parse is ignored. At most 28 answers, each under 400 KB.
 - Departures from native: native keeps a trimmed copy of the rows it draws; web keeps the wire
   answer and parses it at the edge like a live one, so one mechanism serves every screen.
 - Consequence: a repeat open draws the person's own screen as soon as the session and the screen's

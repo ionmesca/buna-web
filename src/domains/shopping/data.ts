@@ -125,8 +125,8 @@ export interface Exclusion {
 	category?: string
 }
 
-const exclusionsSpec = querySpec(api.mealShoppingSync.pantryExclusions, {}, (raw) =>
-	pantryExclusionsSchema.parse(raw),
+const exclusionsSpec = remembered(
+	querySpec(api.mealShoppingSync.pantryExclusions, {}, (raw) => pantryExclusionsSchema.parse(raw)),
 )
 
 /**
@@ -139,14 +139,16 @@ export function usePantryExclusions(): Exclusion[] {
 }
 const NONE: Exclusion[] = []
 
+// Not remembered: whoever holds the token can read the list.
 const shareSpec = querySpec(api.shoppingLists.getActiveListShareCredential, {}, (raw) =>
 	shareCredentialSchema.parse(raw),
 )
 
-/** The list's public link, or undefined until a list with a share token has loaded. */
-export function useShareLink(origin: string): string | undefined {
+/** A list's public link: null when it has none, undefined while that is not known yet. */
+export function useShareLink(origin: string): string | null | undefined {
 	const state = useBackendQuery(shareSpec)
-	if (state.status !== "ready" || !state.data) return undefined
+	if (state.status === "loading") return undefined
+	if (state.status !== "ready" || !state.data) return null
 	return `${origin}/shopping/${encodeURIComponent(state.data.shareToken)}`
 }
 
