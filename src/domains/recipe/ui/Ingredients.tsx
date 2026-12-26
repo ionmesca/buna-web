@@ -62,10 +62,9 @@ function Row(props: {
 				aria-pressed={gathered}
 				aria-label={spoken}
 				onClick={props.onToggle}
-				className="press-row -mx-sm flex min-h-14 w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row bg-background px-sm py-xs text-left focus-visible:relative focus-visible:z-1"
+				className="press-row -mx-sm flex min-h-14 w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row px-sm py-xs text-left focus-visible:relative focus-visible:z-1"
 			>
 				<IngredientThumb
-					bare
 					size={44}
 					category={ingredient.category}
 					imageUrl={ingredient.imageUrl}

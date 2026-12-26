@@ -47,7 +47,7 @@ export function IngredientsPanel({
 								linked?.has(i) && "bg-card",
 							)}
 						>
-							<IngredientThumb bare size={36} category={ing.category} imageUrl={ing.imageUrl} />
+							<IngredientThumb size={36} category={ing.category} imageUrl={ing.imageUrl} />
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="text-body text-label-primary">{ingredientName(ing)}</span>
 								{ing.notes ? (

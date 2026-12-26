@@ -11,10 +11,8 @@
  *                  a pointer finds it by resting on the thing, the keyboard by reaching it, a finger
  *                  always sees it. Its place is kept.
  *   plate-art      a dish's plate and its drawing, sized by the frame they are in (art/plates.ts).
- *   bare-picture   a photo with no square of its own: its edges melt into the page, and in light the page
- *                  shows through the white it was taken on.
- *                  In dark that would swallow the food, so it stays dimmed. What it lies on
- *                  needs a ground (`bg-background`), or a press that fades it shows the white again.
+ *   food-picture   an ingredient on its square or in a pill. In light it is multiplied, so a photo that
+ *                  was taken on white loses the white; in dark that would swallow the food.
  *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
  *   thumb-surface  the chosen part of a switch on a muted track: the card's edge on the thumb's own fill,
  *                  which in dark is lighter than the track (the card fill is darker).
@@ -117,23 +115,20 @@
 		stroke-width: max(1.4px, calc(var(--drawing) * 3.4 / 120));
 	}
 
-	.bare-picture {
-		mask-image: radial-gradient(closest-side, var(--color-label-primary) 84%, transparent);
-		mix-blend-mode: multiply;
+	.food-picture {
 		&::after {
 			display: none;
 		}
-		/* That white is often a shade off: this takes it to white, so no disc of it is left. */
 		& img {
-			filter: brightness(1.05);
+			mix-blend-mode: multiply;
 		}
 	}
 	@media (prefers-color-scheme: dark) {
-		:root:not([data-theme="light"]) .bare-picture {
+		:root:not([data-theme="light"]) .food-picture img {
 			mix-blend-mode: normal;
 		}
 	}
-	[data-theme="dark"] .bare-picture {
+	[data-theme="dark"] .food-picture img {
 		mix-blend-mode: normal;
 	}
 
