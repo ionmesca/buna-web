@@ -80,12 +80,14 @@ function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands:
 		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
 		node.ariaLabel = (node.querySelector("article") ?? opener.current)?.ariaLabel ?? null
 		const enter = () => {
+			if (!node.isConnected) return
 			const now = document.activeElement
 			const covered = getComputedStyle(node).position === "absolute" && now?.closest(".page-card")
 			const byKey = now === opener.current && now?.matches(":focus-visible")
 			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })
 		}
-		enter()
+		// After the page has made room (Room): to focus is to lay the page out, and once is enough.
+		queueMicrotask(enter)
 		// A window made narrow with the card open: the page under it can't keep the focus.
 		window.addEventListener("resize", enter)
 		return () => window.removeEventListener("resize", enter)
@@ -93,11 +95,12 @@ function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands:
 	useLayoutEffect(() => {
 		const node = card.current
 		if (!stands || !node) return
-		return () => {
+		const leaves = () => {
 			const now = document.activeElement
 			const lost = !now || now === document.body || node.contains(now)
 			if (lost && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
 		}
+		return () => queueMicrotask(leaves)
 	}, [card, stands])
 }
 

@@ -288,6 +288,11 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 	border-radius: var(--radius-card);
 	box-shadow: var(--card-line);
 }
+@property --gave {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
 /* The page's own header stays under the card that slides over it. */
 .table-cards[data-moving] .page-card {
 	isolation: isolate;
