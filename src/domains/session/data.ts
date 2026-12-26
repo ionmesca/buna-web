@@ -9,6 +9,7 @@ import {
 	useAssistantAnswer,
 	useBackend,
 	useBackendQuery,
+	useConnection,
 	useSession,
 } from "@/backend"
 import {
@@ -41,19 +42,50 @@ export function useLinkedAuth(): void {
 	useEffect(() => linkAuth(auth), [auth])
 }
 
+const householdsSpec = () =>
+	querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
+		householdSummariesSchema.parse(raw),
+	)
+
+/** This browser's place, or null where it gives none away (privacy browsers answer UTC). */
+function placeZone(): string | null {
+	const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
+	return timeZone?.includes("/") && !timeZone.startsWith("Etc/") ? timeZone : null
+}
+
+/**
+ * Tells the household which time zone this app runs in, so the backend's "today" is the family's
+ * day and not UTC's. Once the person is in, and on every return to the tab: they may have moved, or
+ * another of their devices may have. The backend writes only what changed, and nobody waits for it,
+ * so a report that fails is dropped. Offline it is not queued, or closing the tab would ask to stay.
+ */
+export function useReportTimeZone(entered: boolean): void {
+	const { client } = useBackend()
+	const connected = useConnection() !== "reconnecting"
+	const households = dataOf(useBackendQuery(entered ? householdsSpec() : "skip"))
+	const home = (households?.find((row) => row.isDefault) ?? households?.[0])?.householdId
+	useEffect(() => {
+		if (!home || !connected) return
+		const report = () => {
+			const timeZone = document.hidden ? null : placeZone()
+			if (!timeZone) return
+			client
+				.mutation(api.households.reportTimeZone, { householdId: home, timeZone })
+				.catch(() => undefined)
+		}
+		report()
+		document.addEventListener("visibilitychange", report)
+		return () => document.removeEventListener("visibilitychange", report)
+	}, [client, connected, home])
+}
+
 /**
  * The signed-in person's memberships, as the gate reads them. A read that fails keeps the answer
  * last confirmed for the same account (heldMembership).
  */
 function useMembership(account: string | null): Membership {
 	const signedIn = account !== null
-	const households = useBackendQuery(
-		signedIn
-			? querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
-					householdSummariesSchema.parse(raw),
-				)
-			: "skip",
-	)
+	const households = useBackendQuery(signedIn ? householdsSpec() : "skip")
 	const user = useBackendQuery(
 		signedIn
 			? querySpec(api.users.getCurrentUser, {}, (raw) => currentUserSchema.parse(raw))

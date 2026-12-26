@@ -162,6 +162,12 @@ export const householdHandlers: FakeHandlers = {
 		const doc = patchHousehold(ctx, { measurementSystem: args.measurementSystem })
 		return { success: true, householdId: doc._id, measurementSystem: args.measurementSystem }
 	},
+	"households:reportTimeZone": (ctx: FakeContext, args: { timeZone: string }) => {
+		const household = requireHousehold(ctx.db)
+		if (household.timeZone !== args.timeZone)
+			ctx.db.patch(household._id, { timeZone: args.timeZone })
+		return null
+	},
 	"householdMembers:listHouseholdsForUser": (ctx: FakeContext) => {
 		const me = callerId(ctx.db)
 		if (!me) return []
