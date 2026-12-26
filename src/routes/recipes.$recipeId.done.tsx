@@ -3,10 +3,11 @@ import { Suspense } from "react"
 import { z } from "zod/mini"
 import { DoneScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
+import { backBeside } from "@/shell/router-port"
 
 // /recipes/$recipeId/done?slot=&dish= (S7): Done for the cook just finished. `slot`/`dish` name
 // the planned dish it was cooked for; without them it was a cook from the Library. Save or Skip
-// returns to the Read page for the same recipe and meal.
+// returns to the recipe: beside the list it was opened from, else on its own page.
 const search = z.object({
 	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
 	dish: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
@@ -27,7 +28,9 @@ function DoneRoute() {
 			<DoneScreen
 				recipeId={recipeId}
 				meal={meal}
-				onLeave={() => void navigate({ href: recipePath(recipeId, meal), replace: true })}
+				onLeave={() =>
+					void (backBeside() || navigate({ href: recipePath(recipeId, meal), replace: true }))
+				}
 			/>
 		</Suspense>
 	)

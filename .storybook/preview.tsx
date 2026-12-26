@@ -1,4 +1,5 @@
 import type { Decorator, Preview } from "@storybook/react-vite"
+import { expect, waitFor } from "storybook/test"
 import { iconsReady } from "../src/design-system/icons/Icon"
 import "../src/design-system/styles/app.css"
 import "../src/shell/shell.css"
@@ -34,8 +35,23 @@ const withTheme: Decorator = (Story, context) => {
 	return <Story />
 }
 
+/** Every phone sheet where it ends up: a story is checked after this (axe reads the contrast), never
+ *  over the page the sheet rises across. A sheet has its driver once the code that moves it is here,
+ *  and until then it has no place yet. */
+const sheetsAtRest = () =>
+	waitFor(
+		() => {
+			for (const sheet of document.querySelectorAll('[data-shape="drawer"]')) {
+				expect(sheet).toHaveAttribute("data-driver")
+				expect(sheet.getAnimations()).toHaveLength(0)
+			}
+		},
+		{ timeout: 5000 },
+	)
+
 const preview: Preview = {
 	decorators: [withTheme],
+	afterEach: sheetsAtRest,
 	// The app loads most icon art after its first chunk; a story renders once it is all there, so a
 	// shot or an axe pass never sees an empty icon box.
 	loaders: [async () => ({ icons: await iconsReady() })],

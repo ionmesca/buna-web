@@ -85,7 +85,7 @@ function PantryRow({
 								ROW_WASH,
 								IN_WASH,
 								"desktop:w-[calc(100%-2*var(--spacing-sm))]",
-								"data-popup-open:bg-muted data-menu-open:bg-muted",
+								"data-open:bg-muted data-menu-open:bg-muted",
 							)}
 						>
 							<IngredientThumb {...FACE} category={item.aisle} imageUrl={item.imageUrl} />

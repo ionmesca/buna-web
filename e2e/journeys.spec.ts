@@ -59,9 +59,9 @@ const askDoor = (page: Page) =>
 		? page.getByRole("link", { name: "Chat", exact: true })
 		: page.getByRole("button", { name: "Ask Buna", exact: true })
 
-/** The shared toast is a Base UI toast: a non-modal dialog named by its message. */
+/** The shared toast: a list item named by its message. */
 const toast = (page: Page, message: string | RegExp) =>
-	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
+	page.locator("[data-slot=toast-region]").getByRole("listitem").filter({ hasText: message })
 
 /** A Plan row's body, named "Title, [day,] Meal, [dish n of m,] Status". */
 const planRow = (page: Page, title: string) =>
@@ -97,9 +97,7 @@ async function goRoom(page: Page, room: "Plan" | "Shopping" | "Library") {
 
 /** A deep page's way back to its room: the phone's Back circle, the desktop header's crumb. */
 const backTo = (page: Page, room: string) =>
-	phone(page)
-		? page.getByRole("link", { name: `Back to ${room}`, exact: true })
-		: page.getByRole("main").getByRole("link", { name: room, exact: true }).first()
+	page.getByRole("link", { name: `Back to ${room}`, exact: true })
 
 /** The Library, searched for `title` with its own search field. */
 async function findInLibrary(page: Page, title: string) {
@@ -195,9 +193,12 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await expect(page.getByText("your 1st time")).toBeVisible()
 		await page.getByRole("button", { name: "Liked it" }).click()
 		await page.getByRole("button", { name: "Save" }).click()
-		await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}$`))
+		// Back to the recipe: a phone's page of it, or beside the Library it was opened from.
+		await expect(page).toHaveURL(
+			new RegExp(phone(page) ? `/recipes/${pancakes.id}$` : `/library\\?.*read=${pancakes.id}`),
+		)
 		await expect(page.getByText(/^Cooked 1 time · last time today/)).toBeVisible()
-		await backTo(page, "Library").click()
+		if (phone(page)) await backTo(page, "Library").click()
 		await expect(page).toHaveURL(/\/library(\?|$)/)
 
 		// A Library cook is not the plan's meal: today's lunch still waits. Cooked from the Plan, it is.
@@ -210,10 +211,11 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await expect(page.getByText("your 2nd time")).toBeVisible()
 		// No thumb or note this time: Done, not Save.
 		await page.getByRole("button", { name: "Done", exact: true }).click()
-		await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
+		if (phone(page)) await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
 		await expect(page.getByText(/^Cooked 2 times · last time today/)).toBeVisible()
-		await backTo(page, "Plan").click()
-		await expect(page).toHaveURL(/\/plan$/)
+		// Back to the Plan as it was left: on a computer, with the recipe still open beside it.
+		if (phone(page)) await backTo(page, "Plan").click()
+		await expect(page).toHaveURL(phone(page) ? /\/plan$/ : /\/plan\?read=/)
 		await expect(planRow(page, name)).toHaveAccessibleName(`${name}, Lunch, Cooked`)
 	} finally {
 		await clearLunch(today)
@@ -472,7 +474,7 @@ test("5. desktop: C is the + on a room and Cook on a Read; ⌘K shows its groups
 
 	// The palette runs a navigation from anywhere, Cook included.
 	await page.keyboard.press("ControlOrMeta+k")
-	await expect(palette.getByPlaceholder("Go to a page or run a command")).toBeFocused()
+	await expect(palette.getByPlaceholder("Search recipes, pages and commands")).toBeFocused()
 	await page.keyboard.type("shopping")
 	await palette.getByRole("option", { name: "Shopping", exact: true }).click()
 	await expect(page).toHaveURL(/\/shopping$/)

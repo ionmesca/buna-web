@@ -5,11 +5,12 @@
   away on the right, so the eye lost the line between them. The day bands ended on a third edge, the tabs
   row on a fourth. Native has no wide list to follow.
 - Decision:
-  - Tabs row, setup card, day bands and rows share one column, at most 880 px wide, from the left edge
+  - Setup card, day bands and rows share one column, at most 720 px wide (880 until
+    2026-12-26), from the left edge
     (`READING` in `src/design-system/layout.ts`, which the Library's lists keep too). A narrower pane uses all of its width.
   - A band is a tint inset like a row's wash, with no lines (2026-12-25; it used to run to the pane's
     edge between two hairlines). Its dish count ends where the times end,
     and its + stands over the circles.
-  - The toolbar stays on that column in the grid too, so the List/Grid switch never moves under the
-    pointer. The grid itself uses the full width: its days are columns, not lines to read across.
+  - The tabs and the toolbar stand in the page's header (2026-12-26, page-card-and-panel), in the list
+    and the grid alike, so the List/Grid switch never moves under the pointer. The grid itself uses the full width: its days are columns, not lines to read across.
 - Consequence: a new part of the Plan's list takes `READING`, and does not set a width of its own.

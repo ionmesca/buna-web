@@ -180,6 +180,41 @@ describe("remembered screens", () => {
 		expect(again.watch(household).get()).toEqual({ status: "loading" })
 	})
 
+	test("a picture of a screen is kept at once, for whoever is signed in, and goes with the rest", async () => {
+		const storage = deviceStorage()
+		const app = open(storage)
+		app.watch(household)
+		await app.fake.settle()
+		expect(app.memory.keepPicture("plan", { html: "<p>Soup</p>" })).toBe(true)
+		// The page may go now: the picture is where the next open looks, with the answer still waiting.
+		const pictured = () => storage.getItem("buna.screens/picture/plan")
+		expect(pictured()).toContain("Soup")
+		const next = open(storage)
+		expect(next.watch(household).get()).toMatchObject({ status: "ready" })
+		next.memory.dropPicture("plan")
+		expect(pictured()).toBeNull()
+
+		next.memory.keepPicture("plan", { html: "<p>Rice</p>" })
+		next.auth.set(null)
+		expect(storage.keys()).toEqual([])
+		expect(next.memory.keepPicture("plan", { html: "<p>Rice</p>" })).toBe(false)
+		expect(storage.keys()).toEqual([])
+	})
+
+	test("it says when a remembered answer has changed, and not when the same one comes again", async () => {
+		const app = open(deviceStorage())
+		let heard = 0
+		app.memory.onChange(() => heard++)
+		app.memory.keep("a", { name: "Ana's Kitchen" })
+		app.clock.advance(MEMORY_WRITE_MS)
+		app.memory.keep("a", { name: "Ana's Kitchen" })
+		app.clock.advance(MEMORY_WRITE_MS)
+		expect(heard).toBe(0)
+		app.memory.keep("a", { name: "Ana and Chris" })
+		app.clock.advance(MEMORY_WRITE_MS)
+		expect(heard).toBe(1)
+	})
+
 	test("a device says an account is likely still signed in until that account signs out", async () => {
 		const storage = deviceStorage()
 		expect(rememberedAccount(storage)).toBeUndefined()

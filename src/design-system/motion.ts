@@ -1,6 +1,6 @@
 // Motion for code that cannot use a CSS token (the motion library, WAAPI, canvas). Values come from
 // the generated tokens, so they stay native: springs are exact physics, durations raw ms.
-// CSS is the default (transitions on stable nodes, Base UI data-starting-style / data-ending-style);
+// CSS is the default (transitions on stable nodes, UI SDK data-starting-style / data-ending-style);
 // reach for this module only when CSS cannot express the motion.
 import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { durations, settle, springs, webDurations } from "./tokens/tokens.gen"

@@ -30,7 +30,7 @@ function NutritionPanel({
 	)
 }
 
-// A Base UI trigger renders through this element and passes its handlers, ref and aria, so it
+// A UI SDK trigger renders through this element and passes its handlers, ref and aria, so it
 // spreads them.
 function NutritionRowButton({ line, ...props }: { line: string } & ComponentProps<"button">) {
 	return (

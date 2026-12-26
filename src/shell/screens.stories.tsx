@@ -46,6 +46,8 @@ export const ShoppingEmpty = at("/shopping", "Nothing to buy", {
 })
 
 export const Library = at("/library", "Red lentil dal")
+/** A recipe open beside its list: two cards on the table. */
+export const LibraryReading = at("/library?read=recipes_81", "Red lentils")
 export const LibraryPhone = at("/library", "Red lentil dal", { phone: true })
 export const LibraryFailed = at("/library", "Couldn't load your library", { scene: "errors" })
 export const LibraryEmpty = at("/library", "Bring a recipe you love", {

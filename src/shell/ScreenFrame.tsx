@@ -1,5 +1,5 @@
-// One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
-// own controls). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
+// One screen's chrome inside the frame. Desktop: a 48 px header row on the page's card (the title,
+// the screen's tabs, then its own controls at the end). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
 // the screen's controls and the account door as its last cell. Settings is a page over the rooms
 // (native's full-screen cover), so it ends with Done instead. A deep page (native DeepPageNav, one
 // layer below a tab) pins ‹ and its ⋯ as card circles, the title in the content. Rows dissolve into
@@ -8,6 +8,7 @@
 // header and the body stay in step without sharing state.
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
+import { cn } from "@/design-system/cn"
 import { TopBarPill } from "@/design-system/components/TopBarPill"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
@@ -19,7 +20,10 @@ export interface ScreenFrameProps {
 	title: string
 	/** A count beside the title (Imports: how many need you). */
 	badge?: ReactNode
-	/** The screen's own header controls (tabs, view toggle, ⋯). On a phone they ride the top bar's
+	/** The desktop's one header row: the screen's tabs and what narrows its list, beside the title. A
+	 *  phone keeps them in a row of the screen's own, under the title. */
+	tabs?: ReactNode
+	/** The screen's own header controls (view toggle, ⋯). On a phone they ride the top bar's
 	 *  pill (chrome icon buttons, at most two), or stand beside ‹ on a deep page, so a ⋯ there wears
 	 *  the same card circle. */
 	actions?: ReactNode
@@ -131,10 +135,11 @@ function MobileBar({ title, badge, actions, back, cover }: BarProps) {
 	)
 }
 
-function DesktopBar({ title, badge, actions, back }: BarProps) {
+/** No line under it until something has scrolled there (`card-bar`, shell.css). */
+function DesktopBar({ title, badge, tabs, actions, back }: BarProps) {
 	return (
-		<header className="sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-sm border-b-(length:--hairline) border-divider bg-background px-lg">
-			<div className="flex min-w-0 flex-1 items-center gap-sm">
+		<header className="card-bar sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-md bg-background px-lg">
+			<div className={cn("flex min-w-0 items-center gap-sm", tabs ? "shrink-0" : "flex-1")}>
 				<h1 className="flex min-w-0 items-center gap-xs truncate text-subtitle-strong text-label-primary">
 					{back ? (
 						<>
@@ -156,7 +161,12 @@ function DesktopBar({ title, badge, actions, back }: BarProps) {
 				</h1>
 				{badge}
 			</div>
-			{actions}
+			{tabs ? <div className="flex min-w-0 flex-1 items-center gap-xs">{tabs}</div> : null}
+			{actions ? (
+				<div data-end="actions" className="flex min-w-0 items-center gap-sm">
+					{actions}
+				</div>
+			) : null}
 		</header>
 	)
 }

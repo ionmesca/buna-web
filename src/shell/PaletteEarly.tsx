@@ -15,10 +15,10 @@ export function takeEarlyQuery(): string {
 }
 
 /** Where the focus goes back to when the palette closes, if it opened through this field. */
-export function takeEarlyReturn(): HTMLElement | true {
+export function takeEarlyReturn(): HTMLElement | null {
 	const element = early.returnTo
 	early.returnTo = null
-	return element?.isConnected ? element : true
+	return element?.isConnected ? element : null
 }
 
 /** Takes the focus from wherever it was, remembering that place (once, when the field mounts). */
@@ -38,7 +38,7 @@ function holdFocus(node: HTMLInputElement) {
 		const back = takeEarlyReturn()
 		const now = document.activeElement
 		const held = !now || now === node || now === document.body
-		if (held && back !== true) back.focus({ preventScroll: true })
+		if (held) back?.focus({ preventScroll: true })
 	}
 }
 

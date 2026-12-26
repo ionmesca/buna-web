@@ -66,7 +66,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 			<div
 				{...mealArea(row)}
 				ref={ref}
-				className="press-scale hover-wash flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-menu-open:bg-muted has-data-popup-open:bg-muted"
+				className="press-scale hover-wash flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-menu-open:bg-muted has-data-open:bg-muted"
 			>
 				<MealBody row={row} href={href} label={label} className={faceClass}>
 					<CardFace row={row} />

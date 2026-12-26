@@ -107,7 +107,7 @@ async function readFromPlan(page: Page, row: RegExp, title: string) {
 }
 
 const toast = (page: Page, message: string) =>
-	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
+	page.locator("[data-slot=toast-region]").getByRole("listitem").filter({ hasText: message })
 
 test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to plan plans it", async ({
 	page,
@@ -144,8 +144,8 @@ test("Add to plan from a recipe's Read page opens Plan's sheet with it chosen, a
 	await sheet.getByRole("button", { name: "Snack", exact: true }).click()
 	await sheet.getByRole("button", { name: "Add to plan" }).click()
 	const added = page
-		.locator("[data-slot=toast-viewport]")
-		.getByRole("dialog")
+		.locator("[data-slot=toast-region]")
+		.getByRole("listitem")
 		.filter({
 			hasText: /^Added to /,
 		})

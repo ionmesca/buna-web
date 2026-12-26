@@ -14,7 +14,7 @@ import {
 } from "@tanstack/react-router"
 import axe from "axe-core"
 import type { ReactNode } from "react"
-import { beforeAll, describe, expect, test, vi } from "vitest"
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest"
 import { type Locator, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
@@ -50,7 +50,7 @@ import {
 	sessionReadFakes,
 	setViewer,
 } from "../../../../fixtures/household/session"
-import { useSessionGate } from "../data"
+import { useReportTimeZone, useSessionGate } from "../data"
 import { sessionActions } from "../index"
 import { ClaimScreen } from "./ClaimScreen"
 import { JoinScreen } from "./JoinScreen"
@@ -897,11 +897,92 @@ function Probe({ path }: { path: string }) {
 	return <output>{gate.kind}</output>
 }
 
+function Reporter({ entered = true }: { entered?: boolean }) {
+	useReportTimeZone(entered)
+	return null
+}
+
 /** The membership read the gate makes, as its own status, so a test can wait for its failure. */
 function MembershipRead() {
 	const read = useBackendQuery(querySpec(api.householdMembers.listHouseholdsForUser, {}))
 	return <output>{read.status}</output>
 }
+
+describe("the household's time zone", () => {
+	function reports() {
+		const seen: string[] = []
+		const real = fakeHandlers["households:reportTimeZone"] as FakeHandler
+		const fake = world((db) => void seedHousehold(db), {
+			"households:reportTimeZone": (ctx, args) => {
+				seen.push((args as { timeZone: string }).timeZone)
+				return real(ctx, args)
+			},
+		})
+		return { fake, seen }
+	}
+	const inZone = (timeZone: string) =>
+		vi
+			.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+			.mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions)
+	const comeBack = () => document.dispatchEvent(new Event("visibilitychange"))
+	afterEach(() => vi.restoreAllMocks())
+
+	test("is reported on entering, and on return only when it changed", async () => {
+		const { fake, seen } = reports()
+		inZone("Europe/Berlin")
+		await show(fake, () => <Reporter />)
+		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin"]))
+		comeBack()
+		inZone("Asia/Tokyo")
+		comeBack()
+		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin", "Asia/Tokyo"]))
+		expect(fake.db.all("households").some((row) => row.timeZone === "Asia/Tokyo")).toBe(true)
+	})
+
+	test("a browser that hides its place reports nothing", async () => {
+		const { fake, seen } = reports()
+		const zone = inZone("UTC")
+		await show(fake, () => <Reporter />)
+		await vi.waitFor(() => expect(zone).toHaveBeenCalled())
+		for (const hidden of ["Etc/Unknown", "Atlantic/Reykjavik"]) {
+			inZone(hidden)
+			comeBack()
+		}
+		inZone("Europe/Berlin")
+		comeBack()
+		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin"]))
+	})
+
+	test("a report that fails is tried again on the next return", async () => {
+		let calls = 0
+		const fake = world((db) => void seedHousehold(db), {
+			"households:reportTimeZone": () => {
+				calls += 1
+				throw new Error("offline")
+			},
+		})
+		inZone("Europe/Berlin")
+		await show(fake, () => <Reporter />)
+		await vi.waitFor(() => expect(calls).toBe(1))
+		await vi.waitFor(() => {
+			comeBack()
+			expect(calls).toBe(2)
+		})
+	})
+
+	test("waits until the person is in", async () => {
+		const { fake, seen } = reports()
+		inZone("Europe/Berlin")
+		await show(fake, () => (
+			<>
+				<Reporter entered={false} />
+				<MembershipRead />
+			</>
+		))
+		await expect.element(page.getByRole("status")).toHaveTextContent("ready")
+		expect(seen).toEqual([])
+	})
+})
 
 describe("the gate", () => {
 	test("signed out, needs onboarding, done, or no household, kept through a failed read", async () => {

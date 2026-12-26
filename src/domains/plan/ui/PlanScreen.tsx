@@ -2,6 +2,7 @@
 // meal's sheet, the swap drawer and the add-meal sheet. Every addressable state is a search param
 // (ADR 0006) owned by the route; this screen reads `search` and asks for changes with `onSearch`.
 import {
+	type ComponentType,
 	type ReactNode,
 	useCallback,
 	useEffect,
@@ -12,9 +13,6 @@ import {
 import { useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
-import { cn } from "@/design-system/cn"
-import { PinnedRow } from "@/design-system/components/PinnedRow"
-import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
@@ -22,12 +20,11 @@ import type { MealType, PlanMeal } from "../rows"
 import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
-import { READING } from "./layout"
 import { MealMenus } from "./MealMenu"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
 import { type Opened, PlanSheets } from "./PlanSheets"
-import { PlanToolbar } from "./PlanToolbar"
+import { PlanTabs, TabRow } from "./PlanTabs"
 import { WeekView } from "./WeekView"
 
 export interface PlanScreenProps {
@@ -35,8 +32,10 @@ export interface PlanScreenProps {
 	/** Merge into the URL's search (undefined removes a key). */
 	onSearch(patch: PlanSearchPatch): void
 	navigate(to: string): void
+	/** The shell's screen chrome: the title and, on the desktop, the tabs and controls beside it. */
+	Frame?: ComponentType<{ title: string; tabs?: ReactNode; children: ReactNode }>
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
-	readBeside?: boolean
+	onRead?(meal: string): void
 }
 
 const DESKTOP = "(min-width: 700px)"
@@ -59,7 +58,7 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 function useScreenHost(
 	today: string,
 	setOpened: (opened: Opened) => void,
-	{ search, onSearch, navigate, readBeside }: PlanScreenProps,
+	{ search, onSearch, navigate, onRead }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
 	const assistant = useAssistant()
@@ -71,7 +70,7 @@ function useScreenHost(
 			openRecipe: (row) => {
 				const href = recipeHref(row)
 				if (!href) return
-				if (readBeside) onSearch({ read: mealParam(row), meal: undefined, servings: undefined })
+				if (onRead) onRead(mealParam(row))
 				else navigate(href)
 			},
 			reading: search.read,
@@ -86,7 +85,7 @@ function useScreenHost(
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
 			ownAgent: !assistant,
 		}),
-		[today, setOpened, search.read, onSearch, runner, navigate, readBeside, assistant],
+		[today, setOpened, search.read, onSearch, runner, navigate, onRead, assistant],
 	)
 }
 
@@ -119,25 +118,6 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
-const suggestedCount = (rows: PlanMeal[]) => rows.filter((r) => r.status === "suggested").length
-
-/** History has no controls: the row keeps their height, so the tabs never move. */
-function TabRow({ children }: { children: ReactNode }) {
-	return (
-		<PinnedRow>
-			<div
-				className={cn(
-					"flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md",
-					"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
-					READING,
-				)}
-			>
-				{children}
-			</div>
-		</PinnedRow>
-	)
-}
-
 /** The swap drawer or the move sheet, closed when the Plan is left with it open. */
 function useOpened() {
 	const opened = useState<Opened>(null)
@@ -146,7 +126,7 @@ function useOpened() {
 }
 
 export function PlanScreen(props: PlanScreenProps) {
-	const { search, onSearch } = props
+	const { search, onSearch, Frame } = props
 	const today = useToday()
 	const desktop = useDesktop()
 	const plan = usePlanWindow(today)
@@ -163,36 +143,16 @@ export function PlanScreen(props: PlanScreenProps) {
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
 	const known = [...allRows, ...pastRows]
 	const glow = useGlow(justAdded)
-	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
 	const shown = applyFilters(allRows, filters)
 	usePublishPlan({ tab, view, today, filters })
 	useReachForMeal(search.meal, known, ready)
 
-	return (
-		<PlanHostProvider host={host}>
+	const row = <PlanTabs {...{ tab, view, filters, desktop, onSearch }} rows={allRows} />
+	const inHeader = desktop && Frame
+	const page = (
+		<>
 			<div className="flex flex-col">
-				<TabRow>
-					<SegmentedTabs
-						aria-label="Plan views"
-						value={tab}
-						onValueChange={(next) => onSearch({ tab: next === "upcoming" ? undefined : next })}
-						items={[
-							{ value: "upcoming", label: "Upcoming", badge: suggestedCount(allRows) },
-							{ value: "history", label: "History" },
-						]}
-					/>
-					<span className="grow" />
-					{tab === "upcoming" ? (
-						<PlanToolbar
-							rows={allRows}
-							filters={filters}
-							onFilters={setFilters}
-							desktop={desktop}
-							view={view}
-							onView={(next) => onSearch({ view: next === "list" ? undefined : next })}
-						/>
-					) : null}
-				</TabRow>
+				{inHeader ? null : <TabRow>{row}</TabRow>}
 				<PlanLead upcoming={tab === "upcoming"} />
 				<MealMenus rows={known}>
 					{tab === "history" ? (
@@ -208,7 +168,7 @@ export function PlanScreen(props: PlanScreenProps) {
 							view={view}
 							bands={desktop}
 							glow={glow}
-							clearFilters={() => setFilters([])}
+							clearFilters={() => onSearch({ filter: serializeFilters([]) })}
 						/>
 					)}
 				</MealMenus>
@@ -222,6 +182,17 @@ export function PlanScreen(props: PlanScreenProps) {
 				onSearch={onSearch}
 				onAdded={(target) => setJustAdded({ ...target, at: Date.now() })}
 			/>
+		</>
+	)
+	return (
+		<PlanHostProvider host={host}>
+			{Frame ? (
+				<Frame title="Plan" tabs={inHeader ? row : undefined}>
+					{page}
+				</Frame>
+			) : (
+				page
+			)}
 		</PlanHostProvider>
 	)
 }

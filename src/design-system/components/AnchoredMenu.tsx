@@ -1,20 +1,20 @@
 // The desktop shape of AdaptiveMenu, which is what screens use: the rows as a menu on the control.
-import { Fragment, useId } from "react"
+import { Fragment, useEffect, useId, useState } from "react"
 import { Icon } from "../icons/Icon"
 import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	type DropdownMenuHandle,
-	DropdownMenuIcon,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "../primitives/dropdown-menu"
+	createMenuController,
+	Menu,
+	MenuCheckboxItem,
+	MenuContent,
+	MenuGroup,
+	MenuGroupLabel,
+	MenuIcon,
+	MenuItem,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
+} from "../primitives/menu"
+import { useFreshWhenHidden } from "../when-hidden"
 import {
 	isChoice,
 	keyOf,
@@ -36,17 +36,23 @@ export function RowText({ row }: { row: MenuRow }) {
 	)
 }
 
-/** With a `handle`, its trigger is mounted apart from it (AdaptiveMenu). */
-export function AnchoredMenu(props: MenuShapeProps & { handle?: DropdownMenuHandle }) {
-	const { label, title = label, description, sections, trigger, open, onOpenChange } = props
+/** Opened by its caller; it hangs from whatever was pressed. */
+export function AnchoredMenu(props: MenuShapeProps) {
+	const { label, title = label, description, sections, open, onOpenChange } = props
 	const { anchor, finalFocus } = useHanging(props)
+	const [menu] = useState(() => createMenuController())
+	// Opened by a prop, a menu does not know what asked for it: the keyboard starts on the first row,
+	// a press leaves every row unmarked and the arrows ready.
+	useEffect(() => {
+		if (open) menu.open({ focus: anchor?.matches(":focus-visible") ? "first" : "popup" })
+	}, [open, menu, anchor])
 	const about = useId()
+	const turn = useFreshWhenHidden(open)
 	const wordy = description || sections.some((s) => s.note || s.rows.some((row) => row.detail))
 	return (
-		<DropdownMenu open={open} onOpenChange={(next) => onOpenChange(next)} handle={props.handle}>
-			{trigger && !props.handle ? <DropdownMenuTrigger render={trigger} /> : null}
-			<DropdownMenuContent
-				aria-label={trigger ? undefined : label}
+		<Menu key={turn} controller={menu} open={open} onOpenChange={(next) => onOpenChange(next)}>
+			<MenuContent
+				aria-label={label}
 				aria-describedby={description ? about : undefined}
 				anchor={anchor}
 				finalFocus={finalFocus}
@@ -63,80 +69,76 @@ export function AnchoredMenu(props: MenuShapeProps & { handle?: DropdownMenuHand
 				) : null}
 				{sections.map((section, index) => (
 					<Fragment key={section.label ?? keyOf(section.rows[0] as MenuRow)}>
-						{index > 0 || description ? <DropdownMenuSeparator /> : null}
+						{index > 0 || description ? <MenuSeparator /> : null}
 						<MenuRows section={section} />
 						{section.note ? (
 							<>
-								<DropdownMenuSeparator />
+								<MenuSeparator />
 								<p className="px-md py-sm text-caption text-label-secondary">{section.note}</p>
 							</>
 						) : null}
 					</Fragment>
 				))}
-			</DropdownMenuContent>
-		</DropdownMenu>
+			</MenuContent>
+		</Menu>
 	)
 }
 
 function MenuRows({ section }: { section: MenuSection }) {
 	if (isChoice(section.rows))
 		return (
-			<DropdownMenuRadioGroup
+			<MenuRadioGroup
 				value={section.rows.filter((row) => row.selected).map(keyOf)[0] ?? null}
+				onValueChange={(key) => section.rows.find((row) => keyOf(row) === key)?.onSelect()}
 			>
 				{section.rows.map((row) => (
-					<DropdownMenuRadioItem
+					<MenuRadioItem
 						key={keyOf(row)}
 						value={keyOf(row)}
 						label={row.label}
-						closeOnClick
+						closeOnSelect
 						className={row.detail && "py-sm"}
-						onClick={() => {
-							if (!row.selected) row.onSelect()
-						}}
 					>
 						<RowText row={row} />
-					</DropdownMenuRadioItem>
+					</MenuRadioItem>
 				))}
-			</DropdownMenuRadioGroup>
+			</MenuRadioGroup>
 		)
 	const rows = ordered(section.rows)
 	return (
-		<DropdownMenuGroup>
-			{section.label ? <DropdownMenuLabel>{section.label}</DropdownMenuLabel> : null}
+		<MenuGroup>
+			{section.label ? <MenuGroupLabel>{section.label}</MenuGroupLabel> : null}
 			{rows.map((row, index) => (
 				<Fragment key={keyOf(row)}>
-					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? (
-						<DropdownMenuSeparator />
-					) : null}
+					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? <MenuSeparator /> : null}
 					<ActionRow row={row} />
 				</Fragment>
 			))}
-		</DropdownMenuGroup>
+		</MenuGroup>
 	)
 }
 
 function ActionRow({ row }: { row: MenuRow }) {
 	const act = {
 		label: row.label,
-		closeOnClick: !row.stays,
+		value: keyOf(row),
+		closeOnSelect: !row.stays,
 		className: row.detail && "py-sm",
-		onClick: () => row.onSelect(),
 	}
 	if (row.selected !== undefined)
 		return (
-			<DropdownMenuCheckboxItem {...act} checked={row.selected}>
+			<MenuCheckboxItem {...act} checked={row.selected} onCheckedChange={() => row.onSelect()}>
 				<RowText row={row} />
-			</DropdownMenuCheckboxItem>
+			</MenuCheckboxItem>
 		)
 	return (
-		<DropdownMenuItem {...act} variant={row.destructive ? "destructive" : "default"}>
+		<MenuItem {...act} destructive={row.destructive} onSelect={() => row.onSelect()}>
 			<RowText row={row} />
 			{row.icon ? (
-				<DropdownMenuIcon>
+				<MenuIcon>
 					<Icon name={row.icon} />
-				</DropdownMenuIcon>
+				</MenuIcon>
 			) : null}
-		</DropdownMenuItem>
+		</MenuItem>
 	)
 }

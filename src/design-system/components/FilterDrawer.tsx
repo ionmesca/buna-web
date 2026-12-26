@@ -46,7 +46,7 @@ export interface FilterDrawerProps<Id extends string> {
 /** More options than this in one group, and they are chips. */
 const MOST_ROWS = 8
 
-/** Letters typed closer together than this are one word (Base UI's own menus wait as long), ms. */
+/** Letters typed closer together than this are one word (UI SDK's own menus wait as long), ms. */
 const ONE_WORD = 500
 
 /** The choices from the keyboard, as in a menu: arrows walk them, a letter goes to the next one that

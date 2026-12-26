@@ -150,7 +150,8 @@ function DesktopCook({
 	return (
 		<div
 			className={cn(
-				"absolute inset-0 grid grid-rows-[56px_auto_auto_minmax(0,1fr)]",
+				// Beside a phone's camera, held sideways.
+				"absolute inset-y-0 right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] grid grid-rows-[56px_auto_auto_minmax(0,1fr)]",
 				rail ? "grid-cols-[minmax(0,1fr)_var(--content-right)]" : "grid-cols-1",
 			)}
 		>

@@ -1,6 +1,6 @@
 // The import hooks' contract: a backend row reads into its status, source and title.
 import { expect, test } from "vitest"
-import { readImportJob } from "./index"
+import { readImportJob } from "./reads"
 
 test("an import job reads from the backend row into its status, source and title", () => {
 	expect(

@@ -7,6 +7,8 @@ import { cn } from "@/design-system/cn"
 export const GRID = cn(
 	"grid grid-cols-2 gap-x-md gap-y-[20px]",
 	"desktop:grid-cols-[repeat(auto-fill,minmax(clamp(190px,(100%-5*var(--spacing-lg))/6,280px),1fr))]",
+	// Beside an open recipe, three across.
+	"desktop:[.table-cards:has(>[data-open])_&]:@max-[40rem]/main:grid-cols-3",
 	"desktop:gap-x-lg desktop:gap-y-xxl",
 )
 
@@ -26,5 +28,5 @@ export const HEADING = "text-subtitle-strong text-label-primary"
  *  reading column (design-system/layout.ts) less the 8 the wash keeps from each of its edges. */
 export const ROWS = cn(
 	"@container/rows flex flex-col max-desktop:-mx-xl desktop:-mx-sm",
-	"desktop:max-w-[calc(55rem-2*var(--spacing-sm))]",
+	"desktop:max-w-[calc(45rem-2*var(--spacing-sm))]",
 )

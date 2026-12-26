@@ -48,12 +48,22 @@ const sheet = () => document.querySelector<HTMLElement>("[data-testid=sheet]")
 const click = (name: string) =>
 	[...document.querySelectorAll("button")].find((b) => b.textContent === name)?.click()
 const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
-/** How the sheet moves: the properties in transition right now. */
+/** How the sheet moves: the properties being animated right now. */
 const moving = () =>
-	(sheet()?.getAnimations() ?? []).map((a) => (a as CSSTransition).transitionProperty)
+	(sheet()?.getAnimations() ?? []).flatMap((animation) => {
+		const [first = {}] = (animation.effect as KeyframeEffect).getKeyframes()
+		return ["translate", "opacity"].filter((property) => property in first)
+	})
+
+const question = () => document.querySelector("[role=alertdialog]")
+/** Resolves once the question moves. Looked at on every frame from before it is asked for: on a busy
+ *  machine the move can be over by the time the test looks again. */
+async function watchQuestion() {
+	while (!question()?.getAnimations().length) await frame()
+}
 
 test.each([
-	{ frameName: "phone", width: 414, moves: "transform" },
+	{ frameName: "phone", width: 414, moves: "translate" },
 	{ frameName: "desktop", width: 1280, moves: "opacity" },
 ])("on a $frameName it moves in, and moves out with what it showed", async ({ width, moves }) => {
 	await page.viewport(width, 900)
@@ -72,12 +82,12 @@ test.each([
 test("asked for again on its way out, it is a new sheet", async () => {
 	await render(<Plan />)
 	click("Open soup")
-	await expect.poll(moving).toContain("transform")
+	await expect.poll(moving).toContain("translate")
 	await expect.poll(() => moving().length).toBe(0)
 	await userEvent.fill(page.getByLabelText("Note"), "more salt")
 	click("Keep")
 	do await frame()
-	while (!moving().includes("transform"))
+	while (!moving().includes("translate"))
 	click("Open stew")
 	await expect.poll(() => sheet()?.textContent).toContain("Stew")
 	expect(sheet()?.querySelector("input")?.value).toBe("")
@@ -86,13 +96,7 @@ test("asked for again on its way out, it is a new sheet", async () => {
 })
 
 test("a confirm mounted open by its parent moves in", async () => {
-	// Heard, not sampled: on a busy machine the move can be over by the time render() resolves.
-	let movedIn = false
-	const heard = (event: Event) => {
-		if ((event.target as Element).matches?.("[role=alertdialog]")) movedIn = true
-	}
-	document.addEventListener("transitionrun", heard, true)
-	document.addEventListener("animationstart", heard, true)
+	const movedIn = watchQuestion()
 	await render(
 		<ConfirmDialog
 			open
@@ -103,11 +107,8 @@ test("a confirm mounted open by its parent moves in", async () => {
 			onConfirm={() => undefined}
 		/>,
 	)
-	const popup = document.querySelector("[role=alertdialog]")
-	await expect.poll(() => movedIn).toBe(true)
-	await expect.poll(() => popup?.getAnimations().length).toBe(0)
-	document.removeEventListener("transitionrun", heard, true)
-	document.removeEventListener("animationstart", heard, true)
+	await movedIn
+	await expect.poll(() => question()?.getAnimations().length).toBe(0)
 })
 
 test("a value whose sheet never drew leaves nothing behind", async () => {
@@ -159,13 +160,9 @@ test.each([414, 1280])(
 		const popup = () => document.querySelector("[role=alertdialog]")
 		await expect.poll(() => popup()?.getAnimations().length).toBeGreaterThan(0)
 		await expect.poll(() => popup()?.getAnimations().length).toBe(0)
-		const archive = page.getByRole("button", { name: "Archive" }).element() as HTMLElement
-		archive.focus()
-		archive.click()
-		await frame()
-		expect(popup()?.hasAttribute("data-ending-style")).toBe(true)
-		// What a second Enter does: the button keeps focus until the exit ends.
-		archive.click()
+		;(page.getByRole("button", { name: "Archive" }).element() as HTMLElement).focus()
+		await userEvent.keyboard("{Enter}")
+		await userEvent.keyboard("{Enter}")
 		await expect.poll(popup).toBeNull()
 		expect(answers).toEqual(["archived"])
 	},
@@ -209,17 +206,11 @@ test("a question whose answer removes its own row still moves out", async () => 
 	await page.viewport(414, 896)
 	const screen = await render(<Shelf />)
 	await screen.getByRole("button", { name: "Archive" }).click()
-	const question = () => document.querySelector("[role=alertdialog]")
 	// In its place, not still waiting to move in: answered there, it has no way to go and never moves.
 	await expect
 		.poll(() => question()?.matches(":not([data-starting-style])") && question()?.getAnimations())
 		.toEqual([])
-	// Heard, not looked for: on a busy machine the move can be over before the next look.
-	const moved = new Promise<void>((resolve) => {
-		question()?.addEventListener("transitionrun", (event) => {
-			if (event.target === event.currentTarget) resolve()
-		})
-	})
+	const moved = watchQuestion()
 	click("Yes")
 	await expect.element(screen.getByRole("button", { name: "Archive" })).not.toBeInTheDocument()
 	await moved

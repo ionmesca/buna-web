@@ -1,8 +1,9 @@
-// Buna text field: Base UI Input on a card with a hairline. 44 px on touch, 36 px with a mouse.
+// Buna text field: UI SDK Input on a card with a hairline. 44 px on touch, 36 px with a mouse.
 // Focus is one quiet inner line, not the global ring as well (two rings read as a heavy double
 // border, POL F7/F88); buttons and rows keep the ring. Invalid fields draw the line in error,
 // thicker while focused.
-import { Input as InputPrimitive } from "@base-ui/react/input"
+import { Input as InputPrimitive } from "@ui-sdk/react/input"
+import type { ComponentProps } from "react"
 import { cn, type WithClassName } from "../cn"
 
 /** Shared by Input and Textarea. */
@@ -16,11 +17,14 @@ export const FIELD = [
 	"disabled:cursor-not-allowed disabled:opacity-40",
 ].join(" ")
 
-function Input({ className, type = "text", ...props }: WithClassName<InputPrimitive.Props>) {
+function Input({
+	className,
+	type = "text",
+	...props
+}: WithClassName<ComponentProps<typeof InputPrimitive>>) {
 	return (
 		<InputPrimitive
 			type={type}
-			data-slot="input"
 			className={cn(FIELD, "h-(--touch-target) pointer-fine:h-9", className)}
 			{...props}
 		/>

@@ -5,7 +5,7 @@
 // is never taller than the window (a long run of staples scrolls inside it, so its top and ✕ stay
 // in reach), and under "Nothing to buy", where the bag stands, it shows no picture.
 // A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
-import { type ReactNode, useId, useState } from "react"
+import { type ReactNode, useId } from "react"
 import type { Loadable } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
@@ -20,28 +20,24 @@ import { PantryPanel, usePantryNotice } from "./PantryPanel"
 import { GroceriesEmpty, ListLoading, LoadFailure } from "./states"
 
 // The list keeps its reading column and the rail stands beside it, however wide the window: what is
-// left over goes past the panel, never between the two. TabRow (Controls) ends where the list does.
+// left over goes past the panel, never between the two. It keeps the rail's column with nothing in it
+// too, so the list is as wide with the panel as without.
 const RAIL =
-	"@min-[780px]/main:grid @min-[780px]/main:grid-cols-[minmax(0,55rem)_minmax(clamp(272px,32%,320px),1fr)]"
+	"@min-[780px]/main:grid @min-[780px]/main:grid-cols-[minmax(0,45rem)_minmax(clamp(272px,32%,320px),1fr)]"
 
 export type PantryNotice = ReturnType<typeof usePantryNoticeState>
 
-/** The staples left off and whether their notice shows. Its rail stays for the visit once it stood
- *  there, so the list never jumps wider when the last staple goes; read by the screen too, whose tab
- *  row lines up with it. */
+/** The staples left off and whether their notice shows. */
 export function usePantryNoticeState() {
 	const exclusions = usePantryExclusions()
-	const notice = usePantryNotice(exclusions)
-	const [rail, setRail] = useState(notice.visible)
-	if (notice.visible && !rail) setRail(true)
-	return { exclusions, notice, rail }
+	return { exclusions, notice: usePantryNotice(exclusions) }
 }
 
 export function GroceriesBody({
 	list,
 	grouping,
 	lens,
-	pantry: { exclusions, notice, rail },
+	pantry: { exclusions, notice },
 	onOpenSection,
 }: {
 	list: Loadable<List>
@@ -77,10 +73,13 @@ export function GroceriesBody({
 		/>
 	)
 	return (
-		<div className={cn("grow", rail && RAIL)}>
+		<div className={cn("grow", RAIL)}>
 			<ListMotion order={order} className="min-w-0 pb-xl">
 				{strip ? (
-					<div className={cn("px-xl pb-sm desktop:px-lg", READING)} {...listItem("#receipt")}>
+					<div
+						className={cn("px-xl pb-sm desktop:px-lg desktop:pt-sm", READING)}
+						{...listItem("#receipt")}
+					>
 						<ReceiptStrip key={strip.id} {...strip} />
 					</div>
 				) : null}
@@ -103,7 +102,7 @@ export function GroceriesBody({
 					</div>
 				) : null}
 			</ListMotion>
-			{rail ? <Rail>{notice.visible ? panel("rail") : null}</Rail> : null}
+			<Rail>{notice.visible ? panel("rail") : null}</Rail>
 		</div>
 	)
 }
@@ -119,7 +118,7 @@ function Rail({ children }: { children: ReactNode }) {
 			>
 				{children ? (
 					<div
-						className="sticky top-[calc(var(--header-height)+var(--spacing-lg))] flex max-h-[calc(100dvh-var(--header-height)-2*var(--spacing-lg))] flex-col"
+						className="sticky top-[calc(var(--header-height)+var(--spacing-lg))] flex max-h-[calc(var(--page-height,100dvh)-var(--header-height)-2*var(--spacing-lg))] flex-col"
 						{...listItem("#left-off")}
 					>
 						{children}

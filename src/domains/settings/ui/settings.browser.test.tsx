@@ -570,7 +570,7 @@ describe("account and setup", () => {
 		await screen.getByLabelText("Type DELETE to confirm").fill("DELETE")
 		await button.click()
 		await expect.element(page.getByText("Delete account?")).toBeVisible()
-		await page.getByRole("button", { name: "Delete account" }).click()
+		await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click()
 		await vi.waitFor(() => expect(world.fake.db.get(world.seeded.userIds.ana)).toBeNull())
 	})
 

@@ -74,7 +74,11 @@ export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
 					›
 				</span>
 			) : null}
-			{title ? <span className="truncate">{title}</span> : null}
+			{title ? (
+				<span data-crumb-title className="truncate">
+					{title}
+				</span>
+			) : null}
 		</p>
 	)
 }
@@ -168,6 +172,8 @@ export function PhonePage(props: {
 }
 
 export function DesktopPage(props: {
+	/** The recipe's name; the card it stands on beside a list is called by it (ListDetail). */
+	name?: string
 	leading: ReactNode
 	trailing?: ReactNode
 	menu?: ReactNode
@@ -178,6 +184,7 @@ export function DesktopPage(props: {
 	return (
 		<article
 			aria-busy={props.busy || undefined}
+			aria-label={props.name}
 			// Never shrunk to the window by the shell's column: the bar holds only as long as this does.
 			className="@container/read relative flex min-h-full shrink-0 flex-col bg-background"
 		>

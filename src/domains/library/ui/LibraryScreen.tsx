@@ -7,10 +7,9 @@ import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
-import { Icon } from "@/design-system/icons/Icon"
+import { useDesktopFrame } from "@/design-system/frame"
 import { Button } from "@/design-system/primitives/button"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import {
@@ -21,14 +20,14 @@ import {
 	visibleRecipes,
 } from "../browse"
 import { type LibraryPages, useCollections, useImports, useLibrary } from "../data"
-import { ActionLink } from "./ActionLink"
 import type { FrameComponent } from "./CollectionScreen"
 import { EmptyLibrary } from "./EmptyLibrary"
 import type { ImportMode } from "./ImportSheet"
+import { ActiveFilters } from "./LibraryFilters"
 import { LibrarySheets } from "./LibrarySheets"
-import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { HeaderActions, LibraryToolbar, type LibraryToolbarProps } from "./LibraryToolbar"
 import { HEADING } from "./layout"
-import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { type Beside, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
 import { LibrarySkeleton, ShelvesSkeleton } from "./Skeletons"
@@ -40,35 +39,13 @@ export interface LibraryScreenProps {
 	search: LibrarySearch
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
-	/** The shell's frame; the Library puts List or Grid (desktop) and its Activity door there. */
+	/** The shell's frame; the Library puts its Activity door there, and on the desktop its search,
+	 *  its filters and List or Grid. */
 	Frame?: FrameComponent
+	/** On the desktop a recipe reads beside the Library. */
+	beside?: Beside
 	/** Held by the route's blocker: asked before Back or a link leaves a review with edits. */
 	leaveGuard?: LeaveGuard
-}
-
-/** The Activity door (native's history button in the Library's top bar). */
-function ActivityLink() {
-	return (
-		<ActionLink
-			href="/library/activity"
-			action="open_activity"
-			aria-label="Activity"
-			data-tip=""
-			className="press-scale hover-wash grid size-(--touch-target) shrink-0 place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)"
-		>
-			<Icon name="history" />
-		</ActionLink>
-	)
-}
-
-/** The desktop header's List or Grid, then the Activity door (phones keep the switch by search). */
-function HeaderActions({ view, onView }: { view: LibraryView; onView(view: LibraryView): void }) {
-	return (
-		<>
-			<LayoutSwitch value={view} onValueChange={onView} className="max-desktop:hidden" />
-			<ActivityLink />
-		</>
-	)
 }
 
 /** Want to Try always exists once the Library opens (native ensures it on appear). A Library drawn
@@ -81,7 +58,8 @@ function useEnsureTrial() {
 	}, [run, signedIn])
 }
 
-export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibraryScreenProps) {
+export function LibraryScreen(props: LibraryScreenProps) {
+	const { search, onSearch, Frame, beside, leaveGuard } = props
 	useEnsureTrial()
 	const library = useLibrary()
 	const [importMode, setImportMode] = useState<ImportMode>("link")
@@ -96,19 +74,25 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		setImportMode(mode)
 		set({ sheet: "import" })
 	}
+	const tools: LibraryToolbarProps = {
+		query: search.q ?? "",
+		onQuery: (q) => set({ q }),
+		facets,
+		filter,
+		onFilter: setFilter,
+		view: search.view ?? "grid",
+		onView: (view) => set({ view }),
+	}
+	const desktop = useDesktopFrame()
 	const page = (
 		<div className="flex flex-col gap-lg px-xl desktop:px-lg desktop:pt-lg desktop:pb-xxl">
-			<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
-				<LibraryToolbar
-					query={search.q ?? ""}
-					onQuery={(q) => set({ q })}
-					facets={facets}
-					filter={filter}
-					onFilter={setFilter}
-					view={search.view ?? "grid"}
-					onView={(view) => set({ view })}
-				/>
-			</PinnedRow>
+			{Frame && desktop ? (
+				<ActiveFilters filter={filter} onFilter={setFilter} />
+			) : (
+				<PinnedRow className="max-desktop:-mx-xl max-desktop:-mb-sm max-desktop:px-xl max-desktop:pb-md">
+					<LibraryToolbar {...tools} />
+				</PinnedRow>
+			)}
 			{library.status === "error" ? (
 				<EmptyState
 					art="toast"
@@ -125,6 +109,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 						library={library}
 						search={search}
 						filter={filter}
+						beside={beside}
 						onSearch={set}
 						onImport={openImport}
 						onPick={setPicking}
@@ -142,10 +127,7 @@ export function LibraryScreen({ search, onSearch, Frame, leaveGuard }: LibrarySc
 		</div>
 	)
 	return Frame ? (
-		<Frame
-			title="Library"
-			actions={<HeaderActions view={search.view ?? "grid"} onView={(view) => set({ view })} />}
-		>
+		<Frame title="Library" actions={<HeaderActions desktop={desktop} tools={tools} />}>
 			{page}
 		</Frame>
 	) : (
@@ -172,12 +154,14 @@ interface LibraryBodyProps {
 	library: LibraryPages
 	search: LibrarySearch
 	filter: LibraryFilter
+	beside?: Beside
 	onSearch(patch: LibrarySearch): void
 	onImport(mode: ImportMode): void
 	onPick(recipe: { id: string; title: string }): void
 }
 
-function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: LibraryBodyProps) {
+function LibraryBody(props: LibraryBodyProps) {
+	const { library, search, filter, beside, onSearch, onImport, onPick } = props
 	const collections = useCollections()
 	const imports = useImports()
 	const still = useStandStill(imports.status === "loading")
@@ -226,11 +210,13 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 					<RecipeGrid
 						recipes={visible}
 						view={search.view ?? "grid"}
-						asked={JSON.stringify([query, filter])}
+						// The first answer about imports puts them at the head at once: the page is still arriving.
+						asked={JSON.stringify([query, filter, imports.status === "loading"])}
 						imports={all ? jobs : []}
 						now={now}
 						trial={shelves.find((collection) => collection.isTrial)}
 						screenfulFirst
+						beside={beside}
 						onReview={(review) => onSearch({ review })}
 						onPickCollections={onPick}
 					/>

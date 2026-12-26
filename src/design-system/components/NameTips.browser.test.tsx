@@ -2,11 +2,21 @@ import "../styles/app.css"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { Drawer, DrawerContent, DrawerTitle } from "../primitives/drawer"
 import { IconButton } from "./IconButton"
 import { NameTips } from "./NameTips"
 
+/** As the app's (src/actions/shortcuts.ts), which the design system may not import. */
+const beforeEscape = (run: () => void) => {
+	const onKey = (event: KeyboardEvent) => event.key === "Escape" && run()
+	window.addEventListener("keydown", onKey, true)
+	return () => window.removeEventListener("keydown", onKey, true)
+}
+
 const tip = () =>
-	document.querySelector<HTMLElement>("[data-slot=tooltip-content]:not([data-ending-style])")
+	document.querySelector<HTMLElement>(
+		"[data-slot=tooltip-content]:not([hidden], [data-ending-style])",
+	)
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const bar = async () => {
@@ -16,7 +26,7 @@ const bar = async () => {
 			<IconButton icon="search" aria-label="Search" shortcut="mod+k" />
 			<IconButton icon="filter" aria-label="Filters, 2 applied" />
 			<p>Words</p>
-			<NameTips />
+			<NameTips beforeEscape={beforeEscape} />
 		</div>,
 	)
 	// The real cursor reports what the new page put under it, once, a moment after it is drawn.
@@ -62,6 +72,26 @@ describe("the names of icon-only buttons", () => {
 		await vi.waitFor(() => expect(tip()?.textContent).toContain("Search"))
 		await userEvent.keyboard("{Escape}")
 		await vi.waitFor(() => expect(tip()).toBeNull())
+	})
+
+	test("one Escape puts the name away and closes the sheet around its button", async () => {
+		const screen = await render(
+			<>
+				<Drawer defaultOpen>
+					<DrawerContent>
+						<DrawerTitle>Notes</DrawerTitle>
+						<IconButton icon="search" aria-label="Search" />
+					</DrawerContent>
+				</Drawer>
+				<NameTips beforeEscape={beforeEscape} />
+			</>,
+		)
+		await wait(150)
+		over(screen.getByRole("button", { name: "Search" }).element(), "mouse")
+		await vi.waitFor(() => expect(tip()?.textContent).toBe("Search"))
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByRole("dialog", { name: "Notes" })).not.toBeInTheDocument()
+		expect(tip()).toBeNull()
 	})
 
 	test("never show to a finger", async () => {

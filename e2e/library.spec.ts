@@ -5,6 +5,7 @@
 // first. Every name a spec makes carries a unique suffix.
 import { expect, type Page, test } from "@playwright/test"
 import { LONG_SHELF, OLDEST_TITLE } from "./seed/library.ts"
+import { signIn } from "./support/backend.ts"
 import { holdImportsAtReview } from "./support/held-review.ts"
 
 const suffix = () => Date.now().toString(36)
@@ -184,7 +185,7 @@ test("create a collection, file a recipe, rename it, delete it, and Undo", async
 	await page.getByRole("button", { name: "Delete collection" }).click()
 	await expect(page.getByText(`Deleted ${name} renamed`)).toBeVisible()
 	await page
-		.getByRole("dialog", { name: `Deleted ${name} renamed` })
+		.getByRole("listitem", { name: `Deleted ${name} renamed` })
 		.getByRole("button", { name: "Undo" })
 		.click()
 	await expect(
@@ -227,6 +228,11 @@ test("an import in flight is stopped and rests under Done until it is removed", 
 	await done.click()
 	await menuRow(page, "Remove from Imports").click()
 	await expect(row).toHaveCount(0)
+	// The row goes at once; a reload before the backend has heard would take the removal with it.
+	const session = await signIn("seeded")
+	await expect
+		.poll(async () => JSON.stringify(await session.query("importJobs:getVisibleJobs", {})))
+		.not.toContain(path)
 	await page.reload()
 	await expect(page.getByRole("heading", { name: "Imports" })).toBeVisible()
 	await expect(row).toHaveCount(0)

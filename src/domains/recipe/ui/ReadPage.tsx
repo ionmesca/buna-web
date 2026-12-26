@@ -110,13 +110,13 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 	const pane = props.layout === "pane"
 	return (
 		<DesktopPage
+			name={props.seed?.title}
 			busy={loading}
 			leading={<Crumb back={props.back} title={props.seed?.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
 			{instead ?? (
 				<ReadColumns
-					pane={pane}
 					hero={seed ? <FramedHero of={seed} /> : <HeroWaiting late={late} />}
 					header={header}
 					ingredients={ingredients}

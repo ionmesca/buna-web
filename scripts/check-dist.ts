@@ -179,7 +179,7 @@ export function initialLoad(files: SourceFile[]): InitialLoad {
 	}
 }
 
-/** "react-dom", "@base-ui/react", "src/domains/plan", "src/shell". */
+/** "react-dom", "@ui-sdk/react", "src/domains/plan", "src/shell". */
 function contributorOf(source: string): string {
 	const pkg = source.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]
 	if (pkg) return pkg

@@ -35,5 +35,5 @@ export { recipeOnScreen } from "./screen"
 /** The recipe editor (the /recipes/$recipeId/edit route): it loads with that route. */
 export { RecipeEditor } from "./ui/EditScreen"
 export { ReadPage } from "./ui/ReadPage"
-export { RecipeMenu, RecipeMenuArea } from "./ui/RecipeMenu"
+export { RecipeMenuArea, RecipeMore } from "./ui/RecipeMenuArea"
 export type { ReadPlan } from "./ui/read-actions"

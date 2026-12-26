@@ -55,11 +55,11 @@ empty answer means signed out.
 
 ## What a deployment needs
 
-- Vercel: `VITE_BUNA_AUTH=same-origin` for the build, and `VITE_CONVEX_SITE_URL` or `VITE_CONVEX_URL`
-  available to the function at run time (`BUNA_AUTH_UPSTREAM` overrides both).
+- Vercel: `vercel.json` builds with `VITE_BUNA_AUTH=same-origin`. The function needs
+  `VITE_CONVEX_SITE_URL` or `VITE_CONVEX_URL` at run time (`BUNA_AUTH_UPSTREAM` overrides both).
 - Convex: this site's origin in `SITE_URL` or `BUNA_WEB_ORIGINS`, exactly.
 - Locally: `VITE_BUNA_AUTH=same-origin` in `.env.local`; `bun run dev` proxies `/api/auth` to the
   local backend's site port.
 
-Turning it off is unsetting `VITE_BUNA_AUTH` and building again: people moved to the cookie sign in
-once more, nothing else changes.
+Turning it off is taking `VITE_BUNA_AUTH` out of `vercel.json`'s `buildCommand` and deploying:
+people moved to the cookie sign in once more, nothing else changes.

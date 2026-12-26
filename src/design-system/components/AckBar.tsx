@@ -25,6 +25,8 @@ export interface AckBarProps extends Omit<ComponentProps<"div">, "children" | "r
 	/** The explicit ✕, for a bar that persists (anchored, the agent undo bar). */
 	onDismiss?: () => void
 	placement?: AckPlacement
+	/** Its host reads it out (the toast region), so the bar itself stays quiet. */
+	announced?: boolean
 }
 
 const FACE: Record<AckPlacement, string> = {
@@ -32,7 +34,7 @@ const FACE: Record<AckPlacement, string> = {
 		"material-chrome inline-flex min-h-12 max-w-full items-center gap-xs rounded-capsule pl-lg",
 		"[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]",
 		// Enter: rise and fade on the snappy spring. Exit (data-ending-style on the bar or its
-		// Base UI host): a softer fade down. Both are transitions, so a newer toast retargets.
+		// host): a softer fade down. Both are transitions, so a newer toast retargets.
 		"transition-[opacity,translate] duration-(--dur-snappy-morph) ease-snappy",
 		"starting:translate-y-(--rise-md) starting:opacity-0",
 		"data-ending-style:translate-y-(--rise-sm) data-ending-style:opacity-0 data-ending-style:duration-(--dur-toast-exit) data-ending-style:ease-out",
@@ -80,12 +82,13 @@ export function AckBar({
 	action,
 	onDismiss,
 	placement = "floating",
+	announced,
 	className,
 	...rest
 }: AckBarProps) {
 	return (
 		<div
-			role={placement === "floating" ? "status" : "group"}
+			role={announced ? undefined : placement === "floating" ? "status" : "group"}
 			data-placement={placement}
 			className={cn(
 				FACE[placement],

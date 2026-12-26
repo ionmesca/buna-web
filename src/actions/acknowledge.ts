@@ -1,4 +1,4 @@
-// What the person is told after an action, as data for the shell's AckHost (a Base UI toast, one at
+// What the person is told after an action, as data for the shell's AckHost (a UI SDK toast, one at
 // a time, replaced by operation id). Rules (plan 1.8, native chat-ack ruling):
 //   - success is shown only on the server's answer; a write that just sets visible state
 //     (confirm "none") is its own acknowledgement and shows nothing

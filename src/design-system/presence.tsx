@@ -1,5 +1,5 @@
 // A sheet, dialog or confirm that its parent mounts only while it is wanted still has to arrive and
-// leave. Base UI starts an overlay that is mounted already open in its final state, and one that is
+// leave. UI SDK starts an overlay that is mounted already open in its final state, and one that is
 // unmounted cannot play its exit, so such a sheet appeared and vanished in one frame.
 //
 //   Arriving: every sheet primitive's root goes through `useOverlayOpen`, which mounts it closed and
@@ -116,7 +116,7 @@ interface OverlayRoot {
 	onOpenChangeComplete?: ((open: boolean) => void) | undefined
 }
 
-/** For the sheet primitives' roots: the `open` and `onOpenChangeComplete` to hand to Base UI. A root
+/** For the sheet primitives' roots: the `open` and `onOpenChangeComplete` to hand to UI SDK. A root
  *  that opens from its own trigger (no `open`) passes through. */
 export function useOverlayOpen({ open, onOpenChangeComplete }: OverlayRoot): OverlayRoot {
 	const hold = useContext(HoldContext)

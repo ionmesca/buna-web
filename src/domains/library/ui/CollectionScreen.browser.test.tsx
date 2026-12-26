@@ -153,7 +153,10 @@ describe("collection page", () => {
 		await screen.getByRole("button", { name: "Collection actions" }).click()
 		await screen.getByRole("dialog").getByRole("button", { name: "Rename" }).click()
 		await userEvent.fill(screen.getByLabelText("Name"), "Fast dinners")
-		await screen.getByRole("button", { name: "Rename" }).click()
+		await screen
+			.getByRole("dialog", { name: "Rename collection" })
+			.getByRole("button", { name: "Rename" })
+			.click()
 		await expect.element(screen.getByRole("heading", { name: "Fast dinners" })).toBeVisible()
 		// Cards already drawn follow the new name.
 		await screen
@@ -170,7 +173,9 @@ describe("collection page", () => {
 		await screen.getByRole("dialog").getByRole("button", { name: "Delete" }).click()
 		await expect.element(screen.getByText("Delete Fast dinners?")).toBeVisible()
 		await screen.getByRole("button", { name: "Delete collection" }).click()
-		await expect.element(screen.getByText("Deleted Fast dinners")).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Deleted Fast dinners" }))
+			.toBeVisible()
 		expect(app.navigations).toContain("/library")
 		await screen.getByRole("button", { name: "Undo" }).click()
 		await expect

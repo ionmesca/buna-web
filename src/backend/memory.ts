@@ -8,15 +8,10 @@
 // docs/decisions/2026-11-29-remembered-screens.md
 import type { AuthPort } from "./auth-port"
 import { type Clock, realClock } from "./clock"
+import { attempt, type MemoryStorage, shelf } from "./memory-shelf"
 
-export type MemoryStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">
+export { MEMORY_ENTRIES, MEMORY_ENTRY_CHARS, type MemoryStorage } from "./memory-shelf"
 
-const INDEX = "buna.screens"
-const ENTRY = "buna.screens/"
-/** Kept answers beyond this many, the least recently kept go (Plan's keys carry today's date). */
-export const MEMORY_ENTRIES = 24
-/** A larger answer is not kept: storage is small and shared with the rest of the app. */
-export const MEMORY_ENTRY_CHARS = 400_000
 /** A burst of live updates is written once, this long after the first. */
 export const MEMORY_WRITE_MS = 1000
 /** A write waits at most this long for a remembered screen to go live, then runs anyway. */
@@ -27,80 +22,16 @@ export interface ScreenMemory {
 	recall(key: string): { raw: unknown } | undefined
 	/** Keeps a live answer for the signed-in account (written shortly after, off the hot path). */
 	keep(key: string, raw: unknown): void
+	/** Keeps a screen's picture (shell/last-screen.ts) at once, with the answers still waiting: the
+	 *  page may be about to go. False when it could not be kept. */
+	keepPicture(screen: string, picture: unknown): boolean
+	dropPicture(screen: string): void
+	/** Calls `listener` when a live answer is not what this device remembered for it. */
+	onChange(listener: () => void): () => void
 	/** A remembered answer is on screen; call the returned function once it is replaced or let go. */
 	showing(): () => void
 	/** Resolves when no remembered answer is on screen, or after SETTLE_CAP_MS. */
 	settled(): Promise<void>
-}
-
-const attempt = <T>(read: () => T, fallback: T): T => {
-	try {
-		return read()
-	} catch {
-		return fallback
-	}
-}
-
-interface Index {
-	owner: string
-	at: Record<string, number>
-}
-
-/** The kept answers in storage: one index naming their owner, one item per answer. */
-function shelf(storage: MemoryStorage) {
-	const index = (): Index | undefined =>
-		attempt(() => {
-			const value = JSON.parse(storage.getItem(INDEX) ?? "null") as Index | null
-			return value && typeof value.owner === "string" && value.at ? value : undefined
-		}, undefined)
-	const wipe = () =>
-		attempt(() => {
-			const keys: string[] = []
-			for (let i = 0; i < storage.length; i++) {
-				const key = storage.key(i)
-				if (key === INDEX || key?.startsWith(ENTRY)) keys.push(key)
-			}
-			for (const key of keys) storage.removeItem(key)
-		}, undefined)
-	return {
-		owner: () => index()?.owner,
-		wipe,
-		read: (key: string) =>
-			attempt(() => {
-				const text = storage.getItem(ENTRY + key)
-				return text == null ? undefined : { raw: JSON.parse(text) as unknown }
-			}, undefined),
-		write(owner: string, answers: Array<[string, unknown]>, now: number) {
-			let kept = index()
-			if (kept?.owner !== owner) {
-				wipe()
-				kept = { owner, at: {} }
-			}
-			const at = kept.at
-			try {
-				for (const [key, raw] of answers) {
-					const text = JSON.stringify(raw)
-					if (text.length > MEMORY_ENTRY_CHARS) {
-						storage.removeItem(ENTRY + key)
-						delete at[key]
-						continue
-					}
-					storage.setItem(ENTRY + key, text)
-					at[key] = now
-				}
-				const stale = Object.keys(at)
-					.sort((a, b) => (at[b] ?? 0) - (at[a] ?? 0))
-					.slice(MEMORY_ENTRIES)
-				for (const key of stale) {
-					storage.removeItem(ENTRY + key)
-					delete at[key]
-				}
-				storage.setItem(INDEX, JSON.stringify(kept))
-			} catch {
-				wipe() // storage full or refused: keep nothing rather than half an index
-			}
-		},
-	}
 }
 
 /** How many remembered answers are on screen, and who waits for there to be none. */
@@ -145,6 +76,7 @@ export function createScreenMemory(options: {
 	const pending = new Map<string, unknown>()
 	let pendingOwner: string | undefined
 	let cancelWrite: (() => void) | undefined
+	const listeners = new Set<() => void>()
 
 	const account = () => {
 		const session = auth.getSnapshot()
@@ -167,7 +99,8 @@ export function createScreenMemory(options: {
 		const answers = [...pending]
 		pending.clear()
 		const owner = account()
-		if (kept && owner && owner === pendingOwner) kept.write(owner, answers, clock.now())
+		if (kept && owner && owner === pendingOwner && kept.write(owner, answers, clock.now()))
+			for (const listener of [...listeners]) listener()
 	}
 
 	// The session ends, or another account signs in on this device: nothing of the last one stays.
@@ -194,6 +127,18 @@ export function createScreenMemory(options: {
 			pendingOwner = owner
 			pending.set(key, raw)
 			cancelWrite ??= clock.after(MEMORY_WRITE_MS, flush)
+		},
+		keepPicture(screen, picture) {
+			const owner = account()
+			if (!kept || !owner) return false
+			cancelWrite?.()
+			flush()
+			return kept.putPicture(owner, screen, picture)
+		},
+		dropPicture: (screen) => kept?.dropPicture(screen),
+		onChange(listener) {
+			listeners.add(listener)
+			return () => listeners.delete(listener)
 		},
 		...onScreen(clock),
 	}

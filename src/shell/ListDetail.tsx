@@ -1,38 +1,207 @@
-// The main panel's list and detail (ADR 0014). From 1000 px of main the detail sits beside the list;
-// narrower, an open detail takes the panel and the list waits behind it, scroll and all. The
-// screen's route decides what the detail is.
-import type { ReactNode } from "react"
-import { cn } from "@/design-system/cn"
+// A list and what is open beside it (ADR 0014): the detail is a card of its own at the right of the
+// page's card, so each scrolls by itself. It slides in from the window's edge and the list makes room;
+// in a narrow window it covers the list, which waits behind it, scroll and all. The screen's route
+// decides what the detail is. How they move is beside-motion.ts.
+import {
+	Component,
+	createRef,
+	Fragment,
+	type ReactNode,
+	type RefObject,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react"
+import { createPortal } from "react-dom"
+import { lastEscape, useRunAction } from "@/actions"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
+import { askOpenIn } from "./ask-state"
+import { arrive, leave, makeRoom, type Standing, standing } from "./beside-motion"
+import { useTable } from "./cards"
+import { currentHref } from "./router-port"
 
-export function ListDetail({ detail, children }: { detail?: ReactNode; children: ReactNode }) {
-	return (
-		<div
-			className={cn(
-				detail &&
-					"@min-[1000px]/main:grid @min-[1000px]/main:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]",
-			)}
-		>
-			<div className={cn("min-w-0", detail ? "@max-[999px]/main:hidden" : undefined)}>
-				{children}
+interface RoomProps {
+	page: HTMLElement | null
+	/** What is open beside the list, by the key of its row or card. */
+	at?: string
+	children: ReactNode
+}
+
+/** The list, which makes room as the detail comes and goes. A class, because only
+ *  `getSnapshotBeforeUpdate` sees where everything stood before React moves it. */
+class Room extends Component<RoomProps> {
+	#list = createRef<HTMLDivElement>()
+
+	override getSnapshotBeforeUpdate(before: RoomProps): Standing | null {
+		const { page, at } = this.props
+		if (Boolean(before.at) === Boolean(at) || !page || !this.#list.current) return null
+		return standing(page, this.#list.current)
+	}
+
+	override componentDidUpdate(before: RoomProps, _: unknown, stood: Standing | null) {
+		if (stood) makeRoom(stood, { opens: Boolean(this.props.at), at: this.props.at ?? before.at })
+	}
+
+	override render() {
+		return (
+			<div ref={this.#list} className="contents">
+				{this.props.children}
 			</div>
-			{detail ? (
+		)
+	}
+}
+
+/** Whether the screen has been on the page since the last frame: one that is only now shown (opened by
+ *  a link, or kept and come back to) has its detail there, and nothing slides. */
+function useOnThePage() {
+	const on = useRef(false)
+	useLayoutEffect(() => {
+		on.current = true
+		return () => {
+			on.current = false
+		}
+	}, [])
+	return on
+}
+
+const OPENED = "main [aria-current=true]:not([inert] *)"
+
+/** The focus while a card stands beside the page. It goes into the card where the card covers the page,
+ *  where a key opened it, and where nothing has it (Safari gives a pressed link none). When the card goes
+ *  with the focus in it, or nobody has it, it goes back to the row or card that is open in it. */
+function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands: boolean) {
+	const opener = useRef<HTMLElement>(null)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another recipe has another opener
+	useLayoutEffect(() => {
+		const node = card.current
+		if (!stands || !node) return
+		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
+		node.ariaLabel = (node.querySelector("article") ?? opener.current)?.ariaLabel ?? null
+		const enter = () => {
+			if (!node.isConnected) return
+			const now = document.activeElement
+			const covered = getComputedStyle(node).position === "absolute" && now?.closest(".page-card")
+			const byKey = now === opener.current && now?.matches(":focus-visible")
+			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })
+		}
+		// After the page has made room (Room): to focus is to lay the page out, and once is enough.
+		queueMicrotask(enter)
+		// A window made narrow with the card open: the page under it can't keep the focus.
+		window.addEventListener("resize", enter)
+		return () => window.removeEventListener("resize", enter)
+	}, [card, at, stands])
+	useLayoutEffect(() => {
+		const node = card.current
+		if (!stands || !node) return
+		const leaves = () => {
+			const now = document.activeElement
+			const lost = !now || now === document.body || node.contains(now)
+			if (lost && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+		}
+		return () => queueMicrotask(leaves)
+	}, [card, stands])
+}
+
+/** While a card stands beside the page, its place says so (`data-open`, shell.css); not while its room
+ *  is kept hidden. */
+function useStands(card: RefObject<HTMLElement | null>, stands: boolean) {
+	useLayoutEffect(() => {
+		const place = card.current?.parentElement
+		if (!stands || !place) return
+		place.dataset.open = ""
+		return () => void delete place.dataset.open
+	}, [card, stands])
+}
+
+/** Escape closes the card at the right, wherever the focus is: Ask first, where it stands over the
+ *  recipe. */
+function useEscape(open: boolean, onClose?: () => void) {
+	const { run } = useRunAction("open_ask")
+	useEffect(() => {
+		if (!open) return
+		return lastEscape(() => {
+			if (askOpenIn(new URL(currentHref()).search)) void run({ open: false })
+			else onClose?.()
+		})
+	}, [open, onClose, run])
+}
+
+interface DetailProps {
+	at: string
+	leaving: boolean
+	onThePage: { current: boolean }
+	gone(): void
+	children: ReactNode
+}
+
+function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
+	const card = useRef<HTMLElement>(null)
+	const [first] = useState(at)
+	const [swapped, setSwapped] = useState(false)
+	if (at !== first && !swapped) setSwapped(true)
+	useStands(card, !leaving)
+	useFocusBeside(card, at, !leaving)
+	useLayoutEffect(() => {
+		const node = card.current
+		if (!node) return
+		if (!onThePage.current) return leaving ? gone() : undefined
+		return leaving ? leave(node, gone) : arrive(node)
+	}, [leaving, onThePage, gone])
+	return (
+		<section
+			ref={card}
+			data-slot="detail"
+			data-leaving={leaving || undefined}
+			inert={leaving}
+			tabIndex={-1}
+			className="table-card detail-card outline-none"
+		>
+			{/* Another recipe is another page in the same card: it starts at its top. */}
+			<Fragment key={at}>
 				<div
-					data-slot="detail"
-					className={cn(
-						"min-w-0",
-						// The desktop frame's main scrolls under a sticky header: the detail keeps its own
-						// scroll below it, so its own sticky bar never slides under the screen's.
-						"in-data-[frame=desktop]:sticky in-data-[frame=desktop]:top-(--header-height) in-data-[frame=desktop]:flex in-data-[frame=desktop]:h-[calc(100dvh-var(--header-height))] in-data-[frame=desktop]:flex-col",
-						"@min-[1000px]/main:shadow-[inset_var(--hairline)_0_0_var(--color-separator)]",
-					)}
+					data-next={swapped || undefined}
+					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit]"
 				>
-					<div className="min-w-0 in-data-[frame=desktop]:min-h-0 in-data-[frame=desktop]:flex-1 in-data-[frame=desktop]:overflow-y-auto">
-						{detail}
-					</div>
-					<ScrollBar along="column" />
+					{children}
 				</div>
-			) : null}
-		</div>
+				<ScrollBar className="top-(--header-height)" />
+			</Fragment>
+		</section>
+	)
+}
+
+export interface ListDetailProps {
+	detail?: ReactNode
+	/** The open recipe, by the key of its row or card; only with a `detail`. */
+	at?: string
+	/** Escape. */
+	onClose?(): void
+	children: ReactNode
+}
+
+export function ListDetail({ detail, at, onClose, children }: ListDetailProps) {
+	const { page, beside } = useTable()
+	const onThePage = useOnThePage()
+	const open = detail && at ? { detail, at } : null
+	// What was open stays drawn until it has slid away.
+	const [last, setLast] = useState(open)
+	if (open && (last?.at !== open.at || last.detail !== open.detail)) setLast(open)
+	const gone = useCallback(() => setLast(null), [])
+	const shown = open ?? last
+	useEscape(Boolean(open && beside), onClose)
+	return (
+		<Room page={page} at={open?.at}>
+			{children}
+			{beside && shown
+				? createPortal(
+						<Detail at={shown.at} leaving={!open} onThePage={onThePage} gone={gone}>
+							{shown.detail}
+						</Detail>,
+						beside,
+					)
+				: null}
+		</Room>
 	)
 }

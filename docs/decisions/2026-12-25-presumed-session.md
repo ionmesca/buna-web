@@ -30,8 +30,8 @@ out and wiping their screens.
 
 - Opens are 0.1 to 0.3 s sooner on the phone profile, more on a slow network
   (numbers in the web-performance notes of 25 Dec).
-- The avatar letter and the sidebar name appear when the session answers, a moment after the screen
-  (the sidebar keeps the row's place).
+- The avatar letter and the sidebar name come from the person this device last showed (since 26 Dec
+  2026; before, they appeared when the session answered).
 - While presumed, Convex waits for the token: a public page opened on such a device (a shared
   Shopping list) waits for the session too, and a change asked for waits with it.
 - A session that ended elsewhere shows the last screens for a moment before sign-in.
