@@ -210,11 +210,10 @@ describe("the place in a long step", () => {
 			await rested()
 			await scrollBy(9999)
 			const end = cards()[3]?.getBoundingClientRect().bottom ?? Number.NaN
-			const timers = page.getByRole("list", { name: "Timers" }).element().getBoundingClientRect()
-			const finish = button(/^I cooked it/)
-				.element()
-				.getBoundingClientRect()
-			expect(end).toBeLessThan(Math.min(timers.top, finish.top) - 56)
+			const tops = [/^Bake timer/, /^Turn timer/, /^I cooked it/].map(
+				(name) => button(name).element().getBoundingClientRect().top,
+			)
+			expect(end).toBeLessThan(Math.min(...tops) - 56)
 		},
 	)
 })
