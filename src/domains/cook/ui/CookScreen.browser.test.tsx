@@ -142,9 +142,28 @@ describe("timers", () => {
 		// A started chip travels to its running place first; then both rest on one row.
 		await expect.poll(() => new Set(chips().map((chip) => Math.round(chip.top))).size).toBe(1)
 		expect(Math.max(...chips().map((chip) => chip.right))).toBeLessThanOrEqual(window.innerWidth)
-		const dock = page.getByRole("list", { name: "Timers" }).element()
 		// Once the Start chips have faded from under them.
-		await expect.poll(() => dock.scrollWidth - dock.clientWidth).toBeLessThanOrEqual(0)
+		const root = document.documentElement
+		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
+	})
+
+	test("phone: the last timer stands beside Next, and the steps clear the first too", async () => {
+		const CLEAR = "--cook-stack-clear"
+		await page.viewport(330, 844)
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
+		await userEvent.keyboard("t")
+		await userEvent.click(page.getByRole("button", { name: "Next step" }))
+		await userEvent.click(page.getByRole("button", { name: "Next step" }))
+		const middle = (name: string | RegExp) => {
+			const box = page.getByRole("button", { name }).element().getBoundingClientRect()
+			return Math.round(box.top + box.height / 2)
+		}
+		await expect.poll(() => middle(/Start Second side timer/) - middle("Next step")).toBe(0)
+		const rest = page.getByRole("button", { name: /^Rest the batter timer/ }).element()
+		expect(middle(/^Rest the batter timer/)).toBeLessThan(middle("Next step"))
+		await expect
+			.poll(() => Number.parseFloat(document.documentElement.style.getPropertyValue(CLEAR)))
+			.toBeGreaterThanOrEqual(Math.floor(844 - rest.getBoundingClientRect().top))
 	})
 
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {
