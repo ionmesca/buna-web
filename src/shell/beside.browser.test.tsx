@@ -4,12 +4,18 @@ import "@/design-system/styles/app.css"
 import { createMemoryHistory } from "@tanstack/react-router"
 import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { render } from "vitest-browser-react"
+import { cleanup, render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
 import { DemoApp } from "../../fixtures/household/demo-world"
 import { milliseconds } from "./beside-motion"
 
-afterEach(() => page.viewport(414, 896))
+// Turning the window breaks off a phone's slide, which is an error in the log. The app goes first, or
+// its open recipe would become a phone's page and slide in; then a slide still running ends.
+afterEach(async () => {
+	await cleanup()
+	await expect.poll(() => document.documentElement.matches(":active-view-transition")).toBe(false)
+	await page.viewport(414, 896)
+})
 
 const WIDE: [number, number] = [1440, 900]
 const NARROW: [number, number] = [1000, 760]
