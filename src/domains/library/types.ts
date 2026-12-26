@@ -6,9 +6,11 @@ export interface LibraryRecipe {
 	id: string
 	title: string
 	slug?: string
-	/** The photo as cards show it (its small copy when there is one); photoless recipes wear their
-	 *  plate. The Read page reads the full photo itself. */
+	/** The photo as cards show it (its small copy when there is one); a recipe without one shows the
+	 *  picture drawn from its ingredients, else its plate. The Read page reads the full photo itself. */
 	imageUrl?: string
+	/** `imageUrl` is drawn from the ingredients: a pale picture. */
+	drawn?: boolean
 	/** Total minutes (or prep + cook) when the recipe says. */
 	minutes?: number
 	cuisine?: string

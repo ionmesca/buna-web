@@ -7,15 +7,18 @@ import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { RecipeMore } from "@/domains/recipe"
 
+const CIRCLE =
+	"row-more press-scale relative grid size-(--icon-button) place-items-center rounded-full before:absolute before:-inset-[7px] before:content-['']"
+
 const ON = {
 	/** A dark scrim circle over the card's photo. */
 	photo: cn(
-		"row-more",
+		CIRCLE,
 		// Two coats of the photo scrim: native's 35% disc, which holds the glyph on a pale photo.
-		"press-scale relative grid size-(--icon-button) place-items-center rounded-full text-ink-on-solid",
-		"bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
-		"before:absolute before:-inset-[7px] before:content-['']",
+		"text-ink-on-solid bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
 	),
+	/** A plain circle over a plate or a drawn picture, where the scrim reads muddy. */
+	pale: cn(CIRCLE, "bg-card text-label-primary shadow-hairline"),
 	/** A quiet glyph in a list row. */
 	row: "row-more press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)",
 }

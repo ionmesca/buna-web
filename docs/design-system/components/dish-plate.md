@@ -1,6 +1,7 @@
 # DishPlate
 
-**Purpose**: the face of a dish with no photo (native `PlatePlaceholder`): the Plate Studio
+**Purpose**: the face of a dish with no picture (native `PlatePlaceholder`; a recipe without a photo
+usually has one the backend drew from its ingredients): the Plate Studio
 plate it would be served on, with a small drawing of the dish when the title says what it is,
 and a plain plate when it does not. Never a B tile (owner ruling 2026-10-03).
 

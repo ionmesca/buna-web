@@ -47,6 +47,7 @@ const SHOWN = {
 	title: true,
 	slug: true,
 	imageUrl: true,
+	drawn: true,
 	minutes: true,
 	cuisine: true,
 	tags: true,
@@ -68,12 +69,13 @@ const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 /** One recipe as a card or a row, with its ⋯. */
 const Item = memo(
 	function Item({ view, recipe }: ItemProps) {
+		const picture = recipe.imageUrl && !recipe.drawn ? "photo" : "pale"
 		const Shape = view === "list" ? RecipeRow : RecipeCard
 		return (
 			<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
 				<Shape
 					recipe={recipe}
-					menu={<RecipeMenuButton title={recipe.title} on={view === "list" ? "row" : "photo"} />}
+					menu={<RecipeMenuButton title={recipe.title} on={view === "list" ? "row" : picture} />}
 				/>
 			</li>
 		)
