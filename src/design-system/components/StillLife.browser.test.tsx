@@ -1,10 +1,10 @@
-// What the still lifes promise: they settle once per picture, a photo that can't load leaves the
+// What the still lifes promise: each moves once and ends at rest, a photo that can't load leaves the
 // glyph, and the words around them never move.
 import "../styles/app.css"
+import { Activity } from "react"
 import { afterEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { WEB_DURATIONS } from "../tokens/web-scale"
 import { EmptyState } from "./EmptyState"
 import { StillLife } from "./StillLife"
 
@@ -23,11 +23,11 @@ test("settles the first time and stands still the next", async () => {
 })
 
 test("the words are there at once and don't shift when the picture arrives", async () => {
-	const screen = await render(<EmptyState art="skillet" title="Nothing cooked yet" />)
+	const screen = await render(<EmptyState art="canisters" title="Nothing cooked yet" />)
 	const title = page.getByText("Nothing cooked yet")
 	await expect.element(title).toBeVisible()
 	const before = title.element().getBoundingClientRect().top
-	await expect.poll(() => layers(screen.container).map(opacity)).toEqual(["1", "1"])
+	await expect.poll(() => layers(screen.container).map(opacity)).toEqual(["1", "1", "1"])
 	expect(title.element().getBoundingClientRect().top).toBe(before)
 })
 
@@ -44,47 +44,93 @@ test("photos that can't load leave the glyph, and nothing moves", async () => {
 test("photos that never arrive leave the fallback too", async () => {
 	vi.useFakeTimers()
 	vi.spyOn(HTMLImageElement.prototype, "decode").mockReturnValue(new Promise(() => {}))
-	await render(<StillLife name="notepad" fallback={<span>glyph</span>} />)
+	await render(<StillLife name="calendar" fallback={<span>glyph</span>} />)
 	await vi.advanceTimersByTimeAsync(5000)
 	vi.useRealTimers()
 	await expect.element(page.getByText("glyph")).toBeInTheDocument()
 })
 
-const steam = (root: Element) => root.getAnimations({ subtree: true }).filter(isLoop)
+const playing = (root: Element) =>
+	root.getAnimations({ subtree: true }).filter((one) => !(one instanceof CSSTransition))
+const place = (root: Element, sprite: string) =>
+	root.querySelector(`[data-sprite=${sprite}]`)?.getBoundingClientRect() as DOMRect
+const finish = (root: Element) => {
+	for (const one of playing(root)) one.finish()
+}
 
-test("the kettle settles, and its steam goes on in two wisps out of step", async () => {
-	const { container } = await render(<StillLife name="kettle" replay />)
-	await expect.poll(() => steam(container).length).toBe(2)
-	const [first = 0, second = 0] = steam(container).map((wisp) =>
-		Number(wisp.effect?.getTiming().delay),
+test("food acts its state out once, and stands where it ended from then on", async () => {
+	const first = await render(<StillLife name="avocado" />)
+	await expect.poll(() => playing(first.container).length).toBeGreaterThan(0)
+	const start = place(first.container, "stone").x
+	finish(first.container)
+	await expect.poll(() => playing(first.container)).toHaveLength(0)
+	const end = place(first.container, "stone").x
+	expect(end).toBeGreaterThan(start + 50)
+	await first.unmount()
+	const second = await render(<StillLife name="avocado" />)
+	const scene = second.container.querySelector("[data-still-life=avocado]") as Element
+	expect(opacity(scene)).toBe("1")
+	expect(playing(second.container)).toHaveLength(0)
+	expect(place(second.container, "stone").x).toBeCloseTo(end, 0)
+})
+
+test("a room that is hidden and shown again finds its scene at rest, not starting over", async () => {
+	const room = (mode: "visible" | "hidden") => (
+		<Activity mode={mode}>
+			<StillLife name="gingerbread" replay />
+		</Activity>
 	)
-	expect(first).toBeGreaterThanOrEqual(0)
-	expect(second - first).toBeCloseTo(WEB_DURATIONS.steam / 2, 0)
+	const screen = await render(room("visible"))
+	await expect.poll(() => playing(screen.container).length).toBeGreaterThan(0)
+	await expect.poll(() => Number(playing(screen.container)[0]?.currentTime)).toBeGreaterThan(0)
+	await screen.rerender(room("hidden"))
+	await screen.rerender(room("visible"))
+	await new Promise((resolve) => requestAnimationFrame(resolve))
+	expect(playing(screen.container)).toHaveLength(0)
 })
 
-test("a kettle that waits for its turn has no steam until it gets it", async () => {
-	const screen = await render(<StillLife name="kettle" steaming={false} replay />)
-	await expect.poll(() => layers(screen.container).map(opacity)).toEqual(["1"])
-	expect(steam(screen.container)).toHaveLength(0)
-	await screen.rerender(<StillLife name="kettle" replay />)
-	await expect.poll(() => steam(screen.container).length).toBe(2)
+test("the words stay put under a scene, before, while and after it plays", async () => {
+	const screen = await render(<EmptyState art="peaPod" title="No meals planned" />)
+	const top = () => page.getByText("No meals planned").element().getBoundingClientRect().top
+	const before = top()
+	await expect.poll(() => playing(screen.container).length).toBeGreaterThan(0)
+	expect(top()).toBe(before)
+	finish(screen.container)
+	expect(top()).toBe(before)
 })
 
-test("every picture ends at rest: in place, at its own size", async () => {
-	const screen = await render(<StillLife name="seedling" replay />)
-	const sprout = () => getComputedStyle(layers(screen.container)[1] as Element)
-	expect(sprout().scale).toBe("0.4 0.3")
-	await expect.poll(() => sprout().scale).toBe("1")
-	expect(sprout().translate).toMatch(/^(none|0(px|%)?( 0(px|%)?)?)$/)
-	expect(sprout().rotate).toBe("0deg")
+test("a kernel trembles only while its import is being read", async () => {
+	const screen = await render(<StillLife name="heatingKernel" working={false} />)
+	const scene = () => screen.container.querySelector("[data-still-life]") as Element
+	await expect.poll(() => opacity(scene())).toBe("1")
+	expect(playing(screen.container)).toHaveLength(0)
+	await screen.rerender(<StillLife name="heatingKernel" />)
+	await expect.poll(() => playing(screen.container).length).toBe(2)
+	for (const one of playing(screen.container))
+		expect(one.effect?.getTiming().iterations).toBe(Number.POSITIVE_INFINITY)
+	await screen.rerender(<StillLife name="heatingKernel" working={false} />)
+	await expect.poll(() => playing(screen.container)).toHaveLength(0)
 })
 
-const isLoop = (animation: Animation) => animation.effect?.getTiming().iterations === Infinity
+test("with reduced motion a scene shows how it ends, and nothing plays", async () => {
+	const { matchMedia } = window
+	vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+		query.includes("prefers-reduced-motion")
+			? matchMedia.call(window, "all")
+			: matchMedia.call(window, query),
+	)
+	const { container } = await render(<StillLife name="egg" replay />)
+	const scene = () => container.querySelector("[data-still-life=egg]") as Element
+	await expect.poll(() => opacity(scene())).toBe("1")
+	expect(playing(container)).toHaveLength(0)
+	expect(opacity(container.querySelector("[data-sprite=whole]") as Element)).toBe("1")
+	expect(opacity(container.querySelector("[data-sprite=fried]") as Element)).toBe("0")
+})
 
 test("another picture in the same place loads and settles on its own", async () => {
 	const decode = vi.spyOn(HTMLImageElement.prototype, "decode")
 	decode.mockRejectedValue(new Error("gone"))
-	const screen = await render(<StillLife name="kettle" />)
+	const screen = await render(<StillLife name="bread" />)
 	await expect.poll(() => layers(screen.container)).toHaveLength(0)
 	decode.mockRestore()
 	await screen.rerender(<StillLife name="toast" />)

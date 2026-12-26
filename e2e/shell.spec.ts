@@ -43,14 +43,16 @@ function couldNotOpen(page: Page) {
 }
 
 /** Every running animation, named, so a failure says what moved. */
-// The palette and the frame never animate. A room's own loops (the skeleton shimmer, the steam over a
-// running import) are content, not chrome, and may still be running when ⌘K lands on a cold Plan.
+// The palette and the frame never animate. A room's own loops (the skeleton shimmer, the trembling kernel
+// of an import being read) are content, not chrome, and may still be running when ⌘K lands on a cold Plan.
 async function animationsRunning(page: Page) {
 	return page.evaluate(() =>
 		document.getAnimations().flatMap((animation) => {
-			if (/^(shimmer|steam)$/.test((animation as CSSAnimation).animationName ?? "")) return []
 			const named = animation as Animation & { transitionProperty?: string; animationName?: string }
 			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
+			const loops = animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY
+			if (named.animationName === "shimmer" || (loops && target?.closest("[data-still-life]")))
+				return []
 			return `${named.transitionProperty ?? named.animationName ?? "?"} on ${target?.getAttribute("data-shell") ?? target?.tagName ?? "?"}`
 		}),
 	)
@@ -63,13 +65,21 @@ async function animationsRunning(page: Page) {
  */
 async function roomSettled(page: Page) {
 	await page.waitForFunction(() => {
-		const moving = document
-			.getAnimations()
-			.some((a) => !/^(shimmer|steam)$/.test((a as CSSAnimation).animationName ?? ""))
+		const moving = document.getAnimations().some((animation) => {
+			const target = (animation.effect as KeyframeEffect | null)?.target as Element | null
+			const loops = animation.effect?.getTiming().iterations === Number.POSITIVE_INFINITY
+			return (
+				(animation as CSSAnimation).animationName !== "shimmer" &&
+				!(loops && target?.closest("[data-still-life]"))
+			)
+		})
 		const photoArriving = [...document.images].some(
 			(image) =>
 				!image.complete ||
-				(image.checkVisibility() && !image.checkVisibility({ opacityProperty: true })),
+				// A still life may rest with something in it out of sight.
+				(!image.closest("[data-still-life]") &&
+					image.checkVisibility() &&
+					!image.checkVisibility({ opacityProperty: true })),
 		)
 		return !moving && !photoArriving && !document.querySelector("[aria-busy=true]")
 	})

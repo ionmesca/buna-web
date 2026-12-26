@@ -42,7 +42,7 @@ const BACK = { href: "/library", action: "go_library", label: "Library" }
 
 const EMPTY: Record<string, Pick<EmptyStateProps, "art" | "title" | "message">> = {
 	cooked: {
-		art: "skillet",
+		art: "egg",
 		title: "Nothing cooked yet",
 		message: "Recipes you've made show up here.",
 	},
@@ -165,7 +165,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 		return (
 			<Notice
 				Frame={Frame}
-				art="eggshell"
+				art="gingerbread"
 				title="This collection isn't here"
 				message="It may have been deleted. Your recipes are still in the Library."
 			/>

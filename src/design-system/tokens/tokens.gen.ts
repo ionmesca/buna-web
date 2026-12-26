@@ -764,7 +764,6 @@ export const webDurations = {
 	"toast-exit": 200,
 	"highlight-hold": 2200,
 	"shimmer": 1100,
-	"steam": 2400,
 	"cook-zoom": 400,
 	"skeleton-grace": 150
 } as const
@@ -1075,8 +1074,7 @@ export const themeNames = {
 		"prose"
 	],
 	"animate": [
-		"shimmer",
-		"steam"
+		"shimmer"
 	]
 } as const
 

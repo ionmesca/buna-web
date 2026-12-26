@@ -8,8 +8,9 @@ import viteConfig from "./vite.config.ts"
 
 // Browser projects re-bundle their dependencies on every start. Vite keys its cache on the
 // lockfile, so a merge that adds an import (not a package) would otherwise be discovered mid-run,
-// re-bundled, and loaded twice ("two copies of React"), failing whichever file loads first.
-const freshDeps = { force: true }
+// re-bundled, and loaded twice ("two copies of React"), failing whichever file loads first. The scan
+// can't see what vitest-browser-react imports itself, so that one is named.
+const freshDeps = { force: true, include: ["react-dom/client"] }
 // Each run re-bundles into its own cache, removed on exit. A shared node_modules/.vite let two runs in
 // one worktree (a gate beside an agent's check) rebuild it under each other ("Invalid or unexpected token").
 const runCache = join(tmpdir(), `buna-vitest-${process.pid}`)

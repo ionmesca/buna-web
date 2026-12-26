@@ -26,7 +26,7 @@ export const Screens: Story = {
 	render: () => (
 		<div className="grid gap-xxl sm:grid-cols-2">
 			<EmptyState
-				art="pot"
+				art="peaPod"
 				title="No meals planned"
 				message="Your agent fills your plan here."
 				action={action}
@@ -40,14 +40,13 @@ export const Screens: Story = {
 			/>
 			<EmptyState art="canisters" title="Nothing in the pantry" className="pt-xl" />
 			<EmptyState
-				art="skillet"
+				art="egg"
 				title="Nothing cooked yet"
 				message="Recipes you've made show up here."
 				className="pt-xl"
 			/>
 			<EmptyState
-				art="seedling"
-				large
+				art="pancakes"
 				title="Bring a recipe you love"
 				message="Share it to Buna from any app, paste a link, or photograph a page. Your book lives here, and the agent plans from it."
 				className="pt-xl"
