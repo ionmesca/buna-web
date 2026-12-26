@@ -39,8 +39,8 @@ export interface CookStackProps {
 export function CookStack(props: CookStackProps) {
 	const { stackRef, dock, voice, desktop } = props
 	const ownRow = voice && !desktop ? "basis-full" : undefined
-	// Without the call's face the timers are items of these rows themselves, so the last one stands
-	// beside Next: a named timer is wide, and two on a phone would otherwise make three rows.
+	// Without the call's face the timers, one under another on a phone, are items of these rows
+	// themselves, so the last one stands beside Next instead of over it.
 	const inRows = ownRow ?? "max-desktop:contents"
 	return (
 		<div ref={stackRef} className={cn(STACK_PLACE, STACK_ROWS, "z-[7]")}>

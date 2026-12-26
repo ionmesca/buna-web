@@ -127,43 +127,30 @@ describe("timers", () => {
 		await expect.element(done).not.toBeInTheDocument()
 	})
 
-	test("phone: two running timers share the dock's row, and nothing runs off the screen", async () => {
+	test("phone: timers stand one under another, the last beside Next, waiting or running", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
-		// Waiting side by side, the two say which is which.
+		const box = (name: string | RegExp) =>
+			page.getByRole("button", { name }).element().getBoundingClientRect()
+		const middle = (name: string | RegExp) => Math.round(box(name).top + box(name).height / 2)
+		const stacked = async (first: RegExp, last: RegExp) => {
+			await expect.poll(() => middle(last) - middle("Next step")).toBe(0)
+			await expect.poll(() => middle(first)).toBeLessThan(box(last).top)
+			await expect.poll(() => Math.abs(box(first).left - box(last).left)).toBeLessThan(1)
+			// The steps end above the first one, not behind it.
+			const clear = () =>
+				document.documentElement.style.getPropertyValue("--cook-stack-clear").replace("px", "")
+			await expect.poll(() => Number(clear())).toBeGreaterThanOrEqual(844 - box(first).top - 1)
+		}
+		// Waiting together, the two say which is which.
 		await expect
 			.element(page.getByRole("button", { name: /Start First side timer/ }))
 			.toHaveTextContent("First side2 minStart")
+		await stacked(/Start First side timer/, /Start Second side timer/)
 		await userEvent.click(page.getByRole("button", { name: /Start First side timer/ }))
 		await userEvent.click(page.getByRole("button", { name: /Start Second side timer/ }))
-		const chips = () =>
-			[/First side timer, step 4/, /Second side timer, step 4/].map((name) =>
-				page.getByRole("button", { name }).element().getBoundingClientRect(),
-			)
-		// A started chip travels to its running place first; then both rest on one row.
-		await expect.poll(() => new Set(chips().map((chip) => Math.round(chip.top))).size).toBe(1)
-		expect(Math.max(...chips().map((chip) => chip.right))).toBeLessThanOrEqual(window.innerWidth)
-		// Once the Start chips have faded from under them.
+		await stacked(/First side timer, step 4/, /Second side timer, step 4/)
 		const root = document.documentElement
 		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
-	})
-
-	test("phone: the last timer stands beside Next, and the steps clear the first too", async () => {
-		const CLEAR = "--cook-stack-clear"
-		await page.viewport(330, 844)
-		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.keyboard("t")
-		await userEvent.click(page.getByRole("button", { name: "Next step" }))
-		await userEvent.click(page.getByRole("button", { name: "Next step" }))
-		const middle = (name: string | RegExp) => {
-			const box = page.getByRole("button", { name }).element().getBoundingClientRect()
-			return Math.round(box.top + box.height / 2)
-		}
-		await expect.poll(() => middle(/Start Second side timer/) - middle("Next step")).toBe(0)
-		const rest = page.getByRole("button", { name: /^Rest the batter timer/ }).element()
-		expect(middle(/^Rest the batter timer/)).toBeLessThan(middle("Next step"))
-		await expect
-			.poll(() => Number.parseFloat(document.documentElement.style.getPropertyValue(CLEAR)))
-			.toBeGreaterThanOrEqual(Math.floor(844 - rest.getBoundingClientRect().top))
 	})
 
 	test("with reduced motion, two timers started back to back rest in their places at once", async () => {

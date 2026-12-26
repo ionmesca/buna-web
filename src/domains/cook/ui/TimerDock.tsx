@@ -3,7 +3,8 @@
 // for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
 // Started, it says what it is for ("Simmer the sauce 19:32") and opens Add 1 minute and Stop timer; a
 // finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and clears
-// on a tap. Digits change once a second with no animation.
+// on a tap. Digits change once a second with no animation. On a phone the chips stand one under
+// another, whatever their widths, and on a desktop in a row.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -135,7 +136,7 @@ function Slot(props: {
 			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}
 			animate={{ opacity: 1, y: 0 }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
-			className="min-w-0 max-w-full list-none"
+			className="min-w-0 max-w-full list-none max-desktop:not-last:basis-full"
 		>
 			{children}
 		</motion.li>

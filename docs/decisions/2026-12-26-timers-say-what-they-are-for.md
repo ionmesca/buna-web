@@ -9,6 +9,8 @@ Ion liked the catalog's timers for saying what each one is for, and asked for it
   what tells them apart. The step stays in the spoken name and in the timer's menu.
 - **Waiting, a timer is its length and Start**, as before; the step above it says the rest. When a step holds several,
   each waiting one shows its name over its length, as in the catalog.
+- **On a phone the timers stand one under another**, waiting or running, whatever their widths, and the last one stands
+  beside Next (Ion, same day: "keep them one under another, to have it consistent"). On a desktop they share a row.
 - **The recipe page's timers carry it too**, and an import that is not certified now shows the times its own steps state
   there, by the rule Cook already had (`offersTime`), as on the iPhone.
 - **A stated range is shown** ("20–25 min"). The countdown still runs to its end.
