@@ -36,6 +36,10 @@ describe("the words of a step", () => {
 		["Use a 400 g tin of tomatoes.", "Use a 400 g tin of tomatoes.", false],
 		["Simmer for 20 minutes in a 2 litre pan.", "Simmer for 20 minutes in a 2 litre pan.", false],
 		["Pour in the stock (1 cup / 240 ml).", "Pour in the stock (2 cups / 480 ml).", false],
+		["Mix 500 g water and 500 g flour.", "Mix 500 g water and 1 kg flour.", true],
+		["Pour 1 cup hot water onto the flour.", "Pour 1 cup hot water onto the flour.", true],
+		["Add the flour and the sugar (500 g).", "Add the flour and the sugar (500 g).", true],
+		["Ajoutez 1 500 g de flour.", "Ajoutez 1 500 g de flour.", true],
 	])("twice the servings: %s", (text, now, kept) => {
 		expect(words(text, "original", 2)).toEqual({ text: now, kept })
 	})
@@ -52,6 +56,8 @@ describe("the words of a step", () => {
 
 	test("a cup turns into millilitres only when it is a liquid's", () => {
 		expect(words("Add 1 cup stock.", "metric").text).toBe("Add 240 ml stock.")
+		expect(words("Add 1 cup stock slowly.", "metric").text).toBe("Add 240 ml stock slowly.")
+		expect(words("Add 1 cup stock powder.", "metric").text).toBe("Add 1 cup stock powder.")
 		expect(words("Fold in 2 cups of grated cheese.", "metric").text).toBe(
 			"Fold in 2 cups of grated cheese.",
 		)
@@ -67,5 +73,6 @@ describe("the words of a step", () => {
 		}
 		const read = (text: string) => stepWords(text, [flour], { lens: "metric", scale: 1 }).text
 		expect(read("Add 1 cup flour.")).toBe("Add 125 g flour.")
+		expect(read("Add 1 cup water and 1 cup flour.")).toBe("Add 1 cup water and 125 g flour.")
 	})
 })

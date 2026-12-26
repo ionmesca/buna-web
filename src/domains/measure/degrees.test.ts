@@ -18,9 +18,12 @@ describe("temperatures", () => {
 		["Heat the oil to 180°C. Heat the oven.", "Heat the oil to 355°F. Heat the oven."],
 		["Freeze at -18°C.", "Freeze at 0°F."],
 		["Bake at 180-200°C.", "Bake at 350-400°F."],
+		["Bake at 180°C-200°C.", "Bake at 350°F-400°F."],
+		["Reduce the oven to 160°C.", "Reduce the oven to 325°F."],
 		["Set the oven 10 °C lower.", "Set the oven 20°F lower."],
 		// A change, or a pair said in a way this cannot read whole: left as written.
 		["Turn the oven down by 20°C.", "Turn the oven down by 20°C."],
+		["Raise the oven temperature 10°C.", "Raise the oven temperature 10°C."],
 		["Bake at fan 160/180°C.", "Bake at fan 160/180°C."],
 		["Bei 180 bis 200°C backen.", "Bei 180 bis 200°C backen."],
 		// Both are there.

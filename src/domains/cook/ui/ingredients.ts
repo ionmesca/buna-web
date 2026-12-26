@@ -47,13 +47,13 @@ export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): R
 			if (ing?.amount === undefined) return []
 			return [{ value: ing.amount, unit: ing.unit, name: ingredientName(ing) }]
 		})
-		const read = (text: string) => stepWords(text, uses, { lens, scale }).text
 		const { text, kept } = stepWords(step.text, uses, { lens, scale })
+		const tip = step.tip ? stepWords(step.tip, uses, { lens, scale }) : undefined
 		return {
 			...step,
 			text,
-			...(step.tip ? { tip: read(step.tip) } : {}),
-			...(kept && recipe.servings ? { stillFor: recipe.servings } : {}),
+			...(tip ? { tip: tip.text } : {}),
+			...((kept || tip?.kept) && recipe.servings ? { stillFor: recipe.servings } : {}),
 		}
 	})
 }

@@ -3,7 +3,8 @@
 import type { UnitSystem, UnitsLens } from "./rules"
 
 const DEGREES = "\\s?°\\s?"
-const NUMBER = "(?:(?<!\\d\\s?)[-−])?\\d+(?:\\.\\d+)?"
+/** A dash after a number, "375°F-400°F", is a range and no minus. */
+const NUMBER = "(?:(?<![\\d°CF]\\s?)[-−])?\\d+(?:\\.\\d+)?"
 /** "92 to 94 °C". The first number may have its own sign: "180°-200°C". */
 const READING = (scale: "C" | "F") =>
 	new RegExp(`(${NUMBER})(?:°?(\\s*(?:to|or|and|[-–])\\s*)(${NUMBER}))?${DEGREES}${scale}\\b`, "g")
@@ -17,6 +18,9 @@ const DIFFERENCE = /^\s+(?:lower|higher|less|more|hotter|cooler)\b/
 /** So is "turn it down 20°C", and "fan 160/180°C" or "180 bis 200°C" is a pair this cannot read whole. */
 const UNSURE =
 	/(?:\b(?:by|down|up|within|another|further|extra|rises?|drops?)(?: (?:about|around|roughly))?|\d°?\s*(?:[/,~]|bis|à|a|et|und|oder|ou|o|e|y))\s*$/i
+/** "Raise the oven temperature 10°C": how much, unless it says to what. */
+const CHANGED =
+	/\b(?:rais|lower|reduc|increas|decreas|drop)\w*\b(?![^.;]*\b(?:to|at|until|till|reach\w*)\b)[^.;]*$/i
 /** "The Fahrenheit setting is 400°F" is about the scale itself. */
 const NAMED = /fahrenheit|celsius/i
 
@@ -36,8 +40,9 @@ export function degreesText(text: string, units: UnitsLens): string {
 	return text.replace(PATTERNS[units], (all, low: string, between, high, at: number) => {
 		const end = at + all.length
 		if (other.test(text.slice(Math.max(0, at - BESIDE), end + BESIDE))) return all
-		if (UNSURE.test(text.slice(0, at))) return all
-		const start = text.slice(0, at).search(/[.;](?=\s)[^.;]*$/)
+		const before = text.slice(0, at)
+		if (UNSURE.test(before) || CHANGED.test(before)) return all
+		const start = before.search(/[.;](?=\s)[^.;]*$/)
 		const stop = text.slice(end).search(/[.;](?:\s|$)/)
 		const said = text.slice(start + 1, stop < 0 ? undefined : end + stop)
 		const turned = (from: string) => {

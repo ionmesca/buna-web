@@ -8,9 +8,9 @@ import type { UnitsLens } from "./rules"
 
 const NUMBER = String.raw`(?:\d+\s*[¼½¾⅛⅓⅔⅜⅝⅞]|\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[¼½¾⅛⅓⅔⅜⅝⅞])`
 const AMOUNT = String.raw`(${NUMBER})(?:\s*(?:to|or|[-–])\s*(${NUMBER}))?\s*(kg|g|ml|litres?|liters?|l|tsp|tbsp|teaspoons?|tablespoons?|cups?|fl oz|oz|ounces?|lbs?|pounds?|quarts?)\b`
-/** One amount, or the same one twice: "80 g (⅓ cup)". */
+/** One amount, or the same one twice: "80 g (⅓ cup)". "1 200 g" is one number this cannot read. */
 const IN_STEP = new RegExp(
-	String.raw`(?<![\d¼½¾⅛⅓⅔⅜⅝⅞/.,])${AMOUNT}(?:(\s*\((?:about )?|\s*\/\s*)${AMOUNT}(\)?))?`,
+	String.raw`(?<![\d¼½¾⅛⅓⅔⅜⅝⅞/.,]|\d\s)${AMOUNT}(?:(\s*\((?:about )?|\s*\/\s*)${AMOUNT}(\)?))?`,
 	"gi",
 )
 /** After a size, not an amount: "a 400 g tin", "20 g each", "a 2 lb loaf tin". */
@@ -72,31 +72,35 @@ function smallest({ value, unit = "" }: Amount) {
 	return own && { unit: own[1], value: value * own[2] }
 }
 
-function same(one: Amount, other: Amount): boolean {
-	const [a, b] = [smallest(one), smallest(other)]
-	return a !== undefined && a.unit === b?.unit && Math.abs(a.value / b.value - 1) < 0.01
-}
-
 const single = (word: string) => word.toLowerCase().replace(/(?:es|s)$/, "")
 /** The word a food goes by: "extra virgin olive oil" is oil. */
 const foodWord = ({ name = "" }: Amount) => single(name.split(/[\s-]+/).at(-1) ?? "")
 
+/** Where the words about an amount end: "1 cup boiling water onto the oats" is no cup of oats. */
+const PHRASE_END =
+	/[.,;:()/–—]| (?:and|or|plus|for|from|in|into|on|onto|over|under|around|through|to|until|till|with|without|at|by|as|then|while|before|after|when) /i
+
 /**
- * The step's ingredient an amount is of: the food right after it ("1 tsp of the olive oil"), or one
- * its sentence names with that very amount ("the flour (500 g)"). None when it is not sure: a number
- * that stays says so, a wrong one does not.
+ * The step's ingredient an amount is of: the food in the words after it ("1 tsp of the olive oil"),
+ * or, when no words follow, the food right before it ("the flour (500 g)"). None when it is not sure:
+ * a number that stays says so, a wrong one does not.
  */
-function foodOf(sentence: string, rest: string, amounts: Amount[], uses: readonly Amount[]) {
+function foodOf(before: string, sentence: string, rest: string, uses: readonly Amount[]) {
 	if (APART.test(sentence)) return undefined
-	const phrase = rest.split(/[.,;:()]| (?:and|for|in|into|over|to|with) /, 1)[0] ?? ""
-	const next = phrase.split(/\s+/).slice(1, 6).map(single)
-	const at = (use: Amount) => next.indexOf(foodWord(use))
-	const after = uses.filter((use) => at(use) >= 0).sort((a, b) => at(a) - at(b))[0]
-	if (after) return after
-	const said = sentence.split(/[^\p{L}]+/u).map(single)
-	return uses.find(
-		(use) => said.includes(foodWord(use)) && amounts.some((amount) => same(amount, use)),
-	)
+	const phrase = rest.split(PHRASE_END, 1)[0] ?? ""
+	const next = phrase.split(/\s+/).filter(Boolean).slice(0, 5).map(single)
+	if (next.length > 0) {
+		const isFood = (word?: string) => uses.some((use) => foodWord(use) === word)
+		let at = next.findIndex(isFood)
+		// "1 cup chicken stock" is stock, also where the chicken is in the step.
+		if (isFood(next[at + 1])) at += 1
+		const use = uses.find((it) => foodWord(it) === next[at])
+		// "1 cup milk powder" follows the milk's servings, but it is no milk to pour or to weigh.
+		const itself = next.slice(at + 1).every((word) => word.endsWith("ly"))
+		return itself || !use ? use : { value: use.value }
+	}
+	const word = /(\p{L}+)[\s,:(–—-]*(?:(?:about|around) )?$/u.exec(before)?.[1]
+	return word ? uses.find((use) => foodWord(use) === single(word)) : undefined
 }
 
 /** An amount of an ingredient the import weighed is weighed alike: ½ cup of its 1 cup, 125 g. */
@@ -144,7 +148,7 @@ export function stepWords(
 				? [from, ...(to ? [to] : [])].map((it) => ({ value: numberOf(it, own), unit: own }))
 				: []
 		const amounts = [read(low, high, unit), read(low2, high2, unit2)].filter((it) => it.length)
-		const use = foodOf(sentenceAt(source, at), rest, amounts.flat(), uses)
+		const use = foodOf(before, sentenceAt(source, at), rest, uses)
 		if (use) left = left.replace(all, "")
 		// Beside its twin an amount keeps its unit: there is one for each system.
 		const options = {

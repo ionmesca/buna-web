@@ -44,7 +44,8 @@ function convertedMeasure(amount: Amount, scale: number, system: UnitSystem): Me
 	if (storedSystem === system) return undefined
 	const canonicalUnit = amount.unitCanonical?.trim()
 	// A cup of flour is no 240 ml: it is what it weighs, or it stays a cup.
-	const weighed = canonicalUnit && /^k?g$/i.test(canonicalUnit)
+	const weighed =
+		amount.amountCanonical !== undefined && canonicalUnit && /^k?g$/i.test(canonicalUnit)
 	if (/^cups?$/i.test(stored) && amount.name && !isLiquid(amount.name) && !weighed) return undefined
 	if (amount.amountCanonical !== undefined && canonicalUnit) {
 		const canonical = { amount: amount.amountCanonical * scale, unit: canonicalUnit }

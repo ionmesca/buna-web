@@ -126,7 +126,10 @@ export function Steps({ recipe, lens, scale }: { recipe: Recipe } & Reading) {
 	const shown = shownTimerNames(recipe.steps.flatMap((step) => step.timers.map((t) => t.label)))
 	const reading = { lens, scale }
 	const kept =
-		scale !== 1 && recipe.steps.some((step) => read(step.text, recipe, step, reading).kept)
+		scale !== 1 &&
+		recipe.steps.some((step) =>
+			[step.text, step.tip ?? ""].some((text) => read(text, recipe, step, reading).kept),
+		)
 	return (
 		<section aria-labelledby="read-steps" className="flex flex-col gap-xl">
 			<h2 id="read-steps" className={HEADING}>
