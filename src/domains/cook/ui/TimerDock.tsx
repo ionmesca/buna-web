@@ -12,6 +12,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
 import { formatDurationRange } from "@/lib/duration"
+import { shownTimerNames } from "@/lib/timer-name"
 import { type CookTimer, timerStep, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
@@ -53,6 +54,7 @@ export function TimerDock(props: TimerDockProps) {
 	const { timers, startable, desktop, instant } = props
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
+	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	return (
 		<MotionConfig
@@ -67,7 +69,14 @@ export function TimerDock(props: TimerDockProps) {
 					<AnimatePresence initial={false} mode="popLayout">
 						{timers.map((timer) => (
 							<Slot key={timer.id} layoutId={timer.id}>
-								<RunningChip {...props} timer={timer} now={now} open={open} setOpen={setOpen} />
+								<RunningChip
+									{...props}
+									timer={timer}
+									shown={shown.get(timer.label)}
+									now={now}
+									open={open}
+									setOpen={setOpen}
+								/>
 							</Slot>
 						))}
 						{startable.map((timer, i) => (
@@ -82,7 +91,7 @@ export function TimerDock(props: TimerDockProps) {
 									<span className="flex min-w-0 flex-col text-left">
 										{props.nameStartable ? (
 											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
-												{timer.label}
+												{shown.get(timer.label)}
 											</span>
 										) : null}
 										<span>{lengthOf(timer)}</span>
@@ -145,13 +154,15 @@ function Slot(props: {
 
 type ChipProps = TimerDockProps & {
 	timer: CookTimer
+	/** Its name on one line; the whole one is spoken and heads its menu. */
+	shown: string | undefined
 	now: number
 	open: string | null
 	setOpen: (id: string | null) => void
 }
 
 function RunningChip(chip: ChipProps) {
-	const { timer, now, desktop, pulse, onClear, open, setOpen } = chip
+	const { timer, shown, now, desktop, pulse, onClear, open, setOpen } = chip
 	const view = timerView(timer, now)
 	const step = timerStep(timer, chip.dishKey)
 	const name = `${timer.label} timer${step ? `, step ${step}` : ""}`
@@ -174,7 +185,7 @@ function RunningChip(chip: ChipProps) {
 				className={cn(CHIP, DONE)}
 			>
 				<Icon name="check" size="sm" />
-				<span className={cn(NAME, "text-label-primary")}>{timer.label}</span>
+				<span className={cn(NAME, "text-label-primary")}>{shown}</span>
 				<span>Done</span>
 			</button>
 		)
@@ -189,7 +200,7 @@ function RunningChip(chip: ChipProps) {
 			className={cn(CHIP, RUNNING)}
 		>
 			<Icon name="timer" size="sm" />
-			<span className={NAME}>{timer.label}</span>
+			<span className={NAME}>{shown}</span>
 			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
 		</button>
 	)
