@@ -27,6 +27,10 @@ describe("which Convex site the app's /api/auth reaches", () => {
 })
 
 describe("the way in on Vercel", () => {
+	it("builds the app to sign in through its own /api/auth", () => {
+		expect(vercel.buildCommand).toMatch(/^VITE_BUNA_AUTH=same-origin /)
+	})
+
 	// `(.*)`, not `:path*`: Vercel adds a named part to the query, so the Convex site would see it too.
 	it("sends every path under /api/auth to the one function, before the app's own fallback", () => {
 		expect(vercel.rewrites[0]).toEqual({ source: "/api/auth/(.*)", destination: "/api/auth" })
