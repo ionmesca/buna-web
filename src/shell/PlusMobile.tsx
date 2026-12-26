@@ -25,7 +25,7 @@ export function PlusMobile() {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
 	const panel = useRef<HTMLDivElement>(null)
-	useKeyboardUnderSheet(panel, "own")
+	useKeyboardUnderSheet(panel)
 	usePageAway(ui.plus)
 	const { title, doors, onKeyDown, assistant } = usePlus()
 	return (

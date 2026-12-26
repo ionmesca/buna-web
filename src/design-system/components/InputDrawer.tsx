@@ -22,6 +22,7 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "../primitives/drawer"
+import { focusInPlace } from "../primitives/sheet-keyboard"
 
 export interface InputDrawerProps {
 	open?: boolean
@@ -48,10 +49,11 @@ export interface InputDrawerProps {
 }
 
 /** On a phone they stack; over the software keyboard there is no room for that and the field, so they
- *  stand in one line that scrolls sideways. */
+ *  share one line, each on two lines of its own if it must. */
 const MORE = cn(
-	"contents max-desktop:in-data-keyboard:-mx-lg max-desktop:in-data-keyboard:flex max-desktop:in-data-keyboard:overflow-x-auto max-desktop:in-data-keyboard:px-lg",
-	"max-desktop:in-data-keyboard:*:shrink-0",
+	"contents max-desktop:in-data-keyboard:flex max-desktop:in-data-keyboard:gap-xs",
+	"max-desktop:in-data-keyboard:*:min-w-0 max-desktop:in-data-keyboard:*:flex-1 max-desktop:in-data-keyboard:*:whitespace-normal",
+	"max-desktop:in-data-keyboard:*:px-xs max-desktop:in-data-keyboard:*:text-subtitle-strong max-desktop:in-data-keyboard:*:text-balance",
 )
 
 export function InputDrawer({
@@ -136,11 +138,13 @@ export function InputDrawerField({
 	invalid,
 	problem,
 	type = "text",
+	autoFocus = false,
 	...props
 }: InputDrawerFieldProps) {
 	const id = useId()
 	const control = {
 		...props,
+		ref: autoFocus ? focusInPlace : undefined,
 		id,
 		value,
 		autoComplete: "off",

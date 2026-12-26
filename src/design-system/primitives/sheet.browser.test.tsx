@@ -165,7 +165,7 @@ test("on an iPhone, a tap on the field the sheet opened on brings the keyboard, 
 			<InputDrawer
 				onOpenChange={() => undefined}
 				title="Add item"
-				fields={<InputDrawerField label="Item" value="" onValueChange={() => undefined} />}
+				fields={<InputDrawerField label="Item" value="Lemons" onValueChange={() => undefined} />}
 				action="Add"
 				ready
 				onSubmit={() => undefined}
@@ -173,12 +173,16 @@ test("on an iPhone, a tap on the field the sheet opened on brings the keyboard, 
 		)
 		await settled()
 		const field = page.getByLabelText("Item")
+		const input = field.element() as HTMLInputElement
+		input.setSelectionRange(0, 0)
 		await expect.element(field).toHaveFocus()
 		// iOS brings the keyboard for a focus made inside the tap; `preventScroll` leaves the page alone.
 		const focus = vi.spyOn(field.element() as HTMLInputElement, "focus")
 		const box = field.element().getBoundingClientRect()
 		await drag({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, 0, 30)
 		await vi.waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }))
+		// Typing carries on after the words already there.
+		expect(input.selectionStart).toBe(6)
 		await expect.element(field).toHaveFocus()
 	} finally {
 		phone.mockRestore()
@@ -244,12 +248,13 @@ test("over the keyboard, a form with other ways out still shows its whole field"
 			expect(sheet().getBoundingClientRect().bottom).toBeLessThanOrEqual(404)
 			expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
 		})
-		// The ways out stay in reach, in one line.
-		const tops = ways.map((name) =>
-			page.getByRole("button", { name }).element().getBoundingClientRect(),
-		)
-		expect(new Set(tops.map((box) => box.top)).size).toBe(1)
-		expect(tops[0]?.bottom).toBeLessThanOrEqual(404)
+		// The ways out stay in reach, side by side, each with all its words.
+		const buttons = ways.map((name) => page.getByRole("button", { name }).element())
+		const boxes = buttons.map((button) => button.getBoundingClientRect())
+		expect(new Set(boxes.map((box) => box.top)).size).toBe(1)
+		expect(boxes[0]?.bottom).toBeLessThanOrEqual(404)
+		expect(boxes[2]?.right).toBeLessThanOrEqual(402)
+		for (const button of buttons) expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
 	} finally {
 		Reflect.deleteProperty(viewport, "height")
 	}
