@@ -95,7 +95,17 @@ export function FadeImage({
 	const shown = phase === "arriving" || phase === "settled"
 	return (
 		<>
-			{phase === "settled" || (phase === "failed" && waiting === SHIMMER) ? null : waiting}
+			{phase === "settled" || (phase === "failed" && waiting === SHIMMER) ? null : (
+				// It leaves as the picture comes, or it would show through a cut-out until the end.
+				<span
+					className={cn(
+						"absolute inset-0 transition-opacity duration-(--dur-cross-off) ease-out",
+						shown && waiting !== SHIMMER && "opacity-0",
+					)}
+				>
+					{waiting}
+				</span>
+			)}
 			<div
 				className={cn(
 					"absolute inset-0",
