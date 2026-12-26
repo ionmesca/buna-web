@@ -1,5 +1,5 @@
-// One screen's chrome inside the frame. Desktop: a 48 px header row (the title, then the screen's
-// own controls). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
+// One screen's chrome inside the frame. Desktop: a 48 px header row on the page's card (the title,
+// the screen's tabs, then its own controls at the end). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
 // the screen's controls and the account door as its last cell. Settings is a page over the rooms
 // (native's full-screen cover), so it ends with Done instead. A deep page (native DeepPageNav, one
 // layer below a tab) pins ‹ and its ⋯ as card circles, the title in the content. Rows dissolve into

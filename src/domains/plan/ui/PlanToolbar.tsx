@@ -1,4 +1,4 @@
-// Upcoming's controls, right of the tabs: the filters, List or Grid (desktop only: phones keep the
+// Upcoming's controls, at the end of the tabs' row: the filters, List or Grid (desktop only: phones keep the
 // list), and on desktop the quiet "+" for a manual meal (the agent owns the plan; native keeps
 // this add in the top bar, never in an empty state).
 import { IconButton } from "@/design-system/components/IconButton"

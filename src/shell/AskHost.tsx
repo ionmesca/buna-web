@@ -1,5 +1,5 @@
-// Ask Buna's desktop frame (S8 fills it with AskContent): a 384 px panel docked beside the main
-// column from 1100 px, floating over its right edge below that. A press slides it in and out at the
+// Ask Buna's desktop frame (S8 fills it with AskContent): a 384 px card docked beside the page
+// from 1100 px (over a recipe that is open there, at its width), floating over its right edge below that. A press slides it in and out at the
 // sheet's pace; a key (it is toggled by one many times a day) shows it at once. A phone has no
 // beside: there Ask is the Chat room (src/shell/actions.ts `open_ask`). Open while `?ask=1` is in the
 // URL; while open, Chat counts as on screen, so success toasts stand down (the reply's receipt speaks).
