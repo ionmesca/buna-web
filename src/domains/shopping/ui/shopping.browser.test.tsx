@@ -184,7 +184,7 @@ function openRecipeStub(opened: string[]) {
 
 const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 const row = (name: string | RegExp) => page.getByRole("button", { name })
-const toast = (message: string) => page.getByText(message, { exact: true })
+const toast = (message: string) => page.getByRole("listitem", { name: message, exact: true })
 
 beforeEach(() => {
 	try {

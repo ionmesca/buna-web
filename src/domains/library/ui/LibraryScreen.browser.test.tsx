@@ -332,7 +332,7 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Create" }).click()
 		const shelves = screen.getByRole("region", { name: "Collections" })
 		await expect.element(shelves.getByText("Soups")).toBeVisible()
-		await expect.element(screen.getByText("Created Soups")).toBeVisible()
+		await expect.element(screen.getByRole("listitem", { name: "Created Soups" })).toBeVisible()
 		await screen.getByRole("button", { name: "Undo" }).click()
 		await expect.element(shelves.getByText("Soups")).not.toBeInTheDocument()
 	})
@@ -346,7 +346,9 @@ describe("Library", () => {
 			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
-		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Added to Weeknight favourites" }))
+			.toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: /^Weeknight favourites/ }))
 			.toHaveAttribute("aria-pressed", "true")

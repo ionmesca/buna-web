@@ -714,7 +714,11 @@ test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap 
 	})
 	release()
 	await expect
-		.element(page.getByText("Someone changed this dish, so it wasn't marked as cooked."))
+		.element(
+			page.getByRole("listitem", {
+				name: "Someone changed this dish, so it wasn't marked as cooked.",
+			}),
+		)
 		.toBeVisible()
 	await fake.settle()
 	const after = fake.db.get(plan.slots.todayDinner)
