@@ -262,12 +262,14 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 		cuisine: "Italian",
 		photo: "margherita-pizza",
 		ingredients: [
+			"# Dough",
 			"300 g Bread flour",
 			"1 tsp Dried yeast",
+			"2 tbsp Olive oil",
+			"# On top",
 			"200 g Passata",
 			"200 g Mozzarella",
 			"1 bunch Basil",
-			"2 tbsp Olive oil",
 		],
 		steps: [
 			{

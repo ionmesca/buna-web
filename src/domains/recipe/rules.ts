@@ -30,19 +30,67 @@ export function relativePast(at: number, now: number): string {
 
 interface FactsSource {
 	times: { total?: number }
-	skill?: string
 	nutrition?: { calories?: number; confidence: string }
 }
 
-/** The facts under the title: total time, skill, and kcal only when there is an estimate. */
-export function factParts(recipe: FactsSource): string[] {
-	const parts: string[] = []
-	if (recipe.times.total !== undefined && recipe.times.total > 0)
-		parts.push(formatDuration(recipe.times.total))
-	if (recipe.skill) parts.push(recipe.skill)
-	const n = recipe.nutrition
-	if (n && n.confidence !== "none" && n.calories !== undefined) parts.push(`${n.calories} kcal`)
-	return parts
+/** The facts under the title: the total time, and kcal only when there is an estimate. */
+export function recipeFacts({ times, nutrition }: FactsSource) {
+	const facts: Array<{ icon: "clock" | "energy"; text: string }> = []
+	if (times.total !== undefined && times.total > 0)
+		facts.push({ icon: "clock", text: formatDuration(times.total) })
+	if (nutrition && nutrition.confidence !== "none" && nutrition.calories !== undefined)
+		facts.push({ icon: "energy", text: `${nutrition.calories.toLocaleString("en")} kcal` })
+	return facts
+}
+
+const LONGEST_DESCRIPTION = 320
+
+/** A recipe's own words about itself, to a whole sentence: an import may bring a page of them. */
+export function shortDescription(description: string | undefined): string | undefined {
+	const text = description?.replace(/\s+/g, " ").trim()
+	if (!text || text.length <= LONGEST_DESCRIPTION) return text || undefined
+	const start = text.slice(0, LONGEST_DESCRIPTION)
+	const sentences = /^.*[.!?](?=\s)/.exec(start)?.[0] ?? ""
+	if (sentences.length > LONGEST_DESCRIPTION / 2) return sentences
+	return `${start.slice(0, start.lastIndexOf(" "))}…`
+}
+
+/** "milk", "milk and eggs", "milk, eggs and gluten". */
+export const listed = (items: readonly string[]) =>
+	items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`
+
+/** Protein, carbs and fat of a serving, with their share of its calories; the missing are left out. */
+export function macros(n: { proteinG?: number; carbsG?: number; fatG?: number } | undefined) {
+	const all = [
+		{ name: "Protein", grams: n?.proteinG, kcalPerGram: 4 },
+		{ name: "Carbs", grams: n?.carbsG, kcalPerGram: 4 },
+		{ name: "Fat", grams: n?.fatG, kcalPerGram: 9 },
+	] as const
+	return all.flatMap(({ name, grams, kcalPerGram }) =>
+		grams === undefined
+			? []
+			: [
+					{
+						name,
+						kcal: grams * kcalPerGram,
+						text: `${grams < 10 ? formatTenths(grams) : Math.round(grams)} g`,
+					},
+				],
+	)
+}
+
+/** The ingredients in the parts the recipe is written in ("For the dough"), in its own order. Those
+ *  of no part come first, where they cannot read as the last part's. */
+export function inSections<I extends { section?: string }>(ingredients: readonly I[]) {
+	const parts = new Map<string | undefined, I[]>()
+	for (const ingredient of ingredients) {
+		const part = parts.get(ingredient.section)
+		if (part) part.push(ingredient)
+		else parts.set(ingredient.section, [ingredient])
+	}
+	return [...parts]
+		.map(([title, items]) => ({ title, items }))
+		.sort((a, b) => Number(a.title !== undefined) - Number(b.title !== undefined))
 }
 
 interface HistorySource {
@@ -59,14 +107,7 @@ export function householdLine(recipe: HistorySource, now: number) {
 	const unit = timesMade === 1 ? "time" : "times"
 	const times = `${timesMade}${NBSP}${unit}`
 	const when = lastMadeAt === undefined ? undefined : relativePast(lastMadeAt, now)
-	const spoken = [
-		timesMade > 0
-			? `Cooked ${timesMade} ${unit}${when ? ` · last time ${when.replaceAll(NBSP, " ")}` : ""}`
-			: "Not cooked yet",
-		...(feedback.up > 0 ? [`${feedback.up} liked`] : []),
-		...(feedback.down > 0 ? [`${feedback.down} didn't`] : []),
-	].join(", ")
-	return { timesMade, times, when, up: feedback.up, down: feedback.down, spoken }
+	return { timesMade, times, when, up: feedback.up, down: feedback.down }
 }
 
 interface NutritionSource {
@@ -82,10 +123,8 @@ interface NutritionSource {
 	confidence: string
 }
 
-const grams = (value: number) => {
-	const rounded = Math.round(value * 10) / 10
-	return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} g`
-}
+const formatTenths = (value: number) => String(Math.round(value * 10) / 10)
+const grams = (value: number) => `${formatTenths(value)} g`
 
 /** UK label order; saturates and sugars sit under their parent. Absent hides a row, 0 shows. */
 export function nutritionRows(n: NutritionSource) {
@@ -104,7 +143,7 @@ export function nutritionRows(n: NutritionSource) {
 	return rows
 }
 
-/** The Nutrition row's summary, its panel's footnote, or nothing when there is nothing to show. */
+/** The Nutrition panel's rows and footnote, or nothing when there is nothing to show. */
 export function nutritionSummary(n: NutritionSource | undefined) {
 	if (!n || nutritionRows(n).length === 0) return null
 	const caption =
@@ -113,8 +152,22 @@ export function nutritionSummary(n: NutritionSource | undefined) {
 			: n.confidence !== "high"
 				? "An estimate from the recipe's ingredients."
 				: undefined
-	const line = n.calories === undefined ? "Per serving" : `${n.calories} kcal per serving`
-	return { line, caption, rows: nutritionRows(n) }
+	return { caption, rows: nutritionRows(n) }
+}
+
+interface Linked<I> {
+	ingredients: readonly I[]
+	steps: readonly { ingredientIndices: readonly number[] }[]
+}
+
+/** What a step uses. The amounts on the list are the whole recipe's, so an ingredient that two steps
+ *  share says "in all" (docs/decisions/2026-12-01-cook-shared-amounts.md). */
+export function stepIngredients<I>(recipe: Linked<I>, step: Linked<I>["steps"][number]) {
+	return [...new Set(step.ingredientIndices)].flatMap((index) => {
+		const ingredient = recipe.ingredients[index]
+		const steps = recipe.steps.filter((other) => other.ingredientIndices.includes(index))
+		return ingredient ? [{ ingredient, shared: steps.length > 1 }] : []
+	})
 }
 
 interface CookEvent {

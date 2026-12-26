@@ -56,6 +56,26 @@ function convertedMeasure(amount: Amount, scale: number, system: UnitSystem) {
 	return convert(amount.value * scale, stored, system)
 }
 
+/**
+ * What a recipe is written in: one system, "original" when it mixes both, or undefined when nothing
+ * in it is measured (counts and spoons read the same everywhere).
+ */
+export function writtenIn(
+	amounts: readonly Omit<Amount, "value">[],
+): UnitSystem | "original" | undefined {
+	const systems = new Set(
+		amounts.flatMap(({ unit, unitNormalized, unitKind, unitSystem }) => {
+			const written = (unitNormalized ?? unit ?? "").trim()
+			if (unitKind === "count" || !written || isSpoon(written)) return []
+			return recordedSystem(unitSystem) ?? systemOf(written) ?? []
+		}),
+	)
+	if (systems.size > 0) return systems.size > 1 ? "original" : [...systems][0]
+	// "1 can" that the import weighed still converts, so it can be read in either.
+	const weighed = amounts.find((it) => it.unitKind !== "count" && it.unit && it.unitCanonical)
+	return weighed?.unitCanonical ? systemOf(weighed.unitCanonical) : undefined
+}
+
 const despace = (s: string) => s.replace(/[-_]/g, " ")
 const normalize = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
 const QUALIFIERS =

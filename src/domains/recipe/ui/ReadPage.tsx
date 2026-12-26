@@ -1,7 +1,7 @@
 // Read: the recipe as a place (native RecipeReadView over RecipeBody). One component for every
-// frame: the phone gets the full-bleed hero, the floating bar and drawers; the desktop gets the
-// sticky 48 px bar, anchored menus, and one or two columns from its own width (ReadColumns), so it
-// reads the same as a page or as a pane beside a list. States: a seeded loading face from the row you tapped, failed, not found, archived.
+// frame, in one column: the phone gets the full-bleed hero, the floating bar and drawers; the desktop
+// gets the sticky 48 px bar, a framed picture and anchored menus, so it reads the same as a page or as
+// a pane beside a list. States: a seeded loading face from the row you tapped, failed, not found, archived.
 import { useState } from "react"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
@@ -11,7 +11,7 @@ import { SCREEN_KEY } from "../screen"
 import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
 import { BackLink, CloseButton, Crumb, DesktopPage, PhonePage } from "./ReadChrome"
-import { ReadColumns } from "./ReadColumns"
+import { ReadTitle } from "./ReadHeader"
 import { FramedHero, HeroWaiting, isPhoto, PhoneHero } from "./ReadHero"
 import {
 	HeaderSkeleton,
@@ -64,7 +64,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 	const seed = loading ? props.seed : undefined
 	const header = seed ? (
 		<div>
-			<h1 className="text-display text-balance wrap-break-word text-label-primary">{seed.title}</h1>
+			<ReadTitle>{seed.title}</ReadTitle>
 			{seed.recipeId ? (
 				<SeedOnScreen
 					recipeId={seed.recipeId}
@@ -116,13 +116,12 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
 			{instead ?? (
-				<ReadColumns
-					hero={seed ? <FramedHero of={seed} /> : <HeroWaiting late={late} />}
-					header={header}
-					ingredients={ingredients}
-				>
+				<>
+					{seed ? <FramedHero of={seed} /> : <HeroWaiting late={late} />}
+					{header}
+					{ingredients}
 					{steps}
-				</ReadColumns>
+				</>
 			)}
 		</DesktopPage>
 	)
