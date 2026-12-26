@@ -2,6 +2,7 @@
 // client; fake time and responses only at the network seam.
 import { afterEach, beforeAll, expect, test, vi } from "vitest"
 import { createBetterAuth } from "./auth"
+import { markSocialStart } from "./auth-social-start"
 
 // Load the lazy return once in real time, so fake time measures the return, not the module load.
 beforeAll(() => import("./auth-return"))
@@ -36,6 +37,14 @@ function returningWithDeferredRefresh(abortable: boolean) {
 		setItem: (key: string, value: string) => storage.set(key, value),
 		removeItem: (key: string) => storage.delete(key),
 	})
+	// This tab started the sign-in (auth-social-start.ts).
+	const tab = new Map<string, string>()
+	vi.stubGlobal("sessionStorage", {
+		getItem: (key: string) => tab.get(key) ?? null,
+		setItem: (key: string, value: string) => tab.set(key, value),
+		removeItem: (key: string) => tab.delete(key),
+	})
+	markSocialStart()
 	const releases: ((response: Response) => void)[] = []
 	vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
 		if (!String(url).includes("/get-session") || new Headers(init.headers).has("authorization"))

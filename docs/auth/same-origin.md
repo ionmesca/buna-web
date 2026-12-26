@@ -9,7 +9,7 @@ Convex Better Auth component, the providers, email codes) is in the backend repo
 `src/backend/config.ts` picks one, from `window.BUNA_CONFIG.auth` or else the build's
 `VITE_BUNA_AUTH`:
 
-- **`same-origin`**: the browser talks to `/api/auth` on this site. `api/auth/[...path].ts` (a Vercel
+- **`same-origin`**: the browser talks to `/api/auth` on this site. `api/auth.ts` (a Vercel
   function; the Vite dev and preview servers proxy the same path) passes each request to the Convex
   site and names the site it came from in `x-better-auth-forwarded-host` / `-proto`. The session is
   an ordinary HttpOnly cookie on this site, so Safari's seven-day storage wipe no longer signs people
@@ -27,7 +27,10 @@ Their redirect URI is still the Convex site (Better Auth's `baseURL` there), so 
 either console. After the provider, the Convex site sends the browser back here with a one-time token
 (`?ott=`). `restoreSocialReturn` (`src/backend/auth.ts`) exchanges it through `/api/auth`, which sets
 the cookie on this site. The exchange needs this site's origin to be exactly in the backend's trusted
-origins (`SITE_URL` plus `BUNA_WEB_ORIGINS`).
+origins (`SITE_URL` plus `BUNA_WEB_ORIGINS`). The token is taken only in the tab that started the
+sign-in, which marks itself in `sessionStorage` just before it leaves (`auth-social-start.ts`);
+anywhere else it is dropped from the URL unused, so a sent link cannot sign someone into another
+account.
 
 ## Email codes and One Tap
 

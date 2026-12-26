@@ -194,6 +194,22 @@ test("a sign-in whose code won't load says what an unreachable Buna says", () =>
 	expect(UNREACHABLE_ANSWER).toEqual(authAnswerFrom({ error: { status: 0 } }))
 })
 
+test("a dropped return leaves whoever is signed in signed in (a later sign-out is plain), and reads as unfinished otherwise", () => {
+	let value: Record<string, unknown> = {
+		isPending: false,
+		data: { user: { id: "u1", name: "Ana", email: "ana@example.com" } },
+	}
+	const atom = { get: () => value, subscribe: () => () => undefined }
+	const store = sessionStore(atom as never)
+	store.setSocialReturn("dropped")
+	expect(store.getSnapshot().status).toBe("signedIn")
+	value = { data: null, isPending: false }
+	store.setSocialReturn(undefined)
+	expect(store.getSnapshot()).toEqual({ status: "signedOut" })
+	store.setSocialReturn("dropped")
+	expect(store.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" })
+})
+
 test("only an open that most likely holds a session asks for its token early", () => {
 	const open = { sameOrigin: true, returning: false, storedSession: false, remembered: true }
 	// This origin's cookie can't be read, so screens kept by an account that hasn't signed out say so.

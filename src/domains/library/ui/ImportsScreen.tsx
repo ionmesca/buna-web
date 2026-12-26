@@ -19,6 +19,7 @@ import { DiscardQuestion, useDiscard } from "./ImportDiscard"
 import { ReviewDialog } from "./ImportReview"
 import { ImportMenu, ImportRowItem, useImportVerbs } from "./ImportRowItem"
 import { ImportSheet } from "./ImportSheet"
+import { useCanAttach } from "./import-files"
 import { ROWS } from "./layout"
 import type { LeaveGuard } from "./ReviewEditor"
 import { ImportsSkeleton } from "./Skeletons"
@@ -53,6 +54,7 @@ interface ImportGroupsProps {
 	onOpen(job: ImportJob, row: ImportRow): void
 	onOptions(job: ImportJob): void
 	onPasteCaption(jobId: string): void
+	onAttach?(jobId: string): void
 	/** A recipe that waits for its review is about to go: ask. */
 	onDiscard(jobId: string): void
 }
@@ -128,7 +130,7 @@ function ImportsPage({
 function NoImports({ onImport }: { onImport(): void }) {
 	return (
 		<EmptyState
-			art="notepad"
+			art="coldKernel"
 			title="Nothing here right now"
 			message="Paste a link to a recipe. It shows up here the moment it starts."
 			action={
@@ -150,6 +152,21 @@ function useOpenRow(onReview: (jobId: string) => void, onMenu: (jobId: string) =
 	}
 }
 
+/** What a stuck row still needs, asked for in the import sheet: the post's caption, or a photo of
+ *  the recipe (with its link, if it had one). A fresh link opens through the route's `sheet`. */
+function useRescue(jobs: ImportJob[]) {
+	const [rescue, setRescue] = useState<{ mode: "caption" | "link"; url?: string } | null>(null)
+	const canAttach = useCanAttach()
+	const ask = (mode: "caption" | "link") => (jobId: string) =>
+		setRescue({ mode, url: jobs.find((job) => job.id === jobId)?.url })
+	return {
+		rescue,
+		endRescue: () => setRescue(null),
+		onPasteCaption: ask("caption"),
+		...(canAttach ? { onAttach: ask("link") } : {}),
+	}
+}
+
 export function ImportsScreen({
 	Frame,
 	review,
@@ -160,8 +177,6 @@ export function ImportsScreen({
 }: ImportsScreenProps) {
 	const imports = useImports()
 	const [open, setOpen] = useState<string | null>(null)
-	// A failed post's caption, pasted here (a fresh link opens through the route's `sheet`).
-	const [caption, setCaption] = useState<string | null>(null)
 	const [discarding, setDiscarding] = useState<string | null>(null)
 	const { gone, discard } = useDiscard()
 	const now = Date.now()
@@ -169,8 +184,8 @@ export function ImportsScreen({
 	const rows = jobs.map((job) => ({ job, row: importRow(job, now) }))
 	const opened = rows.find((entry) => entry.job.id === open)
 	const openRow = useOpenRow(onReview, setOpen)
-	const onPasteCaption = (jobId: string) =>
-		setCaption(jobs.find((job) => job.id === jobId)?.url ?? "")
+	const { rescue, endRescue, ...rescues } = useRescue(jobs)
+	const asks = { ...rescues, onDiscard: setDiscarding }
 	return (
 		<ImportsPage Frame={Frame} rows={rows}>
 			<div className="flex flex-col gap-xl px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
@@ -191,8 +206,7 @@ export function ImportsScreen({
 								open={open}
 								onOpen={openRow}
 								onOptions={(job) => setOpen(job.id)}
-								onPasteCaption={onPasteCaption}
-								onDiscard={setDiscarding}
+								{...asks}
 							/>
 						)}
 					</SkeletonGate>
@@ -201,8 +215,7 @@ export function ImportsScreen({
 					job={opened?.job ?? null}
 					row={opened?.row ?? null}
 					onClose={() => setOpen(null)}
-					onPasteCaption={onPasteCaption}
-					onDiscard={setDiscarding}
+					{...asks}
 				/>
 				<DiscardQuestion
 					jobId={discarding}
@@ -210,13 +223,14 @@ export function ImportsScreen({
 					onDiscard={(jobId) => void discard(jobId)}
 				/>
 				<ImportSheet
-					open={caption !== null || sheet === "import"}
-					mode={caption !== null ? "caption" : "link"}
-					sourceUrl={caption || undefined}
+					open={rescue !== null || sheet === "import"}
+					mode={rescue?.mode ?? "link"}
+					sourceUrl={rescue?.url}
+					attach={rescue?.mode === "link"}
 					leaveGuard={leaveGuard}
 					onOpenChange={(next) => {
 						if (next) return
-						if (caption !== null) setCaption(null)
+						if (rescue) endRescue()
 						else onSheet?.(undefined)
 					}}
 				/>

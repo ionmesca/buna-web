@@ -215,7 +215,7 @@ function LibraryBody({ library, search, filter, onSearch, onImport, onPick }: Li
 				</h2>
 				{visible.length === 0 && !all ? (
 					<EmptyState
-						art="colander"
+						art="avocado"
 						title="No matches"
 						message="Try a different search, or clear your filters."
 						className="pt-xl"

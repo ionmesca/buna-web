@@ -1,12 +1,14 @@
 // An import in flight, standing in the Library grid in a recipe card's footprint (native
 // ImportCard.swift, contract import-card.md): the extracted photo as soon as there is one, else a
-// kettle while Buna works, steaming once the import has its turn, burnt toast when it failed, or the
-// source's glyph when it waits for a person. Where it came from stays in the corner. One badge in the
+// kernel of popcorn while Buna works, trembling once the import has its turn, burnt and on its side
+// when it failed, or the source's glyph when it waits for a person. A photo that comes in while the
+// kernel is there pops out of it. Where it came from stays in the corner. One badge in the
 // attention grammar; the row's own title and line. Tapping a ready one opens review; anything else
 // opens the Imports page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { PHOTO_WASH } from "@/design-system/components/FadeImage"
+import { WorkingArc } from "@/design-system/components/WorkingArc"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { CardText } from "./CardText"
@@ -30,20 +32,6 @@ const TONES: Record<Tone, string> = {
 	quiet: "bg-card text-action-quiet shadow-hairline",
 	strong: "bg-attention-solid text-ink-on-solid",
 	urgent: "bg-status-warning text-ink-on-bright",
-}
-
-/** The one in-flight arc (native ImportSpinnerArc); a still arc under reduced motion. */
-export function WorkingArc({ className }: { className?: string }) {
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"inline-block size-3 shrink-0 rounded-full border-[1.5px] border-current border-t-transparent",
-				"animate-spin motion-reduce:animate-none",
-				className,
-			)}
-		/>
-	)
 }
 
 export interface ImportCardProps {
@@ -80,8 +68,11 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 			<span className="relative">
 				<SourcePicture
 					job={job}
-					stillLife={badge.working ? "kettle" : row.kind === "failed" ? "toast" : undefined}
-					steaming={row.kind !== "waiting"}
+					stillLife={
+						badge.working ? "heatingKernel" : row.kind === "failed" ? "dudKernel" : undefined
+					}
+					working={badge.working && row.kind !== "waiting"}
+					comesIn={badge.working || row.kind === "ready" || row.kind === "saved"}
 					marked
 					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
 				/>

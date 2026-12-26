@@ -1,10 +1,12 @@
 // The files a message or an import is carrying before it is sent (native AttachmentStrip): a row of
 // 64 px thumbnails (a document wears its glyph and name), each with a small ✕ that overhangs its
-// corner, and a dashed add tile while there is room. Evidence for the message, never the subject of the screen, so it stays small. The caller
+// corner, and a dashed add tile while there is room. A photo still being prepared holds its place
+// with the working arc; while the files are being sent every tile wears it. Evidence for the message, never the subject of the screen, so it stays small. The caller
 // owns the caps and any refusal line; the strip only shows the add tile when given one.
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 import { FadeImage, ImageFrame } from "./FadeImage"
+import { WorkingArc } from "./WorkingArc"
 
 export type AttachmentTile =
 	| {
@@ -18,11 +20,18 @@ export type AttachmentTile =
 			document: true
 			name?: string
 	  }
+	| {
+			id: string
+			/** A photo still being prepared: its place, before its picture. */
+			waiting: true
+	  }
 
 export interface AttachmentStripProps {
 	items: readonly AttachmentTile[]
 	/** The ✕ on each tile; leave out for a strip that can't be changed. */
 	onRemove?(id: string): void
+	/** The files are on their way. */
+	sending?: boolean
 	/** The dashed tile, while the message has room for another. */
 	add?: { label: string; onAdd(): void }
 	className?: string
@@ -47,6 +56,33 @@ function labelOf(item: AttachmentTile, position: number, count: number) {
 	return tileLabel(position, count)
 }
 
+/** What a tile holds: a document's face, a photo, or the place of one still being prepared. */
+function Face({ item, label }: { item: AttachmentTile; label: string }) {
+	if ("document" in item)
+		return <DocumentFace label={label} {...(item.name ? { name: item.name } : {})} />
+	if ("waiting" in item)
+		return <div role="img" aria-label={label} className={cn(TILE, "bg-muted")} />
+	return (
+		<ImageFrame className={TILE}>
+			<FadeImage src={item.src} alt={label} />
+		</ImageFrame>
+	)
+}
+
+/** Over a tile that is being worked on. */
+function Working({ over }: { over: boolean }) {
+	return (
+		<span
+			className={cn(
+				"absolute inset-0 grid place-items-center rounded-row text-label-secondary",
+				over && "bg-surface/70",
+			)}
+		>
+			<WorkingArc className="size-5 border-2" />
+		</span>
+	)
+}
+
 /** File type is evidence, not a category: the neutral glyph and the name, never a colour. */
 function DocumentFace({ name, label }: { name?: string; label: string }) {
 	return (
@@ -65,24 +101,26 @@ function DocumentFace({ name, label }: { name?: string; label: string }) {
 	)
 }
 
-export function AttachmentStrip({ items, onRemove, add, className }: AttachmentStripProps) {
+export function AttachmentStrip({
+	items,
+	onRemove,
+	sending,
+	add,
+	className,
+}: AttachmentStripProps) {
 	return (
 		<ul
 			aria-label="Attached"
+			aria-busy={sending || items.some((item) => "waiting" in item)}
 			className={cn("flex gap-sm overflow-x-auto px-1.5 pt-2 pb-1", className)}
 		>
 			{items.map((item, index) => {
 				const label = labelOf(item, index + 1, items.length)
 				return (
 					<li key={item.id} className="relative shrink-0">
-						{"document" in item ? (
-							<DocumentFace label={label} {...(item.name ? { name: item.name } : {})} />
-						) : (
-							<ImageFrame className={TILE}>
-								<FadeImage src={item.src} alt={label} />
-							</ImageFrame>
-						)}
-						{onRemove ? (
+						<Face item={item} label={label} />
+						{sending || "waiting" in item ? <Working over={!("waiting" in item)} /> : null}
+						{onRemove && !("waiting" in item) ? (
 							<button
 								type="button"
 								aria-label={`Remove ${"document" in item ? label : label.toLowerCase()}`}

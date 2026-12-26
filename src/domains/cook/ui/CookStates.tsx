@@ -67,7 +67,7 @@ export function CookFailed({ onRetry }: { onRetry: () => void }) {
 export function CookNotFound({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			art="eggshell"
+			art="gingerbread"
 			title="This recipe isn't here"
 			message="It may have been archived or deleted."
 			action={
@@ -82,7 +82,7 @@ export function CookNotFound({ onClose }: { onClose: () => void }) {
 export function NoSteps({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			art="pot"
+			art="peaPod"
 			title="No steps for this recipe yet"
 			action={
 				<Button variant="ordinary" onClick={onClose}>

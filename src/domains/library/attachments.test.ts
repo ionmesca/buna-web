@@ -23,6 +23,7 @@ const photos = (count: number) => Array.from({ length: count }, () => file("imag
 
 test("knows a photo and a PDF, and nothing else", () => {
 	expect(kindOf({ type: "image/heic" })).toBe("image")
+	expect(kindOf({ type: "", name: "IMG_0412.HEIC" })).toBe("image")
 	expect(kindOf({ type: "application/pdf" })).toBe("document")
 	expect(kindOf({ type: "", name: "Soup.PDF" })).toBe("document")
 	expect(kindOf({ type: "text/plain", name: "notes.txt" })).toBeUndefined()

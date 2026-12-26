@@ -1,6 +1,7 @@
 // The real Better Auth client at the network seam, returning from a provider on the app origin.
 import { afterEach, expect, test, vi } from "vitest"
 import { createBetterAuth } from "./auth"
+import { markSocialStart } from "./auth-social-start"
 
 const next = "/join?token=fixture-invite"
 const user = { id: "u1", name: "Ana", email: "ana@example.com" }
@@ -9,7 +10,7 @@ const signedIn = {
 	session: { id: "s1", token: "fixture-session", userId: "u1", expiresAt: "2099-01-01T00:00:00Z" },
 }
 
-function browser() {
+function browser(started = true) {
 	const location = {
 		origin: "https://app.example.test",
 		href: `https://app.example.test/sign-in?next=${encodeURIComponent(next)}&ott=fixture-return`,
@@ -28,10 +29,71 @@ function browser() {
 		setItem: (key: string, value: string) => values.set(key, value),
 		removeItem: (key: string) => values.delete(key),
 	})
+	// This tab started the sign-in (auth-social-start.ts).
+	const tab = new Map<string, string>()
+	vi.stubGlobal("sessionStorage", {
+		getItem: (key: string) => tab.get(key) ?? null,
+		setItem: (key: string, value: string) => tab.set(key, value),
+		removeItem: (key: string) => tab.delete(key),
+	})
+	if (started) markSocialStart()
 	return location
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+const returnUrl = `https://app.example.test/sign-in?next=${encodeURIComponent(next)}&ott=fixture-return`
+
+test("a return this tab did not start is dropped from the URL, never exchanged, and reads as unfinished", async () => {
+	const location = browser(false)
+	const asked: string[] = []
+	vi.stubGlobal("fetch", async (url: URL) => {
+		asked.push(String(url))
+		return Response.json(null)
+	})
+	const { port } = createBetterAuth("https://api.example.test")
+	expect(port.getSnapshot()).toEqual({ status: "loading" })
+	expect(new URL(location.href).searchParams.has("ott")).toBe(false)
+	expect(new URL(location.href).searchParams.get("next")).toBe(next)
+	await vi.waitFor(() =>
+		expect(port.getSnapshot()).toEqual({ status: "signedOut", socialReturn: "failed" }),
+	)
+	expect(asked.filter((url) => url.includes("one-time-token"))).toEqual([])
+})
+
+test("a tab takes the return of the sign-in it started, once", async () => {
+	const location = browser(false)
+	vi.stubGlobal("fetch", async (url: URL) =>
+		Response.json(
+			String(url).includes("/sign-in/social")
+				? { redirect: false, url: "https://provider.example.test" }
+				: null,
+		),
+	)
+	location.href = "https://app.example.test/sign-in"
+	const before = createBetterAuth("https://api.example.test").port
+	expect(await before.signInSocial({ provider: "google", next })).toEqual({ ok: true })
+	location.href = returnUrl
+	const back = createBetterAuth("https://api.example.test").port
+	expect(back.getSnapshot()).toEqual({ status: "loading", socialReturn: "verifying" })
+	location.href = returnUrl
+	const again = createBetterAuth("https://api.example.test").port
+	expect(again.getSnapshot()).toEqual({ status: "loading" })
+})
+
+test("a sign-in that never reached Google or Apple leaves no return to take", async () => {
+	const location = browser(false)
+	vi.stubGlobal("fetch", async (url: URL) => {
+		if (String(url).includes("/sign-in/social")) throw new Error("offline")
+		return Response.json(null)
+	})
+	location.href = "https://app.example.test/sign-in"
+	const before = createBetterAuth("https://api.example.test").port
+	expect(await before.signInSocial({ provider: "apple", next })).toMatchObject({ ok: false })
+	location.href = returnUrl
+	const back = createBetterAuth("https://api.example.test").port
+	expect(back.getSnapshot()).toEqual({ status: "loading" })
+})
 
 test("a provider return is busy immediately and removes only the one-time token", async () => {
 	const location = browser()
