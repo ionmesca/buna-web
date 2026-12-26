@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
-import { KeptScreen } from "@/shell/kept"
+import { keptRoom } from "@/shell/kept-room"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job> (S5).
@@ -25,16 +25,11 @@ const search = z.object({
 
 export const Route = createFileRoute("/library/")({
 	validateSearch: search,
-	component: LibraryRoute,
+	// Left mid-form, it is not kept: what was discarded stays gone.
+	component: keptRoom("library", Library, (now) => !now.review && !now.sheet),
 })
 
-function LibraryRoute() {
-	const current = Route.useSearch()
-	const keep = !current.review && !current.sheet // Left mid-form: what was discarded stays gone.
-	return <KeptScreen id="library" Screen={Library} search={current} keep={keep} />
-}
-
-function Library({ search: current }: { search: ReturnType<typeof Route.useSearch> }) {
+function Library({ search: current }: { search: z.output<typeof search> }) {
 	const navigate = Route.useNavigate()
 	// Back, Forward or a link that leaves an edited review or a recipe half told asks first.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.

@@ -4,6 +4,7 @@
 // Tab row: Groceries / Pantry, the grouping switch naming its mode, and Clear N checked at the
 // trailing end of a row that never changes height, so the first check moves nothing under the finger.
 // Beside the pantry rail the row ends at the list column, so Clear sits over the checks it clears.
+import { useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -12,6 +13,7 @@ import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
 import { READING, READING_INSET } from "@/design-system/layout"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
@@ -37,6 +39,37 @@ async function share(url: string) {
 	}
 }
 
+/** How long a press waits for a link still on its way: about as long as a browser lets a page open
+ *  the share sheet after a press. */
+const LINK_WAIT_MS = 4000
+
+/** Share. Pressed before the link is known, it shares as soon as it is. */
+function ShareButton({ url, size }: { url: string | undefined; size: "desktop" | "touch" }) {
+	const [asked, setAsked] = useState(false)
+	useClosedWhenHidden(setAsked)
+	useEffect(() => {
+		if (!asked) return
+		if (url) {
+			setAsked(false)
+			return void share(url)
+		}
+		const late = setTimeout(() => {
+			setAsked(false)
+			showToast({ message: "Couldn't copy the link" })
+		}, LINK_WAIT_MS)
+		return () => clearTimeout(late)
+	}, [asked, url])
+	return (
+		<IconButton
+			icon="share"
+			aria-label="Share list"
+			register="chrome"
+			size={size}
+			onClick={() => (url ? void share(url) : setAsked(true))}
+		/>
+	)
+}
+
 export function HeaderControls({
 	frame,
 	tab,
@@ -46,7 +79,8 @@ export function HeaderControls({
 }: {
 	frame: Frame
 	tab: ShoppingTab
-	shareUrl?: string
+	/** The list's public link: null for none, undefined while it is on its way. */
+	shareUrl: string | null | undefined
 	lens: UnitsLens
 	onLens(lens: UnitsLens): void
 }) {
@@ -56,15 +90,7 @@ export function HeaderControls({
 	const option = LENSES.get(lens)
 	const buttons = (
 		<>
-			{shareUrl ? (
-				<IconButton
-					icon="share"
-					aria-label="Share list"
-					register="chrome"
-					size={size}
-					onClick={() => void share(shareUrl)}
-				/>
-			) : null}
+			{shareUrl !== null ? <ShareButton url={shareUrl} size={size} /> : null}
 			<UnitsMenu
 				scope="list"
 				lens={lens}

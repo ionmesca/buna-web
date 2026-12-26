@@ -1,7 +1,7 @@
 // Shopping and the Pantry in real Chromium on the fake backend: the screens a person uses, driven
 // through the runner like the app drives them, with the acknowledgement host the shell will mount.
 import "@/design-system/styles/app.css"
-import { type ReactNode, useState } from "react"
+import { Activity, type ReactNode, useState } from "react"
 import { beforeEach, describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -38,6 +38,7 @@ import {
 	type ShoppingSearch,
 	shoppingActions,
 } from "../index"
+import { HeaderControls } from "./Controls"
 
 function Frame({
 	title,
@@ -155,7 +156,7 @@ async function mount(options: MountOptions = {}) {
 	let generation = 0
 	/** A fresh screen over the same backend, as after a reload. */
 	const remount = () => view.rerender(tree(++generation))
-	return { fake, seeded, searches, remount }
+	return { fake, seeded, searches, remount, unmount: view.unmount }
 }
 
 /** The Read page's open_recipe as the catalogue will carry it, recording where it was sent. */
@@ -585,4 +586,60 @@ test("the units drawer switches this device's lens, and amounts convert where th
 	await expect.element(page.getByRole("button", { name: "Units: US" })).toBeVisible()
 	await expect.element(row("Chicken thighs, 1.8 lb")).toBeVisible()
 	await expect.element(row("Black beans, 2 tins")).toBeVisible()
+})
+
+test("Share pressed before the link is known, then the room left, does not share on the way back", async () => {
+	const shared: unknown[] = []
+	Object.defineProperty(navigator, "share", {
+		configurable: true,
+		value: async (what: ShareData) => void shared.push(what.url),
+	})
+	const header = (mode: "visible" | "hidden", url?: string) => (
+		<Activity mode={mode}>
+			<HeaderControls
+				frame="mobile"
+				tab="groceries"
+				shareUrl={url}
+				lens="metric"
+				onLens={() => {}}
+			/>
+		</Activity>
+	)
+	try {
+		const view = await render(header("visible"))
+		await page.getByRole("button", { name: "Share list" }).click()
+		await view.rerender(header("hidden"))
+		await view.rerender(header("visible", "https://example.com/list"))
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(shared).toEqual([])
+		await page.getByRole("button", { name: "Share list" }).click()
+		expect(shared).toEqual(["https://example.com/list"])
+	} finally {
+		Reflect.deleteProperty(navigator, "share")
+	}
+})
+
+test("Share pressed before the link is known shares it as soon as it comes", async () => {
+	localStorage.clear()
+	const first = await mount()
+	const button = page.getByRole("button", { name: "Share list" })
+	await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+	await expect
+		.poll(() => Object.keys(localStorage).some((key) => key.includes("getActiveListByHousehold")))
+		.toBe(true)
+	await first.unmount()
+
+	const shared: Array<string | undefined> = []
+	Object.defineProperty(navigator, "share", {
+		configurable: true,
+		value: async (what: ShareData) => void shared.push(what.url),
+	})
+	try {
+		await mount({ latencyMs: 700 })
+		await button.click()
+		expect(shared).toEqual([])
+		await expect.poll(() => shared).toEqual([expect.stringContaining(SHARE_TOKEN)])
+	} finally {
+		Reflect.deleteProperty(navigator, "share")
+	}
 })

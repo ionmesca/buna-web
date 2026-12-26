@@ -3,5 +3,6 @@ import { hosted } from "./lib/host"
 
 export const getHousehold = hosted.query("households:getHousehold")
 export const patchSchedule = hosted.mutation("households:patchSchedule")
+export const reportTimeZone = hosted.mutation("households:reportTimeZone")
 export const setMeasurementSystem = hosted.mutation("households:setMeasurementSystem")
 export const upsertHousehold = hosted.mutation("households:upsertHousehold")

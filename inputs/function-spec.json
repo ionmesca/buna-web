@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "1de4db158898b1b466f89e3364ead063dc3ce95a"
+    "commit": "73dd4d24a4000a51fcf98d57c02e74f9f9f94515"
   },
-  "sha256": "cb3aebc29bb818e0bb49dbef0bde5cea6770b9cd5ee1fbb135bd7eacd346823b",
+  "sha256": "f9db3a2940449f9834097d647244282e0a03d4e96132642336fbe1668d1637a8",
   "functions": [
     {
       "identifier": "activityFeed.js:getHouseholdActivity",
@@ -5111,6 +5111,12 @@
             },
             "optional": true
           },
+          "fromDate": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "householdId": {
             "fieldType": {
               "type": "string"
@@ -5140,6 +5146,12 @@
           "to": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "toDate": {
+            "fieldType": {
+              "type": "string"
             },
             "optional": true
           }
@@ -7249,6 +7261,12 @@
                 },
                 "optional": false
               },
+              "timeZone": {
+                "fieldType": {
+                  "type": "string"
+                },
+                "optional": true
+              },
               "trialCollectionId": {
                 "fieldType": {
                   "tableName": "recipeCollections",
@@ -7764,6 +7782,12 @@
                       },
                       "optional": false
                     },
+                    "timeZone": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": true
+                    },
                     "trialCollectionId": {
                       "fieldType": {
                         "tableName": "recipeCollections",
@@ -7953,6 +7977,78 @@
             "optional": false
           }
         }
+      }
+    },
+    {
+      "identifier": "households.js:reportTimeZone",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "timeZone": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "null"
       }
     },
     {
@@ -8647,6 +8743,12 @@
                         }
                       },
                       "optional": false
+                    },
+                    "timeZone": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": true
                     },
                     "trialCollectionId": {
                       "fieldType": {
