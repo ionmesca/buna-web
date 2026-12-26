@@ -10,6 +10,7 @@ import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
 import type { UnitsLens } from "@/domains/measure"
 import { formatDurationRange } from "@/lib/duration"
+import { shownTimerNames } from "@/lib/timer-name"
 import type { Recipe } from "../data"
 import { stepIngredients } from "../rules"
 import { amountText } from "./Ingredients"
@@ -65,7 +66,14 @@ function StepFood({ recipe, step, lens, scale }: { recipe: Recipe; step: Step } 
 	)
 }
 
-function StepRow({ recipe, step, ...reading }: { recipe: Recipe; step: Step } & Reading) {
+interface StepRowProps extends Reading {
+	recipe: Recipe
+	step: Step
+	/** The timers' short names, by whole name. */
+	shown: ReadonlyMap<string, string>
+}
+
+function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 	const number = step.index + 1
 	return (
 		<li className="flex items-start gap-md">
@@ -86,9 +94,9 @@ function StepRow({ recipe, step, ...reading }: { recipe: Recipe; step: Step } & 
 						className="flex max-w-full items-start gap-1.5 text-subtitle text-label-primary"
 					>
 						<Icon name="timer" className="shrink-0 text-body" />
-						<span className="sr-only">Timer, </span>
+						<span className="sr-only">Timer, {timer.label}</span>
 						<span>
-							{timer.label}{" "}
+							<span aria-hidden>{shown.get(timer.label)}</span>{" "}
 							<span className="font-semibold whitespace-nowrap tabular">
 								{formatDurationRange(timer.fromMinutes, timer.minutes)}
 							</span>
@@ -107,6 +115,7 @@ function StepRow({ recipe, step, ...reading }: { recipe: Recipe; step: Step } & 
 
 export function Steps({ recipe, lens, scale }: { recipe: Recipe } & Reading) {
 	if (recipe.steps.length === 0) return null
+	const shown = shownTimerNames(recipe.steps.flatMap((step) => step.timers.map((t) => t.label)))
 	return (
 		<section aria-labelledby="read-steps" className="flex flex-col gap-xl">
 			<h2 id="read-steps" className={HEADING}>
@@ -114,7 +123,7 @@ export function Steps({ recipe, lens, scale }: { recipe: Recipe } & Reading) {
 			</h2>
 			<ol className="flex flex-col gap-9">
 				{recipe.steps.map((step) => (
-					<StepRow key={step.index} recipe={recipe} step={step} lens={lens} scale={scale} />
+					<StepRow key={step.index} {...{ recipe, step, shown, lens, scale }} />
 				))}
 			</ol>
 		</section>
