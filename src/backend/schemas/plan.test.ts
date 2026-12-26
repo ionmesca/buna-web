@@ -54,11 +54,13 @@ test("plan rows and the add-meal sheet draw the small photo copy while it matche
 	const [slot] = upcomingCalendarSchema.parse({
 		slots: [{ _id: "s1", recipe: { _id: "r1", title: "Dal", imageUrl: photo, thumbUrl: thumb } }],
 	}).slots
-	expect(slot?.recipe?.imageUrl).toBe(thumb)
+	expect(slot?.recipe).toMatchObject({ imageUrl: thumb, drawn: false })
 	const pick = (fields: Record<string, string>) =>
 		pickableRecipeSchema.parse({ _id: "r1", title: "Dal", imageUrl: photo, ...fields }).imageUrl
 	expect(pick({ thumbUrl: thumb })).toBe(thumb)
 	expect(pick({ thumbUrl: thumb, thumbSourceUrl: photo })).toBe(thumb)
 	expect(pick({ thumbUrl: thumb, thumbSourceUrl: "https://files.example/old.jpg" })).toBe(photo)
 	expect(pick({})).toBe(photo)
+	const without = pickableRecipeSchema.parse({ _id: "r1", title: "Dal", thumbUrl: thumb })
+	expect(without).toMatchObject({ imageUrl: thumb, drawn: true })
 })

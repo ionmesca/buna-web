@@ -13,6 +13,7 @@ export interface WireRecipe {
 	slug?: string
 	title?: string
 	imageUrl?: string
+	drawn?: boolean
 	times?: { total?: number }
 }
 export interface WireDish {
@@ -69,6 +70,8 @@ export interface PlanMeal {
 	dishOrder: number
 	title: string
 	imageUrl?: string
+	/** `imageUrl` is drawn from the ingredients: a pale picture. */
+	drawn?: boolean
 	recipeId?: string
 	recipeSlug?: string
 	mealType: MealType
@@ -158,6 +161,7 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 				dishOrder: 0,
 				title,
 				imageUrl: slot.recipe?.imageUrl,
+				drawn: slot.recipe?.drawn,
 				recipeId: slot.recipe?._id,
 				recipeSlug: slot.recipe?.slug,
 				status: statusOf(slot.status),
@@ -178,6 +182,7 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 				dishOrder: index,
 				title,
 				imageUrl: dish.recipe?.imageUrl,
+				drawn: dish.recipe?.drawn,
 				recipeId: dish.recipe?._id ?? dish.recipeId,
 				recipeSlug: dish.recipe?.slug,
 				status: statusOf(dish.status ?? slot.status),

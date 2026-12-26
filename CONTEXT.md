@@ -136,7 +136,8 @@ The moment a person finishes cooking; it shows plates on a drying rack and recor
 _Avoid_: complete, finish screen
 
 **Plate**:
-The Plate Studio artwork shown for a recipe without a photo.
+The Plate Studio artwork shown for a recipe with no picture at all: no photo, and none the backend
+drew from its ingredients.
 _Avoid_: placeholder, B tile
 
 **Units lens**:

@@ -56,6 +56,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 				src={row.imageUrl}
 				alt=""
 				dish={row.title}
+				pale={row.drawn}
 				className={cn("size-14 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -105,6 +106,7 @@ function BandFace({ row }: { row: PlanMeal }) {
 				src={row.imageUrl}
 				alt=""
 				dish={row.title}
+				pale={row.drawn}
 				size={28}
 				className={cn("size-7", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>

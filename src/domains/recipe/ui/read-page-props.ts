@@ -28,7 +28,7 @@ export interface ReadPageProps {
 	layout?: "page" | "pane"
 	/** The row that was tapped, so the page opens on its title and picture while the rest loads;
 	 *  with its recipe's id, C (Cook) and the + doors already act on it then. */
-	seed?: { title: string; imageUrl?: string; recipeId?: string }
+	seed?: { title: string; imageUrl?: string; drawn?: boolean; recipeId?: string }
 	/** The plan meal this page was opened from. */
 	plan?: ReadPlan
 	/** The serves stepper, when the route keeps it in the URL. */
