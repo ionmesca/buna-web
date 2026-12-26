@@ -927,11 +927,12 @@ describe("the household's time zone", () => {
 	const comeBack = () => document.dispatchEvent(new Event("visibilitychange"))
 	afterEach(() => vi.restoreAllMocks())
 
-	test("is reported on entering and on every return to the tab", async () => {
+	test("is reported on entering, and on return only when it changed", async () => {
 		const { fake, seen } = reports()
 		inZone("Europe/Berlin")
 		await show(fake, () => <Reporter />)
 		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin"]))
+		comeBack()
 		inZone("Asia/Tokyo")
 		comeBack()
 		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin", "Asia/Tokyo"]))
@@ -950,8 +951,26 @@ describe("the household's time zone", () => {
 		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin"]))
 	})
 
+	test("a report that fails is tried again on the next return", async () => {
+		let calls = 0
+		const fake = world((db) => void seedHousehold(db), {
+			"households:reportTimeZone": () => {
+				calls += 1
+				throw new Error("offline")
+			},
+		})
+		inZone("Europe/Berlin")
+		await show(fake, () => <Reporter />)
+		await vi.waitFor(() => expect(calls).toBe(1))
+		await vi.waitFor(() => {
+			comeBack()
+			expect(calls).toBe(2)
+		})
+	})
+
 	test("waits until the person is in", async () => {
 		const { fake, seen } = reports()
+		inZone("Europe/Berlin")
 		await show(fake, () => (
 			<>
 				<Reporter entered={false} />

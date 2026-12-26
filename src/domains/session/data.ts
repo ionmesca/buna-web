@@ -55,9 +55,9 @@ function placeZone(): string | null {
 
 /**
  * Tells the household which time zone this app runs in, so the backend's "today" is the family's
- * day and not UTC's. Once the person is in, and on every return to the tab: they may have moved, or
- * another of their devices may have. The backend writes only what changed, and nobody waits for it,
- * so a report that fails is dropped. Offline it is not queued, or closing the tab would ask to stay.
+ * day and not UTC's. Once the person is in, and on return to the tab if they have travelled since.
+ * Nobody waits for it: a report that fails is tried again on the next return. It is sent sparingly
+ * and never queued offline, because closing the tab while one is pending would ask to stay.
  */
 export function useReportTimeZone(entered: boolean): void {
 	const { client } = useBackend()
@@ -66,12 +66,14 @@ export function useReportTimeZone(entered: boolean): void {
 	const home = (households?.find((row) => row.isDefault) ?? households?.[0])?.householdId
 	useEffect(() => {
 		if (!home || !connected) return
+		let reported: string | null = null
 		const report = () => {
 			const timeZone = document.hidden ? null : placeZone()
-			if (!timeZone) return
-			client
-				.mutation(api.households.reportTimeZone, { householdId: home, timeZone })
-				.catch(() => undefined)
+			if (!timeZone || timeZone === reported) return
+			reported = timeZone
+			client.mutation(api.households.reportTimeZone, { householdId: home, timeZone }).catch(() => {
+				reported = null
+			})
 		}
 		report()
 		document.addEventListener("visibilitychange", report)
