@@ -317,10 +317,10 @@ test("Page Down and the arrows scroll a desktop dialog taller than its window as
 	const body = sheet().querySelector("[data-slot=drawer-body]") as HTMLElement
 	expect(getComputedStyle(document.activeElement as Element).outlineStyle).toBe("none")
 	await userEvent.keyboard("{ArrowDown}")
-	await vi.waitFor(() => expect(body.scrollTop).toBeGreaterThan(0))
+	await expect.poll(() => body.scrollTop).toBeGreaterThan(0)
 	const afterArrow = body.scrollTop
 	await userEvent.keyboard("{PageDown}")
-	await vi.waitFor(() => expect(body.scrollTop).toBeGreaterThan(afterArrow + 100))
+	await expect.poll(() => body.scrollTop).toBeGreaterThan(afterArrow + 100)
 })
 
 for (const [frame, width] of [

@@ -173,6 +173,9 @@ for (const size of [PHONE, DESKTOP])
 		inView().click()
 		await expect.poll(at).toMatch(/^\/recipes\//)
 		await expect.poll(top).toBe(0)
+		// Until the recipe's own way back is there, the last link of that name is the room's in the sidebar.
+		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
+		await slid()
 		await page
 			.getByRole("link", { name: /^(Back to )?Library$/ })
 			.last()
