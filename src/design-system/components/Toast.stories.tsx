@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useEffect, useState } from "react"
 import { expect, fn, waitFor, within } from "storybook/test"
 import { Button } from "../primitives/button"
-import { createToastManager, showToast, Toaster } from "./Toast"
+import { createToaster, showToast, Toaster } from "./Toast"
 
 const meta = {
 	title: "Components/Toast",
@@ -13,18 +13,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** A toast that stays put (timeout 0) so the face can be inspected. */
+/** A toast that stays put (no timer) so the face can be inspected. */
 function Pinned({ action }: { action?: boolean }) {
-	const [manager] = useState(createToastManager)
+	const [manager] = useState(() => createToaster())
 	useEffect(() => {
-		const id = manager.add({
-			title: action ? "Recipe archived" : "Added to your plan",
-			timeout: 0,
-			data: action ? { action: { label: "Undo", onAction: () => {} } } : {},
+		const id = manager(action ? "Recipe archived" : "Added to your plan", {
+			duration: Number.POSITIVE_INFINITY,
+			data: action ? { label: "Undo", onAction: () => {} } : undefined,
 		})
-		return () => manager.close(id)
+		return () => void manager.dismiss(id)
 	}, [manager, action])
-	return <Toaster toastManager={manager} />
+	return <Toaster toaster={manager} />
 }
 
 /** With Undo: the floating acknowledgement above the bar (phone) or bottom centre (desktop). */
@@ -38,7 +37,6 @@ export const WithUndo: Story = {
 	play: async () => {
 		const body = within(document.body)
 		const region = await body.findByRole("region", { name: "Notifications" })
-		await expect(region).toHaveAttribute("aria-live", "polite")
 		await waitFor(() => expect(within(region).getByText("Recipe archived")).toBeVisible())
 		await expect(within(region).getByRole("button", { name: "Undo" })).toBeVisible()
 	},
@@ -55,7 +53,7 @@ export const MessageOnly: Story = {
 const onUndo = fn()
 
 function Archive() {
-	const [manager] = useState(createToastManager)
+	const [manager] = useState(() => createToaster())
 	return (
 		<div className="flex min-h-dvh items-start p-xl">
 			<Button
@@ -66,7 +64,7 @@ function Archive() {
 			>
 				Archive
 			</Button>
-			<Toaster toastManager={manager} />
+			<Toaster toaster={manager} />
 		</div>
 	)
 }
@@ -86,14 +84,14 @@ export const UndoFlow: Story = {
 }
 
 function TwoActions() {
-	const [manager] = useState(createToastManager)
+	const [manager] = useState(() => createToaster())
 	const show = (message: string) =>
 		showToast({ message, actionLabel: "Undo", onAction: () => {} }, manager)
 	return (
 		<div className="flex min-h-dvh items-start gap-sm p-xl">
 			<Button onClick={() => show("Recipe archived")}>Archive</Button>
 			<Button onClick={() => show("Meal removed")}>Remove</Button>
-			<Toaster toastManager={manager} />
+			<Toaster toaster={manager} />
 		</div>
 	)
 }

@@ -102,7 +102,7 @@ export function HeaderControls({
 						aria-label={`Units: ${option?.label ?? "Original"}`}
 						className={cn(
 							"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
-							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-popup-open:before:bg-chrome-selected-wash",
+							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-open:before:bg-chrome-selected-wash",
 							frame === "desktop"
 								? "h-(--icon-button) px-sm text-subtitle"
 								: "size-(--touch-target) text-subtitle-strong",
@@ -157,7 +157,7 @@ function GroupingMenu({
 				<button
 					type="button"
 					aria-label={`Group by: ${current.label}`}
-					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-popup-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
+					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
 				>
 					{current.short}
 					<Icon name="chevronDown" size="xs" />

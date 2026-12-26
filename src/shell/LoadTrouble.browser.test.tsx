@@ -87,7 +87,7 @@ describe("the could-not-open line", () => {
 		const screen = await render(<RouterProvider router={appAt("/plan", <Toaster />)} />)
 		paletteFailed(chunkGone)
 		showToast({ message: "Tacos removed", actionLabel: "Undo", onAction: () => {} })
-		const line = screen.getByRole("alert")
+		const line = screen.getByRole("alert").filter({ hasText: "Buna has been updated" })
 		const toast = screen.getByRole("button", { name: "Undo" })
 		await expect.element(line).toBeVisible()
 		await expect.element(toast).toBeVisible()

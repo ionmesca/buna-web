@@ -97,29 +97,24 @@ describe("plates", () => {
 	})
 
 	it("sizes the drawing from the frame like native, and never under 20 px", () => {
-		const pasta = PLATES.pasta
-		// A square card 300 tall: the plate's square is 300, the drawing 0.75 × rim × 300.
-		expect(plateLayout(pasta, 300, 300).drawing).toBeCloseTo(84.285, 2)
-		expect(plateLayout(pasta, 300, 300).lineWidth).toBe(3.4)
-		// Wider than 2:1 fills the width: 800 × 300 has a 400 square.
-		expect(plateLayout(pasta, 800, 300).drawing).toBeCloseTo(112.38, 2)
-		// A narrow Plan card, 136 × 68: native's 17.2 px would not read.
-		expect(plateLayout(PLATES.tomato, 136, 68).drawing).toBe(20)
-		expect(plateLayout(pasta, 300, 300).zoom).toBe(1)
-		expect(plateLayout(PLATES.unknown, 300, 300).doodle).toBeUndefined()
+		// The plate's square is the frame's height, or half its width once that is more; the drawing is
+		// three quarters of the rim's radius across.
+		expect(plateLayout(PLATES.pasta, false)).toEqual({
+			zoom: 1,
+			doodle: "pasta",
+			drawing: "max(20px, calc(0.2809 * max(100cqh, 50cqw)))",
+		})
+		expect(plateLayout(PLATES.unknown, false).doodle).toBeUndefined()
 	})
 
-	it("comes closer in a row's thumb: the plate fills the tile and every drawing reads", () => {
-		for (const kind of DISH_KINDS)
-			for (const side of [28, 40, 56, 72]) {
-				const { zoom, doodle, drawing, lineWidth } = plateLayout(PLATES[kind], side, side)
-				// The whole plate, rim included, just inside the tile's edges.
-				expect(2 * PLATES[kind].rim * zoom, kind).toBeCloseTo(0.94, 5)
-				expect(DOODLES[doodle ?? ""], kind).toBeDefined()
-				expect(drawing / side).toBeCloseTo(0.62, 5)
-				expect((lineWidth * drawing) / 120).toBeGreaterThanOrEqual(1.399)
-			}
+	it("comes closer in a row's thumb: the plate fills the tile and every dish has a drawing", () => {
+		for (const kind of DISH_KINDS) {
+			const { zoom, doodle } = plateLayout(PLATES[kind], true)
+			// The whole plate, rim included, just inside the tile's edges.
+			expect(2 * PLATES[kind].rim * zoom, kind).toBeCloseTo(0.94, 5)
+			expect(DOODLES[doodle ?? ""], kind).toBeDefined()
+		}
 		// A dish the title does not name holds a spoon in a row, and only there.
-		expect(plateLayout(PLATES.unknown, 56, 56).doodle).toBe("wooden-spoon")
+		expect(plateLayout(PLATES.unknown, true).doodle).toBe("wooden-spoon")
 	})
 })

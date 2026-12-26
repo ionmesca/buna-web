@@ -2,12 +2,12 @@
 // settings-sized segmented control. Native: SplitTabBar.swift (variant "tabs": a muted capsule
 // slides under the active label) and AppSegmented (variant "segmented": a card pill on a muted
 // track, equal-width cells). Flat in content; glass stays on chrome.
-// Base UI Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
+// UI SDK Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
 // on the native spring when a pointer chooses; a key press jumps it (keyboard moves are frequent).
 // The words take the press, not the tab: the pill is measured as it slides, and scaling its box
 // under it would throw the measure off. It is placed inside the list and slides in CSS, so a page that
 // scrolls under a pinned row (PinnedRow) never drags it.
-import { Tabs } from "@base-ui/react/tabs"
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs"
 import { type ReactNode, useState } from "react"
 import { cn } from "../cn"
 import { CountBadge } from "./CountBadge"
@@ -64,15 +64,14 @@ export function SegmentedTabs<V extends string>({
 }: SegmentedTabsProps<V>) {
 	const [byKey, setByKey] = useState(false)
 	return (
-		<Tabs.Root value={value} onValueChange={(next) => onValueChange(next as V)}>
-			<Tabs.List
-				activateOnFocus
+		<Tabs value={value} onValueChange={(next) => next && onValueChange(next as V)}>
+			<TabsList
 				aria-label={label}
 				onKeyDownCapture={() => setByKey(true)}
 				onPointerDownCapture={() => setByKey(false)}
 				className={cn(LIST[variant], className)}
 			>
-				<Tabs.Indicator
+				<TabsIndicator
 					aria-hidden="true"
 					className={cn(
 						"absolute top-(--active-tab-top) left-0 -z-10 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left)",
@@ -82,7 +81,7 @@ export function SegmentedTabs<V extends string>({
 					)}
 				/>
 				{items.map((item) => (
-					<Tabs.Tab
+					<TabsTab
 						key={item.value}
 						value={item.value}
 						className={cn(
@@ -98,11 +97,11 @@ export function SegmentedTabs<V extends string>({
 							{item.badge ? <span className="sr-only">, </span> : null}
 							<CountBadge count={item.badge} />
 						</span>
-					</Tabs.Tab>
+					</TabsTab>
 				))}
-			</Tabs.List>
+			</TabsList>
 			{children}
-		</Tabs.Root>
+		</Tabs>
 	)
 }
 
@@ -116,8 +115,8 @@ export function SegmentedTabsPanel({
 	className?: string
 }) {
 	return (
-		<Tabs.Panel value={value} className={className}>
+		<TabsPanel value={value} className={className}>
 			{children}
-		</Tabs.Panel>
+		</TabsPanel>
 	)
 }

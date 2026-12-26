@@ -6,7 +6,7 @@
  */
 /* A message floats over the page, so it stays where it is while the page slides. Named only then: a
  * name takes the page behind the glass away from it. */
-html:active-view-transition-type(nav-forward, nav-back) [data-slot="toast-viewport"] {
+html:active-view-transition-type(nav-forward, nav-back) [data-slot="toast-region"] {
 	view-transition-name: chrome-toast;
 }
 ::view-transition-old(chrome-tabs),
@@ -83,11 +83,11 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
  * bar only while there is one.
  */
 html:has([data-shell="desktop"]) {
-	--content-left: var(--sidebar-width-narrow);
+	--content-left: calc(var(--sidebar-width-narrow) + env(safe-area-inset-left));
 }
 @media (min-width: 56.25rem) {
 	html:has([data-shell="desktop"]) {
-		--content-left: var(--sidebar-width);
+		--content-left: calc(var(--sidebar-width) + env(safe-area-inset-left));
 	}
 }
 @media (min-width: 68.75rem) {

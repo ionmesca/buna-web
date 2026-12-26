@@ -95,3 +95,11 @@ export function installShortcuts(target: KeyTarget, options: ShortcutOptions): (
 	target.addEventListener("keydown", onKey)
 	return () => target.removeEventListener("keydown", onKey)
 }
+
+/** Hears Escape before anything open does, and leaves it to do its work there; returns the function
+ *  that stops it. For what goes away along with the thing Escape closes, like a button's name tip. */
+export function beforeEscape(run: () => void): () => void {
+	const onKey = (event: KeyboardEvent) => event.key === "Escape" && run()
+	window.addEventListener("keydown", onKey, true)
+	return () => window.removeEventListener("keydown", onKey, true)
+}

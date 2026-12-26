@@ -43,7 +43,8 @@ async function scrollTo(y: number) {
 	await new Promise((resolve) => setTimeout(resolve, 100))
 	return top()
 }
-/** The pages have finished sliding: a slide broken off by the next one is an error in the log. */
+/** The pages have finished sliding: a slide broken off, by the next one or by a new window size, is an
+ *  error in the log. */
 async function slid() {
 	await new Promise((resolve) => setTimeout(resolve, 100))
 	// Active from the moment it is asked for, so also before its first frame is drawn.
@@ -65,7 +66,8 @@ for (const size of [PHONE, DESKTOP])
 		expect(at()).toMatch(/meal=|sheet=add-meal/)
 		expect(top()).toBe(left)
 		await userEvent.keyboard("{Escape}")
-		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
+		// About place, not speed: a sheet leaves the page only once its spring rests.
+		await expect.poll(() => page.getByRole("dialog").elements().length, { timeout: 5000 }).toBe(0)
 		expect(top()).toBe(left)
 
 		await page.getByRole("link", { name: "Library" }).first().click()
@@ -86,11 +88,14 @@ for (const size of [PHONE, DESKTOP])
 
 /** A recipe on the page being looked at: a kept page that was left is still there, hidden. */
 const RECIPE = '#main a[href*="/recipes/"]:not([inert] *)'
-const inView = () =>
-	[...document.querySelectorAll<HTMLElement>(RECIPE)].find((link) => {
+const inView = () => {
+	// A phone's tabs float over the last of the window.
+	const end = window.innerHeight - (document.querySelector("[data-shell=desktop]") ? 0 : 120)
+	return [...document.querySelectorAll<HTMLElement>(RECIPE)].find((link) => {
 		const { top, bottom } = link.getBoundingClientRect()
-		return top > 150 && bottom < window.innerHeight - 120
+		return top > 150 && bottom < end
 	}) as HTMLElement
+}
 
 for (const size of [PHONE, DESKTOP])
 	test(`a recipe's own way back returns to the Library as it was left (${size[0]} px)`, async () => {
@@ -168,6 +173,9 @@ for (const size of [PHONE, DESKTOP])
 		inView().click()
 		await expect.poll(at).toMatch(/^\/recipes\//)
 		await expect.poll(top).toBe(0)
+		// Until the recipe's own way back is there, the last link of that name is the room's in the sidebar.
+		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
+		await slid()
 		await page
 			.getByRole("link", { name: /^(Back to )?Library$/ })
 			.last()

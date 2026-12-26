@@ -1,11 +1,11 @@
-// Recipes as a grid of cards or a list of rows, each with its ⋯ menu, which also opens on a
-// right-click or a long press; in-flight imports lead the grid in the cards' own footprint
-// (import-card.md). Like native's lazy grid, only the cards near the screen are drawn
-// (useDrawn). A card is drawn again only when what it shows
-// changes: a live answer that repeats the remembered one, a later page, or a ticking clock leaves the
-// cards already drawn alone. A card that is added, archived or taken out moves with ListMotion; typing
-// in the search, a filter, List or Grid, and a further page show at once.
-import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react"
+// Recipes as a grid of cards or a list of rows, each with a ⋯ that opens the one menu they share, as
+// a right-click or a long press does; in-flight imports lead the grid in the cards' own footprint
+// (import-card.md). Like native's lazy grid, only the cards near the screen are drawn (useDrawn). A
+// card is drawn again only when what it shows changes: a live answer that repeats the remembered one,
+// a later page, or a ticking clock leaves the cards already drawn alone. A card that is added, archived
+// or taken out moves with ListMotion; typing in the search, a filter, List or Grid, and a further page
+// show at once.
+import { type ComponentProps, memo } from "react"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Button } from "@/design-system/primitives/button"
 import { RecipeMenuArea } from "@/domains/recipe"
@@ -14,7 +14,7 @@ import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { ImportCard } from "./ImportCard"
 import { GRID, ROWS } from "./layout"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
-import { RecipeMenu, recipeMenuTarget } from "./RecipeMenu"
+import { RecipeMenuButton } from "./RecipeMenu"
 import { Reserved, useDrawn } from "./useDrawn"
 
 export interface RecipeGridProps {
@@ -36,18 +36,9 @@ export interface RecipeGridProps {
 	onPickCollections(recipe: { id: string; title: string }): void
 }
 
-type PickCollections = RecipeGridProps["onPickCollections"]
-
 interface ItemProps {
 	recipe: LibraryRecipe
 	view: "grid" | "list"
-	/** The household's Want to Try and whether this recipe is in it. */
-	trialId?: string
-	filed: boolean
-	collectionId?: string
-	collectionName?: string
-	/** Stable across the grid's renders, so it never redraws a card. */
-	onPickCollections: PickCollections
 }
 
 /** Every field of a Library recipe: a new field doesn't compile until it is listed here. */
@@ -75,61 +66,30 @@ const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 			: a[field] === b[field],
 	)
 
-const sameItem = (a: ItemProps, b: ItemProps) =>
-	sameRecipe(a.recipe, b.recipe) &&
-	a.view === b.view &&
-	a.trialId === b.trialId &&
-	a.filed === b.filed &&
-	a.collectionId === b.collectionId &&
-	a.collectionName === b.collectionName &&
-	a.onPickCollections === b.onPickCollections
+/** One recipe as a card or a row, with its ⋯. */
+const Item = memo(
+	function Item({ view, recipe }: ItemProps) {
+		const picture = recipe.imageUrl && !recipe.drawn ? "photo" : "pale"
+		const Shape = view === "list" ? RecipeRow : RecipeCard
+		return (
+			<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
+				<Shape
+					recipe={recipe}
+					menu={<RecipeMenuButton title={recipe.title} on={view === "list" ? "row" : picture} />}
+				/>
+			</li>
+		)
+	},
+	(a, b) => sameRecipe(a.recipe, b.recipe) && a.view === b.view,
+)
 
-const verbsOf = (props: Omit<ItemProps, "view">) => ({
-	recipeId: props.recipe.id,
-	archived: props.recipe.archived,
-	trial: props.trialId ? { collectionId: props.trialId, filed: props.filed } : undefined,
-	collection:
-		props.collectionId && props.collectionName !== undefined
-			? { id: props.collectionId, name: props.collectionName }
-			: undefined,
-	onPickCollections: () => props.onPickCollections(props.recipe),
-})
-
-/** One recipe as a card or a row, with its ⋯ menu. */
-const Item = memo(function Item({ view, ...props }: ItemProps) {
-	const { recipe } = props
-	const picture = recipe.imageUrl && !recipe.drawn ? "photo" : "pale"
-	const menu = (
-		<RecipeMenu title={recipe.title} on={view === "list" ? "row" : picture} {...verbsOf(props)} />
-	)
-	return (
-		<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
-			{view === "list" ? (
-				<RecipeRow recipe={recipe} menu={menu} />
-			) : (
-				<RecipeCard recipe={recipe} menu={menu} />
-			)}
-		</li>
-	)
-}, sameItem)
-
-/** `callback` behind one function that never changes, so memoized cards don't redraw for it. */
-function useSteady<A extends unknown[]>(callback: (...args: A) => void): (...args: A) => void {
-	const latest = useRef(callback)
-	useLayoutEffect(() => {
-		latest.current = callback
-	})
-	return useCallback((...args: A) => latest.current(...args), [])
-}
+type RecipeOf = ComponentProps<typeof RecipeMenuArea>["recipeOf"]
 
 export function RecipeGrid(props: RecipeGridProps) {
 	const { recipes: all, view, asked = "", imports = [], now, trial, collection } = props
 	const { screenfulFirst = false } = props
 	const { drawn, reserved, end } = useDrawn(all.length, screenfulFirst)
 	const recipes = drawn < all.length ? all.slice(0, drawn) : all
-	const onPickCollections = useSteady(props.onPickCollections)
-	// A new Set only when the backend answers with a new list of Want to Try's recipes.
-	const filed = useMemo(() => new Set(trial?.recipeIds), [trial?.recipeIds])
 	const endMark =
 		drawn < all.length ? (
 			<>
@@ -137,25 +97,30 @@ export function RecipeGrid(props: RecipeGridProps) {
 				<Reserved count={reserved} view={view} />
 			</>
 		) : null
-	const itemProps = (recipe: LibraryRecipe) => ({
-		recipe,
-		trialId: trial?.id,
-		filed: filed.has(recipe.id),
-		collectionId: collection?.id,
-		collectionName: collection?.name,
-		onPickCollections,
-	})
-	const items = recipes.map((recipe) => <Item key={recipe.id} view={view} {...itemProps(recipe)} />)
-	const targetOf = (id: string) => {
+	const items = recipes.map((recipe) => <Item key={recipe.id} view={view} recipe={recipe} />)
+	/** What the menu of one of them says and does, worked out when it is asked for. */
+	const recipeOf = (id: string): ReturnType<RecipeOf> => {
 		const recipe = all.find((each) => each.id === id)
-		return recipe && recipeMenuTarget(verbsOf(itemProps(recipe)))
+		if (!recipe) return undefined
+		const trialId = trial?.id
+		return {
+			title: recipe.title,
+			context: {
+				recipeId: id,
+				from: "library",
+				archived: recipe.archived,
+				trial: trialId ? { collectionId: trialId, filed: trial.recipeIds.includes(id) } : undefined,
+				collection,
+			},
+			onOpen: { collections: () => props.onPickCollections(recipe) },
+		}
 	}
 	const pending = imports.filter((job) => job.status !== "saved" && job.status !== "cancelled")
 	const scope = `${view} ${drawn} ${asked}`
 	const keys = recipes.map((recipe) => recipe.id)
 	if (view === "list")
 		return (
-			<RecipeMenuArea targetOf={targetOf}>
+			<RecipeMenuArea recipeOf={recipeOf}>
 				<ListMotion order={keys} scope={scope}>
 					<ul className={ROWS}>
 						{items}
@@ -165,7 +130,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 			</RecipeMenuArea>
 		)
 	return (
-		<RecipeMenuArea targetOf={targetOf}>
+		<RecipeMenuArea recipeOf={recipeOf}>
 			<ListMotion layout="grid" order={[...pending.map((job) => job.id), ...keys]} scope={scope}>
 				<ul className={GRID}>
 					{pending.map((job) => (

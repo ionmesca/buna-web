@@ -74,6 +74,8 @@ test("a Library cook: next, a timer, finish, and Done saves one cook with the fe
 	await expect(page.getByRole("button", { name: /Rest the batter timer, step 2/ })).toBeVisible()
 	await page.keyboard.press("ArrowRight")
 	await page.keyboard.press("ArrowRight")
+	// Cook reads a press within half a second of Next as a double tap, never as the finish.
+	await page.waitForTimeout(600)
 	await page.getByRole("button", { name: "I cooked it" }).click()
 
 	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}/done$`))

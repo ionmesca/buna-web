@@ -1,6 +1,6 @@
 # shadcn/ui in its Base UI flavour, restyled with Buna tokens
 
-Status: accepted, 2026-10-03
+Status: superseded by ADR 0017, 2026-12-25 (accepted 2026-10-03)
 
 Shared primitives are shadcn/ui source, added by the shadcn CLI in its Base UI flavour
 (`components.json` style `base-nova`, imports from `@base-ui/react`) into `src/design-system/primitives`,

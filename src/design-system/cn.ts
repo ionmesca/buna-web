@@ -8,6 +8,6 @@ import tables from "./cn-tables.gen"
 // Compile the full config during generation, so the browser needs only the merge engine.
 export const cn = createCn(tables)
 
-/** Base UI parts also accept a state function as `className`; Buna wrappers take a plain string so
+/** UI SDK parts also accept a state function as `className`; Buna wrappers take a plain string so
  *  the token classes always merge. */
 export type WithClassName<P> = Omit<P, "className"> & { className?: string }

@@ -507,10 +507,9 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		"Archive",
 	])
 	await drawer.getByRole("button", { name: "Archive" }).click()
-	await expect
-		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
-		.toBeVisible()
-	await page.getByRole("button", { name: "Archive", exact: true }).click()
+	const question = page.getByRole("alertdialog", { name: "Archive this recipe?" })
+	await expect.element(question).toBeVisible()
+	await question.getByRole("button", { name: "Archive", exact: true }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["delete_recipe", { id: harness.recipes.stew }])

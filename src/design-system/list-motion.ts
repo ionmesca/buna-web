@@ -34,7 +34,7 @@ import { durations } from "./tokens/tokens.gen"
 
 const CONTROLS = "a[href], button:not([disabled]), input:not([disabled]), [tabindex='0']"
 /** A menu, a sheet or a toast: what is pressed there may be about the row it came from. */
-const OVERLAY = "[data-base-ui-portal]"
+const OVERLAY = "[popover]"
 const controlsOf = (node: Element) =>
 	[
 		...(node.matches(CONTROLS) ? [node as HTMLElement] : []),

@@ -27,7 +27,7 @@ const unique = (name: string) => `${name} ${Date.now().toString(36)}`
 const toast = (page: Page, message: string) => page.getByText(message, { exact: true })
 /** The Undo on one toast: an earlier toast may still be showing its own. */
 const undo = (page: Page, message: string) =>
-	page.getByRole("dialog", { name: message }).getByRole("button", { name: "Undo" }).click()
+	page.getByRole("listitem", { name: message }).getByRole("button", { name: "Undo" }).click()
 /**
  * A list row (not a pantry chip of the same name): rows carry their line id. Case-blind, because
  * a row reads the backend's ingredient visual name ("Oat Milk …"), as native does, not what was typed.

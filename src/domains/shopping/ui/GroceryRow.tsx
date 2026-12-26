@@ -56,7 +56,7 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 				<div
 					data-menu-for={line.id}
 					className={cn(
-						"press-row relative data-menu-open:bg-muted has-data-popup-open:bg-muted",
+						"press-row relative data-menu-open:bg-muted has-data-open:bg-muted",
 						ROW_WASH,
 					)}
 				>

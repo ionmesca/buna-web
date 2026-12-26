@@ -88,6 +88,20 @@ test("on the desktop it is a menu: arrows, a typed letter, Enter, Esc", async ()
 	expect(onRename).toHaveBeenCalledTimes(1)
 })
 
+test("on the desktop a mouse draws no focus ring, on the menu or on what its row opens", async () => {
+	await page.viewport(...DESKTOP)
+	await render(<CollectionMenu />)
+	await userEvent.click(opener())
+	const ringed = () => document.querySelector(":focus-visible")
+	const menu = page.getByRole("menu")
+	await expect.poll(() => menu.element().contains(document.activeElement)).toBe(true)
+	expect(ringed()).toBeNull()
+	await userEvent.click(page.getByRole("menuitem", { name: "Delete" }))
+	const question = page.getByRole("alertdialog")
+	await expect.poll(() => question.element().contains(document.activeElement)).toBe(true)
+	expect(ringed()).toBeNull()
+})
+
 test.each([
 	["phone", PHONE, "button"],
 	["desktop", DESKTOP, "menuitem"],
@@ -272,4 +286,35 @@ test("the first press of all, with no pointer and no focus before it, opens the 
 		.poll(() => document.querySelector("[role=dialog]")?.getAnimations().length ?? 0)
 		.toBeGreaterThan(0)
 	await expect.element(page.getByRole("button", { name: "Rename" })).toBeVisible()
+})
+
+test("press, drag to a row and let go runs it; a quick press only opens the menu", async () => {
+	await page.viewport(...DESKTOP)
+	const onRename = vi.fn()
+	await render(<CollectionMenu onRename={onRename} />)
+	const mouse = (type: string, on: Element) => {
+		const box = on.getBoundingClientRect()
+		on.dispatchEvent(
+			new MouseEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				clientX: box.x + 5,
+				clientY: box.y + 5,
+			}),
+		)
+	}
+	const rename = page.getByRole("menuitem", { name: "Rename" })
+	mouse("mousedown", opener().element())
+	await expect.element(rename).toBeVisible()
+	mouse("mouseup", rename.element())
+	expect(onRename).not.toHaveBeenCalled()
+	await userEvent.keyboard("{Escape}")
+	await expect.element(rename).not.toBeInTheDocument()
+
+	mouse("mousedown", opener().element())
+	await expect.element(rename).toBeVisible()
+	await new Promise((resolve) => setTimeout(resolve, 300))
+	mouse("mouseup", rename.element())
+	expect(onRename).toHaveBeenCalledTimes(1)
+	await expect.element(rename).not.toBeInTheDocument()
 })

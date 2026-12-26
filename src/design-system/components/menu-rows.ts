@@ -1,6 +1,6 @@
 // A menu's rows as its caller writes them, and what its two shapes (the phone's sheet in
 // AdaptiveMenu, the desktop's AnchoredMenu) read off them.
-import type { ReactElement } from "react"
+import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
 import type { IconName } from "../icons/Icon"
 import { backTo, useOpener } from "../primitives/opener"
 
@@ -49,7 +49,7 @@ export interface AdaptiveMenuProps {
 }
 
 /** What the two shapes take: the same menu, its open state held above them. */
-export type MenuShapeProps = AdaptiveMenuProps & {
+export type MenuShapeProps = Omit<AdaptiveMenuProps, "trigger"> & {
 	open: boolean
 	onOpenChange(open: boolean): void
 }
@@ -65,12 +65,57 @@ export const ordered = (rows: readonly MenuRow[]) => [
 	...rows.filter((row) => row.destructive),
 ]
 
-/** The control a menu without a trigger hangs from, which also gets focus back. */
-export function useHanging({ open, trigger }: MenuShapeProps) {
+/** The control whose open menu the press under way is putting away: that same press must not open it
+ *  again. */
+let closing: HTMLElement | null = null
+
+/** Held this long, a press on the control is on its way to a row; let go sooner, it only opened the menu. */
+const DRAG_MS = 250
+
+/** Press, drag to a row, let go: the row runs, as in the system's menus. */
+function runWhereLetGo(down: MouseEvent) {
+	document.addEventListener(
+		"mouseup",
+		(up) => {
+			const row = up.target instanceof Element ? up.target.closest("[role^=menuitem]") : null
+			if (row instanceof HTMLElement && up.timeStamp - down.timeStamp > DRAG_MS) row.click()
+		},
+		{ once: true, capture: true },
+	)
+}
+
+/** What makes a control open a menu: a press, and on the desktop already its way down, as menus do,
+ *  and an arrow key. `show` also hears the click that ends a press. */
+export const opensMenu = (desktop: boolean, show: (control: HTMLElement) => void) => ({
+	onClick: (event: MouseEvent<HTMLElement>) => {
+		const closes = closing === event.currentTarget
+		closing = null
+		if (!closes) show(event.currentTarget)
+	},
+	...(desktop && {
+		onMouseDown: (event: MouseEvent<HTMLElement>) => {
+			const control = event.currentTarget
+			closing = control.getAttribute("aria-expanded") === "true" ? control : null
+			if (closing) return
+			// Once the browser has given the control its focus: a menu that opened before that would lose
+			// it again, and a focus the pointer never had draws a ring on whatever gets it next.
+			if (event.button !== 0) return
+			setTimeout(() => show(control))
+			runWhereLetGo(event)
+		},
+		onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+			if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
+			event.preventDefault()
+			show(event.currentTarget)
+		},
+	}),
+})
+
+/** The control a menu hangs from, which also gets focus back. */
+export function useHanging({ open }: MenuShapeProps) {
 	const pressed = useOpener(open)
-	if (trigger) return {}
 	return {
-		anchor: () => pressed.current,
+		anchor: pressed.current,
 		finalFocus: backTo(pressed),
 	}
 }

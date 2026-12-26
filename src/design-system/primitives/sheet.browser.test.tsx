@@ -19,7 +19,7 @@ const devtools = () => cdp() as unknown as Touches
 beforeEach(() => page.viewport(414, 896))
 afterEach(() => page.viewport(414, 896))
 
-const sheets = () => [...document.querySelectorAll<HTMLElement>("[data-slot=drawer-content]")]
+const sheets = () => [...document.querySelectorAll<HTMLElement>("[data-shape]")]
 const sheet = () => {
 	const top = sheets().at(-1)
 	if (!top) throw new Error("no sheet")
@@ -28,11 +28,16 @@ const sheet = () => {
 const top = () => Math.round(sheet().getBoundingClientRect().top)
 const settled = async () => {
 	await vi.waitFor(() => expect(sheets().length).toBeGreaterThan(0))
-	// Still for a few frames: before its first one a sheet has no animations either.
+	// Drawn and in its place, then still for a few frames: a phone sheet waits hidden for the code that
+	// moves it.
 	let still = 0
 	while (still < 4) {
 		await new Promise(requestAnimationFrame)
-		const moving = sheet().hasAttribute("data-starting-style") || sheet().getAnimations().length > 0
+		const moving =
+			sheet().offsetHeight === 0 ||
+			top() === 0 ||
+			sheet().hasAttribute("data-starting-style") ||
+			sheet().getAnimations().length > 0
 		still = moving ? 0 : still + 1
 	}
 }
@@ -54,6 +59,7 @@ async function drag(from: { x: number; y: number }, by: number, ms: number) {
 	for (let i = 1; i <= steps; i += 1) {
 		at += ms / steps / 1000
 		await touch("touchMove", (by * i) / steps)
+		if (ms > 300) await new Promise((resolve) => setTimeout(resolve, ms / steps))
 	}
 	const moved = sheets().length ? top() : null
 	at += 0.008
@@ -152,6 +158,37 @@ test("a sheet that refuses to close comes back after a flick", async () => {
 	await vi.waitFor(() => expect(getComputedStyle(sheet()).pointerEvents).toBe("auto"))
 })
 
+test("on an iPhone, a tap on the field the sheet opened on brings the keyboard, not a scroll of the page", async () => {
+	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	try {
+		await render(
+			<InputDrawer
+				onOpenChange={() => undefined}
+				title="Add item"
+				fields={<InputDrawerField label="Item" value="Lemons" onValueChange={() => undefined} />}
+				action="Add"
+				ready
+				onSubmit={() => undefined}
+			/>,
+		)
+		await settled()
+		const field = page.getByLabelText("Item")
+		const input = field.element() as HTMLInputElement
+		input.setSelectionRange(0, 0)
+		await expect.element(field).toHaveFocus()
+		// iOS brings the keyboard for a focus made inside the tap; `preventScroll` leaves the page alone.
+		const focus = vi.spyOn(field.element() as HTMLInputElement, "focus")
+		const box = field.element().getBoundingClientRect()
+		await drag({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, 0, 30)
+		await vi.waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: true }))
+		// Typing carries on after the words already there.
+		expect(input.selectionStart).toBe(6)
+		await expect.element(field).toHaveFocus()
+	} finally {
+		phone.mockRestore()
+	}
+})
+
 test("the software keyboard lifts the form: its button stays in sight", async () => {
 	const viewport = window.visualViewport
 	if (!viewport) throw new Error("no visual viewport")
@@ -175,6 +212,49 @@ test("the software keyboard lifts the form: its button stays in sight", async ()
 		await vi.waitFor(() =>
 			expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(keyboardTop),
 		)
+	} finally {
+		Reflect.deleteProperty(viewport, "height")
+	}
+})
+
+test("over the keyboard, a form with other ways out still shows its whole field", async () => {
+	// An iPhone's Safari: what is left of the page over its keyboard.
+	await page.viewport(402, 740)
+	const viewport = window.visualViewport
+	if (!viewport) throw new Error("no visual viewport")
+	const ways = ["Snap or attach", "Paste many at once", "No link? Tell it to me"]
+	await render(
+		<InputDrawer
+			onOpenChange={() => undefined}
+			title="Import recipe"
+			description="Instagram, TikTok, YouTube or any recipe site."
+			fields={<InputDrawerField label="Link" value="" onValueChange={() => undefined} />}
+			action="Import"
+			ready={false}
+			onSubmit={() => undefined}
+			more={ways.map((way) => (
+				<Button key={way} variant="quiet">
+					{way}
+				</Button>
+			))}
+		/>,
+	)
+	await settled()
+	Object.defineProperty(viewport, "height", { configurable: true, value: 404 })
+	try {
+		viewport.dispatchEvent(new Event("resize"))
+		const body = document.querySelector("[data-slot=drawer-body]") as HTMLElement
+		await vi.waitFor(() => {
+			expect(sheet().getBoundingClientRect().bottom).toBeLessThanOrEqual(404)
+			expect(body.scrollHeight).toBeLessThanOrEqual(body.clientHeight)
+		})
+		// The ways out stay in reach, side by side, each with all its words.
+		const buttons = ways.map((name) => page.getByRole("button", { name }).element())
+		const boxes = buttons.map((button) => button.getBoundingClientRect())
+		expect(new Set(boxes.map((box) => box.top)).size).toBe(1)
+		expect(boxes[0]?.bottom).toBeLessThanOrEqual(404)
+		expect(boxes[2]?.right).toBeLessThanOrEqual(402)
+		for (const button of buttons) expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth)
 	} finally {
 		Reflect.deleteProperty(viewport, "height")
 	}
@@ -237,10 +317,10 @@ test("Page Down and the arrows scroll a desktop dialog taller than its window as
 	const body = sheet().querySelector("[data-slot=drawer-body]") as HTMLElement
 	expect(getComputedStyle(document.activeElement as Element).outlineStyle).toBe("none")
 	await userEvent.keyboard("{ArrowDown}")
-	await vi.waitFor(() => expect(body.scrollTop).toBeGreaterThan(0))
+	await expect.poll(() => body.scrollTop).toBeGreaterThan(0)
 	const afterArrow = body.scrollTop
 	await userEvent.keyboard("{PageDown}")
-	await vi.waitFor(() => expect(body.scrollTop).toBeGreaterThan(afterArrow + 100))
+	await expect.poll(() => body.scrollTop).toBeGreaterThan(afterArrow + 100)
 })
 
 for (const [frame, width] of [

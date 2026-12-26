@@ -67,6 +67,21 @@ export const Open: Story = {
 	},
 }
 
+/** A right-click takes no click away, even where the browser sends the next one on its own (Safari's
+ * engine does, when it misses the button's release). */
+export const RightClickKeepsClicks: Story = {
+	render: () => <List />,
+	play: async ({ canvas, userEvent }) => {
+		const dish = canvas.getByText("Lentil curry")
+		fireEvent.pointerDown(dish, { button: 2, buttons: 2, pointerType: "mouse" })
+		fireEvent.contextMenu(dish, { clientX: 120, clientY: 40 })
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+		await userEvent.keyboard("{Escape}")
+		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+		await expect(fireEvent.click(dish, { detail: 1 })).toBe(true)
+	},
+}
+
 /** A row acts for its own thing, and the mark goes with the menu. */
 export const Choose: Story = {
 	render: () => <List />,
@@ -76,6 +91,20 @@ export const Choose: Story = {
 		await expect(canvas.getByText("Planned Lentil curry")).toBeVisible()
 		await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
 		await expect(canvas.getByText("Lentil curry")).not.toHaveAttribute("data-menu-open")
+	},
+}
+
+/** A right-click on another row takes the open menu there, rows and mark with it. */
+export const MovesToAnother: Story = {
+	render: () => <List />,
+	play: async ({ canvas, userEvent }) => {
+		fireEvent.contextMenu(canvas.getByText("Lentil curry"), { clientX: 120, clientY: 40 })
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+		fireEvent.contextMenu(canvas.getByText("Pizza night"), { clientX: 120, clientY: 90 })
+		await waitFor(() => expect(canvas.getByText("Pizza night")).toHaveAttribute("data-menu-open"))
+		await expect(canvas.getByText("Lentil curry")).not.toHaveAttribute("data-menu-open")
+		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }))
+		await expect(canvas.getByText("Deleted Pizza night")).toBeVisible()
 	},
 }
 

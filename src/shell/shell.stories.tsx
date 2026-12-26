@@ -78,6 +78,17 @@ export const Palette: Story = {
 	},
 }
 
+/** Something typed finds the household's recipes and collections too. */
+export const PaletteFindsRecipes: Story = {
+	globals: DESKTOP,
+	render: () => <DemoApp path="/plan" open="palette" />,
+	play: async () => {
+		const field = await screen.findByRole("combobox", {}, { timeout: 5000 })
+		await userEvent.type(field, "soup")
+		await screen.findAllByRole("option", { name: /soup/i })
+	},
+}
+
 export const Shortcuts: Story = {
 	globals: DESKTOP,
 	render: () => <DemoApp path="/plan" open="shortcuts" />,
@@ -142,7 +153,9 @@ export const CouldNotOpen: Story = {
 		</DemoParts>
 	),
 	play: () =>
-		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.other)),
+		waitFor(() =>
+			expect(screen.getByText(LOAD_TROUBLE.other).closest("[role=alert]")).toBeVisible(),
+		),
 }
 export const UpdatedWhileOpen: Story = {
 	render: () => (
@@ -151,7 +164,9 @@ export const UpdatedWhileOpen: Story = {
 		</DemoParts>
 	),
 	play: () =>
-		waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(LOAD_TROUBLE.updated)),
+		waitFor(() =>
+			expect(screen.getByText(LOAD_TROUBLE.updated).closest("[role=alert]")).toBeVisible(),
+		),
 }
 
 export const Setup: Story = {

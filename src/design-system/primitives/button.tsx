@@ -1,8 +1,9 @@
-// Buna button: Base UI Button with the native registers (DESIGN.md › The registers, The action
-// inks). One `affirmative` per component; everything reversible is `ordinary`.
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
+// Buna button: the browser's own, in the native registers (DESIGN.md › The registers, The action
+// inks). A plain element: the first download has buttons and nothing of UI SDK, and a screen of them
+// costs no component state. One `affirmative` per component; everything reversible is `ordinary`.
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn, type WithClassName } from "../cn"
+import type { ComponentProps } from "react"
+import { cn } from "../cn"
 
 const buttonVariants = cva(
 	[
@@ -62,11 +63,12 @@ const buttonVariants = cva(
 	},
 )
 
-type ButtonProps = WithClassName<ButtonPrimitive.Props> & VariantProps<typeof buttonVariants>
+type ButtonProps = ComponentProps<"button"> & VariantProps<typeof buttonVariants>
 
 function Button({ className, variant, size, ...props }: ButtonProps) {
 	return (
-		<ButtonPrimitive
+		<button
+			type="button"
 			data-slot="button"
 			data-tip={size?.startsWith("icon") ? "" : undefined}
 			className={cn(buttonVariants({ variant, size }), className)}

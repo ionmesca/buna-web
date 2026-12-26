@@ -72,6 +72,22 @@ test.each([
 	},
 )
 
+test("on the desktop the page behind stays in use: its list follows each choice", async () => {
+	await page.viewport(1280, 900)
+	await render(
+		<main>
+			<Page />
+		</main>,
+	)
+	await page.getByRole("button", { name: "Filters" }).click()
+	const popover = page.getByRole("dialog", { name: "Filters" })
+	await expect.element(popover).toBeVisible()
+	await expect.poll(() => popover.element().getAnimations({ subtree: true }).length).toBe(0)
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	expect(document.querySelector("main")?.closest("[inert]")).toBeNull()
+	expect(getComputedStyle(document.documentElement).overflowY).not.toBe("hidden")
+})
+
 test("arrow keys walk the choices and go round", async () => {
 	await page.viewport(1280, 900)
 	await render(<Page />)

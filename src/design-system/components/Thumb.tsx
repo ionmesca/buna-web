@@ -2,7 +2,7 @@
 // a list or grid can hold hundreds. While it loads, the shimmer every loading state wears, after the
 // short grace; it fades in over 250 ms once decoded, or shows at once when already cached. No photo, or one that fails: the dish's
 // Plate Studio plate at once (the plain plate when the dish is unknown), never a spinner or a logo.
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { cn } from "../cn"
 import { PlateArt } from "./DishPlate"
 import { FadeImage, ImageFrame } from "./FadeImage"
@@ -26,35 +26,32 @@ export interface ThumbProps {
 function Face({
 	src,
 	alt,
-	dish,
 	pale,
-	small,
+	plate,
 }: {
 	src: string
 	alt: string
-	dish?: string
 	pale?: boolean
-	small: boolean
+	plate: ReactNode
 }) {
 	const [failed, setFailed] = useState(false)
-	if (failed) return <PlateArt dish={dish} alt={alt} small={small} />
+	if (failed) return plate
 	return (
 		<FadeImage src={src} alt={alt} loading="lazy" pale={pale} onError={() => setFailed(true)} />
 	)
 }
 
 export function Thumb({ src, alt, size, radius = "row", dish, pale, className }: ThumbProps) {
-	const small = (size ?? 64) <= 128
+	// A card's picture shows the table around the plate; any other thumb is a row's.
+	const plate = (
+		<PlateArt dish={dish} alt={alt} small={(size ?? 64) <= 128} row={radius !== "card"} />
+	)
 	return (
 		<ImageFrame
 			className={cn(RADIUS[radius], size ? undefined : "size-16", className)}
 			style={size ? { width: size, height: size } : undefined}
 		>
-			{src ? (
-				<Face key={src} src={src} alt={alt} dish={dish} pale={pale} small={small} />
-			) : (
-				<PlateArt dish={dish} alt={alt} small={small} />
-			)}
+			{src ? <Face key={src} src={src} alt={alt} pale={pale} plate={plate} /> : plate}
 		</ImageFrame>
 	)
 }

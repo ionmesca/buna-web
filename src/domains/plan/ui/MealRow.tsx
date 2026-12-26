@@ -156,7 +156,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				{...mealArea(row)}
 				ref={ref}
 				className={cn(
-					"press-row flex items-center rounded-row data-menu-open:bg-muted has-data-popup-open:bg-muted",
+					"press-row flex items-center rounded-row data-menu-open:bg-muted has-data-open:bg-muted",
 					"desktop:mx-sm has-[[aria-current=true]]:bg-muted",
 					!dense && row.dishGroup === "first" && "mt-xs",
 					!dense && row.dishGroup === "last" && "mb-xs",

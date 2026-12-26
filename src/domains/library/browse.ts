@@ -5,7 +5,7 @@
 
 import { type DishKind, dishKind } from "@/design-system/art/plates"
 import { formatDuration } from "@/lib/duration"
-import type { LibraryRecipe } from "./types"
+import type { Collection, LibraryRecipe } from "./types"
 
 /** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
 export function matchesSearch(recipe: LibraryRecipe, query: string): boolean {
@@ -14,6 +14,34 @@ export function matchesSearch(recipe: LibraryRecipe, query: string): boolean {
 	const hay = [recipe.title, recipe.cuisine ?? "", ...recipe.tags]
 	return hay.some((text) => text.toLocaleLowerCase().includes(needle))
 }
+
+/** What ⌘K finds in the Library: recipes and collections (the kept shelves too) by the words typed,
+ *  the ones whose name starts with them first. Nothing until something is typed. */
+export function libraryMatches(
+	recipes: LibraryRecipe[],
+	collections: Pick<Collection, "id" | "name">[],
+	query: string,
+): { recipes: LibraryRecipe[]; collections: Pick<Collection, "id" | "name">[] } {
+	const needle = query.trim().toLocaleLowerCase()
+	if (!needle) return { recipes: [], collections: [] }
+	const leads = (name: string) => (name.toLocaleLowerCase().startsWith(needle) ? 0 : 1)
+	const shelves = [
+		...collections,
+		{ id: "cooked", name: SHELF_NAME.cooked },
+		{ id: "archived", name: SHELF_NAME.archived },
+	]
+	return {
+		recipes: visibleRecipes(recipes, query, NO_FILTER)
+			.sort((a, b) => leads(a.title) - leads(b.title))
+			.slice(0, MATCHES_SHOWN),
+		collections: shelves
+			.filter(({ name }) => name.toLocaleLowerCase().includes(needle))
+			.sort((a, b) => leads(a.name) - leads(b.name)),
+	}
+}
+
+/** Enough to choose from under ⌘K; the Library's own search shows them all. */
+const MATCHES_SHOWN = 12
 
 /** The filter drawer's selection: OR inside a section, AND across sections. */
 export interface LibraryFilter {

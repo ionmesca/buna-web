@@ -14,9 +14,9 @@ type Story = StoryObj<typeof meta>
 const ROW =
 	"flex min-h-(--touch-target) items-center justify-between gap-lg text-body text-label-primary"
 
-/** A wrapping label: Base UI labels its control through the hidden input inside it. */
+/** A wrapping label: UI SDK labels its control through the hidden input inside it. */
 function Row({ children }: { children: React.ReactNode }) {
-	// biome-ignore lint/a11y/noLabelWithoutControl: the Base UI control inside renders the labelled input
+	// biome-ignore lint/a11y/noLabelWithoutControl: the UI SDK control inside renders the labelled input
 	return <label className={ROW}>{children}</label>
 }
 

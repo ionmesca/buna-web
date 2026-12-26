@@ -77,7 +77,7 @@ test("Import keeps a recipe after another tab switches household, then safely re
 		await switchInTab(otherTab, home.householdId)
 		await expect(page.getByRole("button", { name: "Plan my meals", exact: true })).toBeVisible()
 		await page.getByRole("button", { name: "Import", exact: true }).click()
-		await expect(page.getByRole("alert")).toContainText(
+		await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText(
 			`You switched to ${home.name} in another tab, so nothing was imported. Reopen this to import into ${home.name}.`,
 		)
 		await expect(field).toHaveValue(text)

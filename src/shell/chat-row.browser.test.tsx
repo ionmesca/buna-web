@@ -13,7 +13,7 @@ import {
 import { afterEach, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { ChatRoom } from "@/domains/chat"
 import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
@@ -169,8 +169,8 @@ test("what floats over the composer stays on it as the keyboard comes, the words
 
 test("a toast rests on the composer, and Newest message makes room above it", async () => {
 	const { view } = await openAt("/chat", 390, 600)
-	const toasts = createToastManager()
-	await render(<Toaster toastManager={toasts} />)
+	const toasts = createToaster()
+	await render(<Toaster toaster={toasts} />)
 	const newest = view.getByRole("button", { name: "Newest message" })
 	// The thread opens at its end.
 	await expect.poll(() => window.scrollY).toBeGreaterThan(300)
@@ -181,14 +181,10 @@ test("a toast rests on the composer, and Newest message makes room above it", as
 	await expect.poll(() => newest.element().getAnimations().length).toBe(0)
 	const rest = bottom()
 	showToast({ message: "Rice moved to your pantry" }, toasts)
-	const toast = page.getByText("Rice moved to your pantry")
+	// By its role: the announcement for screen readers says the same words.
+	const toast = page.getByRole("listitem", { name: "Rice moved to your pantry" })
 	await expect.element(toast).toBeVisible()
-	await expect
-		.poll(() => {
-			const bar = toast.element().closest("[data-slot=toast]") as Element
-			return bar.getBoundingClientRect().top - bottom()
-		})
-		.toBeGreaterThan(0)
+	await expect.poll(() => toast.element().getBoundingClientRect().top - bottom()).toBeGreaterThan(0)
 	await expect.poll(bottom, { timeout: 6000 }).toBeCloseTo(rest, 0)
 })
 

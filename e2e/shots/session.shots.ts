@@ -114,7 +114,7 @@ export const shots: Shot[] = [
 		setup: async (page) => {
 			await signInPage(page)
 			await signInHere(page, { email: TEST_OWNER.email, password: "not the password" })
-			await expect(page.getByRole("alert")).toBeVisible()
+			await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toBeVisible()
 		},
 	},
 ]

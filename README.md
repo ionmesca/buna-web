@@ -18,7 +18,7 @@ bun run storybook    # every screen and its parts on http://localhost:6006
 
 The fake backend runs the whole app in memory with a sample household, so you can build and test any
 change without an account. Add `?demo=` to see another side of it: `imports` (an import in every state),
-`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`; `?demo=full` goes
+`empty` (a new household), `errors` (each room's main reads fail), `slow`, `offline`, `many` (150 recipes); `?demo=full` goes
 back. The tab remembers it.
 
 ## Run your own Buna

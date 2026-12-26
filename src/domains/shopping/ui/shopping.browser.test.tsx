@@ -22,7 +22,7 @@ import { createFakeBackend, createScriptedChat, type FakeBackend } from "@/backe
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
-import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import {
@@ -97,7 +97,7 @@ async function mount(options: MountOptions = {}) {
 	options.prepare?.(fake, seeded)
 	let runner: Runner
 	// A manager per mount, so no toast (or its Undo) outlives the test that raised it.
-	const toasts = createToastManager()
+	const toasts = createToaster()
 	const acks = {
 		show(ack: Ack) {
 			if (ack.kind === "pending") return
@@ -143,16 +143,11 @@ async function mount(options: MountOptions = {}) {
 		<BackendProvider key={key} runtime={runtime}>
 			<ScreenContextProvider store={createScreenContext()}>
 				<ActionsProvider runner={runner}>
-					<Toaster toastManager={toasts}>
-						{options.screen === "shared" ? (
-							<SharedListScreen shareToken={SHARE_TOKEN} />
-						) : (
-							<Screen />
-						)}
-						<output data-testid="count">
-							<ShoppingCount />
-						</output>
-					</Toaster>
+					{options.screen === "shared" ? <SharedListScreen shareToken={SHARE_TOKEN} /> : <Screen />}
+					<output data-testid="count">
+						<ShoppingCount />
+					</output>
+					<Toaster toaster={toasts} />
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>
@@ -189,7 +184,7 @@ function openRecipeStub(opened: string[]) {
 
 const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 const row = (name: string | RegExp) => page.getByRole("button", { name })
-const toast = (message: string) => page.getByText(message, { exact: true })
+const toast = (message: string) => page.getByRole("listitem", { name: message, exact: true })
 
 beforeEach(() => {
 	try {
