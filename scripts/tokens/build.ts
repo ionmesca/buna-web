@@ -226,7 +226,6 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 				`--ease-${kebab(progressName)}: ${linearEasing(progress)};`,
 				...Object.entries(WEB_EASINGS).map(([k, v]) => `--ease-${k}: ${v};`),
 				"--animate-shimmer: shimmer var(--dur-shimmer) linear infinite;",
-				"--animate-steam: steam var(--dur-steam) linear infinite;",
 				// rem like Tailwind's own sm…2xl, so mixed breakpoints sort by width (700, 900, 1000, 1100 px).
 				"--breakpoint-desktop: 43.75rem; --breakpoint-desktop-wide: 56.25rem; --breakpoint-split: 62.5rem; --breakpoint-ask-docked: 68.75rem;",
 			],
@@ -235,11 +234,6 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 		"\t@keyframes shimmer {",
 		"\t\tfrom { transform: translateX(-100%); }",
 		"\t\tto { transform: translateX(100%); }",
-		"\t}",
-		"\t@keyframes steam {",
-		"\t\t0% { opacity: 0; transform: translateY(8%); }",
-		"\t\t40% { opacity: 1; }",
-		"\t\t100% { opacity: 0; transform: translate(-4%, -12%) rotate(-4deg); }",
 		"\t}",
 		"}",
 		"",
@@ -344,14 +338,10 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 				...snappy.map(([k]) => `--dur-snappy-${kebab(k)}: ${REDUCED_MOTION_MS}ms;`),
 				`--dur-spring-${kebab(progressName)}: ${REDUCED_MOTION_MS}ms;`,
 				...Object.entries(WEB_DURATIONS)
-					.filter(
-						([k, v]) =>
-							v > REDUCED_MOTION_MS && !["highlight-hold", "shimmer", "steam"].includes(k),
-					)
+					.filter(([k, v]) => v > REDUCED_MOTION_MS && !["highlight-hold", "shimmer"].includes(k))
 					.map(([k]) => `--dur-${k}: ${REDUCED_MOTION_MS}ms;`),
 				"--press-scale: 1; --press-scale-chrome: 1;",
 				"--animate-shimmer: none;",
-				"--animate-steam: none;",
 				...Object.entries(DISTANCES).map(([k, [, v]]) => `--${k}: ${v};`),
 			],
 			3,

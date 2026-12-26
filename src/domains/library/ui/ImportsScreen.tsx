@@ -130,7 +130,7 @@ function ImportsPage({
 function NoImports({ onImport }: { onImport(): void }) {
 	return (
 		<EmptyState
-			art="notepad"
+			art="coldKernel"
 			title="Nothing here right now"
 			message="Paste a link to a recipe. It shows up here the moment it starts."
 			action={

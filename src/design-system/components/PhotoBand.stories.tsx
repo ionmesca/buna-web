@@ -6,7 +6,7 @@ import { StillLife } from "./StillLife"
 const meta = {
 	title: "Components/PhotoBand",
 	component: PhotoBand,
-	args: { name: "table-for-four" },
+	args: { name: "basil-in-leaf" },
 	parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof PhotoBand>
 
@@ -19,16 +19,9 @@ const loaded = (root: HTMLElement) =>
 			expect(getComputedStyle(photo).opacity).toBe("1")
 	})
 
-/** Joining a household. */
-export const TableForFour: Story = {
-	tags: ["visual"],
-	play: ({ canvasElement }) => loaded(canvasElement),
-}
-
 /** A recipe saved. */
 export const BasilInLeaf: Story = {
 	tags: ["visual"],
-	args: { name: "basil-in-leaf" },
 	play: ({ canvasElement }) => loaded(canvasElement),
 }
 
