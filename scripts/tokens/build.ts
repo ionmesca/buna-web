@@ -363,7 +363,8 @@ function themeBlock(
 	const depth = media ? 2 : 1
 	const pad = "\t".repeat(depth)
 	const body = [
-		`color-scheme: ${theme};`,
+		// "only": someone who picked Light keeps it when the browser darkens pages by itself.
+		`color-scheme: ${theme === "light" ? "only light" : theme};`,
 		...colors.filter(themeVarying).map((c) => `--color-${c.name}: ${c.css[theme]};`),
 		...Object.entries(WEB_SHADOWS).map(([k, v]) => `--shadow-${k}: ${v[theme]};`),
 		`--shadow-top-light: ${theme === "dark" ? "inset 0 1px 0 var(--color-sheen)" : "0 0 #0000"};`,

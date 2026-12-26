@@ -563,7 +563,7 @@
 		--shadow-top-light: inset 0 1px 0 var(--color-sheen);
 	}
 	[data-theme="light"] {
-		color-scheme: light;
+		color-scheme: only light;
 		--color-background: #FAF7F2;
 		--color-card: #FFFFFF;
 		--color-surface: #F2EDE5;
