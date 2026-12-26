@@ -10,7 +10,7 @@
   },
   "framework": "vite",
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run check-dist",
+  "buildCommand": "VITE_BUNA_AUTH=same-origin bun run check-dist",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
