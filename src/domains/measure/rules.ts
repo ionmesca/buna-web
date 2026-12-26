@@ -1,7 +1,5 @@
-// Measure rules (pure): the conversion table, kitchen fractions and the two amount readings, one for
-// a recipe's ingredient and one for a Shopping line. Mirrors native `UnitConversion.swift`,
-// `RecipeAmount` and `RecipeIngredient.amountText` (RecipeDetail.swift) exactly, so a recipe reads
-// the same amount on the web as on the phone.
+// Measure rules (pure): the conversion table, kitchen fractions and how a Shopping line reads. Mirrors
+// native `UnitConversion.swift` and `RecipeAmount`. A recipe's own amounts are said by kitchen.ts.
 
 /** The household's measurement preference (`households.measurementSystem`). */
 export type UnitSystem = "metric" | "us"

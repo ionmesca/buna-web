@@ -110,6 +110,7 @@ export const Method: Story = {
 		<>
 			<Steps recipe={it} lens="original" scale={1} />
 			<GoodToKnow
+				lens="original"
 				tips={[
 					"It thickens as it stands. Loosen it with a splash of hot water.",
 					"Freezes well for three months.",

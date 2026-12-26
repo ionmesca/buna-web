@@ -8,7 +8,7 @@ import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
-import type { UnitsLens } from "@/domains/measure"
+import { stepWords, type UnitsLens } from "@/domains/measure"
 import { formatDurationRange } from "@/lib/duration"
 import { shownTimerNames } from "@/lib/timer-name"
 import type { Recipe } from "../data"
@@ -33,6 +33,14 @@ function StepPhoto({ src }: { src: string }) {
 interface Reading {
 	lens: UnitsLens
 	scale: number
+}
+
+/** A step's words in the servings and units chosen above, and whether an amount in them stayed. */
+function read(text: string, recipe: Recipe, step: Step, reading: Reading) {
+	const uses = stepIngredients(recipe, step).flatMap(({ ingredient }) =>
+		ingredient.amount === undefined ? [] : [{ ...ingredient, value: ingredient.amount }],
+	)
+	return stepWords(text, uses, reading)
 }
 
 function StepFood({ recipe, step, lens, scale }: { recipe: Recipe; step: Step } & Reading) {
@@ -85,7 +93,7 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-md pt-1">
 				<p className="max-w-(--measure-prose) text-reading leading-prose text-pretty text-label-primary">
 					<span className="sr-only">Step {number}. </span>
-					{step.text}
+					{read(step.text, recipe, step, reading).text}
 				</p>
 				<StepFood recipe={recipe} step={step} {...reading} />
 				{step.timers.map((timer) => (
@@ -105,7 +113,7 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 				))}
 				{step.tip ? (
 					<TipNote>
-						<p>{step.tip}</p>
+						<p>{read(step.tip, recipe, step, reading).text}</p>
 					</TipNote>
 				) : null}
 			</div>
@@ -116,11 +124,23 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 export function Steps({ recipe, lens, scale }: { recipe: Recipe } & Reading) {
 	if (recipe.steps.length === 0) return null
 	const shown = shownTimerNames(recipe.steps.flatMap((step) => step.timers.map((t) => t.label)))
+	const reading = { lens, scale }
+	const kept =
+		scale !== 1 &&
+		recipe.steps.some((step) =>
+			[step.text, step.tip ?? ""].some((text) => read(text, recipe, step, reading).kept),
+		)
 	return (
 		<section aria-labelledby="read-steps" className="flex flex-col gap-xl">
 			<h2 id="read-steps" className={HEADING}>
 				Steps
 			</h2>
+			{kept ? (
+				<p className="-mt-md text-subtitle text-pretty text-label-secondary">
+					The amounts are for {Math.round(recipe.servings * scale)}. Other numbers in the steps are
+					still for {recipe.servings}.
+				</p>
+			) : null}
 			<ol className="flex flex-col gap-9">
 				{recipe.steps.map((step) => (
 					<StepRow key={step.index} {...{ recipe, step, shown, lens, scale }} />
@@ -130,7 +150,7 @@ export function Steps({ recipe, lens, scale }: { recipe: Recipe } & Reading) {
 	)
 }
 
-export function GoodToKnow({ tips }: { tips: readonly string[] }) {
+export function GoodToKnow({ tips, lens }: { tips: readonly string[]; lens: UnitsLens }) {
 	if (tips.length === 0) return null
 	return (
 		<section aria-labelledby="read-tips" className="flex flex-col gap-md">
@@ -139,7 +159,7 @@ export function GoodToKnow({ tips }: { tips: readonly string[] }) {
 			</h2>
 			<TipNote>
 				{tips.map((tip) => (
-					<p key={tip}>{tip}</p>
+					<p key={tip}>{stepWords(tip, [], { lens, scale: 1 }).text}</p>
 				))}
 			</TipNote>
 		</section>

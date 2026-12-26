@@ -6,7 +6,7 @@ import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import type { UnitsLens } from "@/domains/measure"
-import { amountText, ingredientName, servingsLine } from "./ingredients"
+import { amountText, ingredientName, servingsLine, stepsRead } from "./ingredients"
 
 export interface IngredientsPanelProps {
 	recipe: CookRecipe
@@ -69,16 +69,20 @@ export function IngredientsPanel({
 
 export function StepsList({
 	recipe,
+	lens,
+	scale,
 	step,
 	onSelect,
 }: {
 	recipe: CookRecipe
+	lens: UnitsLens
+	scale: number
 	step: number
 	onSelect: (i: number) => void
 }) {
 	return (
 		<ol aria-label="Steps" className="flex flex-col">
-			{recipe.steps.map((s, i) => (
+			{stepsRead(recipe, lens, scale).map((s, i) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: steps are addressed by position
 				<li key={i}>
 					<button

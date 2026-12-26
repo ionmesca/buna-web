@@ -4,16 +4,15 @@
 // the warm plate behind it and of its words. The steps around it wear the placeholder ink, which reads
 // as "not yet" and still passes 4.5:1 (native dims them to 45%). A tap on one goes there.
 import { memo, useMemo, useState } from "react"
-import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
 import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
-import type { Chip } from "./ingredients"
+import type { Chip, ReadStep } from "./ingredients"
 
 export interface StepCardProps {
-	step: CookStep
+	step: ReadStep
 	index: number
 	current: boolean
 	chips: Chip[]
@@ -74,6 +73,11 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 					{step.text}
 				</p>
 				<StepChips chips={chips} />
+				{step.stillFor ? (
+					<p className={cn("text-subtitle", QUIET)}>
+						Other numbers in this step are still for {step.stillFor}.
+					</p>
+				) : null}
 				{step.equipment?.length ? (
 					<p className={cn("flex items-start gap-sm text-subtitle", QUIET)}>
 						<span className="flex h-[1lh] shrink-0 items-center">

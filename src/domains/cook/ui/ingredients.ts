@@ -3,8 +3,8 @@
 // share marked "in all"), the rail's rows and the "4 serves · In metric" line. Amounts come from
 // Measure, in this device's units lens.
 
-import type { CookIngredient, CookRecipe } from "@/backend/schemas/cook"
-import { formatAmount, type UnitsLens } from "@/domains/measure"
+import type { CookIngredient, CookRecipe, CookStep } from "@/backend/schemas/cook"
+import { formatAmount, stepWords, type UnitsLens } from "@/domains/measure"
 
 export interface Chip {
 	key: string
@@ -31,6 +31,31 @@ export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) 
 	const text = formatAmount(amount, { lens, scale }) || undefined
 	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
 	return text && ing.amountEstimated ? `about ${text}` : text
+}
+
+/** A step as it is read in this cook. */
+export interface ReadStep extends CookStep {
+	/** An amount in its words did not follow the servings ("190 ml of water"): it is for this many. */
+	stillFor?: number
+}
+
+/** The steps in the servings and units of this cook: the amounts in their words follow them. */
+export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): ReadStep[] {
+	return recipe.steps.map((step) => {
+		const uses = (step.ingredientIndices ?? []).flatMap((index) => {
+			const ing = recipe.ingredients[index]
+			if (ing?.amount === undefined) return []
+			return [{ value: ing.amount, unit: ing.unit, name: ingredientName(ing) }]
+		})
+		const { text, kept } = stepWords(step.text, uses, { lens, scale })
+		const tip = step.tip ? stepWords(step.tip, uses, { lens, scale }) : undefined
+		return {
+			...step,
+			text,
+			...(tip ? { tip: tip.text } : {}),
+			...((kept || tip?.kept) && recipe.servings ? { stillFor: recipe.servings } : {}),
+		}
+	})
 }
 
 type Preparation = NonNullable<CookRecipe["preparation"]>
@@ -73,7 +98,9 @@ function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, sc
 	if (unit && !name.split(/\s+/).includes(fold(unit)))
 		return {
 			...base,
-			amount: formatAmount({ value: use.amount, unit }, { lens, scale }) || number,
+			amount:
+				formatAmount({ value: use.amount, unit, name: ing.name ?? label }, { lens, scale }) ||
+				number,
 			name: optional(label),
 		}
 	return { ...base, amount: number, name: optional(label) }

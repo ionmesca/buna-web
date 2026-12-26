@@ -44,7 +44,7 @@ export function AmountsControl(props: {
 	onPickLens(lens: UnitsLens): void
 }) {
 	const { recipe, state, lens } = props
-	const written = writtenIn(recipe.ingredients)
+	const written = writtenIn(recipe.ingredients, recipe.steps)
 	const units = written ? (
 		<UnitsMenu
 			scope="recipe"

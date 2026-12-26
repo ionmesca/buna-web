@@ -5,7 +5,7 @@
 import { useLayoutEffect, useMemo } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import type { UnitsLens } from "@/domains/measure"
-import { stepChips } from "./ingredients"
+import { stepChips, stepsRead } from "./ingredients"
 import { StepCard } from "./StepCard"
 import { TOP_FADE, useWheel, type WheelOptions } from "./useWheel"
 
@@ -40,6 +40,7 @@ export function CookWheel(props: CookWheelProps) {
 	const wheel = useWheel({ ...props, count })
 	const { wheelRef, columnRef, cardRef, geometry, clear, onScroll, grab } = wheel
 	useReplyInset("--cook-stack-clear", clear)
+	const steps = useMemo(() => stepsRead(recipe, lens, scale), [recipe, lens, scale])
 	const chips = useMemo(
 		() => recipe.steps.map((_, i) => stepChips(recipe, i, lens, scale)),
 		[recipe, lens, scale],
@@ -63,7 +64,7 @@ export function CookWheel(props: CookWheelProps) {
 					className="mx-auto flex max-w-[720px] flex-col gap-xl"
 					style={{ paddingTop: geometry.paddingTop, paddingBottom: geometry.paddingBottom }}
 				>
-					{recipe.steps.map((s, i) => (
+					{steps.map((s, i) => (
 						<StepCard
 							// biome-ignore lint/suspicious/noArrayIndexKey: steps are addressed by position
 							key={i}
