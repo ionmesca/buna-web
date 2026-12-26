@@ -17,7 +17,7 @@ import { type BarModel, PhoneReadBar } from "./ReadBar"
 import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
 import { ReadColumns } from "./ReadColumns"
 import { ReadHeader } from "./ReadHeader"
-import { FramedHero, PhoneHero } from "./ReadHero"
+import { FramedHero, isPhoto, PhoneHero } from "./ReadHero"
 import { RecipeMenu } from "./RecipeMenu"
 import { useReadActions } from "./read-actions"
 import type { ReadPageProps } from "./read-page-props"
@@ -49,11 +49,9 @@ function PhoneLayout({ props, parts }: { props: Props; parts: Parts }) {
 	const { recipe } = props
 	return (
 		<PhonePage
-			hero={<PhoneHero title={recipe.title} imageUrl={recipe.imageUrl} />}
+			hero={<PhoneHero of={recipe} />}
 			back={
-				props.back ? (
-					<BackLink circle overPhoto={Boolean(recipe.imageUrl)} back={props.back} />
-				) : undefined
+				props.back ? <BackLink circle overPhoto={isPhoto(recipe)} back={props.back} /> : undefined
 			}
 			menu={parts.menu}
 			bar={<PhoneReadBar model={parts.model} />}
@@ -77,7 +75,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 		>
 			<ReadColumns
 				pane={pane}
-				hero={<FramedHero title={recipe.title} imageUrl={recipe.imageUrl} />}
+				hero={<FramedHero of={recipe} />}
 				header={parts.header}
 				ingredients={parts.ingredients}
 			>
@@ -165,7 +163,7 @@ export function ReadBody(props: Props) {
 				<RecipeMenu
 					context={menuContext(recipe, plan, props.filing)}
 					title={recipe.title}
-					trigger={<MenuTrigger circle={!desktop} overPhoto={Boolean(recipe.imageUrl)} />}
+					trigger={<MenuTrigger circle={!desktop} overPhoto={isPhoto(recipe)} />}
 					onOpen={{
 						share: actions.share,
 						...(actions.edit ? { edit: actions.edit } : {}),

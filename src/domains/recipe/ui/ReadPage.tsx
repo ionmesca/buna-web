@@ -12,7 +12,7 @@ import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
 import { BackLink, CloseButton, Crumb, DesktopPage, PhonePage } from "./ReadChrome"
 import { ReadColumns } from "./ReadColumns"
-import { FramedHero, HeroWaiting, PhoneHero } from "./ReadHero"
+import { FramedHero, HeroWaiting, isPhoto, PhoneHero } from "./ReadHero"
 import {
 	HeaderSkeleton,
 	IngredientsSkeleton,
@@ -90,7 +90,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 				busy={loading}
 				hero={
 					seed ? (
-						<PhoneHero title={seed.title} imageUrl={seed.imageUrl} />
+						<PhoneHero of={seed} />
 					) : loading ? (
 						<HeroWaiting phone late={late} />
 					) : (
@@ -98,9 +98,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 					)
 				}
 				back={
-					props.back ? (
-						<BackLink circle overPhoto={Boolean(seed?.imageUrl)} back={props.back} />
-					) : undefined
+					props.back ? <BackLink circle overPhoto={isPhoto(seed)} back={props.back} /> : undefined
 				}
 			>
 				{header}
@@ -119,13 +117,7 @@ function Waiting({ loaded, desktop, ...props }: WaitingProps) {
 			{instead ?? (
 				<ReadColumns
 					pane={pane}
-					hero={
-						seed ? (
-							<FramedHero title={seed.title} imageUrl={seed.imageUrl} />
-						) : (
-							<HeroWaiting late={late} />
-						)
-					}
+					hero={seed ? <FramedHero of={seed} /> : <HeroWaiting late={late} />}
 					header={header}
 					ingredients={ingredients}
 				>
