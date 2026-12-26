@@ -19,17 +19,21 @@ export interface RecipeVerbs {
 
 export interface RecipeMenuProps extends RecipeVerbs {
 	title: string
-	/** "photo": a dark scrim circle over the card's photo; "row": a quiet glyph in a list row. */
-	on?: "photo" | "row"
+	/** "photo": a dark scrim circle over the card's photo; "pale": a plain circle over a plate or a
+	 *  drawn picture, where the scrim reads muddy; "row": a quiet glyph in a list row. */
+	on?: "photo" | "pale" | "row"
 }
+
+const CIRCLE =
+	"press-scale relative grid size-(--icon-button) place-items-center rounded-full before:absolute before:-inset-[7px] before:content-['']"
 
 const TRIGGER = {
 	photo: cn(
+		CIRCLE,
 		// Two coats of the photo scrim: native's 35% disc, which holds the glyph on a pale photo.
-		"press-scale relative grid size-(--icon-button) place-items-center rounded-full text-ink-on-solid",
-		"bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
-		"before:absolute before:-inset-[7px] before:content-['']",
+		"text-ink-on-solid bg-scrim-photo bg-[linear-gradient(var(--color-scrim-photo),var(--color-scrim-photo))]",
 	),
+	pale: cn(CIRCLE, "bg-card text-label-primary shadow-hairline"),
 	row: "press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-secondary pointer-fine:size-(--icon-button)",
 }
 

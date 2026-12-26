@@ -30,7 +30,7 @@ function RecipeChoice({ recipe, onPick }: { recipe: PickableRecipe; onPick(): vo
 	return (
 		<li>
 			<button type="button" className={ROW} aria-label={`Add ${recipe.title}`} onClick={onPick}>
-				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} size={48} />
+				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} pale={recipe.drawn} size={48} />
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="truncate text-row-title text-label-primary">{recipe.title}</span>
 					{meta ? (

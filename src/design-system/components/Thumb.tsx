@@ -18,6 +18,8 @@ export interface ThumbProps {
 	radius?: keyof typeof RADIUS
 	/** The dish's title, so the fallback plate is the right one. Omit for the plain plate. */
 	dish?: string
+	/** The picture is drawn on cream, not a photo: dimmed in dark like every pale picture. */
+	pale?: boolean
 	className?: string
 }
 
@@ -25,19 +27,23 @@ function Face({
 	src,
 	alt,
 	dish,
+	pale,
 	small,
 }: {
 	src: string
 	alt: string
 	dish?: string
+	pale?: boolean
 	small: boolean
 }) {
 	const [failed, setFailed] = useState(false)
 	if (failed) return <PlateArt dish={dish} alt={alt} small={small} />
-	return <FadeImage src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />
+	return (
+		<FadeImage src={src} alt={alt} loading="lazy" pale={pale} onError={() => setFailed(true)} />
+	)
 }
 
-export function Thumb({ src, alt, size, radius = "row", dish, className }: ThumbProps) {
+export function Thumb({ src, alt, size, radius = "row", dish, pale, className }: ThumbProps) {
 	const small = (size ?? 64) <= 128
 	return (
 		<ImageFrame
@@ -45,7 +51,7 @@ export function Thumb({ src, alt, size, radius = "row", dish, className }: Thumb
 			style={size ? { width: size, height: size } : undefined}
 		>
 			{src ? (
-				<Face key={src} src={src} alt={alt} dish={dish} small={small} />
+				<Face key={src} src={src} alt={alt} dish={dish} pale={pale} small={small} />
 			) : (
 				<PlateArt dish={dish} alt={alt} small={small} />
 			)}

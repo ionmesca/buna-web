@@ -77,6 +77,8 @@ export interface Recipe {
 	title: string
 	/** The photo to show, sized for a screen when the backend made a copy of the current photo. */
 	imageUrl?: string
+	/** The picture is drawn from the ingredients, because the recipe has no photo. */
+	drawn?: boolean
 	cuisine?: string
 	times: { prep?: number; cook?: number; total?: number }
 	/** At least 1; 1 when the source gave none (`hasSourceServings` false). */
