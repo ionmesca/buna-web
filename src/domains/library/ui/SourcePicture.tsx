@@ -5,6 +5,7 @@
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
+import { PoppedPhoto } from "@/design-system/components/PoppedPhoto"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { ImportJob } from "../types"
@@ -25,22 +26,38 @@ export interface SourcePictureProps {
 	job: Source
 	/** Stands in for the glyph while there is no photo. */
 	stillLife?: StillLifeName
-	/** The kettle's steam (StillLife). */
-	steaming?: boolean
+	/** Whether an import's kernel trembles (StillLife). */
+	working?: boolean
+	/** It is coming in, or came in: its first photo may pop out of the kernel. One that failed doesn't. */
+	comesIn?: boolean
 	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
 	marked?: boolean
 	/** Size, radius and the glyph's own size. */
 	className?: string
 }
 
-export function SourcePicture({ job, stillLife, steaming, marked, className }: SourcePictureProps) {
+export function SourcePicture({
+	job,
+	stillLife,
+	working,
+	comesIn,
+	marked,
+	className,
+}: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
 	const photo = job.imageUrl && job.imageUrl !== failed ? job.imageUrl : undefined
+	// The first photo to come in while someone watches its kernel pops out of it; a later one, or one
+	// that was there already, is only a photo.
+	const [pops, setPops] = useState<"never" | "next" | { photo: string }>("never")
+	if (pops === "never" && !photo && stillLife === "heatingKernel") setPops("next")
+	if (pops === "next" && photo) setPops(comesIn ? { photo } : "never")
 	const glyph = <Icon name={sourceGlyph(job)} />
 	const ground = "absolute inset-0 grid place-items-center bg-surface text-label-secondary"
 	return (
 		<ImageFrame className={cn("relative shrink-0", className)}>
-			{photo ? (
+			{photo && typeof pops === "object" && pops.photo === photo ? (
+				<PoppedPhoto src={photo} alt="" heating={working} onError={() => setFailed(photo)} />
+			) : photo ? (
 				<FadeImage
 					key={photo}
 					src={photo}
@@ -51,11 +68,7 @@ export function SourcePicture({ job, stillLife, steaming, marked, className }: S
 				/>
 			) : (
 				<span className={ground}>
-					{stillLife ? (
-						<StillLife name={stillLife} steaming={steaming} className="w-full" />
-					) : (
-						glyph
-					)}
+					{stillLife ? <StillLife name={stillLife} working={working} className="w-full" /> : glyph}
 				</span>
 			)}
 			{marked && (photo || stillLife) ? (
