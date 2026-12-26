@@ -47,16 +47,19 @@ export function milliseconds(time: string) {
 }
 
 /** The slide's length and curve, from the tokens (the sheets' own). Read once, before the first change
- *  (`standing`): in the middle of one, reading any style lays the page out. */
+ *  (`standing`): in the middle of one, reading any style lays the page out. With Reduce Motion on the
+ *  tokens are shorter and nothing slides, so those are never kept. */
 const paces = new Map<string, KeyframeAnimationOptions>()
+const PACE = { duration: 350, easing: "ease-out" }
 function pace(leaving = false) {
 	const name = leaving ? "--dur-sheet-exit" : "--dur-sheet"
 	const known = paces.get(name)
 	if (known) return known
+	if (still()) return PACE
 	const root = getComputedStyle(document.documentElement)
 	const duration = milliseconds(root.getPropertyValue(name))
 	const easing = root.getPropertyValue("--ease-drawer").trim()
-	if (!duration || !easing) return { duration: 350, easing: "ease-out" }
+	if (!duration || !easing) return PACE
 	paces.set(name, { duration, easing })
 	return { duration, easing }
 }

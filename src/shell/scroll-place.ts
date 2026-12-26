@@ -102,8 +102,11 @@ function behind(here: Step, next: Step & { replace?: boolean }): HistoryState {
 			trail: [here.pathname, ...(trail ?? [])].slice(0, TRAIL),
 			beside: same ? read && !reads : reads,
 		}
+	const elsewhere = here.pathname !== next.pathname
+	// Out of Cook to the recipe beside the list that Cook was opened from: that list is right behind.
+	if (elsewhere && read && !beside) return { place, trail, beside: trail?.[0] === next.pathname }
 	// Another list under the recipe is not the one behind it.
-	return { place, trail, beside: beside && (same || here.pathname !== next.pathname) }
+	return { place, trail, beside: beside && (same || elsewhere) }
 }
 
 /** Every navigation the app makes goes through `commitLocation`, so the rules stand here once. A

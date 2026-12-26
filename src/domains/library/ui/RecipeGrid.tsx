@@ -44,6 +44,10 @@ export interface RecipeGridProps {
 	onPickCollections(recipe: { id: string; title: string }): void
 }
 
+/** A link from outside can name a recipe by its slug. */
+const isRead = ({ id, slug }: LibraryRecipe, reading?: string) =>
+	reading !== undefined && (id === reading || slug === reading)
+
 interface ItemProps {
 	recipe: LibraryRecipe
 	view: "grid" | "list"
@@ -113,7 +117,7 @@ export function RecipeGrid(props: RecipeGridProps) {
 		) : null
 	const { reading, onRead } = props.beside ?? {}
 	const items = recipes.map((recipe) => (
-		<Item key={recipe.id} reading={recipe.id === reading} {...{ view, recipe, onRead }} />
+		<Item key={recipe.id} reading={isRead(recipe, reading)} {...{ view, recipe, onRead }} />
 	))
 	/** What the menu of one of them says and does, worked out when it is asked for. */
 	const recipeOf = (id: string): ReturnType<RecipeOf> => {

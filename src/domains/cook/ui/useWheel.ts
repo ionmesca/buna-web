@@ -227,11 +227,17 @@ function useWheelScroll(options: WheelOptions, parts: WheelParts, geometry: Whee
 		}
 	}, [onStep, step, origin, place, wheelRef, lines, cards])
 
-	/** A hand on the wheel catches a glide where it is: the scroll goes to what is on screen. */
-	const grab = useCallback(() => {
-		const left = glide.current?.stop() ?? 0
-		if (left && wheelRef.current) wheelRef.current.scrollTop -= left
-	}, [glide, wheelRef])
+	return { hold, onScroll, grab: useGrab(parts, onScroll) }
+}
 
-	return { hold, onScroll, grab }
+/** A hand on the wheel catches a glide where it is: the scroll goes to what is on screen, and that is
+ *  the place from now on. The scroll event is too late to say so: the room may be measured again
+ *  before it, and the wheel would go on under the hand. */
+function useGrab({ glide, wheelRef }: WheelParts, onScroll: () => void) {
+	return useCallback(() => {
+		const left = glide.current?.stop() ?? 0
+		if (!left || !wheelRef.current) return
+		wheelRef.current.scrollTop -= left
+		onScroll()
+	}, [glide, wheelRef, onScroll])
 }

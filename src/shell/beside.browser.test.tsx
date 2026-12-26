@@ -37,6 +37,8 @@ const cards = () => [
 	...document.querySelectorAll<HTMLElement>('#main a[href^="/recipes/"]:not([inert] *)'),
 ]
 const detail = () => find("[data-slot=detail]:not([data-leaving])")
+/** The part of the recipe's card that scrolls, which the focus goes into. */
+const scrolls = () => detail()?.firstElementChild as HTMLElement
 const place = () => find("[data-slot=beside]")?.dataset.open
 const heading = () => detail()?.querySelector("h1")?.textContent
 const pageCard = () => find(".page-card") as HTMLElement
@@ -87,7 +89,7 @@ test("Escape closes the recipe wherever the focus is, and leaves it on the last 
 	const { at } = await library(WIDE)
 	await press(cards()[1])
 	await press(cards()[2])
-	detail()?.focus()
+	scrolls().focus()
 	await pressEscape()
 	await expect.poll(at).toBe("/library")
 	expect(document.activeElement).toBe(cards()[2])
@@ -121,7 +123,7 @@ test("a key that opens a recipe goes into it, and hears its name", async () => {
 	card?.focus()
 	await userEvent.keyboard("{Enter}")
 	await expect.poll(place).toBe("")
-	expect(document.activeElement).toBe(detail())
+	expect(document.activeElement).toBe(scrolls())
 	expect(card?.textContent).toContain(document.activeElement?.getAttribute("aria-label"))
 })
 

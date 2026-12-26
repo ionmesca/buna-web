@@ -23,3 +23,13 @@
   with `data-end`, and gives its tabs to `ScreenFrame` instead of drawing a row of its own. What measures
   the page's height uses `--page-height`, not `100dvh`; what floats at the window's foot adds
   `--content-bottom`.
+
+## Later the same day: a recipe always has its list
+
+- Decision: on the desktop `/recipes/<id>` opens the recipe beside the list on screen, else beside the
+  Library, and a planned meal's beside the Plan (`src/shell/beside-its-list.ts`). The router is told, not the
+  route: a redirect in the route makes every phone's slide wait on an empty page. With a recipe open the
+  arrows go to the next one (`src/shell/stepping.ts`), by rows in a grid; with the focus in the recipe Up
+  and Down scroll it.
+- Consequence: link to `/recipes/<id>` everywhere and let the frame decide. What opens beside a list wears
+  `data-opens-beside`.
