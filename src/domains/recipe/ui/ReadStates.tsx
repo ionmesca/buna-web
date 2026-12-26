@@ -8,8 +8,8 @@ import type { ReadBack } from "./read-page-props"
 
 export function HeaderSkeleton() {
 	return (
-		<div aria-hidden className="flex flex-col gap-sm">
-			<SkeletonBlock className="h-8 w-3/4" />
+		<div aria-hidden className="flex flex-col gap-md">
+			<SkeletonBlock className="h-9 w-3/4" />
 			<SkeletonText lines={1} className="w-1/2" />
 		</div>
 	)

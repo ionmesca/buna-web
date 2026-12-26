@@ -43,7 +43,7 @@ export function IngredientThumb({
 				"size-(--face) rounded-chip [--face:var(--face-phone)] desktop:[--face:var(--face-desktop)]",
 				"transition-[filter] duration-(--dur-cross-off) ease-out",
 				dimmed && "grayscale-60",
-				bare && "bare-picture",
+				bare && "bare-picture bg-transparent",
 				className,
 			)}
 			style={{ "--face-phone": `${size}px`, "--face-desktop": `${desktopSize}px` } as CSSProperties}

@@ -236,6 +236,31 @@ test("the macro bar opens the nutrition panel", async () => {
 	await expect.element(page.getByText("Per serving").first()).toBeVisible()
 })
 
+test("calories alone still open the nutrition panel, with or without ingredients", async () => {
+	const { stew } = harness.recipes
+	harness.fake.db.patch(stew, {
+		ingredients: [],
+		nutritionSummary: { perServing: { calories: 380 }, source: "computed", confidence: "medium" },
+	})
+	const screen = await open(stew)
+	await screen.getByRole("button", { name: /^Nutrition/ }).click()
+	await expect.element(page.getByText("380 kcal", { exact: true }).last()).toBeVisible()
+})
+
+test("allergens are said as the recipe came with them, and no list is never read as none", async () => {
+	const { stew } = harness.recipes
+	harness.fake.db.patch(stew, { allergens: { contains: ["milk", "egg"], mayContain: ["nuts"] } })
+	const screen = await open(stew)
+	await expect
+		.element(screen.getByText("Contains milk and egg. May contain nuts."))
+		.toBeInTheDocument()
+	await screen.unmount()
+	harness.fake.db.patch(stew, { allergens: { contains: [], mayContain: [] } })
+	const looked = await open(stew)
+	await expect.element(looked.getByRole("heading", { name: "Steps" })).toBeVisible()
+	expect(looked.getByText(/contain|allergen/i).elements()).toHaveLength(0)
+})
+
 test("a recipe nobody has cooked says nothing of it, and one without steps no Steps", async () => {
 	const soup = harness.recipes.soup
 	harness.fake.db.patch(soup, { steps: [] })
@@ -309,7 +334,8 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 		.filter((log) => log.recipeId === harness.recipes.stew && log.eventType === "manual")
 	expect(manual).toHaveLength(3)
 	expect(harness.fake.db.get(harness.recipes.stew)?.timesMade).toBe(4)
-	await expect.element(screen.getByText(/^Cooked 4 times · last time today/)).toBeInTheDocument()
+	await expect.element(screen.getByRole("heading", { name: "Cooked 4 times" })).toBeInTheDocument()
+	await expect.element(screen.getByText("Last time today")).toBeInTheDocument()
 	// Add to plan opens Plan's add-meal sheet with this recipe (by id) chosen.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await choose("Add to plan")

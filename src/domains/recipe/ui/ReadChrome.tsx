@@ -102,7 +102,13 @@ export function MenuTrigger({
 			</button>
 		)
 	return (
-		<Button {...props} variant="chrome" size="icon-sm" aria-label="Recipe actions">
+		<Button
+			{...props}
+			variant="chrome"
+			size="icon-sm"
+			className="size-8"
+			aria-label="Recipe actions"
+		>
 			<Icon name="more" />
 		</Button>
 	)
@@ -150,7 +156,7 @@ export function PhonePage(props: {
 			<div
 				ref={sentinel}
 				aria-hidden
-				className="pointer-events-none absolute top-0 h-[200px] w-px"
+				className="pointer-events-none absolute top-0 h-[calc(min(98vw,56dvh)-80px)] w-px"
 			/>
 			<div
 				data-past={past || undefined}

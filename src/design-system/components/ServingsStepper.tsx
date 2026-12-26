@@ -5,7 +5,7 @@ import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 
 const STEP =
-	"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 desktop:size-8"
+	"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 max-[389px]:w-10 desktop:size-8"
 
 export function ServingsStepper(props: {
 	/** Names the group. */

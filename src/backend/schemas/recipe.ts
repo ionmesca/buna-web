@@ -111,9 +111,7 @@ const record = z.looseObject({
 		}),
 	),
 	// Read strictly: a list that cannot be read is no list, never an empty one ("no allergens").
-	allergens: opt(
-		z.looseObject({ contains: z.array(z.string()), mayContain: z.array(z.string()), note: str }),
-	),
+	allergens: opt(z.looseObject({ contains: z.array(z.string()), mayContain: strings, note: str })),
 	tips: strings,
 	source: opt(z.looseObject({ url: str, label: str })),
 	sourceMeta: opt(

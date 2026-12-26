@@ -36,10 +36,12 @@ test("the facts under the title", () => {
 	expect(facts({ times: {}, nutrition: { calories: 380, confidence: "none" } })).toEqual([])
 })
 
-test("a description stops at a whole sentence, or at a whole word", () => {
+test("a long description stops at a sentence well into it, or else at a word", () => {
 	expect(shortDescription("  Warm\n and  soft. ")).toBe("Warm and soft.")
 	expect(shortDescription(" ")).toBeUndefined()
-	expect(shortDescription(`Good. ${"soup ".repeat(80)}`)).toBe("Good.")
+	const opening = `${"warm ".repeat(40)}soup.`
+	expect(shortDescription(`${opening} ${"soup ".repeat(80)}`)).toBe(opening)
+	expect(shortDescription(`Yum! ${"soup ".repeat(80)}`)).toMatch(/^Yum! soup .* soup…$/)
 	const cut = shortDescription("soup ".repeat(80))
 	expect(cut).toMatch(/ soup…$/)
 	expect(cut?.length).toBeLessThanOrEqual(321)
@@ -61,8 +63,8 @@ test("macros weigh by their calories, and what is unknown is left out", () => {
 test("ingredients keep the parts they were written in", () => {
 	const rows = [{ section: "Dough", n: 1 }, { n: 2 }, { section: "Dough", n: 3 }]
 	expect(inSections(rows)).toEqual([
-		{ title: "Dough", items: [rows[0], rows[2]] },
 		{ title: undefined, items: [rows[1]] },
+		{ title: "Dough", items: [rows[0], rows[2]] },
 	])
 })
 
@@ -92,17 +94,19 @@ describe("the household line", () => {
 	})
 
 	test("says how often and when, and is absent when nothing happened", () => {
-		const line = householdLine(
-			{ timesMade: 3, lastMadeAt: daysAgo(14), feedback: { up: 2, down: 1 } },
-			NOW,
-		)
-		expect(line?.spoken).toBe("Cooked 3 times · last time 2 weeks ago, 2 liked, 1 didn't")
-		expect(householdLine({ timesMade: 0, feedback: { up: 1, down: 0 } }, NOW)?.spoken).toBe(
-			"Not cooked yet, 1 liked",
-		)
+		expect(
+			householdLine({ timesMade: 3, lastMadeAt: daysAgo(14), feedback: { up: 2, down: 1 } }, NOW),
+		).toEqual({
+			timesMade: 3,
+			times: "3\u00a0times",
+			when: "2\u00a0weeks\u00a0ago",
+			up: 2,
+			down: 1,
+		})
+		expect(householdLine({ timesMade: 0, feedback: { up: 1, down: 0 } }, NOW)?.timesMade).toBe(0)
 		expect(householdLine({ timesMade: 0, feedback: { up: 0, down: 0 } }, NOW)).toBeNull()
-		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.spoken).toBe(
-			"Cooked 1 time",
+		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.times).toBe(
+			"1\u00a0time",
 		)
 	})
 })

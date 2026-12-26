@@ -62,7 +62,7 @@ function Row(props: {
 				aria-pressed={gathered}
 				aria-label={spoken}
 				onClick={props.onToggle}
-				className="press-row -mx-sm flex min-h-14 w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row bg-background px-sm py-xs text-left"
+				className="press-row -mx-sm flex min-h-14 w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row bg-background px-sm py-xs text-left focus-visible:relative focus-visible:z-1"
 			>
 				<IngredientThumb
 					bare
@@ -74,7 +74,7 @@ function Row(props: {
 				<span className="flex min-w-0 flex-1 flex-col">
 					<span
 						className={cn(
-							"line-clamp-2 text-body transition-[color] duration-(--dur-cross-off)",
+							"line-clamp-2 wrap-break-word text-body transition-[color] duration-(--dur-cross-off)",
 							gathered
 								? "text-label-secondary line-through decoration-label-secondary"
 								: "text-label-primary",
@@ -102,10 +102,10 @@ function Row(props: {
 	)
 }
 
-/** The catalog's allergen list. Only a recipe someone looked at has one: a missing list says nothing,
- *  and is never read as "no allergens". */
-function Allergens({ allergens }: { allergens: NonNullable<Recipe["allergens"]> }) {
-	const { contains, mayContain, note } = allergens
+/** What the recipe came with. Neither a missing list nor an empty one is ever read as "no allergens". */
+function Allergens({ allergens }: { allergens: Recipe["allergens"] }) {
+	const { contains = [], mayContain = [], note } = allergens ?? {}
+	if (contains.length + mayContain.length === 0 && !note) return null
 	return (
 		<p className="max-w-(--measure-prose) text-subtitle text-pretty text-label-secondary">
 			{contains.length > 0 ? (
@@ -114,7 +114,6 @@ function Allergens({ allergens }: { allergens: NonNullable<Recipe["allergens"]> 
 				</>
 			) : null}
 			{mayContain.length > 0 ? `May contain ${listed(mayContain)}. ` : null}
-			{contains.length + mayContain.length === 0 ? "None of the 14 main allergens. " : null}
 			{note}
 		</p>
 	)
@@ -156,7 +155,7 @@ export function Ingredients(props: {
 					</ul>
 				</div>
 			))}
-			{recipe.allergens ? <Allergens allergens={recipe.allergens} /> : null}
+			<Allergens allergens={recipe.allergens} />
 		</section>
 	)
 }

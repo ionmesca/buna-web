@@ -14,6 +14,7 @@ import { SCREEN_KEY } from "../screen"
 import { Cooked } from "./Cooked"
 import { ImportNotice } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
+import { MacroBar } from "./MacroBar"
 import { type BarModel, PhoneReadBar } from "./ReadBar"
 import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
 import { ReadHeader } from "./ReadHeader"
@@ -188,7 +189,9 @@ export function ReadBody(props: Props) {
 				/>
 				{recipe.ingredients.length > 0 ? (
 					<Ingredients recipe={recipe} state={state} lens={lens} onPickLens={pickLens} />
-				) : null}
+				) : (
+					<MacroBar nutrition={recipe.nutrition} />
+				)}
 				<Steps recipe={recipe} lens={lens} scale={state.scale} />
 				<GoodToKnow tips={recipe.tips} />
 				<Cooked

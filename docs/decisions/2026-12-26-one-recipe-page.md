@@ -15,13 +15,14 @@ order of [the Read page on the web](2026-10-04-s6-read-page-web.md).
   steps, good to know, how often it was cooked. On a computer the page keeps the phone's reading sizes
   (`data-density="comfortable"`); its bar and menus stay compact.
 - **Facts are an icon and a word**, never a pill: time, kcal, the source. The arrow on the source says
-  that it leaves Buna. Difficulty is no longer shown.
+  that it leaves Buna. Difficulty is no longer shown, nor a line for servings the
+  source did not give.
 - **Whom it is for and what it is measured in share one control** beside "Ingredients": minus, people,
   plus, then Metric or US. "Original" is offered only when a recipe mixes both systems.
 - **The bar of protein, carbs and fat opens the nutrition table**, which has no section of its own.
 - **Ingredients are the food itself**: no square behind it, a bold amount, a ring to tick. Allergens
   follow the list, in the words the recipe came with. A recipe that brings none says nothing, never
-  "no allergens".
+  "no allergens", and neither does an empty list.
 - **A step says what it uses and what its timer is for.** An ingredient that two steps share says "in
   all", as in Cook ([2026-12-01](2026-12-01-cook-shared-amounts.md)).
 - **A tip looks the same everywhere** (`TipNote`), under a step, at the end and in Cook.

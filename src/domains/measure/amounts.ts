@@ -70,7 +70,10 @@ export function writtenIn(
 			return recordedSystem(unitSystem) ?? systemOf(written) ?? []
 		}),
 	)
-	return systems.size > 1 ? "original" : [...systems][0]
+	if (systems.size > 0) return systems.size > 1 ? "original" : [...systems][0]
+	// "1 can" that the import weighed still converts, so it can be read in either.
+	const weighed = amounts.find((it) => it.unitKind !== "count" && it.unit && it.unitCanonical)
+	return weighed?.unitCanonical ? systemOf(weighed.unitCanonical) : undefined
 }
 
 const despace = (s: string) => s.replace(/[-_]/g, " ")

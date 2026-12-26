@@ -47,6 +47,7 @@ test("an allergen list that can't be read is no list, never an empty one", () =>
 	expect(allergens(undefined)).toBeUndefined()
 	expect(allergens({ contains: ["Milk", 3], mayContain: [] })).toBeUndefined()
 	expect(allergens({ mayContain: ["Milk"] })).toBeUndefined()
+	expect(allergens({ contains: ["Milk"], mayContain: null })).toMatchObject({ contains: ["Milk"] })
 	expect(allergens({ contains: [], mayContain: [] })).toEqual({ contains: [], mayContain: [] })
 })
 

@@ -16,16 +16,16 @@ const shortDate = new Intl.DateTimeFormat("en", { month: "short", day: "numeric"
 
 function Votes({ up, down }: { up: number; down: number }) {
 	return (
-		<p aria-hidden className="flex gap-sm text-subtitle-strong tabular">
+		<p className="flex gap-sm text-subtitle-strong tabular">
 			{up > 0 ? (
 				<span className="flex items-center gap-xs text-affirmative-ink">
-					<Icon name="thumbsUp" active />
+					<Icon name="thumbsUp" active label="Liked" />
 					{up}
 				</span>
 			) : null}
 			{down > 0 ? (
 				<span className="flex items-center gap-xs text-status-error">
-					<Icon name="thumbsDown" active />
+					<Icon name="thumbsDown" active label="Didn't like" />
 					{down}
 				</span>
 			) : null}
@@ -61,13 +61,10 @@ export function Cooked(props: { recipe: Recipe; events: readonly CookLogEvent[];
 				<h2 id="read-cooked" className={HEADING}>
 					{line.timesMade === 0 ? "Not cooked yet" : `Cooked ${line.times}`}
 				</h2>
-				<p className="sr-only">{line.spoken}</p>
 				<Votes up={line.up} down={line.down} />
 			</div>
 			{line.when ? (
-				<p aria-hidden className="text-subtitle text-label-secondary">
-					Last time {line.when}
-				</p>
+				<p className="text-subtitle text-label-secondary">Last time {line.when}</p>
 			) : null}
 			{props.events.length > 0 ? (
 				<ul aria-label="History" className="flex flex-col pt-xs">

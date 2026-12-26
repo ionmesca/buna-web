@@ -50,8 +50,9 @@ export function shortDescription(description: string | undefined): string | unde
 	const text = description?.replace(/\s+/g, " ").trim()
 	if (!text || text.length <= LONGEST_DESCRIPTION) return text || undefined
 	const start = text.slice(0, LONGEST_DESCRIPTION)
-	const sentences = /^.*[.!?](?=\s)/.exec(start)?.[0]
-	return sentences ?? `${start.slice(0, start.lastIndexOf(" "))}…`
+	const sentences = /^.*[.!?](?=\s)/.exec(start)?.[0] ?? ""
+	if (sentences.length > LONGEST_DESCRIPTION / 2) return sentences
+	return `${start.slice(0, start.lastIndexOf(" "))}…`
 }
 
 /** "milk", "milk and eggs", "milk, eggs and gluten". */
@@ -78,7 +79,8 @@ export function macros(n: { proteinG?: number; carbsG?: number; fatG?: number } 
 	)
 }
 
-/** The ingredients in the parts the recipe is written in ("For the dough"), in its own order. */
+/** The ingredients in the parts the recipe is written in ("For the dough"), in its own order. Those
+ *  of no part come first, where they cannot read as the last part's. */
 export function inSections<I extends { section?: string }>(ingredients: readonly I[]) {
 	const parts = new Map<string | undefined, I[]>()
 	for (const ingredient of ingredients) {
@@ -86,7 +88,9 @@ export function inSections<I extends { section?: string }>(ingredients: readonly
 		if (part) part.push(ingredient)
 		else parts.set(ingredient.section, [ingredient])
 	}
-	return [...parts].map(([title, items]) => ({ title, items }))
+	return [...parts]
+		.map(([title, items]) => ({ title, items }))
+		.sort((a, b) => Number(a.title !== undefined) - Number(b.title !== undefined))
 }
 
 interface HistorySource {
@@ -103,14 +107,7 @@ export function householdLine(recipe: HistorySource, now: number) {
 	const unit = timesMade === 1 ? "time" : "times"
 	const times = `${timesMade}${NBSP}${unit}`
 	const when = lastMadeAt === undefined ? undefined : relativePast(lastMadeAt, now)
-	const spoken = [
-		timesMade > 0
-			? `Cooked ${timesMade} ${unit}${when ? ` · last time ${when.replaceAll(NBSP, " ")}` : ""}`
-			: "Not cooked yet",
-		...(feedback.up > 0 ? [`${feedback.up} liked`] : []),
-		...(feedback.down > 0 ? [`${feedback.down} didn't`] : []),
-	].join(", ")
-	return { timesMade, times, when, up: feedback.up, down: feedback.down, spoken }
+	return { timesMade, times, when, up: feedback.up, down: feedback.down }
 }
 
 interface NutritionSource {

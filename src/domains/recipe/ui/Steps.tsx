@@ -69,8 +69,12 @@ function StepRow({ recipe, step, ...reading }: { recipe: Recipe; step: Step } & 
 	const number = step.index + 1
 	return (
 		<li className="flex items-start gap-md">
-			{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : <StepNumber>{number}</StepNumber>}
-			<div className="flex min-w-0 flex-1 flex-col items-start gap-md">
+			{step.imageUrl ? (
+				<StepPhoto src={step.imageUrl} />
+			) : (
+				<StepNumber className="size-[2.125rem] text-subtitle-strong">{number}</StepNumber>
+			)}
+			<div className="flex min-w-0 flex-1 flex-col items-start gap-md pt-1">
 				<p className="max-w-(--measure-prose) text-reading leading-prose text-pretty text-label-primary">
 					<span className="sr-only">Step {number}. </span>
 					{step.text}
@@ -79,7 +83,7 @@ function StepRow({ recipe, step, ...reading }: { recipe: Recipe; step: Step } & 
 				{step.timers.map((timer) => (
 					<p
 						key={timer.id}
-						className="flex max-w-full items-start gap-xs text-subtitle text-label-primary"
+						className="flex max-w-full items-start gap-1.5 text-subtitle text-label-primary"
 					>
 						<Icon name="timer" className="shrink-0 text-body" />
 						<span className="sr-only">Timer, </span>

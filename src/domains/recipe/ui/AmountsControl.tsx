@@ -23,7 +23,7 @@ function UnitsButton({
 			type="button"
 			aria-label={`Units, ${UNIT_LABEL[shown]}`}
 			className={cn(
-				"press-scale hover-wash relative inline-flex h-(--touch-target) shrink-0 items-center gap-xs px-md text-subtitle-strong text-label-primary desktop:h-9",
+				"press-scale hover-wash relative inline-flex h-(--touch-target) shrink-0 items-center gap-xs px-md text-subtitle-strong text-label-primary max-[389px]:px-sm desktop:h-9",
 				alone
 					? "rounded-capsule bg-muted"
 					: "rounded-r-capsule before:absolute before:inset-y-2.5 before:left-0 before:w-px before:bg-label-primary/15",

@@ -118,11 +118,14 @@
 	}
 
 	.bare-picture {
-		background-color: transparent;
 		mask-image: radial-gradient(closest-side, var(--color-label-primary) 84%, transparent);
 		mix-blend-mode: multiply;
 		&::after {
 			display: none;
+		}
+		/* That white is often a shade off: this takes it to white, so no disc of it is left. */
+		& img {
+			filter: brightness(1.05);
 		}
 	}
 	@media (prefers-color-scheme: dark) {

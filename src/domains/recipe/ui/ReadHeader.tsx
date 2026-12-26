@@ -1,6 +1,7 @@
 // The top of the recipe (native RecipeBody.header): title, the facts, what the dish is, and why a
 // planned meal is here. Title on cream, never over the food.
 import type { ReactNode } from "react"
+import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
 import { shortDescription } from "../rules"
@@ -25,10 +26,18 @@ export function NoteLine({ icon, children }: { icon: IconName; children: ReactNo
 	)
 }
 
-/** The page's one h1, a size up on a computer. */
+/** The page's one h1. On a phone a short name is set large, and a long one keeps the page in sight. */
 export function ReadTitle({ children }: { children: string }) {
+	const length = children.length
 	return (
-		<h1 className="text-display text-balance wrap-break-word text-label-primary desktop:text-[2rem] desktop:leading-[1.1]">
+		<h1
+			className={cn(
+				length <= 24 ? "text-[2.5rem]" : length <= 48 ? "text-[2rem]" : "text-[1.75rem]",
+				"font-bold tracking-[-0.015em] text-balance wrap-break-word text-label-primary desktop:text-[2rem]",
+				// After the sizes: merging takes a size to bring its own line height.
+				"leading-[1.1] desktop:leading-[1.1]",
+			)}
+		>
 			{children}
 		</h1>
 	)
@@ -50,11 +59,11 @@ export function ReadHeader(props: ReadHeaderProps) {
 	const description = shortDescription(recipe.description)
 	return (
 		<header className="flex min-w-0 flex-col gap-xxl">
-			<div className="flex flex-col gap-sm">
+			<div className="flex flex-col gap-md">
 				<ReadTitle>{recipe.title}</ReadTitle>
 				<Facts recipe={recipe} />
 				{description ? (
-					<p className="max-w-(--measure-prose) pt-xs text-reading text-pretty text-label-primary">
+					<p className="max-w-(--measure-prose) pt-xs text-reading leading-prose text-pretty text-label-primary">
 						{description}
 					</p>
 				) : null}

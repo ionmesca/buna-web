@@ -5,7 +5,8 @@ import { Icon, type IconName } from "@/design-system/icons/Icon"
 import type { Recipe } from "../data"
 import { recipeFacts, sourceGlyph, sourceName } from "../rules"
 
-const FACT = "inline-flex max-w-full items-center gap-xs text-subtitle-strong text-label-primary"
+const FACT =
+	"inline-flex max-w-full items-center gap-1.5 text-subtitle font-medium text-label-primary"
 const GLYPH = "text-body text-label-secondary"
 
 /** Only a web link opens; any other kind shows the name alone, as the import review's credit does. */
@@ -57,7 +58,7 @@ export function Facts({ recipe }: { recipe: Recipe }) {
 	const facts = recipeFacts(recipe)
 	if (facts.length === 0 && !recipe.source) return null
 	return (
-		<ul aria-label="Facts" className="flex flex-wrap gap-x-lg gap-y-sm">
+		<ul aria-label="Facts" className="flex flex-wrap gap-x-[18px] gap-y-sm">
 			{facts.map(({ icon, text }) => (
 				<li key={icon} className={cn(FACT, "whitespace-nowrap")}>
 					<Icon name={icon} className={GLYPH} />
