@@ -5,7 +5,8 @@
 import { type ComponentType, useEffect, useEffectEvent, useSyncExternalStore } from "react"
 import { whenIdle } from "./deferred"
 
-export type KeptId = "plan" | "library" | "shopping"
+export const KEPT_IDS = ["plan", "library", "shopping"] as const
+export type KeptId = (typeof KEPT_IDS)[number]
 
 // biome-ignore lint/suspicious/noExplicitAny: each room has its own search shape
 export type KeptComponent = ComponentType<{ search: any }>

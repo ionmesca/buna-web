@@ -73,7 +73,9 @@ export function ShoppingScreen({
 }: ShoppingScreenProps) {
 	const list = useGroceries()
 	const { ready, tab, grouping, checked } = useListFacts(list, search)
-	const shareUrl = useShareLink(window.location.origin)
+	const link = useShareLink(window.location.origin)
+	// A remembered list is drawn before its link is known: Share keeps its place meanwhile.
+	const shareUrl = link === undefined && !ready?.listId ? null : link
 	const [lens, setLens] = useUnits()
 	const setGrouping = useRunAction("set_shopping_grouping")
 	const clear = useRunAction("clear_checked_shopping_items")
