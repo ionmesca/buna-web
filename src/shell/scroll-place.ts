@@ -57,9 +57,9 @@ export function backThrough(router: AnyRouter): (path?: string) => boolean {
 	return (to) => {
 		if (leaving) return true
 		const { trail, beside } = history.location.state
-		const path = to ?? (beside ? trail?.[0] : undefined)
-		const steps = path ? stepsBack(trail, path) : 0
-		if (!path || steps === 0) return false
+		const path: string = to ?? ((beside && trail?.[0]) || "")
+		const steps = stepsBack(trail, path)
+		if (steps === 0) return false
 		leaving = true
 		const landed = () => {
 			clearTimeout(late)

@@ -264,8 +264,8 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 	visibility: hidden;
 }
 [data-old-page] :is(*, ::before, ::after) {
-	animation: none !important;
-	transition: none !important;
+	animation: none;
+	transition: none;
 }
 /* While a card comes or goes, the page's ground runs on to the window's edge under it, and the card
  * carries the gap at its side: the page's edge moves with it, and nothing is painted twice. */

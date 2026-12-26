@@ -1,32 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
 import { KeptScreen } from "@/shell/kept"
-import { ReadBeside, readBesideSearch } from "@/shell/ReadBeside"
+import { ReadBeside } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
-
-// /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job>&read=<recipe>&servings= (S5).
-// Defaults are stripped.
-const words = z.catch(
-	z.optional(z.array(z.string().check(z.maxLength(80))).check(z.maxLength(30))),
-	undefined,
-)
-const search = z.object({
-	view: z.catch(z.optional(z.enum(["grid", "list"])), undefined),
-	q: z.catch(z.optional(z.string().check(z.maxLength(200))), undefined),
-	tags: words,
-	cuisines: words,
-	time: z.catch(
-		z.optional(z.array(z.number().check(z.int(), z.gte(1), z.lte(600))).check(z.maxLength(4))),
-		undefined,
-	),
-	sheet: z.catch(z.optional(z.enum(["import", "collection"])), undefined),
-	review: z.catch(z.optional(z.string().check(z.maxLength(64))), undefined),
-	...readBesideSearch,
-})
+import { librarySearch } from "./-library-search"
 
 export const Route = createFileRoute("/library/")({
-	validateSearch: search,
+	validateSearch: librarySearch,
 	component: LibraryRoute,
 })
 

@@ -15,6 +15,13 @@ export const readBesideSearch = {
 	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
 }
 
+/** The address with `patch` over it, without the words that say nothing. The right side holds one card,
+ *  the last one asked for, so a recipe takes Ask's place. */
+export function patched(now: object, patch: { read?: string }): Record<string, unknown> {
+	const next = { ...now, ...patch, ...(patch.read && { ask: undefined }) }
+	return Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined))
+}
+
 export interface ReadBesideProps {
 	read?: string
 	servings?: number
@@ -22,7 +29,7 @@ export interface ReadBesideProps {
 	children(beside?: { reading?: string; onRead(id: string): void }): ReactNode
 }
 
-type Words = { read?: string; servings?: number; ask?: undefined }
+type Words = { read?: string; servings?: number }
 
 export function ReadBeside({ read, servings, children }: ReadBesideProps) {
 	const navigate = useNavigate()
@@ -33,16 +40,12 @@ export function ReadBeside({ read, servings, children }: ReadBesideProps) {
 		(words: Words, replace = false) =>
 			void navigate({
 				to: ".",
-				search: (now: Words) => ({ ...now, ...words }),
+				search: (now: Words) => patched(now, words),
 				replace,
 			}),
 		[navigate],
 	)
-	// The right side holds one card, the last one asked for: a recipe takes Ask's place.
-	const onRead = useCallback(
-		(id: string) => go({ read: id, servings: undefined, ask: undefined }),
-		[go],
-	)
+	const onRead = useCallback((id: string) => go({ read: id, servings: undefined }), [go])
 	const close = useCallback(() => go({ read: undefined, servings: undefined }), [go])
 	const beside = useMemo(() => ({ reading: read, onRead }), [read, onRead])
 	if (!desktop) return <ListDetail>{children()}</ListDetail>

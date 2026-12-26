@@ -5,6 +5,7 @@ import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
 import { useFrame } from "@/shell/frame"
 import { KeptScreen } from "@/shell/kept"
 import { ListDetail } from "@/shell/ListDetail"
+import { patched } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /plan?tab=history&view=grid&filter=&meal=<slotId>[:<dishId>]&read=<slotId>[:<dishId>]&servings=
@@ -21,15 +22,7 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 	const desktop = useFrame() === "desktop"
 	const onSearch = useCallback(
 		(patch: Record<string, string | undefined>) =>
-			void navigate({
-				search: (prev) =>
-					Object.fromEntries(
-						// The right side holds one card: a recipe takes Ask's place.
-						Object.entries({ ...prev, ...patch, ...(patch.read && { ask: undefined }) }).filter(
-							([, value]) => value !== undefined,
-						),
-					),
-			}),
+			void navigate({ search: (prev) => patched(prev, patch) }),
 		[navigate],
 	)
 	const go = useCallback((href: string) => void navigate({ href }), [navigate])

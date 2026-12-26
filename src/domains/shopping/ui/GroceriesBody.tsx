@@ -76,7 +76,10 @@ export function GroceriesBody({
 		<div className={cn("grow", RAIL)}>
 			<ListMotion order={order} className="min-w-0 pb-xl">
 				{strip ? (
-					<div className={cn("px-xl pb-sm desktop:px-lg desktop:pt-sm", READING)} {...listItem("#receipt")}>
+					<div
+						className={cn("px-xl pb-sm desktop:px-lg desktop:pt-sm", READING)}
+						{...listItem("#receipt")}
+					>
 						<ReceiptStrip key={strip.id} {...strip} />
 					</div>
 				) : null}

@@ -13,8 +13,6 @@ import {
 import { useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
-import { PinnedRow } from "@/design-system/components/PinnedRow"
-import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
@@ -26,7 +24,7 @@ import { MealMenus } from "./MealMenu"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
 import { type Opened, PlanSheets } from "./PlanSheets"
-import { PlanToolbar } from "./PlanToolbar"
+import { PlanTabs, TabRow } from "./PlanTabs"
 import { WeekView } from "./WeekView"
 
 export interface PlanScreenProps {
@@ -120,20 +118,6 @@ function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: Pl
 	}, [missing, window])
 }
 
-const suggestedCount = (rows: PlanMeal[]) => rows.filter((r) => r.status === "suggested").length
-
-/** The phone's row under the title. History has no controls: it keeps their height, so the tabs never
- *  move. */
-function TabRow({ children }: { children: ReactNode }) {
-	return (
-		<PinnedRow>
-			<div className="flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md">
-				{children}
-			</div>
-		</PinnedRow>
-	)
-}
-
 /** The swap drawer or the move sheet, closed when the Plan is left with it open. */
 function useOpened() {
 	const opened = useState<Opened>(null)
@@ -159,35 +143,11 @@ export function PlanScreen(props: PlanScreenProps) {
 	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
 	const known = [...allRows, ...pastRows]
 	const glow = useGlow(justAdded)
-	const setFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
 	const shown = applyFilters(allRows, filters)
 	usePublishPlan({ tab, view, today, filters })
 	useReachForMeal(search.meal, known, ready)
 
-	const row = (
-		<>
-			<SegmentedTabs
-				aria-label="Plan views"
-				value={tab}
-				onValueChange={(next) => onSearch({ tab: next === "upcoming" ? undefined : next })}
-				items={[
-					{ value: "upcoming", label: "Upcoming", badge: suggestedCount(allRows) },
-					{ value: "history", label: "History" },
-				]}
-			/>
-			<span className="grow" />
-			{tab === "upcoming" ? (
-				<PlanToolbar
-					rows={allRows}
-					filters={filters}
-					onFilters={setFilters}
-					desktop={desktop}
-					view={view}
-					onView={(next) => onSearch({ view: next === "list" ? undefined : next })}
-				/>
-			) : null}
-		</>
-	)
+	const row = <PlanTabs {...{ tab, view, filters, desktop, onSearch }} rows={allRows} />
 	const inHeader = desktop && Frame
 	const page = (
 		<>
@@ -208,7 +168,7 @@ export function PlanScreen(props: PlanScreenProps) {
 							view={view}
 							bands={desktop}
 							glow={glow}
-							clearFilters={() => setFilters([])}
+							clearFilters={() => onSearch({ filter: serializeFilters([]) })}
 						/>
 					)}
 				</MealMenus>
