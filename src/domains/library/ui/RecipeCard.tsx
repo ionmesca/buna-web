@@ -53,6 +53,7 @@ export function RecipeCard(props: RecipeCardProps) {
 						src={recipe.imageUrl}
 						alt=""
 						dish={recipe.title}
+						pale={recipe.drawn}
 						radius="card"
 						className={cn("aspect-[4/3] h-auto w-full", WASH, RING)}
 					/>
@@ -98,6 +99,7 @@ export function RecipeRow(props: RecipeCardProps) {
 					src={recipe.imageUrl}
 					alt=""
 					dish={recipe.title}
+					pale={recipe.drawn}
 					className="size-14 desktop:size-7 desktop:rounded-chip"
 				/>
 				<span className="flex min-w-0 flex-col gap-0.5">

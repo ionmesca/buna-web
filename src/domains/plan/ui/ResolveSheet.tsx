@@ -132,6 +132,7 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 							src={row.imageUrl}
 							alt=""
 							dish={row.title}
+							pale={row.drawn}
 							size={56}
 							className={cn(
 								"transition-[opacity,filter] duration-(--dur-color) ease-out",

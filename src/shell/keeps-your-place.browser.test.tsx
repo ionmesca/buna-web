@@ -176,6 +176,8 @@ for (const size of [PHONE, DESKTOP])
 		inView().click()
 		await expect.poll(at).toMatch(/^\/recipes\/|read=/)
 		if (size === PHONE) await expect.poll(top).toBe(0)
+		await expect.element(page.getByRole("region", { name: "Ingredients" })).toBeInTheDocument()
+		await slid()
 		await wayBack(size).click()
 		await expect
 			.element(page.getByText("Something broke", { exact: false }).first())

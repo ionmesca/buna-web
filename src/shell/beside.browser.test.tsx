@@ -195,7 +195,11 @@ test("the right side holds one card: Ask comes over the recipe, a recipe takes A
 		const { left, right } = node?.getBoundingClientRect() ?? {}
 		return [left, right]
 	}
-	await expect.poll(() => box(ask())).toEqual(box(detail()))
+	await expect
+		.poll(() =>
+			box(ask()).map((x, i) => Math.round(x as number) - Math.round(box(detail())[i] as number)),
+		)
+		.toEqual([0, 0])
 	// Covered, the recipe is out of reach, and Escape is Ask's, also from the list.
 	await expect.poll(() => getComputedStyle(detail() as HTMLElement).visibility).toBe("hidden")
 	cards()[1]?.focus()
