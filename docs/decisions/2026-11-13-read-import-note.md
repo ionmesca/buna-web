@@ -20,6 +20,9 @@
 - Edit (added 2026-11-20): the card now has native's Edit before Archive, opening the recipe editor
   (docs/decisions/2026-11-20-recipe-editor.md). Until then it was left out, because the web had no
   editor and a button that opens nothing is never drawn.
+- Picture (changed 2026-12-26): a small photo of a tasting spoon on cream takes the glyph's place, 80 px
+  in the card's corner; the card's corners follow the photo's, the row radius plus the gap between them
+  (docs/decisions/2026-12-26-photos-on-cream.md).
 - Contract: `recipes.js:dismissImportNotice` was added to `inputs/function-spec.json` from the
   backend source (args `{ id }` plus the household auth args, returns `{ success: true, id }`)
   without a full `inputs:refresh`, which needs the maintainer's local backend. The next full

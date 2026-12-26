@@ -1,14 +1,14 @@
 // The one note an import leaves on the recipe it saved (native ImportNoticeCard, RecipeReadView.swift):
 // what Buna did beyond reading the source, with Archive a tap away (owner ruling 2026-11-11). The
 // recipe reads as a normal, complete import; this is the only sign, and closing it is for good.
-// Advisory weight: a quiet muted card, a tasting spoon (taste before you serve), ordinary-ink actions
+// Advisory weight: a quiet muted card, a small photo of a tasting spoon, ordinary-ink actions
 // (nothing here commits, so no green). Edit opens the recipe editor, as the ⋯ menu's row does.
 import { useState } from "react"
 import { useRunner } from "@/actions"
 import type { ImportNotice as Kind } from "@/backend/schemas/recipe-model"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IconButton } from "@/design-system/components/IconButton"
-import { StillLife } from "@/design-system/components/StillLife"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { ARCHIVE_CONFIRM } from "../menu"
@@ -34,45 +34,62 @@ export interface ImportNoticeCardProps {
 const ACTION =
 	"press-scale hover-wash relative -m-xs rounded-chip p-xs text-subtitle-strong text-action-ordinary outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-x-xs pointer-coarse:after:-inset-y-sm"
 
+/** Taste before you serve: a small photo, its corners concentric with the card's. */
+function TastingSpoon() {
+	const [failed, setFailed] = useState(false)
+	return (
+		<div aria-hidden>
+			<ImageFrame className="grid size-20 place-items-center rounded-row">
+				{failed ? (
+					<Icon name="attention" size="sm" className="text-warning-ink" />
+				) : (
+					<FadeImage
+						src="/art/photos/tasting-spoon.webp"
+						alt=""
+						pale
+						onError={() => setFailed(true)}
+					/>
+				)}
+			</ImageFrame>
+		</div>
+	)
+}
+
 /** The card itself, drawn from props (stories and tests render it bare). */
 export function ImportNoticeCard({ notice, onEdit, onArchive, onDismiss }: ImportNoticeCardProps) {
 	return (
 		<section
 			aria-label="Import note"
 			data-testid="import-notice"
-			className="relative flex flex-col gap-sm rounded-row bg-muted p-md"
+			className="relative flex items-start gap-md rounded-[calc(var(--radius-row)+var(--spacing-sm))] bg-muted p-sm"
 		>
-			<div className="flex items-start gap-md pr-xxl text-subtitle text-label-primary">
-				<StillLife
-					name="tastingSpoon"
-					fallback={<Icon name="attention" size="sm" className="text-warning-ink" />}
-					className="w-16 shrink-0"
-				/>
-				<p className="min-w-0 flex-1 text-pretty">{MESSAGES[notice]}</p>
-				{/* Centred on the first line, its room for a finger over the card's padding. */}
-				<IconButton
-					icon="close"
-					size="adaptive"
-					glyph="xs"
-					aria-label="Close note"
-					onClick={onDismiss}
-					className="absolute top-0 right-0 text-label-secondary pointer-fine:top-[6px] pointer-fine:right-[6px]"
-				/>
+			<TastingSpoon />
+			<div className="flex min-w-0 flex-1 flex-col gap-sm py-xs pr-xxl">
+				<p className="text-pretty text-subtitle text-label-primary">{MESSAGES[notice]}</p>
+				{onEdit || onArchive ? (
+					<div className="flex gap-lg">
+						{onEdit ? (
+							<button type="button" onClick={onEdit} className={ACTION}>
+								Edit
+							</button>
+						) : null}
+						{onArchive ? (
+							<button type="button" onClick={onArchive} className={ACTION}>
+								Archive
+							</button>
+						) : null}
+					</div>
+				) : null}
 			</div>
-			{onEdit || onArchive ? (
-				<div className="flex gap-lg pl-[calc(--spacing(16)+var(--spacing-md))]">
-					{onEdit ? (
-						<button type="button" onClick={onEdit} className={ACTION}>
-							Edit
-						</button>
-					) : null}
-					{onArchive ? (
-						<button type="button" onClick={onArchive} className={ACTION}>
-							Archive
-						</button>
-					) : null}
-				</div>
-			) : null}
+			{/* Centred on the first line, its room for a finger over the card's padding. */}
+			<IconButton
+				icon="close"
+				size="adaptive"
+				glyph="xs"
+				aria-label="Close note"
+				onClick={onDismiss}
+				className="absolute top-0 right-0 text-label-secondary pointer-fine:top-[6px] pointer-fine:right-[6px]"
+			/>
 		</section>
 	)
 }

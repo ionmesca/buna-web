@@ -8,7 +8,7 @@ import { cn } from "../cn"
 
 const PHOTOS = {
 	/** Grown and ready to pick from: a recipe saved. */
-	"basil-in-leaf": { width: 1344, height: 828 },
+	"basil-in-leaf": { width: 1290, height: 795 },
 } as const
 
 export type PhotoBandName = keyof typeof PHOTOS
@@ -26,6 +26,7 @@ const PATIENCE_MS = 5000
 
 export function PhotoBand({ name, fallback, className }: PhotoBandProps) {
 	const { width, height } = PHOTOS[name]
+	const src = `/art/photo-bands/${name}.webp`
 	const [phase, setPhase] = useState<"loading" | "loaded" | "failed">("loading")
 	useEffect(() => {
 		const timer = setTimeout(
@@ -49,19 +50,31 @@ export function PhotoBand({ name, fallback, className }: PhotoBandProps) {
 			{phase === "failed" ? (
 				fallback
 			) : (
-				<img
-					src={`/art/photo-bands/${name}.webp`}
-					alt=""
-					width={width}
-					height={height}
-					draggable={false}
-					onLoad={() => setPhase("loaded")}
-					onError={() => setPhase("failed")}
+				<div
 					className={cn(
-						"size-full select-none object-cover object-top transition-opacity duration-(--dur-color) ease-out",
+						"relative size-full transition-opacity duration-(--dur-color) ease-out",
 						phase === "loaded" ? "opacity-100" : "opacity-0",
 					)}
-				/>
+				>
+					{/* Asked for the way a mask is, so both share one request: it never shows undimmed first. */}
+					<img
+						crossOrigin="anonymous"
+						src={src}
+						alt=""
+						width={width}
+						height={height}
+						draggable={false}
+						onLoad={() => setPhase("loaded")}
+						onError={() => setPhase("failed")}
+						className="size-full select-none object-cover object-top"
+					/>
+					{/* Cream is bright in dark, so it dims there like every pale picture, in the photo's own
+					    outline: the page beside what stands out over the top stays as it is. */}
+					<span
+						className="absolute inset-0 bg-picture-dim mix-blend-multiply mask-cover mask-top mask-no-repeat"
+						style={{ maskImage: `url(${src})` }}
+					/>
+				</div>
 			)}
 		</div>
 	)

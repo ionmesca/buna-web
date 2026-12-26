@@ -14,7 +14,7 @@ test("fades in once loaded, as wide as its block, and the words don't shift", as
 	const { container } = await screen()
 	const before = title()
 	const photo = container.querySelector("[data-photo-band] img") as HTMLImageElement
-	await expect.poll(() => getComputedStyle(photo).opacity).toBe("1")
+	await expect.poll(() => getComputedStyle(photo.parentElement as Element).opacity).toBe("1")
 	expect(title()).toBe(before)
 	expect(container.querySelector("[data-still-life]")).toBeNull()
 	const block = container.firstElementChild as HTMLElement

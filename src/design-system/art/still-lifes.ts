@@ -99,10 +99,6 @@ export const STILL_LIVES = {
 			delay: 340,
 		},
 	],
-	/** Worth a taste before you rely on it: a recipe Buna completed. */
-	tastingSpoon: [
-		{ src: "tasting-spoon", x: 28, y: 44.2, w: 104, h: 67.8, from: { y: -6 }, ms: 420 },
-	],
 	/** Cooked, eaten, washed up: the plates go in one by one, the mug last. */
 	dryingRack: [
 		{ src: "rack", x: 27.6, y: 63.9, w: 104.8, h: 48.6, ms: 200 },
