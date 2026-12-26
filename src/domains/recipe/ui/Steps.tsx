@@ -43,21 +43,22 @@ function read(text: string, recipe: Recipe, step: Step, reading: Reading) {
 	return stepWords(text, uses, reading)
 }
 
+/** What a step uses and how long it takes, in the same quiet pill. */
+const PILL =
+	"inline-flex min-h-9 max-w-full items-center gap-xs rounded-[18px] bg-muted py-1 pr-md pl-1.5 text-subtitle text-label-primary"
+
 function StepFood({ recipe, step, lens, scale }: { recipe: Recipe; step: Step } & Reading) {
 	const uses = stepIngredients(recipe, step)
 	if (uses.length === 0) return null
 	return (
-		<ul aria-label="Ingredients for this step" className="flex flex-wrap gap-x-lg gap-y-sm">
+		<ul aria-label="Ingredients for this step" className="flex max-w-full flex-wrap gap-sm">
 			{uses.map(({ ingredient, shared }) => {
 				const amount = amountText(ingredient, lens, scale)
 				return (
-					<li
-						key={ingredient.index}
-						className="inline-flex max-w-full items-center gap-xs text-subtitle text-label-primary"
-					>
+					<li key={ingredient.index} className={PILL}>
 						<IngredientThumb
 							bare
-							size={26}
+							size={28}
 							category={ingredient.category}
 							imageUrl={ingredient.imageUrl}
 						/>
@@ -95,22 +96,26 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 					<span className="sr-only">Step {number}. </span>
 					{read(step.text, recipe, step, reading).text}
 				</p>
-				<StepFood recipe={recipe} step={step} {...reading} />
-				{step.timers.map((timer) => (
-					<p
-						key={timer.id}
-						className="flex max-w-full items-start gap-1.5 text-subtitle text-label-primary"
-					>
-						<Icon name="timer" className="shrink-0 text-body" />
-						<span className="sr-only">Timer, {timer.label}</span>
-						<span>
-							<span aria-hidden>{shown.get(timer.label)}</span>{" "}
-							<span className="font-semibold whitespace-nowrap tabular">
-								{formatDurationRange(timer.fromMinutes, timer.minutes)}
-							</span>
-						</span>
-					</p>
-				))}
+				{step.ingredientIndices.length > 0 || step.timers.length > 0 ? (
+					<div className="flex max-w-full flex-col items-start gap-sm">
+						<StepFood recipe={recipe} step={step} {...reading} />
+						{step.timers.map((timer) => (
+							<p key={timer.id} className={PILL}>
+								{/* As wide as a food's picture, so the names under a step start on one line. */}
+								<span className="grid w-7 shrink-0 place-items-center text-body">
+									<Icon name="timer" />
+								</span>
+								<span className="sr-only">Timer, {timer.label}</span>
+								<span>
+									<span aria-hidden>{shown.get(timer.label)}</span>{" "}
+									<span className="ml-0.5 font-semibold whitespace-nowrap tabular">
+										{formatDurationRange(timer.fromMinutes, timer.minutes)}
+									</span>
+								</span>
+							</p>
+						))}
+					</div>
+				) : null}
 				{step.tip ? (
 					<TipNote>
 						<p>{read(step.tip, recipe, step, reading).text}</p>
