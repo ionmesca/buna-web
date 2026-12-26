@@ -6,6 +6,7 @@ import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDurationRange } from "@/lib/duration"
+import { shownTimerNames } from "@/lib/timer-name"
 import type { Recipe } from "../data"
 
 type Step = Recipe["steps"][number]
@@ -22,7 +23,7 @@ function StepPhoto({ src }: { src: string }) {
 	)
 }
 
-function StepRow({ step }: { step: Step }) {
+function StepRow({ step, shown }: { step: Step; shown: ReadonlyMap<string, string> }) {
 	const number = step.index + 1
 	return (
 		<li className="flex items-start gap-md py-lg">
@@ -38,8 +39,10 @@ function StepRow({ step }: { step: Step }) {
 						className="inline-flex items-center gap-xs rounded-capsule bg-muted px-sm py-xs text-caption font-semibold text-label-secondary tabular"
 					>
 						<Icon name="timer" />
-						<span className="sr-only">Timer, </span>
-						<span className="font-normal">{timer.label}</span>
+						<span className="sr-only">Timer, {timer.label}</span>
+						<span aria-hidden className="font-normal">
+							{shown.get(timer.label)}
+						</span>
 						{formatDurationRange(timer.fromMinutes, timer.minutes)}
 					</span>
 				))}
@@ -50,6 +53,7 @@ function StepRow({ step }: { step: Step }) {
 
 export function Steps({ recipe }: { recipe: Recipe }) {
 	if (recipe.steps.length === 0) return null
+	const shown = shownTimerNames(recipe.steps.flatMap((step) => step.timers.map((t) => t.label)))
 	return (
 		<section aria-labelledby="read-steps" className="flex flex-col gap-sm">
 			<h2 id="read-steps" className="text-row-title text-label-primary">
@@ -57,7 +61,7 @@ export function Steps({ recipe }: { recipe: Recipe }) {
 			</h2>
 			<ol className="flex flex-col">
 				{recipe.steps.map((step) => (
-					<StepRow key={step.index} step={step} />
+					<StepRow key={step.index} step={step} shown={shown} />
 				))}
 			</ol>
 		</section>

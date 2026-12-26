@@ -11,6 +11,9 @@ Ion liked the catalog's timers for saying what each one is for, and asked for it
   each waiting one shows its name over its length, as in the catalog.
 - **On a phone the timers stand one under another**, waiting or running, whatever their widths, and the last one stands
   beside Next (Ion, same day: "keep them one under another, to have it consistent"). On a desktop they share a row.
+- **Names show short, on one line** (Ion, same day: "nice and short"): the action and the first food, at most 20
+  characters where that still makes sense (`shortTimerName`, one rule for the catalog and the apps). The recipe keeps
+  the whole name; it is spoken, heads the timer's menu, and shows when two timers would otherwise read the same.
 - **The recipe page's timers carry it too**, and an import that is not certified now shows the times its own steps state
   there, by the rule Cook already had (`offersTime`), as on the iPhone.
 - **A stated range is shown** ("20–25 min"). The countdown still runs to its end.
