@@ -179,7 +179,8 @@ test.describe("desktop frame", () => {
 			["/plan", "Plan"],
 			["/shopping", "Shopping"],
 			["/library", "Library"],
-			["/recipes/r1", "Recipe"],
+			// On the desktop a recipe opens beside the Library.
+			["/recipes/r1", "Library"],
 		] as const) {
 			await visit(page, path)
 			await page.keyboard.press("c")

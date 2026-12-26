@@ -10,7 +10,16 @@ import { useFrame } from "./frame"
 import { ListDetail } from "./ListDetail"
 import { backBeside } from "./router-port"
 
-type Words = { read?: string; servings?: number; ask?: undefined; meal?: undefined }
+type Words = {
+	read?: string
+	servings?: number
+	ask?: undefined
+	meal?: undefined
+	/** The Plan's: the recipe a link named. */
+	of?: undefined
+}
+/** Of the recipe that goes. */
+const GONE = { servings: undefined, of: undefined }
 
 /** The steps of a recipe beside its list. Opening it is one step Back can undo, however many are read
  *  after it; closing it is that step back. */
@@ -23,9 +32,8 @@ export function useBeside() {
 		return {
 			// The right side holds one card, the last one asked for: a recipe takes Ask's place, and a
 			// meal's own sheet gives way to its recipe.
-			open: (read: string) =>
-				go({ read, servings: undefined, ask: undefined, meal: undefined }, reads()),
-			close: () => void (backBeside() || go({ read: undefined, servings: undefined }, true)),
+			open: (read: string) => go({ read, ...GONE, ask: undefined, meal: undefined }, reads()),
+			close: () => void (backBeside() || go({ read: undefined, ...GONE }, true)),
 			serve: (servings: number) => go({ servings }, true),
 		}
 	}, [router])

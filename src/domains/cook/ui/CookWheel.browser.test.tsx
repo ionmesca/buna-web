@@ -78,8 +78,32 @@ describe("moving", () => {
 		const line = topOf(1)
 		;(next().element() as HTMLElement).click()
 		await expect.poll(gliding).toBe(true)
-		for (let i = 0; i < 4; i++) await frame()
+		// Held part of the way: on a busy machine a few frames can outlast the whole glide.
+		const [glide] = wheel().querySelector("ol")?.getAnimations() ?? []
+		glide?.pause()
+		if (glide) glide.currentTime = Number(glide.effect?.getComputedTiming().duration) / 4
+		await frame()
 		const seen = topOf(2)
+		wheel().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+		expect(gliding()).toBe(false)
+		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3)
+		expect(topOf(2)).toBeGreaterThan(line)
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3) // it stays with the hand
+	})
+
+	test("a hand that catches a glide keeps it, also when the room changes in the same frame", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		const line = topOf(1)
+		;(next().element() as HTMLElement).click()
+		await expect.poll(gliding).toBe(true)
+		// Held part of the way: on a busy machine a few frames can outlast the whole glide.
+		const [glide] = wheel().querySelector("ol")?.getAnimations() ?? []
+		glide?.pause()
+		if (glide) glide.currentTime = Number(glide.effect?.getComputedTiming().duration) / 4
+		await frame()
+		const seen = topOf(2)
+		;(cards()[3] as HTMLElement).style.minHeight = "400px" // it is measured again in this frame
 		wheel().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
 		expect(gliding()).toBe(false)
 		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3)

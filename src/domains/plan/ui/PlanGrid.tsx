@@ -201,7 +201,9 @@ export function PlanGrid({
 					className={cn("-mx-xs grid gap-md", window.extending && "opacity-80")}
 					style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
 					aria-busy={window.extending || undefined}
-					onKeyDown={moveAcrossDays}
+					data-days
+					// With a recipe open beside the days the arrows go from meal to meal (shell/stepping.ts).
+					onKeyDown={host.reading ? undefined : moveAcrossDays}
 				>
 					{visible.map((column) => (
 						<DayColumn

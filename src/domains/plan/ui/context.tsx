@@ -77,6 +77,7 @@ export function PlanLink({
 	className?: string
 	children: ReactNode
 	"data-row-body"?: string
+	"data-opens-beside"?: string
 } & Omit<ComponentProps<"a">, "href">) {
 	const { navigate } = usePlanHost()
 	const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -120,6 +121,7 @@ export function MealBody({
 				// A held finger opens the meal's menu; it must not lift the link to drag it.
 				className={cn("pointer-coarse:[-webkit-user-drag:none]", className)}
 				aria-label={label}
+				data-opens-beside=""
 				aria-current={host.reading === mealParam(row) ? "true" : undefined}
 			>
 				{children}

@@ -21,13 +21,18 @@ import { askOpenIn } from "./ask-state"
 import { arrive, leave, makeRoom, type Standing, standing } from "./beside-motion"
 import { useTable } from "./cards"
 import { currentHref } from "./router-port"
+import { useStepping } from "./stepping"
 
 interface RoomProps {
 	page: HTMLElement | null
 	/** What is open beside the list, by the key of its row or card. */
 	at?: string
+	/** The row or card that is open, for the focus to go back to. */
+	opener: RefObject<HTMLElement | null>
 	children: ReactNode
 }
+
+const OPENED = "main [aria-current=true]:not([inert] *)"
 
 /** The list, which makes room as the detail comes and goes. A class, because only
  *  `getSnapshotBeforeUpdate` sees where everything stood before React moves it. */
@@ -35,7 +40,9 @@ class Room extends Component<RoomProps> {
 	#list = createRef<HTMLDivElement>()
 
 	override getSnapshotBeforeUpdate(before: RoomProps): Standing | null {
-		const { page, at } = this.props
+		const { page, at, opener } = this.props
+		// Looked up as the recipe goes: opened by a link, it stood there before its list did.
+		if (before.at && !at) opener.current = document.querySelector<HTMLElement>(OPENED)
 		if (Boolean(before.at) === Boolean(at) || !page || !this.#list.current) return null
 		return standing(page, this.#list.current)
 	}
@@ -66,24 +73,28 @@ function useOnThePage() {
 	return on
 }
 
-const OPENED = "main [aria-current=true]:not([inert] *)"
-
 /** The focus while a card stands beside the page. It goes into the card where the card covers the page,
- *  where a key opened it, and where nothing has it (Safari gives a pressed link none). When the card goes
+ *  where a key opened it, and where nothing has it (Safari gives a pressed link none); not where the
+ *  arrows go through the list. When the card goes
  *  with the focus in it, or nobody has it, it goes back to the row or card that is open in it. */
-function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands: boolean) {
-	const opener = useRef<HTMLElement>(null)
+function useFocusBeside(
+	card: RefObject<HTMLElement | null>,
+	{ at, opener, stands }: Pick<DetailProps, "at" | "opener"> & { stands: boolean },
+) {
+	const stepped = useStepping(card, stands)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another recipe has another opener
 	useLayoutEffect(() => {
-		const node = card.current
+		// The part that scrolls, so that the keys scroll it.
+		const node = card.current?.querySelector<HTMLElement>("section")
 		if (!stands || !node) return
 		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
-		node.ariaLabel = (node.querySelector("article") ?? opener.current)?.ariaLabel ?? null
 		const enter = () => {
 			if (!node.isConnected) return
 			const now = document.activeElement
-			const covered = getComputedStyle(node).position === "absolute" && now?.closest(".page-card")
-			const byKey = now === opener.current && now?.matches(":focus-visible")
+			const covers = getComputedStyle(node.parentElement as Element).position === "absolute"
+			const covered = covers && now?.closest(".page-card")
+			const byKey = !stepped.current && now === opener.current && now?.matches(":focus-visible")
+			stepped.current = false
 			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })
 		}
 		// After the page has made room (Room): to focus is to lay the page out, and once is enough.
@@ -92,6 +103,7 @@ function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands:
 		window.addEventListener("resize", enter)
 		return () => window.removeEventListener("resize", enter)
 	}, [card, at, stands])
+	useNamed(card, at, opener)
 	useLayoutEffect(() => {
 		const node = card.current
 		if (!stands || !node) return
@@ -101,7 +113,29 @@ function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands:
 			if (lost && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
 		}
 		return () => queueMicrotask(leaves)
-	}, [card, stands])
+	}, [card, stands, opener])
+}
+
+/** The card is called what the recipe in it is, from the moment that is known. */
+function useNamed(
+	card: RefObject<HTMLElement | null>,
+	at: string,
+	opener: RefObject<HTMLElement | null>,
+) {
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another recipe has another name
+	useLayoutEffect(() => {
+		const node = card.current?.querySelector("section")
+		if (!node) return
+		const name = () => {
+			const label = (node.querySelector("article") ?? opener.current)?.ariaLabel
+			if (label) node.ariaLabel = label
+			return Boolean(label)
+		}
+		if (name()) return
+		const watch = new MutationObserver(() => name() && watch.disconnect())
+		watch.observe(node, { childList: true, subtree: true })
+		return () => watch.disconnect()
+	}, [card, at, opener])
 }
 
 /** While a card stands beside the page, its place says so (`data-open`, shell.css); not while its room
@@ -130,19 +164,20 @@ function useEscape(open: boolean, onClose?: () => void) {
 
 interface DetailProps {
 	at: string
+	opener: RefObject<HTMLElement | null>
 	leaving: boolean
 	onThePage: { current: boolean }
 	gone(): void
 	children: ReactNode
 }
 
-function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
-	const card = useRef<HTMLElement>(null)
+function Detail({ at, opener, leaving, onThePage, gone, children }: DetailProps) {
+	const card = useRef<HTMLDivElement>(null)
 	const [first] = useState(at)
 	const [swapped, setSwapped] = useState(false)
 	if (at !== first && !swapped) setSwapped(true)
 	useStands(card, !leaving)
-	useFocusBeside(card, at, !leaving)
+	useFocusBeside(card, { at, opener, stands: !leaving })
 	useLayoutEffect(() => {
 		const node = card.current
 		if (!node) return
@@ -150,25 +185,25 @@ function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
 		return leaving ? leave(node, gone) : arrive(node)
 	}, [leaving, onThePage, gone])
 	return (
-		<section
+		<div
 			ref={card}
 			data-slot="detail"
 			data-leaving={leaving || undefined}
 			inert={leaving}
-			tabIndex={-1}
-			className="table-card detail-card outline-none"
+			className="table-card detail-card"
 		>
 			{/* Another recipe is another page in the same card: it starts at its top. */}
 			<Fragment key={at}>
-				<div
+				<section
 					data-next={swapped || undefined}
-					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit]"
+					tabIndex={-1}
+					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit] outline-none"
 				>
 					{children}
-				</div>
+				</section>
 				<ScrollBar className="top-(--header-height)" />
 			</Fragment>
-		</section>
+		</div>
 	)
 }
 
@@ -184,6 +219,7 @@ export interface ListDetailProps {
 export function ListDetail({ detail, at, onClose, children }: ListDetailProps) {
 	const { page, beside } = useTable()
 	const onThePage = useOnThePage()
+	const opener = useRef<HTMLElement>(null)
 	const open = detail && at ? { detail, at } : null
 	// What was open stays drawn until it has slid away.
 	const [last, setLast] = useState(open)
@@ -192,11 +228,11 @@ export function ListDetail({ detail, at, onClose, children }: ListDetailProps) {
 	const shown = open ?? last
 	useEscape(Boolean(open && beside), onClose)
 	return (
-		<Room page={page} at={open?.at}>
+		<Room page={page} at={open?.at} opener={opener}>
 			{children}
 			{beside && shown
 				? createPortal(
-						<Detail at={shown.at} leaving={!open} onThePage={onThePage} gone={gone}>
+						<Detail at={shown.at} opener={opener} leaving={!open} onThePage={onThePage} gone={gone}>
 							{shown.detail}
 						</Detail>,
 						beside,
