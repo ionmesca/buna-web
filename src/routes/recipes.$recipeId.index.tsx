@@ -4,13 +4,12 @@ import { useRunAction } from "@/actions"
 import { useRecipeFiling, useRecipeSeed } from "@/domains/library"
 import { MealRead } from "@/domains/plan"
 import { ReadPage } from "@/domains/recipe"
+import { useBesideItsList } from "@/shell/beside-its-list"
 import { backTo } from "@/shell/router-port"
 
-// /recipes/$recipeId?from=&slot=&dish=&servings= (S6). The id may be a slug from a
-// heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
-// Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
-// the page offers no verbs that would count the meal twice); `servings` is the stepper.
-// A phone's page: on the desktop the address leads beside its list (shell/beside-its-list.ts).
+// /recipes/$recipeId?from=&slot=&dish=&servings= (S6), a phone's page. The id may be a heybuna.com
+// slug. `from` names the room back goes to (default: the Plan for a meal, else the Library);
+// `slot`/`dish` carry its plan meal (until Plan has read it no verb would count the meal twice).
 const search = z.object({
 	from: z.catch(z.optional(z.enum(["plan", "library", "shopping", "chat"])), undefined),
 	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),
@@ -32,6 +31,7 @@ export const Route = createFileRoute("/recipes/$recipeId/")({
 })
 
 function RecipeRoute() {
+	useBesideItsList()
 	const { recipeId } = Route.useParams()
 	const { from, slot, dish, servings } = Route.useSearch()
 	const navigate = Route.useNavigate()

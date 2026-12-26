@@ -123,7 +123,9 @@ test("a heybuna.com recipe link in a reply opens the in-app Read page", async ({
 	await expect(link).not.toHaveAttribute("target", /.+/)
 	const pages = page.context().pages().length
 	await link.click()
-	await expect(page).toHaveURL(/\/recipes\/lentil-curry$/)
+	// A phone's page of it; on the desktop beside the Library.
+	const phone = (page.viewportSize()?.width ?? 0) < 700
+	await expect(page).toHaveURL(phone ? /\/recipes\/lentil-curry$/ : /\/library\?read=lentil-curry$/)
 	await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
 	expect(page.context().pages()).toHaveLength(pages)
 })

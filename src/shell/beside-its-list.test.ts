@@ -39,20 +39,24 @@ test.each([
 		at("/recipes/r1", { slot: "s1", dish: "d1" }),
 		at("/library"),
 		"/plan",
-		{ read: "s1:d1" },
+		{ read: "s1:d1", of: "r1" },
 	],
 	[
 		"a planned meal, in the Plan's history",
 		at("/recipes/r1", { slot: "s1" }),
 		at("/plan", { tab: "history", meal: "s1" }),
 		"/plan",
-		{ tab: "history", read: "s1" },
+		{ tab: "history", read: "s1", of: "r1" },
 	],
 ])("on the desktop a recipe opens beside its list: %s", (_, to, here, list, search) => {
 	expect(besideItsList(to, here)).toEqual({ to: list, search })
 })
 
-test.each(["/recipes/r1/cook", "/recipes/r1/done", "/recipes/r1/edit", "/library", "/recipes"])(
-	"%s is no recipe's own address",
-	(path) => expect(besideItsList(at(path))).toBeNull(),
-)
+test.each([
+	"/recipes/r1/cook",
+	"/recipes/r1/done",
+	"/recipes/r1/edit",
+	"/library",
+	"/recipes",
+	"/recipes/50%",
+])("%s is no recipe's own address", (path) => expect(besideItsList(at(path))).toBeNull())
