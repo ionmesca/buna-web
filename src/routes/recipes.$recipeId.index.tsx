@@ -10,6 +10,7 @@ import { backTo } from "@/shell/router-port"
 // heybuna.com link. `from` names the room back goes to (default: the Plan for a meal, else the
 // Library); `slot`/`dish` carry the plan meal it was opened from (Plan reads it; until it is read
 // the page offers no verbs that would count the meal twice); `servings` is the stepper.
+// A phone's page: on the desktop the address leads beside its list (shell/beside-its-list.ts).
 const search = z.object({
 	from: z.catch(z.optional(z.enum(["plan", "library", "shopping", "chat"])), undefined),
 	slot: z.catch(z.optional(z.string().check(z.minLength(1))), undefined),

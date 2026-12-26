@@ -1,7 +1,12 @@
 import { cn } from "@/design-system/cn"
 import { keyCaps } from "./keys"
 
-const SPOKEN: Record<string, string> = { "⌘": "Command", "?": "Question mark", "1–4": "1 to 4" }
+const SPOKEN: Record<string, string> = {
+	"⌘": "Command",
+	"?": "Question mark",
+	"1–4": "1 to 4",
+	"↓": "Down",
+}
 
 /** A shortcut's keys as small caps (⌘ K). Decorative next to a label that already names the act;
  *  `spoken` also reads the keys out (the Shortcuts sheet, where the keys are the content). */

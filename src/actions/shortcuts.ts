@@ -108,14 +108,17 @@ export function beforeEscape(run: () => void): () => void {
 const OPEN =
 	":is([role=menu],[role=listbox],[role=dialog],[role=alertdialog]):not([hidden],[data-closed],[inert] *)"
 
+const isOpen = () =>
+	[...document.querySelectorAll(OPEN)].some((node) =>
+		node.checkVisibility({ visibilityProperty: true }),
+	)
+
 /** Hears an Escape that nothing open over the page and no field took; returns the function that stops
  *  it. Looked up before anything hears the key: by the time it arrives here a menu has closed. */
 export function lastEscape(run: () => void): () => void {
 	let free = false
 	const before = (event: KeyboardEvent) => {
-		if (event.key !== "Escape") return
-		const over = [...document.querySelectorAll(OPEN)]
-		free = !over.some((node) => node.checkVisibility({ visibilityProperty: true }))
+		if (event.key === "Escape") free = !isOpen()
 	}
 	const last = (event: KeyboardEvent) => {
 		if (event.key === "Escape" && free && !event.defaultPrevented && !event.isComposing) run()
@@ -126,4 +129,24 @@ export function lastEscape(run: () => void): () => void {
 		window.removeEventListener("keydown", before, true)
 		window.removeEventListener("keydown", last)
 	}
+}
+
+export type Arrow = "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight"
+const ARROWS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"])
+/** What moves something of its own with the arrows. */
+const STEERS =
+	"video,audio,iframe,[role=tab],[role=radio],[role=slider],[role=spinbutton],[role=combobox]"
+
+/** Hears an arrow that nothing open over the page, no field and no control took for itself; `run` says
+ *  whether it did something with it, which keeps the page from scrolling. Returns the function that
+ *  stops it. */
+export function freeArrows(run: (arrow: Arrow, event: KeyboardEvent) => boolean): () => void {
+	const onKey = (event: KeyboardEvent) => {
+		if (!ARROWS.has(event.key) || event.defaultPrevented || event.isComposing) return
+		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+		if (inTextField(event.target) || (event.target as Element).closest?.(STEERS) || isOpen()) return
+		if (run(event.key as Arrow, event)) event.preventDefault()
+	}
+	window.addEventListener("keydown", onKey)
+	return () => window.removeEventListener("keydown", onKey)
 }

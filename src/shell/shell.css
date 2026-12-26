@@ -214,6 +214,8 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 }
 .page-card > main {
 	border-radius: inherit;
+	/* What the keys bring into view stands clear of the header. */
+	scroll-padding-block: calc(var(--header-height) + var(--spacing-md)) var(--spacing-md);
 }
 /* A phone turned on its side: the strip gives the page what it can. */
 @media (height < 30rem) {

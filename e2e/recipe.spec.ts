@@ -90,7 +90,8 @@ test("the Read menu is the Library card's menu: Want to Try and Add to collectio
 test("a slug the household doesn't have is not found, with a way back", async ({ page }) => {
 	await page.goto("/recipes/no-such-recipe-anywhere")
 	await expect(page.getByText("This recipe isn't here")).toBeVisible()
-	await page.getByRole("button", { name: "Back to Library" }).click()
+	const back = phone(page) ? "Back to Library" : "Close"
+	await page.getByRole("button", { name: back, exact: true }).click()
 	await expect(page).toHaveURL(/\/library$/)
 })
 

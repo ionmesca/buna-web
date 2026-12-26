@@ -62,6 +62,7 @@ function useRows() {
 		{ label: "Then pick a tile", keys: ["1–4"] },
 		...(assistant ? row("open_ask") : []),
 		...row("show_shortcuts", "This sheet"),
+		{ label: "Next recipe", keys: ["↓"], always: true },
 		{ label: "Close", keys: ["Esc"], always: true },
 	]
 	const goTo = table

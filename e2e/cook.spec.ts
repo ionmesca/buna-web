@@ -57,6 +57,14 @@ async function clearLunch() {
 	}
 }
 
+/** The recipe Cook and Done lead back to: a phone's page of it, on the desktop beside the Library, or
+ *  beside the Plan when it is a meal's. */
+function recipeAt(page: Page, recipe: string, slot?: string) {
+	if ((page.viewportSize()?.width ?? 0) < 700)
+		return new RegExp(`/recipes/${recipe}${slot ? "\\?slot=" : "$"}`)
+	return new RegExp(slot ? `/plan\\?read=${slot}` : `/library\\?read=${recipe}$`)
+}
+
 /** Cook opens with its focus on the surface, so its keys work at once. */
 async function openCook(page: Page, path: string, first: RegExp) {
 	await page.goto(path)
@@ -83,7 +91,7 @@ test("a Library cook: next, a timer, finish, and Done saves one cook with the fe
 	await page.getByRole("button", { name: "Liked it" }).click()
 	await page.getByRole("textbox", { name: "Note" }).fill("Crisp edges")
 	await page.getByRole("button", { name: "Save" }).click()
-	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}$`))
+	await expect(page).toHaveURL(recipeAt(page, pancakes.id))
 
 	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
 		recipeId: pancakes.id,
@@ -115,7 +123,7 @@ test("a planned lunch of two dishes: rice hands off to the curry, Done saves on 
 		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/done\\?slot=`))
 		await page.getByRole("button", { name: "Didn't like it" }).click()
 		await page.getByRole("button", { name: "Save" }).click()
-		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}\\?slot=`))
+		await expect(page).toHaveURL(recipeAt(page, curry.id, lunch.slotId))
 
 		const after = await lunchOf(rice.id)
 		const calendar = await session.query<{ slots: Slot[] }>("mealSlots:listUpcomingCalendar", {
@@ -144,7 +152,7 @@ test("a recipe slug opens Cook at its step, then Done saves against the real rec
 	await note.fill("Slug cook")
 	await expect(note).toHaveValue("Slug cook")
 	await page.getByRole("button", { name: "Done", exact: true }).click()
-	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.slug}$`))
+	await expect(page).toHaveURL(recipeAt(page, pancakes.slug))
 	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
 		recipeId: pancakes.id,
 		limit: 5,

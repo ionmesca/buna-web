@@ -1,6 +1,7 @@
 import { createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
 import { routeTree } from "./routeTree.gen"
+import { besideLists } from "./shell/beside-its-list"
 import { navTransitionTypes, supportsTypedViewTransitions } from "./shell/nav-motion"
 import { keepPlaceBehindSheets, PAGE_SCROLLER } from "./shell/scroll-place"
 
@@ -24,7 +25,7 @@ const buildRouter = (history?: RouterHistory) =>
 
 /** The app's router; stories pass a memory history (fixtures/household/demo-world.tsx). */
 export const createAppRouter = (history?: RouterHistory) =>
-	keepPlaceBehindSheets(buildRouter(history))
+	besideLists(keepPlaceBehindSheets(buildRouter(history)))
 
 export const router = createAppRouter()
 

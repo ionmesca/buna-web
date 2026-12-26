@@ -21,6 +21,7 @@ import { askOpenIn } from "./ask-state"
 import { arrive, leave, makeRoom, type Standing, standing } from "./beside-motion"
 import { useTable } from "./cards"
 import { currentHref } from "./router-port"
+import { useStepping } from "./stepping"
 
 interface RoomProps {
 	page: HTMLElement | null
@@ -69,21 +70,26 @@ function useOnThePage() {
 const OPENED = "main [aria-current=true]:not([inert] *)"
 
 /** The focus while a card stands beside the page. It goes into the card where the card covers the page,
- *  where a key opened it, and where nothing has it (Safari gives a pressed link none). When the card goes
+ *  where a key opened it, and where nothing has it (Safari gives a pressed link none); not where the
+ *  arrows go through the list. When the card goes
  *  with the focus in it, or nobody has it, it goes back to the row or card that is open in it. */
 function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands: boolean) {
+	const stepped = useStepping(card, stands)
 	const opener = useRef<HTMLElement>(null)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: another recipe has another opener
 	useLayoutEffect(() => {
-		const node = card.current
+		// The part that scrolls, so that the keys scroll it.
+		const node = card.current?.querySelector<HTMLElement>("section")
 		if (!stands || !node) return
 		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
 		node.ariaLabel = (node.querySelector("article") ?? opener.current)?.ariaLabel ?? null
 		const enter = () => {
 			if (!node.isConnected) return
 			const now = document.activeElement
-			const covered = getComputedStyle(node).position === "absolute" && now?.closest(".page-card")
-			const byKey = now === opener.current && now?.matches(":focus-visible")
+			const covers = getComputedStyle(node.parentElement as Element).position === "absolute"
+			const covered = covers && now?.closest(".page-card")
+			const byKey = !stepped.current && now === opener.current && now?.matches(":focus-visible")
+			stepped.current = false
 			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })
 		}
 		// After the page has made room (Room): to focus is to lay the page out, and once is enough.
@@ -137,7 +143,7 @@ interface DetailProps {
 }
 
 function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
-	const card = useRef<HTMLElement>(null)
+	const card = useRef<HTMLDivElement>(null)
 	const [first] = useState(at)
 	const [swapped, setSwapped] = useState(false)
 	if (at !== first && !swapped) setSwapped(true)
@@ -150,25 +156,25 @@ function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
 		return leaving ? leave(node, gone) : arrive(node)
 	}, [leaving, onThePage, gone])
 	return (
-		<section
+		<div
 			ref={card}
 			data-slot="detail"
 			data-leaving={leaving || undefined}
 			inert={leaving}
-			tabIndex={-1}
-			className="table-card detail-card outline-none"
+			className="table-card detail-card"
 		>
 			{/* Another recipe is another page in the same card: it starts at its top. */}
 			<Fragment key={at}>
-				<div
+				<section
 					data-next={swapped || undefined}
-					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit]"
+					tabIndex={-1}
+					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit] outline-none"
 				>
 					{children}
-				</div>
+				</section>
 				<ScrollBar className="top-(--header-height)" />
 			</Fragment>
-		</section>
+		</div>
 	)
 }
 

@@ -34,11 +34,13 @@ const opens = ({ recipe, reading, onRead }: RecipeCardProps) => ({
 	input: { recipeId: recipe.id },
 	onOpen: onRead && (() => onRead(recipe.id)),
 	"aria-current": reading || undefined,
+	"data-opens-beside": onRead && "",
 })
 
-/** The recipe read beside the grid wears a ring of ink around its picture. */
+/** The recipe read beside the grid wears a ring of ink around its picture; with the keys on it, their
+ *  own ring around the card is enough. */
 const RING =
-	"in-aria-[current]:outline-2 in-aria-[current]:outline-offset-2 in-aria-[current]:outline-label-primary"
+	"in-[[aria-current]:not(:focus-visible)]:outline-2 in-[[aria-current]:not(:focus-visible)]:outline-offset-2 in-[[aria-current]:not(:focus-visible)]:outline-label-primary"
 
 export function RecipeCard(props: RecipeCardProps) {
 	const { recipe, menu, className } = props
