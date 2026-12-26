@@ -41,6 +41,9 @@ async function scrollTo(y: number) {
 		})
 		.toBe(y)
 	await new Promise((resolve) => setTimeout(resolve, 100))
+	// Drawn there, as it is for a person before they can tap: the page's place is noted by the scroll
+	// event, which comes with the next frame, and on a busy machine that is later than any wait.
+	await new Promise((resolve) => requestAnimationFrame(resolve))
 	return top()
 }
 /** The pages have finished sliding: a slide broken off, by the next one or by a new window size, is an

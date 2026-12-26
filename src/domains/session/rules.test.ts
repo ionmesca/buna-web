@@ -162,7 +162,12 @@ describe("the gate", () => {
 			kind: "onboarding",
 			to: "/onboarding/welcome",
 		})
-		for (const path of ["/onboarding/welcome", "/onboarding/table", "/settings/account"])
+		for (const path of [
+			"/onboarding/welcome",
+			"/onboarding/table",
+			"/settings/account",
+			"/save/banana-bread",
+		])
 			expect(gateFor({ ...signedIn, onboarding: "needed", path, href: path }), path).toEqual({
 				kind: "enter",
 			})

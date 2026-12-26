@@ -4,12 +4,19 @@ import "@/design-system/styles/app.css"
 import { createMemoryHistory } from "@tanstack/react-router"
 import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { render } from "vitest-browser-react"
+import { cleanup, render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
 import { DemoApp } from "../../fixtures/household/demo-world"
 import { milliseconds } from "./beside-motion"
 
-afterEach(() => page.viewport(414, 896))
+// Turning the window breaks off a phone's slide, and so does taking the app away under it: an error in
+// the log. One still running ends first; then the app goes, or its open recipe would become a phone's
+// page as the window turns, and slide in.
+afterEach(async () => {
+	await expect.poll(() => document.documentElement.matches(":active-view-transition")).toBe(false)
+	await cleanup()
+	await page.viewport(414, 896)
+})
 
 const WIDE: [number, number] = [1440, 900]
 const NARROW: [number, number] = [1000, 760]
@@ -229,6 +236,7 @@ test("a phone turned upright has the open recipe as a page", async () => {
 	expect(document.documentElement.scrollWidth).toBe(390)
 	await page.getByRole("link", { name: "Back to Library" }).click()
 	await expect.poll(at).toBe("/library")
+	await expect.poll(() => cards().length).toBeGreaterThan(6)
 })
 
 test("the right side holds one card: Ask comes over the recipe, a recipe takes Ask's place", async () => {

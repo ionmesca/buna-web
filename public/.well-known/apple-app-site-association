@@ -1,0 +1,10 @@
+{
+	"applinks": {
+		"details": [
+			{
+				"appIDs": ["MT7QK28KTM.com.ionmesca.buna"],
+				"components": [{ "/": "/save/*", "comment": "The catalog's Save button" }]
+			}
+		]
+	}
+}

@@ -2,7 +2,8 @@
 // payload, start / stop / try again, and save. The fake extracts at once and deterministically:
 // a job lands in review with a small recipe read from the pasted text or the link's last path
 // segment. A link whose path contains `/fail` fails as "no recipe"; one containing `/slow` stays
-// pending; one containing `/limit` is refused as over the daily limit, so stories and tests can
+// pending; one containing `/limit` is refused as over the daily limit, and
+// one into Buna's own catalog is saved at once, so stories and tests can
 // reach every state without a model. A job and its saved recipe belong to the household the call
 // named (the caller must be a member), else the caller's default, as on the backend.
 import type { FakeDoc } from "../db"
@@ -155,6 +156,9 @@ function startJob(ctx: FakeContext, args: StartArgs) {
 				? { workId: "work_fake" }
 				: { extractedData: fakeExtraction({ url, text }), readiness: "needs_review" }),
 	})
+	// A recipe from Buna's own catalog is saved as it is, with no review.
+	if (url?.startsWith("https://heybuna.com/catalog/") && !slow && !fails)
+		save(ctx, { jobId, householdId, editedData: fakeExtraction({ url }) })
 	return { outcome: "created", jobId }
 }
 
