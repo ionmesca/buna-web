@@ -1,19 +1,14 @@
 // Steps and Good to know (native RecipeBody.stepsSection / goodToKnowSection): one calm column,
 // no rules between steps, a number chip (or the step's photo), and the step's timers as read-only
-// fact chips. A duration printed in a recipe is a fact here; Cook is where timers start.
+// fact chips, each saying what it is for. A duration printed in a recipe is a fact here; Cook is where timers start.
 import { useState } from "react"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { Icon } from "@/design-system/icons/Icon"
-import { formatDuration } from "@/lib/duration"
+import { formatDurationRange } from "@/lib/duration"
 import type { Recipe } from "../data"
 
 type Step = Recipe["steps"][number]
-
-const minutesLabel = (minutes: number) =>
-	Number.isInteger(minutes)
-		? formatDuration(minutes)
-		: `${Math.floor(minutes)} min ${Math.round((minutes % 1) * 60)} sec`
 
 /** A step is not a dish, so a photo that fails leaves the calm frame, never a plate (native). */
 function StepPhoto({ src }: { src: string }) {
@@ -44,7 +39,8 @@ function StepRow({ step }: { step: Step }) {
 					>
 						<Icon name="timer" />
 						<span className="sr-only">Timer, </span>
-						{minutesLabel(timer.minutes)}
+						<span className="font-normal">{timer.label}</span>
+						{formatDurationRange(timer.fromMinutes, timer.minutes)}
 					</span>
 				))}
 			</div>

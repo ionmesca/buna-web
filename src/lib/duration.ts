@@ -13,3 +13,14 @@ export function formatDuration(minutes: number): string {
 	if (secs || parts.length === 0) parts.push(`${secs} sec`)
 	return parts.join(" ")
 }
+
+/** A stated range: "3–4 min", "1–2 hr", "45 min–1 hr". Without a start, the length alone. */
+export function formatDurationRange(from: number | undefined, to: number): string {
+	const end = formatDuration(to)
+	if (from === undefined || from <= 0 || from >= to) return end
+	const start = formatDuration(from)
+	const [amount, unit, ...more] = start.split(" ")
+	return more.length === 0 && end.split(" ").length === 2 && end.endsWith(` ${unit}`)
+		? `${amount}–${end}`
+		: `${start}–${end}`
+}

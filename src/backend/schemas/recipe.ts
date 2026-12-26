@@ -3,6 +3,7 @@
 // RecipeDetailDTO.swift: every field is optional and a field of the wrong type reads as absent, so
 // one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
 import { z } from "zod/mini"
+import { offersTime } from "@/lib/stated-time"
 import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
 
 export type { Recipe } from "./recipe-model"
@@ -50,7 +51,10 @@ const ingredient = z.catch(
 	{},
 )
 
-const timer = z.catch(z.looseObject({ id: str, label: str, durationMinutes: num }), {})
+const timer = z.catch(
+	z.looseObject({ id: str, label: str, durationMinutes: num, durationMinutesMin: num }),
+	{},
+)
 
 const step = z.catch(
 	z.looseObject({
@@ -129,16 +133,22 @@ const CONFIDENCE = ["high", "medium", "low", "none"] as const
 type Record_ = z.output<typeof record>
 
 function readTimers(raw: z.output<typeof step>, index: number, trusted: boolean): RecipeTimer[] {
-	if (!trusted) return []
+	const text = raw.text ?? ""
 	const timers = (raw.timers ?? []).flatMap((t) =>
-		t.id && t.label && t.durationMinutes && t.durationMinutes > 0
-			? [{ id: t.id, label: t.label, minutes: t.durationMinutes }]
+		t.id && t.label && t.durationMinutes && offersTime(t.durationMinutes, text, trusted)
+			? [
+					{
+						id: t.id,
+						label: t.label,
+						minutes: t.durationMinutes,
+						fromMinutes: t.durationMinutesMin,
+					},
+				]
 			: [],
 	)
-	if (timers.length > 0 || !raw.timerMinutes || raw.timerMinutes <= 0) return timers
-	return [
-		{ id: `step-${index}-legacy`, label: timerName(raw.text ?? ""), minutes: raw.timerMinutes },
-	]
+	if (timers.length > 0 || !raw.timerMinutes || !offersTime(raw.timerMinutes, text, trusted))
+		return timers
+	return [{ id: `step-${index}-legacy`, label: timerName(text), minutes: raw.timerMinutes }]
 }
 
 /** A timer's calm self-name from its step: the first short clause, never ending on a connective. */
