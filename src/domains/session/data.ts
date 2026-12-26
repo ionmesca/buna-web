@@ -47,10 +47,14 @@ const householdsSpec = () =>
 		householdSummariesSchema.parse(raw),
 	)
 
-/** This browser's place, or null where it gives none away (privacy browsers answer UTC). */
+/**
+ * This browser's place, or null where it gives none away: privacy browsers answer UTC, or Iceland,
+ * which keeps UTC all year and so loses nothing by staying unreported.
+ */
 function placeZone(): string | null {
 	const { timeZone } = Intl.DateTimeFormat().resolvedOptions()
-	return timeZone?.includes("/") && !timeZone.startsWith("Etc/") ? timeZone : null
+	if (!timeZone?.includes("/") || timeZone.startsWith("Etc/")) return null
+	return timeZone === "Atlantic/Reykjavik" ? null : timeZone
 }
 
 /**

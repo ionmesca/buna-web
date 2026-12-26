@@ -944,8 +944,10 @@ describe("the household's time zone", () => {
 		const zone = inZone("UTC")
 		await show(fake, () => <Reporter />)
 		await vi.waitFor(() => expect(zone).toHaveBeenCalled())
-		inZone("Etc/Unknown")
-		comeBack()
+		for (const hidden of ["Etc/Unknown", "Atlantic/Reykjavik"]) {
+			inZone(hidden)
+			comeBack()
+		}
 		inZone("Europe/Berlin")
 		comeBack()
 		await vi.waitFor(() => expect(seen).toEqual(["Europe/Berlin"]))
