@@ -1,5 +1,5 @@
 import { z } from "zod/mini"
-import { readBesideSearch } from "@/shell/ReadBeside"
+import { readBesideSearch } from "@/shell/read-beside-search"
 
 // /library?view=list&q=&tags=&cuisines=&time=&sheet=import|collection&review=<job>&read=<recipe>&servings= (S5).
 // Defaults are stripped.

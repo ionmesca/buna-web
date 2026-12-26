@@ -7,6 +7,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
 import { DemoApp } from "../../fixtures/household/demo-world"
+import { milliseconds } from "./beside-motion"
 
 afterEach(() => page.viewport(414, 896))
 
@@ -173,6 +174,51 @@ test("reading on is one step, × takes it back, and Back leaves the list where i
 	const closed = await leave(() => close.click())
 	expect(closed).toBeGreaterThan(200)
 	expect(await leave(back)).toBe(closed)
+})
+
+test("the slide keeps its length however the build writes it", () => {
+	expect(milliseconds("350ms")).toBe(350)
+	expect(milliseconds(" .35s")).toBe(350)
+})
+
+test("on its way out the recipe keeps its buttons: the page's header passes under it", async () => {
+	await openAt("/plan", WIDE)
+	await expect.poll(() => cards().length).toBeGreaterThan(3)
+	await press(cards()[1])
+	const button = detail()?.querySelector<HTMLElement>("[aria-label=Close]") as HTMLElement
+	button.click()
+	const slides = () => find("[data-leaving]")?.getAnimations() ?? []
+	await expect.poll(() => slides().length).toBe(1)
+	for (const slide of slides()) {
+		slide.pause()
+		slide.currentTime = 0
+	}
+	// A card on its way out is inert, which hides it from the lookup too.
+	;(find("[data-leaving]") as HTMLElement).inert = false
+	const { left, top, width, height } = button.getBoundingClientRect()
+	const [over] = document.elementsFromPoint(left + width / 2, top + height / 2)
+	expect(find("[data-leaving]")?.contains(over ?? null)).toBe(true)
+	for (const slide of slides()) slide.finish()
+	await settled()
+})
+
+test("the Library's old page keeps its columns while it fades", async () => {
+	await library(WIDE)
+	await press(cards()[1])
+	const columns = (grid: Element | null) =>
+		grid ? getComputedStyle(grid).gridTemplateColumns.split(" ").length : 0
+	const open = columns(find("#main [data-cards]:not([inert] *)"))
+	const faded: number[] = []
+	const watch = new MutationObserver(() => {
+		const old = find("[data-old-page] [data-cards]")
+		if (old) faded.push(columns(old))
+	})
+	watch.observe(document.body, { childList: true, subtree: true })
+	await close.click()
+	await settled()
+	watch.disconnect()
+	expect(open).toBe(3)
+	expect(faded[0]).toBe(3)
 })
 
 test("a phone turned upright has the open recipe as a page", async () => {

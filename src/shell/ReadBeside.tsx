@@ -4,17 +4,11 @@
 // recipe's own page instead, also when it is turned upright with one open.
 import { useRouter } from "@tanstack/react-router"
 import { type ReactNode, useEffect, useMemo } from "react"
-import { z } from "zod/mini"
 import { useRecipeFiling, useRecipeSeed } from "@/domains/library"
 import { ReadPage, recipePath } from "@/domains/recipe"
 import { useFrame } from "./frame"
 import { ListDetail } from "./ListDetail"
 import { backBeside } from "./router-port"
-
-export const readBesideSearch = {
-	read: z.catch(z.optional(z.string().check(z.minLength(1), z.maxLength(120))), undefined),
-	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
-}
 
 type Words = { read?: string; servings?: number; ask?: undefined; meal?: undefined }
 

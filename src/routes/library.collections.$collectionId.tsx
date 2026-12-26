@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { libraryScreens } from "@/domains/library"
-import { ReadBeside, readBesideSearch } from "@/shell/ReadBeside"
+import { ReadBeside } from "@/shell/ReadBeside"
+import { readBesideSearch } from "@/shell/read-beside-search"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /library/collections/$collectionId?read=<recipe>&servings= (S5): a collection, or the Cooked and

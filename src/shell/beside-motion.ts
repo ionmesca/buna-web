@@ -40,12 +40,18 @@ const opacity = (node: Element | null | undefined) =>
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
+/** A time token in milliseconds. The build writes the tokens' `350ms` as `.35s`. */
+export function milliseconds(time: string) {
+	const value = Number.parseFloat(time)
+	return time.trim().endsWith("ms") ? value : value * 1000
+}
+
 /** The slide's length and curve, from the tokens (the sheets' own). */
 function pace(leaving = false): KeyframeAnimationOptions {
 	const root = getComputedStyle(document.documentElement)
-	const ms = Number.parseFloat(root.getPropertyValue(leaving ? "--dur-sheet-exit" : "--dur-sheet"))
+	const token = root.getPropertyValue(leaving ? "--dur-sheet-exit" : "--dur-sheet")
 	return {
-		duration: ms || 350,
+		duration: milliseconds(token) || 350,
 		easing: root.getPropertyValue("--ease-drawer").trim() || "ease-out",
 	}
 }
@@ -89,6 +95,11 @@ function pictureOf(list: HTMLElement, scroller: HTMLElement) {
 	picture.className = "@container/main"
 	picture.style.width = `${scroller.clientWidth}px`
 	picture.append(list.cloneNode(true))
+	// Its columns too: they follow from what stands beside the page, which is about to change.
+	const grids = list.querySelectorAll(CARDS)
+	for (const [nth, grid] of picture.querySelectorAll<HTMLElement>(CARDS).entries())
+		if (grids[nth])
+			grid.style.gridTemplateColumns = getComputedStyle(grids[nth]).gridTemplateColumns
 	for (const node of picture.querySelectorAll("[id]")) node.removeAttribute("id")
 	return picture
 }
