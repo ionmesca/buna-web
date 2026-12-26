@@ -6,29 +6,28 @@ import {
 	Component,
 	createRef,
 	Fragment,
-	type KeyboardEvent,
 	type ReactNode,
 	type RefObject,
 	useCallback,
+	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
 } from "react"
 import { createPortal } from "react-dom"
+import { lastEscape, useRunAction } from "@/actions"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
+import { askOpenIn } from "./ask-state"
 import { arrive, leave, makeRoom, type Standing, standing } from "./beside-motion"
 import { useTable } from "./cards"
+import { currentHref } from "./router-port"
 
 interface RoomProps {
 	page: HTMLElement | null
 	/** What is open beside the list, by the key of its row or card. */
 	at?: string
-	onClose?(): void
 	children: ReactNode
 }
-
-const inDetail = (target: EventTarget) =>
-	target instanceof Element && target.closest("[data-slot=detail]") !== null
 
 /** The list, which makes room as the detail comes and goes. A class, because only
  *  `getSnapshotBeforeUpdate` sees where everything stood before React moves it. */
@@ -45,17 +44,9 @@ class Room extends Component<RoomProps> {
 		if (stood) makeRoom(stood, { opens: Boolean(this.props.at), at: this.props.at ?? before.at })
 	}
 
-	/** Escape closes the detail, unless something open over the page took it (its events come here too). */
-	#onKeyDown = (event: KeyboardEvent) => {
-		const { at, onClose } = this.props
-		if (event.key !== "Escape" || event.defaultPrevented || !at) return
-		if (event.currentTarget.contains(event.target as Node) || inDetail(event.target)) onClose?.()
-	}
-
 	override render() {
 		return (
-			// biome-ignore lint/a11y/noStaticElementInteractions: it only hears Escape pass by
-			<div ref={this.#list} className="contents" onKeyDown={this.#onKeyDown}>
+			<div ref={this.#list} className="contents">
 				{this.props.children}
 			</div>
 		)
@@ -75,27 +66,63 @@ function useOnThePage() {
 	return on
 }
 
-/** While a card stands beside the page, its place says so (`data-open`, shell.css); not while its room
- *  is kept hidden. Focus goes with it: into the card where it covers the page or nothing has the focus
- *  (Safari gives a pressed link none, and Escape would reach nobody), and back to where it was when the
- *  card goes with the focus in it. */
-function useStands(card: RefObject<HTMLElement | null>, stands: boolean) {
+const OPENED = "main [aria-current=true]:not([inert] *)"
+
+/** The focus while a card stands beside the page. It goes into the card where the card covers the page,
+ *  where a key opened it, and where nothing has it (Safari gives a pressed link none). When the card goes
+ *  with the focus in it, or nobody has it, it goes back to the row or card that is open in it. */
+function useFocusBeside(card: RefObject<HTMLElement | null>, at: string, stands: boolean) {
+	const opener = useRef<HTMLElement>(null)
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another recipe has another opener
 	useLayoutEffect(() => {
 		const node = card.current
-		const place = node?.parentElement
-		if (!stands || !node || !place) return
-		const before = document.activeElement
-		place.dataset.open = ""
-		const covers = getComputedStyle(node).position === "absolute"
-		if (covers || !before || before === document.body) node.focus({ preventScroll: true })
+		if (!stands || !node) return
+		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
+		node.ariaLabel = (node.querySelector("article") ?? opener.current)?.ariaLabel ?? null
+		const enter = () => {
+			const now = document.activeElement
+			const covered = getComputedStyle(node).position === "absolute" && now?.closest(".page-card")
+			const byKey = now === opener.current && now?.matches(":focus-visible")
+			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })
+		}
+		enter()
+		// A window made narrow with the card open: the page under it can't keep the focus.
+		window.addEventListener("resize", enter)
+		return () => window.removeEventListener("resize", enter)
+	}, [card, at, stands])
+	useLayoutEffect(() => {
+		const node = card.current
+		if (!stands || !node) return
 		return () => {
-			delete place.dataset.open
 			const now = document.activeElement
 			const lost = !now || now === document.body || node.contains(now)
-			if (lost && before instanceof HTMLElement && before.isConnected)
-				before.focus({ preventScroll: true })
+			if (lost && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
 		}
 	}, [card, stands])
+}
+
+/** While a card stands beside the page, its place says so (`data-open`, shell.css); not while its room
+ *  is kept hidden. */
+function useStands(card: RefObject<HTMLElement | null>, stands: boolean) {
+	useLayoutEffect(() => {
+		const place = card.current?.parentElement
+		if (!stands || !place) return
+		place.dataset.open = ""
+		return () => void delete place.dataset.open
+	}, [card, stands])
+}
+
+/** Escape closes the card at the right, wherever the focus is: Ask first, where it stands over the
+ *  recipe. */
+function useEscape(open: boolean, onClose?: () => void) {
+	const { run } = useRunAction("open_ask")
+	useEffect(() => {
+		if (!open) return
+		return lastEscape(() => {
+			if (askOpenIn(new URL(currentHref()).search)) void run({ open: false })
+			else onClose?.()
+		})
+	}, [open, onClose, run])
 }
 
 interface DetailProps {
@@ -109,7 +136,10 @@ interface DetailProps {
 function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
 	const card = useRef<HTMLElement>(null)
 	const [first] = useState(at)
+	const [swapped, setSwapped] = useState(false)
+	if (at !== first && !swapped) setSwapped(true)
 	useStands(card, !leaving)
+	useFocusBeside(card, at, !leaving)
 	useLayoutEffect(() => {
 		const node = card.current
 		if (!node) return
@@ -128,7 +158,7 @@ function Detail({ at, leaving, onThePage, gone, children }: DetailProps) {
 			{/* Another recipe is another page in the same card: it starts at its top. */}
 			<Fragment key={at}>
 				<div
-					data-next={at !== first || undefined}
+					data-next={swapped || undefined}
 					className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit]"
 				>
 					{children}
@@ -143,7 +173,7 @@ export interface ListDetailProps {
 	detail?: ReactNode
 	/** The open recipe, by the key of its row or card; only with a `detail`. */
 	at?: string
-	/** Escape, from the list or the detail. */
+	/** Escape. */
 	onClose?(): void
 	children: ReactNode
 }
@@ -157,8 +187,9 @@ export function ListDetail({ detail, at, onClose, children }: ListDetailProps) {
 	if (open && (last?.at !== open.at || last.detail !== open.detail)) setLast(open)
 	const gone = useCallback(() => setLast(null), [])
 	const shown = open ?? last
+	useEscape(Boolean(open && beside), onClose)
 	return (
-		<Room page={page} at={open?.at} onClose={onClose}>
+		<Room page={page} at={open?.at}>
 			{children}
 			{beside && shown
 				? createPortal(

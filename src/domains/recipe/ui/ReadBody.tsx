@@ -70,6 +70,7 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 	const pane = props.layout === "pane"
 	return (
 		<DesktopPage
+			name={recipe.title}
 			model={parts.model}
 			menu={parts.menu}
 			leading={<Crumb back={props.back} title={recipe.title} />}

@@ -5,6 +5,7 @@ import { createMemoryHistory } from "@tanstack/react-router"
 import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import type { Scene } from "@/backend/fake/demo"
 import { DemoApp } from "../../fixtures/household/demo-world"
 
 afterEach(() => page.viewport(414, 896))
@@ -12,11 +13,15 @@ afterEach(() => page.viewport(414, 896))
 const WIDE: [number, number] = [1440, 900]
 const NARROW: [number, number] = [1000, 760]
 
-async function openAt(path: string, [width, height]: [number, number]) {
+async function openAt(path: string, [width, height]: [number, number], scene: Scene = "full") {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
-	await render(<DemoApp path={path} history={history} scene="full" />)
-	return { at: () => history.location.href, back: () => history.back() }
+	await render(<DemoApp path={path} history={history} scene={scene} />)
+	return {
+		at: () => history.location.href,
+		back: () => history.back(),
+		index: () => history.location.state.__TSR_index,
+	}
 }
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)
@@ -29,8 +34,8 @@ const heading = () => detail()?.querySelector("h1")?.textContent
 const pageCard = () => find(".page-card") as HTMLElement
 const close = page.getByRole("button", { name: "Close", exact: true })
 
-async function library(size: [number, number]) {
-	const app = await openAt("/library", size)
+async function library(size: [number, number], scene?: Scene) {
+	const app = await openAt("/library", size, scene)
 	await expect.poll(() => cards().length).toBeGreaterThan(6)
 	return app
 }
@@ -68,30 +73,116 @@ test("a recipe opens beside the Library, another takes its place, and × gives t
 	expect(pageCard().offsetWidth).toBe(wide)
 })
 
-test("Escape closes the recipe, from its card and from the list", async () => {
+const pressEscape = () => userEvent.keyboard("{Escape}")
+
+test("Escape closes the recipe wherever the focus is, and leaves it on the last one opened", async () => {
 	const { at } = await library(WIDE)
 	await press(cards()[1])
-	await userEvent.keyboard("{Escape}")
+	await press(cards()[2])
+	detail()?.focus()
+	await pressEscape()
 	await expect.poll(at).toBe("/library")
+	expect(document.activeElement).toBe(cards()[2])
 	await settled()
 	await press(cards()[1])
-	detail()?.focus()
-	await userEvent.keyboard("{Escape}")
+	;(document.activeElement as HTMLElement).blur()
+	await pressEscape()
 	await expect.poll(at).toBe("/library")
-	expect(document.activeElement).toBe(cards()[1])
 })
 
-test("a change of mind on the way leaves nothing behind", async () => {
+test("a menu open over either card takes the Escape for itself", async () => {
 	const { at } = await library(WIDE)
-	for (let round = 0; round < 3; round++) {
-		await userEvent.click(cards()[1] as HTMLElement)
-		await expect.poll(place).toBe("")
-		await userEvent.keyboard("{Escape}")
+	await press(cards()[1])
+	const beside = at()
+	const menu = page.getByRole("menu")
+	for (const where of ["[data-slot=detail]", "#main [data-cards]"]) {
+		await userEvent.click(find(`${where} [aria-label^="Recipe actions"]`) as HTMLElement)
+		await expect.element(menu).toBeVisible()
+		await pressEscape()
+		await expect.element(menu).not.toBeInTheDocument()
+		expect(at()).toBe(beside)
 	}
+	await pressEscape()
+	await expect.poll(at).toBe("/library")
+})
+
+test("a key that opens a recipe goes into it, and hears its name", async () => {
+	await library(WIDE)
+	const [, card] = cards()
+	await userEvent.tab()
+	card?.focus()
+	await userEvent.keyboard("{Enter}")
+	await expect.poll(place).toBe("")
+	expect(document.activeElement).toBe(detail())
+	expect(card?.textContent).toContain(document.activeElement?.getAttribute("aria-label"))
+})
+
+test("a change of mind on the way turns everything round from where it is", async () => {
+	const { at } = await library(WIDE)
+	const card = cards()[2] as HTMLElement
+	const right = () => card.getBoundingClientRect().right
+	const rest = right()
+	card.click()
+	await expect.poll(place).toBe("")
+	await new Promise((resolve) => setTimeout(resolve, 70))
+	const seen: number[] = [right()]
+	await new Promise<void>((resolve) => {
+		const step = () => {
+			seen.push(right())
+			if (seen.length < 40) requestAnimationFrame(step)
+			else resolve()
+		}
+		window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+		requestAnimationFrame(step)
+	})
 	await expect.poll(at).toBe("/library")
 	await settled()
+	expect(right()).toBeCloseTo(rest, 0)
+	// It may still go on for a frame or two; it never leaps.
+	const steps = seen.slice(1).map((x, i) => Math.abs(x - (seen[i] as number)))
+	expect(Math.min(...seen)).toBeGreaterThan(rest - 500)
+	expect(Math.max(...steps), steps.map(Math.round).join(" ")).toBeLessThan(160)
 	expect(find("[data-slot=detail]")).toBeNull()
 	expect(place()).toBeUndefined()
+})
+
+test("reading on is one step, × takes it back, and Back leaves the list where it stands", async () => {
+	const { at, back, index } = await library(WIDE, "many")
+	const start = index()
+	await press(cards()[1])
+	await press(cards()[2])
+	expect(index()).toBe(start + 1)
+	await close.click()
+	await expect.poll(at).toBe("/library")
+	expect(index()).toBe(start)
+	await settled()
+
+	// The browser holds on to what is in view as the columns change: the same place for both ways out.
+	const main = find("#main") as HTMLElement
+	const leave = async (go: () => unknown) => {
+		main.scrollTo(0, 0)
+		await press(cards()[1])
+		main.scrollTo(0, 900)
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		await go()
+		await expect.poll(at).toBe("/library")
+		await settled()
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		return Math.round(main.scrollTop)
+	}
+	const closed = await leave(() => close.click())
+	expect(closed).toBeGreaterThan(200)
+	expect(await leave(back)).toBe(closed)
+})
+
+test("a phone turned upright has the open recipe as a page", async () => {
+	const { at } = await library([844, 390])
+	await press(cards()[1])
+	await page.viewport(390, 844)
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	expect(document.documentElement.scrollWidth).toBe(390)
+	await page.getByRole("link", { name: "Back to Library" }).click()
+	await expect.poll(at).toBe("/library")
 })
 
 test("the right side holds one card: Ask comes over the recipe, a recipe takes Ask's place", async () => {
@@ -100,10 +191,16 @@ test("the right side holds one card: Ask comes over the recipe, a recipe takes A
 	await userEvent.keyboard("a")
 	const ask = () => find("[data-shell=ask-panel]:not([data-away])")
 	await expect.poll(ask).not.toBeNull()
-	const under = detail()?.getBoundingClientRect()
-	await expect.poll(() => ask()?.getBoundingClientRect().left).toBe(under?.left)
-	expect(ask()?.getBoundingClientRect().width).toBe(under?.width)
-	await userEvent.keyboard("{Escape}")
+	const box = (node?: HTMLElement | null) => {
+		const { left, right } = node?.getBoundingClientRect() ?? {}
+		return [left, right]
+	}
+	await expect.poll(() => box(ask())).toEqual(box(detail()))
+	// Covered, the recipe is out of reach, and Escape is Ask's, also from the list.
+	await expect.poll(() => getComputedStyle(detail() as HTMLElement).visibility).toBe("hidden")
+	cards()[1]?.focus()
+	await pressEscape()
+	await expect.poll(ask).toBeNull()
 	await expect.poll(at).toMatch(/^\/library\?read=[^&]+$/)
 
 	await userEvent.keyboard("a")
@@ -150,7 +247,7 @@ test("in a narrow window the recipe covers the page, and the focus goes along an
 	expect(detail()?.offsetWidth).toBe(pageCard().offsetWidth)
 	expect(detail()?.contains(document.activeElement)).toBe(true)
 	await expect.poll(() => getComputedStyle(pageCard()).visibility).toBe("hidden")
-	await userEvent.keyboard("{Escape}")
+	await pressEscape()
 	await expect.poll(at).toBe("/library")
 	await settled()
 	expect(getComputedStyle(pageCard()).visibility).toBe("visible")

@@ -6,7 +6,7 @@
 //     the new, except the card that was pressed: it glides, and keeps its height on the screen;
 //   - everything else stands still.
 // Only `transform`, `translate` and `opacity` move, so the page is laid out once and never again on
-// the way. A change of mind starts from wherever things are.
+// the way. A change of mind on the way starts from wherever things are.
 import { ITEM } from "@/design-system/list-spots"
 import { PAGE_SCROLLER } from "./scroll-place"
 
@@ -27,7 +27,16 @@ export interface Standing {
 	cards: Map<string, DOMRect>
 	/** A page of cards as it looked, to fade out. */
 	picture: HTMLElement | null
+	/** How much of the page's cards showed, and of the older picture under them: 1 and 0 at rest. */
+	shown: number
+	under: number
 }
+
+/** What is on its way on a page. */
+const moves = new WeakMap<HTMLElement, Animation[]>()
+
+const opacity = (node: Element | null | undefined) =>
+	node ? Number(getComputedStyle(node).opacity) : 0
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -89,6 +98,7 @@ export function standing(page: HTMLElement, list: HTMLElement): Standing | null 
 	// A list nobody sees (its room is kept, hidden) has nowhere to move from.
 	if (!scroller || !list.firstElementChild?.checkVisibility()) return null
 	const cards = cardsOf(list)
+	const fades = moves.get(page)?.find((move) => move.id === FADE)
 	return {
 		page,
 		list,
@@ -98,6 +108,8 @@ export function standing(page: HTMLElement, list: HTMLElement): Standing | null 
 		ends: rectsInView(endsOf(list), page),
 		cards: rectsInView(cards, page),
 		picture: cards.length && !still() ? pictureOf(list, scroller) : null,
+		shown: fades ? opacity((fades.effect as KeyframeEffect).target) : 1,
+		under: opacity(page.querySelector("[data-old-page]")),
 	}
 }
 
@@ -117,17 +129,20 @@ function keepHeight(stood: Standing, at: string | undefined, opens: boolean) {
 	if (before && Math.abs(before.to - scroll) < 2) scroller.scrollTop = before.from
 }
 
-/** A card from its old place and size to its new one. */
+/** A card from its old place and size to its new one, over the others. */
 function glide(node: HTMLElement, was: DOMRect, timing: KeyframeAnimationOptions) {
 	const is = node.getBoundingClientRect()
 	const transform = `translate(${was.left - is.left}px, ${was.top - is.top}px) scale(${was.width / is.width})`
-	return node.animate([{ transform, transformOrigin: "0 0" }, { transformOrigin: "0 0" }], timing)
+	const over = { transformOrigin: "0 0", zIndex: 1 }
+	return node.animate([{ transform, ...over }, over], timing)
 }
+
+const FADE = "fade"
 
 /** The grid fades from the old to the new; the pressed card glides over both. */
 function changeColumns(stood: Standing, at: string | undefined, timing: KeyframeAnimationOptions) {
-	const { page, list, picture } = stood
-	if (!picture) return
+	const { page, list, picture, shown, under } = stood
+	if (!picture) return []
 	for (const old of page.querySelectorAll("[data-old-page]")) old.remove()
 	const total = Number(timing.duration)
 	const was = stood.cards.get(at ?? "")
@@ -136,26 +151,27 @@ function changeColumns(stood: Standing, at: string | undefined, timing: Keyframe
 			node.style.visibility = "hidden"
 	page.prepend(picture)
 	picture.scrollTop = stood.scroll
-	picture.animate({ opacity: [1, 0] }, { duration: total * 0.35, fill: "forwards" }).finished.then(
-		() => picture.remove(),
-		() => picture.remove(),
-	)
+	const goes = { duration: total * 0.35, fill: "forwards" } as const
+	const gone = () => picture.remove()
+	picture.animate({ opacity: [shown, 0] }, goes).finished.then(gone, gone)
 	const seen = inView(page)
-	const fades = [...list.querySelectorAll<HTMLElement>(REFLOWS)].filter((node) =>
-		seen(node.getBoundingClientRect()),
-	)
-	for (const node of fades) {
-		if (was && node.getAttribute(ITEM) === at) {
-			node.style.zIndex = "1"
-			const done = () => node.style.removeProperty("z-index")
-			glide(node, was, timing).finished.then(done, done)
-		} else node.animate({ opacity: [0, 0, 1], offset: [0, 0.35, 1] }, { duration: total * 0.65 })
-	}
+	// Turned round on the way, the grid that was going is the one that comes: it is still half there.
+	const comes = under > 0 ? { opacity: [under, 1] } : { opacity: [0, 0, 1], offset: [0, 0.35, 1] }
+	return [...list.querySelectorAll<HTMLElement>(REFLOWS)]
+		.filter((node) => seen(node.getBoundingClientRect()))
+		.map((node) =>
+			was && node.getAttribute(ITEM) === at
+				? glide(node, was, timing)
+				: node.animate(comes, { duration: total * 0.65, id: FADE }),
+		)
 }
 
 /** After the change: the page has its new width, and moves there from where it stood. */
 export function makeRoom(stood: Standing, { opens, at }: { opens: boolean; at?: string }) {
 	const { page, list } = stood
+	// What was still on its way stops: where it stood is known, and its own new place must be too.
+	for (const move of moves.get(page) ?? []) move.cancel()
+	moves.delete(page)
 	// In a narrow window the detail covers the page, which keeps its width: nothing in it moves.
 	if (page.offsetWidth === stood.width) return
 	keepHeight(stood, at, opens)
@@ -173,14 +189,15 @@ export function makeRoom(stood: Standing, { opens, at }: { opens: boolean; at?: 
 			if (table.dataset.move !== token) return
 			delete table.dataset.moving
 			delete table.dataset.move
+			moves.delete(page)
 		}, Number(timing.duration))
 	}
-	changeColumns(stood, at, timing)
-	for (const [name, node] of endsOf(list)) {
+	const ends = endsOf(list).flatMap(([name, node]) => {
 		const x = (stood.ends.get(name)?.right ?? 0) - node.getBoundingClientRect().right
-		if (stood.ends.has(name) && Math.abs(x) > 0.5)
-			node.animate({ translate: [`${x}px 0`, "0 0"] }, timing)
-	}
+		if (!stood.ends.has(name) || Math.abs(x) <= 0.5) return []
+		return node.animate({ translate: [`${x}px 0`, "0 0"] }, timing)
+	})
+	moves.set(page, [...changeColumns(stood, at, timing), ...ends])
 }
 
 /** The card's far end: past the window's edge, with the strip of table it carries at its side. */
@@ -201,7 +218,8 @@ export function arrive(card: HTMLElement) {
 
 export function leave(card: HTMLElement, gone: () => void) {
 	const from = stopped(card) ?? "0 0"
-	if (still()) return gone()
+	// No motion asked for, or no table to leave: a phone turned upright has none.
+	if (still() || !card.closest(".table-cards")) return gone()
 	const slide = card.animate({ translate: [from, AWAY] }, { ...pace(true), fill: "forwards" })
 	// Turned round on the way, it stays.
 	slide.finished.then(gone, () => {})

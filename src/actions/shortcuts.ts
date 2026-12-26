@@ -103,3 +103,27 @@ export function beforeEscape(run: () => void): () => void {
 	window.addEventListener("keydown", onKey, true)
 	return () => window.removeEventListener("keydown", onKey, true)
 }
+
+/** What takes an Escape for itself: a menu, a list of choices, a sheet or a question over the page. */
+const OPEN =
+	":is([role=menu],[role=listbox],[role=dialog],[role=alertdialog]):not([hidden],[data-closed],[inert] *)"
+
+/** Hears an Escape that nothing open over the page and no field took; returns the function that stops
+ *  it. Looked up before anything hears the key: by the time it arrives here a menu has closed. */
+export function lastEscape(run: () => void): () => void {
+	let free = false
+	const before = (event: KeyboardEvent) => {
+		if (event.key !== "Escape") return
+		const over = [...document.querySelectorAll(OPEN)]
+		free = !over.some((node) => node.checkVisibility({ visibilityProperty: true }))
+	}
+	const last = (event: KeyboardEvent) => {
+		if (event.key === "Escape" && free && !event.defaultPrevented && !event.isComposing) run()
+	}
+	window.addEventListener("keydown", before, true)
+	window.addEventListener("keydown", last)
+	return () => {
+		window.removeEventListener("keydown", before, true)
+		window.removeEventListener("keydown", last)
+	}
+}

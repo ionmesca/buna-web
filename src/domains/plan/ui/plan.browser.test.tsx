@@ -142,7 +142,7 @@ async function mount(
 					search={current}
 					onSearch={onSearch}
 					navigate={(to) => navigations.push(to)}
-					readBeside={readBeside}
+					onRead={readBeside ? (read) => onSearch({ read, meal: undefined }) : undefined}
 				/>
 				{slotId ? (
 					<MealRead

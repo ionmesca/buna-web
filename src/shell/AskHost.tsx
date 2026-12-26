@@ -61,8 +61,9 @@ export function AskPanel({ open }: { open: boolean }) {
 			data-away={away || undefined}
 			inert={!open}
 			onKeyDown={(event) => {
-				if (event.key === "Escape" && !event.defaultPrevented)
-					void runner.run("open_ask", { open: false }, { source: "keyboard" })
+				if (event.key !== "Escape" || event.defaultPrevented) return
+				event.preventDefault()
+				void runner.run("open_ask", { open: false }, { source: "keyboard" })
 			}}
 			// The thread scrolls itself; the panel scrolls only in a window too short for its header,
 			// voice pill and composer, so focus reaches Send without scrolling the clipped frame.

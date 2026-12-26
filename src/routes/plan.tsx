@@ -5,7 +5,7 @@ import { MealRead, PlanScreen, planSearchSchema } from "@/domains/plan"
 import { useFrame } from "@/shell/frame"
 import { KeptScreen } from "@/shell/kept"
 import { ListDetail } from "@/shell/ListDetail"
-import { patched } from "@/shell/ReadBeside"
+import { useBeside } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 
 // /plan?tab=history&view=grid&filter=&meal=<slotId>[:<dishId>]&read=<slotId>[:<dishId>]&servings=
@@ -22,14 +22,11 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 	const desktop = useFrame() === "desktop"
 	const onSearch = useCallback(
 		(patch: Record<string, string | undefined>) =>
-			void navigate({ search: (prev) => patched(prev, patch) }),
+			void navigate({ search: (prev) => ({ ...prev, ...patch }) as typeof prev }),
 		[navigate],
 	)
 	const go = useCallback((href: string) => void navigate({ href }), [navigate])
-	const closeRead = useCallback(
-		() => onSearch({ read: undefined, servings: undefined }),
-		[onSearch],
-	)
+	const beside = useBeside()
 	// The pane is a desktop place; a phone opens a meal's recipe as its own page.
 	const [slotId, dishId] = (desktop && search.read?.split(":")) || []
 	const filing = useRecipeFiling()
@@ -39,18 +36,18 @@ function Plan({ search }: { search: ReturnType<typeof Route.useSearch> }) {
 			{...{ slotId, dishId }}
 			filing={filing}
 			layout="pane"
-			onClose={closeRead}
+			onClose={beside.close}
 			servings={search.servings}
-			onServingsChange={(next) => onSearch({ servings: String(next) })}
+			onServingsChange={beside.serve}
 		/>
 	) : undefined
 	return (
-		<ListDetail detail={read} at={desktop ? search.read : undefined} onClose={closeRead}>
+		<ListDetail detail={read} at={desktop ? search.read : undefined} onClose={beside.close}>
 			<PlanScreen
 				{...{ search, onSearch }}
 				Frame={ScreenFrame}
 				navigate={go}
-				readBeside={desktop}
+				onRead={desktop ? beside.open : undefined}
 			/>
 		</ListDetail>
 	)

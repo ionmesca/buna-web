@@ -7,7 +7,8 @@ import { cn } from "@/design-system/cn"
 export const GRID = cn(
 	"grid grid-cols-2 gap-x-md gap-y-[20px]",
 	"desktop:grid-cols-[repeat(auto-fill,minmax(clamp(190px,(100%-5*var(--spacing-lg))/6,280px),1fr))]",
-	"desktop:@max-[40rem]/main:grid-cols-3",
+	// Beside an open recipe, three across.
+	"desktop:[.table-cards:has(>[data-open])_&]:@max-[40rem]/main:grid-cols-3",
 	"desktop:gap-x-lg desktop:gap-y-xxl",
 )
 

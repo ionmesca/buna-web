@@ -35,7 +35,7 @@ export interface PlanScreenProps {
 	/** The shell's screen chrome: the title and, on the desktop, the tabs and controls beside it. */
 	Frame?: ComponentType<{ title: string; tabs?: ReactNode; children: ReactNode }>
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
-	readBeside?: boolean
+	onRead?(meal: string): void
 }
 
 const DESKTOP = "(min-width: 700px)"
@@ -58,7 +58,7 @@ type JustAdded = { date: string; mealType: MealType; at: number } | null
 function useScreenHost(
 	today: string,
 	setOpened: (opened: Opened) => void,
-	{ search, onSearch, navigate, readBeside }: PlanScreenProps,
+	{ search, onSearch, navigate, onRead }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
 	const assistant = useAssistant()
@@ -70,7 +70,7 @@ function useScreenHost(
 			openRecipe: (row) => {
 				const href = recipeHref(row)
 				if (!href) return
-				if (readBeside) onSearch({ read: mealParam(row), meal: undefined, servings: undefined })
+				if (onRead) onRead(mealParam(row))
 				else navigate(href)
 			},
 			reading: search.read,
@@ -85,7 +85,7 @@ function useScreenHost(
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
 			ownAgent: !assistant,
 		}),
-		[today, setOpened, search.read, onSearch, runner, navigate, readBeside, assistant],
+		[today, setOpened, search.read, onSearch, runner, navigate, onRead, assistant],
 	)
 }
 

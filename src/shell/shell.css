@@ -93,7 +93,7 @@ html:has([data-shell="desktop"]) {
 }
 @media (min-width: 68.75rem) {
 	html:has([data-shell="ask-panel"]:not([data-away])) {
-		--content-right: var(--ask-panel-width);
+		--content-right: calc(var(--ask-panel-width) + var(--spacing-sm));
 	}
 }
 html:has([data-shell="mobile"][data-chrome="away"]) {
@@ -251,13 +251,24 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 		transition: visibility 0s var(--dur-sheet);
 	}
 }
-/* The right side holds one card: Ask comes over the recipe, and leaves it as it was. */
+/* The right side holds one card: Ask comes over the recipe, which waits under it as it was, out of
+ * reach once it is covered. */
 @media (min-width: 68.75rem) {
 	.table-cards:has(> [data-open]) > .ask-panel {
 		position: absolute;
 		inset: 0 0 0 auto;
 		width: var(--detail-width);
 		margin: 0;
+	}
+	.table-cards:has(> .ask-panel:not([data-away])) .detail-card {
+		visibility: hidden;
+		transition: visibility 0s var(--dur-sheet);
+	}
+	@container table (width < 56rem) {
+		.table-cards:has(> [data-open]) > .ask-panel {
+			width: auto;
+			inset: 0;
+		}
 	}
 }
 [data-old-page] .card-bar {
