@@ -78,7 +78,11 @@ describe("moving", () => {
 		const line = topOf(1)
 		;(next().element() as HTMLElement).click()
 		await expect.poll(gliding).toBe(true)
-		for (let i = 0; i < 4; i++) await frame()
+		// Held part of the way: on a busy machine a few frames can outlast the whole glide.
+		const [glide] = wheel().querySelector("ol")?.getAnimations() ?? []
+		glide?.pause()
+		if (glide) glide.currentTime = Number(glide.effect?.getComputedTiming().duration) / 4
+		await frame()
 		const seen = topOf(2)
 		wheel().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
 		expect(gliding()).toBe(false)
