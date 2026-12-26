@@ -13,6 +13,7 @@
   "buildCommand": "bun run check-dist",
   "outputDirectory": "dist",
   "rewrites": [
+    { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     {
       "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|manifest\\.webmanifest).*)",
       "destination": "/index.html"

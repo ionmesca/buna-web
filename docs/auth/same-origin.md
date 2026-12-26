@@ -9,7 +9,7 @@ Convex Better Auth component, the providers, email codes) is in the backend repo
 `src/backend/config.ts` picks one, from `window.BUNA_CONFIG.auth` or else the build's
 `VITE_BUNA_AUTH`:
 
-- **`same-origin`**: the browser talks to `/api/auth` on this site. `api/auth/[...path].ts` (a Vercel
+- **`same-origin`**: the browser talks to `/api/auth` on this site. `api/auth.ts` (a Vercel
   function; the Vite dev and preview servers proxy the same path) passes each request to the Convex
   site and names the site it came from in `x-better-auth-forwarded-host` / `-proto`. The session is
   an ordinary HttpOnly cookie on this site, so Safari's seven-day storage wipe no longer signs people

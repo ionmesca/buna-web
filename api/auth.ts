@@ -4,6 +4,8 @@
 // token in localStorage, which Safari erases after seven days without a visit. Self-contained on
 // purpose (the function is built apart from the app); tests/auth-proxy.test.ts covers it. Vercel
 // type-checks it without tsconfig.node.json, so the reference above names Node's types itself.
+// One file with a rewrite in vercel.json, not `api/auth/[...path].ts`: outside Next.js that name takes
+// one path segment only, so `/api/auth/convex/token` answered 404.
 
 /** Headers that describe one hop, never forwarded either way. */
 const HOP_BY_HOP = [
