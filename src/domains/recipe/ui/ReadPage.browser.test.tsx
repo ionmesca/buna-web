@@ -180,7 +180,7 @@ test("amounts read in the household's system, as written, then in US, and scale 
 	await expect.element(row(screen, /^Vegetable stock, 240 ml$/)).toBeVisible()
 	await expect.element(row(screen, /^Olive oil, 2 tbsp$/)).toBeVisible()
 	await pickUnits(screen, "US")
-	await expect.element(row(screen, /^Spinach, 7\.1 oz$/)).toBeVisible()
+	await expect.element(row(screen, /^Spinach, 7 oz$/)).toBeVisible()
 	await expect.element(row(screen, /^Vegetable stock, 1 cup$/)).toBeVisible()
 	await pickUnits(screen, "Original")
 	await screen.getByRole("button", { name: "More servings" }).click()

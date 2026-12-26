@@ -53,6 +53,8 @@ export function StepsSheet(
 					<SegmentedTabsPanel value="steps" className="pt-md">
 						<StepsList
 							recipe={panel.recipe}
+							lens={panel.lens}
+							scale={panel.scale}
 							step={step}
 							onSelect={(i) => {
 								onOpenChange(false)

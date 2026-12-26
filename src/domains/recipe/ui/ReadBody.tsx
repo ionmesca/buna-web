@@ -193,7 +193,7 @@ export function ReadBody(props: Props) {
 					<MacroBar nutrition={recipe.nutrition} />
 				)}
 				<Steps recipe={recipe} lens={lens} scale={state.scale} />
-				<GoodToKnow tips={recipe.tips} />
+				<GoodToKnow tips={recipe.tips} lens={lens} />
 				<Cooked
 					recipe={recipe}
 					events={history.status === "ready" ? history.data : []}

@@ -1,15 +1,10 @@
-// One recipe amount as a person reads it (pure). Native `RecipeIngredient.amountText(ratio:lens:)`:
-// the lens converts only within a dimension and only what honestly converts; Original is the
-// recipe verbatim; quantities read in kitchen fractions ("1¼ cups").
-import {
-	convert,
-	convertedText,
-	formatQuantity,
-	isSpoon,
-	systemOf,
-	type UnitSystem,
-	type UnitsLens,
-} from "./rules"
+// One recipe amount as a person reads it (pure): the lens converts only within a dimension and only
+// what honestly converts, and how the result is said is kitchen.ts. Native
+// `RecipeIngredient.amountText(ratio:lens:)` still says it the older way (decision
+// 2026-12-26-amounts-a-cook-can-measure).
+import { degreesSystem } from "./degrees"
+import { handy, isLiquid, kitchenText, type Measure } from "./kitchen"
+import { convert, isSpoon, systemOf, type UnitSystem, type UnitsLens } from "./rules"
 
 /**
  * An amount as the backend stores it on a recipe ingredient (`recipes.ingredients[]`). Only `value`
@@ -41,13 +36,16 @@ function recordedSystem(raw: string | undefined): UnitSystem | undefined {
 }
 
 /** The measure to show in `system`, or undefined to leave the stored one alone. */
-function convertedMeasure(amount: Amount, scale: number, system: UnitSystem) {
+function convertedMeasure(amount: Amount, scale: number, system: UnitSystem): Measure | undefined {
 	if (amount.unitKind === "count") return undefined
 	const stored = (amount.unitNormalized ?? amount.unit ?? "").trim()
 	if (!stored || isSpoon(stored)) return undefined
 	const storedSystem = recordedSystem(amount.unitSystem) ?? systemOf(stored)
 	if (storedSystem === system) return undefined
 	const canonicalUnit = amount.unitCanonical?.trim()
+	// A cup of flour is no 240 ml: it is what it weighs, or it stays a cup.
+	const weighed = canonicalUnit && /^k?g$/i.test(canonicalUnit)
+	if (/^cups?$/i.test(stored) && amount.name && !isLiquid(amount.name) && !weighed) return undefined
 	if (amount.amountCanonical !== undefined && canonicalUnit) {
 		const canonical = { amount: amount.amountCanonical * scale, unit: canonicalUnit }
 		if (systemOf(canonical.unit) === system) return canonical
@@ -58,10 +56,12 @@ function convertedMeasure(amount: Amount, scale: number, system: UnitSystem) {
 
 /**
  * What a recipe is written in: one system, "original" when it mixes both, or undefined when nothing
- * in it is measured (counts and spoons read the same everywhere).
+ * in it is measured (counts and spoons read the same everywhere). A recipe of only those still has
+ * an oven to heat, so its steps' temperatures count then.
  */
 export function writtenIn(
 	amounts: readonly Omit<Amount, "value">[],
+	steps: readonly { text: string }[] = [],
 ): UnitSystem | "original" | undefined {
 	const systems = new Set(
 		amounts.flatMap(({ unit, unitNormalized, unitKind, unitSystem }) => {
@@ -73,7 +73,9 @@ export function writtenIn(
 	if (systems.size > 0) return systems.size > 1 ? "original" : [...systems][0]
 	// "1 can" that the import weighed still converts, so it can be read in either.
 	const weighed = amounts.find((it) => it.unitKind !== "count" && it.unit && it.unitCanonical)
-	return weighed?.unitCanonical ? systemOf(weighed.unitCanonical) : undefined
+	return weighed?.unitCanonical
+		? systemOf(weighed.unitCanonical)
+		: degreesSystem(steps.map((step) => step.text))
 }
 
 const despace = (s: string) => s.replace(/[-_]/g, " ")
@@ -111,18 +113,17 @@ function unitRepeatsName(unit: string, name: string | undefined): boolean {
 
 /**
  * One amount as the person reads it: in the lens's units (Original keeps the recipe's), scaled by
- * `scale` (selected servings / the recipe's servings), in kitchen fractions: "½ cup", "250 g",
- * "1½ tbsp", "240 ml". Converted amounts read in decimals, because conversion is approximate.
+ * `scale` (selected servings / the recipe's servings), as a cook can measure it: "½ cup", "250 g",
+ * "1½ tbsp", "1.25 kg".
  */
 export function formatAmount(amount: Amount, options: { lens: UnitsLens; scale?: number }): string {
 	const scale = options.scale ?? 1
 	if (options.lens !== "original") {
 		const pair = convertedMeasure(amount, scale, options.lens)
-		const text = pair && convertedText(pair)
-		if (text) return text
+		const said = pair && handy(pair)
+		if (said) return kitchenText(said)
 	}
-	const number = formatQuantity(amount.value * scale)
 	const unit = amount.unit?.trim()
-	if (unit && !unitRepeatsName(unit, amount.name)) return `${number} ${unit}`
-	return number
+	const own = unit && !unitRepeatsName(unit, amount.name) ? unit : ""
+	return kitchenText({ amount: amount.value * scale, unit: own }, scale === 1)
 }

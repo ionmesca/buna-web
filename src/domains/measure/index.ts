@@ -16,4 +16,5 @@ export {
 	type UnitsLens,
 	unitsLensOptions,
 } from "./rules"
+export { stepWords } from "./step-words"
 export { UnitsMenu } from "./ui/UnitsMenu"
