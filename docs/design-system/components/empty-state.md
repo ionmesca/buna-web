@@ -33,7 +33,7 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 | `toast` | It didn't load | Every "Couldn't load" with Retry |
 
 A line inside a page that has other content (no cook log, nothing planned on a day) stays plain text.
-More pictures stand on screens that are not empty: `tastingSpoon` on the import note, `dryingRack` on
+More pictures stand on screens that are not empty: `dryingRack` on
 Done, `clementine` on an invite (its last segment slides in) and `peel` on one that can't be used.
 
 **States**: the words are there at once on route entry (a fade after an instant room switch reads
