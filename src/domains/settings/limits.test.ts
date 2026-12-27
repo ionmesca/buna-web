@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest"
 import { planStatusSchema } from "@/backend/schemas/billing"
 import { billingStatusFor } from "../../../fixtures/household/billing"
-import { capReached, type Limit, limitNotice, PACK_VALIDITY } from "./limits"
+import { capReached, type Limit, limitNotice, monthEaten, PACK_VALIDITY } from "./limits"
 import type { Money, PlanStatus } from "./plan"
 
 const NOW = Date.UTC(2026, 11, 25, 12)
@@ -45,14 +45,25 @@ describe("a limit on Free", () => {
 		const notice = noticeFor("messages", free(), "€")
 		expect(notice.title).toBe("That's all 10 messages for December")
 		expect(kinds(notice)).toEqual(["plus", "large"])
-		expect(notice.options[1]?.label).toBe("Get a €10 pack: 100 messages and 90 voice minutes")
+		expect(notice.options[0]).toMatchObject({
+			detail: "200 messages, 30 voice minutes, 100 imports",
+			price: "€8",
+			per: "a month",
+		})
+		expect(notice.options[1]).toMatchObject({
+			what: "100 messages",
+			detail: "and 90 voice minutes",
+			price: "€10",
+			per: null,
+		})
+		expect(notice.alone).toContain("Cloud Plus gives you 200 messages a month")
 		expect(notice.footnote).toBe(PACK_VALIDITY)
 	})
 	test("voice never bought: voice comes with Cloud Plus, or a small pack to try it", () => {
 		const notice = noticeFor("voice", free(), "$")
 		expect(notice.title).toBe("Voice comes with Cloud Plus")
 		expect(kinds(notice)).toEqual(["plus", "small"])
-		expect(notice.options[1]?.label).toBe("Get a $5 pack: 40 voice minutes")
+		expect(notice.options[1]).toMatchObject({ what: "40 voice minutes", price: "$5" })
 	})
 	test("voice after a pack ran out: out of minutes", () => {
 		const status = parsed("free", (raw) => {
@@ -77,6 +88,11 @@ describe("a limit on Plus", () => {
 		expect(notice.title).toBe("You've used December's 30 voice minutes")
 		expect(notice.body).toContain("text chat still works")
 		expect(kinds(notice)).toEqual(["small", "large"])
+		// What ran out leads, though the pack holds both.
+		expect(notice.options[1]).toMatchObject({
+			what: "90 voice minutes",
+			detail: "and 100 messages",
+		})
 	})
 })
 
@@ -96,5 +112,24 @@ describe("no notice when nothing ran out", () => {
 			;(raw.limits as { importsPerPeriod: number | null }).importsPerPeriod = null
 		})
 		expect(capReached("imports", status)).toBeNull()
+	})
+})
+
+describe("whether the month shows on the cake", () => {
+	const spent = (usage: Partial<Raw["usage"]>, packs = 0) =>
+		parsed("plus", (raw) => {
+			raw.usage = { ...raw.usage, ...usage }
+			raw.credits.packBalances = { agentMessages: packs, voiceMinutes: packs }
+		})
+	test("Plus: a slice goes with the first allowance used up", () => {
+		expect(monthEaten(parsed("plus"))).toBe(false)
+		expect(monthEaten(spent({ voiceMinutes: 30 }))).toBe(true)
+	})
+	test("a pack that covers it keeps the cake whole", () => {
+		expect(monthEaten(spent({ voiceMinutes: 30 }, 40))).toBe(false)
+	})
+	test("Free: crumbs only when messages and imports are both gone", () => {
+		expect(monthEaten(parsed("free"))).toBe(false)
+		expect(monthEaten(free())).toBe(true)
 	})
 })

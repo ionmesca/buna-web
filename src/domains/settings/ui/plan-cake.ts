@@ -1,9 +1,6 @@
-// The cake stand on the Plan card, as data: the layers the pavlova is put together from when a
-// household gets Cloud Plus, where each sits in the photo (shares of it, in percent) and when it
-// comes in. The files are cut from one photo (public/art/plan-cake), so together they are that photo.
-
-/** The photo, and how many of its rows, from the top, hold only the cake. */
-export const PHOTO = { width: 1536, height: 770, rise: 152 } as const
+// The cake stand on the Plan page, as data: the pieces the pavlova is put together from, where each
+// sits in the picture (shares of it, in percent) and when it comes in. The pieces are cut out of the
+// whole cake (public/art/plan-cake), so together they are that picture.
 
 export const cakeSrc = (file: string) => `/art/plan-cake/${file}.webp`
 
@@ -16,28 +13,32 @@ export interface CakeLayer {
 	at: number
 }
 
-/** The nest on the free stand grows into this. */
-export const MERINGUE: CakeLayer = { file: "meringue", x: 25.13, y: 18.57, w: 46.48, at: 0 }
-export const CREAM: CakeLayer = { file: "cream", x: 29.43, y: 11.17, w: 40.69, at: 380 }
+/** The meringue with its cream on. The nest on the free stand grows into it. */
+export const CAKE: CakeLayer = { file: "cake", x: 3.67, y: 9.81, w: 92.74, at: 0 }
 
-/** Back to front, as they lie. They fall in a different order: the middle first, then outwards. */
+/** Back to front, as they lie. They fall in a different order: the pile grows
+ *  from the middle, front berries after the ones they cover. */
 export const BERRIES: readonly CakeLayer[] = [
-	{ file: "berries-1", x: 31.18, y: 11.56, w: 9.11, at: 900 },
-	{ file: "berries-2", x: 50.72, y: 7.79, w: 8.53, at: 850 },
-	{ file: "berries-3", x: 55.14, y: 13.12, w: 8.66, at: 980 },
-	{ file: "berries-4", x: 38.93, y: 8.96, w: 6.84, at: 800 },
-	{ file: "berries-5", x: 51.17, y: 11.56, w: 5.27, at: 760 },
-	{ file: "berries-6", x: 45.7, y: 6.75, w: 5.79, at: 680 },
-	{ file: "berries-7", x: 40.04, y: 2.34, w: 11.46, at: 1190 },
-	{ file: "berries-8", x: 42.25, y: 12.99, w: 5.66, at: 720 },
-	{ file: "berries-9", x: 58.66, y: 22.34, w: 7.75, at: 1090 },
-	{ file: "berries-10", x: 37.57, y: 17.79, w: 5.79, at: 940 },
-	{ file: "berries-11", x: 31.58, y: 21.69, w: 4.95, at: 1140 },
-	{ file: "berries-12", x: 41.93, y: 16.23, w: 9.05, at: 1030 },
+	{ file: "berries-1", x: 47.13, y: 4.07, w: 15.55, at: 750 },
+	{ file: "berries-2", x: 38.2, y: 6.86, w: 9.25, at: 850 },
+	{ file: "berries-3", x: 33.25, y: 10.53, w: 12.92, at: 710 },
+	{ file: "berries-4", x: 62.52, y: 9.01, w: 8.29, at: 890 },
+	{ file: "berries-5", x: 26.79, y: 11.72, w: 8.85, at: 985 },
+	{ file: "berries-6", x: 46.09, y: 10.21, w: 11.88, at: 680 },
+	{ file: "berries-7", x: 17.54, y: 15.63, w: 13.88, at: 1085 },
+	{ file: "berries-8", x: 35.33, y: 15.55, w: 15.15, at: 780 },
+	{ file: "berries-9", x: 57.42, y: 13.56, w: 16.91, at: 820 },
+	{ file: "berries-10", x: 71.05, y: 17.7, w: 10.53, at: 1050 },
+	{ file: "berries-11", x: 28.63, y: 19.7, w: 16.91, at: 950 },
+	{ file: "berries-12", x: 44.98, y: 18.66, w: 12.6, at: 920 },
+	{ file: "berries-13", x: 64.91, y: 19.78, w: 7.18, at: 1015 },
+	{ file: "berries-14", x: 70.57, y: 24, w: 15.47, at: 1120 },
+	{ file: "berries-15", x: 20.65, y: 26.16, w: 7.42, at: 1190 },
+	{ file: "berries-16", x: 38.92, y: 27.59, w: 7.42, at: 1155 },
 ]
 
-/** A few miss the cake and land on the counter, last. */
-export const FALLEN: CakeLayer = { file: "fallen", x: 56.25, y: 82.21, w: 17.64, at: 1290 }
+/** Every piece of the whole cake, back to front. */
+export const CAKE_LAYERS: readonly CakeLayer[] = [CAKE, ...BERRIES]
 
 const STEPS = 24
 

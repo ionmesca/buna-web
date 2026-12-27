@@ -16,11 +16,22 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   own, and one control for the plan owner. BillingScreen's "What's left" is not repeated here: it is the
   meters said again.
 - **One cake stand for the plan** (`PlanCake`): a small meringue nest on Cloud Free, the whole pavlova
-  on Cloud Plus, standing out over the card's edge. When Cloud Plus lands while the person is there,
-  the pavlova is put together in place in under two seconds, from layers cut out of the same photo
-  (`public/art/plan-cake`), which only that moment loads. Reduced motion fades one into the other.
-- Get Cloud Plus first states the final, tax-inclusive price, the household line and the renewal
-  date, then leaves for the provider. Back from checkout, a short note says it worked.
+  on Cloud Plus, standing out over the card's edge. The pictures are cut-outs from one camera on the
+  card's own ground, beside the plan's name (27 December; a photo across the card's top before that).
+  When Cloud Plus lands while the person is there, the pavlova is put together in place in under two
+  seconds, from pieces cut out of the same picture (`public/art/plan-cake`), which load for
+  that moment, and ahead of the step before checkout for the one person who can buy. Reduced motion fades one into the other. A used-up month shows on the
+  stand: a slice gone from the pavlova once any of Plus's allowances has run out, crumbs on Free once
+  all of its allowances have (27 December).
+- Get Cloud Plus first states the final, tax-inclusive price, the household line, what a month holds and
+  the renewal date, then leaves for the provider. The name and the price lead, on one line at title
+  size; what a month holds is three figures; the terms are small print under the one green button. The
+  berries drop onto the cake as the sheet settles. A phone on its side,
+  or very large text, shows no picture.
+  Back from checkout, a short note says it worked.
+- **What helps at a limit is a row per offer** (27 December): a picture, what you get, its price. What ran
+  out leads a pack that holds two things. The pictures say the size: a slice, a big piece, the whole
+  cake for Cloud Plus.
 - Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
   buyer's address, which sets the currency and tax Polar charges. That is a new seam,
   `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).

@@ -15,7 +15,8 @@ import {
 	DialogTitle,
 } from "@/design-system/primitives/dialog"
 import { useBillingLinks } from "../data"
-import { type Money, preCheckout } from "../plan"
+import { type Money, PLUS_GIVES, preCheckout } from "../plan"
+import { ToppedCake, useCakeAhead, useRoomForCake } from "./ToppedCake"
 
 /** Opens checkout or the subscription page; stays pending while the page leaves. */
 export function useOpenBilling() {
@@ -49,6 +50,20 @@ export function useOpenBilling() {
 	}
 }
 
+/** What the plan gives a month, as three figures side by side: the number leads, its word under it. */
+function Gives() {
+	return (
+		<ul className="my-sm flex justify-between gap-md border-divider border-y-(length:--hairline) py-md">
+			{PLUS_GIVES.map(({ amount, what }) => (
+				<li key={what} className="flex flex-col">
+					<span className="tabular text-heading text-label-primary">{amount}</span>
+					<span className="text-footnote text-label-secondary">{what}</span>
+				</li>
+			))}
+		</ul>
+	)
+}
+
 export function PreCheckoutDialog({
 	open,
 	onOpenChange,
@@ -62,6 +77,9 @@ export function PreCheckoutDialog({
 }) {
 	const billing = useOpenBilling()
 	const copy = preCheckout(money, now)
+	const [broken, setBroken] = useState(false)
+	const room = useRoomForCake()
+	useCakeAhead()
 	const change = (next: boolean) => {
 		if (next) billing.reset()
 		onOpenChange(next)
@@ -69,33 +87,42 @@ export function PreCheckoutDialog({
 	return (
 		<Dialog open={open} onOpenChange={change}>
 			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{copy.title}</DialogTitle>
-					<DialogDescription render={<ul />} className="flex flex-col gap-xs">
-						<li className="tabular text-body text-label-primary">{copy.price}</li>
-						{copy.lines.map((line) => (
-							<li key={line}>{line}</li>
-						))}
-					</DialogDescription>
+				<DialogHeader
+					picture={broken || !room ? undefined : <ToppedCake onBroken={() => setBroken(true)} />}
+				>
+					<div className="flex items-baseline justify-between gap-md">
+						<DialogTitle className="text-title">{copy.title}</DialogTitle>
+						<span className="tabular text-title text-label-primary">{copy.price}</span>
+					</div>
+					<div className="flex items-baseline justify-between gap-xl">
+						<DialogDescription className="min-w-0 flex-1">{copy.covers}</DialogDescription>
+						<span className="max-w-[55%] text-right text-subtitle text-label-secondary">
+							{copy.per}
+						</span>
+					</div>
 				</DialogHeader>
+				<Gives />
 				{billing.failure ? (
 					<p role="alert" className="text-subtitle text-error-ink">
 						{billing.failure}
 					</p>
 				) : null}
-				<DialogFooter>
-					<Button variant="quiet" onClick={() => change(false)} disabled={billing.pending}>
-						{copy.cancel}
-					</Button>
+				<DialogFooter className="desktop:flex-col desktop:items-stretch">
 					<Button
 						variant="affirmative"
+						size="block"
+						className="desktop:w-full"
 						onClick={() => void billing.open({ kind: "plus" })}
 						disabled={billing.pending}
 					>
 						{copy.confirm}
 					</Button>
+					<div className="pt-xs text-center text-footnote text-label-secondary">
+						{copy.terms.map((term) => (
+							<p key={term}>{term}</p>
+						))}
+					</div>
 				</DialogFooter>
-				<p className="text-center text-footnote text-label-secondary">{copy.poweredBy}</p>
 			</DialogContent>
 		</Dialog>
 	)

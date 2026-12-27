@@ -37,7 +37,7 @@ export const Tones: Story = {
 							Get Cloud Plus
 						</button>
 						<button type="button" className={calloutAction()}>
-							Get a €10 pack: 100 messages and 90 voice minutes
+							Get a pack
 						</button>
 						<a href="#plan" className={calloutDismiss}>
 							Not now
@@ -55,6 +55,16 @@ export const Tones: Story = {
 		await expect(
 			canvas.getByRole("region", { name: "That's all 10 messages for December" }),
 		).toBeVisible()
+	},
+}
+
+/** The first thing to read on its page: a larger title, quieter words under it. */
+export const Lead: Story = {
+	args: {
+		lead: true,
+		title: "You've used December's 30 voice minutes",
+		titleId: "callout-lead",
+		children: "Minutes reset January 1, and text chat still works in the meantime.",
 	},
 }
 

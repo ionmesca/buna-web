@@ -3,17 +3,39 @@
 // the July-ratified wall copy with December's numbers. Titles name the rhythm ("That's all 10
 // messages for December"), never the failure. The options are what this household can actually do
 // next: Cloud Plus only for a Free household, and a pack only where a pack holds what ran out.
-import { type Money, PLAN_NAMES, PLUS_ALLOWANCE, type PlanStatus, resetsOn } from "./plan"
+import {
+	type Money,
+	PLAN_NAMES,
+	PLUS_ALLOWANCE,
+	PLUS_GIVES,
+	type PlanStatus,
+	plusPrice,
+	resetsOn,
+} from "./plan"
 
 export const LIMITS = ["messages", "voice", "imports"] as const
 export type Limit = (typeof LIMITS)[number]
 
-export type LimitOption = { kind: "plus" } | { kind: "pack"; pack: "small" | "large" }
+/** One thing to buy, in the parts a person compares: what it is, what else is in it, the price. */
+export interface LimitOffer {
+	what: string
+	/** The rest of what is in it, under the first. */
+	detail: string | null
+	price: string
+	/** Said after the price where it isn't paid once. */
+	per: string | null
+}
+
+export type LimitOption = ({ kind: "plus" } | { kind: "pack"; pack: "small" | "large" }) &
+	LimitOffer
 
 export interface LimitNotice {
 	title: string
+	/** When it is back, and what still works: beside the options, which say the rest. */
 	body: string
-	options: Array<LimitOption & { label: string }>
+	/** The words for a person who isn't shown the options (the money is the owner's). */
+	alone: string
+	options: LimitOption[]
 	/** Said under the options whenever a pack is on offer. */
 	footnote: string | null
 }
@@ -39,6 +61,46 @@ export function capReached(limit: Limit, status: PlanStatus): number | null {
 	return cap
 }
 
+/**
+ * Whether the month shows on the cake: on Plus once one of its allowances is used up (a slice is
+ * gone), on Free once all of them are (crumbs). Voice on Free was never there to use up.
+ */
+export function monthEaten(status: PlanStatus): boolean {
+	const given = LIMITS.filter((limit) => status.limits[limit] !== 0)
+	const gone = given.filter((limit) => capReached(limit, status) !== null)
+	return status.plan === "cloud_plus" ? gone.length > 0 : gone.length === given.length
+}
+
+function offers(limit: Limit, money: Money) {
+	const plus: LimitOption = {
+		kind: "plus",
+		what: PLAN_NAMES.cloud_plus,
+		detail: PLUS_GIVES.map(({ amount, what }) => `${amount} ${what}`).join(", "),
+		price: plusPrice(money),
+		per: "a month",
+	}
+	const small: LimitOption = {
+		kind: "pack",
+		pack: "small",
+		what: "40 voice minutes",
+		detail: null,
+		price: `${money}5`,
+		per: null,
+	}
+	// What ran out leads; the large pack holds both.
+	const held = ["100 messages", "90 voice minutes"]
+	const [first = "", second = ""] = limit === "voice" ? held.reverse() : held
+	const large: LimitOption = {
+		kind: "pack",
+		pack: "large",
+		what: first,
+		detail: `and ${second}`,
+		price: `${money}10`,
+		per: null,
+	}
+	return { plus, small, large }
+}
+
 /** The notice for an allowance that ran out, or null when it hasn't (see `capReached`). */
 export function limitNotice(limit: Limit, status: PlanStatus, money: Money): LimitNotice | null {
 	const cap = capReached(limit, status)
@@ -46,62 +108,61 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 	const month = monthOf(status.period)
 	const reset = resetsOn(status.period)
 	const free = status.plan === "cloud_free"
-	const plus = { kind: "plus" as const, label: "Get Cloud Plus" }
-	const small = {
-		kind: "pack" as const,
-		pack: "small" as const,
-		label: `Get a ${money}5 pack: 40 voice minutes`,
-	}
-	const large = {
-		kind: "pack" as const,
-		pack: "large" as const,
-		label: `Get a ${money}10 pack: 100 messages and 90 voice minutes`,
-	}
-	const notice = (title: string, body: string, options: LimitNotice["options"]): LimitNotice => ({
+	const { plus, small, large } = offers(limit, money)
+	const notice = (
+		title: string,
+		body: string,
+		alone: string,
+		options: LimitOption[],
+	): LimitNotice => ({
 		title,
 		body,
+		alone,
 		options,
 		footnote: options.some((option) => option.kind === "pack") ? PACK_VALIDITY : null,
 	})
-	if (limit === "imports")
+	if (limit === "imports") {
+		const body = `Imports reset ${reset}. Everything already in your library stays where it is.`
 		return free
 			? notice(
 					`That's all ${cap} imports for ${month}`,
+					body,
 					`Imports reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.imports} a month, and everything already in your library stays where it is.`,
 					[plus],
 				)
-			: notice(
-					`You've used ${month}'s ${cap} imports`,
-					`Imports reset ${reset}. Everything already in your library stays where it is.`,
-					[],
-				)
+			: notice(`You've used ${month}'s ${cap} imports`, body, body, [])
+	}
 	if (limit === "messages")
 		return free
 			? notice(
 					`That's all ${cap} messages for ${month}`,
+					`They reset ${reset}.`,
 					`They reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.messages} messages a month and voice.`,
 					[plus, large],
 				)
 			: notice(
 					`You've used ${month}'s ${cap} messages`,
+					`Messages reset ${reset}.`,
 					`Messages reset ${reset}. A pack adds more now.`,
 					[large],
 				)
-	if (!free)
+	if (!free) {
+		const body = `Minutes reset ${reset}, and text chat still works in the meantime.`
 		return notice(
 			`You've used ${month}'s ${cap} voice minutes`,
-			`Minutes reset ${reset}, and text chat still works in the meantime. A pack adds more now.`,
+			body,
+			`${body} A pack adds more now.`,
 			[small, large],
 		)
+	}
 	// Free has no voice of its own: minutes used this month came from a pack.
-	if (status.used.voice > 0)
-		return notice(
-			"You're out of voice minutes",
-			"That pack is used up. Cloud Plus refills voice every month, or grab another pack.",
-			[plus, small],
-		)
+	if (status.used.voice > 0) {
+		const body = "That pack is used up. Cloud Plus refills voice every month, or grab another pack."
+		return notice("You're out of voice minutes", body, body, [plus, small])
+	}
 	return notice(
 		`Voice comes with ${PLAN_NAMES.cloud_plus}`,
+		"Or try it with a one-time pack.",
 		`Cloud Plus includes ${PLUS_ALLOWANCE.voice} voice minutes a month. Or try it with a one-time pack.`,
 		[plus, small],
 	)

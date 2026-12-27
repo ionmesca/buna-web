@@ -13,6 +13,7 @@ import {
 	COMPACT_TYPE,
 	CONTAINER_WIDTHS,
 	DISTANCES,
+	HEADING_TYPE,
 	ICON_SIZES,
 	LAYOUT,
 	MICRO_TYPE,
@@ -176,6 +177,7 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 		),
 		["display", comfortable.title ?? []],
 		["reading", comfortable.body ?? []],
+		["heading", HEADING_TYPE],
 		["micro", MICRO_TYPE],
 	]
 	const snappy = Object.entries(m.durations).filter(

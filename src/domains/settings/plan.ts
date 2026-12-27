@@ -43,21 +43,23 @@ export function resetsOn(period: string): string {
 
 export interface PlanFacts {
 	name: string
-	price: string
-	/** "Renews January 12" / "Ends January 12": the subscription's own date. */
-	renewal: string | null
+	/** Its price, then what goes with it, a line each: "Renews January 12" / "Ends January 12" is the
+	 *  subscription's own date. */
+	lines: string[]
 }
 
 export function planFacts(status: PlanStatus, money: Money, now: number): PlanFacts {
 	// Only a live Plus subscription renews; a household back on Free keeps the old date on record.
 	const renewal =
 		status.plan === "cloud_plus" && status.renewsAt !== null && status.renewsAt > now
-			? `${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`
-			: null
+			? [`${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`]
+			: []
 	return {
 		name: PLAN_NAMES[status.plan],
-		price: status.plan === "cloud_plus" ? `${money}8 a month · tax included` : `${money}0`,
-		renewal,
+		lines:
+			status.plan === "cloud_plus"
+				? [`${plusPrice(money)} a month`, "Tax included", ...renewal]
+				: [`${money}0`],
 	}
 }
 
@@ -145,6 +147,15 @@ export function monthFootnote(status: PlanStatus): string {
 		: resets
 }
 
+/** What Cloud Plus gives, one figure at a time: how much, of what. */
+export const PLUS_GIVES = [
+	{ amount: PLUS_ALLOWANCE.messages, what: "messages" },
+	{ amount: PLUS_ALLOWANCE.voice, what: "voice minutes" },
+	{ amount: PLUS_ALLOWANCE.imports, what: "imports" },
+] as const
+
+export const plusPrice = (money: Money) => `${money}8`
+
 /** The step before the provider's checkout: the final, tax-inclusive price, said before the card. */
 export function preCheckout(money: Money, now: number) {
 	// The same day next month in the buyer's own calendar; January 31 renews on February 28.
@@ -152,16 +163,13 @@ export function preCheckout(money: Money, now: number) {
 	const lastDay = new Date(Date.UTC(date.getFullYear(), date.getMonth() + 2, 0)).getUTCDate()
 	const next = Date.UTC(date.getFullYear(), date.getMonth() + 1, Math.min(date.getDate(), lastDay))
 	return {
-		title: "Cloud Plus",
-		price: `${money}8 a month`,
-		lines: [
-			`Tax included: ${money}8 is the final number you pay.`,
-			"One plan covers everyone in your household.",
-			`Renews monthly, on ${MONTH_DAY.format(next)}. Cancel anytime.`,
-		],
+		title: PLAN_NAMES.cloud_plus,
+		covers: "One plan covers everyone in your household.",
+		price: plusPrice(money),
+		/** Under the price: it is the final number. */
+		per: "a month, tax included",
 		confirm: "Continue to checkout",
-		cancel: "Not now",
-		poweredBy: "Payments handled by Polar.",
+		terms: [`Renews ${MONTH_DAY.format(next)}. Cancel anytime.`, "Payments handled by Polar."],
 	}
 }
 
