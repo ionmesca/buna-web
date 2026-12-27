@@ -2,7 +2,7 @@
 
 - Date: 2026-10-04 (S3)
 - Context: The fake backend needs the calendar reads and writes. The add-meal picker also reads
-  `recipes:list` and `recipes:search`, which `docs/owners.md` gives to the Library package.
+  `recipes:cards` and `recipes:search`, which `docs/owners.md` gives to the Library package.
 - Decision: `src/backend/fake/handlers/plan.ts` (reads), `plan-writes.ts` (writes) and
   `plan-cook-log.ts` (the cook count side effect) fake `mealSlots:*` with the backend's answers:
   version-conflict envelopes, the cooked-first refusal for feedback, `cooked_protected`, change

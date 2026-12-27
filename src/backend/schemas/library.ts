@@ -1,6 +1,6 @@
 // Edge parse for Library reads whose backend return is `v.any()` or loosely typed (loose: unknown
 // fields pass, missing optional ones default). Shapes follow the backend source
-// (recipes.ts `list` lean rows, collections.ts `list`/`members`, importJobs.ts `getVisibleJobs`
+// (recipes.ts `cards`, collections.ts `list`/`members`, importJobs.ts `getVisibleJobs`
 // raw rows and `getJob`'s review payload) and native's CookbookDTO / ImportModels. S5 owns it.
 import { z } from "zod/mini"
 

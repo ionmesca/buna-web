@@ -12,7 +12,7 @@ const times = z.catch(z.optional(z.looseObject({ total: num })), undefined)
  * Plan rows and cards draw a recipe small, so they take the backend's small picture (a copy of the
  * photo, or drawn from the ingredients when there is none) and fall back to the photo. Projections
  * send `thumbUrl` only while it was made from the current photo; a whole recipe doc
- * (`recipes:search`) sends `thumbSourceUrl` too, checked here the same way.
+ * sends `thumbSourceUrl` too, checked here the same way.
  */
 const smallPhoto = <T extends { imageUrl?: string; thumbUrl?: string; thumbSourceUrl?: string }>(
 	row: T,
