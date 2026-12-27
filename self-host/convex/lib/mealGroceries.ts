@@ -11,7 +11,7 @@ import { openList } from "../../../src/backend/fake/handlers/shopping-shared"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
 import { dedupName } from "../../../src/lib/food-name"
 import { aisleFor } from "./aisle"
-import { addLine, takeBack } from "./shoppingLines"
+import { addLine, type OpenLines, openLines, takeBack } from "./shoppingLines"
 
 const DAY_MS = 86_400_000
 const KEEP_DAYS = 30
@@ -46,9 +46,8 @@ const dayFrom = (now: number, days: number) =>
 	new Date(now + days * DAY_MS).toISOString().slice(0, 10)
 
 /** Every dish on the plan that names a recipe. A dish swapped for another recipe is another dish. */
-function dishesOnPlan(ctx: FakeContext): Dish[] {
-	return ctx.db
-		.all("mealSlots")
+function dishesOf(slots: FakeDoc[]): Dish[] {
+	return slots
 		.filter((slot) => slot.deletedAt === undefined)
 		.flatMap((slot) => {
 			const own = slot.dishes as Array<{ dishId: string; recipeId?: string; status?: string }>
@@ -68,6 +67,8 @@ function dishesOnPlan(ctx: FakeContext): Dish[] {
 		})
 }
 
+const dishesOnPlan = (ctx: FakeContext) => dishesOf(ctx.db.all("mealSlots"))
+
 const isConfirmed = (dish: Dish) => dish.status === "accepted" || dish.status === "swapped"
 
 /** Confirmed and still ahead. A day of slack: this server's midnight isn't the household's. */
@@ -84,18 +85,31 @@ function isBought(item: Ingredient): boolean {
 	return item.amount !== undefined || (item.category ?? aisleFor(name)) !== "pantry"
 }
 
-/** The dish's groceries on the list (`only` these foods when it comes back), less what's at home. */
-function addGroceries(ctx: FakeContext, dish: Dish, only?: Set<string>): string[] {
-	const recipe = ctx.db.get(dish.recipeId)
-	if (!recipe || recipe.deletedAt !== undefined) return []
+/** The list and the pantry, read once for however many meals a call adds. */
+interface Kitchen {
+	open: OpenLines
+	pantry: Map<string, string>
+}
+
+function kitchenOf(ctx: FakeContext): Kitchen {
 	const make = shoppingHandlers["shoppingLists:createOrGetActiveList"]
 	const { listId } = make(ctx, {} as never) as { listId: string }
-	const pantry = new Map(
-		ctx.db
-			.all("pantryItems")
-			.filter((row) => row.removedAt === undefined)
-			.map((row) => [dedupName(String(row.name)), row._id]),
-	)
+	const home = ctx.db.all("pantryItems").filter((row) => row.removedAt === undefined)
+	return {
+		open: openLines(ctx, listId),
+		pantry: new Map(home.map((row) => [dedupName(String(row.name)), row._id])),
+	}
+}
+
+/** The dish's groceries on the list (`only` these foods when it comes back), less what's at home. */
+function addGroceries(
+	ctx: FakeContext,
+	{ open, pantry }: Kitchen,
+	dish: Dish,
+	only?: Set<string>,
+): string[] {
+	const recipe = ctx.db.get(dish.recipeId)
+	if (!recipe || recipe.deletedAt !== undefined) return []
 	const held: string[] = []
 	for (const item of (recipe.ingredients as Ingredient[] | undefined) ?? []) {
 		if (!isBought(item)) continue
@@ -107,8 +121,7 @@ function addGroceries(ctx: FakeContext, dish: Dish, only?: Set<string>): string[
 			held.push(atHome)
 			continue
 		}
-		addLine(ctx, {
-			listId,
+		addLine(ctx, open, {
 			name,
 			displayName: item.displayName,
 			category: item.category ?? aisleFor(name),
@@ -124,9 +137,23 @@ function addGroceries(ctx: FakeContext, dish: Dish, only?: Set<string>): string[
 	return held
 }
 
-export function syncMealGroceries(ctx: FakeContext): void {
+const remember = (ctx: FakeContext, dish: Dish, held: string[]) =>
+	ctx.db.insert("mealGroceries", {
+		meal: dish.key,
+		slotId: dish.key.slice(0, dish.key.indexOf(":")),
+		held,
+		away: null,
+	})
+
+/**
+ * `before` is the plan as it was before the call. A Buna that had a plan before it had this rule
+ * starts from there: those meals may be shopped for already, so they add nothing.
+ */
+export function syncMealGroceries(ctx: FakeContext, before: FakeDoc[]): void {
 	const now = ctx.now()
 	const dishes = new Map(dishesOnPlan(ctx).map((dish) => [dish.key, dish]))
+	if (ctx.db.all("mealGroceries").length === 0)
+		for (const dish of dishesOf(before)) if (isAhead(dish, now)) remember(ctx, dish, [])
 	const known = new Map(
 		(ctx.db.all("mealGroceries") as Groceries[]).map((row) => [row.meal, row] as const),
 	)
@@ -141,17 +168,16 @@ export function syncMealGroceries(ctx: FakeContext): void {
 		}
 	}
 	// By date, so the soonest meal's words head a line two meals share.
-	const ahead = [...dishes.values()]
-		.filter((dish) => isAhead(dish, now))
+	const wanting = [...dishes.values()]
+		.filter((dish) => isAhead(dish, now) && known.get(dish.key)?.away !== null)
 		.sort((a, b) => a.date.localeCompare(b.date))
-	for (const dish of ahead) {
+	if (wanting.length === 0) return
+	const kitchen = kitchenOf(ctx)
+	for (const dish of wanting) {
 		const row = known.get(dish.key)
-		if (!row) {
-			const held = addGroceries(ctx, dish)
-			const slotId = dish.key.slice(0, dish.key.indexOf(":"))
-			ctx.db.insert("mealGroceries", { meal: dish.key, slotId, held, away: null })
-		} else if (row.away !== null) {
-			addGroceries(ctx, dish, new Set(row.away))
+		if (!row) remember(ctx, dish, addGroceries(ctx, kitchen, dish))
+		else {
+			addGroceries(ctx, kitchen, dish, new Set(row.away))
 			ctx.db.patch(row._id, { away: null })
 		}
 	}

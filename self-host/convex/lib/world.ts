@@ -218,6 +218,12 @@ export function changed(world: World, table: string): boolean {
 	return false
 }
 
+/** The rows of a table as they were loaded, before the rule ran. */
+export const asLoaded = (world: World, table: string): FakeDoc[] =>
+	[...world.loaded]
+		.filter(([key]) => tableOfKey(key) === table)
+		.map(([, [, json]]) => JSON.parse(json) as FakeDoc)
+
 const KEEP_MS = 30 * 86_400_000
 
 /**

@@ -23,8 +23,9 @@ beforeEach(() => {
 
 /** A call as lib/host.ts makes it: the rule, then the groceries of whatever it changed. */
 function call(name: string, args: unknown): Record<string, unknown> {
+	const before = ctx.db.all("mealSlots")
 	const answer = (RULES[name] as (ctx: FakeContext, args: unknown) => unknown)(ctx, args)
-	syncMealGroceries(ctx)
+	syncMealGroceries(ctx, before)
 	return (answer ?? {}) as Record<string, unknown>
 }
 
@@ -61,7 +62,7 @@ describe("a planned meal", () => {
 		plan("2026-12-29", recipe("Dal", DAL))
 		expect(list()).toEqual(["oil 1 tbsp", "onions 2", "red lentils 200 g"])
 		expect(line("onions").recipeSources).toMatchObject([{ recipeTitle: "Dal" }])
-		syncMealGroceries(ctx)
+		syncMealGroceries(ctx, ctx.db.all("mealSlots"))
 		expect(list()).toHaveLength(3)
 	})
 
@@ -156,6 +157,21 @@ it("a swap changes one recipe's groceries for the other's; cooking changes nothi
 	expect(list()).toEqual(["leeks 3"])
 })
 
+describe("a Buna that had a plan before it filled the list", () => {
+	it("adds nothing for the meals already planned, and fills from the next one", () => {
+		const dal = recipe("Dal", DAL)
+		const soup = recipe("Soup", ["1 leek"])
+		const early = plan("2026-12-29", dal)
+		for (const { _id } of ctx.db.all("mealGroceries")) ctx.db.delete(_id)
+		for (const { _id } of ctx.db.all("shoppingItems")) ctx.db.delete(_id)
+
+		call("mealSlots:setSlotStatus", { slotId: early, action: "cook" })
+		expect(list()).toEqual([])
+		plan("2026-12-30", soup)
+		expect(list()).toEqual(["leek 1"])
+	})
+})
+
 describe("the pantry", () => {
 	it("keeps what is at home off the list, and says so while the meal is ahead", () => {
 		call("pantryItems:addBatch", { items: [{ name: "Onion" }, { name: "Rice" }] })
@@ -204,6 +220,16 @@ describe("Add missing", () => {
 		const slotId = plan("2026-12-29", id)
 		expect(list()).toEqual(["red lentils 200 g"])
 		call("mealSlots:deleteSlot", { slotId })
+		expect(list()).toEqual(["red lentils 200 g"])
+	})
+
+	it("shops for one meal of the recipe, not for every one", () => {
+		const id = recipe("Dal", ["200 g red lentils"])
+		add(id, "red lentils", 200, "one")
+		plan("2026-12-29", id)
+		const second = plan("2026-12-31", id)
+		expect(list()).toEqual(["red lentils 400 g"])
+		call("mealSlots:deleteSlot", { slotId: second })
 		expect(list()).toEqual(["red lentils 200 g"])
 	})
 })

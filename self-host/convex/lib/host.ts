@@ -11,7 +11,7 @@ import { extraHandlers } from "./extra"
 import { homeHandlers, refusalFor } from "./home"
 import { syncMealGroceries } from "./mealGroceries"
 import { bringsSecret, OFF_ROWS, REFUSED, reachesProtectedRow } from "./policy"
-import { changed, loadWorld, plain, retrying, saveWorld, type World } from "./world"
+import { asLoaded, changed, loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
 const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers, ...homeHandlers }
 
@@ -71,7 +71,7 @@ export function runRule(world: World, name: string, args: unknown): unknown {
 	const ctx = { db: world.db, now: Date.now }
 	const result = plain(rule(ctx, (args ?? {}) as never))
 	// Here rather than in each plan rule: Undo and an agent's tools change planned meals too.
-	if (changed(world, "mealSlots")) syncMealGroceries(ctx)
+	if (changed(world, "mealSlots")) syncMealGroceries(ctx, asLoaded(world, "mealSlots"))
 	return result
 }
 

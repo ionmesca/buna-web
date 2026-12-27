@@ -34,13 +34,13 @@ const asOwner = {
 					return pick ? pick(result) : result
 				}),
 		}),
-	write: (name: string) =>
+	write: (name: string, fill = (args: Record<string, unknown>) => args) =>
 		internalMutation({
 			args: v.any(),
 			handler: async (ctx, args) =>
 				retrying(ctx, async () => {
 					const world = await ownersWorld(ctx)
-					const result = runRule(world, name, args)
+					const result = runRule(world, name, fill(args))
 					await saveWorld(ctx, world)
 					return result
 				}),
@@ -125,9 +125,13 @@ export const upcomingPlan = internalQuery({
 
 /**
  * Puts a recipe on a day: `{ slot: { date: "2027-01-05", mealType: "dinner", recipeId } }`. Replaces
- * what was planned there.
+ * what was planned there, and its groceries go on the shopping list. With `status: "proposed"` it is
+ * a suggestion, which someone accepts in the app first.
  */
-export const planMeal = asOwner.write("mealSlots:replaceSlot")
+export const planMeal = asOwner.write("mealSlots:replaceSlot", (args) => ({
+	...args,
+	slot: { status: "accepted", ...(args.slot as object) },
+}))
 
 /** The open shopping list with its items. */
 export const shoppingList = asOwner.read("shoppingLists:getActiveListByHousehold")

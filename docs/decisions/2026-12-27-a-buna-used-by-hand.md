@@ -13,7 +13,8 @@ buttons and messages still spoke of an agent that wasn't there. The iPhone app a
   assistant. A Save link from heybuna.com saves that one recipe, when it is one of the 259.
 - **Planned meals fill the list once.** The self-hosted backend adds a meal's groceries when it is planned
   and takes back what is still unchecked when the meal is removed, skipped or swapped. After that the
-  list is the household's: a line they removed doesn't return.
+  list is the household's: a line they removed doesn't return. Meals planned before a Buna got this rule
+  add nothing, since they may be shopped for already.
 - **+ is called Add** without the assistant, Add or ask with it.
 - **An open recipe comes first under +**, on both kinds of Buna: its own actions, then the Library's.
 - **Housekeeping actions stay out of search** (`palette: false`): what the app runs by itself is not

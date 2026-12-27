@@ -11,7 +11,7 @@ import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-q
 import { ingredientRow } from "./ingredientLine"
 import { mealGroceryHandlers } from "./mealGroceries"
 import { type RecipeInput, recipeRow } from "./recipeInput"
-import { addLine } from "./shoppingLines"
+import { addLine, openLines } from "./shoppingLines"
 
 const slugOf = (title: string) =>
 	title
@@ -184,8 +184,8 @@ function addShoppingItem(ctx: FakeContext, args: AddItemArgs) {
 	const [recipe] = args.recipeSources ?? []
 	const { itemId, merged } = addLine(
 		ctx,
+		openLines(ctx, args.listId),
 		{
-			listId: args.listId,
 			name,
 			displayName: args.displayName,
 			category: args.category ?? ingredientRow(name).category,

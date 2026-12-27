@@ -177,7 +177,8 @@ function Editor({
 		if (!patch || problem || pending) return
 		if (draft.ingredients.some(isUnnamed)) return toUnnamed(page.current)
 		const { ok, saved } = await save(patch)
-		if (ok) leave(saved)
+		// Left meanwhile (a save that waited for the connection): it stays where the person is now.
+		if (ok && !leaving.current) leave(saved)
 	}
 	const blocked = blocker.status === "blocked"
 	useEffect(() => {

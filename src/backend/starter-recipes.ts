@@ -9,7 +9,7 @@ export const starterRecipes = {
 		"starterRecipes:addAll",
 	),
 	/** Adds one by its name at heybuna.com, or answers the copy already here. */
-	addOne: makeFunctionReference<"mutation", { slug: string; changeRunId?: string }, unknown>(
+	addOne: makeFunctionReference<"mutation", { slug: string; changeRunId: string }, unknown>(
 		"starterRecipes:addOne",
 	),
 }

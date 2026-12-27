@@ -14,12 +14,13 @@ export interface LineSource {
 	origin: { kind: "you" } | { kind: "recipe"; recipeId: string; recipeTitle: string }
 	/** The planned meal that asked for it (lib/mealGroceries.ts); none when a person did. */
 	meal?: string
+	/** The planned meal a person's own add from its recipe already shops for. */
+	covers?: string
 	/** The add that put it there or last changed it, so one add can name the same food twice. */
 	run?: string
 }
 
 export interface NewLine {
-	listId: string
 	name: string
 	displayName?: string
 	category?: string
@@ -73,18 +74,34 @@ function lineFields(sources: LineSource[]) {
 	}
 }
 
+/** The list's unchecked lines by food, read once for every line one call adds. */
+export interface OpenLines {
+	listId: string
+	byFood: Map<string, string[]>
+}
+
+export function openLines(ctx: FakeContext, listId: string): OpenLines {
+	const open: OpenLines = { listId, byFood: new Map() }
+	for (const line of liveItems(ctx, listId))
+		if (!line.checked) keepOpen(open, String(line.name), line._id)
+	return open
+}
+
+function keepOpen({ byFood }: OpenLines, name: string, itemId: string) {
+	const food = dedupName(name)
+	byFood.set(food, [...(byFood.get(food) ?? []), itemId])
+}
+
 /** An open line for the same food whose amount this one can be added to. */
-function lineFor(ctx: FakeContext, line: NewLine): FakeDoc | undefined {
-	const food = dedupName(line.name)
-	const fits = (open: FakeDoc) =>
+function lineFor(ctx: FakeContext, open: OpenLines, line: NewLine): FakeDoc | undefined {
+	const fits = (there: FakeDoc) =>
 		line.source.amount === undefined ||
-		sourcesOf(open).every(
+		sourcesOf(there).every(
 			(source) =>
 				source.amount === undefined || measureOf(source.unit)[0] === measureOf(line.source.unit)[0],
 		)
-	return liveItems(ctx, line.listId).find(
-		(open) => !open.checked && dedupName(String(open.name)) === food && fits(open),
-	)
+	const same = (open.byFood.get(dedupName(line.name)) ?? []).map((itemId) => ctx.db.get(itemId))
+	return same.find((there) => there !== null && fits(there)) ?? undefined
 }
 
 const ofRecipe = (source: LineSource, recipeId: string) =>
@@ -99,14 +116,14 @@ const write = (ctx: FakeContext, line: FakeDoc, sources: LineSource[]) =>
 /**
  * Puts a food on the list, on the open line it fits or a new one. A person's own add goes under
  * `runId`, so Undo takes it back; adding from the same recipe again restates its amount instead of
- * doubling it. A meal leaves alone what the person already added from its recipe.
+ * doubling it. What the person already added from a recipe shops for the first meal that plans it.
  */
-export function addLine(ctx: FakeContext, line: NewLine, runId?: string) {
+export function addLine(ctx: FakeContext, lines: OpenLines, line: NewLine, runId?: string) {
 	const { origin, meal } = line.source
-	const open = lineFor(ctx, line)
+	const open = lineFor(ctx, lines, line)
 	if (!open) {
 		const itemId = ctx.db.insert("shoppingItems", {
-			listId: line.listId,
+			listId: lines.listId,
 			name: line.name,
 			displayName: line.displayName,
 			category: line.category ?? "other",
@@ -115,6 +132,7 @@ export function addLine(ctx: FakeContext, line: NewLine, runId?: string) {
 			source: origin.kind === "recipe" ? "recipe" : "manual",
 		})
 		ctx.db.patch(itemId, lineFields([{ ...line.source, itemId, run: runId }]))
+		keepOpen(lines, line.name, itemId)
 		if (runId) recordChange(ctx, runId, itemId, { archivedAt: ctx.now() })
 		return { itemId, merged: false }
 	}
@@ -124,10 +142,16 @@ export function addLine(ctx: FakeContext, line: NewLine, runId?: string) {
 			? sources.findIndex(
 					(source) =>
 						ofRecipe(source, origin.recipeId) &&
-						(meal ? source.meal === undefined : source.run !== runId),
+						(meal
+							? source.meal === undefined && (source.covers ?? meal) === meal
+							: source.run !== runId),
 				)
 			: -1
-	if (meal && own >= 0) return { itemId: open._id, merged: true }
+	if (meal && own >= 0) {
+		const covered = sources.map((source, at) => (at === own ? { ...source, covers: meal } : source))
+		ctx.db.patch(open._id, { sources: covered })
+		return { itemId: open._id, merged: true }
+	}
 	if (runId) {
 		const { amount, unit, recipeSources, updatedAt } = open
 		recordChange(ctx, runId, open._id, {
@@ -143,7 +167,9 @@ export function addLine(ctx: FakeContext, line: NewLine, runId?: string) {
 		ctx,
 		open,
 		own >= 0
-			? sources.map((source, at) => (at === own ? { ...added, meal: source.meal } : source))
+			? sources.map((source, at) =>
+					at === own ? { ...added, meal: source.meal, covers: source.covers } : source,
+				)
 			: [...sources, added],
 	)
 	return { itemId: open._id, merged: true }
@@ -158,8 +184,14 @@ export function takeBack(ctx: FakeContext, listId: string, meal: string): Set<st
 	for (const line of liveItems(ctx, listId)) {
 		if (line.checked) continue
 		const sources = sourcesOf(line)
-		const rest = sources.filter((source) => source.meal !== meal)
-		if (rest.length === sources.length) continue
+		const rest = sources
+			.filter((source) => source.meal !== meal)
+			.map((source) => (source.covers === meal ? { ...source, covers: undefined } : source))
+		if (rest.length === sources.length) {
+			if (sources.some((source) => source.covers === meal))
+				ctx.db.patch(line._id, { sources: rest })
+			continue
+		}
 		foods.add(dedupName(String(line.name)))
 		if (rest.length > 0) write(ctx, line, rest)
 		else ctx.db.patch(line._id, { archivedAt: ctx.now(), updatedAt: ctx.now() })

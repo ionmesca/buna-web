@@ -39,7 +39,7 @@ export const addBatch = internalMutation({
 })
 
 export const addOne = mutation({
-	args: { slug: v.string(), changeRunId: v.optional(v.string()) },
+	args: { slug: v.string(), changeRunId: v.string() },
 	handler: async (ctx, args) =>
 		retrying(ctx, async () => {
 			const world = await worldFor(ctx, "recipes:create")
