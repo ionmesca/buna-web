@@ -1,9 +1,9 @@
-// The frame every session page shares (sign-in, claim, join, no household): the B mark chip (an
+// The frame every session page shares (sign-in, claim, join, no household): the b on its square (an
 // invite has its own picture there), a title, a lede, then the page's own body. On a phone it sits straight on the page background, like
 // native's sign-in gate; from 640 px it is a card centred in the upper third (web prototype claim).
 import type { ReactNode } from "react"
 import { cn } from "@/design-system/cn"
-import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { BunaName, BunaTile } from "@/design-system/components/BunaMark"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Button } from "@/design-system/primitives/button"
 import { FormAlert } from "./fields"
@@ -11,28 +11,23 @@ import { FormAlert } from "./fields"
 export interface AuthPageProps {
 	title: string
 	lede?: ReactNode
-	/** Draw the B mark on once (a brand moment: the first page a person sees). */
-	drawMark?: boolean
-	/** A picture of how things stand, in place of the B mark. */
+	/** The title is Buna's own name, drawn, and stands alone: beside the b it reads as two b's. */
+	drawnName?: boolean
+	/** A picture of how things stand, in place of the b. */
 	art?: StillLifeName
 	children?: ReactNode
 	className?: string
 }
 
-/** The sign-in chip: 64 px brand square with the B mark by the clear-space rule (native BrandChip). */
-export function BrandChip({ draw = false }: { draw?: boolean }) {
-	return <BeetMarkTile side={64} tone="brand" draw={draw} />
-}
-
 export function AuthPage({
 	title,
 	lede,
-	drawMark = false,
+	drawnName = false,
 	art,
 	children,
 	className,
 }: AuthPageProps) {
-	const mark = <BrandChip draw={drawMark} />
+	const mark = drawnName ? null : <BunaTile side={64} />
 	return (
 		<main
 			className={cn(
@@ -52,7 +47,9 @@ export function AuthPage({
 				<header className="mb-xl flex flex-col items-center gap-md text-center">
 					{art ? <StillLife name={art} fallback={mark} /> : mark}
 					<div className="flex flex-col gap-xs">
-						<h1 className="text-balance text-title text-label-primary">{title}</h1>
+						<h1 className="text-balance text-title text-label-primary">
+							{drawnName ? <BunaName className="mb-sm h-12" label={title} /> : title}
+						</h1>
 						{lede ? <p className="text-pretty text-subtitle text-label-secondary">{lede}</p> : null}
 					</div>
 				</header>

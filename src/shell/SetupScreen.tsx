@@ -1,7 +1,7 @@
 // The calm pages shown instead of the app: missing runtime config (ADR 0003), a backend that won't
 // start, and a route that cannot draw (RouteError.tsx). This module loads only when one is needed.
 import type { ReactNode } from "react"
-import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { BunaTile } from "@/design-system/components/BunaMark"
 import { Button } from "@/design-system/primitives/button"
 import { ROUTE_ERROR } from "./route-error-copy"
 
@@ -11,7 +11,7 @@ function CalmPage({ title, children }: { title: string; children: ReactNode }) {
 			data-density="comfortable"
 			className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-lg p-xl"
 		>
-			<BeetMarkTile side={56} tone="logo" />
+			<BunaTile side={56} />
 			<h1 className="text-title text-label-primary">{title}</h1>
 			{children}
 		</main>

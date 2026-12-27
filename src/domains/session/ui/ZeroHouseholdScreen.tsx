@@ -36,7 +36,6 @@ export function ZeroHouseholdScreen({ go }: { go(to: string): void }) {
 					? "Your household was deleted, so there's nothing to show. Start a fresh kitchen to keep using Buna, or delete this account too."
 					: "Ask this Buna's owner for an invite link to join, or delete this account."
 			}
-			drawMark
 		>
 			<div className="flex flex-col gap-md">
 				{alert ? <FormAlert>{alert}</FormAlert> : null}

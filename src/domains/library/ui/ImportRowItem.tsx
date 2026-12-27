@@ -9,9 +9,9 @@ import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
+import { BunaLoader } from "@/design-system/components/BunaLoader"
 import { IconButton } from "@/design-system/components/IconButton"
 import { listItem } from "@/design-system/components/ListMotion"
-import { WorkingArc } from "@/design-system/components/WorkingArc"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import type { ImportPill, ImportRow } from "../rules"
@@ -38,7 +38,7 @@ function Standing({ row }: { row: ImportRow }) {
 				Review
 			</span>
 		)
-	let glyph: ReactNode = <WorkingArc className="size-[19px] text-label-secondary" />
+	let glyph: ReactNode = <BunaLoader />
 	if (row.kind === "waiting")
 		glyph = <Icon name="clock" size="md" className="text-label-secondary" />
 	if (row.group === "done") glyph = <Icon name="done" size="md" className="text-affirmative-ink" />

@@ -1,7 +1,7 @@
 # Doodle
 
 **Purpose**: the kitchen drawings (30, owner-made), drawn in a 120 box. Plates and tags wear
-one (colour look). Empty screens wear a [still life](still-life.md) instead. Never beside a B mark.
+one (colour look). Empty screens wear a [still life](still-life.md) instead. Never beside the b.
 
 **Props/data**: `<Doodle name look? draw? lineWidth? delay? className? />`. `name` is a key of
 `src/design-system/art/doodles.art.ts` (converted from native `plans/assets/doodles.json`).

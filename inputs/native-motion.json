@@ -1,9 +1,9 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "90ba57d6",
+		"commit": "92b38315",
 		"files": {
-			"BunaNative/Theme/Theme.swift": "2808ae1d1769847d24e7ff2a6acb9eb2bd8c17f3142e8fd75561ae1881fd2b97"
+			"BunaNative/Theme/Theme.swift": "2106f0c70ad0ca9fa5dca3473209f54261730bbfd1c0340190f1a46e1299bb2d"
 		}
 	},
 	"durations": {

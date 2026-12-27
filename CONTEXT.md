@@ -274,9 +274,13 @@ _Avoid_: snackbar, alert
 A Buna hand-drawn illustration, used in empty states and on Done.
 _Avoid_: illustration, clipart
 
-**B mark**:
-The Buna logo letter.
-_Avoid_: logo icon, beet
+**The b**:
+Buna's logo: one solid, rounded b. It is also the loader.
+_Avoid_: B mark, logo icon, beet
+
+**The name**:
+"buna" as it is drawn. It stands alone, never beside the b.
+_Avoid_: wordmark
 
 ## Words for acts
 

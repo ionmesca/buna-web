@@ -156,7 +156,7 @@ export function SignInScreen({ next, authError, withPassword = false, go }: Sign
 		<PasswordSignIn busy={busy} verifying={verifying} selfHost={selfHost} unclaimed={unclaimed} />
 	)
 	return (
-		<AuthPage title="Buna" lede="Your kitchen, planned." drawMark>
+		<AuthPage title="Buna" lede="Your kitchen, planned." drawnName>
 			{alert ? (
 				<div className="mb-lg">
 					<FormAlert>{alert}</FormAlert>

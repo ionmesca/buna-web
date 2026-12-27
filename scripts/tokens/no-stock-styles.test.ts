@@ -24,7 +24,7 @@ describe("no stock styles", () => {
 			["src/e.tsx", '<div className="bg-zinc-900 text-white" />'],
 			["src/f.tsx", '<div className="dark:bg-card" />'],
 			["src/g.tsx", '<div className="bg-primary text-primary-foreground" />'],
-			["src/h.tsx", '<div style={{ color: "#477B51" }} />'],
+			["src/h.tsx", '<div style={{ color: "#2B7C37" }} />'],
 			["src/i.tsx", '<div className="bg-[#fff]" />'],
 			["src/k.tsx", '<div className="bg-[color:var(--x)] text-[rgb(0_0_0)]" />'],
 			["src/j.css", ".x { color: rgb(0 0 0 / 0.5) }"],

@@ -13,7 +13,7 @@ const GROUPS: Array<[string, RegExp]> = [
 	["Labels and lines", /^(label-|placeholder|separator|divider|ink-on-|focus-ring)/],
 	[
 		"Actions and selection",
-		/^(action-|affirmative-|selection-|brand|logo|fill-|chrome-|rank-|monogram-)/,
+		/^(action-|affirmative-|selection-|brand|logo-|fill-|chrome-|rank-|monogram-)/,
 	],
 	["Status", /^(status-|success-|attention-|warning-|error-|sentiment-)/],
 	["Food", /^(macro-|tip-)/],

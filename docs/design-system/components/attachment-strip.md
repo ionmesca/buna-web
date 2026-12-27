@@ -10,10 +10,10 @@ for a photo still being prepared), `onRemove?(id)` (leave out for a strip that c
 caller owns the caps and any refusal line under it.
 
 **States.** One or more photos · photos with room for more (add tile) · add tile only (armed, nothing
-chosen yet) · preparing (a photo's place is held, with the working arc) · sending (every tile wears the
-arc over its picture) · empty.
+chosen yet) · preparing (a photo's place is held, with the loader) · sending (every tile wears
+the loader over its picture) · empty.
 
-**Motion.** The working arc (`WorkingArc`) turns, and stands still under reduced motion. A tile's photo fades in (`FadeImage`); the ✕ and the add tile take the
+**Motion.** The loader (`BunaLoader`) runs, and stands still under reduced motion. A tile's photo fades in (`FadeImage`); the ✕ and the add tile take the
 standard press (`--press-scale`, `--press-opacity`), instant under reduced motion.
 
 **Actions.** ✕ removes that photo; the add tile opens the picker. Neither sends anything.

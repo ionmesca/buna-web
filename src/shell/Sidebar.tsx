@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
-import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { BunaName } from "@/design-system/components/BunaMark"
 import { IconButton } from "@/design-system/components/IconButton"
 import { NAV_ROW } from "@/design-system/components/nav-row"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
@@ -99,13 +99,12 @@ function ProductRow() {
 				href="/plan"
 				action="go_plan"
 				aria-label="Buna, go to Plan"
-				className={cn(NAV_ROW, "flex-1 gap-sm font-semibold")}
+				className={cn(NAV_ROW, "flex-1 gap-sm")}
 			>
-				{/* In a span, out of reach of the row's ink for its own icon: the mark is white on green. */}
+				{/* In a span, out of reach of the row's ink for its own icon: the name keeps its green. */}
 				<span className="flex">
-					<BeetMarkTile side={22} tone="logo" />
+					<BunaName className="h-5" label="" />
 				</span>
-				<span>Buna</span>
 			</NavLink>
 			<IconButton
 				icon="search"
