@@ -21,7 +21,8 @@
       "!playwright-report",
       "!bun.lock",
       "!self-host/convex/_generated",
-      "!self-host/catalog/recipes.json"
+      "!self-host/catalog/recipes.json",
+      "!self-host/catalog/pictures.json"
     ]
   },
   "formatter": {

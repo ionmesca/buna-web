@@ -114,7 +114,7 @@ const pushed = Bun.spawnSync(["npx", "convex", ...(prod ? ["deploy", "-y"] : ["d
 })
 if (pushed.exitCode !== 0) die("the push failed; the lines above say why")
 
-console.log("3/4 Web app")
+console.log("3/4 Web app (building and sending it takes a minute or two)")
 const status = JSON.parse(convex(["run", "admin:status"]).out || "null") as {
 	claimed: boolean
 	webConfig: { convexUrl: string | null; convexSiteUrl: string | null }

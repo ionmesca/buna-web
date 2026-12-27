@@ -41,6 +41,8 @@ import type * as lib_hash from "../lib/hash.js";
 import type * as lib_home from "../lib/home.js";
 import type * as lib_host from "../lib/host.js";
 import type * as lib_ingredientLine from "../lib/ingredientLine.js";
+import type * as lib_nameKey from "../lib/nameKey.js";
+import type * as lib_pictures from "../lib/pictures.js";
 import type * as lib_policy from "../lib/policy.js";
 import type * as lib_recipeInput from "../lib/recipeInput.js";
 import type * as lib_world from "../lib/world.js";
@@ -96,6 +98,8 @@ declare const fullApi: ApiFromModules<{
   "lib/home": typeof lib_home;
   "lib/host": typeof lib_host;
   "lib/ingredientLine": typeof lib_ingredientLine;
+  "lib/nameKey": typeof lib_nameKey;
+  "lib/pictures": typeof lib_pictures;
   "lib/policy": typeof lib_policy;
   "lib/recipeInput": typeof lib_recipeInput;
   "lib/world": typeof lib_world;

@@ -1,7 +1,7 @@
 # Art notice
 
-The pictures made for Buna (Plate Studio plates, still lifes, photo bands, the tag texture and the
-kitchen doodles) are free to reuse under
+The pictures made for Buna (Plate Studio plates, still lifes, photo bands, the tag texture, the kitchen
+doodles, and the recipe and ingredient pictures a self-hosted Buna loads from heybuna.com) are free to reuse under
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (CC BY 4.0): copy,
 change and share them, also commercially, and credit Buna. The copyright holder is the one named in
 `LICENSE`.
