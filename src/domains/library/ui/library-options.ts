@@ -10,7 +10,7 @@ export function libraryOptions(
 	return [
 		{
 			rows: [
-				{ label: "Add a recipe", icon: "add", onSelect: onImport },
+				{ label: "Import recipe", icon: "add", onSelect: onImport },
 				{ label: "New collection", icon: "stack", onSelect: onNewCollection },
 			],
 		},

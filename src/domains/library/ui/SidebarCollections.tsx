@@ -10,13 +10,13 @@ import { useCollections } from "../data"
 import type { Collection } from "../types"
 import { ActionLink, collectionHref } from "./ActionLink"
 
-/** A photo or the icon in the same round, never a drawn plate: the drawings are not worth the weight
+/** A photo or the icon in the same small square, never a drawn plate: the drawings are not worth the weight
  *  the sidebar's first download would carry for them. */
 function Cover({ collection }: { collection: Collection }) {
 	const [cover] = collection.coverUrls
 	const [failed, setFailed] = useState<string>()
 	return (
-		<ImageFrame className="grid size-5.5 place-items-center rounded-full">
+		<ImageFrame className="grid size-5.5 place-items-center rounded-chip">
 			{cover && cover !== failed ? (
 				<FadeImage src={cover} alt="" loading="eager" onError={() => setFailed(cover)} />
 			) : (

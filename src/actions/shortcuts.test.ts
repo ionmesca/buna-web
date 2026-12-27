@@ -26,6 +26,7 @@ const def = (name: string, shortcut: Shortcut): ActionDef =>
 const registry = createRegistry([
 	def("open_plan", { key: "p", scope: "global" }),
 	def("open_palette", { key: "mod+k", scope: "global" }),
+	def("fold_sidebar", { key: "[", scope: "global" }),
 	def("check_row", { key: "x", scope: "row" }),
 	def("next_step", { key: "ArrowRight", scope: "cook" }),
 ])
@@ -70,6 +71,7 @@ test("the table lists every action that declares a shortcut", () => {
 	expect(shortcutTable(registry).map((b) => `${b.scope}:${b.key}:${b.name}`)).toEqual([
 		"global:p:open_plan",
 		"global:mod+k:open_palette",
+		"global:[:fold_sidebar",
 		"row:x:check_row",
 		"cook:ArrowRight:next_step",
 	])
@@ -81,6 +83,15 @@ test("a single letter runs its action outside fields and claims the key", () => 
 	keys.press("P", { altKey: true })
 	expect(keys.ran).toEqual(["open_plan"])
 	expect(keys.prevented).toEqual(["p"])
+})
+
+test("a sign that the keyboard types with Alt held is that sign: [ on a German Mac or PC", () => {
+	const keys = harness()
+	keys.press("[", { altKey: true })
+	keys.press("[", { altKey: true, ctrlKey: true })
+	keys.press("[", { altKey: true, metaKey: true })
+	keys.press("k", { altKey: true, ctrlKey: true })
+	expect(keys.ran).toEqual(["fold_sidebar", "fold_sidebar"])
 })
 
 test("single letters never fire in text fields, on phones, or when shortcuts are off; ⌘K still does", () => {

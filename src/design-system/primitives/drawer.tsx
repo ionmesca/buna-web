@@ -242,13 +242,13 @@ const PHONE_SHEET = [
 ].join(" ")
 
 /** A menu's sheet floats: a card with the page's edge showing around it. Its box still runs to the
- *  screen's edge, so it is dragged and leaves like the others. */
+ *  screen's edge, so it is dragged and leaves like the others; a tap on that edge is one beside it, and closes it. */
 const FLOATING_SHEET = [
 	"mx-auto flex w-full max-w-xl flex-col p-sm text-label-primary outline-none",
 	"max-h-[calc(var(--available-height,100dvh)-var(--spacing-xxl)*2)] data-dragging:select-none",
 ].join(" ")
 const FLOATING_CARD =
-	"flex min-h-0 flex-col overflow-clip rounded-panel bg-card shadow-[var(--shadow-hairline),var(--shadow-pop)]"
+	"relative flex min-h-0 flex-col overflow-clip rounded-panel bg-card shadow-[var(--shadow-hairline),var(--shadow-pop)]"
 
 /** Desktop dialog: always 12 dvh down, all corners rounded, scaling a touch from its top centre;
  *  under reduced motion it only fades. */
@@ -447,7 +447,14 @@ function BottomSheet({
 				className={cn(floating ? FLOATING_SHEET : PHONE_SHEET, className)}
 				{...props}
 			>
-				{floating ? <div className={FLOATING_CARD}>{parts}</div> : parts}
+				{floating ? (
+					<>
+						<SheetClose tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
+						<div className={FLOATING_CARD}>{parts}</div>
+					</>
+				) : (
+					parts
+				)}
 			</SheetContent>
 		</>
 	)

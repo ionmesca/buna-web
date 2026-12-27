@@ -10,7 +10,9 @@ desktop it wraps.
 
 **Actions.** A chip takes its own filter off. Clear takes all of them.
 
-**Accessibility.** A chip is a button named "Remove filter Dinner". 44 px targets under a finger.
+**Accessibility.** A chip is a button named "Remove filter Dinner". 44 px targets under a finger. A chip
+goes with its filter, so focus moves to the one that takes its place; from the last one, and from Clear, to
+the switch over the list.
 
 **Path.** `src/design-system/components/AppliedFilters.tsx`.
 

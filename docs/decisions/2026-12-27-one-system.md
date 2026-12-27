@@ -6,8 +6,10 @@ rooms follow one by one.
 1. **The sidebar starts with the household.** Its name opens the household menu (Settings, Household,
    Connected apps, Shortcuts, Sign out). Search and + stand beside it, the people at the foot. It folds to a
    60 px row of icons with the button at its foot or `[`, and each icon then says its name.
+   Folded it is icons only: the shopping count and the setup reminder wait until it opens.
 2. **Activity is a place of its own on the desktop**, in the sidebar. On a phone it is in the household menu,
-   behind the person's own picture. The Library's header no longer has a door to it.
+   behind the person's own picture, and ‹ goes back to the room it was opened from. The Library's header no
+   longer has a door to it.
 3. **A room's name is its menu on a phone.** What the room can do is behind the name with the small arrow:
    Plan ahead and filters, grouping and units, a new recipe or collection, cards or a list. A room that can do
    nothing more has no arrow. What applies stays in sight under the switch, each with its own ✕.

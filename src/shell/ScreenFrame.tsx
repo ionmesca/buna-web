@@ -6,7 +6,7 @@
 // the content. Rows dissolve into the page as they reach the bar.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuSection } from "@/design-system/components/AdaptiveMenu"
@@ -102,11 +102,24 @@ type BarProps = Omit<ScreenFrameProps, "children">
 
 const NAME = "min-w-0 text-room text-label-primary text-balance"
 
+/** Where the person's own text size is large, a room's name grows only as far as the buttons beside it:
+ *  a letter is a little over half as wide as it is tall, and the arrow takes 24 px. */
+const ROOM_NAME = cn(
+	NAME,
+	"[font-size:min(var(--text-room),calc((100cqi-24px)/(var(--letters)*0.54)))]",
+)
+
 /** The room's name. With `options` it is the button that opens them. */
 function RoomName({ title, options }: Pick<BarProps, "title" | "options">) {
-	if (!options?.length) return <h1 className={NAME}>{title}</h1>
+	const letters = { "--letters": title.length } as CSSProperties
+	if (!options?.length)
+		return (
+			<h1 className={ROOM_NAME} style={letters}>
+				{title}
+			</h1>
+		)
 	return (
-		<h1 className={NAME}>
+		<h1 className={ROOM_NAME} style={letters}>
 			<AdaptiveMenu
 				label={title}
 				sections={options}
@@ -153,7 +166,7 @@ function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
 		)
 	return (
 		<TopBar>
-			<div className="flex min-w-0 items-center gap-sm">
+			<div className="@container flex min-w-0 flex-1 items-center gap-sm">
 				<RoomName title={title} options={options} />
 				{badge}
 			</div>

@@ -61,6 +61,7 @@ function useRows() {
 		...row("open_plus"),
 		{ label: "Then pick a tile", keys: ["1–4"] },
 		...(assistant ? row("open_ask") : []),
+		...row("fold_sidebar"),
 		...row("show_shortcuts", "This sheet"),
 		{ label: "Next recipe", keys: ["↓"], always: true },
 		{ label: "Close", keys: ["Esc"], always: true },

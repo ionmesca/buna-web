@@ -17,7 +17,7 @@ function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 	const { line } = row
 	return (
 		<li className={cn("flex items-center py-sm", LINE, ROW_GUTTER)}>
-			<span className="flex min-w-0 flex-1 items-center gap-row-gap">
+			<span className="flex min-w-0 flex-1 items-center gap-lg desktop:gap-row-gap">
 				<IngredientThumb
 					{...FACE}
 					category={line.aisle}

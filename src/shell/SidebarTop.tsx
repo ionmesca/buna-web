@@ -27,7 +27,7 @@ function HouseholdName({ folded }: { folded: boolean }) {
 				aria-label={`${name}, household menu`}
 				aria-haspopup="menu"
 				aria-expanded={open}
-				data-tip={folded ? "right" : undefined}
+				data-tip={folded ? "right" : "cut"}
 				className={cn(
 					NAV_ROW,
 					"gap-sm",
@@ -35,7 +35,8 @@ function HouseholdName({ folded }: { folded: boolean }) {
 				)}
 				{...opensMenu(true, () => setOpen(true))}
 			>
-				<BunaTile side={24} />
+				{/* A narrow window's sidebar has room for the name or the tile. */}
+				<BunaTile side={24} className={folded ? undefined : "max-[56.25rem]:hidden"} />
 				<span className={cn("min-w-0 truncate font-semibold", folded && "hidden")}>{name}</span>
 				{folded ? null : <Icon name="chevronDown" className="size-3! shrink-0" />}
 			</button>

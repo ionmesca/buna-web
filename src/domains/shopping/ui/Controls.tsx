@@ -73,6 +73,7 @@ export function HeaderControls({
 	frame,
 	tab,
 	shareUrl,
+	filled,
 	lens,
 	onLens,
 }: {
@@ -80,13 +81,15 @@ export function HeaderControls({
 	tab: ShoppingTab
 	/** The list's public link: null for none, undefined while it is on its way. */
 	shareUrl: string | null | undefined
+	/** The list has lines, so there are amounts to show. */
+	filled: boolean
 	lens: UnitsLens
 	onLens(lens: UnitsLens): void
 }) {
 	// Pantry rows carry no amounts and the link shares the grocery list: nothing to hold here.
 	if (tab === "pantry") return null
 	const shared = shareUrl !== null ? <ShareButton url={shareUrl} frame={frame} /> : null
-	if (frame === "mobile") return shared
+	if (frame === "mobile" || !filled) return shared
 	return (
 		<div className="flex items-center gap-xs">
 			{shared}
@@ -154,7 +157,7 @@ function GroupingMenu({
 interface TabRowProps {
 	tab: ShoppingTab
 	onTab(tab: ShoppingTab): void
-	/** Shown once the list has loaded. */
+	/** Shown once the list has lines. */
 	grouping?: Grouping
 	onGrouping(grouping: Grouping): void
 	/** Checked lines on the loaded list; Clear shows only above zero. */

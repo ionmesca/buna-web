@@ -583,6 +583,9 @@ describe("states", () => {
 		await mount({ seed: false })
 		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
 		await expect.element(page.getByText("Your planned meals fill this.")).toBeVisible()
+		// Nothing to group or measure: neither is offered, on a phone or beside the tabs.
+		for (const name of [/^Shopping$/, /^Group by/, /^Units/])
+			await expect.element(page.getByRole("button", { name })).not.toBeInTheDocument()
 	})
 
 	test("a list that stopped keeping up says when", async () => {
@@ -637,6 +640,7 @@ test("Share pressed before the link is known, then the room left, does not share
 				frame="mobile"
 				tab="groceries"
 				shareUrl={url}
+				filled
 				lens="metric"
 				onLens={() => {}}
 			/>

@@ -117,6 +117,7 @@ export const Controls: Story = {
 								frame={frame}
 								tab="groceries"
 								shareUrl="https://example.com/shopping/demo"
+								filled
 								lens="metric"
 								onLens={nothing}
 							/>
@@ -256,6 +257,7 @@ function Header() {
 					frame="desktop"
 					tab="groceries"
 					shareUrl={null}
+					filled
 					lens={lens}
 					onLens={setLens}
 				/>

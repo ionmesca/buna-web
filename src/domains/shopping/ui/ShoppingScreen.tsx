@@ -76,6 +76,8 @@ function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
 	const tab = search.tab ?? "groceries"
 	const grouping: Grouping = search.group ?? ready?.grouping ?? "aisle"
 	const checked = ready ? checkedCount(ready.lines) : 0
+	/** There is something to group and to measure. */
+	const filled = Boolean(ready?.lines.length)
 	useScreenContext("shopping", "shop", {
 		tab,
 		grouping,
@@ -83,7 +85,7 @@ function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
 		lines: ready?.lines.length ?? null,
 		checked: ready ? checked : null,
 	})
-	return { ready, tab, grouping, checked }
+	return { ready, tab, grouping, checked, filled }
 }
 
 function useListVerbs(onSearch: ShoppingScreenProps["onSearch"]) {
@@ -102,7 +104,7 @@ function useListVerbs(onSearch: ShoppingScreenProps["onSearch"]) {
 export function ShoppingScreen(props: ShoppingScreenProps) {
 	const { search, onSearch, frame, Frame, now = Date.now } = props
 	const list = useGroceries()
-	const { ready, tab, grouping, checked } = useListFacts(list, search)
+	const { ready, tab, grouping, checked, filled } = useListFacts(list, search)
 	const link = useShareLink(window.location.origin)
 	// A remembered list is drawn before its link is known: Share keeps its place meanwhile.
 	const shareUrl = link === undefined && !ready?.listId ? null : link
@@ -126,16 +128,16 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 				desktop ? (
 					<TabRow
 						{...{ tab, onTab, onGrouping, checked, onClear }}
-						grouping={ready ? grouping : undefined}
+						grouping={filled ? grouping : undefined}
 					/>
 				) : undefined
 			}
 			options={
-				ready && tab === "groceries"
+				filled && tab === "groceries"
 					? shoppingOptions({ grouping, onGrouping, lens, onLens: setLens, checked, onClear })
 					: undefined
 			}
-			actions={<HeaderControls {...{ frame, tab, shareUrl, lens }} onLens={setLens} />}
+			actions={<HeaderControls {...{ frame, tab, shareUrl, filled, lens }} onLens={setLens} />}
 		>
 			{desktop ? (
 				stale
