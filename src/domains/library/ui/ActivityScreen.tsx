@@ -1,7 +1,7 @@
 // Activity (native ActivityListView, RC08 §4): what changed in the Library, grouped by day, each
 // line with who (when a person, an app or Buna did it) and when, and a quiet reason when there is
 // one. Only the Library's own rows: recipes, cooks and collections. A deleted collection the feed can
-// still bring back carries Restore. No badges, no unread state, no filters; older days load on
+// still bring back carries Restore, and a change their own agent made (a self-hosted Buna) Undo. No badges, no unread state, no filters; older days load on
 // Load more.
 import { useRunner } from "@/actions"
 import { useBackend } from "@/backend"
@@ -19,7 +19,8 @@ const BACK = { href: "/library", action: "go_library", label: "Library" }
 
 function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 	const runner = useRunner()
-	const actor = activityActor(item.actor)
+	// An agent goes by the name its key was given, whatever it looks like.
+	const actor = item.undo ? item.actor : activityActor(item.actor)
 	// The run that deleted it, when known (it may have done more); otherwise the collection alone.
 	const restore = () =>
 		item.runId
@@ -32,6 +33,7 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 				<p className="text-subtitle text-label-secondary">
 					{actor ? `${actor} · ` : null}
 					{relativeTime(item.createdAt, now)}
+					{item.undo === "done" ? " · Undone" : null}
 				</p>
 				{item.reason ? (
 					<p className="pt-px text-caption text-label-secondary text-pretty">{item.reason}</p>
@@ -46,6 +48,17 @@ function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 					onClick={() => void restore()}
 				>
 					Restore
+				</Button>
+			) : null}
+			{item.undo === "can" && item.runId ? (
+				<Button
+					variant="quiet"
+					size="sm"
+					className="pointer-coarse:min-h-(--touch-target)"
+					aria-label={`Undo: ${item.summary}`}
+					onClick={() => void runner.run("undo_run", { runId: item.runId }, { source: "pointer" })}
+				>
+					Undo
 				</Button>
 			) : null}
 		</li>

@@ -120,4 +120,6 @@ export interface ActivityItem {
 	runId?: string
 	/** A deleted collection the backend says can still come back. */
 	canRestore: boolean
+	/** Set on a change the person's own agent made (a self-hosted Buna), wherever it made it. */
+	undo?: "can" | "done" | "gone"
 }

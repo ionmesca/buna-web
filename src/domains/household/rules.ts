@@ -8,9 +8,11 @@ export interface SetupStatus {
 	emailKeySet: boolean
 	webSearchKeySet: boolean
 	invitesSent: boolean
+	/** The owner's own agent has used a key (only a Buna without the assistant says so). */
+	ownAgentConnected?: boolean
 }
 
-export type SetupItemId = "own" | "agent" | "voice" | "email" | "invite"
+export type SetupItemId = "own" | "agent" | "voice" | "email" | "connect" | "invite"
 
 export interface SetupItem {
 	id: SetupItemId
@@ -24,16 +26,21 @@ export interface SetupItem {
 export interface SetupOptions {
 	/** The owner chose "Skip" on the email row on this device (invites stay links). */
 	emailSkipped?: boolean
-	/** The install has the assistant. Without it there are no keys or email to set: owning and
-	 *  inviting are the whole setup. Left out, it counts as there. */
+	/** The install has the assistant. Without it there are no keys or email to set: owning,
+	 *  connecting your own agent and inviting are the whole setup. Left out, it counts as there. */
 	assistant?: boolean
 }
 
-/** The five rows of "Set up this Buna" (two without the assistant), in order. Web search is optional and lives under keys. */
+/** The five rows of "Set up this Buna" (three without the assistant), in order. Web search is optional and lives under keys. */
 export function setupChecklist(status: SetupStatus, options: SetupOptions = {}): SetupItem[] {
 	const own: SetupItem = { id: "own", done: true }
 	const invite: SetupItem = { id: "invite", done: status.invitesSent }
-	if (options.assistant === false) return [{ ...own, noDetail: true }, invite]
+	if (options.assistant === false)
+		return [
+			{ ...own, noDetail: true },
+			{ id: "connect", done: status.ownAgentConnected === true, tag: "Optional" },
+			invite,
+		]
 	return [
 		own,
 		{ id: "agent", done: status.agentKeySet, tag: "Recommended" },

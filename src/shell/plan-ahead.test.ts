@@ -1,34 +1,68 @@
-// Plan ahead without Buna's assistant copies a prompt for the person's own agent, naming the tools
-// the self-host guide documents, and says when the clipboard refuses.
-import { readFileSync } from "node:fs"
-import { afterEach, expect, test, vi } from "vitest"
-import { copyPlanAheadPrompt, PLAN_AHEAD_PROMPT } from "./plan-ahead"
+// On an install without Buna's assistant, plan_ahead run by name (a Plan link, the + tile, the palette)
+// opens the sheet for the person's own agent and goes nowhere; Ask never opens.
+import { beforeEach, expect, test, vi } from "vitest"
+import { createRegistry, createRunner } from "@/actions"
+import { createFakeBackend } from "@/backend/fake"
+import { createScreenContext } from "@/context"
+import { seedHousehold } from "../../fixtures/household"
+import { shellActions } from "./actions"
+import { shellUi } from "./ui-store"
 
-afterEach(() => vi.unstubAllGlobals())
+vi.mock("@/backend", async (original) => ({
+	...(await original<typeof import("@/backend")>()),
+	assistantAvailable: () => false,
+}))
 
-test("copies the prompt, and the prompt names only tools the self-host guide documents", async () => {
-	const copied: string[] = []
-	vi.stubGlobal("navigator", {
-		clipboard: { writeText: async (text: string) => void copied.push(text) },
+function household() {
+	const fake = createFakeBackend()
+	seedHousehold(fake.db)
+	return fake.client
+}
+
+const opened = vi.spyOn(shellUi, "openPlanAhead")
+beforeEach(() => opened.mockClear())
+
+async function planAhead(client: ReturnType<typeof createFakeBackend>["client"]) {
+	const visited: string[] = []
+	const runner = createRunner({
+		registry: createRegistry(shellActions),
+		client,
+		screen: createScreenContext(),
+		navigate: (to) => visited.push(to),
 	})
-	expect(await copyPlanAheadPrompt()).toEqual({
-		ok: true,
-		summary: "Copied a prompt for your own agent",
-	})
-	expect(copied).toEqual([PLAN_AHEAD_PROMPT])
-	const guide = readFileSync("self-host/AGENTS-RECIPES.md", "utf8")
-	for (const tool of PLAN_AHEAD_PROMPT.match(/tools:\w+/g) ?? [])
-		expect(guide).toContain(`\`${tool}\``)
+	const outcome = await runner.run("plan_ahead", {}, { source: "plus" })
+	expect(visited).toEqual([])
+	return outcome
+}
+
+test("with no agent connected, the sheet offers to connect one", async () => {
+	expect(await planAhead(household())).toMatchObject({ ok: true })
+	expect(opened).toHaveBeenCalledWith(null, false)
 })
 
-test("a refused clipboard with no fallback is a failure, not a false Copied", async () => {
-	vi.stubGlobal("navigator", {
-		clipboard: { writeText: async () => Promise.reject(new Error("no")) },
-	})
-	vi.stubGlobal("document", {
-		createElement: () => ({ setAttribute() {}, style: {}, select() {}, remove() {} }),
-		body: { append() {} },
-		execCommand: () => false,
-	})
-	expect(await copyPlanAheadPrompt()).toMatchObject({ ok: false, code: "clipboard" })
+test("with one connected, the sheet has the words to send it", async () => {
+	const client = household()
+	const query = client.query.bind(client)
+	vi.spyOn(client, "query").mockImplementation(((ref: never, args: never) =>
+		query(ref, args).then((answer: unknown) =>
+			Array.isArray(answer)
+				? [
+						{
+							_id: "t1",
+							label: "Claude Code",
+							tokenClass: "full",
+							createdAt: 1,
+							lastUsedAt: 2,
+						},
+					]
+				: answer,
+		)) as never)
+	await planAhead(client)
+	expect(opened).toHaveBeenCalledWith(
+		{
+			name: "Claude Code",
+			request: expect.stringMatching(/^Plan our dinners for the next five days in Buna\./),
+		},
+		false,
+	)
 })

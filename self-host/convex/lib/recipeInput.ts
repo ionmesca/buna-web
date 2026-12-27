@@ -116,3 +116,23 @@ export function recipeRow(input: RecipeInput) {
 			: {}),
 	}
 }
+
+/** The stored fields an edit changes, from the ones it gives in the recipe format; the rest stay. */
+export function editedFields(
+	current: Record<string, unknown>,
+	edits: Partial<RecipeInput>,
+): Record<string, unknown> {
+	const lines = (current.ingredients as Array<{ raw?: string }> | undefined) ?? []
+	const row = recipeRow({
+		title: String(edits.title ?? current.title),
+		ingredients: edits.ingredients ?? lines.map((item) => String(item.raw ?? "")),
+		steps: edits.steps ?? [],
+		...edits,
+	} as RecipeInput)
+	const given = new Set(Object.keys(edits))
+	return Object.fromEntries(
+		Object.entries(row).filter(
+			([key]) => given.has(key) || (key === "nutritionSummary" && given.has("nutrition")),
+		),
+	)
+}

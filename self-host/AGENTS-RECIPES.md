@@ -1,19 +1,50 @@
-# Let your agent add recipes
+# Connect your own agent
 
-A self-hosted Buna has no built-in import. Your own agent does that job: it reads a recipe from a web
-page, a photo or a video you show it, writes it in the format below, and adds it to your Buna. It can
-also plan meals and add to the shopping list. Everything runs as the Buna's owner.
+A self-hosted Buna has no assistant or import of its own. Your agent does that job: it plans meals,
+keeps the shopping list and pantry, and adds recipes it reads from a web page, a photo or a video you
+show it.
 
-There are two ways for an agent to reach your Buna. Both use the deployment's admin access, which only
-someone with this repo set up (`.env.local`, or `npx convex login`) has. Nothing here is reachable from
-the web.
+## With a key
+
+Every Buna has an agent address, `<your Buna>/mcp`, which speaks MCP. In the app, open Settings ›
+Connected apps, pick your agent and press **Create key**. Buna shows the setup to copy, with the key in
+it, once:
+
+| Agent | Where the setup goes |
+| --- | --- |
+| Claude Code | run the command in a terminal |
+| Codex | `~/.codex/config.toml` |
+| Cursor | `~/.cursor/mcp.json` |
+| Another one that takes an MCP address and a header | `<your Buna>/mcp`, with `Authorization: Bearer <key>` |
+
+- The app's address and the agent address are the same, unless you serve the app from a web host of your
+  own. Then the agent address is the backend's; the setup you copy has the right one.
+- An agent on another computer needs to reach that address, over HTTPS. A Buna on `localhost` serves only
+  agents on the same computer.
+- A key acts as the person who made it: the plan, recipes, list and pantry, never accounts, invites or
+  other keys. A **Read-only** key changes nothing.
+- Keys don't expire. Remove one in the same place and it stops at once; so do all of a person's keys when
+  they leave the household.
+- Meals an agent plans arrive as **Suggested**, for you to confirm. Everything it changes is a line in
+  Library › Activity under the key's name, with **Undo** for a month.
+
+The agent finds the tools by itself: `orient`, `plan`, `search_recipes`, `get_recipe`, `shop`, `pantry` and
+`recent_changes` read; `plan_meals`, `set_slot_status`, `move_meals`, `remove_meals`, `create_recipe`,
+`update_recipe`, `delete_recipe`, `add_shopping_items`, `check_shopping_items`, `remove_shopping_items`,
+`add_pantry_items`, `remove_pantry_items` and `undo_run` change things. Recipes go in the format below.
+
+ChatGPT and the Claude apps connect by signing in, which a self-hosted Buna doesn't offer yet.
+
+## From the command line
+
+An agent working in this repo can also use the deployment's admin access, which only someone with the repo
+set up (`.env.local`, or `npx convex login`) has. It runs as the Buna's owner, and leaves nothing in
+Activity.
 
 - **A terminal:** `npx convex run tools:<name> '<json>'` in this repo (add `--prod` on Convex cloud).
 - **MCP:** Convex's own MCP server, started in this repo: `npx -y convex@latest mcp start`. Its `run`
   tool calls the same functions. On a production deployment it needs
   `--dangerously-enable-production-deployments`; read Convex's MCP docs before you turn that on.
-
-## The tools
 
 | Tool | Arguments | Answers |
 | --- | --- | --- |
