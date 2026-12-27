@@ -6,22 +6,22 @@ import { nameKey } from "./nameKey"
 
 const SITE = "https://heybuna.com"
 
-/** Name → address. Every name nameKey can spell: the picture's own, and what else the food is called. */
-const addresses = new Map<string, string>()
-for (const [place, foods] of Object.entries(pictures))
-	for (const [slug, names] of Object.entries(foods))
-		for (const name of [nameKey(slug), ...names])
-			addresses.set(name, `${SITE}/${place}/${slug}.webp`)
-
-/** What a food was made into. In "chipotle paste" the food is the word in front. */
-const FORMS = new Set(
-	"paste powder sauce oil juice puree extract essence flakes seeds seed zest stock water".split(
-		" ",
+const FOODS = Object.entries(pictures).flatMap(([place, foods]) =>
+	Object.entries(foods).map(
+		([slug, names]) => [`${SITE}/${place}/${slug}.webp`, nameKey(slug), names] as const,
 	),
 )
+/** Name → address: a picture's own name, unless the index lists that name under another picture. */
+const addresses = new Map(FOODS.map(([address, name]) => [name, address]))
+for (const [address, , names] of FOODS) for (const name of names) addresses.set(name, address)
 
-/** Whose cream or milk isn't for cooking. */
-const NOT_FOOD = new Set("hand face body foot shaving sun cat dog pet".split(" "))
+/** What a food was made into. In "chipotle paste" the food is the word in front. */
+const FORMS =
+	/^(?:paste|powder|sauce|oil|juice|puree|extract|essence|flakes|seeds?|zest|stock|water|bulbs?|wraps?)$/
+
+/** Before a food's name, these make it something else: "hand cream", "bath salts", "vegan bacon". */
+const NOT_THAT_FOOD =
+	/\b(?:hand|face|body|foot|lip|shaving|sun|shea|bath|epsom|dishwasher|cat|dog|pet|coffee|root|vegan|vegetarian|veggie|meatless|plant|(?:meat|dairy|egg|fish) free)\b/
 
 /** "tomatoes" → "tomato", "berries" → "berry", "limes" → "lime". */
 const singulars = (name: string) => [
@@ -38,11 +38,13 @@ const known = (name: string) =>
  * tomatoes. Not past a word that is a food itself ("walnut butter" isn't butter), nor down to a form.
  */
 function find(name: string): string | undefined {
-	const words = nameKey(name).split(" ")
-	for (let from = 0; from < words.length; from++) {
+	const key = nameKey(name)
+	const listed = known(key)
+	if (listed || NOT_THAT_FOOD.test(key)) return listed
+	const words = key.split(" ")
+	for (let from = 1; from < words.length; from++) {
 		const rest = words.slice(from).join(" ")
-		const dropped = words[from - 1]
-		if (from > 0 && (NOT_FOOD.has(dropped) || known(dropped) || FORMS.has(rest))) return undefined
+		if (known(words[from - 1]) || FORMS.test(rest)) return undefined
 		const address = known(rest)
 		if (address) return address
 	}
@@ -82,11 +84,11 @@ const OURS = Object.keys(pictures).map((place) => `${SITE}/${place}/`)
 const isOurs = (value: unknown) =>
 	typeof value === "string" && OURS.some((start) => value.startsWith(start))
 
-/** A row as it is stored: without the pictures `withPictures` gave it. */
+/** A row as it is stored: its foods (they have a name; a recipe has a title) without our pictures. */
 export function toStored(row: object): string {
 	const json = JSON.stringify(row)
 	if (!OURS.some((start) => json.includes(start))) return json
-	return JSON.stringify(row, (key, value) =>
-		key === "imageUrl" && isOurs(value) ? undefined : value,
-	)
+	return JSON.stringify(row, function (this: object, key, value) {
+		return key === "imageUrl" && "name" in this && isOurs(value) ? undefined : value
+	})
 }

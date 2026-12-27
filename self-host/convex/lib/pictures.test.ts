@@ -12,11 +12,14 @@ describe("a food's picture", () => {
 		["cornflour", "cornstarch"],
 		["crème fraîche (full fat)", "creme-fraiche"],
 		["2 limes", "lime"],
+		["coriander", "cilantro"],
+		["coriander seeds", "coriander"],
+		["gluten-free pasta", "pasta"],
 	])("%s shows %s", (name, picture) => {
 		expect(food(name)).toBe(picture)
 	})
 
-	it.each([["walnut butter"], ["pasta water"], ["hand cream"], ["dish soap"], [""]])(
+	it.each(["walnut butter", "pasta water", "hand cream", "vegan bacon", "dairy-free cheese", ""])(
 		"%s shows none, rather than another food's",
 		(name) => {
 			expect(food(name)).toBeUndefined()
@@ -54,5 +57,10 @@ describe("rows", () => {
 
 	it("are stored as they were, so reading one changes nothing", () => {
 		expect(toStored(withPictures("recipes", recipe))).toBe(JSON.stringify(recipe))
+	})
+
+	it("keep a food's picture chosen as the recipe's own photo", () => {
+		const oil = { title: "Garlic oil", imageUrl: pictureFor("garlic"), ingredients: [] }
+		expect(toStored(oil)).toBe(JSON.stringify(oil))
 	})
 })

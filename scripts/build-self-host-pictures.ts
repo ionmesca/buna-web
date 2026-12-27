@@ -43,6 +43,11 @@ const claim = (name: string, slug: string) => {
 	if (key && drawn.has(slug) && !pictureOf.has(key)) pictureOf.set(key, slug)
 }
 
+// In a recipe "coriander" is the leaves; the picture of that name shows the seeds.
+claim("coriander", "cilantro")
+// The picture's own name.
+for (const slug of drawn) claim(slug, slug)
+
 // What a checked recipe calls the food; where two recipes disagree, the more common picture.
 const votes = new Map<string, Map<string, number>>()
 for (const file of readdirSync(join(catalog, "records")).filter((name) => name.endsWith(".json")))
@@ -54,8 +59,7 @@ for (const file of readdirSync(join(catalog, "records")).filter((name) => name.e
 for (const [name, count] of votes)
 	claim(name, [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0])
 
-// The picture's own name, then what the atlas calls it.
-for (const slug of drawn) claim(slug, slug)
+// What the atlas calls it.
 type Food = { displayName: string; aliases?: string[] }
 const foods = Object.entries(
 	json(join(atlas, "data/manifest.compact.json")).recordsBySlug as Record<string, Food>,
