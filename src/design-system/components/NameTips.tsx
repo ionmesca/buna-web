@@ -1,7 +1,7 @@
 // The names of icon-only buttons, shown (web only: native has the Large Content Viewer). One tooltip
 // for the whole app. It listens on the document and reads the button under the pointer or the
 // keyboard focus: `data-tip` marks the button (IconButton and Button's icon sizes set it),
-// `aria-label` is the name and `aria-keyshortcuts` the key, so a list of hundreds costs nothing.
+// (`data-tip="right"` puts the name beside it, in a column of icons), `aria-label` is the name and `aria-keyshortcuts` the key, so a list of hundreds costs nothing.
 // It waits for a short rest, then neighbours show theirs at once. Never on touch; a press, a scroll
 // or Escape puts it away, and it stays away until the pointer or the focus moves on.
 import { useEffect, useRef, useState } from "react"
@@ -103,6 +103,7 @@ export function NameTips({ beforeEscape }: NameTipsProps) {
 			{tip ? (
 				<TooltipContent
 					anchor={tip.button}
+					side={tip.button.getAttribute("data-tip") === "right" ? "right" : "bottom"}
 					className={tip.instant ? "duration-0" : undefined}
 					aria-hidden="true"
 				>

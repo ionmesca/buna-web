@@ -81,8 +81,8 @@ test.each([320, 390, 430])(
 	async (width) => {
 		const { button, row, bar } = await openAt("/chat", width)
 		await expect.element(button).toBeVisible()
-		await expect.poll(() => bar().right).toBeCloseTo(20 + 62, 0)
-		await expect.poll(() => row().left).toBeCloseTo(20 + 62 + 20, 0)
+		await expect.poll(() => bar().right).toBeCloseTo(20 + 72, 0)
+		await expect.poll(() => row().left).toBeCloseTo(20 + 72 + 12, 0)
 		expect(row().right).toBeCloseTo(width - 20, 0)
 		expect(row().bottom).toBeCloseTo(bar().bottom, 0)
 		expect(row().top).toBeCloseTo(bar().top, 0)
@@ -99,7 +99,7 @@ test("the button opens the tabs over the composer, and a tab leaves with the who
 	await userEvent.click(tab("Plan"))
 	await expect.poll(at).toBe("/plan")
 	await expect.element(button).not.toBeInTheDocument()
-	await expect.poll(() => bar().right).toBeCloseTo(390 - 20 - 56 - 20, 0)
+	await expect.poll(() => bar().right).toBeCloseTo(390 - 20 - 66 - 12, 0)
 })
 
 test("Esc, the room's own tab and the thread put the composer back", async () => {
@@ -122,7 +122,7 @@ test("while the field has focus the composer runs edge to edge", async () => {
 	await userEvent.click(field)
 	await expect.poll(() => row().left).toBeCloseTo(20, 0)
 	;(field.element() as HTMLElement).blur()
-	await expect.poll(() => row().left).toBeCloseTo(102, 0)
+	await expect.poll(() => row().left).toBeCloseTo(104, 0)
 })
 
 test("the composer stands on the keyboard, and comes down with it", async () => {

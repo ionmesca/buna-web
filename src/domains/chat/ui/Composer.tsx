@@ -41,7 +41,7 @@ const CAPSULE =
 /** In the phone bar's row the capsule is the bar's own glass and height. It starts beside the rooms
  *  button and runs edge to edge while its field has focus (shell.css says where the row starts). */
 const BAR = cn(
-	"material-chrome ms-(--chat-row-start,0px) rounded-[28px] p-1.5 [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] has-[textarea:focus]:ms-0",
+	"material-chrome ms-(--chat-row-start,0px) rounded-[calc(var(--chrome-height)/2)] p-[calc((var(--chrome-height)-var(--touch-target))/2)] [box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)] has-[textarea:focus]:ms-0",
 	"transition-[margin,opacity,visibility] duration-(--dur-snappy-selection) ease-snappy motion-reduce:transition-opacity starting:opacity-0",
 	"data-tabbed:[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light),inset_0_0_0_1.5px_var(--color-label-secondary)]",
 )

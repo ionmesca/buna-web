@@ -10,18 +10,13 @@ import { useUnits } from "@/domains/measure"
 import { useSharedList } from "../data"
 import { type Row, sectionsFor } from "../rules"
 import { amountText } from "./amount"
-import { FACE, ROW_GUTTER } from "./GroceryRow"
+import { FACE, LINE, ROW_GUTTER } from "./GroceryRow"
 import { ListLoading, LoadFailure } from "./states"
 
 function SharedRow({ row, amount }: { row: Row; amount?: string }) {
 	const { line } = row
 	return (
-		<li
-			className={cn(
-				"flex min-h-15 items-center py-sm desktop:min-h-(--list-row-height) desktop:py-0",
-				ROW_GUTTER,
-			)}
-		>
+		<li className={cn("flex items-center py-sm", LINE, ROW_GUTTER)}>
 			<span className="flex min-w-0 flex-1 items-center gap-row-gap">
 				<IngredientThumb
 					{...FACE}
@@ -89,7 +84,7 @@ function Body({ shareToken }: { shareToken: string }) {
 						>
 							<h2
 								id={`${prefix}-${index}`}
-								className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"
+								className="min-w-0 flex-1 truncate text-section text-label-primary"
 							>
 								{section.title}
 							</h2>

@@ -91,12 +91,12 @@ function MenuItem({ className, destructive, ...props }: Part<typeof Item>) {
 	)
 }
 
-/** Trailing glyph slot: icons sit after the label, as in the native drawers. */
+/** Leading glyph slot: every row of a menu starts with one, or none does. */
 function MenuIcon({ className, ...props }: Part<typeof MenuItemIcon>) {
 	return (
 		<MenuItemIcon
 			className={cn(
-				"ml-auto flex shrink-0 text-label-secondary group-data-destructive/row:text-error-ink",
+				"flex w-5 shrink-0 justify-center text-label-secondary group-data-destructive/row:text-error-ink",
 				className,
 			)}
 			{...props}

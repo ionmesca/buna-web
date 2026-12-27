@@ -83,13 +83,17 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
  * bar only while there is one.
  */
 html:has([data-shell="desktop"]) {
-	--content-left: calc(var(--sidebar-width-narrow) + env(safe-area-inset-left));
+	--sidebar: var(--sidebar-width-narrow);
+	--content-left: calc(var(--sidebar) + env(safe-area-inset-left));
 	--content-bottom: calc(var(--table-foot) + env(safe-area-inset-bottom));
 }
 @media (min-width: 56.25rem) {
 	html:has([data-shell="desktop"]) {
-		--content-left: calc(var(--sidebar-width) + env(safe-area-inset-left));
+		--sidebar: var(--sidebar-width);
 	}
+}
+html:has([data-shell="sidebar"][data-folded]) {
+	--sidebar: var(--sidebar-width-folded);
 }
 @media (min-width: 68.75rem) {
 	html:has([data-shell="ask-panel"]:not([data-away])) {
@@ -141,7 +145,7 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
  * the composer runs edge to edge; while the tabs or the + sheet are open the composer steps aside.
  */
 [data-shell="mobile"] {
-	--rooms-button: 3.875rem;
+	--rooms-button: 4.5rem;
 	--chat-row-start: calc(var(--rooms-button) + var(--chrome-gap));
 }
 [data-shell="mobile"]:has([data-chat-dock]) {

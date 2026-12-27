@@ -1,9 +1,9 @@
 // The Library's filters (native CookbookView): Tags, Time and Cuisine, built from what the Library
 // actually holds, in the one FilterDrawer; and the ones that apply, as chips under the search row.
 // Options OR within a group and AND across; the grid updates as they are picked.
-import { Chip } from "@/design-system/components/Chip"
+import { AppliedFilters } from "@/design-system/components/AppliedFilters"
 import { FilterDrawer, type FilterGroup, useOffered } from "@/design-system/components/FilterDrawer"
-import { Icon, type IconName } from "@/design-system/icons/Icon"
+import type { IconName } from "@/design-system/icons/Icon"
 import { type LibraryFilter, NO_FILTER, TIME_LIMITS, toggleFilter } from "../browse"
 
 type Section = keyof LibraryFilter
@@ -81,30 +81,13 @@ export function LibraryFilters({
 	)
 }
 
-/** What applies, each with a small ✕ (native filterChips): one line that scrolls on the phone. */
+/** What applies, over the recipes. */
 export function ActiveFilters({ filter, onFilter }: FilterProps) {
-	const ids = chosen(filter)
-	if (ids.length === 0) return null
 	return (
-		<div className="no-scrollbar flex items-center gap-sm overflow-x-auto max-desktop:-mx-xl max-desktop:px-xl desktop:flex-wrap desktop:overflow-visible">
-			{ids.map((id) => (
-				<Chip
-					key={id}
-					aria-label={`Remove filter ${labelOf(id)}`}
-					className="shadow-hairline"
-					onClick={() => onFilter(toggled(filter, id))}
-				>
-					{labelOf(id)}
-					<Icon name="close" size="xs" className="text-label-secondary" />
-				</Chip>
-			))}
-			<button
-				type="button"
-				onClick={() => onFilter(NO_FILTER)}
-				className="press-scale hover-wash min-h-8 shrink-0 rounded-capsule px-sm text-subtitle text-label-primary outline-offset-2 pointer-coarse:min-h-(--touch-target)"
-			>
-				Clear
-			</button>
-		</div>
+		<AppliedFilters
+			filters={chosen(filter).map((id) => ({ id, label: labelOf(id) }))}
+			onRemove={(id) => onFilter(toggled(filter, id))}
+			onClear={() => onFilter(NO_FILTER)}
+		/>
 	)
 }

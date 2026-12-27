@@ -89,13 +89,13 @@ export function ImportRowItem({ job, row, onOpen, open, onOptions }: ImportRowIt
 				data-row-body
 				onClick={onOpen}
 				className={cn(
-					"flex min-w-0 flex-1 items-center gap-row-gap rounded-row px-xl py-md text-left outline-offset-[-2px]",
-					"desktop:py-sm desktop:pr-xs desktop:pl-sm",
+					"flex min-w-0 flex-1 items-center gap-lg rounded-row px-xl py-2.5 text-left outline-offset-[-2px]",
+					"desktop:gap-row-gap desktop:py-sm desktop:pr-xs desktop:pl-sm",
 				)}
 			>
 				<SourcePicture
 					job={job}
-					className="size-14 rounded-row text-[calc(24px/1.3)] desktop:size-10 desktop:text-[calc(20px/1.3)]"
+					className="size-17 rounded-row text-[calc(28px/1.3)] desktop:size-10 desktop:text-[calc(20px/1.3)]"
 				/>
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="line-clamp-2 text-row-title text-label-primary [overflow-wrap:anywhere]">

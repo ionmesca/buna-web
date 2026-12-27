@@ -1,7 +1,8 @@
 // The in-content switch at the top of a screen (Plan / History, Groceries / Pantry) and the
 // settings-sized segmented control. Native: SplitTabBar.swift (variant "tabs": a muted capsule
 // slides under the active label) and AppSegmented (variant "segmented": a card pill on a muted
-// track, equal-width cells). Flat in content; glass stays on chrome.
+// track, equal-width cells). The web adds "room": the phone's switch under a room's name, across the
+// whole width and as tall as a button. Flat in content; glass stays on chrome.
 // UI SDK Tabs gives roles, roving focus and arrow keys; arrows move the selection. The pill slides
 // on the native spring when a pointer chooses; a key press jumps it (keyboard moves are frequent).
 // The words take the press, not the tab: the pill is measured as it slides, and scaling its box
@@ -19,7 +20,7 @@ export interface SegmentedTabsItem<V extends string> {
 	badge?: number
 }
 
-export type SegmentedTabsVariant = "tabs" | "segmented"
+export type SegmentedTabsVariant = "tabs" | "segmented" | "room"
 
 export interface SegmentedTabsProps<V extends string> {
 	items: readonly SegmentedTabsItem<V>[]
@@ -37,11 +38,13 @@ const LIST: Record<SegmentedTabsVariant, string> = {
 	tabs: "relative isolate flex items-center gap-xs",
 	segmented:
 		"relative isolate grid auto-cols-fr grid-flow-col gap-0.5 rounded-[calc(var(--radius-chip)+2px)] bg-muted p-0.5",
+	room: "relative isolate grid w-full auto-cols-fr grid-flow-col rounded-capsule bg-muted p-1",
 }
 
 const TAB: Record<SegmentedTabsVariant, string> = {
 	tabs: "px-md py-sm",
 	segmented: "justify-center px-sm py-1.75",
+	room: "h-(--touch-target) justify-center px-sm text-body font-medium",
 }
 
 /** A finger gets 44 px of height around a tab that draws less. */
@@ -51,6 +54,7 @@ const REACH =
 const PILL: Record<SegmentedTabsVariant, string> = {
 	tabs: "rounded-capsule bg-muted duration-(--dur-snappy-selection)",
 	segmented: "thumb-surface rounded-chip duration-(--dur-snappy-segment)",
+	room: "thumb-surface rounded-capsule duration-(--dur-snappy-segment)",
 }
 
 export function SegmentedTabs<V extends string>({
@@ -87,7 +91,7 @@ export function SegmentedTabs<V extends string>({
 						className={cn(
 							"group/tab flex min-w-0 cursor-pointer items-center whitespace-nowrap text-tab text-label-secondary",
 							"transition-colors duration-(--dur-color) ease-out hover:text-label-primary aria-selected:text-label-primary",
-							variant === "tabs" ? "rounded-capsule" : "rounded-chip",
+							variant === "segmented" ? "rounded-chip" : "rounded-capsule",
 							TAB[variant],
 							REACH,
 						)}

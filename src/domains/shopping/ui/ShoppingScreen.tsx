@@ -12,17 +12,27 @@ import {
 import { useRunAction } from "@/actions"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
+import type { MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useUnits } from "@/domains/measure"
 import { type GroceryList as List, useGroceries, usePantry, useShareLink } from "../data"
 import { checkedCount, type Grouping, staleLine } from "../rules"
-import type { ShoppingSearch } from "../search"
+import type { ShoppingSearch, ShoppingTab } from "../search"
 import { AddDrawer } from "./AddDrawer"
-import { type Frame, HeaderControls, StaleHint, TabRow } from "./Controls"
+import {
+	clearFrom,
+	clearLabel,
+	type Frame,
+	HeaderControls,
+	RoomTabs,
+	StaleHint,
+	TabRow,
+} from "./Controls"
 import { GroceriesBody, usePantryNoticeState } from "./GroceriesBody"
 import { PantryList } from "./PantryTab"
 import { SectionMenu, type SectionRef } from "./SectionMenu"
+import { shoppingOptions } from "./shopping-options"
 import { ListLoading, LoadFailure, PantryEmpty } from "./states"
 
 export interface ShoppingScreenProps {
@@ -35,6 +45,8 @@ export interface ShoppingScreenProps {
 		title: string
 		tabs?: ReactNode
 		actions?: ReactNode
+		/** What the room can do, behind its name on a phone. */
+		options?: readonly MenuSection[]
 		children: ReactNode
 	}>
 	/** For the staleness line's "2 hours ago"; the real clock by default. */
@@ -74,55 +86,62 @@ function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
 	return { ready, tab, grouping, checked }
 }
 
-export function ShoppingScreen({
-	search,
-	onSearch,
-	frame,
-	Frame,
-	now = Date.now,
-}: ShoppingScreenProps) {
+function useListVerbs(onSearch: ShoppingScreenProps["onSearch"]) {
+	const setGrouping = useRunAction("set_shopping_grouping")
+	const clear = useRunAction("clear_checked_shopping_items")
+	return {
+		onTab: (next: ShoppingTab) => onSearch({ tab: next === "groceries" ? undefined : next }),
+		onGrouping: (next: Grouping) => {
+			onSearch({ group: next })
+			void setGrouping.run({ grouping: next })
+		},
+		onClear: () => void clear.run({}),
+	}
+}
+
+export function ShoppingScreen(props: ShoppingScreenProps) {
+	const { search, onSearch, frame, Frame, now = Date.now } = props
 	const list = useGroceries()
 	const { ready, tab, grouping, checked } = useListFacts(list, search)
 	const link = useShareLink(window.location.origin)
 	// A remembered list is drawn before its link is known: Share keeps its place meanwhile.
 	const shareUrl = link === undefined && !ready?.listId ? null : link
 	const [lens, setLens] = useUnits()
-	const setGrouping = useRunAction("set_shopping_grouping")
-	const clear = useRunAction("clear_checked_shopping_items")
+	const { onTab, onGrouping, onClear } = useListVerbs(onSearch)
 	const [sectionOpen, setSectionOpen] = useState(false)
 	useClosedWhenHidden(setSectionOpen)
 	const [section, setSection] = useState<SectionRef | null>(null)
 	// Asked for with the list, so its tab opens on it.
 	const pantry = usePantry()
 	const notice = usePantryNoticeState()
-	const header = (
-		<HeaderControls frame={frame} tab={tab} shareUrl={shareUrl} lens={lens} onLens={setLens} />
-	)
-	const row = (
-		<TabRow
-			tab={tab}
-			onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
-			grouping={ready ? grouping : undefined}
-			onGrouping={(next) => {
-				onSearch({ group: next })
-				void setGrouping.run({ grouping: next })
-			}}
-			checked={tab === "groceries" ? checked : 0}
-			onClear={() => void clear.run({})}
-		/>
-	)
 	const stale =
 		tab === "groceries" && ready && ready.staleSince !== undefined ? (
 			<StaleHint message={staleLine(ready.staleSince, now())} />
 		) : null
 	const desktop = frame === "desktop"
 	return (
-		<Frame title="Shopping" tabs={desktop ? row : undefined} actions={header}>
+		<Frame
+			title="Shopping"
+			tabs={
+				desktop ? (
+					<TabRow
+						{...{ tab, onTab, onGrouping, checked, onClear }}
+						grouping={ready ? grouping : undefined}
+					/>
+				) : undefined
+			}
+			options={
+				ready && tab === "groceries"
+					? shoppingOptions({ grouping, onGrouping, lens, onLens: setLens, checked, onClear })
+					: undefined
+			}
+			actions={<HeaderControls {...{ frame, tab, shareUrl, lens }} onLens={setLens} />}
+		>
 			{desktop ? (
 				stale
 			) : (
 				<PinnedRow>
-					{row}
+					<RoomTabs {...{ tab, onTab }} />
 					{stale}
 				</PinnedRow>
 			)}
@@ -134,6 +153,11 @@ export function ShoppingScreen({
 					grouping={grouping}
 					lens={lens}
 					pantry={notice}
+					clear={
+						!desktop && checked > 0
+							? { label: clearLabel(checked), run: () => clearFrom(onClear) }
+							: undefined
+					}
 					onOpenSection={(open) => {
 						setSection({ grouping, id: open.id, title: open.title })
 						setSectionOpen(true)

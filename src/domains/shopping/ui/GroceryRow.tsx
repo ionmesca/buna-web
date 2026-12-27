@@ -16,8 +16,10 @@ import { BAND, READING } from "@/design-system/layout"
 import { useJustChanged } from "@/lib/just-changed"
 import type { Row, Section } from "../rules"
 
-/** The grocery's square: 40 px on the phone, 32 on the desktop's one-line rows. */
-export const FACE = { size: 40, desktopSize: 32 } as const
+/** The grocery's square: 58 px on the phone, 32 on the desktop's one-line rows. */
+export const FACE = { size: 58, desktopSize: 32 } as const
+/** A row's height: the picture with 9 px of air above and under it, and the desktop's one line. */
+export const LINE = "min-h-19 desktop:min-h-(--list-row-height) desktop:py-0"
 
 // The row's trailing inset hands the ring's 44 px slot the page gutter: the 28 px circle lands on
 // the same line as the section ring above it.
@@ -71,7 +73,8 @@ export function GroceryRow({ row, amount, soon, onToggle, onRemove }: GroceryRow
 						data-checked={checked || undefined}
 						data-line={line.id}
 						className={cn(
-							"flex min-h-15 w-full cursor-pointer items-center py-sm rounded-[inherit] text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-0",
+							"flex w-full cursor-pointer items-center py-sm rounded-[inherit] text-left outline-offset-[-2px]",
+							LINE,
 							ROW_GUTTER,
 							IN_WASH,
 						)}
@@ -104,7 +107,7 @@ function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon
 	return (
 		// Checked recedes through the chip's dim, the secondary ink and the strike, never a
 		// layer opacity: dimmed secondary text would fall under 4.5:1.
-		<span className="flex min-w-0 flex-1 items-center gap-row-gap">
+		<span className="flex min-w-0 flex-1 items-center gap-lg desktop:gap-row-gap">
 			<IngredientThumb
 				{...FACE}
 				category={line.aisle}
@@ -167,10 +170,7 @@ export function SectionHeader({
 					IN_BAND,
 				)}
 			>
-				<h2
-					id={headingId}
-					className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"
-				>
+				<h2 id={headingId} className="min-w-0 flex-1 truncate text-section text-label-primary">
 					{section.title}
 				</h2>
 				<span aria-hidden="true" className={cn("text-subtitle text-label-secondary", MENU_LANE)}>

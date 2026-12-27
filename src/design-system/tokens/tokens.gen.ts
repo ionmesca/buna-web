@@ -1076,6 +1076,8 @@ export const themeNames = {
 		"display",
 		"reading",
 		"heading",
+		"room",
+		"section",
 		"micro",
 		"button"
 	],

@@ -82,6 +82,14 @@
 	--text-heading--line-height: calc(var(--type-unit) * 1.8125);
 	--text-heading--letter-spacing: -0.0083em;
 	--text-heading--font-weight: 700;
+	--text-room: calc(var(--type-unit) * 2.125);
+	--text-room--line-height: calc(var(--type-unit) * 2.5);
+	--text-room--letter-spacing: -0.022em;
+	--text-room--font-weight: 700;
+	--text-section: calc(var(--type-unit) * 1.25);
+	--text-section--line-height: calc(var(--type-unit) * 1.625);
+	--text-section--letter-spacing: -0.01em;
+	--text-section--font-weight: 680;
 	--text-micro: calc(var(--type-unit) * 0.6875);
 	--text-micro--line-height: calc(var(--type-unit) * 0.875);
 	--text-micro--letter-spacing: 0em;
@@ -210,9 +218,9 @@
 		--bar-primary: 56px;
 		--bar-shelf: 48px;
 		--bar-secondary: 44px;
-		--chrome-height: 56px;
-		--chrome-orb-diameter: 56px;
-		--chrome-gap: 20px;
+		--chrome-height: 66px;
+		--chrome-orb-diameter: 66px;
+		--chrome-gap: 12px;
 		--chrome-stack-gap: 16px;
 		--chrome-edge-inset: 20px;
 		--chrome-bottom-inset: 8px;
@@ -223,6 +231,7 @@
 		--plus-glyph-size: 24px;
 		--sidebar-width: 240px;
 		--sidebar-width-narrow: 208px;
+		--sidebar-width-folded: 60px;
 		--header-height: 48px;
 		--table-foot: 40px;
 		--list-row-height: 44px;
@@ -349,6 +358,14 @@
 		--text-heading--line-height: calc(var(--type-unit) * 1.8125);
 		--text-heading--letter-spacing: -0.0083em;
 		--text-heading--font-weight: 700;
+		--text-room: calc(var(--type-unit) * 2.125);
+		--text-room--line-height: calc(var(--type-unit) * 2.5);
+		--text-room--letter-spacing: -0.022em;
+		--text-room--font-weight: 700;
+		--text-section: calc(var(--type-unit) * 1.25);
+		--text-section--line-height: calc(var(--type-unit) * 1.625);
+		--text-section--letter-spacing: -0.01em;
+		--text-section--font-weight: 680;
 		--text-micro: calc(var(--type-unit) * 0.6875);
 		--text-micro--line-height: calc(var(--type-unit) * 0.875);
 		--text-micro--letter-spacing: 0em;
@@ -367,6 +384,10 @@
 		--text-heading--line-height: calc(var(--type-unit) * 1.625);
 		--text-heading--letter-spacing: -0.0083em;
 		--text-heading--font-weight: 700;
+		--text-section: calc(var(--type-unit) * 0.8125);
+		--text-section--line-height: calc(var(--type-unit) * 1.125);
+		--text-section--letter-spacing: 0em;
+		--text-section--font-weight: 600;
 		--text-row-title: calc(var(--type-unit) * 0.875);
 		--text-row-title--line-height: calc(var(--type-unit) * 1.25);
 		--text-row-title--letter-spacing: 0em;
@@ -428,12 +449,15 @@
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
 			--text-reading: max(16px, calc(var(--type-unit) * 1.0625));
 			--text-heading: max(16px, calc(var(--type-unit) * 1.5));
+			--text-room: max(16px, calc(var(--type-unit) * 2.125));
+			--text-section: max(16px, calc(var(--type-unit) * 1.25));
 			--text-micro: max(16px, calc(var(--type-unit) * 0.6875));
 		}
 		[data-density="compact"] :where(input, textarea, select) {
 			--text-title: max(16px, calc(var(--type-unit) * 1.5));
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
 			--text-heading: max(16px, calc(var(--type-unit) * 1.25));
+			--text-section: max(16px, calc(var(--type-unit) * 0.8125));
 			--text-row-title: max(16px, calc(var(--type-unit) * 0.875));
 			--text-body: max(16px, calc(var(--type-unit) * 0.875));
 			--text-reading: max(16px, calc(var(--type-unit) * 1));

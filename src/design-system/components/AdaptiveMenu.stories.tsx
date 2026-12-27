@@ -85,6 +85,32 @@ function Choice() {
 	)
 }
 
+/** A room's own options: a thing to do, then filters that go on and off while the menu stays. */
+function RoomOptions() {
+	const [on, setOn] = useState<string[]>(["Dinner"])
+	const toggle = (label: string) =>
+		setOn((was) => (was.includes(label) ? was.filter((each) => each !== label) : [...was, label]))
+	return (
+		<AdaptiveMenu
+			label="Plan"
+			trigger={<Button>Plan</Button>}
+			sections={[
+				{ rows: [{ label: "Plan ahead", icon: "sparkles", onSelect: nothing }] },
+				{
+					label: "Show only",
+					many: true,
+					rows: (["Breakfast", "Dinner"] as const).map((label) => ({
+						label,
+						icon: label === "Dinner" ? "dinner" : "breakfast",
+						selected: on.includes(label),
+						onSelect: () => toggle(label),
+					})),
+				},
+			]}
+		/>
+	)
+}
+
 const TWO_SUBJECTS: MenuSection[] = [
 	{
 		label: "This meal",
@@ -166,3 +192,5 @@ export const TwoSubjectsOnThePhone = opens(PHONE, recipe)
 export const TwoSubjectsOnTheDesktop = opens(DESKTOP, recipe)
 export const WithoutATrigger = opens(PHONE, () => <Timer />)
 export const WithoutATriggerOnTheDesktop = opens(DESKTOP, () => <Timer />)
+export const RoomOptionsOnThePhone = opens(PHONE, () => <RoomOptions />)
+export const RoomOptionsOnTheDesktop = opens(DESKTOP, () => <RoomOptions />)

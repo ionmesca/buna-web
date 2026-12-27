@@ -184,6 +184,7 @@ export const shots: Shot[] = [
 	{
 		name: "plan-filters",
 		path: "/plan",
+		only: "desktop",
 		setup: async (page) => {
 			await planReady(page)
 			await page.getByRole("button", { name: "Filters" }).click()

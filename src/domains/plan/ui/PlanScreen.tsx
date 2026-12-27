@@ -13,6 +13,7 @@ import {
 import { useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
+import type { MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
 import { findMeal, mealParam, recipeHref } from "../links"
@@ -21,10 +22,12 @@ import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { type PlanHost, PlanHostProvider } from "./context"
 import { MealMenus } from "./MealMenu"
+import { PlanFiltersOn } from "./PlanFilters"
 import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
 import { type Opened, PlanSheets } from "./PlanSheets"
 import { PlanTabs, TabRow } from "./PlanTabs"
+import { usePlanOptions } from "./plan-options"
 import { WeekView } from "./WeekView"
 
 export interface PlanScreenProps {
@@ -33,7 +36,13 @@ export interface PlanScreenProps {
 	onSearch(patch: PlanSearchPatch): void
 	navigate(to: string): void
 	/** The shell's screen chrome: the title and, on the desktop, the tabs and controls beside it. */
-	Frame?: ComponentType<{ title: string; tabs?: ReactNode; children: ReactNode }>
+	Frame?: ComponentType<{
+		title: string
+		tabs?: ReactNode
+		/** What the room can do, behind its name on a phone. */
+		options?: readonly MenuSection[]
+		children: ReactNode
+	}>
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
 	onRead?(meal: string): void
 }
@@ -149,10 +158,15 @@ export function PlanScreen(props: PlanScreenProps) {
 
 	const row = <PlanTabs {...{ tab, view, filters, desktop, onSearch }} rows={allRows} />
 	const inHeader = desktop && Frame
+	const onFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
+	const filtering = { rows: allRows, value: filters, onChange: onFilters }
+	const options = usePlanOptions(filtering, host.askAgent)
 	const page = (
 		<>
 			<div className="flex flex-col">
-				{inHeader ? null : <TabRow>{row}</TabRow>}
+				{inHeader ? null : (
+					<TabRow applied={<PlanFiltersOn {...filtering} tab={tab} />}>{row}</TabRow>
+				)}
 				<PlanLead upcoming={tab === "upcoming"} />
 				<MealMenus rows={known}>
 					{tab === "history" ? (
@@ -168,7 +182,7 @@ export function PlanScreen(props: PlanScreenProps) {
 							view={view}
 							bands={desktop}
 							glow={glow}
-							clearFilters={() => onSearch({ filter: serializeFilters([]) })}
+							clearFilters={() => onFilters([])}
 						/>
 					)}
 				</MealMenus>
@@ -187,7 +201,7 @@ export function PlanScreen(props: PlanScreenProps) {
 	return (
 		<PlanHostProvider host={host}>
 			{Frame ? (
-				<Frame title="Plan" tabs={inHeader ? row : undefined}>
+				<Frame title="Plan" tabs={inHeader ? row : null} options={options[tab]}>
 					{page}
 				</Frame>
 			) : (

@@ -1,9 +1,7 @@
-// The list's controls (native ShoppingView top bar + shoppingTabsHeader). Header, on Groceries only
-// (native's pantryInlineButtons is empty): Share (only when the list has a live public link) and the
-// units control naming the lens in force, its glyph in the phone pill and its word on the desktop.
-// Tab row: Groceries / Pantry, the grouping switch naming its mode, and Clear N checked at the
-// trailing end of a row that never changes height, so the first check moves nothing under the finger.
-// On the desktop that row stands in the header, beside the title.
+// The list's controls. Desktop: Groceries / Pantry, the grouping switch naming its mode and Clear N checked
+// stand in the header beside the title, then Share (only when the list has a live public link) and the
+// units control naming the lens in force. Phone: Groceries / Pantry is one switch across the page, Share
+// stands beside the room's name, and grouping, units and Clear are behind that name (shopping-options.ts).
 import { useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
@@ -11,7 +9,7 @@ import { IconButton } from "@/design-system/components/IconButton"
 import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
-import { Icon } from "@/design-system/icons/Icon"
+import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { READING_INSET } from "@/design-system/layout"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
@@ -44,7 +42,7 @@ async function share(url: string) {
 const LINK_WAIT_MS = 4000
 
 /** Share. Pressed before the link is known, it shares as soon as it is. */
-function ShareButton({ url, size }: { url: string | undefined; size: "desktop" | "touch" }) {
+function ShareButton({ url, frame }: { url: string | undefined; frame: Frame }) {
 	const [asked, setAsked] = useState(false)
 	useClosedWhenHidden(setAsked)
 	useEffect(() => {
@@ -63,8 +61,9 @@ function ShareButton({ url, size }: { url: string | undefined; size: "desktop" |
 		<IconButton
 			icon="share"
 			aria-label="Share list"
-			register="chrome"
-			size={size}
+			{...(frame === "desktop"
+				? { register: "chrome", size: "desktop" }
+				: { register: "round", size: "touch" })}
 			onClick={() => (url ? void share(url) : setAsked(true))}
 		/>
 	)
@@ -86,11 +85,11 @@ export function HeaderControls({
 }) {
 	// Pantry rows carry no amounts and the link shares the grocery list: nothing to hold here.
 	if (tab === "pantry") return null
-	const size = frame === "desktop" ? "desktop" : "touch"
-	const option = LENSES.get(lens)
-	const buttons = (
-		<>
-			{shareUrl !== null ? <ShareButton url={shareUrl} size={size} /> : null}
+	const shared = shareUrl !== null ? <ShareButton url={shareUrl} frame={frame} /> : null
+	if (frame === "mobile") return shared
+	return (
+		<div className="flex items-center gap-xs">
+			{shared}
 			<UnitsMenu
 				scope="list"
 				lens={lens}
@@ -99,31 +98,16 @@ export function HeaderControls({
 				trigger={
 					<button
 						type="button"
-						aria-label={`Units: ${option?.label ?? "Original"}`}
-						className={cn(
-							"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
-							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-open:before:bg-chrome-selected-wash",
-							frame === "desktop"
-								? "h-(--icon-button) px-sm text-subtitle"
-								: "size-(--touch-target) text-subtitle-strong",
-						)}
+						aria-label={`Units: ${LENSES.get(lens)?.label ?? "Original"}`}
+						className="press-scale hover-wash flex h-(--icon-button) items-center gap-xs rounded-capsule px-sm text-subtitle text-label-secondary data-open:bg-muted"
 					>
-						{/* A lone letter reads as a stray character on a wide bar: the desktop names the lens. */}
-						{frame === "desktop" ? (
-							<>
-								{option?.label ?? "Original"}
-								<Icon name="chevronDown" size="xs" />
-							</>
-						) : (
-							(option?.glyph ?? "mix")
-						)}
+						{LENSES.get(lens)?.label ?? "Original"}
+						<Icon name="chevronDown" size="xs" />
 					</button>
 				}
 			/>
-		</>
+		</div>
 	)
-	// The phone's frame puts them in its top-bar pill, before the account.
-	return frame === "desktop" ? <div className="flex items-center gap-xs">{buttons}</div> : buttons
 }
 
 const TABS = [
@@ -131,10 +115,10 @@ const TABS = [
 	{ value: "pantry", label: "Pantry" },
 ] as const
 
-const GROUPINGS = [
-	{ value: "aisle", label: "By aisle", short: "Aisle" },
-	{ value: "recipe", label: "By recipe", short: "Recipe" },
-] as const satisfies readonly { value: Grouping; label: string; short: string }[]
+export const GROUPINGS = [
+	{ value: "aisle", label: "By aisle", short: "Aisle", icon: "shopping" },
+	{ value: "recipe", label: "By recipe", short: "Recipe", icon: "library" },
+] as const satisfies readonly { value: Grouping; label: string; short: string; icon: IconName }[]
 
 function GroupingMenu({
 	grouping,
@@ -157,7 +141,7 @@ function GroupingMenu({
 				<button
 					type="button"
 					aria-label={`Group by: ${current.label}`}
-					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
+					className="press-scale hover-wash flex min-h-8 items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-open:bg-muted @max-[19.5rem]/tabs:px-xs"
 				>
 					{current.short}
 					<Icon name="chevronDown" size="xs" />
@@ -167,14 +151,7 @@ function GroupingMenu({
 	)
 }
 
-export function TabRow({
-	tab,
-	onTab,
-	grouping,
-	onGrouping,
-	checked,
-	onClear,
-}: {
+interface TabRowProps {
 	tab: ShoppingTab
 	onTab(tab: ShoppingTab): void
 	/** Shown once the list has loaded. */
@@ -183,9 +160,37 @@ export function TabRow({
 	/** Checked lines on the loaded list; Clear shows only above zero. */
 	checked: number
 	onClear(): void
-}) {
+}
+
+export const clearLabel = (checked: number) =>
+	`Clear ${checked} checked ${checked === 1 ? "item" : "items"}`
+
+/** A Clear button goes with the checks it cleared: focus moves to the switch over the list. */
+export function clearFrom(onClear: () => void) {
+	onClear()
+	document
+		.querySelector<HTMLElement>("[data-shopping-tabs] [role=tab][aria-selected=true]")
+		?.focus({ preventScroll: true })
+}
+
+/** The phone's switch, pinned under the room's name. */
+export function RoomTabs({ tab, onTab }: Pick<TabRowProps, "tab" | "onTab">) {
 	return (
-		<div className="@container/tabs flex min-w-0 flex-1 items-center gap-xs max-desktop:min-h-[calc(var(--touch-target)+var(--spacing-md))] max-desktop:px-xl max-desktop:pb-md">
+		<div data-shopping-tabs className="px-xl pb-md">
+			<SegmentedTabs
+				variant="room"
+				items={TABS}
+				value={tab}
+				onValueChange={onTab}
+				aria-label="Shopping views"
+			/>
+		</div>
+	)
+}
+
+export function TabRow({ tab, onTab, grouping, onGrouping, checked, onClear }: TabRowProps) {
+	return (
+		<div data-shopping-tabs className="@container/tabs flex min-w-0 flex-1 items-center gap-xs">
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
 				<GroupingMenu grouping={grouping} onGrouping={onGrouping} />
@@ -194,18 +199,11 @@ export function TabRow({
 			{tab === "groceries" && checked > 0 ? (
 				<button
 					type="button"
-					aria-label={`Clear ${checked} checked ${checked === 1 ? "item" : "items"}`}
-					onClick={(event) => {
-						onClear()
-						// The button goes with the checks it cleared: focus stays in this row, on the tab.
-						event.currentTarget.parentElement
-							?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
-							?.focus({ preventScroll: true })
-					}}
-					className="press-scale hover-wash -mr-sm flex min-h-(--touch-target) shrink-0 items-center rounded-capsule px-sm text-subtitle text-label-primary desktop:min-h-8"
+					aria-label={clearLabel(checked)}
+					onClick={() => clearFrom(onClear)}
+					className="press-scale hover-wash -mr-sm flex min-h-8 shrink-0 items-center rounded-capsule px-sm text-subtitle text-label-primary"
 				>
-					{/* Native's ViewThatFits: "Clear 3 checked" where it fits, else "Clear 3", and "Clear" on
-					    the narrowest screens. In rem, so a larger text size drops a word sooner. */}
+					{/* "Clear 3 checked" where it fits, else "Clear 3", and "Clear" in the narrowest header. */}
 					Clear
 					<span className="flex @max-[19.5rem]/tabs:hidden">
 						&nbsp;

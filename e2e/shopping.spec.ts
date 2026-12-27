@@ -67,7 +67,9 @@ test("add, check, clear and Undo", async ({ page }) => {
 	await expect(row).toHaveAttribute("aria-pressed", "true")
 
 	const clear = page.getByRole("button", { name: /^Clear \d+ checked items?$/ })
-	const cleared = Number((await clear.getAttribute("aria-label"))?.match(/\d+/)?.[0])
+	const cleared = Number(
+		((await clear.getAttribute("aria-label")) ?? (await clear.textContent()))?.match(/\d+/)?.[0],
+	)
 	await clear.click()
 	const summary = `Cleared ${cleared} ${cleared === 1 ? "item" : "items"}`
 	await expect(toast(page, summary)).toBeVisible()

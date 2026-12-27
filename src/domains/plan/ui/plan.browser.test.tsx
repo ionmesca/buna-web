@@ -912,10 +912,10 @@ for (const strict of [false, true])
 				// Finish the first smooth scroll before the person deliberately scrolls away.
 				await new Promise((resolve) => setTimeout(resolve, 600))
 				window.scrollTo({ top: 64, behavior: "instant" })
-				const away = window.scrollY
 				expect(inView(added.element())).toBe(false)
 				vi.setSystemTime(firstAt + 1000)
-				// All statuses keep the same rows and layout, but a new filter key remounts them.
+				// All statuses keep the same rows, but a new filter key remounts them, under the chips that
+				// say what applies: the browser holds the rows still by their height, once.
 				await reroute({ filter: "status:suggested,status:planned,status:cooked,status:skipped" })
 				expect(before.isConnected).toBe(false)
 				await expect.element(added).toBeInTheDocument()
@@ -925,7 +925,7 @@ for (const strict of [false, true])
 					await new Promise(requestAnimationFrame)
 					positions.push(window.scrollY)
 				}
-				expect(new Set(positions)).toEqual(new Set([away]))
+				expect(new Set(positions).size).toBe(1)
 				expect(inView(added.element())).toBe(false)
 				// A distinct later change must still bring its own row into view.
 				vi.setSystemTime(firstAt + 3000)

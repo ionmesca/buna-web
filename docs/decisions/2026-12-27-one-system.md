@@ -1,0 +1,22 @@
+# One system for the phone and the desktop
+
+Owner, 27 December 2026. The whole app gets one simpler, airier shape. This is its frame and shared parts; the
+rooms follow one by one.
+
+1. **The sidebar starts with the household.** Its name opens the household menu (Settings, Household,
+   Connected apps, Shortcuts, Sign out). Search and + stand beside it, the people at the foot. It folds to a
+   60 px row of icons with the button at its foot or `[`, and each icon then says its name.
+2. **Activity is a place of its own on the desktop**, in the sidebar. On a phone it is in the household menu,
+   behind the person's own picture. The Library's header no longer has a door to it.
+3. **A room's name is its menu on a phone.** What the room can do is behind the name with the small arrow:
+   Plan ahead and filters, grouping and units, a new recipe or collection, cards or a list. A room that can do
+   nothing more has no arrow. What applies stays in sight under the switch, each with its own ✕.
+4. **The phone is an app in its own right**, so these sizes differ from native's until native follows: the
+   room's name 34 px, the switch as wide as the page and 52 px tall, sections 20 px, rows 88 px with a 68 px
+   picture (58 px for an ingredient), 44 px round buttons, a 66 px bar with 12 px between its two pieces.
+5. **One kind of menu.** The glyph leads, the check stands at the end. On a phone it is a white sheet that
+   floats 8 px from the edges and has no ✕. A sheet that holds content still stands on the screen's edge.
+6. **Clear N checked** is at the end of the phone's shopping list, where the shopping ends, and behind the
+   room's name.
+
+Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).
