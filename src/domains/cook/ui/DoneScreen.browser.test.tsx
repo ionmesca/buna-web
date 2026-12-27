@@ -8,7 +8,7 @@ import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
-import DoneScreen, { type DoneScreenProps } from "./DoneScreen"
+import { DoneScreen, type DoneScreenProps } from "./DoneScreen"
 import { noteCount } from "./sitting"
 
 beforeEach(async () => {

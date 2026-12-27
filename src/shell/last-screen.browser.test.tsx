@@ -3,13 +3,14 @@
 // stands in for index.html: its address, its #root and its entry script.
 import "@/design-system/styles/app.css"
 import { createMemoryHistory } from "@tanstack/react-router"
-import { afterEach, beforeEach, expect, test } from "vitest"
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, type Id } from "@/backend"
 import type { FakeBackend } from "@/backend/fake"
 import { DemoApp } from "../../fixtures/household/demo-world"
 import { takeOverFromPicture } from "./last-screen"
+import { shellPreferences } from "./preferences"
 
 const testAddress = window.location.href
 let entry: HTMLScriptElement
@@ -56,8 +57,14 @@ async function openApp(path: string) {
 async function drawPicture(path: string): Promise<HTMLElement | null> {
 	document.getElementById("last-screen")?.remove()
 	window.history.replaceState(null, "", path)
+	await runEarly("last-screen.js")
+	return document.getElementById("last-screen")
+}
+
+/** Runs one of index.html's own scripts. */
+async function runEarly(file: string) {
 	const script = document.createElement("script")
-	script.src = `/last-screen.js?${Math.random()}`
+	script.src = `/${file}?${Math.random()}`
 	const ran = new Promise((resolve, reject) => {
 		script.onload = resolve
 		script.onerror = reject
@@ -65,7 +72,6 @@ async function drawPicture(path: string): Promise<HTMLElement | null> {
 	document.body.append(script)
 	await ran
 	script.remove()
-	return document.getElementById("last-screen")
 }
 
 /** Opens a room, waits until it can be pictured, and closes the app. */
@@ -222,4 +228,21 @@ test("a room whose data changes while another is open is not shown as it was", a
 	await expect
 		.poll(async () => (await drawPicture("/shopping"))?.textContent, { timeout: 8000 })
 		.toContain("Saffron")
+})
+
+test("the empty page before the app takes the theme chosen on this device", async () => {
+	const { theme } = document.documentElement.dataset
+	onTestFinished(() => {
+		if (theme) document.documentElement.dataset.theme = theme
+		else delete document.documentElement.dataset.theme
+	})
+	delete document.documentElement.dataset.theme
+	await runEarly("theme.js")
+	expect(document.documentElement.dataset.theme).toBeUndefined()
+
+	shellPreferences.set({ theme: "dark" })
+	delete document.documentElement.dataset.theme
+	await runEarly("theme.js")
+	expect(document.documentElement.dataset.theme).toBe("dark")
+	shellPreferences.set({ theme: "system" })
 })

@@ -8,28 +8,21 @@ import {
 	cookRecipeAnswer,
 	upcomingCalendarSchema,
 } from "@/backend/schemas/cook"
+import { mealWindow } from "@/domains/plan"
 import { recipeQuery } from "@/domains/recipe"
-import { addDays, localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
+import { localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
 
 export type { CookRecipe }
 
 /** The recipe to cook; ready with null when it is missing or not this household's. */
 export function useCookRecipe(param: string): Loadable<CookRecipe | null> {
-	const spec = recipeQuery(param)
-	return useBackendQuery({
-		...spec,
-		// Cook excludes archived recipes even though Read can still show them.
-		args: "id" in spec.args ? { id: spec.args.id } : spec.args,
-		parse: (raw) => cookRecipeAnswer.parse(raw),
-	})
+	// The very read the recipe page has open, so Cook starts from the recipe already on screen.
+	return useBackendQuery({ ...recipeQuery(param), parse: (raw) => cookRecipeAnswer.parse(raw) })
 }
-
-/** How far around today Cook looks for the meal it was opened from. */
-const MEAL_WINDOW_DAYS = 14
 
 /**
  * The dinner a planned cook belongs to (its dishes, which one is on screen, what is next), or
- * undefined for a Library cook, a single dish, or a meal outside two weeks either side of today.
+ * undefined for a Library cook, a single dish, or a meal outside the days Plan reads.
  */
 export function useMealQueue(
 	recipeId: string | undefined,
@@ -44,7 +37,7 @@ export function useMealQueue(
 		meal && recipeId
 			? querySpec(
 					api.mealSlots.listUpcomingCalendar,
-					{ from: addDays(today, -MEAL_WINDOW_DAYS), to: addDays(today, MEAL_WINDOW_DAYS) },
+					mealWindow(today),
 					(raw) => upcomingCalendarSchema.parse(raw).slots,
 				)
 			: "skip"
@@ -59,14 +52,11 @@ export function useMealQueue(
 export function useLastNote(recipeId: string | undefined): Loadable<string | undefined> {
 	return useBackendQuery(
 		recipeId
-			? querySpec(
-					api.cookLogs.listCookLogs,
-					{ recipeId: recipeId as Id<"recipes">, limit: 30 },
-					(raw) =>
-						cookLogsSchema
-							.parse(raw)
-							.events.map((event) => event.note?.trim())
-							.find((note) => !!note),
+			? querySpec(api.cookLogs.listCookLogs, { recipeId: recipeId as Id<"recipes"> }, (raw) =>
+					cookLogsSchema
+						.parse(raw)
+						.events.map((event) => event.note?.trim())
+						.find((note) => !!note),
 				)
 			: "skip",
 	)

@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { z } from "zod/mini"
 import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
@@ -27,25 +26,23 @@ function CookRoute() {
 	const meal = mealFromSearch({ slot, dish })
 	const go = (href: string) => void navigate({ href, replace: true, resetScroll: false })
 	return (
-		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<CookScreen
-				recipeId={recipeId}
-				meal={meal}
-				step={step}
-				servings={servings}
-				onStepChange={(next) =>
-					go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
-				}
-				onClose={() => backBeside() || go(recipePath(recipeId, meal, servings))}
-				onDone={() => go(cookPath(recipeId, { meal, done: true }))}
-				onNextDish={(next) =>
-					go(
-						cookPath(next.recipeId, {
-							meal: slot ? { slotId: slot, dishId: next.dishId } : undefined,
-						}),
-					)
-				}
-			/>
-		</Suspense>
+		<CookScreen
+			recipeId={recipeId}
+			meal={meal}
+			step={step}
+			servings={servings}
+			onStepChange={(next) =>
+				go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
+			}
+			onClose={() => backBeside() || go(recipePath(recipeId, meal, servings))}
+			onDone={() => go(cookPath(recipeId, { meal, done: true }))}
+			onNextDish={(next) =>
+				go(
+					cookPath(next.recipeId, {
+						meal: slot ? { slotId: slot, dishId: next.dishId } : undefined,
+					}),
+				)
+			}
+		/>
 	)
 }

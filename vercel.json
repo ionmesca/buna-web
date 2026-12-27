@@ -15,7 +15,7 @@
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     {
-      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|last-screen\\.js|\\.well-known/|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|theme\\.js|last-screen\\.js|\\.well-known/|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "source": "/(config|last-screen).js",
+      "source": "/(config|theme|last-screen).js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

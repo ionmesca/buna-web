@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { z } from "zod/mini"
 import { DoneScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
@@ -24,14 +23,12 @@ function DoneRoute() {
 	const navigate = useNavigate()
 	const meal = mealFromSearch({ slot, dish })
 	return (
-		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<DoneScreen
-				recipeId={recipeId}
-				meal={meal}
-				onLeave={() =>
-					void (backBeside() || navigate({ href: recipePath(recipeId, meal), replace: true }))
-				}
-			/>
-		</Suspense>
+		<DoneScreen
+			recipeId={recipeId}
+			meal={meal}
+			onLeave={() =>
+				void (backBeside() || navigate({ href: recipePath(recipeId, meal), replace: true }))
+			}
+		/>
 	)
 }

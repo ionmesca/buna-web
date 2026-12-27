@@ -156,5 +156,3 @@ export function SettingsScreen({ section, frame, device, checkout, limit }: Sett
 		</div>
 	)
 }
-
-export default SettingsScreen

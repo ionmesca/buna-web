@@ -11,7 +11,7 @@ import { fakeDomainError } from "@/backend/fake"
 import { createScreenContext } from "@/context"
 import { planActions } from "@/domains/plan"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
-import CookScreen, { type CookScreenProps } from "./CookScreen"
+import { CookScreen, type CookScreenProps } from "./CookScreen"
 
 beforeEach(async () => {
 	localStorage.clear()

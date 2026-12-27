@@ -1,4 +1,4 @@
-import { createRouter, type RouterHistory } from "@tanstack/react-router"
+import { type AnyRouter, createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
 import { routeTree } from "./routeTree.gen"
 import { besideLists } from "./shell/beside-its-list"
@@ -23,9 +23,18 @@ const buildRouter = (history?: RouterHistory) =>
 		history,
 	})
 
+/** Once a page is up, it stays until the next one can draw; only a long wait shows Splash instead. */
+export function keepPageUntilNext<R extends AnyRouter>(router: R): R {
+	const stop = router.subscribe("onResolved", () => {
+		router.options.defaultPendingMs = 1000
+		stop()
+	})
+	return router
+}
+
 /** The app's router; stories pass a memory history (fixtures/household/demo-world.tsx). */
 export const createAppRouter = (history?: RouterHistory) =>
-	besideLists(keepPlaceBehindSheets(buildRouter(history)))
+	besideLists(keepPlaceBehindSheets(keepPageUntilNext(buildRouter(history))))
 
 export const router = createAppRouter()
 

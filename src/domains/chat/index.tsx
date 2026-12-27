@@ -6,12 +6,11 @@
  * Owner: S8. Words: CONTEXT.md.
  */
 // Chat is a lazy room (scripts/check-dist.ts): this file holds the action metadata and thin lazy
-// doors; every screen loads on first use.
+// doors; the /chat room loads with its route.
 import { type ComponentType, lazy, Suspense } from "react"
 import { chatActionList } from "./actions"
 import { callBeganHere, captureChatScope } from "./status"
 import type { AskContentProps } from "./ui/AskContent"
-import type { ChatRoomProps } from "./ui/ChatRoom"
 import type { PlusAskFieldProps } from "./ui/PlusAskField"
 
 /** Every Chat action, for the catalogue (src/app/catalog.ts). */
@@ -76,9 +75,4 @@ export const AskContent = door<AskContentProps>(() => import("./ui/AskContent"))
 export const PlusAskField = door<PlusAskFieldProps>(() => import("./ui/PlusAskField"))
 
 /** The /chat room's body and its header controls (New chat, History). */
-export const ChatRoom = door<ChatRoomProps>(() =>
-	import("./ui/ChatRoom").then((m) => ({ default: m.ChatRoom })),
-)
-export const ChatRoomActions = door<Pick<ChatRoomProps, "frame" | "onSession">>(() =>
-	import("./ui/ChatRoom").then((m) => ({ default: m.ChatRoomActions })),
-)
+export { ChatRoom, ChatRoomActions } from "./ui/ChatRoom"

@@ -9,7 +9,7 @@ import { loadVoiceAdapters } from "@/backend/voice-live"
 import { VoiceHost } from "@/domains/voice"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
 import { createVoiceApp, enableVoice } from "../../../../fixtures/household/voice"
-import CookScreen, { type CookScreenProps } from "./CookScreen"
+import { CookScreen, type CookScreenProps } from "./CookScreen"
 
 const DOT =
 	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="

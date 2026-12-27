@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
 import { useSkeletonGrace } from "@/design-system/components/Skeleton"
-import { type Recipe, useRecipe } from "../data"
+import { type Recipe, useReadyToCook, useRecipe } from "../data"
 import { SCREEN_KEY } from "../screen"
 import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
@@ -40,6 +40,7 @@ type SeedOnScreenProps = { recipeId: string; title: string } & Pick<
 
 export function ReadPage(props: ReadPageProps) {
 	const loaded = useRecipe(props.recipe)
+	useReadyToCook(props.recipe, loaded.status === "ready" ? loaded.data : undefined)
 	const desktop = useDesktop()
 	// The last recipe this page showed: a later read error, and the retry's reload after it, keep
 	// it (and the gathered rows and servings) on screen instead of emptying the page (native too).
