@@ -168,18 +168,14 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 })
 
 describe("a grid", () => {
-	function Grid({ start, tall }: { start: string[]; tall?: boolean | string }) {
+	function Grid({ start, height = () => 40 }: { start: string[]; height?(key: string): number }) {
 		const [rows, setRows] = useState(start)
 		change = (next) => flushSync(() => setRows(next.rows ?? []))
 		return (
 			<ListMotion order={rows} layout="grid">
 				<ul className="grid grid-cols-2">
 					{rows.map((key) => (
-						<li
-							key={key}
-							{...listItem(key)}
-							style={{ minHeight: tall === true || tall === key ? 240 : 40 }}
-						>
+						<li key={key} {...listItem(key)} style={{ minHeight: height(key) }}>
 							{key}
 						</li>
 					))}
@@ -203,7 +199,7 @@ describe("a grid", () => {
 	})
 
 	test("a card still coming in goes on doing so when the next change leaves it in its place", async () => {
-		await render(<Grid start={["a", "b", "c"]} tall />)
+		await render(<Grid start={["a", "b", "c"]} height={() => 240} />)
 		change({ rows: ["new", "a", "b", "c"] })
 		for (const animation of moving()) animation.currentTime = 60
 		const opacity = (key: string) => Number(getComputedStyle(row(key) as Element).opacity)
@@ -215,7 +211,7 @@ describe("a grid", () => {
 	})
 
 	test("a card slides along its row also when the row takes another height", async () => {
-		await render(<Grid start={["a", "b", "c"]} tall="b" />)
+		await render(<Grid start={["a", "b", "c"]} height={(key) => (key === "b" ? 60 : 40)} />)
 		change({ rows: ["new", "a", "b", "c"] })
 		holdAll()
 		expect(leaving()?.textContent).toBe("b")
@@ -235,7 +231,7 @@ describe("a grid", () => {
 	test("a card on its way out that is scrolled out of sight is gone after the next change", async () => {
 		await render(
 			<>
-				<Grid start={["a", "b", "c"]} tall />
+				<Grid start={["a", "b", "c"]} height={() => 240} />
 				<div style={{ height: 3000 }} />
 			</>,
 		)
