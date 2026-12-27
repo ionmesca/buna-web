@@ -22,6 +22,7 @@ const REFUSED = policy.REFUSED as Set<string>
 
 /** Written by hand in self-host/convex/custom/<module>.ts; re-exported under the app's name. */
 const CUSTOM = new Set([
+	"bearerAuth:createBearerToken",
 	"selfHost:claimOwner",
 	"selfHost:acceptInviteWithPassword",
 	"dataExport:exportHouseholdData",

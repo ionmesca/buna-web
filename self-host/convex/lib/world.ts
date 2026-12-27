@@ -242,16 +242,19 @@ function prune(world: World): void {
 			if (typeof row.archivedAt === "number" && row.archivedAt < cutoff) world.db.delete(row._id)
 }
 
-/** Most writes record a change but never read the records, so old ones go here, a few per write. */
-async function pruneOldChanges(ctx: MutationCtx, world: World): Promise<void> {
-	if (world.isLoaded("changeRows")) return
-	const old = await ctx.db
-		.query("rows")
-		.withIndex("by_table", (q) =>
-			q.eq("table", "changeRows").lt("_creationTime", Date.now() - KEEP_MS),
-		)
-		.take(50)
-	for (const row of old) await ctx.db.delete(row._id)
+/** Rows most writes add but never read, so old ones go here, a few per write: change records after a
+ *  month, Activity's lines after a year. */
+const KEPT_UNREAD = { changeRows: KEEP_MS, auditLog: 365 * 86_400_000 }
+
+async function pruneUnread(ctx: MutationCtx, world: World): Promise<void> {
+	for (const [table, keep] of Object.entries(KEPT_UNREAD)) {
+		if (world.isLoaded(table)) continue
+		const old = await ctx.db
+			.query("rows")
+			.withIndex("by_table", (q) => q.eq("table", table).lt("_creationTime", Date.now() - keep))
+			.take(50)
+		for (const row of old) await ctx.db.delete(row._id)
+	}
 }
 
 /** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
@@ -270,7 +273,7 @@ export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 		}
 	}
 	for (const [key, [id]] of world.loaded) if (!seen.has(key)) await ctx.db.delete(id)
-	await pruneOldChanges(ctx, world)
+	await pruneUnread(ctx, world)
 }
 
 /** A value Convex can send: what JSON keeps (no undefined, no class instances). */

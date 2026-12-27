@@ -4,6 +4,7 @@ import { expect, it } from "vitest"
 import { createFakeDb } from "../../../src/backend/fake/db"
 import { fakeHandlers } from "../../../src/backend/fake/handlers"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
+import { liveKeys } from "./agentKeys"
 import { currentOwner, homeHandlers, inHousehold, refusalFor, theHousehold } from "./home"
 import { PUBLIC, WITHOUT_HOUSEHOLD } from "./policy"
 
@@ -65,9 +66,11 @@ it("a person who is removed is out, and can't make a household to get back in", 
 	const ana = claim(ctx, "Ana")
 	const bo = join(ctx, ana, "Bo")
 	as(ctx, ana)
+	for (const userId of [ana, bo]) ctx.db.insert("bearerTokens", { userId, label: "Codex" })
 	const householdId = theHousehold(ctx.db)?._id
 	run(ctx, "householdMembers:removeHouseholdMember", { householdId, userId: bo })
 	expect(inHousehold(ctx.db, bo)).toBe(false)
+	expect(liveKeys(ctx.db).map((row) => row.userId)).toEqual([ana])
 	// Every rule the app has, but for the few that let them join again or go.
 	const open = Object.keys(fakeHandlers).filter((name) => !refusalFor(ctx.db, name, bo))
 	expect(new Set(open)).toEqual(new Set([...PUBLIC, ...WITHOUT_HOUSEHOLD]))

@@ -1,6 +1,6 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
-import { api } from "@/backend"
+import { api, assistantAvailable } from "@/backend"
 import type { createTokenInput } from "../actions/inputs"
 
 type Input = z.output<typeof createTokenInput>
@@ -18,7 +18,7 @@ const handler: ActionHandler<Input> = {
 			label: input.label,
 			tokenClass: input.access,
 		})
-		const done = fromWrite(created, "Token created")
+		const done = fromWrite(created, assistantAvailable() ? "Token created" : "Key created")
 		if (!done.ok) return done
 		return {
 			...done,

@@ -2,12 +2,17 @@
 // (ADR 0006: the palette, the + sheet and the Shortcuts sheet stay out of the URL). One small
 // external store, so the navigation actions (src/shell/actions.ts) and the frame read one truth.
 import { useEffect, useSyncExternalStore } from "react"
+import type { OwnAgent } from "@/domains/settings"
 import type { VoiceHostProps } from "./slots"
 
 export interface ShellUi {
 	palette: boolean
 	plus: boolean
 	shortcuts: boolean
+	/** Plan ahead where Buna has no assistant: what to send the person's own agent. */
+	planAhead: boolean
+	/** Their agent; null while none has connected, undefined while it is being read. */
+	ownAgent: OwnAgent | null | undefined
 	/** Opened from the keyboard or the palette: appears at once, no motion (motion.md §1.4). */
 	instant: boolean
 	/** How many Chat surfaces are mounted (the Chat route, an open Ask panel). */
@@ -18,9 +23,13 @@ const INITIAL: ShellUi = {
 	palette: false,
 	plus: false,
 	shortcuts: false,
+	planAhead: false,
+	ownAgent: null,
 	instant: false,
 	chatMounted: 0,
 }
+
+const CLOSED = { palette: false, plus: false, shortcuts: false, planAhead: false }
 
 let state: ShellUi = INITIAL
 const listeners = new Set<() => void>()
@@ -30,7 +39,7 @@ function set(next: Partial<ShellUi>) {
 	for (const listener of [...listeners]) listener()
 }
 
-export type Overlay = "palette" | "plus" | "shortcuts"
+export type Overlay = "palette" | "plus" | "shortcuts" | "planAhead"
 
 export const shellUi = {
 	get: () => state,
@@ -40,7 +49,16 @@ export const shellUi = {
 	},
 	/** Opens one overlay and closes the others: the shell shows one at a time. */
 	open(overlay: Overlay, instant = false) {
-		set({ palette: false, plus: false, shortcuts: false, instant, [overlay]: true })
+		set({ ...CLOSED, instant, [overlay]: true })
+	},
+	/** Opens Plan ahead with the agent it is for. */
+	openPlanAhead(ownAgent: OwnAgent | null | undefined, instant = false) {
+		set({ ownAgent })
+		shellUi.open("planAhead", instant)
+	},
+	/** Plan ahead opened before the agent was read: here it is. */
+	fillPlanAhead(ownAgent: OwnAgent | null) {
+		set({ ownAgent })
 	},
 	/** How the Ask panel moves next: a key acts at once, a pointer sees it slide. */
 	pace(instant: boolean) {
@@ -50,8 +68,7 @@ export const shellUi = {
 		if (state[overlay]) set({ [overlay]: false })
 	},
 	closeAll() {
-		if (state.palette || state.plus || state.shortcuts)
-			set({ palette: false, plus: false, shortcuts: false })
+		if (state.palette || state.plus || state.shortcuts || state.planAhead) set(CLOSED)
 	},
 	/** Marks a Chat surface on screen until the returned function runs. */
 	markChat(): () => void {

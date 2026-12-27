@@ -2,7 +2,7 @@
 
 A small Convex backend that lets anyone run their own Buna: plan, library, recipes, Cook, shopping,
 pantry, household and invites, with no assistant. Installing it: [INSTALL.md](INSTALL.md). Letting your
-own agent add recipes: [AGENTS-RECIPES.md](AGENTS-RECIPES.md). Buna's recipe catalog comes with it
+own agent use it: [AGENTS-RECIPES.md](AGENTS-RECIPES.md). Buna's recipe catalog comes with it
 (`catalog/recipes.json`, added from the Library or by `bun run self-host:catalog`). The decision behind it: ADR 0016.
 
 ## How it works
@@ -51,8 +51,11 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
 - **Ids per call.** The demo numbers its run, undo and dish ids with module counters, which restart on
   every Convex call; the host gives each call a random prefix (`src/backend/fake/sequence.ts`).
 - **No assistant.** Chat, voice, imports from links and photos, and model keys are Buna's hosted
-  service. The app hides them, and Plan ahead copies a prompt for your own agent instead. Your own
-  agent can add recipes too.
+  service. The app hides them, and Plan ahead has the words to send your own agent instead.
+- **Your own agent connects with a key.** `/mcp` (`convex/agents.ts`, `convex/lib/mcp.ts`) speaks MCP, one
+  JSON answer to each request and no sessions. A key is kept as a hash and acts as the person who made
+  it, through the same rules the app calls (`convex/lib/agentTools.ts`). Each call is one query or one
+  mutation, so a change happens whole or not at all, and each change is a line in Activity.
 
 ## Working on it
 

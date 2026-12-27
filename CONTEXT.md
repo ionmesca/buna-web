@@ -48,6 +48,11 @@ _Avoid_: subscription tier, billing plan
 The instance owner's checklist for a self-hosted install (keys, email, agent).
 _Avoid_: onboarding (that is a person's first run)
 
+**Your own agent**:
+The agent a person already uses (Claude Code, Codex, Cursor…) on a Buna without the assistant. It connects with a
+**key** made in Settings, Connected apps, acts as that person, and its changes carry the key's name in Activity.
+_Avoid_: bot, integration, token (that is the paid app's manual token)
+
 **Onboarding**:
 A new household's first run, ending in its first plan.
 _Avoid_: setup, wizard

@@ -21,10 +21,11 @@ export const exportHouseholdData = action({
 	},
 })
 
-/** Rows about the install, not the household: sign-in secrets, the claim, invite links, switches. */
+/** Rows about the install, not the household: sign-in secrets, agents' keys, the claim, invite links, switches. */
 const INSTANCE_ONLY = new Set([
 	"fakeSession",
 	"authAccounts",
+	"bearerTokens",
 	"instanceClaim",
 	"householdInvites",
 	"instance",

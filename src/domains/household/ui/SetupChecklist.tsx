@@ -41,6 +41,13 @@ const COPY: Record<SetupItemId, ItemCopy> = {
 		section: "email",
 		verb: "Set up",
 	},
+	connect: {
+		title: "Connect your own agent",
+		detail: "It can plan meals and add recipes.",
+		doneDetail: "Connected.",
+		section: "connected-apps",
+		verb: "Connect",
+	},
 	invite: {
 		title: "Invite your household",
 		detail: "Members share the plan and the list.",
