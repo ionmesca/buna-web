@@ -757,28 +757,22 @@ test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap 
 	expect(fake.db.get(plan.recipes.salmon)?.timesMade ?? 0).toBe(0)
 })
 
-test("Swap picks the option it showed: a meal whose options change first keeps its dish", async () => {
+test("a second swap picked while the first is on its way is the one that stays", async () => {
 	await page.viewport(390, 844)
 	const { fake, plan } = await mount()
-	await meal("Miso glazed salmon").click()
-	await page.getByTestId("resolve-sheet").getByRole("button", { name: "Swap this meal" }).click()
-	const option = page.getByTestId("swap-drawer").getByTestId("swap-option-0")
-	await expect.element(option).toBeVisible()
+	const swapTo = async (from: string, option: string) => {
+		await meal(from).click()
+		await page.getByTestId("resolve-sheet").getByRole("button", { name: "Swap this meal" }).click()
+		await page.getByTestId("swap-drawer").getByTestId(option).click()
+		await expect.element(page.getByTestId("swap-drawer")).not.toBeInTheDocument()
+	}
 	const slot = plan.slots.tomorrowDinner
-	const held = fake.db.get(slot)?.recipeId
 	const release = fake.hold()
-	await option.click()
-	// The agent offers other options before this write lands.
-	fake.db.patch(slot, {
-		alternatives: [{ recipeId: plan.recipes.soup, title: "Lentil and squash soup" }],
-		updatedAt: Date.now() + 1000,
-	})
+	await swapTo("Miso glazed salmon", "swap-option-0")
+	await swapTo(String(fake.db.get(plan.recipes.tofu)?.title), "swap-option-1")
 	release()
-	await expect
-		.element(page.getByRole("listitem", { name: /This changed since you looked/ }))
-		.toBeVisible()
 	await fake.settle()
-	expect(fake.db.get(slot)?.recipeId).toBe(held)
+	expect(fake.db.get(slot)?.recipeId).toBe(plan.recipes.pasta)
 })
 
 test("a skipped meal still ahead goes back to the plan, and never claims it was cooked", async () => {
