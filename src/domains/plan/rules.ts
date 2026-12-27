@@ -3,11 +3,14 @@
 // the row body opens the recipe while the meal is still ahead and unresolved.
 import type { IconName } from "@/design-system/icons/Icon"
 import { addDays, type Day } from "./days"
+import { HORIZON } from "./machine"
 import type { MealStatus, MealType, PlanMeal } from "./rows"
 
 export interface RowState {
 	isPast: boolean
 	isToday: boolean
+	/** In the days the Plan opens with: its photo is fetched at once, also while the Plan is hidden. */
+	opensPlan: boolean
 	resolved: boolean
 	/** Planned or suggested on a day that has passed. */
 	unconfirmed: boolean
@@ -20,11 +23,13 @@ export interface RowState {
 
 export function rowState(row: PlanMeal, today: Day): RowState {
 	const isPast = row.date !== "" && row.date < today
+	const isToday = row.date === today || row.date === ""
 	const resolved = row.status === "cooked" || row.status === "skipped"
 	const unconfirmed = !resolved && isPast
 	return {
 		isPast,
-		isToday: row.date === today || row.date === "",
+		isToday,
+		opensPlan: isToday || (!isPast && row.date <= addDays(today, HORIZON.initial)),
 		resolved,
 		unconfirmed,
 		recedes: resolved || unconfirmed,

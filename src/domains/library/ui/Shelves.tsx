@@ -42,6 +42,7 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 									<Mosaic>
 										{imports.slice(0, 4).map((job) => (
 											<SourcePicture
+												soon
 												key={job.id}
 												job={job}
 												className="size-full text-[calc(22px/1.3)]"

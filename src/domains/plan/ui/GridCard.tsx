@@ -19,7 +19,7 @@ import { StatusMark, SuggestedTag } from "./StatusMark"
 
 function CardFace({ row }: { row: PlanMeal }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
 	return (
 		<>
@@ -28,7 +28,7 @@ function CardFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
-				soon
+				soon={opensPlan}
 				radius="card"
 				className={cn(
 					"aspect-2/1 h-auto w-full transition-[opacity,filter] duration-(--dur-color) ease-out",

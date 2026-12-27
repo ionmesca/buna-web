@@ -37,7 +37,8 @@ interface FadeImageProps {
 	src: string
 	alt: string
 	onError?: () => void
-	/** "lazy" for photos in lists and grids: fetched only as they near the screen. */
+	/** "lazy" for photos in lists and grids: fetched only as they near the screen. "eager" for those a
+	 *  page opens with: fetched also while it waits hidden (shell/kept.tsx). */
 	loading?: "lazy" | "eager"
 	/** What stands in the frame until the picture covers it. The shimmer unless told otherwise. */
 	waiting?: ReactNode
@@ -65,6 +66,27 @@ const SHIMMER = (
 	/>
 )
 
+/** A picture that fails while its page waits hidden (shell/kept.tsx) is only missed: `miss` says so, and
+ *  it is asked for again as the page shows, when the connection may be back. */
+function useTries() {
+	const [tries, setTries] = useState(0)
+	const seen = useRef(false)
+	const missed = useRef(false)
+	useLayoutEffect(() => {
+		seen.current = true
+		if (missed.current) setTries((n) => n + 1)
+		missed.current = false
+		return () => {
+			seen.current = false
+		}
+	}, [])
+	const miss = () => {
+		missed.current = !seen.current
+		return missed.current
+	}
+	return { tries, miss }
+}
+
 /** Covers its frame. Already in the cache at mount: shown at once. Otherwise it fades in over
  * 250 ms ease-out once decoded, over what was waiting. One that fails leaves the frame's plain ground. Remount (key) it to change the source. */
 export function FadeImage({
@@ -79,6 +101,7 @@ export function FadeImage({
 }: FadeImageProps) {
 	const ref = useRef<HTMLImageElement>(null)
 	const [phase, setPhase] = useState<"loading" | "arriving" | "settled" | "failed">("loading")
+	const { tries, miss } = useTries()
 	useLayoutEffect(() => {
 		const image = ref.current
 		if (image?.complete && image.naturalWidth > 0) setPhase("settled")
@@ -89,6 +112,7 @@ export function FadeImage({
 	}
 	// Nothing is on its way any more, so the sheen goes; a caller's own stand-in stays.
 	const fail = () => {
+		if (miss()) return
 		setPhase("failed")
 		onError?.()
 	}
@@ -115,6 +139,7 @@ export function FadeImage({
 				onTransitionEnd={() => setPhase((p) => (p === "arriving" ? "settled" : p))}
 			>
 				<img
+					key={tries}
 					ref={ref}
 					// Before src, which starts the request.
 					referrerPolicy={referrerPolicy}
@@ -122,7 +147,7 @@ export function FadeImage({
 					alt={alt}
 					loading={loading}
 					// One fetched ahead is drawn with the page it is on, not a moment after it.
-					decoding={loading === "lazy" ? "async" : "sync"}
+					decoding={loading === "eager" ? "sync" : "async"}
 					onLoad={onLoad}
 					onError={fail}
 					className="size-full object-cover"

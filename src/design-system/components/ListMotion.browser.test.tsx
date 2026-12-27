@@ -168,14 +168,14 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 })
 
 describe("a grid", () => {
-	function Grid({ start }: { start: string[] }) {
+	function Grid({ start, tall }: { start: string[]; tall?: boolean }) {
 		const [rows, setRows] = useState(start)
 		change = (next) => flushSync(() => setRows(next.rows ?? []))
 		return (
 			<ListMotion order={rows} layout="grid">
 				<ul className="grid grid-cols-2">
 					{rows.map((key) => (
-						<li key={key} {...listItem(key)} style={{ height: 40 }}>
+						<li key={key} {...listItem(key)} style={{ height: tall ? 240 : 40 }}>
 							{key}
 						</li>
 					))}
@@ -198,6 +198,18 @@ describe("a grid", () => {
 		expect(leaving()?.textContent).toBe("b")
 	})
 
+	test("a card still coming in goes on doing so when the next change leaves it in its place", async () => {
+		await render(<Grid start={["a", "b", "c"]} tall />)
+		change({ rows: ["new", "a", "b", "c"] })
+		for (const animation of moving()) animation.currentTime = 60
+		const opacity = (key: string) => Number(getComputedStyle(row(key) as Element).opacity)
+		const shown = opacity("new")
+		expect(shown).toBeGreaterThan(0)
+		change({ rows: ["new", "a", "c"] })
+		expect(opacity("new")).toBeGreaterThanOrEqual(shown - 0.01)
+		expect(leaving()?.textContent).not.toContain("new")
+	})
+
 	test("one change after another leaves nothing behind", async () => {
 		await render(<Grid start={["a", "b", "c"]} />)
 		change({ rows: ["new", "a", "b", "c"] })
@@ -205,6 +217,22 @@ describe("a grid", () => {
 		change({ rows: ["newer", "new", "b", "c"] })
 		change({ rows: ["newer", "new", "b"] })
 		await settled()
+		expect(leaving()?.childElementCount).toBe(0)
+	})
+
+	test("a card on its way out that is scrolled out of sight is gone after the next change", async () => {
+		await render(
+			<>
+				<Grid start={["a", "b", "c"]} tall />
+				<div style={{ height: 3000 }} />
+			</>,
+		)
+		change({ rows: ["new", "a", "b", "c"] })
+		expect(leaving()?.textContent).toBe("b")
+		window.scrollTo(0, 2000)
+		change({ rows: ["newer", "new", "a", "b", "c"] })
+		await settled()
+		window.scrollTo(0, 0)
 		expect(leaving()?.childElementCount).toBe(0)
 	})
 })

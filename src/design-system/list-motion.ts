@@ -119,7 +119,8 @@ export class ListMover {
 		const was = new Map(old.map((spot) => [spot.key, spot]))
 		const is = new Map(now.map((spot) => [spot.key, spot]))
 		const left = old.filter((spot) => !is.has(spot.key))
-		for (const key of [...this.#ghosts.keys()]) if (is.has(key)) this.#bury(key)
+		// Back in the list, or out of sight, where its way out has just been stopped.
+		for (const spot of old) if (is.has(spot.key) || !inView(spot)) this.#bury(spot.key)
 		const heir = this.#heirOf(current, old, is)
 		if (heir && current) this.#passFocus(heir, current)
 		if (prefersReducedMotion()) {
@@ -138,12 +139,14 @@ export class ListMover {
 		for (const spot of now) {
 			const from = was.get(spot.key)
 			if (!from || !(inView(from) || inView(spot))) continue
-			if (layout === "grid" && across(from, spot)) this.#swap(from, spot)
-			else this.#slide(from, spot, moved.has(spot.key))
+			if (layout === "grid" && across(from, spot)) {
+				this.#fadeOut({ ...from, key: `${from.key} ${this.#swaps++}` })
+				this.#fadeIn(spot)
+			} else this.#slide(from, spot, moved.has(spot.key))
 		}
 		if (layout === "grid") {
-			for (const spot of left) if (inView(spot)) this.#fadeOut(spot)
-			for (const spot of now) if (!was.has(spot.key) && inView(spot)) this.#fadeIn(spot)
+			for (const spot of left) this.#fadeOut(spot)
+			for (const spot of now) if (!was.has(spot.key)) this.#fadeIn(spot)
 			return
 		}
 		const settled = (spot: Spot) => was.has(spot.key) && is.has(spot.key) && !moved.has(spot.key)
@@ -212,12 +215,6 @@ export class ListMover {
 		if (crossing) to.node.dataset.listMoving = ""
 	}
 
-	/** Off where it stood, and on where it stands now. */
-	#swap(from: Spot, to: Spot) {
-		if (inView(from)) this.#fadeOut({ ...from, key: `${from.key} ${this.#swaps++}` })
-		if (inView(to)) this.#fadeIn(to)
-	}
-
 	#unfold(to: Spot, seamTop: number) {
 		this.#run(to.node, [frame(0, seamTop - to.top, SHUT), frame(0, 0, OPEN, true)], "move")
 	}
@@ -229,6 +226,7 @@ export class ListMover {
 	}
 
 	#fadeIn(to: Spot) {
+		if (!inView(to)) return
 		const scale = getComputedStyle(this.#box).getPropertyValue("--press-scale")
 		this.#run(
 			to.node,
@@ -241,6 +239,7 @@ export class ListMover {
 	}
 
 	#fadeOut(spot: Spot) {
+		if (!inView(spot)) return
 		const node = this.#keep(spot, undefined)
 		const scale = getComputedStyle(this.#box).getPropertyValue("--press-scale")
 		const frames = [{ opacity: spot.opacity }, { opacity: 0, scale }]

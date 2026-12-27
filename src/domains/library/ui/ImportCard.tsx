@@ -67,6 +67,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 		>
 			<span className="relative">
 				<SourcePicture
+					soon
 					job={job}
 					stillLife={
 						badge.working ? "heatingKernel" : row.kind === "failed" ? "dudKernel" : undefined

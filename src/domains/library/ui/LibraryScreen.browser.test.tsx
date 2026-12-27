@@ -230,6 +230,10 @@ describe("Library", () => {
 
 	test("the first photos are there before the Library is shown", async () => {
 		const app = createLibraryApp({})
+		// Its own addresses: a photo another test showed is in the cache.
+		for (const recipe of app.fake.db.all("recipes"))
+			if (recipe.imageUrl)
+				app.fake.db.patch(recipe._id, { imageUrl: `${recipe.imageUrl}?ahead=${Date.now()}` })
 		const { container } = await render(
 			<app.Providers>
 				<div hidden>
