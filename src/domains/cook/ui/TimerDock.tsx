@@ -102,8 +102,8 @@ export function TimerDock(props: TimerDockProps) {
 										) : null}
 										<span>{lengthOf(timer)}</span>
 									</span>
-									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-resting px-md">
-										Start{desktop && i === 0 ? <Kbd>T</Kbd> : null}
+									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
+										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 									</span>
 								</button>
 							</Slot>
