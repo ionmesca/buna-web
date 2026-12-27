@@ -3,6 +3,7 @@ import { libraryScreens } from "@/domains/library"
 import { keptRoom } from "@/shell/kept-room"
 import { ReadBeside } from "@/shell/ReadBeside"
 import { ScreenFrame } from "@/shell/ScreenFrame"
+import { useStillHere } from "@/shell/still-here"
 import { type LibrarySearch, librarySearch } from "./-library-search"
 
 export const Route = createFileRoute("/library/")({
@@ -13,6 +14,7 @@ export const Route = createFileRoute("/library/")({
 
 function Library({ search: current }: { search: LibrarySearch }) {
 	const navigate = Route.useNavigate()
+	const here = useStillHere(Route.id)
 	// Back, Forward or a link that leaves an edited review or a recipe half told asks first.
 	// The Library's own steps (Save, Close, Discard) already asked, so they pass the blocker by.
 	const leaveGuard = libraryScreens.useReviewLeaveGuard(
@@ -30,6 +32,7 @@ function Library({ search: current }: { search: LibrarySearch }) {
 					// Opening a sheet or a review is a step Back can undo; typing, filtering and the view
 					// toggle replace the entry.
 					onSearch={(next) =>
+						here() &&
 						void navigate({
 							search: { ...next, read, servings },
 							replace: next.sheet === current.sheet && next.review === current.review,
