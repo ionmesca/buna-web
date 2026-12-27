@@ -11,6 +11,7 @@ import {
 	remembered,
 	useBackend,
 	useBackendQuery,
+	useSession,
 } from "@/backend"
 import {
 	calendarHistorySchema,
@@ -94,6 +95,20 @@ export interface PlanWindow {
 
 type Rows = { today: PlanMeal[]; upcoming: PlanMeal[] }
 
+let lastSeen: { owner?: string; rows: PlanMeal[] } = { rows: [] }
+
+function useOwner() {
+	const session = useSession()
+	return session.status === "signedIn" ? session.user.id : undefined
+}
+
+/** The meals as the Plan last showed them to this account, so one opens on what was pressed while it is
+ *  read. Empty before the Plan was shown. */
+export function useSeenMeals(): PlanMeal[] {
+	const owner = useOwner()
+	return owner !== undefined && owner === lastSeen.owner ? lastSeen.rows : []
+}
+
 export function usePlanWindow(today: Day): Loadable<PlanWindow> {
 	const [horizon, setHorizon] = useState(initialHorizon)
 	const [reachFailed, setReachFailed] = useState(false)
@@ -101,6 +116,12 @@ export function usePlanWindow(today: Day): Loadable<PlanWindow> {
 	const result = useBackendQuery(
 		useMemo(() => upcomingSpec(today, horizon.days), [today, horizon.days]),
 	)
+
+	const owner = useOwner()
+	const rows = result.status === "ready" ? result.data : null
+	useEffect(() => {
+		if (rows) lastSeen = { owner, rows: [...rows.today, ...rows.upcoming] }
+	}, [owner, rows])
 
 	useEffect(() => {
 		if (result.status === "ready") {
