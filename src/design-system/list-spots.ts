@@ -41,11 +41,10 @@ export interface Before {
 	card: { height: number; page: Element | null; scrolled: number } | null
 }
 
-/** Whether it stands in another row and another column than it did: by its middle, which stays where
- *  it is while a card grows into its place. */
+/** Whether it stands in another row and another column than it did: by more than half
+ *  its size each way. Less is a card growing into its place, or a row growing taller around it. */
 export const across = (from: Spot, to: Spot) =>
-	Math.abs(from.left + from.width / 2 - to.left - to.width / 2) > 1 &&
-	Math.abs(from.top + from.height / 2 - to.top - to.height / 2) > 1
+	Math.abs(from.left - to.left) > to.width / 2 && Math.abs(from.top - to.top) > to.height / 2
 
 const FOLD = /inset\(0(?:px)? 0(?:px)? ([\d.]+)%/
 

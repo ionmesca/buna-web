@@ -168,14 +168,18 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 })
 
 describe("a grid", () => {
-	function Grid({ start, tall }: { start: string[]; tall?: boolean }) {
+	function Grid({ start, tall }: { start: string[]; tall?: boolean | string }) {
 		const [rows, setRows] = useState(start)
 		change = (next) => flushSync(() => setRows(next.rows ?? []))
 		return (
 			<ListMotion order={rows} layout="grid">
 				<ul className="grid grid-cols-2">
 					{rows.map((key) => (
-						<li key={key} {...listItem(key)} style={{ height: tall ? 240 : 40 }}>
+						<li
+							key={key}
+							{...listItem(key)}
+							style={{ minHeight: tall === true || tall === key ? 240 : 40 }}
+						>
 							{key}
 						</li>
 					))}
@@ -208,6 +212,14 @@ describe("a grid", () => {
 		change({ rows: ["new", "a", "c"] })
 		expect(opacity("new")).toBeGreaterThanOrEqual(shown - 0.01)
 		expect(leaving()?.textContent).not.toContain("new")
+	})
+
+	test("a card slides along its row also when the row takes another height", async () => {
+		await render(<Grid start={["a", "b", "c"]} tall="b" />)
+		change({ rows: ["new", "a", "b", "c"] })
+		holdAll()
+		expect(leaving()?.textContent).toBe("b")
+		expect(getComputedStyle(row("a") as Element).opacity).toBe("1")
 	})
 
 	test("one change after another leaves nothing behind", async () => {
