@@ -6,7 +6,7 @@ import type { PlanStatus } from "@/backend/schemas/billing"
 const KEY = "buna.pack-balance"
 
 export function packBalance({ packs }: PlanStatus): number {
-	return packs.messages + packs.voice
+	return packs.messages
 }
 
 export function keepPackBalance(status: PlanStatus): void {

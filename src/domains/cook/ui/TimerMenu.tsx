@@ -1,5 +1,5 @@
-// A running timer's two choices, Add 1 minute and Stop timer (recipe-proto v1). Its head says which
-// timer and what is left; it stays open for more minutes.
+// A running timer's choices beside Pause, which is on its chip: Add 1 minute and Stop timer (recipe-proto
+// v1). Its head says which timer and what is left; it stays open for more minutes.
 import { useEffect, useRef } from "react"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { type CookTimer, timerView } from "../machine"
@@ -22,6 +22,7 @@ export function TimerMenu({
 	onClose: () => void
 	onFocusLost: () => void
 }) {
+	const view = timerView(timer, now)
 	const lost = useRef(onFocusLost)
 	lost.current = onFocusLost
 	// Stopped, the timer's chip is not there to take the focus back when the menu has closed.
@@ -31,7 +32,7 @@ export function TimerMenu({
 			open
 			onOpenChange={(open) => !open && onClose()}
 			label={timer.label}
-			description={`${step ? `Step ${step} · ` : ""}${timerView(timer, now).clock} left`}
+			description={`${step ? `Step ${step} · ` : ""}${view.clock} left`}
 			side="top"
 			sections={[
 				{

@@ -1,7 +1,7 @@
 // The household on Buna's hosted plans, for tests, stories and the demo (`?demo=free`, `?demo=plus`):
 // what `billing:getStatus` answers on Cloud Free close to its limits, and on Cloud Plus partway
-// through a month with pack minutes left. Numbers follow the hosted plans (Free: 10 messages,
-// 10 imports, no voice; Plus: 200 messages, 30 voice minutes, 100 imports a month).
+// through a month with pack messages left. Numbers follow the hosted plans (Free: 10 messages and
+// 10 imports a month; Plus: 200 and 100, and voice minutes the web doesn't show).
 import type { FakeDb } from "../../src/backend/fake"
 import type { SeededHousehold } from "./index"
 
@@ -36,7 +36,7 @@ export function billingStatusFor(
 				agentMessages: limits.agentCallsPerPeriod - usage.agentCalls,
 				voiceMinutes: limits.voiceMinutesPerPeriod - usage.voiceMinutes,
 			},
-			packBalances: { agentMessages: 0, voiceMinutes: free ? 0 : 40 },
+			packBalances: { agentMessages: free ? 0 : 120, voiceMinutes: 0 },
 			nearestPackExpiryDate: free
 				? null
 				: new Date(options.now + 330 * DAY).toISOString().slice(0, 10),
@@ -100,7 +100,7 @@ export function landPlus(db: FakeDb, now = Date.now()): void {
 	})
 }
 
-/** The provider told the backend: a large pack is on the household's balance. */
+/** The provider told the backend: the pack is on the household's balance. */
 export function landPack(db: FakeDb, now = Date.now()): void {
 	const row = db.all("billingStatus")[0] as BillingRow | undefined
 	if (!row) return
@@ -108,39 +108,35 @@ export function landPack(db: FakeDb, now = Date.now()): void {
 	db.patch(row._id as never, {
 		credits: {
 			...row.credits,
-			packBalances: { agentMessages: agentMessages + 100, voiceMinutes: voiceMinutes + 90 },
+			packBalances: { agentMessages: agentMessages + 200, voiceMinutes },
 			nearestPackExpiryDate:
 				row.credits.nearestPackExpiryDate ?? new Date(now + 365 * DAY).toISOString().slice(0, 10),
 		},
 	})
 }
 
-export type Allowance = "messages" | "voice" | "imports"
+export type Allowance = "messages" | "imports"
 
-const USAGE_KEY = { messages: "agentCalls", voice: "voiceMinutes", imports: "imports" } as const
+const USAGE_KEY = { messages: "agentCalls", imports: "imports" } as const
 const LIMIT_KEY = {
 	messages: "agentCallsPerPeriod",
-	voice: "voiceMinutesPerPeriod",
 	imports: "importsPerPeriod",
 } as const
-const PACK_KEY = { messages: "agentMessages", voice: "voiceMinutes" } as const
 
 /** One allowance used up for the month, and no pack covering it: how a person arrives from a
- *  limit (`/settings/plan?limit=`, the demo's `?demo=plus&limit=voice`). */
+ *  limit (`/settings/plan?limit=`, the demo's `?demo=plus&limit=messages`). */
 export function spendAllowance(db: FakeDb, allowance: Allowance): void {
 	const row = db.all("billingStatus")[0] as BillingRow | undefined
 	if (!row) return
 	const cap = row.limits[LIMIT_KEY[allowance]]
-	const packs =
-		allowance === "imports"
-			? row.credits.packBalances
-			: { ...row.credits.packBalances, [PACK_KEY[allowance]]: 0 }
-	const left =
-		allowance === "imports"
-			? row.credits.monthlyAllowanceRemaining
-			: { ...row.credits.monthlyAllowanceRemaining, [PACK_KEY[allowance]]: 0 }
+	const { packBalances, monthlyAllowanceRemaining } = row.credits
+	const none = allowance === "messages" ? { agentMessages: 0 } : {}
 	db.patch(row._id as never, {
 		usage: { ...row.usage, [USAGE_KEY[allowance]]: cap },
-		credits: { ...row.credits, packBalances: packs, monthlyAllowanceRemaining: left },
+		credits: {
+			...row.credits,
+			packBalances: { ...packBalances, ...none },
+			monthlyAllowanceRemaining: { ...monthlyAllowanceRemaining, ...none },
+		},
 	})
 }

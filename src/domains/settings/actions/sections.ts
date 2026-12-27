@@ -56,8 +56,8 @@ export function settingsSectionBack(section: SettingsSection) {
 /** Owner-only sections of a self-hosted Buna. */
 export const THIS_BUNA_SECTIONS: readonly SettingsSection[] = ["setup", "keys", "email"]
 
-/** Sections that set up or connect the assistant: an install without it has none of them. */
-export const ASSISTANT_SECTIONS: readonly SettingsSection[] = ["keys", "email", "connected-apps"]
+/** Sections that set up the assistant: an install without it has neither. */
+export const ASSISTANT_SECTIONS: readonly SettingsSection[] = ["keys", "email"]
 
 /** This device's preferences, as the shell keeps them (theme, single-letter shortcuts). */
 export interface DevicePreferences {

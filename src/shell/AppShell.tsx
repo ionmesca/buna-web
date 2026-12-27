@@ -11,7 +11,13 @@ import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { AskPanel } from "./AskHost"
-import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
+import {
+	AFTER_PAINT,
+	CommandPalette,
+	NameTips,
+	PlanAheadSheet,
+	ShortcutsSheet,
+} from "./after-paint"
 import { useAskOpen } from "./ask-state"
 import { Cards, TableHome, UnderTheCards } from "./cards"
 import { useIdlePreload } from "./deferred"
@@ -30,6 +36,7 @@ import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
 import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
 
+const WITHOUT_ASSISTANT = [PlanAheadSheet]
 const GLOBAL: ReadonlySet<string> = new Set(["global"])
 
 function useShortcuts(on: boolean) {
@@ -64,16 +71,6 @@ function useAskAsRoom() {
 	}, [askOpen, router])
 }
 
-/** Without the assistant, Plan ahead copies a prompt instead (./plan-ahead), loaded ahead of the
- *  press: a browser lets a page write the clipboard only right after a click, which a fetch would
- *  outlast. */
-function usePlanAheadCopy() {
-	const assistant = useAssistant()
-	useEffect(() => {
-		if (!assistant) void import("./plan-ahead")
-	}, [assistant])
-}
-
 function PhoneBar({ place }: { place: Place }) {
 	useAskAsRoom()
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
@@ -95,7 +92,6 @@ const DESKTOP = "flex h-dvh overflow-clip bg-bg-shell pr-[env(safe-area-inset-ri
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
 function Framed({ children, place, path }: { children: ReactNode; place: Place; path: string }) {
 	const desktop = useFrame() === "desktop"
-	usePlanAheadCopy()
 	useNextPages()
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
 	const away = !desktop && place.room === "settings"
@@ -127,17 +123,27 @@ function Framed({ children, place, path }: { children: ReactNode; place: Place; 
 }
 
 const closePalette = couldNotOpen(() => shellUi.close("palette"))
+const closePlanAhead = couldNotOpen(() => shellUi.close("planAhead"))
 const closeShortcuts = couldNotOpen(() => shellUi.close("shortcuts"))
+
+/** Without the assistant, Plan ahead is a sheet for the person's own agent. */
+function OwnAgentSheet() {
+	const { planAhead } = useShellUi()
+	useIdlePreload(WITHOUT_ASSISTANT)
+	return <PlanAheadSheet when={planAhead} onLoadError={closePlanAhead} />
+}
 
 /** The palette and the Shortcuts sheet load after first paint (after-paint.ts): when idle, or on
  *  their first open, whichever comes first. One that cannot load says so (LoadTrouble). */
 function Overlays() {
 	const ui = useShellUi()
+	const assistant = useAssistant()
 	useIdlePreload(AFTER_PAINT[useFrame()])
 	return (
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
+			{assistant ? null : <OwnAgentSheet />}
 			<NameTips beforeEscape={beforeEscape} />
 			<ReconnectPill />
 			<LoadTrouble />

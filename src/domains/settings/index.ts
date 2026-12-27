@@ -32,7 +32,11 @@ export {
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
+export type { OwnAgent } from "./own-agent"
 export { useSignedInPerson } from "./status"
+
+/** Reads the person's own agent (own-agent.ts), loaded when Plan ahead asks for it. */
+export const loadOwnAgent = () => import("./own-agent")
 
 /** The Settings screen, loaded with its routes. Route files wrap it in the frame. */
 export { SettingsScreen } from "./ui/SettingsScreen"

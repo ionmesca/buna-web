@@ -1,14 +1,11 @@
 // The billing links seam (ADR 0004): where a plan owner goes to pay or to manage what they pay for.
-// One POST to `{site}/api/v1/billing/checkout` (Cloud Plus, or a credit pack) or `/portal`, with the
+// One POST to `{site}/api/v1/billing/checkout` (Cloud Plus, or the credit pack) or `/portal`, with the
 // bearer; the answer is `{ url }` on the payment provider. The route, not a Convex function, starts
 // checkout because it can read the buyer's address, which sets the currency and tax they see.
 // Nothing is bought here: the page leaves for that address, and the provider's webhook changes the
 // plan. The backend picks where the person comes back to (/settings/plan?checkout=...).
 
-export type BillingLinkRequest =
-	| { kind: "plus" }
-	| { kind: "pack"; pack: "small" | "large" }
-	| { kind: "portal" }
+export type BillingLinkRequest = { kind: "plus" } | { kind: "pack" } | { kind: "portal" }
 
 export type BillingLinkTrouble = "signed_out" | "not_available" | "unavailable"
 
@@ -34,7 +31,7 @@ export function billingUrlOk(raw: string, appOrigin: string): boolean {
 
 function bodyFor(request: BillingLinkRequest): Record<string, string> {
 	if (request.kind === "plus") return { interval: "month" }
-	if (request.kind === "pack") return { pack: request.pack }
+	if (request.kind === "pack") return { pack: "small" }
 	return {}
 }
 

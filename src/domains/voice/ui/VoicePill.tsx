@@ -69,7 +69,7 @@ export interface VoicePillViewProps {
 	lineHidden?: boolean
 	onSilence(): void
 	onRetry(): void
-	/** Out of voice minutes: Settings › Plan, on what helps. */
+	/** Out of voice minutes: Settings › Plan. */
 	onPlan(): void
 	onToggleMute(): void
 	onEnd(): void
@@ -196,7 +196,7 @@ export function VoicePill({ className }: { className?: string }) {
 			onPlan={() => {
 				// The failure is read: it doesn't follow the person onto the Plan page.
 				void end.run({})
-				void plan.run({ section: "plan", limit: "voice" })
+				void plan.run({ section: "plan" })
 			}}
 			onToggleMute={() => void mute.run({ muted: !muted })}
 			onEnd={() => void end.run({})}

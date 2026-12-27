@@ -7,7 +7,7 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
-import { landPlus, spendAllowance } from "../../../../fixtures/household/billing"
+import { landPack, landPlus, spendAllowance } from "../../../../fixtures/household/billing"
 import { personPhoto } from "../../../../fixtures/household/demo/photos"
 import {
 	createSettingsWorld,
@@ -35,7 +35,7 @@ async function open(
 	options: SettingsWorldOptions & {
 		frame?: "desktop" | "mobile"
 		checkout?: "success" | "pack_success"
-		limit?: "messages" | "voice" | "imports"
+		limit?: "messages" | "imports"
 		/** Seeds more before the first render (direct db writes don't wake live queries). */
 		before?: (world: ReturnType<typeof createSettingsWorld>) => void
 	} = {},
@@ -61,7 +61,7 @@ describe("Plan", () => {
 		const { screen } = await open("plan", { plan: "free" })
 		const nav = screen.getByRole("navigation", { name: "Settings sections" })
 		await expect.element(nav.getByRole("link", { name: "Plan" })).toBeVisible()
-		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
+		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
 	})
 
 	test("just back from paying, it waits for the plan, then says so, and never offers it twice", async () => {
@@ -84,7 +84,7 @@ describe("Plan", () => {
 			[...document.querySelectorAll<HTMLImageElement>("[data-plan-cake] img")]
 				.filter((img) => getComputedStyle(img).opacity === "1" && !img.dataset.layer)
 				.map((img) => img.src.split("/").pop())
-		await expect.poll(files).toEqual(["empty.webp", "free.webp"])
+		await expect.poll(files).toEqual(["free.webp"])
 		landPlus(world.fake.db)
 		world.fake.refresh()
 		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
@@ -93,11 +93,56 @@ describe("Plan", () => {
 		await expect.poll(files, { timeout: 6000 }).toContain("plus.webp")
 	})
 
+	test("back on Free, nothing of the cake stays behind", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		await expect.element(screen.getByText("Setting up Cloud Plus")).toBeVisible()
+		const row = { ...world.fake.db.all("billingStatus")[0] }
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		const cake = document.querySelector("[data-layer=cake]")
+		await expect.poll(() => cake && getComputedStyle(cake).opacity).toBe("1")
+		world.fake.db.patch(row._id as never, row as never)
+		world.fake.refresh()
+		await expect.element(screen.getByText("Cloud Free", { exact: true })).toBeVisible()
+		await expect.poll(() => cake && getComputedStyle(cake).opacity).toBe("0")
+	})
+
 	test("the picture is wider than a phone, the page is not", async () => {
 		await page.viewport(375, 800)
 		const { screen } = await open("plan", { plan: "plus", frame: "mobile" })
 		await expect.element(screen.getByText("142 of 200 used")).toBeVisible()
 		expect(document.documentElement.scrollWidth).toBe(375)
+	})
+
+	test("a used-up month shows on the cake, and what comes back brings it back", async () => {
+		const { world, screen } = await open("plan", {
+			plan: "plus",
+			before: (world) => spendAllowance(world.fake.db, "messages"),
+		})
+		await expect.element(screen.getByText("200 of 200 used")).toBeVisible()
+		const cake = () =>
+			[...document.querySelectorAll<HTMLImageElement>("[data-plan-cake] img")]
+				.filter((img) => getComputedStyle(img).opacity === "1")
+				.map((img) => img.src.split("/").pop())
+				.at(-1)
+		await expect.poll(cake).toBe("gone.webp")
+		landPack(world.fake.db)
+		world.fake.refresh()
+		await expect.poll(cake).toBe("plus.webp")
+	})
+
+	test("before checkout the berries land on the cake, over the sheet's edge", async () => {
+		const { screen } = await open("plan", { plan: "free" })
+		await screen.getByRole("button", { name: "Get Cloud Plus" }).click()
+		await expect.element(screen.getByRole("dialog", { name: "Cloud Plus" })).toBeVisible()
+		const cake = document.querySelector("[data-plan-cake=sheet]")
+		const sheet = document.querySelector("[data-shape=dialog]")
+		const berry = cake?.querySelector("[data-layer=berries-1]")
+		await expect.poll(() => berry && getComputedStyle(berry).opacity).toBe("1")
+		await expect
+			.poll(() => cake?.querySelector<HTMLImageElement>('img[src$="plus.webp"]')?.naturalWidth)
+			.toBeGreaterThan(0)
+		expect(cake?.getBoundingClientRect().top).toBeLessThan(sheet?.getBoundingClientRect().top ?? 0)
 	})
 
 	test("a pack that hasn't arrived yet isn't called ready", async () => {
@@ -117,10 +162,10 @@ describe("Plan", () => {
 		world.billing.failNext("unavailable")
 		await screen.getByRole("button", { name: "Get Cloud Plus" }).click()
 		const dialog = screen.getByRole("dialog")
-		await expect.element(dialog.getByText(/is the final number you pay/)).toBeVisible()
+		await expect.element(dialog.getByText("a month, tax included")).toBeVisible()
 		await dialog.getByRole("button", { name: "Continue to checkout" }).click()
 		await expect.element(page.getByText(ERROR_COPY.generic)).toBeVisible()
-		await dialog.getByRole("button", { name: "Not now" }).click()
+		await dialog.getByRole("button", { name: "Close" }).click()
 		await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
 	})
 
@@ -140,9 +185,15 @@ describe("Plan", () => {
 		})
 		const notice = screen.getByRole("region", { name: /^That's all 10 messages for / })
 		await expect.element(notice).toBeVisible()
-		await expect.element(notice.getByRole("button", { name: "Get Cloud Plus" })).toBeVisible()
+		await expect
+			.element(
+				notice.getByRole("button", {
+					name: /^Get Cloud Plus 200 messages, 100 imports.* a month$/,
+				}),
+			)
+			.toBeVisible()
 		world.billing.failNext("unavailable")
-		await notice.getByRole("button", { name: /pack: 100 messages and 90 voice minutes/ }).click()
+		await notice.getByRole("button", { name: /^Get a pack: 200 messages .5 once$/ }).click()
 		await expect.element(notice.getByText(ERROR_COPY.generic)).toBeVisible()
 		await expect.element(notice.getByText(PACK_VALIDITY)).toBeVisible()
 		await expect.element(notice.getByRole("link", { name: "Not now" })).toBeVisible()
@@ -151,10 +202,10 @@ describe("Plan", () => {
 	test("a member reads the same limit with nothing to buy", async () => {
 		const { screen } = await open("plan", {
 			plan: "plus",
-			limit: "voice",
+			limit: "messages",
 			signedInAs: "chris",
 			before: (world) => {
-				spendAllowance(world.fake.db, "voice")
+				spendAllowance(world.fake.db, "messages")
 				const row = world.fake.db.all("billingStatus")[0]
 				if (row)
 					world.fake.db.patch(row._id, {
@@ -162,7 +213,7 @@ describe("Plan", () => {
 					})
 			},
 		})
-		const notice = screen.getByRole("region", { name: /^You've used \w+'s 30 voice minutes$/ })
+		const notice = screen.getByRole("region", { name: /^You've used \w+'s 200 messages$/ })
 		await expect.element(notice).toBeVisible()
 		await expect.element(notice.getByRole("button")).not.toBeInTheDocument()
 		await expect.element(notice.getByText(PACK_VALIDITY)).not.toBeInTheDocument()

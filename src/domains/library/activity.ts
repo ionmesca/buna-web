@@ -17,8 +17,9 @@ const DAY = 86_400_000
 /** The Library's own changes: recipes (cooks included), collections, and what is filed in them. */
 const LIBRARY_KINDS: ReadonlySet<string> = new Set(["recipe", "collection", "collectionMember"])
 
-export const isLibraryActivity = (item: Pick<ActivityItem, "entityType">): boolean =>
-	item.entityType !== undefined && LIBRARY_KINDS.has(item.entityType)
+/** And whatever the person's own agent changed, on the plan or the list too: this is where they see it. */
+export const isLibraryActivity = (item: Pick<ActivityItem, "entityType" | "undo">): boolean =>
+	item.undo !== undefined || (item.entityType !== undefined && LIBRARY_KINDS.has(item.entityType))
 
 /** The backend's own writers (the reader names a blank actor "someone"), and a lowercase machine
  *  slug ("e2e-seed", "nightly_job"). */

@@ -85,6 +85,29 @@ function ShoppingDrawer({ defaultOpen }: { defaultOpen?: boolean }) {
 	)
 }
 
+/** A picture across the top: the ✕ on it, the title under it, corners as the sheet's own. */
+export const Pictured: Story = {
+	tags: ["visual"],
+	render: () => (
+		<Drawer defaultOpen>
+			<DrawerContent>
+				<DrawerHeader
+					picture={<div aria-hidden className="aspect-video w-full rounded-t-panel bg-muted" />}
+				>
+					<DrawerTitle>Shopping</DrawerTitle>
+					<DrawerDescription>New items use this system.</DrawerDescription>
+				</DrawerHeader>
+			</DrawerContent>
+		</Drawer>
+	),
+	play: async () => {
+		const body = within(document.body)
+		const sheet = await body.findByRole("dialog", { name: "Shopping" })
+		await waitFor(() => expect(sheet).toBeVisible())
+		await expect(body.getByRole("button", { name: "Close" })).toBeVisible()
+	},
+}
+
 /** Open on the bottom edge, over the scrim. */
 export const Open: Story = {
 	tags: ["visual"],

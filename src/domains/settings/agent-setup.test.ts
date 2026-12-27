@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest"
-import { AGENT_CLIENTS, agentSetupPrompt, clientSetup, maskToken } from "./agent-setup"
+import {
+	AGENT_CLIENTS,
+	agentSetupPrompt,
+	clientSetup,
+	KEY_CLIENTS,
+	keyClient,
+	maskToken,
+} from "./agent-setup"
 
 const URL = "https://api.example.org/mcp"
 
@@ -60,5 +67,28 @@ describe("a created token on screen", () => {
 	test("shows its start and end only", () => {
 		expect(maskToken("buna_live_abcdefghijklmnop1234")).toBe("buna_l••••••••1234")
 		expect(maskToken("short")).toBe("••••••••")
+	})
+})
+
+describe("an agent that connects with a key", () => {
+	const KEY = "buna_0a1b"
+
+	test("Claude Code gets the address and the key in one command", () => {
+		expect(keyClient("claudeCode").text(URL, KEY)).toBe(
+			`claude mcp add --transport http --scope user buna ${URL} --header "Authorization: Bearer ${KEY}"`,
+		)
+	})
+
+	test("Codex and Cursor get what their settings files take", () => {
+		expect(keyClient("codex").text(URL, KEY)).toBe(
+			`[mcp_servers.buna]\nurl = "${URL}"\nhttp_headers = { Authorization = "Bearer ${KEY}" }`,
+		)
+		expect(JSON.parse(keyClient("cursor").text(URL, KEY))).toEqual({
+			mcpServers: { buna: { url: URL, headers: { Authorization: `Bearer ${KEY}` } } },
+		})
+	})
+
+	test("any other agent gets the address and the header", () => {
+		expect(KEY_CLIENTS.at(-1)?.text(URL, KEY)).toBe(`${URL}\nAuthorization: Bearer ${KEY}`)
 	})
 })

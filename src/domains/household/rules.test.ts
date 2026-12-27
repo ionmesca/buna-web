@@ -35,13 +35,16 @@ describe("setup checklist", () => {
 		expect(setupDone({ ...ready, emailKeySet: true })).toBe(true)
 	})
 
-	test("without the assistant, owning and inviting are the whole setup", () => {
+	test("without the assistant, owning, connecting your own agent and inviting are the whole setup", () => {
 		const list = setupChecklist(none, { assistant: false })
 		expect(list.map((item) => [item.id, item.done])).toEqual([
 			["own", true],
+			["connect", false],
 			["invite", false],
 		])
-		expect(setupDone({ ...none, invitesSent: true }, { assistant: false })).toBe(true)
+		const invited = { ...none, invitesSent: true }
+		expect(setupDone(invited, { assistant: false })).toBe(false)
+		expect(setupDone({ ...invited, ownAgentConnected: true }, { assistant: false })).toBe(true)
 	})
 
 	test("web search is not a checklist row; it is optional", () => {

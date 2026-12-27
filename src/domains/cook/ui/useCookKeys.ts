@@ -29,6 +29,8 @@ export function useCookKeys(
 			const target = event.target as HTMLElement
 			// Sheets and popovers render in portals; React still bubbles their keys here.
 			if (!root.current?.contains(target) || event.defaultPrevented) return
+			// The timer whose options are open: Esc closes those, and nothing else.
+			if (event.key === "Escape" && target.ariaExpanded === "true") return
 			const modified = event.metaKey || event.ctrlKey || event.altKey
 			const intent = cookKeyIntent({
 				key: event.key,

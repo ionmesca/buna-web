@@ -91,6 +91,8 @@ const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	instant: true,
 	pulse: { ids: [], at: 0 },
 	onStart: nothing,
+	onPause: nothing,
+	onResume: nothing,
 	onAddMinute: nothing,
 	onStop: nothing,
 	onFocusLost: nothing,
@@ -108,6 +110,7 @@ const dock = (desktop: boolean) =>
 			["Ready to start", []],
 			["Running", [running("dish/a", "Simmer the dal", 1200, 754)]],
 			["Nearly there", [running("dish/b", "Soften the onion", 480, 25)]],
+			["Paused", [{ ...running("dish/g", "Simmer the dal", 1200, 422), pausedAt: Date.now() }]],
 			["Done", [running("dish/c", "Soften the onion", 600, -4)]],
 			[
 				"Three at once, one from another dish",

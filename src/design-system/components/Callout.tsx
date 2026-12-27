@@ -15,6 +15,8 @@ export interface CalloutProps {
 	titleId?: string
 	/** The line or two under the title. */
 	children?: ReactNode
+	/** The page's first thing to read: a larger title, quieter words under it. */
+	lead?: boolean
 	/** The caller's buttons or links, styled with `calloutAction(tone)`. Stack on a phone. */
 	actions?: ReactNode
 	/** Small print under the actions (what a choice includes, how long it lasts). */
@@ -51,6 +53,7 @@ export function Callout({
 	title,
 	titleId,
 	children,
+	lead,
 	actions,
 	footnote,
 	role,
@@ -64,11 +67,21 @@ export function Callout({
 		>
 			<div className="flex flex-col items-start gap-md p-lg">
 				<div className="flex flex-col gap-xs">
-					<h3 id={titleId} className={cn("text-row-title", TITLE[tone])}>
+					<h3
+						id={titleId}
+						className={cn(lead ? "text-heading text-balance" : "text-row-title", TITLE[tone])}
+					>
 						{title}
 					</h3>
 					{children ? (
-						<div className="text-subtitle text-label-primary text-pretty">{children}</div>
+						<div
+							className={cn(
+								"text-subtitle text-pretty",
+								lead ? "text-label-secondary" : "text-label-primary",
+							)}
+						>
+							{children}
+						</div>
 					) : null}
 				</div>
 				{actions ? (

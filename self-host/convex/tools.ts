@@ -8,7 +8,7 @@ import { addStarters } from "./lib/extra"
 import { currentOwner } from "./lib/home"
 import { runRule } from "./lib/host"
 import { OFF_ROWS } from "./lib/policy"
-import { type RecipeInput, recipeRow } from "./lib/recipeInput"
+import { editedFields, type RecipeInput } from "./lib/recipeInput"
 import { loadWorld, retrying, saveWorld, type World } from "./lib/world"
 
 /** The world as an owner of the household sees it. */
@@ -89,19 +89,7 @@ export const updateRecipe = internalMutation({
 			const current = world.db.get(String(args.id))
 			if (!current || !String(current._id).startsWith("recipes_"))
 				throw new ConvexError({ code: "not_found", message: "No recipe with that id." })
-			const lines = (current.ingredients as Array<{ raw?: string }> | undefined) ?? []
-			const row = recipeRow({
-				title: String(args.title ?? current.title),
-				ingredients: args.ingredients ?? lines.map((item) => String(item.raw ?? "")),
-				steps: args.steps ?? [],
-				...args,
-			} as RecipeInput)
-			const given = new Set(Object.keys(args))
-			const fields = Object.fromEntries(
-				Object.entries(row).filter(
-					([key]) => given.has(key) || (key === "nutritionSummary" && given.has("nutrition")),
-				),
-			)
+			const fields = editedFields(current, args)
 			const result = runRule(world, "recipes:update", { id: current._id, ...fields })
 			await saveWorld(ctx, world)
 			return result

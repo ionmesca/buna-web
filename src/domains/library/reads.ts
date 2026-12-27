@@ -221,6 +221,7 @@ export function readActivityPage(raw: unknown): { items: ActivityItem[]; cursor:
 				reason: row.reason?.trim() || undefined,
 				runId: present(row.runId),
 				canRestore: row.canRestore === true && row.entityType === "collection",
+				undo: row.undo,
 			},
 		]
 	})

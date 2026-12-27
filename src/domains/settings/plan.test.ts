@@ -42,25 +42,26 @@ describe("the plan row", () => {
 	test("Plus names its price with tax and its renewal date", () => {
 		expect(planFacts(parsed("plus"), "€", NOW)).toEqual({
 			name: "Cloud Plus",
-			price: "€8 a month · tax included",
-			renewal: "Renews January 12",
+			lines: ["€8 a month", "Tax included", "Renews January 12"],
 		})
 	})
 	test("a cancelled plan says when it ends", () => {
 		const ending = { ...parsed("plus"), ending: true }
-		expect(planFacts(ending, "$", NOW).renewal).toBe("Ends January 12")
+		expect(planFacts(ending, "$", NOW).lines).toContain("Ends January 12")
 	})
 	test("Free costs nothing and renews nothing", () => {
 		expect(planFacts(parsed("free"), "$", NOW)).toEqual({
 			name: "Cloud Free",
-			price: "$0",
-			renewal: null,
+			lines: ["$0"],
 		})
 	})
 	test("back on Free, an old period end on record is not a renewal", () => {
 		const downgraded = { ...parsed("free"), renewsAt: NOW + 86_400_000 }
-		expect(planFacts(downgraded, "$", NOW).renewal).toBeNull()
-		expect(planFacts(parsed("plus"), "$", NOW + 40 * 86_400_000).renewal).toBeNull()
+		expect(planFacts(downgraded, "$", NOW).lines).toEqual(["$0"])
+		expect(planFacts(parsed("plus"), "$", NOW + 40 * 86_400_000).lines).toEqual([
+			"$8 a month",
+			"Tax included",
+		])
 	})
 	test("euros only for a European time zone", () => {
 		expect(moneyFor("Europe/Berlin")).toBe("€")
@@ -70,7 +71,7 @@ describe("the plan row", () => {
 })
 
 describe("this month", () => {
-	test("Free: messages near the cap turn honey, voice is stated, imports are full", () => {
+	test("Free: messages near the cap turn honey, imports are full", () => {
 		expect(usageRows(parsed("free"))).toEqual([
 			{
 				kind: "meter",
@@ -80,7 +81,6 @@ describe("this month", () => {
 				percent: 80,
 				near: true,
 			},
-			{ kind: "fact", id: "voice", label: "Voice", value: "Not on Cloud Free" },
 			{
 				kind: "meter",
 				id: "imports",
@@ -106,7 +106,7 @@ describe("pack credits", () => {
 		expect(packCredits(parsed("plus"))).toEqual({
 			label: "Pack credits",
 			note: "Valid through November 2027",
-			amounts: ["40 minutes"],
+			amount: "120 messages",
 		})
 		expect(packCredits(parsed("free"))).toBeNull()
 	})
@@ -118,28 +118,12 @@ describe("pack credits", () => {
 	})
 })
 
-describe("voice, metered to the second", () => {
-	const call = () => {
-		const raw = status("plus")
-		raw.usage.voiceMinutes = 100 / 60
-		raw.credits.packBalances.voiceMinutes = 0.4
-		const value = planStatusSchema.parse(raw)
-		if (!value) throw new Error("expected a plan")
-		return value
-	}
-	test("is said in whole minutes, and part of a minute is none left", () => {
-		const voice = usageRows(call()).find((row) => row.id === "voice")
-		expect(voice?.value).toBe("1 of 30 minutes used")
-		expect(packCredits(call())).toBeNull()
-	})
-})
-
 describe("back from buying a pack", () => {
 	test("credits left from an earlier pack are not the new one", () => {
 		const before = parsed("plus")
-		expect(hasLanded("pack_success", before, 40)).toBe(false)
-		const after = { ...before, packs: { ...before.packs, voice: 80 } }
-		expect(hasLanded("pack_success", after, 40)).toBe(true)
+		expect(hasLanded("pack_success", before, 120)).toBe(false)
+		const after = { ...before, packs: { ...before.packs, messages: 320 } }
+		expect(hasLanded("pack_success", after, 120)).toBe(true)
 		expect(hasLanded("pack_success", before)).toBe(true)
 	})
 })
@@ -147,15 +131,13 @@ describe("back from buying a pack", () => {
 describe("checkout copy", () => {
 	test("the price before checkout is the final one, with the renewal date", () => {
 		const copy = preCheckout("$", NOW)
-		expect(copy.lines).toEqual([
-			"Tax included: $8 is the final number you pay.",
-			"One plan covers everyone in your household.",
-			"Renews monthly, on January 25. Cancel anytime.",
-		])
+		expect(`${copy.price} ${copy.per}`).toBe("$8 a month, tax included")
+		expect(copy.covers).toBe("One plan covers everyone in your household.")
+		expect(copy.terms).toEqual(["Renews January 25. Cancel anytime.", "Payments handled by Polar."])
 	})
 	test("the last day of a month renews on the last day of the next", () => {
-		expect(preCheckout("$", new Date(2027, 0, 31, 12).getTime()).lines[2]).toBe(
-			"Renews monthly, on February 28. Cancel anytime.",
+		expect(preCheckout("$", new Date(2027, 0, 31, 12).getTime()).terms[0]).toBe(
+			"Renews February 28. Cancel anytime.",
 		)
 	})
 	test("no em dashes in any of it", () => {

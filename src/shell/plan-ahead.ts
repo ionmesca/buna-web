@@ -1,48 +1,40 @@
-// Plan ahead on an install without Buna's assistant (a self-hosted Buna): the planning goes to the
-// person's own agent, so the door copies a prompt for it, naming the install's tools as
-// self-host/AGENTS-RECIPES.md does.
-import type { Done } from "@/actions"
-import { showToast } from "@/design-system/components/Toast"
+// Plan ahead on an install without Buna's assistant (a self-hosted Buna): the planning is the person's
+// own agent's, so the door opens a sheet with what to ask it, or with the way to connect one. The agent
+// is read first, so the sheet opens with its words in it; a slow connection opens it on a placeholder.
+import type { ActionHandler, Done } from "@/actions"
+import { loadOwnAgent } from "@/domains/settings"
+import { shellUi } from "./ui-store"
 
-export const PLAN_AHEAD_PROMPT =
-	"Plan my meals in Buna for the next few days. Use the tools in self-host/AGENTS-RECIPES.md: " +
-	"read what is planned with tools:upcomingPlan, choose recipes from my library with " +
-	"tools:findRecipes or tools:listRecipes, and put each one on a day with tools:planMeal. " +
-	"Then tell me what you planned."
+/** Counts the presses, so a late answer fills or closes only the sheet its own press opened. */
+let presses = 0
 
-/** A self-hosted Buna may be served over plain http on a home network, where the clipboard API is
- *  missing: the older copy command still works there. */
-function copyByHand(text: string): boolean {
-	const field = document.createElement("textarea")
-	field.value = text
-	field.setAttribute("readonly", "")
-	field.style.position = "fixed"
-	field.style.opacity = "0"
-	document.body.append(field)
-	field.select()
+/** Longer than this without a sign of life and the press looks lost. */
+const GRACE_MS = 250
+
+export const openPlanAhead: ActionHandler<Record<string, never>>["run"] = async (
+	ctx,
+): Promise<Done> => {
+	const instant = ctx.source !== "pointer" && ctx.source !== "plus"
+	presses += 1
+	const press = presses
+	let waiting = false
+	const grace = setTimeout(() => {
+		if (press !== presses) return
+		waiting = true
+		shellUi.openPlanAhead(undefined, instant)
+	}, GRACE_MS)
 	try {
-		return document.execCommand("copy")
-	} catch {
-		return false
+		const { readOwnAgent } = await loadOwnAgent()
+		const agent = await readOwnAgent(ctx.backend)
+		// Closed in the meantime, it stays closed.
+		if (press !== presses) return { ok: true, summary: "Opened again" }
+		if (waiting) shellUi.fillPlanAhead(agent)
+		else shellUi.openPlanAhead(agent, instant)
+		return { ok: true, summary: agent ? "What to ask your own agent" : "Connect your own agent" }
+	} catch (error) {
+		if (waiting && press === presses) shellUi.close("planAhead")
+		throw error
 	} finally {
-		field.remove()
+		clearTimeout(grace)
 	}
-}
-
-async function copy(text: string): Promise<boolean> {
-	try {
-		await navigator.clipboard.writeText(text)
-		return true
-	} catch {
-		return copyByHand(text)
-	}
-}
-
-export async function copyPlanAheadPrompt(): Promise<Done> {
-	// The runner shows a failure's message itself.
-	if (!(await copy(PLAN_AHEAD_PROMPT))) {
-		return { ok: false, code: "clipboard", message: "Couldn't copy the prompt" }
-	}
-	showToast({ message: "Copied a prompt for your own agent" })
-	return { ok: true, summary: "Copied a prompt for your own agent" }
 }

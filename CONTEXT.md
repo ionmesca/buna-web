@@ -39,14 +39,19 @@ Whether this install is Buna Cloud or self-hosted; decides what billing and keys
 _Avoid_: plan (taken), tier
 
 **Hosted plan**:
-Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, voice minutes,
-imports), and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
+Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, imports),
+and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
 "plan" is the meal plan. Pack credits top a hosted plan up and outlast the month.
 _Avoid_: subscription tier, billing plan
 
 **Instance setup**:
 The instance owner's checklist for a self-hosted install (keys, email, agent).
 _Avoid_: onboarding (that is a person's first run)
+
+**Your own agent**:
+The agent a person already uses (Claude Code, Codex, Cursor…) on a Buna without the assistant. It connects with a
+**key** made in Settings, Connected apps, acts as that person, and its changes carry the key's name in Activity.
+_Avoid_: bot, integration, token (that is the paid app's manual token)
 
 **Onboarding**:
 A new household's first run, ending in its first plan.

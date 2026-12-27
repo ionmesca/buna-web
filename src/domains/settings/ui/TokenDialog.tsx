@@ -2,6 +2,8 @@
 // never shows the value (its first and last characters only); Copy puts it on the clipboard, and
 // closing forgets it. Only for tools that cannot open a browser. The token is for the household the
 // form names, fixed when it opened, never "whichever is current" at submit.
+// On a self-hosted Buna the same form makes the key for the person's own agent (`setup`): named after
+// the agent, with full access unless they say otherwise, and Copy takes the agent's whole setup.
 import { useState } from "react"
 import { useRunAction } from "@/actions"
 import { InputDrawer, InputDrawerField } from "@/design-system/components/InputDrawer"
@@ -9,7 +11,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { DrawerSection } from "@/design-system/primitives/drawer"
-import { maskToken } from "../agent-setup"
+import { type KeySetup, maskToken } from "../agent-setup"
 import { copyText } from "./copy"
 
 const ACCESS = [
@@ -58,29 +60,67 @@ function AccessChoice({ value, onChange }: { value: Access; onChange(access: Acc
 
 interface TokenDialogProps {
 	household: TokenHousehold
+	/** The agent the key is for, and this Buna's agent address. */
+	setup?: KeySetup & { url: string }
 	open: boolean
 	onOpenChange(open: boolean): void
 }
 
 /** Held until it has left, so the token never gives way to the form on the way out; the token goes
  *  with the dialog. */
-export function TokenDialog({ household, open, onOpenChange }: TokenDialogProps) {
+export function TokenDialog({ household, setup, open, onOpenChange }: TokenDialogProps) {
 	return (
-		<HoldOpen value={open && household}>
-			{(shown) => <OpenTokenDialog household={shown} onOpenChange={onOpenChange} />}
+		<HoldOpen value={open && { household, setup }}>
+			{(shown) => <OpenTokenDialog {...shown} onOpenChange={onOpenChange} />}
 		</HoldOpen>
 	)
 }
 
-function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "open">) {
+/** The agent's setup with the key in it: masked on the screen, whole on the clipboard. A clipboard that
+ *  refuses leaves only the screen to copy from, so then it shows the key too. */
+function KeyCreated({
+	setup,
+	token,
+	onOpenChange,
+}: {
+	setup: KeySetup & { url: string }
+	token: string
+	onOpenChange(open: boolean): void
+}) {
+	const [masked, setMasked] = useState(true)
+	const copy = async () => setMasked(await copyText(setup.text(setup.url, token)))
+	return (
+		<InputDrawer
+			onOpenChange={onOpenChange}
+			title="Key created"
+			description={`${setup.how} The key is in it, and is shown only once.`}
+			fields={
+				<code className="block px-lg py-md font-mono text-subtitle text-label-primary whitespace-pre-wrap select-text [overflow-wrap:anywhere]">
+					{setup.text(setup.url, masked ? maskToken(token) : token)}
+				</code>
+			}
+			action="Copy"
+			ready
+			onSubmit={() => void copy()}
+			more={
+				<Button variant="quiet" size="block" onClick={() => onOpenChange(false)}>
+					Done
+				</Button>
+			}
+		/>
+	)
+}
+
+function OpenTokenDialog({ household, setup, onOpenChange }: Omit<TokenDialogProps, "open">) {
 	const { run, pending } = useRunAction("create_token")
 	const [token, setToken] = useState<string | null>(null)
-	const [label, setLabel] = useState("")
-	const [access, setAccess] = useState<Access>("readonly")
+	const [label, setLabel] = useState(setup?.name ?? "")
+	const [access, setAccess] = useState<Access>(setup ? "full" : "readonly")
 	const create = async () => {
 		const result = await run({ householdId: household.id, label: label.trim(), access })
 		if (result.ok) setToken((result.data as { token: string }).token)
 	}
+	if (token && setup) return <KeyCreated setup={setup} token={token} onOpenChange={onOpenChange} />
 	if (token)
 		return (
 			<InputDrawer
@@ -107,8 +147,12 @@ function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "op
 	return (
 		<InputDrawer
 			onOpenChange={onOpenChange}
-			title="Create manual token"
-			description={`For ${household.name}, in tools that can't open a browser.`}
+			title={setup ? "Create key" : "Create manual token"}
+			description={
+				setup
+					? `For ${household.name}.`
+					: `For ${household.name}, in tools that can't open a browser.`
+			}
 			fields={
 				<InputDrawerField
 					label="Name"
@@ -118,14 +162,16 @@ function OpenTokenDialog({ household, onOpenChange }: Omit<TokenDialogProps, "op
 					placeholder="Kitchen tablet"
 				/>
 			}
-			action="Create token"
+			action={setup ? "Create key" : "Create token"}
 			ready={!pending && label.trim() !== ""}
 			onSubmit={() => void create()}
 		>
 			<AccessChoice value={access} onChange={setAccess} />
-			<p className="px-lg text-footnote text-label-secondary text-pretty">
-				Manual tokens expire. Store yours in a keychain or environment variable.
-			</p>
+			{setup ? null : (
+				<p className="px-lg text-footnote text-label-secondary text-pretty">
+					Manual tokens expire. Store yours in a keychain or environment variable.
+				</p>
+			)}
 		</InputDrawer>
 	)
 }

@@ -1,7 +1,7 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "92b38315",
+		"commit": "628cd41f",
 		"files": {
 			"BunaNative/Theme/Theme.swift": "2106f0c70ad0ca9fa5dca3473209f54261730bbfd1c0340190f1a46e1299bb2d"
 		}

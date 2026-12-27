@@ -16,6 +16,11 @@ export const ShortcutsSheet = deferred(
 	() => import("./ShortcutsSheet"),
 	(module) => module.ShortcutsSheet,
 )
+/** Only where Buna has no assistant (AppShell preloads it there). */
+export const PlanAheadSheet = deferred(
+	() => import("./PlanAheadSheet"),
+	(module) => module.PlanAheadSheet,
+)
 export const PlusMobile = deferred(
 	() => import("./PlusMobile"),
 	(module) => module.PlusMobile,

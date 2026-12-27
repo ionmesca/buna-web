@@ -286,6 +286,9 @@ const focusOf = (focus: SheetFocus) =>
 
 const isPart = (node: ReactNode, type: unknown) => isValidElement(node) && node.type === type
 
+const pictured = (header: ReactNode) =>
+	isValidElement<{ picture?: ReactNode }>(header) && Boolean(header.props.picture)
+
 /** Header and footer stay put; the body between them scrolls. With `focus`, the body can take the
  *  sheet's first focus, so the keys that scroll work at once. */
 function SheetParts({
@@ -301,7 +304,9 @@ function SheetParts({
 	return (
 		<>
 			{header ? (
-				<div className={cn("shrink-0 pt-xs pb-md desktop:pt-lg", INSET)}>{header}</div>
+				<div className={cn("shrink-0 pb-md", !pictured(header) && "pt-xs desktop:pt-lg", INSET)}>
+					{header}
+				</div>
 			) : null}
 			<div
 				{...(focus ? { ref: focus, tabIndex: -1 } : {})}
@@ -438,19 +443,43 @@ function DrawerContent(given: DrawerContentProps) {
 
 /** Title leading, the ✕ trailing (native DrawerCloseButton). `close={false}` drops the ✕; a
  *  popover never shows one (Esc and a click outside close it, as a menu does). `trailing` is a quiet
- *  verb beside the ✕ (a filter's Clear). */
+ *  verb beside the ✕ (a filter's Clear). `picture` lies across the sheet's top, from edge to edge, with
+ *  the ✕ on it and the title under it; it covers the grabber, may stand out over the sheet's edge, and
+ *  rounds its own corners. */
 function DrawerHeader({
 	className,
 	children,
 	close = true,
 	trailing,
+	picture,
 	...props
-}: React.ComponentProps<"div"> & { close?: boolean; trailing?: ReactNode }) {
+}: React.ComponentProps<"div"> & {
+	close?: boolean
+	trailing?: ReactNode
+	picture?: ReactNode
+}) {
 	const shape = useSheetShape()
 	const withClose = close && shape !== "popover"
 	return (
-		<div data-slot="drawer-header" className={cn(SHEET_HEADER, className)} {...props}>
-			<div className={cn("flex min-w-0 flex-col gap-xs", withClose && "pt-sm")}>{children}</div>
+		<div
+			data-slot="drawer-header"
+			className={cn(picture ? "relative flex flex-col gap-lg" : SHEET_HEADER, className)}
+			{...props}
+		>
+			{picture ? (
+				// Up under the grabber, which stands in its own room on the phone.
+				<div
+					className={cn(
+						"mx-[calc(var(--sheet-inset,var(--spacing-lg))*-1)]",
+						shape === "drawer" && "-mt-md",
+					)}
+				>
+					{picture}
+				</div>
+			) : null}
+			<div className={cn("flex min-w-0 flex-col gap-xs", withClose && !picture && "pt-sm")}>
+				{children}
+			</div>
 			{trailing ? (
 				<div
 					className={cn(
@@ -468,7 +497,10 @@ function DrawerHeader({
 						<Button
 							variant="chrome"
 							size="icon"
-							className="-mt-xs -mr-xs shrink-0 shadow-hairline text-label-secondary"
+							className={cn(
+								"shrink-0 shadow-hairline text-label-secondary",
+								picture ? "absolute top-0 -right-xs desktop:top-md" : "-mt-xs -mr-xs",
+							)}
 						/>
 					}
 				>
