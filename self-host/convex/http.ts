@@ -1,9 +1,10 @@
 // The HTTP routes: Better Auth's sign-in, session and token endpoints, open to the web app's origin,
-// and the web app itself on every other path, once setup has uploaded it.
+// the address people's own agents connect to (/mcp, agents.ts), and the web app itself on every other path, once setup has uploaded it.
 import { registerStaticRoutes } from "@convex-dev/static-hosting"
 import { type HttpRouter, httpRouter, type RouteSpec } from "convex/server"
 import { components } from "./_generated/api"
 import { httpAction } from "./_generated/server"
+import { agentAddress } from "./agents"
 import { authComponent, createAuth } from "./auth"
 
 /** As vercel.json sends for the hosted app: nobody may put this Buna in a frame. */
@@ -15,6 +16,15 @@ const HEADERS = {
 
 const http = httpRouter()
 authComponent.registerRoutes(http, createAuth, { cors: true })
+
+for (const method of ["POST", "GET", "DELETE"] as const)
+	http.route({ path: "/mcp", method, handler: agentAddress })
+// An agent refused at /mcp looks here for a sign-in page. There is none, and the app would answer.
+http.route({
+	pathPrefix: "/.well-known/",
+	method: "GET",
+	handler: httpAction(async () => new Response("Not found", { status: 404 })),
+})
 
 const withHeaders = (spec: RouteSpec): RouteSpec => {
 	// What httpAction was given, which Convex keeps on the function it returns.

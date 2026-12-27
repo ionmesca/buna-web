@@ -8,6 +8,7 @@ import { defaultMembership } from "../../../src/backend/fake/handlers/household"
 import { householdInviteHandlers } from "../../../src/backend/fake/handlers/household-invites"
 import { reversible, runIdFor } from "../../../src/backend/fake/handlers/shopping-shared"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { agentActivityHandlers } from "./agentActivity"
 import { ingredientRow } from "./ingredientLine"
 import { mealGroceryHandlers } from "./mealGroceries"
 import { type RecipeInput, recipeRow } from "./recipeInput"
@@ -211,4 +212,5 @@ export const extraHandlers: FakeHandlers = {
 	"recipes:search": searchRecipes,
 	"householdInvites:getInviteDetails": inviteDetails,
 	...mealGroceryHandlers,
+	...agentActivityHandlers,
 }

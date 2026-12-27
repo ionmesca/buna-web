@@ -118,3 +118,58 @@ export function maskToken(token: string): string {
 	if (token.length < 16) return "••••••••"
 	return `${token.slice(0, 6)}••••••••${token.slice(-4)}`
 }
+
+/** An agent that connects with a key: a self-hosted Buna has no sign-in to approve it with. */
+export type KeyClient = "claudeCode" | "codex" | "cursor" | "other"
+
+export interface KeySetup {
+	id: KeyClient
+	/** On its button. */
+	title: string
+	/** The name its key starts with. */
+	name: string
+	/** Where what it copies goes. */
+	how: string
+	text(url: string, key: string): string
+}
+
+const KEY_SETUPS: Record<KeyClient, KeySetup> = {
+	claudeCode: {
+		id: "claudeCode",
+		title: "Claude Code",
+		name: "Claude Code",
+		how: "Run this in your terminal.",
+		text: (url, key) => `${claudeCodeCommand(url)} --header "Authorization: Bearer ${key}"`,
+	},
+	codex: {
+		id: "codex",
+		title: "Codex",
+		name: "Codex",
+		how: "Add this to ~/.codex/config.toml, then start Codex again.",
+		text: (url, key) =>
+			`[mcp_servers.buna]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${key}" }`,
+	},
+	cursor: {
+		id: "cursor",
+		title: "Cursor",
+		name: "Cursor",
+		how: "Add this to ~/.cursor/mcp.json, then start Cursor again.",
+		text: (url, key) =>
+			JSON.stringify(
+				{ mcpServers: { buna: { url, headers: { Authorization: `Bearer ${key}` } } } },
+				null,
+				2,
+			),
+	},
+	other: {
+		id: "other",
+		title: "Other",
+		name: "My agent",
+		how: "For any agent that takes an MCP address and a header.",
+		text: (url, key) => `${url}\nAuthorization: Bearer ${key}`,
+	},
+}
+
+export const KEY_CLIENTS: readonly KeySetup[] = Object.values(KEY_SETUPS)
+
+export const keyClient = (id: KeyClient): KeySetup => KEY_SETUPS[id]

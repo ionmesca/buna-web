@@ -109,6 +109,7 @@ const setupSpec = remembered(
 					emailKeySet: raw.emailKeySet,
 					webSearchKeySet: raw.webSearchKeySet,
 					invitesSent: raw.invitesSent,
+					ownAgentConnected: (raw as { ownAgentConnected?: boolean }).ownAgentConnected === true,
 				}
 			: null,
 	),

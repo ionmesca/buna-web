@@ -122,3 +122,18 @@ test("a row names a person or a connected app, Buna for the agent, and nobody fo
 	for (const machine of ["system", "unknown", "someone", "user", "e2e-seed", "nightly_job", ""])
 		expect(activityActor(machine)).toBeUndefined()
 })
+
+test("a change the person's own agent made shows wherever it made it, with its Undo", () => {
+	const row = {
+		_id: "a1",
+		actor: "claude-code",
+		summary: "Planned Dal for Tue, Jan 5",
+		createdAt: NOW,
+		entityType: "meal",
+		runId: "agent_1",
+	}
+	const { items } = readActivityPage({ items: [{ ...row, id: "a1", undo: "can" }] })
+	expect(items[0]).toMatchObject({ undo: "can", runId: "agent_1" })
+	expect(isLibraryActivity({ entityType: "meal", undo: "done" })).toBe(true)
+	expect(isLibraryActivity({ entityType: "meal" })).toBe(false)
+})

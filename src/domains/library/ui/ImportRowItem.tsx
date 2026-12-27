@@ -5,8 +5,9 @@
 // A ready row opens review; any other opens its menu, with the full story and the verbs that apply.
 // The verbs alone are also on the row's ⋯ (a pointer resting on it) and on a right-click or a long
 // press. A ready row goes with Remove from Imports, as on the iPhone; it holds a recipe, so it asks first.
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
+import { useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
 import { BunaLoader } from "@/design-system/components/BunaLoader"
@@ -25,8 +26,27 @@ const PILLS: Record<ImportPill, string> = {
 	soft: "bg-muted text-action-quiet",
 }
 
+/** The imports this browser has shown at work. A finished one moves to its own group, so its row is drawn
+ *  anew there and could not know by itself. */
+const seenWorking = new Set<string>()
+
+/** For a moment after an import that was shown at work has finished. */
+function useJustDone(id: string, row: ImportRow) {
+	const { clock } = useBackend()
+	const done = row.group === "done"
+	const working = !done && !row.pill && row.kind !== "waiting"
+	const [just, setJust] = useState(() => done && seenWorking.has(id))
+	useEffect(() => {
+		if (working) seenWorking.add(id)
+		else seenWorking.delete(id)
+	}, [id, working])
+	useEffect(() => (just ? clock.after(2000, () => setJust(false)) : undefined), [just, clock])
+	return just
+}
+
 /** How it stands: the mark at the end of the row. The row's line says the same in words. */
-function Standing({ row }: { row: ImportRow }) {
+function Standing({ id, row }: { id: string; row: ImportRow }) {
+	const justDone = useJustDone(id, row)
 	if (row.pill)
 		return (
 			<span
@@ -42,6 +62,7 @@ function Standing({ row }: { row: ImportRow }) {
 	if (row.kind === "waiting")
 		glyph = <Icon name="clock" size="md" className="text-label-secondary" />
 	if (row.group === "done") glyph = <Icon name="done" size="md" className="text-affirmative-ink" />
+	if (justDone) glyph = <BunaLoader done />
 	return <span className="grid size-xxl shrink-0 place-items-center">{glyph}</span>
 }
 
@@ -82,7 +103,7 @@ export function ImportRowItem({ job, row, onOpen, open, onOptions }: ImportRowIt
 					</span>
 					<span className="line-clamp-2 text-subtitle text-label-secondary">{row.line}</span>
 				</span>
-				<Standing row={row} />
+				<Standing id={job.id} row={row} />
 			</button>
 			{onOptions ? (
 				<span className="hidden w-11 shrink-0 justify-center desktop:flex">

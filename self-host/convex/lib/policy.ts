@@ -61,6 +61,8 @@ const PROTECTED: Record<string, readonly string[]> = {
 	signInOptions: [],
 	authAccounts: [],
 	fakeSession: [],
+	bearerTokens: ["tokenId"],
+	auditLog: [],
 }
 
 const ID = /^([a-zA-Z]+)_(?:\d+|virtual)$/
@@ -83,8 +85,8 @@ export function reachesProtectedRow(args: unknown, key = ""): boolean {
 }
 
 /**
- * The assistant's work, which a self-hosted Buna does not do: chat turns, voice, imports from links
- * and photos, and the keys an assistant signs in with. Reads that only say "off" stay answered.
+ * The assistant's work, which a self-hosted Buna does not do: chat turns, voice, and imports from links
+ * and photos. Reads that only say "off" stay answered.
  */
 export const REFUSED = new Set([
 	"agent/chatAttachments:reserveUpload",
@@ -95,7 +97,6 @@ export const REFUSED = new Set([
 	"agent/live:voiceFeed",
 	"agent/live:voiceTurn",
 	"agent/proposals:acceptRecommendation",
-	"bearerAuth:createBearerToken",
 	"fake/chat:recordTurn",
 	"importJobs:createJob",
 	"importJobs:retryJob",

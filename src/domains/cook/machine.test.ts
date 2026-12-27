@@ -107,6 +107,43 @@ describe("timers", () => {
 		])
 	})
 
+	test("paused, a timer stands still, rings nothing and still asks before Cook closes", () => {
+		let state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
+		const id = state.timers[0]?.id ?? ""
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 90_000 }) // a second tap moves nothing
+		const later = T0 + 3_600_000
+		expect(timerView(state.timers[0] ?? never(), later)).toMatchObject({
+			remaining: 540,
+			done: false,
+			paused: true,
+		})
+		expect(finishedBetween(state.timers, T0, later)).toEqual([])
+		expect(hasLiveTimer(state, later)).toBe(true)
+		expect(cookReducer(state, { type: "clearTimer", id, now: later }).timers).toHaveLength(1)
+	})
+
+	test("resumed, it runs on from where it stood, with any minutes added meanwhile", () => {
+		let state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
+		const id = state.timers[0]?.id ?? ""
+		state = cookReducer(state, { type: "resumeTimer", id, now: T0 + 1000 }) // not paused: nothing
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
+		state = cookReducer(state, { type: "addMinute", id, now: T0 + 120_000 })
+		expect(timerView(state.timers[0] ?? never(), T0 + 120_000).remaining).toBe(600)
+		state = cookReducer(state, { type: "resumeTimer", id, now: T0 + 900_000 })
+		const view = timerView(state.timers[0] ?? never(), T0 + 960_000)
+		expect(view).toMatchObject({ remaining: 540, paused: false })
+		expect(finishedBetween(state.timers, T0, T0 + 1_500_000)).toHaveLength(1)
+	})
+
+	test("a timer that has run out cannot be paused", () => {
+		let state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
+		const id = state.timers[0]?.id ?? ""
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 600_000 })
+		const view = timerView(state.timers[0] ?? never(), T0 + 600_000)
+		expect(view).toMatchObject({ done: true, paused: false })
+	})
+
 	test("a live timer is one still counting", () => {
 		const state = cookReducer(cooking(), { type: "startTimer", timer: sauce, now: T0 })
 		expect(hasLiveTimer(state, T0 + 1000)).toBe(true)
@@ -161,6 +198,18 @@ describe("resume", () => {
 		})
 		expect(restored.step).toBe(3)
 		expect(timerView(restored.timers[0] ?? never(), T0 + 60_000).remaining).toBe(240)
+	})
+
+	test("a paused timer comes back paused, but does not keep a cook of yesterday alive", () => {
+		let state = cookReducer(cooking(), { type: "startTimer", timer: sauce, now: T0 })
+		const id = state.timers[0]?.id ?? ""
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
+		const saved = saveCook(state, T0 + 60_000)
+		const start = { stepCount: 5, dishKey: "dish-a" }
+		const [timer] = restoreCook(saved, { ...start, now: T0 + 3_600_000 }).timers
+		const view = timerView(timer ?? never(), T0 + 3_600_000)
+		expect(view).toMatchObject({ remaining: 240, paused: true })
+		expect(restoreCook(saved, { ...start, now: T0 + 13 * 3_600_000 }).timers).toEqual([])
 	})
 
 	test("a saved cook for another dish keeps its timers but starts this dish at the top", () => {

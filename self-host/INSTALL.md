@@ -9,7 +9,7 @@ similar). To hand it over, open this repo in your agent and say:
 Your own Buna is the Buna web app plus a small backend that runs on [Convex](https://convex.dev). It
 plans meals, keeps your recipes, cooks step by step with timers, and keeps one shopping list for your
 household, live on every device. It has no built-in assistant, voice or link import. Your own agent
-adds recipes instead (see [AGENTS-RECIPES.md](AGENTS-RECIPES.md)). How it works: [README.md](README.md).
+plans meals and adds recipes instead (see [AGENTS-RECIPES.md](AGENTS-RECIPES.md)). How it works: [README.md](README.md).
 
 ## For the agent: ground rules
 
@@ -122,6 +122,12 @@ bun run self-host:catalog            # add --prod on route B
 
 Doing it again, either way, adds only what is missing. Leave it out for an empty library. Write a recipe,
 under +, adds your own.
+
+## Connect your own agent
+
+In the app: Settings › Connected apps, pick your agent, **Create key**, and paste what it copies where it
+says. The person does this themselves, or pastes it to you: the key opens their household. Then **Plan
+ahead** in the app has the words to send. What an agent can do: [AGENTS-RECIPES.md](AGENTS-RECIPES.md).
 
 ## Running it
 

@@ -8,6 +8,7 @@ import { callerId, householdHandlers } from "../../../src/backend/fake/handlers/
 import { sessionHandlers } from "../../../src/backend/fake/handlers/session"
 import { settingsHandlers } from "../../../src/backend/fake/handlers/settings"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { liveKeys, revokeKeys } from "./agentKeys"
 import { PUBLIC, WITHOUT_HOUSEHOLD } from "./policy"
 
 const oldest = (rows: FakeDoc[]) =>
@@ -85,19 +86,23 @@ function claimOwner(ctx: FakeContext, args: unknown) {
 	return claim(ctx, args)
 }
 
-/** Removing someone also kills the open invite links, which they may have made or kept. */
+/** Removing someone also kills their agents' keys, and the open invite links they may have made or kept. */
 function removeMember(ctx: FakeContext, args: { householdId: string; userId: string }) {
 	if (args.userId === callerId(ctx.db))
 		throw fakeDomainError("conflict", "Leave the household instead of removing yourself.")
 	const result = householdHandlers["householdMembers:removeHouseholdMember"](ctx, args as never)
 	revokeInvites(ctx.db)
+	revokeKeys(ctx.db, args.userId, ctx.now())
 	return result
 }
 
 function leave(ctx: FakeContext, args: unknown) {
 	const me = callerId(ctx.db)
 	const result = householdHandlers["householdMembers:leaveHousehold"](ctx, args as never)
-	if (me) revokeInvites(ctx.db, me)
+	if (me) {
+		revokeInvites(ctx.db, me)
+		revokeKeys(ctx.db, me, ctx.now())
+	}
 	return result
 }
 
@@ -105,7 +110,10 @@ function leave(ctx: FakeContext, args: unknown) {
 function deleteAccount(ctx: FakeContext, args: unknown) {
 	const me = callerId(ctx.db)
 	const result = settingsHandlers["users:deleteAccount"](ctx, args as never)
-	if (me) revokeInvites(ctx.db, me)
+	if (me) {
+		revokeInvites(ctx.db, me)
+		for (const key of ctx.db.all("bearerTokens")) if (key.userId === me) ctx.db.delete(key._id)
+	}
 	const home = theHousehold(ctx.db)
 	const left = home ? members(ctx.db, home._id) : []
 	const next = oldest(left)
@@ -113,7 +121,20 @@ function deleteAccount(ctx: FakeContext, args: unknown) {
 	return result
 }
 
+/** The setup card's answers, with whether the owner's own agent has connected with a key. */
+function setupStatus(ctx: FakeContext, args: unknown) {
+	const status = sessionHandlers["selfHost:setupStatus"](ctx, args as never) as { ok: boolean }
+	if (!status.ok) return status
+	const me = callerId(ctx.db)
+	// A key that only reads is a display's: an agent that helps with the plan has full access.
+	const connected = liveKeys(ctx.db).some(
+		(row) => row.userId === me && row.lastUsedAt && row.tokenClass === "full",
+	)
+	return { ...status, ownAgentConnected: connected }
+}
+
 export const homeHandlers: FakeHandlers = {
+	"selfHost:setupStatus": setupStatus,
 	"selfHost:claimOwner": claimOwner,
 	"householdMembers:removeHouseholdMember": removeMember,
 	"householdMembers:leaveHousehold": leave,

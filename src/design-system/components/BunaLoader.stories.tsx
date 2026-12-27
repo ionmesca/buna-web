@@ -17,6 +17,7 @@ export const Sizes: Story = {
 			<BunaLoader />
 			<BunaLoader height={32} />
 			<BunaLoader height={96} />
+			<BunaLoader height={96} done />
 		</div>
 	),
 }

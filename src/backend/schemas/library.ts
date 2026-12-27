@@ -203,6 +203,8 @@ export const activityRowSchema = z.looseObject({
 	reason: optionalString,
 	runId: optionalString,
 	canRestore: z.nullish(z.boolean()),
+	/** On a line a person's own agent left in a self-hosted Buna: whether Undo still can, or did. */
+	undo: z.catch(z.optional(z.enum(["can", "done", "gone"])), undefined),
 })
 
 /** A page of the activity feed; rows are checked one by one, so an odd row costs only itself. */

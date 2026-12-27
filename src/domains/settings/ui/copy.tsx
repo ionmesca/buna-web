@@ -4,17 +4,13 @@ import { cn } from "@/design-system/cn"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { writeClipboard } from "@/lib/copy-text"
 
 /** Copies `text` and says so; a refused clipboard says how to copy by hand. */
 export async function copyText(text: string, done = "Copied"): Promise<boolean> {
-	try {
-		await navigator.clipboard.writeText(text)
-		showToast({ message: done })
-		return true
-	} catch {
-		showToast({ message: "Couldn't copy. Select the text and copy it yourself." })
-		return false
-	}
+	const copied = await writeClipboard(text)
+	showToast({ message: copied ? done : "Couldn't copy. Select the text and copy it yourself." })
+	return copied
 }
 
 /** Monospace text with a Copy button: an address, a command, a prompt. Never a secret on screen. */
