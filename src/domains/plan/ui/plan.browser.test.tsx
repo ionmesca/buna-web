@@ -577,6 +577,37 @@ test("opened again, the setup card stands above the meals before the backend ans
 	await expect.element(card).toBeVisible()
 })
 
+test("a meal opens on its name and its day while more of the Plan is still being read", async () => {
+	await page.viewport(1280, 800)
+	await mount({}, { readBeside: true, latencyMs: 300 })
+	const soup = page.getByRole("link", { name: /^Lentil and squash soup, / })
+	await expect.element(soup).toBeVisible()
+	await act(() => (soup.element() as HTMLElement).click())
+	const pane = page.getByRole("article")
+	expect(pane.getByRole("heading", { level: 1 }).elements()).toHaveLength(1)
+	// The meal's own words come with the recipe, not after it: nothing under them moves.
+	await expect.element(pane.getByRole("button", { name: "Recipe actions" })).toBeVisible()
+	expect(pane.getByText("Today · Dinner", { exact: true }).elements()).toHaveLength(1)
+})
+
+test("a meal swapped since the Plan opened opens on the dish the list shows, never on the old one", async () => {
+	await page.viewport(1280, 800)
+	const { fake, plan } = await mount({}, { readBeside: true, latencyMs: 300 })
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+	const [dish] = (fake.db.get(plan.slots.todayDinner)?.dishes ?? []) as Array<{ dishId: string }>
+	fake.db.patch(plan.slots.todayDinner, {
+		dishes: [{ ...dish, recipeId: plan.recipes.salmon }],
+		recipeId: plan.recipes.salmon,
+	})
+	fake.refresh()
+	const today = page.getByRole("list", { name: /^Today/ })
+	const salmon = today.getByRole("link", { name: /^Miso glazed salmon, / })
+	await expect.element(salmon).toBeVisible()
+	await act(() => (salmon.element() as HTMLElement).click())
+	const title = page.getByRole("article").getByRole("heading", { level: 1 })
+	expect(title.elements().map((h) => h.textContent)).toEqual(["Miso glazed salmon"])
+})
+
 test("the instance owner's unfinished setup tops Upcoming, folded on a phone, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
@@ -724,6 +755,24 @@ test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap 
 	const after = fake.db.get(plan.slots.todayDinner)
 	expect(after?.status).toBe("accepted")
 	expect(fake.db.get(plan.recipes.salmon)?.timesMade ?? 0).toBe(0)
+})
+
+test("a second swap picked while the first is on its way is the one that stays", async () => {
+	await page.viewport(390, 844)
+	const { fake, plan } = await mount()
+	const swapTo = async (from: string, option: string) => {
+		await meal(from).click()
+		await page.getByTestId("resolve-sheet").getByRole("button", { name: "Swap this meal" }).click()
+		await page.getByTestId("swap-drawer").getByTestId(option).click()
+		await expect.element(page.getByTestId("swap-drawer")).not.toBeInTheDocument()
+	}
+	const slot = plan.slots.tomorrowDinner
+	const release = fake.hold()
+	await swapTo("Miso glazed salmon", "swap-option-0")
+	await swapTo(String(fake.db.get(plan.recipes.tofu)?.title), "swap-option-1")
+	release()
+	await fake.settle()
+	expect(fake.db.get(slot)?.recipeId).toBe(plan.recipes.pasta)
 })
 
 test("a skipped meal still ahead goes back to the plan, and never claims it was cooked", async () => {

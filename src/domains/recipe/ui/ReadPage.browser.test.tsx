@@ -456,6 +456,13 @@ test("a plan meal's bar cooks it at the stepper's servings or marks it cooked, a
 	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(0)
 })
 
+test("the cart comes with the recipe, so Cook never moves aside for it", async () => {
+	harness = readHarness({ latencyMs: 200 })
+	const screen = await open(harness.recipes.stew)
+	await expect.element(screen.getByRole("heading", { name: "Ingredients" })).toBeVisible()
+	expect(screen.getByRole("button", { name: /to shopping list$/ }).elements()).toHaveLength(1)
+})
+
 test("the cart adds what the pantry lacks, then stands down; the recipe is on screen for C and +", async () => {
 	const screen = await open(harness.recipes.stew)
 	// The desktop bar has the room to say what the cart does, and says it in its name too.
