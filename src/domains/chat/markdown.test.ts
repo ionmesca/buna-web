@@ -137,4 +137,5 @@ test("a reply cut after any word while it is written shows none of its marks", (
 	}
 	expect(closeMarks(reply)).toBe(reply)
 	expect(closeMarks("How about **lentil")).toBe("How about **lentil**")
+	expect(closeMarks("Use 2*200 g of")).toBe("Use 2*200 g of")
 })

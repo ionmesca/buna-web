@@ -201,8 +201,8 @@ const BARE_MARK = /(^|\n)[^\S\n]*(?:[-*•]|\d{1,3}[.)]|#{1,6})[^\S\n]*$/
 /** A link whose end isn't written yet. */
 const OPEN_LINK = /\[[^\]\n]*(?:\](?:\([^)\n]*)?)?$/
 
-/** A star around *italic* words: not one of two, nor one with air on both sides. */
-const LONE_STAR = /(?<!\*)\*(?=[^\s*])|(?<=[^\s*])\*(?!\*)/
+/** The star before or after *italic* words, not one inside "2*200" nor one with air around it. */
+const LONE_STAR = /(?<=^|[\s(])\*(?=[^\s*])|(?<=[^\s*])\*(?=$|[\s.,;:!?)])/
 
 /**
  * A reply cut after any word while it is written, as it will read: the marks of a bold word or `code` are
