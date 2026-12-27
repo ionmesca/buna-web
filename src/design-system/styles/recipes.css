@@ -244,3 +244,123 @@
 		transform: translateY(calc(var(--roll-by) * -1));
 	}
 }
+
+/* Buna at work (BunaLoader): the line in the b's belly goes round in a second and a half, longest
+   halfway. In degrees of the ring, from twelve o'clock. */
+.buna-line {
+	stroke-dasharray: 160 200;
+	rotate: 0deg;
+	animation: buna-line 1.5s linear infinite;
+}
+@keyframes buna-line {
+	0% {
+		stroke-dasharray: 50 310;
+		rotate: -115deg;
+	}
+	12.5% {
+		stroke-dasharray: 69 291;
+		rotate: -65.4deg;
+	}
+	25% {
+		stroke-dasharray: 115 245;
+		rotate: -37.5deg;
+	}
+	37.5% {
+		stroke-dasharray: 161 199;
+		rotate: -21.4deg;
+	}
+	50% {
+		stroke-dasharray: 180 180;
+		rotate: 0deg;
+	}
+	62.5% {
+		stroke-dasharray: 161 199;
+		rotate: 40.4deg;
+	}
+	75% {
+		stroke-dasharray: 115 245;
+		rotate: 102.5deg;
+	}
+	87.5% {
+		stroke-dasharray: 69 291;
+		rotate: 176.4deg;
+	}
+	100% {
+		stroke-dasharray: 50 310;
+		rotate: 245deg;
+	}
+}
+/* A running timer: the b's top is up, and the line runs down with each second. */
+.buna-top {
+	translate: var(--lift-x) var(--lift-y);
+	transition: translate var(--dur-snappy-selection) var(--ease-snappy);
+	@starting-style {
+		translate: 0 0;
+	}
+}
+.buna-left {
+	transition: stroke-dashoffset 1s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+	.buna-line {
+		animation: none;
+	}
+	.buna-left {
+		transition: none;
+	}
+}
+
+/* Opening the app (Splash): the b's belly opens, a slice turns in it, and then the opening grows over
+   the page (grow-opening.ts), which is drawn under this veil already. */
+.buna-opening {
+	scale: 0.01;
+	transition: scale var(--dur-snappy-celebrate) var(--ease-snappy);
+	[data-open] & {
+		scale: 1;
+	}
+}
+.buna-slice {
+	animation: buna-slice 1.1s var(--ease-in-out) both;
+}
+@keyframes buna-slice {
+	from {
+		rotate: -70deg;
+	}
+	to {
+		rotate: 180deg;
+	}
+}
+/* One number grows both the b and its hole. Animated apart, Safari runs the b ahead of the hole. */
+@property --grow {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 1;
+}
+.buna-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	overflow: hidden;
+	pointer-events: none;
+	background: var(--color-background);
+	color: var(--color-brand);
+	--hole: calc(var(--r) * var(--grow));
+	mask: radial-gradient(
+		circle at var(--x) var(--y),
+		transparent calc(var(--hole) - 0.5px),
+		black var(--hole)
+	);
+	& svg {
+		position: absolute;
+		fill: currentColor;
+		scale: var(--grow);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.buna-opening {
+		transition: none;
+	}
+	.buna-slice {
+		animation: none;
+	}
+}

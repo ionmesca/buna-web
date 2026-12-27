@@ -14,7 +14,7 @@ function write(root: string, file: string, text: string) {
 
 export default defineGenerator({
 	name: "web app manifest",
-	inputs: ["src/design-system/art/beet-mark.ts", "src/design-system/tokens/tokens.gen.ts"],
+	inputs: ["src/design-system/art/buna-mark.art.ts", "src/design-system/tokens/tokens.gen.ts"],
 	outputs: [MANIFEST, SVG_ICON],
 	async generate(root) {
 		write(root, MANIFEST, `${JSON.stringify(webManifest(), null, 2)}\n`)

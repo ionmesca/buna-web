@@ -1,9 +1,9 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "90ba57d6",
+		"commit": "b76504fa",
 		"files": {
-			"tools/icons/manifest.json": "f3d8abbefc8535275ec91d44c021de3236a46e9f3dab6dff77650de162124b9b"
+			"tools/icons/manifest.json": "a07260953435afecfcec446cbf4ca489c70cd8acde2385cf69816379369044c2"
 		}
 	},
 	"phosphor": "@phosphor-icons/core@2.1.1",
@@ -232,6 +232,11 @@
 			"phosphor": "pencil-simple",
 			"active": false,
 			"label": "Edit"
+		},
+		"energy": {
+			"phosphor": "flame",
+			"active": false,
+			"label": "Calories"
 		},
 		"equipment": {
 			"phosphor": "cooking-pot",
@@ -588,6 +593,11 @@
 			"phosphor": "timer",
 			"active": false,
 			"label": "Timer"
+		},
+		"tip": {
+			"phosphor": "lightbulb",
+			"active": true,
+			"label": "Tip"
 		},
 		"transcript": {
 			"phosphor": "chat-text",

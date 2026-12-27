@@ -12,6 +12,8 @@ data, deployment names or secrets here. What crosses is the generated contract i
 - `CONTEXT.md`: the domain words. Use them in code, tests and copy.
 - `docs/adr/`: decisions not to re-litigate. `docs/decisions/`: web behaviour that departs from native
   (its README explains the package codes and "Lead" in older files and comments).
+- `docs/design-system/brand.md`: the logo, its greens, and where each may stand. Read it before drawing
+  anything that carries Buna's look.
 - `docs/owners.md`: where each thing lives, and which domain fakes which backend function.
 - `docs/native-sources.md`: the native files each surface mirrors. Native is the source of truth for
   behaviour; without access to it, go by what the web app does today and `docs/decisions/`.

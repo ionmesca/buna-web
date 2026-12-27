@@ -3,11 +3,10 @@
 // bar) is a glass capsule over the page; anchored (ReceiptStrip) is a flat card row in content.
 // Presentation only: timers, queues and undo calls live with whoever owns the change.
 
-import { motion } from "motion/react"
 import type { ComponentProps } from "react"
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
-import { useReducedMotion } from "../motion"
+import { BunaLoader } from "./BunaLoader"
 
 export type AckPlacement = "floating" | "anchored"
 
@@ -49,23 +48,14 @@ const FACE: Record<AckPlacement, string> = {
 // Every verb keeps a 44 px target; the floating capsule is 48 px tall around it.
 const TARGET = "inline-grid min-h-(--touch-target) shrink-0 place-items-center"
 
-/** A quiet spinner in the verb's slot. A loop, so it stops under reduced motion (a still arc). */
-function Spinner() {
-	const still = useReducedMotion()
-	return (
-		<span className={cn(TARGET, "min-w-(--touch-target)")} aria-hidden="true">
-			<motion.span
-				className="block size-4 rounded-full border-2 border-label-secondary/25 border-t-label-secondary"
-				animate={still ? undefined : { rotate: 360 }}
-				transition={{ repeat: Number.POSITIVE_INFINITY, ease: "linear", duration: 0.9 }}
-			/>
-		</span>
-	)
-}
-
 function Accessory({ action }: { action: AckAction | undefined }) {
 	if (!action) return null
-	if (action.working) return <Spinner />
+	if (action.working)
+		return (
+			<span className={cn(TARGET, "min-w-(--touch-target)")}>
+				<BunaLoader />
+			</span>
+		)
 	return (
 		<button
 			type="button"

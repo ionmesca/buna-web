@@ -3,12 +3,13 @@
 // for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
 // Started, it says what it is for ("Simmer the sauce 19:32") and opens Add 1 minute and Stop timer; a
 // finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and clears
-// on a tap. Digits change once a second with no animation. On a phone the chips stand one under
+// on a tap. Each chip wears the b, a little taller than the chip: beige and quiet while it waits, a
+// green stopwatch while it runs, whole again when it is done. Digits change once a second with no animation. On a phone the chips stand one under
 // another, whatever their widths, and on a desktop in a row.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
-import { Icon } from "@/design-system/icons/Icon"
+import { BunaStopwatch } from "@/design-system/components/BunaStopwatch"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
 import { formatDurationRange } from "@/lib/duration"
@@ -40,13 +41,15 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"pointer-events-auto relative inline-flex h-12 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+	"pointer-events-auto relative inline-flex align-top h-12 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
 const NAME = "min-w-0 max-w-[22ch] truncate font-normal"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
-const RUNNING =
-	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
-const DONE =
+// Running and done share the green; the b says which it is.
+const GREEN =
 	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
+
+/** The b steps out of its chip at the top. */
+const CLOCK = { height: 54, className: "-my-3 -ml-1 -translate-y-0.5" }
 
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
@@ -64,7 +67,10 @@ export function TimerDock(props: TimerDockProps) {
 			{timers.length || startable.length ? (
 				<ul
 					aria-label="Timers"
-					className={cn("relative flex min-w-0 max-w-full flex-wrap gap-sm", props.className)}
+					className={cn(
+						"relative flex min-w-0 max-w-full flex-wrap gap-x-sm gap-y-lg",
+						props.className,
+					)}
 				>
 					<AnimatePresence initial={false} mode="popLayout">
 						{timers.map((timer) => (
@@ -87,7 +93,7 @@ export function TimerDock(props: TimerDockProps) {
 									aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
 									className={cn(CHIP, "hover-wash pr-1.5", ON_CARD)}
 								>
-									<Icon name="timer" size="sm" className="text-label-secondary" />
+									<BunaStopwatch {...CLOCK} className={cn(CLOCK.className, "text-resting")} />
 									<span className="flex min-w-0 flex-col text-left">
 										{props.nameStartable ? (
 											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
@@ -96,8 +102,8 @@ export function TimerDock(props: TimerDockProps) {
 										) : null}
 										<span>{lengthOf(timer)}</span>
 									</span>
-									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
-										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
+									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-resting px-md">
+										Start{desktop && i === 0 ? <Kbd>T</Kbd> : null}
 									</span>
 								</button>
 							</Slot>
@@ -182,9 +188,9 @@ function RunningChip(chip: ChipProps) {
 				type="button"
 				onClick={() => onClear(timer.id)}
 				aria-label={`${name} done. Clear it`}
-				className={cn(CHIP, DONE)}
+				className={cn(CHIP, GREEN)}
 			>
-				<Icon name="check" size="sm" />
+				<BunaStopwatch {...CLOCK} />
 				<span className={cn(NAME, "text-label-primary")}>{shown}</span>
 				<span>Done</span>
 			</button>
@@ -197,9 +203,13 @@ function RunningChip(chip: ChipProps) {
 			aria-haspopup={desktop ? "menu" : "dialog"}
 			aria-expanded={open === timer.id}
 			onClick={() => setOpen(timer.id)}
-			className={cn(CHIP, RUNNING)}
+			className={cn(CHIP, GREEN)}
 		>
-			<Icon name="timer" size="sm" />
+			<BunaStopwatch
+				{...CLOCK}
+				className={cn(CLOCK.className, "stroke-success-surface")}
+				left={Math.min(1, view.remaining / timer.seconds)}
+			/>
 			<span className={NAME}>{shown}</span>
 			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
 		</button>

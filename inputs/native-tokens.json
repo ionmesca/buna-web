@@ -1,19 +1,19 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "90ba57d6",
+		"commit": "b76504fa",
 		"files": {
-			"BunaNative/Theme/Theme.swift": "2808ae1d1769847d24e7ff2a6acb9eb2bd8c17f3142e8fd75561ae1881fd2b97",
+			"BunaNative/Theme/Theme.swift": "96713b38f2a953c77bf8171c7292173b0b01e05af76f09589886c97649fa3d9f",
 			"BunaNative/Theme/Typography.swift": "0f475f4dbdc5d8d3db1a57e9da8f13329fc01bfef6f3144185583273a66a6aca",
 			"BunaNative/Components/PlusMenu.swift": "1bdeb0e1ad74f75e7dba72f71f3b26686e922999dcaba50ce5bced437a51260e",
 			"BunaNative/Components/FloatingGlassBar+Tabs.swift": "eab5e8f579824e45f414650b81d231a984302abdafb4faa546ba04c26d7f1b22",
-			"docs/design-system/design-tokens.json": "e53147a306aa5b02fd81e3d900613d8b892ea0951be34b430217562797f74c85"
+			"docs/design-system/design-tokens.json": "69bae8f312cc06911c01964898b3adef88bf7c3314b5980efa8ec0592616a5d5"
 		}
 	},
 	"colors": {
 		"ActionAffirmative": {
-			"light": "#477B51",
-			"dark": "#4F8159"
+			"light": "#2B7C37",
+			"dark": "#358540"
 		},
 		"AttentionInk": {
 			"light": "#1F58B6",
@@ -47,6 +47,26 @@
 			"light": "#685E50",
 			"dark": "#ADA597"
 		},
+		"LogoGround": {
+			"light": "#173A24",
+			"dark": "#C8F2C9"
+		},
+		"LogoInk": {
+			"light": "#C8F2C9",
+			"dark": "#173A24"
+		},
+		"MacroCarbs": {
+			"light": "#C98F4E",
+			"dark": "#D69C5B"
+		},
+		"MacroFat": {
+			"light": "#EBD08F",
+			"dark": "#EBD08F"
+		},
+		"MacroProtein": {
+			"light": "#6B4230",
+			"dark": "#B07A5E"
+		},
 		"Muted": {
 			"light": "#ECE6DC",
 			"dark": "#3B362C"
@@ -54,6 +74,10 @@
 		"Placeholder": {
 			"light": "#786E60",
 			"dark": "#9A9082"
+		},
+		"Resting": {
+			"light": "#CDC4B6",
+			"dark": "#6B6356"
 		},
 		"Separator": {
 			"light": "#DDD7CC",
@@ -83,21 +107,25 @@
 			"light": "#F2EDE5",
 			"dark": "#242018"
 		},
+		"TipSurface": {
+			"light": "#FBF1D3",
+			"dark": "#3A3120"
+		},
 		"VoiceMaterial2": {
-			"light": "#4C8952",
-			"dark": "#529358"
+			"light": "#2F8C3C",
+			"dark": "#3A9646"
 		},
 		"VoiceMaterial3": {
-			"light": "#549D51",
-			"dark": "#5BA958"
+			"light": "#35A142",
+			"dark": "#40AD4C"
 		},
 		"VoiceMaterial4": {
-			"light": "#63B055",
-			"dark": "#6CBF5D"
+			"light": "#3FB84C",
+			"dark": "#4BC458"
 		},
 		"VoiceMaterialMint": {
-			"light": "#75C259",
-			"dark": "#80D462"
+			"light": "#62CC6D",
+			"dark": "#74DA7E"
 		},
 		"WarningInk": {
 			"light": "#815C0A",
@@ -123,12 +151,19 @@
 			"appStatusWarning": "StatusWarning",
 			"appWarningInk": "WarningInk",
 			"appStatusError": "StatusError",
+			"appTipSurface": "TipSurface",
+			"appMacroProtein": "MacroProtein",
+			"appMacroCarbs": "MacroCarbs",
+			"appMacroFat": "MacroFat",
 			"appInkOnSolid": "InkOnSolid",
 			"appInkOnBright": "InkOnBright",
 			"appVoiceMaterialMint": "VoiceMaterialMint",
 			"appVoiceMaterial2": "VoiceMaterial2",
 			"appVoiceMaterial3": "VoiceMaterial3",
-			"appVoiceMaterial4": "VoiceMaterial4"
+			"appVoiceMaterial4": "VoiceMaterial4",
+			"appLogoGround": "LogoGround",
+			"appLogoInk": "LogoInk",
+			"appResting": "Resting"
 		},
 		"aliases": {
 			"appActionOrdinary": "appText",

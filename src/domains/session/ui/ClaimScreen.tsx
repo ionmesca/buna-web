@@ -80,7 +80,7 @@ export function ClaimScreen({ token, go }: ClaimScreenProps) {
 		)
 
 	return (
-		<AuthPage title={TITLE} lede={LEDE} drawMark>
+		<AuthPage title={TITLE} lede={LEDE}>
 			<SignUpForm
 				kind="claim"
 				action="claim_owner"

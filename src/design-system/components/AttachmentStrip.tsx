@@ -1,12 +1,12 @@
 // The files a message or an import is carrying before it is sent (native AttachmentStrip): a row of
 // 64 px thumbnails (a document wears its glyph and name), each with a small ✕ that overhangs its
 // corner, and a dashed add tile while there is room. A photo still being prepared holds its place
-// with the working arc; while the files are being sent every tile wears it. Evidence for the message, never the subject of the screen, so it stays small. The caller
+// with the loader; while the files are being sent every tile wears it. Evidence for the message, never the subject of the screen, so it stays small. The caller
 // owns the caps and any refusal line; the strip only shows the add tile when given one.
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
+import { BunaLoader } from "./BunaLoader"
 import { FadeImage, ImageFrame } from "./FadeImage"
-import { WorkingArc } from "./WorkingArc"
 
 export type AttachmentTile =
 	| {
@@ -78,7 +78,7 @@ function Working({ over }: { over: boolean }) {
 				over && "bg-surface/70",
 			)}
 		>
-			<WorkingArc className="size-5 border-2" />
+			<BunaLoader height={24} />
 		</span>
 	)
 }

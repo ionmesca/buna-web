@@ -13,7 +13,7 @@ caller owns the caps and any refusal line under it.
 chosen yet) · preparing (a photo's place is held, with the working arc) · sending (every tile wears the
 arc over its picture) · empty.
 
-**Motion.** The working arc (`WorkingArc`) turns, and stands still under reduced motion. A tile's photo fades in (`FadeImage`); the ✕ and the add tile take the
+**Motion.** The loader (`BunaLoader`) runs, and stands still under reduced motion. A tile's photo fades in (`FadeImage`); the ✕ and the add tile take the
 standard press (`--press-scale`, `--press-opacity`), instant under reduced motion.
 
 **Actions.** ✕ removes that photo; the add tile opens the picker. Neither sends anything.
