@@ -71,7 +71,7 @@ describe("the plan row", () => {
 })
 
 describe("this month", () => {
-	test("Free: messages near the cap turn honey, voice is stated, imports are full", () => {
+	test("Free: messages near the cap turn honey, imports are full", () => {
 		expect(usageRows(parsed("free"))).toEqual([
 			{
 				kind: "meter",
@@ -81,7 +81,6 @@ describe("this month", () => {
 				percent: 80,
 				near: true,
 			},
-			{ kind: "fact", id: "voice", label: "Voice", value: "Not on Cloud Free" },
 			{
 				kind: "meter",
 				id: "imports",
@@ -107,7 +106,7 @@ describe("pack credits", () => {
 		expect(packCredits(parsed("plus"))).toEqual({
 			label: "Pack credits",
 			note: "Valid through November 2027",
-			amounts: ["40 minutes"],
+			amount: "120 messages",
 		})
 		expect(packCredits(parsed("free"))).toBeNull()
 	})
@@ -119,28 +118,12 @@ describe("pack credits", () => {
 	})
 })
 
-describe("voice, metered to the second", () => {
-	const call = () => {
-		const raw = status("plus")
-		raw.usage.voiceMinutes = 100 / 60
-		raw.credits.packBalances.voiceMinutes = 0.4
-		const value = planStatusSchema.parse(raw)
-		if (!value) throw new Error("expected a plan")
-		return value
-	}
-	test("is said in whole minutes, and part of a minute is none left", () => {
-		const voice = usageRows(call()).find((row) => row.id === "voice")
-		expect(voice?.value).toBe("1 of 30 minutes used")
-		expect(packCredits(call())).toBeNull()
-	})
-})
-
 describe("back from buying a pack", () => {
 	test("credits left from an earlier pack are not the new one", () => {
 		const before = parsed("plus")
-		expect(hasLanded("pack_success", before, 40)).toBe(false)
-		const after = { ...before, packs: { ...before.packs, voice: 80 } }
-		expect(hasLanded("pack_success", after, 40)).toBe(true)
+		expect(hasLanded("pack_success", before, 120)).toBe(false)
+		const after = { ...before, packs: { ...before.packs, messages: 320 } }
+		expect(hasLanded("pack_success", after, 120)).toBe(true)
 		expect(hasLanded("pack_success", before)).toBe(true)
 	})
 })

@@ -1,15 +1,13 @@
 // One thing to buy where a month ran out: a picture of it, what is in it, and what it costs. Every
 // offer has the same three parts in the same places, so two of them compare at a glance. The cake
-// again: Cloud Plus is the whole pavlova, a pack is a slice of it or a big piece.
+// again: Cloud Plus is the whole pavlova, the pack is a slice of it.
 import { cn } from "@/design-system/cn"
 import type { LimitOption } from "../limits"
 import { cakeSrc } from "./plan-cake"
 
-/** The slice is drawn smaller than the big piece: the pictures say which holds more. */
 const PICTURE = {
 	plus: { file: "plus", size: "size-21" },
-	small: { file: "slice", size: "size-17" },
-	large: { file: "big", size: "size-21" },
+	pack: { file: "slice", size: "size-17" },
 } as const
 
 export function PlanOffer({
@@ -21,7 +19,7 @@ export function PlanOffer({
 	disabled: boolean
 	onChoose: () => void
 }) {
-	const picture = PICTURE[option.kind === "plus" ? "plus" : option.pack]
+	const picture = PICTURE[option.kind]
 	return (
 		<button
 			type="button"
@@ -48,9 +46,7 @@ export function PlanOffer({
 			</span>
 			<span className="flex shrink-0 flex-col items-end">
 				<span className="tabular text-row-title text-label-primary">{option.price}</span>
-				{option.per ? (
-					<span className="text-footnote text-label-secondary">{option.per}</span>
-				) : null}
+				<span className="text-footnote text-label-secondary">{option.per}</span>
 			</span>
 		</button>
 	)

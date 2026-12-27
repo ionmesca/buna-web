@@ -35,7 +35,7 @@ async function open(
 	options: SettingsWorldOptions & {
 		frame?: "desktop" | "mobile"
 		checkout?: "success" | "pack_success"
-		limit?: "messages" | "voice" | "imports"
+		limit?: "messages" | "imports"
 		/** Seeds more before the first render (direct db writes don't wake live queries). */
 		before?: (world: ReturnType<typeof createSettingsWorld>) => void
 	} = {},
@@ -61,7 +61,7 @@ describe("Plan", () => {
 		const { screen } = await open("plan", { plan: "free" })
 		const nav = screen.getByRole("navigation", { name: "Settings sections" })
 		await expect.element(nav.getByRole("link", { name: "Plan" })).toBeVisible()
-		await expect.element(screen.getByText("Not on Cloud Free")).toBeVisible()
+		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
 	})
 
 	test("just back from paying, it waits for the plan, then says so, and never offers it twice", async () => {
@@ -117,9 +117,9 @@ describe("Plan", () => {
 	test("a used-up month shows on the cake, and what comes back brings it back", async () => {
 		const { world, screen } = await open("plan", {
 			plan: "plus",
-			before: (world) => spendAllowance(world.fake.db, "voice"),
+			before: (world) => spendAllowance(world.fake.db, "messages"),
 		})
-		await expect.element(screen.getByText("30 of 30 minutes used")).toBeVisible()
+		await expect.element(screen.getByText("200 of 200 used")).toBeVisible()
 		const cake = () =>
 			[...document.querySelectorAll<HTMLImageElement>("[data-plan-cake] img")]
 				.filter((img) => getComputedStyle(img).opacity === "1")
@@ -186,12 +186,14 @@ describe("Plan", () => {
 		const notice = screen.getByRole("region", { name: /^That's all 10 messages for / })
 		await expect.element(notice).toBeVisible()
 		await expect
-			.element(notice.getByRole("button", { name: /^Get Cloud Plus 200 messages.* a month$/ }))
+			.element(
+				notice.getByRole("button", {
+					name: /^Get Cloud Plus 200 messages, 100 imports.* a month$/,
+				}),
+			)
 			.toBeVisible()
 		world.billing.failNext("unavailable")
-		await notice
-			.getByRole("button", { name: /^Get a pack: 100 messages and 90 voice minutes .10$/ })
-			.click()
+		await notice.getByRole("button", { name: /^Get a pack: 200 messages .5 once$/ }).click()
 		await expect.element(notice.getByText(ERROR_COPY.generic)).toBeVisible()
 		await expect.element(notice.getByText(PACK_VALIDITY)).toBeVisible()
 		await expect.element(notice.getByRole("link", { name: "Not now" })).toBeVisible()
@@ -200,10 +202,10 @@ describe("Plan", () => {
 	test("a member reads the same limit with nothing to buy", async () => {
 		const { screen } = await open("plan", {
 			plan: "plus",
-			limit: "voice",
+			limit: "messages",
 			signedInAs: "chris",
 			before: (world) => {
-				spendAllowance(world.fake.db, "voice")
+				spendAllowance(world.fake.db, "messages")
 				const row = world.fake.db.all("billingStatus")[0]
 				if (row)
 					world.fake.db.patch(row._id, {
@@ -211,7 +213,7 @@ describe("Plan", () => {
 					})
 			},
 		})
-		const notice = screen.getByRole("region", { name: /^You've used \w+'s 30 voice minutes$/ })
+		const notice = screen.getByRole("region", { name: /^You've used \w+'s 200 messages$/ })
 		await expect.element(notice).toBeVisible()
 		await expect.element(notice.getByRole("button")).not.toBeInTheDocument()
 		await expect.element(notice.getByText(PACK_VALIDITY)).not.toBeInTheDocument()

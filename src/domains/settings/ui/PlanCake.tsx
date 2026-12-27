@@ -1,6 +1,6 @@
 // The picture on the Plan card: one cake stand for the household's plan. Cloud Free has a small
 // meringue nest on it, Cloud Plus the whole pavlova, standing out over the card's top edge. Once the
-// month's messages, voice or imports are used up it shows: a slice is gone, or only crumbs are left;
+// month's messages or imports are used up it shows: a slice is gone, or only crumbs are left;
 // a pack or a new month brings it back. When Cloud Plus arrives while the person watches (`build`),
 // the pavlova is put together in place. Reduced motion: one picture fades into the other.
 import { type RefObject, useEffect, useRef, useState } from "react"

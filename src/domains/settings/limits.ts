@@ -1,8 +1,8 @@
 // Where a limit ran out, as pure functions (no React, no backend): what the Plan page says when a
-// person arrives from a blocked message, voice start or import (/settings/plan?limit=). The copy is
+// person arrives from a blocked message or import (/settings/plan?limit=). The copy is
 // the July-ratified wall copy with December's numbers. Titles name the rhythm ("That's all 10
 // messages for December"), never the failure. The options are what this household can actually do
-// next: Cloud Plus only for a Free household, and a pack only where a pack holds what ran out.
+// next: Cloud Plus only for a Free household, and the pack only for messages.
 import {
 	type Money,
 	PLAN_NAMES,
@@ -13,21 +13,19 @@ import {
 	resetsOn,
 } from "./plan"
 
-export const LIMITS = ["messages", "voice", "imports"] as const
+export const LIMITS = ["messages", "imports"] as const
 export type Limit = (typeof LIMITS)[number]
 
-/** One thing to buy, in the parts a person compares: what it is, what else is in it, the price. */
+/** One thing to buy, in the parts a person compares: what it is, what is in it, the price. */
 export interface LimitOffer {
 	what: string
-	/** The rest of what is in it, under the first. */
 	detail: string | null
 	price: string
-	/** Said after the price where it isn't paid once. */
-	per: string | null
+	/** Said after the price: how often it is paid. */
+	per: string
 }
 
-export type LimitOption = ({ kind: "plus" } | { kind: "pack"; pack: "small" | "large" }) &
-	LimitOffer
+export type LimitOption = { kind: "plus" | "pack" } & LimitOffer
 
 export interface LimitNotice {
 	title: string
@@ -39,6 +37,9 @@ export interface LimitNotice {
 	/** Said under the options whenever a pack is on offer. */
 	footnote: string | null
 }
+
+/** What the one pack holds (the backend's policy). */
+const PACK_MESSAGES = 200
 
 export const PACK_VALIDITY = "Pack credits stay valid for about 12 months."
 
@@ -57,21 +58,19 @@ export function capReached(limit: Limit, status: PlanStatus): number | null {
 	const cap = status.limits[limit]
 	if (cap === null || status.used[limit] < cap) return null
 	if (limit === "messages" && status.packs.messages > 0) return null
-	if (limit === "voice" && status.packs.voice > 0) return null
 	return cap
 }
 
 /**
  * Whether the month shows on the cake: on Plus once one of its allowances is used up (a slice is
- * gone), on Free once all of them are (crumbs). Voice on Free was never there to use up.
+ * gone), on Free once all of them are (crumbs).
  */
 export function monthEaten(status: PlanStatus): boolean {
-	const given = LIMITS.filter((limit) => status.limits[limit] !== 0)
-	const gone = given.filter((limit) => capReached(limit, status) !== null)
-	return status.plan === "cloud_plus" ? gone.length > 0 : gone.length === given.length
+	const gone = LIMITS.filter((limit) => capReached(limit, status) !== null)
+	return status.plan === "cloud_plus" ? gone.length > 0 : gone.length === LIMITS.length
 }
 
-function offers(limit: Limit, money: Money) {
+function offers(money: Money) {
 	const plus: LimitOption = {
 		kind: "plus",
 		what: PLAN_NAMES.cloud_plus,
@@ -79,26 +78,14 @@ function offers(limit: Limit, money: Money) {
 		price: plusPrice(money),
 		per: "a month",
 	}
-	const small: LimitOption = {
+	const pack: LimitOption = {
 		kind: "pack",
-		pack: "small",
-		what: "40 voice minutes",
+		what: `${PACK_MESSAGES} messages`,
 		detail: null,
 		price: `${money}5`,
-		per: null,
+		per: "once",
 	}
-	// What ran out leads; the large pack holds both.
-	const held = ["100 messages", "90 voice minutes"]
-	const [first = "", second = ""] = limit === "voice" ? held.reverse() : held
-	const large: LimitOption = {
-		kind: "pack",
-		pack: "large",
-		what: first,
-		detail: `and ${second}`,
-		price: `${money}10`,
-		per: null,
-	}
-	return { plus, small, large }
+	return { plus, pack }
 }
 
 /** The notice for an allowance that ran out, or null when it hasn't (see `capReached`). */
@@ -108,7 +95,7 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 	const month = monthOf(status.period)
 	const reset = resetsOn(status.period)
 	const free = status.plan === "cloud_free"
-	const { plus, small, large } = offers(limit, money)
+	const { plus, pack } = offers(money)
 	const notice = (
 		title: string,
 		body: string,
@@ -132,38 +119,17 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 				)
 			: notice(`You've used ${month}'s ${cap} imports`, body, body, [])
 	}
-	if (limit === "messages")
-		return free
-			? notice(
-					`That's all ${cap} messages for ${month}`,
-					`They reset ${reset}.`,
-					`They reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.messages} messages a month and voice.`,
-					[plus, large],
-				)
-			: notice(
-					`You've used ${month}'s ${cap} messages`,
-					`Messages reset ${reset}.`,
-					`Messages reset ${reset}. A pack adds more now.`,
-					[large],
-				)
-	if (!free) {
-		const body = `Minutes reset ${reset}, and text chat still works in the meantime.`
-		return notice(
-			`You've used ${month}'s ${cap} voice minutes`,
-			body,
-			`${body} A pack adds more now.`,
-			[small, large],
-		)
-	}
-	// Free has no voice of its own: minutes used this month came from a pack.
-	if (status.used.voice > 0) {
-		const body = "That pack is used up. Cloud Plus refills voice every month, or grab another pack."
-		return notice("You're out of voice minutes", body, body, [plus, small])
-	}
-	return notice(
-		`Voice comes with ${PLAN_NAMES.cloud_plus}`,
-		"Or try it with a one-time pack.",
-		`Cloud Plus includes ${PLUS_ALLOWANCE.voice} voice minutes a month. Or try it with a one-time pack.`,
-		[plus, small],
-	)
+	return free
+		? notice(
+				`That's all ${cap} messages for ${month}`,
+				`They reset ${reset}.`,
+				`They reset ${reset}. Cloud Plus gives you ${PLUS_ALLOWANCE.messages} messages a month.`,
+				[plus, pack],
+			)
+		: notice(
+				`You've used ${month}'s ${cap} messages`,
+				`Messages reset ${reset}.`,
+				`Messages reset ${reset}. A pack adds more now.`,
+				[pack],
+			)
 }

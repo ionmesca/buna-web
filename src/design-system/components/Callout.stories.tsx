@@ -26,7 +26,7 @@ export const Tones: Story = {
 					</a>
 				}
 			>
-				Everyone in your household now has 200 messages, 30 voice minutes and 100 imports a month.
+				Everyone in your household now has 200 messages and 100 imports a month.
 			</Callout>
 			<Callout
 				titleId="callout-choice"
@@ -46,7 +46,7 @@ export const Tones: Story = {
 				}
 				footnote="Pack credits stay valid for about 12 months."
 			>
-				They reset January 1. Cloud Plus gives you 200 messages a month and voice.
+				They reset January 1. Cloud Plus gives you 200 messages a month.
 			</Callout>
 		</div>
 	),
@@ -62,9 +62,9 @@ export const Tones: Story = {
 export const Lead: Story = {
 	args: {
 		lead: true,
-		title: "You've used December's 30 voice minutes",
+		title: "You've used December's 200 messages",
 		titleId: "callout-lead",
-		children: "Minutes reset January 1, and text chat still works in the meantime.",
+		children: "Messages reset January 1.",
 	},
 }
 
