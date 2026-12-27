@@ -46,6 +46,7 @@ export const deleteShoppingItem = defineAction({
 	risk: "destructive-write",
 	confirm: "undo",
 	idempotent: "none",
+	untrusted: true,
 	load: () => import("./handlers/delete-shopping-item"),
 })
 
@@ -172,6 +173,7 @@ export const removePantryItem = defineAction({
 	risk: "destructive-write",
 	confirm: "undo",
 	idempotent: "none",
+	untrusted: true,
 	load: () => import("./handlers/remove-pantry-item"),
 })
 

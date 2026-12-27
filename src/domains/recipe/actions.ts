@@ -44,8 +44,10 @@ export const addMissingToList = defineAction({
 	risk: "benign-write",
 	confirm: "undo",
 	idempotent: "natural",
-	available: ({ screen }) => {
+	available: ({ screen, input }) => {
 		const recipe = recipeOnScreen(screen)
+		// Another recipe than the one on screen, asked for by name: the screen has no say.
+		if (input?.recipeId && input.recipeId !== recipe?.recipeId) return true
 		return recipe === undefined || (recipe.slotId === undefined && recipe.missing > 0)
 	},
 	plusTile: { room: "recipe", order: 2, icon: "addToShopping", label: "Add missing" },
