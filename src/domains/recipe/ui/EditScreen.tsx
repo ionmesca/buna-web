@@ -174,7 +174,8 @@ function Editor({
 		else leave()
 	}
 	const onSave = async () => {
-		if (!patch || problem || pending) return
+		// Saved already, and only waiting for the next page: a second press would write it again.
+		if (!patch || problem || pending || leaving.current) return
 		if (draft.ingredients.some(isUnnamed)) return toUnnamed(page.current)
 		const { ok, saved } = await save(patch)
 		// Left meanwhile (a save that waited for the connection): it stays where the person is now.

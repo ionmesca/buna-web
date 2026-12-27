@@ -28,6 +28,12 @@ export function useRecipe(param: string): Loadable<Recipe | null> {
 	return useBackendQuery(recipeQuery(param))
 }
 
+/** Cook opens a recipe by its id: a page opened by its slug has that read open too, so Cook starts
+ *  from the recipe on screen instead of an empty page. */
+export function useReadyToCook(param: string, recipe: Recipe | null | undefined) {
+	useBackendQuery(recipe && recipe.id !== param ? recipeQuery(recipe.id) : "skip")
+}
+
 /** The recipe as the editor opens it: the same row, kept in the shape the update takes back. */
 export function useRecipeEditSource(param: string): Loadable<RecipeEditSource | null> {
 	const key = recipeKey(param)

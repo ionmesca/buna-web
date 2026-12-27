@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { z } from "zod/mini"
 import { DoneScreen, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
 import { backBeside } from "@/shell/router-port"
+import { useStillHere } from "@/shell/still-here"
 
 // /recipes/$recipeId/done?slot=&dish= (S7): Done for the cook just finished. `slot`/`dish` name
 // the planned dish it was cooked for; without them it was a cook from the Library. Save or Skip
@@ -22,16 +22,16 @@ function DoneRoute() {
 	const { recipeId } = Route.useParams()
 	const { slot, dish } = Route.useSearch()
 	const navigate = useNavigate()
+	const here = useStillHere(Route.id)
 	const meal = mealFromSearch({ slot, dish })
 	return (
-		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<DoneScreen
-				recipeId={recipeId}
-				meal={meal}
-				onLeave={() =>
-					void (backBeside() || navigate({ href: recipePath(recipeId, meal), replace: true }))
-				}
-			/>
-		</Suspense>
+		<DoneScreen
+			recipeId={recipeId}
+			meal={meal}
+			onLeave={() => {
+				if (!here() || backBeside()) return
+				void navigate({ href: recipePath(recipeId, meal), replace: true })
+			}}
+		/>
 	)
 }

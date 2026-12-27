@@ -129,7 +129,9 @@ export function createFakeBackend(options: FakeOptions = {}): FakeBackend {
 		action: (ref: Ref, args?: Args) => write(ref, args),
 		query: async (ref: Ref, args: Args = {}) => {
 			await gate.ready()
-			return live.runQuery(getFunctionName(ref), args)
+			// As Convex does: a read a screen has open answers for it, its failure included.
+			const open = live.watch(getFunctionName(ref), args).localQueryResult()
+			return open === undefined ? live.runQuery(getFunctionName(ref), args) : open
 		},
 		connectionState: gate.state,
 		subscribeToConnectionState: (cb: (state: unknown) => void) => {

@@ -19,7 +19,7 @@ export interface CookScreenProps {
 	onNextDish: (dish: QueueDish) => void
 }
 
-export default function CookScreen(props: CookScreenProps) {
+export function CookScreen(props: CookScreenProps) {
 	const { recipeId, meal, onClose } = props
 	const recipe = useCookRecipe(recipeId)
 	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
