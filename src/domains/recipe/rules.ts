@@ -5,6 +5,7 @@
 // of the backend (.dependency-cruiser.cjs › rules-are-pure).
 
 import { formatDuration } from "@/lib/duration"
+import { dedupName, normalizeName } from "@/lib/food-name"
 
 const NBSP = " "
 
@@ -183,30 +184,6 @@ export function historyEntries<E extends CookEvent>(events: readonly E[]): E[] {
 			e.eventType === "feedback" ||
 			(e.eventType === "manual" && (e.note !== undefined || e.sentiment !== "none")),
 	)
-}
-
-// Slug dashes fold to spaces too, so a taxonomy slug ("olive-oil") meets the pantry's display name
-// ("Olive oil"); native compares them raw and misses (decision 2026-10-04-s6-read-page-web).
-const normalizeName = (s: string) =>
-	s.replace(/[-_]/g, " ").trim().toLowerCase().replace(/\s+/g, " ")
-const QUALIFIERS =
-	"extra virgin |fresh |organic |large |small |medium |whole |raw |dried |frozen |canned ".split(
-		"|",
-	)
-/** The backend's plural fold, once: "-ies"→"-y", "-oes"→"-o", "-ses"/"-ches" kept, "-es"/"-s" off. */
-function singular(value: string): string {
-	if (value.endsWith("ies")) return `${value.slice(0, -3)}y`
-	if (value.endsWith("oes")) return value.slice(0, -2)
-	if (value.endsWith("ses") || value.endsWith("ches")) return value
-	if (value.endsWith("es")) return value.slice(0, -2)
-	if (value.endsWith("s") && !value.endsWith("ss")) return value.slice(0, -1)
-	return value
-}
-
-function dedupName(s: string): string {
-	const value = normalizeName(s)
-	const qualifier = QUALIFIERS.find((q) => value.startsWith(q))
-	return normalizeName(singular(qualifier ? value.slice(qualifier.length) : value))
 }
 
 interface PantryEntry {

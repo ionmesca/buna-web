@@ -50,17 +50,28 @@ export const dismissImportNoticeInput = z.strictObject({
 
 export const editRecipeInput = planRecipeInput
 
+/** `write_recipe` opens a blank editor: there is nothing to say. */
+export const writeRecipeInput = z.strictObject({})
+
+const ingredientRows = z.array(z.looseObject({ raw: z.string() }))
+const stepRows = z.array(z.looseObject({ text: z.string().check(z.minLength(1)) }))
+
+/** What a new recipe starts with; the rows are the editor's (draft.ts). */
+export const createRecipeInput = z.strictObject({
+	title: z.string().check(z.minLength(1), z.describe("Title.")),
+	servings: z.optional(z.number().check(z.gte(1), z.lte(100))).check(z.describe("Serves.")),
+	ingredients: ingredientRows.check(z.describe("All rows.")),
+	steps: stepRows.check(z.describe("All rows.")),
+	tips: z.optional(z.array(z.string())).check(z.describe("All rows.")),
+})
+
 // `update_recipe`'s fields the editor changes. A sent array replaces the stored one whole, so each
 // row is the stored one with only the person's edit applied (draft.ts builds them).
 export const updateRecipeInput = z.strictObject({
 	id: z.string().check(z.minLength(1), z.describe("The recipe.")),
 	title: z.optional(z.string().check(z.minLength(1))).check(z.describe("Title.")),
 	servings: z.optional(z.number().check(z.gte(1), z.lte(100))).check(z.describe("Serves.")),
-	ingredients: z
-		.optional(z.array(z.looseObject({ raw: z.string() })))
-		.check(z.describe("All rows.")),
-	steps: z
-		.optional(z.array(z.looseObject({ text: z.string().check(z.minLength(1)) })))
-		.check(z.describe("All rows.")),
+	ingredients: z.optional(ingredientRows).check(z.describe("All rows.")),
+	steps: z.optional(stepRows).check(z.describe("All rows.")),
 	tips: z.optional(z.array(z.string())).check(z.describe("All rows.")),
 })

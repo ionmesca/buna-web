@@ -118,10 +118,13 @@ test("a collection page adds its remove row; the archived shelf has Restore and 
 	])
 })
 
-test("the recipe actions are all available to run with no recipe on screen", () => {
+test("the recipe actions run with no recipe on screen, less writing one, which is by hand", () => {
 	const screen = createScreenContext()
 	const available = recipeActions
 		.filter((def) => def.available?.({ screen }) ?? true)
 		.map((def) => def.name)
-	expect(available).toEqual(recipeActions.map((def) => def.name))
+	// The demo has the assistant: a new recipe is told to it (New recipe's own tests: draft by hand).
+	const byHand = ["create_recipe", "write_recipe"]
+	const names = recipeActions.map((def) => def.name)
+	expect(available).toEqual(names.filter((name) => !byHand.includes(name)))
 })

@@ -12,7 +12,8 @@ interface Page {
 	search: Record<string, unknown>
 }
 
-const RECIPE = /^\/recipes\/([^/]+)\/?$/
+/** `/recipes/new` is the editor on a blank recipe: a cover of its own, on the desktop too. */
+const RECIPE = /^\/recipes\/(?!new\/?$)([^/]+)\/?$/
 /** The pages of recipes that show one beside themselves (ReadBeside). */
 const LISTS = /^\/library(\/collections\/[^/]+)?\/?$/
 

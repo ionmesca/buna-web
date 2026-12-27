@@ -39,7 +39,7 @@ export function TitleAndServes(props: TitleAndServesProps) {
 					aria-label="Title"
 					aria-describedby={doubt?.title ? why : undefined}
 					placeholder="Recipe title"
-					aria-invalid={untitled || undefined}
+					aria-invalid={(untitled && problem !== undefined) || undefined}
 					value={title}
 					onChange={(event) => props.onTitle(event.target.value)}
 					className={cn(FIELD_TEXT, "min-h-13 px-lg text-row-title")}

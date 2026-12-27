@@ -7,16 +7,17 @@
 // load after first paint (after-paint.ts); until then the sidebar shows the same + button, and a
 // tap on it loads and opens the popover.
 import { useLocation } from "@tanstack/react-router"
-import type { ComponentProps, KeyboardEvent } from "react"
-import { type ActionDef, plusTileIn, useRunner } from "@/actions"
+import { type ComponentProps, type KeyboardEvent, useSyncExternalStore } from "react"
+import { type ActionDef, useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import type { PlusAction } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import { recipeOnScreen } from "@/domains/recipe"
 import { shellPreferences, useShellPreferences } from "./preferences"
-import { placeOf, plusTilesFor } from "./rooms"
+import { placeOf, plusDoors } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi } from "./ui-store"
 import { HOLDABLE, type PlusPress } from "./usePlusPress"
@@ -25,23 +26,23 @@ export function usePlus() {
 	const runner = useRunner()
 	const screen = useScreenContextStore()
 	const place = placeOf(useLocation({ select: (l) => l.pathname }))
-	const defs = plusTilesFor(runner.registry, place.plusRoom, screen)
+	useSyncExternalStore(screen.subscribe, screen.read, screen.read)
+	const open = plusDoors(runner.registry, place.plusRoom, screen, {
+		reading: recipeOnScreen(screen) !== undefined,
+	})
 	// Without the assistant the sheet has no Ask field, only the room's doors.
 	const assistant = useAssistant()
 	const pick = (def: ActionDef) => {
 		shellUi.close("plus")
 		void runner.run(def.name, {}, { source: "plus" })
 	}
-	const doors: PlusAction[] = defs.map((def) => {
-		const tile = place.plusRoom ? plusTileIn(def, place.plusRoom) : undefined
-		return {
-			id: def.name,
-			label: tile?.label ?? def.title,
-			fullLabel: def.title,
-			icon: (tile?.icon ?? "add") as IconName,
-			onSelect: () => pick(def),
-		}
-	})
+	const doors: PlusAction[] = open.map(({ def, tile }) => ({
+		id: def.name,
+		label: tile.label,
+		fullLabel: def.title,
+		icon: tile.icon as IconName,
+		onSelect: () => pick(def),
+	}))
 	// 1 to 4 pick a tile, outside text fields, never mid-composition, and only while single-letter
 	// shortcuts are on (Settings; WCAG 2.1.4), as src/actions/shortcuts.ts rules for single keys
 	// (this is an element listener; that file holds the one window listener).
@@ -50,7 +51,7 @@ export function usePlus() {
 		const target = event.target as HTMLElement
 		if (target.closest("input, textarea, [contenteditable='true']")) return
 		const index = Number(event.key) - 1
-		const def = defs[index]
+		const def = open[index]?.def
 		if (!def || event.metaKey || event.ctrlKey || event.altKey) return
 		event.preventDefault()
 		pick(def)

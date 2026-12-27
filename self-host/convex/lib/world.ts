@@ -207,7 +207,23 @@ export async function loadWorld(
 	}
 }
 
-/** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
+/** Whether a rule changed, added or deleted a row of this table since the world was loaded. */
+export function changed(world: World, table: string): boolean {
+	const rows = world.tables.get(table)
+	if (!rows) return false
+	for (const [key, doc] of rows)
+		if (!key.endsWith(VIRTUAL) && world.loaded.get(key)?.[1] !== toStored(doc)) return true
+	for (const key of world.loaded.keys())
+		if (tableOfKey(key) === table && !rows.has(key)) return true
+	return false
+}
+
+/** The rows of a table as they were loaded, before the rule ran. */
+export const asLoaded = (world: World, table: string): FakeDoc[] =>
+	[...world.loaded]
+		.filter(([key]) => tableOfKey(key) === table)
+		.map(([, [, json]]) => JSON.parse(json) as FakeDoc)
+
 const KEEP_MS = 30 * 86_400_000
 
 /**
@@ -238,6 +254,7 @@ async function pruneOldChanges(ctx: MutationCtx, world: World): Promise<void> {
 	for (const row of old) await ctx.db.delete(row._id)
 }
 
+/** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
 export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 	prune(world)
 	const seen = new Set<string>()

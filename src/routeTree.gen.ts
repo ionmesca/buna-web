@@ -20,6 +20,7 @@ import { Route as LibraryIndexRouteImport } from "./routes/library.index"
 import { Route as LibraryActivityRouteImport } from "./routes/library.activity"
 import { Route as LibraryImportsRouteImport } from "./routes/library.imports"
 import { Route as OnboardingStepRouteImport } from "./routes/onboarding.$step"
+import { Route as RecipesNewRouteImport } from "./routes/recipes.new"
 import { Route as SaveSlugRouteImport } from "./routes/save.$slug"
 import { Route as SettingsIndexRouteImport } from "./routes/settings.index"
 import { Route as SettingsSectionRouteImport } from "./routes/settings.$section"
@@ -86,6 +87,11 @@ const OnboardingStepRoute = OnboardingStepRouteImport.update({
   path: "/onboarding/$step",
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesNewRoute = RecipesNewRouteImport.update({
+  id: "/recipes/new",
+  path: "/recipes/new",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SaveSlugRoute = SaveSlugRouteImport.update({
   id: "/save/$slug",
   path: "/save/$slug",
@@ -149,6 +155,7 @@ export interface FileRoutesByFullPath {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
   "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
   "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
   "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
     | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
     | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
     | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
@@ -291,6 +303,7 @@ export interface RootRouteChildren {
   LibraryActivityRoute: typeof LibraryActivityRoute
   LibraryImportsRoute: typeof LibraryImportsRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
+  RecipesNewRoute: typeof RecipesNewRoute
   SaveSlugRoute: typeof SaveSlugRoute
   SettingsSectionRoute: typeof SettingsSectionRoute
   ShoppingShareTokenRoute: typeof ShoppingShareTokenRoute
@@ -383,6 +396,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OnboardingStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/recipes/new": {
+      id: "/recipes/new"
+      path: "/recipes/new"
+      fullPath: "/recipes/new"
+      preLoaderRoute: typeof RecipesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/save/$slug": {
       id: "/save/$slug"
       path: "/save/$slug"
@@ -467,6 +487,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryActivityRoute: LibraryActivityRoute,
   LibraryImportsRoute: LibraryImportsRoute,
   OnboardingStepRoute: OnboardingStepRoute,
+  RecipesNewRoute: RecipesNewRoute,
   SaveSlugRoute: SaveSlugRoute,
   SettingsSectionRoute: SettingsSectionRoute,
   ShoppingShareTokenRoute: ShoppingShareTokenRoute,

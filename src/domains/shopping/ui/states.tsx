@@ -80,7 +80,7 @@ export function GroceriesEmpty({ reveal }: { reveal?: boolean }) {
 		<EmptyState
 			art="bag"
 			title="Nothing to buy"
-			message="The agent fills this from your planned meals."
+			message="Your planned meals fill this."
 			reveal={reveal}
 		/>
 	)

@@ -114,6 +114,7 @@ export const ensureTrialCollection = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
+	palette: false,
 	load: () => collections().then((m) => ({ default: m.ensureTrial })),
 })
 

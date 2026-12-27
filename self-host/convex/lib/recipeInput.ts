@@ -24,13 +24,22 @@ export interface RecipeInput {
 	times?: { prep?: number; cook?: number; total?: number }
 	cuisine?: string
 	tags?: string[]
-	ingredients: Array<string | IngredientInput>
+	ingredients: Array<string | IngredientInput | EditorRow>
 	steps: Array<string | StepInput>
 	tips?: string[]
 	source?: { url?: string; label?: string }
 	imageUrl?: string
 	/** Per serving. */
 	nutrition?: { calories?: number; proteinG?: number; carbsG?: number; fatG?: number }
+}
+
+/** An ingredient as the app's recipe editor sends it (src/domains/recipe/draft.ts): `raw` is the line. */
+export type EditorRow = Omit<IngredientInput, "line"> & { raw: string }
+
+const lineOf = (row: string | IngredientInput | EditorRow): string | IngredientInput => {
+	if (typeof row !== "object" || row === null || !("raw" in row)) return row
+	const { raw, ...said } = row
+	return { ...said, line: raw }
 }
 
 const bad = (message: string) => fakeDomainError("invalid_input", message)
@@ -44,7 +53,7 @@ export function recipeRow(input: RecipeInput) {
 		throw bad("ingredients must be a list of up to 200 lines.")
 	if (!Array.isArray(input.steps) || input.steps.length > 100)
 		throw bad("steps must be a list of up to 100 steps.")
-	const ingredients = input.ingredients.map(ingredientRow)
+	const ingredients = input.ingredients.map((row) => ingredientRow(lineOf(row)))
 	const indexOf = (use: string | number) => {
 		if (typeof use === "number")
 			return Number.isInteger(use) && use >= 0 && use < ingredients.length ? use : -1
