@@ -12,6 +12,7 @@ const NEXT_PAGES = [
 	"/library/",
 	"/recipes/$recipeId/",
 	"/recipes/$recipeId/cook",
+	"/recipes/$recipeId/done",
 	"/chat",
 	"/settings/",
 	"/library/collections/$collectionId",

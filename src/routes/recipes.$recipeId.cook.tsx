@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { z } from "zod/mini"
 import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
@@ -23,6 +23,7 @@ function CookRoute() {
 	const { recipeId } = Route.useParams()
 	const { slot, dish, servings, step } = Route.useSearch()
 	const navigate = useNavigate()
+	const router = useRouter()
 	const meal = mealFromSearch({ slot, dish })
 	const go = (href: string) => void navigate({ href, replace: true, resetScroll: false })
 	return (
@@ -31,9 +32,11 @@ function CookRoute() {
 			meal={meal}
 			step={step}
 			servings={servings}
-			onStepChange={(next) =>
-				go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
-			}
+			onStepChange={(next) => {
+				// Cook stays drawn while the page after it loads: a step moved then must not call it back.
+				if (router.latestLocation.pathname.endsWith("/cook"))
+					go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
+			}}
 			onClose={() => backBeside() || go(recipePath(recipeId, meal, servings))}
 			onDone={() => go(cookPath(recipeId, { meal, done: true }))}
 			onNextDish={(next) =>

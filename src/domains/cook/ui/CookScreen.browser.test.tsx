@@ -56,6 +56,21 @@ describe("moving through the steps", () => {
 		await expect.poll(() => app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(12)
 	})
 
+	test("a planned dish is cooked although Cook's own look at the plan failed", async () => {
+		const plan = "mealSlots:listUpcomingCalendar"
+		const { app } = await mount((app) => {
+			app.fake.failQuery(plan, new Error("[Request ID: x] Server Error"))
+			return {
+				recipeId: app.cook.recipes.pancakes,
+				step: 5,
+				meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
+			}
+		})
+		app.fake.failQuery(plan, undefined)
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		await expect.poll(() => app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(12)
+	})
+
 	test("Next and the keys move one step and report it, 1-based, for the address", async () => {
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
 		await expect.element(counter()).toHaveTextContent("Step 1 of 5")

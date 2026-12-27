@@ -43,11 +43,15 @@ const HISTORY_DAYS = 45
 /** How far ahead Plan's horizon reaches. */
 const HORIZON_DAYS = 182
 
-/** The meal as it stands now. There is no by-id read: Plan's History to the end of the horizon. */
+/**
+ * The meal as it stands now. There is no by-id read: Plan's History to the end of the horizon, and
+ * one day more than Cook has open. For the very same days the client gives what it holds, so a read
+ * that failed once would fail every press after it.
+ */
 async function readMeal(ctx: ActionContext, slotId: string) {
 	const today = localDay(Date.now())
 	const raw = await ctx.backend.query(api.mealSlots.listUpcomingCalendar, {
-		from: addDays(today, -HISTORY_DAYS),
+		from: addDays(today, -HISTORY_DAYS - 1),
 		to: addDays(today, HORIZON_DAYS),
 	})
 	return upcomingCalendarSchema.parse(raw).slots.find((slot) => slot._id === slotId)
