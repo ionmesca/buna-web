@@ -3,6 +3,7 @@
 // message, and words with it: a photo is evidence, never permission, so it is always a question
 // the person asks in their own words. Recipe Import keeps its own doors.
 import type { PhotoTrouble } from "@/backend"
+import type { ThreadMessage } from "./timeline"
 
 /** The backend's cap for one Chat image (MAX_ATTACHMENT_IMAGE_BYTES). */
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
@@ -66,4 +67,21 @@ export function photoLabel(
 	const named = name?.trim()
 	if (named) return `Attached photo, ${named}`
 	return state === "loading" ? "Loading attached photo" : "Attached photo"
+}
+
+/** The saved photo a user row names, else the one this page sent with it. */
+export function photoOf(
+	message: ThreadMessage,
+	sent: TurnPhoto | undefined,
+): TurnPhoto | undefined {
+	const saved = message.attachments?.find((a) => a.previewPath)
+	if (saved?.previewPath)
+		return {
+			kind: "saved",
+			path: saved.previewPath,
+			contentType: saved.contentType,
+			byteSize: saved.byteSize,
+			...(saved.displayName ? { name: saved.displayName } : {}),
+		}
+	return sent
 }

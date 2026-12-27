@@ -54,7 +54,7 @@ function useAnnouncement(rows: ChatRow[]): string {
 	const heard = useRef<Set<string> | null>(null)
 	useEffect(() => {
 		const replies = rows.filter((r) => r.kind === "reply")
-		const done = replies.filter((r) => !r.streaming && r.text)
+		const done = replies.filter((r) => !r.streaming && !r.draft && r.text)
 		if (heard.current === null) {
 			if (rows.length > 0) heard.current = new Set(done.map((r) => r.key))
 			return
@@ -127,7 +127,7 @@ export function Thread({
 	/** The room was empty and its first message has just been sent: that one makes its entrance. */
 	arriving?: boolean
 }) {
-	const { scroller, content, onScroll, away, toEnd, letGo, started } = useFollowEnd(
+	const { scroller, content, onScroll, away, toEnd, letGo, grew, started } = useFollowEnd(
 		rows,
 		scroll,
 		arriving,
@@ -140,7 +140,7 @@ export function Thread({
 		const newest = content.current?.lastElementChild as HTMLElement | null
 		newest?.focus({ preventScroll: true })
 	}
-	const motion = useMemo(() => ({ started, letGo }), [started, letGo])
+	const motion = useMemo(() => ({ started, letGo, grew }), [started, letGo, grew])
 	return (
 		<ThreadMotionProvider value={motion}>
 			<div

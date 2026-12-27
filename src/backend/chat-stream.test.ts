@@ -161,6 +161,7 @@ test("the transport posts the turn with the bearer token and streams events unti
 	expect(JSON.parse(String(calls[0]?.init.body))).toEqual({
 		message: "How long for beets?",
 		clientTurnId: "ct_conv_1",
+		drafts: true,
 	})
 	expect(textOf(events)).toContain("Roasting brings out")
 })

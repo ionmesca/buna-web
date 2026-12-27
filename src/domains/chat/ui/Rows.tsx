@@ -10,6 +10,7 @@ import type { ChatRow } from "../rows"
 import { Markdown } from "./Markdown"
 import { Swap, useEntrance, useLetGo } from "./motion"
 import { PhotoThumb } from "./PhotoThumb"
+import { useWriting } from "./writing"
 
 type RowOf<K extends ChatRow["kind"]> = Extract<ChatRow, { kind: K }>
 
@@ -105,15 +106,17 @@ function Thoughts({ reasoning, thinking }: { reasoning: string; thinking: boolea
 
 export function Reply({ row }: { row: RowOf<"reply"> }) {
 	const thinking = row.streaming && row.text === ""
+	const { shown, busy, live } = useWriting(row.text, row.streaming)
 	return (
 		<div className={cn("flex flex-col gap-sm", PROSE, useEntrance(true))}>
 			{row.reasoning ? <Thoughts reasoning={row.reasoning} thinking={thinking} /> : null}
 			{row.text ? (
 				<Markdown
-					text={row.text}
+					text={shown}
+					live={live}
 					lead={<span className="sr-only">Buna, </span>}
 					trail={
-						row.streaming ? (
+						busy ? (
 							// No width of its own, so it never wraps a line that the finished reply would not.
 							<span aria-hidden className="chat-caret inline-block w-0 whitespace-nowrap">
 								▍
