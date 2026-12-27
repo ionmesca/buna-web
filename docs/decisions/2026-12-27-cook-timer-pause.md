@@ -2,8 +2,8 @@
 
 - Date: 2026-12-27 (owner)
 - Decision:
-  1. The b is the timer's stopwatch: beige while it waits, blue while it runs, yellow while it is
-     paused, green with a tick when it is done. Blue stays the colour of information.
+  1. A timer that waits has the plain timer icon. Started, the b is its stopwatch: blue while it runs,
+     yellow while it is paused, green with a tick when it is done. Blue stays the colour of information.
   2. Pause is the first of a running timer's options, and Resume takes its place while it is paused.
      Both close the options. Add 1 minute works on a paused timer too.
   3. A paused timer keeps the moment it was paused (`pausedAt`). Its time is counted from there, and

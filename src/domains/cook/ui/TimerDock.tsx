@@ -3,14 +3,15 @@
 // for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
 // Started, it says what it is for ("Simmer the sauce 19:32") and opens Pause, Add 1 minute and Stop
 // timer; a finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and
-// clears on a tap. Each wears the b as its stopwatch, a little taller than the chip: beige while it
-// waits, blue while it runs, yellow while it is paused, green when it is done. Digits change once a
+// clears on a tap. A started one wears the b as its stopwatch, a little taller than the chip: blue
+// while it runs, yellow while it is paused, green when it is done. Digits change once a
 // second with no animation. On a phone the chips stand one under another, whatever their widths, and
 // on a desktop in a row.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { BunaStopwatch } from "@/design-system/components/BunaStopwatch"
+import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
 import { formatDurationRange } from "@/lib/duration"
@@ -99,7 +100,7 @@ export function TimerDock(props: TimerDockProps) {
 									aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
 									className={cn(CHIP, "hover-wash pr-1.5", ON_CARD)}
 								>
-									<BunaStopwatch {...CLOCK} state="waiting" />
+									<Icon name="timer" size="sm" className="text-label-secondary" />
 									<span className="flex min-w-0 flex-col text-left">
 										{props.nameStartable ? (
 											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
