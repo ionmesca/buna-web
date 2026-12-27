@@ -8,7 +8,7 @@ import type { recipeInput } from "../inputs"
 
 type Input = z.output<typeof recipeInput>
 type Row = Record<string, unknown> & { _id?: unknown }
-const pages = api.recipes.list
+const pages = api.recipes.cards
 
 /** Rewrites one recipe in every live Library page until the write settles. */
 function editRecipe(store: OptimisticLocalStore, id: string, edit: (row: Row) => Row | null) {

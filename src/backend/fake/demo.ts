@@ -72,7 +72,7 @@ const ROOM_READS = [
 	"mealSlots:listCalendarHistory",
 	"shoppingLists:getActiveListByHousehold",
 	"pantryItems:listItems",
-	"recipes:list",
+	"recipes:cards",
 	"recipes:getBySlug",
 	"collections:list",
 	"collections:members",

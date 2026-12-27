@@ -12,7 +12,7 @@ import { signIn, utcDate } from "../support/backend.ts"
 
 const session = await signIn("seeded")
 const { recipes } = await session.query<{ recipes: Array<{ _id: string; title: string }> }>(
-	"recipes:list",
+	"recipes:cards",
 	{ limit: 100 },
 )
 const idOf = (title: string) => {

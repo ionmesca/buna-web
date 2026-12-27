@@ -186,7 +186,7 @@ export function useMealPicker(query: string): Loadable<PickerRows> {
 			() =>
 				needle
 					? "skip"
-					: querySpec(api.recipes.list, { lean: true, limit: 60 }, (raw) =>
+					: querySpec(api.recipes.cards, { limit: 60 }, (raw) =>
 							libraryRows(recipePageSchema.parse(raw).recipes),
 						),
 			[needle],
@@ -196,7 +196,7 @@ export function useMealPicker(query: string): Loadable<PickerRows> {
 		useMemo(
 			() =>
 				needle
-					? querySpec(api.recipes.search, { query: needle, limit: FOUND }, (raw) => ({
+					? querySpec(api.recipes.search, { query: needle, limit: FOUND, lean: true }, (raw) => ({
 							found: true,
 							recent: [],
 							library: recipeSearchSchema.parse(raw),

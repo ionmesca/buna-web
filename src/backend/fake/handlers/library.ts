@@ -260,6 +260,8 @@ function ensureTrial(ctx: FakeContext) {
 
 export const libraryHandlers: FakeHandlers = {
 	"recipes:list": listRecipes,
+	"recipes:cards": (ctx: FakeContext, args: Record<string, unknown>) =>
+		listRecipes(ctx, { ...args, lean: true }),
 	/** The household's recipes not archived (recipes.ts count); onboarding's first plan reads it. */
 	"recipes:count": (ctx: FakeContext) =>
 		ctx.db.all("recipes").filter((row) => row.deletedAt === undefined).length,

@@ -104,7 +104,7 @@ export const calendarHistorySchema = z.looseObject({
 })
 export type CalendarHistory = z.output<typeof calendarHistorySchema>
 
-/** A recipe the add-meal sheet can pick (`recipes:list` lean rows, `recipes:search` docs). */
+/** A recipe the add-meal sheet can pick (`recipes:cards`, `recipes:search` with `lean`). */
 export const pickableRecipeSchema = z.pipe(
 	z.looseObject({
 		_id: z.string(),

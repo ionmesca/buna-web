@@ -86,7 +86,7 @@ describe("import cards and review", () => {
 		await screen.getByRole("button", { name: "Save" }).click()
 		await expect.element(screen.getByRole("listitem").getByText("Saved to library")).toBeVisible()
 		const recipes = readRecipePage(
-			await app.fake.client.query(api.recipes.list, { lean: true, includeDeleted: true }),
+			await app.fake.client.query(api.recipes.cards, { includeDeleted: true }),
 		).items
 		expect(recipes.map((r) => r.title)).toContain("Coconut lentil curry")
 		await expect.element(screen.getByRole("button", { name: /^Review\./ })).not.toBeInTheDocument()

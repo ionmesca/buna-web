@@ -7,7 +7,7 @@ import { z } from "zod/mini"
 const optionalNumber = z.nullish(z.number())
 const optionalString = z.nullish(z.string())
 
-/** One recipe as the Library grid reads it (`recipes:list` with `lean: true`, or a full row). */
+/** One recipe as the Library grid reads it (`recipes:cards`, or a full row). */
 export const libraryRecipeSchema = z.looseObject({
 	_id: z.string(),
 	_creationTime: z.number(),
@@ -28,7 +28,7 @@ export const libraryRecipeSchema = z.looseObject({
 
 export type LibraryRecipeRow = z.output<typeof libraryRecipeSchema>
 
-/** A page of `recipes:list` or `recipes:searchPaged`. */
+/** A page of `recipes:cards` or `recipes:searchPaged`. */
 export const recipePageSchema = z.object({
 	recipes: z.array(libraryRecipeSchema),
 	hasMore: z.boolean(),
