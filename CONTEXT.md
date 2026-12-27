@@ -275,7 +275,7 @@ A Buna hand-drawn illustration, used in empty states and on Done.
 _Avoid_: illustration, clipart
 
 **The b**:
-Buna's logo: one solid, rounded b. It is also the loader and the timer's clock.
+Buna's logo: one solid, rounded b. It is also the loader.
 _Avoid_: B mark, logo icon, beet
 
 **The name**:

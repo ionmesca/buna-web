@@ -290,23 +290,9 @@
 		rotate: 245deg;
 	}
 }
-/* A running timer: the b's top is up, and the line runs down with each second. */
-.buna-top {
-	translate: var(--lift-x) var(--lift-y);
-	transition: translate var(--dur-snappy-selection) var(--ease-snappy);
-	@starting-style {
-		translate: 0 0;
-	}
-}
-.buna-left {
-	transition: stroke-dashoffset 1s linear;
-}
 @media (prefers-reduced-motion: reduce) {
 	.buna-line {
 		animation: none;
-	}
-	.buna-left {
-		transition: none;
 	}
 }
 

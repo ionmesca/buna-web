@@ -52,15 +52,17 @@ export interface PngIcon {
 	purpose?: "any" | "maskable"
 }
 
+/** An installed app and a browser tab keep an icon for as long as its address stays the same, so a new
+ * drawing needs new file names. */
 export const PNG_ICONS: readonly PngIcon[] = [
-	{ file: "public/icons/icon-192.png", size: 192, shape: "rounded", purpose: "any" },
-	{ file: "public/icons/icon-512.png", size: 512, shape: "rounded", purpose: "any" },
-	{ file: "public/icons/icon-maskable-512.png", size: 512, shape: "maskable", purpose: "maskable" },
-	{ file: "public/icons/apple-touch-icon.png", size: 180, shape: "square" },
-	{ file: "public/icons/favicon-32.png", size: 32, shape: "rounded" },
+	{ file: "public/icons/b-192.png", size: 192, shape: "rounded", purpose: "any" },
+	{ file: "public/icons/b-512.png", size: 512, shape: "rounded", purpose: "any" },
+	{ file: "public/icons/b-maskable-512.png", size: 512, shape: "maskable", purpose: "maskable" },
+	{ file: "public/icons/b-touch-180.png", size: 180, shape: "square" },
+	{ file: "public/icons/b-32.png", size: 32, shape: "rounded" },
 ]
 
-export const SVG_ICON = "public/icons/buna.svg"
+export const SVG_ICON = "public/icons/b.svg"
 export const MANIFEST = "public/manifest.webmanifest"
 /** Each PNG's hash and the SVG it was rendered from (render-icons.ts writes it; pwa.test.ts
  * flags a PNG that is stale, or a receipt committed without its PNG). */

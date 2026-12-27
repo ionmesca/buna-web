@@ -87,7 +87,7 @@ export const MUST_PASS: ContrastPair[] = [
 		fg: "ink-on-solid",
 		bg: "action-affirmative",
 		kind: "graphic",
-		where: "B mark on the brand chip",
+		where: "the b on a green button",
 	},
 ]
 

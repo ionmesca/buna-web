@@ -1,13 +1,13 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "b76504fa",
+		"commit": "92b38315",
 		"files": {
-			"BunaNative/Theme/Theme.swift": "96713b38f2a953c77bf8171c7292173b0b01e05af76f09589886c97649fa3d9f",
+			"BunaNative/Theme/Theme.swift": "2106f0c70ad0ca9fa5dca3473209f54261730bbfd1c0340190f1a46e1299bb2d",
 			"BunaNative/Theme/Typography.swift": "0f475f4dbdc5d8d3db1a57e9da8f13329fc01bfef6f3144185583273a66a6aca",
 			"BunaNative/Components/PlusMenu.swift": "1bdeb0e1ad74f75e7dba72f71f3b26686e922999dcaba50ce5bced437a51260e",
 			"BunaNative/Components/FloatingGlassBar+Tabs.swift": "eab5e8f579824e45f414650b81d231a984302abdafb4faa546ba04c26d7f1b22",
-			"docs/design-system/design-tokens.json": "69bae8f312cc06911c01964898b3adef88bf7c3314b5980efa8ec0592616a5d5"
+			"docs/design-system/design-tokens.json": "ad07eaca4a23f38058621bcfbb6f44f528844460a495d3eba0aed0f1e620b9f1"
 		}
 	},
 	"colors": {
@@ -74,10 +74,6 @@
 		"Placeholder": {
 			"light": "#786E60",
 			"dark": "#9A9082"
-		},
-		"Resting": {
-			"light": "#CDC4B6",
-			"dark": "#6B6356"
 		},
 		"Separator": {
 			"light": "#DDD7CC",
@@ -162,8 +158,7 @@
 			"appVoiceMaterial3": "VoiceMaterial3",
 			"appVoiceMaterial4": "VoiceMaterial4",
 			"appLogoGround": "LogoGround",
-			"appLogoInk": "LogoInk",
-			"appResting": "Resting"
+			"appLogoInk": "LogoInk"
 		},
 		"aliases": {
 			"appActionOrdinary": "appText",

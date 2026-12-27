@@ -1,6 +1,8 @@
 // The way in: when the app is ready, the opening of the b grows over the page that has just been
 // drawn, until it holds the whole screen. Outside React, because the splash that asks for it is gone
-// by then. Once per visit, and never with reduced motion or in a hidden tab.
+// by then. Once per visit, and only for opening the app: not when a page inside it was slow, not over
+// the picture of the last screen, which is there to be taken over unseen, and never with reduced motion
+// or in a hidden tab.
 import { BUNA_B, BUNA_BELLY } from "@/design-system/art/buna-mark.art"
 import { prefersReducedMotion } from "@/design-system/motion"
 
@@ -9,6 +11,10 @@ let grown = false
 
 export function growOpening(b: HTMLElement) {
 	if (grown || prefersReducedMotion() || document.hidden) return
+	if (b.closest("[data-shell]") || document.getElementById("last-screen")) {
+		grown = true
+		return
+	}
 	const box = b.getBoundingClientRect()
 	if (!box.height) return
 	grown = true

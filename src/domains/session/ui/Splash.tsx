@@ -40,9 +40,25 @@ function OpeningB() {
 	const ref = useRef<HTMLDivElement>(null)
 	useEffect(() => {
 		if (!open || prefersReducedMotion()) return
-		const turn = setInterval(() => setSlice((i) => (i + 1) % SLICES.length), SLICE_MS)
-		return () => clearInterval(turn)
-	}, [open])
+		// The slice on show stays until the next one is there: on a slow line the b is never empty.
+		const next = new Image()
+		next.src = SLICES[(slice + 1) % SLICES.length] ?? ""
+		let turn: ReturnType<typeof setTimeout> | undefined
+		let gone = false
+		const since = performance.now()
+		next.decode().then(
+			() => {
+				if (gone) return
+				const wait = SLICE_MS - (performance.now() - since)
+				turn = setTimeout(() => setSlice((i) => (i + 1) % SLICES.length), Math.max(0, wait))
+			},
+			() => {},
+		)
+		return () => {
+			gone = true
+			clearTimeout(turn)
+		}
+	}, [open, slice])
 	// A layout effect: its cleanup still finds the b on the page, to grow from.
 	useLayoutEffect(() => {
 		const b = ref.current

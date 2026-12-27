@@ -62,7 +62,6 @@ export const SWIFT_COLOR_NAMES: Record<string, string> = {
 	appMacroFat: "macro-fat",
 	appLogoGround: "logo-ground",
 	appLogoInk: "logo-ink",
-	appResting: "resting",
 }
 
 export const WEB_COLORS: Record<string, WebColor> = {

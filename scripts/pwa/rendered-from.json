@@ -1,21 +1,21 @@
 {
-  "public/icons/icon-192.png": {
+  "public/icons/b-192.png": {
     "svg": "7ffd689f1a79e075fae5171f5c5a2134483949b57cc4389337b3eb3962302308",
     "png": "5771330681698ed1d93d41fe8e90212a0d2944b9f14bf7736c03373bc40c57b8"
   },
-  "public/icons/icon-512.png": {
+  "public/icons/b-512.png": {
     "svg": "7ffd689f1a79e075fae5171f5c5a2134483949b57cc4389337b3eb3962302308",
     "png": "a7c02366ff3cfa60c2f6540769e90f8a2c904e53976608474aafd9cef813abfa"
   },
-  "public/icons/icon-maskable-512.png": {
+  "public/icons/b-maskable-512.png": {
     "svg": "4fec34e72b41e6c2e38960d306854ecb041b5fb7f6457bfe279686028c7627ea",
     "png": "f42d4913cc55a1d2188fd6f48aceb29518a02f40d8e1657bdf9da1df553598ea"
   },
-  "public/icons/apple-touch-icon.png": {
+  "public/icons/b-touch-180.png": {
     "svg": "056bbc86caad71f5b406f4ca42dbfe1aa615e1a46f4593c7f0c91f153ebe2951",
     "png": "c8aa4099bc5125fee664dcdfb891a86386406c726e8a4bb70d57577c5fea2889"
   },
-  "public/icons/favicon-32.png": {
+  "public/icons/b-32.png": {
     "svg": "7ffd689f1a79e075fae5171f5c5a2134483949b57cc4389337b3eb3962302308",
     "png": "0ed83f7f67fef03d4cfa81a335167aedf56b1eb33a85f81f6da0e8459974de6a"
   }

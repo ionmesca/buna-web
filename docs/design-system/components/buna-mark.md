@@ -14,8 +14,7 @@ because its own name says it already.
 **Clear space**: on its square the b is 63% of the side tall and in the middle, measured by its
 edges. `BunaMark.browser.test.tsx` measures it off the pixels, like native `BunaIconTests`.
 
-**States**: one, at rest. The b at work is [BunaLoader](buna-loader.md), the b as a clock
-[BunaStopwatch](buna-stopwatch.md).
+**States**: one, at rest. The b at work is [BunaLoader](buna-loader.md).
 
 **Actions**: none. **Accessibility**: the b is decorative (`aria-hidden`) unless `label` is passed.
 

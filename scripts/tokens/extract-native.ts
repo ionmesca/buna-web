@@ -91,8 +91,8 @@ export function readColorsets(dir: string) {
 		if (!pair.light || !pair.dark) throw new ExtractError(`${name}: needs a light and a dark value`)
 		colors[name.replace(".colorset", "")] = { light: pair.light, dark: pair.dark }
 	}
-	if (Object.keys(colors).length !== 30)
-		throw new ExtractError(`expected 30 colorsets, found ${Object.keys(colors).length}`)
+	if (Object.keys(colors).length !== 29)
+		throw new ExtractError(`expected 29 colorsets, found ${Object.keys(colors).length}`)
 	return colors
 }
 
