@@ -6,6 +6,7 @@
 // screen down inside the page, as far as the keyboard is tall. The composer comes down by as much, and the
 // title, which sticks to the page's top, follows. Room added to the page as well would be there twice.
 import { useEffect } from "react"
+import { pinched } from "@/lib/pinch"
 import { iPhone } from "./place"
 
 export const KEYBOARD_INSET = "--keyboard-inset"
@@ -26,7 +27,7 @@ export function useKeyboardInset(on: boolean) {
 		}
 		const measure = () => {
 			// A pinch also makes the view smaller; the composer then stays on the page.
-			if (view.scale > 1.01 || window.innerHeight - view.height < KEYBOARD) return clear()
+			if (pinched() || window.innerHeight - view.height < KEYBOARD) return clear()
 			const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop)
 			root.setProperty(KEYBOARD_INSET, `${Math.round(covered)}px`)
 			if (iPhone()) root.setProperty(TOP, `${Math.round(view.offsetTop)}px`)

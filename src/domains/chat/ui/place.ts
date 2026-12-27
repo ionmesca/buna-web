@@ -2,6 +2,7 @@
 // keyboard is up: the keyboard covers the page without making it shorter, and Safari moves what is on
 // screen inside it, up to the keyboard's height, before the page itself scrolls. So there the place is what
 // is on screen, and the end is where the last message stands right over the composer.
+import { pinched } from "@/lib/pinch"
 
 export const iPhone = () => /iP(hone|ad|od)/.test(navigator.platform)
 
@@ -20,7 +21,7 @@ export function placeOf(scroller: HTMLElement, last: HTMLElement | null): Place 
 	const { scrollTop: top, clientHeight: shown, scrollHeight } = scroller
 	const page = scroller === document.scrollingElement
 	// A pinch makes the view smaller too: the page is then read as it stands.
-	if (!page || !view || !last || !composer || view.scale > 1.01 || !iPhone())
+	if (!page || !view || !last || !composer || pinched() || !iPhone())
 		return { top, shown, end: scrollHeight - shown }
 	const foot = last.getBoundingClientRect().bottom + top + composer.offsetHeight
 	return {

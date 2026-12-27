@@ -120,7 +120,9 @@ test("two fingers still zoom the page, and zoomed in a finger looks around inste
 		node ? [getComputedStyle(node).touchAction, ...touch(node.parentElement)] : []
 	for (const allowed of touch(row().element()))
 		expect(allowed).toMatch(/auto|manipulation|pinch-zoom/)
-	vi.spyOn(window.visualViewport as VisualViewport, "scale", "get").mockReturnValue(2)
+	const view = window.visualViewport as VisualViewport
+	vi.spyOn(view, "scale", "get").mockReturnValue(2)
+	vi.spyOn(view, "height", "get").mockReturnValue(window.innerHeight / 2)
 	drag("Limes", -300)
 	await expect.element(action()).not.toBeInTheDocument()
 	expect(onAction).not.toHaveBeenCalled()
