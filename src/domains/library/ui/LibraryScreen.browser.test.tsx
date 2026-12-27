@@ -228,6 +228,21 @@ describe("Library", () => {
 		await expect.element(screen.getByRole("region", { name: "Collections" })).toBeVisible()
 	})
 
+	test("the first photos are there before the Library is shown", async () => {
+		const app = createLibraryApp({})
+		const { container } = await render(
+			<app.Providers>
+				<div hidden>
+					<Screen />
+				</div>
+			</app.Providers>,
+		)
+		// The list is behind another screen: nothing of it has a place on the page yet.
+		const photos = () => [...container.querySelectorAll<HTMLImageElement>("[data-menu-for] img")]
+		await expect.poll(() => photos().length).toBeGreaterThan(0)
+		await expect.poll(() => photos().every((photo) => photo.naturalWidth > 0)).toBe(true)
+	})
+
 	test("cards show a photo's small copy, and draw a page at a time as the end comes near", async () => {
 		// Before the page asks: a change made straight in the store is not announced to it.
 		const app = createLibraryApp({ extra: 60 })

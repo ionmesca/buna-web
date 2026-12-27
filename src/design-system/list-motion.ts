@@ -8,12 +8,14 @@
 //   arriving   the same, the other way round
 //   staying    slides from where it was
 //   moving     (out of its old order) crosses the others on the page's own ground
+//   in a grid  a card fades where it stands, and so does one that takes another row and column
 //
 // Nothing outside the window is animated. A change nobody can see (above or below) plays nothing, so
 // the browser's own scroll anchoring holds the page still. What stands around the list: list-card.ts.
 
 import { cardOf, hug, inPlace, surroundings } from "./list-card"
 import {
+	across,
 	type Before,
 	frame,
 	ITEM,
@@ -50,6 +52,7 @@ export class ListMover {
 	#running = new Map<HTMLElement, Animation>()
 	#current: Before["current"] = null
 	#watch = 0
+	#swaps = 0
 	#gone = new AbortController()
 
 	constructor(box: HTMLElement, leaving: HTMLElement) {
@@ -134,7 +137,9 @@ export class ListMover {
 		if (!seen && !moving) return
 		for (const spot of now) {
 			const from = was.get(spot.key)
-			if (from && (inView(from) || inView(spot))) this.#slide(from, spot, moved.has(spot.key))
+			if (!from || !(inView(from) || inView(spot))) continue
+			if (layout === "grid" && across(from, spot)) this.#swap(from, spot)
+			else this.#slide(from, spot, moved.has(spot.key))
 		}
 		if (layout === "grid") {
 			for (const spot of left) if (inView(spot)) this.#fadeOut(spot)
@@ -207,6 +212,12 @@ export class ListMover {
 		if (crossing) to.node.dataset.listMoving = ""
 	}
 
+	/** Off where it stood, and on where it stands now. */
+	#swap(from: Spot, to: Spot) {
+		if (inView(from)) this.#fadeOut({ ...from, key: `${from.key} ${this.#swaps++}` })
+		if (inView(to)) this.#fadeIn(to)
+	}
+
 	#unfold(to: Spot, seamTop: number) {
 		this.#run(to.node, [frame(0, seamTop - to.top, SHUT), frame(0, 0, OPEN, true)], "move")
 	}
@@ -230,7 +241,6 @@ export class ListMover {
 	}
 
 	#fadeOut(spot: Spot) {
-		if (this.#ghosts.has(spot.key)) return
 		const node = this.#keep(spot, undefined)
 		const scale = getComputedStyle(this.#box).getPropertyValue("--press-scale")
 		const frames = [{ opacity: spot.opacity }, { opacity: 0, scale }]

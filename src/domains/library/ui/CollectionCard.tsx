@@ -52,7 +52,7 @@ export function TagCover({ kind, className }: { kind: DishKind; className?: stri
 			<img
 				src="/art/tags/tag-cream.webp"
 				alt=""
-				decoding="async"
+				decoding="sync"
 				className="absolute max-w-none"
 				style={{
 					width: "calc(var(--k) * 640)",
@@ -81,11 +81,14 @@ export function ShelfCover({
 	count,
 	tagKind = "unknown",
 	glyph = "stack",
+	soon = false,
 }: {
 	coverUrls: string[]
 	count: number
 	tagKind?: DishKind
 	glyph?: IconName
+	/** Its photos are fetched at once (Thumb). */
+	soon?: boolean
 }) {
 	const [failed, setFailed] = useState<readonly string[]>([])
 	const urls = coverUrls.filter((url) => !failed.includes(url))
@@ -97,7 +100,7 @@ export function ShelfCover({
 						key={url}
 						src={url}
 						alt=""
-						loading="lazy"
+						loading={soon ? "eager" : "lazy"}
 						onError={() => setFailed((gone) => [...gone, url])}
 					/>
 				))}
@@ -123,6 +126,7 @@ export interface CollectionCardProps {
 	title: string
 	count: number
 	coverUrls?: string[]
+	soon?: boolean
 	/** The tag's drawing while the shelf has recipes and no photo. */
 	tagKind?: DishKind
 	/** Instead of the photos (Imports draws its jobs). */
@@ -139,7 +143,7 @@ export interface CollectionCardProps {
 }
 
 export function CollectionCard(props: CollectionCardProps) {
-	const { title, count, coverUrls = [], tagKind, glyph, subtitle, badgeCount = 0 } = props
+	const { title, count, coverUrls = [], tagKind, glyph, soon, subtitle, badgeCount = 0 } = props
 	return (
 		<ActionLink
 			href={props.href}
@@ -151,9 +155,7 @@ export function CollectionCard(props: CollectionCardProps) {
 			)}
 		>
 			<span className="relative">
-				{props.cover ?? (
-					<ShelfCover coverUrls={coverUrls} count={count} tagKind={tagKind} glyph={glyph} />
-				)}
+				{props.cover ?? <ShelfCover {...{ coverUrls, count, tagKind, glyph, soon }} />}
 				<CountBadge count={badgeCount} className="absolute top-xs right-xs" />
 			</span>
 			<span className="flex min-w-0 flex-col gap-px px-0.5 pb-0.5">

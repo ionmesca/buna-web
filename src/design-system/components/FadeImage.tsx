@@ -121,7 +121,8 @@ export function FadeImage({
 					src={src}
 					alt={alt}
 					loading={loading}
-					decoding="async"
+					// One fetched ahead is drawn with the page it is on, not a moment after it.
+					decoding={loading === "lazy" ? "async" : "sync"}
 					onLoad={onLoad}
 					onError={fail}
 					className="size-full object-cover"

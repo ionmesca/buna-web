@@ -103,7 +103,13 @@ function Face({ line, amount }: { line: Row["line"]; amount?: string }) {
 		// Checked recedes through the chip's dim, the secondary ink and the strike, never a
 		// layer opacity: dimmed secondary text would fall under 4.5:1.
 		<span className="flex min-w-0 flex-1 items-center gap-row-gap">
-			<IngredientThumb {...FACE} category={line.aisle} imageUrl={line.imageUrl} dimmed={checked} />
+			<IngredientThumb
+				{...FACE}
+				category={line.aisle}
+				imageUrl={line.imageUrl}
+				dimmed={checked}
+				soon
+			/>
 			<span
 				className={cn(
 					"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",

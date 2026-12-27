@@ -28,6 +28,7 @@ function CardFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon
 				radius="card"
 				className={cn(
 					"aspect-2/1 h-auto w-full transition-[opacity,filter] duration-(--dur-color) ease-out",

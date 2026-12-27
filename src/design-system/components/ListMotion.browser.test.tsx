@@ -167,6 +167,48 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 	expect(moving().map((a) => (a.effect as KeyframeEffect).target)).toEqual([row("b")])
 })
 
+describe("a grid", () => {
+	function Grid({ start }: { start: string[] }) {
+		const [rows, setRows] = useState(start)
+		change = (next) => flushSync(() => setRows(next.rows ?? []))
+		return (
+			<ListMotion order={rows} layout="grid">
+				<ul className="grid grid-cols-2">
+					{rows.map((key) => (
+						<li key={key} {...listItem(key)} style={{ height: 40 }}>
+							{key}
+						</li>
+					))}
+				</ul>
+			</ListMotion>
+		)
+	}
+	const left = (key: string) => row(key)?.getBoundingClientRect().left ?? Number.NaN
+
+	test("a card slides along its row; one that goes on to the next row fades across", async () => {
+		await render(<Grid start={["a", "b", "c"]} />)
+		const [at, second] = [left("a"), top("c")]
+		change({ rows: ["new", "a", "b", "c"] })
+		holdAll()
+		// a goes on along the first row; b starts the second one, and is there from its first frame.
+		expect(left("a")).toBeGreaterThan(at)
+		expect(left("a")).toBeLessThan(at + 207)
+		expect(top("a")).toBeCloseTo(top("new"), 0)
+		expect(top("b")).toBeCloseTo(second, 0)
+		expect(leaving()?.textContent).toBe("b")
+	})
+
+	test("one change after another leaves nothing behind", async () => {
+		await render(<Grid start={["a", "b", "c"]} />)
+		change({ rows: ["new", "a", "b", "c"] })
+		change({ rows: ["newer", "new", "a", "b", "c"] })
+		change({ rows: ["newer", "new", "b", "c"] })
+		change({ rows: ["newer", "new", "b"] })
+		await settled()
+		expect(leaving()?.childElementCount).toBe(0)
+	})
+})
+
 describe("a list in a card, inside another list", () => {
 	let set: (next: { rows: string[]; chips: string[] }) => void
 
