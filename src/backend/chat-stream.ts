@@ -1,6 +1,7 @@
 // The chat transport seam (ADR 0004; plan 1.9). A turn is one POST to `{site}/agent/chat/stream`
-// with the bearer token and `{ message, clientTurnId, attachmentSessionIds? }`; the answer is the
-// AI SDK UI message stream (server-sent events). The parser turns parts into ChatEvents, skips part
+// with the bearer token and `{ message, clientTurnId, attachmentSessionIds?, drafts }`; the answer is
+// the AI SDK UI message stream (server-sent events). `drafts` asks for the reply's words as they are
+// written (`data-draft`); the checked reply follows as text and replaces them. The parser turns parts into ChatEvents, skips part
 // types it does not know (forward compatible) and fails the turn after three malformed parts.
 // `clientTurnId` is the backend's idempotency key, so a turn whose stream stopped early is
 // `unknown` and safe to resend with the same id (the backend answers `duplicate`).
@@ -14,6 +15,7 @@ export type ChatEvent =
 	| { type: "turn" | "queued" | "duplicate"; runId: string; clientTurnId: string }
 	| { type: "admission-error"; code: string; recovery?: string; clientTurnId?: string }
 	| { type: "text" | "reasoning"; id: string; delta: string }
+	| { type: "draft"; step: number; delta: string }
 	| { type: "tool"; state: "input" | "output"; toolCallId: string; toolName?: string }
 	| { type: "change"; change: JsonObject }
 	| { type: "result"; result: JsonObject }
@@ -42,6 +44,12 @@ function delta(type: "text" | "reasoning", part: JsonObject): ChatEvent | typeof
 	const id = str(part.id)
 	const text = str(part.delta)
 	return id !== undefined && text !== undefined ? { type, id, delta: text } : MALFORMED
+}
+
+function draftPart(data: unknown): ChatEvent | typeof MALFORMED {
+	if (!isObject(data) || typeof data.step !== "number") return MALFORMED
+	const words = str(data.delta)
+	return words === undefined ? MALFORMED : { type: "draft", step: data.step, delta: words }
 }
 
 function dataPart(
@@ -91,6 +99,8 @@ function toEvent(part: unknown): ChatEvent | null | typeof MALFORMED {
 				? { type: "tool", state, toolCallId, toolName }
 				: { type: "tool", state, toolCallId }
 		}
+		case "data-draft":
+			return draftPart(part.data)
 		case "data-change":
 			return dataPart("change", part.data)
 		case "data-result":
@@ -195,6 +205,7 @@ const RAN = new Set<ChatEvent["type"]>([
 	"queued",
 	"duplicate",
 	"text",
+	"draft",
 	"reasoning",
 	"tool",
 	"change",
@@ -272,7 +283,7 @@ export function createChatTransport(options: {
 				const response = await doFetch(`${options.siteUrl}/agent/chat/stream`, {
 					method: "POST",
 					headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-					body: JSON.stringify(request),
+					body: JSON.stringify({ ...request, drafts: true }),
 					signal,
 				})
 				if (response.status === 401) return failed("signed_out", SIGNED_OUT, "rejected")

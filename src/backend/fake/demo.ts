@@ -118,7 +118,8 @@ export function createDemo(
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
 			signedInAs: ana.email,
 		}),
-		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
+		chat: createScriptedChat(scriptedTurns(fake.client, demoReply, true), {
+			paced: true,
 			photos: createFakePhotos(fake.db),
 		}),
 		billing: createFakeBillingLinks({ origin: window.location.origin }),
