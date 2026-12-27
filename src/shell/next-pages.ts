@@ -5,40 +5,40 @@ import { useEffect } from "react"
 import { useAssistant } from "@/backend"
 import { whenIdle } from "./deferred"
 
-/** Nearest first. */
+/** Nearest first: the rooms and a recipe together, for a room is drawn ahead once its code is here
+ *  (kept-ahead.ts), then the others one at a time. */
 const NEXT_PAGES = [
-	"/plan",
-	"/shopping/",
-	"/library/",
-	"/recipes/$recipeId/",
-	"/recipes/$recipeId/cook",
-	"/recipes/$recipeId/done",
-	"/chat",
-	"/settings/",
-	"/library/collections/$collectionId",
-	"/library/imports",
-	"/library/activity",
-	"/recipes/new",
+	["/plan", "/shopping/", "/library/", "/recipes/$recipeId/"],
+	["/recipes/$recipeId/cook"],
+	["/recipes/$recipeId/done"],
+	["/chat"],
+	["/settings/"],
+	["/library/collections/$collectionId"],
+	["/library/imports"],
+	["/library/activity"],
+	["/recipes/new"],
 ] as const
+type Page = (typeof NEXT_PAGES)[number][number]
 /** Those only an install with the assistant has, and only one without. */
-const ASSISTANT_PAGES: ReadonlySet<string> = new Set(["/chat", "/library/imports"])
-const BY_HAND_PAGES: ReadonlySet<string> = new Set(["/recipes/new"])
+const ASSISTANT_PAGES: ReadonlySet<Page> = new Set(["/chat", "/library/imports"] as const)
+const BY_HAND_PAGES: ReadonlySet<Page> = new Set(["/recipes/new"] as const)
 
-/** Loads them one at a time, each in an idle moment of its own. */
+/** Loads them, each in an idle moment of its own. */
 export function useNextPages() {
 	const router = useRouter()
 	const assistant = useAssistant()
 	useEffect(() => {
 		let callOff = () => {}
 		let live = true
-		const code = async (id: (typeof NEXT_PAGES)[number]) =>
-			router.loadRouteChunk(router.routesById[id])
-		const load = ([id, ...rest]: readonly (typeof NEXT_PAGES)[number][]) => {
-			if (!id) return
+		const missing = assistant ? BY_HAND_PAGES : ASSISTANT_PAGES
+		const code = async (id: Page) =>
+			missing.has(id) ? undefined : router.loadRouteChunk(router.routesById[id])
+		const load = ([pages, ...rest]: readonly (readonly Page[])[]) => {
+			if (!pages) return
 			const next = () => live && load(rest)
-			callOff = whenIdle(() => void code(id).then(next, next))
+			callOff = whenIdle(() => void Promise.allSettled(pages.map(code)).then(next))
 		}
-		load(NEXT_PAGES.filter((id) => !(assistant ? BY_HAND_PAGES : ASSISTANT_PAGES).has(id)))
+		load(NEXT_PAGES)
 		return () => {
 			live = false
 			callOff()

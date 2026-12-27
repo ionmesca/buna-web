@@ -7,7 +7,7 @@
 - Decision: once a page is up, the router keeps it until the next one can draw, and shows Splash instead
   only after a second (`keepPageUntilNext`, `src/router.tsx`). The first page of an open has nothing to
   stay on, so it still starts from Splash.
-- Decision: the code of every page one press away is loaded while idle, one page at a time
+- Decision: the code of every page one press away is loaded while idle: the rooms and a recipe, then the others one at a time
   (`src/shell/next-pages.ts`), and a room's screen belongs to its route's chunk. A domain's `index.ts`
   re-exports a screen; it does not wrap it in `lazy()` again.
 - Decision: a read that both the old and the new page show goes from one to the other without stopping
