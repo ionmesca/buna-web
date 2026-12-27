@@ -106,6 +106,12 @@ test("a new recipe is written, saved whole and opened", async () => {
 		steps: [{ text: "Simmer for 20 minutes." }],
 	})
 	expect(acks.at(-1)).toMatchObject({ message: "Recipe saved", undo: { name: "undo_run" } })
+
+	// The editor stays up until the recipe's page can draw: a second press writes no second recipe.
+	await save.click()
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	expect(fake.db.all("recipes").filter((row) => row.title === "Dal")).toHaveLength(1)
+	expect(closed).toHaveLength(1)
 })
 
 test("left blank, Cancel just leaves", async () => {

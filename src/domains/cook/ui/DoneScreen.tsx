@@ -50,7 +50,7 @@ function DoneSkeleton() {
 	)
 }
 
-export default function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
+export function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 	const recipe = useCookRecipe(recipeId)
 	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
 	const queue = useMealQueue(resolvedId, meal)

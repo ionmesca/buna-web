@@ -38,6 +38,20 @@ export function timedHold(clock: Clock, ms: number, active: () => boolean = () =
 }
 
 /**
+ * Lets go once the change of screens under way is done: React ends the old screen's subscriptions
+ * and starts the new one's in one go, so what both of them read never stops in between.
+ */
+function handOver(release: () => void) {
+	let on = true
+	queueMicrotask(() => {
+		if (on) release()
+	})
+	return () => {
+		on = false
+	}
+}
+
+/**
  * A store of listeners that starts on the first subscriber and stops after the last, or, with a
  * `hold` that is active then, once the hold runs out unless a subscriber comes back first.
  */
@@ -63,8 +77,7 @@ export function lazyListeners(start: () => () => void, hold?: Hold) {
 			}
 			return () => {
 				if (!listeners.delete(listener) || listeners.size > 0) return
-				if (hold?.active()) held = hold.start(halt)
-				else halt()
+				held = hold?.active() ? hold.start(halt) : handOver(halt)
 			}
 		},
 	}

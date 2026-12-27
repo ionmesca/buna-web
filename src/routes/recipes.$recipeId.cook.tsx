@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { z } from "zod/mini"
 import { CookScreen, cookPath, mealFromSearch } from "@/domains/cook"
 import { recipePath } from "@/domains/recipe"
 import { backBeside } from "@/shell/router-port"
+import { useStillHere } from "@/shell/still-here"
 
 // /recipes/$recipeId/cook?slot=&dish=&servings=&step= (S7). `slot`/`dish` name the planned dish
 // being cooked (the Read page's own address for it); `servings` scales the amounts as Read showed
@@ -24,28 +24,30 @@ function CookRoute() {
 	const { recipeId } = Route.useParams()
 	const { slot, dish, servings, step } = Route.useSearch()
 	const navigate = useNavigate()
+	// Cook stays drawn while the page after it loads: a step moved then must not call it back.
+	const here = useStillHere(Route.id)
 	const meal = mealFromSearch({ slot, dish })
 	const go = (href: string) => void navigate({ href, replace: true, resetScroll: false })
 	return (
-		<Suspense fallback={<div className="min-h-dvh bg-background" />}>
-			<CookScreen
-				recipeId={recipeId}
-				meal={meal}
-				step={step}
-				servings={servings}
-				onStepChange={(next) =>
-					go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
-				}
-				onClose={() => backBeside() || go(recipePath(recipeId, meal, servings))}
-				onDone={() => go(cookPath(recipeId, { meal, done: true }))}
-				onNextDish={(next) =>
-					go(
-						cookPath(next.recipeId, {
-							meal: slot ? { slotId: slot, dishId: next.dishId } : undefined,
-						}),
-					)
-				}
-			/>
-		</Suspense>
+		<CookScreen
+			recipeId={recipeId}
+			meal={meal}
+			step={step}
+			servings={servings}
+			onStepChange={(next) => {
+				if (here()) go(cookPath(recipeId, { meal, servings, step: next > 1 ? next : undefined }))
+			}}
+			onClose={() => {
+				if (here()) backBeside() || go(recipePath(recipeId, meal, servings))
+			}}
+			onDone={() => go(cookPath(recipeId, { meal, done: true }))}
+			onNextDish={(next) =>
+				go(
+					cookPath(next.recipeId, {
+						meal: slot ? { slotId: slot, dishId: next.dishId } : undefined,
+					}),
+				)
+			}
+		/>
 	)
 }

@@ -1,5 +1,4 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { z } from "zod/mini"
 import {
 	ASSISTANT_SECTIONS,
@@ -28,15 +27,13 @@ function Section() {
 			title={phone ? settingsSectionTitle(section) : "Settings"}
 			back={phone ? settingsSectionBack(section) : undefined}
 		>
-			<Suspense fallback={null}>
-				<SettingsScreen
-					section={section}
-					frame={frame}
-					device={device}
-					checkout={checkout}
-					limit={limit}
-				/>
-			</Suspense>
+			<SettingsScreen
+				section={section}
+				frame={frame}
+				device={device}
+				checkout={checkout}
+				limit={limit}
+			/>
 		</ScreenFrame>
 	)
 	// The assistant's own sections lead to Settings on an install without it.

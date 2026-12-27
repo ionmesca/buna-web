@@ -2,7 +2,7 @@
 // splash while a saved session restores; sign-in (with the way back) when signed out; native's
 // no-household recovery; onboarding for a household that hasn't started. Redirects replace history,
 // so Back never returns to a page that would only redirect again.
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router"
+import { useLocation, useMatches, useNavigate, useRouter } from "@tanstack/react-router"
 import { lazy, type ReactNode, Suspense, useCallback, useEffect } from "react"
 import { useReportTimeZone, useSessionGate } from "../data"
 import { type Gate, SIGN_IN_PATH } from "../rules"
@@ -50,7 +50,8 @@ export function GateView({
 
 export function SessionGate({ children }: { children: ReactNode }) {
 	const location = useLocation()
-	const gate = useSessionGate(location.pathname, location.href)
+	const drawn = useMatches({ select: (matches) => matches.at(-1)?.pathname })
+	const gate = useSessionGate(location.pathname, location.href, drawn)
 	const go = useGo()
 	useReportTimeZone(gate.kind === "enter")
 	return (

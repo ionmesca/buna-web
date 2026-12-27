@@ -123,6 +123,7 @@ describe("remembered screens", () => {
 		await app.fake.settle()
 		app.clock.advance(MEMORY_WRITE_MS)
 		leave()
+		await Promise.resolve() // the screen is gone, and no other took the read over
 		app.fake.db.patch(String(app.fake.db.all("households")[0]?._id), { name: "Ana and Chris" })
 		query.subscribe(() => {})
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })

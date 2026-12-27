@@ -330,14 +330,26 @@ describe("a hold (a kept screen, hidden)", () => {
 		expect(query.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
 	})
 
-	test("without a hold, a read left lets go at once", async () => {
+	test("without a hold, a read no screen takes over lets go", async () => {
 		const { fake, connection } = setup()
 		const query = observeQuery(fake.client, household, { connection })
 		const leave = query.subscribe(() => {})
 		await fake.settle()
 		leave()
+		await Promise.resolve()
 		track(query)
 		expect(query.get()).toEqual({ status: "loading" })
+	})
+
+	test("a read one screen leaves as the next one shows it never stops: its answer is there at once", async () => {
+		const { fake, connection } = setup()
+		const leave = observeQuery(fake.client, household, { connection }).subscribe(() => {})
+		await fake.settle()
+		const next = observeQuery(fake.client, household, { connection })
+		expect(next.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
+		leave()
+		track(next)
+		expect(next.get()).toMatchObject({ status: "ready", data: { name: "Ana's Kitchen" } })
 	})
 
 	test("a read come back to during its hold stays live past the hold's end", async () => {
@@ -360,6 +372,7 @@ describe("a hold (a kept screen, hidden)", () => {
 		const leave = query.subscribe(() => {})
 		await fake.settle()
 		leave()
+		await Promise.resolve()
 		track(query)
 		expect(query.get()).toEqual({ status: "loading" })
 	})

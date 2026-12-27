@@ -7,11 +7,11 @@ import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { fakeDomainError } from "@/backend/fake"
+import { type FakeHandler, fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { createScreenContext } from "@/context"
 import { planActions } from "@/domains/plan"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
-import CookScreen, { type CookScreenProps } from "./CookScreen"
+import { CookScreen, type CookScreenProps } from "./CookScreen"
 
 beforeEach(async () => {
 	localStorage.clear()
@@ -52,6 +52,21 @@ describe("moving through the steps", () => {
 			}
 		})
 		await expect.element(page.getByText("Step 5 of 5")).toBeVisible()
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		await expect.poll(() => app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(12)
+	})
+
+	test("a planned dish is cooked although Cook's own look at the plan failed", async () => {
+		const plan = "mealSlots:listUpcomingCalendar"
+		const { app } = await mount((app) => {
+			app.fake.failQuery(plan, new Error("[Request ID: x] Server Error"))
+			return {
+				recipeId: app.cook.recipes.pancakes,
+				step: 5,
+				meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
+			}
+		})
+		app.fake.failQuery(plan, undefined)
 		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
 		await expect.poll(() => app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(12)
 	})
@@ -382,6 +397,27 @@ describe("layers open from their controls", () => {
 		await userEvent.click(page.getByRole("button", { name: "Cancel" }))
 		expect(props.onClose).not.toHaveBeenCalled()
 	})
+})
+
+test("a recipe kept from the shared catalog, which only its plain id finds, is cooked", async () => {
+	const byId = fakeHandlers["recipes:getById"] as FakeHandler
+	const app = cookTestApp({
+		handlers: {
+			"recipes:getById": (ctx, args) =>
+				(args as { includeDeleted?: boolean }).includeDeleted ? null : byId(ctx, args),
+		},
+	})
+	await render(
+		<app.Providers>
+			<CookScreen
+				recipeId={app.cook.recipes.pancakes}
+				onClose={vi.fn()}
+				onDone={vi.fn()}
+				onNextDish={vi.fn()}
+			/>
+		</app.Providers>,
+	)
+	await expect.element(page.getByText("Step 1 of 5")).toBeVisible()
 })
 
 describe("unavailable recipes", () => {

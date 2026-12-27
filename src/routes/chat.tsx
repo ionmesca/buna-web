@@ -3,6 +3,7 @@ import { z } from "zod/mini"
 import { ChatRoom, ChatRoomActions } from "@/domains/chat"
 import { useFrame } from "@/shell/frame"
 import { ScreenFrame } from "@/shell/ScreenFrame"
+import { useStillHere } from "@/shell/still-here"
 import { useChatOnScreen } from "@/shell/ui-store"
 import { WithAssistant } from "@/shell/WithAssistant"
 
@@ -30,7 +31,9 @@ function ChatRoute() {
 	const frame = useFrame()
 	const { session } = Route.useSearch() as { session?: string }
 	const navigate = useNavigate()
+	const here = useStillHere(Route.id)
 	const onSession = (next: string | undefined) =>
+		here() &&
 		void navigate({
 			to: "/chat",
 			search: (prev: Record<string, unknown>) => {

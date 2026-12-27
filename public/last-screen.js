@@ -20,10 +20,7 @@
 			kept.height < innerHeight
 		)
 			return
-		const page = document.documentElement
-		const { theme } = JSON.parse(localStorage.getItem("buna.shell.preferences")) ?? {}
-		if (theme === "light" || theme === "dark") page.dataset.theme = theme
-		Object.assign(page.dataset, kept.page)
+		Object.assign(document.documentElement.dataset, kept.page)
 		const picture = document.createElement("div")
 		picture.id = "last-screen"
 		picture.inert = true

@@ -114,6 +114,16 @@ function join(client: BackendClient, key: string, watcher: Watcher) {
 	}
 }
 
+/** The answer the client has for a watched query right now. */
+function answerOf(handle: { localQueryResult(): unknown }): Raw {
+	try {
+		const value = handle.localQueryResult()
+		return value === undefined ? { kind: "loading" } : { kind: "value", data: value }
+	} catch (error) {
+		return { kind: "error", error }
+	}
+}
+
 /** What a query shows for its latest raw answer (or, before one, its remembered answer). */
 function loadableOf<T>(
 	spec: QuerySpec<T>,
@@ -147,7 +157,10 @@ export function observeQuery<T>(
 	spec: QuerySpec<T> | "skip",
 	{ connection, memory, hold }: ObserveOptions,
 ): Observed<Loadable<T>> {
-	let raw: Raw = { kind: "loading" }
+	// An answer already here (the screen being left shows it) is there from the first render, before
+	// this one subscribes: no loading frame, and nothing fades in.
+	let raw: Raw =
+		spec === "skip" ? { kind: "loading" } : answerOf(client.watchQuery(spec.ref, spec.args))
 	let snapshot: Loadable<T> = { status: "loading" }
 	let basis: [Raw, boolean, unknown] | undefined
 	const key = spec === "skip" ? "" : specKey(spec as QuerySpec<unknown>)
@@ -183,12 +196,7 @@ export function observeQuery<T>(
 	function watch(active: QuerySpec<T>) {
 		const handle = client.watchQuery(active.ref, active.args)
 		const read = () => {
-			try {
-				const value = handle.localQueryResult()
-				raw = value === undefined ? { kind: "loading" } : { kind: "value", data: value }
-			} catch (error) {
-				raw = { kind: "error", error }
-			}
+			raw = answerOf(handle)
 			if (raw.kind !== "loading") kept.live(raw.kind === "value" ? raw.data : undefined)
 			store.emit()
 		}
