@@ -280,7 +280,7 @@ export interface Api {
 	}
 	users: {
 		deleteAccount: X<{ choices?: Record<string, "handoff" | "purge"> }, { householdPurgeJobIds: Array<Id<"deletionJobs">>; jobId: Id<"deletionJobs"> | null; status: "completed" }>
-		ensureHouseholdForAuthorization: M<{ region?: string }, { status: "ready" | "created" | "beta_closed" }>
+		ensureHouseholdForAuthorization: M<{ region?: string }, { status: "ready" | "created" }>
 		ensureMyHousehold: M<{ region?: string }, null>
 		getCurrentUser: Q<Record<string, never>, unknown>
 		getMyProfile: Q<Record<string, never>, unknown>

@@ -4,7 +4,7 @@
     "branch": "master",
     "commit": "73dd4d24a4000a51fcf98d57c02e74f9f9f94515"
   },
-  "sha256": "c2ae641634292c37d92051abe15a1f6a4d97720ff020bec3ac7187dc4c52df7d",
+  "sha256": "dc2c52dbee99fc1665f7554a1070421e8992c21de6fe2813f3e7a7f02dd2cb56",
   "functions": [
     {
       "identifier": "activityFeed.js:getHouseholdActivity",
@@ -32482,10 +32482,6 @@
                 {
                   "type": "literal",
                   "value": "created"
-                },
-                {
-                  "type": "literal",
-                  "value": "beta_closed"
                 }
               ]
             },
