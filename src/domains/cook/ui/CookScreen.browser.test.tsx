@@ -163,7 +163,7 @@ describe("timers", () => {
 		await stacked(/Start First side timer/, /Start Second side timer/)
 		await userEvent.click(page.getByRole("button", { name: /Start First side timer/ }))
 		await userEvent.click(page.getByRole("button", { name: /Start Second side timer/ }))
-		await stacked(/First side timer, step 4/, /Second side timer, step 4/)
+		await stacked(/^First side timer, step 4/, /^Second side timer, step 4/)
 		const root = document.documentElement
 		await expect.poll(() => root.scrollWidth - root.clientWidth).toBeLessThanOrEqual(0)
 	})
@@ -356,7 +356,7 @@ describe("layers open from their controls", () => {
 		await expect.element(sheet).not.toBeInTheDocument()
 
 		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
-		await userEvent.click(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		const options = page.getByRole("dialog", { name: "Rest the batter" })
 		await userEvent.click(options.getByRole("button", { name: "Add 1 minute" }))
 		await expect.element(options.getByText("Step 2 · 6:00 left")).toBeVisible() // stays open for more
@@ -364,16 +364,15 @@ describe("layers open from their controls", () => {
 		const chip = page.getByRole("button", { name: "Rest the batter timer, step 2, 6:00 left" })
 		await expect.element(chip).toBeVisible()
 
-		// Pause closes the options and the timer stands still; Resume takes Pause's place.
-		await userEvent.click(chip)
-		await userEvent.click(options.getByRole("button", { name: "Pause" }))
+		// Pause is on the chip: the timer stands still, and Resume takes Pause's place.
+		await userEvent.click(page.getByRole("button", { name: "Pause Rest the batter timer, step 2" }))
 		const paused = page.getByRole("button", {
 			name: "Rest the batter timer, step 2, paused, 6:00 left",
 		})
 		await expect.element(paused).toBeVisible()
-		await expect.element(options).not.toBeInTheDocument()
-		await userEvent.click(paused)
-		await userEvent.click(options.getByRole("button", { name: "Resume" }))
+		await userEvent.click(
+			page.getByRole("button", { name: "Resume Rest the batter timer, step 2" }),
+		)
 		await expect.element(chip).toBeVisible()
 	})
 
@@ -395,10 +394,15 @@ describe("layers open from their controls", () => {
 		await page.viewport(1440, 900)
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
-		await userEvent.click(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
+		// Esc closes the options and asks nothing about the cooking.
+		await userEvent.keyboard("{Escape}")
+		await expect.element(page.getByRole("menuitem", { name: "Stop timer" })).not.toBeInTheDocument()
+		expect(page.getByText("Stop cooking?").query()).toBeNull()
+		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		await userEvent.click(page.getByRole("menuitem", { name: "Stop timer" }))
 		await expect
-			.element(page.getByRole("button", { name: /Rest the batter timer, step 2/ }))
+			.element(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 			.not.toBeInTheDocument()
 		// The chip is gone, so the focus goes to the steps, where Cook's keys still work.
 		await expect.element(page.getByRole("region", { name: "Steps" })).toHaveFocus()
