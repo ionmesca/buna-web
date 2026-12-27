@@ -32,6 +32,8 @@ export interface SourcePictureProps {
 	comesIn?: boolean
 	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
 	marked?: boolean
+	/** Its photo is fetched at once (Thumb). */
+	soon?: boolean
 	/** Size, radius and the glyph's own size. */
 	className?: string
 }
@@ -42,6 +44,7 @@ export function SourcePicture({
 	working,
 	comesIn,
 	marked,
+	soon,
 	className,
 }: SourcePictureProps) {
 	const [failed, setFailed] = useState<string>()
@@ -62,7 +65,7 @@ export function SourcePicture({
 					key={photo}
 					src={photo}
 					alt=""
-					loading="lazy"
+					loading={soon ? "eager" : "lazy"}
 					waiting={marked ? undefined : <span className={ground}>{glyph}</span>}
 					onError={() => setFailed(photo)}
 				/>

@@ -16,8 +16,9 @@
     shows once something has scrolled under it.
   - **One width for lists**, 45rem (`READING`), with a card beside them or not: rows never stretch.
   - **How it moves** (`beside-motion.ts`). The page takes its new width once, under the coming card. Rows stand
-    still and what is at their end slides with the edge. A grid changes its columns, so it fades from the
-    old to the new while the pressed card glides and keeps its height on the screen. Only `transform`,
+    still and what is at their end slides with the edge. A grid changes its columns, so the new
+    ones are there at once and the old ones fade off over them (never both half there, which emptied the
+    page), while the pressed card glides and keeps its height on the screen. Only `transform`,
     `translate` and `opacity` move.
 - Consequence: a new list screen with something to open uses `ListDetail`, marks what stands at a row's end
   with `data-end`, and gives its tabs to `ScreenFrame` instead of drawing a row of its own. What measures

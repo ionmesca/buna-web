@@ -20,6 +20,8 @@ export interface IngredientThumbProps {
 	dimmed?: boolean
 	/** Inside a pill, which already holds the food: no square of its own. */
 	bare?: boolean
+	/** Fetched at once, also while its page waits hidden (as Thumb's). */
+	soon?: boolean
 	className?: string
 }
 
@@ -30,6 +32,7 @@ export function IngredientThumb({
 	desktopSize = size,
 	dimmed = false,
 	bare = false,
+	soon = false,
 	className,
 }: IngredientThumbProps) {
 	const [failed, setFailed] = useState<string>()
@@ -56,7 +59,7 @@ export function IngredientThumb({
 					key={imageUrl}
 					src={imageUrl}
 					alt=""
-					loading="lazy"
+					loading={soon ? "eager" : "lazy"}
 					waiting={glyph}
 					onError={() => setFailed(imageUrl)}
 				/>

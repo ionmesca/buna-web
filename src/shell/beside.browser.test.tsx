@@ -230,6 +230,27 @@ test("the Library's old page keeps its columns while it fades", async () => {
 	expect(faded[0]).toBe(3)
 })
 
+test("the Library is never empty between its two widths", async () => {
+	await library(WIDE)
+	const seen: number[] = []
+	let on = true
+	const step = () => {
+		const old = find("[data-old-page]")
+		// What stands under a fading picture is there in full, from its first frame.
+		if (old)
+			for (const card of document.querySelectorAll("#main [data-cards]:not([inert] *) > li"))
+				seen.push(Number(getComputedStyle(card).opacity))
+		if (on) requestAnimationFrame(step)
+	}
+	step()
+	await press(cards()[1])
+	await close.click()
+	await settled()
+	on = false
+	expect(seen.length).toBeGreaterThan(0)
+	expect(Math.min(...seen)).toBe(1)
+})
+
 test("a phone turned upright has the open recipe as a page", async () => {
 	const { at } = await library([844, 390])
 	await press(cards()[1])

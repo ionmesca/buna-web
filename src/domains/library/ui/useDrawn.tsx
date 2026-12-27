@@ -9,7 +9,7 @@ import { afterPaint } from "@/lib/after-paint"
 import { LIBRARY_PAGE } from "../data"
 
 /** More than the tallest phone shows, in cards or in rows. */
-const SCREENFUL = 12
+export const SCREENFUL = 12
 
 /** How far below the screen the next page of cards is drawn: about two screens. */
 const AHEAD = "0px 0px 1600px 0px"
