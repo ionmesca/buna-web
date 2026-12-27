@@ -1,13 +1,16 @@
 // The timer dock beside Next (native CookTimerDock): running and finished timers of every dish, then
 // the current step's Start chips. A started chip travels to its running slot (300 ms snappy, none
 // for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
-// Started, it says what it is for ("Simmer the sauce 19:32") and opens Add 1 minute and Stop timer; a
-// finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and clears
-// on a tap. Digits change once a second with no animation. On a phone the chips stand one under
-// another, whatever their widths, and on a desktop in a row.
+// Started, it says what it is for over the time that is left, Pause takes Start's place, and the rest of
+// it opens Add 1 minute and Stop timer; a finished one keeps its name over "Done", pulses once if it
+// ended in view, and clears on a tap. A started one wears the b as its stopwatch, its stem just out of the chip: blue
+// while it runs, yellow while it is paused, green when it is done. Digits change once a
+// second with no animation. On a phone the chips stand one under another, whatever their widths, and
+// on a desktop in a row.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
+import { BunaStopwatch } from "@/design-system/components/BunaStopwatch"
 import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
@@ -32,6 +35,8 @@ export interface TimerDockProps {
 	pulse: { ids: string[]; at: number }
 	className?: string
 	onStart: (timer: StepTimer) => void
+	onPause: (id: string) => void
+	onResume: (id: string) => void
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClear: (id: string) => void
@@ -40,19 +45,38 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"pointer-events-auto relative inline-flex h-12 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
-const NAME = "min-w-0 max-w-[22ch] truncate font-normal"
+	"pointer-events-auto relative inline-flex h-12 align-top max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
 	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
+const PAUSED =
+	"bg-tip-surface text-warning-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-warning)_25%,transparent)]"
 const DONE =
 	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
+
+/** The part of a started chip that opens its options, or clears it. */
+const PART = "inline-flex h-12 min-w-0 items-center gap-sm rounded-capsule pl-md"
+
+/** The b's belly stands level with the words, which leaves its stem just out of the chip. */
+const CLOCK = { height: 42, className: "-my-3 -ml-1.5 -translate-y-[11.6%]" }
+
+/** A started timer: what it is for, and under it how long. */
+function Words({ name, children }: { name: string | undefined; children: string }) {
+	return (
+		<span className="flex min-w-0 flex-col text-left">
+			<span className="max-w-[22ch] truncate text-caption font-normal text-label-primary">
+				{name}
+			</span>
+			<span>{children}</span>
+		</span>
+	)
+}
 
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
 export function TimerDock(props: TimerDockProps) {
 	const { timers, startable, desktop, instant } = props
-	const now = useNow(timers.map((t) => t.endsAt))
+	const now = useNow(timers.filter((t) => t.pausedAt === undefined).map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
 	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
@@ -64,7 +88,10 @@ export function TimerDock(props: TimerDockProps) {
 			{timers.length || startable.length ? (
 				<ul
 					aria-label="Timers"
-					className={cn("relative flex min-w-0 max-w-full flex-wrap gap-sm", props.className)}
+					className={cn(
+						"relative flex min-w-0 max-w-full flex-wrap gap-x-sm gap-y-md",
+						props.className,
+					)}
 				>
 					<AnimatePresence initial={false} mode="popLayout">
 						{timers.map((timer) => (
@@ -162,11 +189,11 @@ type ChipProps = TimerDockProps & {
 }
 
 function RunningChip(chip: ChipProps) {
-	const { timer, shown, now, desktop, pulse, onClear, open, setOpen } = chip
+	const { timer, shown, now, desktop, pulse, onClear, onPause, onResume, open, setOpen } = chip
 	const view = timerView(timer, now)
 	const step = timerStep(timer, chip.dishKey)
 	const name = `${timer.label} timer${step ? `, step ${step}` : ""}`
-	const ref = useRef<HTMLButtonElement>(null)
+	const ref = useRef<HTMLDivElement>(null)
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one pulse per ending seen in view
 	useEffect(() => {
 		if (!pulse.ids.includes(timer.id) || prefersReducedMotion()) return
@@ -175,33 +202,47 @@ function RunningChip(chip: ChipProps) {
 			easing: "ease-out",
 		})
 	}, [pulse.at])
-	if (view.done)
-		return (
-			<button
-				ref={ref}
-				type="button"
-				onClick={() => onClear(timer.id)}
-				aria-label={`${name} done. Clear it`}
-				className={cn(CHIP, DONE)}
-			>
-				<Icon name="check" size="sm" />
-				<span className={cn(NAME, "text-label-primary")}>{shown}</span>
-				<span>Done</span>
-			</button>
-		)
 	return (
-		<button
-			ref={ref}
-			type="button"
-			aria-label={`${name}, ${view.clock} left`}
-			aria-haspopup={desktop ? "menu" : "dialog"}
-			aria-expanded={open === timer.id}
-			onClick={() => setOpen(timer.id)}
-			className={cn(CHIP, RUNNING)}
-		>
-			<Icon name="timer" size="sm" />
-			<span className={NAME}>{shown}</span>
-			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
-		</button>
+		<div ref={ref} className={cn(CHIP, "px-0", view.done ? DONE : view.paused ? PAUSED : RUNNING)}>
+			{view.done ? (
+				<button
+					type="button"
+					onClick={() => onClear(timer.id)}
+					aria-label={`${name} done. Clear it`}
+					className={cn(PART, "pr-lg")}
+				>
+					<BunaStopwatch {...CLOCK} state="done" />
+					<Words name={shown}>Done</Words>
+				</button>
+			) : (
+				<>
+					<button
+						type="button"
+						aria-label={`${name},${view.paused ? " paused," : ""} ${view.clock} left`}
+						aria-haspopup={desktop ? "menu" : "dialog"}
+						aria-expanded={open === timer.id}
+						onClick={() => setOpen(timer.id)}
+						className={PART}
+					>
+						<BunaStopwatch
+							{...CLOCK}
+							state={view.paused ? "paused" : "running"}
+							left={Math.min(1, view.remaining / timer.seconds)}
+						/>
+						<Words name={shown}>{view.clock}</Words>
+					</button>
+					<button
+						type="button"
+						aria-label={`${view.paused ? "Resume" : "Pause"} ${name}`}
+						onClick={() => (view.paused ? onResume : onPause)(timer.id)}
+						className="group grid h-12 shrink-0 place-items-center rounded-capsule pr-1.5 pl-sm"
+					>
+						<span className="grid size-9 place-items-center rounded-capsule bg-current/12 transition-colors duration-(--dur-press) group-hover:bg-current/20">
+							<Icon name={view.paused ? "play" : "pause"} size="sm" />
+						</span>
+					</button>
+				</>
+			)}
+		</div>
 	)
 }

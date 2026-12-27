@@ -9,6 +9,7 @@ import {
 	type CookState,
 	type CookTimer,
 	cookReducer,
+	counting,
 	restoreCook,
 	saveCook,
 	timerView,
@@ -81,7 +82,7 @@ function useTimerAlarms(timers: CookTimer[]) {
 	useEffect(() => {
 		const now = clock.now()
 		const cancels = timers
-			.filter((t) => t.endsAt > now)
+			.filter((t) => counting(t, now))
 			.map((t) => clock.after(t.endsAt - now, () => ring(t)))
 		return () => {
 			for (const cancel of cancels) cancel()
