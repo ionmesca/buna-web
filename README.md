@@ -42,5 +42,5 @@ The code is Apache-2.0, see `LICENSE`. Fonts, icons and component sources from o
 listed in `THIRD_PARTY_LICENSES.md`.
 
 The pictures in `public/art` and the demo household's photos are CC BY 4.0 (`public/art/NOTICE.md`).
-The Buna name, its beet mark and the app icons are reserved, and Apache-2.0 grants no right to them
+The Buna name, its logo and the app icons are reserved, and Apache-2.0 grants no right to them
 (section 6), so a fork needs its own.

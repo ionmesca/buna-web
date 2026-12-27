@@ -2,7 +2,7 @@
 
 Everything visual comes from `src/design-system`. Tokens are generated from the native app
 (`bun run tokens:refresh`, ADR 0008); components follow their native counterparts, with one contract
-each in `components/`. Browse it all with `bun run storybook` (Foundations first).
+each in `components/`. The logo, its colours and what it may do are in `brand.md`. Browse it all with `bun run storybook` (Foundations first).
 
 ## Import paths
 
@@ -11,7 +11,7 @@ each in `components/`. Browse it all with `bun run storybook` (Foundations first
 | Class merging | `import { cn } from "@/design-system/cn"` (knows every Buna token name) |
 | Icons | `import { Icon } from "@/design-system/icons/Icon"`, names typed as `IconName` |
 | Primitives (UI SDK, in Buna's look) | `@/design-system/primitives/<file>`: button, dialog, drawer, popover, menu, tooltip, input, textarea, tabs, switch, checkbox |
-| Components | `@/design-system/components/<Name>`: AckBar, AdaptiveMenu, Avatar, BeetMark, ChangeHighlight, Chip, ConfirmDialog, CountBadge, DishPlate, Doodle, EditorCard, EmptyState, FadeImage, FilterDrawer, IconButton, IngredientThumb, InputDrawer, LayoutSwitch, LineRows, ListMotion, NameTips (once), PhotoBand, PlusTile, PointerMenu, ProgressRing, ReceiptStrip, RollingCount, ScrollBar, SegmentedTabs, ServingsStepper, Skeleton, StepNumber, StillLife, SwipeRow, Thumb, TipNote, TitleAndServes, Toast (`Toaster` once, then `showToast`), TopBarPill |
+| Components | `@/design-system/components/<Name>`: AckBar, AdaptiveMenu, Avatar, BunaLoader, BunaMark, ChangeHighlight, Chip, ConfirmDialog, CountBadge, DishPlate, Doodle, EditorCard, EmptyState, FadeImage, FilterDrawer, IconButton, IngredientThumb, InputDrawer, LayoutSwitch, LineRows, ListMotion, NameTips (once), PhotoBand, PlusTile, PointerMenu, ProgressRing, ReceiptStrip, RollingCount, ScrollBar, SegmentedTabs, ServingsStepper, Skeleton, StepNumber, StillLife, SwipeRow, Thumb, TipNote, TitleAndServes, Toast (`Toaster` once, then `showToast`), TopBarPill |
 | Motion in JS | `import { spring, settleMs, useReducedMotion } from "@/design-system/motion"` |
 | Theme and density | `import { applyTheme, applyDensity } from "@/design-system/theme"` |
 | Token values in TS | `import { colors, spacing, radius, durations, … } from "@/design-system/tokens/tokens.gen"` |

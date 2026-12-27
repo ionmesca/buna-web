@@ -82,7 +82,7 @@ describe("colour values", () => {
 	})
 
 	it("defines theme-invariant inks once, outside the theme blocks", () => {
-		for (const name of ["ink-on-solid", "ink-on-bright", "logo", "attention-solid"]) {
+		for (const name of ["ink-on-solid", "ink-on-bright", "attention-solid"]) {
 			expect(themeBlock).toContain(`--color-${name}: #`)
 			for (const b of [darkMedia, darkAttr, lightAttr]) expect(b).not.toContain(`--color-${name}:`)
 		}

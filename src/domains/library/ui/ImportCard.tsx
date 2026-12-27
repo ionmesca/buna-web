@@ -7,8 +7,8 @@
 // opens the Imports page, which owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
+import { BunaLoader } from "@/design-system/components/BunaLoader"
 import { PHOTO_WASH } from "@/design-system/components/FadeImage"
-import { WorkingArc } from "@/design-system/components/WorkingArc"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { CardText } from "./CardText"
@@ -83,7 +83,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 						TONES[badge.tone],
 					)}
 				>
-					{badge.working ? <WorkingArc /> : null}
+					{badge.working ? <BunaLoader height={14} /> : null}
 					{badge.label}
 				</span>
 			</span>

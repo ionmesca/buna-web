@@ -56,6 +56,12 @@ export const SWIFT_COLOR_NAMES: Record<string, string> = {
 	appVoiceMaterial4: "voice-activity-4",
 	appVoiceMaterialMint: "voice-material-mint",
 	appBrand: "brand",
+	appTipSurface: "tip-surface",
+	appMacroProtein: "macro-protein",
+	appMacroCarbs: "macro-carbs",
+	appMacroFat: "macro-fat",
+	appLogoGround: "logo-ground",
+	appLogoInk: "logo-ink",
 }
 
 export const WEB_COLORS: Record<string, WebColor> = {
@@ -142,7 +148,7 @@ export const WEB_COLORS: Record<string, WebColor> = {
 	},
 	"affirmative-ink": {
 		light: { mix: [ref("action-affirmative"), 90, ref("label-primary")] },
-		dark: { mix: [ref("action-affirmative"), 65, ref("label-primary")] },
+		dark: { mix: [ref("action-affirmative"), 63, ref("label-primary")] },
 		reason:
 			"Green WORDS on a neutral ground, and the check on a chosen row, passing AA everywhere (native writes them in the fill green: 3.17:1 on dark card). success-ink is for finished things on their own pale green.",
 	},
@@ -151,35 +157,13 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		"Sentiment exception (thumbs up).",
 	),
 	"sentiment-negative-fill": both(mixT("status-error", 14), "Sentiment exception (thumbs down)."),
-	"action-affirmative-hover": {
-		light: { hex: "#3E6C47" },
-		dark: { mix: [ref("action-affirmative"), 87.5, { hex: "#000000" }] },
-		reason:
-			"Hover on the solid green button (light = heybuna.com's ratified hover; dark darkens 12.5%).",
-	},
+	"action-affirmative-hover": both(
+		{ mix: [ref("action-affirmative"), 87.5, { hex: "#000000" }] },
+		"Hover on the solid green button: the same green, 12.5% darker.",
+	),
 	"attention-solid": both(
 		{ hex: "#2F6FED" },
 		"Count badge fill with white numerals, constant across themes: white on native dark attention is 3.88:1.",
-	),
-	"macro-protein": {
-		light: { hex: "#6B4230" },
-		dark: { hex: "#B07A5E" },
-		reason: "Protein in the bar of a serving's calories: dark toast, as in the recipe catalog.",
-	},
-	"macro-carbs": {
-		light: { hex: "#C98F4E" },
-		dark: { hex: "#D69C5B" },
-		reason: "Carbohydrates in the same bar: golden toast.",
-	},
-	"macro-fat": both({ hex: "#EBD08F" }, "Fat in the same bar: butter."),
-	"tip-surface": {
-		light: { hex: "#FBF1D3" },
-		dark: { hex: "#3A3120" },
-		reason: "The ground of a cook's tip, on every surface that shows one.",
-	},
-	logo: both(
-		{ hex: "#3FBD4B" },
-		"The logo square only (sidebar mark, favicon, PWA icon), as on the app icon and heybuna.com.",
 	),
 	"chrome-press-wash-photo": {
 		light: { rgba: [255, 255, 255, 0.2] },

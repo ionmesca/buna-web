@@ -5,7 +5,7 @@
 // if it cannot load (or takes over two seconds) the same page stands on its own, in plain parts.
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { type ComponentType, useEffect, useState } from "react"
-import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { BunaTile } from "@/design-system/components/BunaMark"
 import { isChunkLoadError, ROUTE_ERROR } from "./route-error-copy"
 
 type Screen = ComponentType<{ updated: boolean }>
@@ -43,7 +43,7 @@ function PlainPage({ updated }: { updated: boolean }) {
 			data-density="comfortable"
 			className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-lg p-xl"
 		>
-			<BeetMarkTile side={56} tone="logo" />
+			<BunaTile side={56} />
 			<h1 className="text-title text-label-primary">{copy.title}</h1>
 			<p className="text-body text-label-secondary">{copy.body}</p>
 			<button

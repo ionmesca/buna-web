@@ -64,11 +64,15 @@ interface ColorsetEntry {
 	color?: { "color-space": string; components: Record<string, string> }
 }
 
+/** Colours the web answers in its own way (web-extras.ts says why), so native's are left out. */
+const WEB_ANSWERS = new Set(["PictureDim"])
+
 export function readColorsets(dir: string) {
 	const root = join(dir, "BunaNative/Assets.xcassets")
 	const colors: Record<string, { light: string; dark: string }> = {}
 	for (const name of readdirSync(root).sort()) {
 		if (!name.endsWith(".colorset") || name === "AccentColor.colorset") continue
+		if (WEB_ANSWERS.has(name.replace(".colorset", ""))) continue
 		const json = JSON.parse(readFileSync(join(root, name, "Contents.json"), "utf8")) as {
 			colors: ColorsetEntry[]
 		}
@@ -87,8 +91,8 @@ export function readColorsets(dir: string) {
 		if (!pair.light || !pair.dark) throw new ExtractError(`${name}: needs a light and a dark value`)
 		colors[name.replace(".colorset", "")] = { light: pair.light, dark: pair.dark }
 	}
-	if (Object.keys(colors).length !== 23)
-		throw new ExtractError(`expected 23 colorsets, found ${Object.keys(colors).length}`)
+	if (Object.keys(colors).length !== 29)
+		throw new ExtractError(`expected 29 colorsets, found ${Object.keys(colors).length}`)
 	return colors
 }
 
@@ -148,12 +152,17 @@ export function readNative(dir = nativeDir()) {
 	const theme = read(FILES.theme)
 	const colors = readColorsets(dir)
 	const { assets, aliases } = colorAliases(theme)
-	for (const asset of Object.values(assets))
-		if (!colors[asset])
+	for (const [name, asset] of Object.entries(assets))
+		if (WEB_ANSWERS.has(asset)) delete assets[name]
+		else if (!colors[asset])
 			throw new ExtractError(`Theme.swift names Color("${asset}") with no colorset`)
 
 	const spacing = numericLets(enumBody(theme, "Spacing"), "CGFloat", 7, "Spacing")
-	const radius = numericLets(enumBody(theme, "Radius"), "CGFloat", 3, "Radius")
+	const radius = pick(
+		resolvedLets(enumBody(theme, "Radius"), "CGFloat", { Spacing: spacing }, "Radius"),
+		["chip", "row", "card"],
+		"Radius",
+	)
 	const bars = numericLets(enumBody(theme, "BarMetrics"), "CGFloat", 3, "BarMetrics")
 	const motionBody = enumBody(theme, "Motion")
 	const durations = numericLets(motionBody, "TimeInterval", 10, "Motion")

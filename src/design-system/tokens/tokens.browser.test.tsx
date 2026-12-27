@@ -42,7 +42,7 @@ describe("tokens in the browser", () => {
 		const { container } = await render(<Probe />)
 		expect(style(byId(container, "card")).backgroundColor).toBe(rgb("#FFFFFF"))
 		expect(style(byId(container, "card")).color).toBe(rgb("#685E50"))
-		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#477B51"))
+		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#2B7C37"))
 		expect(style(document.body).backgroundColor).toBe(rgb("#FAF7F2"))
 	})
 
@@ -50,7 +50,7 @@ describe("tokens in the browser", () => {
 		document.documentElement.dataset.theme = "dark"
 		const { container } = await render(<Probe />)
 		expect(style(byId(container, "card")).backgroundColor).toBe(rgb("#2E2920"))
-		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#4F8159"))
+		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#358540"))
 		expect(style(document.documentElement).colorScheme).toBe("dark")
 	})
 
@@ -61,7 +61,7 @@ describe("tokens in the browser", () => {
 				<Probe />
 			</div>,
 		)
-		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#4F8159"))
+		expect(style(byId(container, "brand")).backgroundColor).toBe(rgb("#358540"))
 		const divider = parseCssColor(style(byId(container, "divider")).backgroundColor)
 		expect(divider.rgb.map(Math.round)).toEqual([0x3a, 0x34, 0x2c])
 		expect(divider.alpha).toBeCloseTo(0.7, 2)

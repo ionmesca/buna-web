@@ -1,11 +1,11 @@
 // Welcome (prototype v5.2 to v5.4): the family at the counter, full bleed, the promise over it and
 // the agent's own UI floating over the table: the ask, then "Planned 3 dinners", then "Wrote the
 // list", in dark glass. The still poster tonight (no video file in the repo); the cards rise in one
-// after another and rest. Reduced motion: everything at rest, a plain fade. The B mark appears here
-// and nowhere else in onboarding. On a wide screen the photo sits right, feathered into the dark.
+// after another and rest. Reduced motion: everything at rest, a plain fade. The written name appears
+// here and nowhere else in onboarding. On a wide screen the photo sits right, feathered into the dark.
 import type { CSSProperties } from "react"
 import { cn } from "@/design-system/cn"
-import { BeetMarkTile } from "@/design-system/components/BeetMark"
+import { BunaName } from "@/design-system/components/BunaMark"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import posterTall from "./assets/welcome-poster.webp"
 import posterWide from "./assets/welcome-poster-4x5.webp"
@@ -115,10 +115,7 @@ export function WelcomeStep({ onStart, onSkip, skipping }: WelcomeStepProps) {
 			<div className="mx-auto flex w-full max-w-[90rem] flex-1 flex-col px-xl lg:flex-row lg:items-end lg:px-[7vw] lg:pb-[12vh]">
 				<FloatingCards className="mt-auto mb-xxl self-center lg:order-2 lg:mb-[6vh] lg:ml-auto lg:self-end" />
 				<div className="flex flex-col pb-[max(var(--spacing-xxl),env(safe-area-inset-bottom))] lg:w-[29rem] lg:pb-0">
-					<div className="flex items-center gap-sm">
-						<BeetMarkTile side={28} tone="logo" />
-						<span className="font-semibold text-body text-ink-on-solid">Buna</span>
-					</div>
+					<BunaName className="h-8 self-start" />
 					<h1 className={cn(HERO_TITLE, "mt-lg text-ink-on-solid")}>
 						<span className="block">Your agent plans,</span> <span className="block">you cook</span>
 					</h1>

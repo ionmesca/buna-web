@@ -1,7 +1,7 @@
 // Renders the PNG icons from art.ts in headless Chromium (Playwright, already a dev dependency), then
 // records each PNG's hash and the SVG it came from, so pwa.test.ts can tell when they fall behind.
 //
-//   bun scripts/pwa/render-icons.ts      after a change to the B mark, the logo colour or art.ts
+//   bun scripts/pwa/render-icons.ts      after a change to the b, the logo colour or art.ts
 //
 // Run `bun run gen` first if art.ts changed (the manifest and SVG icon are generated there).
 import { readFileSync, writeFileSync } from "node:fs"

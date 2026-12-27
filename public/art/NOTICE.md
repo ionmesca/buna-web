@@ -6,7 +6,7 @@ doodles, and the recipe and ingredient pictures a self-hosted Buna loads from he
 change and share them, also commercially, and credit Buna. The copyright holder is the one named in
 `LICENSE`.
 
-Not covered, and reserved: the Buna name, the beet mark (`src/design-system/art/beet-mark.ts`) and the
+Not covered, and reserved: the Buna name, its logo (`src/design-system/art/buna-mark.art.ts`) and the
 app icons (`public/icons`). A fork uses its own name and icon.
 
 ## What is here

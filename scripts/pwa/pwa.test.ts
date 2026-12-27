@@ -1,5 +1,5 @@
 // What makes Buna installable, checked on the files that ship: the manifest, every icon's pixels
-// (the B's clear space, measured like BeetMark.browser.test.tsx), index.html's head, and the
+// (the b's clear space, measured like BunaMark.browser.test.tsx), index.html's head, and the
 // Vercel rewrite that must never answer an icon or the manifest with the SPA shell.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { join } from "node:path"
@@ -20,35 +20,26 @@ import { type Png, pngSize, readPng } from "./png.ts"
 const read = (file: string) => readFileSync(join(repoRoot, file))
 const publicFile = (url: string) => `public${url}`
 
-/** The white B's ink inside the icon's visible container (the whole square, or the maskable
- * safe circle), from the red channel: logo green is 0x3F, the ink 0xFF. */
+/** The mint b's edges inside the icon's visible container (the whole square, or the maskable safe
+ * circle), from the red channel: the ground is 0x17, the b 0xC8. */
 function measureInk({ width, rgba }: Png, shape: IconShape) {
 	const { inset, side } = containerOf(shape)
-	let mass = 0
-	let sumX = 0
-	let sumY = 0
-	let top = width
-	let bottom = 0
+	let [left, right, top, bottom] = [width, 0, width, 0]
 	for (let y = 0; y < width; y++)
 		for (let x = 0; x < width; x++) {
 			const at = (y * width + x) * 4
-			if (rgba[at + 3] !== 255) continue // the rounded square's clear corners carry no ink
-			const ink = Math.min(1, Math.max(0, ((rgba[at] ?? 0) - 0x3f) / (0xff - 0x3f)))
-			if (ink === 0) continue
-			mass += ink
-			sumX += (x + 0.5) * ink
-			sumY += (y + 0.5) * ink
-			if (ink > 0.5) {
-				top = Math.min(top, y)
-				bottom = Math.max(bottom, y + 1)
-			}
+			if (rgba[at + 3] !== 255 || (rgba[at] ?? 0) < 0x70) continue
+			left = Math.min(left, x)
+			right = Math.max(right, x + 1)
+			top = Math.min(top, y)
+			bottom = Math.max(bottom, y + 1)
 		}
 	const box = side * width
 	const origin = inset * width
 	return {
 		height: (bottom - top) / box,
-		x: (sumX / mass - origin) / box,
-		y: (sumY / mass - origin) / box,
+		x: ((left + right) / 2 - origin) / box,
+		y: ((top + bottom) / 2 - origin) / box,
 	}
 }
 
@@ -117,12 +108,11 @@ describe("the PNG icons", () => {
 
 	// Below 180px a pixel is more than the tolerance; the 32px tab icon shares the 192's art.
 	for (const icon of PNG_ICONS.filter(({ size }) => size >= 180))
-		it(`${icon.file} keeps the B at 56% of its container, centroid (50%, 49%)`, () => {
+		it(`${icon.file} keeps the b 63% of its container tall and in the middle`, () => {
 			const ink = measureInk(readPng(read(icon.file)), icon.shape)
-			expect(ink.height).toBeGreaterThan(0.55)
-			expect(ink.height).toBeLessThan(0.57)
+			expect(Math.abs(ink.height - 0.63)).toBeLessThan(0.01)
 			expect(Math.abs(ink.x - 0.5)).toBeLessThan(0.01)
-			expect(Math.abs(ink.y - 0.49)).toBeLessThan(0.01)
+			expect(Math.abs(ink.y - 0.5)).toBeLessThan(0.01)
 		})
 
 	it("keeps the touch and maskable icons opaque to the edge, the logo square's corners clear", () => {
