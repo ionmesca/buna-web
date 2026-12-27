@@ -20,7 +20,10 @@ function household() {
 }
 
 const opened = vi.spyOn(shellUi, "openPlanAhead")
-beforeEach(() => opened.mockClear())
+beforeEach(() => {
+	opened.mockClear()
+	shellUi.closeAll()
+})
 
 async function planAhead(client: ReturnType<typeof createFakeBackend>["client"]) {
 	const visited: string[] = []
@@ -65,4 +68,30 @@ test("with one connected, the sheet has the words to send it", async () => {
 		},
 		false,
 	)
+})
+
+test("a slow connection opens the sheet on a placeholder, then fills it or closes it", async () => {
+	const client = household()
+	const answers: Array<() => void> = []
+	const query = client.query.bind(client)
+	let fails = false
+	vi.spyOn(client, "query").mockImplementation(((ref: never, args: never) =>
+		new Promise<void>((go) => answers.push(go)).then(() => {
+			if (fails) throw new Error("offline")
+			return query(ref, args)
+		})) as never)
+	const outcome = planAhead(client)
+	await vi.waitFor(() => expect(shellUi.get().planAhead).toBe(true))
+	expect(shellUi.get().ownAgent).toBeUndefined()
+	for (const answer of answers.splice(0)) answer()
+	expect(await outcome).toMatchObject({ ok: true })
+	expect(shellUi.get()).toMatchObject({ planAhead: true, ownAgent: null })
+	shellUi.closeAll()
+
+	fails = true
+	const lost = planAhead(client)
+	await vi.waitFor(() => expect(shellUi.get().planAhead).toBe(true))
+	for (const answer of answers.splice(0)) answer()
+	expect(await lost).toMatchObject({ ok: false })
+	expect(shellUi.get().planAhead).toBe(false)
 })

@@ -233,8 +233,11 @@ describe("in Activity", () => {
 		expect((await feed())[0]).toMatchObject({ summary: line?.summary, undo: "done" })
 		expect(await listNames()).toEqual([])
 		await app(undo, { runId: undone.receipt.operationId })
-		expect((await feed()).find((row) => row.runId === line?.runId)).toMatchObject({ undo: "can" })
+		const [again] = await feed()
+		expect(again).toMatchObject({ summary: line?.summary, undo: "can" })
 		expect(await listNames()).toHaveLength(2)
+		await app(undo, { runId: again?.runId })
+		expect(await listNames()).toEqual([])
 	})
 
 	it("an old line stays, without its Undo", async () => {
@@ -243,6 +246,28 @@ describe("in Activity", () => {
 				db.patch(row._id, { createdAt: Date.now() - 40 * 86_400_000 })
 		})
 		expect((await feed())[0]).toMatchObject({ undo: "gone" })
+	})
+
+	it("cooking has a line without Undo, and so has taking it back", async () => {
+		const { planned } = await ok("plan_meals", { meals: [dinner(0)], accepted: true })
+		const slotIds = [planned[0].slotId]
+		expect(await ok("set_slot_status", { slotIds, action: "cook" })).not.toHaveProperty("runId")
+		expect((await feed()).map((row) => [row.summary, row.undo])).toContainEqual([
+			"Cooked Dal",
+			"gone",
+		])
+		await ok("set_slot_status", { slotIds, action: "uncook" })
+		expect((await feed()).map((row) => row.summary)).toContain("Marked Dal as not cooked")
+	})
+
+	it("what was so already leaves no line", async () => {
+		await ok("add_pantry_items", { items: ["Rice", "rice "] })
+		expect((await ok("pantry")).items).toHaveLength(1)
+		const lines = (await feed()).length
+		expect(await ok("add_pantry_items", { items: ["rice"] })).not.toHaveProperty("runId")
+		expect(await feed()).toHaveLength(lines)
+		await ok("add_pantry_items", { items: ["rice"], staples: true })
+		expect((await ok("pantry")).items[0]).toMatchObject({ staple: true })
 	})
 
 	it("the agent takes back only what agents did", async () => {
@@ -255,5 +280,73 @@ describe("in Activity", () => {
 			libraryActivityHandlers["activityFeed:getHouseholdActivity"],
 		)
 		expect(page.items.length).toBeGreaterThan(0)
+	})
+})
+
+describe("Undo, after people went on", () => {
+	const undo = async (runId: string) => {
+		const before = JSON.stringify(rows)
+		const said = await call("undo_run", { runId })
+		if (said?.isError) expect(JSON.stringify(rows)).toBe(before)
+		return said
+	}
+	const refused = { isError: true, text: expect.stringMatching(/can't be undone/) }
+
+	it("leaves a meal they accepted, cooked or swapped", async () => {
+		const { runId, planned } = await ok("plan_meals", { meals: [dinner(1)] })
+		await ok("set_slot_status", { slotIds: [planned[0].slotId], action: "accept" })
+		expect(await undo(runId)).toMatchObject(refused)
+	})
+
+	it("doesn't put a meal back where they planned another", async () => {
+		const { planned } = await ok("plan_meals", { meals: [dinner(1)] })
+		const { runId } = await ok("remove_meals", { slotIds: [planned[0].slotId] })
+		await ok("plan_meals", { meals: [dinner(1, { recipeId: undefined, title: "Leftovers" })] })
+		expect(await undo(runId)).toMatchObject(refused)
+		expect((await ok("plan")).meals).toHaveLength(1)
+	})
+
+	it("leaves a recipe's words they rewrote, whatever else happened to the recipe", async () => {
+		const { runId } = await ok("update_recipe", { id: dal, title: "Red dal" })
+		await inBuna(({ db }) => db.patch(dal, { timesMade: 1 }))
+		expect(await undo(runId)).toMatchObject({ isError: false })
+		const second = await ok("update_recipe", { id: dal, title: "Red dal" })
+		await inBuna(({ db }) => db.patch(dal, { title: "Nana's dal" }))
+		expect(await undo(second.runId)).toMatchObject(refused)
+	})
+
+	it("leaves a line that holds more by now, or a recipe that is gone for good", async () => {
+		const { runId } = await ok("add_shopping_items", { items: ["2 limes"] })
+		await ok("add_shopping_items", { items: ["3 limes"] })
+		expect(await undo(runId)).toMatchObject(refused)
+		const soup = { title: "Soup", ingredients: ["1 leek"], steps: ["Boil."] }
+		const added = await ok("create_recipe", soup)
+		await inBuna(({ db }) => db.delete(added.id))
+		expect(await undo(added.runId)).toMatchObject(refused)
+	})
+})
+
+describe("one meal in one place", () => {
+	it("swaps two meals, and refuses to move or plan two into one place", async () => {
+		const { planned } = await ok("plan_meals", {
+			meals: [dinner(1), dinner(2, { recipeId: undefined, title: "Leftovers" })],
+		})
+		const [a, b] = planned.map((meal: { slotId: string }) => meal.slotId)
+		const move = (slotId: string, ahead: number) => ({ slotId, toDate: day(ahead) })
+		for (const [name, args] of [
+			["move_meals", { moves: [move(a, 3), move(b, 3)] }],
+			["move_meals", { moves: [move(a, 3), move(a, 4)] }],
+			["plan_meals", { meals: [dinner(5), dinner(5)] }],
+		] as const)
+			expect(await call(name, args)).toMatchObject({ isError: true })
+		await ok("move_meals", { moves: [move(a, 2), move(b, 1)] })
+		const titles = ((await ok("plan")).meals as Array<{ title: string }>).map((meal) => meal.title)
+		expect(titles).toEqual(["Leftovers", "Dal"])
+	})
+
+	it("plans over a meal the household skipped", async () => {
+		const { planned } = await ok("plan_meals", { meals: [dinner(1)] })
+		await ok("set_slot_status", { slotIds: [planned[0].slotId], action: "skip" })
+		expect((await ok("plan_meals", { meals: [dinner(1)] })).planned).toHaveLength(1)
 	})
 })

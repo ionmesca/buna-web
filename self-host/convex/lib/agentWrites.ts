@@ -4,7 +4,7 @@
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { dishesOf, live } from "../../../src/backend/fake/handlers/plan-writes"
 import { liveItems, openList } from "../../../src/backend/fake/handlers/shopping-shared"
-import { agentLines, canUndo, runOf } from "./agentActivity"
+import { agentLines, canUndo, liveRunOf, runOf } from "./agentActivity"
 import {
 	checkDate,
 	count,
@@ -17,7 +17,7 @@ import {
 	type WriteTool,
 } from "./agentHome"
 import { mealRow } from "./agentReads"
-import { EDITS, RECIPE } from "./agentRecipes"
+import { EDITS, keptAsStored, RECIPE } from "./agentRecipes"
 import { aisleFor } from "./aisle"
 import { ingredientRow } from "./ingredientLine"
 import { editedFields, type RecipeInput } from "./recipeInput"
@@ -34,11 +34,17 @@ interface MealWish {
 	title?: string
 }
 
+/** Two meals for one place would leave the plan with two, or drop one without saying so. */
+function onePlaceEach(places: string[]): void {
+	const twice = places.find((place, at) => places.indexOf(place) !== at)
+	if (twice) throw refuse("invalid_input", `You sent two meals for ${twice}. Send one.`)
+}
+
 const planMeals: WriteTool<{ meals: MealWish[]; accepted?: boolean; replace?: boolean }> = {
 	name: "plan_meals",
 	title: "Plan meals",
 	description:
-		"Puts recipes on days. They arrive as suggestions for the household to confirm in the app. Set accepted only when the person asked for these very meals or said yes to them: accepted meals put their groceries on the shopping list. A day that has that meal already is left alone and listed under skipped.",
+		"Puts recipes on days. They arrive as suggestions for the household to confirm in the app. Set accepted only when the person asked for these very meals or said yes to them: accepted meals put their groceries on the shopping list. A day that has that meal already is left alone and listed under leftAlone; one the household skipped is free.",
 	input: object(
 		{
 			meals: list(
@@ -69,7 +75,8 @@ const planMeals: WriteTool<{ meals: MealWish[]; accepted?: boolean; replace?: bo
 	destructive: true,
 	write(home, { meals, accepted = false, replace = false }) {
 		const planned: FakeDoc[] = []
-		const skipped: object[] = []
+		const leftAlone: object[] = []
+		onePlaceEach(meals.map((meal) => `${meal.mealType} on ${meal.date}`))
 		for (const { date, mealType, recipeId, title } of meals) {
 			checkDate(date)
 			if ((recipeId === undefined) === (title === undefined))
@@ -77,8 +84,8 @@ const planMeals: WriteTool<{ meals: MealWish[]; accepted?: boolean; replace?: bo
 			if (recipeId !== undefined) rowOf(home, "recipes", recipeId, "recipe")
 			const there = live(home.ctx).find((slot) => slot.date === date && slot.mealType === mealType)
 			const cooked = there?.status === "cooked"
-			if (there && (cooked || !replace)) {
-				skipped.push({ ...mealRow(home, there), why: cooked ? "cooked" : "already planned" })
+			if (there && (cooked || (!replace && there.status !== "skipped"))) {
+				leftAlone.push({ ...mealRow(home, there), why: cooked ? "cooked" : "already planned" })
 				continue
 			}
 			const { slotId } = home.rule("mealSlots:replaceSlot", {
@@ -88,7 +95,7 @@ const planMeals: WriteTool<{ meals: MealWish[]; accepted?: boolean; replace?: bo
 			planned.push(home.ctx.db.get(String(slotId)) as FakeDoc)
 		}
 		const rows = planned.map((slot) => mealRow(home, slot))
-		const answer = { planned: rows, ...(skipped.length > 0 ? { skipped } : {}) }
+		const answer = { planned: rows, ...(leftAlone.length > 0 ? { leftAlone } : {}) }
 		if (planned.length === 0) return { answer }
 		const verb = accepted ? "Planned" : "Suggested"
 		const days = planned.map((slot) => String(slot.date)).sort()
@@ -108,7 +115,7 @@ const DECIDED = {
 	accept: "Accepted",
 	skip: "Skipped",
 	cook: "Cooked",
-	uncook: "Marked as not cooked:",
+	uncook: "Marked",
 } as const
 
 const setSlotStatus: WriteTool<{ slotIds: string[]; action: keyof typeof DECIDED }> = {
@@ -131,25 +138,21 @@ const setSlotStatus: WriteTool<{ slotIds: string[]; action: keyof typeof DECIDED
 			throw refuse("already_cooked", "One of these meals is cooked. Uncook it first.")
 		if (action === "uncook" && !slots.every(isCooked))
 			throw refuse("not_cooked", "One of these meals isn't cooked.")
-		const cooks = new Set(home.ctx.db.all("cookLogs").map((row) => row._id))
 		home.rule("mealSlots:batchSetSlotStatus", {
 			slotIds: slots.map((slot) => slot._id),
 			action,
 			changeRunId: home.runId,
 		})
 		const rows = slots.map((slot) => mealRow(home, home.ctx.db.get(slot._id) as FakeDoc))
-		const made = home.ctx.db.all("cookLogs").filter((row) => !cooks.has(row._id))
-		// Activity shows a cooked recipe already, by the cook itself: that line gets the name.
-		for (const row of made)
-			home.ctx.db.patch(row._id, { actor: home.label, occurredAt: home.ctx.now() })
-		if (action === "cook" || action === "uncook") return { answer: { meals: rows } }
-		const summary = `${DECIDED[action]} ${named(
+		const which = named(
 			rows.map((row) => String(row.title ?? "a meal")),
 			"meals",
-		)}`
+		)
+		const summary = `${DECIDED[action]} ${which}${action === "uncook" ? " as not cooked" : ""}`
+		const keeps = action === "cook" || action === "uncook" ? { keeps: true as const } : {}
 		return {
 			answer: { meals: rows },
-			change: { action: "update", entityType: "meal", entityId: slots[0]._id, summary },
+			change: { action: "update", entityType: "meal", entityId: slots[0]._id, summary, ...keeps },
 		}
 	},
 }
@@ -185,6 +188,7 @@ const moveMeals: WriteTool<{ moves: Move[]; replace?: boolean }> = {
 	destructive: true,
 	write(home, { moves, replace = false }) {
 		const leaving = new Set(moves.map((move) => move.slotId))
+		if (leaving.size < moves.length) throw refuse("invalid_input", "Move each meal once.")
 		const wanted = moves.map(({ slotId, toDate, toMealType }) => {
 			checkDate(toDate)
 			const slot = rowOf(home, "mealSlots", slotId, "meal")
@@ -204,6 +208,7 @@ const moveMeals: WriteTool<{ moves: Move[]; replace?: boolean }> = {
 				toMealType: mealType,
 			}
 		})
+		onePlaceEach(wanted.map((move) => `${move.toMealType} on ${move.toDate}`))
 		const { skipped } = home.rule("mealSlots:moveCalendarSlots", {
 			moves: wanted,
 			changeRunId: home.runId,
@@ -298,7 +303,7 @@ const updateRecipe: WriteTool<Partial<RecipeInput> & { id: string }> = {
 			throw refuse("invalid_input", "Send the steps too: they point at the ingredients by place.")
 		home.rule("recipes:update", {
 			id,
-			...editedFields(recipe, edits),
+			...keptAsStored(recipe, edits, editedFields(recipe, edits)),
 			changeRunId: home.runId,
 		})
 		const title = String(edits.title ?? recipe.title).trim()
@@ -450,9 +455,8 @@ const addPantryItems: WriteTool<{ items: string[]; staples?: boolean }> = {
 	),
 	idempotent: true,
 	write(home, { items, staples = false }) {
-		const names = items
-			.map((name) => name.trim())
-			.map((name) => name[0].toUpperCase() + name.slice(1))
+		const foods = new Map(items.map((name) => [name.trim().toLowerCase(), name.trim()]))
+		const names = [...foods.values()].map((name) => name[0].toUpperCase() + name.slice(1))
 		home.rule("pantryItems:addBatch", {
 			items: names.map((name) => ({
 				name,
@@ -461,6 +465,19 @@ const addPantryItems: WriteTool<{ items: string[]; staples?: boolean }> = {
 			})),
 			changeRunId: home.runId,
 		})
+		// A food that was there already keeps what it was, so saying it is a staple is a change of its own.
+		if (staples)
+			for (const row of home.ctx.db.all("pantryItems"))
+				if (
+					row.removedAt === undefined &&
+					row.confidence !== "staple" &&
+					foods.has(String(row.name).toLowerCase())
+				)
+					home.rule("pantryItems:updateItem", {
+						itemId: row._id,
+						patch: { confidence: "staple" },
+						changeRunId: home.runId,
+					})
 		return {
 			answer: { inPantry: names },
 			change: {
@@ -500,14 +517,14 @@ const undoRun: WriteTool<{ runId: string }> = {
 	name: "undo_run",
 	title: "Undo a change",
 	description:
-		"Takes back one change an agent made, whole. The runId is in that change's answer, and in recent_changes.",
+		"Takes back one change an agent made, whole, unless someone changed the same thing since. The runId is in that change's answer, and in recent_changes.",
 	input: object({ runId: { type: "string" } }, ["runId"]),
 	destructive: true,
 	write(home, { runId }) {
 		const line = agentLines(home.ctx).find((row) => runOf(row) === runId)
 		if (!line || !canUndo(line, home.ctx.now()))
 			throw refuse("nothing_to_undo", "There is no such change to undo, or it was undone already.")
-		home.rule("changeLog:undoRunPublic", { runId })
+		home.rule("changeLog:undoRunPublic", { runId: liveRunOf(line) })
 		return { answer: { undone: line.summary } }
 	},
 }

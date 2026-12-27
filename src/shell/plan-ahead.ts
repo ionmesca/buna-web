@@ -1,15 +1,33 @@
 // Plan ahead on an install without Buna's assistant (a self-hosted Buna): the planning is the person's
 // own agent's, so the door opens a sheet with what to ask it, or with the way to connect one. The agent
-// is read first, so the sheet opens with its words in it.
+// is read first, so the sheet opens with its words in it; a slow connection opens it on a placeholder.
 import type { ActionHandler, Done } from "@/actions"
 import { loadOwnAgent } from "@/domains/settings"
 import { shellUi } from "./ui-store"
 
+/** Longer than this without a sign of life and the press looks lost. */
+const GRACE_MS = 250
+
 export const openPlanAhead: ActionHandler<Record<string, never>>["run"] = async (
 	ctx,
 ): Promise<Done> => {
-	const { readOwnAgent } = await loadOwnAgent()
-	const agent = await readOwnAgent(ctx.backend)
-	shellUi.openPlanAhead(agent, ctx.source !== "pointer" && ctx.source !== "plus")
-	return { ok: true, summary: agent ? "What to ask your own agent" : "Connect your own agent" }
+	const instant = ctx.source !== "pointer" && ctx.source !== "plus"
+	let waiting = false
+	const grace = setTimeout(() => {
+		waiting = true
+		shellUi.openPlanAhead(undefined, instant)
+	}, GRACE_MS)
+	try {
+		const { readOwnAgent } = await loadOwnAgent()
+		const agent = await readOwnAgent(ctx.backend)
+		// Closed in the meantime, it stays closed.
+		if (waiting) shellUi.fillPlanAhead(agent)
+		else shellUi.openPlanAhead(agent, instant)
+		return { ok: true, summary: agent ? "What to ask your own agent" : "Connect your own agent" }
+	} catch (error) {
+		if (waiting) shellUi.close("planAhead")
+		throw error
+	} finally {
+		clearTimeout(grace)
+	}
 }

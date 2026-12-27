@@ -26,7 +26,8 @@ it, once:
 - Keys don't expire. Remove one in the same place and it stops at once; so do all of a person's keys when
   they leave the household.
 - Meals an agent plans arrive as **Suggested**, for you to confirm. Everything it changes is a line in
-  Library › Activity under the key's name, with **Undo** for a month.
+  Library › Activity under the key's name, with **Undo** for a month (cooking has none: mark the meal as
+  not cooked). Undo never writes over what you changed since.
 
 The agent finds the tools by itself: `orient`, `plan`, `search_recipes`, `get_recipe`, `shop`, `pantry` and
 `recent_changes` read; `plan_meals`, `set_slot_status`, `move_meals`, `remove_meals`, `create_recipe`,

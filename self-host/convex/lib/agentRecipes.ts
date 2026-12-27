@@ -10,6 +10,7 @@ interface StoredIngredient {
 	name?: string
 	displayName?: string
 	amount?: number
+	amountRange?: { min: number; max: number }
 	unit?: string
 	notes?: string
 	amountEstimated?: boolean
@@ -30,11 +31,16 @@ function lineOf(item: StoredIngredient): string | IngredientInput {
 	const raw = String(item.raw ?? item.displayName ?? item.name ?? "")
 	const line = item.amountEstimated ? `~${raw}` : raw
 	const read = ingredientRow(line)
-	if (read.name === item.name && read.amount === item.amount) return line
+	const same = (["name", "amount", "unit", "notes", "amountRange"] as const).every(
+		(part) => JSON.stringify(read[part]) === JSON.stringify(item[part]),
+	)
+	const shown = item.displayName?.toLowerCase() ?? item.name
+	if (same && read.displayName.toLowerCase() === shown) return line
 	return {
 		line,
 		...(item.displayName ? { name: item.displayName } : {}),
 		...(item.amount !== undefined ? { amount: item.amount } : {}),
+		...(item.amountRange ? { amountRange: item.amountRange } : {}),
 		...(item.unit ? { unit: item.unit } : {}),
 		...(item.notes ? { notes: item.notes } : {}),
 	}
@@ -55,6 +61,41 @@ function stepOf(step: StoredStep): string | StepInput {
 			: {}),
 		...(step.tip ? { tip: step.tip } : {}),
 	}
+}
+
+/** The same words for the same thing, whatever order an agent sends the parts in. */
+const words = (sent: unknown): string =>
+	JSON.stringify(sent, (_, value) =>
+		value && typeof value === "object" && !Array.isArray(value)
+			? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+			: value,
+	)
+
+/**
+ * The fields to store for an edit, with each line and step that came back as it was read kept as it is
+ * stored: the format is shorter than what Buna knows of a line (its aisle, its picture's name). A step
+ * only in its own place, since its timers are named by it.
+ */
+export function keptAsStored(
+	recipe: FakeDoc,
+	edits: { ingredients?: unknown[]; steps?: unknown[] },
+	fields: Record<string, unknown>,
+): Record<string, unknown> {
+	const kept = { ...fields }
+	const { ingredients, steps } = edits
+	if (ingredients) {
+		const known = new Map(ingredientsOf(recipe).map((item) => [words(lineOf(item)), item]))
+		kept.ingredients = (fields.ingredients as unknown[]).map(
+			(made, at) => known.get(words(ingredients[at])) ?? made,
+		)
+	}
+	if (steps) {
+		const known = stepsOf(recipe)
+		kept.steps = (fields.steps as unknown[]).map((made, at) =>
+			known[at] && words(stepOf(known[at])) === words(steps[at]) ? known[at] : made,
+		)
+	}
+	return kept
 }
 
 const dayOf = (at: unknown) =>

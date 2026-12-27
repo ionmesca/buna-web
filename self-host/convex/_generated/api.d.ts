@@ -44,6 +44,7 @@ import type * as lib_agentKeys from "../lib/agentKeys.js";
 import type * as lib_agentReads from "../lib/agentReads.js";
 import type * as lib_agentRecipes from "../lib/agentRecipes.js";
 import type * as lib_agentTools from "../lib/agentTools.js";
+import type * as lib_agentUndo from "../lib/agentUndo.js";
 import type * as lib_agentWrites from "../lib/agentWrites.js";
 import type * as lib_aisle from "../lib/aisle.js";
 import type * as lib_extra from "../lib/extra.js";
@@ -116,6 +117,7 @@ declare const fullApi: ApiFromModules<{
   "lib/agentReads": typeof lib_agentReads;
   "lib/agentRecipes": typeof lib_agentRecipes;
   "lib/agentTools": typeof lib_agentTools;
+  "lib/agentUndo": typeof lib_agentUndo;
   "lib/agentWrites": typeof lib_agentWrites;
   "lib/aisle": typeof lib_aisle;
   "lib/extra": typeof lib_extra;

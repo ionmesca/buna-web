@@ -49,6 +49,11 @@ test("a key is made for the agent picked, with full access, and copied in its se
 	expect(clipboard[0]).toMatch(/^\[mcp_servers\.buna\]\nurl = ".+\/mcp"\n/)
 	expect(key).toMatch(/^buna_/)
 	expect(document.body.textContent).not.toContain(key)
+	// A clipboard that refuses leaves the screen to copy from, so then the key is on it.
+	vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("no"))
+	vi.spyOn(document, "execCommand").mockReturnValue(false)
+	await sheet.getByRole("button", { name: "Copy" }).click()
+	await vi.waitFor(() => expect(sheet.element().textContent).toContain(key))
 	const made = world.fake.db.all("bearerTokens").find((row) => row.label === "Codex")
 	expect(made).toMatchObject({ tokenClass: "full" })
 })

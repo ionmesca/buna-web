@@ -4,6 +4,7 @@ import type { FakeDoc } from "../../../src/backend/fake/db"
 import { changeLogHandlers } from "../../../src/backend/fake/handlers/change-log"
 import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import { checkOneMealEach, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
 
 /** Just under how long change records are kept: a line never offers an Undo that is gone. */
 const UNDO_MS = 29 * 86_400_000
@@ -14,13 +15,17 @@ export interface AgentChange {
 	entityId: string
 	/** "Planned Dal for Tue, Jan 5": what a person reads. */
 	summary: string
+	/** It can't be taken back by Undo: cooking, which the counts remember. */
+	keeps?: true
 }
 
 interface Details {
 	runId: string
 	agent: true
-	/** The run that undid it. */
-	undoneBy?: string
+	/** The run that Undo takes back now: the agent's own, or after an Undo and its Undo, a later one.
+	 *  None for what can't be taken back (cooking). */
+	live?: string
+	undone?: boolean
 }
 
 const detailsOf = (row: FakeDoc | null | undefined) => row?.details as Details | undefined
@@ -29,22 +34,26 @@ export const agentLines = (ctx: FakeContext): FakeDoc[] =>
 	ctx.db.all("auditLog").filter((row) => detailsOf(row)?.agent)
 
 export const runOf = (row: FakeDoc) => detailsOf(row)?.runId
-export const isUndone = (row: FakeDoc) => detailsOf(row)?.undoneBy !== undefined
+export const liveRunOf = (row: FakeDoc) => detailsOf(row)?.live
+export const isUndone = (row: FakeDoc) => detailsOf(row)?.undone === true
 export const canUndo = (row: FakeDoc, now: number) =>
-	!isUndone(row) && now - Number(row.createdAt) < UNDO_MS
+	!isUndone(row) && liveRunOf(row) !== undefined && now - Number(row.createdAt) < UNDO_MS
 
+/** Writes the line for one agent's run; `rows` are what it changed. */
 export function logAgentChange(
 	ctx: FakeContext,
 	by: { label: string; userId: string },
 	runId: string,
-	change: AgentChange,
+	{ keeps, ...change }: AgentChange,
+	rows: RunRows,
 ): void {
+	noteAfter(ctx, rows)
 	ctx.db.insert("auditLog", {
 		...change,
 		actor: by.label,
 		userId: by.userId,
 		householdId: ctx.db.all("households")[0]?._id,
-		details: { runId, agent: true } satisfies Details,
+		details: { runId, agent: true, ...(keeps ? {} : { live: runId }) } satisfies Details,
 		createdAt: ctx.now(),
 	})
 }
@@ -58,24 +67,32 @@ function activity(ctx: FakeContext, args: never) {
 	const items = feed.items.map((item) => {
 		const line = lines.get(item.id)
 		if (!line) return item
-		return { ...item, undo: isUndone(line) ? "done" : canUndo(line, ctx.now()) ? "can" : "gone" }
+		const undo = isUndone(line) ? "done" : canUndo(line, ctx.now()) ? "can" : "gone"
+		return { ...item, runId: liveRunOf(line), undo }
 	})
 	return { ...feed, items }
 }
 
-/** The demo's Undo, which also marks the agent's line it undoes, and clears it when undone in turn. */
+/** The demo's Undo. For an agent's run it also checks that nothing changed since, and turns its line. */
 function undoRun(ctx: FakeContext, args: { runId: string }) {
-	const result = changeLogHandlers["changeLog:undoRunPublic"](ctx, args as never) as {
-		receipt?: { operationId: string }
-	}
-	const undoneBy = result.receipt?.operationId
-	if (!undoneBy) return result
-	for (const row of agentLines(ctx)) {
-		const details = detailsOf(row)
-		if (details?.runId === args.runId) ctx.db.patch(row._id, { details: { ...details, undoneBy } })
-		else if (details?.undoneBy === args.runId)
-			ctx.db.patch(row._id, { details: { runId: details.runId, agent: true } })
-	}
+	const undo = () =>
+		changeLogHandlers["changeLog:undoRunPublic"](ctx, args as never) as {
+			receipt?: { operationId: string }
+		}
+	const line = agentLines(ctx).find((row) => liveRunOf(row) === args.runId)
+	if (!line) return undo()
+	const rowsOf = (runId: string) =>
+		ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
+	checkUntouched(ctx, rowsOf(args.runId))
+	const result = undo()
+	const inverse = result.receipt?.operationId
+	if (!inverse) return result
+	const rows = rowsOf(inverse)
+	checkOneMealEach(ctx, rows)
+	noteAfter(ctx, rows)
+	ctx.db.patch(line._id, {
+		details: { ...detailsOf(line), live: inverse, undone: !isUndone(line) },
+	})
 	return result
 }
 

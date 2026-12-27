@@ -2,8 +2,8 @@
 // arrive as suggestions to confirm. While no agent has connected, the way to connect one, and adding a
 // meal by hand beside it.
 import { useRunner } from "@/actions"
+import { SkeletonText } from "@/design-system/components/Skeleton"
 import { showToast } from "@/design-system/components/Toast"
-import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import {
 	Drawer,
@@ -15,12 +15,13 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
-import { copyText } from "./copy-text"
+import type { OwnAgent } from "@/domains/settings"
+import { writeClipboard } from "@/lib/copy-text"
 import { shellUi, useShellUi } from "./ui-store"
 
 function Ask({ name, request }: { name: string; request: string }) {
 	const copy = async () => {
-		if (await copyText(request)) {
+		if (await writeClipboard(request)) {
 			shellUi.close("planAhead")
 			showToast({ message: "Copied" })
 		} else showToast({ message: "Couldn't copy. Select the text and copy it yourself." })
@@ -38,7 +39,6 @@ function Ask({ name, request }: { name: string; request: string }) {
 			</DrawerSection>
 			<DrawerFooter>
 				<Button variant="affirmative" size="block" onClick={() => void copy()}>
-					<Icon name="copy" />
 					Copy
 				</Button>
 			</DrawerFooter>
@@ -71,11 +71,31 @@ function Connect() {
 	)
 }
 
+function Reading() {
+	return (
+		<>
+			<DrawerHeader>
+				<DrawerTitle>Plan ahead</DrawerTitle>
+			</DrawerHeader>
+			<DrawerSection>
+				<SkeletonText lines={3} className="px-lg py-md" />
+			</DrawerSection>
+		</>
+	)
+}
+
+function Content({ agent }: { agent: OwnAgent | null | undefined }) {
+	if (agent === undefined) return <Reading />
+	return agent ? <Ask {...agent} /> : <Connect />
+}
+
 export function PlanAheadSheet() {
 	const { planAhead, ownAgent } = useShellUi()
 	return (
 		<Drawer open={planAhead} onOpenChange={(open) => (open ? null : shellUi.close("planAhead"))}>
-			<DrawerContent size="narrow">{ownAgent ? <Ask {...ownAgent} /> : <Connect />}</DrawerContent>
+			<DrawerContent size="narrow">
+				<Content agent={ownAgent} />
+			</DrawerContent>
 		</Drawer>
 	)
 }

@@ -2,7 +2,7 @@
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { dishesOf, live } from "../../../src/backend/fake/handlers/plan-writes"
 import { liveItems, openList } from "../../../src/backend/fake/handlers/shopping-shared"
-import { agentLines, canUndo, isUndone, runOf } from "./agentActivity"
+import { agentLines, canUndo, isUndone, liveRunOf, runOf } from "./agentActivity"
 import {
 	type AgentHome,
 	addDays,
@@ -232,7 +232,7 @@ const recentChanges: ReadTool<{ limit?: number }> = {
 			.slice(0, limit)
 			.map((row) =>
 				said({
-					runId: runOf(row),
+					runId: liveRunOf(row) && runOf(row),
 					by: row.actor,
 					what: row.summary,
 					at: new Date(Number(row.createdAt)).toISOString(),

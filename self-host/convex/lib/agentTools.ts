@@ -101,9 +101,15 @@ export function runTool(
 		if (!changesThings(tool))
 			return { answer: answer((tool as ReadTool).read(home, args as never)), save: false }
 		const { answer: said, change } = tool.write(home, args as never)
-		if (!change) return { answer: answer(said), save: true }
-		logAgentChange(home.ctx, key, home.runId, change)
-		return { answer: answer({ ...said, runId: home.runId }), save: true }
+		// What this call wrote to the change log, without loading the rest of it.
+		const rows = [...(world.tables.get("changeRows")?.values() ?? [])].filter(
+			(row) => row.runId === home.runId,
+		)
+		// What was so already leaves no line.
+		if (!change || (rows.length === 0 && !change.keeps)) return { answer: answer(said), save: true }
+		logAgentChange(home.ctx, key, home.runId, change, rows)
+		const undo = change.keeps ? {} : { runId: home.runId }
+		return { answer: answer({ ...said, ...undo }), save: true }
 	} catch (error) {
 		// A rule's own refusal, in its words. Rows still to load, and faults, are not for the agent.
 		if (!(error instanceof ConvexError)) throw error

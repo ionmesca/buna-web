@@ -11,8 +11,8 @@ export interface ShellUi {
 	shortcuts: boolean
 	/** Plan ahead where Buna has no assistant: what to send the person's own agent. */
 	planAhead: boolean
-	/** Their agent, read as Plan ahead opened; null while none has connected. */
-	ownAgent: OwnAgent | null
+	/** Their agent; null while none has connected, undefined while it is being read. */
+	ownAgent: OwnAgent | null | undefined
 	/** Opened from the keyboard or the palette: appears at once, no motion (motion.md §1.4). */
 	instant: boolean
 	/** How many Chat surfaces are mounted (the Chat route, an open Ask panel). */
@@ -52,9 +52,13 @@ export const shellUi = {
 		set({ ...CLOSED, instant, [overlay]: true })
 	},
 	/** Opens Plan ahead with the agent it is for. */
-	openPlanAhead(ownAgent: OwnAgent | null, instant = false) {
+	openPlanAhead(ownAgent: OwnAgent | null | undefined, instant = false) {
 		set({ ownAgent })
 		shellUi.open("planAhead", instant)
+	},
+	/** Plan ahead opened before the agent was read: here it is. */
+	fillPlanAhead(ownAgent: OwnAgent | null) {
+		set({ ownAgent })
 	},
 	/** How the Ask panel moves next: a key acts at once, a pointer sees it slide. */
 	pace(instant: boolean) {

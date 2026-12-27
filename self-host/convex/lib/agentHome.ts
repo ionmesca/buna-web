@@ -59,9 +59,16 @@ export function today(home: AgentHome): string {
 	const now = home.ctx.now()
 	const timeZone = household(home)?.timeZone
 	try {
-		// en-CA writes a date as YYYY-MM-DD.
-		if (typeof timeZone === "string")
-			return new Intl.DateTimeFormat("en-CA", { timeZone }).format(now)
+		if (typeof timeZone === "string") {
+			const parts = new Intl.DateTimeFormat("en-US", {
+				timeZone,
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit",
+			}).formatToParts(now)
+			const part = (type: string) => parts.find((entry) => entry.type === type)?.value
+			return `${part("year")}-${part("month")}-${part("day")}`
+		}
 	} catch {
 		// An unknown time zone.
 	}

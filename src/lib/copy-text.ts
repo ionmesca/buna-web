@@ -20,7 +20,7 @@ function copyByHand(text: string): boolean {
 }
 
 /** Puts text on the clipboard; false when the browser refuses both ways. */
-export async function copyText(text: string): Promise<boolean> {
+export async function writeClipboard(text: string): Promise<boolean> {
 	try {
 		await navigator.clipboard.writeText(text)
 		return true

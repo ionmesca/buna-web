@@ -76,7 +76,8 @@ export function TokenDialog({ household, setup, open, onOpenChange }: TokenDialo
 	)
 }
 
-/** The agent's setup with the key in it: masked on the screen, whole on the clipboard. */
+/** The agent's setup with the key in it: masked on the screen, whole on the clipboard. A clipboard that
+ *  refuses leaves only the screen to copy from, so then it shows the key too. */
 function KeyCreated({
 	setup,
 	token,
@@ -86,19 +87,21 @@ function KeyCreated({
 	token: string
 	onOpenChange(open: boolean): void
 }) {
+	const [masked, setMasked] = useState(true)
+	const copy = async () => setMasked(await copyText(setup.text(setup.url, token)))
 	return (
 		<InputDrawer
 			onOpenChange={onOpenChange}
 			title="Key created"
 			description={`${setup.how} The key is in it, and is shown only once.`}
 			fields={
-				<code className="block px-lg py-md font-mono text-subtitle text-label-primary whitespace-pre-wrap [overflow-wrap:anywhere]">
-					{setup.text(setup.url, maskToken(token))}
+				<code className="block px-lg py-md font-mono text-subtitle text-label-primary whitespace-pre-wrap select-text [overflow-wrap:anywhere]">
+					{setup.text(setup.url, masked ? maskToken(token) : token)}
 				</code>
 			}
 			action="Copy"
 			ready
-			onSubmit={() => void copyText(setup.text(setup.url, token))}
+			onSubmit={() => void copy()}
 			more={
 				<Button variant="quiet" size="block" onClick={() => onOpenChange(false)}>
 					Done

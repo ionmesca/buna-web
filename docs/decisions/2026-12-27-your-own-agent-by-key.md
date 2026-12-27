@@ -20,8 +20,9 @@ assistant.
   full access has been used.
 - **What an agent plans is Suggested**, unless the person asked for that very meal, and it never replaces a
   meal unless told to.
-- **Activity shows every agent change**, on the plan and list too, with Undo for a month. The paid app's
-  Activity keeps to the Library, where Chat's receipts carry Undo.
+- **Activity shows every agent change**, on the plan and list too, with Undo for a month. It is
+  refused, whole, when something the agent changed is different by then: unlike the Undo on a toast it
+  may come weeks later, and what people did since is theirs. The paid app's Activity keeps to the Library, where Chat's receipts carry Undo.
 - **Default servings stay a hint for the agent.** A planned meal has no servings of its own, and the recipe
   page opens at the recipe's own, so scaling only the groceries would make the two disagree.
 
