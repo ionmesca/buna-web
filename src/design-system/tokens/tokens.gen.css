@@ -78,6 +78,10 @@
 	--text-reading--line-height: calc(var(--type-unit) * 1.375);
 	--text-reading--letter-spacing: 0em;
 	--text-reading--font-weight: 400;
+	--text-heading: calc(var(--type-unit) * 1.5);
+	--text-heading--line-height: calc(var(--type-unit) * 1.8125);
+	--text-heading--letter-spacing: -0.0083em;
+	--text-heading--font-weight: 700;
 	--text-micro: calc(var(--type-unit) * 0.6875);
 	--text-micro--line-height: calc(var(--type-unit) * 0.875);
 	--text-micro--letter-spacing: 0em;
@@ -341,6 +345,10 @@
 		--text-reading--line-height: calc(var(--type-unit) * 1.375);
 		--text-reading--letter-spacing: 0em;
 		--text-reading--font-weight: 400;
+		--text-heading: calc(var(--type-unit) * 1.5);
+		--text-heading--line-height: calc(var(--type-unit) * 1.8125);
+		--text-heading--letter-spacing: -0.0083em;
+		--text-heading--font-weight: 700;
 		--text-micro: calc(var(--type-unit) * 0.6875);
 		--text-micro--line-height: calc(var(--type-unit) * 0.875);
 		--text-micro--letter-spacing: 0em;
@@ -355,6 +363,10 @@
 		--text-display--line-height: calc(var(--type-unit) * 2.125);
 		--text-display--letter-spacing: -0.0071em;
 		--text-display--font-weight: 700;
+		--text-heading: calc(var(--type-unit) * 1.25);
+		--text-heading--line-height: calc(var(--type-unit) * 1.625);
+		--text-heading--letter-spacing: -0.0083em;
+		--text-heading--font-weight: 700;
 		--text-row-title: calc(var(--type-unit) * 0.875);
 		--text-row-title--line-height: calc(var(--type-unit) * 1.25);
 		--text-row-title--letter-spacing: 0em;
@@ -415,11 +427,13 @@
 			--text-diff: max(16px, calc(var(--type-unit) * 0.8125));
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
 			--text-reading: max(16px, calc(var(--type-unit) * 1.0625));
+			--text-heading: max(16px, calc(var(--type-unit) * 1.5));
 			--text-micro: max(16px, calc(var(--type-unit) * 0.6875));
 		}
 		[data-density="compact"] :where(input, textarea, select) {
 			--text-title: max(16px, calc(var(--type-unit) * 1.5));
 			--text-display: max(16px, calc(var(--type-unit) * 1.75));
+			--text-heading: max(16px, calc(var(--type-unit) * 1.25));
 			--text-row-title: max(16px, calc(var(--type-unit) * 0.875));
 			--text-body: max(16px, calc(var(--type-unit) * 0.875));
 			--text-reading: max(16px, calc(var(--type-unit) * 1));

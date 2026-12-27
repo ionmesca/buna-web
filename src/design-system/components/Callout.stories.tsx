@@ -26,7 +26,7 @@ export const Tones: Story = {
 					</a>
 				}
 			>
-				Everyone in your household now has 200 messages, 30 voice minutes and 100 imports a month.
+				Everyone in your household now has 200 messages and 100 imports a month.
 			</Callout>
 			<Callout
 				titleId="callout-choice"
@@ -37,7 +37,7 @@ export const Tones: Story = {
 							Get Cloud Plus
 						</button>
 						<button type="button" className={calloutAction()}>
-							Get a €10 pack: 100 messages and 90 voice minutes
+							Get a pack
 						</button>
 						<a href="#plan" className={calloutDismiss}>
 							Not now
@@ -46,7 +46,7 @@ export const Tones: Story = {
 				}
 				footnote="Pack credits stay valid for about 12 months."
 			>
-				They reset January 1. Cloud Plus gives you 200 messages a month and voice.
+				They reset January 1. Cloud Plus gives you 200 messages a month.
 			</Callout>
 		</div>
 	),
@@ -55,6 +55,16 @@ export const Tones: Story = {
 		await expect(
 			canvas.getByRole("region", { name: "That's all 10 messages for December" }),
 		).toBeVisible()
+	},
+}
+
+/** The first thing to read on its page: a larger title, quieter words under it. */
+export const Lead: Story = {
+	args: {
+		lead: true,
+		title: "You've used December's 200 messages",
+		titleId: "callout-lead",
+		children: "Messages reset January 1.",
 	},
 }
 

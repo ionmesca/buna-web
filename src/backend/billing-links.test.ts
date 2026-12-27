@@ -44,10 +44,10 @@ test("Cloud Plus asks the checkout route for a month, with the bearer", async ()
 	])
 })
 
-test("a pack names its size; the subscription page goes to the portal route", async () => {
+test("the pack is the backend's small one; the subscription page goes to the portal route", async () => {
 	const pack = setup(json(200, { url: "https://sandbox.polar.sh/checkout/2" }))
-	await pack.links.open({ kind: "pack", pack: "large" })
-	expect(pack.calls[0]).toMatchObject({ body: { pack: "large" } })
+	await pack.links.open({ kind: "pack" })
+	expect(pack.calls[0]).toMatchObject({ body: { pack: "small" } })
 	const portal = setup(json(200, { url: "https://polar.sh/buna/portal" }))
 	await portal.links.open({ kind: "portal" })
 	expect(portal.calls[0]).toMatchObject({ url: `${SITE}/api/v1/billing/portal`, body: {} })

@@ -9,6 +9,7 @@ import { typeRoles } from "../tokens/tokens.gen"
 // Literal class names so Tailwind generates each one.
 const CLASS: Record<string, string> = {
 	title: "text-title",
+	heading: "text-heading",
 	rowTitle: "text-row-title",
 	body: "text-body",
 	tab: "text-tab",
@@ -29,6 +30,7 @@ type TypeSpec = { comfortable: Metrics; compact: Metrics }
 
 const SAMPLES: Record<string, string> = {
 	title: "This week",
+	heading: "Cloud Plus",
 	rowTitle: "Lemony chickpea stew",
 	body: "Simmer until the chickpeas soften, about 20 minutes.",
 	tab: "Plan",

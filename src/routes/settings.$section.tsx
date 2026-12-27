@@ -44,7 +44,7 @@ function Section() {
 export const Route = createFileRoute("/settings/$section")({
 	validateSearch: z.object({
 		checkout: z.catch(z.optional(z.enum(["success", "pack_success"])), undefined),
-		limit: z.catch(z.optional(z.enum(["messages", "voice", "imports"])), undefined),
+		limit: z.catch(z.optional(z.enum(["messages", "imports"])), undefined),
 	}),
 	beforeLoad: ({ params }) => {
 		if (!isSettingsSection(params.section)) throw redirect({ to: "/settings" })

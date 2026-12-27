@@ -1,7 +1,7 @@
 // The thread: durable rows win, live turns fill the gap, and the session cues read straight off
 // the rows (chat-session-boundary.md).
 import { describe, expect, test } from "vitest"
-import { applyEvent, endTurn, type LiveTurn, startTurn } from "./machine"
+import { applyEvent, endTurn, type LiveTurn, startTurn, stopTurn } from "./machine"
 import { type ChatRow, type ThreadMessage, type ThreadPage, threadRows } from "./rows"
 
 const NOW = 1_000_000
@@ -92,6 +92,21 @@ test("a sent message shows at once, then the reply streams beneath it", () => {
 		streaming: true,
 		above: "turn",
 	})
+})
+
+test("a reply being written shows its words in the reply's own row, and Stop keeps them", () => {
+	let turn = startTurn("Plan Friday", "ct_1", NOW)
+	turn = applyEvent(turn, { type: "turn", runId: "r1", clientTurnId: "ct_1" })
+	turn = applyEvent(turn, { type: "draft", step: 0, delta: "Friday is lentil" })
+	const writing = rows(page([asked]), [turn])[1]
+	expect(writing).toMatchObject({ kind: "reply", text: "Friday is lentil", streaming: true })
+	const checked = applyEvent(turn, { type: "text", id: "t0", delta: "Friday is lentil curry." })
+	expect(rows(page([asked]), [checked])[1]).toMatchObject({
+		key: writing?.key,
+		text: "Friday is lentil curry.",
+	})
+	const stopped = rows(page([asked]), [stopTurn(turn)])[1]
+	expect(stopped).toMatchObject({ text: "Friday is lentil", interrupted: true, draft: true })
 })
 
 test("the durable rows take over from the live turn without showing anything twice", () => {

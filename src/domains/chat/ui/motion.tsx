@@ -21,9 +21,11 @@ export interface ThreadMotion {
 	started: RefObject<boolean>
 	/** Something in the thread was opened: it stays where it is under the finger. */
 	letGo(): void
+	/** A row grew by itself (a reply being written): the end is followed as for a new row. */
+	grew(): void
 }
 
-const Motion = createContext<ThreadMotion | null>(null)
+export const Motion = createContext<ThreadMotion | null>(null)
 export const ThreadMotionProvider = Motion.Provider
 
 export const useLetGo = () => useContext(Motion)?.letGo

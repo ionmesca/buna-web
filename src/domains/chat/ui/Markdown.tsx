@@ -1,15 +1,28 @@
 // A reply's Markdown as React nodes (markdown.ts parses; nothing here renders HTML from a string).
-import { type ReactNode, useMemo } from "react"
+import { Fragment, type ReactNode, useMemo } from "react"
 import { cn } from "@/design-system/cn"
-import { type Block, type Inline, parseMarkdown } from "../markdown"
+import { type Block, closeMarks, type Inline, parseMarkdown } from "../markdown"
 import { ChatLink } from "./ChatLink"
 
-function inline(nodes: Inline[], key = ""): ReactNode[] {
+/** Words as they are written: each fades in once, where it stands. A word that changes is a new one. */
+const written = (text: string, key: string) =>
+	text.split(/(\s+)/).map((word, index) =>
+		word.trim() ? (
+			// biome-ignore lint/suspicious/noArrayIndexKey: a word is where it stands and what it says
+			<span key={`${key}w${index}${word}`} className="chat-word">
+				{word}
+			</span>
+		) : (
+			word
+		),
+	)
+
+function inline(nodes: Inline[], live: boolean, key = ""): ReactNode[] {
 	return nodes.map((node, index) => {
 		const k = `${key}${index}`
 		switch (node.kind) {
 			case "text":
-				return node.text
+				return live ? <Fragment key={k}>{written(node.text, k)}</Fragment> : node.text
 			case "break":
 				return <br key={k} />
 			case "code":
@@ -27,11 +40,11 @@ function inline(nodes: Inline[], key = ""): ReactNode[] {
 			case "strong":
 				return (
 					<strong key={k} className="font-semibold">
-						{inline(node.children, `${k}.`)}
+						{inline(node.children, live, `${k}.`)}
 					</strong>
 				)
 			default:
-				return <em key={k}>{inline(node.children, `${k}.`)}</em>
+				return <em key={k}>{inline(node.children, live, `${k}.`)}</em>
 		}
 	})
 }
@@ -48,18 +61,21 @@ function airOf(block: Block, before: Block | undefined): string {
 
 /**
  * `lead` opens the first block (Chat's screen-reader "Buna, "), `trail` closes the last (the
- * streaming caret), so both read and sit inline with the words. Lines stop at a reading measure.
+ * streaming caret), so both read and sit inline with the words. `live` while the reply is written:
+ * its words fade in as they appear. Lines stop at a reading measure.
  */
 export function Markdown({
 	text,
 	lead,
 	trail,
+	live = false,
 }: {
 	text: string
 	lead?: ReactNode
 	trail?: ReactNode
+	live?: boolean
 }) {
-	const blocks = useMemo(() => parseMarkdown(text), [text])
+	const blocks = useMemo(() => parseMarkdown(live ? closeMarks(text) : text), [text, live])
 	// Marks only, so far: the caret keeps the first line's place.
 	if (blocks.length === 0) return <p>{trail}</p>
 	const last = blocks.length - 1
@@ -83,7 +99,7 @@ export function Markdown({
 							)}
 						>
 							{index === 0 ? lead : null}
-							{inline(block.children)}
+							{inline(block.children, live)}
 							{end}
 						</Tag>
 					)
@@ -103,7 +119,7 @@ export function Markdown({
 						{block.items.map((item, i) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: list items have no identity of their own
 							<li key={i} className="ps-1">
-								{inline(item)}
+								{inline(item, live)}
 								{i === block.items.length - 1 ? end : null}
 							</li>
 						))}
