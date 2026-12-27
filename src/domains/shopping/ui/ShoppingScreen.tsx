@@ -2,7 +2,13 @@
 // shopPantry / pantryPanel). The route hands in the URL state and the shell's frame; everything the
 // screen does goes through the action layer. "Already in your pantry" closes the list, and moves to
 // a right rail once the main column is 780 px wide.
-import { type ComponentType, type ReactNode, useState } from "react"
+import {
+	type ComponentType,
+	type ReactNode,
+	useEffectEvent,
+	useLayoutEffect,
+	useState,
+} from "react"
 import { useRunAction } from "@/actions"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
@@ -35,8 +41,12 @@ export interface ShoppingScreenProps {
 	now?: () => number
 }
 
-function PantryBody() {
-	const pantry = usePantry()
+function PantryBody({ pantry }: { pantry: ReturnType<typeof usePantry> }) {
+	// Asked for with the list: a failure from before the tab was opened is not what it opens on.
+	const open = useEffectEvent(() => {
+		if (pantry.status === "error") pantry.retry()
+	})
+	useLayoutEffect(() => open(), [])
 	if (pantry.status === "loading") return <ListLoading label="Loading your pantry…" />
 	if (pantry.status === "error")
 		return (
@@ -82,7 +92,9 @@ export function ShoppingScreen({
 	const [sectionOpen, setSectionOpen] = useState(false)
 	useClosedWhenHidden(setSectionOpen)
 	const [section, setSection] = useState<SectionRef | null>(null)
-	const pantry = usePantryNoticeState()
+	// Asked for with the list, so its tab opens on it.
+	const pantry = usePantry()
+	const notice = usePantryNoticeState()
 	const header = (
 		<HeaderControls frame={frame} tab={tab} shareUrl={shareUrl} lens={lens} onLens={setLens} />
 	)
@@ -115,13 +127,13 @@ export function ShoppingScreen({
 				</PinnedRow>
 			)}
 			{tab === "pantry" ? (
-				<PantryBody />
+				<PantryBody pantry={pantry} />
 			) : (
 				<GroceriesBody
 					list={list}
 					grouping={grouping}
 					lens={lens}
-					pantry={pantry}
+					pantry={notice}
 					onOpenSection={(open) => {
 						setSection({ grouping, id: open.id, title: open.title })
 						setSectionOpen(true)

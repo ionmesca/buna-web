@@ -6,7 +6,7 @@ import { useState } from "react"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
 import { useSkeletonGrace } from "@/design-system/components/Skeleton"
-import { type Recipe, useReadyToCook, useRecipe } from "../data"
+import { type Recipe, usePantryEntries, useReadyToCook, useRecipe } from "../data"
 import { SCREEN_KEY } from "../screen"
 import { useDesktop } from "./frame"
 import { ReadBody } from "./ReadBody"
@@ -40,6 +40,8 @@ type SeedOnScreenProps = { recipeId: string; title: string } & Pick<
 
 export function ReadPage(props: ReadPageProps) {
 	const loaded = useRecipe(props.recipe)
+	// Asked for with the recipe, for the cart in its bar (ReadBody).
+	usePantryEntries(!props.plan)
 	useReadyToCook(props.recipe, loaded.status === "ready" ? loaded.data : undefined)
 	const desktop = useDesktop()
 	// The last recipe this page showed: a later read error, and the retry's reload after it, keep
