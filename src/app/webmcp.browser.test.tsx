@@ -4,6 +4,7 @@ import { expect, test } from "vitest"
 import type { ModelContextTool } from "@/actions/to-model-context-tool"
 import { createDemo } from "@/backend/fake/demo"
 import { createScreenContext } from "@/context/screen-context"
+import { HOUSEHOLD } from "../../fixtures/household"
 import { registry } from "./catalog"
 import { createAppRunner } from "./providers"
 import { OFFERED_ACTIONS, offerPageTools } from "./webmcp"
@@ -29,7 +30,8 @@ function browser() {
 
 async function signedInPage() {
 	const runtime = createDemo("full", 0).runtime
-	const runner = createAppRunner(runtime, createScreenContext(), {
+	const screen = createScreenContext()
+	const runner = createAppRunner(runtime, screen, {
 		confirm: async () => false,
 		acks: { show: () => {} },
 		navigate: () => {},
@@ -39,21 +41,25 @@ async function signedInPage() {
 	const agent = browser()
 	const stop = offerPageTools(agent, runner, runtime)
 	await expect.poll(() => agent.tools.size).toBeGreaterThan(0)
-	return { agent, runtime, stop }
+	return { agent, runtime, runner, screen, stop }
 }
 
-test("every offered action exists and is one agents may have", () => {
+test("every offered action exists, is one agents may have, runs from any page and moves nobody", () => {
+	const screen = createScreenContext()
 	for (const name of OFFERED_ACTIONS) {
-		expect(registry.get(name), name).toBeDefined()
-		expect(registry.get(name)?.agent, name).not.toBe(false)
+		const def = registry.get(name)
+		expect(def, name).toBeDefined()
+		expect(def?.agent, name).not.toBe(false)
+		expect(def?.effect, name).toBe("write")
+		expect(def?.available?.({ screen }) ?? true, name).toBe(true)
 	}
 })
 
 test("an agent finds a recipe, plans it, reads it back and undoes it", async () => {
 	const { agent } = await signedInPage()
 	const { recipes } = await agent.call("search_recipes", { query: "dal" })
-	const { from } = await agent.call("read_plan")
-	const slot = { date: from, mealType: "snack", recipeId: recipes[0].recipeId }
+	const { today } = await agent.call("read_plan")
+	const slot = { date: today, mealType: "snack", recipeId: recipes[0].recipeId }
 	const added = await agent.call("replace_slot", { slot })
 	expect(added).toMatchObject({ ok: true })
 
@@ -61,9 +67,41 @@ test("an agent finds a recipe, plans it, reads it back and undoes it", async () 
 		(await agent.call("read_plan", { days: 1 })).meals.filter(
 			(meal: { mealType: string }) => meal.mealType === "snack",
 		)
-	expect(await snacks()).toMatchObject([{ dishes: [{ title: recipes[0].title }] }])
+	expect(await snacks()).toMatchObject([{ title: recipes[0].title, status: "planned" }])
 	await agent.call("undo_run", { runId: added.runId, reason: "Changed their mind" })
 	expect(await snacks()).toEqual([])
+})
+
+test("an agent swaps a suggested meal for the option it read", async () => {
+	const { agent } = await signedInPage()
+	const suggested = async () =>
+		(await agent.call("read_plan")).meals.find((meal: { slotId: string }) => meal.slotId === slotId)
+	const { slotId, version, alternatives } = (await agent.call("read_plan")).meals.find(
+		(meal: { alternatives?: unknown }) => meal.alternatives,
+	)
+	const [{ alternativeIndex, title }] = alternatives
+	const swap = { slotId, alternativeIndex, expectedVersion: version }
+	expect(await agent.call("swap_slot_alternative", swap)).toMatchObject({ ok: true })
+	expect((await suggested()).title).toBe(title)
+})
+
+test("an agent reads the days before today when it asks", async () => {
+	const { agent } = await signedInPage()
+	const { today, meals } = await agent.call("read_plan", { pastDays: 14 })
+	expect(meals.some((meal: { date: string }) => meal.date < today)).toBe(true)
+	expect((await agent.call("read_plan")).meals[0].date >= today).toBe(true)
+})
+
+test("a recipe named by the agent goes on the list whatever recipe is on screen", async () => {
+	const { agent, screen } = await signedInPage()
+	const { recipes } = await agent.call("search_recipes", { query: "dal" })
+	screen.publish("recipe", {
+		phase: "cook",
+		value: { recipeId: "another", title: "Another", slotId: "planned", missing: 0 },
+	})
+	const { recipeId } = recipes[0]
+	expect(await agent.call("add_missing_to_list", { recipeId })).toMatchObject({ ok: true })
+	expect(await agent.call("add_missing_to_list")).toMatchObject({ code: "unavailable" })
 })
 
 test("an agent checks off an item it read, and reads a recipe in full", async () => {
@@ -93,9 +131,33 @@ test("a wrong input comes back as words, never a throw", async () => {
 	expect(await agent.call("read_plan", { days: 400 })).toMatchObject({ ok: false })
 })
 
-test("signing out takes every tool back", async () => {
+test("signing out takes every tool back, and signing in offers them once more", async () => {
 	const { agent, runtime, stop } = await signedInPage()
+	const offered = agent.tools.size
 	await runtime.auth.signOut()
 	expect(agent.tools.size).toBe(0)
+	await runtime.auth.signInEmail({ email: HOUSEHOLD.members[0].email, password: "demo-password" })
+	await expect.poll(() => agent.tools.size).toBe(offered)
+	stop()
+	expect(agent.tools.size).toBe(0)
+})
+
+test("a call the agent gives up on ends, and one refused tool costs no other", async () => {
+	const { runtime, runner } = await signedInPage()
+	const picky = browser()
+	const stop = offerPageTools(
+		{
+			registerTool(tool, options) {
+				if ((tool as ModelContextTool).name === "read_pantry") throw new Error("refused")
+				picky.registerTool(tool, options)
+			},
+		},
+		runner,
+		runtime,
+	)
+	await expect.poll(() => picky.tools.has("read_plan")).toBe(true)
+	expect(picky.tools.has("read_pantry")).toBe(false)
+	const read = picky.tools.get("read_plan")?.execute({}, { signal: AbortSignal.abort() })
+	expect(await read).toMatchObject({ ok: false })
 	stop()
 })

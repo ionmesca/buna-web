@@ -89,7 +89,8 @@ export interface ActionDef<S extends ActionInput = ActionInput> {
 	palette?: false
 	/** The result carries imported text or chat content. */
 	untrusted?: true
-	available?: (ctx: { screen: ScreenContextReader }) => boolean
+	/** `input` is there once the runner has it; menus and shortcuts ask before there is any. */
+	available?: (ctx: { screen: ScreenContextReader; input?: Record<string, unknown> }) => boolean
 	shortcut?: Shortcut
 	/** Its door in the + sheet: one room's, or one per room when it is a door in several. */
 	plusTile?: PlusTile | readonly PlusTile[]

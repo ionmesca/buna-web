@@ -1,8 +1,8 @@
 // The WebMCP bridge (ADR 0005): in a browser that has WebMCP, Buna's page offers its actions and a
 // few reads as tools, so an agent working in the person's own signed-in browser calls them instead of
 // hunting for buttons. No key and no second sign-in: a tool does what this page may do, as the person
-// signed in here, and stops existing when they sign out or close the tab. Every call goes through the
-// one runner, so it shows on the page, can be undone there, and still asks where a click would.
+// signed in here, and is taken back when they sign out. Every action goes through the one runner, so
+// the page shows it as it shows a click.
 // main.tsx loads this file only when the browser has WebMCP; there is no polyfill.
 import type { Runner } from "@/actions"
 import { type ModelContextTool, toModelContextTools } from "@/actions/to-model-context-tool"
@@ -14,9 +14,11 @@ interface ModelContext {
 }
 
 /**
- * The actions an agent gets. Everything else in the catalogue is one screen's own business (forms,
- * the setup card, shortcuts) or Buna's own assistant, which the agent stands in for. Signing in,
- * people, keys and the account are `agent: false` and never offered, whatever this list says.
+ * The actions an agent gets. Left out on purpose: whatever moves the person to another page (an agent's
+ * result never does), writing or editing a recipe (the editor saves whole rows, with timers and links
+ * the reads do not carry, so a round trip would drop them), one screen's own business (forms, setup,
+ * shortcuts) and Buna's own assistant. Signing in, people, keys and the account are `agent: false` and
+ * never offered, whatever this list says.
  */
 export const OFFERED_ACTIONS: ReadonlySet<string> = new Set([
 	// Plan
@@ -40,8 +42,6 @@ export const OFFERED_ACTIONS: ReadonlySet<string> = new Set([
 	"pantry_out",
 	// Recipes
 	"import_recipe",
-	"create_recipe",
-	"update_recipe",
 	"delete_recipe",
 	"restore_recipe",
 	"add_cook_log",
@@ -51,15 +51,8 @@ export const OFFERED_ACTIONS: ReadonlySet<string> = new Set([
 	"restore_collection",
 	"file_recipes",
 	"unfile_recipes",
-	// Household and undo
-	"update_household",
+	// Undo
 	"undo_run",
-	// Showing the person something
-	"go_plan",
-	"go_shopping",
-	"go_library",
-	"open_recipe",
-	"start_cook",
 ])
 
 type Source = Pick<BackendRuntime, "client" | "clock">
@@ -77,7 +70,8 @@ export function pageTools(runner: Runner, { client, clock }: Source): ModelConte
 				consequentialHint: false,
 				untrustedContentHint: untrusted,
 			},
-			execute: async (input) => (await run(client, input, clock)) as never,
+			execute: async (input, options) =>
+				(await run(client, input, clock, options?.signal)) as never,
 		}),
 	)
 	const actions = toModelContextTools(runner.registry, runner).filter((tool) =>

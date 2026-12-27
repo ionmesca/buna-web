@@ -1,4 +1,4 @@
-// The later WebMCP bridge's mapping, proved now without wiring it (plan 1.8): an action becomes a
+// The WebMCP bridge's mapping on its own (plan 1.8; src/app/webmcp.ts wires it): an action becomes a
 // `document.modelContext` tool with the same name, schema and a result that is plain JSON within
 // Chrome's 1,500-character guidance. Nothing here registers a tool.
 import { expect, test } from "vitest"

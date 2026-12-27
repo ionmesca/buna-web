@@ -13,11 +13,14 @@ WebMCP tool. The actions alone were not enough: they name things by id, and the 
 
 - In a browser with WebMCP (`document.modelContext`), the page registers tools while someone is signed
   in, and takes them back at sign-out. Other browsers never load the code, and there is no polyfill.
-- Six reads (`src/app/webmcp-reads.ts`): the plan, the shopping list, the pantry, recipe search, one recipe
-  and the collections. They give the ids and versions the actions take.
-- 36 actions (`OFFERED_ACTIONS` in `src/app/webmcp.ts`), through the same runner as a click. The
-  acknowledgement and Undo show on the page. Forms, setup and Buna's own assistant are left out.
-- Signing in and out, people, keys, exports and the account stay `agent: false`: never offered.
+- Six reads (`src/app/webmcp-reads.ts`): the plan, the shopping list, the pantry, recipe search, one
+  recipe and the collections. They give the ids and versions the offered actions take.
+- 28 actions (`OFFERED_ACTIONS` in `src/app/webmcp.ts`), through the same runner as a click, so the page
+  shows them as it shows a click: with Undo where the click has it, silently where it is silent.
+- Not offered: anything that moves the person to another page (AGENTS.md, rule 9), and writing or editing
+  a recipe. The editor saves whole rows, with timers, sections and links that the recipe read does not
+  carry, so an agent's round trip would drop them. An agent can still use the editor by hand.
+- Signing in and out, people, keys, exports, the household's settings and the account are never offered.
 
 ## Consequence
 
@@ -26,7 +29,9 @@ WebMCP tool. The actions alone were not enough: they name things by id, and the 
 - It works only while the page is open and signed in. Work with no browser open stays the MCP server's.
 - Chrome has WebMCP behind a flag or an origin trial token. No token is set for app.heybuna.com.
 - Still only on the MCP server: past conversations and changes, cook history patterns, household context
-  (likes, dislikes, notes), planning many meals in one call, and re-syncing the shopping list.
+  (likes, dislikes, notes), planning many meals in one call, changing a list item's amount, and
+  re-syncing the shopping list.
+- The standard still moves. If browsers rename `document.modelContext`, the tools go quietly missing.
 
 ## Trying it
 

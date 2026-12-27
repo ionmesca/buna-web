@@ -1,5 +1,5 @@
 // The runner: the one way anything in the app changes data (ADR 0005). Every caller (pointer,
-// keyboard, palette, + tile, voice, tests, later WebMCP) gets the same pipeline:
+// keyboard, palette, + tile, voice, tests, WebMCP) gets the same pipeline:
 //   parse the input (untrusted) → available? → confirm dialog when the action says so → load the
 //   handler → run it with a port that knows whether the write left → map the ending to copy and an
 //   outcome → acknowledge → return plain JSON. It never throws.
@@ -201,7 +201,7 @@ async function execute(
 			"not_sent",
 		)
 	const input = parsed.data as Record<string, unknown>
-	if (def.available && !def.available({ screen: deps.screen }))
+	if (def.available && !def.available({ screen: deps.screen, input }))
 		return refusal("unavailable", "That isn't available here.", "not_sent")
 	if (base.signal.aborted) return CANCELLED
 	if (def.confirm === "dialog") {

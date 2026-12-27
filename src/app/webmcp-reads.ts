@@ -5,18 +5,12 @@
 import { z } from "zod/mini"
 import type { ActionInput } from "@/actions/define"
 import { inputSchemaOf } from "@/actions/input-schema"
-import {
-	api,
-	type BackendClient,
-	type Clock,
-	ERROR_COPY,
-	type Id,
-	toUserFacingError,
-} from "@/backend"
+import { api, type BackendClient, type Clock, type Id } from "@/backend"
 import { collectionsListSchema } from "@/backend/schemas/library"
-import { recipeSearchSchema, upcomingCalendarSchema } from "@/backend/schemas/plan"
+import { recipeSearchSchema } from "@/backend/schemas/plan"
 import { recipeSchema } from "@/backend/schemas/recipe"
 import { activeListSchema, pantryListSchema } from "@/backend/schemas/shopping"
+import { mealsAround } from "@/domains/plan"
 
 export interface AgentRead {
 	name: string
@@ -25,7 +19,12 @@ export interface AgentRead {
 	inputSchema: Record<string, unknown>
 	/** The answer carries text imported from the web. */
 	untrusted: boolean
-	run(client: BackendClient, input: unknown, clock: Clock): Promise<Record<string, unknown>>
+	run(
+		client: BackendClient,
+		input: unknown,
+		clock: Clock,
+		signal?: AbortSignal,
+	): Promise<Record<string, unknown>>
 }
 
 interface ReadDef<S extends ActionInput> extends Omit<AgentRead, "run" | "inputSchema"> {
@@ -38,16 +37,28 @@ function defineRead<S extends ActionInput>({ input, read, ...rest }: ReadDef<S>)
 		...rest,
 		inputSchema: inputSchemaOf({ input }),
 		// Never throws: a page tool that throws tells the agent nothing it can act on.
-		async run(client, raw, clock) {
+		async run(client, raw, clock, signal) {
 			const parsed = z.safeParse(input, raw ?? {})
 			if (!parsed.success) return { ok: false, message: `Invalid input. ${issues(parsed.error)}` }
 			try {
-				return { ok: true, ...(await read(client, parsed.data, clock)) }
-			} catch (error) {
-				return { ok: false, message: toUserFacingError(error).message }
+				return { ok: true, ...(await unlessStopped(read(client, parsed.data, clock), signal)) }
+			} catch {
+				return { ok: false, message: UNREAD }
 			}
 		},
 	}
+}
+
+const UNREAD = "Buna couldn't read that. Check any id you gave, then try again."
+
+/** The answer, or a throw once the agent stops waiting: offline, a query waits for the connection. */
+function unlessStopped<T>(answer: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+	if (!signal) return answer
+	const stopped = new Promise<never>((_, reject) => {
+		if (signal.aborted) reject(signal.reason)
+		signal.addEventListener("abort", () => reject(signal.reason), { once: true })
+	})
+	return Promise.race([answer, stopped])
 }
 
 const issues = ({ issues }: { issues: ReadonlyArray<{ path: PropertyKey[]; message: string }> }) =>
@@ -56,58 +67,46 @@ const issues = ({ issues }: { issues: ReadonlyArray<{ path: PropertyKey[]; messa
 const described = <T extends z.ZodMiniType>(schema: T, description: string) =>
 	schema.check(z.describe(description)) as T
 
-const dayOf = (at: number) => {
-	const date = new Date(at)
-	const two = (n: number) => String(n).padStart(2, "0")
-	return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
-}
-
-const daysAfter = (day: string, days: number) => {
-	const [year = 0, month = 1, date = 1] = day.split("-").map(Number)
-	return dayOf(new Date(year, month - 1, date + days).getTime())
-}
-
 const readPlan = defineRead({
 	name: "read_plan",
 	title: "Read the plan",
 	description:
-		"Use when you need the meals ahead: day, meal, dish, status, and the slotId, dishId and version the plan actions take. Starts today.",
+		"Use when you need the household's meals: day, meal, dish and status, one row per dish, from today on, or from earlier days too. Gives the slotId, dishId, version and alternatives the plan actions take.",
 	untrusted: true,
 	input: z.strictObject({
 		days: described(
 			z._default(z.int().check(z.gte(1), z.lte(28)), 14),
-			"How many days ahead, 1 to 28. 14 when left out.",
+			"How many days from today on, 1 to 28. 14 when left out.",
+		),
+		pastDays: described(
+			z._default(z.int().check(z.gte(0), z.lte(45)), 0),
+			"How many days before today as well, up to 45. None when left out.",
 		),
 	}),
-	async read(client, { days }, clock) {
-		const from = dayOf(clock.now())
-		const raw = await client.query(api.mealSlots.listUpcomingCalendar, {
-			from,
-			to: daysAfter(from, days - 1),
-		})
-		const meals = upcomingCalendarSchema
-			.parse(raw)
-			.slots.filter((slot) => slot.role !== "reserve")
-			.map((slot) => ({
-				slotId: slot._id,
-				date: slot.date,
-				mealType: slot.mealType,
-				status: slot.status,
-				version: slot.updatedAt ?? slot._creationTime,
-				dishes: slot.dishesResolved?.flatMap((dish) =>
-					dish
-						? [
-								{
-									dishId: dish.dishId,
-									title: dish.recipe?.title ?? dish.title,
-									recipeId: dish.recipeId,
-									status: dish.status,
-								},
-							]
-						: [],
-				) ?? [{ title: slot.recipe?.title ?? slot.title, recipeId: slot.recipe?._id }],
-			}))
-		return { from, meals }
+	async read(client, { days, pastDays }, clock) {
+		const { ref, args, parse } = mealsAround(clock.now(), pastDays, days - 1)
+		const { today, meals } = parse(await client.query(ref, args))
+		return {
+			today,
+			meals: meals.map((meal) => ({
+				date: meal.date,
+				mealType: meal.mealType,
+				title: meal.title,
+				status: meal.status,
+				slotId: meal.slotId,
+				dishId: meal.dishId,
+				recipeId: meal.recipeId,
+				totalMinutes: meal.totalMinutes,
+				version: meal.version,
+				...(meal.alternatives.length > 0 && {
+					alternatives: meal.alternatives.map(({ index, title, reason }) => ({
+						alternativeIndex: index,
+						title,
+						reason,
+					})),
+				}),
+			})),
+		}
 	},
 })
 
@@ -218,7 +217,7 @@ const listCollections = defineRead({
 	input: z.strictObject({}),
 	async read(client) {
 		const answer = collectionsListSchema.parse(await client.query(api.collections.list, {}))
-		if (!("collections" in answer)) return { ok: false, message: ERROR_COPY.generic }
+		if (!("collections" in answer)) return { ok: false, message: UNREAD }
 		return {
 			collections: answer.collections
 				.filter((collection) => collection.deletedAt === undefined)

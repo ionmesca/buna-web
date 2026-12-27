@@ -1,5 +1,5 @@
 // The shell's actions (ADR 0005): moving between rooms and opening the shell's own surfaces. Keys,
-// the palette, + tiles, tests and later a browser agent all run these by name; nothing in the shell
+// the palette, + tiles, tests and a browser agent all run these by name; nothing in the shell
 // calls the router or opens an overlay any other way. Small and always needed, so the handlers ship
 // with the first chunk instead of loading on first use.
 
