@@ -118,7 +118,8 @@ export function createDemo(
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
 			signedInAs: ana.email,
 		}),
-		chat: createScriptedChat(scriptedTurns(fake.client, demoReply), {
+		chat: createScriptedChat(scriptedTurns(fake.client, demoReply, true), {
+			paced: true,
 			photos: createFakePhotos(fake.db),
 		}),
 		billing: createFakeBillingLinks({ origin: window.location.origin }),
@@ -133,11 +134,10 @@ export function createDemo(
 export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
-	// `?demo=plus&limit=voice`: the Plan page as a person sent there by a used-up month sees it.
+	// `?demo=plus&limit=messages`: the Plan page as a person sent there by a used-up month sees it.
 	const asked = new URLSearchParams(window.location.search)
 	const limit = asked.get("limit")
-	const usedUp =
-		limit === "messages" || limit === "voice" || limit === "imports" ? limit : undefined
+	const usedUp = limit === "messages" || limit === "imports" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")

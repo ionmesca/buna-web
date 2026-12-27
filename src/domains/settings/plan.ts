@@ -14,7 +14,7 @@ export const PLAN_NAMES: Record<PlanStatus["plan"], string> = {
 }
 
 /** What Cloud Plus gives a household each month (the backend's policy, December 2026). */
-export const PLUS_ALLOWANCE = { messages: 200, voice: 30, imports: 100 } as const
+export const PLUS_ALLOWANCE = { messages: 200, imports: 100 } as const
 
 /** Prices are set in dollars and euros; the provider charges by the buyer's country. */
 export type Money = "$" | "€"
@@ -43,97 +43,70 @@ export function resetsOn(period: string): string {
 
 export interface PlanFacts {
 	name: string
-	price: string
-	/** "Renews January 12" / "Ends January 12": the subscription's own date. */
-	renewal: string | null
+	/** Its price, then what goes with it, a line each: "Renews January 12" / "Ends January 12" is the
+	 *  subscription's own date. */
+	lines: string[]
 }
 
 export function planFacts(status: PlanStatus, money: Money, now: number): PlanFacts {
 	// Only a live Plus subscription renews; a household back on Free keeps the old date on record.
 	const renewal =
 		status.plan === "cloud_plus" && status.renewsAt !== null && status.renewsAt > now
-			? `${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`
-			: null
+			? [`${status.ending ? "Ends" : "Renews"} ${MONTH_DAY.format(status.renewsAt)}`]
+			: []
 	return {
 		name: PLAN_NAMES[status.plan],
-		price: status.plan === "cloud_plus" ? `${money}8 a month · tax included` : `${money}0`,
-		renewal,
+		lines:
+			status.plan === "cloud_plus"
+				? [`${plusPrice(money)} a month`, "Tax included", ...renewal]
+				: [`${money}0`],
 	}
 }
-
-/** Voice is metered to the second and said in whole minutes, as on the iPhone. */
-const whole = (amount: number) => Math.floor(amount)
 
 export type UsageRow =
 	| { kind: "meter"; id: string; label: string; value: string; percent: number; near: boolean }
 	| { kind: "fact"; id: string; label: string; value: string }
 
-function meter(id: string, label: string, used: number, cap: number, unit: string): UsageRow {
+function meter(id: string, label: string, used: number, cap: number): UsageRow {
 	const share = cap <= 0 ? 1 : used / cap
 	return {
 		kind: "meter",
 		id,
 		label,
 		// Pack credits pay for what goes over, and are counted in their own bucket.
-		value: `${whole(Math.min(used, cap))} of ${cap}${unit}`,
+		value: `${Math.min(used, cap)} of ${cap} used`,
 		percent: Math.min(100, Math.round(share * 100)),
 		near: share >= 0.8,
 	}
 }
 
-/** "This month", in order: messages, voice, imports. A null limit is stated, never drawn. */
+/** "This month", in order: messages, imports. A null limit is stated, never drawn. */
 export function usageRows(status: PlanStatus): UsageRow[] {
 	const { used, limits } = status
 	const rows: UsageRow[] = []
 	rows.push(
 		limits.messages === null
 			? { kind: "fact", id: "messages", label: "Agent messages", value: `${used.messages} used` }
-			: meter("messages", "Agent messages", used.messages, limits.messages, " used"),
+			: meter("messages", "Agent messages", used.messages, limits.messages),
 	)
-	if (limits.voice === null)
-		rows.push({
-			kind: "fact",
-			id: "voice",
-			label: "Voice",
-			value: `${whole(used.voice)} minutes used`,
-		})
-	else if (limits.voice > 0)
-		rows.push(meter("voice", "Voice", used.voice, limits.voice, " minutes used"))
-	else
-		rows.push({
-			kind: "fact",
-			id: "voice",
-			label: "Voice",
-			value:
-				whole(status.packs.voice) > 0
-					? `${whole(status.packs.voice)} pack minutes`
-					: `Not on ${PLAN_NAMES[status.plan]}`,
-		})
-	if (limits.imports !== null)
-		rows.push(meter("imports", "Imports", used.imports, limits.imports, " used"))
+	if (limits.imports !== null) rows.push(meter("imports", "Imports", used.imports, limits.imports))
 	return rows
 }
 
 export interface PackCredits {
 	label: string
 	note: string | null
-	amounts: string[]
+	amount: string
 }
-
-const plural = (amount: number, noun: string) =>
-	`${whole(amount)} ${noun}${whole(amount) === 1 ? "" : "s"}`
 
 /** Bought credits still on the balance, apart from the month's meters: they do not reset. */
 export function packCredits({ packs }: PlanStatus): PackCredits | null {
-	const amounts: string[] = []
-	if (whole(packs.messages) > 0) amounts.push(plural(packs.messages, "message"))
-	if (whole(packs.voice) > 0) amounts.push(plural(packs.voice, "minute"))
-	if (amounts.length === 0) return null
+	if (packs.messages <= 0) return null
 	const expires = packs.expires ? Date.parse(`${packs.expires}T00:00:00Z`) : NaN
 	return {
 		label: "Pack credits",
 		note: Number.isFinite(expires) ? `Valid through ${MONTH_YEAR.format(expires)}` : null,
-		amounts,
+		amount: `${packs.messages} message${packs.messages === 1 ? "" : "s"}`,
 	}
 }
 
@@ -145,6 +118,14 @@ export function monthFootnote(status: PlanStatus): string {
 		: resets
 }
 
+/** What Cloud Plus gives, one figure at a time: how much, of what. */
+export const PLUS_GIVES = [
+	{ amount: PLUS_ALLOWANCE.messages, what: "messages" },
+	{ amount: PLUS_ALLOWANCE.imports, what: "imports" },
+] as const
+
+export const plusPrice = (money: Money) => `${money}8`
+
 /** The step before the provider's checkout: the final, tax-inclusive price, said before the card. */
 export function preCheckout(money: Money, now: number) {
 	// The same day next month in the buyer's own calendar; January 31 renews on February 28.
@@ -152,16 +133,13 @@ export function preCheckout(money: Money, now: number) {
 	const lastDay = new Date(Date.UTC(date.getFullYear(), date.getMonth() + 2, 0)).getUTCDate()
 	const next = Date.UTC(date.getFullYear(), date.getMonth() + 1, Math.min(date.getDate(), lastDay))
 	return {
-		title: "Cloud Plus",
-		price: `${money}8 a month`,
-		lines: [
-			`Tax included: ${money}8 is the final number you pay.`,
-			"One plan covers everyone in your household.",
-			`Renews monthly, on ${MONTH_DAY.format(next)}. Cancel anytime.`,
-		],
+		title: PLAN_NAMES.cloud_plus,
+		covers: "One plan covers everyone in your household.",
+		price: plusPrice(money),
+		/** Under the price: it is the final number. */
+		per: "a month, tax included",
 		confirm: "Continue to checkout",
-		cancel: "Not now",
-		poweredBy: "Payments handled by Polar.",
+		terms: [`Renews ${MONTH_DAY.format(next)}. Cancel anytime.`, "Payments handled by Polar."],
 	}
 }
 
@@ -193,7 +171,7 @@ export const CHECKOUT_LANDING: typeof CHECKOUT_RETURN = {
 export const CHECKOUT_RETURN: Record<CheckoutOutcome, { title: string; body: string }> = {
 	success: {
 		title: "You're on Cloud Plus",
-		body: `Everyone in your household now has ${PLUS_ALLOWANCE.messages} messages, ${PLUS_ALLOWANCE.voice} voice minutes and ${PLUS_ALLOWANCE.imports} imports a month.`,
+		body: `Everyone in your household now has ${PLUS_ALLOWANCE.messages} messages and ${PLUS_ALLOWANCE.imports} imports a month.`,
 	},
 	pack_success: {
 		title: "Your pack is ready",

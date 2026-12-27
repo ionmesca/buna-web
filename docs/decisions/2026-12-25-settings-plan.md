@@ -2,7 +2,7 @@
 
 2026-12-25.
 
-**Context.** Buna Cloud sells Cloud Plus and credit packs through Polar. The iPhone app shows the plan
+**Context.** Buna Cloud sells Cloud Plus and a credit pack through Polar. The iPhone app shows the plan
 (BillingScreen) but buys nothing: "Changes happen on the web". The web app had no plan page since the
 old web app was removed, so a person had nowhere to pay, and the backend's checkout return link
 (`/settings/plan?checkout=...`) led nowhere.
@@ -16,21 +16,34 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   own, and one control for the plan owner. BillingScreen's "What's left" is not repeated here: it is the
   meters said again.
 - **One cake stand for the plan** (`PlanCake`): a small meringue nest on Cloud Free, the whole pavlova
-  on Cloud Plus, standing out over the card's edge. When Cloud Plus lands while the person is there,
-  the pavlova is put together in place in under two seconds, from layers cut out of the same photo
-  (`public/art/plan-cake`), which only that moment loads. Reduced motion fades one into the other.
-- Get Cloud Plus first states the final, tax-inclusive price, the household line and the renewal
-  date, then leaves for the provider. Back from checkout, a short note says it worked.
+  on Cloud Plus, standing out over the card's edge. The pictures are cut-outs from one camera on the
+  card's own ground, beside the plan's name (27 December; a photo across the card's top before that).
+  When Cloud Plus lands while the person is there, the pavlova is put together in place in under two
+  seconds, from pieces cut out of the same picture (`public/art/plan-cake`), which load for
+  that moment, and ahead of the step before checkout for the one person who can buy. Reduced motion fades one into the other. A used-up month shows on the
+  stand: a slice gone from the pavlova once any of Plus's allowances has run out, crumbs on Free once
+  all of its allowances have (27 December).
+- Get Cloud Plus first states the final, tax-inclusive price, the household line, what a month holds and
+  the renewal date, then leaves for the provider. The name and the price lead, on one line at title
+  size; what a month holds is two figures; the terms are small print under the one green button. The
+  berries drop onto the cake as the sheet settles. A phone on its side,
+  or very large text, shows no picture.
+  Back from checkout, a short note says it worked.
+- **What helps at a limit is a row per offer** (27 December): a picture, what you get, its price. The
+  pictures say the size: the whole cake for Cloud Plus, a slice for the pack.
+- **No voice on the page** (27 December). Voice is off in the hosted web app and has never been proven
+  there with a real call, so the web neither promises nor sells minutes: Cloud Plus is 200 messages and
+  100 imports, and the one pack is 200 messages. The backend still counts voice minutes for the
+  iPhone app. Turning voice on here needs its meter, its limit and something to buy back first.
 - Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
   buyer's address, which sets the currency and tax Polar charges. That is a new seam,
   `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).
   The page only goes to a `polar.sh` address or back to itself.
-- **Limits land on Plan.** A month's messages, voice minutes or imports used up sends the person to
-  `/settings/plan?limit=messages|voice|imports`: Ask's gate (Open Settings), the import sheet's note
-  (the backend's sentence, then Open Settings) and voice (the pill or capsule says "You're out of
-  voice minutes." and opens Settings). The page then opens with what ran out, when it comes back,
-  and for the plan owner what helps: Cloud Plus on Free, and a pack only where a pack holds what ran
-  out (none for imports). Packs are sold only there. Members read the same words with no buttons.
+- **Limits land on Plan.** A month's messages or imports used up sends the person to
+  `/settings/plan?limit=messages|imports`: Ask's gate (Open Settings) and the import sheet's note
+  (the backend's sentence, then Open Settings). The page then opens with what ran out, when it comes back,
+  and for the plan owner what helps: Cloud Plus on Free, and the pack for messages (it holds no
+  imports). The pack is sold only there. Members read the same words with no buttons.
 - **Departs from July's upgrade surfaces:** July put the wall at the blocked action (a sheet over
   Ask, voice or import). The web shows it on one page instead, so the checkout, the pack offer and
   the return all live in one domain and a lazy domain never loads billing. The cost is one more tap.
