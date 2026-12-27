@@ -2,7 +2,7 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "73dd4d24a4000a51fcf98d57c02e74f9f9f94515"
+    "commit": "d16e05f04c0da75fac85b148b18cd63953f3bc52"
   },
   "sha256": "dc2c52dbee99fc1665f7554a1070421e8992c21de6fe2813f3e7a7f02dd2cb56",
   "functions": [
