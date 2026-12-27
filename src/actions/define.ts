@@ -4,7 +4,7 @@
 // chunk. Names reuse the backend's MCP tool names when the job matches (src/app/catalog.test.ts
 // holds them to it). The handler gets an ActionContext and returns a Done; the runner turns that
 // into the ActionResult every caller sees.
-import { toJSONSchema, type z } from "zod/mini"
+import type { z } from "zod/mini"
 import { type BackendPort, readWriteResult } from "@/backend"
 import type { Json, Phase, ScreenContextReader } from "@/context/screen-context"
 
@@ -116,15 +116,6 @@ export const ACTION_NAME = /^[a-z][a-z0-9_]{0,29}$/
 export function defineAction<S extends ActionInput>(def: ActionDef<S>): ActionDef<S> {
 	if (!ACTION_NAME.test(def.name)) throw new Error(`Action name "${def.name}" is not verb_noun`)
 	return def
-}
-
-/** The action's input as JSON Schema (draft 2020-12), as an agent or a later WebMCP tool sees it. */
-export function inputSchemaOf(def: Pick<ActionDef, "input">): Record<string, unknown> {
-	const { $schema: _dialect, ...schema } = toJSONSchema(def.input, {
-		target: "draft-2020-12",
-		io: "input",
-	})
-	return schema
 }
 
 /** Reads a backend write's answer into a Done: in-band refusals become failures with copy. */

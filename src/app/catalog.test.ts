@@ -2,7 +2,8 @@
 // takes a backend MCP tool's name does that tool's job with a compatible input, so a browser agent
 // meets the words and shapes it already knows.
 import { describe, expect, test } from "vitest"
-import { ACTION_NAME, inputSchemaOf, plusTilesOf } from "@/actions"
+import { ACTION_NAME, plusTilesOf } from "@/actions"
+import { inputSchemaOf } from "@/actions/input-schema"
 import { MCP_VOCABULARY, RETIRED_MCP_TOOLS } from "@/actions/mcp-vocabulary.gen"
 import { catalog, registry } from "./catalog"
 

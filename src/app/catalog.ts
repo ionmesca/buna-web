@@ -1,5 +1,5 @@
 // The action catalogue: every domain's actions, assembled once (ADR 0005). The registry built here is
-// the one the runner, the palette, shortcuts, + tiles and (later) the WebMCP bridge read. Importing
+// the one the runner, the palette, shortcuts, + tiles and the WebMCP bridge (webmcp.ts) read. Importing
 // a domain's actions loads metadata only; each handler loads on first use.
 // A new domain adds its `<domain>Actions` export here.
 import { createRegistry, undoRun } from "@/actions"
