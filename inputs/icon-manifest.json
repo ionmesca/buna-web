@@ -1,9 +1,9 @@
 {
 	"$source": {
 		"repo": "buna-native",
-		"commit": "92b38315",
+		"commit": "93db5174",
 		"files": {
-			"tools/icons/manifest.json": "a07260953435afecfcec446cbf4ca489c70cd8acde2385cf69816379369044c2"
+			"tools/icons/manifest.json": "3d4150f6b8aa61815e90e38f7f7d90dc4608991b0607e7eb903b94972d39260e"
 		}
 	},
 	"phosphor": "@phosphor-icons/core@2.1.1",
@@ -423,6 +423,11 @@
 			"phosphor": "clipboard-text",
 			"active": false,
 			"label": "Paste"
+		},
+		"pause": {
+			"phosphor": "pause",
+			"active": false,
+			"label": "Pause"
 		},
 		"photoLibrary": {
 			"phosphor": "images",
