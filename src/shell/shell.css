@@ -152,8 +152,10 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	padding-bottom: 0;
 }
 /*
- * Letters at 150% leave an iPhone's page 268 px wide. The bar gets lower there, so its row has room for
- * more than itself, and the composer's Attach waits for the field to have focus and the whole row.
+ * Letters at 150% leave an iPhone's page 268 px wide, and the smallest phones have 320. The bar gets lower
+ * there, so its row has room for more than itself, and the composer's Attach waits for the field to have
+ * focus and the whole row. It is out of sight, not gone: Shift+Tab from the field still leads to it. The
+ * plus menu's field never has the whole row, so its photo is left to Chat.
  */
 @media (width < 21.25rem) {
 	:root {
@@ -164,11 +166,16 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	[data-shell="mobile"] {
 		--rooms-button: var(--chrome-height);
 	}
+	[data-shell="plus"] [data-attach] {
+		display: none;
+	}
 	[data-chat-dock] form:not(:has(:focus, :active, [data-open])) {
 		padding-inline-start: var(--spacing-lg);
 
 		& [data-attach] {
-			display: none;
+			position: absolute;
+			opacity: 0;
+			pointer-events: none;
 		}
 	}
 }

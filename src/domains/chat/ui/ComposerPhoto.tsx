@@ -147,5 +147,13 @@ export function StagedPhoto({ tray, pick }: { tray: TraySnapshot; pick(): void }
 
 /** The "+" sheet field's photo glyph: stages a photo for Chat, then `onChosen` opens Ask. */
 export function PhotoGlyph({ pick }: { pick(): void }) {
-	return <IconButton icon="image" aria-label="Ask about a photo" register="chrome" onClick={pick} />
+	return (
+		<IconButton
+			icon="image"
+			aria-label="Ask about a photo"
+			data-attach=""
+			register="chrome"
+			onClick={pick}
+		/>
+	)
 }

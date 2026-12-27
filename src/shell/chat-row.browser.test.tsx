@@ -76,6 +76,8 @@ async function openAt(entry: string, width = 390, height = 844) {
 	}
 }
 
+const onAnIPhone = () => vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+
 test.each([
 	[268, 54, 8],
 	[320, 54, 8],
@@ -133,15 +135,23 @@ test("with letters at 150% a draft at rest keeps room for words; Attach comes wi
 	await userEvent.fill(field, "What can I cook with the leftover rice and two eggs?")
 	await expect.element(attach).toBeVisible()
 	;(field.element() as HTMLElement).blur()
-	await expect.element(attach).not.toBeInTheDocument()
+	await expect.poll(() => getComputedStyle(attach.element()).opacity).toBe("0")
 	await expect.poll(() => field.element().clientWidth).toBeGreaterThan(80)
 	await userEvent.click(field)
 	await userEvent.click(attach)
 	await expect.element(page.getByText("Ask about a photo")).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	;(document.activeElement as HTMLElement).blur()
+	await expect.poll(() => getComputedStyle(attach.element()).opacity).toBe("0")
+	// Out of sight it is still a stop for the Tab key, and stands there while it has the focus.
+	;(field.element() as HTMLElement).focus()
+	await userEvent.keyboard("{Shift>}{Tab}{/Shift}")
+	await expect.element(attach).toHaveFocus()
+	await expect.poll(() => getComputedStyle(attach.element()).opacity).toBe("1")
 })
 
 test("on an iPhone, a tap on the field brings the keyboard and leaves the title where it is", async () => {
-	vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	onAnIPhone()
 	const { field } = await openAt("/chat")
 	await expect.element(field).toBeVisible()
 	const focus = vi.spyOn(field.element() as HTMLElement, "focus")
@@ -151,6 +161,65 @@ test("on an iPhone, a tap on the field brings the keyboard and leaves the title 
 	expect(tap.defaultPrevented).toBe(true)
 	expect(focus).toHaveBeenCalledWith({ preventScroll: true })
 	await expect.element(field).toHaveFocus()
+})
+
+/** An iPhone's keyboard: the page keeps its height, and what is on screen is `at` down inside it. */
+function iPhoneKeyboard(tall: number) {
+	const view = window.visualViewport as VisualViewport
+	const full = window.innerHeight
+	const height = vi.spyOn(view, "height", "get")
+	const offset = vi.spyOn(view, "offsetTop", "get")
+	return (at: number | null) => {
+		height.mockReturnValue(at === null ? full : full - tall)
+		offset.mockReturnValue(at ?? 0)
+		view.dispatchEvent(new Event("resize"))
+	}
+}
+
+test("on an iPhone the title and the composer stay in sight wherever Safari moves the page", async () => {
+	onAnIPhone()
+	const { view, field, row } = await openAt("/chat")
+	await expect.element(field).toBeVisible()
+	const title = () =>
+		(
+			view.getByRole("heading", { name: "Chat" }).element().closest("header") as Element
+		).getBoundingClientRect().top
+	const long = document.documentElement.scrollHeight
+	const keyboard = iPhoneKeyboard(300)
+	keyboard(0)
+	await expect.poll(() => row().bottom).toBeCloseTo(844 - 300 - 8, 0)
+	expect(title()).toBeCloseTo(0, 0)
+	keyboard(300)
+	await expect.poll(() => row().bottom).toBeCloseTo(844 - 8, 0)
+	expect(title()).toBeCloseTo(300, 0)
+	// Safari makes the room itself: more of it in the page would be there twice.
+	expect(document.documentElement.scrollHeight).toBe(long)
+	keyboard(null)
+	await expect.poll(title).toBeCloseTo(0, 0)
+	await expect.poll(() => row().bottom).toBeCloseTo(844 - 8, 0)
+})
+
+test("on an iPhone a thread at its end goes on to show its newest message over the keyboard", async () => {
+	onAnIPhone()
+	const { field } = await openAt("/chat", 390, 600)
+	await expect.element(field).toBeVisible()
+	await expect.poll(() => window.scrollY).toBeGreaterThan(300)
+	const keyboard = iPhoneKeyboard(300)
+	const went: number[] = []
+	const page = document.scrollingElement as HTMLElement
+	const now = page.scrollTop
+	Object.defineProperty(page, "scrollTop", {
+		configurable: true,
+		get: () => now,
+		set: (to: number) => went.push(to),
+	})
+	try {
+		keyboard(0)
+		await expect.poll(() => went.at(-1)).toBeCloseTo(now + 300, -1)
+	} finally {
+		Reflect.deleteProperty(page, "scrollTop")
+		keyboard(null)
+	}
 })
 
 test("the composer stands on the keyboard, and comes down with it", async () => {

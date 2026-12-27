@@ -108,7 +108,7 @@ function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon
 	return (
 		// Checked recedes through the chip's dim, the secondary ink and the strike, never a
 		// layer opacity: dimmed secondary text would fall under 4.5:1.
-		<span className="flex min-w-0 flex-1 items-center gap-lg desktop:gap-row-gap">
+		<span className="flex min-w-0 flex-1 items-center gap-lg max-[340px]:gap-sm desktop:gap-row-gap">
 			<IngredientThumb
 				{...FACE}
 				category={line.aisle}
