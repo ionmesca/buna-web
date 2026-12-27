@@ -41,3 +41,14 @@ it("says all a line holds, so a line sent back with a change keeps the rest", ()
 		}
 	expect(checked).toBeGreaterThan(3000)
 })
+
+it("reads a line as the app's editor left it, not as it was first written", () => {
+	const read = (item: object) =>
+		wholeRecipe({ _id: "recipes_1", _creationTime: 0, ingredients: [item] } as FakeDoc)
+			.ingredients[0]
+	const raw = "250 g red lentils, rinsed"
+	const renamed = { raw, name: "Green lentils", amount: 250, unit: "g", notes: "rinsed" }
+	expect(ingredientRow(read(renamed))).toMatchObject({ displayName: "Green lentils", amount: 250 })
+	expect(read({ raw, name: "Red lentils", notes: "rinsed" })).toBe("Red lentils, rinsed")
+	expect(read({ raw, name: "Red lentils", amount: 2, unit: "tins" })).toBe("2 tins Red lentils")
+})

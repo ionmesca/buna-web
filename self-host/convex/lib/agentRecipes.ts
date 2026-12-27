@@ -26,19 +26,31 @@ interface StoredStep {
 const ingredientsOf = (recipe: FakeDoc) => (recipe.ingredients as StoredIngredient[]) ?? []
 const stepsOf = (recipe: FakeDoc) => (recipe.steps as StoredStep[]) ?? []
 
-/** The line as it was written, with its parts beside it when the line alone doesn't say them. */
+/** A line put together from its parts, for one whose written words say something that was taken out. */
+function writtenFrom({ amount, amountRange, unit, notes }: StoredIngredient, name: string): string {
+	const much = amountRange ? `${amountRange.min}–${amountRange.max}` : amount
+	return [[much, unit, name].filter(Boolean).join(" "), notes].filter(Boolean).join(", ")
+}
+
+/** The line as it was written, with its parts beside it when the line alone doesn't say them. The
+ *  app's editor changes the parts and leaves the written words, so the parts are what counts. */
 function lineOf(item: StoredIngredient): string | IngredientInput {
-	const raw = String(item.raw ?? item.displayName ?? item.name ?? "")
+	const written = String(item.raw ?? item.displayName ?? item.name ?? "")
+	const name = item.displayName ?? item.name ?? written
+	const first = ingredientRow(written)
+	const outdated =
+		(first.amount !== undefined && item.amount === undefined) || (first.notes && !item.notes)
+	const raw = outdated ? writtenFrom(item, name) : written
 	const line = item.amountEstimated ? `~${raw}` : raw
 	const read = ingredientRow(line)
-	const same = (["name", "amount", "unit", "notes", "amountRange"] as const).every(
-		(part) => JSON.stringify(read[part]) === JSON.stringify(item[part]),
+	const same = (["amount", "unit", "notes", "amountRange"] as const).every(
+		(part) => JSON.stringify(read[part]) === JSON.stringify(item[part] || undefined),
 	)
-	const shown = item.displayName?.toLowerCase() ?? item.name
-	if (same && read.displayName.toLowerCase() === shown) return line
+	const named = [read.name, read.displayName.toLowerCase()].join("\n")
+	if (same && named === [item.name ?? name, name].join("\n").toLowerCase()) return line
 	return {
 		line,
-		...(item.displayName ? { name: item.displayName } : {}),
+		name,
 		...(item.amount !== undefined ? { amount: item.amount } : {}),
 		...(item.amountRange ? { amountRange: item.amountRange } : {}),
 		...(item.unit ? { unit: item.unit } : {}),
@@ -56,7 +68,10 @@ function stepOf(step: StoredStep): string | StepInput {
 		...(uses.length > 0 ? { uses } : {}),
 		...(timers.length > 0
 			? {
-					timers: timers.map(({ label, durationMinutes }) => ({ label, minutes: durationMinutes })),
+					timers: timers.map(({ label, durationMinutes }) => ({
+						label: label?.slice(0, 80),
+						minutes: durationMinutes,
+					})),
 				}
 			: {}),
 		...(step.tip ? { tip: step.tip } : {}),

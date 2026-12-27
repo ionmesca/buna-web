@@ -298,6 +298,26 @@ describe("Undo, after people went on", () => {
 		expect(await undo(runId)).toMatchObject(refused)
 	})
 
+	it("leaves a recipe that is on the plan by now, and a line that is in the basket", async () => {
+		const soup = { title: "Soup", ingredients: ["1 leek"], steps: ["Boil."] }
+		const { id, runId } = await ok("create_recipe", soup)
+		await ok("plan_meals", { meals: [dinner(1, { recipeId: id })], accepted: true })
+		expect(await undo(runId)).toMatchObject(refused)
+		await ok("add_shopping_items", { items: ["2 limes"] })
+		const more = await ok("add_shopping_items", { items: ["3 limes"] })
+		const limes = (await ok("shop")).items.find((line: { name: string }) => /lime/i.test(line.name))
+		await ok("check_shopping_items", { itemIds: [limes.itemId] })
+		expect(await undo(more.runId)).toMatchObject(refused)
+	})
+
+	it("still works when a meal's groceries came to the same line and went again", async () => {
+		const { runId } = await ok("add_shopping_items", { items: ["100 g red lentils"] })
+		const { planned } = await ok("plan_meals", { meals: [dinner(1)], accepted: true })
+		await ok("remove_meals", { slotIds: [planned[0].slotId] })
+		expect(await undo(runId)).toMatchObject({ isError: false })
+		expect(await listNames()).toEqual([])
+	})
+
 	it("doesn't put a meal back where they planned another", async () => {
 		const { planned } = await ok("plan_meals", { meals: [dinner(1)] })
 		const { runId } = await ok("remove_meals", { slotIds: [planned[0].slotId] })

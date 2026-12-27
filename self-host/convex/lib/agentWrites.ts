@@ -196,7 +196,7 @@ const moveMeals: WriteTool<{ moves: Move[]; replace?: boolean }> = {
 			const there = live(home.ctx).find(
 				(other) => other.date === toDate && other.mealType === mealType && !leaving.has(other._id),
 			)
-			if (there && !replace)
+			if (there && !replace && there.status !== "skipped")
 				throw refuse(
 					"already_planned",
 					`${dayName(toDate)} has ${mealRow(home, there).title} for ${mealType} already.`,

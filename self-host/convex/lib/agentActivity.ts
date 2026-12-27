@@ -4,7 +4,7 @@ import type { FakeDoc } from "../../../src/backend/fake/db"
 import { changeLogHandlers } from "../../../src/backend/fake/handlers/change-log"
 import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
-import { checkOneMealEach, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
+import { checkPlan, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
 
 /** Just under how long change records are kept: a line never offers an Undo that is gone. */
 const UNDO_MS = 29 * 86_400_000
@@ -88,7 +88,7 @@ function undoRun(ctx: FakeContext, args: { runId: string }) {
 	const inverse = result.receipt?.operationId
 	if (!inverse) return result
 	const rows = rowsOf(inverse)
-	checkOneMealEach(ctx, rows)
+	checkPlan(ctx, rows)
 	noteAfter(ctx, rows)
 	ctx.db.patch(line._id, {
 		details: { ...detailsOf(line), live: inverse, undone: !isUndone(line) },
