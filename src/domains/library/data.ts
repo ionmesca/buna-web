@@ -1,4 +1,4 @@
-// Library reads. Every list is live; the Library pages through `recipes:list` (lean rows, archived
+// Library reads. Every list is live; the Library pages through `recipes:cards` (small rows, archived
 // included for the Archived shelf) and keeps loading every page in the background, because native's
 // local search, filters and shelves work over the whole library (a page size is never a wall).
 import { useCallback, useEffect, useRef } from "react"
@@ -31,7 +31,7 @@ import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types
 export const LIBRARY_PAGE = 48
 
 /**
- * After the first page, the rest of the Library in one read: lean rows are small (about 300 bytes),
+ * After the first page, the rest of the Library in one read: cards are small (about 300 bytes),
  * and search, filters and counts need every recipe, so one 500-row read replaces a chain of
  * 48-row reads that each waited for the last (the iPhone app reads 500 at once). 500 is the
  * backend's cap.
@@ -39,9 +39,8 @@ export const LIBRARY_PAGE = 48
 export const LIBRARY_REST_PAGE = 500
 
 const libraryPages: PagedSpec<LibraryRecipe> = {
-	ref: api.recipes.list,
+	ref: api.recipes.cards,
 	args: (cursor) => ({
-		lean: true,
 		includeDeleted: true,
 		...(cursor ? { limit: LIBRARY_REST_PAGE, cursor } : { limit: LIBRARY_PAGE }),
 	}),

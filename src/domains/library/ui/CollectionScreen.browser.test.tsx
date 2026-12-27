@@ -111,9 +111,9 @@ describe("collection page", () => {
 			const app = createLibraryApp({
 				extra: 60,
 				handlers: {
-					"recipes:list": (ctx, args: { cursor?: string }) => {
+					"recipes:cards": (ctx, args: { cursor?: string }) => {
 						if (args.cursor && failLater) throw new Error("Later page unavailable")
-						return fakeHandlers["recipes:list"]?.(ctx, args as never)
+						return fakeHandlers["recipes:cards"]?.(ctx, args as never)
 					},
 				},
 			})

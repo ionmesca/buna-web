@@ -23,9 +23,8 @@ function setup(options: { confirm?: boolean; seed?: boolean } = {}) {
 	const run = (name: string, input: unknown) => runner.run(name, input, { source: "test" })
 	const collections = async () => readCollections(await fake.client.query(api.collections.list, {}))
 	const recipes = async () =>
-		readRecipePage(
-			await fake.client.query(api.recipes.list, { lean: true, includeDeleted: true, limit: 500 }),
-		).items
+		readRecipePage(await fake.client.query(api.recipes.cards, { includeDeleted: true, limit: 500 }))
+			.items
 	const imports = async () =>
 		readImportJobs(await fake.client.query(api.importJobs.getVisibleJobs, {}))
 	return { fake, household, library, run, collections, recipes, imports }

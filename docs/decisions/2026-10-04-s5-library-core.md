@@ -7,7 +7,7 @@
 
 ## Decisions
 
-1. **The whole Library loads, a page at a time.** `recipes:list` (`lean`, `includeDeleted`) in
+1. **The whole Library loads, a page at a time.** `recipes:cards` (`includeDeleted`) in
    pages of 48, each its own live query, with every later page requested as soon as the one before
    answers. Native's search, filters and shelves are local over the whole library (it pages 500 at
    a time), so the web keeps that behaviour instead of switching to `recipes:searchPaged`, whose
