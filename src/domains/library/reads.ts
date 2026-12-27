@@ -59,7 +59,7 @@ export function readRecipe(row: LibraryRecipeRow): LibraryRecipe {
 	}
 }
 
-/** One page of `recipes:list` / `recipes:searchPaged`, ready for `usePaginatedBackendQuery`. */
+/** One page of `recipes:cards` / `recipes:searchPaged`, ready for `usePaginatedBackendQuery`. */
 export function readRecipePage(raw: unknown): { items: LibraryRecipe[]; cursor: string | null } {
 	const page = recipePageSchema.parse(raw)
 	return { items: page.recipes.map(readRecipe), cursor: page.hasMore ? page.cursor : null }

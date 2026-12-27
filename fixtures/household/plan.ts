@@ -115,12 +115,12 @@ export function seedPlan(db: FakeDb, { householdId }: SeededHousehold, today: st
 }
 
 /**
- * Test-local stand-ins for the Library's `recipes:list` (lean) and `recipes:search`, which the
+ * Test-local stand-ins for the Library's `recipes:cards` and `recipes:search`, which the
  * add-meal picker reads. The Library package owns the real fakes (docs/owners.md); Plan's tests
  * pass these with `createFakeBackend({ handlers: { ...fakeHandlers, ...pickerRecipeFakes } })`.
  */
 export const pickerRecipeFakes: FakeHandlers = {
-	"recipes:list": (ctx: FakeContext, args: { limit?: number }) => {
+	"recipes:cards": (ctx: FakeContext, args: { limit?: number }) => {
 		const rows = ctx.db.all("recipes").filter((r) => r.deletedAt === undefined)
 		const limit = args.limit ?? 50
 		return { recipes: rows.slice(0, limit), hasMore: rows.length > limit, cursor: null }

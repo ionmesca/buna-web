@@ -58,7 +58,7 @@ it("says when nothing goes by that name", async () => {
 it("says the Library could not be read, never that nothing matches", async () => {
 	const app = createLibraryApp({
 		handlers: {
-			"recipes:list": () => {
+			"recipes:cards": () => {
 				throw new Error("down")
 			},
 		},

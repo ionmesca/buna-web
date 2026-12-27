@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "73dd4d24a4000a51fcf98d57c02e74f9f9f94515"
+    "commit": "d16e05f04c0da75fac85b148b18cd63953f3bc52"
   },
-  "sha256": "f9db3a2940449f9834097d647244282e0a03d4e96132642336fbe1668d1637a8",
+  "sha256": "dc2c52dbee99fc1665f7554a1070421e8992c21de6fe2813f3e7a7f02dd2cb56",
   "functions": [
     {
       "identifier": "activityFeed.js:getHouseholdActivity",
@@ -12215,12 +12215,6 @@
             },
             "optional": false
           },
-          "guardRunId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
           "householdId": {
             "fieldType": {
               "type": "string"
@@ -18670,6 +18664,121 @@
       }
     },
     {
+      "identifier": "recipes.js:cards",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "cursor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "includeDeleted": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
+          },
+          "limit": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "object",
+        "value": {
+          "cursor": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "hasMore": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": false
+          },
+          "recipes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "any"
+              }
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "identifier": "recipes.js:count",
       "functionType": "Query",
       "args": {
@@ -22297,6 +22406,12 @@
           "householdId": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": true
+          },
+          "lean": {
+            "fieldType": {
+              "type": "boolean"
             },
             "optional": true
           },
@@ -32367,10 +32482,6 @@
                 {
                   "type": "literal",
                   "value": "created"
-                },
-                {
-                  "type": "literal",
-                  "value": "beta_closed"
                 }
               ]
             },

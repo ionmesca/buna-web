@@ -35,7 +35,7 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 			.items
 	const recipes = async () =>
 		recipePageSchema.parse(
-			await app.client.query(api.recipes.list, { lean: true, includeDeleted: true, limit: 500 }),
+			await app.client.query(api.recipes.cards, { includeDeleted: true, limit: 500 }),
 		).recipes
 
 	test("a collection is made, renamed, filled, deleted (Activity offers it back), and Undo restores it", async () => {

@@ -12,7 +12,7 @@ const times = z.catch(z.optional(z.looseObject({ total: num })), undefined)
  * Plan rows and cards draw a recipe small, so they take the backend's small picture (a copy of the
  * photo, or drawn from the ingredients when there is none) and fall back to the photo. Projections
  * send `thumbUrl` only while it was made from the current photo; a whole recipe doc
- * (`recipes:search`) sends `thumbSourceUrl` too, checked here the same way.
+ * sends `thumbSourceUrl` too, checked here the same way.
  */
 const smallPhoto = <T extends { imageUrl?: string; thumbUrl?: string; thumbSourceUrl?: string }>(
 	row: T,
@@ -104,7 +104,7 @@ export const calendarHistorySchema = z.looseObject({
 })
 export type CalendarHistory = z.output<typeof calendarHistorySchema>
 
-/** A recipe the add-meal sheet can pick (`recipes:list` lean rows, `recipes:search` docs). */
+/** A recipe the add-meal sheet can pick (`recipes:cards`, `recipes:search` with `lean`). */
 export const pickableRecipeSchema = z.pipe(
 	z.looseObject({
 		_id: z.string(),
