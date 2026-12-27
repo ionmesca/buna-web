@@ -55,6 +55,19 @@ test("text arrives in pieces and reads as one reply", async () => {
 	expect(turn.text).toBe("Roasting brings out sweetness in beets — try 200°C for 40 min.")
 })
 
+test("a draft shows while the reply is written, starts over with each step, and gives way to it", async () => {
+	const { turn, states } = await play("draftedTurn", "ct_draft_1")
+	expect(states.flatMap((s) => (s.draft ? [s.draft.text] : []))).toEqual([
+		"Let me look at your week.",
+		"Thursday is open, and",
+		"Thursday is open, and lentil curry would suit it.",
+	])
+	expect(turn.text).toBe("Thursday is open, and lentil curry would suit it. Want me to add it?")
+	expect(turn.draft).toBeUndefined()
+	const late = applyEvent(turn, { type: "draft", step: 2, delta: "Late words" })
+	expect(late.draft, "nothing is drafted over the checked reply").toBeUndefined()
+})
+
 test("a queued turn stays queued after its stream closes: the backend answers it later", async () => {
 	const { turn } = await play("queuedSubmitTurn")
 	expect(turn).toMatchObject({ phase: "queued", runId: "chat_fixture_queued" })

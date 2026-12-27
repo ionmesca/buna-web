@@ -127,7 +127,7 @@ export function Thread({
 	/** The room was empty and its first message has just been sent: that one makes its entrance. */
 	arriving?: boolean
 }) {
-	const { scroller, content, onScroll, away, toEnd, letGo, started } = useFollowEnd(
+	const { scroller, content, onScroll, away, toEnd, letGo, grew, started } = useFollowEnd(
 		rows,
 		scroll,
 		arriving,
@@ -140,7 +140,7 @@ export function Thread({
 		const newest = content.current?.lastElementChild as HTMLElement | null
 		newest?.focus({ preventScroll: true })
 	}
-	const motion = useMemo(() => ({ started, letGo }), [started, letGo])
+	const motion = useMemo(() => ({ started, letGo, grew }), [started, letGo, grew])
 	return (
 		<ThreadMotionProvider value={motion}>
 			<div

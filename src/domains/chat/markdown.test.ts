@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest"
-import { MARKDOWN_LIMIT, parseInline, parseMarkdown, plainText } from "./markdown"
+import { closeMarks, MARKDOWN_LIMIT, parseInline, parseMarkdown, plainText } from "./markdown"
 
 describe("the reply's Markdown", () => {
 	test("paragraphs, line breaks, emphasis, code and links", () => {
@@ -124,4 +124,17 @@ describe("hostile Markdown", () => {
 		const text = huge[0]?.kind === "paragraph" ? huge[0].children[0] : undefined
 		expect(text?.kind === "text" ? text.text.length : 0).toBeLessThanOrEqual(MARKDOWN_LIMIT)
 	})
+})
+
+test("a reply cut after any word while it is written shows none of its marks", () => {
+	const reply =
+		"Two ideas:\n\n1. **[Lentil curry](https://heybuna.com/lentil)**, see [the recipe](https://heybuna.com/recipes/lentil-curry)\n2. Miso `salmon` with greens\n\n## Next\n\n- Shop on Friday"
+	for (const { index: end } of reply.matchAll(/\s|$/g)) {
+		const words = plainText(closeMarks(reply.slice(0, end)))
+		expect(words, `cut after ${JSON.stringify(reply.slice(0, end).slice(-12))}`).not.toMatch(
+			/\*\*|[[\]`#]|https|(^|\s)(-|\d\.)$/,
+		)
+	}
+	expect(closeMarks(reply)).toBe(reply)
+	expect(closeMarks("How about **lentil")).toBe("How about **lentil**")
 })

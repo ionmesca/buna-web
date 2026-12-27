@@ -2,7 +2,8 @@
 // LiveTurn; the thread shows it until the durable rows from agent/chat:listMessages catch up, which
 // then win (rows.ts). Mirrors native AgentSessionViewModel's stream reduction: text and reasoning
 // accrete, changes and results arrive as cards, a refusal before admission changed nothing, and a
-// failure after admission may have changed things (the durable rows will say).
+// failure after admission may have changed things (the durable rows will say). A draft shows the reply
+// while it is written; the checked text takes its place.
 import type { TurnPhoto } from "./photo"
 import { type ChatChange, type ChatResult, changeFromWire, resultFromWire } from "./rules"
 
@@ -14,6 +15,7 @@ export type TurnEvent =
 	| { type: "turn" | "queued" | "duplicate"; runId: string; clientTurnId: string }
 	| { type: "admission-error"; code: string; recovery?: string; clientTurnId?: string }
 	| { type: "text" | "reasoning"; id: string; delta: string }
+	| { type: "draft"; step: number; delta: string }
 	| { type: "tool"; state: "input" | "output"; toolCallId: string; toolName?: string }
 	| { type: "change"; change: Raw }
 	| { type: "result"; result: Raw }
@@ -48,7 +50,10 @@ export interface LiveTurn {
 	sentAt: number
 	runId?: string
 	phase: TurnPhase
+	/** The checked reply; once it is here the draft is gone. */
 	text: string
+	/** The reply as it is being written: the words of the model's latest step. */
+	draft?: { step: number; text: string }
 	reasoning: string
 	/** The tool working right now, for the working line. */
 	tool?: string
@@ -86,6 +91,7 @@ export const isStreaming = (turn: LiveTurn) => turn.phase === "sending" || turn.
 /** Whether the live turn shows anything the durable rows cannot yet. */
 export const hasLiveContent = (turn: LiveTurn) =>
 	isStreaming(turn) ||
+	turn.draft !== undefined ||
 	turn.text.length > 0 ||
 	turn.reasoning.length > 0 ||
 	turn.changes.length > 0 ||
@@ -94,6 +100,7 @@ export const hasLiveContent = (turn: LiveTurn) =>
 
 const admitted = (turn: LiveTurn) =>
 	turn.runId !== undefined ||
+	turn.draft !== undefined ||
 	turn.text.length > 0 ||
 	turn.reasoning.length > 0 ||
 	turn.changes.length > 0 ||
@@ -124,7 +131,15 @@ function appendText(turn: LiveTurn, id: string, delta: string): LiveTurn {
 		turn.lastTextId !== undefined && turn.lastTextId !== id && turn.text && !/\s$/.test(turn.text)
 			? "\n\n"
 			: ""
-	return { ...turn, text: turn.text + joint + delta, lastTextId: id }
+	const { draft: _draft, ...rest } = turn
+	return { ...rest, text: turn.text + joint + delta, lastTextId: id }
+}
+
+/** Words of one step add up; a new step (after a tool) starts the reply over. */
+function appendDraft(turn: LiveTurn, step: number, delta: string): LiveTurn {
+	if (turn.text) return turn
+	const before = turn.draft?.step === step ? turn.draft.text : ""
+	return { ...turn, draft: { step, text: before + delta } }
 }
 
 function upsertResult(results: ChatResult[], raw: Raw): ChatResult[] {
@@ -148,6 +163,8 @@ export function applyEvent(turn: LiveTurn, event: TurnEvent): LiveTurn {
 			const next = appendText(turn, event.id, event.delta)
 			return turn.phase === "queued" ? { ...next, phase: "running" } : next
 		}
+		case "draft":
+			return appendDraft(turn, event.step, event.delta)
 		case "reasoning":
 			return { ...turn, reasoning: turn.reasoning + event.delta }
 		case "tool": {

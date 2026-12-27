@@ -216,6 +216,8 @@ export interface ScriptedReply {
 export function scriptedTurns(
 	client: Parameters<typeof recordChatTurn>[0],
 	replies: ScriptedReply[] | ((message: string, withPhoto: boolean) => ScriptedReply),
+	/** Drafts the reply a few words at a time and saves it at the end, as the hosted backend does. */
+	drafted = false,
 ): ChatScript & { persisted: Array<Promise<unknown>> } {
 	const queue = Array.isArray(replies) ? [...replies] : []
 	const persisted: Array<Promise<unknown>> = []
@@ -241,8 +243,12 @@ export function scriptedTurns(
 				? { attachmentSessionIds: request.attachmentSessionIds }
 				: {}),
 		}
-		if (!next.unpersisted) persisted.push(recordChatTurn(client, turn))
-		return sse([
+		const landed = () => {
+			if (!next.unpersisted) persisted.push(recordChatTurn(client, turn))
+		}
+		const drafts = drafted ? (next.reply.match(/(?:\s*\S+){1,3}/g) ?? []) : []
+		if (!drafted) landed()
+		const wire = sse([
 			{ type: "start" },
 			{ type: "data-turn", data: { runId, clientTurnId: request.clientTurnId }, transient: true },
 			...(next.changes ?? []).map((data) => ({
@@ -251,10 +257,12 @@ export function scriptedTurns(
 				transient: true,
 			})),
 			...(next.results ?? []).map((data) => ({ type: "data-result", data, transient: true })),
+			...drafts.map((delta) => ({ type: "data-draft", data: { runId, step: 0, delta } })),
 			{ type: "text-delta", id: "t0", delta: next.reply.slice(0, half) },
 			{ type: "text-delta", id: "t0", delta: next.reply.slice(half) },
 			{ type: "finish" },
 		])
+		return drafted ? { wire, landed } : wire
 	}
 	return Object.assign(script, { persisted })
 }

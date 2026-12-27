@@ -1,0 +1,20 @@
+data: {"type":"start"}
+
+data: {"type":"data-turn","data":{"runId":"chat_fixture_draft","clientTurnId":"ct_draft_1"},"transient":true}
+
+data: {"type":"data-draft","data":{"step":0,"delta":"Let me look at your week.","runId":"chat_fixture_draft"},"transient":true}
+
+data: {"type":"data-draft","data":{"step":1,"delta":"Thursday is open, and","runId":"chat_fixture_draft"},"transient":true}
+
+data: {"type":"data-draft","data":{"step":1,"delta":" lentil curry would suit it.","runId":"chat_fixture_draft"},"transient":true}
+
+data: {"type":"text-start","id":"t0"}
+
+data: {"type":"text-delta","id":"t0","delta":"Thursday is open, and lentil curry would suit it. Want me to add it?"}
+
+data: {"type":"text-end","id":"t0"}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

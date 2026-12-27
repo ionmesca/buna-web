@@ -138,6 +138,8 @@ export interface Follow {
 	away: boolean
 	toEnd(): void
 	letGo(): void
+	/** A row grew without the rows changing. */
+	grew(): void
 	/** False until the first rows are drawn: those are history and make no entrance. */
 	started: RefObject<boolean>
 }
@@ -189,6 +191,7 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 		away,
 		toEnd: follower.toEnd,
 		letGo: follower.letGo,
+		grew: useCallback(() => follower.grew(true), [follower]),
 		started,
 	}
 }

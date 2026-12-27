@@ -1,8 +1,8 @@
 // The thread (pure): durable rows from agent/chat:listMessages, overlaid by the turns streaming on
 // this page, into the rows Chat draws. The durable rows are the record and win as soon as they land;
-// a live turn shows only what the page does not have yet (the bubble just sent, the reply as it
-// streams). Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read
-// straight off the rows (a web thread rendered from listMessages needs no alignment step).
+// a live turn shows only what the page does not have yet (the bubble, the reply as it streams).
+// Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read straight
+// off the rows (a web thread rendered from listMessages needs no alignment step).
 import { hasLiveContent, isStreaming, type LiveTurn, workingLabel } from "./machine"
 import type { TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
@@ -104,20 +104,20 @@ function cardRows(
 	runId: string | undefined,
 	input: ThreadInput,
 ): Bare[] {
-	const rows: Bare[] = []
-	if (cards.results.length > 0)
-		rows.push({ kind: "results", key: `${key}:results`, results: cards.results })
-	for (const group of groupChanges(cards.changes, runId)) {
+	const rows: Bare[] = cards.results.length
+		? [{ kind: "results", key: `${key}:results`, results: cards.results }]
+		: []
+	groupChanges(cards.changes, runId).forEach((group, index) => {
 		const undone = group.changes.some((c) => c.undone) || input.undone.has(group.runId)
 		const undoing = !undone && input.undoing.has(group.runId)
 		rows.push({
 			kind: "changes",
-			key: `${key}:run:${group.runId}:${group.changes[0]?.id}`,
+			key: `${key}:run:${group.runId}:${index}`,
 			group,
 			undone,
 			undoing,
 		})
-	}
+	})
 	return rows
 }
 
@@ -154,7 +154,7 @@ function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Ba
 
 /**
  * Keys survive the handover from the live turn to the durable rows (a question by its
- * clientTurnId, a reply and its cards by their run), so nothing remounts or replays its entrance.
+ * clientTurnId, a reply and its cards by their run and place), so nothing remounts or enters twice.
  */
 const turnKey = (clientTurnId: string) => `turn:${clientTurnId}`
 const replyKey = (runId: string | undefined, own: string) => (runId ? `run:${runId}` : own)
@@ -163,11 +163,11 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): Bare[] {
 	const key = replyKey(turn.runId, `${turnKey(turn.clientTurnId)}:live`)
 	const rows: Bare[] = []
 	const streaming = isStreaming(turn)
-	if (turn.text || turn.reasoning)
+	if (turn.text || turn.draft || turn.reasoning)
 		rows.push({
 			kind: "reply",
 			key: `${key}:reply`,
-			text: turn.text,
+			text: turn.text || (turn.draft?.text ?? ""),
 			reasoning: turn.reasoning,
 			streaming,
 			interrupted: turn.phase === "stopped",

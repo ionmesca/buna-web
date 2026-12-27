@@ -196,6 +196,25 @@ export function parseMarkdown(text: string): Block[] {
 	return blocks
 }
 
+/** Nothing after the mark that opens a line yet: `-`, `2.` or `##` alone. */
+const BARE_MARK = /(^|\n)[^\S\n]*(?:[-*•]|\d{1,3}[.)]|#{1,6})[^\S\n]*$/
+/** A link whose end isn't written yet. */
+const OPEN_LINK = /\[[^\]\n]*(?:\](?:\([^)\n]*)?)?$/
+
+/**
+ * A reply cut after any word while it is written, as it will read: the marks of a bold word or `code` are
+ * closed, and a link or a list item waits until there is something to show, so no mark flashes by.
+ */
+export function closeMarks(text: string): string {
+	let cut = text.replace(OPEN_LINK, "").trimEnd()
+	const line = cut.slice(cut.lastIndexOf("\n") + 1)
+	const mark = ["`", "**"].find((each) => line.split(each).length % 2 === 0) ?? ""
+	// Opened with nothing in it yet: it waits as well.
+	const bare = mark !== "" && cut.endsWith(mark)
+	if (bare) cut = cut.slice(0, -mark.length)
+	return cut.replace(BARE_MARK, "$1").trimEnd() + (bare ? "" : mark)
+}
+
 /** The reply as plain words, for a screen reader's "Buna, …" and for previews. */
 export function plainText(text: string): string {
 	const walk = (nodes: Inline[]): string =>
