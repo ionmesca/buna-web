@@ -62,7 +62,7 @@ import { Button } from "./button"
 import { useOpener } from "./opener"
 import { overPage } from "./over-page"
 import { usePageAway } from "./page-away"
-import { useKeyboardUnderSheet } from "./sheet-keyboard"
+import { useKeyboardInPlace } from "./sheet-keyboard"
 import {
 	FLOATING_SURFACE,
 	POP_MOTION,
@@ -426,7 +426,7 @@ function BottomSheet({
 	...props
 }: DrawerContentProps) {
 	const sheet = useRef<HTMLDivElement>(null)
-	useKeyboardUnderSheet(sheet)
+	useKeyboardInPlace(sheet)
 	const parts = (
 		<>
 			{/* The grabber (native presentationDragIndicator): says the sheet swipes away. */}

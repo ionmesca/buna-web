@@ -16,6 +16,7 @@ import {
 import { useRunner } from "@/actions"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
+import { focusInPlace, useKeyboardInPlace } from "@/design-system/primitives/sheet-keyboard"
 import { useVoiceStatus } from "@/domains/voice"
 import { sharedChatDraft, useChatDraft } from "../draft"
 import { captureChatScope } from "../status"
@@ -173,16 +174,16 @@ export function Composer({
 	// Words are always asked with a photo: it is something to look at, never an instruction.
 	const photoId = menu ? tray.photo?.id : undefined
 	const field = useRef<HTMLTextAreaElement>(null)
+	useKeyboardInPlace(field, inBar)
 	const voice = useVoiceDoor(onTalk)
 	const text = draft.trim()
 	const canSend = text !== "" && !disabled
 	const kind = slotKind(streaming, canSend, voice !== undefined)
 	const slotFocus = useSlotFocus(field, kind)
 	useAutoGrow(field, draft)
-	// Not the autoFocus attribute: its focus() scrolls every scroller above the field to reach it,
-	// and that once lifted the whole desktop frame. The field is already where it belongs.
+	// Not the autoFocus attribute: its focus() once lifted the whole desktop frame.
 	useLayoutEffect(() => {
-		if (autoFocus && !touchFirst()) field.current?.focus({ preventScroll: true })
+		if (autoFocus && !touchFirst()) focusInPlace(field.current)
 	}, [autoFocus])
 	const [tabbed, tabKey] = useTabbed()
 

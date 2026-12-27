@@ -151,6 +151,27 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 [data-shell="mobile"]:has([data-chat-dock]) {
 	padding-bottom: 0;
 }
+/*
+ * Letters at 150% leave an iPhone's page 268 px wide. The bar gets lower there, so its row has room for
+ * more than itself, and the composer's Attach waits for the field to have focus and the whole row.
+ */
+@media (width < 21.25rem) {
+	:root {
+		--chrome-height: 54px;
+		--chrome-orb-diameter: 54px;
+		--chrome-gap: 8px;
+	}
+	[data-shell="mobile"] {
+		--rooms-button: var(--chrome-height);
+	}
+	[data-chat-dock] form:not(:has(:focus, :active, [data-open])) {
+		padding-inline-start: var(--spacing-lg);
+
+		& [data-attach] {
+			display: none;
+		}
+	}
+}
 html:has([data-chat-dock]) {
 	--chrome-footprint: calc(var(--chat-composer-clear, 0px) - env(safe-area-inset-bottom));
 }

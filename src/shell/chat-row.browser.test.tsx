@@ -76,18 +76,20 @@ async function openAt(entry: string, width = 390, height = 844) {
 	}
 }
 
-test.each([320, 390, 430])(
-	"the composer stands beside the rooms button (%i wide)",
-	async (width) => {
-		const { button, row, bar } = await openAt("/chat", width)
-		await expect.element(button).toBeVisible()
-		await expect.poll(() => bar().right).toBeCloseTo(20 + 72, 0)
-		await expect.poll(() => row().left).toBeCloseTo(20 + 72 + 12, 0)
-		expect(row().right).toBeCloseTo(width - 20, 0)
-		expect(row().bottom).toBeCloseTo(bar().bottom, 0)
-		expect(row().top).toBeCloseTo(bar().top, 0)
-	},
-)
+test.each([
+	[268, 54, 8],
+	[320, 54, 8],
+	[390, 72, 12],
+	[430, 72, 12],
+])("the composer stands beside the rooms button (%i wide)", async (width, rooms, gap) => {
+	const { button, row, bar } = await openAt("/chat", width)
+	await expect.element(button).toBeVisible()
+	await expect.poll(() => bar().right).toBeCloseTo(20 + rooms, 0)
+	await expect.poll(() => row().left).toBeCloseTo(20 + rooms + gap, 0)
+	expect(row().right).toBeCloseTo(width - 20, 0)
+	expect(row().bottom).toBeCloseTo(bar().bottom, 0)
+	expect(row().top).toBeCloseTo(bar().top, 0)
+})
 
 test("the button opens the tabs over the composer, and a tab leaves with the whole bar", async () => {
 	const { view, at, field, button, tab, bar } = await openAt("/chat")
@@ -123,6 +125,32 @@ test("while the field has focus the composer runs edge to edge", async () => {
 	await expect.poll(() => row().left).toBeCloseTo(20, 0)
 	;(field.element() as HTMLElement).blur()
 	await expect.poll(() => row().left).toBeCloseTo(104, 0)
+})
+
+test("with letters at 150% a draft at rest keeps room for words; Attach comes with the focus", async () => {
+	const { view, field } = await openAt("/chat", 268, 583)
+	const attach = view.getByRole("button", { name: "Attach" })
+	await userEvent.fill(field, "What can I cook with the leftover rice and two eggs?")
+	await expect.element(attach).toBeVisible()
+	;(field.element() as HTMLElement).blur()
+	await expect.element(attach).not.toBeInTheDocument()
+	await expect.poll(() => field.element().clientWidth).toBeGreaterThan(80)
+	await userEvent.click(field)
+	await userEvent.click(attach)
+	await expect.element(page.getByText("Ask about a photo")).toBeVisible()
+})
+
+test("on an iPhone, a tap on the field brings the keyboard and leaves the title where it is", async () => {
+	vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	const { field } = await openAt("/chat")
+	await expect.element(field).toBeVisible()
+	const focus = vi.spyOn(field.element() as HTMLElement, "focus")
+	const tap = new Event("touchend", { bubbles: true, cancelable: true })
+	field.element().dispatchEvent(tap)
+	// Safari's own tap would scroll the page up to the field, which climbs onto the keyboard by itself.
+	expect(tap.defaultPrevented).toBe(true)
+	expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+	await expect.element(field).toHaveFocus()
 })
 
 test("the composer stands on the keyboard, and comes down with it", async () => {

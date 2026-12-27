@@ -77,6 +77,7 @@ export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolea
 				<IconButton
 					icon="add"
 					aria-label="Attach"
+					data-attach=""
 					register="chrome"
 					disabled={disabled}
 					// A field that loses focus moves the phone's capsule, and the + out from under a mouse

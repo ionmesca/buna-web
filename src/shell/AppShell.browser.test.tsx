@@ -104,6 +104,21 @@ test("a message still up leaves the phone's + panel in the clear", async () => {
 	shellUi.close("plus")
 })
 
+test("a long draft keeps the Ask bar's corners, and the ✕ at its foot", async () => {
+	const view = await phoneShell("light")
+	shellUi.open("plus", true)
+	const field = view.getByRole("textbox", { name: "Ask Buna" })
+	const bar = () => field.element().closest(".material-chrome") as HTMLElement
+	const close = () => view.getByRole("button", { name: "Close" }).element().getBoundingClientRect()
+	await expect.element(field).toBeVisible()
+	await expect.poll(() => bar().getBoundingClientRect().height).toBeCloseTo(66, 0)
+	await userEvent.fill(field, "one\ntwo\nthree\nfour\nfive")
+	await expect.poll(() => bar().getBoundingClientRect().height).toBeGreaterThan(120)
+	expect(getComputedStyle(bar()).borderRadius).toBe("33px")
+	await expect.poll(() => close().bottom - bar().getBoundingClientRect().bottom).toBeCloseTo(0, 0)
+	await userEvent.fill(field, "")
+})
+
 test("on an iPhone, a tap on the + panel's Ask field lifts the panel and leaves the page alone", async () => {
 	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
 	const viewport = window.visualViewport as VisualViewport

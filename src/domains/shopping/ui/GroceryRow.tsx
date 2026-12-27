@@ -101,7 +101,8 @@ export function GroceryRow({ row, amount, soon, onToggle, onRemove }: GroceryRow
 	)
 }
 
-/** The picture, the name and the amount. */
+/** The picture, the name and the amount. With large letters on a phone the amount goes under a name that
+ *  would lose its end to it. */
 function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon?: boolean }) {
 	const { checked } = line
 	return (
@@ -115,32 +116,29 @@ function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon
 				dimmed={checked}
 				soon={soon}
 			/>
-			<span
-				className={cn(
-					"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",
-					checked ? "text-label-secondary" : "text-label-primary",
-				)}
-			>
-				{line.name}
-				{/* The strike draws left to right on the check; a fade under reduced motion. */}
+			<span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-md pr-xs desktop:flex-nowrap">
 				<span
-					aria-hidden="true"
 					className={cn(
-						"pointer-events-none absolute inset-x-0 top-[calc(50%+1px)] h-px bg-label-secondary",
-						"transition-[clip-path,opacity] duration-(--dur-cross-off) ease-out",
-						checked ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
-						"motion-reduce:[clip-path:inset(0)]",
-						checked ? "motion-reduce:opacity-100" : "motion-reduce:opacity-0",
+						"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",
+						checked ? "text-label-secondary" : "text-label-primary",
 					)}
-				/>
-			</span>
-			<span
-				className={cn(
-					"ml-auto shrink-0 pr-xs pl-md text-subtitle text-label-secondary tabular",
-					MENU_LANE,
-				)}
-			>
-				{amount}
+				>
+					{line.name}
+					{/* The strike draws left to right on the check; a fade under reduced motion. */}
+					<span
+						aria-hidden="true"
+						className={cn(
+							"pointer-events-none absolute inset-x-0 top-[calc(50%+1px)] h-px bg-label-secondary",
+							"transition-[clip-path,opacity] duration-(--dur-cross-off) ease-out",
+							checked ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
+							"motion-reduce:[clip-path:inset(0)]",
+							checked ? "motion-reduce:opacity-100" : "motion-reduce:opacity-0",
+						)}
+					/>
+				</span>
+				<span className={cn("shrink-0 text-subtitle text-label-secondary tabular", MENU_LANE)}>
+					{amount}
+				</span>
 			</span>
 		</span>
 	)

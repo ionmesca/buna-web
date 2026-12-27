@@ -228,6 +228,22 @@ describe("Groceries", () => {
 		await expect.element(page.getByTestId("count")).toHaveTextContent("9")
 	})
 
+	test("with letters at 150% the amount goes under a name it would cut", async () => {
+		await page.viewport(268, 583)
+		try {
+			await mount()
+			await expect.element(row("Chicken thighs, 800 g")).toBeVisible()
+			const words = (text: string) => page.getByText(text, { exact: true }).first().element()
+			await expect
+				.poll(() => words("800 g").getBoundingClientRect().top)
+				.toBeGreaterThanOrEqual(words("Chicken thighs").getBoundingClientRect().bottom - 1)
+			const name = words("Chicken thighs")
+			expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1)
+		} finally {
+			await page.viewport(414, 896)
+		}
+	})
+
 	test("a tap checks in place at once, and rapid taps end in the last state", async () => {
 		const { fake } = await mount()
 		const limes = row("Limes, 4")

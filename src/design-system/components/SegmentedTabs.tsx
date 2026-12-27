@@ -44,7 +44,7 @@ const LIST: Record<SegmentedTabsVariant, string> = {
 const TAB: Record<SegmentedTabsVariant, string> = {
 	tabs: "px-md py-sm",
 	segmented: "justify-center px-sm py-1.75",
-	room: "h-(--touch-target) justify-center px-sm text-body font-medium",
+	room: "h-(--touch-target) justify-center px-sm text-body font-medium max-[340px]:px-0",
 }
 
 /** A finger gets 44 px of height around a tab that draws less. */
@@ -96,7 +96,7 @@ export function SegmentedTabs<V extends string>({
 							REACH,
 						)}
 					>
-						<span className="flex min-w-0 items-center gap-sm transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">
+						<span className="flex min-w-0 items-center gap-sm max-[340px]:gap-xs transition-[scale,opacity] duration-(--dur-press) ease-out group-active/tab:scale-(--press-scale) group-active/tab:opacity-(--press-opacity)">
 							<span className="truncate">{item.label}</span>
 							{item.badge ? <span className="sr-only">, </span> : null}
 							<CountBadge count={item.badge} />
