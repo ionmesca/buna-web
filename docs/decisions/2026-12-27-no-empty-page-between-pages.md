@@ -16,6 +16,9 @@
   change of pages: nothing is kept for a later one, so a read never outlives the account it was for.
 - Decision: the theme chosen on the device is set by `public/theme.js` before the first paint, for every
   address. Before, only an open with a picture (2026-12-26) had it, and others flashed the phone's theme.
+- The page being left decides nothing any more: the session gate judges it too, so signing out takes it
+  away at once, and Cook, Done, the editor and a recipe move the app only while it is still on them
+  (`src/shell/still-here.ts`).
 - Consequence: a page whose code is slow to come leaves the old one on screen, up to a second, with the
   press as the only sign.
-- Tests: `src/router.browser.test.tsx`, `src/backend/query.test.ts`, `src/shell/last-screen.browser.test.tsx`.
+- Tests: `src/router.browser.test.tsx`, `src/leaving.browser.test.tsx`, `src/backend/query.test.ts`, `src/shell/last-screen.browser.test.tsx`.
