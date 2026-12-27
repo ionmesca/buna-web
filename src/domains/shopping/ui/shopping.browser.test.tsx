@@ -1,7 +1,7 @@
 // Shopping and the Pantry in real Chromium on the fake backend: the screens a person uses, driven
 // through the runner like the app drives them, with the acknowledgement host the shell will mount.
 import "@/design-system/styles/app.css"
-import { Activity, type ReactNode, useState } from "react"
+import { Activity, act, type ReactNode, useState } from "react"
 import { beforeEach, describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -480,6 +480,24 @@ describe("Pantry", () => {
 		await expect
 			.element(page.getByRole("group", { name: "Shopping actions" }))
 			.not.toBeInTheDocument()
+	})
+
+	test("its tab opens on what it holds, which was asked for with the list", async () => {
+		await mount({ latencyMs: 300 })
+		await expect.element(page.getByRole("button", { name: "Share list" })).toBeVisible()
+		const tab = page.getByRole("tab", { name: "Pantry" })
+		await act(() => (tab.element() as HTMLElement).click())
+		expect(page.getByRole("heading", { name: "Staples" }).elements()).toHaveLength(1)
+	})
+
+	test("a pantry that failed to load behind the list is asked for again as its tab opens", async () => {
+		const { fake } = await mount({
+			prepare: (fake) => fake.failQuery("pantryItems:listItems", new Error("Network went away")),
+		})
+		await expect.element(page.getByRole("button", { name: "Share list" })).toBeVisible()
+		fake.failQuery("pantryItems:listItems", undefined)
+		await page.getByRole("tab", { name: "Pantry" }).click()
+		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
 	})
 
 	test("on the desktop a row's menu drops from its end, under the ⋯ that says it opens one", async () => {

@@ -35,8 +35,7 @@ export interface ShoppingScreenProps {
 	now?: () => number
 }
 
-function PantryBody() {
-	const pantry = usePantry()
+function PantryBody({ pantry }: { pantry: ReturnType<typeof usePantry> }) {
 	if (pantry.status === "loading") return <ListLoading label="Loading your pantry…" />
 	if (pantry.status === "error")
 		return (
@@ -64,6 +63,11 @@ function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
 	return { ready, tab, grouping, checked }
 }
 
+/** A read that failed before its tab was opened is asked again, so the failure is never what it opens on. */
+function askAgain(read: Loadable<unknown>) {
+	if (read.status === "error") read.retry()
+}
+
 export function ShoppingScreen({
 	search,
 	onSearch,
@@ -82,14 +86,19 @@ export function ShoppingScreen({
 	const [sectionOpen, setSectionOpen] = useState(false)
 	useClosedWhenHidden(setSectionOpen)
 	const [section, setSection] = useState<SectionRef | null>(null)
-	const pantry = usePantryNoticeState()
+	// Asked for with the list, so its tab opens on it.
+	const pantry = usePantry()
+	const notice = usePantryNoticeState()
 	const header = (
 		<HeaderControls frame={frame} tab={tab} shareUrl={shareUrl} lens={lens} onLens={setLens} />
 	)
 	const row = (
 		<TabRow
 			tab={tab}
-			onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
+			onTab={(next) => {
+				if (next === "pantry") askAgain(pantry)
+				onSearch({ tab: next === "groceries" ? undefined : next })
+			}}
 			grouping={ready ? grouping : undefined}
 			onGrouping={(next) => {
 				onSearch({ group: next })
@@ -115,13 +124,13 @@ export function ShoppingScreen({
 				</PinnedRow>
 			)}
 			{tab === "pantry" ? (
-				<PantryBody />
+				<PantryBody pantry={pantry} />
 			) : (
 				<GroceriesBody
 					list={list}
 					grouping={grouping}
 					lens={lens}
-					pantry={pantry}
+					pantry={notice}
 					onOpenSection={(open) => {
 						setSection({ grouping, id: open.id, title: open.title })
 						setSectionOpen(true)

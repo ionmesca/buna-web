@@ -1,9 +1,10 @@
 // A planned meal's recipe on its Read page (S6's ReadPage): a full page (/recipes/$id?slot=&dish=) or
 // the pane beside Plan's list. Plan reads the meal and hands the page its state, so the page offers
 // the meal's verbs in the meal's words, and Swap opens the agent's alternatives to choose from.
-// Until the meal is read the page offers nothing that would count it twice; once read, a meal that
-// has left the plan or now holds another recipe than the page shows leaves the page as just the
-// recipe, so Cook never marks the wrong dish. A reload keeps the last verdict; a failed read says so.
+// Until the meal is read it is the one the Plan showed; opened from a link, the page offers nothing that
+// would count it twice. Once read, a meal that has left the plan or now holds another recipe than the
+// page shows leaves the page as just the recipe, so Cook never marks the wrong dish. A reload keeps the
+// last verdict; a failed read says so.
 // Hosts key it by its address (slot, dish), so a swap still landing from another meal moves nothing.
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import { EmptyState } from "@/design-system/components/EmptyState"
@@ -11,8 +12,8 @@ import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { ReadPage } from "@/domains/recipe"
-import { useToday } from "../data"
-import { type MealAddress, readPlanOf, useMealRow } from "../meal-read"
+import { useSeenMeals, useToday } from "../data"
+import { findMealRow, type MealAddress, readPlanOf, useMealRow } from "../meal-read"
 import type { PlanMeal } from "../rows"
 import { SwapDrawer } from "./SwapDrawer"
 
@@ -44,7 +45,10 @@ export function MealRead({ slotId, dishId, recipe, onRecipeChange, ...page }: Me
 		}
 	}, [])
 	const last = meal.status === "ready" ? meal : settled
-	const row = last?.data && (!recipe || holds(last.data, recipe)) ? last.data : undefined
+	// Until it is read, the meal is as the Plan showed it: that may name it, never deny it.
+	const pressed = findMealRow(useSeenMeals(), { slotId, dishId })
+	const found = last ? last.data : pressed
+	const row = found && (!recipe || holds(found, recipe)) ? found : undefined
 	const key = recipe ?? row?.recipeSlug ?? row?.recipeId
 	// A failed read offers Retry (and the way out) rather than a meal's verbs it cannot vouch for.
 	if (!key || meal.status === "error")

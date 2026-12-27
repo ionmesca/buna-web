@@ -1,6 +1,6 @@
 // The Read page's reads: the recipe (by id, or by slug for heybuna.com links), its cook history and
 // the pantry its "still need" count matches against. Each is a live query through the backend door.
-import { api, type Id, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { api, type Id, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
 import { type Recipe, recipeSchema } from "@/backend/schemas/recipe"
 import { type RecipeEditSource, recipeEditSchema } from "@/backend/schemas/recipe-edit"
 import {
@@ -59,13 +59,14 @@ export function useCookHistory(recipeId: string | undefined): Loadable<CookLogEv
 	)
 }
 
+/** Remembered: the bar's cart stands beside Cook, so one that came late would push it aside. */
+const pantrySpec = remembered(
+	querySpec(api.pantryItems.listItems, { view: "compact" }, (raw) =>
+		pantryEntriesSchema.parse(raw),
+	),
+)
+
 /** What the pantry holds, by name and taxonomy link. */
 export function usePantryEntries(enabled = true): Loadable<PantryEntry[]> {
-	return useBackendQuery(
-		enabled
-			? querySpec(api.pantryItems.listItems, { view: "compact" }, (raw) =>
-					pantryEntriesSchema.parse(raw),
-				)
-			: "skip",
-	)
+	return useBackendQuery(enabled ? pantrySpec : "skip")
 }

@@ -115,15 +115,15 @@ const setupSpec = remembered(
 )
 
 /**
- * `selfHost:setupStatus` for the instance owner; null for everyone else (asked only of the owner,
- * and a `forbidden` answer also reads as null). Self-host only: a cloud edition has no setup.
+ * `selfHost:setupStatus` for the instance owner; null for everyone else (a `forbidden` answer also
+ * reads as null). Self-host only: a cloud edition has no setup. Asked with the instance's own status,
+ * not after it, so Plan's card comes with the meals it stands above.
  */
 export function useSetupStatus(): Loadable<SetupStatus | null> {
 	const instance = useInstanceStatus()
 	const asks =
-		instance.status === "ready" &&
-		instance.data.isInstanceOwner &&
-		instance.data.edition === "self_host"
+		instance.status !== "ready" ||
+		(instance.data.isInstanceOwner && instance.data.edition === "self_host")
 	const setup = useBackendQuery(asks ? setupSpec : "skip")
 	return useMemo((): Loadable<SetupStatus | null> => {
 		if (instance.status !== "ready") return instance
