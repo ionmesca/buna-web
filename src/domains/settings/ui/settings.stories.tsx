@@ -111,7 +111,7 @@ export const NewToken: Story = {
 const onPlan = (
 	scene: "free" | "plus",
 	checkout?: "success" | "pack_success",
-	limit?: "messages" | "voice" | "imports",
+	limit?: "messages" | "imports",
 ): Story => ({
 	render: () => (
 		<DemoParts
@@ -131,17 +131,16 @@ const onPlan = (
 })
 /** Cloud Free, messages near the cap (honey) and imports used up; the owner can get Cloud Plus. */
 export const PlanFree = onPlan("free")
-/** Cloud Plus partway through the month, with pack minutes left: a row of their own, never one number. */
+/** Cloud Plus partway through the month, with pack messages left: a row of their own, never one number. */
 export const PlanPlus = onPlan("plus")
 /** Back from checkout, before the provider has told us: it waits, and never says it worked yet. */
 export const PlanSettingUp = onPlan("free", "success")
 /** Back from checkout, and it is true. */
 export const PlanAfterCheckout = onPlan("plus", "success")
-/** Sent here by a used-up month: what ran out, when it's back, and what helps (Plus or a pack). */
+/** Sent here by a used-up month: what ran out, when it's back, and what helps (Plus or the pack). */
 export const PlanLimitFreeMessages = onPlan("free", undefined, "messages")
-export const PlanLimitFreeVoice = onPlan("free", undefined, "voice")
-export const PlanLimitPlusVoice = onPlan("plus", undefined, "voice")
-/** Plus with imports used up: no pack holds imports, so only when they come back. */
+export const PlanLimitPlusMessages = onPlan("plus", undefined, "messages")
+/** Plus with imports used up: the pack holds no imports, so only when they come back. */
 export const PlanLimitPlusImports = onPlan("plus", undefined, "imports")
 
 export const BeforeCheckout: Story = {

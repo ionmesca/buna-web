@@ -1,7 +1,7 @@
 // Settings › Plan (native BillingScreen; July upgrade-surfaces decision): a console, not a shop.
 // The plan on its card, then this month's meters with any pack credits under them. Everyone in the
 // household sees the meters, because the allowance is shared; only the plan's owner sees a control.
-// No pack is sold here: packs are offered where something ran out.
+// The pack isn't sold here: it is offered where messages ran out.
 import { cn } from "@/design-system/cn"
 import { Callout, calloutAction } from "@/design-system/components/Callout"
 import { usePlan } from "../data"
@@ -70,13 +70,7 @@ function Month({ status }: { status: PlanStatus }) {
 				<Row
 					title={pack.label}
 					detail={pack.note}
-					value={
-						<span className="flex flex-col items-end text-label-primary">
-							{pack.amounts.map((amount) => (
-								<span key={amount}>{amount}</span>
-							))}
-						</span>
-					}
+					value={<span className="text-label-primary">{pack.amount}</span>}
 				/>
 			) : null}
 		</Group>

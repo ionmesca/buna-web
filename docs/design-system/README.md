@@ -22,7 +22,7 @@ each in `components/`. The logo, its colours and what it may do are in `brand.md
   (`bg-background`, `bg-card`, `text-label-primary`, `text-label-secondary`, `bg-action-affirmative`,
   `text-error-ink`, …). Themes flip by themselves; never write `dark:` or a raw colour.
 - **Type:** one class per role sets size, line height, tracking and weight: `text-title`,
-  `text-row-title`, `text-body`, `text-tab`, `text-subtitle`, `text-subtitle-strong`, `text-group-label`,
+  `text-heading` (what a card is about, a figure), `text-row-title`, `text-body`, `text-tab`, `text-subtitle`, `text-subtitle-strong`, `text-group-label`,
   `text-footnote`, `text-caption`, `text-diff` (with `font-mono`), `text-display`, `text-reading`
   (steps and tips: body on the phone, 16/24 on the desktop), `text-micro`. The desktop
   frame sets `data-density="compact"`; screens never size type by hand. Long reading adds `leading-prose`.

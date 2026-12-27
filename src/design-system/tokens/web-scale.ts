@@ -7,6 +7,7 @@
 export const COMPACT_TYPE: Record<string, readonly [number, number, number, number]> = {
 	title: [24, 30, 700, -0.01],
 	display: [28, 34, 700, -0.0071],
+	heading: [20, 26, 700, -0.0083],
 	rowTitle: [14, 20, 600, 0],
 	body: [14, 20, 400, 0],
 	/** Steps and tips: text read at arm's length, so it keeps close to the phone's size. */
@@ -20,6 +21,9 @@ export const COMPACT_TYPE: Record<string, readonly [number, number, number, numb
 	diff: [12, 16, 400, 0],
 	micro: [11, 14, 600, 0],
 }
+
+/** `heading`: what a card is about, between the page's title and a row's (a plan's name, a figure). */
+export const HEADING_TYPE = [24, 29, 700, -0.0083] as const
 
 /** `micro`: keyboard hints and count badges, never body text. Same in both densities. */
 export const MICRO_TYPE = [11, 14, 600, 0] as const

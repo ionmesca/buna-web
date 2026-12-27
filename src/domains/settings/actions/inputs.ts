@@ -63,7 +63,7 @@ export const openSectionInput = z.strictObject({
 		),
 	limit: z.optional(
 		z
-			.enum(["messages", "voice", "imports"])
+			.enum(["messages", "imports"])
 			.check(z.describe("With plan: the allowance that ran out, so the page says what helps.")),
 	),
 })
