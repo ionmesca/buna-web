@@ -26,6 +26,8 @@ const CUSTOM = new Set([
 	"selfHost:acceptInviteWithPassword",
 	"dataExport:exportHouseholdData",
 	"users:deleteAccount",
+	"starterRecipes:addAll",
+	"starterRecipes:addOne",
 ])
 
 /** Rules that exist only for the demo's own tests, never on a backend. */

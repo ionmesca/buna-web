@@ -85,6 +85,8 @@ export interface ActionDef<S extends ActionInput = ActionInput> {
 	idempotent: "key" | "natural" | "none"
 	/** false keeps it from browser agents (claim, sign-in and out, tokens, keys, account deletion). */
 	agent?: false
+	/** false keeps it out of the command palette: a screen runs it, and as a command it says nothing. */
+	palette?: false
 	/** The result carries imported text or chat content. */
 	untrusted?: true
 	available?: (ctx: { screen: ScreenContextReader }) => boolean

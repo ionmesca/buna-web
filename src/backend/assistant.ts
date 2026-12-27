@@ -47,3 +47,8 @@ export function useAssistant(): boolean {
 export function assistantAvailable(): boolean {
 	return lastAnswer
 }
+
+/** For an action's `available`: what a person does by hand where there is no assistant to ask. */
+export function withoutAssistant(): boolean {
+	return !assistantAvailable()
+}

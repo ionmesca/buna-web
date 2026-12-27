@@ -56,6 +56,7 @@ test.each([
 	"/recipes/r1/cook",
 	"/recipes/r1/done",
 	"/recipes/r1/edit",
+	"/recipes/new",
 	"/library",
 	"/recipes",
 	"/recipes/50%",

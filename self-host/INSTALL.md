@@ -108,18 +108,20 @@ npx convex run admin:status          # add --prod on route B
 ```
 
 `claimed: true` once the owner has signed up; `secretSet: true`; `siteUrl` is the app's address. Then,
-in the app: add a meal to the plan, open a recipe, add it to the shopping list.
+in the app: write a recipe, plan it, and see its groceries on the shopping list.
 
 ## Add Buna's recipes
 
 Once the owner has claimed the Buna, fill its library with Buna's catalog: 259 recipes, each crediting
-its source, with photos served from heybuna.com. It takes one to two minutes.
+its source, with photos served from heybuna.com. In the app, press **Add Buna's recipes** in the empty
+Library, or under +. From the command line:
 
 ```sh
 bun run self-host:catalog            # add --prod on route B
 ```
 
-Running it again adds only what is missing. Leave it out for an empty library.
+Doing it again, either way, adds only what is missing. Leave it out for an empty library. Write a recipe,
+under +, adds your own.
 
 ## Running it
 

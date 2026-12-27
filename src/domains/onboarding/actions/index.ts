@@ -64,5 +64,6 @@ export const skipOnboarding = defineAction({
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "none",
+	palette: false,
 	load: () => import("../handlers/skip-onboarding"),
 })

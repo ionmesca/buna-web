@@ -4,6 +4,7 @@
 // self-host/AGENTS-RECIPES.md.
 import { ConvexError, v } from "convex/values"
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server"
+import { addStarters } from "./lib/extra"
 import { currentOwner } from "./lib/home"
 import { runRule } from "./lib/host"
 import { OFF_ROWS } from "./lib/policy"
@@ -33,13 +34,13 @@ const asOwner = {
 					return pick ? pick(result) : result
 				}),
 		}),
-	write: (name: string) =>
+	write: (name: string, fill = (args: Record<string, unknown>) => args) =>
 		internalMutation({
 			args: v.any(),
 			handler: async (ctx, args) =>
 				retrying(ctx, async () => {
 					const world = await ownersWorld(ctx)
-					const result = runRule(world, name, args)
+					const result = runRule(world, name, fill(args))
 					await saveWorld(ctx, world)
 					return result
 				}),
@@ -52,7 +53,7 @@ export const addRecipe = asOwner.write("recipes:create")
 /**
  * Adds a batch of recipes from Buna's catalog (self-host/catalog/recipes.json, sent by
  * `bun run self-host:catalog`): `{ recipes: [...] }`, each in the addRecipe format. A recipe already
- * in the library (the same title from the same source) is skipped, so running it again adds only
+ * in the library, archived or not, is skipped, so running it again adds only
  * what is missing.
  */
 export const addCatalog = internalMutation({
@@ -60,19 +61,9 @@ export const addCatalog = internalMutation({
 	handler: async (ctx, args: { recipes: RecipeInput[] }) =>
 		retrying(ctx, async () => {
 			const world = await ownersWorld(ctx)
-			const keyOf = (title: unknown, source: unknown) =>
-				`${String(title).trim().toLowerCase()}\n${(source as { url?: string } | undefined)?.url ?? ""}`
-			const have = new Set(world.db.all("recipes").map((row) => keyOf(row.title, row.source)))
-			let added = 0
-			for (const recipe of args.recipes) {
-				const key = keyOf(recipe.title, recipe.source)
-				if (have.has(key)) continue
-				runRule(world, "recipes:create", recipe)
-				have.add(key)
-				added += 1
-			}
+			const result = addStarters({ db: world.db, now: Date.now }, args.recipes)
 			await saveWorld(ctx, world)
-			return { added, skipped: args.recipes.length - added }
+			return result
 		}),
 })
 
@@ -134,9 +125,13 @@ export const upcomingPlan = internalQuery({
 
 /**
  * Puts a recipe on a day: `{ slot: { date: "2027-01-05", mealType: "dinner", recipeId } }`. Replaces
- * what was planned there.
+ * what was planned there, and its groceries go on the shopping list. With `status: "proposed"` it is
+ * a suggestion, which someone accepts in the app first.
  */
-export const planMeal = asOwner.write("mealSlots:replaceSlot")
+export const planMeal = asOwner.write("mealSlots:replaceSlot", (args) => ({
+	...args,
+	slot: { status: "accepted", ...(args.slot as object) },
+}))
 
 /** The open shopping list with its items. */
 export const shoppingList = asOwner.read("shoppingLists:getActiveListByHousehold")
