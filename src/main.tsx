@@ -13,6 +13,7 @@ import {
 import { slots } from "./app/slots"
 import { preloadScreenCode, router } from "./router"
 import { createShellHosts } from "./shell/hosts"
+import { takeOverFromPicture } from "./shell/last-screen"
 import { shellPreferences } from "./shell/preferences"
 import { ShellSlotsProvider } from "./shell/slots-context"
 import "./design-system/styles/app.css"
@@ -21,6 +22,7 @@ const container = document.getElementById("root")
 if (!container) throw new Error("index.html has no #root element")
 const root = createRoot(container)
 shellPreferences.applyStored()
+takeOverFromPicture()
 
 /** Setup and the boot failure page are rare, so they load on their own, outside the first load
  *  (docs/decisions/2026-10-04-int-bundle.md). If even that chunk cannot load, plain words. */

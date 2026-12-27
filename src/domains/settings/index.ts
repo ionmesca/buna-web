@@ -8,7 +8,6 @@
  * signed-in person, for the shell), so the catalogue can load them up front; reads, handlers and screens load with the room (scripts/check-dist.ts).
  * Owner: S10. Words: CONTEXT.md.
  */
-import { lazy } from "react"
 import {
 	acceptInviteOffer,
 	createToken,
@@ -35,8 +34,8 @@ export {
 } from "./actions/sections"
 export { useSignedInPerson } from "./status"
 
-/** The Settings screen, loaded with the room on first visit. Route files wrap it in the frame. */
-export const SettingsScreen = lazy(() => import("./ui/SettingsScreen"))
+/** The Settings screen, loaded with its routes. Route files wrap it in the frame. */
+export { SettingsScreen } from "./ui/SettingsScreen"
 
 /** Every Settings action, for the catalogue (src/app/catalog.ts). */
 export const settingsActions = [

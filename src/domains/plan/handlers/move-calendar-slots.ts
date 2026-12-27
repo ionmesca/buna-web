@@ -1,6 +1,6 @@
 import type { z } from "zod"
 import { type ActionContext, type ActionHandler, type Done, fromWrite } from "@/actions"
-import { api } from "@/backend"
+import { api, assistantAvailable } from "@/backend"
 import { dayOf } from "../days"
 import type { moveCalendarSlotsInput } from "../inputs"
 import { moveChoice, type Place } from "../rules"
@@ -15,10 +15,13 @@ const refuse = (code: string, message: string): Done => ({ ok: false, code, mess
 const COOKED = refuse("cooked_protected", "Cooked meals stay where they are.")
 const GONE = refuse("not_found", "That meal is no longer on the plan.")
 const SAME = refuse("invalid_request", "Pick another day or meal to move it to.")
-const UNADDRESSABLE = refuse(
-	"not_addressable",
-	"Couldn't move that meal here. Ask Buna to move it.",
-)
+const unaddressable = () =>
+	refuse(
+		"not_addressable",
+		assistantAvailable()
+			? "Couldn't move that meal here. Ask Buna to move it."
+			: "Couldn't move that meal. Remove it and add it on the other day.",
+	)
 /** The meal changed since it was read: read it again and decide again. */
 const STALE = "stale" as const
 
@@ -44,7 +47,7 @@ async function attempt(ctx: ActionContext, from: Place, to: Place): Promise<Done
 	])
 	const meal = source.rows[0]
 	if (!meal || source.revision === undefined) return GONE
-	if (!source.clear || !target.clear) return UNADDRESSABLE
+	if (!source.clear || !target.clear) return unaddressable()
 	if (source.rows.some((r) => r.status === "cooked")) return COOKED
 	const choice = moveChoice(meal.slotId, from, to, target.rows)
 	if (choice.kind === "same") return SAME

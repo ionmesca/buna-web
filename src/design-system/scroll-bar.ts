@@ -20,9 +20,6 @@ export function thumbAt(
 	return { size, at: (lane - size) * share }
 }
 
-/** What is right of a page's own bar: a pane beside its list has the edge, and a bar, to itself.
- * A page put away (inert, as a kept screen is) is not beside anything. */
-const PANE = "[data-slot=detail]:not([inert] *)"
 const overflows = (el: Element) => el.scrollHeight - el.clientHeight > 1
 
 /** The scroller the mouse is over: the nearest one with something to scroll. */
@@ -88,12 +85,6 @@ export function attachScrollBar(scroller: HTMLElement, lane: HTMLElement, thumb:
 	let frame = 0
 	let held = false // the mouse is on the thumb, or drags it
 
-	/** How far in from the scroller's end edge its bar stands. */
-	const inset = () => {
-		const pane = scroller.querySelector(PANE)
-		if (!pane) return 0
-		return scroller.getBoundingClientRect().right - pane.getBoundingClientRect().left
-	}
 	const hide = () => {
 		held = false
 		lane.removeAttribute("data-shown")
@@ -104,7 +95,6 @@ export function attachScrollBar(scroller: HTMLElement, lane: HTMLElement, thumb:
 	// While it shows it follows the page every frame: a list that grows, a page that is swapped.
 	const place = () => {
 		lane.style.setProperty("--scroll-bar-view", `${scroller.clientHeight}px`)
-		lane.style.setProperty("--scroll-bar-inset", `${inset()}px`)
 		const next = standing(scroller, lane)
 		if (!next) hide()
 		else {
@@ -127,7 +117,7 @@ export function attachScrollBar(scroller: HTMLElement, lane: HTMLElement, thumb:
 		const target = event.target as Element
 		// A bar inside this page belongs to the scroller beside it.
 		if (target.closest(".scroll-bar") || scrollerAt(target) !== scroller) return
-		const gap = scroller.getBoundingClientRect().right - inset() - event.clientX
+		const gap = scroller.getBoundingClientRect().right - event.clientX
 		if (gap >= 0 && gap <= NEAR) show()
 	}
 	const hold = () => {

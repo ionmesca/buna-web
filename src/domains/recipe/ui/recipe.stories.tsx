@@ -16,14 +16,13 @@ import {
 	useRecipeEditSource,
 } from "../data"
 import { draftFrom, draftProblem, MAX_SERVINGS, rowKey } from "../draft"
+import { Cooked } from "./Cooked"
 import { DiscardDialog, Header } from "./EditChrome"
 import { IngredientRows } from "./EditIngredients"
-import { History, Nutrition } from "./Extras"
 import { ImportNoticeCard } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
 import { type BarModel, DesktopReadBar, PhoneReadBar } from "./ReadBar"
 import { Crumb } from "./ReadChrome"
-import { ReadColumns } from "./ReadColumns"
 import { ReadHeader } from "./ReadHeader"
 import { FramedHero, PhoneHero } from "./ReadHero"
 import {
@@ -62,13 +61,12 @@ const recipe = (slug: string, children: (recipe: Recipe) => React.ReactNode) => 
 )
 
 export const HeaderOfARecipe: Story = {
-	render: recipe("red-lentil-dal", (it) => <ReadHeader recipe={it} now={Date.now()} />),
+	render: recipe("red-lentil-dal", (it) => <ReadHeader recipe={it} />),
 }
 export const HeaderOnThePlan: Story = {
 	render: recipe("red-lentil-dal", (it) => (
 		<ReadHeader
 			recipe={it}
-			now={Date.now()}
 			plan={{ subtitle: "Dinner on Friday", reason: "You have the lentils already." }}
 		/>
 	)),
@@ -93,52 +91,26 @@ export const Heroes: Story = {
 	)),
 }
 
-function IngredientList({ recipe: it, desktop }: { recipe: Recipe; desktop: boolean }) {
+function IngredientList({ recipe: it }: { recipe: Recipe }) {
 	const state = useReadState(it.servings ?? 4)
 	const [lens, setLens] = useState<UnitsLens>("original")
-	return (
-		<Ingredients recipe={it} state={state} lens={lens} onPickLens={setLens} desktop={desktop} />
-	)
+	return <Ingredients recipe={it} state={state} lens={lens} onPickLens={setLens} />
 }
 export const IngredientsOnPhone: Story = {
 	globals: PHONE,
-	render: recipe("red-lentil-dal", (it) => <IngredientList recipe={it} desktop={false} />),
+	render: recipe("red-lentil-dal", (it) => <IngredientList recipe={it} />),
 }
 export const IngredientsOnDesktop: Story = {
 	globals: DESKTOP,
-	render: recipe("red-lentil-dal", (it) => <IngredientList recipe={it} desktop />),
+	render: recipe("red-lentil-dal", (it) => <IngredientList recipe={it} />),
 }
-
-const wide = (slug: string): Story => ({
-	globals: DESKTOP,
-	parameters: { layout: "fullscreen" },
-	render: () => (
-		<DemoParts path={`/recipes/${slug}`}>
-			<div className="@container/read bg-background p-10">
-				<Of slug={slug}>
-					{(it) => (
-						<ReadColumns
-							hero={<FramedHero of={it} />}
-							header={<ReadHeader recipe={it} now={Date.now()} />}
-							ingredients={it.ingredients.length > 0 && <IngredientList recipe={it} desktop />}
-						>
-							<Steps recipe={it} />
-						</ReadColumns>
-					)}
-				</Of>
-			</div>
-		</DemoParts>
-	),
-})
-export const Columns = wide("red-lentil-dal")
-export const ColumnsLongTitleNoSteps = wide(LONG)
-export const ColumnsNoIngredients = wide("pizza-night")
 
 export const Method: Story = {
 	render: recipe("red-lentil-dal", (it) => (
 		<>
-			<Steps recipe={it} />
+			<Steps recipe={it} lens="original" scale={1} />
 			<GoodToKnow
+				lens="original"
 				tips={[
 					"It thickens as it stands. Loosen it with a splash of hot water.",
 					"Freezes well for three months.",
@@ -148,17 +120,12 @@ export const Method: Story = {
 	)),
 }
 
-function Cooked({ id }: { id: string }) {
-	const cooked = answered(useCookHistory(id))
-	return cooked ? <History events={cooked} /> : null
+function History({ recipe: it }: { recipe: Recipe }) {
+	const events = answered(useCookHistory(it.id))
+	return events ? <Cooked recipe={it} events={events} now={Date.now()} /> : null
 }
-export const Facts: Story = {
-	render: recipe("red-lentil-dal", (it) => (
-		<>
-			<Nutrition recipe={it} />
-			<Cooked id={it.id} />
-		</>
-	)),
+export const CookedBefore: Story = {
+	render: recipe("red-lentil-dal", (it) => <History recipe={it} />),
 }
 
 const notice = (kind: ComponentProps<typeof ImportNoticeCard>["notice"]): Story => ({
@@ -306,5 +273,5 @@ export const States: Story = {
 	),
 }
 export const LongTitle: Story = {
-	render: recipe(LONG, (it) => <ReadHeader recipe={it} now={Date.now()} />),
+	render: recipe(LONG, (it) => <ReadHeader recipe={it} />),
 }

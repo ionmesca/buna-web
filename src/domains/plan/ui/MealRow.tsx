@@ -48,7 +48,7 @@ const RECEDES = "transition-[opacity,filter] duration-(--dur-color) ease-out"
 
 function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const duration = durationLabel(row.totalMinutes)
 	return (
 		<>
@@ -57,6 +57,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon={opensPlan}
 				className={cn("size-14 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -88,17 +89,17 @@ let scrolledFor: number | null = null
 /** The slot column narrows to its glyph when the list does (the Read pane open beside it). */
 function BandFace({ row }: { row: PlanMeal }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
 	return (
 		<>
-			<span className="flex w-5 shrink-0 items-center gap-sm text-subtitle text-label-secondary @2xl/plan:w-28">
+			<span className="flex w-5 shrink-0 items-center gap-sm text-subtitle text-label-secondary @lg/plan:w-28">
 				<Icon
 					name={MEAL_ICON[row.mealType]}
 					size="sm"
 					className={sameMeal ? "invisible" : undefined}
 				/>
-				<span className="hidden truncate @2xl/plan:inline">
+				<span className="hidden truncate @lg/plan:inline">
 					{sameMeal ? `Same ${row.mealType}` : mealTypeLabel(row.mealType)}
 				</span>
 			</span>
@@ -107,6 +108,7 @@ function BandFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon={opensPlan}
 				size={28}
 				className={cn("size-7", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
@@ -120,7 +122,10 @@ function BandFace({ row }: { row: PlanMeal }) {
 			</span>
 			<SuggestedTag status={row.status} />
 			<span className="grow" />
-			<span className="tabular w-[90px] shrink-0 text-right text-subtitle text-label-secondary">
+			<span
+				data-end="time"
+				className="tabular w-[90px] shrink-0 text-right text-subtitle text-label-secondary"
+			>
 				{durationLabel(row.totalMinutes) ?? ""}
 			</span>
 		</>
@@ -156,7 +161,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 				{...mealArea(row)}
 				ref={ref}
 				className={cn(
-					"press-row flex items-center rounded-row data-menu-open:bg-muted has-data-popup-open:bg-muted",
+					"press-row flex items-center rounded-row data-menu-open:bg-muted has-data-open:bg-muted",
 					"desktop:mx-sm has-[[aria-current=true]]:bg-muted",
 					!dense && row.dishGroup === "first" && "mt-xs",
 					!dense && row.dishGroup === "last" && "mb-xs",
@@ -171,6 +176,7 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 					aria-label={`Meal options, ${row.title}`}
 					data-tip=""
 					data-testid="meal-status"
+					data-end="status"
 					onClick={() => host.openMeal(row)}
 					className={cn(
 						"relative grid shrink-0 cursor-pointer place-items-center",

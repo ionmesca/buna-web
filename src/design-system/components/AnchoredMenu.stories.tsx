@@ -20,12 +20,12 @@ function Attach() {
 	]
 	return (
 		<div className="flex min-h-60 items-end justify-center">
+			<Button onClick={() => setOpen(true)}>Attach</Button>
 			<AnchoredMenu
 				label="Attach"
 				open={open}
 				onOpenChange={setOpen}
 				side="top"
-				trigger={<Button>Attach</Button>}
 				sections={[{ rows }]}
 			/>
 		</div>

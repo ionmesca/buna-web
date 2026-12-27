@@ -11,6 +11,9 @@ import { type Grouping, movingKeys, type Section } from "../rules"
 import { amountText } from "./amount"
 import { GroceryRow, lineMenu, SectionHeader } from "./GroceryRow"
 
+/** More lines than the tallest phone shows. */
+const SCREENFUL = 16
+
 /** What is where, for ListMotion. */
 export function groceryOrder(sections: Section[]): string[] {
 	const keys = movingKeys(sections)
@@ -37,6 +40,7 @@ export function GroceryList({
 	const toggle = useRunAction("toggle_shopping_item")
 	const remove = useRunAction("delete_shopping_item")
 	const keys = movingKeys(sections)
+	const first = new Set(sections.flatMap((section) => section.rows).slice(0, SCREENFUL))
 	const prefix = useId()
 	const removeLine = (itemId: string) => remove.run({ itemId, listId })
 	return (
@@ -66,6 +70,7 @@ export function GroceryList({
 								<li key={row.key} {...listItem(keys.get(row) ?? row.key)}>
 									<GroceryRow
 										row={row}
+										soon={first.has(row)}
 										amount={amountText(row.amount, lens)}
 										onToggle={() =>
 											void toggle.run({ itemId: row.line.id, checked: !row.line.checked })

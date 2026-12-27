@@ -1,6 +1,6 @@
 // A short way to write a recipe down, so the demo cookbook reads like one. An ingredient is a line
-// ("250 g Red lentils, rinsed"; a leading "~" marks an amount Buna estimated), a step names the
-// ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units
+// ("250 g Red lentils, rinsed"; a leading "~" marks an amount Buna estimated), a line that
+// starts with "# " names the part the next ones belong to, a step names the ingredients it uses. `recipeBody` turns that into the row the backend stores: amounts and units
 // apart, the ingredient's aisle and picture, and each step pointing at its ingredients by index.
 import { larder } from "./larder"
 
@@ -33,6 +33,16 @@ const CANONICAL: Record<string, readonly [number, string]> = {
 const LINE = new RegExp(
 	`^(~)?(?:([\\d.]+) (?:(${Object.keys(UNITS).join("|")}) )?)?([^,]+)(?:, (.+))?$`,
 )
+
+/** The rows of a list, each with the part it stands in ("# Sauce"). */
+function ingredientRows(lines: readonly string[]) {
+	let section: string | undefined
+	return lines.flatMap((line) => {
+		if (!line.startsWith("# ")) return [{ ...ingredientRow(line), ...(section ? { section } : {}) }]
+		section = line.slice(2)
+		return []
+	})
+}
 
 export function ingredientRow(line: string) {
 	const [, about, amountText, unit, label = line, notes] = LINE.exec(line) ?? []
@@ -69,6 +79,9 @@ export interface StepNote {
 
 export interface RecipeNote {
 	serves?: number
+	description?: string
+	/** What it contains, and what it may contain; a recipe without one says nothing. */
+	allergens?: { contains: string[]; mayContain: string[] }
 	/** Prep and cook minutes. */
 	times?: readonly [number, number]
 	skill?: "easy" | "medium" | "hard"
@@ -91,7 +104,7 @@ export interface RecipeNote {
 
 /** The stored fields of a written-down recipe; a step naming an ingredient it lacks throws. */
 export function recipeBody(title: string, note: RecipeNote) {
-	const ingredients = note.ingredients.map(ingredientRow)
+	const ingredients = ingredientRows(note.ingredients)
 	const indexOf = (label: string) => {
 		const index = ingredients.findIndex((row) => row.displayName === label)
 		if (index < 0) throw new Error(`${title}: no ingredient called ${label}`)
@@ -118,6 +131,8 @@ export function recipeBody(title: string, note: RecipeNote) {
 		ingredients,
 		steps,
 		tips: note.tips ?? [],
+		description: note.description,
+		allergens: note.allergens,
 		servings: note.serves,
 		...(prep !== undefined && cook !== undefined
 			? { times: { prep, cook, total: prep + cook } }

@@ -4,15 +4,15 @@
 // the warm plate behind it and of its words. The steps around it wear the placeholder ink, which reads
 // as "not yet" and still passes 4.5:1 (native dims them to 45%). A tap on one goes there.
 import { memo, useMemo, useState } from "react"
-import type { CookStep } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
-import type { Chip } from "./ingredients"
+import type { Chip, ReadStep } from "./ingredients"
 
 export interface StepCardProps {
-	step: CookStep
+	step: ReadStep
 	index: number
 	current: boolean
 	chips: Chip[]
@@ -29,6 +29,14 @@ const INK = cn(DIM, "group-data-current/step:text-label-primary")
 const FADING_INK = cn("transition-[color]", FADE, INK)
 /** Words that stay a step quieter. */
 const QUIET = cn(DIM, "group-data-current/step:text-label-secondary")
+// Larger on the desktop frame, unless the window is as low as a phone on its side. A long step is a
+// size down, so it fits the screen it is read on.
+const WORDS =
+	"text-[calc(var(--type-unit)*1.375)] leading-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*2.25)]"
+const LONG_WORDS =
+	"text-[calc(var(--type-unit)*1.125)] leading-[calc(var(--type-unit)*1.5625)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.3125)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*1.875)]"
+/** Characters. */
+const LONG = 200
 const PICTURE = "opacity-45 contrast-more:opacity-80 group-data-current/step:opacity-100"
 
 export const StepCard = memo(function StepCard(props: StepCardProps) {
@@ -57,26 +65,31 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 				{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : null}
 				<p
 					className={cn(
-						"text-pretty font-semibold text-[calc(var(--type-unit)*1.375)] leading-[calc(var(--type-unit)*1.75)] tracking-[-0.003em] [overflow-wrap:anywhere]",
-						// Larger on the desktop frame, unless the window is as low as a phone on its side.
-						"[@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*2.25)]",
+						"text-pretty font-semibold tracking-[-0.003em] [overflow-wrap:anywhere]",
+						step.text.length > LONG ? LONG_WORDS : WORDS,
 						FADING_INK,
 					)}
 				>
 					{step.text}
 				</p>
 				<StepChips chips={chips} />
+				{step.stillFor ? (
+					<p className={cn("text-subtitle", QUIET)}>
+						Other numbers in this step are still for {step.stillFor}.
+					</p>
+				) : null}
 				{step.equipment?.length ? (
 					<p className={cn("flex items-start gap-sm text-subtitle", QUIET)}>
-						<Icon name="equipment" className="mt-px" />
+						<span className="flex h-[1lh] shrink-0 items-center">
+							<Icon name="equipment" />
+						</span>
 						<span>{step.equipment.join(" · ")}</span>
 					</p>
 				) : null}
 				{step.tip ? (
-					<p className="flex items-start gap-sm text-subtitle">
-						<Icon name="aiMark" className={cn("mt-px", QUIET)} />
-						<span className="text-pretty">{step.tip}</span>
-					</p>
+					<TipNote className="bg-transparent text-inherit group-data-current/step:bg-tip-surface [&>:first-child]:opacity-45 contrast-more:[&>:first-child]:opacity-80 group-data-current/step:[&>:first-child]:opacity-100">
+						<p>{step.tip}</p>
+					</TipNote>
 				) : null}
 			</div>
 			{current ? null : (
@@ -104,8 +117,8 @@ function StepPhoto({ src }: { src: string }) {
 }
 
 /**
- * Ingredient chips: a photo or glyph, the name and the amount (native StepIngredientChips: 32 high,
- * the square 4 px in from the edge, so its corners follow the chip's). Every chip keeps its face
+ * Ingredient chips: the food itself, the name and the amount, in a pill (decision
+ * 2026-12-26-one-recipe-page). Every chip keeps its face
  * however many the step has; the run wraps, and a long name gives way before its amount does.
  */
 function StepChips({ chips }: { chips: Chip[] }) {
@@ -116,14 +129,15 @@ function StepChips({ chips }: { chips: Chip[] }) {
 				<li
 					key={chip.key}
 					className={cn(
-						"inline-flex h-8 max-w-full items-center gap-sm whitespace-nowrap rounded-row bg-card/45 pr-md text-subtitle shadow-hairline",
+						"inline-flex h-9 max-w-full items-center gap-xs whitespace-nowrap rounded-capsule bg-card/45 pr-md text-subtitle shadow-hairline",
 						"group-data-current/step:bg-card",
-						chip.ingredient ? "pl-xs" : "pl-md",
+						chip.ingredient ? "pl-1.5" : "pl-md",
 					)}
 				>
 					{chip.ingredient ? (
 						<IngredientThumb
-							size={24}
+							bare
+							size={28}
 							category={chip.ingredient.category}
 							imageUrl={chip.ingredient.imageUrl}
 							className={PICTURE}

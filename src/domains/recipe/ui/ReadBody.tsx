@@ -1,5 +1,6 @@
-// A loaded Read page (native RecipeBody inside RecipeReadView): header, ingredients, steps, good to
-// know, nutrition and history, with the bar and the menu. Publishes the recipe on screen, so the
+// A loaded Read page (native RecipeBody inside RecipeReadView): the picture, header, ingredients,
+// steps, good to know and how often it was cooked, one under another on every frame (decision
+// 2026-12-26-one-recipe-page), with the bar and the menu. Publishes the recipe on screen, so the
 // "+" doors and the C key (Cook) act on it.
 import { type ReactNode, useEffect } from "react"
 import { realClock } from "@/backend"
@@ -10,12 +11,12 @@ import { type Recipe, useCookHistory, usePantryEntries } from "../data"
 import type { RecipeMenuContext } from "../menu"
 import { missingIngredients } from "../rules"
 import { SCREEN_KEY } from "../screen"
-import { History, Nutrition } from "./Extras"
+import { Cooked } from "./Cooked"
 import { ImportNotice } from "./ImportNotice"
 import { Ingredients } from "./Ingredients"
+import { MacroBar } from "./MacroBar"
 import { type BarModel, PhoneReadBar } from "./ReadBar"
 import { BackLink, CloseButton, Crumb, DesktopPage, MenuTrigger, PhonePage } from "./ReadChrome"
-import { ReadColumns } from "./ReadColumns"
 import { ReadHeader } from "./ReadHeader"
 import { FramedHero, isPhoto, PhoneHero } from "./ReadHero"
 import { RecipeMenu } from "./RecipeMenu"
@@ -38,9 +39,7 @@ function useMissing(recipe: Recipe, enabled: boolean) {
 }
 
 interface Parts {
-	header: ReactNode
-	ingredients: ReactNode
-	rest: ReactNode
+	body: ReactNode
 	menu: ReactNode
 	model: BarModel
 }
@@ -56,9 +55,7 @@ function PhoneLayout({ props, parts }: { props: Props; parts: Parts }) {
 			menu={parts.menu}
 			bar={<PhoneReadBar model={parts.model} />}
 		>
-			{parts.header}
-			{parts.ingredients}
-			{parts.rest}
+			{parts.body}
 		</PhonePage>
 	)
 }
@@ -68,19 +65,14 @@ function DesktopLayout({ props, parts }: { props: Props; parts: Parts }) {
 	const pane = props.layout === "pane"
 	return (
 		<DesktopPage
+			name={recipe.title}
 			model={parts.model}
 			menu={parts.menu}
 			leading={<Crumb back={props.back} title={recipe.title} />}
 			trailing={pane && props.onClose ? <CloseButton onClick={props.onClose} /> : null}
 		>
-			<ReadColumns
-				pane={pane}
-				hero={<FramedHero of={recipe} />}
-				header={parts.header}
-				ingredients={parts.ingredients}
-			>
-				{parts.rest}
-			</ReadColumns>
+			<FramedHero of={recipe} />
+			{parts.body}
 		</DesktopPage>
 	)
 }
@@ -174,44 +166,39 @@ export function ReadBody(props: Props) {
 				{props.filing?.picker}
 			</>
 		),
-		header: (
-			<ReadHeader
-				recipe={recipe}
-				now={props.now ?? realClock.now()}
-				plan={plan?.subtitle ? { subtitle: plan.subtitle, reason: plan.reason } : undefined}
-				stale={
-					props.onRetry ? (
-						<Button variant="ordinary" size="sm" onClick={props.onRetry}>
-							Retry
-						</Button>
-					) : undefined
-				}
-				notice={importNote(recipe, props.onClose ?? props.back?.go)}
-				archivedAction={
-					recipe.archivedAt !== undefined && actions.restore ? (
-						<Button variant="ordinary" size="sm" onClick={actions.restore}>
-							Restore
-						</Button>
-					) : undefined
-				}
-			/>
-		),
-		ingredients:
-			recipe.ingredients.length > 0 ? (
-				<Ingredients
-					recipe={recipe}
-					state={state}
-					lens={lens}
-					onPickLens={pickLens}
-					desktop={desktop}
-				/>
-			) : null,
-		rest: (
+		body: (
 			<>
-				<Steps recipe={recipe} />
-				<GoodToKnow tips={recipe.tips} />
-				<Nutrition recipe={recipe} />
-				{history.status === "ready" ? <History events={history.data} /> : null}
+				<ReadHeader
+					recipe={recipe}
+					plan={plan?.subtitle ? { subtitle: plan.subtitle, reason: plan.reason } : undefined}
+					stale={
+						props.onRetry ? (
+							<Button variant="ordinary" size="sm" onClick={props.onRetry}>
+								Retry
+							</Button>
+						) : undefined
+					}
+					notice={importNote(recipe, props.onClose ?? props.back?.go)}
+					archivedAction={
+						recipe.archivedAt !== undefined && actions.restore ? (
+							<Button variant="ordinary" size="sm" onClick={actions.restore}>
+								Restore
+							</Button>
+						) : undefined
+					}
+				/>
+				{recipe.ingredients.length > 0 ? (
+					<Ingredients recipe={recipe} state={state} lens={lens} onPickLens={pickLens} />
+				) : (
+					<MacroBar nutrition={recipe.nutrition} />
+				)}
+				<Steps recipe={recipe} lens={lens} scale={state.scale} />
+				<GoodToKnow tips={recipe.tips} lens={lens} />
+				<Cooked
+					recipe={recipe}
+					events={history.status === "ready" ? history.data : []}
+					now={props.now ?? realClock.now()}
+				/>
 			</>
 		),
 	}

@@ -11,9 +11,9 @@ stands out over the photo's top edge. Every other state shows a [still life](sti
 `EmptyState` it is `photo`.
 
 **Look**: the full width of the page, card or sheet, never a small tile. No rounded corners, no fade
-into the page, a clean lower edge. The same photo in light and dark. It takes
-at most half the window's height: past that its foot is cut, never its top. A phone on its side (480 px
-tall or less) goes without.
+into the page, a clean lower edge. The object stands on plain cream. The same photo in light and dark,
+dimmed in dark (`picture-dim`). It takes at most half the window's height: past that its foot is cut,
+never its top. A phone on its side (480 px tall or less) goes without.
 
 **States**: the box is reserved, so the words never shift. The photo fades in over `--dur-color` once
 it has loaded. One that can't load, or takes over five seconds, leaves `fallback` in the same box.

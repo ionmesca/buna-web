@@ -17,11 +17,15 @@ export interface MealAddress {
 	dishId?: string
 }
 
+/** The days a meal's page reads around today. Cook asks for the same, so it finds them read. */
+export const mealWindow = (today: Day) => ({
+	from: addDays(today, -HISTORY_DAYS),
+	to: addDays(today, HORIZON.max),
+})
+
 function mealWindowSpec(today: Day) {
-	return querySpec(
-		api.mealSlots.listUpcomingCalendar,
-		{ from: addDays(today, -HISTORY_DAYS), to: addDays(today, HORIZON.max) },
-		(raw) => upcomingCalendarSchema.parse(raw).slots.flatMap(rowsFromSlot),
+	return querySpec(api.mealSlots.listUpcomingCalendar, mealWindow(today), (raw) =>
+		upcomingCalendarSchema.parse(raw).slots.flatMap(rowsFromSlot),
 	)
 }
 

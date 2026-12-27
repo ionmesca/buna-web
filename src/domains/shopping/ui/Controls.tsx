@@ -3,7 +3,8 @@
 // units control naming the lens in force, its glyph in the phone pill and its word on the desktop.
 // Tab row: Groceries / Pantry, the grouping switch naming its mode, and Clear N checked at the
 // trailing end of a row that never changes height, so the first check moves nothing under the finger.
-// Beside the pantry rail the row ends at the list column, so Clear sits over the checks it clears.
+// On the desktop that row stands in the header, beside the title.
+import { useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -11,7 +12,8 @@ import { RollingCount } from "@/design-system/components/RollingCount"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
-import { READING, READING_INSET } from "@/design-system/layout"
+import { READING_INSET } from "@/design-system/layout"
+import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { type UnitsLens, UnitsMenu, unitsLensOptions } from "@/domains/measure"
 import type { Grouping } from "../rules"
 import type { ShoppingTab } from "../search"
@@ -37,6 +39,37 @@ async function share(url: string) {
 	}
 }
 
+/** How long a press waits for a link still on its way: about as long as a browser lets a page open
+ *  the share sheet after a press. */
+const LINK_WAIT_MS = 4000
+
+/** Share. Pressed before the link is known, it shares as soon as it is. */
+function ShareButton({ url, size }: { url: string | undefined; size: "desktop" | "touch" }) {
+	const [asked, setAsked] = useState(false)
+	useClosedWhenHidden(setAsked)
+	useEffect(() => {
+		if (!asked) return
+		if (url) {
+			setAsked(false)
+			return void share(url)
+		}
+		const late = setTimeout(() => {
+			setAsked(false)
+			showToast({ message: "Couldn't copy the link" })
+		}, LINK_WAIT_MS)
+		return () => clearTimeout(late)
+	}, [asked, url])
+	return (
+		<IconButton
+			icon="share"
+			aria-label="Share list"
+			register="chrome"
+			size={size}
+			onClick={() => (url ? void share(url) : setAsked(true))}
+		/>
+	)
+}
+
 export function HeaderControls({
 	frame,
 	tab,
@@ -46,7 +79,8 @@ export function HeaderControls({
 }: {
 	frame: Frame
 	tab: ShoppingTab
-	shareUrl?: string
+	/** The list's public link: null for none, undefined while it is on its way. */
+	shareUrl: string | null | undefined
 	lens: UnitsLens
 	onLens(lens: UnitsLens): void
 }) {
@@ -56,15 +90,7 @@ export function HeaderControls({
 	const option = LENSES.get(lens)
 	const buttons = (
 		<>
-			{shareUrl ? (
-				<IconButton
-					icon="share"
-					aria-label="Share list"
-					register="chrome"
-					size={size}
-					onClick={() => void share(shareUrl)}
-				/>
-			) : null}
+			{shareUrl !== null ? <ShareButton url={shareUrl} size={size} /> : null}
 			<UnitsMenu
 				scope="list"
 				lens={lens}
@@ -76,7 +102,7 @@ export function HeaderControls({
 						aria-label={`Units: ${option?.label ?? "Original"}`}
 						className={cn(
 							"relative isolate inline-flex shrink-0 cursor-pointer items-center justify-center gap-xs rounded-full text-label-secondary",
-							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-popup-open:before:bg-chrome-selected-wash",
+							"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out hover:before:bg-fill-hover active:before:bg-chrome-press-wash data-open:before:bg-chrome-selected-wash",
 							frame === "desktop"
 								? "h-(--icon-button) px-sm text-subtitle"
 								: "size-(--touch-target) text-subtitle-strong",
@@ -131,7 +157,7 @@ function GroupingMenu({
 				<button
 					type="button"
 					aria-label={`Group by: ${current.label}`}
-					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-popup-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
+					className="press-scale hover-wash flex min-h-(--touch-target) items-center gap-xs rounded-capsule px-md text-subtitle text-label-secondary data-open:bg-muted desktop:min-h-8 @max-[19.5rem]/tabs:px-xs"
 				>
 					{current.short}
 					<Icon name="chevronDown" size="xs" />
@@ -148,7 +174,6 @@ export function TabRow({
 	onGrouping,
 	checked,
 	onClear,
-	rail = false,
 }: {
 	tab: ShoppingTab
 	onTab(tab: ShoppingTab): void
@@ -158,19 +183,9 @@ export function TabRow({
 	/** Checked lines on the loaded list; Clear shows only above zero. */
 	checked: number
 	onClear(): void
-	/** The pantry rail is showing beside the list (GroceriesBody's RAIL). */
-	rail?: boolean
 }) {
 	return (
-		<div
-			className={cn(
-				"@container/tabs flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-xs px-xl pb-md",
-				"desktop:min-h-0 desktop:px-lg desktop:pt-sm",
-				READING,
-				// Less the rail's column (GroceriesBody RAIL), so the row ends where the list does.
-				rail && "@min-[780px]/main:w-[calc(100%-clamp(272px,32%,320px))]",
-			)}
-		>
+		<div className="@container/tabs flex min-w-0 flex-1 items-center gap-xs max-desktop:min-h-[calc(var(--touch-target)+var(--spacing-md))] max-desktop:px-xl max-desktop:pb-md">
 			<SegmentedTabs items={TABS} value={tab} onValueChange={onTab} aria-label="Shopping views" />
 			{tab === "groceries" && grouping ? (
 				<GroupingMenu grouping={grouping} onGrouping={onGrouping} />
@@ -209,7 +224,7 @@ export function StaleHint({ message }: { message: string }) {
 		<p
 			className={cn(
 				"mx-xl mb-md rounded-[20px] bg-muted px-md py-sm text-subtitle text-label-primary shadow-hairline",
-				"desktop:mx-lg",
+				"desktop:mx-lg desktop:mt-sm",
 				READING_INSET,
 			)}
 		>

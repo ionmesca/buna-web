@@ -16,21 +16,40 @@ import { CardText } from "./CardText"
 
 export interface RecipeCardProps {
 	recipe: LibraryRecipe
+	/** Its photo is fetched at once (Thumb). */
+	soon?: boolean
 	/** The ⋯ button and its menu. */
 	menu?: ReactNode
+	/** It is the recipe read beside the list. */
+	reading?: boolean
+	/** Reads it beside the list; without this the link opens its page. */
+	onRead?(recipeId: string): void
 	className?: string
 }
 
 /** The photo keeps its wash while the card's menu is up. */
 const WASH = cn(PHOTO_WASH, "in-data-menu-open:after:bg-fill-press")
 
-export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
+const opens = ({ recipe, reading, onRead }: RecipeCardProps) => ({
+	href: recipeHref(recipe.id),
+	action: "open_recipe",
+	input: { recipeId: recipe.id },
+	onOpen: onRead && (() => onRead(recipe.id)),
+	"aria-current": reading || undefined,
+	"data-opens-beside": onRead && "",
+})
+
+/** The recipe read beside the grid wears a ring of ink around its picture; with the keys on it, their
+ *  own ring around the card is enough. */
+const RING =
+	"in-[[aria-current]:not(:focus-visible)]:outline-2 in-[[aria-current]:not(:focus-visible)]:outline-offset-2 in-[[aria-current]:not(:focus-visible)]:outline-label-primary"
+
+export function RecipeCard(props: RecipeCardProps) {
+	const { recipe, soon, menu, className } = props
 	return (
 		<article className={cn("relative flex min-w-0 flex-col", className)}>
 			<ActionLink
-				href={recipeHref(recipe.id)}
-				action="open_recipe"
-				input={{ recipeId: recipe.id }}
+				{...opens(props)}
 				className="press-scale group/card flex min-w-0 flex-col gap-sm rounded-card outline-offset-4"
 			>
 				{recipe.imageUrl ? (
@@ -39,11 +58,12 @@ export function RecipeCard({ recipe, menu, className }: RecipeCardProps) {
 						alt=""
 						dish={recipe.title}
 						pale={recipe.drawn}
+						soon={soon}
 						radius="card"
-						className={cn("aspect-[4/3] h-auto w-full", WASH)}
+						className={cn("aspect-[4/3] h-auto w-full", WASH, RING)}
 					/>
 				) : (
-					<DishPlate dish={recipe.title} size="card" className={WASH} />
+					<DishPlate dish={recipe.title} size="card" className={cn(WASH, RING)} />
 				)}
 				<CardText title={recipe.title} line={metaLine(recipe)} />
 			</ActionLink>
@@ -63,18 +83,17 @@ const FACT = "hidden truncate text-subtitle text-label-secondary desktop:block"
 /** A narrow list keeps the title and the time. */
 const LESSER = "desktop:hidden desktop:@2xl/rows:block"
 
-export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
+export function RecipeRow(props: RecipeCardProps) {
+	const { recipe, soon, menu, className } = props
 	return (
 		<div
 			className={cn(
-				"press-row flex items-center rounded-row in-data-menu-open:bg-muted has-data-popup-open:bg-muted",
+				"press-row flex items-center rounded-row in-data-menu-open:bg-muted has-data-open:bg-muted has-aria-[current]:bg-muted",
 				className,
 			)}
 		>
 			<ActionLink
-				href={recipeHref(recipe.id)}
-				action="open_recipe"
-				input={{ recipeId: recipe.id }}
+				{...opens(props)}
 				data-row-body
 				className={cn(
 					"grid min-w-0 flex-1 grid-cols-[3.5rem_1fr] items-center gap-row-gap rounded-row py-md pl-xl outline-offset-[-2px]",
@@ -86,6 +105,7 @@ export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 					alt=""
 					dish={recipe.title}
 					pale={recipe.drawn}
+					soon={soon}
 					className="size-14 desktop:size-7 desktop:rounded-chip"
 				/>
 				<span className="flex min-w-0 flex-col gap-0.5">
@@ -97,13 +117,16 @@ export function RecipeRow({ recipe, menu, className }: RecipeCardProps) {
 				<span className={cn(FACT, LESSER, "first-letter:uppercase")}>
 					{recipe.cuisine ?? recipe.tags[0] ?? ""}
 				</span>
-				<span className={cn(FACT, "text-right tabular")}>
+				<span data-end="time" className={cn(FACT, "text-right tabular")}>
 					{recipe.minutes ? formatDuration(recipe.minutes) : ""}
 				</span>
 				<span className={cn(FACT, LESSER, "text-right tabular")}>{madeLine(recipe)}</span>
 			</ActionLink>
 			{menu ? (
-				<div className="flex shrink-0 justify-center pr-xs pl-xs desktop:w-11 desktop:px-0">
+				<div
+					data-end="menu"
+					className="flex shrink-0 justify-center pr-xs pl-xs desktop:w-11 desktop:px-0"
+				>
 					{menu}
 				</div>
 			) : null}

@@ -1,20 +1,45 @@
 // The one Buna sheet: its shape follows the frame (ADR 0014), so every domain gets it. Dialog and
 // ConfirmDialog are this sheet too.
-// Phone (below 700 px): Base UI Drawer as the native bottom sheet (ActionDrawer / InputDrawer):
+// Phone (below 700 px): UI SDK Drawer as the native bottom sheet (ActionDrawer / InputDrawer):
 // flush, content-fitted, warm ground at 94 % over a blur, a grabber, title left and the card-circle
-// ✕ right, swiped down to dismiss, held above the software keyboard. Desktop: a dialog 12 dvh from
+// ✕ right, swiped down to dismiss, held above the software keyboard. UI SDK moves it (on touch it is
+// the browser's own scrolling, so the finger never waits for script) and fades its backdrop with it;
+// here it only gets its face. Desktop: a dialog 12 dvh from
 // the top, 448 px wide for a question or short form (`size="narrow"`) or 560 for a list or search,
 // or, for a small picker (`desktop="popover"`: Filters), a popover anchored to its
 // DrawerTrigger or to `anchor`. A desktop sheet never swipes.
-// One phone sheet that opens another waits until it is covered (hand-over.ts).
 // A DrawerHeader given first and a DrawerFooter given last stay put; what is between them scrolls.
 // Motion: scout motion.md §4.3; under reduced motion each shape only fades.
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer"
-import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
+import {
+	DialogBackdrop,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	Dialog as DialogRoot,
+	DialogTitle,
+	DialogTrigger,
+} from "@ui-sdk/react/dialog"
+import {
+	DrawerBackdrop as SheetBackdrop,
+	DrawerClose as SheetClose,
+	DrawerContent as SheetContent,
+	DrawerDescription as SheetDescription,
+	Drawer as SheetRoot,
+	DrawerTitle as SheetTitle,
+	DrawerTrigger as SheetTrigger,
+} from "@ui-sdk/react/drawer"
+import {
+	PopoverClose,
+	PopoverContent,
+	PopoverDescription,
+	Popover as PopoverRoot,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@ui-sdk/react/popover"
 import type * as React from "react"
 import {
 	Children,
+	type ComponentProps,
 	type ComponentType,
 	createContext,
 	isValidElement,
@@ -25,17 +50,20 @@ import {
 	useLayoutEffect,
 	useMemo,
 	useRef,
+	useState,
 } from "react"
+import { createPortal } from "react-dom"
 import { cn, type WithClassName } from "../cn"
 import { useDesktopFrame } from "../frame"
 import { Icon } from "../icons/Icon"
 import { HoldContext, useOverlayOpen } from "../presence"
 import { useFreshWhenHidden, useOwnOpen } from "../when-hidden"
 import { Button } from "./button"
-import { handOver } from "./hand-over"
 import { useOpener } from "./opener"
+import { overPage } from "./over-page"
+import { usePageAway } from "./page-away"
+import { useKeyboardUnderSheet } from "./sheet-keyboard"
 import {
-	deafWhileLeaving,
 	FLOATING_SURFACE,
 	POP_MOTION,
 	SCRIM,
@@ -45,7 +73,7 @@ import {
 } from "./surfaces"
 
 export type SheetShape = "drawer" | "dialog" | "popover"
-type Anchor = PopoverPrimitive.Positioner.Props["anchor"]
+type Anchor = ComponentProps<typeof PopoverContent>["anchor"]
 
 interface SheetFrame {
 	shape: SheetShape
@@ -66,7 +94,7 @@ export function useSheetShape(): SheetShape {
 	return useContext(SheetContext).shape
 }
 
-/** One Base UI part per shape; the three share their props for everything the sheet uses. */
+/** One UI SDK part per shape; the three share their props for everything the sheet uses. */
 function part<P>(shape: SheetShape, drawer: ComponentType<P>, dialog: unknown, popover: unknown) {
 	if (shape === "dialog") return dialog as ComponentType<P>
 	if (shape === "popover") return popover as ComponentType<P>
@@ -77,20 +105,43 @@ function part<P>(shape: SheetShape, drawer: ComponentType<P>, dialog: unknown, p
  *  way up to the document, where the open sheet listens: that same press must not close it. */
 function useEarlierEscape(
 	open: boolean | undefined,
-	onOpenChange: DrawerPrimitive.Root.Props["onOpenChange"],
-): DrawerPrimitive.Root.Props["onOpenChange"] {
+	onOpenChange: DrawerProps["onOpenChange"],
+): DrawerProps["onOpenChange"] {
 	const openedAt = useRef(0)
 	useLayoutEffect(() => {
 		if (open) openedAt.current = performance.now()
 	}, [open])
 	return (next, details) => {
-		if (!next && details.reason === "escape-key" && details.event.timeStamp < openedAt.current)
-			details.cancel()
+		const pressedAt = details.event?.timeStamp ?? Number.POSITIVE_INFINITY
+		if (!next && details.reason === "escape-key" && pressedAt < openedAt.current) details.cancel()
 		else onOpenChange?.(next, details)
 	}
 }
 
-export interface DrawerProps extends Omit<DrawerPrimitive.Root.Props, "swipeDirection"> {
+/** The phone sheet's spring, by iOS's measure (`response`, in seconds; no bounce). UI SDK's own is the
+ *  system's 0.34, which on a tap felt slow to leave. */
+const SHEET_SPRING = { response: 0.24 }
+
+/** A leaving sheet and its backdrop take no more taps (UI SDK makes them inert), so the second tap of a
+ *  double tap would land on the page behind. Until they are gone, something under them catches it. */
+function useShield(open: boolean | undefined) {
+	const [there, setThere] = useState(open)
+	if (open && !there) setThere(true)
+	const now = useRef(open)
+	useLayoutEffect(() => {
+		now.current = open
+	})
+	// A sheet that went with its hidden screen (when-hidden.ts) never says that it has left.
+	useLayoutEffect(() => setThere(now.current), [])
+	return {
+		up: there && !open,
+		settled: (nowOpen: boolean) => {
+			if (!nowOpen) setThere(false)
+		},
+	}
+}
+
+export interface DrawerProps extends Omit<ComponentProps<typeof SheetRoot>, "side"> {
 	/** The desktop shape: a centred dialog (default), or a popover for a small picker. */
 	desktop?: "dialog" | "popover"
 	/** The popover's anchor when no DrawerTrigger opens it. Left out on a controlled sheet, it is the
@@ -113,148 +164,93 @@ function Drawer({
 	const shape: SheetShape = useDesktopFrame() ? desktop : "drawer"
 	const presence = useOverlayOpen(given)
 	const own = useOwnOpen(given)
-	const onOpenChange = useEarlierEscape(given.open, own.onOpenChange)
-	const props = { ...given, open: own.open, ...presence, onOpenChange }
-	const turn = useFreshWhenHidden(props.open)
+	const open = presence.open ?? own.open
+	const shield = useShield(open)
+	const props = {
+		container: overPage(),
+		// Focus stays inside, and the page behind is put away without a restyle (page-away.ts). A popover
+		// leaves the page in use (the list behind Filters follows each choice), but a picker opened by the
+		// caller's own button has no trigger to hand Tab back to, so it holds focus as the others do.
+		modal: "trap-focus" as const,
+		...given,
+		open,
+		onOpenChange: useEarlierEscape(given.open, own.onOpenChange),
+		onOpenChangeComplete: (open: boolean) => {
+			shield.settled(open)
+			presence.onOpenChangeComplete?.(open)
+		},
+	}
+	usePageAway(shape !== "popover" && open === true)
+	const turn = useFreshWhenHidden(open)
 	const pressed = useOpener(given.open)
-	const controlled = given.open !== undefined
+	const hung = given.open === undefined ? undefined : pressed.current
 	const frame = useMemo(
 		() => ({
 			shape,
-			anchor: anchor ?? (controlled ? () => pressed.current : undefined),
+			anchor: anchor ?? hung,
 			align,
 			alert,
 		}),
-		[shape, anchor, align, alert, controlled, pressed],
+		[shape, anchor, hung, align, alert],
 	)
 	return (
 		<SheetContext.Provider value={frame}>
 			<HoldContext value={null}>
 				{shape === "drawer" ? (
-					<DrawerPrimitive.Root key={turn} data-slot="drawer" swipeDirection="down" {...props} />
+					<SheetRoot key={turn} physics={SHEET_SPRING} {...props} />
 				) : shape === "dialog" ? (
-					<DialogPrimitive.Root
+					<DialogRoot
 						key={turn}
-						data-slot="drawer"
-						disablePointerDismissal={alert}
-						{...(props as DialogPrimitive.Root.Props)}
+						closeOnOutsidePress={!alert}
+						{...(props as ComponentProps<typeof DialogRoot>)}
 					/>
 				) : (
-					// A picker opened by the caller's own button has no Base UI trigger to hand Tab back to,
-					// so it holds focus the way the phone sheet and the dialog do (Esc or a click outside
-					// closes it; focus returns to the control that was focused).
-					<PopoverPrimitive.Root
-						key={turn}
-						data-slot="drawer"
-						modal="trap-focus"
-						{...(props as PopoverPrimitive.Root.Props)}
-					/>
+					// Esc or a click outside closes it; focus returns to the control that was focused.
+					<PopoverRoot key={turn} {...(props as ComponentProps<typeof PopoverRoot>)} />
 				)}
 			</HoldContext>
+			{shield.up && shape !== "popover"
+				? createPortal(
+						<div data-slot="drawer-shield" className="fixed inset-0 z-50" />,
+						document.body,
+					)
+				: null}
 		</SheetContext.Provider>
 	)
 }
 
-/** Ties a trigger to a phone sheet that is mounted apart from it, and later (AdaptiveMenu). */
-const createDrawerHandle = DrawerPrimitive.createHandle
-type DrawerHandle = ReturnType<typeof createDrawerHandle>
+type Part<T extends React.ElementType> = WithClassName<ComponentProps<T>>
 
-function DrawerTrigger(props: DrawerPrimitive.Trigger.Props) {
-	const Trigger = part(
-		useSheetShape(),
-		DrawerPrimitive.Trigger,
-		DialogPrimitive.Trigger,
-		PopoverPrimitive.Trigger,
-	)
-	return <Trigger data-slot="drawer-trigger" {...props} />
+function DrawerTrigger(props: ComponentProps<typeof SheetTrigger>) {
+	const Trigger = part(useSheetShape(), SheetTrigger, DialogTrigger, PopoverTrigger)
+	return <Trigger {...props} />
 }
 
-function DrawerPortal(props: DrawerPrimitive.Portal.Props) {
-	const Portal = part(
-		useSheetShape(),
-		DrawerPrimitive.Portal,
-		DialogPrimitive.Portal,
-		PopoverPrimitive.Portal,
-	)
-	return <Portal data-slot="drawer-portal" {...props} />
-}
-
-function DrawerClose(props: DrawerPrimitive.Close.Props) {
-	const Close = part(
-		useSheetShape(),
-		DrawerPrimitive.Close,
-		DialogPrimitive.Close,
-		PopoverPrimitive.Close,
-	)
-	return <Close data-slot="drawer-close" {...props} />
-}
-
-/** Backdrop: on the phone it fades with the sheet and thins as the sheet is swiped away; behind a
- *  desktop dialog it is the dialog scrim; a popover has none. A sheet over a sheet dims it too. */
-function DrawerOverlay({ className, ...props }: WithClassName<DrawerPrimitive.Backdrop.Props>) {
-	const shape = useSheetShape()
-	if (shape === "popover") return null
-	if (shape === "dialog")
-		return (
-			<DialogPrimitive.Backdrop
-				data-slot="drawer-overlay"
-				forceRender
-				className={cn(SCRIM, className)}
-				{...(props as DialogPrimitive.Backdrop.Props)}
-			/>
-		)
-	return (
-		<DrawerPrimitive.Backdrop
-			data-slot="drawer-overlay"
-			forceRender
-			className={cn(
-				"fixed inset-0 z-50 touch-none bg-overlay-scrim opacity-[calc(1-var(--drawer-swipe-progress,0))]",
-				"transition-opacity duration-(--dur-sheet) ease-drawer",
-				"data-starting-style:opacity-0 data-ending-style:opacity-0",
-				"data-ending-style:duration-[calc(var(--dur-sheet-exit)*var(--drawer-swipe-strength,1))]",
-				"data-swiping:duration-0",
-				// The second tap of a double tap ends here, not on the page behind (Base UI lets it through).
-				"data-ending-style:pointer-events-auto!",
-				className,
-			)}
-			{...props}
-		/>
-	)
+function DrawerClose(props: ComponentProps<typeof SheetClose>) {
+	const Close = part(useSheetShape(), SheetClose, DialogClose, PopoverClose)
+	return <Close {...props} />
 }
 
 const PHONE_SHEET = [
-	"pointer-events-auto fixed inset-x-0 bottom-0 mx-auto flex w-full max-w-xl flex-col",
-	"max-h-[calc(100dvh-var(--spacing-xxl)*2)] rounded-t-panel material-sheet text-label-primary",
-	"shadow-[var(--shadow-hairline),var(--shadow-pop)] outline-none",
-	// The ground runs on behind the software keyboard; everything in the sheet stays above it.
-	"pb-(--drawer-keyboard-inset,0px)",
-	// Pulled up past its rest, the ground follows (no gap opens at the screen's edge).
-	"after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-xxl after:bg-background",
-	"[transform:translateY(var(--drawer-swipe-movement-y,0px))]",
-	"transition-[transform,opacity] duration-(--dur-sheet) ease-drawer",
-	"data-starting-style:[transform:translateY(100%)]",
-	"data-ending-style:[transform:translateY(100%)]",
-	// A released swipe finishes at the speed it was thrown.
-	"data-ending-style:duration-[calc(var(--dur-sheet-exit)*var(--drawer-swipe-strength,1))]",
-	"data-swiping:duration-0 data-swiping:select-none",
-	// A leaving sheet takes no taps (`deafWhileLeaving` keeps the keyboard out too).
-	"data-ending-style:pointer-events-none",
-	// Reduced motion: a fade in place; the finger still moves the sheet (direct manipulation).
-	"motion-reduce:data-starting-style:[transform:none] motion-reduce:data-starting-style:opacity-0",
-	"motion-reduce:data-ending-style:[transform:translateY(var(--drawer-swipe-movement-y,0px))]",
-	"motion-reduce:data-ending-style:opacity-0",
+	"mx-auto flex w-full max-w-xl flex-col",
+	// UI SDK says how much room is left above the software keyboard.
+	"max-h-[calc(var(--available-height,100dvh)-var(--spacing-xxl)*2)] rounded-t-panel material-sheet text-label-primary",
+	// The last one is ground: it runs on below the sheet, so no page shows around the software keyboard's
+	// round corners, nor at the screen's edge when the sheet is pulled up past its rest.
+	"shadow-[var(--shadow-hairline),var(--shadow-pop),0_7.5rem_0_0_var(--color-background)] outline-none",
+	"data-dragging:select-none",
 ].join(" ")
 
 /** Desktop dialog: always 12 dvh down, all corners rounded, scaling a touch from its top centre;
  *  under reduced motion it only fades. */
 const DIALOG_SHEET = [
-	"fixed top-[12dvh] left-1/2 z-50 flex max-w-[calc(100vw-var(--spacing-lg)*2)] -translate-x-1/2 flex-col",
-	"max-h-[76dvh] rounded-panel bg-background text-label-primary outline-none",
+	"fixed top-[12dvh] right-auto bottom-auto left-1/2 flex max-w-[calc(100vw-var(--spacing-lg)*2)] -translate-x-1/2 flex-col",
+	"max-h-[76dvh] overflow-visible rounded-panel bg-background text-label-primary outline-none",
 	"shadow-[var(--shadow-hairline),var(--shadow-pop)] origin-top",
 	"transition-[opacity,scale] duration-(--dur-dialog) ease-out",
 	"data-starting-style:scale-(--pop-scale) data-starting-style:opacity-0",
 	"data-ending-style:opacity-0 data-ending-style:duration-(--dur-dialog-exit)",
-	"data-ending-style:pointer-events-none motion-reduce:data-starting-style:scale-100",
+	"motion-reduce:data-starting-style:scale-100",
 ].join(" ")
 
 /** The two dialog widths: a question or a short form, and a list or a search. */
@@ -267,15 +263,26 @@ const INSET = "px-[var(--sheet-inset,var(--spacing-lg))]"
 
 /** The room under the last thing in a sheet: the home indicator's, unless the keyboard covers it. */
 const FOOT =
-	"pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--drawer-keyboard-inset,0px)))] desktop:pb-[var(--sheet-inset,var(--spacing-lg))]"
+	"pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--keyboard-inset,0px)))] desktop:pb-[var(--sheet-inset,var(--spacing-lg))]"
 
-type PopupProps = WithClassName<DrawerPrimitive.Popup.Props>
+/** Where a sheet's focus goes as it opens: a ref, or what UI SDK takes. */
+type SheetFocus =
+	| RefObject<HTMLElement | null>
+	| Exclude<Part<typeof SheetContent>["initialFocus"], undefined>
 
-export interface DrawerContentProps extends PopupProps {
+export interface DrawerContentProps
+	extends Omit<Part<typeof SheetContent>, "children" | "initialFocus"> {
+	children?: ReactNode
+	/** Left out, the sheet itself: no ring lands on the ✕ at rest. */
+	initialFocus?: SheetFocus
+
 	/** The desktop dialog's width: `narrow` (448) for a question or a short form, `wide` (560, the
 	 *  default) for a list or a search. The phone sheet and the popover ignore it. */
 	size?: keyof typeof DIALOG_WIDTH
 }
+
+const focusOf = (focus: SheetFocus) =>
+	typeof focus === "object" && "current" in focus ? () => focus.current : focus
 
 const isPart = (node: ReactNode, type: unknown) => isValidElement(node) && node.type === type
 
@@ -291,13 +298,12 @@ function SheetParts({
 	const nodes = Children.toArray(children)
 	const header = isPart(nodes[0], DrawerHeader) ? nodes.shift() : null
 	const footer = isPart(nodes.at(-1), DrawerFooter) ? nodes.pop() : null
-	const Body = part(useSheetShape(), DrawerPrimitive.Content, "div", "div")
 	return (
 		<>
 			{header ? (
 				<div className={cn("shrink-0 pt-xs pb-md desktop:pt-lg", INSET)}>{header}</div>
 			) : null}
-			<Body
+			<div
 				{...(focus ? { ref: focus, tabIndex: -1 } : {})}
 				data-slot="drawer-body"
 				className={cn(
@@ -311,7 +317,7 @@ function SheetParts({
 				)}
 			>
 				{nodes}
-			</Body>
+			</div>
 			{footer ? <div className={cn("shrink-0 pt-md", INSET, FOOT)}>{footer}</div> : null}
 		</>
 	)
@@ -322,19 +328,18 @@ function SheetParts({
 function DialogSheet({ className, children, initialFocus, size, ...props }: DrawerContentProps) {
 	const body = useRef<HTMLDivElement>(null)
 	return (
-		<DialogPrimitive.Portal>
-			<DrawerOverlay />
-			<DialogPrimitive.Popup
-				initialFocus={initialFocus ?? body}
-				data-slot="drawer-content"
+		<>
+			<DialogBackdrop className={SCRIM} />
+			<DialogContent
+				initialFocus={focusOf(initialFocus ?? body)}
 				data-shape="dialog"
-				onClickCapture={deafWhileLeaving}
+				data-over=""
 				className={cn(DIALOG_SHEET, DIALOG_WIDTH[size ?? "wide"], className)}
-				{...(props as DialogPrimitive.Popup.Props)}
+				{...(props as ComponentProps<typeof DialogContent>)}
 			>
-				<SheetParts focus={body}>{children as ReactNode}</SheetParts>
-			</DialogPrimitive.Popup>
-		</DialogPrimitive.Portal>
+				<SheetParts focus={body}>{children}</SheetParts>
+			</DialogContent>
+		</>
 	)
 }
 
@@ -352,76 +357,79 @@ function PopoverParts({ children }: { children: ReactNode }) {
 }
 
 /** Desktop small picker: a popover dropping from its control. */
-function PopoverSheet({ className, children, size: _size, ...props }: DrawerContentProps) {
+function PopoverSheet({
+	className,
+	children,
+	initialFocus = "auto",
+	size: _size,
+	...props
+}: DrawerContentProps) {
 	const { anchor, align } = useContext(SheetContext)
 	return (
-		<PopoverPrimitive.Portal>
-			<PopoverPrimitive.Positioner
-				anchor={anchor}
-				align={align}
-				side="bottom"
-				sideOffset={6}
-				collisionPadding={16}
-				className="isolate z-50"
-			>
-				<PopoverPrimitive.Popup
-					data-slot="drawer-content"
-					data-shape="popover"
-					onClickCapture={deafWhileLeaving}
-					className={cn(
-						FLOATING_SURFACE,
-						POP_MOTION,
-						"motion-reduce:data-starting-style:scale-100",
-						"flex w-[22.5rem] max-w-(--available-width) max-h-(--available-height) flex-col rounded-panel bg-background",
-						className,
-					)}
-					{...(props as PopoverPrimitive.Popup.Props)}
-				>
-					<PopoverParts>{children as ReactNode}</PopoverParts>
-					{/* A held popover needs a way out for touch screen readers; keyboards use Esc. */}
-					<PopoverPrimitive.Close tabIndex={-1} className="sr-only">
-						Close
-					</PopoverPrimitive.Close>
-				</PopoverPrimitive.Popup>
-			</PopoverPrimitive.Positioner>
-		</PopoverPrimitive.Portal>
+		<PopoverContent
+			anchor={anchor}
+			align={align}
+			side="bottom"
+			sideOffset={6}
+			collisionPadding={16}
+			initialFocus={focusOf(initialFocus)}
+			data-shape="popover"
+			className={cn(
+				FLOATING_SURFACE,
+				POP_MOTION,
+				"motion-reduce:data-starting-style:scale-100",
+				"flex w-[22.5rem] max-w-(--available-width) max-h-(--available-height) flex-col rounded-panel bg-background",
+				className,
+			)}
+			{...(props as ComponentProps<typeof PopoverContent>)}
+		>
+			<PopoverParts>{children}</PopoverParts>
+			{/* A held popover needs a way out for touch screen readers; keyboards use Esc. */}
+			<PopoverClose tabIndex={-1} className="sr-only">
+				Close
+			</PopoverClose>
+		</PopoverContent>
 	)
 }
 
 /** Phone: the bottom sheet, swiped down to close. */
-function BottomSheet({ className, children, size: _size, ...props }: DrawerContentProps) {
+function BottomSheet({
+	className,
+	children,
+	initialFocus = "content",
+	size: _size,
+	...props
+}: DrawerContentProps) {
+	const sheet = useRef<HTMLDivElement>(null)
+	useKeyboardUnderSheet(sheet)
 	return (
-		<DrawerPortal>
-			<DrawerOverlay />
-			<DrawerPrimitive.VirtualKeyboardProvider>
-				<DrawerPrimitive.Viewport
-					data-slot="drawer-viewport"
-					className="pointer-events-none fixed inset-0 z-50"
-				>
-					<DrawerPrimitive.Popup
-						ref={handOver}
-						data-slot="drawer-content"
-						data-shape="drawer"
-						onClickCapture={deafWhileLeaving}
-						className={cn(PHONE_SHEET, className)}
-						{...props}
-					>
-						{/* The grabber (native presentationDragIndicator): says the sheet swipes away. */}
-						<div aria-hidden className="flex h-md shrink-0 justify-center pt-[5px]">
-							<div className="h-[5px] w-9 rounded-full bg-label-primary/20" />
-						</div>
-						<SheetParts>{children as ReactNode}</SheetParts>
-					</DrawerPrimitive.Popup>
-				</DrawerPrimitive.Viewport>
-			</DrawerPrimitive.VirtualKeyboardProvider>
-		</DrawerPortal>
+		<>
+			<SheetBackdrop className="fixed inset-0 touch-none bg-overlay-scrim" />
+			<SheetContent
+				ref={sheet}
+				initialFocus={focusOf(initialFocus)}
+				data-shape="drawer"
+				data-over=""
+				className={cn(PHONE_SHEET, className)}
+				{...props}
+			>
+				{/* The grabber (native presentationDragIndicator): says the sheet swipes away. */}
+				<div aria-hidden className="flex h-md shrink-0 justify-center pt-[5px]">
+					<div className="h-[5px] w-9 rounded-full bg-label-primary/20" />
+				</div>
+				<SheetParts>{children}</SheetParts>
+			</SheetContent>
+		</>
 	)
 }
+
+/** UI SDK owns the role of its sheets, so a question names its own on the element itself. */
+const asQuestion = (props: ComponentProps<"div">) => <div {...props} role="alertdialog" />
 
 function DrawerContent(given: DrawerContentProps) {
 	const { shape, alert } = useContext(SheetContext)
 	const props: DrawerContentProps = alert
-		? { role: "alertdialog", initialFocus: true, ...given }
+		? { render: asQuestion, initialFocus: "auto", ...given }
 		: given
 	if (shape === "dialog") return <DialogSheet {...props} />
 	if (shape === "popover") return <PopoverSheet {...props} />
@@ -525,47 +533,24 @@ function DrawerFooter({ className, ...props }: React.ComponentProps<"div">) {
 	)
 }
 
-function DrawerTitle({ className, ...props }: WithClassName<DrawerPrimitive.Title.Props>) {
-	const Title = part(
-		useSheetShape(),
-		DrawerPrimitive.Title,
-		DialogPrimitive.Title,
-		PopoverPrimitive.Title,
-	)
-	return <Title data-slot="drawer-title" className={cn(SHEET_TITLE, className)} {...props} />
+function DrawerTitle({ className, ...props }: Part<typeof SheetTitle>) {
+	const Title = part(useSheetShape(), SheetTitle, DialogTitle, PopoverTitle)
+	return <Title className={cn(SHEET_TITLE, className)} {...props} />
 }
 
-function DrawerDescription({
-	className,
-	...props
-}: WithClassName<DrawerPrimitive.Description.Props>) {
-	const Description = part(
-		useSheetShape(),
-		DrawerPrimitive.Description,
-		DialogPrimitive.Description,
-		PopoverPrimitive.Description,
-	)
-	return (
-		<Description
-			data-slot="drawer-description"
-			className={cn(SHEET_DESCRIPTION, className)}
-			{...props}
-		/>
-	)
+function DrawerDescription({ className, ...props }: Part<typeof SheetDescription>) {
+	const Description = part(useSheetShape(), SheetDescription, DialogDescription, PopoverDescription)
+	return <Description className={cn(SHEET_DESCRIPTION, className)} {...props} />
 }
 
 export {
-	createDrawerHandle,
 	Drawer,
 	DrawerClose,
 	DrawerContent,
 	DrawerDescription,
 	DrawerFooter,
 	DrawerGroup,
-	type DrawerHandle,
 	DrawerHeader,
-	DrawerOverlay,
-	DrawerPortal,
 	DrawerSection,
 	DrawerTitle,
 	DrawerTrigger,

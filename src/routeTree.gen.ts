@@ -20,6 +20,8 @@ import { Route as LibraryIndexRouteImport } from "./routes/library.index"
 import { Route as LibraryActivityRouteImport } from "./routes/library.activity"
 import { Route as LibraryImportsRouteImport } from "./routes/library.imports"
 import { Route as OnboardingStepRouteImport } from "./routes/onboarding.$step"
+import { Route as RecipesNewRouteImport } from "./routes/recipes.new"
+import { Route as SaveSlugRouteImport } from "./routes/save.$slug"
 import { Route as SettingsIndexRouteImport } from "./routes/settings.index"
 import { Route as SettingsSectionRouteImport } from "./routes/settings.$section"
 import { Route as ShoppingIndexRouteImport } from "./routes/shopping.index"
@@ -85,6 +87,16 @@ const OnboardingStepRoute = OnboardingStepRouteImport.update({
   path: "/onboarding/$step",
   getParentRoute: () => rootRouteImport,
 } as any)
+const RecipesNewRoute = RecipesNewRouteImport.update({
+  id: "/recipes/new",
+  path: "/recipes/new",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaveSlugRoute = SaveSlugRouteImport.update({
+  id: "/save/$slug",
+  path: "/save/$slug",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: "/settings/",
   path: "/settings/",
@@ -143,6 +155,8 @@ export interface FileRoutesByFullPath {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
+  "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
   "/library/": typeof LibraryIndexRoute
@@ -165,6 +179,8 @@ export interface FileRoutesByTo {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
+  "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
   "/library": typeof LibraryIndexRoute
@@ -188,6 +204,8 @@ export interface FileRoutesById {
   "/library/activity": typeof LibraryActivityRoute
   "/library/imports": typeof LibraryImportsRoute
   "/onboarding/$step": typeof OnboardingStepRoute
+  "/recipes/new": typeof RecipesNewRoute
+  "/save/$slug": typeof SaveSlugRoute
   "/settings/$section": typeof SettingsSectionRoute
   "/shopping/$shareToken": typeof ShoppingShareTokenRoute
   "/library/": typeof LibraryIndexRoute
@@ -212,6 +230,8 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
+    | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
     | "/library/"
@@ -234,6 +254,8 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
+    | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
     | "/library"
@@ -256,6 +278,8 @@ export interface FileRouteTypes {
     | "/library/activity"
     | "/library/imports"
     | "/onboarding/$step"
+    | "/recipes/new"
+    | "/save/$slug"
     | "/settings/$section"
     | "/shopping/$shareToken"
     | "/library/"
@@ -279,6 +303,8 @@ export interface RootRouteChildren {
   LibraryActivityRoute: typeof LibraryActivityRoute
   LibraryImportsRoute: typeof LibraryImportsRoute
   OnboardingStepRoute: typeof OnboardingStepRoute
+  RecipesNewRoute: typeof RecipesNewRoute
+  SaveSlugRoute: typeof SaveSlugRoute
   SettingsSectionRoute: typeof SettingsSectionRoute
   ShoppingShareTokenRoute: typeof ShoppingShareTokenRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
@@ -370,6 +396,20 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof OnboardingStepRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/recipes/new": {
+      id: "/recipes/new"
+      path: "/recipes/new"
+      fullPath: "/recipes/new"
+      preLoaderRoute: typeof RecipesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/save/$slug": {
+      id: "/save/$slug"
+      path: "/save/$slug"
+      fullPath: "/save/$slug"
+      preLoaderRoute: typeof SaveSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/settings/": {
       id: "/settings/"
       path: "/settings"
@@ -447,6 +487,8 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryActivityRoute: LibraryActivityRoute,
   LibraryImportsRoute: LibraryImportsRoute,
   OnboardingStepRoute: OnboardingStepRoute,
+  RecipesNewRoute: RecipesNewRoute,
+  SaveSlugRoute: SaveSlugRoute,
   SettingsSectionRoute: SettingsSectionRoute,
   ShoppingShareTokenRoute: ShoppingShareTokenRoute,
   LibraryIndexRoute: LibraryIndexRoute,

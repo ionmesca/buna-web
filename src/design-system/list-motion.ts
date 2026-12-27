@@ -8,12 +8,14 @@
 //   arriving   the same, the other way round
 //   staying    slides from where it was
 //   moving     (out of its old order) crosses the others on the page's own ground
+//   in a grid  a card fades where it stands, and so does one that takes another row and column
 //
 // Nothing outside the window is animated. A change nobody can see (above or below) plays nothing, so
 // the browser's own scroll anchoring holds the page still. What stands around the list: list-card.ts.
 
 import { cardOf, hug, inPlace, surroundings } from "./list-card"
 import {
+	across,
 	type Before,
 	frame,
 	ITEM,
@@ -34,7 +36,7 @@ import { durations } from "./tokens/tokens.gen"
 
 const CONTROLS = "a[href], button:not([disabled]), input:not([disabled]), [tabindex='0']"
 /** A menu, a sheet or a toast: what is pressed there may be about the row it came from. */
-const OVERLAY = "[data-base-ui-portal]"
+const OVERLAY = "[popover]"
 const controlsOf = (node: Element) =>
 	[
 		...(node.matches(CONTROLS) ? [node as HTMLElement] : []),
@@ -50,6 +52,7 @@ export class ListMover {
 	#running = new Map<HTMLElement, Animation>()
 	#current: Before["current"] = null
 	#watch = 0
+	#swaps = 0
 	#gone = new AbortController()
 
 	constructor(box: HTMLElement, leaving: HTMLElement) {
@@ -116,7 +119,8 @@ export class ListMover {
 		const was = new Map(old.map((spot) => [spot.key, spot]))
 		const is = new Map(now.map((spot) => [spot.key, spot]))
 		const left = old.filter((spot) => !is.has(spot.key))
-		for (const key of [...this.#ghosts.keys()]) if (is.has(key)) this.#bury(key)
+		// Back in the list, or out of sight, where its way out has just been stopped.
+		for (const spot of old) if (is.has(spot.key) || !inView(spot)) this.#bury(spot.key)
 		const heir = this.#heirOf(current, old, is)
 		if (heir && current) this.#passFocus(heir, current)
 		if (prefersReducedMotion()) {
@@ -134,11 +138,15 @@ export class ListMover {
 		if (!seen && !moving) return
 		for (const spot of now) {
 			const from = was.get(spot.key)
-			if (from && (inView(from) || inView(spot))) this.#slide(from, spot, moved.has(spot.key))
+			if (!from || !(inView(from) || inView(spot))) continue
+			if (layout === "grid" && across(from, spot)) {
+				this.#fadeOut({ ...from, key: `${from.key} ${this.#swaps++}` })
+				this.#fadeIn(spot)
+			} else this.#slide(from, spot, moved.has(spot.key))
 		}
 		if (layout === "grid") {
-			for (const spot of left) if (inView(spot)) this.#fadeOut(spot)
-			for (const spot of now) if (!was.has(spot.key) && inView(spot)) this.#fadeIn(spot)
+			for (const spot of left) this.#fadeOut(spot)
+			for (const spot of now) if (!was.has(spot.key)) this.#fadeIn(spot)
 			return
 		}
 		const settled = (spot: Spot) => was.has(spot.key) && is.has(spot.key) && !moved.has(spot.key)
@@ -218,6 +226,7 @@ export class ListMover {
 	}
 
 	#fadeIn(to: Spot) {
+		if (!inView(to)) return
 		const scale = getComputedStyle(this.#box).getPropertyValue("--press-scale")
 		this.#run(
 			to.node,
@@ -230,7 +239,7 @@ export class ListMover {
 	}
 
 	#fadeOut(spot: Spot) {
-		if (this.#ghosts.has(spot.key)) return
+		if (!inView(spot)) return
 		const node = this.#keep(spot, undefined)
 		const scale = getComputedStyle(this.#box).getPropertyValue("--press-scale")
 		const frames = [{ opacity: spot.opacity }, { opacity: 0, scale }]

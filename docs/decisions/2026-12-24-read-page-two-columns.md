@@ -1,6 +1,7 @@
 # The recipe page in two columns
 
-2026-12-24.
+2026-12-24. The two columns were replaced on 2026-12-26 by [one recipe page](2026-12-26-one-recipe-page.md); the editor
+stands.
 
 **Context.** On a wide window the recipe page put the title beside the picture and the ingredients under
 both, so the picture's height decided how far the ingredients were from the title, and a short

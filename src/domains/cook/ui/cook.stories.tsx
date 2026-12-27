@@ -86,10 +86,10 @@ const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	timers: [],
 	dishKey: "dish",
 	startable: [],
+	nameStartable: false,
 	desktop: false,
 	instant: true,
 	pulse: { ids: [], at: 0 },
-	nameOf: (timer) => timer.label,
 	onStart: nothing,
 	onAddMinute: nothing,
 	onStop: nothing,
@@ -97,25 +97,32 @@ const timersOf = (props: Partial<TimerDockProps>): TimerDockProps => ({
 	onClear: nothing,
 	...props,
 })
+const PAIR = [
+	{ id: "0:a", stepIndex: 0, label: "Toast the spices", seconds: 120 },
+	{ id: "0:b", stepIndex: 0, label: "Simmer the dal", seconds: 1500, fromMinutes: 20 },
+]
 const dock = (desktop: boolean) =>
 	cooking((recipe) => {
 		const startable = recipe.steps.flatMap((step, index) => stepTimers(step, index, undefined))
 		const states: Array<[string, CookTimer[]]> = [
 			["Ready to start", []],
-			["Running", [running("dish/a", "Step 3", 1200, 754)]],
-			["Nearly there", [running("dish/b", "Step 1", 480, 25)]],
-			["Done", [running("dish/c", "Step 1", 600, -4)]],
+			["Running", [running("dish/a", "Simmer the dal", 1200, 754)]],
+			["Nearly there", [running("dish/b", "Soften the onion", 480, 25)]],
+			["Done", [running("dish/c", "Soften the onion", 600, -4)]],
 			[
 				"Three at once, one from another dish",
 				[
-					running("dish/d", "Step 3", 1200, 754),
-					running("rice/e", "Simmer", 600, 90),
-					running("dish/f", "Step 1", 120, -4),
+					running("dish/d", "Simmer the dal", 1200, 754),
+					running("rice/e", "Steam the rice", 600, 90),
+					running("dish/f", "Soften the onion", 120, -4),
 				],
 			],
 		]
 		return (
 			<Gallery>
+				<State name="A step with two">
+					<TimerDock {...timersOf({ desktop, startable: PAIR, nameStartable: true })} />
+				</State>
 				{states.map(([name, timers]) => (
 					<State key={name} name={name}>
 						<TimerDock
@@ -140,7 +147,7 @@ const stack = (props: Partial<CookStackProps>) => (
 	<div className="relative h-32 rounded-card shadow-hairline">
 		<CookStack
 			stackRef={null}
-			dock={timersOf({ timers: [running("dish/a", "Step 1", 480, 372)] })}
+			dock={timersOf({ timers: [running("dish/a", "Soften the onion", 480, 372)] })}
 			last={false}
 			finishLabel="I cooked it"
 			finishing={false}
@@ -161,7 +168,10 @@ export const Bottom: Story = {
 			<State name="Two timers">
 				{stack({
 					dock: timersOf({
-						timers: [running("dish/a", "Step 1", 480, 372), running("rice/b", "Simmer", 600, -4)],
+						timers: [
+							running("dish/a", "Soften the onion", 480, 372),
+							running("rice/b", "Steam the rice", 600, -4),
+						],
 					}),
 				})}
 			</State>

@@ -26,7 +26,7 @@ import {
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
-import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import { pickerRecipeFakes, type SeededPlan, seedPlan } from "../../../../fixtures/household/plan"
@@ -98,7 +98,7 @@ async function mount(
 	const search = typeof initial === "function" ? initial(plan) : initial
 	let runner: Runner
 	const screen = createScreenContext()
-	const toasts = createToastManager()
+	const toasts = createToaster()
 	const acks = {
 		show(ack: Ack) {
 			if (ack.kind === "pending") return
@@ -142,7 +142,7 @@ async function mount(
 					search={current}
 					onSearch={onSearch}
 					navigate={(to) => navigations.push(to)}
-					readBeside={readBeside}
+					onRead={readBeside ? (read) => onSearch({ read, meal: undefined }) : undefined}
 				/>
 				{slotId ? (
 					<MealRead
@@ -157,13 +157,12 @@ async function mount(
 			</div>
 		)
 	}
-	await render(
+	const { unmount } = await render(
 		<BackendProvider runtime={runtimeFor(fake)}>
 			<ScreenContextProvider store={screen}>
 				<ActionsProvider runner={runner}>
-					<Toaster toastManager={toasts}>
-						<Screen />
-					</Toaster>
+					<Screen />
+					<Toaster toaster={toasts} />
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>,
@@ -174,6 +173,7 @@ async function mount(
 		plan,
 		navigations,
 		screen,
+		unmount,
 		// A route search change keeps PlanScreen alive while its keyed rows remount.
 		reroute: async (patch: PlanSearchPatch) => {
 			await act(() => patchSearch(patch))
@@ -331,10 +331,23 @@ for (const ms of [700, 1500])
 		expect(Math.abs(box.left - finger.x)).toBeLessThan(24)
 		expect(finger.y).toBeGreaterThan(box.top - 24)
 		expect(finger.y).toBeLessThan(box.bottom + 24)
+		const clicked = vi.fn()
+		window.addEventListener("click", clicked, { capture: true, once: true })
 		await lift()
 		// Longer than the browser takes to turn a lift into a click.
 		await new Promise((resolve) => setTimeout(resolve, 400))
 		await expect.element(menu).toBeVisible()
+		window.removeEventListener("click", clicked, { capture: true })
+		// Nor does a click the browser sends late. A lift makes one at most, so not after its own.
+		if (clicked.mock.calls.length === 0) {
+			const late = new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 })
+			page
+				.getByRole("link", { name: /^Miso glazed salmon/, includeHidden: true })
+				.first()
+				.element()
+				.dispatchEvent(late)
+			expect(late.defaultPrevented).toBe(true)
+		}
 		expect(navigations).toEqual([])
 		expect(window.getSelection()?.toString()).toBe("")
 		await menu.getByRole("menuitem", { name: "Move to another day" }).click()
@@ -548,6 +561,22 @@ test("when widening for a linked meal fails with nothing ahead on screen, Retry 
 		.toBeVisible()
 })
 
+test("opened again, the setup card stands above the meals before the backend answers", async () => {
+	const world = (fake: FakeBackend, household: ReturnType<typeof seedHousehold>) =>
+		void seedClaimedInstance(fake.db, household, { now: Date.now() })
+	const card = page.getByRole("heading", { name: "Set up this Buna" })
+	localStorage.clear()
+	const first = await mount({}, { world })
+	await expect.element(card).toBeVisible()
+	await expect
+		.poll(() => Object.keys(localStorage).some((key) => key.includes("setupStatus")))
+		.toBe(true)
+	await first.unmount()
+	await mount({}, { world, latencyMs: 60_000 })
+	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+	await expect.element(card).toBeVisible()
+})
+
 test("the instance owner's unfinished setup tops Upcoming, folded on a phone, and stays off History", async () => {
 	await page.viewport(390, 844)
 	// Ana claimed this self-hosted install and has set nothing up yet.
@@ -685,7 +714,11 @@ test("Mark as cooked on a meal's Read page cooks only the dish it shows: a swap 
 	})
 	release()
 	await expect
-		.element(page.getByText("Someone changed this dish, so it wasn't marked as cooked."))
+		.element(
+			page.getByRole("listitem", {
+				name: "Someone changed this dish, so it wasn't marked as cooked.",
+			}),
+		)
 		.toBeVisible()
 	await fake.settle()
 	const after = fake.db.get(plan.slots.todayDinner)
@@ -786,6 +819,8 @@ for (const strict of [false, true])
 	for (const reduced of [false, true])
 		test(`a meal added below the fold scrolls once across a quick remount, and the next add scrolls (${strict ? "StrictMode" : "ordinary effects"}, ${reduced ? "reduced motion" : "full motion"})`, async () => {
 			await page.viewport(390, 844)
+			// Where the last test left the page, the row may be in view before it is brought there.
+			window.scrollTo(0, 0)
 			await cdp().send("Emulation.setEmulatedMedia", {
 				features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
 			})

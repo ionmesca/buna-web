@@ -16,6 +16,7 @@ const timerSchema = z.looseObject({
 	id: z.string(),
 	label: z.string(),
 	durationMinutes: num,
+	durationMinutesMin: z.catch(z.optional(num), undefined),
 })
 
 const stepSchema = z.looseObject({
@@ -92,6 +93,7 @@ export const cookRecipeSchema = z.pipe(
 		title: z._default(z.string(), "Recipe"),
 		imageUrl: z.optional(z.string()),
 		servings: z.optional(num),
+		deletedAt: z.optional(num),
 		importReadiness: readiness,
 		timesMade: z.optional(num),
 		steps: z._default(z.array(stepSchema), []),
@@ -123,8 +125,11 @@ export type CookRecipe = z.output<typeof cookRecipeSchema>
 export type CookStep = CookRecipe["steps"][number]
 export type CookIngredient = CookRecipe["ingredients"][number]
 
-/** `recipes:getById` answers null for a missing or foreign recipe. */
-export const cookRecipeAnswer = z.nullable(cookRecipeSchema)
+/** `recipes:getById` answers null for a missing or foreign recipe; an archived one is not cooked. */
+export const cookRecipeAnswer = z.pipe(
+	z.nullable(cookRecipeSchema),
+	z.transform((recipe) => (recipe?.deletedAt === undefined ? recipe : null)),
+)
 
 const dishSchema = z.looseObject({
 	dishId: z.optional(z.string()),

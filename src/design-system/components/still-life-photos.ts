@@ -8,6 +8,9 @@ export const PATIENCE_MS = 5000
 
 const seen = new Set<string>()
 
+/** A picture on screen before the app drew anything (shell/last-screen.ts) has had its moment too. */
+export const noteSeen = (name: string) => void seen.add(name)
+
 /** Whether this picture has already had its moment, as things stood when it was mounted. */
 export function useSeen(name: string, replay: boolean): boolean {
 	const [was] = useState(() => !replay && seen.has(name))

@@ -1,15 +1,18 @@
 // The timer dock beside Next (native CookTimerDock): running and finished timers of every dish, then
 // the current step's Start chips. A started chip travels to its running slot (300 ms snappy, none
-// for a key); a running chip says which it is ("Step 1", timerNames) and m:ss, and opens Add 1
-// minute and Stop timer; a finished one keeps its name ("Step 1 Done"), pulses once if it ended in
-// view, and clears on a tap. Digits change once a second with no animation.
+// for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
+// Started, it says what it is for ("Simmer the sauce 19:32") and opens Add 1 minute and Stop timer; a
+// finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and clears
+// on a tap. Digits change once a second with no animation. On a phone the chips stand one under
+// another, whatever their widths, and on a desktop in a row.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { prefersReducedMotion, spring, useReducedMotion } from "@/design-system/motion"
 import { HoldOpen } from "@/design-system/presence"
-import { formatDuration } from "@/lib/duration"
+import { formatDurationRange } from "@/lib/duration"
+import { shownTimerNames } from "@/lib/timer-name"
 import { type CookTimer, timerStep, timerView } from "../machine"
 import type { StepTimer } from "../rules"
 import { Kbd } from "./Kbd"
@@ -21,12 +24,12 @@ export interface TimerDockProps {
 	/** The dish on screen; its Start chips become its running timers. */
 	dishKey: string
 	startable: StepTimer[]
+	/** The step holds several timers, so the waiting ones say which is which. */
+	nameStartable: boolean
 	desktop: boolean
 	/** The last move came from a key: nothing travels. */
 	instant: boolean
 	pulse: { ids: string[]; at: number }
-	/** What a running or finished chip calls its timer: "Step 1", or its own name. */
-	nameOf: (timer: CookTimer) => string
 	className?: string
 	onStart: (timer: StepTimer) => void
 	onAddMinute: (id: string) => void
@@ -37,18 +40,21 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"pointer-events-auto relative inline-flex h-11 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
-const NAME = "max-w-[16ch] truncate font-normal"
+	"pointer-events-auto relative inline-flex h-12 max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+const NAME = "min-w-0 max-w-[22ch] truncate font-normal"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
 	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
 const DONE =
 	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
 
+const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
+
 export function TimerDock(props: TimerDockProps) {
 	const { timers, startable, desktop, instant } = props
 	const now = useNow(timers.map((t) => t.endsAt))
 	const [open, setOpen] = useState<string | null>(null)
+	const shown = shownTimerNames([...timers, ...startable].map((t) => t.label))
 	const openTimer = timers.find((t) => t.id === open && !timerView(t, now).done)
 	return (
 		<MotionConfig
@@ -63,7 +69,14 @@ export function TimerDock(props: TimerDockProps) {
 					<AnimatePresence initial={false} mode="popLayout">
 						{timers.map((timer) => (
 							<Slot key={timer.id} layoutId={timer.id}>
-								<RunningChip {...props} timer={timer} now={now} open={open} setOpen={setOpen} />
+								<RunningChip
+									{...props}
+									timer={timer}
+									shown={shown.get(timer.label)}
+									now={now}
+									open={open}
+									setOpen={setOpen}
+								/>
 							</Slot>
 						))}
 						{startable.map((timer, i) => (
@@ -71,12 +84,19 @@ export function TimerDock(props: TimerDockProps) {
 								<button
 									type="button"
 									onClick={() => props.onStart(timer)}
-									aria-label={`Start ${timer.label} timer, ${formatDuration(timer.seconds / 60)}`}
+									aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
 									className={cn(CHIP, "hover-wash pr-1.5", ON_CARD)}
 								>
 									<Icon name="timer" size="sm" className="text-label-secondary" />
-									<span>{formatDuration(timer.seconds / 60)}</span>
-									<span className="inline-flex h-8 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
+									<span className="flex min-w-0 flex-col text-left">
+										{props.nameStartable ? (
+											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
+												{shown.get(timer.label)}
+											</span>
+										) : null}
+										<span>{lengthOf(timer)}</span>
+									</span>
+									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
 										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 									</span>
 								</button>
@@ -125,7 +145,7 @@ function Slot(props: {
 			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}
 			animate={{ opacity: 1, y: 0 }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
-			className="list-none"
+			className="min-w-0 max-w-full list-none max-desktop:not-last:basis-full"
 		>
 			{children}
 		</motion.li>
@@ -134,13 +154,15 @@ function Slot(props: {
 
 type ChipProps = TimerDockProps & {
 	timer: CookTimer
+	/** Its name on one line; the whole one is spoken and heads its menu. */
+	shown: string | undefined
 	now: number
 	open: string | null
 	setOpen: (id: string | null) => void
 }
 
 function RunningChip(chip: ChipProps) {
-	const { timer, now, desktop, pulse, onClear, nameOf, open, setOpen } = chip
+	const { timer, shown, now, desktop, pulse, onClear, open, setOpen } = chip
 	const view = timerView(timer, now)
 	const step = timerStep(timer, chip.dishKey)
 	const name = `${timer.label} timer${step ? `, step ${step}` : ""}`
@@ -163,7 +185,7 @@ function RunningChip(chip: ChipProps) {
 				className={cn(CHIP, DONE)}
 			>
 				<Icon name="check" size="sm" />
-				<span className={cn(NAME, "text-label-primary")}>{nameOf(timer)}</span>
+				<span className={cn(NAME, "text-label-primary")}>{shown}</span>
 				<span>Done</span>
 			</button>
 		)
@@ -178,7 +200,7 @@ function RunningChip(chip: ChipProps) {
 			className={cn(CHIP, RUNNING)}
 		>
 			<Icon name="timer" size="sm" />
-			<span className={NAME}>{nameOf(timer)}</span>
+			<span className={NAME}>{shown}</span>
 			<span className="inline-block min-w-[3.4ch]">{view.clock}</span>
 		</button>
 	)

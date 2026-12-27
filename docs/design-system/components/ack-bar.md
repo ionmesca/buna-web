@@ -12,7 +12,7 @@ solid card under reduced transparency), `shadow-bar` + hairline + top light, 48 
 `card` row at `rounded-row`, 40 px, hairline, no shadow.
 
 **Motion.** Floating enter: opacity + `translateY(--rise-md)` on `--dur-snappy-morph` / `ease-snappy`
-(`@starting-style`). Exit when the bar or an ancestor has `data-ending-style` (Base UI Toast): opacity +
+(`@starting-style`). Exit when the bar or an ancestor has `data-ending-style` (UI SDK Toast): opacity +
 `--rise-sm`, 200 ms ease-out. Transitions, so a newer toast retargets.
 
 **Actions.** The action and ✕ callbacks; the bar adds none. Timers, queues and undo calls stay with the host.

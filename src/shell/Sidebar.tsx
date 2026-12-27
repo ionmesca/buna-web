@@ -1,10 +1,10 @@
 // The desktop sidebar (web prototype `sidebar()`): the product row (logo square + "Buna"), search
-// (⌘K) and + (C); the rooms (Plan P, Shopping S with its count, Library L, Ask Buna A); the
+// (⌘K) and + (C); the rooms (Plan P, Shopping S with its count, Library L); the
 // Collections rows (S5's slot); and the footer (setup pill, Shortcuts, Settings, the person).
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
-import { useAssistant, useSession } from "@/backend"
+import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { BeetMarkTile } from "@/design-system/components/BeetMark"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -14,7 +14,6 @@ import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { useSignedInPerson } from "@/domains/settings"
 import { AccountAvatar } from "./AccountAvatar"
 import { PlusDesktop } from "./after-paint"
-import { useAskOpen } from "./ask-state"
 import { couldNotOpen } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
 import { placeOf, type Room } from "./rooms"
@@ -37,8 +36,6 @@ function Item({
 }) {
 	return (
 		<>
-			{/* A pressed toggle (Ask open over a page) shows its filled icon alone: the row fill marks the
-			    current page, so the sidebar never shows two (F87). */}
 			<Icon name={icon} active={active} size="sm" />
 			<span className="min-w-0 flex-1 truncate">{label}</span>
 			{trailing}
@@ -79,10 +76,11 @@ function RoomLink({
 function Me() {
 	const session = useSession()
 	const { name } = useSignedInPerson()
-	// A presumed open draws the rooms before the session names the person: keep the row's place.
-	if (session.status === "loading")
-		return <div aria-hidden="true" className="h-(--list-row-height)" />
-	if (!name) return null
+	// Nobody named yet, on an open that draws the rooms before the session answers: keep the row's place.
+	if (!name)
+		return session.status === "loading" ? (
+			<div aria-hidden="true" className="h-(--list-row-height)" />
+		) : null
 	return (
 		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
 			<AccountAvatar size={24} />
@@ -124,9 +122,6 @@ function ProductRow() {
 
 function Rooms({ current }: { current: Room | null }) {
 	const { ShoppingCount } = useShellSlots()
-	const askOpen = useAskOpen()
-	const ask = useRunAction("open_ask")
-	const assistant = useAssistant()
 	return (
 		<nav aria-label="Rooms" className="flex flex-col gap-px">
 			<RoomLink
@@ -160,19 +155,6 @@ function Rooms({ current }: { current: Room | null }) {
 				action="go_library"
 				current={current}
 			/>
-			{/* Current on the Chat page; pressed while Ask is open over another page (F36). An install
-			    without the assistant has no Ask. */}
-			{assistant ? (
-				<button
-					type="button"
-					className={NAV_ROW}
-					aria-current={current === "chat" ? "page" : undefined}
-					aria-pressed={current === "chat" ? undefined : askOpen}
-					onClick={() => void ask.run({})}
-				>
-					<Item icon="chat" label="Ask Buna" active={current === "chat" || askOpen} />
-				</button>
-			) : null}
 		</nav>
 	)
 }
@@ -206,7 +188,8 @@ export function Sidebar() {
 		<>
 			<aside
 				aria-label="Navigation"
-				className="flex h-dvh w-(--sidebar-width-narrow) shrink-0 flex-col gap-md overflow-y-auto border-r-(length:--hairline) border-divider bg-surface px-sm py-sm desktop-wide:w-(--sidebar-width)"
+				// Its ground runs on under a phone's camera, held sideways; its rows start beside it.
+				className="flex h-dvh w-[calc(var(--sidebar-width-narrow)+env(safe-area-inset-left))] shrink-0 flex-col gap-md overflow-y-auto py-sm pr-sm pl-[calc(var(--spacing-sm)+env(safe-area-inset-left))] desktop-wide:w-[calc(var(--sidebar-width)+env(safe-area-inset-left))]"
 			>
 				<ProductRow />
 				<Rooms current={current} />

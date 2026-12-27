@@ -5,10 +5,11 @@
 import { startTransition, useEffect, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { useDesktopFrame } from "@/design-system/frame"
+import { afterPaint } from "@/lib/after-paint"
 import { LIBRARY_PAGE } from "../data"
 
 /** More than the tallest phone shows, in cards or in rows. */
-const SCREENFUL = 12
+export const SCREENFUL = 12
 
 /** How far below the screen the next page of cards is drawn: about two screens. */
 const AHEAD = "0px 0px 1600px 0px"
@@ -46,14 +47,21 @@ export function useDrawn(total: number, screenfulFirst: boolean): Drawing {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `desktop` chooses the scroller
 	useEffect(() => {
 		if (!mark || drawn < LIBRARY_PAGE || drawn >= total || !observable) return
-		const observer = new IntersectionObserver(
-			([entry]) => {
-				if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
-			},
-			{ root: scroller(mark), rootMargin: AHEAD },
-		)
-		observer.observe(mark)
-		return () => observer.disconnect()
+		let observer: IntersectionObserver | undefined
+		// Once the page is on screen: asking what scrolls any earlier makes the browser lay it out twice.
+		const cancel = afterPaint(() => {
+			observer = new IntersectionObserver(
+				([entry]) => {
+					if (entry?.isIntersecting) setDrawn((count) => count + LIBRARY_PAGE)
+				},
+				{ root: scroller(mark), rootMargin: AHEAD },
+			)
+			observer.observe(mark)
+		})
+		return () => {
+			cancel()
+			observer?.disconnect()
+		}
 	}, [mark, drawn, total, observable, desktop])
 	if (!observable) return { drawn: total, reserved: 0, end }
 	return { drawn, reserved: Math.max(0, Math.min(total, LIBRARY_PAGE) - drawn), end }

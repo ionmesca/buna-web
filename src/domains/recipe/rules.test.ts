@@ -1,13 +1,18 @@
 import { describe, expect, test } from "vitest"
 import {
-	factParts,
 	historyEntries,
 	householdLine,
+	inSections,
+	listed,
+	macros,
 	mealGates,
 	missingIngredients,
 	nutritionSummary,
+	recipeFacts,
 	recipeKey,
 	relativePast,
+	shortDescription,
+	stepIngredients,
 } from "./rules"
 
 const NOW = new Date(2026, 9, 4, 18, 0).getTime()
@@ -22,15 +27,57 @@ test("a route param is an id or a slug", () => {
 	expect(recipeKey("ratatouille")).toEqual({ slug: "ratatouille" })
 })
 
-test("the facts line", () => {
+test("the facts under the title", () => {
+	const facts = (source: Parameters<typeof recipeFacts>[0]) =>
+		recipeFacts(source).map((fact) => fact.text)
 	expect(
-		factParts({
-			times: { total: 35 },
-			skill: "Easy",
-			nutrition: { calories: 380, confidence: "medium" },
-		}),
-	).toEqual(["35 min", "Easy", "380 kcal"])
-	expect(factParts({ times: {}, nutrition: { calories: 380, confidence: "none" } })).toEqual([])
+		facts({ times: { total: 35 }, nutrition: { calories: 1380, confidence: "medium" } }),
+	).toEqual(["35 min", "1,380 kcal"])
+	expect(facts({ times: {}, nutrition: { calories: 380, confidence: "none" } })).toEqual([])
+})
+
+test("a long description stops at a sentence well into it, or else at a word", () => {
+	expect(shortDescription("  Warm\n and  soft. ")).toBe("Warm and soft.")
+	expect(shortDescription(" ")).toBeUndefined()
+	const opening = `${"warm ".repeat(40)}soup.`
+	expect(shortDescription(`${opening} ${"soup ".repeat(80)}`)).toBe(opening)
+	expect(shortDescription(`Yum! ${"soup ".repeat(80)}`)).toMatch(/^Yum! soup .* soup…$/)
+	const cut = shortDescription("soup ".repeat(80))
+	expect(cut).toMatch(/ soup…$/)
+	expect(cut?.length).toBeLessThanOrEqual(321)
+})
+
+test("a list in words", () => {
+	expect(listed(["Milk"])).toBe("Milk")
+	expect(listed(["Milk", "Eggs", "Gluten"])).toBe("Milk, Eggs and Gluten")
+})
+
+test("macros weigh by their calories, and what is unknown is left out", () => {
+	expect(macros({ proteinG: 21, fatG: 4.25 })).toEqual([
+		{ name: "Protein", kcal: 84, text: "21 g" },
+		{ name: "Fat", kcal: 38.25, text: "4.3 g" },
+	])
+	expect(macros(undefined)).toEqual([])
+})
+
+test("ingredients keep the parts they were written in", () => {
+	const rows = [{ section: "Dough", n: 1 }, { n: 2 }, { section: "Dough", n: 3 }]
+	expect(inSections(rows)).toEqual([
+		{ title: undefined, items: [rows[1]] },
+		{ title: "Dough", items: [rows[0], rows[2]] },
+	])
+})
+
+test("an ingredient two steps use is counted in all", () => {
+	const recipe = {
+		ingredients: ["butter", "onion"],
+		steps: [{ ingredientIndices: [0, 1, 1] }, { ingredientIndices: [0, 9] }],
+	}
+	expect(stepIngredients(recipe, { ingredientIndices: [0, 1, 1] })).toEqual([
+		{ ingredient: "butter", shared: true },
+		{ ingredient: "onion", shared: false },
+	])
+	expect(stepIngredients(recipe, { ingredientIndices: [9] })).toEqual([])
 })
 
 describe("the household line", () => {
@@ -47,17 +94,19 @@ describe("the household line", () => {
 	})
 
 	test("says how often and when, and is absent when nothing happened", () => {
-		const line = householdLine(
-			{ timesMade: 3, lastMadeAt: daysAgo(14), feedback: { up: 2, down: 1 } },
-			NOW,
-		)
-		expect(line?.spoken).toBe("Cooked 3 times · last time 2 weeks ago, 2 liked, 1 didn't")
-		expect(householdLine({ timesMade: 0, feedback: { up: 1, down: 0 } }, NOW)?.spoken).toBe(
-			"Not cooked yet, 1 liked",
-		)
+		expect(
+			householdLine({ timesMade: 3, lastMadeAt: daysAgo(14), feedback: { up: 2, down: 1 } }, NOW),
+		).toEqual({
+			timesMade: 3,
+			times: "3\u00a0times",
+			when: "2\u00a0weeks\u00a0ago",
+			up: 2,
+			down: 1,
+		})
+		expect(householdLine({ timesMade: 0, feedback: { up: 1, down: 0 } }, NOW)?.timesMade).toBe(0)
 		expect(householdLine({ timesMade: 0, feedback: { up: 0, down: 0 } }, NOW)).toBeNull()
-		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.spoken).toBe(
-			"Cooked 1 time",
+		expect(householdLine({ timesMade: 1, feedback: { up: 0, down: 0 } }, NOW)?.times).toBe(
+			"1\u00a0time",
 		)
 	})
 })
@@ -72,7 +121,6 @@ test("nutrition shows what was measured, in UK label order, with an honest footn
 		source: "computed",
 		confidence: "medium",
 	})
-	expect(summary?.line).toBe("380 kcal per serving")
 	expect(summary?.caption).toBe("An estimate from the recipe's ingredients.")
 	expect(summary?.rows).toEqual([
 		{ label: "Calories", value: "380 kcal", subordinate: false },
@@ -82,7 +130,6 @@ test("nutrition shows what was measured, in UK label order, with an honest footn
 		{ label: "Sodium", value: "640 mg", subordinate: false },
 	])
 	expect(nutritionSummary({ proteinG: 3, source: "imported", confidence: "high" })).toMatchObject({
-		line: "Per serving",
 		caption: "As published by the recipe's source.",
 	})
 	expect(nutritionSummary({ source: "computed", confidence: "high" })).toBeNull()

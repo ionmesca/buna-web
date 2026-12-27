@@ -28,3 +28,8 @@
   any other finished animation does not play again on return. A Library left with a review or a sheet
   open is not kept, so what was discarded never comes back. Other routes (a recipe, Cook, Settings) are
   drawn fresh as before.
+- Added 26 Dec 2026: the other two rooms are drawn ahead (`src/shell/kept-ahead.ts`). Once a room is
+  shown, their code is here and the page is idle, the host draws each one hidden, one per idle moment,
+  as a visit with a plain address would. A room's first visit is then as quick as a return. Drawn ahead,
+  a room shows what the device remembers and asks the backend for nothing: its effects, and so its live
+  reads, start when it is first shown.

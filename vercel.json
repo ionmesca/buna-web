@@ -10,12 +10,12 @@
   },
   "framework": "vite",
   "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bun run check-dist",
+  "buildCommand": "VITE_BUNA_AUTH=same-origin bun run check-dist",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/auth/(.*)", "destination": "/api/auth" },
     {
-      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|manifest\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|fonts/|art/|icons/|config\\.js|theme\\.js|last-screen\\.js|\\.well-known/|manifest\\.webmanifest).*)",
       "destination": "/index.html"
     }
   ],
@@ -38,8 +38,12 @@
       ]
     },
     {
-      "source": "/config.js",
+      "source": "/(config|theme|last-screen).js",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [{ "key": "Content-Type", "value": "application/json" }]
     },
     {
       "source": "/assets/(.*)",

@@ -1,11 +1,11 @@
 // The serves stepper (native servesStepper and InlineStepper): minus and plus round the count in one
-// muted capsule. The Read page shows the count, the editor lets you type it, in Settings it may not be set.
+// muted capsule, with room at its end for one more choice about the amounts. The Read page shows the count, the editor lets you type it, in Settings it may not be set.
 import type { ReactNode } from "react"
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 
 const STEP =
-	"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 desktop:size-8"
+	"press-scale hover-wash grid size-(--touch-target) place-items-center rounded-full text-label-primary disabled:opacity-40 max-[389px]:w-10 desktop:size-8"
 
 export function ServingsStepper(props: {
 	/** Names the group. */
@@ -16,6 +16,8 @@ export function ServingsStepper(props: {
 	onStep(delta: 1 | -1): void
 	className?: string
 	children: ReactNode
+	/** One more control in the same capsule, after the plus. */
+	end?: ReactNode
 }) {
 	return (
 		<fieldset
@@ -46,6 +48,7 @@ export function ServingsStepper(props: {
 			>
 				<Icon name="add" />
 			</button>
+			{props.end}
 		</fieldset>
 	)
 }

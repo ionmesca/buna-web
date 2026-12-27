@@ -20,7 +20,7 @@ export interface ClaimScreenProps {
 
 const TITLE = "Claim your Buna"
 const LEDE =
-	"This Buna is new. Whoever claims it becomes the owner: you add the keys and invite your household."
+	"This Buna is new. Whoever claims it becomes the owner and can invite the rest of the household."
 const signInAfter = `${SIGN_IN_PATH}?next=${encodeURIComponent(ONBOARDING_ENTRY)}`
 const FOOT = (
 	<p className="flex gap-sm text-pretty text-footnote text-label-secondary">

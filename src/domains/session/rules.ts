@@ -22,9 +22,10 @@ const PUBLIC_PATHS = [
 ]
 /** Reachable with no household: the way to deleting the account. */
 const NO_HOUSEHOLD_PATHS = [/^\/settings\/account\/?$/]
-/** Reachable while onboarding is due: onboarding itself and Settings. */
+/** Reachable while onboarding is due: onboarding itself, Settings, and saving the catalog recipe that
+ *  brought the person here, which then waits in their Library. */
 const ONBOARDING_PATHS = [/^\/onboarding(\/|$)/]
-const DURING_ONBOARDING_PATHS = [...ONBOARDING_PATHS, /^\/settings(\/|$)/]
+const DURING_ONBOARDING_PATHS = [...ONBOARDING_PATHS, /^\/settings(\/|$)/, /^\/save\/[^/]+\/?$/]
 
 const matches = (patterns: readonly RegExp[], path: string) => patterns.some((p) => p.test(path))
 

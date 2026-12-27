@@ -33,8 +33,8 @@ async function toastsGone(page: Page) {
 	await expect(toasts(page)).toHaveCount(0, { timeout: 12_000 })
 }
 
-/** The shared toasts (Base UI toast dialogs in their viewport), not the sheets. */
-const toasts = (page: Page) => page.locator("[data-slot=toast-viewport]").getByRole("dialog")
+/** The shared toasts (list items in their region), not the sheets. */
+const toasts = (page: Page) => page.locator("[data-slot=toast-region]").getByRole("listitem")
 
 /** The meals listed under these section headings, by slot (a row's key is `slotId#dishId`). */
 function slotsIn(page: Page, sections: string[]) {

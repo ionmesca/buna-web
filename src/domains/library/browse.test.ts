@@ -4,6 +4,7 @@ import {
 	coverKind,
 	everythingCount,
 	filterFacets,
+	libraryMatches,
 	metaLine,
 	NO_FILTER,
 	splitIntake,
@@ -33,6 +34,31 @@ const library = [
 	recipe({ title: "Chicken pie", tags: ["batch cooking"], minutes: 90, timesMade: 2 }),
 	recipe({ title: "Old lasagne", archived: true, tags: ["vegetarian"] }),
 ]
+
+describe("what ⌘K finds", () => {
+	const named = [{ id: "c1", name: "Weeknight curries" }]
+	const names = (query: string) => {
+		const found = libraryMatches(library, named, query)
+		return [...found.recipes.map((r) => r.title), ...found.collections.map((c) => c.name)]
+	}
+	test("recipes, then collections and the kept shelves; archived recipes stay out", () => {
+		expect(names("curr")).toEqual(["Lentil curry", "Weeknight curries"])
+		expect(names("lasagne")).toEqual([])
+		expect(names("ARCH")).toEqual(["Archived"])
+	})
+	test("a title that starts with the words comes first", () => {
+		const pies = [recipe({ title: "Apple pie" }), recipe({ title: "Pie with leeks" })]
+		expect(libraryMatches(pies, [], "pie").recipes.map((r) => r.title)).toEqual([
+			"Pie with leeks",
+			"Apple pie",
+		])
+	})
+	test("nothing before something is typed, and never more than a screenful", () => {
+		expect(names("  ")).toEqual([])
+		const soups = Array.from({ length: 40 }, (_, n) => recipe({ title: `Soup ${n}` }))
+		expect(libraryMatches(soups, [], "soup").recipes).toHaveLength(12)
+	})
+})
 
 describe("searching the library", () => {
 	test("matches title, cuisine or tag, ignoring case, and never shows archived recipes", () => {

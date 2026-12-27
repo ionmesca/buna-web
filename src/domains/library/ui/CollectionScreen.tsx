@@ -17,7 +17,7 @@ import type { Collection } from "../types"
 import { CollectionActions } from "./CollectionActions"
 import { SHELF_GLYPH, ShelfCover } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
-import { RecipeGrid, RestOfLibrary } from "./RecipeGrid"
+import { type Beside, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import { RecipePicker } from "./RecipePicker"
 import { ShelfSkeleton } from "./Skeletons"
 
@@ -34,6 +34,8 @@ export type FrameComponent = (props: {
 export interface CollectionScreenProps {
 	collectionId: string
 	Frame: FrameComponent
+	/** On the desktop a recipe reads beside the shelf. */
+	beside?: Beside
 }
 
 const isSystemShelf = (id: string): id is keyof typeof SHELF_NAME => id in SHELF_NAME
@@ -101,6 +103,7 @@ function ShelfContents({
 	trial,
 	collection,
 	library,
+	beside,
 	onPick,
 	onAdd,
 }: {
@@ -108,6 +111,7 @@ function ShelfContents({
 	trial?: Collection
 	collection?: Collection
 	library: LibraryPages
+	beside?: Beside
 	onPick(recipe: { id: string; title: string }): void
 	onAdd?(): void
 }) {
@@ -129,6 +133,7 @@ function ShelfContents({
 						now={Date.now()}
 						trial={trial}
 						collection={collection ? { id: collection.id, name: collection.name } : undefined}
+						beside={beside}
 						onReview={() => {}}
 						onPickCollections={onPick}
 					/>
@@ -139,7 +144,7 @@ function ShelfContents({
 	)
 }
 
-export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps) {
+export function CollectionScreen({ collectionId, Frame, beside }: CollectionScreenProps) {
 	const library = useLibrary()
 	const collections = useCollections()
 	const runner = useRunner()
@@ -201,6 +206,7 @@ export function CollectionScreen({ collectionId, Frame }: CollectionScreenProps)
 								trial={live.find((c) => c.isTrial)}
 								collection={collection}
 								library={library}
+								beside={beside}
 								onPick={setPicking}
 								onAdd={collection ? () => setAdding(true) : undefined}
 							/>

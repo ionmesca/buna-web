@@ -18,6 +18,7 @@ import {
 	DrawerSection,
 	DrawerTitle,
 } from "@/design-system/primitives/drawer"
+import { focusInPlace } from "@/design-system/primitives/sheet-keyboard"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useCollections } from "../data"
 import { collectionNameProblem, recipeCountLine } from "../rules"
@@ -176,8 +177,8 @@ function NewCollectionRow({
 			<div className="flex min-w-0 flex-1 flex-col">
 				<input
 					aria-label="Name the collection"
-					// biome-ignore lint/a11y/noAutofocus: the row the person just pressed became this field.
-					autoFocus
+					// The row the person just pressed became this field.
+					ref={focusInPlace}
 					value={name}
 					placeholder="Name the collection"
 					aria-invalid={wrong ? true : undefined}

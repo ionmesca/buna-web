@@ -9,7 +9,7 @@ import { loadVoiceAdapters } from "@/backend/voice-live"
 import { VoiceHost } from "@/domains/voice"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
 import { createVoiceApp, enableVoice } from "../../../../fixtures/household/voice"
-import CookScreen, { type CookScreenProps } from "./CookScreen"
+import { CookScreen, type CookScreenProps } from "./CookScreen"
 
 const DOT =
 	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
@@ -78,8 +78,32 @@ describe("moving", () => {
 		const line = topOf(1)
 		;(next().element() as HTMLElement).click()
 		await expect.poll(gliding).toBe(true)
-		for (let i = 0; i < 4; i++) await frame()
+		// Held part of the way: on a busy machine a few frames can outlast the whole glide.
+		const [glide] = wheel().querySelector("ol")?.getAnimations() ?? []
+		glide?.pause()
+		if (glide) glide.currentTime = Number(glide.effect?.getComputedTiming().duration) / 4
+		await frame()
 		const seen = topOf(2)
+		wheel().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
+		expect(gliding()).toBe(false)
+		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3)
+		expect(topOf(2)).toBeGreaterThan(line)
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3) // it stays with the hand
+	})
+
+	test("a hand that catches a glide keeps it, also when the room changes in the same frame", async () => {
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		const line = topOf(1)
+		;(next().element() as HTMLElement).click()
+		await expect.poll(gliding).toBe(true)
+		// Held part of the way: on a busy machine a few frames can outlast the whole glide.
+		const [glide] = wheel().querySelector("ol")?.getAnimations() ?? []
+		glide?.pause()
+		if (glide) glide.currentTime = Number(glide.effect?.getComputedTiming().duration) / 4
+		await frame()
+		const seen = topOf(2)
+		;(cards()[3] as HTMLElement).style.minHeight = "400px" // it is measured again in this frame
 		wheel().dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))
 		expect(gliding()).toBe(false)
 		expect(Math.abs(topOf(2) - seen)).toBeLessThan(3)
@@ -210,11 +234,10 @@ describe("the place in a long step", () => {
 			await rested()
 			await scrollBy(9999)
 			const end = cards()[3]?.getBoundingClientRect().bottom ?? Number.NaN
-			const timers = page.getByRole("list", { name: "Timers" }).element().getBoundingClientRect()
-			const finish = button(/^I cooked it/)
-				.element()
-				.getBoundingClientRect()
-			expect(end).toBeLessThan(Math.min(timers.top, finish.top) - 56)
+			const tops = [/^Bake timer/, /^Turn timer/, /^I cooked it/].map(
+				(name) => button(name).element().getBoundingClientRect().top,
+			)
+			expect(end).toBeLessThan(Math.min(...tops) - 56)
 		},
 	)
 })

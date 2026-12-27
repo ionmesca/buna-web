@@ -3,6 +3,7 @@
 // RecipeDetailDTO.swift: every field is optional and a field of the wrong type reads as absent, so
 // one odd row never blanks the page. Indexes stay stable (steps point at ingredients by index).
 import { z } from "zod/mini"
+import { offersTime } from "@/lib/stated-time"
 import type { ImportNotice, ImportReadiness, Nutrition, Recipe, RecipeTimer } from "./recipe-model"
 
 export type { Recipe } from "./recipe-model"
@@ -37,6 +38,7 @@ const ingredient = z.catch(
 		amount: num,
 		unit: str,
 		notes: str,
+		section: str,
 		imageUrl: str,
 		category: str,
 		ingredientId: str,
@@ -50,7 +52,10 @@ const ingredient = z.catch(
 	{},
 )
 
-const timer = z.catch(z.looseObject({ id: str, label: str, durationMinutes: num }), {})
+const timer = z.catch(
+	z.looseObject({ id: str, label: str, durationMinutes: num, durationMinutesMin: num }),
+	{},
+)
 
 const step = z.catch(
 	z.looseObject({
@@ -83,6 +88,7 @@ const record = z.looseObject({
 	_id: z.string(),
 	slug: str,
 	title: str,
+	description: str,
 	imageUrl: str,
 	displayUrl: str,
 	displaySourceUrl: str,
@@ -91,7 +97,6 @@ const record = z.looseObject({
 	importNotice: opt(z.looseObject({ kind: str, dismissedAt: num })),
 	servings: num,
 	times: opt(z.looseObject({ prep: num, cook: num, total: num })),
-	skillLevel: opt(z.looseObject({ level: str })),
 	nutritionSummary: opt(
 		z.looseObject({ perServing: opt(perServing), confidence: str, source: str }),
 	),
@@ -105,6 +110,8 @@ const record = z.looseObject({
 			stale: opt(z.boolean()),
 		}),
 	),
+	// Read strictly: a list that cannot be read is no list, never an empty one ("no allergens").
+	allergens: opt(z.looseObject({ contains: z.array(z.string()), mayContain: strings, note: str })),
 	tips: strings,
 	source: opt(z.looseObject({ url: str, label: str })),
 	sourceMeta: opt(
@@ -123,22 +130,27 @@ const NOTICES: readonly ImportNotice[] = [
 	"amounts_estimated",
 	"steps_and_amounts_written",
 ]
-const SKILLS = { easy: "Easy", medium: "Medium", hard: "Hard" } as const
 const CONFIDENCE = ["high", "medium", "low", "none"] as const
 
 type Record_ = z.output<typeof record>
 
 function readTimers(raw: z.output<typeof step>, index: number, trusted: boolean): RecipeTimer[] {
-	if (!trusted) return []
+	const text = raw.text ?? ""
 	const timers = (raw.timers ?? []).flatMap((t) =>
-		t.id && t.label && t.durationMinutes && t.durationMinutes > 0
-			? [{ id: t.id, label: t.label, minutes: t.durationMinutes }]
+		t.id && t.label && t.durationMinutes && offersTime(t.durationMinutes, text, trusted)
+			? [
+					{
+						id: t.id,
+						label: t.label,
+						minutes: t.durationMinutes,
+						fromMinutes: t.durationMinutesMin,
+					},
+				]
 			: [],
 	)
-	if (timers.length > 0 || !raw.timerMinutes || raw.timerMinutes <= 0) return timers
-	return [
-		{ id: `step-${index}-legacy`, label: timerName(raw.text ?? ""), minutes: raw.timerMinutes },
-	]
+	if (timers.length > 0 || !raw.timerMinutes || !offersTime(raw.timerMinutes, text, trusted))
+		return timers
+	return [{ id: `step-${index}-legacy`, label: timerName(text), minutes: raw.timerMinutes }]
 }
 
 /** A timer's calm self-name from its step: the first short clause, never ending on a connective. */
@@ -188,13 +200,13 @@ function toRecipe(raw: Record_): Recipe {
 		raw.preparationStatus.valid === true &&
 		raw.preparationStatus.stale === false
 	const hasSource = raw.source !== undefined || raw.sourceMeta !== undefined
-	const level = raw.skillLevel?.level?.toLowerCase() as keyof typeof SKILLS | undefined
 	return {
 		id: raw._id,
 		slug: raw.slug,
 		title: raw.title?.trim() || "Recipe",
 		...screenPicture(raw),
 		cuisine: raw.cuisine,
+		description: raw.description?.trim() || undefined,
 		times: {
 			prep: raw.times?.prep,
 			cook: raw.times?.cook,
@@ -202,7 +214,6 @@ function toRecipe(raw: Record_): Recipe {
 		},
 		servings: raw.servings === undefined ? 1 : Math.max(1, Math.trunc(raw.servings)),
 		hasSourceServings: raw.servings !== undefined,
-		skill: level ? SKILLS[level] : undefined,
 		importReadiness,
 		importNotice:
 			raw.importNotice?.dismissedAt === undefined
@@ -213,7 +224,14 @@ function toRecipe(raw: Record_): Recipe {
 			const name = i.name ?? i.raw ?? "Ingredient"
 			const label = i.displayName?.trim() ? i.displayName : humanizeName(name)
 			const { raw: _raw, displayName: _display, ...rest } = i
-			return { ...rest, index, name, label, notes: i.notes?.trim() || undefined }
+			return {
+				...rest,
+				index,
+				name,
+				label,
+				notes: i.notes?.trim() || undefined,
+				section: i.section?.trim() || undefined,
+			}
 		}),
 		steps: raw.steps.map((s, index) => ({
 			index,
@@ -227,6 +245,11 @@ function toRecipe(raw: Record_): Recipe {
 			imageUrl: s.imageUrl || undefined,
 		})),
 		preparation: usablePrep ? raw.preparation : undefined,
+		allergens: raw.allergens && {
+			contains: raw.allergens.contains,
+			mayContain: raw.allergens.mayContain,
+			note: raw.allergens.note?.trim() || undefined,
+		},
 		tips: raw.tips,
 		source: hasSource
 			? {

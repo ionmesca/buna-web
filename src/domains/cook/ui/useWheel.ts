@@ -54,10 +54,13 @@ const restOf = (card: HTMLElement, l: Lines) =>
 function measure(wheel: HTMLElement, stack: HTMLElement, chromeBottom: number): Lines {
 	const height = wheel.clientHeight
 	const top = wheel.getBoundingClientRect().top
-	let stackTop = height
-	for (const child of Array.from(stack.children))
-		if ((child as HTMLElement).offsetHeight)
-			stackTop = Math.min(stackTop, child.getBoundingClientRect().top - top)
+	// On a phone the timers are items of the stack's own rows and their list has no box, so they are
+	// measured themselves: where they rest, not where a travelling one is, and none on its way out.
+	const items = Array.from(stack.children).flatMap((el) =>
+		el.getClientRects().length ? [el] : Array.from(el.children),
+	) as HTMLElement[]
+	const held = items.filter((el) => el.offsetHeight && !el.inert).map((el) => el.offsetTop)
+	const stackTop = Math.min(height, stack.getBoundingClientRect().top - top + Math.min(...held))
 	return {
 		width: wheel.clientWidth,
 		height,
@@ -224,11 +227,17 @@ function useWheelScroll(options: WheelOptions, parts: WheelParts, geometry: Whee
 		}
 	}, [onStep, step, origin, place, wheelRef, lines, cards])
 
-	/** A hand on the wheel catches a glide where it is: the scroll goes to what is on screen. */
-	const grab = useCallback(() => {
-		const left = glide.current?.stop() ?? 0
-		if (left && wheelRef.current) wheelRef.current.scrollTop -= left
-	}, [glide, wheelRef])
+	return { hold, onScroll, grab: useGrab(parts, onScroll) }
+}
 
-	return { hold, onScroll, grab }
+/** A hand on the wheel catches a glide where it is: the scroll goes to what is on screen, and that is
+ *  the place from now on. The scroll event is too late to say so: the room may be measured again
+ *  before it, and the wheel would go on under the hand. */
+function useGrab({ glide, wheelRef }: WheelParts, onScroll: () => void) {
+	return useCallback(() => {
+		const left = glide.current?.stop() ?? 0
+		if (!left || !wheelRef.current) return
+		wheelRef.current.scrollTop -= left
+		onScroll()
+	}, [glide, wheelRef, onScroll])
 }

@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { Suspense } from "react"
 import { SettingsScreen } from "@/domains/settings"
 import { useFrame } from "@/shell/frame"
 import { useShellPreferences } from "@/shell/preferences"
@@ -11,9 +10,7 @@ function Settings() {
 	const device = useShellPreferences()
 	return (
 		<ScreenFrame title="Settings" cover>
-			<Suspense fallback={null}>
-				<SettingsScreen section={null} frame={frame} device={device} />
-			</Suspense>
+			<SettingsScreen section={null} frame={frame} device={device} />
 		</ScreenFrame>
 	)
 }

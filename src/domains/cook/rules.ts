@@ -2,9 +2,7 @@
 // button's words, the timers a step offers, the cook URL's meal address, and Cook's keys.
 // Mirrors native CookView.swift, CookTimers.swift, DoneView.swift and RecipeDetail.swift.
 
-import { statedMinutes } from "./statedTime"
-
-export { statedMinutes }
+import { offersTime } from "@/lib/stated-time"
 
 export type Readiness = "extracted" | "needs_review" | "cook_ready"
 
@@ -56,7 +54,12 @@ export function timerName(text: string): string {
 export interface StepTimerSource {
 	text: string
 	timerMinutes?: number
-	timers?: ReadonlyArray<{ id: string; label: string; durationMinutes: number }>
+	timers?: ReadonlyArray<{
+		id: string
+		label: string
+		durationMinutes: number
+		durationMinutesMin?: number
+	}>
 }
 
 export interface StepTimer {
@@ -65,23 +68,20 @@ export interface StepTimer {
 	stepIndex: number
 	label: string
 	seconds: number
+	/** Where a stated range starts, in minutes: "3–4 min" counts down the four. */
+	fromMinutes?: number
 }
 
 /**
- * The timers a step offers. A recipe never imported, or a cook-ready import, offers all of them.
- * Any other import offers a timer only when the step's own text states that time: the cook reads
- * that text anyway, so the timer is as right as the step, and a time the model made up stays off
- * (owner ruling, 2026-11-12). `timers` wins; an old single `timerMinutes` is one timer.
+ * The timers a step offers (`offersTime`). `timers` wins; an old single `timerMinutes` is one timer.
  */
 export function stepTimers(
 	step: StepTimerSource,
 	stepIndex: number,
 	readiness: Readiness | undefined,
 ): StepTimer[] {
-	const certified = readiness === undefined || readiness === "cook_ready"
-	const stated = certified ? [] : statedMinutes(step.text)
-	const offered = (minutes: number) =>
-		minutes > 0 && (certified || stated.some((m) => Math.abs(m - minutes) < 0.01))
+	const trusted = readiness === undefined || readiness === "cook_ready"
+	const offered = (minutes: number) => offersTime(minutes, step.text, trusted)
 	const declared = (step.timers ?? [])
 		.filter((t) => offered(t.durationMinutes))
 		.map((t) => ({
@@ -89,6 +89,7 @@ export function stepTimers(
 			stepIndex,
 			label: t.label,
 			seconds: Math.round(t.durationMinutes * 60),
+			fromMinutes: t.durationMinutesMin,
 		}))
 	if (declared.length > 0 || (step.timers?.length ?? 0) > 0) return declared
 	if (!step.timerMinutes || !offered(step.timerMinutes)) return []

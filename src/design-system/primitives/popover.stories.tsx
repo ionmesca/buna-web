@@ -52,7 +52,8 @@ export const Open: Story = {
 	render: () => <ServingsPopover defaultOpen />,
 	play: async () => {
 		const body = within(document.body)
-		await expect(await body.findByRole("dialog", { name: "Servings" })).toBeVisible()
+		const popup = await body.findByRole("dialog", { name: "Servings" })
+		await waitFor(() => expect(popup).toBeVisible())
 	},
 }
 

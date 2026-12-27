@@ -210,7 +210,13 @@ function Bar() {
 	return (
 		<DemoParts>
 			<div className="flex justify-end px-xl">
-				<HeaderControls frame="mobile" tab="groceries" lens={lens} onLens={setLens} />
+				<HeaderControls
+					frame="mobile"
+					tab="groceries"
+					shareUrl={null}
+					lens={lens}
+					onLens={setLens}
+				/>
 			</div>
 			<TabRow
 				tab="groceries"

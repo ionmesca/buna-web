@@ -19,7 +19,7 @@ import { StatusMark, SuggestedTag } from "./StatusMark"
 
 function CardFace({ row }: { row: PlanMeal }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
 	return (
 		<>
@@ -28,6 +28,7 @@ function CardFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon={opensPlan}
 				radius="card"
 				className={cn(
 					"aspect-2/1 h-auto w-full transition-[opacity,filter] duration-(--dur-color) ease-out",
@@ -66,7 +67,7 @@ export function GridCard({ row, changedAt }: { row: PlanMeal; changedAt?: number
 			<div
 				{...mealArea(row)}
 				ref={ref}
-				className="press-scale hover-wash flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-menu-open:bg-muted has-data-popup-open:bg-muted"
+				className="press-scale hover-wash flex flex-col rounded-card p-xs has-[[aria-current=true]]:bg-muted data-menu-open:bg-muted has-data-open:bg-muted"
 			>
 				<MealBody row={row} href={href} label={label} className={faceClass}>
 					<CardFace row={row} />

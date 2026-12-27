@@ -32,9 +32,10 @@ export interface CookFeedback {
 	note?: string
 }
 
-export type { Day } from "./days"
+/** The days around today a planned meal is read from: Cook reads the same ones. */
+export { mealWindow } from "./meal-read"
 export type { MealStatus, MealType, PlanMeal } from "./rows"
-export { planSearchSchema } from "./search"
+export { type PlanSearch, planSearchSchema } from "./search"
 export { FeedbackControl, type FeedbackControlProps } from "./ui/FeedbackControl"
 /** A planned meal's recipe on its Read page (S6), as a page or the pane beside the list. */
 export { MealRead } from "./ui/MealRead"

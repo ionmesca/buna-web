@@ -9,8 +9,8 @@ import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { fakeDomainError } from "@/backend/fake"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
-import CookScreen from "./CookScreen"
-import DoneScreen from "./DoneScreen"
+import { CookScreen } from "./CookScreen"
+import { DoneScreen } from "./DoneScreen"
 
 const OUT = import.meta.env.VITE_COOK_SHOTS ? "../../../../shots/cook" : undefined
 const FRAMES = { phone: [390, 844], desktop: [1440, 900], tablet: [1024, 768] } as const

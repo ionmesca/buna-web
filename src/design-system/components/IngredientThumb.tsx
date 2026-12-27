@@ -1,6 +1,7 @@
-// The leading square of any ingredient, grocery or pantry row (native IngredientThumb): the item's
-// photo, or its aisle's glyph on muted. One radius (8) and one glyph proportion at every size. The
-// glyph stands while the photo loads and stays if it fails, so there is never a hole.
+// The leading square of any ingredient, grocery or pantry row (native IngredientThumb): the food, or
+// its aisle's glyph, on muted. One glyph proportion at every size. The glyph stands while the picture
+// loads and stays if it fails, so there is never a hole. The picture is a cut-out with its own shadow;
+// a few foods still have a photo on white, which in light goes into the muted (`food-picture`).
 import { type CSSProperties, useState } from "react"
 import { aisleIcon } from "../art/aisles"
 import { cn } from "../cn"
@@ -17,6 +18,10 @@ export interface IngredientThumbProps {
 	desktopSize?: number
 	/** Checked off or gathered: the square loses its colour. */
 	dimmed?: boolean
+	/** Inside a pill, which already holds the food: no square of its own. */
+	bare?: boolean
+	/** Fetched at once, also while its page waits hidden (as Thumb's). */
+	soon?: boolean
 	className?: string
 }
 
@@ -26,6 +31,8 @@ export function IngredientThumb({
 	size = 40,
 	desktopSize = size,
 	dimmed = false,
+	bare = false,
+	soon = false,
 	className,
 }: IngredientThumbProps) {
 	const [failed, setFailed] = useState<string>()
@@ -37,9 +44,12 @@ export function IngredientThumb({
 	return (
 		<ImageFrame
 			className={cn(
-				"size-(--face) rounded-chip [--face:var(--face-phone)] desktop:[--face:var(--face-desktop)]",
+				"food-picture size-(--face) [--face:var(--face-phone)] desktop:[--face:var(--face-desktop)]",
 				"transition-[filter] duration-(--dur-cross-off) ease-out",
 				dimmed && "grayscale-60",
+				bare
+					? "rounded-full bg-transparent"
+					: cn("[&_img]:rounded-row [&_img]:p-[6%]", size < 40 ? "rounded-chip" : "rounded-row"),
 				className,
 			)}
 			style={{ "--face-phone": `${size}px`, "--face-desktop": `${desktopSize}px` } as CSSProperties}
@@ -49,9 +59,8 @@ export function IngredientThumb({
 					key={imageUrl}
 					src={imageUrl}
 					alt=""
-					loading="lazy"
+					loading={soon ? "eager" : "lazy"}
 					waiting={glyph}
-					pale
 					onError={() => setFailed(imageUrl)}
 				/>
 			) : (

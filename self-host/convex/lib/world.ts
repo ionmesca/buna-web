@@ -10,6 +10,7 @@
 import type { FakeDb, FakeDoc } from "../../../src/backend/fake/db"
 import type { Id } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
+import { toStored, withPictures } from "./pictures"
 
 /** Rows the rules read but this backend never stores: who is asking, and "no assistant here". */
 const VIRTUAL = "_virtual"
@@ -166,7 +167,7 @@ export async function loadWorld(
 	const take = (row: Row) => {
 		const rows = tables.get(row.table) ?? new Map<string, FakeDoc>()
 		tables.set(row.table, rows)
-		rows.set(row.key, JSON.parse(row.json) as FakeDoc)
+		rows.set(row.key, withPictures(row.table, JSON.parse(row.json) as FakeDoc))
 		loaded.set(row.key, [row._id, row.json])
 	}
 	if (options.all) for (const row of await ctx.db.query("rows").collect()) take(row)
@@ -206,7 +207,23 @@ export async function loadWorld(
 	}
 }
 
-/** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
+/** Whether a rule changed, added or deleted a row of this table since the world was loaded. */
+export function changed(world: World, table: string): boolean {
+	const rows = world.tables.get(table)
+	if (!rows) return false
+	for (const [key, doc] of rows)
+		if (!key.endsWith(VIRTUAL) && world.loaded.get(key)?.[1] !== toStored(doc)) return true
+	for (const key of world.loaded.keys())
+		if (tableOfKey(key) === table && !rows.has(key)) return true
+	return false
+}
+
+/** The rows of a table as they were loaded, before the rule ran. */
+export const asLoaded = (world: World, table: string): FakeDoc[] =>
+	[...world.loaded]
+		.filter(([key]) => tableOfKey(key) === table)
+		.map(([, [, json]]) => JSON.parse(json) as FakeDoc)
+
 const KEEP_MS = 30 * 86_400_000
 
 /**
@@ -237,6 +254,7 @@ async function pruneOldChanges(ctx: MutationCtx, world: World): Promise<void> {
 	for (const row of old) await ctx.db.delete(row._id)
 }
 
+/** Writes back what changed: new rows, changed rows, and rows a rule deleted. */
 export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 	prune(world)
 	const seen = new Set<string>()
@@ -245,7 +263,7 @@ export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 		for (const [key, doc] of rows) {
 			if (key.endsWith(VIRTUAL)) continue
 			seen.add(key)
-			const json = JSON.stringify(doc)
+			const json = toStored(doc)
 			const before = world.loaded.get(key)
 			if (!before) await ctx.db.insert("rows", { key, table, json })
 			else if (before[1] !== json) await ctx.db.patch(before[0], { json })

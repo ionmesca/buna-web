@@ -39,7 +39,7 @@ test("a replaced link gets its copy; a double press claims once and opens onboar
 	await expect(page.getByRole("heading", { name: "Claim your Buna" })).toBeVisible()
 	await fillClaim(page, "Ana", "ana@anas-kitchen.test")
 	await page.getByRole("button", { name: "Claim this Buna" }).click()
-	await expect(page.getByRole("alert")).toContainText(
+	await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText(
 		"This claim link doesn't work. It may be copied wrong, or a newer link replaced it.",
 	)
 

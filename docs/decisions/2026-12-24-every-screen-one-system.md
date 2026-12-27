@@ -5,7 +5,7 @@
   right edges for a list, two rules for when a row's ⋯ shows, tabs that stayed on the iPhone and scrolled
   away here.
 - Decision, on a wide window:
-  - **One reading column.** A list whose rows end in a fact or a mark is at most 880 px wide from the page's
+  - **One reading column.** A list whose rows end in a fact or a mark is at most 720 px wide (880 until 2026-12-26) from the page's
     left edge: `READING`, or `READING_INSET` for a part already inside the page's margin
     (`src/design-system/layout.ts`). Plan, Groceries, Pantry, the Library's list, Imports and Activity end
     on it. Words start 16 px in and a row's wash stands 8 px off the column's edges. A band's tint is

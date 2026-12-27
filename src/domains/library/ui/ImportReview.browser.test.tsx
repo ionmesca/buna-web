@@ -84,7 +84,7 @@ describe("import cards and review", () => {
 		await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled()
 		await userEvent.type(title, "Coconut lentil curry")
 		await screen.getByRole("button", { name: "Save" }).click()
-		await expect.element(screen.getByText("Saved to library")).toBeVisible()
+		await expect.element(screen.getByRole("listitem").getByText("Saved to library")).toBeVisible()
 		const recipes = readRecipePage(
 			await app.fake.client.query(api.recipes.list, { lean: true, includeDeleted: true }),
 		).items
@@ -151,7 +151,7 @@ describe("import cards and review", () => {
 		last.element().scrollIntoView({ block: "end" })
 		app.fake.failNext("importJobs:saveImportedRecipe", new Error("Server Error"))
 		await screen.getByRole("button", { name: "Save" }).click()
-		const why = screen.getByRole("alert")
+		const why = screen.getByRole("alert").filter({ hasText: "Something" })
 		await expect
 			.element(why)
 			.toHaveTextContent("Something failed on our side, so try again in a minute.")
@@ -162,7 +162,7 @@ describe("import cards and review", () => {
 		)
 		await expect.element(title).toHaveValue("Coconut lentil curry")
 		await screen.getByRole("button", { name: "Save" }).click()
-		await expect.element(screen.getByText("Saved to library")).toBeVisible()
+		await expect.element(screen.getByRole("listitem").getByText("Saved to library")).toBeVisible()
 	})
 
 	test("a save on its way holds the review open, across a turned phone, and a refusal shows there", async () => {
@@ -189,7 +189,7 @@ describe("import cards and review", () => {
 		await expect.element(screen.getByRole("alert")).toBeVisible()
 		await expect.element(title).toHaveValue("Coconut lentil curry")
 		await save.click()
-		await expect.element(screen.getByText("Saved to library")).toBeVisible()
+		await expect.element(screen.getByRole("listitem").getByText("Saved to library")).toBeVisible()
 		await page.viewport(414, 896)
 	})
 
@@ -218,7 +218,7 @@ describe("import cards and review", () => {
 		const watchItLeave = async () => {
 			const frames: boolean[] = []
 			for (;;) {
-				const review = document.querySelector("[data-slot=drawer-content]:not([role=alertdialog])")
+				const review = document.querySelector("[data-shape]:not([role=alertdialog])")
 				if (!review) return frames
 				if (review.hasAttribute("data-ending-style"))
 					frames.push(

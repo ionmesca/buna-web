@@ -144,5 +144,6 @@ export const startFreshHousehold = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	agent: false,
+	palette: false,
 	load: () => import("./handlers/start-fresh-household"),
 })

@@ -91,7 +91,8 @@ export const Open: Story = {
 	render: () => <ShoppingDrawer defaultOpen />,
 	play: async () => {
 		const body = within(document.body)
-		await expect(await body.findByRole("dialog", { name: "Shopping" })).toBeVisible()
+		const popup = await body.findByRole("dialog", { name: "Shopping" })
+		await waitFor(() => expect(popup).toBeVisible())
 	},
 }
 
@@ -103,7 +104,7 @@ export const LongList: Story = {
 		const body = within(document.body)
 		const last = await body.findByRole("button", { name: "Recipe 30" })
 		last.scrollIntoView()
-		await expect(body.getByRole("heading", { name: "Add recipes" })).toBeVisible()
+		await waitFor(() => expect(body.getByRole("heading", { name: "Add recipes" })).toBeVisible())
 		await expect(body.getByRole("button", { name: "Add" })).toBeVisible()
 	},
 }

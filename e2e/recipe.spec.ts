@@ -29,12 +29,9 @@ async function pickUnits(page: Page, label: "Original" | "Metric" | "US") {
 	await expect(page.getByRole("button", { name: `Units, ${label}` })).toBeVisible()
 }
 
-/** "Cooked 3 times" read off the household line (its spoken copy). */
+/** "Cooked 3 times", the heading that closes the page. */
 async function timesMade(page: Page): Promise<number> {
-	const line = await page
-		.getByText(/^Cooked \d+ times?/)
-		.first()
-		.textContent()
+	const line = await page.getByRole("heading", { name: /^Cooked \d+ times?/ }).textContent()
 	const count = Number(line?.match(/^Cooked (\d+)/)?.[1])
 	if (!Number.isFinite(count)) throw new Error(`No household line: ${line}`)
 	return count
@@ -63,9 +60,8 @@ test("Mark as cooked from the menu writes one cook log", async ({ page }) => {
 	await expect(choice(page, "Share recipe")).toBeVisible()
 	await choice(page, "Mark as cooked").click()
 	await expect(page.getByText("Marked as cooked")).toBeVisible()
-	await expect(
-		page.getByText(new RegExp(`^Cooked ${before + 1} times · last time today`)),
-	).toBeAttached()
+	await expect(page.getByRole("heading", { name: `Cooked ${before + 1} times` })).toBeAttached()
+	await expect(page.getByText("Last time today")).toBeAttached()
 	await page.reload()
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 	expect(await timesMade(page)).toBe(before + 1)
@@ -90,7 +86,8 @@ test("the Read menu is the Library card's menu: Want to Try and Add to collectio
 test("a slug the household doesn't have is not found, with a way back", async ({ page }) => {
 	await page.goto("/recipes/no-such-recipe-anywhere")
 	await expect(page.getByText("This recipe isn't here")).toBeVisible()
-	await page.getByRole("button", { name: "Back to Library" }).click()
+	const back = phone(page) ? "Back to Library" : "Close"
+	await page.getByRole("button", { name: back, exact: true }).click()
 	await expect(page).toHaveURL(/\/library$/)
 })
 
@@ -107,7 +104,7 @@ async function readFromPlan(page: Page, row: RegExp, title: string) {
 }
 
 const toast = (page: Page, message: string) =>
-	page.locator("[data-slot=toast-viewport]").getByRole("dialog").filter({ hasText: message })
+	page.locator("[data-slot=toast-region]").getByRole("listitem").filter({ hasText: message })
 
 test("from a plan meal the menu offers the meal's verbs; a suggestion's Add to plan plans it", async ({
 	page,
@@ -144,8 +141,8 @@ test("Add to plan from a recipe's Read page opens Plan's sheet with it chosen, a
 	await sheet.getByRole("button", { name: "Snack", exact: true }).click()
 	await sheet.getByRole("button", { name: "Add to plan" }).click()
 	const added = page
-		.locator("[data-slot=toast-viewport]")
-		.getByRole("dialog")
+		.locator("[data-slot=toast-region]")
+		.getByRole("listitem")
 		.filter({
 			hasText: /^Added to /,
 		})

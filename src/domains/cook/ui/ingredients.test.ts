@@ -6,7 +6,7 @@
 import { describe, expect, test } from "vitest"
 import { cookRecipeSchema } from "@/backend/schemas/cook"
 import { aisleIcon } from "@/design-system/art/aisles"
-import { linkedIndices, servingsLine, stepChips } from "./ingredients"
+import { linkedIndices, servingsLine, stepChips, stepsRead } from "./ingredients"
 
 const fresh = { available: true, valid: true, stale: false }
 
@@ -149,11 +149,36 @@ describe("labels", () => {
 			],
 			steps: [{ text: "Butter the bread.", ingredientIndices: [0, 1] }],
 		})
-		expect(stepChips(r, 0, "original", 2).map((c) => c.amount)).toEqual(["about 12 tbsp", "2 loaf"])
+		expect(stepChips(r, 0, "original", 2).map((c) => c.amount)).toEqual([
+			"about 12 tbsp",
+			"2 loaves",
+		])
 	})
 
 	test("the servings line names the lens, and drops servings a recipe does not state", () => {
 		expect(servingsLine(4, "metric")).toBe("4 serves · In metric")
 		expect(servingsLine(undefined, "original")).toBe("As written")
+	})
+})
+
+test("a step's words follow the servings and the units, and it says when a number did not", () => {
+	const dough = cookRecipeSchema.parse({
+		_id: "r2",
+		title: "Dough",
+		servings: 2,
+		ingredients: [{ name: "Flour", amount: 300, unit: "g" }],
+		steps: [
+			{ text: "Mix the 300 g flour with 190 ml of water.", ingredientIndices: [0] },
+			{ text: "Bake at 200°C.", tip: "Up to 220°C in a small oven." },
+		],
+	})
+	expect(stepsRead(dough, "original", 1)).toMatchObject(dough.steps)
+	expect(stepsRead(dough, "original", 2)[0]).toMatchObject({
+		text: "Mix the 600 g flour with 190 ml of water.",
+		stillFor: 2,
+	})
+	expect(stepsRead(dough, "us", 2)[1]).toMatchObject({
+		text: "Bake at 400°F.",
+		tip: "Up to 425°F in a small oven.",
 	})
 })

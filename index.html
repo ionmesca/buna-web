@@ -22,11 +22,15 @@
     <!-- The text face, asked for with the page: without it the browser finds the font only once
          text is laid out, after the app has drawn, and every word swaps face a second later. -->
     <link rel="preload" href="/fonts/Figtree-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The theme chosen on this device, before the first paint. -->
+    <script src="/theme.js"></script>
     <!-- Runtime config first: self-hosters overwrite /config.js without rebuilding (ADR 0003). -->
     <script src="/config.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <!-- The last screen this device showed, until the app has drawn it (src/shell/last-screen.ts). -->
+    <script src="/last-screen.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

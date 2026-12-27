@@ -8,6 +8,7 @@ const MAX_SERVINGS = 20
 
 export interface ReadState {
 	servings: number
+	maxServings: number
 	/** Selected servings over the recipe's own: what every amount is multiplied by. */
 	scale: number
 	stepServings(delta: 1 | -1): void
@@ -28,6 +29,7 @@ export function useReadState(
 	const servings = controlled?.servings ?? own ?? base
 	return {
 		servings,
+		maxServings: MAX_SERVINGS,
 		scale: servings / base,
 		stepServings(delta) {
 			const next = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, servings + delta))

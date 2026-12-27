@@ -1,4 +1,4 @@
-// The control that a popover or menu opened by its caller (no Base UI trigger) hangs from and gives
+// The control that a popover or menu opened by its caller (no trigger) hangs from and gives
 // focus back to: the one pressed just before it opened (Safari does not focus a clicked button), else
 // the focused element. A press on something that has left the page since (the ground behind the last
 // menu) opened nothing.
@@ -32,11 +32,8 @@ export function useOpener(open: boolean | undefined) {
 	return element
 }
 
-/** Base UI's `finalFocus` for such an overlay: back to the opener, unless the overlay handed over to
- *  another one, which has focus by now and keeps it. */
+/** `finalFocus` for such an overlay: back to the opener. One that handed over to another overlay has
+ *  lost the focus by then, and UI SDK leaves it where it went. */
 export function backTo(pressed: { readonly current: Element | null }) {
-	return () => {
-		if (document.activeElement?.closest("[data-open]")) return false
-		return pressed.current instanceof HTMLElement ? pressed.current : true
-	}
+	return () => (pressed.current instanceof HTMLElement ? pressed.current : null)
 }

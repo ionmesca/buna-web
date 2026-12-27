@@ -1,13 +1,13 @@
-// Buna switch: Base UI Switch. On is the selection solid (action-affirmative); off is the separator
+// Buna switch: UI SDK Switch. On is the selection solid (action-affirmative); off is the separator
 // fill inside a placeholder ring (WCAG 1.4.11). The thumb is the
 // on-solid ink in both themes, so it stays visible on the dark track. 44 px hit area.
-import { Switch as SwitchPrimitive } from "@base-ui/react/switch"
+import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch"
+import type { ComponentProps } from "react"
 import { cn, type WithClassName } from "../cn"
 
-function Switch({ className, ...props }: WithClassName<SwitchPrimitive.Root.Props>) {
+function Switch({ className, ...props }: WithClassName<ComponentProps<typeof SwitchPrimitive>>) {
 	return (
-		<SwitchPrimitive.Root
-			data-slot="switch"
+		<SwitchPrimitive
 			className={cn(
 				"group/switch relative inline-flex h-7 w-12 shrink-0 items-center rounded-capsule bg-separator p-0.5",
 				// Off: a placeholder-ink ring gives the track a 3:1 boundary on any ground (the native
@@ -20,14 +20,13 @@ function Switch({ className, ...props }: WithClassName<SwitchPrimitive.Root.Prop
 			)}
 			{...props}
 		>
-			<SwitchPrimitive.Thumb
-				data-slot="switch-thumb"
+			<SwitchThumb
 				className={cn(
 					"pointer-events-none block size-6 rounded-capsule bg-ink-on-solid shadow-card-lift",
 					"transition-[translate] duration-(--dur-snappy-press) ease-snappy data-checked:translate-x-5",
 				)}
 			/>
-		</SwitchPrimitive.Root>
+		</SwitchPrimitive>
 	)
 }
 

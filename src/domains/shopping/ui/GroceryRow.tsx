@@ -37,6 +37,8 @@ export const IN_BAND = cn("desktop:h-full desktop:items-center desktop:py-0", IN
 export interface GroceryRowProps {
 	row: Row
 	amount?: string
+	/** Its picture is fetched at once (IngredientThumb). */
+	soon?: boolean
 	onToggle(): void
 	onRemove(): unknown
 }
@@ -46,7 +48,7 @@ export const lineMenu = (onRemove: () => unknown): MenuRow[] => [
 	{ label: "Remove", icon: "delete", destructive: true, onSelect: onRemove },
 ]
 
-export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps) {
+export function GroceryRow({ row, amount, soon, onToggle, onRemove }: GroceryRowProps) {
 	const { line } = row
 	const checked = line.checked
 	return (
@@ -56,7 +58,7 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 				<div
 					data-menu-for={line.id}
 					className={cn(
-						"press-row relative data-menu-open:bg-muted has-data-popup-open:bg-muted",
+						"press-row relative data-menu-open:bg-muted has-data-open:bg-muted",
 						ROW_WASH,
 					)}
 				>
@@ -74,7 +76,7 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 							IN_WASH,
 						)}
 					>
-						<Face line={line} amount={amount} />
+						<Face line={line} amount={amount} soon={soon} />
 						<ProgressRing done={checked ? 1 : 0} total={1} />
 					</button>
 					<AdaptiveMenu
@@ -97,13 +99,19 @@ export function GroceryRow({ row, amount, onToggle, onRemove }: GroceryRowProps)
 }
 
 /** The picture, the name and the amount. */
-function Face({ line, amount }: { line: Row["line"]; amount?: string }) {
+function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon?: boolean }) {
 	const { checked } = line
 	return (
 		// Checked recedes through the chip's dim, the secondary ink and the strike, never a
 		// layer opacity: dimmed secondary text would fall under 4.5:1.
 		<span className="flex min-w-0 flex-1 items-center gap-row-gap">
-			<IngredientThumb {...FACE} category={line.aisle} imageUrl={line.imageUrl} dimmed={checked} />
+			<IngredientThumb
+				{...FACE}
+				category={line.aisle}
+				imageUrl={line.imageUrl}
+				dimmed={checked}
+				soon={soon}
+			/>
 			<span
 				className={cn(
 					"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",

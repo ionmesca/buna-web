@@ -74,7 +74,11 @@ export function Crumb({ back, title }: { back?: ReadBack; title?: string }) {
 					›
 				</span>
 			) : null}
-			{title ? <span className="truncate">{title}</span> : null}
+			{title ? (
+				<span data-crumb-title className="truncate">
+					{title}
+				</span>
+			) : null}
 		</p>
 	)
 }
@@ -98,7 +102,13 @@ export function MenuTrigger({
 			</button>
 		)
 	return (
-		<Button {...props} variant="chrome" size="icon-sm" aria-label="Recipe actions">
+		<Button
+			{...props}
+			variant="chrome"
+			size="icon-sm"
+			className="size-8"
+			aria-label="Recipe actions"
+		>
 			<Icon name="more" />
 		</Button>
 	)
@@ -146,7 +156,7 @@ export function PhonePage(props: {
 			<div
 				ref={sentinel}
 				aria-hidden
-				className="pointer-events-none absolute top-0 h-[200px] w-px"
+				className="pointer-events-none absolute top-0 h-[calc(min(98vw,56dvh)-80px)] w-px"
 			/>
 			<div
 				data-past={past || undefined}
@@ -159,7 +169,7 @@ export function PhonePage(props: {
 				</div>
 			</div>
 			{props.hero}
-			<div className="flex flex-col gap-xxl px-(--chrome-edge-inset) pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
+			<div className="flex flex-col gap-10 px-(--chrome-edge-inset) pt-sm pb-[calc(var(--chrome-height)+var(--chrome-bottom-inset)+env(safe-area-inset-bottom)+var(--spacing-xxl))]">
 				{props.children}
 			</div>
 			{props.bar}
@@ -168,6 +178,8 @@ export function PhonePage(props: {
 }
 
 export function DesktopPage(props: {
+	/** The recipe's name; the card it stands on beside a list is called by it (ListDetail). */
+	name?: string
 	leading: ReactNode
 	trailing?: ReactNode
 	menu?: ReactNode
@@ -178,6 +190,7 @@ export function DesktopPage(props: {
 	return (
 		<article
 			aria-busy={props.busy || undefined}
+			aria-label={props.name}
 			// Never shrunk to the window by the shell's column: the bar holds only as long as this does.
 			className="@container/read relative flex min-h-full shrink-0 flex-col bg-background"
 		>
@@ -187,7 +200,11 @@ export function DesktopPage(props: {
 				menu={props.menu}
 				trailing={props.trailing}
 			/>
-			<div className="mx-auto w-full max-w-[616px] px-[28px] pt-[28px] pb-[72px] @min-[740px]/read:max-w-[1120px] @min-[1000px]/read:px-10 @min-[1000px]/read:pt-10 @min-[1000px]/read:pb-24">
+			{/* A recipe is read at arm's length, so its words keep the phone's sizes. */}
+			<div
+				data-density="comfortable"
+				className="mx-auto flex w-full max-w-[680px] flex-col gap-10 px-[28px] pt-[22px] pb-[72px] [&>:first-child]:-mb-3.5"
+			>
 				{props.children}
 			</div>
 		</article>

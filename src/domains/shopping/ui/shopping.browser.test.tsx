@@ -1,7 +1,7 @@
 // Shopping and the Pantry in real Chromium on the fake backend: the screens a person uses, driven
 // through the runner like the app drives them, with the acknowledgement host the shell will mount.
 import "@/design-system/styles/app.css"
-import { type ReactNode, useState } from "react"
+import { Activity, type ReactNode, useState } from "react"
 import { beforeEach, describe, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -22,7 +22,7 @@ import { createFakeBackend, createScriptedChat, type FakeBackend } from "@/backe
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
-import { createToastManager, showToast, Toaster } from "@/design-system/components/Toast"
+import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
 import {
@@ -38,6 +38,7 @@ import {
 	type ShoppingSearch,
 	shoppingActions,
 } from "../index"
+import { HeaderControls } from "./Controls"
 
 function Frame({
 	title,
@@ -96,7 +97,7 @@ async function mount(options: MountOptions = {}) {
 	options.prepare?.(fake, seeded)
 	let runner: Runner
 	// A manager per mount, so no toast (or its Undo) outlives the test that raised it.
-	const toasts = createToastManager()
+	const toasts = createToaster()
 	const acks = {
 		show(ack: Ack) {
 			if (ack.kind === "pending") return
@@ -142,16 +143,11 @@ async function mount(options: MountOptions = {}) {
 		<BackendProvider key={key} runtime={runtime}>
 			<ScreenContextProvider store={createScreenContext()}>
 				<ActionsProvider runner={runner}>
-					<Toaster toastManager={toasts}>
-						{options.screen === "shared" ? (
-							<SharedListScreen shareToken={SHARE_TOKEN} />
-						) : (
-							<Screen />
-						)}
-						<output data-testid="count">
-							<ShoppingCount />
-						</output>
-					</Toaster>
+					{options.screen === "shared" ? <SharedListScreen shareToken={SHARE_TOKEN} /> : <Screen />}
+					<output data-testid="count">
+						<ShoppingCount />
+					</output>
+					<Toaster toaster={toasts} />
 				</ActionsProvider>
 			</ScreenContextProvider>
 		</BackendProvider>
@@ -160,7 +156,7 @@ async function mount(options: MountOptions = {}) {
 	let generation = 0
 	/** A fresh screen over the same backend, as after a reload. */
 	const remount = () => view.rerender(tree(++generation))
-	return { fake, seeded, searches, remount }
+	return { fake, seeded, searches, remount, unmount: view.unmount }
 }
 
 /** The Read page's open_recipe as the catalogue will carry it, recording where it was sent. */
@@ -188,7 +184,7 @@ function openRecipeStub(opened: string[]) {
 
 const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 const row = (name: string | RegExp) => page.getByRole("button", { name })
-const toast = (message: string) => page.getByText(message, { exact: true })
+const toast = (message: string) => page.getByRole("listitem", { name: message, exact: true })
 
 beforeEach(() => {
 	try {
@@ -546,9 +542,7 @@ describe("states", () => {
 	test("an empty list teaches the agent's role", async () => {
 		await mount({ seed: false })
 		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
-		await expect
-			.element(page.getByText("The agent fills this from your planned meals."))
-			.toBeVisible()
+		await expect.element(page.getByText("Your planned meals fill this.")).toBeVisible()
 	})
 
 	test("a list that stopped keeping up says when", async () => {
@@ -590,4 +584,60 @@ test("the units drawer switches this device's lens, and amounts convert where th
 	await expect.element(page.getByRole("button", { name: "Units: US" })).toBeVisible()
 	await expect.element(row("Chicken thighs, 1.8 lb")).toBeVisible()
 	await expect.element(row("Black beans, 2 tins")).toBeVisible()
+})
+
+test("Share pressed before the link is known, then the room left, does not share on the way back", async () => {
+	const shared: unknown[] = []
+	Object.defineProperty(navigator, "share", {
+		configurable: true,
+		value: async (what: ShareData) => void shared.push(what.url),
+	})
+	const header = (mode: "visible" | "hidden", url?: string) => (
+		<Activity mode={mode}>
+			<HeaderControls
+				frame="mobile"
+				tab="groceries"
+				shareUrl={url}
+				lens="metric"
+				onLens={() => {}}
+			/>
+		</Activity>
+	)
+	try {
+		const view = await render(header("visible"))
+		await page.getByRole("button", { name: "Share list" }).click()
+		await view.rerender(header("hidden"))
+		await view.rerender(header("visible", "https://example.com/list"))
+		await new Promise((resolve) => setTimeout(resolve, 200))
+		expect(shared).toEqual([])
+		await page.getByRole("button", { name: "Share list" }).click()
+		expect(shared).toEqual(["https://example.com/list"])
+	} finally {
+		Reflect.deleteProperty(navigator, "share")
+	}
+})
+
+test("Share pressed before the link is known shares it as soon as it comes", async () => {
+	localStorage.clear()
+	const first = await mount()
+	const button = page.getByRole("button", { name: "Share list" })
+	await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
+	await expect
+		.poll(() => Object.keys(localStorage).some((key) => key.includes("getActiveListByHousehold")))
+		.toBe(true)
+	await first.unmount()
+
+	const shared: Array<string | undefined> = []
+	Object.defineProperty(navigator, "share", {
+		configurable: true,
+		value: async (what: ShareData) => void shared.push(what.url),
+	})
+	try {
+		await mount({ latencyMs: 700 })
+		await button.click()
+		expect(shared).toEqual([])
+		await expect.poll(() => shared).toEqual([expect.stringContaining(SHARE_TOKEN)])
+	} finally {
+		Reflect.deleteProperty(navigator, "share")
+	}
 })

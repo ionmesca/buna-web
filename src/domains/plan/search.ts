@@ -14,6 +14,8 @@ export const planSearchSchema = z.object({
 	filter: z.catch(z.optional(z.string().check(z.maxLength(200))), undefined),
 	meal: z.catch(z.optional(z.string().check(z.maxLength(80))), undefined),
 	read: z.catch(z.optional(z.string().check(z.maxLength(80))), undefined),
+	// The recipe a link to `read`'s meal names: shown alone once the meal is gone or holds another.
+	of: z.catch(z.optional(z.string().check(z.minLength(1), z.maxLength(120))), undefined),
 	servings: z.catch(z.optional(z.coerce.number().check(z.int(), z.gte(1), z.lte(20))), undefined),
 	sheet: z.catch(z.optional(z.enum(["add-meal"])), undefined),
 	date: z.catch(z.optional(day), undefined),

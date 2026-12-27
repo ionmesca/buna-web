@@ -161,6 +161,22 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		{ hex: "#2F6FED" },
 		"Count badge fill with white numerals, constant across themes: white on native dark attention is 3.88:1.",
 	),
+	"macro-protein": {
+		light: { hex: "#6B4230" },
+		dark: { hex: "#B07A5E" },
+		reason: "Protein in the bar of a serving's calories: dark toast, as in the recipe catalog.",
+	},
+	"macro-carbs": {
+		light: { hex: "#C98F4E" },
+		dark: { hex: "#D69C5B" },
+		reason: "Carbohydrates in the same bar: golden toast.",
+	},
+	"macro-fat": both({ hex: "#EBD08F" }, "Fat in the same bar: butter."),
+	"tip-surface": {
+		light: { hex: "#FBF1D3" },
+		dark: { hex: "#3A3120" },
+		reason: "The ground of a cook's tip, on every surface that shows one.",
+	},
 	logo: both(
 		{ hex: "#3FBD4B" },
 		"The logo square only (sidebar mark, favicon, PWA icon), as on the app icon and heybuna.com.",

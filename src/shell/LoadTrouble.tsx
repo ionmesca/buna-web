@@ -65,7 +65,7 @@ export function LoadTrouble() {
 	const cameFrom = useRef<HTMLElement | null>(null)
 	if (!now) return null
 	return (
-		<div className="pointer-events-none fixed inset-x-(--chrome-edge-inset) bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+2*var(--chrome-stack-gap)+--spacing(12)+env(safe-area-inset-bottom))] z-50 grid justify-items-center desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--spacing-xxl)+var(--chrome-stack-gap)+--spacing(12))]">
+		<div className="pointer-events-none fixed inset-x-(--chrome-edge-inset) bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+2*var(--chrome-stack-gap)+--spacing(12)+env(safe-area-inset-bottom))] z-50 grid justify-items-center desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--content-bottom,0px)+var(--spacing-lg)+var(--chrome-stack-gap)+--spacing(12))]">
 			<div
 				role="alert"
 				onFocus={(event: FocusEvent<HTMLDivElement>) => {

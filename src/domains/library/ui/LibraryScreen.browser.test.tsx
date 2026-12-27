@@ -2,9 +2,9 @@
 // a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
-import { useState } from "react"
-import { describe, expect, test, vi } from "vitest"
-import { userEvent } from "vitest/browser"
+import { type ReactNode, useState } from "react"
+import { afterEach, describe, expect, test, vi } from "vitest"
+import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type AuthPort, api, type Id } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
@@ -61,6 +61,104 @@ async function pagePhoto(name: string) {
 
 const pdf = (name: string) => new File(["%PDF-1.4"], name, { type: "application/pdf" })
 
+/** A frame like the shell's: the title and the screen's own controls in one bar. */
+function Bar(props: { title: string; actions?: ReactNode; children: ReactNode }) {
+	return (
+		<>
+			<header className="flex items-center gap-sm">
+				<h1 className="flex-1">{props.title}</h1>
+				{props.actions}
+			</header>
+			<main>{props.children}</main>
+		</>
+	)
+}
+
+function Framed() {
+	const [search, setSearch] = useState<LibrarySearch>({})
+	return <LibraryScreen search={search} onSearch={setSearch} Frame={Bar} />
+}
+
+afterEach(() => page.viewport(414, 896))
+
+test("search and filters sit in the header on the desktop, and under the title on a phone", async () => {
+	await page.viewport(1280, 900)
+	const app = createLibraryApp({})
+	const screen = await render(
+		<app.Providers>
+			<Framed />
+		</app.Providers>,
+	)
+	const header = screen.getByRole("banner")
+	const body = screen.getByRole("main")
+	await userEvent.type(header.getByRole("searchbox", { name: "Search recipes" }), "greek salad")
+	await expect.element(body.getByText(/^Everything · 1$/)).toBeVisible()
+	await header.getByRole("button", { name: "Clear search" }).click()
+	await header.getByRole("button", { name: /^Filters/ }).click()
+	await screen.getByRole("button", { name: "Under 30 min" }).click()
+	// What applies is said over the recipes, where it can be taken off again.
+	await expect
+		.element(body.getByRole("button", { name: "Remove filter Under 30 min" }))
+		.toBeInTheDocument()
+	await userEvent.keyboard("{Escape}")
+	await page.viewport(414, 896)
+	await expect.element(body.getByRole("searchbox", { name: "Search recipes" })).toBeVisible()
+	expect(header.getByRole("searchbox").elements()).toHaveLength(0)
+})
+
+test("the search field keeps every letter, however late the address answers", async () => {
+	function Late() {
+		const [search, setSearch] = useState<LibrarySearch>({})
+		const answer = (next: LibrarySearch) => void setTimeout(() => setSearch(next), 120)
+		return <LibraryScreen search={search} onSearch={answer} />
+	}
+	const app = createLibraryApp({})
+	const screen = await render(
+		<app.Providers>
+			<Late />
+		</app.Providers>,
+	)
+	const field = screen.getByRole("searchbox", { name: "Search recipes" })
+	await userEvent.type(field, "greek salad", { delay: 25 } as never)
+	expect((field.element() as HTMLInputElement).value).toBe("greek salad")
+	await expect.element(screen.getByText(/^Everything · 1$/)).toBeVisible()
+	await expect.element(field).toHaveValue("greek salad")
+	await screen.getByRole("button", { name: "Clear search" }).click()
+	await expect.element(field).toHaveValue("")
+	await new Promise((resolve) => setTimeout(resolve, 200))
+	await expect.element(field).toHaveValue("")
+})
+
+/** A tap as a finger makes it: the browser's own touch, then the click it sends after. */
+async function tap(control: Element) {
+	const frame = window.frameElement?.getBoundingClientRect()
+	const box = control.getBoundingClientRect()
+	const x = box.x + box.width / 2 + (frame?.x ?? 0)
+	const y = box.y + box.height / 2 + (frame?.y ?? 0)
+	const send = (type: string, touchPoints: { x: number; y: number }[]) =>
+		(cdp() as { send(method: string, params: object): Promise<unknown> }).send(
+			"Input.dispatchTouchEvent",
+			{ type, touchPoints },
+		)
+	await send("touchStart", [{ x, y }])
+	await send("touchEnd", [])
+}
+
+test("on a tablet, tapping an open card's ⋯ again puts its menu away", async () => {
+	await page.viewport(1000, 800)
+	const { screen } = await open()
+	const more = screen.getByRole("button", { name: "Recipe actions, Greek salad" })
+	await expect.element(more).toBeInTheDocument()
+	more.element().scrollIntoView({ block: "center" })
+	await tap(more.element())
+	await expect.element(screen.getByRole("menu")).toBeVisible()
+	await expect.poll(() => screen.getByRole("menu").element().getAnimations().length).toBe(0)
+	await tap(more.element())
+	await expect.element(screen.getByRole("menu")).not.toBeInTheDocument()
+	await new Promise((resolve) => setTimeout(resolve, 200))
+	expect(screen.getByRole("menu").elements()).toHaveLength(0)
+})
+
 describe("Library", () => {
 	test("drawn before the session answers, it writes nothing until the person is signed in", async () => {
 		const unanswered = (signedIn: boolean) => {
@@ -84,6 +182,21 @@ describe("Library", () => {
 		const again = await open({ seed: false, session: back.session })
 		back.answer()
 		await expect.poll(() => trials(again.app)).toBe(1)
+	})
+
+	test("opened again, the shelves are there with the recipes, before the backend answers", async () => {
+		localStorage.clear()
+		const first = await open()
+		await expect.element(first.screen.getByText("1 needs you")).toBeVisible()
+		await expect
+			.poll(() => Object.keys(localStorage).some((key) => key.includes("getVisibleJobs")))
+			.toBe(true)
+		await first.screen.unmount()
+		const { screen } = await open({ latencyMs: 60_000 })
+		await expect.element(screen.getByRole("link", { name: /Tomato and bread soup/ })).toBeVisible()
+		await expect
+			.element(screen.getByRole("region", { name: "Collections" }).getByText("1 needs you"))
+			.toBeVisible()
 	})
 
 	test("shelves, then Everything newest first with imports at its head", async () => {
@@ -115,10 +228,35 @@ describe("Library", () => {
 		await expect.element(screen.getByRole("region", { name: "Collections" })).toBeVisible()
 	})
 
+	test("the first photos are there before the Library is shown", async () => {
+		const app = createLibraryApp({})
+		// Its own addresses: a photo another test showed is in the cache.
+		for (const recipe of app.fake.db.all("recipes"))
+			if (recipe.imageUrl)
+				app.fake.db.patch(recipe._id, { imageUrl: `${recipe.imageUrl}?ahead=${Date.now()}` })
+		const { container } = await render(
+			<app.Providers>
+				<div hidden>
+					<Screen />
+				</div>
+			</app.Providers>,
+		)
+		// The list is behind another screen: nothing of it has a place on the page yet.
+		const photos = () => [...container.querySelectorAll<HTMLImageElement>("[data-menu-for] img")]
+		await expect.poll(() => photos().length).toBeGreaterThan(0)
+		await expect.poll(() => photos().every((photo) => photo.naturalWidth > 0)).toBe(true)
+	})
+
 	test("cards show a photo's small copy, and draw a page at a time as the end comes near", async () => {
-		const { app, screen } = await open({ extra: 60 })
+		// Before the page asks: a change made straight in the store is not announced to it.
+		const app = createLibraryApp({ extra: 60 })
 		const miso = app.library?.recipes["Miso salmon"] as string
 		app.fake.db.patch(miso, { thumbUrl: "/art/plates/bowl-wave-onion-512.webp" })
+		const screen = await render(
+			<app.Providers>
+				<Screen />
+			</app.Providers>,
+		)
 		await expect.element(screen.getByText("Everything · 73")).toBeVisible()
 		const misoCard = screen.getByRole("link", { name: /Miso salmon/ })
 		await expect
@@ -213,7 +351,7 @@ describe("Library", () => {
 		await screen.getByRole("button", { name: "Create" }).click()
 		const shelves = screen.getByRole("region", { name: "Collections" })
 		await expect.element(shelves.getByText("Soups")).toBeVisible()
-		await expect.element(screen.getByText("Created Soups")).toBeVisible()
+		await expect.element(screen.getByRole("listitem", { name: "Created Soups" })).toBeVisible()
 		await screen.getByRole("button", { name: "Undo" }).click()
 		await expect.element(shelves.getByText("Soups")).not.toBeInTheDocument()
 	})
@@ -227,7 +365,9 @@ describe("Library", () => {
 			.toBeVisible()
 		await menuRow(screen, "Add to collection").click()
 		await screen.getByRole("button", { name: /^Weeknight favourites/ }).click()
-		await expect.element(screen.getByText("Added to Weeknight favourites")).toBeVisible()
+		await expect
+			.element(screen.getByRole("listitem", { name: "Added to Weeknight favourites" }))
+			.toBeVisible()
 		await expect
 			.element(screen.getByRole("button", { name: /^Weeknight favourites/ }))
 			.toHaveAttribute("aria-pressed", "true")
@@ -240,9 +380,10 @@ describe("Library", () => {
 			.click()
 		await expect.element(screen.getByText("Everything · 12")).toBeVisible()
 		// The message before this one leaves for a moment with an Undo of its own.
-		const undo = screen.getByRole("button", { name: "Undo" })
-		await expect.poll(() => undo.elements().length).toBe(1)
-		await undo.click()
+		await screen
+			.getByRole("listitem", { name: "Archived" })
+			.getByRole("button", { name: "Undo" })
+			.click()
 		await expect.element(screen.getByText("Everything · 13")).toBeVisible()
 	})
 
@@ -365,7 +506,9 @@ describe("Library", () => {
 		)
 		await userEvent.type(screen.getByLabelText("Recipe", { exact: true }), "Toast. Butter it.")
 		const importButton = screen.getByRole("button", { name: "Import", exact: true })
-		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect
+			.element(screen.getByRole("alert").filter({ hasText: "Lost connection" }))
+			.toBeVisible()
 		await expect.element(importButton).toBeDisabled()
 		app.fake.failQuery("households:getHousehold", undefined)
 		await screen.getByRole("button", { name: "Retry" }).click()

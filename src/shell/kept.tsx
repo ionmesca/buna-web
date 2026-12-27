@@ -1,4 +1,5 @@
-// Screens kept alive once visited (Plan, Library, Shopping): going back to one shows it as it was
+// Screens kept alive once visited (Plan, Library, Shopping), and drawn ahead of the first visit while
+// the page is idle (kept-ahead.ts): going back to one shows it as it was
 // left, already drawn, instead of drawing it again. The route still decides what is on screen: its
 // component hands its search to the host here, and the host draws every kept screen in React's
 // <Activity>, visible while its route is matched and hidden (state kept, effects paused) otherwise.
@@ -17,6 +18,7 @@ import {
 	type ReactNode,
 	type RefObject,
 	Suspense,
+	startTransition,
 	useCallback,
 	useContext,
 	useLayoutEffect,
@@ -26,14 +28,11 @@ import {
 } from "react"
 import { createPortal } from "react-dom"
 import { type Hold, HoldReads, useSession } from "@/backend"
+import { type KeptComponent, type KeptId, useRoomsAhead } from "./kept-ahead"
 import { KEPT_READS_HOLD_MS, useScreenHolds } from "./kept-holds"
-
-export type KeptId = "plan" | "library" | "shopping"
+import { useLastScreen, useStalePictures } from "./last-screen"
 
 export { KEPT_READS_HOLD_MS }
-
-// biome-ignore lint/suspicious/noExplicitAny: each kept screen has its own search shape
-type KeptComponent = ComponentType<{ search: any }>
 
 interface KeptEntry {
 	Screen: KeptComponent
@@ -74,6 +73,13 @@ function handOver(now: Kept, id: KeptId, entry: KeptEntry | null): Kept {
 	// Screens kept for another account go: nothing of theirs stays in memory.
 	const mine = Object.entries(now.screens).filter(([, kept]) => kept?.account === entry.account)
 	return { screens: { ...Object.fromEntries(mine), [id]: entry }, shown: id }
+}
+
+/** `id` drawn hidden before its first visit, as a visit with nothing in its address would draw it. */
+function drawAhead(now: Kept, id: KeptId, Screen: KeptComponent, account: string): Kept {
+	if (now.shown === null || now.screens[id]?.account === account) return now
+	const entry = { Screen, search: {}, key: "{}", account, keep: true }
+	return { ...now, screens: { ...now.screens, [id]: entry } }
 }
 
 /** The signed-in account, or the one a restoring session is presumed to be: the answer that it is
@@ -117,11 +123,13 @@ function Settle({
 /** One kept room. Hidden, it is inert: nothing in it takes focus, and page-wide styles that ask
  *  what is on the page (`html:has(…)`) skip it with `:not([inert] *)`. */
 function KeptRoom({
+	id,
 	shown,
 	hold,
 	Screen,
 	search,
 }: {
+	id: KeptId
 	shown: boolean
 	hold: Hold
 	Screen: KeptComponent
@@ -129,6 +137,7 @@ function KeptRoom({
 }) {
 	const box = useRef<HTMLDivElement>(null)
 	const hidden = useRef(false)
+	useLastScreen(id, box, shown)
 	useLayoutEffect(() => {
 		if (!shown) hidden.current = true
 	}, [shown])
@@ -159,15 +168,21 @@ export function KeptScreens({ children }: { children: ReactNode }) {
 		() => (id, entry) => setKept((now) => handOver(now, id, entry && { ...entry, account })),
 		[account],
 	)
+	useRoomsAhead(account, kept.shown !== null, (id, Screen) => {
+		if (account !== null)
+			startTransition(() => setKept((now) => drawAhead(now, id, Screen, account)))
+	})
 	const drawn = (Object.keys(kept.screens) as KeptId[]).filter(
 		(id) => kept.screens[id]?.account === account || id === kept.shown,
 	)
 	const holdOf = useScreenHolds(drawn, kept.shown)
+	useStalePictures(kept.shown)
 	const screens = drawn.map((id) => {
 		const { Screen, search, account: owner } = kept.screens[id] as KeptEntry
 		return (
 			<KeptRoom
 				key={`${id}:${owner}`}
+				id={id}
 				shown={kept.shown === id}
 				hold={holdOf(id)}
 				Screen={Screen}

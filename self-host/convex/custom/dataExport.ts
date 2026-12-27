@@ -5,6 +5,7 @@ import { v } from "convex/values"
 import { internal } from "../_generated/api"
 import { action, internalMutation, internalQuery } from "../_generated/server"
 import { worldFor } from "../lib/host"
+import { toStored } from "../lib/pictures"
 
 export const exportHouseholdData = action({
 	args: { householdId: v.optional(v.string()) },
@@ -46,7 +47,7 @@ export const allRows = internalQuery({
 			const kept = [...rows.entries()]
 				.filter(([key, doc]) => !key.endsWith("_virtual") && keep(table, doc))
 				// A shared list's link opens for anyone who has it.
-				.map(([, { shareToken: _token, ...doc }]) => doc)
+				.map(([, { shareToken: _token, ...doc }]) => JSON.parse(toStored(doc)))
 			if (kept.length > 0) out[table] = kept
 		}
 		return out

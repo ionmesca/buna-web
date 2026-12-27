@@ -69,7 +69,7 @@ describe("the palette asked for early", () => {
 		await expect.element(item).toHaveFocus()
 		// A palette opened later starts empty, with nothing left over from this one.
 		expect(takeEarlyQuery()).toBe("")
-		expect(takeEarlyReturn()).toBe(true)
+		expect(takeEarlyReturn()).toBeNull()
 	})
 })
 

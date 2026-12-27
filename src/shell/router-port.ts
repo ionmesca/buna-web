@@ -7,8 +7,9 @@ interface ShellRouter {
 	href(): string
 	/** Back to the page Settings was opened from, as it was. */
 	leaveSettings(): void
-	/** Back to the page at `path` as it was left; false when it is not behind this one. */
-	backTo(path: string): boolean
+	/** Back to the page at `path` as it was left; false when it is not behind this one. Without a path,
+	 *  to what this entry was opened beside. */
+	backTo(path?: string): boolean
 }
 let router: ShellRouter | null = null
 
@@ -27,6 +28,10 @@ export function leaveSettings(): boolean {
 /** A page's own ‹: back to where the page it names was left. False when that page was never open here
  *  (a link from outside), or no router is bound: the caller opens it. */
 export const backTo = (path: string) => router?.backTo(path) ?? false
+
+/** Out of a recipe beside its list, back to the list; out of Cook opened from there, back to the two of
+ *  them. False when it was opened from anywhere else. */
+export const backBeside = () => router?.backTo() ?? false
 
 /** The page Settings was opened from, and where it is in the tab's history. */
 export interface SettingsDoor {

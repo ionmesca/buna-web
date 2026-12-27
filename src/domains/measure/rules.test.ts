@@ -68,8 +68,8 @@ describe("a Shopping line through the lens", () => {
 describe("a recipe ingredient through the lens", () => {
 	test("the importer's canonical measure wins over the written unit", () => {
 		const cup = { value: 1, unit: "cup", amountCanonical: 236.6, unitCanonical: "ml" }
-		expect(formatAmount(cup, { lens: "metric" })).toBe("236.6 ml")
-		expect(formatAmount(cup, { lens: "metric", scale: 2 })).toBe("473.2 ml")
+		expect(formatAmount(cup, { lens: "metric" })).toBe("235 ml")
+		expect(formatAmount(cup, { lens: "metric", scale: 2 })).toBe("475 ml")
 		expect(formatAmount(cup, { lens: "original" })).toBe("1 cup")
 	})
 
@@ -101,12 +101,36 @@ describe("a recipe ingredient through the lens", () => {
 
 	test("a unit only the canonical pair can place still converts", () => {
 		const dl = { value: 2, unit: "dl", amountCanonical: 200, unitCanonical: "ml" }
-		expect(formatAmount(dl, { lens: "us" })).toBe("6.8 fl oz")
+		expect(formatAmount(dl, { lens: "us" })).toBe("6¾ fl oz")
 	})
 
-	test("small converted amounts keep two decimals", () => {
-		expect(formatAmount({ value: 0.25, unit: "oz" }, { lens: "metric" })).toBe("7.1 g")
-		expect(formatAmount({ value: 0.01, unit: "oz" }, { lens: "metric" })).toBe("0.28 g")
+	test("a converted amount is one a scale can show", () => {
+		expect(formatAmount({ value: 0.25, unit: "oz" }, { lens: "metric" })).toBe("7 g")
+		expect(formatAmount({ value: 0.01, unit: "oz" }, { lens: "metric" })).toBe("0.3 g")
+	})
+
+	test("a cup of flour is what it weighs, or stays a cup; a cup of milk is 240 ml", () => {
+		const cup = { value: 2, unit: "cups" }
+		expect(formatAmount({ ...cup, name: "plain-flour" }, { lens: "metric" })).toBe("2 cups")
+		expect(formatAmount({ ...cup, name: "Whole milk" }, { lens: "metric" })).toBe("480 ml")
+		const weighed = { ...cup, name: "flour", amountCanonical: 250, unitCanonical: "g" }
+		expect(formatAmount(weighed, { lens: "metric" })).toBe("250 g")
+	})
+
+	test.each([
+		[{ value: 250, unit: "g" }, 5, "original", "1.25 kg"],
+		[{ value: 125, unit: "g" }, 2.5, "original", "315 g"],
+		[{ value: 400, unit: "ml" }, 5, "original", "2 l"],
+		[{ value: 1, unit: "bunch" }, 5, "original", "5 bunches"],
+		[{ value: 3, unit: "cloves" }, 0.25, "original", "¾ clove"],
+		[{ value: 1, unit: "cup" }, 0.0625, "original", "1 tbsp"],
+		[{ value: 1, unit: "tsp" }, 6, "original", "2 tbsp"],
+		[{ value: 0.5, unit: "tsp" }, 0.1, "original", "a pinch"],
+		[{ value: 3, unit: undefined }, 1.25, "original", "4"],
+		[{ value: 0.5, unit: "g", name: "saffron" }, 1, "us", "0.5 g"],
+		[{ value: 15, unit: "ml", name: "vinegar" }, 1, "us", "1 tbsp"],
+	] as const)("%o times %s under %s reads %s", (amount, scale, lens, text) => {
+		expect(formatAmount(amount, { lens, scale })).toBe(text)
 	})
 
 	test("a unit that only repeats the ingredient is dropped", () => {
@@ -124,7 +148,7 @@ describe("a recipe ingredient through the lens", () => {
 	test("servings scale the amount before it is read", () => {
 		expect(formatAmount({ value: 200, unit: "g" }, { lens: "original", scale: 0.5 })).toBe("100 g")
 		expect(formatAmount({ value: 0.75, unit: "cup" }, { lens: "original", scale: 2 })).toBe(
-			"1½ cup",
+			"1½ cups",
 		)
 	})
 })

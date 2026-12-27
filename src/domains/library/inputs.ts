@@ -32,6 +32,13 @@ export const fileRecipesInput = z.strictObject({
 		),
 })
 
+/** A recipe's name in a heybuna.com address. */
+export const starterRecipeInput = z.strictObject({
+	slug: z
+		.string()
+		.check(z.regex(/^[a-z0-9-]+$/), z.describe("The recipe's name in its heybuna.com address.")),
+})
+
 export const recipeInput = z.strictObject({ id: recipeId })
 
 const householdId = z

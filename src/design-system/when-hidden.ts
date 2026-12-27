@@ -48,7 +48,7 @@ export function useAway(): boolean {
 	return away
 }
 
-interface OwnRoot<Details extends { isCanceled: boolean }> {
+interface OwnRoot<Details extends { cancel(): void }> {
 	open?: boolean | undefined
 	defaultOpen?: boolean | undefined
 	onOpenChange?: ((open: boolean, details: Details) => void) | undefined
@@ -56,7 +56,7 @@ interface OwnRoot<Details extends { isCanceled: boolean }> {
 
 /** For a primitive's root that opens from its own trigger: the open state its caller left to it, so
  *  that it closes with a screen that is hidden. A root its caller controls passes through. */
-export function useOwnOpen<Details extends { isCanceled: boolean }>({
+export function useOwnOpen<Details extends { cancel(): void }>({
 	open,
 	defaultOpen = false,
 	onOpenChange,
@@ -67,8 +67,13 @@ export function useOwnOpen<Details extends { isCanceled: boolean }>({
 	return {
 		open: own,
 		onOpenChange: (next, details) => {
-			onOpenChange?.(next, details)
-			if (!details.isCanceled) setOwn(next)
+			let refused = false
+			const cancel = () => {
+				refused = true
+				details.cancel()
+			}
+			onOpenChange?.(next, { ...details, cancel })
+			if (!refused) setOwn(next)
 		},
 	}
 }

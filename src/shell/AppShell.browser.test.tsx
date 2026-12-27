@@ -23,6 +23,7 @@ import { createFakeVoice } from "@/backend/fake/voice"
 import { observeConnection } from "@/backend/query"
 import { loadVoiceAdapters } from "@/backend/voice-live"
 import { createScreenContext, ScreenContextProvider, type ScreenContextStore } from "@/context"
+import { showToast, Toaster } from "@/design-system/components/Toast"
 import { AskContent, ChatScope, PlusAskField } from "@/domains/chat"
 import { VoiceHost } from "@/domains/voice"
 import { chatWorld } from "../../fixtures/household/chat-world"
@@ -87,6 +88,52 @@ async function phoneShell(theme: "light" | "dark") {
 	await expect.element(view.getByRole("navigation", { name: "Rooms" })).toBeVisible()
 	return view
 }
+
+test("a message still up leaves the phone's + panel in the clear", async () => {
+	const view = await phoneShell("light")
+	await render(<Toaster />)
+	await expect.poll(() => document.querySelector("[data-slot=toast-region]")).toBeTruthy()
+	showToast({ message: "Added to Want to Try", actionLabel: "Undo", onAction: () => {} })
+	await expect.element(page.getByRole("listitem", { name: "Added to Want to Try" })).toBeVisible()
+	shellUi.open("plus", true)
+	await expect.element(view.getByRole("textbox", { name: "Ask Buna" })).toBeVisible()
+	const box = (part: string) => document.querySelector(part)?.getBoundingClientRect() as DOMRect
+	await expect
+		.poll(() => box("[data-slot=toast]").bottom)
+		.toBeLessThanOrEqual(box("[data-shell=plus]").top)
+	shellUi.close("plus")
+})
+
+test("on an iPhone, a tap on the + panel's Ask field lifts the panel and leaves the page alone", async () => {
+	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
+	const viewport = window.visualViewport as VisualViewport
+	try {
+		const view = await phoneShell("light")
+		shellUi.open("plus", true)
+		const field = view.getByRole("textbox", { name: "Ask Buna" })
+		await expect.element(field).toBeVisible()
+		const focus = vi.spyOn(field.element() as HTMLTextAreaElement, "focus")
+		const tap = new Event("touchend", { bubbles: true, cancelable: true })
+		field.element().dispatchEvent(tap)
+		// Safari's own tap would scroll the page behind to the field.
+		expect(tap.defaultPrevented).toBe(true)
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true })
+		await expect.element(field).toHaveFocus()
+		Object.defineProperty(viewport, "height", { configurable: true, value: 500 })
+		viewport.dispatchEvent(new Event("resize"))
+		const bar = field.element().closest(".material-chrome") as HTMLElement
+		await expect.poll(() => bar.getBoundingClientRect().bottom).toBeLessThanOrEqual(500)
+		expect(bar.getBoundingClientRect().bottom).toBeGreaterThan(480)
+		// The keyboard is up: the next tap only moves the caret, which is Safari's to do.
+		const again = new Event("touchend", { bubbles: true, cancelable: true })
+		field.element().dispatchEvent(again)
+		expect(again.defaultPrevented).toBe(false)
+	} finally {
+		Reflect.deleteProperty(viewport, "height")
+		phone.mockRestore()
+		shellUi.close("plus")
+	}
+})
 
 for (const theme of ["light", "dark"] as const) {
 	test(`the phone Ask field shows its focus line for the Tab key, not for a tap (${theme})`, async () => {

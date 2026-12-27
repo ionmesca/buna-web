@@ -4,8 +4,8 @@
 // installed here while a signed-in page is up, and leaving a page closes the + sheet (native).
 import "./shell.css"
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
-import { type ReactNode, useEffect, useMemo } from "react"
-import { installShortcuts, shortcutTable, useRunner } from "@/actions"
+import { type ReactNode, useEffect } from "react"
+import { beforeEscape, installShortcuts, shortcutTable, useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
@@ -13,11 +13,13 @@ import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { AskPanel } from "./AskHost"
 import { AFTER_PAINT, CommandPalette, NameTips, ShortcutsSheet } from "./after-paint"
 import { useAskOpen } from "./ask-state"
+import { Cards, TableHome, UnderTheCards } from "./cards"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
 import { KeptScreens, KeptSlot } from "./kept"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
 import { noteNavigationSource } from "./nav-motion"
+import { useNextPages } from "./next-pages"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
 import { type Place, placeOf } from "./rooms"
@@ -72,22 +74,6 @@ function usePlanAheadCopy() {
 	}, [assistant])
 }
 
-/** The pages one press away. Their code is here before the press: without it the router clears the
- *  page being left while it loads, and the slide starts from an empty screen. */
-const NEXT_PAGES = ["/plan", "/shopping/", "/library/", "/recipes/$recipeId/"] as const
-
-function useNextPages() {
-	const router = useRouter()
-	const parts = useMemo(
-		() =>
-			NEXT_PAGES.map((id) => ({
-				preload: async () => void (await router.loadRouteChunk(router.routesById[id])),
-			})),
-		[router],
-	)
-	useIdlePreload(parts)
-}
-
 function PhoneBar({ place }: { place: Place }) {
 	useAskAsRoom()
 	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
@@ -103,9 +89,11 @@ function AskBeside() {
 const PHONE =
 	"min-h-dvh bg-background pb-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-rest-breath)+env(safe-area-inset-bottom))]"
 
+const DESKTOP = "flex h-dvh overflow-clip bg-bg-shell pr-[env(safe-area-inset-right)]"
+
 /** One frame in two shapes. The page has the same place in both, so a window that crosses 700 px (a
  *  phone turned on its side) keeps the page as it is, with what is open on it and typed in it. */
-function Framed({ children, place }: { children: ReactNode; place: Place }) {
+function Framed({ children, place, path }: { children: ReactNode; place: Place; path: string }) {
 	const desktop = useFrame() === "desktop"
 	usePlanAheadCopy()
 	useNextPages()
@@ -115,18 +103,25 @@ function Framed({ children, place }: { children: ReactNode; place: Place }) {
 		<div
 			data-shell={desktop ? "desktop" : "mobile"}
 			data-chrome={away ? "away" : undefined}
-			className={desktop ? "flex h-dvh overflow-clip bg-background" : PHONE}
+			className={desktop ? DESKTOP : PHONE}
 		>
 			{desktop ? <Sidebar /> : null}
-			<main
-				id="main"
-				className={cn("@container/main flex flex-col", desktop && "min-w-0 flex-1 overflow-y-auto")}
-			>
-				{children}
-				<KeptSlot />
-			</main>
-			{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
-			{desktop ? <AskBeside /> : <PhoneBar place={place} />}
+			<div className={desktop ? "flex min-w-0 flex-1 flex-col pt-sm pr-sm" : "contents"}>
+				<Cards desktop={desktop} ask={desktop ? <AskBeside /> : null}>
+					<main
+						id="main"
+						className={cn(
+							"@container/main flex flex-col",
+							desktop && "relative min-w-0 flex-1 overflow-y-auto",
+						)}
+					>
+						{children}
+						<KeptSlot />
+					</main>
+					{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
+				</Cards>
+				{desktop ? <UnderTheCards pathname={path} /> : <PhoneBar place={place} />}
+			</div>
 		</div>
 	)
 }
@@ -143,7 +138,7 @@ function Overlays() {
 		<>
 			<CommandPalette when={ui.palette} onLoadError={closePalette} />
 			<ShortcutsSheet when={ui.shortcuts} onLoadError={closeShortcuts} />
-			<NameTips />
+			<NameTips beforeEscape={beforeEscape} />
 			<ReconnectPill />
 			<LoadTrouble />
 		</>
@@ -220,9 +215,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 	// screens (kept.tsx) live above the frame too, so a trip through Cook or a new frame keeps them.
 	return (
 		<SessionGate>
-			<KeptScreens>
-				{place.layer === "cover" ? children : <Framed place={place}>{children}</Framed>}
-			</KeptScreens>
+			<TableHome>
+				<KeptScreens>
+					{place.layer === "cover" ? (
+						children
+					) : (
+						<Framed place={place} path={drawn}>
+							{children}
+						</Framed>
+					)}
+				</KeptScreens>
+			</TableHome>
 			<Overlays />
 			<ChatScopeKeeper />
 			<Voice />

@@ -1,18 +1,18 @@
-// Ingredients (native RecipeBody.ingredientsSection): the label, the units lens and the serves
-// stepper on one row while they fit, then one row per ingredient. A tap crosses an ingredient off
-// as gathered (the check pops in, the name dims and strikes); amounts follow the lens and servings.
-import type { ComponentProps } from "react"
+// Ingredients (native RecipeBody.ingredientsSection): the title with its one control, how a serving's
+// calories split, then one row per ingredient in the recipe's own parts, and what is in it for
+// anyone who must know. A tap crosses an ingredient off as gathered; amounts follow the lens and servings.
 import { cn } from "@/design-system/cn"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
-import { ServingsStepper } from "@/design-system/components/ServingsStepper"
 import { Icon } from "@/design-system/icons/Icon"
-import { type Amount, formatAmount, type UnitsLens, UnitsMenu } from "@/domains/measure"
+import { type Amount, formatAmount, type UnitsLens } from "@/domains/measure"
 import type { Recipe } from "../data"
+import { inSections, listed } from "../rules"
+import { AmountsControl } from "./AmountsControl"
+import { HEADING } from "./look"
+import { MacroBar } from "./MacroBar"
 import type { ReadState } from "./read-state"
 
 type Ingredient = Recipe["ingredients"][number]
-
-const UNIT_LABEL: Record<UnitsLens, string> = { original: "Original", metric: "Metric", us: "US" }
 
 /**
  * The ingredient's amount as read now, or nothing for an ingredient with no quantity. An amount
@@ -25,41 +25,25 @@ export function amountText(ingredient: Ingredient, lens: UnitsLens, scale: numbe
 	return text && ingredient.amountEstimated ? `about ${text}` : text
 }
 
-function UnitsLensButton({ lens, ...props }: { lens: UnitsLens } & ComponentProps<"button">) {
-	// Sized for the longest label, so picking a lens moves the amounts and nothing else. The menu's
-	// trigger renders through it, so its handlers, ref and aria are spread on.
+/** The ring is always there, so a row says it can be ticked and a tick never moves the amounts. */
+function Tick({ on }: { on: boolean }) {
 	return (
-		<button
-			{...props}
-			type="button"
-			aria-label={`Units, ${UNIT_LABEL[lens]}`}
-			className="press-scale hover-wash inline-flex h-(--touch-target) shrink-0 items-center gap-xs rounded-capsule bg-muted px-md text-subtitle-strong text-label-primary desktop:h-8"
+		<span
+			className={cn(
+				"grid size-[22px] shrink-0 place-items-center rounded-full border-[1.5px] transition-[background-color,border-color] duration-(--dur-cross-off)",
+				on
+					? "border-label-primary bg-label-primary text-background"
+					: "border-placeholder text-transparent",
+			)}
 		>
-			<span className="grid justify-items-center">
-				<span className="invisible col-start-1 row-start-1">Original</span>
-				<span className="col-start-1 row-start-1">{UNIT_LABEL[lens]}</span>
-			</span>
-			<span className="text-caption text-label-secondary">
-				<Icon name="chevronUpDown" />
-			</span>
-		</button>
-	)
-}
-
-function Serves({ recipe, state }: { recipe: Recipe; state: ReadState }) {
-	if (!recipe.hasSourceServings)
-		return <p className="text-caption text-label-secondary">Servings not provided</p>
-	return (
-		<ServingsStepper
-			fewer={state.servings > 1}
-			more={state.servings < 20}
-			onStep={state.stepServings}
-		>
-			<output aria-live="polite" className="min-w-15 text-center tabular">
-				<span className="text-subtitle-strong">{state.servings}</span>
-				<span className="text-caption text-label-secondary"> serves</span>
-			</output>
-		</ServingsStepper>
+			{on ? (
+				<Icon
+					name="check"
+					size="xs"
+					className="transition-[scale] duration-(--dur-cross-off) ease-snappy starting:scale-60 motion-reduce:starting:scale-100"
+				/>
+			) : null}
+		</span>
 	)
 }
 
@@ -78,18 +62,18 @@ function Row(props: {
 				aria-pressed={gathered}
 				aria-label={spoken}
 				onClick={props.onToggle}
-				className="press-row -mx-sm flex w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row px-sm py-sm text-left"
+				className="press-row -mx-sm flex min-h-14 w-[calc(100%+var(--spacing-sm)*2)] items-center gap-md rounded-row px-sm py-xs text-left focus-visible:relative focus-visible:z-1"
 			>
 				<IngredientThumb
-					size={38}
+					size={44}
 					category={ingredient.category}
 					imageUrl={ingredient.imageUrl}
 					dimmed={gathered}
 				/>
-				<span className="flex min-w-0 flex-1 flex-col gap-[2px]">
+				<span className="flex min-w-0 flex-1 flex-col">
 					<span
 						className={cn(
-							"line-clamp-2 text-body transition-[color] duration-(--dur-cross-off)",
+							"line-clamp-2 wrap-break-word text-body transition-[color] duration-(--dur-cross-off)",
 							gathered
 								? "text-label-secondary line-through decoration-label-secondary"
 								: "text-label-primary",
@@ -101,19 +85,36 @@ function Row(props: {
 						<span className="text-subtitle text-label-secondary">{ingredient.notes}</span>
 					) : null}
 				</span>
-				<span className="flex shrink-0 items-center gap-xs text-subtitle text-label-secondary tabular">
-					{amount}
-					{/* The check's place is kept, so a tick never moves the amounts. */}
-					<span className="size-(--icon-xs)">
-						{gathered ? (
-							<span className="grid text-affirmative-ink starting:scale-60 starting:opacity-0 transition-[scale,opacity] duration-(--dur-cross-off) ease-snappy motion-reduce:starting:scale-100">
-								<Icon name="check" size="xs" />
-							</span>
-						) : null}
+				{amount ? (
+					<span
+						className={cn(
+							"max-w-[45%] shrink-0 text-right text-body font-semibold tabular transition-[color] duration-(--dur-cross-off)",
+							gathered ? "text-label-secondary" : "text-label-primary",
+						)}
+					>
+						{amount}
 					</span>
-				</span>
+				) : null}
+				<Tick on={gathered} />
 			</button>
 		</li>
+	)
+}
+
+/** What the recipe came with. Neither a missing list nor an empty one is ever read as "no allergens". */
+function Allergens({ allergens }: { allergens: Recipe["allergens"] }) {
+	const { contains = [], mayContain = [], note } = allergens ?? {}
+	if (contains.length + mayContain.length === 0 && !note) return null
+	return (
+		<p className="max-w-(--measure-prose) text-subtitle text-pretty text-label-secondary">
+			{contains.length > 0 ? (
+				<>
+					Contains <span className="font-semibold text-label-primary">{listed(contains)}</span>.{" "}
+				</>
+			) : null}
+			{mayContain.length > 0 ? `May contain ${listed(mayContain)}. ` : null}
+			{note}
+		</p>
 	)
 }
 
@@ -122,37 +123,38 @@ export function Ingredients(props: {
 	state: ReadState
 	lens: UnitsLens
 	onPickLens(lens: UnitsLens): void
-	desktop: boolean
 }) {
 	const { recipe, state, lens } = props
+	const parts = inSections(recipe.ingredients)
 	return (
 		<section aria-labelledby="read-ingredients" className="flex flex-col gap-md">
-			{/* One row while the label and both controls fit; else the controls take the next one, apart. */}
-			<div className="flex flex-wrap items-center gap-sm">
-				<h2 id="read-ingredients" className="grow-999 pr-lg text-row-title text-label-primary">
+			{/* One row while the title and the control fit; else the control takes the next one. */}
+			<div className="flex flex-wrap items-center justify-between gap-sm">
+				<h2 id="read-ingredients" className={HEADING}>
 					Ingredients
 				</h2>
-				<div className="flex grow items-center justify-between gap-sm">
-					<UnitsMenu
-						scope="recipe"
-						lens={lens}
-						onPick={props.onPickLens}
-						trigger={<UnitsLensButton lens={lens} />}
-					/>
-					<Serves recipe={recipe} state={state} />
-				</div>
+				<AmountsControl recipe={recipe} state={state} lens={lens} onPickLens={props.onPickLens} />
 			</div>
-			<ul className="flex flex-col">
-				{recipe.ingredients.map((ingredient) => (
-					<Row
-						key={ingredient.index}
-						ingredient={ingredient}
-						amount={amountText(ingredient, lens, state.scale)}
-						gathered={state.gathered.has(ingredient.index)}
-						onToggle={() => state.toggleGathered(ingredient.index)}
-					/>
-				))}
-			</ul>
+			<MacroBar nutrition={recipe.nutrition} />
+			{parts.map(({ title, items }) => (
+				<div key={title ?? ""}>
+					{title ? (
+						<h3 className="pt-sm pb-xs text-subtitle-strong text-label-primary">{title}</h3>
+					) : null}
+					<ul className="flex flex-col">
+						{items.map((ingredient) => (
+							<Row
+								key={ingredient.index}
+								ingredient={ingredient}
+								amount={amountText(ingredient, lens, state.scale)}
+								gathered={state.gathered.has(ingredient.index)}
+								onToggle={() => state.toggleGathered(ingredient.index)}
+							/>
+						))}
+					</ul>
+				</div>
+			))}
+			<Allergens allergens={recipe.allergens} />
 		</section>
 	)
 }

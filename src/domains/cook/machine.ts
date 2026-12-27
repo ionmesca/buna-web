@@ -3,7 +3,7 @@
 // slept or a phone that locked loses nothing (decision cook-timers-wall-clock). Timer ids carry
 // their dish, so a rice timer started before the curry keeps running, still named, after the
 // handoff (decision one-dish-at-a-time-cook). Mirrors native CookView.swift + CookTimers.swift.
-import { formatClock, type StepTimer, type StepTimerSource } from "./rules"
+import { formatClock, type StepTimer } from "./rules"
 
 export interface CookTimer {
 	/** "{dishKey}/{step}:{timer}" */
@@ -191,16 +191,3 @@ export function restoreCook(
 /** The step a running timer belongs to, from 1; none here when it is another dish's. */
 export const timerStep = (timer: CookTimer, dishKey: string) =>
 	timer.id.startsWith(`${dishKey}/`) ? timer.stepIndex + 1 : undefined
-
-/**
- * What a chip calls its timer: "Step 3", or its own name when it is another dish's (native
- * chipLabel) or its step has several ("First side"; the web's own, native says "Step 3" for each).
- */
-export function timerChipName(
-	timer: CookTimer,
-	here: { dishKey: string; steps: readonly StepTimerSource[] },
-): string {
-	const step = timerStep(timer, here.dishKey)
-	const several = (here.steps[timer.stepIndex]?.timers?.length ?? 0) > 1
-	return step === undefined || several ? timer.label : `Step ${step}`
-}

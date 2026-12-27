@@ -42,13 +42,13 @@ const REGISTER: Record<IconButtonRegister, string> = {
 		WASH,
 		"text-label-secondary transition-[scale] duration-(--dur-snappy-press) ease-snappy",
 		"enabled:hover:before:bg-fill-hover enabled:active:before:bg-chrome-press-wash enabled:active:scale-(--press-scale-chrome)",
-		"aria-pressed:text-label-primary aria-pressed:before:bg-chrome-selected-wash data-popup-open:before:bg-chrome-selected-wash",
+		"aria-pressed:text-label-primary aria-pressed:before:bg-chrome-selected-wash data-open:before:bg-chrome-selected-wash",
 	),
 	content: cn(
 		WASH,
 		"text-label-primary transition-[scale,opacity] duration-(--dur-press) ease-out",
 		"enabled:hover:before:bg-fill-hover enabled:active:scale-(--press-scale) enabled:active:opacity-(--press-opacity)",
-		"aria-pressed:before:bg-muted data-popup-open:before:bg-muted",
+		"aria-pressed:before:bg-muted data-open:before:bg-muted",
 	),
 }
 

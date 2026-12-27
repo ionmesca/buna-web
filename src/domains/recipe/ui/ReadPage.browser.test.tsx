@@ -180,11 +180,11 @@ test("amounts read in the household's system, as written, then in US, and scale 
 	await expect.element(row(screen, /^Vegetable stock, 240 ml$/)).toBeVisible()
 	await expect.element(row(screen, /^Olive oil, 2 tbsp$/)).toBeVisible()
 	await pickUnits(screen, "US")
-	await expect.element(row(screen, /^Spinach, 7\.1 oz$/)).toBeVisible()
+	await expect.element(row(screen, /^Spinach, 7 oz$/)).toBeVisible()
 	await expect.element(row(screen, /^Vegetable stock, 1 cup$/)).toBeVisible()
 	await pickUnits(screen, "Original")
 	await screen.getByRole("button", { name: "More servings" }).click()
-	await expect.element(screen.getByText("5 serves")).toBeVisible()
+	await expect.element(screen.getByText("Serves 5", { exact: true })).toBeInTheDocument()
 	await expect.element(row(screen, /^Spinach, 250 g$/)).toBeVisible()
 	await expect.element(row(screen, /^Chickpeas, drained and rinsed, 2½ cans$/)).toBeVisible()
 })
@@ -211,30 +211,62 @@ test("ticking an ingredient never moves its amount", async () => {
 	expect(box(amount).top).toBe(before.top)
 })
 
-test("on a wide page the title and ingredients stand beside the picture and the steps, the ingredients in reach to the end", async () => {
+test("on every page width the recipe is one column: picture, title, ingredients, steps, what it was like", async () => {
 	const screen = await open(harness.recipes.stew)
-	const ingredients = screen.getByRole("heading", { name: "Ingredients" })
-	const steps = screen.getByRole("heading", { name: "Steps" })
-	expect(box(steps).left).toBeGreaterThan(box(ingredients).right)
-	// The picture never sets how far the ingredients are from the title.
-	const gap = () => box(ingredients).top - box(screen.getByRole("heading", { level: 1 })).bottom
-	const beside = gap()
+	const parts = [
+		screen.getByRole("heading", { level: 1 }),
+		screen.getByRole("heading", { name: "Ingredients" }),
+		screen.getByRole("heading", { name: "Steps" }),
+		screen.getByRole("heading", { name: /^Cooked / }),
+	]
+	const oneUnderAnother = () => {
+		const boxes = parts.map(box)
+		return boxes.every(
+			(at, i) => i === 0 || (at.left === boxes[0]?.left && at.top > (boxes[i - 1]?.bottom ?? 0)),
+		)
+	}
+	expect(oneUnderAnother()).toBe(true)
 	await page.viewport(PHONE.width, PHONE.height)
-	await expect.poll(() => box(steps).left - box(ingredients).left).toBe(0)
-	expect(Math.abs(gap() - beside)).toBeLessThan(40)
-
-	await page.viewport(DESKTOP.width, 500)
-	await expect.poll(() => box(steps).left - box(ingredients).right).toBeGreaterThan(0)
-	steps.element().scrollIntoView({ block: "start" })
-	await expect.element(ingredients).toBeInViewport()
+	await expect.poll(oneUnderAnother).toBe(true)
 })
 
-test("a recipe nobody has cooked has no History, and one without steps no Steps", async () => {
+test("the macro bar opens the nutrition panel", async () => {
+	const screen = await open(harness.recipes.stew)
+	await screen.getByRole("button", { name: /All nutrition$/ }).click()
+	await expect.element(page.getByText("Per serving").first()).toBeVisible()
+})
+
+test("calories alone still open the nutrition panel, with or without ingredients", async () => {
+	const { stew } = harness.recipes
+	harness.fake.db.patch(stew, {
+		ingredients: [],
+		nutritionSummary: { perServing: { calories: 380 }, source: "computed", confidence: "medium" },
+	})
+	const screen = await open(stew)
+	await screen.getByRole("button", { name: /^Nutrition/ }).click()
+	await expect.element(page.getByText("380 kcal", { exact: true }).last()).toBeVisible()
+})
+
+test("allergens are said as the recipe came with them, and no list is never read as none", async () => {
+	const { stew } = harness.recipes
+	harness.fake.db.patch(stew, { allergens: { contains: ["milk", "egg"], mayContain: ["nuts"] } })
+	const screen = await open(stew)
+	await expect
+		.element(screen.getByText("Contains milk and egg. May contain nuts."))
+		.toBeInTheDocument()
+	await screen.unmount()
+	harness.fake.db.patch(stew, { allergens: { contains: [], mayContain: [] } })
+	const looked = await open(stew)
+	await expect.element(looked.getByRole("heading", { name: "Steps" })).toBeVisible()
+	expect(looked.getByText(/contain|allergen/i).elements()).toHaveLength(0)
+})
+
+test("a recipe nobody has cooked says nothing of it, and one without steps no Steps", async () => {
 	const soup = harness.recipes.soup
 	harness.fake.db.patch(soup, { steps: [] })
 	const screen = await open(soup)
 	await expect.element(screen.getByRole("heading", { name: "Ingredients" })).toBeVisible()
-	expect(screen.getByRole("heading", { name: "History" }).elements()).toHaveLength(0)
+	expect(screen.getByRole("heading", { name: /^Cooked/ }).elements()).toHaveLength(0)
 	expect(screen.getByRole("heading", { name: "Steps" }).elements()).toHaveLength(0)
 })
 
@@ -302,7 +334,8 @@ test("from the Library the menu is the card's menu in native order, and Mark as 
 		.filter((log) => log.recipeId === harness.recipes.stew && log.eventType === "manual")
 	expect(manual).toHaveLength(3)
 	expect(harness.fake.db.get(harness.recipes.stew)?.timesMade).toBe(4)
-	await expect.element(screen.getByText(/^Cooked 4 times · last time today/)).toBeInTheDocument()
+	await expect.element(screen.getByRole("heading", { name: "Cooked 4 times" })).toBeInTheDocument()
+	await expect.element(screen.getByText("Last time today")).toBeInTheDocument()
 	// Add to plan opens Plan's add-meal sheet with this recipe (by id) chosen.
 	await screen.getByRole("button", { name: "Recipe actions" }).click()
 	await choose("Add to plan")
@@ -507,10 +540,9 @@ test("on the phone the menu is a drawer with the same rows, over the hero's circ
 		"Archive",
 	])
 	await drawer.getByRole("button", { name: "Archive" }).click()
-	await expect
-		.element(page.getByRole("alertdialog", { name: "Archive this recipe?" }))
-		.toBeVisible()
-	await page.getByRole("button", { name: "Archive", exact: true }).click()
+	const question = page.getByRole("alertdialog", { name: "Archive this recipe?" })
+	await expect.element(question).toBeVisible()
+	await question.getByRole("button", { name: "Archive", exact: true }).click()
 	await expect
 		.poll(() => harness.calls.at(-1))
 		.toEqual(["delete_recipe", { id: harness.recipes.stew }])

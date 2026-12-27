@@ -12,6 +12,9 @@ import { CollectionCard, Mosaic, NewCollectionCard, SHELF_GLYPH } from "./Collec
 import { HEADING, RAIL, SHELF } from "./layout"
 import { SourcePicture } from "./SourcePicture"
 
+/** More shelves than the rail shows before it is scrolled. */
+const SHELVES_SEEN = 6
+
 export interface ShelvesProps {
 	recipes: LibraryRecipe[]
 	collections: Collection[]
@@ -29,7 +32,7 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 		<section aria-label="Collections" className="flex flex-col gap-md">
 			<h2 className={`${HEADING} max-desktop:hidden`}>Collections</h2>
 			<ListMotion layout="grid" order={order}>
-				<ul className={RAIL}>
+				<ul className={RAIL} data-rail>
 					{imports.length > 0 ? (
 						<li className={SHELF} {...listItem("#imports")}>
 							<CollectionCard
@@ -39,6 +42,7 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 									<Mosaic>
 										{imports.slice(0, 4).map((job) => (
 											<SourcePicture
+												soon
 												key={job.id}
 												job={job}
 												className="size-full text-[calc(22px/1.3)]"
@@ -54,12 +58,13 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 							/>
 						</li>
 					) : null}
-					{shelves.map((shelf) => (
+					{shelves.map((shelf, index) => (
 						<li key={shelf.id} className={SHELF} {...listItem(shelf.id)}>
 							<CollectionCard
 								title={shelf.name}
 								count={shelf.count}
 								coverUrls={shelf.coverUrls}
+								soon={index < SHELVES_SEEN}
 								tagKind={shelf.tagKind}
 								glyph={shelf.system && SHELF_GLYPH[shelf.system]}
 								href={collectionHref(shelf.id)}

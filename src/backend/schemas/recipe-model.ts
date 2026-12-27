@@ -18,6 +18,8 @@ export interface RecipeIngredient {
 	name: string
 	/** What to show: the resolved display name, else the humanized name. */
 	label: string
+	/** The part of the dish it is for ("For the dough"), when the recipe is written in parts. */
+	section?: string
 	notes?: string
 	amount?: number
 	unit?: string
@@ -35,14 +37,17 @@ export interface RecipeIngredient {
 
 export interface RecipeTimer {
 	id: string
+	/** What it times: "Simmer the sauce". */
 	label: string
 	minutes: number
+	/** Where a stated range starts. */
+	fromMinutes?: number
 }
 
 export interface RecipeStep {
 	index: number
 	text: string
-	/** Runnable timers; empty unless the recipe's cook details are trusted (cook_ready or never imported). */
+	/** The timers Cook offers for this step (`offersTime`). */
 	timers: RecipeTimer[]
 	ingredientIndices: number[]
 	equipment: string[]
@@ -71,10 +76,19 @@ export interface RecipeSource {
 	embedUrl?: string
 }
 
+/** The recipe catalog's own allergen list. Missing on a recipe means nobody looked, never "none". */
+export interface Allergens {
+	contains: string[]
+	mayContain: string[]
+	note?: string
+}
+
 export interface Recipe {
 	id: string
 	slug?: string
 	title: string
+	/** What the dish is, in a line or two. */
+	description?: string
 	/** The photo to show, sized for a screen when the backend made a copy of the current photo. */
 	imageUrl?: string
 	/** The picture is drawn from the ingredients, because the recipe has no photo. */
@@ -84,7 +98,6 @@ export interface Recipe {
 	/** At least 1; 1 when the source gave none (`hasSourceServings` false). */
 	servings: number
 	hasSourceServings: boolean
-	skill?: "Easy" | "Medium" | "Hard"
 	importReadiness?: ImportReadiness
 	/** The import's open notice; absent once closed, or for a kind this app does not know. */
 	importNotice?: ImportNotice
@@ -93,6 +106,7 @@ export interface Recipe {
 	steps: RecipeStep[]
 	/** The preparation graph as stored, only when it is usable (available, valid, not stale). */
 	preparation?: Record<string, unknown>
+	allergens?: Allergens
 	tips: string[]
 	source?: RecipeSource
 	timesMade: number

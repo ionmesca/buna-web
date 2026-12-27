@@ -44,7 +44,9 @@ test.describe("signed out", () => {
 	test("a wrong password gets our copy and nothing else changes", async ({ page }) => {
 		await page.goto("/sign-in")
 		await signInHere(page, TEST_OWNER.email, "not the password")
-		await expect(page.getByRole("alert")).toContainText("That email and password don't match.")
+		await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toContainText(
+			"That email and password don't match.",
+		)
 		await expect(page).toHaveURL(/\/sign-in$/)
 		await expect(page.getByLabel("Password", { exact: true })).toHaveValue("")
 	})

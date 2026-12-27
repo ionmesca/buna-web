@@ -107,9 +107,10 @@ function useMembership(account: string | null): Membership {
 
 /**
  * What the app shows at `path` (`href` = path plus search): enter, wait, sign in, recover from no
- * household, or go to onboarding.
+ * household, or go to onboarding. `drawn` is the page on screen, which stays there while the next one
+ * loads: one that this person may no longer see (they signed out) makes way at once.
  */
-export function useSessionGate(path: string, href: string): Gate {
+export function useSessionGate(path: string, href: string, drawn = path): Gate {
 	useLinkedAuth()
 	const session = useSession()
 	const signedIn = session.status === "signedIn"
@@ -123,13 +124,15 @@ export function useSessionGate(path: string, href: string): Gate {
 	)
 	// Onboarding is the agent's first plan: an install without the assistant goes straight in.
 	const assistant = useAssistantAnswer()
-	return gateFor({
-		path,
-		href,
+	const person = {
 		session: sessionState(session),
 		households,
 		onboarding: assistant === false ? "done" : onboardingFrom(dataOf(onboarding)),
-	})
+	} as const
+	const gate = gateFor({ ...person, path, href })
+	const leaving =
+		gate.kind === "enter" && gateFor({ ...person, path: drawn, href }).kind !== "enter"
+	return leaving ? { kind: "wait" } : gate
 }
 
 export interface Instance {
