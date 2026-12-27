@@ -165,6 +165,7 @@
 	--color-divider: color-mix(in srgb, var(--color-separator) 70%, transparent);
 	--color-focus-ring: var(--color-label-secondary);
 	--color-overlay-scrim: rgb(0 0 0 / 0.22);
+	--color-resting: #CDC4B6;
 	--color-picture-dim: rgb(255 255 255 / 0);
 	--color-error-surface: color-mix(in srgb, var(--color-status-error) 12%, transparent);
 	--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
@@ -516,6 +517,7 @@
 			--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 32%, transparent);
 			--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 55%, transparent);
 			--color-overlay-scrim: rgb(0 0 0 / 0.45);
+			--color-resting: #6B6356;
 			--color-picture-dim: #D6CABA;
 			--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 			--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 63%, var(--color-label-primary));
@@ -569,6 +571,7 @@
 		--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 32%, transparent);
 		--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 55%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.45);
+		--color-resting: #6B6356;
 		--color-picture-dim: #D6CABA;
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 65%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 63%, var(--color-label-primary));
@@ -621,6 +624,7 @@
 		--color-scroll-thumb: color-mix(in srgb, var(--color-label-primary) 28%, transparent);
 		--color-scroll-thumb-active: color-mix(in srgb, var(--color-label-primary) 50%, transparent);
 		--color-overlay-scrim: rgb(0 0 0 / 0.22);
+		--color-resting: #CDC4B6;
 		--color-picture-dim: rgb(255 255 255 / 0);
 		--color-error-ink: color-mix(in srgb, var(--color-status-error) 85%, var(--color-label-primary));
 		--color-affirmative-ink: color-mix(in srgb, var(--color-action-affirmative) 90%, var(--color-label-primary));

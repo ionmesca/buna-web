@@ -130,6 +130,11 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		dark: { rgba: [0, 0, 0, 0.45] },
 		reason: "Modal and sheet dim (light = native photo scrim strength).",
 	},
+	resting: {
+		light: { hex: "#CDC4B6" },
+		dark: { hex: "#6B6356" },
+		reason: "The b on a timer that waits to be started: quiet, so only Start is green.",
+	},
 	"picture-dim": {
 		light: { rgba: [255, 255, 255, 0] },
 		dark: { hex: "#D6CABA" },

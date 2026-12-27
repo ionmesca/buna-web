@@ -361,9 +361,20 @@ describe("layers open from their controls", () => {
 		await userEvent.click(options.getByRole("button", { name: "Add 1 minute" }))
 		await expect.element(options.getByText("Step 2 · 6:00 left")).toBeVisible() // stays open for more
 		await userEvent.keyboard("{Escape}")
-		await expect
-			.element(page.getByRole("button", { name: /Rest the batter timer, step 2, 6:00 left/ }))
-			.toBeVisible()
+		const chip = page.getByRole("button", { name: "Rest the batter timer, step 2, 6:00 left" })
+		await expect.element(chip).toBeVisible()
+
+		// Pause closes the options and the timer stands still; Resume takes Pause's place.
+		await userEvent.click(chip)
+		await userEvent.click(options.getByRole("button", { name: "Pause" }))
+		const paused = page.getByRole("button", {
+			name: "Rest the batter timer, step 2, paused, 6:00 left",
+		})
+		await expect.element(paused).toBeVisible()
+		await expect.element(options).not.toBeInTheDocument()
+		await userEvent.click(paused)
+		await userEvent.click(options.getByRole("button", { name: "Resume" }))
+		await expect.element(chip).toBeVisible()
 	})
 
 	test("between phone and rail: Ingredients opens the side sheet, its ✕ and I close it", async () => {

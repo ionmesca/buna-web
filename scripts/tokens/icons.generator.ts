@@ -50,6 +50,7 @@ interface ManifestIcon {
  */
 export const WEB_ICONS: Readonly<Record<string, ManifestIcon>> = {
 	email: { phosphor: "envelope-simple", active: true, label: "Email" },
+	pause: { phosphor: "pause", active: false, label: "Pause" },
 }
 export const WEB_ACTIVE = [
 	"account",

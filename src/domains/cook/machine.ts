@@ -1,6 +1,6 @@
 // The Cook machine (pure; no React, no backend): where the cook is, its timers and the dinner's
 // dish queue. Timers keep a wall-clock end and derive what is left from the clock, so a tab that
-// slept or a phone that locked loses nothing (decision cook-timers-wall-clock). Timer ids carry
+// slept or a phone that locked loses nothing (decision cook-timers-wall-clock). A paused one stands at the moment it was paused. Timer ids carry
 // their dish, so a rice timer started before the curry keeps running, still named, after the
 // handoff (decision one-dish-at-a-time-cook). Mirrors native CookView.swift + CookTimers.swift.
 import { formatClock, type StepTimer } from "./rules"
@@ -11,7 +11,10 @@ export interface CookTimer {
 	stepIndex: number
 	label: string
 	seconds: number
+	/** When it ends if it runs on; a pause moves it. */
 	endsAt: number
+	/** Standing still since. What is left is then counted from here, not from now. */
+	pausedAt?: number
 }
 
 export interface CookState {
@@ -31,6 +34,8 @@ export type CookEvent =
 	| { type: "goto"; step: number }
 	| { type: "startTimer"; timer: StepTimer; now: number }
 	| { type: "addMinute"; id: string; now: number }
+	| { type: "pauseTimer"; id: string; now: number }
+	| { type: "resumeTimer"; id: string; now: number }
 	| { type: "stopTimer"; id: string }
 	| { type: "clearTimer"; id: string; now: number }
 	| { type: "finish"; hasNext?: boolean }
@@ -59,9 +64,18 @@ const clampStep = (step: number, count: number) =>
 	Math.min(Math.max(0, Math.floor(step)), Math.max(0, count - 1))
 
 export function timerView(timer: CookTimer, now: number) {
-	const remaining = Math.max(0, Math.ceil((timer.endsAt - now) / 1000))
-	return { remaining, done: remaining === 0, clock: formatClock(remaining) }
+	const remaining = Math.max(0, Math.ceil((timer.endsAt - (timer.pausedAt ?? now)) / 1000))
+	return {
+		remaining,
+		done: remaining === 0,
+		paused: timer.pausedAt !== undefined,
+		clock: formatClock(remaining),
+	}
 }
+
+/** Time runs on it: neither paused nor over. */
+export const counting = (timer: CookTimer, now: number) =>
+	timer.pausedAt === undefined && timer.endsAt > now
 
 export function cookReducer(state: CookState, event: CookEvent): CookState {
 	switch (event.type) {
@@ -87,8 +101,26 @@ export function cookReducer(state: CookState, event: CookEvent): CookState {
 			return {
 				...state,
 				timers: state.timers.map((t) =>
-					t.id === event.id ? { ...t, endsAt: Math.max(t.endsAt, event.now) + 60_000 } : t,
+					t.id === event.id
+						? { ...t, endsAt: Math.max(t.endsAt, t.pausedAt ?? event.now) + 60_000 }
+						: t,
 				),
+			}
+		case "pauseTimer":
+			return {
+				...state,
+				timers: state.timers.map((t) =>
+					t.id === event.id && counting(t, event.now) ? { ...t, pausedAt: event.now } : t,
+				),
+			}
+		case "resumeTimer":
+			return {
+				...state,
+				timers: state.timers.map((t) => {
+					if (t.id !== event.id || t.pausedAt === undefined) return t
+					const { pausedAt, ...timer } = t
+					return { ...timer, endsAt: t.endsAt + Math.max(0, event.now - pausedAt) }
+				}),
 			}
 		case "stopTimer":
 			return { ...state, timers: state.timers.filter((t) => t.id !== event.id) }
@@ -116,10 +148,10 @@ export function cookReducer(state: CookState, event: CookEvent): CookState {
 
 /** Timers whose end fell after `since` and on or before `now`: what to chime and announce. */
 export function finishedBetween(timers: readonly CookTimer[], since: number, now: number) {
-	return timers.filter((t) => t.endsAt > since && t.endsAt <= now)
+	return timers.filter((t) => counting(t, since) && !counting(t, now))
 }
 
-/** A timer still counting; closing Cook then asks "Stop cooking?". */
+/** A timer still counting, or paused with time left; closing Cook then asks "Stop cooking?". */
 export function hasLiveTimer(state: CookState, now: number): boolean {
 	return state.timers.some((t) => !timerView(t, now).done)
 }
@@ -154,7 +186,8 @@ const isTimer = (t: unknown): t is CookTimer => {
 		typeof r.label === "string" &&
 		typeof r.stepIndex === "number" &&
 		typeof r.seconds === "number" &&
-		typeof r.endsAt === "number"
+		typeof r.endsAt === "number" &&
+		(r.pausedAt === undefined || typeof r.pausedAt === "number")
 	)
 }
 
@@ -182,7 +215,7 @@ export function restoreCook(
 	const fresh = initialCook(start)
 	const saved = parseSaved(raw)
 	if (!saved) return fresh
-	const live = saved.timers.some((t) => t.endsAt > start.now)
+	const live = saved.timers.some((t) => counting(t, start.now))
 	if (start.now - saved.savedAt > STALE_MS && !live) return fresh
 	const step = saved.dishKey === start.dishKey ? clampStep(saved.step, fresh.stepCount) : 0
 	return { ...fresh, step, timers: saved.timers }

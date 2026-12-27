@@ -260,6 +260,8 @@ function dockFor(
 		pulse: view.pulse,
 		onStart: act.start,
 		onAddMinute: (id) => send({ type: "addMinute", id, now: now() }),
+		onPause: (id) => send({ type: "pauseTimer", id, now: now() }),
+		onResume: (id) => send({ type: "resumeTimer", id, now: now() }),
 		onStop: (id) => send({ type: "stopTimer", id }),
 		onClear: (id) => send({ type: "clearTimer", id, now: now() }),
 		onFocusLost: act.focusLost,

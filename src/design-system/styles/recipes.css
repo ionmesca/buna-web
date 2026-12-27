@@ -296,6 +296,39 @@
 	}
 }
 
+/* The b as a stopwatch (BunaStopwatch): its top is up while time runs and pressed otherwise. Down, the
+   whole b covers the cut. The tick draws itself once. */
+.buna-top {
+	transition: translate var(--dur-snappy-selection) var(--ease-snappy);
+	[data-state="running"] > g > & {
+		translate: var(--lift-x) var(--lift-y);
+	}
+	@starting-style {
+		translate: 0 0;
+	}
+}
+.buna-whole {
+	transition: visibility 0s var(--dur-snappy-selection);
+	[data-state="running"] > g > & {
+		visibility: hidden;
+		transition-delay: 0s;
+	}
+}
+.buna-tick {
+	stroke-dasharray: 100 200;
+	transition: stroke-dashoffset var(--dur-snappy-morph) var(--ease-out);
+	@starting-style {
+		stroke-dashoffset: 100;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.buna-top,
+	.buna-whole,
+	.buna-tick {
+		transition: none;
+	}
+}
+
 /* Opening the app (Splash): the b's belly opens, a slice turns in it, and then the opening grows over
    the page (grow-opening.ts), which is drawn under this veil already. */
 .buna-opening {

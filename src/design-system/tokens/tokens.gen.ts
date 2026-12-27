@@ -603,6 +603,16 @@ export const colors = {
 			"alpha": 0.45
 		}
 	},
+	"resting": {
+		"light": {
+			"hex": "#CDC4B6",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#6B6356",
+			"alpha": 1
+		}
+	},
 	"picture-dim": {
 		"light": {
 			"hex": "#FFFFFF",
