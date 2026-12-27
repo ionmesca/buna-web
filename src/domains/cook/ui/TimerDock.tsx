@@ -3,7 +3,7 @@
 // for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
 // Started, it says what it is for ("Simmer the sauce 19:32") and opens Pause, Add 1 minute and Stop
 // timer; a finished one keeps its name ("Simmer the sauce Done"), pulses once if it ended in view, and
-// clears on a tap. A started one wears the b as its stopwatch, a little taller than the chip: blue
+// clears on a tap. A started one wears the b as its stopwatch, its stem just out of the chip: blue
 // while it runs, yellow while it is paused, green when it is done. Digits change once a
 // second with no animation. On a phone the chips stand one under another, whatever their widths, and
 // on a desktop in a row.
@@ -55,8 +55,8 @@ const PAUSED =
 const DONE =
 	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
 
-/** The b steps out of its chip at the top. */
-const CLOCK = { height: 54, className: "-my-3 -ml-1 -translate-y-1" }
+/** The b's belly stands level with the words, which leaves its stem just out of the chip. */
+const CLOCK = { height: 42, className: "-my-3 -ml-1.5 -translate-y-[11.6%]" }
 
 const lengthOf = (timer: StepTimer) => formatDurationRange(timer.fromMinutes, timer.seconds / 60)
 
@@ -75,7 +75,7 @@ export function TimerDock(props: TimerDockProps) {
 				<ul
 					aria-label="Timers"
 					className={cn(
-						"relative flex min-w-0 max-w-full flex-wrap gap-x-sm gap-y-lg",
+						"relative flex min-w-0 max-w-full flex-wrap gap-x-sm gap-y-md",
 						props.className,
 					)}
 				>

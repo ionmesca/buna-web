@@ -4,7 +4,7 @@ import { BunaStopwatch } from "./BunaStopwatch"
 const meta = {
 	title: "Components/BunaStopwatch",
 	component: BunaStopwatch,
-	args: { height: 54, state: "running" },
+	args: { height: 42, state: "running" },
 } satisfies Meta<typeof BunaStopwatch>
 
 export default meta
