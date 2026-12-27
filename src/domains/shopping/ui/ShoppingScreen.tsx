@@ -2,7 +2,13 @@
 // shopPantry / pantryPanel). The route hands in the URL state and the shell's frame; everything the
 // screen does goes through the action layer. "Already in your pantry" closes the list, and moves to
 // a right rail once the main column is 780 px wide.
-import { type ComponentType, type ReactNode, useState } from "react"
+import {
+	type ComponentType,
+	type ReactNode,
+	useEffectEvent,
+	useLayoutEffect,
+	useState,
+} from "react"
 import { useRunAction } from "@/actions"
 import type { Loadable } from "@/backend"
 import { useScreenContext } from "@/context"
@@ -36,6 +42,11 @@ export interface ShoppingScreenProps {
 }
 
 function PantryBody({ pantry }: { pantry: ReturnType<typeof usePantry> }) {
+	// Asked for with the list: a failure from before the tab was opened is not what it opens on.
+	const open = useEffectEvent(() => {
+		if (pantry.status === "error") pantry.retry()
+	})
+	useLayoutEffect(() => open(), [])
 	if (pantry.status === "loading") return <ListLoading label="Loading your pantry…" />
 	if (pantry.status === "error")
 		return (
@@ -61,11 +72,6 @@ function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
 		checked: ready ? checked : null,
 	})
 	return { ready, tab, grouping, checked }
-}
-
-/** A read that failed before its tab was opened is asked again, so the failure is never what it opens on. */
-function askAgain(read: Loadable<unknown>) {
-	if (read.status === "error") read.retry()
 }
 
 export function ShoppingScreen({
@@ -95,10 +101,7 @@ export function ShoppingScreen({
 	const row = (
 		<TabRow
 			tab={tab}
-			onTab={(next) => {
-				if (next === "pantry") askAgain(pantry)
-				onSearch({ tab: next === "groceries" ? undefined : next })
-			}}
+			onTab={(next) => onSearch({ tab: next === "groceries" ? undefined : next })}
 			grouping={ready ? grouping : undefined}
 			onGrouping={(next) => {
 				onSearch({ group: next })

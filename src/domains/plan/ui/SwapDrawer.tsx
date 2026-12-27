@@ -67,6 +67,8 @@ export function SwapDrawer({
 					slotId: row.slotId,
 					alternativeIndex: index,
 					...(row.dishId ? { dishId: row.dishId } : {}),
+					// The options are picked by number: refused if the meal's have changed since.
+					...(row.version !== undefined ? { expectedVersion: row.version } : {}),
 				},
 				{ source: "pointer" },
 			)
