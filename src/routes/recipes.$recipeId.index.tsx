@@ -35,10 +35,10 @@ function RecipeRoute() {
 	const { recipeId } = Route.useParams()
 	const { from, slot, dish, servings } = Route.useSearch()
 	const navigate = Route.useNavigate()
+	const here = useStillHere(Route.id)
 	const room = ROOMS[from ?? (slot ? "plan" : "library")]
 	const go = useRunAction(room.action ?? "go_library")
 	const open = () => (room.action ? go.run({}) : navigate({ to: room.href as "/chat" }))
-	const here = useStillHere(Route.id)
 	const goBack = () => void (here() && (backTo(room.href) || open()))
 	// The menu's Want to Try and Add to collection are the Library's, as on its cards.
 	const filing = useRecipeFiling()
@@ -48,7 +48,7 @@ function RecipeRoute() {
 		filing,
 		servings,
 		onServingsChange: (next: number) =>
-			void navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true }),
+			void (here() && navigate({ search: (prev) => ({ ...prev, servings: next }), replace: true })),
 		back: { label: room.label, href: room.href, go: goBack },
 	}
 	// A plan link reads its meal (Plan's), keyed by both; a swap moves the page to its new recipe.
