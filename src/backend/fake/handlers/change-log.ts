@@ -6,14 +6,16 @@ import { sequenced } from "../sequence"
 
 const TABLE = "changeRows"
 
-/** Records that `entityId` held `before` until run `runId` changed it. */
+/** Records that `entityId` held `before` until run `runId` changed it. Fields it didn't have are
+ *  named in `absent`: a self-hosted Buna stores rows as JSON, which drops an undefined value. */
 export function recordChange(
 	ctx: FakeContext,
 	runId: string,
 	entityId: string,
 	before: Record<string, unknown>,
 ): void {
-	ctx.db.insert(TABLE, { runId, entityId, before, undone: false })
+	const absent = Object.keys(before).filter((key) => before[key] === undefined)
+	ctx.db.insert(TABLE, { runId, entityId, before, absent, undone: false })
 }
 
 let inverseCounter = 0
@@ -33,7 +35,11 @@ export const changeLogHandlers: FakeHandlers = {
 		const inverse = `undo_${sequenced(inverseCounter)}`
 		for (const row of rows.reverse()) {
 			const entityId = String(row.entityId)
-			const before = row.before as Record<string, unknown>
+			const absent = (row.absent as string[] | undefined) ?? []
+			const before = {
+				...(row.before as Record<string, unknown>),
+				...Object.fromEntries(absent.map((key) => [key, undefined])),
+			}
 			// The undo is itself a run: record what it overwrote, so it can be undone too.
 			const current: Record<string, unknown> = ctx.db.get(entityId) ?? {}
 			recordChange(

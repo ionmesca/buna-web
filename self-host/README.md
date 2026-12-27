@@ -3,7 +3,7 @@
 A small Convex backend that lets anyone run their own Buna: plan, library, recipes, Cook, shopping,
 pantry, household and invites, with no assistant. Installing it: [INSTALL.md](INSTALL.md). Letting your
 own agent add recipes: [AGENTS-RECIPES.md](AGENTS-RECIPES.md). Buna's recipe catalog comes with it
-(`catalog/recipes.json`, added by `bun run self-host:catalog`). The decision behind it: ADR 0016.
+(`catalog/recipes.json`, added from the Library or by `bun run self-host:catalog`). The decision behind it: ADR 0016.
 
 ## How it works
 
@@ -45,6 +45,9 @@ under the hosted backend's name, so the app talks to it exactly as it talks to B
   thousands of recipes and plans; it is not built for a library of a hundred thousand. Undo records and
   shopping lines taken off the list are dropped after 30 days, so the row count follows what the
   household keeps.
+- **Planned meals fill the list.** The demo's list is written out by hand, so this rule lives here
+  (`convex/lib/mealGroceries.ts`): any call that changes the plan puts a new meal's groceries on the list
+  once, and takes back what is still unchecked when the meal goes. A line the household removed stays off.
 - **Ids per call.** The demo numbers its run, undo and dish ids with module counters, which restart on
   every Convex call; the host gives each call a random prefix (`src/backend/fake/sequence.ts`).
 - **No assistant.** Chat, voice, imports from links and photos, and model keys are Buna's hosted

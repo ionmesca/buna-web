@@ -6,11 +6,12 @@ import type { ActionSource } from "@/actions"
 
 export const LONG_PRESS_MS = 450
 
-export const PLUS_LABEL = "Add or ask"
+/** Without the assistant there is nobody to ask, so the + only adds. */
+export const plusTitle = (assistant: boolean) => (assistant ? "Add or ask" : "Add")
 export const LIVE_LABEL = "Voice is live, open Chat"
 
-export function plusLabel(live: boolean): string {
-	return live ? LIVE_LABEL : PLUS_LABEL
+export function plusLabel(live: boolean, assistant = true): string {
+	return live ? LIVE_LABEL : plusTitle(assistant)
 }
 
 export interface PlusRun {

@@ -13,7 +13,7 @@ export interface Place {
 	plusRoom: PlusTile["room"] | null
 	/** 0 for a room, 1 for a deep page under it (Read, a collection, a Settings section). */
 	depth: number
-	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, Edit recipe, onboarding).
+	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, the recipe editor, onboarding).
 	 *  `bare`: public pages (sign-in, claim, join, a shared list, setup). */
 	layer: "frame" | "cover" | "bare"
 	/** The place's name, for the + sheet and the page title. */
@@ -47,6 +47,8 @@ export function placeOf(pathname: string): Place {
 		case "library":
 			return framed("library", second ? 1 : 0, "library")
 		case "recipes":
+			if (second === "new" && !third)
+				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "New recipe" }
 			if (third === "cook" || third === "done" || third === "edit")
 				return {
 					room: null,
@@ -80,6 +82,32 @@ export function plusTilesFor(
 		.filter((def) => plusTileIn(def, room) && (!def.available || def.available({ screen })))
 		.sort((a, b) => (plusTileIn(a, room)?.order ?? 0) - (plusTileIn(b, room)?.order ?? 0))
 		.slice(0, PLUS_TILE_LIMIT)
+}
+
+export interface PlusDoor {
+	def: ActionDef
+	tile: PlusTile
+}
+
+/**
+ * What the + sheet offers here. With a recipe open beside its list (the desktop's Library and Plan),
+ * the recipe's doors come first, then the room's: the recipe is what the person is looking at.
+ */
+export function plusDoors(
+	registry: Registry,
+	room: PlusTile["room"] | null,
+	screen: ScreenContextReader,
+	{ reading }: { reading: boolean },
+): PlusDoor[] {
+	if (!room) return []
+	const rooms = reading ? [...new Set<PlusTile["room"]>(["recipe", room])] : [room]
+	const doors = new Map<string, PlusDoor>()
+	for (const at of rooms)
+		for (const def of plusTilesFor(registry, at, screen)) {
+			const tile = plusTileIn(def, at)
+			if (tile && !doors.has(def.name)) doors.set(def.name, { def, tile })
+		}
+	return [...doors.values()].slice(0, PLUS_TILE_LIMIT)
 }
 
 /** Native shows at most four doors; number keys 1 to 4 pick them. */

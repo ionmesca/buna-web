@@ -15,10 +15,12 @@ export const COLUMN =
 	"mx-auto flex w-full max-w-[640px] flex-col gap-xxl px-(--chrome-edge-inset) pb-[calc(env(safe-area-inset-bottom)+var(--spacing-xxl))]"
 
 export function Header({
+	title = "Edit recipe",
 	onCancel,
 	busy = false,
 	save,
 }: {
+	title?: string
 	onCancel(): void
 	/** A save is on its way: it lands or fails before anything can be left. */
 	busy?: boolean
@@ -35,7 +37,7 @@ export function Header({
 			>
 				Cancel
 			</Button>
-			<h1 className="text-row-title text-label-primary">Edit recipe</h1>
+			<h1 className="text-row-title text-label-primary">{title}</h1>
 			{save ? (
 				<Button
 					variant="ordinary"

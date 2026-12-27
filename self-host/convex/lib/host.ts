@@ -9,8 +9,9 @@ import { action, mutation, type QueryCtx, query } from "../_generated/server"
 import { authComponent } from "../auth"
 import { extraHandlers } from "./extra"
 import { homeHandlers, refusalFor } from "./home"
+import { syncMealGroceries } from "./mealGroceries"
 import { bringsSecret, OFF_ROWS, REFUSED, reachesProtectedRow } from "./policy"
-import { loadWorld, plain, retrying, saveWorld, type World } from "./world"
+import { changed, loadWorld, plain, retrying, saveWorld, type World } from "./world"
 
 const HANDLERS: FakeHandlers = { ...fakeHandlers, ...extraHandlers, ...homeHandlers }
 
@@ -67,7 +68,11 @@ export function runRule(world: World, name: string, args: unknown): unknown {
 	if (!rule) throw new ConvexError({ code: "not_found", message: `No function ${name}.` })
 	// Each call starts the demo's id counters again; a random prefix keeps run, undo and dish ids apart.
 	setSequencePrefix(`${randomHex(8)}_`)
-	return plain(rule({ db: world.db, now: Date.now }, (args ?? {}) as never))
+	const ctx = { db: world.db, now: Date.now }
+	const result = plain(rule(ctx, (args ?? {}) as never))
+	// Here rather than in each plan rule: Undo and an agent's tools change planned meals too.
+	if (changed(world, "mealSlots")) syncMealGroceries(ctx)
+	return result
 }
 
 export const hosted = {

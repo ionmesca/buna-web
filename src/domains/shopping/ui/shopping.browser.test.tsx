@@ -542,9 +542,7 @@ describe("states", () => {
 	test("an empty list teaches the agent's role", async () => {
 		await mount({ seed: false })
 		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
-		await expect
-			.element(page.getByText("The agent fills this from your planned meals."))
-			.toBeVisible()
+		await expect.element(page.getByText("Your planned meals fill this.")).toBeVisible()
 	})
 
 	test("a list that stopped keeping up says when", async () => {

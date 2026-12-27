@@ -23,7 +23,7 @@ the web.
 | `tools:getRecipe` | `{ id }` | one recipe, whole |
 | `tools:updateRecipe` | `{ id, title?, servings?, ingredients?, steps?, tips? }`, in the format below | changes those fields; the rest stay. Send steps along with new ingredients |
 | `tools:upcomingPlan` | `{ days? }` | the plan from today (default 7 days) |
-| `tools:planMeal` | `{ slot: { date, mealType, recipeId } }` | puts a recipe on a day; `mealType` is `breakfast`, `lunch`, `dinner` or `snack` |
+| `tools:planMeal` | `{ slot: { date, mealType, recipeId } }` | puts a recipe on a day, and its groceries on the shopping list; `mealType` is `breakfast`, `lunch`, `dinner` or `snack` |
 | `tools:shoppingList` | `{}` | the open list and its items |
 | `tools:addToShoppingList` | `{ items: ["2 limes", "Oat milk"] }` | adds lines; one already there is kept once |
 

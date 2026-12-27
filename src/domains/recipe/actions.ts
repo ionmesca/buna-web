@@ -1,18 +1,21 @@
 // The recipe domain's actions (metadata; handlers load on first use). `add_cook_log` and
 // `update_recipe` are the MCP tools of those names (Mark as cooked off the plan; the editor's Save).
-// `dismiss_import_notice` closes an import's note; `edit_recipe` opens the editor. Both writes are acknowledged like native's toasts
+// `write_recipe` opens the editor blank and `create_recipe` is its Save. `dismiss_import_notice` closes an import's note; `edit_recipe` opens the editor. Both writes are acknowledged like native's toasts
 // ("Marked as cooked", "Added 5 to shopping list" with Undo, since that one returns a run). The rest are web verbs: add the missing
 // ingredients to the list, open a recipe, open Plan's add-meal sheet with it. The menu's other rows run
 // Plan's and Library's actions by name (set_slot_status, remove_slot, file_recipes, delete_recipe).
 import { defineAction } from "@/actions"
+import { withoutAssistant } from "@/backend"
 import {
 	addCookLogInput,
 	addMissingToListInput,
+	createRecipeInput,
 	dismissImportNoticeInput,
 	editRecipeInput,
 	openRecipeInput,
 	planRecipeInput,
 	updateRecipeInput,
+	writeRecipeInput,
 } from "./inputs"
 import { recipeOnScreen } from "./screen"
 
@@ -75,6 +78,36 @@ export const editRecipe = defineAction({
 	confirm: "none",
 	idempotent: "natural",
 	load: async () => ({ default: (await import("./handlers/navigate")).editRecipe }),
+})
+
+// A recipe of one's own, where there is no assistant to tell it to.
+export const writeRecipe = defineAction({
+	name: "write_recipe",
+	available: withoutAssistant,
+	title: "Write a recipe",
+	description: "Use when the person wants to write a new recipe of their own.",
+	phase: "plan",
+	input: writeRecipeInput,
+	effect: "navigate",
+	risk: "read",
+	confirm: "none",
+	idempotent: "natural",
+	plusTile: { room: "library", order: 2, icon: "edit", label: "Write a recipe" },
+	load: async () => ({ default: (await import("./handlers/navigate")).writeRecipe }),
+})
+
+export const createRecipe = defineAction({
+	name: "create_recipe",
+	available: withoutAssistant,
+	title: "Save a new recipe",
+	description: "Use when the person saves a recipe they wrote.",
+	phase: "plan",
+	input: createRecipeInput,
+	effect: "write",
+	risk: "destructive-write",
+	confirm: "undo",
+	idempotent: "none",
+	load: () => import("./handlers/create-recipe"),
 })
 
 // The editor's Save. Reversible on the backend, so it is acknowledged with Undo.

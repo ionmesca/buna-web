@@ -10,6 +10,7 @@ import type { ThemePreference } from "@/design-system/theme"
 import { seedAskDraft } from "@/domains/chat"
 import { currentFrame } from "./frame"
 import { noteNavigationSource } from "./nav-motion"
+import { plusTitle } from "./plus-press"
 import { shellPreferences } from "./preferences"
 import { currentHref, leaveSettings } from "./router-port"
 import { type Overlay, shellUi } from "./ui-store"
@@ -192,11 +193,14 @@ export const planAhead = defineAction({
 export const openPlus = defineAction({
 	...navigation,
 	name: "open_plus",
-	title: "Add or ask",
+	// Read when shown (the palette, the Shortcuts sheet): the assistant's answer comes after this loads.
+	get title() {
+		return plusTitle(assistantAvailable())
+	},
 	description:
 		"Use when the person wants the main actions of the page they are on (the + sheet), or to ask Buna from its field.",
 	shortcut: { ...ROOM, key: "c" },
-	load: async () => ({ default: open("plus", "Add or ask") }),
+	load: async () => ({ default: open("plus", "Add") }),
 })
 
 export const openPalette = defineAction({
