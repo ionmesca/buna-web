@@ -20,12 +20,13 @@ adds recipes instead (see [AGENTS-RECIPES.md](AGENTS-RECIPES.md)). How it works:
   do themselves, in their browser or terminal.
 - The claim link that setup prints makes whoever opens it first the owner. Show it to the person only;
   never open it yourself, post it anywhere or put it in a file.
-- Every step below is safe to run again. When a step fails, read its output: it says what to do.
+- Every step below is safe to run again, except making the project (route B, step 2): a second run makes
+  a second project. When a step fails, read its output: it says what to do.
 - Do not deploy to a Convex deployment you did not create for this person. Setup refuses Buna's own.
 
 ## What you need
 
-- Git, [Bun](https://bun.sh) 1.3 or newer, Node 22 or newer (`node -v`, `bun -v`).
+- Git, [Bun](https://bun.sh) 1.3.14 or newer, Node 22.12 or newer (`bun -v`, `node -v`).
 - This repo, cloned, and its packages: `bun install`. That is all: setup builds the app.
 
 ## Route A: try it on this computer (no account, 5 minutes)
@@ -53,12 +54,19 @@ The app and the backend both run on Convex, at one address: `https://<name>.conv
 host. Convex's free plan holds about 0.5 GB of data and 1 million calls a month, far more than a
 household uses. It stops rather than bills you if you go over.
 
-1. The person logs in once, in their own terminal: `npx convex login`.
+1. The person makes a free account at https://dashboard.convex.dev, then logs in once, in their own
+   terminal: `npx convex login`. The code it shows lasts 5 minutes; if it runs out, run the command
+   again. The login goes to the account the browser is signed in to: to use another one, open the link in
+   a private window.
    An agent without that login can instead make a temporary project by following
    https://convex.dev/auth.md. The person must claim it with the link it gives within 5 days, or it is
    deleted with its data.
-2. Make the project: `npx convex dev --once --configure new` (name it, for example, `buna`).
-3. `bun run self-host:setup --prod`
+2. Make the project, once: `npx convex dev --once --configure new` (name it, for example, `buna`). An
+   agent, which can't answer the questions, adds
+   `--team <team slug> --project buna --dev-deployment cloud`; the slug is in the dashboard's address.
+   Convex gives every project two deployments. This makes the dev one, which stays empty; your household
+   uses the production one, which is what `--prod` means from here on.
+3. `bun run self-host:setup --prod`. It takes about two minutes.
 4. Open the claim link it prints. On a phone, add the page to the home screen.
 
 ## Route C: your own server (Docker)
@@ -105,7 +113,7 @@ in the app: add a meal to the plan, open a recipe, add it to the shopping list.
 ## Add Buna's recipes
 
 Once the owner has claimed the Buna, fill its library with Buna's catalog: 259 recipes, each crediting
-its source, with photos served from heybuna.com.
+its source, with photos served from heybuna.com. It takes one to two minutes.
 
 ```sh
 bun run self-host:catalog            # add --prod on route B
@@ -133,6 +141,7 @@ On route B, add `--prod` to every command below (`npx convex run --prod …`, `n
 | --- | --- |
 | The page is titled "Convex Static Hosting", or shows a Setup screen naming `convexUrl` | Run setup again; with your own web host, then upload `dist/` again |
 | Sign-in says the email and password don't match, for everyone | `admin:status` shows `secretSet: false`: run setup again |
+| Ingredients show a symbol instead of a picture | Buna has pictures of about 1,200 foods, served from heybuna.com. If none show, your Buna is older than they are: update it, as above |
 | "That link isn't valid" on an invite | The link was mistyped, used or revoked: make a new one |
 | Sign-in fails on your own host only | `--site-url` was not the site's exact address: run setup again with it |
 | `npx convex dev --once` asks to log in on a server | Use route B (log in once) or route C |

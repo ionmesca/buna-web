@@ -10,6 +10,7 @@
 import type { FakeDb, FakeDoc } from "../../../src/backend/fake/db"
 import type { Id } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
+import { toStored, withPictures } from "./pictures"
 
 /** Rows the rules read but this backend never stores: who is asking, and "no assistant here". */
 const VIRTUAL = "_virtual"
@@ -166,7 +167,7 @@ export async function loadWorld(
 	const take = (row: Row) => {
 		const rows = tables.get(row.table) ?? new Map<string, FakeDoc>()
 		tables.set(row.table, rows)
-		rows.set(row.key, JSON.parse(row.json) as FakeDoc)
+		rows.set(row.key, withPictures(row.table, JSON.parse(row.json) as FakeDoc))
 		loaded.set(row.key, [row._id, row.json])
 	}
 	if (options.all) for (const row of await ctx.db.query("rows").collect()) take(row)
@@ -245,7 +246,7 @@ export async function saveWorld(ctx: MutationCtx, world: World): Promise<void> {
 		for (const [key, doc] of rows) {
 			if (key.endsWith(VIRTUAL)) continue
 			seen.add(key)
-			const json = JSON.stringify(doc)
+			const json = toStored(doc)
 			const before = world.loaded.get(key)
 			if (!before) await ctx.db.insert("rows", { key, table, json })
 			else if (before[1] !== json) await ctx.db.patch(before[0], { json })
