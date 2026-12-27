@@ -18,6 +18,8 @@ import { shellPreferences } from "./shell/preferences"
 import { ShellSlotsProvider } from "./shell/slots-context"
 import "./design-system/styles/app.css"
 
+type OfferPageTools = typeof import("./app/webmcp").offerPageTools
+
 const container = document.getElementById("root")
 if (!container) throw new Error("index.html has no #root element")
 const root = createRoot(container)
@@ -50,6 +52,13 @@ void boot().then((booted) => {
 	const runner = createAppRunner(booted.runtime, screen, shell.hosts)
 	shell.bindRunner(runner)
 	shell.resumeAfterUpdate(screen)
+	// A browser with WebMCP is offered the page's tools; every other one never loads the code.
+	const { modelContext } = document as { modelContext?: Parameters<OfferPageTools>[0] }
+	if (modelContext)
+		void import("./app/webmcp").then(
+			({ offerPageTools }) => offerPageTools(modelContext, runner, booted.runtime),
+			() => {},
+		)
 	root.render(
 		<StrictMode>
 			<AppProviders runtime={booted.runtime} runner={runner} screen={screen}>

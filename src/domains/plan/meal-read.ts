@@ -7,9 +7,9 @@ import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
 import type { ReadPlan } from "@/domains/recipe"
 import { HISTORY_DAYS } from "./data"
-import { addDays, type Day, dayLabel } from "./days"
+import { addDays, type Day, dayLabel, dayOf } from "./days"
 import { HORIZON } from "./machine"
-import { mealTypeLabel, type PlanMeal, rowsFromSlot } from "./rows"
+import { byDayThenRhythm, mealTypeLabel, type PlanMeal, rowsFromSlot } from "./rows"
 
 /** A meal by its slot, and the dish when the meal has several. */
 export interface MealAddress {
@@ -27,6 +27,17 @@ function mealWindowSpec(today: Day) {
 	return querySpec(api.mealSlots.listUpcomingCalendar, mealWindow(today), (raw) =>
 		upcomingCalendarSchema.parse(raw).slots.flatMap(rowsFromSlot),
 	)
+}
+
+/** The meals from `back` days ago to `ahead` days on, a row per dish as Plan lists them: what a
+ *  browser agent reads (src/app/webmcp-reads.ts), with the same ids and versions a click sends. */
+export function mealsAround(now: number, back: number, ahead: number) {
+	const today = dayOf(now)
+	const days = { from: addDays(today, -back), to: addDays(today, ahead) }
+	return querySpec(api.mealSlots.listUpcomingCalendar, days, (raw) => ({
+		today,
+		meals: upcomingCalendarSchema.parse(raw).slots.flatMap(rowsFromSlot).sort(byDayThenRhythm),
+	}))
 }
 
 /** The row for an address; a link without its dish finds the meal's first dish. */

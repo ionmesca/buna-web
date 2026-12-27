@@ -44,7 +44,7 @@ export const swapSlotAlternativeInput = z.strictObject({
 	slotId: z.string().check(z.minLength(1), z.describe("The meal to swap.")),
 	alternativeIndex: z
 		.optional(z.number().check(z.gte(0)))
-		.check(z.describe("Which of the meal's alternatives, by its position. Omit for the first.")),
+		.check(z.describe("Which of the meal's alternatives, by its position. Omit for the next one.")),
 	dishId: z
 		.optional(z.string())
 		.check(z.describe("Which dish. Required when the meal has several.")),

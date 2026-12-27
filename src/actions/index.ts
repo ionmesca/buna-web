@@ -12,7 +12,6 @@ export {
 	type Done,
 	defineAction,
 	fromWrite,
-	inputSchemaOf,
 	type Phase,
 	type PlusTile,
 	plusTileIn,
@@ -37,5 +36,4 @@ export {
 	lastEscape,
 	shortcutTable,
 } from "./shortcuts"
-export { toModelContextTools } from "./to-model-context-tool"
 export { undoRun } from "./undo-run"

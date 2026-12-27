@@ -1,10 +1,11 @@
-// The later WebMCP bridge's mapping, pure (plan 1.8; scout/webmcp.md): an action becomes a
-// `document.modelContext` tool. Nothing here touches `document`; a later bridge registers these per
-// mounted route with an AbortSignal. Risk maps to annotations (read → readOnlyHint; consequential
+// The WebMCP bridge's mapping, pure (plan 1.8; scout/webmcp.md): an action becomes a
+// `document.modelContext` tool. Nothing here touches `document`; src/app/webmcp.ts registers these
+// while someone is signed in. Risk maps to annotations (read → readOnlyHint; consequential
 // and destructive → consequentialHint), `untrusted` to untrustedContentHint, and `agent: false`
 // actions are never offered. `execute` goes through the same runner as a click, as source "webmcp",
 // so the confirm dialog still gates it, and it always resolves to plain JSON within 1,500 chars.
-import { type ActionDef, type ActionResult, inputSchemaOf } from "./define"
+import type { ActionDef, ActionResult } from "./define"
+import { inputSchemaOf } from "./input-schema"
 import type { Registry } from "./registry"
 import type { Runner } from "./runner"
 
