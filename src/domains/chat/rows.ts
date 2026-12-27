@@ -4,7 +4,7 @@
 // Session cues follow chat-session-boundary.md and native ChatSessionBoundary.swift, read straight
 // off the rows (a web thread rendered from listMessages needs no alignment step).
 import { hasLiveContent, isStreaming, type LiveTurn, workingLabel } from "./machine"
-import type { TurnPhoto } from "./photo"
+import { photoOf, type TurnPhoto } from "./photo"
 import { type ChangeGroup, type ChatChange, type ChatResult, cardsOf, groupChanges } from "./rules"
 import { sessionCues, type ThreadMessage, type ThreadPage } from "./timeline"
 
@@ -34,6 +34,8 @@ type Bare =
 			reasoning: string
 			streaming: boolean
 			interrupted: boolean
+			/** Only the words written so far: the checked reply is still to come. */
+			draft?: true
 	  }
 	| { kind: "working"; key: string; label?: string }
 	| {
@@ -121,20 +123,6 @@ function cardRows(
 	return rows
 }
 
-/** The saved photo a user row names, else the one this page sent with it. */
-function photoOf(message: ThreadMessage, live: LiveTurn | undefined): TurnPhoto | undefined {
-	const saved = message.attachments?.find((a) => a.previewPath)
-	if (saved?.previewPath)
-		return {
-			kind: "saved",
-			path: saved.previewPath,
-			contentType: saved.contentType,
-			byteSize: saved.byteSize,
-			...(saved.displayName ? { name: saved.displayName } : {}),
-		}
-	return live?.photo
-}
-
 /** A saved question still waiting for its reply. */
 function pendingRows(message: ThreadMessage, key: string, hasReply: boolean): Bare[] {
 	if (hasReply) return []
@@ -171,6 +159,7 @@ function liveReplyRows(turn: LiveTurn, input: ThreadInput): Bare[] {
 			reasoning: turn.reasoning,
 			streaming,
 			interrupted: turn.phase === "stopped",
+			...(turn.text ? {} : { draft: true }),
 		})
 	else if (streaming) {
 		const label = workingLabel(turn.tool)
@@ -227,7 +216,7 @@ function rowsOfItem(
 			live.has(message.clientTurnId ?? "")
 		const photo = photoOf(
 			message,
-			input.live.find((t) => t.clientTurnId === message.clientTurnId),
+			input.live.find((t) => t.clientTurnId === message.clientTurnId)?.photo,
 		)
 		return [
 			{

@@ -201,6 +201,9 @@ const BARE_MARK = /(^|\n)[^\S\n]*(?:[-*•]|\d{1,3}[.)]|#{1,6})[^\S\n]*$/
 /** A link whose end isn't written yet. */
 const OPEN_LINK = /\[[^\]\n]*(?:\](?:\([^)\n]*)?)?$/
 
+/** A star around *italic* words: not one of two, nor one with air on both sides. */
+const LONE_STAR = /(?<!\*)\*(?=[^\s*])|(?<=[^\s*])\*(?!\*)/
+
 /**
  * A reply cut after any word while it is written, as it will read: the marks of a bold word or `code` are
  * closed, and a link or a list item waits until there is something to show, so no mark flashes by.
@@ -208,7 +211,8 @@ const OPEN_LINK = /\[[^\]\n]*(?:\](?:\([^)\n]*)?)?$/
 export function closeMarks(text: string): string {
 	let cut = text.replace(OPEN_LINK, "").trimEnd()
 	const line = cut.slice(cut.lastIndexOf("\n") + 1)
-	const mark = ["`", "**"].find((each) => line.split(each).length % 2 === 0) ?? ""
+	const odd = (each: string | RegExp) => line.split(each).length % 2 === 0
+	const mark = odd("`") ? "`" : odd("**") ? "**" : odd(LONE_STAR) ? "*" : ""
 	// Opened with nothing in it yet: it waits as well.
 	const bare = mark !== "" && cut.endsWith(mark)
 	if (bare) cut = cut.slice(0, -mark.length)

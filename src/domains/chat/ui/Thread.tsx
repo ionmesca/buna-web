@@ -54,7 +54,7 @@ function useAnnouncement(rows: ChatRow[]): string {
 	const heard = useRef<Set<string> | null>(null)
 	useEffect(() => {
 		const replies = rows.filter((r) => r.kind === "reply")
-		const done = replies.filter((r) => !r.streaming && r.text)
+		const done = replies.filter((r) => !r.streaming && !r.draft && r.text)
 		if (heard.current === null) {
 			if (rows.length > 0) heard.current = new Set(done.map((r) => r.key))
 			return

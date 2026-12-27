@@ -128,11 +128,11 @@ describe("hostile Markdown", () => {
 
 test("a reply cut after any word while it is written shows none of its marks", () => {
 	const reply =
-		"Two ideas:\n\n1. **[Lentil curry](https://heybuna.com/lentil)**, see [the recipe](https://heybuna.com/recipes/lentil-curry)\n2. Miso `salmon` with greens\n\n## Next\n\n- Shop on Friday"
+		"Two ideas:\n\n1. **[Lentil curry](https://heybuna.com/lentil)**, see [the recipe](https://heybuna.com/recipes/lentil-curry)\n2. Miso `salmon fillet` with *very fresh* greens, 2 * 3 pieces\n\n## Next\n\n- Shop on Friday"
 	for (const { index: end } of reply.matchAll(/\s|$/g)) {
 		const words = plainText(closeMarks(reply.slice(0, end)))
 		expect(words, `cut after ${JSON.stringify(reply.slice(0, end).slice(-12))}`).not.toMatch(
-			/\*\*|[[\]`#]|https|(^|\s)(-|\d\.)$/,
+			/\*(?! 3|$)|[[\]`#]|https|(^|\s)(-|\d\.)$/,
 		)
 	}
 	expect(closeMarks(reply)).toBe(reply)

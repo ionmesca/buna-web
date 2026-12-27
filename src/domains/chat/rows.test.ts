@@ -106,7 +106,7 @@ test("a reply being written shows its words in the reply's own row, and Stop kee
 		text: "Friday is lentil curry.",
 	})
 	const stopped = rows(page([asked]), [stopTurn(turn)])[1]
-	expect(stopped).toMatchObject({ text: "Friday is lentil", interrupted: true, streaming: false })
+	expect(stopped).toMatchObject({ text: "Friday is lentil", interrupted: true, draft: true })
 })
 
 test("the durable rows take over from the live turn without showing anything twice", () => {

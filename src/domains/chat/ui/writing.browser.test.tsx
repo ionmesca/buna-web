@@ -80,6 +80,24 @@ test("the checked reply changes only the words that differ, then stands as plain
 	expect(words()).toBe("Thursday is open for something slow and warm.")
 })
 
+test("a stopped draft is not read out; the saved reply is, once, and no mark flashes as it arrives", async () => {
+	const { show, words, thread } = await open([asked])
+	const said = () => document.querySelector("p[aria-live]")?.textContent
+	await show([asked, reply("Thursday is open")])
+	await expect.poll(words).toBe("Thursday is open")
+	await show([asked, { ...reply("Thursday is open", false), draft: true } as ChatRow])
+	await expect.poll(() => thread.querySelectorAll(".chat-word").length).toBe(0)
+	expect(said()).toBe("")
+	const seen: string[] = []
+	const watch = new MutationObserver(() => seen.push(words()))
+	watch.observe(thread, { childList: true, subtree: true, characterData: true })
+	await show([asked, reply("Thursday is open for **something quick and warm** tonight.", false)])
+	await expect.poll(words).toBe("Thursday is open for something quick and warm tonight.")
+	watch.disconnect()
+	expect(seen.join("")).not.toContain("*")
+	expect(said()).toBe("Buna, Thursday is open for something quick and warm tonight.")
+})
+
 test("a reply that is already there when the thread opens is simply there", async () => {
 	const { words, thread } = await open([asked, reply("Thursday is open.", false)])
 	expect(words()).toBe("Thursday is open.")

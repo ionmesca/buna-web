@@ -37,7 +37,7 @@ export function useWriting(text: string, streaming: boolean): Writing {
 	const now = text.startsWith(shown) ? shown : text
 	useEffect(() => {
 		if (!text.startsWith(last.current)) last.current = text
-		if (streaming) setLive(true)
+		if (streaming || last.current !== text) setLive(true)
 		let at = last.current.length
 		let then = performance.now()
 		let settle: ReturnType<typeof setTimeout> | undefined
@@ -62,5 +62,5 @@ export function useWriting(text: string, streaming: boolean): Writing {
 	useLayoutEffect(() => {
 		if (live) grew?.()
 	}, [now, live, grew])
-	return { shown: now, busy: streaming || now !== text, live }
+	return { shown: now, busy: streaming || now !== text, live: live || now !== text }
 }
