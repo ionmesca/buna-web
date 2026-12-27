@@ -5,7 +5,12 @@
 
 export type { GenericId as Id } from "convex/values"
 export { api } from "./api.gen"
-export { assistantAvailable, useAssistant, useAssistantAnswer } from "./assistant"
+export {
+	assistantAvailable,
+	useAssistant,
+	useAssistantAnswer,
+	withoutAssistant,
+} from "./assistant"
 export type { AuthAnswer, AuthPort, Session, SessionUser } from "./auth"
 export { AUTH_COPY } from "./auth"
 export type {
@@ -69,3 +74,4 @@ export {
 	createBackendRuntime,
 	type RunnableConfig,
 } from "./runtime"
+export { starterRecipes } from "./starter-recipes"

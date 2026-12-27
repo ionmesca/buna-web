@@ -1,9 +1,10 @@
 // The far end of the catalog's Save button (heybuna.com/catalog, `/save/<recipe>`): the recipe goes into
 // the Library as the catalog has it, and opens. One the Library already has just opens. Nothing is
 // asked and nothing drawn but the wait; what goes wrong is Imports' to show, with its Try again.
+// A self-hosted Buna imports nothing: it saves the recipe if it came with Buna, else its toast says so.
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
-import { useSession } from "@/backend"
+import { useAssistantAnswer, useSession } from "@/backend"
 import { recipePath } from "@/domains/recipe"
 import { useImportJob } from "../data"
 
@@ -26,7 +27,9 @@ export interface SaveFromCatalogProps {
 export function SaveFromCatalog({ slug, wait, go }: SaveFromCatalogProps) {
 	// The household is the backend's to say: this page has no form that one could be fixed for, and the
 	// one remembered from the last visit may no longer be the person's.
-	const { run } = useRunAction("import_recipe")
+	const { run: importIt } = useRunAction("import_recipe")
+	const { run: addStarter } = useRunAction("add_starter_recipe")
+	const assistant = useAssistantAnswer()
 	const signedIn = useSession().status === "signedIn"
 	const [jobId, setJobId] = useState<string>()
 	const asked = useRef(false)
@@ -35,9 +38,12 @@ export function SaveFromCatalog({ slug, wait, go }: SaveFromCatalogProps) {
 	useEffect(() => {
 		if (asked.current) return
 		if (lost) return go(LIBRARY)
-		if (!signedIn) return
+		if (!signedIn || assistant === undefined) return
 		asked.current = true
-		void run({ url: `https://heybuna.com/catalog/${slug}` }).then((result) => {
+		const saving = assistant
+			? importIt({ url: `https://heybuna.com/catalog/${slug}` })
+			: addStarter({ slug })
+		void saving.then((result) => {
 			const data = (result.ok ? result.data : undefined) as
 				| { recipeId?: string; jobId?: string }
 				| undefined
@@ -46,7 +52,7 @@ export function SaveFromCatalog({ slug, wait, go }: SaveFromCatalogProps) {
 			// A refusal says why in its toast.
 			else go(LIBRARY)
 		})
-	}, [lost, signedIn, slug, run, go])
+	}, [lost, signedIn, assistant, slug, importIt, addStarter, go])
 
 	return (
 		<>

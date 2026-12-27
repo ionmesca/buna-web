@@ -18,7 +18,7 @@ import type { Collection, ImportJob, LibraryRecipe } from "../types"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
-import { EmptyLibrary } from "./EmptyLibrary"
+import { EmptyByHand, EmptyLibrary } from "./EmptyLibrary"
 import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
 import { ImportMenu, ImportRowItem } from "./ImportRowItem"
@@ -303,6 +303,13 @@ export const Empty: Story = {
 	render: () => (
 		<DemoParts path="/library" arrange={without("recipes")}>
 			<EmptyLibrary onImport={nothing} />
+		</DemoParts>
+	),
+}
+export const EmptyWithoutAssistant: Story = {
+	render: () => (
+		<DemoParts path="/library" arrange={without("recipes")}>
+			<EmptyByHand />
 		</DemoParts>
 	),
 }

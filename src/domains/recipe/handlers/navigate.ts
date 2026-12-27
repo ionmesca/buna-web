@@ -3,7 +3,7 @@
 // person's own tap, key or palette pick runs them; agent and voice results never navigate (runner rule).
 import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
-import type { editRecipeInput, openRecipeInput, planRecipeInput } from "../inputs"
+import type { editRecipeInput, openRecipeInput, planRecipeInput, writeRecipeInput } from "../inputs"
 import { recipePath } from "../path"
 import { recipeOnScreen } from "../screen"
 
@@ -23,6 +23,14 @@ export const planRecipe: ActionHandler<z.output<typeof planRecipeInput>> = {
 		if (!recipeId) return { ok: false, code: "no_recipe", message: "Open a recipe first." }
 		ctx.navigate(`/plan?${new URLSearchParams({ sheet: "add-meal", recipe: recipeId })}`)
 		return { ok: true, summary: "Pick a day" }
+	},
+}
+
+/** Opens the editor on a blank recipe. */
+export const writeRecipe: ActionHandler<z.output<typeof writeRecipeInput>> = {
+	async run(ctx) {
+		ctx.navigate("/recipes/new")
+		return { ok: true, summary: "Writing" }
 	},
 }
 

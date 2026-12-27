@@ -1,6 +1,6 @@
 import type { z } from "zod"
 import type { ActionContext, ActionHandler, Done } from "@/actions"
-import { api, type Id, readWriteResult } from "@/backend"
+import { api, assistantAvailable, type Id, readWriteResult } from "@/backend"
 import type { removeSlotInput } from "../inputs"
 import type { PlanMeal } from "../rows"
 import { removeDishCall } from "../writes"
@@ -12,6 +12,7 @@ type Input = z.output<typeof removeSlotInput>
 
 const COOKED_MEAL = "Cooked meals can't be removed."
 const COOKED_DISH = "Cooked dishes can't be removed."
+const UNSAFE_MEAL = "Couldn't remove that meal. Refresh and try again."
 const UNSAFE = "Couldn't remove that dish. Refresh and try again."
 const NOT_ON_PLAN: Done = {
 	ok: false,
@@ -21,11 +22,13 @@ const NOT_ON_PLAN: Done = {
 const CHANGED: Done = { ok: false, code: "version_conflict", message: MOVED }
 const UNADDRESSABLE: Done = { ok: false, code: "not_addressable", message: UNSAFE }
 /** Beside a dated reserve no removal is both exact and guarded, so none is tried. */
-const SHARED: Done = {
+const besideReserve = (): Done => ({
 	ok: false,
 	code: "not_addressable",
-	message: "Couldn't remove that meal here. Ask Buna to remove it.",
-}
+	message: assistantAvailable()
+		? "Couldn't remove that meal here. Ask Buna to remove it."
+		: UNSAFE_MEAL,
+})
 /** The meal changed since it was read: read it again and decide again. */
 const STALE = "stale" as const
 type Attempt = Promise<Done | typeof STALE>
@@ -126,7 +129,7 @@ async function removeDishById(
 				: guard
 					? await removeOnly(ctx, guard, input.slotId)
 					: shared
-						? SHARED
+						? besideReserve()
 						: UNADDRESSABLE
 		if (done !== STALE) return done
 	}

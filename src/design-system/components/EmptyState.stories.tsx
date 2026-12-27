@@ -35,7 +35,7 @@ export const Screens: Story = {
 			<EmptyState
 				art="bag"
 				title="Nothing to buy"
-				message="The agent fills this from your planned meals."
+				message="Your planned meals fill this."
 				className="pt-xl"
 			/>
 			<EmptyState art="canisters" title="Nothing in the pantry" className="pt-xl" />
@@ -69,7 +69,7 @@ export const Reveal: Story = {
 	args: {
 		art: "bag",
 		title: "Nothing to buy",
-		message: "The agent fills this from your planned meals.",
+		message: "Your planned meals fill this.",
 		reveal: true,
 	},
 }

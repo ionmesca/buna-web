@@ -3,8 +3,10 @@
 // where they live, in src/backend/fake.
 import { describe, expect, it } from "vitest"
 import { createFakeDb } from "../../../src/backend/fake/db"
+import { changeLogHandlers } from "../../../src/backend/fake/handlers/change-log"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
-import { extraHandlers } from "./extra"
+import starters from "../../catalog/recipes.json"
+import { addStarter, addStarters, extraHandlers } from "./extra"
 import { bringsSecret, PUBLIC, PUBLIC_SECRETS, reachesProtectedRow } from "./policy"
 import { recipeRow } from "./recipeInput"
 
@@ -78,6 +80,69 @@ describe("adding and finding recipes", () => {
 		const hits = run(ctx, "recipes:search", { query: "lentils" }) as Array<{ title: string }>
 		expect(hits.map((hit) => hit.title)).toEqual(["Red lentil dal", "Red lentil dal"])
 		expect(run(ctx, "recipes:search", { query: "chicken" })).toEqual([])
+	})
+})
+
+describe("a recipe written in the app", () => {
+	const rowsOf = (ingredients: Array<Record<string, unknown> & { raw: string }>) =>
+		recipeRow({ title: "Dal", ingredients, steps: [] }).ingredients
+
+	it("keeps the typed amounts, and gives each food its aisle", () => {
+		expect(
+			rowsOf([
+				{ raw: "2–3 cloves garlic", name: "garlic", amount: 2, unit: "cloves", notes: "crushed" },
+				{ raw: "1 egg", name: "egg", amount: 1 },
+				{ raw: "a pinch salt", name: "salt", unit: "a pinch" },
+			]),
+		).toMatchObject([
+			{ name: "garlic", amount: 2, unit: "cloves", category: "produce", notes: "crushed" },
+			{ name: "egg", amount: 1 },
+			{ name: "salt", amount: 1, unit: "pinch" },
+		])
+	})
+
+	it("is archived again by Undo", () => {
+		const ctx = household()
+		const made = { title: "Dal", ingredients: [], steps: [], changeRunId: "write" }
+		const { id } = run(ctx, "recipes:create", made) as { id: string }
+		changeLogHandlers["changeLog:undoRunPublic"](ctx, { runId: "write" } as never)
+		expect(ctx.db.get(id)?.deletedAt).toBeDefined()
+	})
+})
+
+describe("Buna's own recipes", () => {
+	const photo = (slug: string) => `https://heybuna.com/catalog/images/1024/${slug}.webp`
+	const some = ["Dal", "Soup"].map((title) => ({
+		title,
+		ingredients: ["1 onion"],
+		steps: ["Cook."],
+		imageUrl: photo(title.toLowerCase()),
+	}))
+
+	it("are added once, even after a new title or a trip to the archive", () => {
+		const ctx = household()
+		expect(addStarters(ctx, some)).toEqual({ added: 2, skipped: 0 })
+		const [dal, soup] = ctx.db.all("recipes")
+		ctx.db.patch(dal._id, { title: "Ana's dal" })
+		ctx.db.patch(soup._id, { deletedAt: 1 })
+		expect(addStarters(ctx, some)).toEqual({ added: 0, skipped: 2 })
+	})
+
+	it("come one at a time by their name at heybuna.com; one already here just opens", () => {
+		const ctx = household()
+		const first = addStarter(ctx, some, { slug: "dal" })
+		expect(first).toMatchObject({ success: true, slug: "dal" })
+		expect(addStarter(ctx, some, { slug: "dal" }).id).toBe(first.id)
+		ctx.db.patch(first.id, { deletedAt: 1 })
+		expect(addStarter(ctx, some, { slug: "dal" }).id).toBe(first.id)
+		expect(ctx.db.get(first.id)?.deletedAt).toBeUndefined()
+		expect(() => addStarter(ctx, some, { slug: "pie" })).toThrow()
+	})
+
+	it("each has a name of its own to be found by", () => {
+		const names = starters.map((recipe) => recipe.imageUrl.match(/\/([a-z0-9-]+)\.webp$/)?.[1])
+		expect(names).not.toContain(undefined)
+		expect(new Set(names).size).toBe(starters.length)
 	})
 })
 

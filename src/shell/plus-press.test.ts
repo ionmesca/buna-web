@@ -110,6 +110,7 @@ describe("the + circle", () => {
 
 	it("is named for what a tap does", () => {
 		expect(plusLabel(false)).toBe("Add or ask")
+		expect(plusLabel(false, false)).toBe("Add")
 		expect(plusLabel(true)).toBe("Voice is live, open Chat")
 	})
 

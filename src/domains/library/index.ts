@@ -36,6 +36,7 @@ import {
 	openNewCollection,
 	reviewImport,
 } from "./navigation"
+import { addStarterRecipe, addStarterRecipes } from "./starters"
 
 export { useImportJob, useImports, useRecipeSeed } from "./data"
 export { useLibraryMatches } from "./matches"
@@ -52,6 +53,8 @@ export const libraryActions = [
 	openNewCollection,
 	importRecipe,
 	importIntoHousehold,
+	addStarterRecipes,
+	addStarterRecipe,
 	cancelImport,
 	retryImport,
 	removeImport,

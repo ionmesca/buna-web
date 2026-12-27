@@ -35,6 +35,7 @@ const registry = createRegistry([
 	def("open_shopping", "Go to Shopping", "ui"),
 	def("clear_checked", "Clear checked items", "shop"),
 	def("check_item", "Check off an item", "shop", { input: needsId }),
+	def("ensure_inbox", "Make sure the inbox exists", "plan", { palette: false }),
 	def("start_cooking", "Start cooking", "cook", { available: () => false }),
 ])
 

@@ -46,7 +46,7 @@ export const openNewCollection = defineAction({
 	phase: "plan",
 	input: noInput,
 	...navigation,
-	plusTile: { room: "library", order: 2, icon: "stack", label: "Collection" },
+	plusTile: { room: "library", order: 4, icon: "stack", label: "Collection" },
 	load: to(() => "/library?sheet=collection"),
 })
 

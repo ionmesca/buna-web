@@ -1,5 +1,5 @@
 // Edit recipe (native RecipeEditView): a full-screen cover over the recipe, opened from the Read
-// page's ⋯ menu and the import note's Edit. Title and serves, ingredients (name, amount, note),
+// page's ⋯ menu and the import note's Edit; and New recipe, the same editor on a blank one. Title and serves, ingredients (name, amount, note),
 // steps and tips; Save sends only what changed (draft.ts) and goes back to the recipe, with Undo on
 // the acknowledgement. Cancel, Escape, Back or a link with edits asks "Discard changes?" first;
 // untouched, nothing asks. Loading, missing, archived and failed reads say so, with a way out.
@@ -18,6 +18,7 @@ import {
 	isUnnamed,
 	MAX_SERVINGS,
 	type RecipeDraft,
+	type RecipePatch,
 	recipePatch,
 	rowKey,
 } from "../draft"
@@ -25,13 +26,21 @@ import { COLUMN, DiscardDialog, EditStates, Header, PAGE } from "./EditChrome"
 import { IngredientRows } from "./EditIngredients"
 
 export interface EditScreenProps {
-	/** The route's `$recipeId`: an id, or a slug. */
-	recipeId: string
-	/** Back to the recipe (after Save, Cancel or a discard). */
-	onClose(): void
+	/** The route's `$recipeId`: an id, or a slug. None: a new recipe. */
+	recipeId?: string
+	/** Back to the recipe (after Save, Cancel or a discard). A new one's id comes along once saved. */
+	onClose(saved?: string): void
 }
 
 const blankLine = () => ({ key: rowKey(), text: "" })
+/** A new recipe opens with a row to write in, in each part every recipe has. */
+const blankDraft = (): RecipeDraft => ({
+	title: "",
+	servings: String(BLANK.servings),
+	ingredients: [{ key: rowKey(), name: "", amount: "", note: "" }],
+	steps: [blankLine()],
+	tips: [],
+})
 
 /** Leaving with edits asks first: Back and links through the router, closing the tab through the browser. */
 function useLeaveGuard(dirty: boolean) {
@@ -100,21 +109,63 @@ function toUnnamed(page: HTMLElement | null) {
 	name?.focus({ preventScroll: true })
 }
 
-function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void }) {
+/** Two servings unless they say: what a household cooks for before it chooses. */
+const BLANK: RecipeEditSource = {
+	id: "",
+	title: "",
+	servings: 2,
+	archived: false,
+	ingredients: [],
+	steps: [],
+	tips: [],
+}
+
+const seedDraft = (source: RecipeEditSource, isNew: boolean) =>
+	isNew ? blankDraft() : draftFrom(source)
+
+/** Save for this editor: only what changed, or the whole of a new recipe. Answers its id then. */
+function useSaveRecipe(isNew: boolean) {
+	const update = useRunAction("update_recipe")
+	const create = useRunAction("create_recipe")
+	const save = async (patch: RecipePatch) => {
+		if (!isNew) return { ok: (await update.run(patch)).ok }
+		const { id: _none, ...fields } = patch
+		const result = await create.run({
+			servings: BLANK.servings,
+			ingredients: [],
+			steps: [],
+			...fields,
+		})
+		const data = (result.ok ? result.data : undefined) as { recipeId?: string } | undefined
+		return { ok: result.ok, saved: data?.recipeId }
+	}
+	return { save, pending: update.pending || create.pending }
+}
+
+function Editor({
+	source,
+	isNew = false,
+	onClose,
+}: {
+	source: RecipeEditSource
+	isNew?: boolean
+	onClose(saved?: string): void
+}) {
 	// Seeded once: a live update while the person edits never rewrites what they typed.
-	const [seed] = useState(() => ({ source, draft: draftFrom(source) }))
+	const [seed] = useState(() => ({ source, draft: seedDraft(source, isNew) }))
 	const [draft, setDraft] = useState(seed.draft)
 	const [asking, setAsking] = useState(false)
 	const page = useRef<HTMLDivElement>(null)
-	const save = useRunAction("update_recipe")
-	const onItsWay = useOnItsWay(save.pending)
+	const { save, pending } = useSaveRecipe(isNew)
+	const onItsWay = useOnItsWay(pending)
 	const patch = recipePatch(seed.source, draft)
-	const problem = draftProblem(draft)
+	// A new recipe has no title yet; that is only worth saying once there is something to save.
+	const problem = isNew && !patch ? undefined : draftProblem(draft)
 	const { leaving, blocker } = useLeaveGuard(patch !== null)
 	const set = (change: Partial<RecipeDraft>) => setDraft((current) => ({ ...current, ...change }))
-	const leave = () => {
+	const leave = (saved?: string) => {
 		leaving.current = true
-		onClose()
+		onClose(saved)
 	}
 	// A save on its way can't be taken back, so there is nothing to discard until it has answered.
 	const cancel = () => {
@@ -123,10 +174,11 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 		else leave()
 	}
 	const onSave = async () => {
-		if (!patch || problem || save.pending) return
+		if (!patch || problem || pending) return
 		if (draft.ingredients.some(isUnnamed)) return toUnnamed(page.current)
-		const result = await save.run(patch)
-		if (result.ok) leave()
+		const { ok, saved } = await save(patch)
+		// Left meanwhile (a save that waited for the connection): it stays where the person is now.
+		if (ok && !leaving.current) leave(saved)
 	}
 	const blocked = blocker.status === "blocked"
 	useEffect(() => {
@@ -143,11 +195,12 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 		<div ref={page} className={PAGE} onKeyDown={onKeyDown}>
 			<div className={COLUMN}>
 				<Header
+					title={isNew ? "New recipe" : undefined}
 					onCancel={cancel}
 					busy={onItsWay}
 					save={{
 						onSave: () => void onSave(),
-						disabled: !patch || Boolean(problem) || save.pending,
+						disabled: !patch || Boolean(problem) || pending,
 						title: problem,
 					}}
 				/>
@@ -170,6 +223,11 @@ function Editor({ source, onClose }: { source: RecipeEditSource; onClose(): void
 }
 
 export function RecipeEditor({ recipeId, onClose }: EditScreenProps) {
+	if (recipeId === undefined) return <Editor source={BLANK} isNew onClose={onClose} />
+	return <StoredRecipe recipeId={recipeId} onClose={onClose} />
+}
+
+function StoredRecipe({ recipeId, onClose }: { recipeId: string; onClose(): void }) {
 	const loaded = useRecipeEditSource(recipeId)
 	if (loaded.status === "ready" && loaded.data && !loaded.data.archived)
 		return <Editor source={loaded.data} onClose={onClose} />

@@ -3,7 +3,7 @@
 // and the desktop sidebar + share it.
 import { type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from "react"
 import { useRunner } from "@/actions"
-import { assistantAvailable } from "@/backend"
+import { assistantAvailable, useAssistant } from "@/backend"
 import { useVoiceStatus } from "@/domains/voice"
 import { createPlusPress, plusLabel } from "./plus-press"
 
@@ -12,6 +12,7 @@ export type PlusPress = ReturnType<typeof usePlusPress>
 export function usePlusPress() {
 	const runner = useRunner()
 	const voice = useVoiceStatus()
+	const assistant = useAssistant()
 	const live = voice.state === "live" || voice.state === "connecting"
 	const liveNow = useRef(live)
 	liveNow.current = live
@@ -28,7 +29,7 @@ export function usePlusPress() {
 	useEffect(() => () => press.dispose(), [press])
 	return {
 		live,
-		label: plusLabel(live),
+		label: plusLabel(live, assistant),
 		handlers: {
 			onPointerDown: (event: PointerEvent) => {
 				if (event.button === 0) press.down()

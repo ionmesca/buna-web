@@ -5,7 +5,7 @@ import { z } from "zod"
 import { type ActionDef, createRegistry, defineAction, type PlusTile, plusTileIn } from "@/actions"
 import { createScreenContext } from "@/context"
 import { navTypes } from "./nav-motion"
-import { placeOf, plusTilesFor } from "./rooms"
+import { placeOf, plusDoors, plusTilesFor } from "./rooms"
 
 describe("placeOf", () => {
 	test.each([
@@ -21,6 +21,7 @@ describe("placeOf", () => {
 		["/recipes/r1/cook", null, null, 2, "cover"],
 		["/recipes/r1/done", null, null, 2, "cover"],
 		["/recipes/r1/edit", null, null, 2, "cover"],
+		["/recipes/new", null, null, 2, "cover"],
 		["/onboarding/welcome", null, null, 0, "cover"],
 		["/shopping/abc123", null, null, 0, "bare"],
 		["/sign-in", null, null, 0, "bare"],
@@ -89,6 +90,24 @@ describe("plusTilesFor", () => {
 	test("at most four doors; a page with no room has none", () => {
 		expect(names("library")).toEqual(["one", "two", "three", "four"])
 		expect(names(null)).toEqual([])
+	})
+})
+
+describe("plusDoors", () => {
+	const registry = createRegistry([
+		tile("import_recipe", { room: "library", order: 1, icon: "link", label: "Import" }),
+		tile("new_collection", { room: "library", order: 4, icon: "stack", label: "Collection" }),
+		tile("add_to_plan", { room: "recipe", order: 1, icon: "add", label: "Add to plan" }),
+		tile("add_missing", { room: "recipe", order: 2, icon: "add", label: "Add missing" }),
+	])
+	const labels = (room: PlusTile["room"] | null, reading: boolean) =>
+		plusDoors(registry, room, createScreenContext(), { reading }).map(({ tile }) => tile.label)
+
+	test("a recipe open beside its list puts its own doors first", () => {
+		expect(labels("library", false)).toEqual(["Import", "Collection"])
+		expect(labels("library", true)).toEqual(["Add to plan", "Add missing", "Import", "Collection"])
+		expect(labels("recipe", true)).toEqual(["Add to plan", "Add missing"])
+		expect(labels(null, true)).toEqual([])
 	})
 })
 

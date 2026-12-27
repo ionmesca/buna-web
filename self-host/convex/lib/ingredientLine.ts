@@ -8,6 +8,7 @@ export interface IngredientInput {
 	line: string
 	name?: string
 	amount?: number
+	amountRange?: { min: number; max: number }
 	unit?: string
 	notes?: string
 }
@@ -216,7 +217,7 @@ export function ingredientRow(input: string | IngredientInput) {
 	const own = typeof said.amount === "number" && said.amount > 0
 	const read = readAmount(plain(raw))
 	const { amount, range, unit } = own
-		? { amount: said.amount, range: undefined, unit: unitSaid(said.unit) }
+		? { amount: said.amount, range: said.amountRange, unit: unitSaid(said.unit) }
 		: read
 	const [readName, readNotes] = nameAndNotes(read.rest)
 	const name = said.name?.trim() || readName
