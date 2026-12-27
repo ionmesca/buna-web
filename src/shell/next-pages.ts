@@ -18,8 +18,11 @@ const NEXT_PAGES = [
 	"/library/collections/$collectionId",
 	"/library/imports",
 	"/library/activity",
+	"/recipes/new",
 ] as const
+/** Those only an install with the assistant has, and only one without. */
 const ASSISTANT_PAGES: ReadonlySet<string> = new Set(["/chat", "/library/imports"])
+const BY_HAND_PAGES: ReadonlySet<string> = new Set(["/recipes/new"])
 
 /** Loads them one at a time, each in an idle moment of its own. */
 export function useNextPages() {
@@ -35,7 +38,7 @@ export function useNextPages() {
 			const next = () => live && load(rest)
 			callOff = whenIdle(() => void code(id).then(next, next))
 		}
-		load(NEXT_PAGES.filter((id) => assistant || !ASSISTANT_PAGES.has(id)))
+		load(NEXT_PAGES.filter((id) => !(assistant ? BY_HAND_PAGES : ASSISTANT_PAGES).has(id)))
 		return () => {
 			live = false
 			callOff()

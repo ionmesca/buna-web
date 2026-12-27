@@ -7,7 +7,7 @@ import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { fakeDomainError } from "@/backend/fake"
+import { type FakeHandler, fakeDomainError, fakeHandlers } from "@/backend/fake"
 import { createScreenContext } from "@/context"
 import { planActions } from "@/domains/plan"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
@@ -397,6 +397,27 @@ describe("layers open from their controls", () => {
 		await userEvent.click(page.getByRole("button", { name: "Cancel" }))
 		expect(props.onClose).not.toHaveBeenCalled()
 	})
+})
+
+test("a recipe kept from the shared catalog, which only its plain id finds, is cooked", async () => {
+	const byId = fakeHandlers["recipes:getById"] as FakeHandler
+	const app = cookTestApp({
+		handlers: {
+			"recipes:getById": (ctx, args) =>
+				(args as { includeDeleted?: boolean }).includeDeleted ? null : byId(ctx, args),
+		},
+	})
+	await render(
+		<app.Providers>
+			<CookScreen
+				recipeId={app.cook.recipes.pancakes}
+				onClose={vi.fn()}
+				onDone={vi.fn()}
+				onNextDish={vi.fn()}
+			/>
+		</app.Providers>,
+	)
+	await expect.element(page.getByText("Step 1 of 5")).toBeVisible()
 })
 
 describe("unavailable recipes", () => {

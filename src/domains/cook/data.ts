@@ -16,8 +16,17 @@ export type { CookRecipe }
 
 /** The recipe to cook; ready with null when it is missing or not this household's. */
 export function useCookRecipe(param: string): Loadable<CookRecipe | null> {
+	const parse = (raw: unknown) => cookRecipeAnswer.parse(raw)
 	// The very read the recipe page has open, so Cook starts from the recipe already on screen.
-	return useBackendQuery({ ...recipeQuery(param), parse: (raw) => cookRecipeAnswer.parse(raw) })
+	const { ref, args } = recipeQuery(param)
+	const open = useBackendQuery({ ref, args, parse })
+	// That one knows only the household's own rows: a recipe kept from the shared catalog answers to
+	// its id alone.
+	const other = open.status === "ready" && !open.data && "id" in args
+	const shared = useBackendQuery(
+		other ? querySpec(api.recipes.getById, { id: args.id as Id<"recipes"> }, parse) : "skip",
+	)
+	return other ? shared : open
 }
 
 /**
