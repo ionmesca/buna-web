@@ -2,8 +2,9 @@
 // slides in from the window's edge while the page takes its new width at once, underneath. What the
 // page holds goes to its new place in one of three ways, so nothing on it jumps:
 //   - rows stay where they are, and what stands at their end (`data-end`) slides along with the edge;
-//   - cards in a grid change columns, which no card can do by moving, so the grid fades from the old to
-//     the new, except the card that was pressed: it glides, and keeps its height on the screen;
+//   - cards in a grid change columns, which no card can do by moving, so the new grid is there at once
+//     and the old one, over it, fades off: the page is never empty in between. The card that was
+//     pressed glides over both, and keeps its height on the screen;
 //   - everything else stands still.
 // Only `transform`, `translate` and `opacity` move, so the page is laid out once and never again on
 // the way. A change of mind on the way starts from wherever things are.
@@ -11,8 +12,6 @@ import { ITEM } from "@/design-system/list-spots"
 import { PAGE_SCROLLER } from "./scroll-place"
 
 const CARDS = "[data-cards]"
-/** In a page of cards, the parts that take other columns or another place. */
-const REFLOWS = `${CARDS} > [${ITEM}], [data-rail], h2`
 
 /** Where everything stood before the change. */
 export interface Standing {
@@ -27,9 +26,8 @@ export interface Standing {
 	cards: Map<string, DOMRect>
 	/** A page of cards as it looked, to fade out. */
 	picture: HTMLElement | null
-	/** How much of the page's cards showed, and of the older picture under them: 1 and 0 at rest. */
-	shown: number
-	under: number
+	/** How much of an older picture still showed over the page's cards: 0 at rest. */
+	over: number
 }
 
 /** What is on its way on a page. */
@@ -94,7 +92,7 @@ function rectsInView(parts: (readonly [string, HTMLElement])[], page: HTMLElemen
 	)
 }
 
-/** The page of cards as it looks now, inert and nameless, to lie under the new one. Only what shows
+/** The page of cards as it looks now, inert and nameless, to lie over the new one. Only what shows
  *  is drawn again: a card out of view is an empty box of its height. */
 function pictureOf(list: HTMLElement, scroller: HTMLElement, page: HTMLElement) {
 	const picture = document.createElement("div")
@@ -129,7 +127,6 @@ export function standing(page: HTMLElement, list: HTMLElement): Standing | null 
 	pace()
 	pace(true)
 	const cards = cardsOf(list)
-	const fades = moves.get(page)?.find((move) => move.id === FADE)
 	return {
 		page,
 		list,
@@ -139,8 +136,7 @@ export function standing(page: HTMLElement, list: HTMLElement): Standing | null 
 		ends: rectsInView(endsOf(list), page),
 		cards: rectsInView(cards, page),
 		picture: cards.length && !still() ? pictureOf(list, scroller, page) : null,
-		shown: fades ? opacity((fades.effect as KeyframeEffect).target) : 1,
-		under: opacity(page.querySelector("[data-old-page]")),
+		over: opacity(page.querySelector("[data-old-page]")),
 	}
 }
 
@@ -160,19 +156,17 @@ function keepHeight(stood: Standing, at: string | undefined, opens: boolean) {
 	if (before && Math.abs(before.to - scroll) < 2) scroller.scrollTop = before.from
 }
 
-/** A card from its old place and size to its new one, over the others. */
+/** A card from its old place and size to its new one, over the others and the old picture (shell.css). */
 function glide(node: HTMLElement, was: DOMRect, timing: KeyframeAnimationOptions) {
 	const is = node.getBoundingClientRect()
 	const transform = `translate(${was.left - is.left}px, ${was.top - is.top}px) scale(${was.width / is.width})`
-	const over = { transformOrigin: "0 0", zIndex: 1 }
+	const over = { transformOrigin: "0 0", zIndex: 2 }
 	return node.animate([{ transform, ...over }, over], timing)
 }
 
-const FADE = "fade"
-
-/** The grid fades from the old to the new; the pressed card glides over both. */
+/** The old grid fades off the new one; the pressed card glides over both. */
 function changeColumns(stood: Standing, at: string | undefined, timing: KeyframeAnimationOptions) {
-	const { page, list, picture, shown, under } = stood
+	const { list, picture, over } = stood
 	if (!picture) return []
 	const total = Number(timing.duration)
 	const was = stood.cards.get(at ?? "")
@@ -180,19 +174,12 @@ function changeColumns(stood: Standing, at: string | undefined, timing: Keyframe
 		for (const node of picture.querySelectorAll<HTMLElement>(`[${ITEM}="${CSS.escape(at ?? "")}"]`))
 			node.style.visibility = "hidden"
 	picture.scrollTop = stood.scroll
-	const goes = { duration: total * 0.35, fill: "forwards" } as const
+	const goes = { duration: total * 0.6, easing: "ease-in-out", fill: "forwards" } as const
 	const gone = () => picture.remove()
-	picture.animate({ opacity: [shown, 0] }, goes).finished.then(gone, gone)
-	const seen = inView(page)
 	// Turned round on the way, the grid that was going is the one that comes: it is still half there.
-	const comes = under > 0 ? { opacity: [under, 1] } : { opacity: [0, 0, 1], offset: [0, 0.35, 1] }
-	return [...list.querySelectorAll<HTMLElement>(REFLOWS)]
-		.filter((node) => seen(node.getBoundingClientRect()))
-		.map((node) =>
-			was && node.getAttribute(ITEM) === at
-				? glide(node, was, timing)
-				: node.animate(comes, { duration: total * 0.65, id: FADE }),
-		)
+	picture.animate({ opacity: [1 - over, 0] }, goes).finished.then(gone, gone)
+	const card = was && cardsOf(list).find(([id]) => id === at)?.[1]
+	return card ? [glide(card, was, timing)] : []
 }
 
 /** After the change: the page has its new width, and moves there from where it stood. */

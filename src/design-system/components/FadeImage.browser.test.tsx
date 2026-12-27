@@ -1,4 +1,5 @@
 import "../styles/app.css"
+import { Activity, useState } from "react"
 import { expect, test, vi } from "vitest"
 import { render } from "vitest-browser-react"
 import { plateFor, plateSrc } from "../art/plates"
@@ -48,6 +49,25 @@ test("a photo that fails keeps the glyph that stood in for it", async () => {
 	)
 	await vi.waitFor(() => expect(document.images[0]?.complete).toBe(true))
 	await expect.element(screen.getByText("S")).toBeVisible()
+})
+
+test("a photo missed while its page waits hidden is asked for again as the page shows", async () => {
+	function Card() {
+		const [failed, setFailed] = useState(false)
+		if (failed) return <p>No photo</p>
+		return <FadeImage src="data:image/png;base64," alt="" onError={() => setFailed(true)} />
+	}
+	const page = (mode: "hidden" | "visible") => (
+		<Activity mode={mode}>
+			<Card />
+		</Activity>
+	)
+	const screen = await render(page("hidden"))
+	await vi.waitFor(() => expect(document.images[0]?.complete).toBe(true))
+	await new Promise(requestAnimationFrame)
+	expect(screen.getByText("No photo").elements()).toHaveLength(0)
+	await screen.rerender(page("visible"))
+	await expect.element(screen.getByText("No photo")).toBeVisible()
 })
 
 test("a cached photo is there at once, with no shimmer and no fade", async () => {

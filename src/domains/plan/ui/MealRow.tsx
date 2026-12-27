@@ -48,7 +48,7 @@ const RECEDES = "transition-[opacity,filter] duration-(--dur-color) ease-out"
 
 function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const duration = durationLabel(row.totalMinutes)
 	return (
 		<>
@@ -57,6 +57,7 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon={opensPlan}
 				className={cn("size-14 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -88,7 +89,7 @@ let scrolledFor: number | null = null
 /** The slot column narrows to its glyph when the list does (the Read pane open beside it). */
 function BandFace({ row }: { row: PlanMeal }) {
 	const { today } = usePlanHost()
-	const recedes = rowState(row, today).recedes
+	const { recedes, opensPlan } = rowState(row, today)
 	const sameMeal = row.dishGroup === "middle" || row.dishGroup === "last"
 	return (
 		<>
@@ -107,6 +108,7 @@ function BandFace({ row }: { row: PlanMeal }) {
 				alt=""
 				dish={row.title}
 				pale={row.drawn}
+				soon={opensPlan}
 				size={28}
 				className={cn("size-7", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>

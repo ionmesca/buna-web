@@ -16,6 +16,8 @@ import { CardText } from "./CardText"
 
 export interface RecipeCardProps {
 	recipe: LibraryRecipe
+	/** Its photo is fetched at once (Thumb). */
+	soon?: boolean
 	/** The ⋯ button and its menu. */
 	menu?: ReactNode
 	/** It is the recipe read beside the list. */
@@ -43,7 +45,7 @@ const RING =
 	"in-[[aria-current]:not(:focus-visible)]:outline-2 in-[[aria-current]:not(:focus-visible)]:outline-offset-2 in-[[aria-current]:not(:focus-visible)]:outline-label-primary"
 
 export function RecipeCard(props: RecipeCardProps) {
-	const { recipe, menu, className } = props
+	const { recipe, soon, menu, className } = props
 	return (
 		<article className={cn("relative flex min-w-0 flex-col", className)}>
 			<ActionLink
@@ -56,6 +58,7 @@ export function RecipeCard(props: RecipeCardProps) {
 						alt=""
 						dish={recipe.title}
 						pale={recipe.drawn}
+						soon={soon}
 						radius="card"
 						className={cn("aspect-[4/3] h-auto w-full", WASH, RING)}
 					/>
@@ -81,7 +84,7 @@ const FACT = "hidden truncate text-subtitle text-label-secondary desktop:block"
 const LESSER = "desktop:hidden desktop:@2xl/rows:block"
 
 export function RecipeRow(props: RecipeCardProps) {
-	const { recipe, menu, className } = props
+	const { recipe, soon, menu, className } = props
 	return (
 		<div
 			className={cn(
@@ -102,6 +105,7 @@ export function RecipeRow(props: RecipeCardProps) {
 					alt=""
 					dish={recipe.title}
 					pale={recipe.drawn}
+					soon={soon}
 					className="size-14 desktop:size-7 desktop:rounded-chip"
 				/>
 				<span className="flex min-w-0 flex-col gap-0.5">

@@ -10,7 +10,8 @@ export const LIST = "data-list-motion"
 export const CARD = "data-list-card"
 export const isHeading = (key: string) => key.startsWith("#")
 
-/** column: rows under each other. grid: cards side by side, which fade where they stand. */
+/** column: rows under each other. grid: cards side by side: one slides along its row or its column,
+ *  and fades from its old place to its new one where the way there is across the others. */
 export type ListLayout = "column" | "grid"
 
 /** Where something stands on screen, as the person sees it now. */
@@ -39,6 +40,11 @@ export interface Before {
 	/** The card around it (CARD): its height, and how far down the page around that is scrolled. */
 	card: { height: number; page: Element | null; scrolled: number } | null
 }
+
+/** Whether it stands in another row and another column than it did: by more than half
+ *  its size each way. Less is a card growing into its place, or a row growing taller around it. */
+export const across = (from: Spot, to: Spot) =>
+	Math.abs(from.left - to.left) > to.width / 2 && Math.abs(from.top - to.top) > to.height / 2
 
 const FOLD = /inset\(0(?:px)? 0(?:px)? ([\d.]+)%/
 

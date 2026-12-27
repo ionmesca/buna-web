@@ -167,6 +167,84 @@ test("with reduced motion a row that arrives fades, and nothing slides or folds"
 	expect(moving().map((a) => (a.effect as KeyframeEffect).target)).toEqual([row("b")])
 })
 
+describe("a grid", () => {
+	function Grid({ start, height = () => 40 }: { start: string[]; height?(key: string): number }) {
+		const [rows, setRows] = useState(start)
+		change = (next) => flushSync(() => setRows(next.rows ?? []))
+		return (
+			<ListMotion order={rows} layout="grid">
+				<ul className="grid grid-cols-2">
+					{rows.map((key) => (
+						<li key={key} {...listItem(key)} style={{ minHeight: height(key) }}>
+							{key}
+						</li>
+					))}
+				</ul>
+			</ListMotion>
+		)
+	}
+	const left = (key: string) => row(key)?.getBoundingClientRect().left ?? Number.NaN
+
+	test("a card slides along its row; one that goes on to the next row fades across", async () => {
+		await render(<Grid start={["a", "b", "c"]} />)
+		const [at, second] = [left("a"), top("c")]
+		change({ rows: ["new", "a", "b", "c"] })
+		holdAll()
+		// a goes on along the first row; b starts the second one, and is there from its first frame.
+		expect(left("a")).toBeGreaterThan(at)
+		expect(left("a")).toBeLessThan(at + 207)
+		expect(top("a")).toBeCloseTo(top("new"), 0)
+		expect(top("b")).toBeCloseTo(second, 0)
+		expect(leaving()?.textContent).toBe("b")
+	})
+
+	test("a card still coming in goes on doing so when the next change leaves it in its place", async () => {
+		await render(<Grid start={["a", "b", "c"]} height={() => 240} />)
+		change({ rows: ["new", "a", "b", "c"] })
+		for (const animation of moving()) animation.currentTime = 60
+		const opacity = (key: string) => Number(getComputedStyle(row(key) as Element).opacity)
+		const shown = opacity("new")
+		expect(shown).toBeGreaterThan(0)
+		change({ rows: ["new", "a", "c"] })
+		expect(opacity("new")).toBeGreaterThanOrEqual(shown - 0.01)
+		expect(leaving()?.textContent).not.toContain("new")
+	})
+
+	test("a card slides along its row also when the row takes another height", async () => {
+		await render(<Grid start={["a", "b", "c"]} height={(key) => (key === "b" ? 60 : 40)} />)
+		change({ rows: ["new", "a", "b", "c"] })
+		holdAll()
+		expect(leaving()?.textContent).toBe("b")
+		expect(getComputedStyle(row("a") as Element).opacity).toBe("1")
+	})
+
+	test("one change after another leaves nothing behind", async () => {
+		await render(<Grid start={["a", "b", "c"]} />)
+		change({ rows: ["new", "a", "b", "c"] })
+		change({ rows: ["newer", "new", "a", "b", "c"] })
+		change({ rows: ["newer", "new", "b", "c"] })
+		change({ rows: ["newer", "new", "b"] })
+		await settled()
+		expect(leaving()?.childElementCount).toBe(0)
+	})
+
+	test("a card on its way out that is scrolled out of sight is gone after the next change", async () => {
+		await render(
+			<>
+				<Grid start={["a", "b", "c"]} height={() => 240} />
+				<div style={{ height: 3000 }} />
+			</>,
+		)
+		change({ rows: ["new", "a", "b", "c"] })
+		expect(leaving()?.textContent).toBe("b")
+		window.scrollTo(0, 2000)
+		change({ rows: ["newer", "new", "a", "b", "c"] })
+		await settled()
+		window.scrollTo(0, 0)
+		expect(leaving()?.childElementCount).toBe(0)
+	})
+})
+
 describe("a list in a card, inside another list", () => {
 	let set: (next: { rows: string[]; chips: string[] }) => void
 

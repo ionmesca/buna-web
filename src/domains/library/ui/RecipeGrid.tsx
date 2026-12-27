@@ -15,7 +15,7 @@ import { ImportCard } from "./ImportCard"
 import { GRID, ROWS } from "./layout"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
 import { RecipeMenuButton } from "./RecipeMenu"
-import { Reserved, useDrawn } from "./useDrawn"
+import { Reserved, SCREENFUL, useDrawn } from "./useDrawn"
 
 /** A recipe read beside the list: which one, and how to open another there. */
 export interface Beside {
@@ -52,6 +52,8 @@ interface ItemProps {
 	recipe: LibraryRecipe
 	view: "grid" | "list"
 	reading: boolean
+	/** On the first screenful: its photo is there when the page is. */
+	soon: boolean
 	onRead?(recipeId: string): void
 }
 
@@ -82,13 +84,13 @@ const sameRecipe = (a: LibraryRecipe, b: LibraryRecipe) =>
 
 /** One recipe as a card or a row, with its ⋯. */
 const Item = memo(
-	function Item({ view, recipe, reading, onRead }: ItemProps) {
+	function Item({ view, recipe, reading, soon, onRead }: ItemProps) {
 		const picture = recipe.imageUrl && !recipe.drawn ? "photo" : "pale"
 		const Shape = view === "list" ? RecipeRow : RecipeCard
 		return (
 			<li {...listItem(recipe.id)} data-menu-for={recipe.id} className="min-w-0">
 				<Shape
-					{...{ recipe, reading, onRead }}
+					{...{ recipe, reading, soon, onRead }}
 					menu={<RecipeMenuButton title={recipe.title} on={view === "list" ? "row" : picture} />}
 				/>
 			</li>
@@ -98,6 +100,7 @@ const Item = memo(
 		sameRecipe(a.recipe, b.recipe) &&
 		a.view === b.view &&
 		a.reading === b.reading &&
+		a.soon === b.soon &&
 		a.onRead === b.onRead,
 )
 
@@ -116,8 +119,13 @@ export function RecipeGrid(props: RecipeGridProps) {
 			</>
 		) : null
 	const { reading, onRead } = props.beside ?? {}
-	const items = recipes.map((recipe) => (
-		<Item key={recipe.id} reading={isRead(recipe, reading)} {...{ view, recipe, onRead }} />
+	const items = recipes.map((recipe, index) => (
+		<Item
+			key={recipe.id}
+			reading={isRead(recipe, reading)}
+			soon={index < SCREENFUL}
+			{...{ view, recipe, onRead }}
+		/>
 	))
 	/** What the menu of one of them says and does, worked out when it is asked for. */
 	const recipeOf = (id: string): ReturnType<RecipeOf> => {
