@@ -38,6 +38,7 @@ export { type Clock, realClock } from "./clock"
 export { type BunaConfig, runtimeConfig } from "./config"
 export { ERROR_COPY, readWriteResult, toUserFacingError, type UserFacingError } from "./errors"
 export type { ImportFiles } from "./import-files"
+export { useKeptPages } from "./kept-pages"
 export { type AppLink, type LinkOptions, linkFor, resolveHref } from "./links"
 export { memoryFor, type ScreenMemory } from "./memory"
 export type { Paged, PagedSpec } from "./pages"
@@ -51,6 +52,7 @@ export {
 export {
 	type Connection,
 	type Hold,
+	KEPT_READS_HOLD_MS,
 	type Loadable,
 	type QuerySpec,
 	querySpec,

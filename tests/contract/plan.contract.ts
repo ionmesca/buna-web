@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { api } from "@/backend"
 import { calendarSlotRevision } from "@/backend/schemas/calendar-revision"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
-import { addDays, dayOf } from "@/domains/plan/days"
 import { rowsFromSlot } from "@/domains/plan/rows"
+import { addDays, dayOf } from "@/lib/days"
 import { type ContractApp, contractApp, contractSkipReason } from "./_harness"
 
 const skip = await contractSkipReason()

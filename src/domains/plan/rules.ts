@@ -2,7 +2,7 @@
 // relaxed: a past meal nobody marked recedes and nothing asks. The circle always opens the meal;
 // the row body opens the recipe while the meal is still ahead and unresolved.
 import type { IconName } from "@/design-system/icons/Icon"
-import { addDays, type Day } from "./days"
+import { addDays, type Day } from "@/lib/days"
 import { HORIZON } from "./machine"
 import type { MealStatus, MealType, PlanMeal } from "./rows"
 

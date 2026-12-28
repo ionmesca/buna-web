@@ -3,5 +3,5 @@ import { hosted } from "./lib/host"
 
 export { createBearerToken } from "./custom/bearerAuth"
 
-export const listMyTokens = hosted.query("bearerAuth:listMyTokens")
+export const listMyConnectionTokens = hosted.query("bearerAuth:listMyConnectionTokens")
 export const revokeBearerToken = hosted.mutation("bearerAuth:revokeBearerToken")

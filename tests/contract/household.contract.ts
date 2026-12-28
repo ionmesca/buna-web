@@ -140,11 +140,13 @@ describe.skipIf(skip !== null)("household and settings on the local backend", ()
 		const created = await run("create_token", { householdId: mine?.id, label, access: "readonly" })
 		if (!created.ok) throw new Error(created.message)
 		const { token, tokenId } = created.data as { token: string; tokenId: string }
-		const raw = await client.query(api.bearerAuth.listMyTokens, {})
+		const raw = await client.query(api.bearerAuth.listMyConnectionTokens, {})
 		expect(JSON.stringify(raw)).not.toContain(token)
 		expect(connectedTokensSchema.parse(raw).map((row) => row.label)).toContain(label)
 		expect(await run("revoke_token", { tokenId })).toMatchObject({ ok: true })
-		const left = connectedTokensSchema.parse(await client.query(api.bearerAuth.listMyTokens, {}))
+		const left = connectedTokensSchema.parse(
+			await client.query(api.bearerAuth.listMyConnectionTokens, {}),
+		)
 		expect(left.map((row) => row.id)).not.toContain(tokenId)
 	})
 

@@ -3,7 +3,7 @@ import type { ActionContext } from "@/actions"
 import { api } from "@/backend"
 import { calendarSlotRevision } from "@/backend/schemas/calendar-revision"
 import { upcomingCalendarSchema } from "@/backend/schemas/plan"
-import { addDays, type Day, dayOf } from "../days"
+import { addDays, type Day, dayOf } from "@/lib/days"
 import { type MealType, type PlanMeal, rowsFromSlot } from "../rows"
 
 export async function readDay(ctx: ActionContext, date: Day): Promise<PlanMeal[]> {

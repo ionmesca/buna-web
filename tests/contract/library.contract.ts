@@ -9,7 +9,7 @@ import {
 	importReviewSchema,
 	recipePageSchema,
 } from "@/backend/schemas/library"
-import { readActivityPage } from "@/domains/library/reads"
+import { readActivityPage } from "@/domains/library/activity-data"
 import { type ContractApp, contractApp, contractSkipReason } from "./_harness"
 
 const skip = await contractSkipReason()
@@ -31,8 +31,7 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 		return result.collections.filter((c) => !c.deletedAt)
 	}
 	const activity = async () =>
-		readActivityPage(await app.client.query(api.activityFeed.getHouseholdActivity, { limit: 50 }))
-			.items
+		readActivityPage(await app.client.query(api.activityEvents.list, {})).items
 	const recipes = async () =>
 		recipePageSchema.parse(
 			await app.client.query(api.recipes.cards, { includeDeleted: true, limit: 500 }),
@@ -57,12 +56,16 @@ describe.skipIf(skip !== null)("library on the local backend", () => {
 		expect(deleted).toMatchObject({ ok: true, summary: `Deleted Contract renamed ${suffix}` })
 		expect((await collections()).some((c) => c.id === id)).toBe(false)
 		if (!deleted.ok || !deleted.runId) throw new Error("no run id")
-		// Activity lists the delete as restorable, naming the run that Restore undoes.
-		const line = (await activity()).find((item) => item.entityId === id && item.canRestore)
-		expect(line).toMatchObject({ entityType: "collection", runId: deleted.runId })
+		// Activity offers Undo on the delete, and says it was undone.
+		const line = async () => (await activity()).find((event) => event.undo?.runId === deleted.runId)
+		expect(await line()).toMatchObject({
+			what: "deletedCollection",
+			names: [`Contract renamed ${suffix}`],
+			undo: { state: "can" },
+		})
 		expect(await run("undo_run", { runId: deleted.runId })).toMatchObject({ ok: true })
 		expect((await collections()).some((c) => c.id === id)).toBe(true)
-		expect((await activity()).find((item) => item.id === line?.id)?.canRestore).toBe(false)
+		expect((await line())?.undo?.state).toBe("done")
 		await run("delete_collection", { collectionId: id })
 	})
 

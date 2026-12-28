@@ -70,7 +70,7 @@ export const keyOf = (name: string, args: Record<string, unknown> = {}) =>
 export const specKey = (spec: QuerySpec<unknown>) => keyOf(getFunctionName(spec.ref), spec.args)
 
 export { type Connection, observeConnection, RECONNECT_GRACE_MS } from "./connection"
-export { type Hold, lazyListeners, timedHold } from "./hold"
+export { type Hold, KEPT_READS_HOLD_MS, lazyListeners, timedHold } from "./hold"
 
 type Raw =
 	| { kind: "loading" }

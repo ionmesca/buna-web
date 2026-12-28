@@ -15,7 +15,7 @@ interface Page {
 /** `/recipes/new` is the editor on a blank recipe: a cover of its own, on the desktop too. */
 const RECIPE = /^\/recipes\/(?!new\/?$)([^/]+)\/?$/
 /** The pages that show a recipe beside themselves (ReadBeside). */
-const LISTS = /^\/(library(\/collections\/[^/]+)?|shopping)\/?$/
+const LISTS = /^\/(library(\/activity|\/collections\/[^/]+)?|shopping)\/?$/
 
 /** The name in the address, or null where it can't be read ("50%"), which is the router's to tell. */
 function recipeOf(pathname: string) {

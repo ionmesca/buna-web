@@ -88,7 +88,20 @@ rooms follow one by one.
 21. **Agents is what has access, and one button.** Each has its name, what it may do and when it was last used,
     and Disconnect behind ⋯. "Connect an agent" opens the card beside the page, a sheet on a phone: pick yours,
     follow its few steps with one thing to copy, and it says when the agent is in. The steps are in the address
-    (`?connect=`), so Back undoes them. A mark stands only for an agent picked from Buna's own list; the name
-    an app gave itself has its first letter.
+    (`?connect=`), so Back undoes them. A mark stands only for an agent picked from Buna's own list, or
+    for one whose site the backend proves (`provenHost`, exactly one of `src/lib/agent-sites.ts`); the name an app
+    gave itself has its first letter. One that runs on the person's own computer says so: another program there
+    can sign in with Claude Code's public description.
+22. **Activity says who did what, with the dishes.** "Claude planned 3 dinners for Thursday", in the words and
+    the day titles the Plan uses, with the dishes in pictures, which open beside the list. The backend sends
+    what happened (`activityEvents:list`), not a sentence, and this app says it; a kind it doesn't know it
+    leaves out. What one person did in a row is one line. Undo stands on what an agent did and on what was
+    deleted, for as long as the backend offers it. Tabs narrow it to people or agents. A failed import is the
+    Library's, under "On the way", and nothing here waits for anyone: no count, no unread mark. Buna goes by
+    the sign of Ask Buna and an app by its first letter, as in point 21. Left for a recipe, the list is as it
+    was on the way back, with every page it had, for the ten minutes a kept room's reads are held
+    (`src/backend/kept-pages.ts`).
+    On a self-hosted Buna, and in the demo, an agent's changes, cooks and collections are told; what people
+    change on the plan and the list there is not, yet.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionContext, type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api, assistantAvailable } from "@/backend"
-import { dayOf } from "../days"
+import { dayOf } from "@/lib/days"
 import type { moveCalendarSlotsInput } from "../inputs"
 import { moveChoice, type Place } from "../rules"
 import { moveSummary, movesFor } from "../writes"

@@ -42,6 +42,9 @@ function tokenRow(ctx: FakeContext, row: FakeDoc) {
 		lastUsedAt: row.lastUsedAt,
 		tokenClass: row.tokenClass,
 		tokenPrefix: row.tokenPrefix,
+		revokedAt: row.revokedAt,
+		provenHost: row.provenHost,
+		onThisComputer: row.onThisComputer,
 	}
 }
 
@@ -120,10 +123,11 @@ export const settingsHandlers: FakeHandlers = {
 		}),
 	}),
 	"context/docs:update_context": updateContext,
-	"bearerAuth:listMyTokens": (ctx: FakeContext) =>
+	// Every one of the caller's, live or not, as the backend answers.
+	"bearerAuth:listMyConnectionTokens": (ctx: FakeContext) =>
 		ctx.db
 			.all("bearerTokens")
-			.filter((row) => row.userId === callerId(ctx.db) && row.revokedAt === undefined)
+			.filter((row) => row.userId === callerId(ctx.db))
 			.sort((a, b) => (b.createdAt as number) - (a.createdAt as number))
 			.map((row) => tokenRow(ctx, row)),
 	"bearerAuth:createBearerToken": (

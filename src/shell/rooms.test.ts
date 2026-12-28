@@ -13,7 +13,7 @@ describe("placeOf", () => {
 		["/shopping", "shopping", "shopping", 0, "frame"],
 		["/library", "library", "library", 0, "frame"],
 		["/library/collections/c1", "library", "library", 1, "frame"],
-		["/recipes/r1", "library", "recipe", 1, "frame"],
+		["/recipes/r1", "library", "recipe", 2, "frame"],
 		["/chat", "chat", null, 0, "frame"],
 		["/settings", "settings", null, 0, "frame"],
 		["/settings/household", "settings", null, 1, "frame"],
@@ -144,6 +144,11 @@ describe("navTypes (route motion)", () => {
 			"nav-forward",
 		])
 		expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: "/library" })).toEqual(["nav-back"])
+		// A page under the Library leads to a recipe too.
+		for (const page of ["/library/activity", "/library/collections/c1"]) {
+			expect(navTypes({ ...base, fromPath: page, toPath: "/recipes/r1" })).toEqual(["nav-forward"])
+			expect(navTypes({ ...base, fromPath: "/recipes/r1", toPath: page })).toEqual(["nav-back"])
+		}
 	})
 
 	test("rooms switch at once, and search changes never animate", () => {

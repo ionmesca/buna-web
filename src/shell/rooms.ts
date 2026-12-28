@@ -11,7 +11,8 @@ export interface Place {
 	room: Room | null
 	/** The + sheet's room: a Read page offers the recipe's doors, not its room's. */
 	plusRoom: PlusTile["room"] | null
-	/** 0 for a room, 1 for a deep page under it (Read, a collection, a page of Settings), and so on down. */
+	/** 0 for a room, 1 for a page under it (a collection, Activity, a page of Settings), 2 for one that those
+	 *  lead to as well (a recipe), and so on down. */
 	depth: number
 	/** `frame`: sidebar or tab bar. `cook`: Cook and Done, in the page's own card on a desktop, the whole
 	 *  screen on a phone. `cover`: signed in, full screen (the recipe editor, onboarding). `bare`: public pages
@@ -57,7 +58,7 @@ export function placeOf(pathname: string): Place {
 				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Edit recipe" }
 			if (third === "cook" || third === "done")
 				return { room: null, plusRoom: null, depth: 2, layer: "cook", title: "Cook" }
-			return { ...framed("library", 1, "recipe"), title: "Recipe" }
+			return { ...framed("library", 2, "recipe"), title: "Recipe" }
 		case "chat":
 			return framed("chat", 0)
 		case "settings":

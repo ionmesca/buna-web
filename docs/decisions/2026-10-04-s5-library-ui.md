@@ -46,14 +46,9 @@
     so the fake preview build and shots show a lived-in Library.
 11. **`ImportStatus` is not exported.** S2 reads `ImportCard`, `ImportReview`, `useImports` and
     `useImportJob`; the status label is the card's business.
-12. **Activity** (`/library/activity`, native `ActivityListView`): reached from a history button in
-    the Library's header (native's top-bar Activity). `activityFeed:getHouseholdActivity`, 50 a
-    page, Load more on request (it skips ahead by itself only past up to three pages with nothing
-   readable, as native does), day groups (Today, Yesterday, weekday, date),
-    "actor · 5 min ago", a quiet reason line, and Restore only on a deleted collection the feed
-    marks restorable (it undoes the deleting run when the row names one, else
-    `restore_collection`). Actors show as the feed names them (`system`, `e2e-seed` on the lane),
-    as native does.
+12. **Activity** (`/library/activity`) was native's `ActivityListView`: the audit feed's own sentences and
+    Restore on a deleted collection. Superseded by point 22 of `2026-12-27-one-system.md`. What stays:
+    Load more on request, and a page with nothing to show skips ahead by itself, up to three times.
 13. **The routes render `libraryScreens`** (`Library`, `Collection`, `Imports`, `Activity`), one
     export instead of four, so the domain index stays within its 12. Each screen takes the shell's
     `ScreenFrame` as `Frame`.

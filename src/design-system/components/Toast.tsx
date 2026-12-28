@@ -63,6 +63,9 @@ const HOST = cn(
 function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion>, "children">) {
 	return (
 		<ToastRegion
+			// Beside the page, not in it: an open sheet takes the page from screen readers (page-away.ts), and
+			// what was just done in the sheet, with its Undo, is said here.
+			container={document.body}
 			side="bottom"
 			align="center"
 			maxVisible={1}

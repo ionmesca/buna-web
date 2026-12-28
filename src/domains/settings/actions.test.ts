@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest"
 import { type ConfirmRequest, createRegistry, createRunner } from "@/actions"
 import { api } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
+import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { createScreenContext } from "@/context/screen-context"
 import { type MemberKey, seedHousehold } from "../../../fixtures/household"
 import { seedSettings } from "../../../fixtures/household/settings"
@@ -294,7 +295,7 @@ describe("tokens", () => {
 		if (!created.ok) throw new Error(created.message)
 		const { token } = created.data as { token: string }
 		expect(token.length).toBeGreaterThan(12)
-		const listed = await fake.client.query(api.bearerAuth.listMyTokens, {})
+		const listed = await fake.client.query(api.bearerAuth.listMyConnectionTokens, {})
 		expect(listed.map((row) => row.label)).toContain("Home dashboard")
 		expect(JSON.stringify(listed)).not.toContain(token)
 	})
@@ -303,7 +304,8 @@ describe("tokens", () => {
 		const { fake, settings, asked, run } = setup()
 		expect(await run("revoke_token", { tokenId: settings.tokenId })).toMatchObject({ ok: true })
 		expect(asked.map((request) => request.def.name)).toEqual(["revoke_token"])
-		expect(await fake.client.query(api.bearerAuth.listMyTokens, {})).toEqual([])
+		const listed = await fake.client.query(api.bearerAuth.listMyConnectionTokens, {})
+		expect(connectedTokensSchema.parse(listed)).toEqual([])
 	})
 })
 

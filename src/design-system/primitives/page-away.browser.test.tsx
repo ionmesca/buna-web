@@ -6,6 +6,7 @@ import { createPortal } from "react-dom"
 import { expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import { createToaster, showToast, Toaster } from "../components/Toast"
 import { Button } from "./button"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "./drawer"
 
@@ -22,6 +23,8 @@ function Sheet({ title, children, ...props }: Parameters<typeof Drawer>[0] & { t
 	)
 }
 
+const toaster = createToaster()
+
 function App() {
 	const [open, setOpen] = useState(false)
 	const [asking, setAsking] = useState(false)
@@ -32,6 +35,7 @@ function App() {
 				<Button onClick={() => setAsking(true)}>Delete</Button>
 				<Sheet title="Delete notes?" open={asking} onOpenChange={setAsking} />
 			</Sheet>
+			<Toaster toaster={toaster} />
 		</div>,
 		document.body,
 	)
@@ -65,3 +69,15 @@ for (const [frame, width] of [
 		expect(document.documentElement.style.overflow).toBe("")
 		await expect.element(page.getByRole("button", { name: "Notes" })).toHaveFocus()
 	})
+
+test("a message over a sheet is not hidden with the page, and its Undo can be found", async () => {
+	await page.viewport(414, 896)
+	await render(<App />)
+	await userEvent.click(page.getByRole("button", { name: "Notes" }))
+	await vi.waitFor(() => expect(root().getAttribute("aria-hidden")).toBe("true"))
+	const undo = vi.fn()
+	showToast({ message: "Added to plan", actionLabel: "Undo", onAction: undo }, toaster)
+	await page.getByRole("button", { name: "Undo" }).click()
+	expect(undo).toHaveBeenCalledOnce()
+	await expect.element(sheet("Notes")).toBeVisible()
+})

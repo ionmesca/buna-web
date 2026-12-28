@@ -1,16 +1,10 @@
 // Which app is asking to connect. An app registers itself, so its name and picture prove nothing. The
 // address it sends the person back to does: only the owner of chatgpt.com receives what is sent
-// there. So the name and logo come from this list, matched on that address, and an app that calls
-// itself "ChatGPT" from anywhere else gets neither.
+// there. So the name and logo come from Buna's own list (lib/agent-sites.ts), matched on that address,
+// and an app that calls itself "ChatGPT" from anywhere else gets neither.
 import type { AppPreview } from "@/backend/schemas/approval"
 import type { AgentMark } from "@/design-system/components/AgentLogo"
-
-const AGENTS: ReadonlyArray<{ name: string; mark: AgentMark; hosts: readonly string[] }> = [
-	{ name: "Claude", mark: "claude", hosts: ["claude.ai", "claude.com"] },
-	{ name: "ChatGPT", mark: "chatgpt", hosts: ["chatgpt.com"] },
-	{ name: "Grok", mark: "grok", hosts: ["grok.com", "x.ai"] },
-]
-const CLAUDE_HOSTS = ["claude.ai", "claude.com"]
+import { agentAt } from "@/lib/agent-sites"
 
 export interface ConnectingApp {
 	/** Its name, or nothing when only the app itself vouches for it. */
@@ -44,18 +38,19 @@ export function claimedName(name: string) {
  * own.
  */
 export function connectingApp({ client, warnings }: AppPreview): ConnectingApp {
-	const known = AGENTS.find((agent) => agent.hosts.includes(client.redirectHost))
+	const known = agentAt(client.redirectHost)
 	if (known)
 		return { name: known.name, mark: known.mark, initial: known.name, place: client.redirectHost }
 	const onThisComputer = warnings.includes("localhost_redirect")
 	// A metadata document is read from its own https address, so its origin is proven even when the
 	// app itself runs on the person's computer, as Claude Code does.
-	const claude = CLAUDE_HOSTS.some((host) => client.clientOrigin === `https://${host}`)
-	if (onThisComputer && client.source === "cimd" && claude)
+	const [, site] = /^https:\/\/(.+)$/.exec(client.clientOrigin) ?? []
+	const program = client.source === "cimd" && onThisComputer ? agentAt(site, true) : undefined
+	if (program)
 		return {
-			name: "Claude Code",
-			mark: "claudeCode",
-			initial: "C",
+			name: program.name,
+			mark: program.mark,
+			initial: program.name,
 			place: "On this computer",
 			caution: STARTED_YOURSELF,
 		}
@@ -68,7 +63,7 @@ export function connectingApp({ client, warnings }: AppPreview): ConnectingApp {
 			place: client.redirectHost,
 			...(onThisComputer ? { caution: STARTED_YOURSELF } : {}),
 		}
-	const origin = client.clientOrigin.replace(/^https:\/\//, "")
+	const origin = site ?? client.clientOrigin
 	return {
 		initial,
 		place:

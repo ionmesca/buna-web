@@ -14,6 +14,7 @@ import { OnTheB } from "@/design-system/components/OnTheB"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { useHousehold } from "@/domains/household"
+import { agentAt } from "@/lib/agent-sites"
 import { toNextStep } from "@/lib/focus-kept"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import type { KeySetup } from "../agent-setup"
@@ -31,19 +32,22 @@ function lastUsed(at: ConnectedToken["lastUsedAt"]) {
 	return today ? "used today" : `used ${day.format(at)}`
 }
 
-/** Its name is what the app called itself, so no logo stands beside it: its first letter does. */
+/** Its name is what the app called itself, so a logo stands beside it only where its site is proven. One that
+ *  runs on the person's own computer says so: there another program can pass for it. */
 function TokenRow({ token }: { token: ConnectedToken }) {
 	const revoke = useRunAction("revoke_token")
+	const agent = agentAt(token.provenHost, token.onThisComputer)
 	const access = token.access === "readonly" ? "Can only see" : "Can see and change"
+	const about = [access, lastUsed(token.lastUsedAt), token.onThisComputer && "on your computer"]
 	// Which token (its listed prefix) and whose access, so two "Home dashboard"s read apart.
 	const which = [token.prefix ? `${token.prefix}…` : null, token.householdName]
 		.filter(Boolean)
 		.join(" · ")
 	return (
 		<Row
-			leading={<AgentTile name={token.label} />}
+			leading={<AgentTile mark={agent?.mark} name={token.label} />}
 			title={<span className="font-medium">{token.label}</span>}
-			detail={`${access} · ${lastUsed(token.lastUsedAt)}`}
+			detail={about.filter(Boolean).join(" · ")}
 			trailing={
 				<AdaptiveMenu
 					label={token.label}
