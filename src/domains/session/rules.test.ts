@@ -40,6 +40,11 @@ describe("safeNext keeps sign-in's return path on this app", () => {
 		expect(safeNext("/sign-in?next=/plan")).toBe("/")
 	})
 
+	test.each(["/.//evil.test", "/a/..//evil.test", "/%2e//evil.test"])(
+		"%s, which comes out as another origin, is not followed",
+		(path) => expect(safeNext(path)).toBe("/"),
+	)
+
 	test("an absurdly long path is not followed", () => {
 		expect(safeNext(`/plan?q=${"a".repeat(9000)}`)).toBe("/")
 	})

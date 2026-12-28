@@ -15,6 +15,10 @@ const PARAMS = {
 
 export type AppRequest = Partial<Record<keyof typeof PARAMS, string>>
 
+/** One of the app's values is there but can't be read as one text, so its answer would not match. */
+export const isGarbled = (search: Record<string, unknown>) =>
+	Object.values(PARAMS).some((param) => Array.isArray(search[param]))
+
 const FIELDS = Object.entries(PARAMS) as Array<[keyof AppRequest, string]>
 
 export function appRequestFrom(search: Record<string, unknown>): AppRequest {

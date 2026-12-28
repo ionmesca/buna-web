@@ -20,6 +20,8 @@ export function safeNext(raw: unknown): string {
 	}
 	if (url.origin !== PROBE_ORIGIN) return "/"
 	if (url.pathname === SIGN_IN_PATH || url.pathname.startsWith(`${SIGN_IN_PATH}/`)) return "/"
+	// "/.//host" passes the checks above and comes out as "//host", another origin to a browser.
+	if (url.pathname.startsWith("//")) return "/"
 	return `${url.pathname}${url.search}${url.hash}`
 }
 

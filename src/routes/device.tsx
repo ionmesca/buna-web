@@ -5,7 +5,7 @@ import { searchText } from "@/lib/search-params"
 
 // /device?code= : a tool in a terminal asks to use this person's Buna.
 export const Route = createFileRoute("/device")({
-	validateSearch: z.object({ code: z.pipe(z.unknown(), z.transform(searchText)) }),
+	validateSearch: z.object({ code: z.optional(z.pipe(z.unknown(), z.transform(searchText))) }),
 	component: DeviceRoute,
 })
 

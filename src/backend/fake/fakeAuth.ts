@@ -62,6 +62,7 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 		},
 		async signOut() {
 			set({ status: "signedOut" })
+			return { ok: true }
 		},
 		async getToken() {
 			return session.status === "signedIn" ? `fake-token-${session.user.id}` : null

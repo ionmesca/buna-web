@@ -167,7 +167,15 @@ export function SignInScreen({
 		<PasswordSignIn busy={busy} verifying={verifying} selfHost={selfHost} unclaimed={unclaimed} />
 	)
 	return (
-		<AuthPage title="Buna" lede="Your kitchen, planned." drawnName>
+		<AuthPage
+			title="Buna"
+			lede={
+				target.startsWith("/authorize")
+					? "New here? Signing in creates your household."
+					: "Your kitchen, planned."
+			}
+			drawnName
+		>
 			{alert ? (
 				<div className="mb-lg">
 					<FormAlert>{alert}</FormAlert>

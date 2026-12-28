@@ -86,6 +86,14 @@ export function AuthNotice({
 	)
 }
 
+export function TryAgain({ run }: { run(): void }) {
+	return (
+		<Button variant="ordinary" size="sm" className="self-start" onClick={run}>
+			Try again
+		</Button>
+	)
+}
+
 /** A read the page needs failed: the backend's copy and Try again. */
 export function AuthLoadFailed({
 	title,
@@ -98,15 +106,7 @@ export function AuthLoadFailed({
 }) {
 	return (
 		<AuthPage title={title}>
-			<FormAlert
-				action={
-					<Button variant="ordinary" size="sm" className="self-start" onClick={retry}>
-						Try again
-					</Button>
-				}
-			>
-				{message}
-			</FormAlert>
+			<FormAlert action={<TryAgain run={retry} />}>{message}</FormAlert>
 		</AuthPage>
 	)
 }

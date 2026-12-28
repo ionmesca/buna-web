@@ -27,8 +27,8 @@ export interface ConnectingApp {
 
 const STARTED_YOURSELF = "Only allow it if you started this yourself."
 
-/** A name an app gave itself, cut to something that can only be read as a name. */
-function claimedName(name: string) {
+/** A name an app or tool gave itself, cut to something that can only be read as a name. */
+export function claimedName(name: string) {
 	const plain = name
 		.replace(/\s+/g, " ")
 		// Letters, numbers and plain marks only. Direction characters can reorder the words around

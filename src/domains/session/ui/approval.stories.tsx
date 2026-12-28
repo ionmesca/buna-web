@@ -111,6 +111,6 @@ export const Device: Story = {
 		</SignedIn>
 	),
 	play: async ({ canvas }) => {
-		await expect(await canvas.findByText("Request from buna-cli")).toBeVisible()
+		await expect(await canvas.findByText(/^Request from buna-cli\./)).toBeVisible()
 	},
 }

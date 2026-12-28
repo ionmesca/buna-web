@@ -2,6 +2,7 @@
 // households, and the app or tool that asks.
 import { useEffect, useMemo, useState } from "react"
 import {
+	AUTH_COPY,
 	api,
 	ERROR_COPY,
 	querySpec,
@@ -19,6 +20,15 @@ import {
 import { browserRegion } from "@/lib/region"
 import { type AppRequest, checkable } from "./app-request"
 import { householdsSpec, useLinkedAuth } from "./data"
+
+/** The backend's own words for a request that isn't whole. */
+export const MISSING = "Missing required OAuth parameters."
+
+/** Nothing was being saved, so a lost connection only needs another try. */
+function troubleReading(error: unknown) {
+	const { code, message } = toUserFacingError(error)
+	return code === "connection_lost" ? AUTH_COPY.unreachable : message
+}
 
 /** How long the backend may take to know who is signed in before the page says something is wrong. */
 const KNOWN_WITHIN_MS = 10_000
@@ -56,7 +66,7 @@ export function useApprover(): Approver {
 		const region = browserRegion()
 		client.mutation(api.users.ensureHouseholdForAuthorization, region ? { region } : {}).then(
 			() => !gone && setHoused({ id }),
-			(error) => !gone && setHoused({ id, trouble: toUserFacingError(error).message }),
+			(error) => !gone && setHoused({ id, trouble: troubleReading(error) }),
 		)
 		return () => {
 			gone = true
@@ -119,7 +129,7 @@ export function useAppCheck(request: AppRequest, ready: boolean) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is Retry
 	useEffect(() => {
 		if (!ready) return
-		if (!args) return setCheck({ status: "refused", message: "Missing required OAuth parameters." })
+		if (!args) return setCheck({ status: "refused", message: MISSING })
 		let gone = false
 		const settle = (next: AppCheck) => {
 			if (!gone) setCheck(next)
@@ -131,10 +141,10 @@ export function useAppCheck(request: AppRequest, ready: boolean) {
 				const app = appPreviewSchema.parse(raw)
 				if (app.ok) settle({ status: "ready", app })
 				else if (app.error === "server_error")
-					settle({ status: "failed", message: ERROR_COPY.generic })
+					settle({ status: "failed", message: app.errorDescription })
 				else settle({ status: "refused", message: app.errorDescription })
 			})
-			.catch((error) => settle({ status: "failed", message: toUserFacingError(error).message }))
+			.catch((error) => settle({ status: "failed", message: troubleReading(error) }))
 		return () => {
 			gone = true
 		}

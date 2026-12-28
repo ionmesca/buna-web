@@ -4,10 +4,17 @@
 // back to the same request. The app takes over again once the person has answered.
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
+import { AUTH_COPY } from "@/backend"
 import type { AppPreview } from "@/backend/schemas/approval"
 import { Button } from "@/design-system/primitives/button"
-import { type AppRequest, appRequestFrom, appRequestPath, checkable } from "../app-request"
-import { type Approver, chosenHousehold, useAppCheck, useApprover } from "../approval-data"
+import {
+	type AppRequest,
+	appRequestFrom,
+	appRequestPath,
+	checkable,
+	isGarbled,
+} from "../app-request"
+import { type Approver, chosenHousehold, MISSING, useAppCheck, useApprover } from "../approval-data"
 import { connectingApp } from "../connecting-app"
 import { asksForNothing, isWrite, readOnly } from "../grant-rows"
 import { signInThen } from "../rules"
@@ -34,25 +41,20 @@ export function ApproveAppScreen({ search, go, leave = toApp }: ApproveAppScreen
 	const approver = useApprover()
 	const { check, retry } = useAppCheck(request, approver.status === "ready")
 	const switching = useRef(false)
-	const signedOut = approver.status === "signedOut"
+	const garbled = isGarbled(search)
+	const signedOut = !garbled && approver.status === "signedOut"
 	useEffect(() => {
 		if (signedOut) go(signInThen(appRequestPath(request), switching.current))
 	}, [signedOut, request, go])
 
+	if (garbled) return <Refused note={MISSING} />
 	if (approver.status === "failed")
 		return <AuthLoadFailed title={UNCHECKED} message={approver.message} retry={approver.retry} />
 	if (approver.status !== "ready") return <Splash label="Signing you in" />
 	if (check.status === "checking") return <Splash label="Checking this app" />
 	if (check.status === "failed")
 		return <AuthLoadFailed title={UNCHECKED} message={check.message} retry={retry} />
-	if (check.status === "refused")
-		return (
-			<AuthNotice
-				title={UNCHECKED}
-				lede="Go back to the app you came from and connect Buna again."
-				note={check.message}
-			/>
-		)
+	if (check.status === "refused") return <Refused note={check.message} />
 	return (
 		<Approval
 			app={check.app}
@@ -62,6 +64,16 @@ export function ApproveAppScreen({ search, go, leave = toApp }: ApproveAppScreen
 			onSwitching={(now) => {
 				switching.current = now
 			}}
+		/>
+	)
+}
+
+function Refused({ note }: { note: string }) {
+	return (
+		<AuthNotice
+			title={UNCHECKED}
+			lede="Go back to the app you came from and connect Buna again."
+			note={note}
 		/>
 	)
 }
@@ -83,7 +95,9 @@ function useAnswer(request: AppRequest, leave: (url: string) => void) {
 		const args = checkable(request)
 		const { state } = request
 		const result = await run({ ...args, ...(state ? { state } : {}), ...input }, INLINE)
-		if (!result.ok) return setAlert(result.message)
+		// Nothing is lost by asking again: an answer that got through but wasn't heard just runs out.
+		if (!result.ok)
+			return setAlert(result.code === "connection_lost" ? AUTH_COPY.unreachable : result.message)
 		const { redirectUrl } = result.data as { redirectUrl: string }
 		setLeft(true)
 		leave(redirectUrl)

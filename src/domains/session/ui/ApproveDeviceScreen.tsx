@@ -1,12 +1,13 @@
 // A tool in a terminal asks to use this person's Buna (`/device?code=`, RFC 8628): they type or check
 // the code it shows, choose the household and how much it may do, and it finishes signing in there.
-import { type ComponentProps, type FormEvent, useEffect, useState } from "react"
+import { type ComponentProps, useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
-import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type Approver, chosenHousehold, useApprover, useDeviceRequest } from "../approval-data"
+import { claimedName } from "../connecting-app"
 import { signInThen } from "../rules"
-import { AuthLoadFailed, AuthNotice, AuthPage } from "./AuthPage"
+import { type Access, AccessChoice } from "./AccessChoice"
+import { AuthLoadFailed, AuthNotice, AuthPage, TryAgain } from "./AuthPage"
 import { BusyButton, Field, FormAlert } from "./fields"
 import { HouseholdPicker } from "./HouseholdPicker"
 import { Splash } from "./Splash"
@@ -14,20 +15,6 @@ import { Splash } from "./Splash"
 const INLINE = { failureShown: "inline" } as const
 const TITLE = "Approve device access"
 const CODE_LENGTH = 6
-
-const ACCESS = [
-	{
-		value: "full",
-		label: "Full access",
-		detail: "Can read and update planning, shopping, pantry, and recipes.",
-	},
-	{
-		value: "readonly",
-		label: "Read-only",
-		detail: "Can inspect calendar, shopping, and household data but cannot write.",
-	},
-] as const
-type Access = (typeof ACCESS)[number]["value"]
 
 const plainCode = (typed: string) => typed.toUpperCase().replace(/[^A-Z0-9]/g, "")
 
@@ -48,34 +35,6 @@ export function ApproveDeviceScreen({ code, go }: ApproveDeviceScreenProps) {
 		return <AuthLoadFailed title={TITLE} message={approver.message} retry={approver.retry} />
 	if (approver.status !== "ready") return <Splash label="Signing you in" />
 	return <DeviceForm code={code} approver={approver} />
-}
-
-function AccessChoice({ value, onChange }: { value: Access; onChange(access: Access): void }) {
-	return (
-		<fieldset className="flex flex-col gap-1.5">
-			<legend className="mb-1.5 text-subtitle-strong text-label-primary">Access level</legend>
-			{ACCESS.map((option) => (
-				<label
-					key={option.value}
-					className="flex cursor-pointer items-center justify-between gap-md rounded-row px-md py-sm shadow-hairline has-focus-visible:outline-2 has-focus-visible:outline-focus-ring"
-				>
-					<input
-						type="radio"
-						name="access"
-						value={option.value}
-						checked={value === option.value}
-						onChange={() => onChange(option.value)}
-						className="peer sr-only"
-					/>
-					<span className="flex flex-col">
-						<span className="text-row-title text-label-primary">{option.label}</span>
-						<span className="text-footnote text-label-secondary">{option.detail}</span>
-					</span>
-					<Icon name="check" className="invisible text-selection-mark peer-checked:visible" />
-				</label>
-			))}
-		</fieldset>
-	)
 }
 
 type Answer = { household: string } | "denied"
@@ -122,11 +81,15 @@ function useAnswer(userCode: string) {
 	}
 }
 
-function Household(props: ComponentProps<typeof HouseholdPicker>) {
+function Household({
+	account,
+	...picker
+}: ComponentProps<typeof HouseholdPicker> & { account: string }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			<span className="text-subtitle-strong text-label-primary">Household</span>
-			<HouseholdPicker {...props} />
+			<HouseholdPicker {...picker} />
+			<span className="wrap-anywhere text-footnote text-label-secondary">{account}</span>
 		</div>
 	)
 }
@@ -137,8 +100,45 @@ function useTool(typed: string) {
 	const whole = userCode.length === CODE_LENGTH
 	const request = useDeviceRequest(whole ? userCode : null)
 	const tool = request.status === "ready" ? request.data : null
-	const unknown = whole && request.status === "ready" && tool?.status !== "pending"
-	return { userCode, whole, unknown, tool }
+	const waiting = tool?.status === "pending"
+	const wrong =
+		!whole || request.status !== "ready" || waiting
+			? undefined
+			: tool?.status === "approved" || tool?.status === "denied"
+				? "That code has already been answered."
+				: "That code isn't right, or it has run out. Check it."
+	const failed = request.status === "error" ? request : null
+	return { userCode, waiting, wrong, tool, failed }
+}
+
+/** Pressed, never submitted: Enter after the code would let the tool in before the person has read what for. */
+function Answers({
+	ready,
+	waiting,
+	approve,
+	answer,
+}: {
+	ready: boolean
+	waiting: boolean
+	approve(): void
+	answer: ReturnType<typeof useAnswer>
+}) {
+	const busy = answer.approving || answer.denying
+	return (
+		<div className="flex flex-col gap-sm">
+			<BusyButton
+				type="button"
+				onClick={approve}
+				busy={answer.approving}
+				disabled={!ready || busy}
+				label="Approve device"
+				busyLabel="Approving…"
+			/>
+			<Button className="w-full" disabled={!waiting || busy} onClick={() => void answer.deny()}>
+				{answer.denying ? "Denying…" : "Deny"}
+			</Button>
+		</div>
+	)
 }
 
 function DeviceForm({
@@ -152,33 +152,39 @@ function DeviceForm({
 	const [label, setLabel] = useState("Buna CLI")
 	const [access, setAccess] = useState<Access>("full")
 	const [chosen, setChosen] = useState<string | null>(null)
-	const { userCode, whole, unknown, tool } = useTool(typed)
+	const { userCode, waiting, wrong, tool, failed } = useTool(typed)
 	const household = chosenHousehold(approver.households, chosen)
 	const answer = useAnswer(userCode)
 	const busy = answer.approving || answer.denying
 
 	if (answer.answered) return <Answered answer={answer.answered} label={label.trim()} />
 
-	const ready = whole && !unknown && household !== undefined && label.trim() !== ""
-	const submit = (event: FormEvent) => {
-		event.preventDefault()
-		if (!ready || busy) return
-		void answer.approve({
+	const ready = waiting && household !== undefined && label.trim() !== ""
+	const approve = () =>
+		ready &&
+		answer.approve({
 			householdId: household.householdId,
 			tokenLabel: label.trim(),
 			tokenClass: access,
 		})
-	}
 	return (
-		<AuthPage title={TITLE} lede={tool ? `Request from ${tool.clientId}` : undefined}>
-			<form onSubmit={submit} className="flex flex-col gap-lg">
+		<AuthPage
+			title={TITLE}
+			lede={
+				waiting
+					? `Request from ${claimedName(tool?.clientId ?? "")}. Only allow it if you started this yourself.`
+					: undefined
+			}
+		>
+			<div className="flex flex-col gap-lg">
 				{answer.alert ? <FormAlert>{answer.alert}</FormAlert> : null}
+				{failed ? (
+					<FormAlert action={<TryAgain run={failed.retry} />}>{failed.error.message}</FormAlert>
+				) : null}
 				<Field
 					label="User code"
 					hint="Enter the code shown in your terminal."
-					error={
-						unknown && !busy ? "That code isn't right, or it has run out. Check it." : undefined
-					}
+					error={busy ? undefined : wrong}
 					value={typed}
 					placeholder="ABC123"
 					autoFocus={!code}
@@ -188,7 +194,12 @@ function DeviceForm({
 					disabled={busy}
 					onChange={(event) => setTyped(event.target.value.toUpperCase())}
 				/>
-				<Household households={approver.households} household={household} onChange={setChosen} />
+				<Household
+					account={approver.account.email ?? approver.account.name ?? ""}
+					households={approver.households}
+					household={household}
+					onChange={setChosen}
+				/>
 				<Field
 					label="Token label"
 					hint="This is what you'll see later in Connected apps."
@@ -198,23 +209,8 @@ function DeviceForm({
 					onChange={(event) => setLabel(event.target.value)}
 				/>
 				<AccessChoice value={access} onChange={setAccess} />
-				<div className="flex flex-col gap-sm">
-					<BusyButton
-						type="submit"
-						busy={answer.approving}
-						disabled={!ready || busy}
-						label="Approve device"
-						busyLabel="Approving…"
-					/>
-					<Button
-						className="w-full"
-						disabled={!whole || unknown || busy}
-						onClick={() => void answer.deny()}
-					>
-						{answer.denying ? "Denying…" : "Deny"}
-					</Button>
-				</div>
-			</form>
+				<Answers ready={ready} waiting={waiting} approve={() => void approve()} answer={answer} />
+			</div>
 		</AuthPage>
 	)
 }

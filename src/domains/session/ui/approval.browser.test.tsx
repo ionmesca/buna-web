@@ -4,13 +4,16 @@ import "@/design-system/styles/app.css"
 import axe from "axe-core"
 import type { ReactNode } from "react"
 import { beforeAll, describe, expect, test, vi } from "vitest"
+import { userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
 import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
 import { createFakeBackend, type FakeHandlers, fakeHandlers } from "@/backend/fake"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext } from "@/context/screen-context"
+import { browserRegion } from "@/lib/region"
 import { seedHousehold } from "../../../../fixtures/household"
+import { DemoApp } from "../../../../fixtures/household/demo-world"
 import {
 	DEVICE_CODE,
 	FIXTURE_PASSWORD,
@@ -38,13 +41,22 @@ beforeAll(async () => {
 	await Promise.all(sessionActions.map((action) => action.load()))
 })
 
+const NEWCOMER = "newcomer@example.com"
+
 interface World {
+	/** Someone who has just signed up on the way here. */
+	newcomer?: boolean
 	signedIn?: boolean
 	handlers?: FakeHandlers
 	secondHousehold?: boolean
 }
 
-function world({ signedIn = true, handlers = {}, secondHousehold = false }: World = {}) {
+function world({
+	signedIn = true,
+	handlers = {},
+	secondHousehold = false,
+	newcomer = false,
+}: World = {}) {
 	const fake = createFakeBackend({
 		handlers: { ...fakeHandlers, ...sessionReadFakes, ...handlers },
 	})
@@ -52,6 +64,12 @@ function world({ signedIn = true, handlers = {}, secondHousehold = false }: Worl
 	fake.db.insert("instance", { edition: "cloud" })
 	seedAccounts(fake.db, household)
 	seedDeviceCode(fake.db, Date.now())
+	if (newcomer)
+		fake.db.insert("authAccounts", {
+			userId: fake.db.insert("users", { name: "Newcomer", email: NEWCOMER }),
+			email: NEWCOMER,
+			password: FIXTURE_PASSWORD,
+		})
 	if (secondHousehold)
 		fake.db.insert("householdMembers", {
 			householdId: fake.db.insert("households", { name: "Cabin" }),
@@ -59,15 +77,15 @@ function world({ signedIn = true, handlers = {}, secondHousehold = false }: Worl
 			role: "member",
 			isDefault: false,
 		})
-	return { fake, household, signedIn }
+	return { fake, household, signedIn, email: newcomer ? NEWCOMER : "ana@example.com" }
 }
 
 async function show(
-	{ fake, signedIn }: ReturnType<typeof world>,
+	{ fake, signedIn, email }: ReturnType<typeof world>,
 	ui: (go: (to: string) => void) => ReactNode,
 ) {
 	const auth = fakeAuthOver(fake.db)
-	if (signedIn) await auth.signInEmail({ email: "ana@example.com", password: FIXTURE_PASSWORD })
+	if (signedIn) await auth.signInEmail({ email, password: FIXTURE_PASSWORD })
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
@@ -214,6 +232,79 @@ describe("an app asks to connect", () => {
 		expect(signIn.searchParams.get("next")).toContain("/authorize?client_id=Meal+Helper")
 	})
 
+	test("a sign-out that fails is said, and the person stays with this account", async () => {
+		const { screen, go, button, auth } = await showApp(world())
+		await expect.element(button("Switch account")).toBeVisible()
+		auth.signOut = async () => ({ ok: false, code: "unreachable", message: "No connection." })
+		await button("Switch account").click()
+		await expect.element(screen.getByRole("alert").last()).toHaveTextContent("No connection.")
+		await expect.element(button("Allow")).toBeEnabled()
+		expect(go).not.toHaveBeenCalled()
+	})
+
+	test("a new person gets a household in this browser's region, and can allow at once", async () => {
+		const setup = world({ newcomer: true })
+		const { screen, button } = await showApp(setup)
+		await expect.element(screen.getByText("Newcomer's household")).toBeVisible()
+		const made = setup.fake.db.all("households").find((row) => row.isPersonal === true)
+		expect(made?.region).toBe(browserRegion())
+		await button("Allow").click()
+		await vi.waitFor(() =>
+			expect(approvals(setup)).toMatchObject([{ householdId: made?._id, tokenClass: "full" }]),
+		)
+	})
+
+	test("an account that can't be read is said, and Try again goes on", async () => {
+		let broken = true
+		const real = fakeHandlers["users:ensureHouseholdForAuthorization"]
+		const { screen } = await showApp(
+			world({
+				handlers: {
+					"users:ensureHouseholdForAuthorization": (ctx, args) => {
+						if (broken) throw new Error("Connection lost while mutation was in flight")
+						return real?.(ctx, args)
+					},
+				},
+			}),
+		)
+		await expect
+			.element(screen.getByRole("alert"))
+			.toMatchTextContent(/^We couldn't reach Buna\. Check your connection and try again\./)
+		broken = false
+		await screen.getByRole("button", { name: "Try again" }).click()
+		await expect
+			.element(screen.getByRole("heading", { name: "Let this app use your Buna?" }))
+			.toBeVisible()
+	})
+
+	test("the reason an app's own site gives no answer is the backend's to say", async () => {
+		const { screen } = await showApp(
+			world({
+				handlers: {
+					"oauthServer:previewAuthorizationRequest": () => ({
+						ok: false,
+						error: "server_error",
+						errorDescription: "Couldn't reach the app. Try again in a minute.",
+					}),
+				},
+			}),
+		)
+		await expect
+			.element(screen.getByRole("alert"))
+			.toMatchTextContent(/^Couldn't reach the app\. Try again in a minute\./)
+	})
+
+	test("a part given twice is refused, signed in or not, and never dropped", async () => {
+		const { screen, go } = await showApp(world({ signedIn: false }), {
+			...REQUEST,
+			state: ["one", "two"],
+		})
+		await expect
+			.element(screen.getByRole("heading", { name: "Buna couldn't check this app" }))
+			.toBeVisible()
+		expect(go).not.toHaveBeenCalled()
+	})
+
 	test("a request that can't be granted stays here, with no way to answer it", async () => {
 		const { screen, leave } = await showApp(world(), {
 			...REQUEST,
@@ -279,7 +370,8 @@ describe("a tool in a terminal asks to sign in", () => {
 	test("its code, a name and looking only are what is approved", async () => {
 		const setup = world()
 		const { screen } = await showDevice(setup, DEVICE_CODE)
-		await expect.element(screen.getByText("Request from buna-cli")).toBeVisible()
+		await expect.element(screen.getByText(/^Request from buna-cli\./)).toBeVisible()
+		await expect.element(screen.getByText("ana@example.com")).toBeVisible()
 		await expectNoAxeViolations(screen.container)
 		await screen.getByLabelText("Token label").fill("Kitchen laptop")
 		await screen.getByText("Read-only").click()
@@ -304,6 +396,33 @@ describe("a tool in a terminal asks to sign in", () => {
 		await screen.getByRole("button", { name: "Deny" }).click()
 		await expect.element(screen.getByRole("heading", { name: "Device denied" })).toBeVisible()
 		expect(row(setup)?.status).toBe("denied")
+	})
+
+	test("Enter after the code approves nothing: the person reads what for, then presses", async () => {
+		const setup = world()
+		const { screen } = await showDevice(setup)
+		await screen.getByLabelText("User code").fill(DEVICE_CODE)
+		await expect.element(screen.getByRole("button", { name: "Approve device" })).toBeEnabled()
+		await userEvent.keyboard("{Enter}")
+		await expect
+			.element(screen.getByRole("heading", { name: "Approve device access" }))
+			.toBeVisible()
+		expect(row(setup)?.status).toBe("pending")
+	})
+
+	test("a page opened again after the answer says the code was answered", async () => {
+		const setup = world()
+		setup.fake.db.patch(String(row(setup)?._id), { status: "approved" })
+		const { screen } = await showDevice(setup, DEVICE_CODE)
+		await expect.element(screen.getByText("That code has already been answered.")).toBeVisible()
+	})
+
+	test("the address a tool prints opens with no code in it", async () => {
+		const screen = await render(<DemoApp path="/device" />)
+		await expect
+			.element(screen.getByRole("heading", { name: "Approve device access" }))
+			.toBeVisible()
+		await expect.element(screen.getByLabelText("User code")).toHaveValue("")
 	})
 
 	test("a code nobody is waiting for can't be approved", async () => {

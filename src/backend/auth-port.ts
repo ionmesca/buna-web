@@ -18,7 +18,7 @@ export interface AuthPort {
 	signInWithCode(input: { email: string; code: string }): Promise<AuthAnswer>
 	/** Google One Tap: sign in with the ID token Google handed the page. */
 	signInWithGoogleToken(input: { idToken: string }): Promise<AuthAnswer>
-	signOut(): Promise<void>
+	signOut(): Promise<AuthAnswer>
 	/** The Convex JWT for HTTP routes (the chat stream); null when signed out. */
 	getToken(): Promise<string | null>
 }

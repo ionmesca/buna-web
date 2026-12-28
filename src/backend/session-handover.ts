@@ -2,7 +2,7 @@
 // Until auth went through this app's own origin, the crossDomain client kept the session cookie as
 // JSON in localStorage (`better-auth_cookie`). That session is still good; this sends it once to
 // `/buna/adopt-session`, which sets it as a first-party HttpOnly cookie, then clears the stored
-// copy, so nobody is signed out by the change. Shared word for word with heybuna.com.
+// copy, so nobody is signed out by the change.
 
 export const STORED_COOKIE_KEY = "better-auth_cookie"
 export const STORED_SESSION_KEY = "better-auth_session_data"
