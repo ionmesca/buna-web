@@ -136,3 +136,19 @@ test("put down while the finish is still being written, nothing calls back to Co
 	await expect.poll(() => pill().elements().length).toBe(0)
 	expect(at()).toBe("/plan")
 })
+
+test("a finish that is written while another dish cooks leaves that one alone", async () => {
+	const { at, go } = await openAt("/plan", 1440, 900, 700)
+	await cook("Cook").click()
+	await expect.element(step(1)).toBeVisible()
+	const next = page.getByRole("button", { name: "Next step" })
+	while (next.query()) await next.click()
+	await new Promise((resolve) => setTimeout(resolve, 600))
+	await page.getByRole("button", { name: "I cooked it" }).click()
+	go("/recipes/mushroom-risotto/cook")
+	await expect.element(page.getByText("Mushroom risotto").first()).toBeVisible()
+	// Longer than the two answers the finish waits for.
+	await new Promise((resolve) => setTimeout(resolve, 2200))
+	expect(at()).toMatch(/^\/recipes\/mushroom-risotto\/cook/)
+	await expect.element(step(1)).toBeVisible()
+})

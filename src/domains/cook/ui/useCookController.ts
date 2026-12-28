@@ -12,7 +12,7 @@ import type { CookEvent, CookState } from "../machine"
 import { finishLabel, type MealAddress, type StepTimer, stepTimers } from "../rules"
 import { askToNotify, holdScreenOn, warmChime } from "./alarms"
 import { DESKTOP, useMatches } from "./media"
-import { noteCooked, sittingFor } from "./sitting"
+import { beginSitting, noteCooked } from "./sitting"
 import type { TimerDockProps } from "./TimerDock"
 import type { CookViewProps } from "./types"
 import { useCookKeys } from "./useCookKeys"
@@ -143,6 +143,7 @@ function useCookMoves(
 			if (!result.ok && !OFF_THE_PLAN.has(result.code)) return
 			planned = result.ok
 		}
+		if (!planned) beginSitting(recipe._id, undefined)
 		send({ type: "finish", hasNext: !!queue?.next })
 		if (queue?.next) return
 		session.end()
@@ -221,7 +222,7 @@ const offeredTimers = (recipe: CookRecipe, state: CookState) =>
  * how it went.
  */
 async function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress) {
-	const { operationId } = sittingFor(recipe._id, meal)
+	const { operationId } = beginSitting(recipe._id, meal)
 	const result = await runner.run(
 		"finish_cooking",
 		{ recipeId: recipe._id, slotId: meal.slotId, dishId: meal.dishId },

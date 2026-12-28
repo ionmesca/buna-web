@@ -1,13 +1,15 @@
 // The cooks that were put down for a moment, wherever the person went: one pill leads back to them, and
 // their timers ring here while Cook is not on screen, with or without a place for the pill. The one that
-// needs the person first has the pill (foremostCook); the others are pictures beside it. One whose dish is
-// cooked elsewhere is over; a dinner with a timer still running goes on with its next dish.
+// needs the person first has the pill (foremostCook); the others are pictures beside it. Once its dish is
+// marked as cooked elsewhere a cook goes on with the dinner's next dish, stays for the timers it still has,
+// or is gone.
 import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { useBackend, useSession } from "@/backend"
 import { type CookInHand as Cook, cooksInHand } from "@/lib/cook-in-hand"
-import { useDinner } from "../data"
+import { useDinners } from "../data"
 import { foremostCook, overAt, parseSaved, type SavedCook } from "../machine"
+import type { QueueDish } from "../rules"
 import { inHand } from "./in-hand"
 import { Pill } from "./Pill"
 import { local } from "./sitting"
@@ -31,7 +33,10 @@ export function CookInHand({ cooks, place, onOpen }: CookInHandProps) {
 	useEffect(() => {
 		if (me) for (const cook of cooks) if (cook.by !== me) cooksInHand.drop(cook.key)
 	}, [me, cooks])
-	const waiting = useSaved(useMemo(() => cooks.filter((cook) => cook.by === me), [cooks, me]))
+	const mine = useMemo(() => cooks.filter((cook) => cook.by === me), [cooks, me])
+	const dinnerOf = useDinners(mine)
+	const all = useSaved(mine).map((one) => ({ ...one, ...dinnerOf(one.cook) }))
+	const waiting = all.filter(({ over, timers }) => !over || timers.length > 0)
 	const shown = foremostCook(waiting)
 	const [gone, setGone] = useState<DOMRect>()
 	return (
@@ -39,6 +44,9 @@ export function CookInHand({ cooks, place, onOpen }: CookInHandProps) {
 			{waiting.map(({ cook, at }) => (
 				<Waiting key={cook.key} cook={cook} at={at} />
 			))}
+			{all.map(({ cook, at, over, next }) =>
+				over ? <Over key={cook.key} cook={cook} at={at} next={next} /> : null,
+			)}
 			{place && shown?.at
 				? createPortal(
 						<Pill
@@ -98,17 +106,6 @@ function Waiting({ cook, at }: { cook: Cook; at: SavedCook | undefined }) {
 		if (!at) return cooksInHand.drop(key)
 		return clock.after(Math.max(0, overAt(at) - clock.now()), () => cooksInHand.drop(key))
 	}, [at, key, clock])
-	const { over, next } = useDinner(cook)
-	const goesOn = Boolean(at?.between || at?.timers.length)
-	useEffect(() => {
-		if (!over) return
-		if (next && goesOn && cook.slotId) {
-			const meal = { slotId: cook.slotId, dishId: next.dishId }
-			return cooksInHand.keep(inHand(next, { key, by: cook.by, meal }))
-		}
-		local.remove(key)
-		cooksInHand.drop(key)
-	}, [over, next, goesOn, cook, key])
 	return (
 		<p aria-live="polite" className="sr-only">
 			{announcement}
@@ -117,3 +114,24 @@ function Waiting({ cook, at }: { cook: Cook; at: SavedCook | undefined }) {
 }
 
 const NO_TIMERS: SavedCook["timers"] = []
+
+/** Marked as cooked by mistake, it comes back with the Undo in the message: so long it is only hidden. */
+const FORGET_MS = 60_000
+
+/** Its dish is cooked or skipped. */
+function Over({ cook, at, next }: { cook: Cook; at: SavedCook | undefined; next?: QueueDish }) {
+	const { clock } = useBackend()
+	const timers = Boolean(at?.timers.length)
+	const goesOn = at?.between || timers
+	useEffect(() => {
+		const { key, by, slotId } = cook
+		if (next && goesOn && slotId)
+			return cooksInHand.keep(inHand(next, { key, by, meal: { slotId, dishId: next.dishId } }))
+		if (timers) return
+		return clock.after(FORGET_MS, () => {
+			local.remove(key)
+			cooksInHand.drop(key)
+		})
+	}, [cook, next, goesOn, timers, clock])
+	return null
+}

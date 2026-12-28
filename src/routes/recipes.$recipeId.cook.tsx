@@ -27,9 +27,9 @@ function CookRoute() {
 	const { recipeId } = Route.useParams()
 	const { slot, dish, ...at } = Route.useSearch()
 	const navigate = Route.useNavigate()
-	// Cook stays drawn while the page after it loads, and a cook can be written after it was put down:
-	// neither may call the person back. The rest of the address stays: Ask Buna may be open beside the steps.
-	const here = useStillHere(Route.id)
+	// Cook stays drawn while the page after it loads, and a cook can be written after it was put down and
+	// another is on: neither may call the person back. The rest of the address stays: Ask Buna may be open beside the steps.
+	const here = useStillHere(Route.id, { recipeId, slot, dish })
 	const go: typeof navigate = async (to) =>
 		here() ? navigate({ ...to, replace: true, resetScroll: false }) : undefined
 	const meal = mealFromSearch({ slot, dish })

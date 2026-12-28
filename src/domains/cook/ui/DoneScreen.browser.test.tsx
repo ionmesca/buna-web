@@ -3,6 +3,7 @@
 // writes once, and a failed save says so and tries again under the same operation, so the cook is counted
 // once whatever happened to the first try. A planned dish, cooked by Cook's own finish, is not cooked again.
 import "@/design-system/styles/app.css"
+import { StrictMode } from "react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -130,6 +131,44 @@ describe("leaving without an answer", () => {
 		again.app.clock.advance(1)
 		await new Promise((resolve) => setTimeout(resolve, 50))
 		expect(manualLogs(again.app, again.app.cook.recipes.ragu)).toHaveLength(1)
+	})
+
+	test("the browser's Forward, back to a finish that is over, leaves again and writes nothing", async () => {
+		const { app, unmount } = await mount((app) => ({ recipeId: app.cook.recipes.rice }))
+		await unmount()
+		app.clock.advance(1)
+		await expect.poll(() => manualLogs(app, app.cook.recipes.rice)).toHaveLength(1)
+		const onLeave = vi.fn<() => void>()
+		const back = await render(
+			<app.Providers>
+				<DoneScreen recipeId={app.cook.recipes.rice} onLeave={onLeave} />
+			</app.Providers>,
+		)
+		await vi.waitFor(() => expect(onLeave).toHaveBeenCalled())
+		await back.unmount()
+		app.clock.advance(1)
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(manualLogs(app, app.cook.recipes.rice)).toHaveLength(1)
+	})
+
+	test("the development build's second look at every effect neither writes nor leaves", async () => {
+		const app = cookTestApp()
+		const onLeave = vi.fn<() => void>()
+		const { unmount } = await render(
+			<StrictMode>
+				<app.Providers>
+					<DoneScreen recipeId={app.cook.recipes.rice} onLeave={onLeave} />
+				</app.Providers>
+			</StrictMode>,
+		)
+		await expect.element(page.getByRole("heading", { name: "Enjoy your meal" })).toBeVisible()
+		app.clock.advance(1)
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(manualLogs(app, app.cook.recipes.rice)).toHaveLength(0)
+		expect(onLeave).not.toHaveBeenCalled()
+		await unmount()
+		app.clock.advance(1)
+		await expect.poll(() => manualLogs(app, app.cook.recipes.rice)).toHaveLength(1)
 	})
 
 	test("a planned dish that Cook has cooked is left as it is", async () => {

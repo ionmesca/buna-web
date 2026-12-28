@@ -42,10 +42,12 @@ rooms follow one by one.
     computer's recipe, say "Back to cooking" too; what stands right by the pill (a phone's recipe bar, the
     list's own Cook) does not say it twice. Its timers ring on every page. ✕ on the pill ends it, and asks
     first only while a timer runs. Nothing running for four hours, the pill goes by itself. This browser
-    keeps it (`src/lib/cook-in-hand.ts`), for the account that cooked.
+    keeps it (`src/lib/cook-in-hand.ts`), for the account that cooked. With two in hand, the one whose timer
+    ends next has the pill and the other is a picture in it. A dish marked as cooked elsewhere leaves the
+    pill once it has no timer. "Not yet" between two dishes puts the dinner down.
 13. **How it was is one tap.** Done shows the dish, "Enjoy your meal", and "Loved it" and "Not again", each of
-    which saves and leads back. A note is there for whoever wants one. ✕ leaves without an answer, the cook
-    is recorded all the same. The same two buttons stand on the evening's table once its dish is cooked. The
+    which saves and leads back. A note is there for whoever wants one. ✕, or the browser's Back, leaves without
+    an answer; the cook and a note already typed are recorded all the same, once. The same two buttons stand on the evening's table once its dish is cooked. The
     count of cooks and the drying rack are gone.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

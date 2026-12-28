@@ -36,14 +36,23 @@ const calendar = (today: string) =>
 		(raw) => upcomingCalendarSchema.parse(raw).slots,
 	)
 
-/** The dinner of a cook that was put down: `over` once its dish is cooked or skipped, here or by someone
- *  else, and the dish that would be `next`. Nothing while that is not known. */
-export function useDinner(cook: { recipeId: string; slotId?: string; dishId?: string }) {
+interface DishAt {
+	recipeId: string
+	slotId?: string
+	dishId?: string
+}
+
+/** The dinners of the cooks that were put down. For each: `over` once its dish is cooked or skipped, here or
+ *  by someone else, and the dish that would be `next`. Nothing while that is not known. */
+export function useDinners(cooks: readonly DishAt[]) {
 	const { clock } = useBackend()
-	const { recipeId, slotId, dishId } = cook
-	const loaded = useBackendQuery(slotId ? calendar(localDay(clock.now())) : "skip")
-	const slot = loaded.status === "ready" ? loaded.data.find(({ _id }) => _id === slotId) : undefined
-	return { over: dishOver(slot, recipeId, dishId), next: mealQueue(slot, recipeId, dishId)?.next }
+	const planned = cooks.some(({ slotId }) => slotId)
+	const loaded = useBackendQuery(planned ? calendar(localDay(clock.now())) : "skip")
+	const slots = loaded.status === "ready" ? loaded.data : undefined
+	return ({ recipeId, slotId, dishId }: DishAt) => {
+		const slot = slotId ? slots?.find(({ _id }) => _id === slotId) : undefined
+		return { over: dishOver(slot, recipeId, dishId), next: mealQueue(slot, recipeId, dishId)?.next }
+	}
 }
 
 /**

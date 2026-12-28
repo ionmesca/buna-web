@@ -21,7 +21,7 @@ import { FeedbackControl } from "@/domains/plan"
 import type { MealAddress } from "../rules"
 import { CallCorner } from "./CallFace"
 import { COOK_PLACE, COOK_TOP } from "./CookStates"
-import { endSitting, sittingFor } from "./sitting"
+import { closeSitting, sittingFor } from "./sitting"
 
 export interface DoneViewProps {
 	recipeId: string
@@ -40,7 +40,7 @@ function useRecord({ recipeId, meal, onLeave }: DoneViewProps, note: RefObject<s
 	const runner = useRunner()
 	const { clock } = useBackend()
 	const [sitting] = useState(() => sittingFor(recipeId, meal))
-	const settled = useRef(false)
+	const settled = useRef(Boolean(sitting.over))
 	const [pending, setPending] = useState(false)
 	const [failed, setFailed] = useState(false)
 	const inFlight = useRef(false)
@@ -65,22 +65,30 @@ function useRecord({ recipeId, meal, onLeave }: DoneViewProps, note: RefObject<s
 			setPending(false)
 			setFailed(!result.ok)
 			if (!result.ok && how === undefined) return
+			// Nothing was written: coming back here, it is there to try again.
+			if (!result.ok) settled.current = true
 		}
+		if (!settled.current) closeSitting(recipeId, meal)
 		settled.current = true
-		endSitting(recipeId, meal)
 		if (how !== "gone") onLeave()
 	}
 	const goneWithout = useEffectEvent(() => {
 		if (!settled.current) void record(null, note.current, "gone")
 	})
+	const here = useRef(false)
 	useEffect(() => {
-		let here = true
+		here.current = true
 		return () => {
-			here = false
+			here.current = false
 			// A moment later: while developing, React takes every effect back once and runs it again.
-			clock.after(0, () => !here && goneWithout())
+			clock.after(0, () => !here.current && goneWithout())
 		}
 	}, [clock])
+	// The browser's Forward, back to a finish that is over: there is nothing left to say here.
+	const leave = useEffectEvent(onLeave)
+	useEffect(() => {
+		if (sitting.over) leave()
+	}, [sitting])
 	return { record, pending, failed }
 }
 

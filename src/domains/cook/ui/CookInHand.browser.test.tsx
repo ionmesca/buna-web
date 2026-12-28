@@ -183,34 +183,51 @@ describe("a dish of the plan", () => {
 		cooksInHand.keep(planned)
 		return planned
 	}
-	const cooked = (app: CookTestApp) => {
+	const mark = (app: CookTestApp, status: "cooked" | "accepted") => {
 		const { slots, dishes } = app.cook
 		const kept = app.fake.db.get(slots.curryNight)?.dishes as Array<{ dishId: string }>
 		app.fake.db.patch(slots.curryNight, {
-			dishes: kept.map((dish) =>
-				dish.dishId === dishes.rice ? { ...dish, status: "cooked" } : dish,
-			),
+			dishes: kept.map((dish) => (dish.dishId === dishes.rice ? { ...dish, status } : dish)),
 		})
 		app.fake.refresh()
 	}
 
-	test("cooked by someone else, it leaves the pill and is forgotten", async () => {
+	test("marked as cooked it is gone, comes back with an Undo, and is forgotten after a minute", async () => {
 		let key = ""
 		const { app } = await mount((app) => {
 			key = rice(app, []).key
 		})
 		await expect.element(pill("Rice")).toBeVisible()
-		cooked(app)
+		mark(app, "cooked")
 		await expect.element(pill("Rice")).not.toBeInTheDocument()
+		mark(app, "accepted")
+		await expect.element(pill("Rice")).toBeVisible()
+		mark(app, "cooked")
+		await expect.element(pill("Rice")).not.toBeInTheDocument()
+		app.clock.advance(61_000)
+		await expect.poll(() => cooksInHand.get()).toEqual([])
 		expect(localStorage.getItem(key)).toBeNull()
 	})
 
 	test("with a timer still running, the dinner goes on with its next dish", async () => {
 		const { app } = await mount((app) => rice(app, [["Simmer", 600]]))
 		await expect.element(pill("Rice")).toBeVisible()
-		cooked(app)
+		mark(app, "cooked")
 		await expect.element(pill("Chicken katsu curry")).toHaveAccessibleName(/Step 1 Simmer/)
 		expect(cooksInHand.get()).toMatchObject([{ dishId: app.cook.dishes.curry }])
+	})
+
+	test("the last dish keeps its pill for as long as it has a timer, and that one still rings", async () => {
+		const { app } = await mount((app) => {
+			const { slots, dishes, recipes } = app.cook
+			const at = { slotId: slots.tonight, dishId: dishes.pancakes, recipeId: recipes.pancakes }
+			cooksInHand.keep({ ...putDown(app, "Pancakes", [["Rest", 60]]), ...at })
+			app.fake.db.patch(slots.tonight, { status: "cooked", dishes: [] })
+		})
+		await expect.element(pill("Pancakes")).toHaveAccessibleName(/Rest 1:00/)
+		app.clock.advance(60_500)
+		await expect.element(page.getByText("Timer done")).toBeInTheDocument()
+		await expect.element(pill("Pancakes")).toHaveAccessibleName(/Rest Done/)
 	})
 })
 
