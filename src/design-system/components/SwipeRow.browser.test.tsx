@@ -122,7 +122,7 @@ test("two fingers still zoom the page, and zoomed in a finger looks around inste
 		expect(allowed).toMatch(/auto|manipulation|pinch-zoom/)
 	const view = window.visualViewport as VisualViewport
 	vi.spyOn(view, "scale", "get").mockReturnValue(2)
-	vi.spyOn(view, "height", "get").mockReturnValue(window.innerHeight / 2)
+	vi.spyOn(view, "width", "get").mockReturnValue(document.documentElement.clientWidth / 2)
 	drag("Limes", -300)
 	await expect.element(action()).not.toBeInTheDocument()
 	expect(onAction).not.toHaveBeenCalled()

@@ -2,29 +2,27 @@ import { afterEach, expect, test, vi } from "vitest"
 import { pinched } from "./pinch"
 
 const view = window.visualViewport as VisualViewport
-/** What Safari says: how much of the page's height is on screen, and at what scale. */
-function says(height: number, scale: number) {
+/** What Safari says: how much of the page is on screen, and at what scale. */
+function says({ width = innerWidth, height = innerHeight, scale = 1 }) {
+	vi.spyOn(view, "width", "get").mockReturnValue(width)
 	vi.spyOn(view, "height", "get").mockReturnValue(height)
 	vi.spyOn(view, "scale", "get").mockReturnValue(scale)
 }
-afterEach(() => {
-	vi.restoreAllMocks()
-	pinched()
+afterEach(() => void vi.restoreAllMocks())
+
+test("a pinch is one, also where Safari makes the window's height smaller with it", () => {
+	expect(pinched()).toBe(false)
+	const height = window.innerHeight / 2
+	vi.spyOn(window, "innerHeight", "get").mockReturnValue(height)
+	says({ width: window.innerWidth / 2, height, scale: 2 })
+	expect(pinched()).toBe(true)
 })
 
-test("a pinch is one, and over once the whole page is on screen again", () => {
+test("neither the keyboard nor Safari's text at 150% is a pinch", () => {
+	says({ height: window.innerHeight / 2 })
 	expect(pinched()).toBe(false)
-	says(window.innerHeight / 2, 2)
-	expect(pinched()).toBe(true)
-	says(window.innerHeight, 1)
+	says({ scale: 1.5 })
 	expect(pinched()).toBe(false)
-})
-
-test("Safari's text at 150% is no pinch, with the keyboard down or up", () => {
-	says(window.innerHeight, 1.5)
+	says({ height: window.innerHeight / 2, scale: 1.5 })
 	expect(pinched()).toBe(false)
-	says(window.innerHeight - 225, 1.5)
-	expect(pinched()).toBe(false)
-	says(window.innerHeight / 2, 3)
-	expect(pinched()).toBe(true)
 })

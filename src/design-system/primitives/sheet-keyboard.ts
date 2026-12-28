@@ -6,8 +6,10 @@
 // but leaves the caret before the words already there; it finds the field focused and stands aside.
 import { type RefObject, useEffect } from "react"
 
-/** The software keyboard is up: it takes more of the window than any browser bar. */
-const keyboardUp = () => window.innerHeight - (window.visualViewport?.height ?? 0) > 150
+/** The software keyboard is up: it takes more of the page than any browser bar. The page's own height, for
+ *  at its end Safari makes the window as short as what is on screen. */
+const keyboardUp = () =>
+	document.documentElement.clientHeight - (window.visualViewport?.height ?? 0) > 150
 
 /** A `ref` for a field that comes with the focus in it. Not the autoFocus attribute: its focus() scrolls
  *  the page behind the sheet too. */

@@ -6,6 +6,11 @@ import { pinched } from "@/lib/pinch"
 
 export const iPhone = () => /iP(hone|ad|od)/.test(navigator.platform)
 
+/** How tall the page is behind the keyboard. At the page's end Safari says so of the page alone: the window
+ *  is then as short as what is on screen. */
+export const behindKeyboard = () =>
+	iPhone() ? document.documentElement.clientHeight : window.innerHeight
+
 export interface Place {
 	top: number
 	/** How much of the thread is on screen. */
@@ -25,7 +30,7 @@ export function placeOf(scroller: HTMLElement, last: HTMLElement | null): Place 
 		return { top, shown, end: scrollHeight - shown }
 	const foot = last.getBoundingClientRect().bottom + top + composer.offsetHeight
 	return {
-		top: top + view.offsetTop,
+		top: view.pageTop,
 		shown: view.height,
 		end: Math.max(0, Math.round(foot - view.height)),
 	}

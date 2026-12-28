@@ -1,17 +1,6 @@
-// Whether two fingers have made the page larger. Safari's own larger text (150%) reports a scale as well, so
-// a pinch is what goes over the scale the page has while all of its height is on screen.
-let own = 1
-
-function atRest(view: VisualViewport) {
-	if (Math.abs(view.height - window.innerHeight) <= 1) own = view.scale
-}
-
+/** Two fingers have made the page larger: less of its width is on screen than it has. Not its scale, which
+ *  Safari's own larger text (150%) sets too, and not its height, which the keyboard takes from as well. */
 export function pinched(): boolean {
 	const view = window.visualViewport
-	if (!view) return false
-	atRest(view)
-	return view.scale > own + 0.01
+	return view !== null && view.width < document.documentElement.clientWidth - 1
 }
-
-// Before anything asks: the page may be asked for the first time with the keyboard already up.
-globalThis.window?.visualViewport?.addEventListener("resize", () => void pinched())

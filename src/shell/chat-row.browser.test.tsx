@@ -163,13 +163,18 @@ test("on an iPhone, a tap on the field brings the keyboard and leaves the title 
 	await expect.element(field).toHaveFocus()
 })
 
-/** An iPhone's keyboard: the page keeps its height, and what is on screen is `at` down inside it. */
+/** An iPhone's keyboard: the page keeps its height, and what is on screen is `at` down inside it. At the
+ *  very end of that Safari says the window is as short as what is on screen. */
 function iPhoneKeyboard(tall: number) {
 	const view = window.visualViewport as VisualViewport
 	const full = window.innerHeight
 	const height = vi.spyOn(view, "height", "get")
 	const offset = vi.spyOn(view, "offsetTop", "get")
+	const top = vi.spyOn(view, "pageTop", "get")
+	const inner = vi.spyOn(window, "innerHeight", "get")
 	return (at: number | null) => {
+		inner.mockReturnValue(at === tall ? full - tall : full)
+		top.mockReturnValue(window.scrollY + (at ?? 0))
 		height.mockReturnValue(at === null ? full : full - tall)
 		offset.mockReturnValue(at ?? 0)
 		view.dispatchEvent(new Event("resize"))
