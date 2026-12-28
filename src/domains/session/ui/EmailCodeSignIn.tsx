@@ -59,6 +59,8 @@ function CodeEntry({ f, disabled }: { f: CodeForm; disabled: boolean }) {
 				10 minutes.
 			</p>
 			<Field
+				// The step is about this field: it has the focus as soon as it is there.
+				autoFocus
 				label="Code"
 				name="code"
 				disabled={disabled}
