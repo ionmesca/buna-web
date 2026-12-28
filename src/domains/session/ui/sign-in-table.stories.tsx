@@ -8,6 +8,12 @@ import { SignInPage } from "./SignInPage"
 const dishesOn = (canvasElement: HTMLElement) =>
 	canvasElement.querySelectorAll(".si-dish[data-on]").length
 
+/** Whose eyes are open, once for each eye. */
+const openEyes = (canvasElement: HTMLElement) =>
+	Array.from(canvasElement.querySelectorAll<HTMLElement>(".si-eye"))
+		.filter((eye) => getComputedStyle(eye).scale === "none")
+		.map((eye) => eye.closest<HTMLElement>("[data-guest]")?.dataset.guest)
+
 const meta = {
 	title: "Session/Sign-in table",
 	component: SignInPage,
@@ -64,11 +70,17 @@ export const Served: Story = {
 /** A password is private. */
 export const EyesShut: Story = {
 	args: { mood: { served: 0, mailed: false, refusals: 0, eyes: "shut" } },
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(openEyes(canvasElement)).toEqual([]))
+	},
 }
 
 /** Shown, two of them look with one eye. */
 export const Peeking: Story = {
 	args: { mood: { served: 0, mailed: false, refusals: 0, eyes: "peek" } },
+	play: async ({ canvasElement }) => {
+		await waitFor(() => expect(openEyes(canvasElement)).toEqual(["sheep", "rabbit"]))
+	},
 }
 
 /** Every picture on the table exists. */

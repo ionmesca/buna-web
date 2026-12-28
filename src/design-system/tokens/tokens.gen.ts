@@ -473,6 +473,26 @@ export const colors = {
 			"alpha": 1
 		}
 	},
+	"sign-in-ground": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		}
+	},
+	"sign-in-ink": {
+		"light": {
+			"hex": "#000000",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#000000",
+			"alpha": 1
+		}
+	},
 	"sign-in-google-blue": {
 		"light": {
 			"hex": "#4285F4",
