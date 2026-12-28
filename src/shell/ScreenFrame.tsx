@@ -80,7 +80,8 @@ function useScrolled() {
 }
 
 /** The phone's pinned bar on the page's own ground. In Chat it stays in sight while an iPhone's keyboard is
- *  up (domains/chat/ui/keyboard.ts). Under it rows dissolve once the page scrolls; at
+ *  up (domains/chat/ui/keyboard.ts), further down the page, and covers what would show above it behind
+ *  the clock. Under it rows dissolve once the page scrolls; at
  *  rest the first row stays crisp. */
 function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 	const { top, scrolled } = useScrolled()
@@ -90,7 +91,10 @@ function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 			<header
 				data-top-bar={page ? "page" : "room"}
 				data-scrolled={scrolled || undefined}
-				className="sticky top-(--keyboard-top,0px) z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm"
+				className={cn(
+					"sticky top-(--keyboard-top,0px) z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm",
+					"before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-background",
+				)}
 			>
 				{children}
 				<div aria-hidden="true" className="scroll-edge edge-fade-top" />

@@ -197,6 +197,8 @@ test("on an iPhone the title and the composer stay in sight wherever Safari move
 	keyboard(300)
 	await expect.poll(() => row().bottom).toBeCloseTo(844 - 8, 0)
 	expect(title()).toBeCloseTo(300, 0)
+	// Nothing of the thread shows over the title, behind the clock.
+	expect(document.elementFromPoint(195, 290)?.closest("[data-top-bar]")).not.toBeNull()
 	// Safari makes the room itself: more of it in the page would be there twice.
 	expect(document.documentElement.scrollHeight).toBe(long)
 	keyboard(null)
