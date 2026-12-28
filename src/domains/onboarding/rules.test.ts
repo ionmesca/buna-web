@@ -60,6 +60,7 @@ describe("foods", () => {
 			expect(foodOf(line)).toBe(food)
 		}
 		expect(asRule("Eggs only baked")).toBe("Eggs only baked")
+		expect(asRule("Reacts to everything")).toBe("Reacts to everything")
 		expect(foodOf("No nuts unless cooked")).toBeUndefined()
 	})
 

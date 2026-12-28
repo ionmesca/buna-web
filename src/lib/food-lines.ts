@@ -6,7 +6,7 @@ const DIET = /^(?:vegetarian|vegan|pescatarian|halal|kosher)$/i
 
 /** They can have it in part, or there is more to know: never put into "no …". */
 const OWN_WORDS =
-	/\b(?:only|just|but|except|unless|if|when|cooked|baked|raw|fine|ok|okay|can|eats?|sometimes|some|may|might|even|small|little|traces?|severe(?:ly)?|anaphyla\w*|epi[- ]?pens?)\b/i
+	/\b(?:only|just|but|except|unless|if|when|cooked|baked|raw|fine|ok|okay|can|eats?|sometimes|some|may|might|even|small|little|traces?|reacts?|severe(?:ly)?|anaphyla\w*|epi[- ]?pens?)\b/i
 
 /** "None", "no allergies", "no known food allergies", "no nut allergy": an answer, and no food. "No nuts
  *  allergy" is one: people write it for "no nuts, an allergy". */

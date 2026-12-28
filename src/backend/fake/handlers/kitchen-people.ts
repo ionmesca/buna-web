@@ -52,14 +52,18 @@ export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim(
 /** The name a `## Name` line is about; the whole line, so that Sam is not Samantha. */
 export const headingOf = (line: string) => /^## (.+)$/u.exec(line)?.[1]?.trim()
 
-/** One safety line: whose it is and what it says. */
-function ruleOf(line: string): { name: string; food?: string; text: string } | null {
+/** One safety line: whose it is and what it says, also when that is nothing ("no known allergies"). */
+function lineIn(line: string): { name: string; text: string } | null {
 	const found = /^- ([^:]+): (.+)$/u.exec(line.trim())
-	if (!found) return null
-	const text = String(found[2]).trim()
-	if (saysNothing(text)) return null
-	const food = foodOf(text)
-	return { name: String(found[1]).trim(), text, ...(food ? { food } : {}) }
+	return found && { name: String(found[1]).trim(), text: String(found[2]).trim() }
+}
+
+/** The same for a line that names something they can't eat. */
+function ruleOf(line: string): { name: string; food?: string; text: string } | null {
+	const said = lineIn(line)
+	if (!said || saysNothing(said.text)) return null
+	const food = foodOf(said.text)
+	return { ...said, ...(food ? { food } : {}) }
 }
 
 /** A line about nobody in particular. */
@@ -213,25 +217,24 @@ export interface FoodsSaid {
 
 const isIn = (foods: readonly string[], food: string) => foods.some((each) => same(each, food))
 
-/** Dinners planned already are looked at again. */
+/** Dinners planned already are looked at again. "No known allergies" goes once there is one. */
 export function changeFoods(ctx: FakeContext, runId: string, name: string, said: FoodsSaid) {
 	const { addFoods = [], removeFoods = [] } = said
 	const whose = household(name) ? household : whoseIs(ctx, name)
 	const content = noteText(ctx, "safety")
 	const before = safetyOf(content, whose).cantEat
+	const foods = addFoods.map((food) => food.trim()).filter((food) => food && !saysNothing(food))
 	const kept = content.split("\n").filter((line) => {
 		const rule = ruleOf(line)
-		return !(rule?.food && whose(rule.name) && isIn(removeFoods, rule.food))
+		if (!rule) return !(foods.length > 0 && whose(lineIn(line)?.name ?? ""))
+		return !(rule.food && whose(rule.name) && isIn(removeFoods, rule.food))
 	})
 	const rules = new Set(
 		kept
 			.map((line) => ruleOf(line))
 			.flatMap((rule) => (rule && whose(rule.name) ? [rule.text.toLowerCase()] : [])),
 	)
-	const lines = addFoods
-		.map((food) => food.trim())
-		.filter(Boolean)
-		.map(lineOf)
+	const lines = foods.map(lineOf)
 	const fresh = lines.filter(
 		(line) => !rules.has(line.toLowerCase()) && rules.add(line.toLowerCase()),
 	)

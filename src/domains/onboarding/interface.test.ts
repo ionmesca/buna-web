@@ -142,6 +142,20 @@ describe("set_up_kitchen", () => {
 		expect(await table()).toEqual(["Ana", "Leo, Shellfish"])
 	})
 
+	test('"no known allergies" goes once there is one, and "none" is never written down as a food', async () => {
+		const { write, run, table, note } = setup()
+		write("safety", "- Tom: no known allergies\n- Mia: no known allergies")
+		await run("set_up_kitchen", {
+			people: [
+				{ name: "Ana" },
+				{ name: "Tom", addFoods: ["Nuts"] },
+				{ name: "Mia", addFoods: ["none"] },
+			],
+		})
+		expect(note("safety")).toBe("- Mia: no known allergies\n- Tom: no nuts")
+		expect(await table()).toEqual(["Ana", "Tom, Nuts", "Mia"])
+	})
+
 	test("only what was said changes: an allergy an agent added meanwhile stays", async () => {
 		const { run, table, write, note } = setup()
 		await run("set_up_kitchen", TABLE)
