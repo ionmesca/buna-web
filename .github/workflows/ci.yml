@@ -35,7 +35,7 @@ jobs:
       - run: bun install --frozen-lockfile
       # Private names too (docs/maintaining.md), in its own step so no other tool sees the key. GitHub
       # gives no secrets to forks and Dependabot: there those rules are skipped quietly. On our
-      # own branches and main a missing key shows as a warning on the run.
+      # own branches and main a missing key fails the run.
       - run: bun run leak-scan
         env:
           BUNA_DENYLIST_KEY: ${{ secrets.BUNA_DENYLIST_KEY }}

@@ -117,15 +117,17 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 
 if (import.meta.main) {
 	const denylist = openDenylist()
+	// CI sets this where the key must be there (.github/workflows/ci.yml): a scan without it fails.
+	const keyExpected = process.env.BUNA_DENYLIST_EXPECTED === "true"
 	if (!denylist) {
 		const skipped = `leak-scan: private names, deployment names and hosts not checked: ${KEY_NAME} is not set`
-		// CI sets this where the key is expected (.github/workflows/ci.yml).
 		console.log(
-			process.env.BUNA_DENYLIST_EXPECTED === "true"
-				? `::warning::${skipped} (docs/maintaining.md)`
+			keyExpected
+				? `::error::${skipped}. Add it as a repository secret (docs/maintaining.md)`
 				: `${skipped} (expected for contributors; maintainers: docs/maintaining.md)`,
 		)
 	}
 	const files = readSources(listRepoFiles().filter((p) => !BINARY.test(p)))
-	process.exit(report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist)))
+	const failed = report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist))
+	process.exit(!denylist && keyExpected ? 1 : failed)
 }

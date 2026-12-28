@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
 import { scanForLeaks } from "./leak-scan.ts"
 import { type Denylist, keyedDigest } from "./lib/denylist.ts"
@@ -43,6 +45,20 @@ describe("leak-scan", () => {
 		expect(scanForLeaks([{ path: "docs/a.md", text }]).map((v) => v.rule)).toEqual([
 			"deployment-host",
 		])
+	})
+
+	test("a missing key fails the run where it is expected, and only there", () => {
+		const run = (expected: string) =>
+			spawnSync("bun", [fileURLToPath(new URL("./leak-scan.ts", import.meta.url))], {
+				env: { ...process.env, BUNA_DENYLIST_KEY: "", BUNA_DENYLIST_EXPECTED: expected },
+				encoding: "utf8",
+			})
+		const ours = run("true")
+		expect(ours.stdout).toContain("::error::leak-scan: private names")
+		expect(ours.status).toBe(1)
+		const fork = run("false")
+		expect(fork.stdout).toContain("not checked")
+		expect(fork.status).toBe(0)
 	})
 
 	test("finds service keys by their shape, wherever they appear", () => {
