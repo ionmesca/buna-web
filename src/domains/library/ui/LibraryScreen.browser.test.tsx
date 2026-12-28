@@ -581,6 +581,22 @@ describe("Library", () => {
 			.toHaveAttribute("href", "/settings/plan?limit=imports")
 	})
 
+	test("a full library: the backend's sentence, and the way to what helps", async () => {
+		const { app, screen } = await open({}, { sheet: "import" })
+		const said =
+			"This household has reached its limit of 100 saved recipes. Archiving some makes room. Buna Cloud Plus holds 2,000."
+		app.fake.failNext(
+			"importJobs:createJob",
+			fakeDomainError("quota_exceeded", said, { resource: "recipes.active" }),
+		)
+		await userEvent.type(screen.getByLabelText("Link", { exact: true }), "https://example.com/pho")
+		await screen.getByRole("button", { name: "Import", exact: true }).click()
+		await expect.element(screen.getByText(said)).toBeVisible()
+		await expect
+			.element(screen.getByRole("link", { name: "Open Settings" }))
+			.toHaveAttribute("href", "/settings/plan?limit=recipes")
+	})
+
 	test("photos or a PDF go up first, then become one import that names them", async () => {
 		const { app, screen } = await open({}, { sheet: "import" })
 		const field = await filePicker(screen)

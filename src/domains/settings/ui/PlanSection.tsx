@@ -1,5 +1,6 @@
 // Settings › Plan (native BillingScreen; July upgrade-surfaces decision): a console, not a shop.
-// The plan on its card, then this month's meters with any pack credits under them. Everyone in the
+// The plan on its card, then this month's meters with any pack credits under them, then the library
+// against what the plan holds. Everyone in the
 // household sees the meters, because the allowance is shared; only the plan's owner sees a control.
 // The pack isn't sold here: it is offered where messages ran out.
 import { cn } from "@/design-system/cn"
@@ -16,6 +17,7 @@ import {
 	monthFootnote,
 	type PlanStatus,
 	packCredits,
+	recipesRow,
 	type UsageRow,
 	usageRows,
 } from "../plan"
@@ -77,6 +79,16 @@ function Month({ status }: { status: PlanStatus }) {
 	)
 }
 
+/** Apart from the month: it doesn't reset. */
+function Library({ status }: { status: PlanStatus }) {
+	const row = recipesRow(status)
+	return row?.kind === "meter" ? (
+		<Group label="Library">
+			<Meter row={row} />
+		</Group>
+	) : null
+}
+
 /** Back from buying a pack: the note waits until the credits have landed, then says so. */
 function PackReturn({ status }: { status: PlanStatus }) {
 	const landed = hasLanded("pack_success", status, keptPackBalance())
@@ -117,6 +129,7 @@ export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; l
 							offered={!checkout && limit !== undefined && capReached(limit, status) !== null}
 						/>
 						<Month status={status} />
+						<Library status={status} />
 					</>
 				) : null
 			}

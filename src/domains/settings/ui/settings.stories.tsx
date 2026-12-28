@@ -14,6 +14,7 @@ import {
 	State,
 } from "../../../../fixtures/household/demo-world"
 import { useCurrentUser, useHouseholds, useInvites, useMembers, usePreparedInvites } from "../data"
+import type { Limit } from "../limits"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
 import { MemberList } from "./MemberList"
@@ -114,7 +115,7 @@ export const NewToken: Story = {
 const onPlan = (
 	scene: "free" | "plus",
 	checkout?: "success" | "pack_success",
-	limit?: "messages" | "imports",
+	limit?: Limit,
 ): Story => ({
 	render: () => (
 		<DemoParts
@@ -145,6 +146,8 @@ export const PlanLimitFreeMessages = onPlan("free", undefined, "messages")
 export const PlanLimitPlusMessages = onPlan("plus", undefined, "messages")
 /** Plus with imports used up: the pack holds no imports, so only when they come back. */
 export const PlanLimitPlusImports = onPlan("plus", undefined, "imports")
+/** Free with a full library: how to make room, or Cloud Plus. */
+export const PlanLimitFreeRecipes = onPlan("free", undefined, "recipes")
 
 export const BeforeCheckout: Story = {
 	render: inSettings(

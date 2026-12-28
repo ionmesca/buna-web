@@ -1,5 +1,5 @@
-// Which imports are shown at all. On its own, because the sidebar's reads need it at first paint and
-// the rows' words (rules.ts) come with the Library.
+// Which import rows are still current. Its own file because the Library's reads ask it on the first
+// load, and the rows' wording (rules.ts) only comes with the Imports screens.
 import type { ImportJob } from "./types"
 
 /** A link's identity across attempts: host without www, path without a trailing slash, no query. */

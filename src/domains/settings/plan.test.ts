@@ -9,6 +9,7 @@ import {
 	packCredits,
 	planFacts,
 	preCheckout,
+	recipesRow,
 	resetsOn,
 	usageRows,
 } from "./plan"
@@ -98,6 +99,25 @@ describe("this month", () => {
 	test("allowances reset on the 1st of next month, December rolling the year", () => {
 		expect(resetsOn("2026-12")).toBe("January 1")
 		expect(resetsOn("2027-03")).toBe("April 1")
+	})
+})
+
+describe("the library", () => {
+	const holding = (plan: "free" | "plus", recipes: number) => {
+		const status = parsed(plan)
+		return { ...status, used: { ...status.used, recipes } }
+	}
+	test("against what the plan holds, apart from the month", () => {
+		expect(recipesRow(parsed("free"))).toMatchObject({ value: "64 of 100 saved", near: false })
+		expect(recipesRow(parsed("plus"))).toMatchObject({ value: "64 of 2,000 saved", near: false })
+		expect(usageRows(parsed("free")).map((row) => row.id)).toEqual(["messages", "imports"])
+	})
+	test("back from Cloud Plus: the real number, on a full bar", () => {
+		expect(recipesRow(holding("free", 340))).toMatchObject({
+			value: "340 of 100 saved",
+			percent: 100,
+			near: true,
+		})
 	})
 })
 
