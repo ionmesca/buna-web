@@ -21,6 +21,11 @@ describe("leak-scan", () => {
 		expect(scan("fixtures/rumpelstiltskin.ts", "export {}")).toEqual(["private-name"])
 	})
 
+	test("finds a denied name joined to other words, as code writes it", () => {
+		for (const name of ["rumpelstiltskinId", "getRumpelstiltskin", "RumpelstiltskinCard"])
+			expect(scan("src/a.ts", `const ${name} = 1`)).toEqual(["private-name"])
+	})
+
 	test("ignores mixed-case runs from hashes, and the files exempt from the name rule", () => {
 		expect(scan("docs/a.md", "sha512-xRuMpElStIlTsKiNx")).toEqual([])
 		expect(scan("LICENSE", "Copyright 2026 Rumpelstiltskin")).toEqual([])

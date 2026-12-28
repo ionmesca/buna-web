@@ -17,6 +17,13 @@ import { listRepoFiles, readSources, report, type SourceFile, type Violation } f
 const NAME_EXEMPT_FILES = new Set(["LICENSE", "bun.lock"])
 /** Natural casing only (lemon, Lemon, LEMON): mixed-case runs like "LeMoN" come from hashes and base64. */
 const NATURAL_WORD = /^([A-Z]?[a-z]+|[A-Z]+)$/
+/** Names in code: robinId, getRobin, RobinCard. One-letter parts mean a hash, not a name. */
+const JOINED_WORDS = /^([a-z]{2,}|[A-Z][a-z]+)([A-Z][a-z]+)+$/
+/** The words of a run of letters to check: the run itself, or its parts when it is camelCase. */
+function wordsOf(run: string): string[] {
+	if (NATURAL_WORD.test(run)) return [run]
+	return JOINED_WORDS.test(run) ? (run.match(/[A-Z]?[a-z]+/g) ?? []) : []
+}
 
 const ALLOWED_EMAIL_DOMAINS = /(^|\.)(example\.(com|org|net)|example|test|invalid|localhost)$/
 const ALLOWED_ADDRESSES = new Set([
@@ -83,8 +90,8 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 				violations.push({ file: path, line: at, rule, message })
 
 			if (!NAME_EXEMPT_FILES.has(path))
-				for (const word of line.match(/[A-Za-z]+/g) ?? [])
-					if (NATURAL_WORD.test(word) && denied("names", word.toLowerCase()))
+				for (const word of (line.match(/[A-Za-z]+/g) ?? []).flatMap(wordsOf))
+					if (denied("names", word.toLowerCase()))
 						flag("private-name", "a private name. Use the fictional household from fixtures/.")
 
 			for (const name of line.match(/[a-z]+-[a-z]+-\d+/g) ?? [])
@@ -127,7 +134,12 @@ if (import.meta.main) {
 				: `${skipped} (expected for contributors; maintainers: docs/maintaining.md)`,
 		)
 	}
-	const files = readSources(listRepoFiles().filter((p) => !BINARY.test(p)))
+	const paths = listRepoFiles()
+	const files = [
+		...readSources(paths.filter((p) => !BINARY.test(p))),
+		// A picture's own path can hold a name too.
+		...paths.filter((p) => BINARY.test(p)).map((path) => ({ path, text: "" })),
+	]
 	const failed = report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist))
 	process.exit(!denylist && keyExpected ? 1 : failed)
 }
