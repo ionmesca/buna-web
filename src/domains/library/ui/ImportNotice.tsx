@@ -1,7 +1,7 @@
 // The import sheet's one line under the field: not a link, files that didn't go up, already in the Library (with the way to
 // it), the household changed in another tab, no household to import to (Retry when the lookup
 // failed), or the links that didn't go through: refused ones and why, and ones whose answer was
-// lost, which may be in, so they point to Imports. A month's imports used up points to Plan.
+// lost, which may be in, so they point to Imports. Imports used up, or a full library, points to Plan.
 import { Button } from "@/design-system/primitives/button"
 import { ActionLink, recipeHref } from "./ActionLink"
 import type { ImportNotice, RejectedLink } from "./import-submit"
@@ -89,9 +89,9 @@ export function ImportNoticeLine({ notice }: { notice: ImportNotice | null }) {
 				<UnsureLinks links={notice.unsure} linkOut={false} />
 				<p className="text-subtitle text-label-primary text-pretty">{notice.message}</p>
 				<ActionLink
-					href="/settings/plan?limit=imports"
+					href={`/settings/plan?limit=${notice.limit}`}
 					action="open_settings_section"
-					input={{ section: "plan", limit: "imports" }}
+					input={{ section: "plan", limit: notice.limit }}
 					className="text-subtitle-strong underline"
 				>
 					Open Settings

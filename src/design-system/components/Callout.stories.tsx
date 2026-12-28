@@ -26,7 +26,8 @@ export const Tones: Story = {
 					</a>
 				}
 			>
-				Everyone in your household now has 200 messages and 100 imports a month.
+				Everyone in your household now has 200 messages and 100 imports a month, and room for 2,000
+				recipes.
 			</Callout>
 			<Callout
 				titleId="callout-choice"

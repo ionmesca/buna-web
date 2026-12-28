@@ -235,31 +235,6 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 	}
 }
 
-/** A link's identity across attempts: host without www, path without a trailing slash, no query. */
-function linkKey(url: string): string {
-	try {
-		const parsed = new URL(url)
-		const host = parsed.hostname.toLowerCase().replace(/^www\./, "")
-		return host + parsed.pathname.replace(/\/+$/, "")
-	} catch {
-		return url
-	}
-}
-
-/** Only the latest attempt at each link: a link tried again replaces its older rows, so a failure
- *  that a later import fixed (or repeated) does not keep asking for the person. Newest first. */
-export function latestImports(jobs: ImportJob[]): ImportJob[] {
-	const newest = [...jobs].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
-	const seen = new Set<string>()
-	return newest.filter((job) => {
-		if (!job.url) return true
-		const key = linkKey(job.url)
-		if (seen.has(key)) return false
-		seen.add(key)
-		return true
-	})
-}
-
 /** The Imports card's line and badge (native importsSubtitle): what the person owes (a caption or
  *  the recipe's text), then work in flight, then reviews. A failed row is not owed; it rests. */
 export function importsSummary(rows: ImportRow[]): { line: string; needsYou: number } {

@@ -50,10 +50,10 @@ export function useOpenBilling() {
 	}
 }
 
-/** What the plan gives a month, as figures side by side: the number leads, its word under it. */
+/** What the plan gives, as figures side by side: the number leads, its word under it. */
 function Gives() {
 	return (
-		<ul className="my-sm grid grid-cols-2 gap-md border-divider border-y-(length:--hairline) py-md">
+		<ul className="my-sm grid grid-cols-3 gap-md border-divider border-y-(length:--hairline) py-md">
 			{PLUS_GIVES.map(({ amount, what }) => (
 				<li key={what} className="flex flex-col">
 					<span className="tabular text-heading text-label-primary">{amount}</span>

@@ -9,6 +9,8 @@ export interface UserFacingError {
 	code: string
 	/** One calm sentence for the person; safe to show as is. */
 	message: string
+	/** With `quota_exceeded`: which allowance ran out (`recipes.active`, `imports.created`). */
+	resource?: string
 }
 
 export const ERROR_COPY = {
@@ -26,7 +28,9 @@ const TRANSPORT_LOSS =
 
 function copyFor(code: string, message: unknown): string {
 	if (CONFLICT_CODES.has(code)) return ERROR_COPY.conflict
-	if (typeof message === "string" && message.length > 0 && message.length <= SHOWABLE_MESSAGE)
+	// A used-up allowance says how much, when it is back and what helps: written for people, and long.
+	const showable = code === "quota_exceeded" ? Number.POSITIVE_INFINITY : SHOWABLE_MESSAGE
+	if (typeof message === "string" && message.length > 0 && message.length <= showable)
 		return message
 	return ERROR_COPY.generic
 }
@@ -46,8 +50,15 @@ export function toUserFacingError(
 ): UserFacingError & { outcome: "rejected" | "unknown" } {
 	if (error instanceof ConvexError) {
 		const data = record(error.data)
-		if (data && typeof data.code === "string")
-			return { code: data.code, message: copyFor(data.code, data.message), outcome: "rejected" }
+		if (data && typeof data.code === "string") {
+			const resource = record(data.details)?.resource
+			return {
+				code: data.code,
+				message: copyFor(data.code, data.message),
+				...(typeof resource === "string" ? { resource } : {}),
+				outcome: "rejected",
+			}
+		}
 		// A refused request to connect keeps OAuth's own shape.
 		if (data && typeof data.error === "string" && data.error !== "server_error")
 			return {
