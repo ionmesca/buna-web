@@ -10,6 +10,7 @@ import * as actions from "./actions"
 /** Every Shopping action, for the catalogue (src/app/catalog.ts). */
 export const shoppingActions = [
 	actions.toggleShoppingItem,
+	actions.tickSharedItem,
 	actions.addShoppingItem,
 	actions.deleteShoppingItem,
 	actions.clearCheckedShoppingItems,

@@ -22,6 +22,14 @@ export const toggleShoppingItemInput = z.strictObject({
 		.check(z.describe("The item version you read; a newer one refuses instead of overwriting.")),
 })
 
+export const tickSharedItemInput = z.strictObject({
+	shareToken: z.string().check(z.minLength(1), z.describe("The token in the list's link.")),
+	itemId,
+	checked: z
+		.boolean()
+		.check(z.describe("true to check the item off, false to put it back on the list.")),
+})
+
 export const addShoppingItemInput = z.strictObject({
 	name: z
 		.string()

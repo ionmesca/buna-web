@@ -76,7 +76,12 @@ export function Row({ title, detail, value, leading, trailing, className, menuFo
 		>
 			{leading}
 			{/* Beside a value the title keeps its words, and the value gives way. */}
-			<div className={cn("flex flex-1 flex-col", value === undefined ? "min-w-0" : "min-w-min")}>
+			<div
+				className={cn(
+					"flex flex-1 flex-col",
+					value === undefined ? "min-w-0 [overflow-wrap:anywhere]" : "min-w-min",
+				)}
+			>
 				<span className="text-body text-label-primary">{title}</span>
 				{detail ? (
 					<span className="text-footnote text-label-secondary text-pretty">{detail}</span>

@@ -18,8 +18,10 @@ import {
 	inviteOffersSchema,
 	invitesSchema,
 	membersSchema,
+	preparedInvitesSchema,
 } from "@/backend/schemas/household"
 import { connectedTokensSchema } from "@/backend/schemas/settings"
+import { shareCredentialSchema } from "@/backend/schemas/shopping"
 import { mcpAddress } from "./rules"
 
 export type {
@@ -27,6 +29,7 @@ export type {
 	InviteOfferRow,
 	InviteRow,
 	MemberRow,
+	PreparedInviteRow,
 } from "@/backend/schemas/household"
 export type { ConnectedToken, CurrentUser } from "@/backend/schemas/settings"
 
@@ -53,6 +56,29 @@ export function useInvites(householdId: string | null, isOwner: boolean) {
 				)
 			: "skip",
 	)
+}
+
+/** Invites the household's agents got ready, newest first. An owner's tap makes the link. */
+export function usePreparedInvites(householdId: string | null, isOwner: boolean) {
+	return useBackendQuery(
+		householdId && isOwner
+			? querySpec(api.householdInvites.listPreparedInvites, { householdId }, (raw) =>
+					preparedInvitesSchema.parse(raw),
+				)
+			: "skip",
+	)
+}
+
+const shoppingLinkSpec = querySpec(
+	api.shoppingLists.getActiveListShareCredential,
+	{},
+	(raw) => shareCredentialSchema.parse(raw) !== null,
+)
+
+/** Whether the household's shopping list has a link that somebody may hold. */
+export function useHasShoppingLink(isOwner: boolean): boolean {
+	const state = useBackendQuery(isOwner ? shoppingLinkSpec : "skip")
+	return state.status === "ready" && state.data
 }
 
 const householdsSpec = querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>

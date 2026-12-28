@@ -11,6 +11,30 @@ const INVITE_TTL_MS = 7 * 24 * 3_600_000
 const inviteStatus = (invite: FakeDoc, now: number) =>
 	invite.status === "pending" && (invite.expiresAt as number) <= now ? "expired" : invite.status
 
+function createInvite(ctx: FakeContext, args: { householdId: string; role: string }) {
+	requireOwner(ctx.db, args.householdId)
+	const expiresAt = ctx.now() + INVITE_TTL_MS
+	const id = ctx.db.insert("householdInvites", {
+		householdId: args.householdId,
+		invitedBy: callerId(ctx.db),
+		role: args.role,
+		status: "pending",
+		expiresAt,
+		createdAt: ctx.now(),
+	})
+	const token = `invite_${id}_8f2a9c1e`
+	ctx.db.patch(id, { token })
+	return { token, expiresAt, reused: false }
+}
+
+function takePrepared(ctx: FakeContext, id: string): FakeDoc {
+	const prepared = ctx.db.all("preparedInvites").find((row) => row._id === id)
+	if (!prepared) throw fakeDomainError("not_found", "This invite is no longer waiting.")
+	requireOwner(ctx.db, String(prepared.householdId))
+	ctx.db.delete(id)
+	return prepared
+}
+
 export const householdInviteHandlers: FakeHandlers = {
 	"householdInvites:listHouseholdInvites": (
 		ctx: FakeContext,
@@ -71,23 +95,31 @@ export const householdInviteHandlers: FakeHandlers = {
 				createdAt: row.createdAt,
 			}))
 	},
-	"householdInvites:createInvite": (
-		ctx: FakeContext,
-		args: { householdId: string; role: string },
-	) => {
-		requireOwner(ctx.db, args.householdId)
-		const expiresAt = ctx.now() + INVITE_TTL_MS
-		const id = ctx.db.insert("householdInvites", {
-			householdId: args.householdId,
-			invitedBy: callerId(ctx.db),
-			role: args.role,
-			status: "pending",
-			expiresAt,
-			createdAt: ctx.now(),
-		})
-		const token = `invite_${id}_8f2a9c1e`
-		ctx.db.patch(id, { token })
-		return { token, expiresAt, reused: false }
+	"householdInvites:createInvite": createInvite,
+	"householdInvites:listPreparedInvites": (ctx: FakeContext, args: { householdId: string }) => {
+		const reader = requireOwner(ctx.db, args.householdId)
+		return ctx.db
+			.all("preparedInvites")
+			.filter((row) => row.householdId === args.householdId)
+			.sort((a, b) => Number(b.createdAt) - Number(a.createdAt))
+			.map((row) => ({
+				id: row._id,
+				name: row.name,
+				preparedBy: row.preparedBy,
+				preparedFor:
+					row.preparedByUserId === reader.userId
+						? undefined
+						: userName(ctx.db, row.preparedByUserId),
+				createdAt: row.createdAt,
+			}))
+	},
+	"householdInvites:confirmPreparedInvite": (ctx: FakeContext, args: { id: string }) => {
+		const { householdId } = takePrepared(ctx, args.id)
+		return createInvite(ctx, { householdId: String(householdId), role: "member" })
+	},
+	"householdInvites:dismissPreparedInvite": (ctx: FakeContext, args: { id: string }) => {
+		if (ctx.db.get(args.id)) takePrepared(ctx, args.id)
+		return { dismissed: true }
 	},
 	"householdInvites:revokeInvite": (ctx: FakeContext, args: { token: string }) => {
 		const invite = ctx.db.all("householdInvites").find((row) => row.token === args.token)

@@ -11,6 +11,10 @@ export const inviteTokenInput = z.strictObject({
 	token: id("The invite's token, from the invite list or the offer."),
 })
 
+export const preparedInviteInput = z.strictObject({
+	id: id("The prepared invite's id, from the household's invites."),
+})
+
 export const householdInput = z.strictObject({
 	householdId: id("The household's id, from the person's list of households."),
 })

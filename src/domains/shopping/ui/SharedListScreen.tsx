@@ -1,7 +1,7 @@
-// The public, read-only list behind a Share link (/shopping/$shareToken), outside the app frame and
-// without a session. The same sections and rows as Groceries, but nothing here writes: rows carry
-// their checked state as a mark and a word for screen readers, not as a button.
-import { useId } from "react"
+// The public list behind a Share link (/shopping/$shareToken), outside the app frame and without a
+// session. The same sections and rows as Groceries; a guest can check a line off, and nothing else.
+import { useEffect, useId } from "react"
+import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
@@ -13,37 +13,53 @@ import { amountText } from "./amount"
 import { FACE, LINE, ROW_GUTTER } from "./GroceryRow"
 import { ListLoading, LoadFailure } from "./states"
 
-function SharedRow({ row, amount }: { row: Row; amount?: string }) {
+function SharedRow({ row, amount, onTick }: { row: Row; amount?: string; onTick(): void }) {
 	const { line } = row
 	return (
-		<li className={cn("flex items-center py-sm", LINE, ROW_GUTTER)}>
-			<span className="flex min-w-0 flex-1 items-center gap-lg desktop:gap-row-gap">
-				<IngredientThumb
-					{...FACE}
-					category={line.aisle}
-					imageUrl={line.imageUrl}
-					dimmed={line.checked}
-				/>
-				<span
-					className={cn(
-						"min-w-0 truncate text-row-title",
-						line.checked ? "text-label-secondary line-through" : "text-label-primary",
-					)}
-				>
-					{line.name}
-					{line.checked ? <span className="sr-only">, checked</span> : null}
+		<li>
+			<button
+				type="button"
+				aria-pressed={line.checked}
+				aria-label={amount ? `${line.name}, ${amount}` : line.name}
+				onClick={onTick}
+				className={cn(
+					"press-row flex w-full cursor-pointer items-center py-sm text-left outline-offset-[-2px]",
+					LINE,
+					ROW_GUTTER,
+				)}
+			>
+				<span className="flex min-w-0 flex-1 items-center gap-lg desktop:gap-row-gap">
+					<IngredientThumb
+						{...FACE}
+						category={line.aisle}
+						imageUrl={line.imageUrl}
+						dimmed={line.checked}
+					/>
+					<span
+						className={cn(
+							"min-w-0 truncate text-row-title",
+							line.checked ? "text-label-secondary line-through" : "text-label-primary",
+						)}
+					>
+						{line.name}
+					</span>
+					<span className="ml-auto shrink-0 pr-xs pl-md text-subtitle text-label-secondary tabular">
+						{amount}
+					</span>
 				</span>
-				<span className="ml-auto shrink-0 pr-xs pl-md text-subtitle text-label-secondary tabular">
-					{amount}
-				</span>
-			</span>
-			<ProgressRing done={line.checked ? 1 : 0} total={1} />
+				<ProgressRing done={line.checked ? 1 : 0} total={1} />
+			</button>
 		</li>
 	)
 }
 
 function Body({ shareToken }: { shareToken: string }) {
 	const shared = useSharedList(shareToken)
+	const tick = useRunAction("tick_shared_item")
+	useEffect(() => {
+		// Fetched before the first tick: a shop often has no signal.
+		void import("../handlers/tick-shared-item").catch(() => undefined)
+	}, [])
 	const [lens] = useUnits()
 	const prefix = useId()
 	if (shared.status === "loading") return <ListLoading label="Loading the list…" />
@@ -96,7 +112,18 @@ function Body({ shareToken }: { shareToken: string }) {
 						</div>
 						<ul>
 							{section.rows.map((row) => (
-								<SharedRow key={row.key} row={row} amount={amountText(row.amount, lens)} />
+								<SharedRow
+									key={row.key}
+									row={row}
+									amount={amountText(row.amount, lens)}
+									onTick={() =>
+										void tick.run({
+											shareToken,
+											itemId: row.line.id,
+											checked: !row.line.checked,
+										})
+									}
+								/>
 							))}
 						</ul>
 					</section>
@@ -109,7 +136,10 @@ function Body({ shareToken }: { shareToken: string }) {
 export function SharedListScreen({ shareToken }: { shareToken: string }) {
 	return (
 		<main className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col bg-background pt-[max(var(--spacing-xxl),env(safe-area-inset-top))] pb-xxl">
-			<h1 className="px-xl pb-xs text-title text-label-primary">Shopping list</h1>
+			{/* Steps down for "Reconnecting…" on a phone (shell.css, --status-room). */}
+			<h1 className="mt-(--status-room,0px) px-xl pb-xs text-title text-label-primary transition-[margin] duration-(--dur-snappy-morph) ease-snappy">
+				Shopping list
+			</h1>
 			<Body shareToken={shareToken} />
 		</main>
 	)

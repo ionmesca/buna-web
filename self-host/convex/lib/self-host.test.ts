@@ -170,7 +170,9 @@ describe("invite links", () => {
 		const b = run(ctx, "householdInvites:createInvite", { householdId, role: "member" }) as {
 			token: string
 		}
-		expect(a.token).toMatch(/^invite_[0-9a-f]{32}$/)
+		const id = ctx.db.insert("preparedInvites", { householdId, name: "Noor", preparedBy: "Claude" })
+		const c = run(ctx, "householdInvites:confirmPreparedInvite", { id }) as { token: string }
+		for (const { token } of [a, c]) expect(token).toMatch(/^invite_[0-9a-f]{32}$/)
 		expect(a.token).not.toBe(b.token)
 		expect(run(ctx, "householdInvites:getInviteDetails", { token: a.token })).toMatchObject({
 			householdName: "Ana's household",

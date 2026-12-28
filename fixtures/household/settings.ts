@@ -21,6 +21,8 @@ export interface SettingsSeedOptions {
 export interface SeededSettings {
 	otherHouseholdId: string
 	pendingInviteToken: string
+	/** Noor's, got ready by an agent and waiting for an owner's tap. */
+	preparedInviteId: string
 	offerToken: string
 	tokenId: string
 }
@@ -69,6 +71,14 @@ export function seedSettings(
 		createdAt: now - 8 * DAY,
 	})
 
+	const preparedInviteId = db.insert("preparedInvites", {
+		householdId,
+		name: "Noor",
+		preparedByUserId: userIds.ana,
+		preparedBy: "Claude",
+		createdAt: now - 60_000,
+	})
+
 	// Another household (Lindqvist Table) that invited Chris by email: an offer for him.
 	const otherHouseholdId = db.insert("households", { name: "Lindqvist Table", defaultServings: 4 })
 	const sam = db.insert("users", { name: "Sam", email: "sam@example.com" })
@@ -94,5 +104,5 @@ export function seedSettings(
 		createdAt: now - 12 * DAY,
 		lastUsedAt: now - 3 * 3_600_000,
 	})
-	return { otherHouseholdId, pendingInviteToken, offerToken, tokenId }
+	return { otherHouseholdId, pendingInviteToken, preparedInviteId, offerToken, tokenId }
 }

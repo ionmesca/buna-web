@@ -10,13 +10,16 @@
  */
 import {
 	acceptInviteOffer,
+	confirmPreparedInvite,
 	createToken,
 	deleteAccount,
+	dismissPreparedInvite,
 	exportData,
 	inviteMember,
 	leaveHousehold,
 	openSettingsSection,
 	removeMember,
+	resetShoppingLink,
 	revokeInvite,
 	revokeToken,
 	setDefaultHousehold,
@@ -45,7 +48,10 @@ export { SettingsScreen } from "./ui/SettingsScreen"
 /** Every Settings action, for the catalogue (src/app/catalog.ts). */
 export const settingsActions = [
 	inviteMember,
+	confirmPreparedInvite,
+	dismissPreparedInvite,
 	revokeInvite,
+	resetShoppingLink,
 	acceptInviteOffer,
 	transferOwnership,
 	removeMember,
