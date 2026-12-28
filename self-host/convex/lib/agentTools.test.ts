@@ -1,6 +1,6 @@
 // An agent's calls on a small Buna kept in memory, saved between calls as Convex would: what a key
 // opens, what each change does, how Activity tells it, and Undo.
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import type { MutationCtx } from "../_generated/server"
 import { agentActivityHandlers } from "./agentActivity"
@@ -261,6 +261,20 @@ describe("in Activity", () => {
 		const [line] = await feed()
 		expect(line).toBeDefined()
 		expect(line?.undo).toBeUndefined()
+	})
+
+	it("tells the latest first, also when several changes fall in one millisecond", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] })
+		try {
+			const { planned } = await ok("plan_meals", { meals: [dinner(0)] })
+			const slotIds = [planned[0].slotId]
+			await ok("set_slot_status", { slotIds, action: "accept" })
+			await ok("remove_meals", { slotIds })
+			const told = (await feed()).slice(0, 3).map((line) => line.what)
+			expect(told).toEqual(["cleared", "confirmed", "planned"])
+		} finally {
+			vi.useRealTimers()
+		}
 	})
 
 	it("a meal is told with its dish, day and what became of it", async () => {

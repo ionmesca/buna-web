@@ -3,8 +3,11 @@
 // against what the plan holds. Everyone in the
 // household sees the meters, because the allowance is shared; only the plan's owner sees a control.
 // The pack isn't sold here: it is offered where messages ran out.
+import { useState } from "react"
+import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
 import { Callout, calloutAction } from "@/design-system/components/Callout"
+import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import { usePlan } from "../data"
 import { capReached, type Limit } from "../limits"
 import { keptPackBalance } from "../pack-balance"
@@ -21,8 +24,10 @@ import {
 	type UsageRow,
 	usageRows,
 } from "../plan"
+import { useSignedInPerson } from "../status"
 import { PlanCard } from "./PlanCard"
 import { PlanLimit } from "./PlanLimit"
+import { Purchases } from "./Purchases"
 import { ActionLink, Group, Row } from "./parts"
 import { Loaded } from "./states"
 
@@ -110,8 +115,27 @@ function PackReturn({ status }: { status: PlanStatus }) {
 	)
 }
 
-export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; limit?: Limit }) {
+/** What the page's address says was just bought, until it has landed and gone again (withdrawn from,
+ *  or used up): then it is not on its way any more. */
+function useJustBought(outcome: CheckoutOutcome | undefined, status: PlanStatus | null) {
+	const [landed, setLanded] = useState(false)
+	const here = Boolean(outcome && status && hasLanded(outcome, status, keptPackBalance()))
+	if (here && !landed) setLanded(true)
+	return landed && status && !here ? undefined : outcome
+}
+
+export function PlanSection({
+	checkout: returned,
+	limit,
+}: {
+	checkout?: CheckoutOutcome
+	limit?: Limit
+}) {
 	const plan = usePlan()
+	const checkout = useJustBought(returned, plan.status === "ready" ? plan.data : null)
+	const { email } = useSignedInPerson()
+	// The withdrawal dialog names the address its confirmation goes to.
+	useScreenContext(SETTINGS_CONTEXT_KEY, "orient", { section: "plan", ...(email ? { email } : {}) })
 	return (
 		<Loaded value={plan} rows={4}>
 			{(status) =>
@@ -126,10 +150,12 @@ export function PlanSection({ checkout, limit }: { checkout?: CheckoutOutcome; l
 							status={status}
 							money={money()}
 							bought={checkout === "success"}
+							built={returned === "success"}
 							offered={!checkout && limit !== undefined && capReached(limit, status) !== null}
 						/>
 						<Month status={status} />
 						<Library status={status} />
+						<Purchases status={status} />
 					</>
 				) : null
 			}

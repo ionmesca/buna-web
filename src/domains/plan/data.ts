@@ -21,7 +21,9 @@ import {
 	recipeSearchSchema,
 	upcomingCalendarSchema,
 } from "@/backend/schemas/plan"
+import { recipeQuery } from "@/domains/recipe"
 import { addDays, type Day, dayOf } from "@/lib/days"
+import { recipeParam } from "./links"
 import {
 	canExtend,
 	initialHorizon,
@@ -224,6 +226,13 @@ function libraryRows(recipes: PickableRecipe[]): PickerRows {
 		.slice(0, 4)
 	const recentIds = new Set(recent.map((r) => r._id))
 	return { found: false, recent, library: recipes.filter((r) => !recentIds.has(r._id)) }
+}
+
+/** Beside a meal's Cook button: its recipe is loaded before the press, so Cook comes up with the steps
+ *  instead of an empty page. */
+export function useReadyToCook(meal: PlanMeal | undefined) {
+	const recipe = meal && recipeParam(meal)
+	useBackendQuery(recipe ? recipeQuery(recipe) : "skip")
 }
 
 /** The recipe a Read page sent to the add-meal sheet; null when it is gone from the library. */

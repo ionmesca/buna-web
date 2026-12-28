@@ -187,6 +187,44 @@ describe("Plan", () => {
 		await expect.element(owner.screen.getByText("Pack credits")).toBeVisible()
 	})
 
+	test("a purchase is withdrawn from in two presses, and the household is back on Free", async () => {
+		const { world, screen } = await open("plan", { plan: "plus" })
+		landPack(world.fake.db)
+		world.fake.refresh()
+		const purchases = screen.getByRole("region", { name: "Purchases" })
+		await expect.element(purchases.getByText("Pack of 200 messages")).toBeVisible()
+		await purchases
+			.getByRole("button", { name: /^Withdraw from contract, Cloud Plus, Bought / })
+			.click()
+		const dialog = page.getByRole("alertdialog", { name: "Withdraw from Cloud Plus?" })
+		await expect.element(dialog.getByText(/The confirmation goes to \S+@/)).toBeVisible()
+		await expect.element(screen.getByText("Cloud Free", { exact: true })).not.toBeInTheDocument()
+		await dialog.getByRole("button", { name: "Confirm withdrawal" }).click()
+		await expect.element(page.getByText("Withdrawn. We emailed you the confirmation")).toBeVisible()
+		await expect.element(screen.getByText("Cloud Free", { exact: true })).toBeVisible()
+		// The pack is a purchase of its own and stays.
+		await expect.element(purchases.getByText("Pack of 200 messages")).toBeVisible()
+		await expect.element(purchases.getByText(/^Bought /)).toBeVisible()
+	})
+
+	test("withdrawn from right after paying, it isn't said to be on its way again", async () => {
+		const { world, screen } = await open("plan", { plan: "free", checkout: "success" })
+		landPlus(world.fake.db)
+		world.fake.refresh()
+		await expect.element(screen.getByText("You're on Cloud Plus")).toBeVisible()
+		await screen.getByRole("button", { name: /^Withdraw from contract/ }).click()
+		await page.getByRole("button", { name: "Confirm withdrawal" }).click()
+		await expect.element(screen.getByText("Cloud Free", { exact: true })).toBeVisible()
+		await expect.element(screen.getByText("Setting up Cloud Plus")).not.toBeInTheDocument()
+		await expect.element(screen.getByRole("button", { name: "Get Cloud Plus" })).toBeVisible()
+	})
+
+	test("nothing left to withdraw from, no purchases on the page", async () => {
+		const { screen } = await open("plan", { plan: "free" })
+		await expect.element(screen.getByText("8 of 10 used")).toBeVisible()
+		await expect.element(screen.getByText("Purchases")).not.toBeInTheDocument()
+	})
+
 	test("arriving from a used-up allowance, the owner reads what ran out and what helps", async () => {
 		const { world, screen } = await open("plan", {
 			plan: "free",

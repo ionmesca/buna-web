@@ -8,9 +8,16 @@ import {
 	cookRecipeAnswer,
 	upcomingCalendarSchema,
 } from "@/backend/schemas/cook"
-import { mealWindow } from "@/domains/plan"
+import { mealWindow, useSeenMeals } from "@/domains/plan"
 import { recipeQuery } from "@/domains/recipe"
-import { dishOver, localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
+import {
+	dishOver,
+	localDay,
+	type MealAddress,
+	type MealQueue,
+	mealQueue,
+	type QueueSlot,
+} from "./rules"
 
 export type { CookRecipe }
 
@@ -55,6 +62,20 @@ export function useDinners(cooks: readonly DishAt[]) {
 	}
 }
 
+/** A meal as the Plan showed it, when that was with all of its dishes. */
+function useSeenSlot(slotId: string | undefined): QueueSlot | undefined {
+	const dishes = useSeenMeals().filter((dish) => dish.slotId === slotId)
+	const [first] = dishes
+	if (!first || first.dishCount !== dishes.length) return undefined
+	return {
+		status: first.status,
+		dishes: dishes.map(({ imageUrl, totalMinutes, ...dish }) => ({
+			...dish,
+			recipe: { imageUrl, times: { total: totalMinutes } },
+		})),
+	}
+}
+
 /**
  * The dinner a planned cook belongs to (its dishes, which one is on screen, what is next), or
  * undefined for a Library cook, a single dish, or a meal outside the days Plan reads.
@@ -69,7 +90,11 @@ export function useMealQueue(
 	// arguments stay the same when the next dish of the dinner opens. The queue is worked out from
 	// the dish on screen at every render.
 	const loaded = useBackendQuery(meal && recipeId ? calendar(today) : "skip")
+	const seen = useSeenSlot(meal?.slotId)
 	if (!meal || !recipeId) return { status: "ready", data: undefined, reconnecting: false }
+	// Opened from the Plan, Cook does not wait for what the Plan had on screen.
+	if (loaded.status === "loading" && seen)
+		return { status: "ready", data: mealQueue(seen, recipeId, meal.dishId), reconnecting: false }
 	if (loaded.status !== "ready") return loaded
 	const slot = loaded.data.find((s) => s._id === meal.slotId)
 	return { ...loaded, data: mealQueue(slot, recipeId, meal.dishId) }

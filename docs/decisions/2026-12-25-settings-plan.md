@@ -55,6 +55,12 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   real currency from the buyer's country; the page's guess can be wrong for someone travelling, and
   the checkout shows the final number either way.
 
+- **Withdraw from contract** (28 December). EU law gives a buyer 14 days to change their mind, with a
+  button where they bought and a second press that confirms (Directive 2023/2673). Everyone gets it,
+  without being asked where they live. What the viewer bought and may still withdraw from is a row under
+  Purchases, at the end of the page, for as long as the backend lists it. "Withdraw from contract" and
+  "Confirm withdrawal" are the law's own words, so they stay as they are.
+
 - **Back from checkout, the page waits for the truth.** `?checkout=success` only says where the person
   came from. Until the household is on Plus the note says it is being set up; when the backend hears
   from the provider, the words on the plan's card, its row,

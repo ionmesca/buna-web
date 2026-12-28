@@ -42,8 +42,8 @@ export interface SettingsScreenProps extends AgentsSectionProps {
 	onUnsold(): void
 }
 
-/** Pages whose own reads publish richer context (household members, token labels). */
-const PUBLISHES_ITSELF: readonly SettingsSection[] = ["household", "agents"]
+/** Pages whose own reads publish richer context (household members, token labels, who is signed in). */
+const PUBLISHES_ITSELF: readonly SettingsSection[] = ["household", "agents", "plan"]
 
 function SectionContext({ section }: { section: SettingsSection | null }) {
 	useScreenContext(SETTINGS_CONTEXT_KEY, "orient", { section: section ?? "root" })

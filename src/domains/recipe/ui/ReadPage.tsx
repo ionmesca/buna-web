@@ -42,7 +42,7 @@ export function ReadPage(props: ReadPageProps) {
 	const loaded = useRecipe(props.recipe)
 	// Asked for with the recipe, for the cart in its bar (ReadBody).
 	usePantryEntries(!props.plan)
-	useReadyToCook(props.recipe, loaded.status === "ready" ? loaded.data : undefined)
+	useReadyToCook(loaded.status === "ready" ? loaded.data?.id : undefined)
 	const desktop = useDesktop()
 	// The last recipe this page showed: a later read error, and the retry's reload after it, keep
 	// it (and the gathered rows and servings) on screen instead of emptying the page (native too).

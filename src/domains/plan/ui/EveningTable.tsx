@@ -7,6 +7,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
 import { useInHand } from "@/lib/cook-in-hand"
 import { useFocusKept } from "@/lib/focus-kept"
+import { useReadyToCook } from "../data"
 import type { Evening } from "../evenings"
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal } from "../rows"
@@ -43,6 +44,7 @@ function Facts({ meal }: { meal: PlanMeal }) {
 function Cook({ meal }: { meal: PlanMeal }) {
 	const href = cookHref(meal)
 	const waiting = useInHand(meal)
+	useReadyToCook(meal)
 	if (!href) return null
 	return (
 		<PlanLink

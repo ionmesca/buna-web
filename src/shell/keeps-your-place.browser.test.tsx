@@ -332,6 +332,23 @@ test("turning the phone keeps an import's edits, and closing still asks about th
 	await expect.element(page.getByText("Discard changes?")).toBeVisible()
 })
 
+test("a note half written in a meal's sheet survives a turn of the phone, there and back", async () => {
+	await openAt("/plan", PHONE)
+	await page.getByRole("button", { name: "Meal options, Lentil and squash soup" }).click()
+	await page.getByRole("button", { name: "Mark as cooked" }).click()
+	const note = page.getByRole("textbox", { name: "Add a note for next time" })
+	await userEvent.fill(note, "Less salt")
+	for (const [width, height, shell] of [
+		[844, 390, "desktop"],
+		[390, 844, "mobile"],
+	] as const) {
+		await page.viewport(width, height)
+		await expect.poll(() => document.querySelector(`[data-shell=${shell}]`)).not.toBeNull()
+		await expect.element(note).toHaveValue("Less salt")
+		await expect.element(note).toHaveFocus()
+	}
+})
+
 test("a recipe half told survives a turn of the phone, and leaving asks before it goes", async () => {
 	const { go, at } = await openAt("/library?sheet=import", PHONE)
 	await page.getByRole("button", { name: "Write it" }).click()

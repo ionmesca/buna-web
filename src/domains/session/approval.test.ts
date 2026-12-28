@@ -92,7 +92,7 @@ describe("what Allow grants", () => {
 			"See your household's activity, and log or remove what you cook",
 			"See who's in your household and change its settings and notes, allergies included",
 			"Search your household's past chats with Buna",
-			"See your connected apps",
+			"See your agents",
 		])
 	})
 

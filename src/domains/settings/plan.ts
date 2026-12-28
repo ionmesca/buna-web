@@ -136,6 +136,14 @@ export function monthFootnote(status: PlanStatus): string {
 		: resets
 }
 
+const SHORT_DAY = new Intl.DateTimeFormat("en-US", {
+	month: "short",
+	day: "numeric",
+	timeZone: "UTC",
+})
+/** Short, so it stays on one line beside its button on a phone. */
+export const boughtOn = (at: number) => `Bought ${SHORT_DAY.format(at)}`
+
 /** What Cloud Plus gives, one figure at a time: how much, of what. */
 export const PLUS_GIVES = [
 	{ amount: `${PLUS_ALLOWANCE.messages}`, what: "messages" },
