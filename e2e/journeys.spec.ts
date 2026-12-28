@@ -186,13 +186,11 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await page.goto("/plan")
 		await expect(planRow(page, name)).toHaveAccessibleName(`${name}, Lunch, Planned`)
 
-		// From the Library: the Read page, Cook, and Done count the first cook of it.
+		// From the Library: the Read page, Cook, and Done, whose one tap records the first cook of it.
 		await (await findInLibrary(page, name)).click()
 		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 		await cookThrough(page, 4, "I cooked it")
-		await expect(page.getByText("your 1st time")).toBeVisible()
-		await page.getByRole("button", { name: "Liked it" }).click()
-		await page.getByRole("button", { name: "Save" }).click()
+		await page.getByRole("button", { name: "Loved it" }).click()
 		// Back to the recipe: a phone's page of it, or beside the Library it was opened from.
 		await expect(page).toHaveURL(
 			new RegExp(phone(page) ? `/recipes/${pancakes.id}$` : `/library\\?.*read=${pancakes.id}`),
@@ -208,9 +206,8 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 		await cookThrough(page, 4, "I cooked it")
 		await expect(page).toHaveURL(/\/done\?slot=/)
-		await expect(page.getByText("your 2nd time")).toBeVisible()
-		// No thumb or note this time: Done, not Save.
-		await page.getByRole("button", { name: "Done", exact: true }).click()
+		// No answer this time: the dish is cooked all the same.
+		await page.getByRole("button", { name: "Close", exact: true }).click()
 		if (phone(page)) await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
 		await expect(page.getByText(/^Cooked 2 times · last time today/)).toBeVisible()
 		// Back to the Plan as it was left: on a computer, with the recipe still open beside it.

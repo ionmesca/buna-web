@@ -13,6 +13,6 @@ app icons (`public/icons`). A fork uses its own name and icon.
 | Path | What | Source |
 | --- | --- | --- |
 | `table/<id>.webp` | The set table, eaten and clean plate, and the empty pan (`src/domains/plan/ui`, `src/design-system/components/DishPlate.tsx`) | Painted for Buna, Dec 2026 (Codex), cut out, WebP |
-| `still-lifes/<id>.webp` (two to three pixels to a stage unit, five for the kernels and `drying-rack`) | The food and kitchen cut-outs on empty screens, imports, invites and Done (`src/design-system/art/food-scenes.ts`, `still-lifes.ts`) | Generated for Buna, Dec 2026 (gpt-image-2.5), cut and scaled, WebP q80; `lemon` and `basil` are the catalog's ingredient cut-outs |
+| `still-lifes/<id>.webp` (two to three pixels to a stage unit, five for the kernels) | The food and kitchen cut-outs on empty screens, imports and invites (`src/design-system/art/food-scenes.ts`, `still-lifes.ts`) | Generated for Buna, Dec 2026 (gpt-image-2.5), cut and scaled, WebP q80; `lemon` and `basil` are the catalog's ingredient cut-outs |
 | `photos/tasting-spoon.webp` | The small photo on the import note (`src/domains/recipe/ui/ImportNotice.tsx`) | Generated for Buna, Dec 2026 (gpt-image-2.5), WebP |
 | `photo-bands/<id>.webp` | The whole photo for a saved recipe (`src/design-system/components/PhotoBand.tsx`) | Generated for Buna, Dec 2026 (gpt-image-2.5), the top cut out, WebP q80 |

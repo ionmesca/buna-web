@@ -14,7 +14,11 @@ import { finishCooking, startCook } from "./actions"
 export const cookActions = [startCook, finishCooking] as const
 
 export { cookPath, type MealAddress, mealFromSearch } from "./rules"
+
+/** What is left of a cook that was put down for a moment: its pill and its timers. */
+export const loadCookInHand = () => import("./ui/CookInHand")
+
 /** Cook mode for a recipe (the /recipes/$recipeId/cook route). */
 export { CookScreen, type CookScreenProps } from "./ui/CookScreen"
-/** Done (the /recipes/$recipeId/done route): the drying rack and how it went. */
+/** Done (the /recipes/$recipeId/done route): the dish and how it was. */
 export { DoneScreen, type DoneScreenProps } from "./ui/DoneScreen"

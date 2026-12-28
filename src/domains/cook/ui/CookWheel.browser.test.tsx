@@ -243,14 +243,16 @@ describe("the place in a long step", () => {
 })
 
 describe("around the wheel", () => {
-	test("one timer shares Next's row", async () => {
+	test("one timer stands over Next on a phone, and in its row on a desktop", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		const middle = (el: Element) => {
 			const box = el.getBoundingClientRect()
 			return Math.round(box.top + box.height / 2)
 		}
 		const start = page.getByRole("button", { name: /Start Rest the batter timer/ })
-		expect(middle(start.element())).toBe(middle(next().element()))
+		expect(middle(next().element()) - middle(start.element())).toBeGreaterThan(56)
+		await page.viewport(1440, 900)
+		await expect.poll(() => middle(start.element()) - middle(next().element())).toBe(0)
 	})
 
 	test.each([390, 1440])("a dinner of two dishes names the next one, %i wide", async (width) => {

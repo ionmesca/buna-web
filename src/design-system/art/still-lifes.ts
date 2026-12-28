@@ -97,42 +97,6 @@ export const STILL_LIVES = {
 			delay: 340,
 		},
 	],
-	/** Cooked, eaten, washed up: the plates go in one by one, the mug last. */
-	dryingRack: [
-		{ src: "rack", x: 27.6, y: 63.9, w: 104.8, h: 48.6, ms: 200 },
-		{
-			src: "plate-large",
-			x: 37.7,
-			y: 29.2,
-			w: 34.3,
-			h: 57.3,
-			from: { y: -18 },
-			ms: 420,
-			delay: 120,
-		},
-		{
-			src: "plate-medium",
-			x: 51.6,
-			y: 38,
-			w: 29.9,
-			h: 49.3,
-			from: { y: -18 },
-			ms: 420,
-			delay: 230,
-		},
-		{ src: "plate-small", x: 66.9, y: 48.2, w: 25, h: 41.7, from: { y: -18 }, ms: 420, delay: 340 },
-		{
-			src: "mug",
-			x: 91.6,
-			y: 65.6,
-			w: 34.5,
-			h: 29.3,
-			from: { y: -14, turn: 5 },
-			ms: 420,
-			delay: 480,
-		},
-		{ src: "rack-front", x: 27.6, y: 68.2, w: 104.2, h: 44.2, ms: 200 },
-	],
 } as const satisfies Record<string, readonly StillLifeLayer[]>
 
 export type StillLifeName = keyof typeof STILL_LIVES

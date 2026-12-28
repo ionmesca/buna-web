@@ -1,19 +1,19 @@
 // Cook in a real browser on the fake household and a fake clock: Next and the keys move the step
 // and report it 1-based, T starts the step's timer, a timer that runs out is announced and waits
-// to be cleared, Esc asks "Stop cooking?" only while a timer counts, the last step of a Library
-// cook goes to Done without writing, a planned dish whose cook fails stays put, and (once Plan's
-// actions are built) a dinner's first dish is cooked and hands off, Not yet going to its Done.
+// to be cleared, Esc puts the cook down at once, its timers going on, the last step of a Library
+// cook goes to Done without writing, a planned dish whose cook fails stays put, and a dinner's first dish
+// is cooked and hands off, Not yet going to its Done.
 import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { type FakeHandler, fakeDomainError, fakeHandlers } from "@/backend/fake"
-import { createScreenContext } from "@/context"
-import { planActions } from "@/domains/plan"
+import { cooksInHand } from "@/lib/cook-in-hand"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
 import { CookScreen, type CookScreenProps } from "./CookScreen"
 
 beforeEach(async () => {
+	for (const cook of cooksInHand.get()) cooksInHand.drop(cook.key)
 	localStorage.clear()
 	sessionStorage.clear()
 	await page.viewport(390, 844)
@@ -24,7 +24,7 @@ type Picked = Omit<CookScreenProps, "onClose" | "onDone" | "onNextDish" | "onSte
 async function mount(pick: (app: CookTestApp) => Picked) {
 	const app = cookTestApp()
 	const props = {
-		onClose: vi.fn<() => void>(),
+		onClose: vi.fn<CookScreenProps["onClose"]>(),
 		onDone: vi.fn<() => void>(),
 		onNextDish: vi.fn<CookScreenProps["onNextDish"]>(),
 		onStepChange: vi.fn<(step: number) => void>(),
@@ -38,7 +38,7 @@ async function mount(pick: (app: CookTestApp) => Picked) {
 	return { app, props, unmount }
 }
 
-const counter = () => page.getByText(/^Step \d of \d$/)
+const counter = () => page.getByText(/^Step \d of \d$/).first()
 const writes = (app: CookTestApp) => app.fake.db.all("cookLogs").length
 
 describe("moving through the steps", () => {
@@ -51,7 +51,7 @@ describe("moving through the steps", () => {
 				meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
 			}
 		})
-		await expect.element(page.getByText("Step 5 of 5")).toBeVisible()
+		await expect.element(counter()).toHaveTextContent("Step 5 of 5")
 		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
 		await expect.poll(() => app.fake.db.get(app.cook.recipes.pancakes)?.timesMade).toBe(12)
 	})
@@ -127,6 +127,18 @@ describe("moving through the steps", () => {
 		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
 	})
 
+	test("the ingredients beside the steps can be reached and scrolled by key; ← and → still step", async () => {
+		await page.viewport(1440, 420)
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		const rail = page.getByRole("complementary", { name: "Ingredients" })
+		;(rail.element() as HTMLElement).focus()
+		await userEvent.keyboard("{ArrowDown}")
+		await expect.poll(() => rail.element().scrollTop).toBeGreaterThan(0)
+		await expect.element(counter()).toHaveTextContent("Step 1 of 5")
+		await userEvent.keyboard("{ArrowRight}")
+		await expect.element(counter()).toHaveTextContent("Step 2 of 5")
+	})
+
 	test("opens on the step the address names, and a reload comes back to it", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		await expect.element(counter()).toHaveTextContent("Step 4 of 5")
@@ -157,15 +169,15 @@ describe("timers", () => {
 		await expect.element(done).not.toBeInTheDocument()
 	})
 
-	test("phone: timers stand one under another, the last beside Next, waiting or running", async () => {
+	test("phone: timers stand one under another over Next, as wide as it, waiting or running", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		const box = (name: string | RegExp) =>
 			page.getByRole("button", { name }).element().getBoundingClientRect()
-		const middle = (name: string | RegExp) => Math.round(box(name).top + box(name).height / 2)
 		const stacked = async (first: RegExp, last: RegExp) => {
-			await expect.poll(() => middle(last) - middle("Next step")).toBe(0)
-			await expect.poll(() => middle(first)).toBeLessThan(box(last).top)
+			await expect.poll(() => box(first).bottom).toBeLessThan(box(last).top)
+			await expect.poll(() => box(last).bottom).toBeLessThan(box("Next step").top)
 			await expect.poll(() => Math.abs(box(first).left - box(last).left)).toBeLessThan(1)
+			expect(box("Next step").width).toBe(390 - 2 * 16)
 			// The steps end above the first one, not behind it.
 			const clear = () =>
 				document.documentElement.style.getPropertyValue("--cook-stack-clear").replace("px", "")
@@ -239,19 +251,37 @@ describe("ingredient chips", () => {
 })
 
 describe("leaving", () => {
-	test("Esc closes at once with no timer, and asks first while one counts", async () => {
-		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.keyboard("{Escape}")
-		expect(props.onClose).toHaveBeenCalledTimes(1)
+	test("Esc puts the cook down at once, by the keyboard, and what counts goes on counting", async () => {
+		const { app, props, unmount } = await mount((app) => ({
+			recipeId: app.cook.recipes.pancakes,
+			step: 2,
+		}))
 		await userEvent.keyboard("t")
 		await userEvent.keyboard("{Escape}")
-		const dialog = page.getByRole("alertdialog", { name: "Stop cooking?" })
-		await expect.element(dialog).toBeVisible()
-		await new Promise((resolve) => setTimeout(resolve, 300)) // the Esc that opened it is spent
-		await expect.element(dialog).toBeVisible()
-		expect(props.onClose).toHaveBeenCalledTimes(1)
-		await userEvent.click(page.getByRole("button", { name: "Stop cooking" }))
-		expect(props.onClose).toHaveBeenCalledTimes(2)
+		expect(props.onClose.mock.calls).toEqual([["keyboard"]])
+		expect(page.getByRole("alertdialog").query()).toBeNull()
+		// While it is on screen nothing leads back to it; put down, it waits in hand with its timer.
+		expect(cooksInHand.get()).toEqual([])
+		await unmount()
+		expect(cooksInHand.get()).toMatchObject([
+			{ title: "Banana pancakes", href: `/recipes/${app.cook.recipes.pancakes}/cook` },
+		])
+		await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		await expect.element(counter()).toHaveTextContent("Step 2 of 5")
+		await expect
+			.element(page.getByRole("button", { name: /^Rest the batter timer, step 2, / }))
+			.toBeVisible()
+	})
+
+	test("a cook that was only looked at leaves nothing in hand; a finished one neither", async () => {
+		const looked = await mount((app) => ({ recipeId: app.cook.recipes.pancakes }))
+		await looked.unmount()
+		expect(cooksInHand.get()).toEqual([])
+		const cooked = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 5 }))
+		await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+		expect(cooked.props.onDone).toHaveBeenCalledTimes(1)
+		await cooked.unmount()
+		expect(cooksInHand.get()).toEqual([])
 	})
 
 	test("the last step of a Library cook goes to Done and writes nothing yet", async () => {
@@ -276,13 +306,7 @@ describe("leaving", () => {
 	})
 })
 
-const planBuilt = planActions.every(
-	(def) => def.available?.({ screen: createScreenContext() }) ?? true,
-)
-if (!planBuilt)
-	console.info("Cook's two-dish journey skipped: Plan's actions are not built yet (S3)")
-
-describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
+describe("a dinner of two dishes", () => {
 	const riceLastStep = (app: CookTestApp) => ({
 		recipeId: app.cook.recipes.rice,
 		step: 3,
@@ -359,9 +383,9 @@ describe.skipIf(!planBuilt)("a dinner of two dishes", () => {
 // Every layer Cook opens, opened the way a person does it (a trigger that drops its props or ref
 // opens nothing, silently).
 describe("layers open from their controls", () => {
-	test("phone: the list button opens Steps and Ingredients; a running timer opens its options", async () => {
+	test("phone: the step it is at opens Steps and Ingredients; a running timer opens its options", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.click(page.getByRole("button", { name: "Steps and ingredients" }))
+		await userEvent.click(page.getByRole("button", { name: "Step 2 of 5, steps and ingredients" }))
 		// Its title says which recipe; its name says what the sheet is, too.
 		const sheet = page.getByRole("dialog", { name: /^Steps and ingredients, / })
 		await expect.element(sheet).toBeVisible()
@@ -391,8 +415,8 @@ describe("layers open from their controls", () => {
 		await expect.element(chip).toBeVisible()
 	})
 
-	test("between phone and rail: Ingredients opens the side sheet, its ✕ and I close it", async () => {
-		await page.viewport(1024, 768)
+	test("a card too narrow for both: Ingredients opens the side sheet, its ✕ and I close it", async () => {
+		await page.viewport(820, 1180)
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		await userEvent.click(page.getByRole("button", { name: /Ingredients/ }))
 		const sheet = page.getByRole("dialog", { name: "Ingredients" })
@@ -405,15 +429,15 @@ describe("layers open from their controls", () => {
 		await expect.element(sheet).not.toBeInTheDocument()
 	})
 
-	test("desktop: a running timer's menu stops it; ✕ asks before stopping a live timer", async () => {
+	test("desktop: a running timer's menu stops it; ✕ puts the cook down, timers and all", async () => {
 		await page.viewport(1440, 900)
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		await userEvent.click(page.getByRole("button", { name: /Start Rest the batter timer/ }))
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
-		// Esc closes the options and asks nothing about the cooking.
+		// Esc closes the options and leaves Cook where it is.
 		await userEvent.keyboard("{Escape}")
 		await expect.element(page.getByRole("menuitem", { name: "Stop timer" })).not.toBeInTheDocument()
-		expect(page.getByText("Stop cooking?").query()).toBeNull()
+		expect(props.onClose).not.toHaveBeenCalled()
 		await userEvent.click(page.getByRole("button", { name: /^Rest the batter timer, step 2/ }))
 		await userEvent.click(page.getByRole("menuitem", { name: "Stop timer" }))
 		await expect
@@ -422,10 +446,9 @@ describe("layers open from their controls", () => {
 		// The chip is gone, so the focus goes to the steps, where Cook's keys still work.
 		await expect.element(page.getByRole("region", { name: "Steps" })).toHaveFocus()
 		await userEvent.keyboard("t")
-		await userEvent.click(page.getByRole("button", { name: "Close cooking" }))
-		await expect.element(page.getByRole("alertdialog", { name: "Stop cooking?" })).toBeVisible()
-		await userEvent.click(page.getByRole("button", { name: "Cancel" }))
-		expect(props.onClose).not.toHaveBeenCalled()
+		await userEvent.click(page.getByRole("button", { name: "Put it down for a moment" }))
+		expect(props.onClose.mock.calls).toEqual([["pointer"]])
+		expect(page.getByRole("alertdialog").query()).toBeNull()
 	})
 })
 
@@ -447,7 +470,7 @@ test("a recipe kept from the shared catalog, which only its plain id finds, is c
 			/>
 		</app.Providers>,
 	)
-	await expect.element(page.getByText("Step 1 of 5")).toBeVisible()
+	await expect.element(counter()).toHaveTextContent("Step 1 of 5")
 })
 
 describe("unavailable recipes", () => {

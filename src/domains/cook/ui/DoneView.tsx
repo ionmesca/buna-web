@@ -1,159 +1,108 @@
-// Done, the peak-end moment (native DoneView, owner ruling 2026-12-25: the plates on the drying
-// rack). The rack, "Nicely done", "<title> · your Nth time", then how it went.
-// Save and Skip are the same one write, finish_cooking, under this sitting's one operation id, so
-// Retry, a double tap or a reload cannot count the cook twice; Skip never loses the cook.
-// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion. Then
-// "your Nth time" turns over from the last cook's number to this one's.
+// Done, the peak-end moment (owner, 27 December 2026): the dish, "Enjoy your meal", and how it was in one
+// tap, which leads back to where the cook began. Every way out is the same one write, finish_cooking, under
+// this sitting's one operation id, so a double tap, a second try or a reload cannot count the cook twice,
+// and ✕ never loses the cook or a note already typed.
+// Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion.
 import { type KeyboardEvent, useEffect, useRef, useState } from "react"
 import { useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { StillLife } from "@/design-system/components/StillLife"
-import { useReducedMotion } from "@/design-system/motion"
+import { DishFace, type DishFaceProps } from "@/design-system/components/DishPlate"
+import { ImageFrame } from "@/design-system/components/FadeImage"
+import { IconButton } from "@/design-system/components/IconButton"
 import { FeedbackControl } from "@/domains/plan"
-import { type MealAddress, ordinal } from "../rules"
+import type { MealAddress } from "../rules"
 import { CallCorner } from "./CallFace"
-import { Kbd } from "./Kbd"
-import { DESKTOP, useMatches } from "./media"
+import { COOK_PLACE, COOK_TOP } from "./CookStates"
 import { endSitting, sittingFor } from "./sitting"
 
 export interface DoneViewProps {
 	recipeId: string
-	title: string
-	/** The count with this cook in it (taken at the finish press, or worked out on a deep link). */
-	count: number
+	dish: DishFaceProps
 	meal: MealAddress | undefined
 	lastNote: string | undefined
 	onLeave: () => void
 }
 
 const GROUP =
-	"flex w-full flex-col items-center transition-[opacity,translate] duration-(--dur-celebrate) ease-snappy starting:translate-y-(--rise) starting:opacity-0 motion-reduce:delay-0 motion-reduce:duration-(--dur-press) motion-reduce:starting:translate-y-0"
+	"w-full transition-[opacity,translate] duration-(--dur-celebrate) ease-snappy starting:translate-y-(--rise) starting:opacity-0 motion-reduce:delay-0 motion-reduce:duration-(--dur-press) motion-reduce:starting:translate-y-0"
 
-export function DoneView({ recipeId, title, meal, lastNote, onLeave, ...props }: DoneViewProps) {
-	// Taken once: the live count moves when this cook saves, and the number must not turn again then.
-	const [count] = useState(props.count)
+/** Writes the cook with what was said about it, once, then leaves; `anyway`, even if it could not be written. */
+function useRecord({ recipeId, meal, onLeave }: DoneViewProps) {
 	const runner = useRunner()
-	const desktop = useMatches(DESKTOP)
 	const [sitting] = useState(() => sittingFor(recipeId, meal))
 	const [pending, setPending] = useState(false)
-	const [failed, setFailed] = useState<"save" | "skip" | null>(null)
+	const [failed, setFailed] = useState(false)
 	const inFlight = useRef(false)
-	const [blank, setBlank] = useState(true)
-
-	const record = async (kind: "save" | "skip", sentiment: "up" | "down" | null, note: string) => {
+	const record = async (sentiment: "up" | "down" | null, note: string, anyway = false) => {
 		if (inFlight.current) return
-		inFlight.current = true
-		setPending(true)
-		const feedback =
-			kind === "save" ? { sentiment: sentiment ?? "none", note: note || undefined } : {}
-		const result = await runner.run(
-			"finish_cooking",
-			{ recipeId, slotId: meal?.slotId, dishId: meal?.dishId, ...feedback },
-			{ source: "pointer", operationId: sitting.operationId },
-		)
-		inFlight.current = false
-		setPending(false)
-		if (!result.ok) return setFailed(kind)
+		const said = sentiment !== null || note !== ""
+		if (said || !sitting.cooked) {
+			inFlight.current = true
+			setPending(true)
+			const feedback = said ? { sentiment: sentiment ?? "none", note: note || undefined } : {}
+			const result = await runner.run(
+				"finish_cooking",
+				{ recipeId, slotId: meal?.slotId, dishId: meal?.dishId, ...feedback },
+				{ source: "pointer", operationId: sitting.operationId },
+			)
+			inFlight.current = false
+			setPending(false)
+			setFailed(!result.ok)
+			if (!result.ok && !anyway) return
+		}
 		endSitting(recipeId, meal)
 		onLeave()
 	}
-	const skip = () => record("skip", null, "")
-	// Done takes focus as it opens, so Esc skips straight away (keys stay on the surface).
+	return { record, pending, failed }
+}
+
+export function DoneView(props: DoneViewProps) {
+	const { record, pending, failed } = useRecord(props)
+	const note = useRef("")
+	// Once it was said that nothing could be saved, the way out tries again and leaves either way.
+	const leave = () => void record(null, note.current, failed)
+	// Done takes focus as it opens, so Esc leaves straight away (keys stay on the surface).
 	const rootRef = useRef<HTMLElement>(null)
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-		if (event.key === "Escape" && blank && !pending) {
-			event.preventDefault()
-			void skip()
-		}
+		if (event.key !== "Escape") return
+		event.preventDefault()
+		leave()
 	}
-
 	return (
-		<main
+		<section
 			ref={rootRef}
 			tabIndex={-1}
-			aria-label="Nicely done"
+			aria-label="Done"
 			onKeyDown={onKeyDown}
-			className="fixed inset-0 overflow-y-auto outline-none bg-background px-xxl pt-[calc(env(safe-area-inset-top)+min(64px,8svh))] pb-xxl text-center text-label-primary"
+			className={cn(COOK_PLACE, "flex flex-col overflow-y-auto text-center outline-none")}
 		>
-			<div className="mx-auto flex max-w-[440px] flex-col items-center">
-				<div className={GROUP}>
-					{/* A low window gets a smaller picture, so Done stays in sight. */}
-					<StillLife name="dryingRack" replay className="w-[min(16rem,45svh)]" />
-				</div>
-				<div className={GROUP} style={{ transitionDelay: "60ms" }}>
-					<h1 className="mt-xl text-title text-label-primary">Nicely done</h1>
-					<p className="mt-xs text-subtitle text-label-secondary">
-						{title} · <CookCount count={count} />
-					</p>
-				</div>
-				<div className={`${GROUP} mt-xxl`} style={{ transitionDelay: "120ms" }}>
+			<div className={cn(COOK_TOP, "justify-end")}>
+				<IconButton icon="close" aria-label="Close" disabled={pending} onClick={leave} />
+			</div>
+			<div className="mx-auto flex w-full max-w-120 flex-1 flex-col items-center px-lg pb-xxl desktop:justify-center desktop:pb-15">
+				<ImageFrame className={cn(GROUP, "aspect-9/5 max-h-[45dvh] rounded-card")}>
+					<DishFace {...props.dish} />
+				</ImageFrame>
+				<h1
+					className={cn(GROUP, "pt-xl pb-xs text-balance text-display")}
+					style={{ transitionDelay: "60ms" }}
+				>
+					Enjoy your meal
+				</h1>
+				<div className={cn(GROUP, "max-w-90")} style={{ transitionDelay: "120ms" }}>
 					<FeedbackControl
-						className="w-full text-left"
-						lastNote={lastNote}
-						quietTitle="Skip"
-						quietKey={desktop ? <Kbd>Esc</Kbd> : null}
+						lastNote={props.lastNote}
 						busy={pending}
-						trouble={failed ? "Couldn't save that" : undefined}
-						onBlank={setBlank}
-						// A Skip that failed is skipped again, unless something was entered since.
-						onSave={(sentiment, note) =>
-							void (failed === "skip" && blank ? skip() : record("save", sentiment, note))
-						}
-						onQuiet={() => void skip()}
+						trouble={failed ? "Couldn't save that. Try again." : undefined}
+						onNote={(text) => {
+							note.current = text
+						}}
+						onSave={(sentiment, text) => void record(sentiment, text)}
 					/>
 				</div>
 			</div>
 			<CallCorner />
-		</main>
-	)
-}
-
-/** The roll starts a beat after the screen opens, once its words are in. */
-const ROLL =
-	"col-start-1 row-start-1 transition-[translate,opacity] duration-(--dur-color) ease-snappy delay-400"
-const ROLL_DONE_MS = 700
-
-/**
- * "your Nth time". The number rolls once (motion plan: number roll, 200 ms snappy): the last cook's
- * leaves upwards, hidden from speech, and this one's rises in; then only this one is left. A first
- * cook has nothing to roll from, and with reduced motion the number is simply this cook's.
- */
-function CookCount({ count }: { count: number }) {
-	const reduced = useReducedMotion()
-	const [started, setStarted] = useState(() => count > 1 && !reduced)
-	// Reduced motion turned on mid-roll ends it there.
-	const rolling = started && !reduced
-	useEffect(() => {
-		if (!started) return
-		const settled = setTimeout(() => setStarted(false), ROLL_DONE_MS)
-		return () => clearTimeout(settled)
-	}, [started])
-	return (
-		<b className="font-bold text-affirmative-ink">
-			your{" "}
-			<span className="inline-grid overflow-hidden">
-				{rolling ? (
-					<span
-						aria-hidden
-						className={cn(
-							ROLL,
-							"-translate-y-[40%] opacity-0 starting:translate-y-0 starting:opacity-100",
-						)}
-					>
-						{ordinal(count - 1)}
-					</span>
-				) : null}
-				<span
-					className={cn(
-						rolling && ROLL,
-						rolling && "starting:translate-y-[40%] starting:opacity-0",
-					)}
-				>
-					{ordinal(count)}
-				</span>
-			</span>{" "}
-			time
-		</b>
+		</section>
 	)
 }

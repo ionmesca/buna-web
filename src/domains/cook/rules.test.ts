@@ -5,52 +5,16 @@ import {
 	addDays,
 	cookKeyIntent,
 	cookPath,
-	doneSubtitle,
 	finishLabel,
 	formatClock,
 	localDay,
 	mealFromSearch,
 	mealQueue,
-	nextCookCount,
 	nextDishLine,
-	ordinal,
 	plannedDish,
 	stepTimers,
 	timerName,
 } from "./rules"
-
-describe("Done's count", () => {
-	test("ordinals read the way people say them", () => {
-		expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31, 101, 111, 112].map(ordinal)).toEqual([
-			"1st",
-			"2nd",
-			"3rd",
-			"4th",
-			"11th",
-			"12th",
-			"13th",
-			"21st",
-			"22nd",
-			"23rd",
-			"31st",
-			"101st",
-			"111th",
-			"112th",
-		])
-	})
-
-	test("the cook being finished counts, and a never-made recipe is the first time", () => {
-		expect(nextCookCount(undefined)).toBe(1)
-		expect(nextCookCount(0)).toBe(1)
-		expect(nextCookCount(11)).toBe(12)
-		expect(nextCookCount(-3)).toBe(1)
-	})
-
-	test("the subtitle names the dish and the time", () => {
-		expect(doneSubtitle("Banana pancakes", 1)).toBe("Banana pancakes · your 1st time")
-		expect(doneSubtitle("Banana pancakes", 12)).toBe("Banana pancakes · your 12th time")
-	})
-})
 
 describe("the finish button", () => {
 	test("one dish is cooked; a dish with more to follow is done; the last of several is eaten", () => {

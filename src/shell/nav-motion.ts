@@ -1,7 +1,8 @@
-// Route motion (scout motion.md §3): only the phone frame animates, and only a change of depth (a
-// deep page pushes in, back pops out). Rooms switch instantly, desktop never animates a route, and
-// anything the keyboard, the palette, voice, a test or an agent started changes at once. TanStack
-// Router owns startViewTransition; this module is its `types` function.
+// Route motion (scout motion.md §3): on a phone a change of depth (a deep page pushes in, back pops out),
+// and in both frames Cook, which comes up over the page it was opened from and goes down to it again.
+// Rooms switch instantly, desktop animates no other route, and anything the keyboard, the palette, voice, a
+// test or an agent started changes at once. TanStack Router owns startViewTransition; this module is its
+// `types` function.
 import type { ActionSource } from "@/actions"
 import { placeOf } from "./rooms"
 
@@ -43,10 +44,12 @@ export interface NavMotionInput {
 export function navTypes(input: NavMotionInput): string[] | false {
 	if (!input.fromPath || !input.pathChanged) return false
 	if (input.source && input.source !== "pointer") return false
-	if (input.frame !== "mobile" || input.reducedMotion || input.touchPop) return false
+	if (input.reducedMotion || input.touchPop) return false
 	const from = placeOf(input.fromPath)
 	const to = placeOf(input.toPath)
-	if (from.layer !== "frame" || to.layer !== "frame") return false
+	if (from.layer === "frame" && to.layer === "cook") return ["cook-up"]
+	if (from.layer === "cook" && to.layer === "frame") return ["cook-down"]
+	if (input.frame !== "mobile" || from.layer !== "frame" || to.layer !== "frame") return false
 	if (to.depth > from.depth) return ["nav-forward"]
 	if (to.depth < from.depth) return ["nav-back"]
 	return false
@@ -64,7 +67,7 @@ export function navTransitionTypes({ fromLocation, toLocation, pathChanged }: Lo
 	const pop = lastWasPop
 	pendingSource = null
 	lastWasPop = false
-	return navTypes({
+	const types = navTypes({
 		fromPath: fromLocation?.pathname,
 		toPath: toLocation.pathname,
 		pathChanged,
@@ -74,4 +77,7 @@ export function navTransitionTypes({ fromLocation, toLocation, pathChanged }: Lo
 		// A page's own ‹ also goes back through the history, but it names itself first.
 		touchPop: pop && !source && window.matchMedia("(pointer: coarse)").matches,
 	})
+	// Left again before it has begun, a motion is skipped, and the browser says so as an error.
+	if (types) queueMicrotask(() => document.activeViewTransition?.ready.catch(() => {}))
+	return types
 }

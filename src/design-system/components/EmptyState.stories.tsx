@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect } from "storybook/test"
 import { EmptyState } from "./EmptyState"
+import { EmptyPan } from "./OnTheB"
 
 const meta = {
 	title: "Components/EmptyState",
@@ -26,9 +27,8 @@ export const Screens: Story = {
 	render: () => (
 		<div className="grid gap-xxl sm:grid-cols-2">
 			<EmptyState
-				art="peaPod"
-				title="No meals planned"
-				message="Your agent fills your plan here."
+				picture={<EmptyPan />}
+				title="This recipe has no steps"
 				action={action}
 				className="pt-xl"
 			/>

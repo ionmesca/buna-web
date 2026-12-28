@@ -151,15 +151,10 @@ export function finishedBetween(timers: readonly CookTimer[], since: number, now
 	return timers.filter((t) => counting(t, since) && !counting(t, now))
 }
 
-/** A timer still counting, or paused with time left; closing Cook then asks "Stop cooking?". */
-export function hasLiveTimer(state: CookState, now: number): boolean {
-	return state.timers.some((t) => !timerView(t, now).done)
-}
-
 /** A cook older than this, with nothing still counting, starts fresh. */
 const STALE_MS = 12 * 3_600_000
 
-interface Saved {
+export interface SavedCook {
 	v: 1
 	savedAt: number
 	dishKey: string
@@ -168,7 +163,7 @@ interface Saved {
 }
 
 export function saveCook(state: CookState, now: number): string {
-	const saved: Saved = {
+	const saved: SavedCook = {
 		v: 1,
 		savedAt: now,
 		dishKey: state.dishKey,
@@ -191,14 +186,15 @@ const isTimer = (t: unknown): t is CookTimer => {
 	)
 }
 
-function parseSaved(raw: string | null | undefined): Saved | undefined {
+/** What this browser remembers of a cook; nothing for junk. */
+export function parseSaved(raw: string | null | undefined): SavedCook | undefined {
 	if (!raw) return undefined
 	try {
-		const value = JSON.parse(raw) as Partial<Saved>
+		const value = JSON.parse(raw) as Partial<SavedCook>
 		if (value.v !== 1 || typeof value.savedAt !== "number" || typeof value.step !== "number")
 			return undefined
 		if (typeof value.dishKey !== "string" || !Array.isArray(value.timers)) return undefined
-		return { ...(value as Saved), timers: value.timers.filter(isTimer) }
+		return { ...(value as SavedCook), timers: value.timers.filter(isTimer) }
 	} catch {
 		return undefined
 	}
@@ -219,6 +215,24 @@ export function restoreCook(
 	if (start.now - saved.savedAt > STALE_MS && !live) return fresh
 	const step = saved.dishKey === start.dishKey ? clampStep(saved.step, fresh.stepCount) : 0
 	return { ...fresh, step, timers: saved.timers }
+}
+
+/** Put down this long with nothing counting, a cook is over: nothing leads back to it any more. */
+const PUT_DOWN_MS = 4 * 3_600_000
+
+/** When a cook that was put down is over. */
+export function overAt(saved: SavedCook): number {
+	const ends = saved.timers.map((t) => (t.pausedAt === undefined ? t.endsAt : 0))
+	return Math.max(saved.savedAt, ...ends) + PUT_DOWN_MS
+}
+
+/** The timer that matters most of a cook put down: one that is done, the next to end, a paused one. */
+export function foremost(timers: readonly CookTimer[], now: number): CookTimer | undefined {
+	const rank = (t: CookTimer) => {
+		const { done, paused } = timerView(t, now)
+		return done ? 0 : paused ? 2 : 1
+	}
+	return [...timers].sort((a, b) => rank(a) - rank(b) || a.endsAt - b.endsAt)[0]
 }
 
 /** The step a running timer belongs to, from 1; none here when it is another dish's. */

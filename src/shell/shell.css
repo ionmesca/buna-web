@@ -1,5 +1,5 @@
 /*
- * Route motion on the phone frame only (scout motion.md §3; nav-motion.ts picks the type). The base
+ * Route motion (scout motion.md §3; nav-motion.ts picks the type). The base
  * is instant: only the type-keyed rules switch motion on. The floating bar keeps its place. What
  * slides is the window as it stands (root): a page is as long as its list, and one pictured by itself
  * is laid out from its own top, so a page left scrolled slid away empty.
@@ -10,11 +10,13 @@ html:active-view-transition-type(nav-forward, nav-back) [data-slot="toast-region
 	view-transition-name: chrome-toast;
 }
 ::view-transition-old(chrome-tabs),
+::view-transition-old(chrome-pill),
 ::view-transition-old(chrome-plus),
 ::view-transition-old(chrome-dissolve) {
 	display: none;
 }
 ::view-transition-new(chrome-tabs),
+::view-transition-new(chrome-pill),
 ::view-transition-new(chrome-plus),
 ::view-transition-new(chrome-dissolve) {
 	animation: none;
@@ -69,6 +71,78 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
 	animation: buna-pop-in var(--dur-selection) var(--ease-drawer) both;
 }
 
+/*
+ * Cook, from the page it was opened on and back to it. On a phone it comes up over the page like a sheet. On
+ * a desktop the page's card grows into it: the card is pictured by itself, at its own size, and its
+ * edges travel, while what stood beside it is there or gone at once.
+ */
+@keyframes buna-cook-up {
+	from {
+		transform: translateY(100%);
+	}
+}
+@keyframes buna-cook-down {
+	to {
+		transform: translateY(100%);
+	}
+}
+@keyframes buna-off {
+	to {
+		opacity: 0;
+	}
+}
+@media (width < 43.75rem) {
+	/* The bar belongs to the page Cook covers: it stays with it, and is there or gone at once. */
+	html:active-view-transition-type(cook-up, cook-down)
+	:is(
+		[data-shell="tab-bar"],
+		[data-shell="tab-bar"] *,
+		[data-shell="edge-dissolve"],
+		[data-cook-pill]
+	) {
+		view-transition-name: none;
+		transition: none;
+	}
+	html:active-view-transition-type(cook-up, cook-down)::view-transition-old(root) {
+		display: block;
+		mix-blend-mode: normal;
+		animation: none;
+	}
+	html:active-view-transition-type(cook-up)::view-transition-new(root) {
+		animation: buna-cook-up var(--dur-sheet) var(--ease-drawer) both;
+	}
+	html:active-view-transition-type(cook-down)::view-transition-old(root) {
+		z-index: 1;
+		animation: buna-cook-down var(--dur-sheet) var(--ease-drawer) both;
+	}
+}
+@media (width >= 43.75rem) {
+	html:active-view-transition-type(cook-up, cook-down) .page-card {
+		view-transition-name: page-card;
+	}
+	::view-transition-group(page-card) {
+		overflow: clip;
+		background: var(--color-background);
+		border-radius: var(--radius-card);
+		box-shadow: var(--card-line);
+		animation-duration: var(--dur-sheet);
+		animation-timing-function: var(--ease-drawer);
+	}
+	::view-transition-old(page-card),
+	::view-transition-new(page-card) {
+		width: 100%;
+		height: 100%;
+		object-fit: none;
+		object-position: left top;
+		mix-blend-mode: normal;
+		animation: none;
+	}
+	::view-transition-old(page-card) {
+		z-index: 1;
+		animation: buna-off var(--dur-press) var(--ease-out) both;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-group(*),
 	::view-transition-old(*),
@@ -106,8 +180,26 @@ html:has([data-shell="sidebar"][data-folded]) {
 		--content-right: clamp(27.5rem, (100vw - var(--sidebar)) * 0.47, 47rem);
 	}
 }
+/* No bar there; in Cook its timers and Next stand at the foot instead. */
 html:has([data-shell="mobile"][data-chrome="away"]) {
-	--chrome-footprint: 0px;
+	--chrome-footprint: max(0px, var(--cook-stack-clear, 0px) - env(safe-area-inset-bottom));
+}
+
+/*
+ * A cook that was put down waits over the phone's bar (cook/ui/CookInHand.tsx), in Chat over the composer:
+ * the page and what floats over it make room. It steps aside while the composer is typed in.
+ */
+[data-cook-pill] {
+	--pill-bottom: calc(
+		var(--chrome-bottom-inset) +
+		env(safe-area-inset-bottom) +
+		var(--chrome-height) +
+		var(--chrome-stack-gap)
+	);
+}
+html:has([data-shell="mobile"] [data-cook-pill]) {
+	--pill-room: calc(3.5rem + var(--chrome-stack-gap));
+	--chrome-footprint: calc(var(--chrome-height) + var(--chrome-bottom-inset) + var(--pill-room));
 }
 
 /*
@@ -186,7 +278,25 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
 	}
 }
 html:has([data-chat-dock]) {
-	--chrome-footprint: calc(var(--chat-composer-clear, 0px) - env(safe-area-inset-bottom));
+	--chrome-footprint: calc(
+		var(--chat-composer-clear, 0px) -
+		env(safe-area-inset-bottom) +
+		var(--pill-room, 0px)
+	);
+
+	& [data-cook-pill] {
+		--pill-bottom: calc(var(--chat-composer-clear, 0px) + var(--spacing-xs));
+	}
+	& [data-chat-dock] {
+		margin-top: var(--pill-room, 0px);
+	}
+}
+html:has([data-shell="mobile"] [data-chat-dock] textarea:focus) {
+	--pill-room: 0px;
+
+	& [data-cook-pill] {
+		visibility: hidden;
+	}
 }
 [data-shell="mobile"]:has([data-chat-dock] textarea:focus) [data-rooms="button"] {
 	pointer-events: none;

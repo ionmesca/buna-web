@@ -198,7 +198,7 @@ test("a phone turned on its side keeps the recipe's page, and coming Back to it 
 	await expect.poll(at).toBe("/library?read=lentil-curry")
 })
 
-test("out of a Cook opened from the Plan, × goes back to the Plan and leaves no empty step", async () => {
+test("a Cook opened from the Plan goes back to the Plan itself and leaves no empty step", async () => {
 	const { at, index } = await openAt("/plan")
 	const options = page.getByRole("button", { name: /^Meal options, / })
 	await expect.element(options.first()).toBeInTheDocument()
@@ -211,12 +211,10 @@ test("out of a Cook opened from the Plan, × goes back to the Plan and leaves no
 		await press("Escape")
 		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
 	}
+	const before = index()
 	await cook.click()
 	await expect.poll(at).toMatch(/\/cook/)
-	await page.getByRole("button", { name: /Close/ }).first().click()
-	await expect.poll(at).toMatch(/^\/plan\?read=/)
-	const beside = index()
-	await page.getByRole("button", { name: "Close", exact: true }).click()
+	await page.getByRole("button", { name: "Put it down for a moment" }).click()
 	await expect.poll(at).toBe("/plan")
-	expect(index()).toBeLessThan(beside)
+	expect(index()).toBeLessThanOrEqual(before)
 })

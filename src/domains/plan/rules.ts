@@ -65,6 +65,14 @@ export const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "unco
 	...(row.dishId ? { dishId: row.dishId } : {}),
 })
 
+/** How a cooked dish went: `null` takes an answer back. */
+export const feedbackOn = (row: PlanMeal, said: "up" | "down" | null, note?: string) => ({
+	slotId: row.slotId,
+	sentiment: said ?? ("none" as const),
+	...(note ? { note } : {}),
+	...(row.dishId ? { dishId: row.dishId } : {}),
+})
+
 /** The meal's verbs, in the order the menu and the resolve sheet show them. */
 export function mealMenu(row: PlanMeal, today: Day): MenuEntry[] {
 	const state = rowState(row, today)

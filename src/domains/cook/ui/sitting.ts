@@ -1,7 +1,7 @@
 // Where a cook sitting is remembered in this browser. The Cook machine's state (step, timers) lives
 // in localStorage per meal or recipe, so a reload, or closing and reopening Cook, resumes it and
 // the next dish of a dinner inherits the timers still running. The operation id of a dish's cook
-// lives in sessionStorage, so the finish press and Done's Save (even after a reload) are one write
+// lives in sessionStorage, so the finish press and Done's answer (even after a reload) are one write
 // to the backend. Storage that throws or is missing degrades to a fresh cook.
 import type { MealAddress } from "../rules"
 
@@ -48,8 +48,8 @@ export function cookKey(recipeId: string, meal: MealAddress | undefined): string
 export interface Sitting {
 	/** The id that makes this dish's cook one write, however often it is sent. */
 	operationId: string
-	/** The household's count with this cook in it, taken before the cook was written. */
-	count?: number
+	/** The cook itself is written: what is left to say is how it went. */
+	cooked?: boolean
 }
 
 /** This dish's sitting in this tab: the one Cook's finish began, or a fresh one. */
@@ -71,20 +71,14 @@ export function sittingFor(
 	return fresh
 }
 
-/**
- * The finish press: remember the count before the write can land and move it. The first press
- * wins: a press again after a lost answer must not count the cook that already landed.
- */
-export function noteCount(
+/** The finish press has cooked the planned dish. */
+export function noteCooked(
 	recipeId: string,
 	meal: MealAddress | undefined,
-	count: number,
 	store: Store = session,
-): Sitting {
-	const known = sittingFor(recipeId, meal, store)
-	const sitting = { ...known, count: known.count ?? count }
+) {
+	const sitting = { ...sittingFor(recipeId, meal, store), cooked: true }
 	store.set(sittingKey(recipeId, meal), JSON.stringify(sitting))
-	return sitting
 }
 
 /** Done saved: the next cook of this dish is a new one. */

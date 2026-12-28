@@ -1,5 +1,5 @@
 // The Cook wheel's geometry (native CookStepsList): a column of step cards in a scroller. The
-// current step rests on a reading line, a tenth of the way down under the chrome, unless it is tall
+// current step rests on a reading line, just under the chrome, unless it is tall
 // enough to run into the bottom stack's fade; then it rises, never above the line's minimum, until
 // its last line clears. The current step is the last card whose top has crossed a fixed detection
 // line, so a raised card still counts. Scrolling by hand moves the step; a step chosen by Next, a
@@ -14,6 +14,8 @@ const FADE = 56
 /** The top scrim ends here under the chrome, so a card raised to the minimum is never under it. */
 export const TOP_FADE = 20
 const GAP = 8
+/** The least the reading line stands under the chrome. */
+const LINE = 28
 const DETECT = 30
 
 export type MoveOrigin = "scroll" | "pointer" | "key"
@@ -24,6 +26,8 @@ export interface WheelGeometry {
 	paddingBottom: number
 	/** Height of the scrim behind the bottom stack (opaque behind it, then a 56 px fade). */
 	bottomScrim: number
+	/** How far the timers and Next reach up from the window's bottom edge. */
+	clear: number
 }
 
 /** Where the person is: the step, and how far they have read on in it by hand. */
@@ -34,6 +38,8 @@ export interface Place {
 }
 
 interface Lines {
+	/** From the wheel's bottom edge to the window's. */
+	below: number
 	width: number
 	height: number
 	def: number
@@ -47,13 +53,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 const restOf = (card: HTMLElement, l: Lines) =>
 	clamp(Math.round(l.stackTop - GAP - FADE - card.offsetHeight), l.min, l.def)
 
-/**
- * The iPhone lines the card's own 15% up with the screen's 15%; a card that takes a third of the
- * screen then rests a tenth of the way down, which is the line here for every card.
- */
 function measure(wheel: HTMLElement, stack: HTMLElement, chromeBottom: number): Lines {
 	const height = wheel.clientHeight
-	const top = wheel.getBoundingClientRect().top
+	const { top, bottom } = wheel.getBoundingClientRect()
 	// On a phone the timers are items of the stack's own rows and their list has no box, so they are
 	// measured themselves: where they rest, not where a travelling one is, and none on its way out.
 	const items = Array.from(stack.children).flatMap((el) =>
@@ -62,9 +64,10 @@ function measure(wheel: HTMLElement, stack: HTMLElement, chromeBottom: number): 
 	const held = items.filter((el) => el.offsetHeight && !el.inert).map((el) => el.offsetTop)
 	const stackTop = Math.min(height, stack.getBoundingClientRect().top - top + Math.min(...held))
 	return {
+		below: Math.max(0, Math.round(window.innerHeight - bottom)),
 		width: wheel.clientWidth,
 		height,
-		def: chromeBottom + Math.max(32, Math.round((height - chromeBottom) * 0.1)),
+		def: chromeBottom + Math.max(LINE, Math.round((height - chromeBottom) * 0.04)),
 		min: chromeBottom + TOP_FADE,
 		stackTop,
 	}
@@ -77,13 +80,15 @@ function geometryOf(l: Lines, last: HTMLElement | null | undefined): WheelGeomet
 		paddingTop: l.def,
 		paddingBottom: last ? Math.max(0, l.height - end) : 0,
 		bottomScrim: Math.max(0, Math.round(l.height - l.stackTop + GAP + FADE)),
+		clear: Math.max(0, Math.round(l.height - l.stackTop)) + l.below,
 	}
 }
 
 const same = (a: WheelGeometry, b: WheelGeometry) =>
 	Math.abs(a.paddingTop - b.paddingTop) < 1 &&
 	Math.abs(a.paddingBottom - b.paddingBottom) < 1 &&
-	Math.abs(a.bottomScrim - b.bottomScrim) < 1
+	Math.abs(a.bottomScrim - b.bottomScrim) < 1 &&
+	a.clear === b.clear
 
 export interface WheelOptions {
 	step: number
@@ -91,7 +96,7 @@ export interface WheelOptions {
 	onStep: (step: number) => void
 	/** The chrome over the wheel ends here (px from the wheel's top). Desktop's sits above it: 0. */
 	chromeBottom: number
-	/** The timers and Next, floating over the wheel's end. */
+	/** The timers and Next: over the wheel's end on a phone, under it on a desktop. */
 	stack: HTMLElement | null
 	reduced: boolean
 	/** Who moved the step last; the wheel follows anything but its own scroll. */
@@ -110,6 +115,7 @@ export function useWheel(options: WheelOptions) {
 		paddingTop: 0,
 		paddingBottom: 0,
 		bottomScrim: 0,
+		clear: 0,
 	})
 	const columnRef = useCallback((column: HTMLElement | null) => {
 		glide.current = column && createGlide(column)
@@ -141,9 +147,7 @@ export function useWheel(options: WheelOptions) {
 	const cardRef = useCallback((index: number, el: HTMLElement | null) => {
 		cards.current[index] = el
 	}, [])
-	/** How far the bottom stack reaches up from the wheel's bottom edge. */
-	const clear = Math.max(0, geometry.bottomScrim - GAP - FADE)
-	return { wheelRef, columnRef, cardRef, geometry, clear, ...hand }
+	return { wheelRef, columnRef, cardRef, geometry, ...hand }
 }
 
 interface WheelParts {

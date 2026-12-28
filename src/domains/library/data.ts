@@ -14,6 +14,7 @@ import {
 	usePaginatedBackendQuery,
 	useSession,
 } from "@/backend"
+import { latestImports } from "./latest-imports"
 import {
 	type ImportReview,
 	readActivityPage,
@@ -24,7 +25,6 @@ import {
 	readImportSummary,
 	readRecipePage,
 } from "./reads"
-import { latestImports } from "./rules"
 import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types"
 
 /** Recipes per page: a multiple of the 2, 3, 4 and 6 column grids. */

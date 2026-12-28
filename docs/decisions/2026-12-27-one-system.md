@@ -33,5 +33,19 @@ rooms follow one by one.
     list, under its name on the table, and over Cook's first step, in amber and as few words as "Mia: peanut".
     On the table Swap comes before "It's fine". Only a person can call it fine, for the clashes they saw; the
     backend finds them (`allergyClashes`) and keeps the yes. Cooked and skipped dishes carry none.
+11. **Cook comes up over the page it was opened from and goes down to it again.** On the desktop it takes the
+    page's card, with the sidebar folded and nothing beside; the ingredients stand at the right where the card
+    is 860 px wide, else behind their button. A phone gives it the whole screen: 25 px words, the step at the
+    top, at most four ingredients under them, the timers and Next as wide as the page.
+12. **A cook can be put down.** ˅ or Esc leaves at once, without a question. Begun and not finished, it is in
+    hand: a pill with its picture, its step and the timer that matters most leads back. The evening, and a
+    computer's recipe, say "Back to cooking" too; what stands right by the pill (a phone's recipe bar, the
+    list's own Cook) does not say it twice. Its timers ring on every page. ✕ on the pill ends it, and asks
+    first only while a timer runs. Nothing running for four hours, the pill goes by itself. This browser
+    keeps it (`src/lib/cook-in-hand.ts`), for the account that cooked.
+13. **How it was is one tap.** Done shows the dish, "Enjoy your meal", and "Loved it" and "Not again", each of
+    which saves and leads back. A note is there for whoever wants one. ✕ leaves without an answer, the cook
+    is recorded all the same. The same two buttons stand on the evening's table once its dish is cooked. The
+    count of cooks and the drying rack are gone.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

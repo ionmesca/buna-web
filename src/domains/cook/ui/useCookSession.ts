@@ -4,6 +4,7 @@
 // "Timer done" (or "Timers done") once; a chip that ends in view pulses once.
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import { useBackend } from "@/backend"
+import { cooksInHand } from "@/lib/cook-in-hand"
 import {
 	type CookEvent,
 	type CookState,
@@ -51,13 +52,15 @@ export function useCookSession(start: SessionStart) {
 	const end = useCallback(() => {
 		ended.current = true
 		store.remove(key)
+		cooksInHand.drop(key)
 	}, [store, key])
 
 	const send = useCallback((event: CookEvent) => dispatch(event), [])
-	return { state, send, end, ...alarms }
+	return { state, send, end, key, ended, ...alarms }
 }
 
-function useTimerAlarms(timers: CookTimer[]) {
+/** Rings each timer as it ends, on this page or another. */
+export function useTimerAlarms(timers: CookTimer[]) {
 	const { clock } = useBackend()
 	const [announcement, setAnnouncement] = useState("")
 	const [pulse, setPulse] = useState<{ ids: string[]; at: number }>({ ids: [], at: 0 })

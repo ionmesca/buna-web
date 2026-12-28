@@ -151,18 +151,20 @@ const stack = (props: Partial<CookStackProps>) => (
 		<CookStack
 			stackRef={null}
 			dock={timersOf({ timers: [running("dish/a", "Soften the onion", 480, 372)] })}
+			first={false}
 			last={false}
 			finishLabel="I cooked it"
 			finishing={false}
 			desktop={false}
 			instant
 			onNext={nothing}
+			onBack={nothing}
 			onFinish={nothing}
 			{...props}
 		/>
 	</div>
 )
-/** The timers share Next's row while they fit. */
+/** The timers over Next, the whole width of a phone. */
 export const Bottom: Story = {
 	globals: PHONE,
 	render: cooking(() => (
@@ -202,7 +204,7 @@ export const NextDish: Story = {
 			queue={queue}
 			desktop={false}
 			dock={null}
-			onClose={nothing}
+			onPutDown={nothing}
 			onStart={nothing}
 			onNotYet={nothing}
 		/>
@@ -232,7 +234,7 @@ const Top = (props: { queue?: MealQueue }) => (
 			step={1}
 			count={5}
 			queue={props.queue}
-			onClose={nothing}
+			onPutDown={nothing}
 			onMenu={nothing}
 			chromeRef={null}
 		/>

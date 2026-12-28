@@ -1,143 +1,173 @@
-// "How was it?" (native FeedbackControl.swift), shared by the Plan's resolve sheet and Cook's Done:
-// thumbs up and down tiles, a note of up to four lines, and one committing button that says "Done"
-// until a thumb is chosen, then "Save". The sentiment exception: a feeling keeps green for yes and
-// red for no, at soft weights. The tiles are toggle buttons (aria-pressed); a second press clears.
-import { type ReactNode, useEffect, useId, useState } from "react"
+// "How was it?" (native FeedbackControl.swift), shared by a cooked meal's sheet and Cook's Done: two
+// buttons, each of which is the whole answer, and a note for next time for whoever wants to leave one. The
+// note goes along with the answer, or by itself. The sentiment exception: an answer that was given keeps
+// green for yes and red for no, at soft weights.
+import { useId, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import { Button } from "@/design-system/primitives/button"
+import { Button, type ButtonProps } from "@/design-system/primitives/button"
 import { Textarea } from "@/design-system/primitives/textarea"
 
 export type Sentiment = "up" | "down"
 
-export interface FeedbackControlProps {
-	/** "How was it?" by default; Done asks "How was dinner?". */
-	prompt?: string
-	/** A quiet second action under the button ("Didn't cook it", "Skip"); hidden when absent. */
-	quietTitle?: string
-	/** The chosen thumb (or null) and the trimmed note. */
-	onSave(sentiment: Sentiment | null, note: string): void
-	onQuiet?(): void
-	/** Beside the quiet action while nothing has been entered: the key that does the same. */
-	quietKey?: ReactNode
-	/** What this household wrote after the last cook. */
-	lastNote?: string
-	/** The last save failed, in words; the button then tries again. */
-	trouble?: string
-	/** A save is on its way: the buttons hold still. */
-	busy?: boolean
-	/** Whether anything has been entered. */
-	onBlank?(blank: boolean): void
-	className?: string
-}
-
-const TILE = {
+const VERDICT = {
 	up: {
 		icon: "thumbsUp",
-		label: "Liked it",
-		on: "bg-sentiment-positive-fill text-status-success shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-status-success)_50%,transparent)]",
+		label: "Loved it",
+		given:
+			"bg-sentiment-positive-fill text-success-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-status-success)_50%,transparent)]",
 	},
 	down: {
 		icon: "thumbsDown",
-		label: "Didn't like it",
-		on: "bg-sentiment-negative-fill text-status-error shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-status-error)_50%,transparent)]",
+		label: "Not again",
+		given:
+			"bg-sentiment-negative-fill text-error-ink shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-status-error)_50%,transparent)]",
 	},
 } as const
 
-export function FeedbackControl({
-	prompt = "How was it?",
-	quietTitle,
-	onSave,
-	onQuiet,
-	quietKey,
-	lastNote,
-	trouble,
-	busy = false,
-	onBlank,
-	className,
-}: FeedbackControlProps) {
-	const [sentiment, setSentiment] = useState<Sentiment | null>(null)
+export interface VerdictsProps {
+	/** The answer already given; pressed again, it is taken back. */
+	given?: Sentiment
+	onGive(sentiment: Sentiment | null): void
+	disabled?: boolean
+	size?: ButtonProps["size"]
+	/** Each button. */
+	className?: string
+}
+
+/** The two answers, side by side. */
+export function Verdicts({ given, onGive, disabled, size, className }: VerdictsProps) {
+	return (["up", "down"] as const).map((value) => {
+		const { icon, label, given: on } = VERDICT[value]
+		const pressed = given === value
+		return (
+			<Button
+				key={value}
+				size={size}
+				aria-pressed={pressed}
+				data-testid={`feedback-${value}`}
+				disabled={disabled}
+				onClick={() => onGive(pressed ? null : value)}
+				className={cn("gap-sm", className, pressed && on)}
+			>
+				<Icon name={icon} active={pressed} />
+				{label}
+			</Button>
+		)
+	})
+}
+
+export interface FeedbackControlProps {
+	/** The answer already given. */
+	given?: Sentiment
+	/** The answer (or null) and the trimmed note. */
+	onSave(sentiment: Sentiment | null, note: string): void
+	/** What stands in the note, for whoever has to keep it when the person leaves. */
+	onNote?(note: string): void
+	/** What this household wrote after the last cook. */
+	lastNote?: string
+	/** A quiet second action under it all ("Didn't cook it"); hidden when absent. */
+	quietTitle?: string
+	onQuiet?(): void
+	/** The last save failed, in words; the same button tries again. */
+	trouble?: string
+	/** A save is on its way: the buttons hold still. */
+	busy?: boolean
+	className?: string
+}
+
+export function FeedbackControl(props: FeedbackControlProps) {
+	const { given, onSave, lastNote, quietTitle, onQuiet, trouble, busy = false, className } = props
 	const [note, setNote] = useState("")
-	const blank = sentiment === null && !note.trim()
-	useEffect(() => onBlank?.(blank), [blank, onBlank])
 	const promptId = useId()
 	return (
-		<div className={cn("flex flex-col gap-lg", className)}>
-			<fieldset aria-labelledby={promptId}>
-				<legend id={promptId} className="mb-md text-row-title text-label-primary">
-					{prompt}
+		<div className={cn("flex flex-col items-center gap-md", className)}>
+			<fieldset aria-labelledby={promptId} className="w-full">
+				<legend id={promptId} className="w-full pb-md text-center text-body text-label-secondary">
+					How was it?
 				</legend>
-				<div className="grid grid-cols-2 gap-md">
-					{(["up", "down"] as const).map((value) => (
-						<Thumb
-							key={value}
-							value={value}
-							on={sentiment === value}
-							onPress={() => setSentiment(sentiment === value ? null : value)}
-						/>
-					))}
+				<div className="grid grid-cols-2 gap-sm">
+					<Verdicts
+						given={given}
+						size="block"
+						className="rounded-capsule desktop:w-full"
+						disabled={busy}
+						onGive={(sentiment) => onSave(sentiment, note.trim())}
+					/>
 				</div>
-				{lastNote ? (
-					<p className="mt-md line-clamp-2 text-footnote text-label-secondary">
-						Your last note: “{lastNote}”
-					</p>
-				) : null}
 			</fieldset>
-			<Textarea
-				aria-label="Note"
-				placeholder="Add a note for next time…"
-				value={note}
-				maxLength={500}
-				onChange={(event) => setNote(event.target.value)}
-				className="min-h-0 max-h-[calc(4lh+var(--spacing-sm)*2)] px-md py-md"
-				rows={1}
-			/>
 			{trouble ? (
 				<p role="status" className="text-center text-subtitle text-error-ink">
 					{trouble}
 				</p>
 			) : null}
-			<Button
-				variant="affirmative"
-				size="block"
-				className="desktop:w-full"
-				disabled={busy}
-				data-testid="feedback-save"
-				onClick={() => onSave(sentiment, note.trim())}
-			>
-				{trouble ? "Retry" : sentiment === null ? "Done" : "Save"}
-			</Button>
+			<Note
+				note={note}
+				lastNote={lastNote}
+				busy={busy}
+				onNote={(next) => {
+					setNote(next)
+					props.onNote?.(next.trim())
+				}}
+				onSave={() => onSave(given ?? null, note.trim())}
+			/>
 			{quietTitle && onQuiet ? (
-				<Button
-					variant="quiet"
-					className="w-full gap-sm text-subtitle"
-					aria-label={quietTitle === "Skip" ? "Skip feedback" : undefined}
-					disabled={busy}
-					onClick={onQuiet}
-				>
+				<Button variant="quiet" className="w-full text-subtitle" disabled={busy} onClick={onQuiet}>
 					{quietTitle}
-					{blank ? quietKey : null}
 				</Button>
 			) : null}
 		</div>
 	)
 }
 
-function Thumb({ value, on, onPress }: { value: Sentiment; on: boolean; onPress(): void }) {
-	const tile = TILE[value]
+/** One quiet line until it is wanted; then a field of up to four lines, and a button once it says something. */
+function Note({
+	note,
+	lastNote,
+	busy,
+	onNote,
+	onSave,
+}: {
+	note: string
+	lastNote?: string
+	busy: boolean
+	onNote(note: string): void
+	onSave(): void
+}) {
+	const [open, setOpen] = useState(false)
+	if (!open)
+		return (
+			<Button variant="quiet" className="text-subtitle" onClick={() => setOpen(true)}>
+				Add a note for next time
+			</Button>
+		)
 	return (
-		<button
-			type="button"
-			aria-pressed={on}
-			aria-label={tile.label}
-			data-testid={`feedback-${value}`}
-			onClick={onPress}
-			className={cn(
-				"press-scale grid h-12 place-items-center rounded-card text-[calc(var(--icon-lg)/1.3)]",
-				on ? tile.on : "hover-wash bg-muted text-label-secondary",
-			)}
-		>
-			<Icon name={tile.icon} active={on} />
-		</button>
+		<div className="flex w-full flex-col gap-sm">
+			{lastNote ? (
+				<p className="line-clamp-2 text-footnote text-label-secondary">
+					Your last note: “{lastNote}”
+				</p>
+			) : null}
+			<Textarea
+				autoFocus
+				aria-label="Note"
+				placeholder="Add a note for next time…"
+				value={note}
+				maxLength={500}
+				onChange={(event) => onNote(event.target.value)}
+				className="min-h-0 max-h-[calc(4lh+var(--spacing-sm)*2)] px-md py-md text-left"
+				rows={1}
+			/>
+			{note.trim() ? (
+				<Button
+					size="block"
+					className="rounded-capsule desktop:w-full"
+					disabled={busy}
+					onClick={onSave}
+				>
+					Save the note
+				</Button>
+			) : null}
+		</div>
 	)
 }

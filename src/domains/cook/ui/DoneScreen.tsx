@@ -1,12 +1,11 @@
-// The Done route's screen: the recipe's title and count, the last note, then Done. The count is the
-// one Cook's finish press took; on a deep link it is worked out from the dish (already cooked
-// means the count already holds this cook). While it loads, a skeleton of Done's own shape.
+// The Done route's screen: the dish's picture and how it was. While the recipe loads, a skeleton of
+// Done's own shape.
+import { cn } from "@/design-system/cn"
 import { SkeletonBlock, SkeletonGate } from "@/design-system/components/Skeleton"
-import { useCookRecipe, useLastNote, useMealQueue } from "../data"
-import { type MealAddress, type MealQueue, nextCookCount } from "../rules"
-import { CookFailed, CookNotFound, StateFrame } from "./CookStates"
+import { useCookRecipe, useLastNote } from "../data"
+import type { MealAddress } from "../rules"
+import { COOK_PLACE, CookFailed, CookNotFound, StateFrame } from "./CookStates"
 import { DoneView } from "./DoneView"
-import { sittingFor } from "./sitting"
 
 export interface DoneScreenProps {
 	recipeId: string
@@ -14,36 +13,16 @@ export interface DoneScreenProps {
 	onLeave: () => void
 }
 
-function countFor(
-	recipeId: string,
-	meal: MealAddress | undefined,
-	timesMade: number | undefined,
-	queue: MealQueue | undefined,
-) {
-	const noted = sittingFor(recipeId, meal).count
-	if (noted !== undefined) return noted
-	const counted = queue?.evening[queue.current]?.cooked
-	return counted ? Math.max(1, Math.floor(timesMade ?? 0)) : nextCookCount(timesMade)
-}
-
-/** Done's shape while the recipe loads: the picture, the two lines, then how it went. */
 function DoneSkeleton() {
 	return (
-		<div className="fixed inset-0 bg-background px-xxl pt-[calc(env(safe-area-inset-top)+64px)] desktop:pt-16">
-			<div className="mx-auto flex max-w-[440px] flex-col items-center">
-				<SkeletonBlock className="aspect-[4/3] w-64 rounded-card" />
-				<SkeletonBlock className="mt-xl h-8 w-44" />
-				<SkeletonBlock className="mt-sm h-4 w-60" />
-				<div className="mt-xxl flex w-full flex-col gap-lg">
-					<div className="flex flex-col gap-md">
-						<SkeletonBlock className="h-5 w-28" />
-						<div className="flex gap-md">
-							<SkeletonBlock className="h-12 flex-1 rounded-card" />
-							<SkeletonBlock className="h-12 flex-1 rounded-card" />
-						</div>
-					</div>
-					<SkeletonBlock className="h-[50px] w-full rounded-card" />
-					<SkeletonBlock className="h-[54px] w-full rounded-card" />
+		<div className={cn(COOK_PLACE, "flex flex-col pt-15 desktop:pt-0")}>
+			<div className="mx-auto flex w-full max-w-120 flex-1 flex-col items-center px-lg desktop:justify-center">
+				<SkeletonBlock className="aspect-9/5 max-h-[45dvh] w-full rounded-card" />
+				<SkeletonBlock className="mt-xl h-8 w-60" />
+				<SkeletonBlock className="mt-lg h-4 w-24" />
+				<div className="mt-md flex w-full max-w-90 gap-sm">
+					<SkeletonBlock className="h-13 flex-1 rounded-card" />
+					<SkeletonBlock className="h-13 flex-1 rounded-card" />
 				</div>
 			</div>
 		</div>
@@ -52,9 +31,7 @@ function DoneSkeleton() {
 
 export function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 	const recipe = useCookRecipe(recipeId)
-	const resolvedId = recipe.status === "ready" ? recipe.data?._id : undefined
-	const queue = useMealQueue(resolvedId, meal)
-	const note = useLastNote(resolvedId)
+	const note = useLastNote(recipe.status === "ready" ? recipe.data?._id : undefined)
 	if (recipe.status === "error")
 		return (
 			<StateFrame onClose={onLeave}>
@@ -67,20 +44,12 @@ export function DoneScreen({ recipeId, meal, onLeave }: DoneScreenProps) {
 				<CookNotFound onClose={onLeave} />
 			</StateFrame>
 		)
-	const loading =
-		recipe.status === "loading" || queue.status === "loading" || note.status === "loading"
 	return (
-		<SkeletonGate loading={loading} skeleton={<DoneSkeleton />}>
+		<SkeletonGate loading={recipe.status === "loading"} skeleton={<DoneSkeleton />}>
 			{recipe.status !== "ready" || !recipe.data ? null : (
 				<DoneView
 					recipeId={recipe.data._id}
-					title={recipe.data.title}
-					count={countFor(
-						recipe.data._id,
-						meal,
-						recipe.data.timesMade,
-						queue.status === "ready" ? queue.data : undefined,
-					)}
+					dish={{ imageUrl: recipe.data.imageUrl, drawn: recipe.data.drawn }}
 					meal={meal}
 					lastNote={note.status === "ready" ? note.data : undefined}
 					onLeave={onLeave}

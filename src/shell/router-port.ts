@@ -3,6 +3,8 @@
 // reading `window.location` can act on a page the app has already left (a receipt in Ask closes it,
 // then opens its meal; a close read from the address bar sent the person back to the bare page). The
 // shell binds the router's own (AppShell); until then, and in unit tests, the address bar.
+import type { ActionSource } from "@/actions"
+
 interface ShellRouter {
 	href(): string
 	/** Back to the page Settings was opened from, as it was. */
@@ -10,6 +12,8 @@ interface ShellRouter {
 	/** Back to the page at `path` as it was left; false when it is not behind this one. Without a path,
 	 *  to what this entry was opened beside. */
 	backTo(path?: string): boolean
+	/** Out of Cook, back to the page it was opened from; false when none is behind it. */
+	leaveCook(source: ActionSource): boolean
 }
 let router: ShellRouter | null = null
 
@@ -32,6 +36,10 @@ export const backTo = (path: string) => router?.backTo(path) ?? false
 /** Out of a recipe beside its list, back to the list; out of Cook opened from there, back to the two of
  *  them. False when it was opened from anywhere else. */
 export const backBeside = () => router?.backTo() ?? false
+
+/** Out of Cook, for a moment or for good, back to the page it was opened from, as it was left. False when
+ *  there is none (a link from outside): the caller opens the recipe. */
+export const leaveCook = (source: ActionSource) => router?.leaveCook(source) ?? false
 
 /** The page Settings was opened from, and where it is in the tab's history. */
 export interface SettingsDoor {

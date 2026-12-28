@@ -1,4 +1,5 @@
 // What Cook mode is given (kept apart so the view, its layout and its controller share it).
+import type { ActionSource } from "@/actions"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import type { MealAddress, MealQueue, QueueDish } from "../rules"
 
@@ -11,7 +12,8 @@ export interface CookViewProps {
 	initialStep?: number
 	servings?: number
 	onStepChange?: (step: number) => void
-	onClose: () => void
+	/** Out of Cook, back to the page it was opened from. */
+	onClose: (how: ActionSource) => void
 	onDone: () => void
 	onNextDish: (dish: QueueDish) => void
 }

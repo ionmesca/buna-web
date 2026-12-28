@@ -7,6 +7,7 @@ import { IconButton } from "@/design-system/components/IconButton"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { Icon } from "@/design-system/icons/Icon"
 import { buttonVariants } from "@/design-system/primitives/button"
+import { useInHand } from "@/lib/cook-in-hand"
 import { type Day, dayDate, dayLabel, monthDay, relativeDay } from "../days"
 import { cookHref } from "../links"
 import { type HistoryDay, movingKey, type PlanMeal } from "../rows"
@@ -107,12 +108,16 @@ function OpenDay({ day, title }: { day: Day; title: string }) {
 	)
 }
 
-/** Tonight's dinner has its Cook right under it, unless it stands beside the list with its own. */
+/**
+ * Tonight's dinner has its Cook right under it, unless it stands beside the list with its own, or is in
+ * hand: its pill leads back, on this page as on any other.
+ */
 function CookTonight({ rows }: { rows: PlanMeal[] }) {
 	const { eveningBeside } = usePlanHost()
 	const dinner = rows.find((row) => row.mealType === "dinner" && row.status === "planned")
 	const href = dinner && cookHref(dinner)
-	if (!href || eveningBeside) return null
+	const inHand = useInHand(dinner ?? {})
+	if (!href || eveningBeside || inHand) return null
 	return (
 		<div {...listItem("#cook")} className="px-xl pt-sm desktop:px-lg desktop:pb-sm">
 			<PlanLink

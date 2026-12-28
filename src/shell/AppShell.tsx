@@ -19,22 +19,21 @@ import {
 	ShortcutsSheet,
 } from "./after-paint"
 import { useAskOpen } from "./ask-state"
-import { Cards, TableHome, UnderTheCards } from "./cards"
+import { CookPill } from "./CookPill"
+import { Cards, PillPlace, TableHome, UnderTheCards } from "./cards"
 import { useIdlePreload } from "./deferred"
 import { currentFrame, useFrame } from "./frame"
 import { KeptScreens, KeptSlot } from "./kept"
 import { couldNotOpen, LoadTrouble } from "./LoadTrouble"
-import { noteNavigationSource } from "./nav-motion"
 import { useNextPages } from "./next-pages"
 import { shellPreferences } from "./preferences"
 import { ReconnectPill } from "./ReconnectPill"
 import { type Place, placeOf } from "./rooms"
-import { bindRouter, keepSettingsDoor, keptSettingsDoor } from "./router-port"
 import { Sidebar } from "./Sidebar"
-import { backThrough } from "./scroll-place"
 import { useShellSlots } from "./slots-context"
 import { TabCapsule } from "./TabCapsule"
 import { shellUi, useShellUi, voiceHostProps } from "./ui-store"
+import { useRouterForActions } from "./use-router-for-actions"
 
 const WITHOUT_ASSISTANT = [PlanAheadSheet]
 const GLOBAL: ReadonlySet<string> = new Set(["global"])
@@ -71,9 +70,9 @@ function useAskAsRoom() {
 	}, [askOpen, router])
 }
 
-function PhoneBar({ place }: { place: Place }) {
+function PhoneBar({ place, away }: { place: Place; away: boolean }) {
 	useAskAsRoom()
-	return <TabCapsule deep={place.depth > 0} away={place.room === "settings"} />
+	return <TabCapsule deep={place.depth > 0} away={away} />
 }
 
 /** Without the assistant there is no Ask: a link that asks for the panel opens only the page. */
@@ -93,21 +92,25 @@ const DESKTOP = "flex h-dvh overflow-clip bg-bg-shell pr-[env(safe-area-inset-ri
 function Framed({ children, place, path }: { children: ReactNode; place: Place; path: string }) {
 	const desktop = useFrame() === "desktop"
 	useNextPages()
+	// Cook takes the page's card, or a phone's whole screen; the page itself waits, kept.
+	const cooking = place.layer === "cook"
 	// Settings is a page over the rooms (native's full-screen cover): no bar, so no room kept for one.
-	const away = !desktop && place.room === "settings"
+	const away = !desktop && (cooking || place.room === "settings")
 	return (
 		<div
 			data-shell={desktop ? "desktop" : "mobile"}
 			data-chrome={away ? "away" : undefined}
 			className={desktop ? DESKTOP : PHONE}
 		>
-			{desktop ? <Sidebar /> : null}
+			{desktop ? <Sidebar cooking={cooking} /> : null}
 			<div className={desktop ? "flex min-w-0 flex-1 flex-col pt-sm pr-sm" : "contents"}>
 				<Cards desktop={desktop} ask={desktop ? <AskBeside /> : null}>
 					<main
 						id="main"
 						className={cn(
-							"@container/main flex flex-col",
+							"flex flex-col",
+							// A container would hold Cook's screen on a phone, which is the window's.
+							!cooking && "@container/main",
 							desktop && "relative min-w-0 flex-1 overflow-y-auto",
 						)}
 					>
@@ -116,7 +119,8 @@ function Framed({ children, place, path }: { children: ReactNode; place: Place; 
 					</main>
 					{desktop ? <ScrollBar className="top-(--header-height)" /> : null}
 				</Cards>
-				{desktop ? <UnderTheCards pathname={path} /> : <PhoneBar place={place} />}
+				{desktop ? <UnderTheCards pathname={path} /> : <PhoneBar place={place} away={away} />}
+				{desktop || away ? null : <PillPlace />}
 			</div>
 		</div>
 	)
@@ -165,43 +169,6 @@ function Voice() {
 	return <VoiceHost {...voiceHostProps(ui)} />
 }
 
-/** What the shell's actions ask the router (router-port.ts): where it is (it moves at once; the
- *  address bar follows a microtask later), and the way back to the page Settings was opened from. */
-function useRouterForActions() {
-	const router = useRouter()
-	useEffect(() => {
-		const { history } = router
-		const back = backThrough(router)
-		let door = keptSettingsDoor(history.location.state.__TSR_key)
-		const note = () => {
-			const { href, pathname, state } = history.location
-			const { layer, room: at } = placeOf(pathname)
-			if (layer === "frame" && at !== "settings") door = { href, index: state.__TSR_index }
-			keepSettingsDoor(door, state.__TSR_key)
-		}
-		note()
-		const unsubscribe = history.subscribe(note)
-		bindRouter({
-			href: () => new URL(history.location.href, window.location.origin).href,
-			leaveSettings: () => {
-				const steps = door ? history.location.state.__TSR_index - door.index : 0
-				// The entry itself, so Back from there does not lead into Settings again.
-				if (steps > 0) history.go(-steps)
-				else history.replace(door?.href ?? "/plan")
-			},
-			backTo: (path) => {
-				const goes = back(path)
-				if (goes) noteNavigationSource("pointer")
-				return goes
-			},
-		})
-		return () => {
-			unsubscribe()
-			bindRouter(null)
-		}
-	}, [router])
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
 	const pathname = useLocation({ select: (location) => location.pathname })
 	// The frame follows the page on screen. The router's location moves the moment a navigation
@@ -231,6 +198,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 						</Framed>
 					)}
 				</KeptScreens>
+				<CookPill cooking={place.layer === "cook"} />
 			</TableHome>
 			<Overlays />
 			<ChatScopeKeeper />

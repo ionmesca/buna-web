@@ -2,7 +2,8 @@
 // looking at a room the way a person meets it: full, empty, loading, failed and offline. The phone
 // stories open at 390; the toolbar's viewport, theme and density apply to all of them.
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, screen, waitFor } from "storybook/test"
+import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { cooksInHand } from "@/lib/cook-in-hand"
 import { DemoApp, type DemoOptions, without } from "../../fixtures/household/demo-world"
 
 const meta = {
@@ -68,6 +69,29 @@ export const ReadMissing = at("/recipes/no-such-recipe", "This recipe isn't here
 
 export const Cook = at("/recipes/red-lentil-dal/cook", "Step 1")
 export const CookPhone = at("/recipes/red-lentil-dal/cook", "Step 1", { phone: true })
+/** Begun and put down: the way back stands in its pill, over the page the cook was opened from. */
+const putDown = (options: { phone?: boolean } = {}): Story => {
+	const cook = at("/recipes/red-lentil-dal/cook", "Step 1", options)
+	return {
+		...cook,
+		beforeEach: () => () => {
+			for (const { key } of cooksInHand.get()) cooksInHand.drop(key)
+			localStorage.removeItem("buna.cook.recipe.red-lentil-dal")
+		},
+		play: async (context) => {
+			await cook.play?.(context)
+			await userEvent.click(screen.getByRole("button", { name: "Next step" }))
+			await userEvent.click(screen.getByRole("button", { name: "Put it down for a moment" }))
+			await waitFor(() => expect(document.querySelector("[data-cook-pill]")).toBeVisible(), {
+				timeout: 5000,
+			})
+		},
+	}
+}
+export const CookPutDown = putDown()
+export const CookPutDownPhone = putDown({ phone: true })
+export const Done = at("/recipes/red-lentil-dal/done", "Enjoy your meal")
+export const DonePhone = at("/recipes/red-lentil-dal/done", "Enjoy your meal", { phone: true })
 export const CookNoSteps = at("/recipes/pizza-night/cook", "No steps for this recipe yet")
 
 export const Chat = at("/chat", "Basil is on the list.")

@@ -1,24 +1,22 @@
-// What floats at the bottom of Cook (native bottomControls): the timers and Next, on one row while
-// they fit and the timers above it when they do not. A live call docks its face at the leading edge of
-// Next's row; on a phone the timers then keep a row of their own, so opening the call's controls
-// moves nothing. On the last step Next becomes the finish pill ("I cooked it",
-// "Rice done", "We ate it"): one capsule whose width and fill change on the snappy spring while its
-// words crossfade, from Next or from scrolling (motion plan MOT-27; none for a key or reduced motion).
+// What is at the bottom of Cook (native bottomControls): the timers of this step and those that run, and
+// Next. On a phone it floats over the steps, the timers and Next each as wide as the screen, for a hand
+// that holds a spoon; on a desktop it is the foot of the card, with Back beside Next. A live call docks
+// its face at the leading edge of Next's row, so opening the call's controls moves nothing. On the last
+// step Next becomes the finish ("I cooked it", "Rice done", "We ate it"): one capsule whose width and
+// fill change on the snappy spring while its words crossfade, from Next or from scrolling (motion plan
+// MOT-27; none for a key or reduced motion).
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type MouseEvent, type ReactNode, type Ref, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { spring, useReducedMotion } from "@/design-system/motion"
-import { Kbd } from "./Kbd"
+import { Button } from "@/design-system/primitives/button"
 import { TimerDock, type TimerDockProps } from "./TimerDock"
 
-/** Where the stack floats, in Cook and between dishes. */
-export const STACK_PLACE = cn(
-	"absolute inset-x-xl bottom-[max(25px,env(safe-area-inset-bottom))]",
-	"desktop:inset-x-auto desktop:bottom-xxl desktop:left-1/2 desktop:w-[min(720px,calc(100%-48px))] desktop:-translate-x-1/2",
+const PLACE = cn(
+	"pointer-events-none absolute inset-x-lg bottom-[max(var(--spacing-lg),env(safe-area-inset-bottom))] z-[7] flex flex-col gap-sm",
+	"desktop:pointer-events-auto desktop:static desktop:shrink-0 desktop:flex-row desktop:flex-wrap desktop:items-center desktop:gap-md desktop:px-lg desktop:pt-md desktop:pb-lg",
 )
-/** Its rows: what fits shares one, the last item keeps the trailing edge. */
-export const STACK_ROWS = "pointer-events-none flex flex-wrap items-center gap-x-md gap-y-[10px]"
 
 export interface CookStackProps {
 	stackRef: Ref<HTMLDivElement>
@@ -26,6 +24,7 @@ export interface CookStackProps {
 	dock: TimerDockProps | undefined
 	/** The call's face, while one is up. */
 	voice?: ReactNode
+	first: boolean
 	last: boolean
 	finishLabel: string
 	/** The finish is being written; a second press waits for it. */
@@ -33,26 +32,23 @@ export interface CookStackProps {
 	desktop: boolean
 	instant: boolean
 	onNext: () => void
+	onBack: () => void
 	onFinish: () => void
 }
 
 export function CookStack(props: CookStackProps) {
-	const { stackRef, dock, voice, desktop } = props
-	const ownRow = voice && !desktop ? "basis-full" : undefined
-	// Without the call's face the timers, one under another on a phone, are items of these rows
-	// themselves, so the last one stands beside Next instead of over it.
-	const inRows = ownRow ?? "max-desktop:contents"
+	const { stackRef, dock, voice, desktop, first, onBack } = props
 	return (
-		<div ref={stackRef} className={cn(STACK_PLACE, STACK_ROWS, "z-[7]")}>
-			{desktop && voice ? <div className="pointer-events-auto">{voice}</div> : null}
-			{dock ? <TimerDock {...dock} className={inRows} /> : null}
-			<div
-				className={cn(
-					"ml-auto flex min-w-0 max-w-full items-center justify-between gap-md [&>*]:pointer-events-auto",
-					ownRow,
-				)}
-			>
+		<div ref={stackRef} className={PLACE}>
+			{desktop ? voice : null}
+			{dock ? <TimerDock {...dock} /> : null}
+			<div className="flex min-w-0 max-w-full items-center gap-sm *:pointer-events-auto desktop:ml-auto">
 				{desktop ? null : voice}
+				{desktop && !first ? (
+					<Button className="min-h-12 px-xl" onClick={onBack}>
+						Back
+					</Button>
+				) : null}
 				<NextButton {...props} />
 			</div>
 		</div>
@@ -88,7 +84,7 @@ function usePress({ last, onNext, onFinish }: CookStackProps) {
 }
 
 function NextButton(props: CookStackProps) {
-	const { last, finishLabel, finishing, desktop, instant } = props
+	const { last, finishLabel, finishing, instant } = props
 	const onPress = usePress(props)
 	const reduced = useReducedMotion()
 	return (
@@ -106,11 +102,11 @@ function NextButton(props: CookStackProps) {
 				aria-busy={last && finishing ? true : undefined}
 				aria-disabled={last && finishing ? true : undefined}
 				className={cn(
-					"inline-flex h-12 min-w-0 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule text-row-title",
+					"inline-flex h-14 min-w-0 flex-1 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule px-xl text-row-title desktop:h-12 desktop:flex-initial",
 					"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
 					last
-						? "bg-action-affirmative pr-xl pl-lg text-ink-on-solid shadow-detached hover:bg-action-affirmative-hover"
-						: "hover-wash bg-card pr-lg pl-xl text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]",
+						? "bg-action-affirmative text-ink-on-solid hover:bg-action-affirmative-hover"
+						: "hover-wash bg-muted text-label-primary",
 				)}
 			>
 				<AnimatePresence mode="popLayout" initial={false}>
@@ -125,8 +121,7 @@ function NextButton(props: CookStackProps) {
 					>
 						{last ? <Icon name="check" size="sm" /> : null}
 						{last ? <FinishWords>{finishLabel}</FinishWords> : "Next"}
-						{!last && desktop ? <Kbd>→</Kbd> : null}
-						{!last && !desktop ? <Icon name="chevronRight" size="sm" /> : null}
+						{last ? null : <Icon name="chevronRight" size="sm" />}
 					</motion.span>
 				</AnimatePresence>
 			</motion.button>
