@@ -47,6 +47,6 @@ export interface ShellSlots {
 	SetupPill?: ComponentType
 	/** S4: the unchecked count beside Shopping in the sidebar (a number, nothing when zero). */
 	ShoppingCount?: ComponentType
-	/** S5: the Collections rows under the sidebar nav. */
-	SidebarCollections?: ComponentType
+	/** S5: the Collections rows under the sidebar nav; folded, their pictures alone. */
+	SidebarCollections?: ComponentType<{ folded: boolean }>
 }

@@ -26,9 +26,7 @@ import {
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
 	ASSISTANT_SECTIONS,
-	type DevicePreferences,
 	isSettingsSection,
-	type SettingsSection,
 	settingsSectionBack,
 	settingsSectionTitle,
 } from "./actions/sections"
@@ -37,6 +35,9 @@ export { useSignedInPerson } from "./status"
 
 /** Reads the person's own agent (own-agent.ts), loaded when Plan ahead asks for it. */
 export const loadOwnAgent = () => import("./own-agent")
+
+/** Who lives here, for the foot of the sidebar: loaded once the page is idle. */
+export const loadHouseholdFaces = () => import("./ui/HouseholdFaces")
 
 /** The Settings screen, loaded with its routes. Route files wrap it in the frame. */
 export { SettingsScreen } from "./ui/SettingsScreen"

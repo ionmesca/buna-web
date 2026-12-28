@@ -1,143 +1,63 @@
-// The desktop sidebar (web prototype `sidebar()`): the product row (logo square + "Buna"), search
-// (⌘K) and + (C); the rooms (Plan P, Shopping S with its count, Library L); the
-// Collections rows (S5's slot); and the footer (setup pill, Shortcuts, Settings, the person).
+// The desktop sidebar: the household's name with search and + (SidebarTop); the rooms (Plan P, Shopping
+// S with its count, Library L, Activity); the Collections rows (S5's slot); and at the foot the setup
+// pill, who lives here, and the button that folds it all to icons ([), kept on this device.
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
-import { useSession } from "@/backend"
 import { cn } from "@/design-system/cn"
-import { BunaName } from "@/design-system/components/BunaMark"
 import { IconButton } from "@/design-system/components/IconButton"
 import { NAV_ROW } from "@/design-system/components/nav-row"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
-import { useSignedInPerson } from "@/domains/settings"
-import { AccountAvatar } from "./AccountAvatar"
-import { PlusDesktop } from "./after-paint"
-import { couldNotOpen } from "./LoadTrouble"
+import { HouseholdFaces } from "./after-paint"
 import { NavLink } from "./NavLink"
-import { placeOf, type Room } from "./rooms"
+import { useShellPreferences } from "./preferences"
+import { placeOf, ROOM_TITLE, type Room } from "./rooms"
+import { SidebarTop } from "./SidebarTop"
 import { useShellSlots } from "./slots-context"
-import { shellUi, useShellUi } from "./ui-store"
-import { usePlusPress } from "./usePlusPress"
 
-const closePlus = couldNotOpen(() => shellUi.close("plus"))
-
-function Item({
-	icon,
-	label,
-	active,
-	trailing,
-}: {
-	icon: IconName
-	label: string
-	active?: boolean
-	trailing?: ReactNode
-}) {
-	return (
-		<>
-			<Icon name={icon} active={active} size="sm" />
-			<span className="min-w-0 flex-1 truncate">{label}</span>
-			{trailing}
-		</>
-	)
-}
-
-function RoomLink({
-	room,
-	icon,
-	label,
-	path,
-	action,
-	current,
-	trailing,
-}: {
+interface RoomLinkProps {
 	room: Room
 	icon: IconName
-	label: string
 	path: string
 	action: string
 	current: Room | null
+	folded: boolean
 	trailing?: ReactNode
-}) {
+}
+
+function RoomLink({ room, icon, path, action, current, folded, trailing }: RoomLinkProps) {
 	const here = current === room
 	return (
 		<NavLink
 			href={path}
 			action={action}
-			className={NAV_ROW}
+			className={cn(NAV_ROW, folded && "justify-center")}
 			aria-current={here ? "page" : undefined}
+			{...(folded && { "aria-label": ROOM_TITLE[room], "data-tip": "right" })}
 		>
-			<Item icon={icon} label={label} active={here} trailing={trailing} />
+			<Icon name={icon} active={here} size="sm" />
+			{folded ? null : (
+				<>
+					<span className="min-w-0 flex-1 truncate">{ROOM_TITLE[room]}</span>
+					{trailing}
+				</>
+			)}
 		</NavLink>
 	)
 }
 
-function Me() {
-	const session = useSession()
-	const { name } = useSignedInPerson()
-	// Nobody named yet, on an open that draws the rooms before the session answers: keep the row's place.
-	if (!name)
-		return session.status === "loading" ? (
-			<div aria-hidden="true" className="h-(--list-row-height)" />
-		) : null
-	return (
-		<div className="flex h-(--list-row-height) items-center gap-sm px-sm text-row-title text-label-primary">
-			<AccountAvatar size={24} />
-			<span className="min-w-0 flex-1 truncate">{name}</span>
-		</div>
-	)
-}
-
-function ProductRow() {
-	const palette = useRunAction("open_palette")
-	const ui = useShellUi()
-	const press = usePlusPress()
-	return (
-		<div className="flex items-center gap-xs">
-			<NavLink
-				href="/plan"
-				action="go_plan"
-				aria-label="Buna, go to Plan"
-				className={cn(NAV_ROW, "flex-1 gap-sm")}
-			>
-				{/* In a span, out of reach of the row's ink for its own icon: the name keeps its green. */}
-				<span className="flex">
-					<BunaName className="h-5" label="" />
-				</span>
-			</NavLink>
-			<IconButton
-				icon="search"
-				aria-label="Search and commands"
-				shortcut="mod+k"
-				register="chrome"
-				size="desktop"
-				onClick={() => void palette.run({})}
-			/>
-			<PlusDesktop when={ui.plus} onLoadError={closePlus} press={press} />
-		</div>
-	)
-}
-
-function Rooms({ current }: { current: Room | null }) {
+function Rooms(at: { current: Room | null; folded: boolean }) {
 	const { ShoppingCount } = useShellSlots()
 	return (
 		<nav aria-label="Rooms" className="flex flex-col gap-px">
-			<RoomLink
-				room="plan"
-				icon="plan"
-				label="Plan"
-				path="/plan"
-				action="go_plan"
-				current={current}
-			/>
+			<RoomLink room="plan" icon="plan" path="/plan" action="go_plan" {...at} />
 			<RoomLink
 				room="shopping"
 				icon="shopping"
-				label="Shopping"
 				path="/shopping"
 				action="go_shopping"
-				current={current}
+				{...at}
 				trailing={
 					ShoppingCount ? (
 						<span className="tabular text-footnote text-label-secondary">
@@ -146,36 +66,39 @@ function Rooms({ current }: { current: Room | null }) {
 					) : null
 				}
 			/>
+			<RoomLink room="library" icon="library" path="/library" action="go_library" {...at} />
 			<RoomLink
-				room="library"
-				icon="library"
-				label="Library"
-				path="/library"
-				action="go_library"
-				current={current}
+				room="activity"
+				icon="clock"
+				path="/library/activity"
+				action="open_activity"
+				{...at}
 			/>
 		</nav>
 	)
 }
 
-function Footer({ current }: { current: Room | null }) {
+function Foot({ folded }: { folded: boolean }) {
 	const { SetupPill } = useShellSlots()
-	const shortcuts = useRunAction("show_shortcuts")
+	const fold = useRunAction("fold_sidebar")
 	return (
-		<div className="mt-auto flex flex-col gap-px">
-			{SetupPill ? <SetupPill /> : null}
-			<button type="button" className={NAV_ROW} onClick={() => void shortcuts.run({})}>
-				<Item icon="keyboard" label="Shortcuts" />
-			</button>
-			<RoomLink
-				room="settings"
-				icon="settings"
-				label="Settings"
-				path="/settings"
-				action="go_settings"
-				current={current}
-			/>
-			<Me />
+		<div className="mt-auto flex flex-col gap-sm">
+			{SetupPill && !folded ? <SetupPill /> : null}
+			<div
+				className={cn("flex items-center", folded ? "flex-col gap-sm" : "min-h-(--icon-button)")}
+			>
+				<HouseholdFaces folded={folded} />
+				<IconButton
+					icon="sidebar"
+					aria-label={folded ? "Open the sidebar" : "Fold the sidebar"}
+					shortcut="["
+					register="chrome"
+					size="desktop"
+					shape="chip"
+					className={folded ? undefined : "ml-auto"}
+					onClick={() => void fold.run({})}
+				/>
+			</div>
 		</div>
 	)
 }
@@ -183,17 +106,20 @@ function Footer({ current }: { current: Room | null }) {
 export function Sidebar() {
 	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
 	const { SidebarCollections } = useShellSlots()
+	const { folded } = useShellPreferences()
 	return (
 		<>
 			<aside
 				aria-label="Navigation"
+				data-shell="sidebar"
+				data-folded={folded ? "" : undefined}
 				// Its ground runs on under a phone's camera, held sideways; its rows start beside it.
-				className="flex h-dvh w-[calc(var(--sidebar-width-narrow)+env(safe-area-inset-left))] shrink-0 flex-col gap-md overflow-y-auto py-sm pr-sm pl-[calc(var(--spacing-sm)+env(safe-area-inset-left))] desktop-wide:w-[calc(var(--sidebar-width)+env(safe-area-inset-left))]"
+				className="flex h-dvh w-(--content-left) shrink-0 flex-col gap-lg overflow-y-auto overflow-x-clip py-sm pr-sm pl-[calc(var(--spacing-sm)+env(safe-area-inset-left))]"
 			>
-				<ProductRow />
-				<Rooms current={current} />
-				{SidebarCollections ? <SidebarCollections /> : null}
-				<Footer current={current} />
+				<SidebarTop folded={folded} />
+				<Rooms current={current} folded={folded} />
+				{SidebarCollections ? <SidebarCollections folded={folded} /> : null}
+				<Foot folded={folded} />
 			</aside>
 			<ScrollBar />
 		</>

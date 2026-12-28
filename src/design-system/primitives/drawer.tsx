@@ -62,7 +62,7 @@ import { Button } from "./button"
 import { useOpener } from "./opener"
 import { overPage } from "./over-page"
 import { usePageAway } from "./page-away"
-import { useKeyboardUnderSheet } from "./sheet-keyboard"
+import { useKeyboardInPlace } from "./sheet-keyboard"
 import {
 	FLOATING_SURFACE,
 	POP_MOTION,
@@ -241,6 +241,15 @@ const PHONE_SHEET = [
 	"data-dragging:select-none",
 ].join(" ")
 
+/** A menu's sheet floats: a card with the page's edge showing around it. Its box still runs to the
+ *  screen's edge, so it is dragged and leaves like the others; a tap on that edge is one beside it, and closes it. */
+const FLOATING_SHEET = [
+	"mx-auto flex w-full max-w-xl flex-col p-sm text-label-primary outline-none",
+	"max-h-[calc(var(--available-height,100dvh)-var(--spacing-xxl)*2)] data-dragging:select-none",
+].join(" ")
+const FLOATING_CARD =
+	"relative flex min-h-0 flex-col overflow-clip rounded-panel bg-card shadow-[var(--shadow-hairline),var(--shadow-pop)]"
+
 /** Desktop dialog: always 12 dvh down, all corners rounded, scaling a touch from its top centre;
  *  under reduced motion it only fades. */
 const DIALOG_SHEET = [
@@ -279,6 +288,8 @@ export interface DrawerContentProps
 	/** The desktop dialog's width: `narrow` (448) for a question or a short form, `wide` (560, the
 	 *  default) for a list or a search. The phone sheet and the popover ignore it. */
 	size?: keyof typeof DIALOG_WIDTH
+	/** On the phone a card that floats over the page (a menu); nothing to type in it. */
+	floating?: boolean
 }
 
 const focusOf = (focus: SheetFocus) =>
@@ -330,7 +341,14 @@ function SheetParts({
 
 /** Desktop: the dialog over the scrim. Like the phone sheet, it takes focus itself unless the caller
  *  names a field, so no ring lands on the ✕ at rest: on its body, the part that scrolls. */
-function DialogSheet({ className, children, initialFocus, size, ...props }: DrawerContentProps) {
+function DialogSheet({
+	className,
+	children,
+	initialFocus,
+	size,
+	floating: _phone,
+	...props
+}: DrawerContentProps) {
 	const body = useRef<HTMLDivElement>(null)
 	return (
 		<>
@@ -367,6 +385,7 @@ function PopoverSheet({
 	children,
 	initialFocus = "auto",
 	size: _size,
+	floating: _phone,
 	...props
 }: DrawerContentProps) {
 	const { anchor, align } = useContext(SheetContext)
@@ -403,10 +422,20 @@ function BottomSheet({
 	children,
 	initialFocus = "content",
 	size: _size,
+	floating = false,
 	...props
 }: DrawerContentProps) {
 	const sheet = useRef<HTMLDivElement>(null)
-	useKeyboardUnderSheet(sheet)
+	useKeyboardInPlace(sheet)
+	const parts = (
+		<>
+			{/* The grabber (native presentationDragIndicator): says the sheet swipes away. */}
+			<div aria-hidden className="flex h-md shrink-0 justify-center pt-[5px]">
+				<div className="h-[5px] w-9 rounded-full bg-label-primary/20" />
+			</div>
+			<SheetParts>{children}</SheetParts>
+		</>
+	)
 	return (
 		<>
 			<SheetBackdrop className="fixed inset-0 touch-none bg-overlay-scrim" />
@@ -415,14 +444,17 @@ function BottomSheet({
 				initialFocus={focusOf(initialFocus)}
 				data-shape="drawer"
 				data-over=""
-				className={cn(PHONE_SHEET, className)}
+				className={cn(floating ? FLOATING_SHEET : PHONE_SHEET, className)}
 				{...props}
 			>
-				{/* The grabber (native presentationDragIndicator): says the sheet swipes away. */}
-				<div aria-hidden className="flex h-md shrink-0 justify-center pt-[5px]">
-					<div className="h-[5px] w-9 rounded-full bg-label-primary/20" />
-				</div>
-				<SheetParts>{children}</SheetParts>
+				{floating ? (
+					<>
+						<SheetClose tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
+						<div className={FLOATING_CARD}>{parts}</div>
+					</>
+				) : (
+					parts
+				)}
 			</SheetContent>
 		</>
 	)

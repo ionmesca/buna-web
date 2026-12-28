@@ -6,13 +6,17 @@ phone they rise from the thumb as a sheet named after what they act on, as nativ
 
 **Props/data.** `label` (what the menu is, for a screen reader, and the phone's title), `title` (the thing
 itself, when the title should name it: a person, a recipe), `description` (one line: what is left on a timer,
-why an import failed), `sections` of `rows`, `trigger`. A row has a `label`, `icon`, `onSelect`, and when they apply
+why an import failed), `picture` (whose menu it is, beside the title), `sections` of `rows`, `trigger`. A row has a `label`, `icon`, `onSelect`, and when they apply
 `detail`, `selected`, `destructive` and `stays`. Without a `trigger`, the caller holds `open` and the menu hangs from
 whatever was pressed. `side`, `align` and `alignOffset` place it on the desktop.
 
 **States.**
-- The label leads and the glyph trails. The chosen row has the green check instead of its glyph.
-- A section whose rows all say `selected` is a single choice. A row on its own that says so is something
+- The glyph leads and the label follows, in both shapes; the chosen row has the green check at its end. A row
+  without a glyph can lead with a short `sign` (g, oz).
+- On the phone the sheet floats: 8 px from the screen's edges, all corners round, no ✕. A swipe down, a tap
+  beside it or Esc closes it.
+- A section whose rows all say `selected` is a single choice. With `many` each row goes on and off by itself,
+  and the menu stays open. A row on its own that says so is something
   that is on (In Want to Try).
 - The destructive row is last in its section, in `error-ink`. On the phone it stays in the same card, as on
   the iPhone, where a card marks a subject and never a danger. The desktop menu puts a line before it.

@@ -25,6 +25,14 @@ import {
 	useHanging,
 } from "./menu-rows"
 
+/** What a row starts with, in either shape: its glyph or its sign. */
+export function RowMark({ row, size }: { row: MenuRow; size?: "lg" }) {
+	if (row.icon) return <Icon name={row.icon} size={size} />
+	return row.sign ? <span className="text-subtitle-strong">{row.sign}</span> : null
+}
+
+const marked = (row: MenuRow) => row.icon ?? row.sign
+
 /** A row's words, in either shape. */
 export function RowText({ row }: { row: MenuRow }) {
 	if (!row.detail) return row.label
@@ -62,9 +70,12 @@ export function AnchoredMenu(props: MenuShapeProps) {
 				className={wordy ? "w-75" : "max-w-80"}
 			>
 				{description ? (
-					<div id={about} className="flex flex-col gap-0.5 px-md pt-sm pb-sm">
-						<span className="text-subtitle-strong text-label-primary">{title}</span>
-						<span className="tabular text-caption text-label-secondary">{description}</span>
+					<div className="flex items-center gap-md px-md pt-sm pb-sm">
+						{props.picture}
+						<div id={about} className="flex min-w-0 flex-col gap-0.5">
+							<span className="text-subtitle-strong text-label-primary">{title}</span>
+							<span className="tabular text-caption text-label-secondary">{description}</span>
+						</div>
 					</div>
 				) : null}
 				{sections.map((section, index) => (
@@ -84,8 +95,17 @@ export function AnchoredMenu(props: MenuShapeProps) {
 	)
 }
 
+/** The mark's place at the start of a row. */
+function Mark({ row }: { row: MenuRow }) {
+	return marked(row) ? (
+		<MenuIcon>
+			<RowMark row={row} />
+		</MenuIcon>
+	) : null
+}
+
 function MenuRows({ section }: { section: MenuSection }) {
-	if (isChoice(section.rows))
+	if (isChoice(section))
 		return (
 			<MenuRadioGroup
 				value={section.rows.filter((row) => row.selected).map(keyOf)[0] ?? null}
@@ -99,6 +119,7 @@ function MenuRows({ section }: { section: MenuSection }) {
 						closeOnSelect
 						className={row.detail && "py-sm"}
 					>
+						<Mark row={row} />
 						<RowText row={row} />
 					</MenuRadioItem>
 				))}
@@ -111,7 +132,7 @@ function MenuRows({ section }: { section: MenuSection }) {
 			{rows.map((row, index) => (
 				<Fragment key={keyOf(row)}>
 					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? <MenuSeparator /> : null}
-					<ActionRow row={row} />
+					<ActionRow row={section.many ? { ...row, stays: true } : row} />
 				</Fragment>
 			))}
 		</MenuGroup>
@@ -128,17 +149,14 @@ function ActionRow({ row }: { row: MenuRow }) {
 	if (row.selected !== undefined)
 		return (
 			<MenuCheckboxItem {...act} checked={row.selected} onCheckedChange={() => row.onSelect()}>
+				<Mark row={row} />
 				<RowText row={row} />
 			</MenuCheckboxItem>
 		)
 	return (
 		<MenuItem {...act} destructive={row.destructive} onSelect={() => row.onSelect()}>
+			<Mark row={row} />
 			<RowText row={row} />
-			{row.icon ? (
-				<MenuIcon>
-					<Icon name={row.icon} />
-				</MenuIcon>
-			) : null}
 		</MenuItem>
 	)
 }

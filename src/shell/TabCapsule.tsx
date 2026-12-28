@@ -37,7 +37,7 @@ function PlusCircle({ covered, gone }: { covered: boolean; gone: boolean }) {
 				covered && "opacity-0",
 			)}
 		>
-			{VoiceFace && plus.live ? <VoiceFace size={56} /> : <Icon name="add" size="lg" />}
+			{VoiceFace && plus.live ? <VoiceFace size={66} /> : <Icon name="add" size="lg" />}
 		</button>
 	)
 }

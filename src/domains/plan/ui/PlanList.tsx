@@ -20,9 +20,9 @@ export function GroupHeader({ title, sub, id }: { title: string; sub?: string; i
 		<h2
 			id={id}
 			{...listItem(`#${id}`)}
-			className="flex items-baseline gap-sm px-xl pt-sm pb-1.5 desktop:px-lg"
+			className="flex items-baseline gap-sm px-xl pt-md pb-xs desktop:px-lg desktop:pt-sm desktop:pb-1.5"
 		>
-			<span className="text-subtitle-strong text-label-primary">{title}</span>
+			<span className="text-section text-label-primary">{title}</span>
 			{sub ? <span className="text-subtitle text-label-secondary">{sub}</span> : null}
 		</h2>
 	)

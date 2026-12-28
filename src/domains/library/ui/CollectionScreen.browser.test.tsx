@@ -18,6 +18,8 @@ import { ActivityScreen } from "./ActivityScreen"
 import { CollectionScreen } from "./CollectionScreen"
 import { ImportsScreen } from "./ImportsScreen"
 
+const LIBRARY = { href: "/library", action: "go_library", label: "Library" }
+
 function Frame({
 	title,
 	badge,
@@ -346,7 +348,7 @@ describe("activity page", () => {
 		}
 		const screen = await render(
 			<app.Providers>
-				<ActivityScreen Frame={Frame} />
+				<ActivityScreen Frame={Frame} back={LIBRARY} />
 			</app.Providers>,
 		)
 		await expect.element(screen.getByText("Change 0", { exact: true })).toBeVisible()
@@ -363,7 +365,7 @@ describe("activity page", () => {
 		await app.runner.run("delete_collection", { collectionId: weeknight }, { source: "test" })
 		const screen = await render(
 			<app.Providers>
-				<ActivityScreen Frame={Frame} />
+				<ActivityScreen Frame={Frame} back={LIBRARY} />
 			</app.Providers>,
 		)
 		await expect.element(screen.getByRole("heading", { name: "Activity" })).toBeVisible()

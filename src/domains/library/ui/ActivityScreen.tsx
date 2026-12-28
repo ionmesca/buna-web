@@ -7,6 +7,7 @@ import { useRunner } from "@/actions"
 import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
+import { useDesktopFrame } from "@/design-system/frame"
 import { READING_INSET } from "@/design-system/layout"
 import { Button } from "@/design-system/primitives/button"
 import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
@@ -14,8 +15,6 @@ import { type ActivityPages, useActivity } from "../data"
 import type { ActivityItem } from "../types"
 import type { FrameComponent } from "./CollectionScreen"
 import { ActivitySkeleton } from "./Skeletons"
-
-const BACK = { href: "/library", action: "go_library", label: "Library" }
 
 function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
 	const runner = useRunner()
@@ -132,10 +131,18 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 	)
 }
 
-export function ActivityScreen({ Frame }: { Frame: FrameComponent }) {
+export function ActivityScreen({
+	Frame,
+	back,
+}: {
+	Frame: FrameComponent
+	/** The room it was opened from: every room opens it on a phone. */
+	back: { href: string; action: string; label: string }
+}) {
 	const activity = useActivity(isLibraryActivity)
 	return (
-		<Frame title="Activity" back={BACK}>
+		// A room of its own in the desktop's sidebar; on a phone a page over the rooms, with ‹.
+		<Frame title="Activity" back={useDesktopFrame() ? undefined : back}>
 			<div className="px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
 				<div className={READING_INSET}>
 					<SkeletonGate loading={activity.status === "loading"} skeleton={<ActivitySkeleton />}>

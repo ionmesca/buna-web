@@ -8,13 +8,14 @@ import { ariaKeys } from "@/lib/keys"
 import { cn } from "../cn"
 import { Icon, type IconName, type IconProps } from "../icons/Icon"
 
-export type IconButtonRegister = "chrome" | "content"
+export type IconButtonRegister = "chrome" | "content" | "round"
 
 export interface IconButtonProps extends Omit<ComponentProps<"button">, "aria-label" | "children"> {
 	/** The button's name. Required: an icon alone says nothing to a screen reader. */
 	"aria-label": string
 	icon: IconName
-	/** chrome: a wash in the button's own shape (glass bars, pills, circles). content: scale + dim. */
+	/** chrome: a wash in the button's own shape (glass bars, circles). content: scale + dim. round: a
+	 *  circle that shows at rest, for the top of a phone's page. */
 	register?: IconButtonRegister
 	/** touch: 44 px (phone, chrome). desktop: 30 px (dense desktop rows and headers). adaptive: 44 px
 	 *  under a finger, 30 px with a mouse. */
@@ -33,9 +34,15 @@ export interface IconButtonProps extends Omit<ComponentProps<"button">, "aria-la
 const BASE =
 	"relative isolate inline-grid shrink-0 cursor-pointer place-items-center select-none disabled:cursor-default disabled:opacity-40"
 
-// The wash lives on ::before so a container can inset it (TopBarPill sets --wash-inset: 4px).
 const WASH =
-	"before:absolute before:inset-[var(--wash-inset,0px)] before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out"
+	"before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:transition-[background-color] before:duration-(--dur-press) before:ease-out"
+
+/** The round button's face, for a link or a button with something else in it. */
+export const ROUND = cn(
+	WASH,
+	"bg-muted text-label-primary transition-[scale] duration-(--dur-snappy-press) ease-snappy",
+	"enabled:hover:before:bg-fill-hover active:before:bg-chrome-press-wash active:scale-(--press-scale-chrome)",
+)
 
 const REGISTER: Record<IconButtonRegister, string> = {
 	chrome: cn(
@@ -50,6 +57,7 @@ const REGISTER: Record<IconButtonRegister, string> = {
 		"enabled:hover:before:bg-fill-hover enabled:active:scale-(--press-scale) enabled:active:opacity-(--press-opacity)",
 		"aria-pressed:before:bg-muted data-open:before:bg-muted",
 	),
+	round: ROUND,
 }
 
 const SIZE = {

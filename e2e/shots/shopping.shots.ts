@@ -42,13 +42,21 @@ export const shots: Shot[] = [
 		},
 	},
 	{
-		name: "group-by-drawer",
+		name: "shopping-options",
 		path: "/shopping",
+		only: "phone",
+		setup: (page) => page.getByRole("button", { name: "Shopping", exact: true }).click(),
+	},
+	{
+		name: "group-by-menu",
+		path: "/shopping",
+		only: "desktop",
 		setup: (page) => page.getByRole("button", { name: /^Group by/ }).click(),
 	},
 	{
-		name: "units-drawer",
+		name: "units-menu",
 		path: "/shopping",
+		only: "desktop",
 		setup: (page) => page.getByRole("button", { name: /^Units:/ }).click(),
 	},
 	{ name: "add-item", path: "/shopping?sheet=add-item" },

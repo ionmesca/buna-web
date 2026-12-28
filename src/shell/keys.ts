@@ -18,7 +18,13 @@ export const PHASE_GROUP: Record<string, string> = {
 export const PHASE_ORDER = ["orient", "plan", "shop", "cook", "review", "ui"]
 
 /** The rooms lead Go to, in the sidebar's order, so Enter at rest opens a room. */
-export const PALETTE_FIRST = ["go_plan", "go_shopping", "go_library", "go_settings"]
+export const PALETTE_FIRST = [
+	"go_plan",
+	"go_shopping",
+	"go_library",
+	"open_activity",
+	"go_settings",
+]
 
 /** Account-wide actions sit at the end of their group, never where Enter lands by default. */
 export const PALETTE_LAST: ReadonlySet<string> = new Set(["sign_out", "start_fresh_household"])

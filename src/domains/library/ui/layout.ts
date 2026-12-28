@@ -21,7 +21,7 @@ export const RAIL = cn(
 export const SHELF = "w-[156px] shrink-0 snap-start desktop:w-auto"
 
 /** A section's name over it: Collections, Everything. */
-export const HEADING = "text-subtitle-strong text-label-primary"
+export const HEADING = "text-section text-label-primary"
 
 /** Rows run to the phone's edges; on the desktop their wash stands 8 out from the page's margin.
  *  A row drops its lesser facts by the width of this list, not the window's (`@2xl/rows`). The

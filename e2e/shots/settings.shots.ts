@@ -33,10 +33,8 @@ export const shots: Shot[] = [
 		only: "desktop",
 		setup: async (page) => {
 			await section("keyboard")(page)
-			await page
-				.getByRole("complementary", { name: "Navigation" })
-				.getByRole("button", { name: "Shortcuts" })
-				.click()
+			await page.getByRole("button", { name: /, household menu$/ }).click()
+			await page.getByRole("menuitem", { name: "Shortcuts" }).click()
 			await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible()
 		},
 	},

@@ -57,7 +57,7 @@ export function PlusTile({
 					<Icon name={icon} />
 				</span>
 			</span>
-			<span className="w-full overflow-hidden whitespace-nowrap text-center text-caption text-label-primary">
+			<span className="flex w-full justify-center whitespace-nowrap text-caption text-label-primary">
 				{label}
 			</span>
 		</button>

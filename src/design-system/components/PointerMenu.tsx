@@ -124,12 +124,12 @@ function Rows({ section }: { section: MenuSection }) {
 					{row.destructive && index > 0 && !rows[index - 1]?.destructive ? <MenuSeparator /> : null}
 					{row.selected === undefined ? (
 						<MenuItem destructive={row.destructive} onSelect={() => row.onSelect()}>
-							{row.label}
 							{row.icon ? (
 								<MenuIcon>
 									<Icon name={row.icon} />
 								</MenuIcon>
 							) : null}
+							{row.label}
 						</MenuItem>
 					) : (
 						<MenuCheckboxItem
@@ -138,6 +138,11 @@ function Rows({ section }: { section: MenuSection }) {
 							closeOnSelect
 							onCheckedChange={() => row.onSelect()}
 						>
+							{row.icon ? (
+								<MenuIcon>
+									<Icon name={row.icon} />
+								</MenuIcon>
+							) : null}
 							{row.label}
 						</MenuCheckboxItem>
 					)}

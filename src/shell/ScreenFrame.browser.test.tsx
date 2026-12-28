@@ -1,9 +1,9 @@
-// The phone screen frame: a room's title stays pinned with its controls and the door to Settings;
-// Settings home ends with Done instead, since that door would lead back to the same page (POL F54).
+// The phone screen frame: a room's title stays pinned with its controls and the person's own picture, whose
+// menu leads to Settings; Settings home ends with Done instead (POL F54). What a room can do is behind its name.
 import "@/design-system/styles/app.css"
 import type { ReactNode } from "react"
-import { afterEach, expect, test } from "vitest"
-import { page } from "vitest/browser"
+import { afterEach, expect, test, vi } from "vitest"
+import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { ActionsProvider, createRegistry, createRunner } from "@/actions"
 import { type AuthPort, BackendProvider, type BackendRuntime, realClock } from "@/backend"
@@ -45,16 +45,16 @@ async function onPhone(
 	)
 }
 
-test("a room's title carries the avatar door to Settings; Settings home ends with Done", async () => {
+test("a room's title carries the person's own picture; Settings home ends with Done", async () => {
 	const plan = await onPhone({ title: "Plan" })
 	await expect.element(plan.getByRole("heading", { name: "Plan" })).toBeVisible()
-	await expect.element(plan.getByRole("link", { name: "Account and settings" })).toBeVisible()
+	await expect.element(plan.getByRole("button", { name: "Account and settings" })).toBeVisible()
 	plan.unmount()
 
 	const settings = await onPhone({ title: "Settings", cover: true })
 	await expect.element(settings.getByRole("heading", { name: "Settings" })).toBeVisible()
 	await expect
-		.element(settings.getByRole("link", { name: "Account and settings" }))
+		.element(settings.getByRole("button", { name: "Account and settings" }))
 		.not.toBeInTheDocument()
 	await expect.element(settings.getByRole("button", { name: "Done" })).toBeVisible()
 })
@@ -62,10 +62,27 @@ test("a room's title carries the avatar door to Settings; Settings home ends wit
 test("the title and its controls stay pinned at full size while the page scrolls", async () => {
 	const plan = await onPhone({ title: "Plan" }, <div style={{ height: 3000 }}>Body</div>)
 	const heading = plan.getByRole("heading", { name: "Plan" }).element()
-	const account = plan.getByRole("link", { name: "Account and settings" }).element()
+	const account = plan.getByRole("button", { name: "Account and settings" }).element()
 	const before = [heading, account].map((node) => node.getBoundingClientRect().toJSON())
 	window.scrollTo(0, 900)
 	await expect.poll(() => window.scrollY).toBe(900)
 	expect([heading, account].map((node) => node.getBoundingClientRect().toJSON())).toEqual(before)
 	window.scrollTo(0, 0)
+})
+
+test("a room that can do things opens them from its name", async () => {
+	const add = vi.fn()
+	const library = await onPhone({
+		title: "Library",
+		options: [{ rows: [{ label: "Add a recipe", icon: "add", onSelect: add }] }],
+	})
+	await userEvent.click(library.getByRole("button", { name: "Library" }))
+	const sheet = library.getByRole("dialog", { name: "Library" })
+	await userEvent.click(sheet.getByRole("button", { name: "Add a recipe" }))
+	expect(add).toHaveBeenCalledOnce()
+	await expect.element(sheet).not.toBeInTheDocument()
+	library.unmount()
+
+	const plain = await onPhone({ title: "Chat" })
+	await expect.element(plain.getByRole("button", { name: "Chat" })).not.toBeInTheDocument()
 })

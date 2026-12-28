@@ -1,5 +1,6 @@
-// Upcoming and History, with Upcoming's controls at the far end. On the desktop the row stands in the
-// screen's header, beside the title; on a phone it is pinned under it.
+// Upcoming and History. On the desktop they stand in the screen's header, beside the title, with
+// Upcoming's controls at the far end; on a phone they are one switch across the page, pinned under the
+// room's name, and the controls are behind that name (plan-options.ts).
 import type { ReactNode } from "react"
 import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
@@ -22,6 +23,7 @@ export function PlanTabs({ tab, view, filters, rows, desktop, onSearch }: PlanTa
 	return (
 		<>
 			<SegmentedTabs
+				variant={desktop ? "tabs" : "room"}
 				aria-label="Plan views"
 				value={tab}
 				onValueChange={(next) => onSearch({ tab: next === "upcoming" ? undefined : next })}
@@ -30,13 +32,12 @@ export function PlanTabs({ tab, view, filters, rows, desktop, onSearch }: PlanTa
 					{ value: "history", label: "History" },
 				]}
 			/>
-			<span className="grow" />
-			{tab === "upcoming" ? (
+			{desktop ? <span className="grow" /> : null}
+			{desktop && tab === "upcoming" ? (
 				<PlanToolbar
 					rows={rows}
 					filters={filters}
 					onFilters={(next) => onSearch({ filter: serializeFilters(next) })}
-					desktop={desktop}
 					view={view}
 					onView={(next) => onSearch({ view: next === "list" ? undefined : next })}
 				/>
@@ -45,13 +46,13 @@ export function PlanTabs({ tab, view, filters, rows, desktop, onSearch }: PlanTa
 	)
 }
 
-/** The phone's row under the title. History has no controls: it keeps their height, so the tabs never
- *  move. */
-export function TabRow({ children }: { children: ReactNode }) {
+/** The phone's row under the title; what narrows the list stands under the switch. */
+export function TabRow({ children, applied }: { children: ReactNode; applied?: ReactNode }) {
 	return (
 		<PinnedRow>
-			<div className="flex min-h-[calc(var(--touch-target)+var(--spacing-md))] items-center gap-sm px-xl pb-md">
+			<div className="flex flex-col gap-md px-xl pb-md">
 				{children}
+				{applied}
 			</div>
 		</PinnedRow>
 	)

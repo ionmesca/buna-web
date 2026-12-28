@@ -12,6 +12,7 @@ import {
 	useRef,
 	useState,
 } from "react"
+import { pinched } from "@/lib/pinch"
 import { cn } from "../cn"
 import { Icon, type IconName } from "../icons/Icon"
 import { settleMs } from "../motion"
@@ -46,9 +47,8 @@ interface Drag {
 
 /** Zoomed in, a finger that goes sideways looks around the page; it must not remove what it touches.
  *  What a touch may do is settled before it starts, so the page says so as soon as it is zoomed. */
-const zoomedIn = () => (window.visualViewport?.scale ?? 1) > 1.01
 globalThis.window?.visualViewport?.addEventListener("resize", () =>
-	document.documentElement.toggleAttribute("data-zoomed", zoomedIn()),
+	document.documentElement.toggleAttribute("data-zoomed", pinched()),
 )
 
 /** Where the row is now, wherever it is on its way to. */
@@ -143,7 +143,7 @@ function useSwipe(onAction: () => unknown) {
 	const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
 		swallow.current = false
 		if (acting.current) return
-		if (event.pointerType !== "touch" || !event.isPrimary || !face.current || zoomedIn()) return
+		if (event.pointerType !== "touch" || !event.isPrimary || !face.current || pinched()) return
 		const { pointerId: id, clientX: x, clientY: y, timeStamp: at } = event
 		drag.current = { id, x, y, at, from: standsAt(face.current), by: 0, swiping: false }
 	}

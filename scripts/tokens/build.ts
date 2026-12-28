@@ -17,8 +17,11 @@ import {
 	ICON_SIZES,
 	LAYOUT,
 	MICRO_TYPE,
+	PHONE_BAR,
 	PROSE_LEADING,
 	REDUCED_MOTION_MS,
+	ROOM_TYPE,
+	SECTION_TYPE,
 	WEB_DURATIONS,
 	WEB_EASINGS,
 	WEB_SHADOWS,
@@ -178,6 +181,8 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 		["display", comfortable.title ?? []],
 		["reading", comfortable.body ?? []],
 		["heading", HEADING_TYPE],
+		["room", ROOM_TYPE],
+		["section", SECTION_TYPE],
 		["micro", MICRO_TYPE],
 	]
 	const snappy = Object.entries(m.durations).filter(
@@ -246,7 +251,9 @@ export function buildCss({ tokens: t, motion: m, fonts }: Inputs): string {
 				"--type-unit: 1rem;",
 				"--hairline: 0.5px;",
 				...Object.entries(t.barMetrics).map(([k, v]) => `--bar-${kebab(k)}: ${v}px;`),
-				...Object.entries(t.bottomChrome).map(([k, v]) => `--chrome-${kebab(k)}: ${v}px;`),
+				...Object.entries({ ...t.bottomChrome, ...PHONE_BAR }).map(
+					([k, v]) => `--chrome-${kebab(k)}: ${v}px;`,
+				),
 				...Object.entries(t.plusPanel).map(([k, v]) => `--plus-${kebab(k)}: ${v}px;`),
 				...Object.entries(LAYOUT).map(
 					([k, v]) => `--${k}: ${typeof v === "number" ? `${v}px` : v};`,

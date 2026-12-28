@@ -22,6 +22,7 @@ import { createFakeBackend, createScriptedChat, type FakeBackend } from "@/backe
 import { createFakeAuth } from "@/backend/fake/fakeAuth"
 import { observeConnection } from "@/backend/query"
 import { createScreenContext, ScreenContextProvider } from "@/context"
+import { AdaptiveMenu, type MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { createToaster, showToast, Toaster } from "@/design-system/components/Toast"
 import { noteChanged } from "@/lib/just-changed"
 import { seedHousehold } from "../../../../fixtures/household"
@@ -43,16 +44,28 @@ import { HeaderControls } from "./Controls"
 function Frame({
 	title,
 	actions,
+	options,
 	children,
 }: {
 	title: string
 	actions?: ReactNode
+	options?: readonly MenuSection[]
 	children: ReactNode
 }) {
 	return (
 		<main className="@container/main">
 			<header className="flex items-center">
-				<h1 className="flex-1">{title}</h1>
+				<h1 className="flex-1">
+					{options ? (
+						<AdaptiveMenu
+							label={title}
+							sections={options}
+							trigger={<button type="button">{title}</button>}
+						/>
+					) : (
+						title
+					)}
+				</h1>
 				{actions}
 			</header>
 			{children}
@@ -184,6 +197,12 @@ function openRecipeStub(opened: string[]) {
 
 const PIXEL = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
 const row = (name: string | RegExp) => page.getByRole("button", { name })
+/** What the list can do, behind the room's name. */
+const openOptions = () => page.getByRole("button", { name: "Shopping", exact: true }).click()
+const option = (name: string) =>
+	page
+		.getByRole("dialog", { name: "Shopping" })
+		.getByRole("button", { name: new RegExp(`${name}$`) })
 const toast = (message: string) => page.getByRole("listitem", { name: message, exact: true })
 
 beforeEach(() => {
@@ -209,6 +228,22 @@ describe("Groceries", () => {
 		await expect.element(page.getByTestId("count")).toHaveTextContent("9")
 	})
 
+	test("with letters at 150% the amount goes under a name it would cut", async () => {
+		await page.viewport(268, 583)
+		try {
+			await mount()
+			await expect.element(row("Chicken thighs, 800 g")).toBeVisible()
+			const words = (text: string) => page.getByText(text, { exact: true }).first().element()
+			await expect
+				.poll(() => words("800 g").getBoundingClientRect().top)
+				.toBeGreaterThanOrEqual(words("Chicken thighs").getBoundingClientRect().bottom - 1)
+			const name = words("Chicken thighs")
+			expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth + 1)
+		} finally {
+			await page.viewport(414, 896)
+		}
+	})
+
 	test("a tap checks in place at once, and rapid taps end in the last state", async () => {
 		const { fake } = await mount()
 		const limes = row("Limes, 4")
@@ -231,7 +266,7 @@ describe("Groceries", () => {
 		await page.getByRole("button", { name: "Clear 3 checked items" }).click()
 		await expect.element(toast("Cleared 3 items")).toBeVisible()
 		await expect.element(row(/^Cod fillets/)).not.toBeInTheDocument()
-		// The button left with its checks: focus is on the tab beside it, not lost.
+		// The button left with its checks: focus is on the switch over the list, not lost.
 		await expect.element(page.getByRole("tab", { name: "Groceries" })).toHaveFocus()
 		await page.getByRole("button", { name: "Undo" }).click()
 		await fake.settle()
@@ -351,8 +386,9 @@ describe("Groceries", () => {
 
 	test("the grouping switch writes the URL and regroups", async () => {
 		const { searches } = await mount()
-		await page.getByRole("button", { name: "Group by: By aisle" }).click()
-		await page.getByRole("button", { name: "By recipe" }).click()
+		await openOptions()
+		await expect.element(option("Aisle")).toHaveAttribute("aria-pressed", "true")
+		await option("Recipe").click()
 		await expect.element(page.getByRole("heading", { name: "Added by you" })).toBeVisible()
 		expect(searches.at(-1)).toEqual({ group: "recipe" })
 	})
@@ -386,7 +422,7 @@ describe("Already in your pantry", () => {
 		const { m41: x, m42: y } = new DOMMatrixReadOnly(String(slides()[0]))
 		expect(x).toBe(0)
 		expect(y).toBeGreaterThan(0)
-		expect(y).toBeLessThan(150)
+		expect(y).toBeLessThan(170)
 	})
 
 	test("a chip moves the staple to the list at once, and Undo puts it back", async () => {
@@ -469,14 +505,16 @@ describe("Already in your pantry", () => {
 })
 
 describe("Pantry", () => {
-	test("its header carries neither Share nor Units: both belong to the grocery list", async () => {
+	test("its header carries neither Share nor options: both belong to the grocery list", async () => {
 		await mount()
 		await expect.element(page.getByRole("button", { name: "Share list" })).toBeVisible()
-		await expect.element(page.getByRole("button", { name: /^Units: / })).toBeVisible()
+		await expect.element(page.getByRole("button", { name: "Shopping", exact: true })).toBeVisible()
 		await page.getByRole("tab", { name: "Pantry" }).click()
 		await expect.element(page.getByRole("heading", { name: "Staples" })).toBeVisible()
 		await expect.element(page.getByRole("button", { name: "Share list" })).not.toBeInTheDocument()
-		await expect.element(page.getByRole("button", { name: /^Units: / })).not.toBeInTheDocument()
+		await expect
+			.element(page.getByRole("button", { name: "Shopping", exact: true }))
+			.not.toBeInTheDocument()
 		await expect
 			.element(page.getByRole("group", { name: "Shopping actions" }))
 			.not.toBeInTheDocument()
@@ -561,6 +599,9 @@ describe("states", () => {
 		await mount({ seed: false })
 		await expect.element(page.getByText("Nothing to buy")).toBeVisible()
 		await expect.element(page.getByText("Your planned meals fill this.")).toBeVisible()
+		// Nothing to group or measure: neither is offered, on a phone or beside the tabs.
+		for (const name of [/^Shopping$/, /^Group by/, /^Units/])
+			await expect.element(page.getByRole("button", { name })).not.toBeInTheDocument()
 	})
 
 	test("a list that stopped keeping up says when", async () => {
@@ -595,11 +636,10 @@ test("on the desktop the units control names its lens in words", async () => {
 test("the units drawer switches this device's lens, and amounts convert where they honestly can", async () => {
 	await mount()
 	// Until somebody picks, the lens follows the household, and a household reads as metric by default.
-	await expect.element(page.getByRole("button", { name: "Units: Metric" })).toBeVisible()
-	await page.getByRole("button", { name: "Units: Metric" }).click()
+	await openOptions()
+	await expect.element(option("Metric")).toHaveAttribute("aria-pressed", "true")
 	await expect.element(page.getByText("Spoons stay spoons.")).toBeVisible()
-	await page.getByRole("button", { name: /^US/ }).click()
-	await expect.element(page.getByRole("button", { name: "Units: US" })).toBeVisible()
+	await option("US").click()
 	await expect.element(row("Chicken thighs, 1.8 lb")).toBeVisible()
 	await expect.element(row("Black beans, 2 tins")).toBeVisible()
 })
@@ -616,6 +656,7 @@ test("Share pressed before the link is known, then the room left, does not share
 				frame="mobile"
 				tab="groceries"
 				shareUrl={url}
+				filled
 				lens="metric"
 				onLens={() => {}}
 			/>

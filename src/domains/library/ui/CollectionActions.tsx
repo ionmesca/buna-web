@@ -4,8 +4,8 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { ROUND } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
-import { buttonVariants } from "@/design-system/primitives/button"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import type { Collection } from "../types"
 import { NameDrawer } from "./NameDrawer"
@@ -46,9 +46,10 @@ export function CollectionActions({ collection, collections, onDelete }: Collect
 						aria-label="Collection actions"
 						data-tip=""
 						className={cn(
-							// The phone's deep-page circle beside ‹ (ScreenFrame); a quiet glyph in the desktop header.
-							buttonVariants({ variant: "chrome", size: "icon" }),
-							"desktop:size-(--icon-button) desktop:bg-transparent desktop:text-subtitle desktop:shadow-none",
+							// The phone's round button beside ‹ (ScreenFrame); a quiet glyph in the desktop header.
+							"relative isolate grid size-(--touch-target) cursor-pointer place-items-center rounded-full",
+							ROUND,
+							"desktop:size-(--icon-button) desktop:bg-transparent",
 						)}
 					>
 						<Icon name="more" />

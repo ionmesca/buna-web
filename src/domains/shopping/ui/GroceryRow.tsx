@@ -16,8 +16,10 @@ import { BAND, READING } from "@/design-system/layout"
 import { useJustChanged } from "@/lib/just-changed"
 import type { Row, Section } from "../rules"
 
-/** The grocery's square: 40 px on the phone, 32 on the desktop's one-line rows. */
-export const FACE = { size: 40, desktopSize: 32 } as const
+/** The grocery's square: 58 px on the phone, 32 on the desktop's one-line rows. */
+export const FACE = { size: 58, desktopSize: 32 } as const
+/** A row's height: the picture with 9 px of air above and under it, and the desktop's one line. */
+export const LINE = "min-h-19 desktop:min-h-(--list-row-height) desktop:py-0"
 
 // The row's trailing inset hands the ring's 44 px slot the page gutter: the 28 px circle lands on
 // the same line as the section ring above it.
@@ -71,7 +73,8 @@ export function GroceryRow({ row, amount, soon, onToggle, onRemove }: GroceryRow
 						data-checked={checked || undefined}
 						data-line={line.id}
 						className={cn(
-							"flex min-h-15 w-full cursor-pointer items-center py-sm rounded-[inherit] text-left outline-offset-[-2px] desktop:min-h-(--list-row-height) desktop:py-0",
+							"flex w-full cursor-pointer items-center py-sm rounded-[inherit] text-left outline-offset-[-2px]",
+							LINE,
 							ROW_GUTTER,
 							IN_WASH,
 						)}
@@ -98,13 +101,14 @@ export function GroceryRow({ row, amount, soon, onToggle, onRemove }: GroceryRow
 	)
 }
 
-/** The picture, the name and the amount. */
+/** The picture, the name and the amount. With large letters on a phone the amount goes under a name that
+ *  would lose its end to it. */
 function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon?: boolean }) {
 	const { checked } = line
 	return (
 		// Checked recedes through the chip's dim, the secondary ink and the strike, never a
 		// layer opacity: dimmed secondary text would fall under 4.5:1.
-		<span className="flex min-w-0 flex-1 items-center gap-row-gap">
+		<span className="flex min-w-0 flex-1 items-center gap-lg max-[340px]:gap-sm desktop:gap-row-gap">
 			<IngredientThumb
 				{...FACE}
 				category={line.aisle}
@@ -112,32 +116,29 @@ function Face({ line, amount, soon }: { line: Row["line"]; amount?: string; soon
 				dimmed={checked}
 				soon={soon}
 			/>
-			<span
-				className={cn(
-					"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",
-					checked ? "text-label-secondary" : "text-label-primary",
-				)}
-			>
-				{line.name}
-				{/* The strike draws left to right on the check; a fade under reduced motion. */}
+			<span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-md pr-xs desktop:flex-nowrap">
 				<span
-					aria-hidden="true"
 					className={cn(
-						"pointer-events-none absolute inset-x-0 top-[calc(50%+1px)] h-px bg-label-secondary",
-						"transition-[clip-path,opacity] duration-(--dur-cross-off) ease-out",
-						checked ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
-						"motion-reduce:[clip-path:inset(0)]",
-						checked ? "motion-reduce:opacity-100" : "motion-reduce:opacity-0",
+						"relative min-w-0 truncate text-row-title transition-[color] duration-(--dur-cross-off) ease-out",
+						checked ? "text-label-secondary" : "text-label-primary",
 					)}
-				/>
-			</span>
-			<span
-				className={cn(
-					"ml-auto shrink-0 pr-xs pl-md text-subtitle text-label-secondary tabular",
-					MENU_LANE,
-				)}
-			>
-				{amount}
+				>
+					{line.name}
+					{/* The strike draws left to right on the check; a fade under reduced motion. */}
+					<span
+						aria-hidden="true"
+						className={cn(
+							"pointer-events-none absolute inset-x-0 top-[calc(50%+1px)] h-px bg-label-secondary",
+							"transition-[clip-path,opacity] duration-(--dur-cross-off) ease-out",
+							checked ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)]",
+							"motion-reduce:[clip-path:inset(0)]",
+							checked ? "motion-reduce:opacity-100" : "motion-reduce:opacity-0",
+						)}
+					/>
+				</span>
+				<span className={cn("shrink-0 text-subtitle text-label-secondary tabular", MENU_LANE)}>
+					{amount}
+				</span>
 			</span>
 		</span>
 	)
@@ -167,10 +168,7 @@ export function SectionHeader({
 					IN_BAND,
 				)}
 			>
-				<h2
-					id={headingId}
-					className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary"
-				>
+				<h2 id={headingId} className="min-w-0 flex-1 truncate text-section text-label-primary">
 					{section.title}
 				</h2>
 				<span aria-hidden="true" className={cn("text-subtitle text-label-secondary", MENU_LANE)}>
