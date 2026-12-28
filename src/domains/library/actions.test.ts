@@ -295,6 +295,26 @@ describe("imports", () => {
 		})
 	})
 
+	test("an import reads as stopped only once the backend has it", async () => {
+		const { fake, run, library } = setup()
+		const id = String(library?.imports.pulling)
+		const watch = fake.client.watchQuery(api.importJobs.getVisibleJobs, {})
+		watch.onUpdate(() => {})
+		const shown = () =>
+			readImportJobs(watch.localQueryResult()).find((job) => job.id === id)?.status
+		await fake.settle()
+		const before = shown()
+		const release = fake.hold()
+		const pending = run("cancel_import", { jobId: id })
+		await new Promise((resolve) => setTimeout(resolve, 20))
+		expect(before).toBeDefined()
+		expect(shown()).toBe(before)
+		release()
+		expect(await pending).toMatchObject({ ok: true })
+		await fake.settle()
+		expect(shown()).toBe("cancelled")
+	})
+
 	test("a failed import can be removed from the list for good; a running one can't", async () => {
 		const { run, imports, library } = setup()
 		expect(await run("remove_import", { jobId: library?.imports.pulling })).toMatchObject({
