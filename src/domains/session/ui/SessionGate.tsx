@@ -75,7 +75,7 @@ export function useGo(from?: string): (to: string) => void {
 		(href: string) => {
 			const latest = router.latestLocation
 			if (latest.href === href) return
-			if (from && latest.pathname !== from) return
+			if (from && latest.pathname.replace(/(.)\/$/, "$1") !== from) return
 			void navigate({ href, replace: true })
 		},
 		[router, navigate, from],

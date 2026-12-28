@@ -152,9 +152,10 @@ export function BusyButton({
 	busy,
 	label,
 	busyLabel,
+	disabled = false,
 	className,
 	...button
-}: Omit<ComponentProps<typeof Button>, "children" | "disabled" | "variant"> & {
+}: Omit<ComponentProps<typeof Button>, "children" | "variant"> & {
 	busy: boolean
 	label: string
 	busyLabel: string
@@ -162,7 +163,7 @@ export function BusyButton({
 	return (
 		<Button
 			variant="affirmative"
-			disabled={busy}
+			disabled={busy || disabled}
 			aria-busy={busy || undefined}
 			className={cn(
 				"w-full",

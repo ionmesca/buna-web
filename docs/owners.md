@@ -40,6 +40,7 @@ any other function its tests pass test-local fakes (`createFakeBackend({ handler
 
 | Convex function | Owner |
 |---|---|
+| `oauthServer:*`, `deviceAuth:*` (fake world: `approvals` + `deviceAuthCodes` tables), `users:ensureHouseholdForAuthorization` | S1 session |
 | `users:getCurrentUser`, `users:ensureMyHousehold`, `selfHost:*` (fake world: `instance` + `instanceClaim` tables), `householdInvites:acceptInvite` | S1 session |
 | `agent/onboarding:*`, `kitchen:*` | S2 onboarding |
 | `mealSlots:*`, `recipeSearch:searchForPlanning` | S3 plan |

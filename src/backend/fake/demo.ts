@@ -20,7 +20,7 @@ import {
 	seedStarters,
 } from "../../../fixtures/household/first-kitchen"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
-import { seedClaimedInstance } from "../../../fixtures/household/session"
+import { seedClaimedInstance, seedDeviceCode } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
@@ -117,6 +117,7 @@ export function createDemo(
 			everyImport: scene === "imports",
 		})
 	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
+	seedDeviceCode(fake.db, Date.now())
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))

@@ -42,7 +42,7 @@ export function useLinkedAuth(): void {
 	useEffect(() => linkAuth(auth), [auth])
 }
 
-const householdsSpec = () =>
+export const householdsSpec = () =>
 	querySpec(api.householdMembers.listHouseholdsForUser, {}, (raw) =>
 		householdSummariesSchema.parse(raw),
 	)

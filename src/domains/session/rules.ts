@@ -3,7 +3,10 @@
 // what selfHost.ts would refuse) and the copy for every claim and invite refusal. The backend's
 // own messages are a fallback only: this module owns what a person reads.
 
-export const SIGN_IN_PATH = "/sign-in"
+import { safeNext } from "./return-path"
+
+export { SIGN_IN_PATH, safeNext, signInThen } from "./return-path"
+
 /** Where a household that has done nothing yet starts (S2 owns the steps). */
 export const ONBOARDING_ENTRY = "/onboarding/who"
 export const GENERIC_COPY = "Something failed on our side, so try again in a minute."
@@ -12,16 +15,22 @@ export const GENERIC_COPY = "Something failed on our side, so try again in a min
 // The gate
 // ---------------------------------------------------------------------------
 
-/** Open to anyone: the session pages, the self-host Setup page and a shared Shopping list. */
+/**
+ * Open to anyone: the session pages, the self-host Setup page and a shared Shopping list. The approval
+ * pages ask for sign-in themselves: they need neither a household nor onboarding, and "Switch account"
+ * has to reach Google's account picker.
+ */
 const PUBLIC_PATHS = [
 	/^\/sign-in\/?$/,
 	/^\/claim\/?$/,
 	/^\/join\/?$/,
 	/^\/setup\/?$/,
+	/^\/authorize\/?$/,
+	/^\/device\/?$/,
 	/^\/shopping\/[^/]+\/?$/,
 ]
 /** Reachable with no household: the way to deleting the account. */
-const NO_HOUSEHOLD_PATHS = [/^\/settings\/account\/?$/]
+const NO_HOUSEHOLD_PATHS = [/^\/settings\/(account|delete-account)\/?$/]
 /** Reachable while onboarding is due: onboarding itself, Settings, and saving the catalog recipe that
  *  brought the person here, which then waits in their Library. */
 const ONBOARDING_PATHS = [/^\/onboarding(\/|$)/]
@@ -118,30 +127,6 @@ export function onboardingFrom(
 ): OnboardingNeed {
 	if (!state) return "unknown"
 	return state.isFirstSession && !state.answered ? "needed" : "done"
-}
-
-// ---------------------------------------------------------------------------
-// Where sign-in returns
-// ---------------------------------------------------------------------------
-
-const MAX_NEXT = 2048
-const PROBE_ORIGIN = "https://next.invalid"
-
-/** A same-origin app path from `?next=`, or "/". Never another origin, never sign-in itself. */
-export function safeNext(raw: unknown): string {
-	if (typeof raw !== "string" || raw.length === 0 || raw.length > MAX_NEXT) return "/"
-	if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/"
-	// biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what it refuses
-	if (/[\u0000-\u001f\u007f]/.test(raw)) return "/"
-	let url: URL
-	try {
-		url = new URL(raw, PROBE_ORIGIN)
-	} catch {
-		return "/"
-	}
-	if (url.origin !== PROBE_ORIGIN) return "/"
-	if (url.pathname === SIGN_IN_PATH || url.pathname.startsWith(`${SIGN_IN_PATH}/`)) return "/"
-	return `${url.pathname}${url.search}${url.hash}`
 }
 
 // ---------------------------------------------------------------------------
