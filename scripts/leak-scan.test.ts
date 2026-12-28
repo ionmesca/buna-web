@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { describe, expect, test } from "vitest"
-import { scanForLeaks } from "./leak-scan.ts"
+import { filesToScan, scanForLeaks } from "./leak-scan.ts"
 import { type Denylist, keyedDigest } from "./lib/denylist.ts"
 
 // Fictional entries only: this file is scanned too, so real denied words can never appear here.
@@ -19,6 +19,11 @@ describe("leak-scan", () => {
 	test("finds a denied name in any natural casing, in text or in a path", () => {
 		expect(scan("docs/a.md", "Thanks, Rumpelstiltskin.")).toEqual(["private-name"])
 		expect(scan("fixtures/rumpelstiltskin.ts", "export {}")).toEqual(["private-name"])
+	})
+
+	test("finds a denied name in the path of a picture", () => {
+		const files = filesToScan(["public/rumpelstiltskin.png"])
+		expect(scanForLeaks(files, denylist).map((v) => v.rule)).toEqual(["private-name"])
 	})
 
 	test("finds a denied name joined to other words, as code writes it", () => {

@@ -122,6 +122,14 @@ export function scanForLeaks(files: SourceFile[], denylist?: Denylist): Violatio
 	return violations
 }
 
+/** Every file with its text; a picture has none, but its path can hold a name too. */
+export function filesToScan(paths: string[]): SourceFile[] {
+	return [
+		...readSources(paths.filter((path) => !BINARY.test(path))),
+		...paths.filter((path) => BINARY.test(path)).map((path) => ({ path, text: "" })),
+	]
+}
+
 if (import.meta.main) {
 	const denylist = openDenylist()
 	// CI sets this where the key must be there (.github/workflows/ci.yml): a scan without it fails.
@@ -134,12 +142,7 @@ if (import.meta.main) {
 				: `${skipped} (expected for contributors; maintainers: docs/maintaining.md)`,
 		)
 	}
-	const paths = listRepoFiles()
-	const files = [
-		...readSources(paths.filter((p) => !BINARY.test(p))),
-		// A picture's own path can hold a name too.
-		...paths.filter((p) => BINARY.test(p)).map((path) => ({ path, text: "" })),
-	]
+	const files = filesToScan(listRepoFiles())
 	const failed = report(`leak-scan (${files.length} files)`, scanForLeaks(files, denylist))
 	process.exit(!denylist && keyExpected ? 1 : failed)
 }
