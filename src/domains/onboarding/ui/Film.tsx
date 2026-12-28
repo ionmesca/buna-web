@@ -54,7 +54,7 @@ export function Film() {
 							height={300}
 							className="ob-roll aspect-square w-full max-w-40 object-contain drop-shadow-[0_4px_6px_rgb(0_0_0/.14)] [--at:1100]"
 						/>
-						<span className="ob-rise [--at:1700]">{day}</span>
+						<span className="ob-rise max-w-full truncate [--at:1700]">{day}</span>
 					</li>
 				))}
 			</ul>
