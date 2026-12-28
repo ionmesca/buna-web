@@ -4,7 +4,7 @@ Owner, 27 December 2026. The whole app gets one simpler, airier shape. This is i
 rooms follow one by one.
 
 1. **The sidebar starts with the household.** Its name opens the household menu (Settings, Household,
-   Connected apps, Shortcuts, Sign out). Search and + stand beside it, the people at the foot. It folds to a
+   Agents, Shortcuts, Sign out). Search and + stand beside it, the people at the foot. It folds to a
    60 px row of icons with the button at its foot or `[`, and each icon then says its name.
    Folded it is icons only: the shopping count and the setup reminder wait until it opens.
 2. **Activity is a place of its own on the desktop**, in the sidebar. On a phone it is in the household menu,
@@ -76,5 +76,19 @@ rooms follow one by one.
     Only what was sent leaves its field; a review, a recipe over it or a visit to Ask leaves the rest as it
     was. Closed, it lets a lone link go and keeps staged photos for the next time. Closed or left while an
     import is being asked for, it is answered there all the same: what went in is not offered again.
+
+19. **Settings takes the sidebar while it is open.** Its menu stands where the rooms were, under ‹ Settings,
+    which leads back to the page it was opened from; folded it is icons, as the rooms are. The page itself is one
+    narrow column. On a phone Settings is the list of its pages, one ‹ from the room behind it: no Done.
+20. **Settings' pages are named for what they are about**: You (who you are, this device), Household, Food,
+    Agents, Plan and payment, and This Buna for a self-hosted one's owner. Account is a page behind your name.
+    What the household usually does is on Food; what only this device does is on You. The older addresses
+    (`general`, `keyboard`, `preferences`, `connected-apps`) lead to the new ones and stay: mails, Buna's own
+    pages for agents and bookmarks name them.
+21. **Agents is what has access, and one button.** Each has its name, what it may do and when it was last used,
+    and Disconnect behind ⋯. "Connect an agent" opens the card beside the page, a sheet on a phone: pick yours,
+    follow its few steps with one thing to copy, and it says when the agent is in. The steps are in the address
+    (`?connect=`), so Back undoes them. A mark stands only for an agent picked from Buna's own list; the name
+    an app gave itself has its first letter.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

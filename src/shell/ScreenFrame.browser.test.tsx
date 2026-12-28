@@ -1,5 +1,5 @@
 // The phone screen frame: a room's title stays pinned with its controls and the person's own picture, whose
-// menu leads to Settings; Settings home ends with Done instead (POL F54). What a room can do is behind its name.
+// menu leads to Settings. What a room can do is behind its name.
 import "@/design-system/styles/app.css"
 import type { ReactNode } from "react"
 import { afterEach, expect, test, vi } from "vitest"
@@ -45,18 +45,19 @@ async function onPhone(
 	)
 }
 
-test("a room's title carries the person's own picture; Settings home ends with Done", async () => {
+test("a room's title carries the person's own picture; a page under one has the way back", async () => {
 	const plan = await onPhone({ title: "Plan" })
 	await expect.element(plan.getByRole("heading", { name: "Plan" })).toBeVisible()
 	await expect.element(plan.getByRole("button", { name: "Account and settings" })).toBeVisible()
 	plan.unmount()
 
-	const settings = await onPhone({ title: "Settings", cover: true })
+	const back = { href: "/plan", label: "Plan", action: "close_settings" }
+	const settings = await onPhone({ title: "Settings", back })
 	await expect.element(settings.getByRole("heading", { name: "Settings" })).toBeVisible()
 	await expect
 		.element(settings.getByRole("button", { name: "Account and settings" }))
 		.not.toBeInTheDocument()
-	await expect.element(settings.getByRole("button", { name: "Done" })).toBeVisible()
+	await expect.element(settings.getByRole("link", { name: "Back to Plan" })).toBeVisible()
 })
 
 test("the title and its controls stay pinned at full size while the page scrolls", async () => {

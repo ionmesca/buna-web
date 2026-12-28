@@ -125,7 +125,7 @@ under +, adds your own.
 
 ## Connect your own agent
 
-In the app: Settings › Connected apps, pick your agent, **Create key**, and paste what it copies where it
+In the app: Settings › Agents, press **Connect an agent**, pick yours, **Create key**, and paste what it copies where it
 says. The person does this themselves, or pastes it to you: the key opens their household. Then **Plan
 ahead** in the app has the words to send. What an agent can do: [AGENTS-RECIPES.md](AGENTS-RECIPES.md).
 

@@ -1,19 +1,16 @@
 // One screen's chrome inside the frame. Desktop: a 48 px header row on the page's card (the title,
 // the screen's tabs, then its own controls at the end). Phone: the room's name, large, which opens what
 // the room can do (`options`), then the one or two things done most as round buttons, and your own
-// picture, which opens the household's menu. The bar stays as the page scrolls. Settings is a page over the
-// rooms, so it ends with Done instead. A deep page (one layer below a tab) pins ‹ and its ⋯, the title in
+// picture, which opens the household's menu. The bar stays as the page scrolls. A deep page (one layer below a tab) pins ‹ and its ⋯, the title in
 // the content. Rows dissolve into the page as they reach the bar.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
-import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { ROUND } from "@/design-system/components/IconButton"
 import { opensMenu } from "@/design-system/components/menu-rows"
 import { Icon } from "@/design-system/icons/Icon"
-import { Button } from "@/design-system/primitives/button"
 import { AccountAvatar } from "./AccountAvatar"
 import { HouseholdMenu } from "./after-paint"
 import { useFrame } from "./frame"
@@ -32,8 +29,6 @@ export interface ScreenFrameProps {
 	options?: readonly MenuSection[]
 	/** A deep page: where ‹ goes, and the action that takes it there. */
 	back?: { href: string; action: string; label: string; input?: Record<string, unknown> }
-	/** Settings' own home, a page over the rooms: on a phone, Done leaves it for where you were. */
-	cover?: boolean
 	children: ReactNode
 }
 
@@ -56,11 +51,6 @@ function Account() {
 			<HouseholdMenu when={open} open={open} onClose={close} onLoadError={couldNotOpen(close)} />
 		</>
 	)
-}
-
-function Done() {
-	const { run } = useRunAction("close_settings")
-	return <Button onClick={() => void run({})}>Done</Button>
 }
 
 /** Whether the page has left its top. One change each way, never one per scrolled frame. */
@@ -140,7 +130,7 @@ function RoomName({ title, options }: Pick<BarProps, "title" | "options">) {
 	)
 }
 
-function MobileBar({ title, actions, options, back, cover }: BarProps) {
+function MobileBar({ title, actions, options, back }: BarProps) {
 	if (back)
 		return (
 			<>
@@ -171,14 +161,10 @@ function MobileBar({ title, actions, options, back, cover }: BarProps) {
 			<div className="@container flex min-w-0 flex-1 items-center gap-sm">
 				<RoomName title={title} options={options} />
 			</div>
-			{cover ? (
-				<Done />
-			) : (
-				<fieldset aria-label={`${title} actions`} className="flex shrink-0 items-center gap-sm">
-					{actions}
-					<Account />
-				</fieldset>
-			)}
+			<fieldset aria-label={`${title} actions`} className="flex shrink-0 items-center gap-sm">
+				{actions}
+				<Account />
+			</fieldset>
 		</TopBar>
 	)
 }

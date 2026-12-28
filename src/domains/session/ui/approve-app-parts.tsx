@@ -1,11 +1,11 @@
 // What the approval page says before Allow: who asks, what it could do, and whose Buna it is.
+import { AgentLogo } from "@/design-system/components/AgentLogo"
 import { BunaTile } from "@/design-system/components/BunaMark"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import type { Approver, chosenHousehold } from "../approval-data"
 import type { ConnectingApp } from "../connecting-app"
 import { grantRows } from "../grant-rows"
-import { AgentLogo } from "./AgentLogo"
 import { HouseholdPicker } from "./HouseholdPicker"
 
 /** The household and account being opened, and the way to another. */

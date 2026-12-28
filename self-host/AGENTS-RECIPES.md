@@ -7,7 +7,7 @@ show it.
 ## With a key
 
 Every Buna has an agent address, `<your Buna>/mcp`, which speaks MCP. In the app, open Settings ›
-Connected apps, pick your agent and press **Create key**. Buna shows the setup to copy, with the key in
+Agents, press **Connect an agent**, pick yours and press **Create key**. Buna shows the setup to copy, with the key in
 it, once:
 
 | Agent | Where the setup goes |

@@ -3,8 +3,7 @@
 // there. So the name and logo come from this list, matched on that address, and an app that calls
 // itself "ChatGPT" from anywhere else gets neither.
 import type { AppPreview } from "@/backend/schemas/approval"
-
-export type AgentMark = "claude" | "chatgpt" | "grok" | "claudeCode"
+import type { AgentMark } from "@/design-system/components/AgentLogo"
 
 const AGENTS: ReadonlyArray<{ name: string; mark: AgentMark; hosts: readonly string[] }> = [
 	{ name: "Claude", mark: "claude", hosts: ["claude.ai", "claude.com"] },

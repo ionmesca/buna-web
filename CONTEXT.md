@@ -47,8 +47,8 @@ _Avoid_: plan (taken), tier
 
 **Hosted plan**:
 Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, imports), how
-many recipes it can keep, and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
-"plan" is the meal plan. Pack credits top a hosted plan up and outlast the month.
+many recipes it can keep, and pays for Plus. Settings calls its page Plan and payment; everywhere else "plan" is
+the meal plan. Pack credits top a hosted plan up and outlast the month.
 _Avoid_: subscription tier, billing plan
 
 **Instance setup**:
@@ -57,7 +57,7 @@ _Avoid_: onboarding (that is a person's first run)
 
 **Your own agent**:
 The agent a person already uses (Claude Code, Codex, Cursor…) on a Buna without the assistant. It connects with a
-**key** made in Settings, Connected apps, acts as that person, and its changes carry the key's name in Activity.
+**key** made in Settings, Agents, acts as that person, and its changes carry the key's name in Activity.
 _Avoid_: bot, integration, token (that is the paid app's manual token)
 
 **Onboarding**:
@@ -263,7 +263,7 @@ _Avoid_: settings, overflow menu
 
 **Household menu**:
 The menu behind the household's name in the sidebar, and behind the person's own picture on a phone:
-Settings, Household, Connected apps, Sign out.
+Settings, Household, Agents, Sign out.
 _Avoid_: account menu, profile
 
 **Deep page**:

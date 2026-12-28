@@ -6,7 +6,7 @@ import { loadCookInHand } from "@/domains/cook"
 import { loadHouseholdFaces } from "@/domains/settings"
 import { deferred } from "./deferred"
 import { PaletteEarly } from "./PaletteEarly"
-import { PlusDesktopPlaceholder } from "./PlusSheet"
+import { PlusDesktopPlaceholder } from "./PlusTrigger"
 
 /** Until it loads, a hidden field holds the focus and the typing (PaletteEarly). */
 export const CommandPalette = deferred(

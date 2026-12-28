@@ -1,5 +1,5 @@
 // The doors in the frame: the phone's tabs with the wash behind the current one, Settings as a page
-// over the rooms and its Done, and Ask, which is the Chat room on a phone and a panel that slides on
+// over the rooms and its way back, and Ask, which is the Chat room on a phone and a panel that slides on
 // desktop.
 import "@/design-system/styles/app.css"
 import {
@@ -17,7 +17,9 @@ import { cdp, page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { chatWorld } from "../../fixtures/household/chat-world"
 import { AppShell } from "./AppShell"
+import { useRoomBehind } from "./room-behind"
 import { ScreenFrame } from "./ScreenFrame"
+import { keepPlaceBehindSheets } from "./scroll-place"
 import { PassThroughGate, ShellSlotsProvider } from "./slots-context"
 import { shellUi } from "./ui-store"
 
@@ -26,6 +28,16 @@ afterEach(async () => {
 	await cdp().send("Emulation.setEmulatedMedia", { features: [] })
 	await page.viewport(414, 896)
 })
+
+/** Settings' own home, with the way back to the room it was opened from (routes/settings.index.tsx). */
+function SettingsHome() {
+	const { href, label } = useRoomBehind("plan")
+	return (
+		<ScreenFrame title="Settings" back={{ href, label, action: "close_settings" }}>
+			Rows
+		</ScreenFrame>
+	)
+}
 
 /** The shell over a few plain rooms. A reload keeps the tab's history: hand over the last one's. */
 async function openAt(
@@ -45,27 +57,25 @@ async function openAt(
 	})
 	const room = (path: string, component: () => ReactNode) =>
 		createRoute({ getParentRoute: () => root, path, component })
-	const router = createRouter({
-		routeTree: root.addChildren([
-			room("/plan", () => <ScreenFrame title="Plan">Meals</ScreenFrame>),
-			room("/library", () => <ScreenFrame title="Library">Recipes</ScreenFrame>),
-			room("/chat", () => <ScreenFrame title="Chat">Talk</ScreenFrame>),
-			room("/settings", () => (
-				<ScreenFrame title="Settings" cover>
-					Rows
-				</ScreenFrame>
-			)),
-			room("/settings/household", () => (
-				<ScreenFrame
-					title="Household"
-					back={{ href: "/settings", action: "go_settings", label: "Settings" }}
-				>
-					Members
-				</ScreenFrame>
-			)),
-		]),
-		history,
-	})
+	const router = keepPlaceBehindSheets(
+		createRouter({
+			routeTree: root.addChildren([
+				room("/plan", () => <ScreenFrame title="Plan">Meals</ScreenFrame>),
+				room("/library", () => <ScreenFrame title="Library">Recipes</ScreenFrame>),
+				room("/chat", () => <ScreenFrame title="Chat">Talk</ScreenFrame>),
+				room("/settings", SettingsHome),
+				room("/settings/household", () => (
+					<ScreenFrame
+						title="Household"
+						back={{ href: "/settings", action: "go_settings", label: "Settings" }}
+					>
+						Members
+					</ScreenFrame>
+				)),
+			]),
+			history,
+		}),
+	)
 	const world = chatWorld({
 		seed: false,
 		navigate: (to) => void router.navigate({ href: to }),
@@ -76,6 +86,9 @@ async function openAt(
 
 const PHONE: [number, number] = [390, 844]
 const DESKTOP: [number, number] = [1440, 900]
+/** Out of Settings. */
+const leave = (view: Awaited<ReturnType<typeof openAt>>["view"], room: string) =>
+	userEvent.click(view.getByRole("link", { name: `Back to ${room}` }))
 /** Settings, from the menu behind the person's own picture. */
 const openSettings = async (view: Awaited<ReturnType<typeof openAt>>["view"]) => {
 	await userEvent.click(view.getByRole("button", { name: "Account and settings" }))
@@ -113,7 +126,7 @@ test("under reduced motion the wash is simply on the next tab", async () => {
 	expect(left(wash())).toBe(left(plan.element()))
 })
 
-test("Settings covers the rooms: no tabs, no +, and Done goes back to the page it was opened from", async () => {
+test("Settings covers the rooms: no tabs, no +, and ‹ goes back to the room it was opened from", async () => {
 	const { view, router, at } = await openAt(["/plan"], PHONE)
 	await openSettings(view)
 	await expect.element(view.getByRole("heading", { name: "Settings" })).toBeVisible()
@@ -122,26 +135,26 @@ test("Settings covers the rooms: no tabs, no +, and Done goes back to the page i
 	// Through a section and back, then out: the Plan it left, not a new one on top.
 	await router.navigate({ href: "/settings/household" })
 	await userEvent.click(view.getByRole("link", { name: "Back to Settings" }))
-	await userEvent.click(view.getByRole("button", { name: "Done" }))
+	await leave(view, "Plan")
 	await expect.poll(at).toBe("/plan")
 	expect(router.history.location.state.__TSR_index).toBe(0)
 	await expect.element(view.getByRole("navigation", { name: "Rooms" })).toBeVisible()
 })
 
-test("Done leaves for Plan when Settings was the first page", async () => {
+test("‹ leaves for Plan when Settings was the first page", async () => {
 	const { view, at } = await openAt(["/settings"], PHONE)
-	await userEvent.click(view.getByRole("button", { name: "Done" }))
+	await leave(view, "Plan")
 	await expect.poll(at).toBe("/plan")
 })
 
-test("Done after a reload in Settings goes back to the page it was opened from", async () => {
+test("‹ after a reload in Settings goes back to the room it was opened from", async () => {
 	const { view, router } = await openAt(["/plan", "/library"], PHONE)
 	await openSettings(view)
 	await expect.element(view.getByRole("heading", { name: "Settings" })).toBeVisible()
 	await view.unmount()
 
 	const again = await openAt([], PHONE, router.history)
-	await userEvent.click(again.view.getByRole("button", { name: "Done" }))
+	await leave(again.view, "Library")
 	await expect.poll(again.at).toBe("/library")
 	expect(router.history.location.state.__TSR_index, "the Library it left, not a new one").toBe(1)
 	router.history.back()
@@ -156,7 +169,7 @@ test("a Settings address typed into a tab knows nothing of the pages before it",
 	const typed = await openAt(["/settings"], PHONE)
 	await typed.router.navigate({ href: "/settings/household" })
 	await userEvent.click(typed.view.getByRole("link", { name: "Back to Settings" }))
-	await userEvent.click(typed.view.getByRole("button", { name: "Done" }))
+	await leave(typed.view, "Plan")
 	await expect.poll(typed.at).toBe("/plan")
 })
 

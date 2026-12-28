@@ -1,6 +1,6 @@
-// The household's members, owners first: photo, name ("(you)" on your own row) and email, the role,
-// and for an owner a ⋯ on everyone else with Make owner and Remove from household (each asks first,
-// through the action's dialog).
+// The people of the household under its name, owners first: photo, name ("(you)" on your own row) and
+// email, who the owner is, and for an owner a ⋯ on everyone else with Make owner and Remove from household
+// (each asks first, through the action's dialog).
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu, type MenuRow } from "@/design-system/components/AdaptiveMenu"
@@ -57,17 +57,17 @@ function MemberMenu({ name, rows }: { name: string; rows: MenuRow[] }) {
 }
 
 export function MemberList({
-	householdId,
+	household,
 	members,
 	meId,
 	iAmOwner,
 }: {
-	householdId: string
+	household: { id: string; name: string }
 	members: MemberRow[]
 	meId: string | null
 	iAmOwner: boolean
 }) {
-	const menuOf = useMemberMenu(householdId)
+	const menuOf = useMemberMenu(household.id)
 	const rowsFor = (member: MemberRow) =>
 		menuOf(member, meId ? memberMenu(member, { meId, iAmOwner }) : [])
 	const sectionsFor = (id: string) => {
@@ -78,14 +78,13 @@ export function MemberList({
 	const someMenu = members.some((member) => rowsFor(member).length > 0)
 	return (
 		<PointerMenu sectionsFor={sectionsFor}>
-			<Group label="Members">
+			<Group label={household.name}>
 				{members.map((member) => {
 					const rows = rowsFor(member)
 					const isMe = member.userId === meId
 					return (
 						<Row
 							key={member.userId}
-							className="min-h-16"
 							menuFor={member.userId}
 							leading={<Avatar name={member.displayName} photo={member.image} />}
 							title={
@@ -101,11 +100,11 @@ export function MemberList({
 							}
 							trailing={
 								<>
-									<RolePill role={member.role} />
+									{member.role === "owner" ? <RolePill role={member.role} /> : null}
 									{rows.length > 0 ? (
 										<MemberMenu name={member.displayName} rows={rows} />
 									) : (
-										// Where the others' ⋯ waits for the pointer, so the roles stand in one column.
+										// Where the others' ⋯ waits for the pointer, so owners stand in one column.
 										<span
 											aria-hidden="true"
 											className={cn(

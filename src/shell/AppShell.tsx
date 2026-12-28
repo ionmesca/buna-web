@@ -102,7 +102,7 @@ function Framed({ children, place, path }: { children: ReactNode; place: Place; 
 			data-chrome={away ? "away" : undefined}
 			className={desktop ? DESKTOP : PHONE}
 		>
-			{desktop ? <Sidebar cooking={cooking} /> : null}
+			{desktop ? <Sidebar cooking={cooking} settings={place.room === "settings"} /> : null}
 			<div className={desktop ? "flex min-w-0 flex-1 flex-col pt-sm pr-sm" : "contents"}>
 				<Cards desktop={desktop} ask={desktop ? <AskBeside /> : null}>
 					<main

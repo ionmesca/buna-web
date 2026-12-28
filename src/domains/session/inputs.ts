@@ -120,7 +120,7 @@ const userCode = z
 export const approveDeviceInput = z.strictObject({
 	userCode,
 	householdId,
-	tokenLabel: text("The name it gets under Connected apps."),
+	tokenLabel: text("The name it gets in Settings, under Agents."),
 	tokenClass,
 })
 

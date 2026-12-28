@@ -34,7 +34,7 @@ export const memberInput = z.strictObject({
 
 export const createTokenInput = z.strictObject({
 	householdId: id(
-		"The household the token opens, fixed when its form opened on the Settings connected apps page.",
+		"The household the token opens, fixed when its form opened in Settings, under Agents.",
 	),
 	label: z
 		.string()
@@ -50,7 +50,7 @@ export const createTokenInput = z.strictObject({
 })
 
 export const revokeTokenInput = z.strictObject({
-	tokenId: id("The token's id, from the connected apps list."),
+	tokenId: id("The token's id, from the list under Agents."),
 })
 
 export const deleteAccountInput = z.strictObject({
@@ -62,7 +62,7 @@ export const openSectionInput = z.strictObject({
 		.enum(SETTINGS_SECTIONS)
 		.check(
 			z.describe(
-				"Which part: general, keyboard, account, household, plan (Buna Cloud only), preferences, connected-apps; setup, keys or email for the owner only.",
+				"Which page: you (look, units, shortcuts), account, household, food (servings, times), agents, plan (Buna Cloud); owner only: setup, keys, email.",
 			),
 		),
 	limit: z.optional(

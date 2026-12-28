@@ -54,21 +54,13 @@ export function withoutSheets(search: Record<string, unknown>, now: Record<strin
 	return stay.length < open.length ? { ...rest, ...Object.fromEntries(stay) } : null
 }
 
-/** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
- *  Without a path, to what this entry was opened beside; false when it was opened anywhere else.
- *  Going back takes a moment, and a second press in it must not go back twice. */
-export function backThrough(router: AnyRouter): (path?: string) => boolean {
-	const { history } = router
+/** Goes back through the history, once: it takes a moment, and a second press in it must not go back
+ *  twice. False while it is on its way. */
+export function backOnce({ history }: AnyRouter): (steps: number, arrived?: () => void) => boolean {
 	let leaving = false
-	return (to) => {
-		if (leaving) return true
-		const { trail, beside } = history.location.state
-		const path: string = to ?? ((beside && trail?.[0]) || "")
-		const steps = stepsBack(trail, path)
-		if (steps === 0) return false
+	return (steps, arrived) => {
+		if (leaving) return false
 		leaving = true
-		// Closing the recipe beside a list leaves what else is open there: Add a recipe, under it.
-		const now = to === undefined ? router.latestLocation.search : {}
 		const landed = () => {
 			clearTimeout(late)
 			stop()
@@ -76,13 +68,31 @@ export function backThrough(router: AnyRouter): (path?: string) => boolean {
 		}
 		const stop = history.subscribe(() => {
 			landed()
+			arrived?.()
+		})
+		// A page that keeps the person (edits to discard) never moves: going back works again after this.
+		const late = setTimeout(landed, 500)
+		history.go(-steps)
+		return true
+	}
+}
+
+/** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
+ *  Without a path, to what this entry was opened beside; false when it was opened anywhere else. */
+export function backThrough(router: AnyRouter): (path?: string) => boolean {
+	const goBack = backOnce(router)
+	return (to) => {
+		const { trail, beside } = router.history.location.state
+		const path: string = to ?? ((beside && trail?.[0]) || "")
+		const steps = stepsBack(trail, path)
+		if (steps === 0) return false
+		// Closing the recipe beside a list leaves what else is open there: Add a recipe, under it.
+		const now = to === undefined ? router.latestLocation.search : {}
+		goBack(steps, () => {
 			const search = withoutSheets(router.latestLocation.search, now)
 			if (search && router.latestLocation.pathname === path)
 				void router.navigate({ to: path, search, replace: true, resetScroll: false })
 		})
-		// A page that keeps the person (edits to discard) never moves: ‹ works again after this.
-		const late = setTimeout(landed, 500)
-		history.go(-steps)
 		return true
 	}
 }

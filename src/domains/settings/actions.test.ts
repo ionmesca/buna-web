@@ -9,6 +9,7 @@ import { type MemberKey, seedHousehold } from "../../../fixtures/household"
 import { seedSettings } from "../../../fixtures/household/settings"
 import { settingsWorldHandlers } from "../../../fixtures/household/settings-fakes"
 import { SETTINGS_CONTEXT_KEY } from "./actions/confirm-copy"
+import { movedSection, settingsSectionBack } from "./actions/sections"
 import { settingsActions } from "./index"
 
 type CopyOf = { confirmCopy?: (input: Record<string, unknown>, screen: unknown) => unknown }
@@ -47,6 +48,26 @@ function setup(
 /** Household on screen: where an invite link is made (its list shows and copies it). */
 const onHousehold = (screen: ReturnType<typeof createScreenContext>) =>
 	screen.publish(SETTINGS_CONTEXT_KEY, { phase: "orient", value: { section: "household" } })
+
+describe("pages", () => {
+	test("a page's older address stands for it, and nothing else does", () => {
+		expect(["general", "keyboard", "preferences", "connected-apps"].map(movedSection)).toEqual([
+			"you",
+			"you",
+			"food",
+			"agents",
+		])
+		for (const other of ["you", "nowhere", "constructor"])
+			expect(movedSection(other)).toBeUndefined()
+	})
+
+	test("‹ leads to the page a page was opened from; on the desktop the menu does the rest", () => {
+		expect(settingsSectionBack("delete-account", { phone: false })?.href).toBe("/settings/account")
+		expect(settingsSectionBack("account", { phone: true })?.href).toBe("/settings/you")
+		expect(settingsSectionBack("food", { phone: true })?.href).toBe("/settings")
+		expect(settingsSectionBack("food", { phone: false })).toBeUndefined()
+	})
+})
 
 describe("invites", () => {
 	test("an owner's invite link opens this app's join page and waits in the pending list", async () => {

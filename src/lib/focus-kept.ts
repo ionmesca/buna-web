@@ -41,3 +41,9 @@ export function useFocusBack(box: RefObject<HTMLElement | null>, open: string | 
 				?.focus({ preventScroll: true })
 	}, [open, box])
 }
+
+/** What had the focus is gone for good: to the thing the page marks `data-next-step`, unless something took it. */
+export function toNextStep() {
+	if (lost())
+		document.querySelector<HTMLElement>("[data-next-step]")?.focus({ preventScroll: true })
+}

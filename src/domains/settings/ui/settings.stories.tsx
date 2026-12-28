@@ -39,7 +39,7 @@ export const Groups: Story = {
 	render: inSettings(
 		<>
 			<Lede>What Buna knows about this household, and who can change it.</Lede>
-			<Group label="Cooking" footer="Used when Buna plans a week.">
+			<Group label="Cooking" footer="Used when Buna plans your dinners.">
 				<Row title="People at the table" value="4" />
 				<Row title="Keep off" detail="Peanuts, and anything with coriander, for Mia" value="2" />
 				<ControlRow
@@ -50,7 +50,7 @@ export const Groups: Story = {
 			</Group>
 			<Group label="Sections">
 				<SectionLinkRow section="household" title="Household" value="3 people" />
-				<SectionLinkRow section="preferences" title="Preferences" />
+				<SectionLinkRow section="food" title="Food" />
 			</Group>
 			<Group label="One person">
 				<Row
@@ -67,7 +67,8 @@ export const Groups: Story = {
 function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	const households = useHouseholds()
 	const me = useCurrentUser()
-	const id = answered(households)?.[0]?.householdId ?? null
+	const first = answered(households)?.[0]
+	const id = first?.householdId ?? null
 	const members = answered(useMembers(id))
 	const invites = answered(useInvites(id, iAmOwner))
 	const prepared = answered(usePreparedInvites(id, iAmOwner)) ?? []
@@ -75,10 +76,15 @@ function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	// The fake backend signs in the owner, so the member's view is drawn for the first member.
 	const meId =
 		(iAmOwner ? owner?.id : members?.find((member) => member.role === "member")?.userId) ?? null
-	if (!id || !meId || !members || (iAmOwner && !invites)) return null
+	if (!first || !meId || !members || (iAmOwner && !invites)) return null
 	return (
 		<>
-			<MemberList householdId={id} members={members} meId={meId} iAmOwner={iAmOwner} />
+			<MemberList
+				household={{ id: first.householdId, name: first.name }}
+				members={members}
+				meId={meId}
+				iAmOwner={iAmOwner}
+			/>
 			{invites && iAmOwner ? (
 				<InviteList invites={invites} prepared={prepared} now={Date.now()} />
 			) : null}
@@ -166,7 +172,7 @@ export const States: Story = {
 			</State>
 			<State name="Loading">
 				<GroupSkeleton label="Members" rows={2} people />
-				<GroupSkeleton label="Cooking" rows={3} control />
+				<GroupSkeleton label="Usually" rows={3} />
 				<GroupSkeleton label="Connected" lines={2} />
 			</State>
 		</>,

@@ -46,10 +46,12 @@ export interface RestProps {
 	/** For one thing out of many (a day of the calendar, a thing on the list): the way back to what rests
 	 *  here. Escape goes it too. */
 	onClose?(): void
+	/** For a step into what the card is about: back to its first page. */
+	onBack?(): void
 	children: ReactNode
 }
 
-export function Rest({ title, onClose, children }: RestProps) {
+export function Rest({ title, onClose, onBack, children }: RestProps) {
 	const { beside } = useTable()
 	const desktop = useFrame() === "desktop"
 	const place = desktop ? beside : null
@@ -71,6 +73,15 @@ export function Rest({ title, onClose, children }: RestProps) {
 		<aside aria-label={title} className="table-card rest-card">
 			<div className="flex min-w-0 flex-1 flex-col overflow-y-auto rounded-[inherit]">
 				<header className="card-bar sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center bg-background px-lg">
+					{onBack ? (
+						<IconButton
+							icon="chevronLeft"
+							size="desktop"
+							aria-label="Back"
+							className="-ml-sm mr-xs"
+							onClick={onBack}
+						/>
+					) : null}
 					<h2 className="min-w-0 flex-1 truncate text-subtitle-strong text-label-primary">
 						{title}
 					</h2>

@@ -4,15 +4,17 @@
 // form names, fixed when it opened, never "whichever is current" at submit.
 // On a self-hosted Buna the same form makes the key for the person's own agent (`setup`): named after
 // the agent, with full access unless they say otherwise, and Copy takes the agent's whole setup.
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRunAction } from "@/actions"
 import { InputDrawer, InputDrawerField } from "@/design-system/components/InputDrawer"
 import { Icon } from "@/design-system/icons/Icon"
 import { HoldOpen } from "@/design-system/presence"
 import { Button } from "@/design-system/primitives/button"
 import { DrawerSection } from "@/design-system/primitives/drawer"
+import { toNextStep } from "@/lib/focus-kept"
 import { type KeySetup, maskToken } from "../agent-setup"
 import { copyText } from "./copy"
+import { ROW_BUTTON } from "./parts"
 
 const ACCESS = [
 	{
@@ -76,19 +78,21 @@ export function TokenDialog({ household, setup, open, onOpenChange }: TokenDialo
 	)
 }
 
-/** The agent's setup with the key in it: masked on the screen, whole on the clipboard. A clipboard that
- *  refuses leaves only the screen to copy from, so then it shows the key too. */
-function KeyCreated({
+/** The agent's setup with the key in it: masked on the screen, whole on the clipboard. Not a component: the
+ *  drawer the form was in goes on, and with it the button that opened it. */
+function keyCreated({
 	setup,
 	token,
+	masked,
+	onCopy,
 	onOpenChange,
 }: {
 	setup: KeySetup & { url: string }
 	token: string
+	masked: boolean
+	onCopy(): void
 	onOpenChange(open: boolean): void
 }) {
-	const [masked, setMasked] = useState(true)
-	const copy = async () => setMasked(await copyText(setup.text(setup.url, token)))
 	return (
 		<InputDrawer
 			onOpenChange={onOpenChange}
@@ -101,7 +105,7 @@ function KeyCreated({
 			}
 			action="Copy"
 			ready
-			onSubmit={() => void copy()}
+			onSubmit={onCopy}
 			more={
 				<Button variant="quiet" size="block" onClick={() => onOpenChange(false)}>
 					Done
@@ -113,14 +117,21 @@ function KeyCreated({
 
 function OpenTokenDialog({ household, setup, onOpenChange }: Omit<TokenDialogProps, "open">) {
 	const { run, pending } = useRunAction("create_token")
+	// The row it was opened from went with the panel.
+	useEffect(() => toNextStep, [])
 	const [token, setToken] = useState<string | null>(null)
 	const [label, setLabel] = useState(setup?.name ?? "")
 	const [access, setAccess] = useState<Access>(setup ? "full" : "readonly")
+	// A clipboard that refuses leaves only the screen to copy from, so then it shows the key too.
+	const [masked, setMasked] = useState(true)
 	const create = async () => {
 		const result = await run({ householdId: household.id, label: label.trim(), access })
 		if (result.ok) setToken((result.data as { token: string }).token)
 	}
-	if (token && setup) return <KeyCreated setup={setup} token={token} onOpenChange={onOpenChange} />
+	if (token && setup) {
+		const copy = async () => setMasked(await copyText(setup.text(setup.url, token)))
+		return keyCreated({ setup, token, masked, onCopy: () => void copy(), onOpenChange })
+	}
 	if (token)
 		return (
 			<InputDrawer
@@ -132,7 +143,12 @@ function OpenTokenDialog({ household, setup, onOpenChange }: Omit<TokenDialogPro
 						<code className="min-w-0 flex-1 truncate font-mono text-subtitle text-label-primary">
 							{maskToken(token)}
 						</code>
-						<Button variant="quiet" size="sm" onClick={() => void copyText(token)}>
+						<Button
+							variant="quiet"
+							size="sm"
+							className={ROW_BUTTON}
+							onClick={() => void copyText(token)}
+						>
 							<Icon name="copy" />
 							Copy token
 						</Button>

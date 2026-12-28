@@ -1,8 +1,9 @@
-// Household: invites waiting for you, the members (an owner manages them), an owner's invite links,
-// and Leave (not for a sole owner or the last person). Publishes the household's name and members,
+// Household: invites waiting for you, its people (an owner manages them) and how to invite one more, and
+// Leave (not for a sole owner or the last person). Publishes the household's name and members,
 // so a confirm can name who it is about.
 import { useRunAction } from "@/actions"
 import { useScreenContext } from "@/context"
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
@@ -21,7 +22,7 @@ import { canLeaveHousehold } from "../rules"
 import { InviteList, ShoppingLink } from "./InviteList"
 import { InviteOffers } from "./InviteOffers"
 import { MemberList } from "./MemberList"
-import { Group } from "./parts"
+import { Group, ROW_HEIGHT } from "./parts"
 import { Loaded } from "./states"
 
 function LeaveHousehold({ householdId }: { householdId: string }) {
@@ -32,7 +33,7 @@ function LeaveHousehold({ householdId }: { householdId: string }) {
 				variant="row"
 				disabled={pending}
 				onClick={() => void run({ householdId })}
-				className="min-h-13 justify-start gap-md text-body text-error-ink"
+				className={cn("justify-start gap-md text-body text-error-ink", ROW_HEIGHT)}
 			>
 				<Icon name="signOut" size="md" />
 				<span className="flex-1">Leave household</span>
@@ -59,13 +60,13 @@ function Members({ household, members }: { household: Household; members: Member
 	return (
 		<>
 			<MemberList
-				householdId={household.id}
+				household={household}
 				members={members}
 				meId={meId}
 				iAmOwner={household.isOwner}
 			/>
 			{household.isOwner ? (
-				<Loaded value={invites} label="Invites" rows={2}>
+				<Loaded value={invites} label="Invites">
 					{(rows) => (
 						<InviteList
 							invites={rows}
@@ -86,7 +87,7 @@ function Members({ household, members }: { household: Household; members: Member
 function HouseholdBody({ household }: { household: Household }) {
 	const members = useMembers(household.id)
 	return (
-		<Loaded value={members} label="Members" rows={2} people>
+		<Loaded value={members} label={household.name} rows={2} people>
 			{(rows) => <Members household={household} members={rows} />}
 		</Loaded>
 	)
@@ -98,7 +99,8 @@ export function HouseholdSection() {
 	return (
 		<>
 			{offers.status === "ready" ? <InviteOffers offers={offers.data} now={Date.now()} /> : null}
-			<Loaded value={household} label="Members" rows={2} people>
+			{/* Its heading will be the name, not known yet: only its room. */}
+			<Loaded value={household} label={"\u00a0"} rows={2} people>
 				{(current) =>
 					current ? (
 						<HouseholdBody household={current} />
