@@ -1,15 +1,25 @@
 import { describe, expect, it } from "vitest"
 import { SHELF } from "./agentBuna.testkit"
 import { ALLERGENS } from "./bunaRecipes"
-import { avoidOf, fits, plainFood, rulesFrom, soundsLikeAllergy, unknownRules } from "./kitchenFood"
+import {
+	avoidOf,
+	fits,
+	isSameRule,
+	plainFood,
+	rulesFrom,
+	soundsLikeAllergy,
+	unknownRules,
+} from "./kitchenFood"
 
 const leftOut = (said: string) => avoidOf(rulesFrom(said)).leaveOut.sort()
 
 describe("what somebody can't eat", () => {
 	it.each([
 		["peanuts", ["no peanuts"]],
-		["Peanuts and kiwi", ["no peanuts", "no kiwi"]],
-		["Vegetarians", ["vegetarian"]],
+		["Peanuts and kiwi", ["no peanuts", "kiwi"]],
+		["Vegetarians", ["Vegetarians"]],
+		["coeliac", ["coeliac"]],
+		["fish, vegan", ["no fish", "vegan"]],
 		["vegan, no soy", ["vegan", "no soy"]],
 		["no eggs.", ["no eggs"]],
 	])("%s becomes plain lines", (said, lines) => {
@@ -64,8 +74,53 @@ describe("what somebody can't eat", () => {
 		expect(avoidOf(["no nuts"]).words).toEqual(["pin"])
 	})
 
+	it("looks for the word itself, not only for its other names", () => {
+		const has = (food: RegExp, said: string) =>
+			SHELF.filter((entry) => fits(entry, avoidOf(rulesFrom(said)))).filter(({ recipe }) =>
+				food.test(JSON.stringify(recipe.ingredients)),
+			)
+		for (const [said, food] of [
+			["tomatoes", /tomato/i],
+			["beans", /\bbeans?\b/i],
+			["corn", /\bcorn\b/i],
+			["onions", /onion|shallot/i],
+			["potatoes", /potato/i],
+			["garlic", /garlic/i],
+		] as const)
+			expect(
+				has(food, said).map(({ title }) => title),
+				said,
+			).toEqual([])
+		expect(has(/coconut milk/i, "milk").length).toBeGreaterThan(0)
+	})
+
+	it("takes two rules for one only when neither is wider", () => {
+		for (const [a, b] of [
+			["lactose", "no milk"],
+			["nut allergy", "no nuts"],
+			["coeliac", "no gluten"],
+			["Fish", "no fish"],
+		])
+			expect(isSameRule(a, b), a).toBe(true)
+		for (const [a, b] of [
+			["no nuts", "no peanuts"],
+			["no cheese", "no milk"],
+			["no pork", "halal"],
+			["no tuna", "no fish"],
+			["severe allergy", "allergic"],
+		])
+			expect(isSameRule(a, b), a).toBe(false)
+	})
+
 	it("says which rule has a word that nothing here goes by", () => {
-		const rules = ["penuts", "Erdnüsse", "花生", "E120", "Red 40", "peanuts, hospitalised"]
+		const rules = [
+			"penuts",
+			"Erdnüsse",
+			"花生",
+			"E120",
+			"Red 40",
+			"severe allergy, carries an EpiPen",
+		]
 		expect(unknownRules(rules.flatMap(rulesFrom), SHELF)).toHaveLength(rules.length)
 		expect(rulesFrom("E120")).toEqual(["E120"])
 		const known = ["severe nut allergy, carries an EpiPen", "celiac disease", "no pork"]
@@ -80,7 +135,14 @@ describe("what somebody can't eat", () => {
 			"gets hives from kiwi",
 		])
 			expect(soundsLikeAllergy(said), said).toBe(true)
-		for (const said of ["8, picky", "doesn't like fish", "hates mushrooms", "not too spicy"])
+		for (const said of [
+			"8, picky",
+			"doesn't like fish",
+			"hates mushrooms",
+			"not too spicy",
+			"loves vegetarian curries",
+			"willing to try anything",
+		])
 			expect(soundsLikeAllergy(said), said).toBe(false)
 	})
 

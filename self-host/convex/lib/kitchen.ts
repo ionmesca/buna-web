@@ -3,6 +3,7 @@
 // them; one `kitchen` row keeps what a line can't: pictures, guesses, and the dinners still open.
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { recordChange } from "../../../src/backend/fake/handlers/change-log"
+import { live } from "../../../src/backend/fake/handlers/plan-writes"
 import { DOC_CAPS } from "../../../src/backend/fake/handlers/settings"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import { type AgentHome, household } from "./agentHome"
@@ -54,7 +55,7 @@ export interface Kitchen {
 	brought: Brought[]
 	/** The dishes shown for each evening that isn't decided. */
 	offered: Array<{ date: string; slugs: string[] }>
-	/** How many dinners the set-up has planned, over all its calls. */
+	/** How many dinners the set-up has planned. */
 	planned: number
 	/** The key's name. */
 	by?: string
@@ -177,7 +178,7 @@ export const inUse = (ctx: FakeContext, kitchen: Kitchen): boolean =>
 export function isNew(ctx: FakeContext): boolean {
 	const kitchen = kitchenIn(ctx)
 	if (inUse(ctx, kitchen)) return false
-	return isStarted(kitchen) || ctx.db.all("mealSlots").length === 0
+	return isStarted(kitchen) || live(ctx).length === 0
 }
 
 const DISLIKES =
@@ -193,6 +194,10 @@ const split = (rules: string[]) => ({
 export function keptIn(home: AgentHome, kitchen: Kitchen) {
 	const { ctx } = home
 	const written = new Set(linesOf(ctx, "people"))
+	// Somebody taken out of the notes is no longer here.
+	const people = kitchen.people.filter(({ name }) =>
+		[...written].some((line) => line.toLowerCase().startsWith(`- ${name.toLowerCase()}`)),
+	)
 	const facts = kitchen.facts.filter(({ line }) => written.has(line))
 	const nameOf = (key: string) => kitchen.people.find((person) => person.key === key)?.name
 	const said = ({ who, text }: Fact) => (who ? `${nameOf(who)}: ${text}` : text)
@@ -211,7 +216,7 @@ export function keptIn(home: AgentHome, kitchen: Kitchen) {
 	const { by } = kitchen
 	return {
 		...(by ? { by: { key: by.toLowerCase().split(/[^a-z0-9]+/)[0] || "agent", name: by } } : {}),
-		people: kitchen.people.map(({ key, name, picture, userId }) => ({
+		people: people.map(({ key, name, picture, userId }) => ({
 			key,
 			name,
 			...(userId && userId === userOf(home) ? { you: true } : {}),
@@ -227,7 +232,7 @@ export function keptIn(home: AgentHome, kitchen: Kitchen) {
 			.filter(({ text }) => isDislike(text))
 			.map((fact) => ({ key: fact.key, label: said(fact) })),
 		guesses: [
-			...kitchen.people.filter(({ guess }) => guess).map(({ key, name }) => ({ key, text: name })),
+			...people.filter(({ guess }) => guess).map(({ key, name }) => ({ key, text: name })),
 			...facts.filter(({ guess }) => guess).map((fact) => ({ key: fact.key, text: said(fact) })),
 			...assumed.map((name) => ({ key: `setting_${name}`, text: settingText(home, name) })),
 		],

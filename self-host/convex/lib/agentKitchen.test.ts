@@ -138,6 +138,7 @@ describe("a new household", () => {
 		expect((await ok("search_recipes")).total).toBe(0)
 		expect(await setUp()).toMatchObject({ state: "empty", kept: { people: [] } })
 		// And it can start over.
+		expect((await ok("orient")).firstSteps).toContain("set_up_kitchen")
 		expect(await setUp(FAMILY)).toMatchObject({ state: "started" })
 	})
 })
@@ -173,6 +174,61 @@ describe("allergies", () => {
 		expect((await notes()).safety).toBe("- Leo: no milk")
 	})
 
+	it("guessed are answered only by the same words, not by a narrower food", async () => {
+		const leo = (what: string, sure: string) => ({ cantEat: [{ who: "Leo", what, sure }] })
+		await setUp({ people: [{ name: "Leo", sure: "told" }], ...leo("nuts", "guess") })
+		for (const [what, sure] of [
+			["peanuts", "wrong"],
+			["almonds", "told"],
+		]) {
+			const said = await setUp({ ...leo(what, sure), nobodyElseAllergic: true, plan: true })
+			expect(said.askFirst[0], what).toContain("nuts")
+		}
+		expect(await plan()).toEqual([])
+		const told = await setUp(leo("almonds", "wrong"))
+		expect(told.notDone[0].why).toContain("written down as told")
+		expect((await setUp({ ...leo("nuts", "wrong"), plan: true })).planned).toHaveLength(3)
+	})
+
+	it("are looked for in the household's own copy of one of Buna's recipes, and on the plan", async () => {
+		const fish = SHELF.find(
+			({ meal, contains, title }) =>
+				meal === "dinner" && contains.includes("fish") && !/fish|salmon|tuna|cod/i.test(title),
+		)
+		const { recipes } = await ok("save_buna_recipes", { slugs: [fish?.slug] })
+		await ok("plan_meals", {
+			meals: [{ date: "2027-01-08", mealType: "dinner", recipeId: recipes[0].recipeId }],
+		})
+		const said = await setUp({
+			...FAMILY,
+			cantEat: [{ who: "Leo", what: "fish", sure: "told" }],
+			dinners: [{ title: fish?.title }],
+			nobodyElseAllergic: true,
+		})
+		expect(said.notDone[0]).toMatchObject({ what: fish?.title })
+		expect(said.onThePlanBefore[0].warning).toContain("can't eat")
+		expect(await plan()).toHaveLength(1)
+	})
+
+	it("let a pick wait for the answer, and leave it out if that rules it out", async () => {
+		const { choose } = await setUp({
+			people: [{ name: "Leo", sure: "told" }],
+			cantEat: [{ who: "Leo", what: "fish", sure: "guess" }],
+		})
+		const picks = choose.map(({ date, dishes }: { date: string; dishes: [{ slug: string }] }) => ({
+			date,
+			slug: dishes[0].slug,
+		}))
+		const waits = await setUp({ picks })
+		expect(waits.plannedOnceAllergiesAreKnown).toHaveLength(3)
+		expect(await plan()).toEqual([])
+		await setUp({
+			cantEat: [{ who: "Leo", what: "fish", sure: "wrong" }],
+			nobodyElseAllergic: true,
+		})
+		expect(await plan()).toHaveLength(3)
+	})
+
 	it("that couldn't be saved leave the question open, and nothing is planned", async () => {
 		const about = { people: [{ name: "Leo", about: "no dairy", sure: "told" }] }
 		const said = await setUp({ ...about, nobodyElseAllergic: true, plan: true })
@@ -192,8 +248,8 @@ describe("allergies", () => {
 			nobodyElseAllergic: true,
 			plan: true,
 		})
-		expect((await notes()).safety).toBe("- Leo: no erdnüsse")
-		expect(said.notDone[0]).toMatchObject({ what: "no erdnüsse" })
+		expect((await notes()).safety).toBe("- Leo: Erdnüsse")
+		expect(said.notDone[0]).toMatchObject({ what: "Erdnüsse" })
 		expect(said.planned).toBeUndefined()
 		expect(said.choose[0].dishes[0].ingredients.length).toBeGreaterThan(0)
 		const [{ date, dishes }] = said.choose
@@ -320,7 +376,9 @@ describe("what comes in several calls", () => {
 		const said = await setUp({ nobodyElseAllergic: true, plan: true })
 		expect(said.planned).toHaveLength(3)
 		expect(said.askFirst).toEqual(["Who eats with you? First names are enough."])
-		expect((await setUp({ people: [{ name: "Kim", sure: "told" }] })).state).toBe("ready")
+		const done = await setUp({ people: [{ name: "Kim", sure: "told" }], plan: true })
+		expect(done.state).toBe("ready")
+		expect(await plan()).toHaveLength(3)
 	})
 })
 
@@ -349,8 +407,8 @@ describe("dinners they had planned already", () => {
 			nobodyElseAllergic: true,
 		})
 		expect(said.notDone.map(({ what }: { what: string }) => what)).toEqual([
-			"Leftover surprise",
 			"Too late",
+			"Leftover surprise",
 		])
 		expect(await plan()).toMatchObject([
 			{ date: "2027-01-04", title: "Gran's stew", status: "accepted" },

@@ -12,6 +12,9 @@ with a lot to ask.
   thing marked told or guess, and asks at most two questions: allergies first.
 - An allergy that is only assumed is asked about, never written down. Nothing is planned before somebody has
   answered. Dishes that contain it, or may, are left out from the start.
+- What somebody can't eat is kept in their words. Reading it may leave out a dish too many, never one too few
+  without saying so: a word that no recipe or allergen goes by is told to the agent, and then Buna doesn't
+  choose dishes by itself.
 - People and allergies are plain lines in the household's notes, where every agent reads them. One `kitchen`
   row keeps the rest.
 - The calls of one set-up share one line in Activity, and one Undo takes them all back, until somebody

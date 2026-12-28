@@ -57,7 +57,7 @@ const AROUND = new Set(
 			"allergic allergy allergies allergen intolerant intolerance sensitive sensitivity reaction reacts react carries carry anaphylaxis anaphylactic anaphylactically epipen epi pen hives disease " +
 			"cannot can can't cant won't wont don't dont doesn't doesnt eat eats eating have touch tolerate avoid avoids avoiding strict strictly severe severely mild mildly bad badly very really quite extremely slightly highly " +
 			"food foods products product diet dietary free thing things anything everything something stuff kind kinds type types trace traces amount amounts small large little lot lots much many some may might " +
-			"fresh raw cooked baked fried dried ground whole hot cold uncooked roasted tree but except fine ok okay when if because so please doctor says since like unless contain contains containing made based t s",
+			"fresh raw cooked baked fried dried ground whole hot cold uncooked roasted tree but except fine ok okay when if because so please doctor says like unless contain contains containing made based oil sauce powder age year since t s",
 	),
 )
 
@@ -75,6 +75,7 @@ const SAME = [
 	"rocket arugula",
 	"beetroot beet",
 	"prawn shrimp",
+	"capsicum pepper",
 ]
 /** A word for many foods leaves out each of them. */
 const MANY: Record<string, string> = {
@@ -90,6 +91,8 @@ const MANY: Record<string, string> = {
 	berry: "strawberry raspberry blueberry blackberry cranberry",
 	berries: "strawberry raspberry blueberry blackberry cranberry",
 	allium: "onion garlic leek shallot chive scallion spring",
+	onion: "shallot",
+	spicy: "chilli chillies chili chile jalapeno",
 	seed: "sesame tahini sunflower pumpkin poppy chia flax",
 	corn: "tortilla",
 	maize: "tortilla",
@@ -116,7 +119,7 @@ export function avoidOf(rules: string[]): Avoid {
 	const diets = new Set<Diet>()
 	const words = new Set<string>()
 	for (const word of rules.flatMap((rule) => wordsOf(joined(rule)))) {
-		const allergens = ALLERGENS_OF.get(word) ?? []
+		const allergens = [...(ALLERGENS_OF.get(word) ?? [])]
 		const kept = DIETS_BY_WORD.get(word) ?? []
 		for (const allergen of allergens) leaveOut.add(allergen)
 		for (const diet of kept) diets.add(diet)
@@ -126,7 +129,9 @@ export function avoidOf(rules: string[]): Avoid {
 			words.add(food)
 			for (const allergen of ALLERGENS_OF.get(food) ?? []) leaveOut.add(allergen)
 		}
-		if ([...allergens, ...kept, ...more].length === 0 && !AROUND.has(word)) words.add(word)
+		// The catalog knows its allergens and diets better than words do: coconut milk has no milk.
+		const isLookedFor = allergens.length + kept.length === 0 && !/^\d+$/.test(word)
+		if (isLookedFor && !AROUND.has(word)) words.add(word)
 	}
 	return { leaveOut: [...leaveOut], diets: [...diets], words: [...words] }
 }
@@ -151,8 +156,8 @@ export const names = (text: string, { leaveOut, diets, words }: Avoid): boolean 
 			diets.some((diet) => NOT_IN[diet]?.has(word)),
 	)
 
-/** The rules with a word that no allergen, diet or recipe of Buna's knows: a rare food, another
- *  language or a typo. Nothing can be left out for that word. */
+/** The rules that name no food, or have a word that no allergen, diet or recipe of Buna's knows: a rare
+ *  food, another language or a typo. Nothing can be left out for that word. */
 export function unknownRules(rules: string[], shelf: BunaRecipe[]): string[] {
 	const isKnown = (word: string) =>
 		// A number is no food, though many a recipe has one: "Red 40".
@@ -162,20 +167,31 @@ export function unknownRules(rules: string[], shelf: BunaRecipe[]): string[] {
 			DIETS_BY_WORD.has(word) ||
 			ALSO.has(word) ||
 			shelf.some((entry) => entry.words.has(word)))
-	return rules.filter((rule) => !wordsOf(joined(rule)).every(isKnown))
+	return rules.filter(
+		(rule) => avoidsNothing(avoidOf([rule])) || !wordsOf(joined(rule)).every(isKnown),
+	)
 }
 
 const NOTHING =
 	/^(none|nothing|nope|no|n\/a|no (known |food |other )*(allerg(y|ies)|intolerances?|restrictions?)|not allergic to anything|eats? everything)( (known|at all|so far))?(,? (thanks|thank you))?$/i
-const DIET = /^(vegan|vegetarian|pescatarian|halal|kosher)s?$/i
-/** One food by its bare name, or two words of one: "peanuts", "goat's cheese". */
-const FOOD = /^(?:no )?([\p{L}\p{M}][\p{L}\p{M}'’-]*(?: [\p{L}\p{M}'’-]+)?)$/iu
-const isBare = (food: string) =>
-	DIET.test(food) || wordsOf(food).every((word) => !AROUND.has(word)) || /^tree nuts?$/i.test(food)
+/** Named for the person, not for a food: "no coeliac" would say the opposite. */
+const CONDITIONS = new Set(
+	wordsOf(
+		"coeliac celiac vegan vegetarian veggie pescatarian pescetarian halal kosher plant animal",
+	),
+)
+const isFood = (word: string) =>
+	!CONDITIONS.has(word) && (ALLERGENS_OF.has(word) || DIETS_BY_WORD.has(word) || ALSO.has(word))
+/** One or two bare words: "peanuts", "tree nuts". */
+const BARE = /^(?:no )?([\p{L}\p{M}][\p{L}\p{M}'’-]*(?: [\p{L}\p{M}'’-]+)?)$/iu
+const bareWords = (said: string): string | undefined => {
+	const words = BARE.exec(said)?.[1]
+	return words && wordsOf(words).every((word) => !AROUND.has(word)) ? words : undefined
+}
 
 /**
- * The lines for what somebody said they can't eat: "peanuts and kiwi" is "no peanuts" and "no kiwi".
- * Anything but bare foods stays whole, in their own words. None for "nothing".
+ * The lines for what somebody said they can't eat: "peanuts and fish" is "no peanuts" and "no fish".
+ * Anything but foods Buna knows stays as they said it. None for "nothing".
  */
 export function rulesFrom(said: string): string[] {
 	const whole = said
@@ -183,29 +199,57 @@ export function rulesFrom(said: string): string[] {
 		.replace(/[.!\s]+$/, "")
 		.trim()
 	if (!whole || NOTHING.test(whole)) return []
-	const foods = whole.split(/\s*(?:[,;/&]|\b(?:and|or)\b)\s*/i).filter(Boolean)
-	const bare = foods.map((food) => FOOD.exec(food)?.[1])
-	if (!bare.every((food) => food !== undefined && isBare(food))) return [whole]
-	return [...new Set(bare.map((food = "") => (DIET.exec(food)?.[1] ?? `no ${food}`).toLowerCase()))]
+	const parts = whole.split(/\s*(?:[,;/&]|\b(?:and|or)\b)\s*/i).filter(Boolean)
+	const bare = parts.flatMap((part) => bareWords(part) ?? [])
+	if (bare.length < parts.length) return [whole]
+	return [
+		...new Set(
+			bare.map((words) => (wordsOf(words).every(isFood) ? `no ${words.toLowerCase()}` : words)),
+		),
+	]
+}
+
+/** Names that people use for one and the same rule. */
+const ALIKE = [
+	"milk dairy lactose",
+	"coeliac celiac gluten",
+	"soya soy soybean",
+	"nut treenut",
+].map((group) => new Set(wordsOf(group)))
+/** Whether two rules are about the same foods, however they are said. Never when one is wider. */
+export function isSameRule(a: string, b: string): boolean {
+	const key = (rule: string) =>
+		[
+			...new Set(
+				wordsOf(joined(rule))
+					.filter((word) => !AROUND.has(word))
+					.map((word) => [...(ALIKE.find((group) => group.has(word)) ?? [word])][0]),
+			),
+		]
+			.sort()
+			.join(" ")
+	return a.toLowerCase() === b.toLowerCase() || (key(a) !== "" && key(a) === key(b))
 }
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** "no peanuts" as the short word a card shows; undefined for a line in somebody's own words. */
 export function plainFood(rule: string): string | undefined {
-	if (DIET.test(rule)) return capital(rule)
-	const food = /^no /i.test(rule) ? FOOD.exec(rule)?.[1] : undefined
-	return food && isBare(food) ? capital(food) : undefined
+	const words = bareWords(rule)
+	return words && capital(words)
 }
 
-const ALLERGY =
-	/allerg|intoleran|anaphyla|c(o)?eliac|epi[- ]?pen|hives|lactose|gluten|[ -]free\b|\b(can ?(no|['’])?t|must(n['’]t| not)) (eat|have)\b|\b(vegans?|vegetarians?|pescatarians?|halal|kosher)\b/i
+const REACTS =
+	/allerg|intoleran|anaphyla|c(o)?eliac|epi[- ]?pen|\b(hives|lactose|gluten|ill|sick|rash|itch\w*|vomit\w*|swell\w*|swollen|reacts?|reaction)\b|[ -]free\b|\b(can ?(no|['’])?t|must(n['’]t| not)) (eat|have)\b/i
 const REFUSES =
-	/\b(no|not|never|without|cannot|avoids?|reacts?|reaction|ill|sick|swells?|rash|itchy|vomits?|doesn['’]?t|don['’]?t|can['’]?t|won['’]?t)\b/i
-const PREFERS = /\b(likes?|loves?|fan|hates?|fond|enjoys?|care|prefers?|picky)\b/i
+	/\b(no|not|never|without|cannot|avoids?|doesn['’]?t|don['’]?t|can['’]?t|won['’]?t)\b/i
+const DIET = /\b(vegans?|vegetarians?|veggie|pesc[ae]tarians?|halal|kosher)\b/i
+const PREFERS = /\b(likes?|loves?|fan|hates?|fond|enjoys?|cares?|prefers?)\b/i
 /** Said of a person or as a taste, this belongs with what they can't eat. */
-export function soundsLikeAllergy(text: string): boolean {
-	if (ALLERGY.test(text)) return true
-	const { leaveOut, diets } = avoidOf([text])
-	return leaveOut.length + diets.length > 0 && REFUSES.test(text) && !PREFERS.test(text)
-}
+export const soundsLikeAllergy = (text: string): boolean =>
+	text.split(/[,;.()]|\b(?:and|but)\b/i).some((part) => {
+		if (REACTS.test(part)) return true
+		if (PREFERS.test(part)) return false
+		const { leaveOut, diets } = avoidOf([part])
+		return DIET.test(part) || (leaveOut.length + diets.length > 0 && REFUSES.test(part))
+	})

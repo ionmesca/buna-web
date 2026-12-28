@@ -16,7 +16,7 @@ import {
 	writeLines,
 	writeSetting,
 } from "./kitchen"
-import { type Avoid, avoidOf, rulesFrom, soundsLikeAllergy } from "./kitchenFood"
+import { isSameRule, rulesFrom, soundsLikeAllergy } from "./kitchenFood"
 
 export const MOST = { people: 10, cantEat: 12, tastes: 12, dinners: 7, evenings: 7 } as const
 
@@ -106,6 +106,7 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 			name,
 			picture: PICTURES.find((picture) => !taken.includes(picture)) ?? PICTURES[0],
 			...(sure === "guess" ? { guess: true } : {}),
+			...(name === ownName && !kitchen.people.some((other) => other.userId) ? { userId } : {}),
 		}
 		kitchen.people.push(person)
 		return person
@@ -177,15 +178,14 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 	if (nobodyElseAllergic !== undefined) kitchen.allergiesAsked = nobodyElseAllergic
 	for (const { who, what, sure } of facts.cantEat ?? []) {
 		const names = namesIn(who)
-		if (sure === "wrong") {
-			for (const name of names) takeBack(kitchen, name, what)
-			continue
-		}
-		if (names.length === 0) notDone.push({ what, why: "NOT SAVED. Say who can't eat it." })
+		const rules = rulesFrom(what)
+		if (names.length === 0 && rules.length > 0)
+			notDone.push({ what, why: "NOT SAVED. Say who can't eat it." })
 		for (const name of names) {
 			// Written down even when there is no room for the person: a rule matters more than a card.
-			const subject = name === EVERYONE ? EVERYONE : (personFor(name)?.name ?? name)
-			for (const rule of rulesFrom(what)) writeRule(home, kitchen, subject, rule, sure, notDone)
+			const subject =
+				name === EVERYONE ? EVERYONE : sure === "wrong" ? name : (personFor(name)?.name ?? name)
+			for (const rule of rules) writeRule(home, kitchen, subject, rule, sure, notDone)
 		}
 	}
 
@@ -218,44 +218,36 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 
 const tastesIn = ({ facts }: Kitchen) => facts.filter(({ kind }) => kind === "taste").length
 
-const all = ({ leaveOut, diets, words }: Avoid): string[] => [...leaveOut, ...diets, ...words]
-const covers = (wide: Avoid, narrow: Avoid) =>
-	all(narrow).length > 0 && all(narrow).every((food) => all(wide).includes(food))
-
-/** Forgets what an agent had assumed of somebody, once they said that it is wrong. */
-function takeBack(kitchen: Kitchen, who: string, what: string): void {
-	const wrong = all(avoidOf([what]))
-	kitchen.assumed = kitchen.assumed.filter(
-		(other) =>
-			!(
-				(same(other.who, who) || who === EVERYONE) &&
-				(same(other.what, what) || all(avoidOf([other.what])).some((food) => wrong.includes(food)))
-			),
-	)
-}
-
 function writeRule(
 	home: AgentHome,
 	kitchen: Kitchen,
 	who: string,
 	rule: string,
-	sure: Sure,
+	sure: Sure | "wrong",
 	notDone: NotDone[],
 ): void {
-	const isIt = (other: { who: string; what: string }) =>
-		same(other.who, who) && same(other.what, rule)
-	if (sure === "guess") {
-		const said = safetyRules(home.ctx).some((other) => isIt({ who: other.who, what: other.rule }))
-		if (!said && !kitchen.assumed.some(isIt)) kitchen.assumed.push({ who, what: rule })
-	} else if (addLine(home, "safety", `- ${who}: ${rule}`)) {
-		// "milk" answers a guessed "lactose": it leaves out no less.
-		const said = avoidOf([rule])
+	const written = safetyRules(home.ctx).some(
+		(other) => same(other.who, who) && isSameRule(other.rule, rule),
+	)
+	const settle = () => {
 		kitchen.assumed = kitchen.assumed.filter(
-			(other) =>
-				!isIt(other) &&
-				!((same(other.who, who) || who === EVERYONE) && covers(said, avoidOf([other.what]))),
+			(other) => !((same(other.who, who) || who === EVERYONE) && isSameRule(other.what, rule)),
 		)
-	} else
+	}
+	if (sure === "guess") {
+		const isAsked = kitchen.assumed.some(
+			(other) => same(other.who, who) && isSameRule(other.what, rule),
+		)
+		if (!written && !isAsked) kitchen.assumed.push({ who, what: rule })
+	} else if (sure === "wrong") {
+		settle()
+		if (written)
+			notDone.push({
+				what: `${who}: ${rule}`,
+				why: "It is written down as told, and stays. If they are sure it is wrong, take it out of safety with update_context.",
+			})
+	} else if (written || addLine(home, "safety", `- ${who}: ${rule}`)) settle()
+	else
 		notDone.push({
 			what: `${who}: ${rule}`,
 			why: "NOT SAVED, the safety note is full. Tell the person, and shorten it with update_context.",

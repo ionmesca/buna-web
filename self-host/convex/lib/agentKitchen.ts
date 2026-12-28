@@ -45,6 +45,12 @@ const HOW_TO_START =
 const ALREADY =
 	"This kitchen is already set up, so nothing was changed. Use update_context for people, allergies and likes, update_household for servings and times, and plan_meals for dinners."
 
+const NOT_SAVED = {
+	told: "NOT SAVED. Add it to safety with update_context, and look at what is planned.",
+	guess: "Not saved. Ask them first, then add it to safety with update_context.",
+	wrong: "Nothing changed. If safety has it, take it out with update_context.",
+}
+
 /** At most two questions, the one that can hurt somebody first. */
 function questions(ctx: FakeContext, kitchen: Kitchen): string[] {
 	const ask: string[] = []
@@ -72,7 +78,7 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 	name: "set_up_kitchen",
 	title: "Set up the kitchen",
 	description:
-		"Set up a new household's kitchen and plan its first dinners. Send what you already have from this person, and mark each thing told (they said it) or guess (you assume it). you: true marks the person you talk with. cantEat is for allergies and diets, foods in English; one you only assume is not saved, and comes back as a question; send it again as told, or as wrong. nobodyElseAllergic: true only once you asked and they said there is nothing more. dinners are ones they already planned with you; evenings are the days to plan, else the next three. The answer has askFirst (at most two questions), choose (two of Buna's dishes for each evening), notDone and next. Call again with their answers: picks for what they chose (any slug, also from find_buna_recipes), plan: true to fill the rest. Without arguments it says where it stands. A kitchen already set up stays as it is.",
+		"Set up a new household's kitchen and plan its first dinners. Send what you already have from this person, and mark each thing told (they said it) or guess (you assume it). you: true marks the person you talk with. cantEat is for allergies and diets, foods in English; one you only assume is not saved, and comes back as a question; send it again as told, or as wrong. nobodyElseAllergic: true only once you asked and they said there is nothing more. dinners are ones they already planned with you; evenings are the days to plan, else the next three. The answer has askFirst (at most two questions), choose (two of Buna's dishes for each evening), notDone and next. Call again with their answers: picks for what they chose (any slug, also from find_buna_recipes; planned as decided), plan: true to fill the rest with suggestions. Without arguments it says where it stands. A kitchen already set up stays as it is.",
 	input: object({
 		people: some(
 			object({ name: TEXT, about: TEXT, you: { type: "boolean" }, sure: SURE }, ["name", "sure"]),
@@ -114,9 +120,9 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 		})
 		const known = !avoidsNothing(avoidOf(rulesFor(ctx, kitchen)))
 		if (inUse(ctx, kitchen)) {
-			const notDone = (sent.cantEat ?? []).map(({ who, what }) => ({
+			const notDone = (sent.cantEat ?? []).map(({ who, what, sure }) => ({
 				what: `${who}: ${what}`,
-				why: "NOT SAVED. Add it to safety with update_context, and look at what is planned.",
+				why: NOT_SAVED[sure],
 			}))
 			return {
 				answer: answer({ askFirst: [], next: ALREADY, ...(notDone.length > 0 ? { notDone } : {}) }),
@@ -137,8 +143,7 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 			weeknightMinutes,
 			servings,
 		})
-		if (kitchen.runId !== home.runId) kitchen.planned = 0
-		const { choose, already, planned, waiting, notDone } = setDinners(
+		const { choose, already, planned, unknown, waiting, notDone } = setDinners(
 			home,
 			kitchen,
 			home.shelf,
@@ -149,11 +154,18 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 		saveKitchen(home, kitchen)
 
 		const askFirst = kitchen.finishedAt === undefined ? questions(ctx, kitchen) : []
+		// The line in Activity tells of all the calls that one Undo takes back.
+		const slots = ctx.db
+			.all("changeRows")
+			.filter(
+				({ runId, entityId }) => runId === home.runId && ctx.db.get(String(entityId))?.mealType,
+			)
+		const dinners = new Set(slots.map(({ entityId }) => entityId)).size
 		const missing = [...unsaid, ...notDone]
 		return {
 			answer: answer({
 				askFirst,
-				next: nextStep(kitchen, askFirst, choose),
+				next: nextStep(kitchen, askFirst, choose, unknown),
 				...(rulesFor(ctx, kitchen).length > 0 ? { allergies: READ_THEM } : {}),
 				...(choose.length > 0 ? { choose } : {}),
 				...(planned.length > 0 ? { planned } : {}),
@@ -166,8 +178,8 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 				entityType: "household",
 				entityId: "kitchen",
 				summary:
-					kitchen.planned > 0
-						? `Set up the kitchen and planned ${count(kitchen.planned, "dinner")}`
+					dinners > 0
+						? `Set up the kitchen and planned ${count(dinners, "dinner")}`
 						: "Set up the kitchen",
 			},
 		}
@@ -177,15 +189,17 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 const READ_THEM =
 	"This Buna leaves out recipes that name what somebody can't eat, but it doesn't check what is planned, and it can miss a food that goes by another name. Read the ingredients yourself, of every dish, before you suggest or plan it."
 
-const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[]) => {
+const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[], unknown = false) => {
 	if (askFirst.length > 0) {
 		if (allergiesKnown(kitchen)) return "Ask this too, and call again with the answer."
 		const guessed =
 			kitchen.assumed.length > 0
-				? " Send what you assumed again in cantEat, as told or as wrong."
+				? " Send each thing you assumed again in cantEat, in the same words, as told or as wrong."
 				: ""
 		return `Ask these in one short message, with the dishes below. Then call again with what they say.${guessed} Nothing is planned before that.`
 	}
+	if (choose.length > 0 && unknown)
+		return "Read what is in the dishes of each evening, show the ones that are safe by name with their link, and call again with picks. notDone says what Buna can't leave out by itself."
 	return choose.length > 0
 		? "Show the two dishes of each evening by name with their link, say which one you would take, and call again with picks. If they would rather not choose, call with plan true."
 		: "Read back what is planned and what you assumed, in a few lines, and correct what they say: update_context for people, allergies and likes, update_household for servings and times. The plan is at appUrl."
