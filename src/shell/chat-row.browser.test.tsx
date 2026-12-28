@@ -251,6 +251,22 @@ test("on an iPhone a page that moves up by itself keeps the newest message, a fi
 	expect(left()).toBeGreaterThan(90)
 })
 
+test("on an iPhone a tap on the clock leaves the end, though no finger moved the page", async () => {
+	onAnIPhone()
+	const { view, field } = await openAt("/chat", 390, 440)
+	await expect.element(field).toBeVisible()
+	// Further than a window is tall.
+	await expect.poll(() => window.scrollY).toBeGreaterThan(440)
+	const newest = view.getByRole("button", { name: "Newest message" })
+	const offered = () => newest.element().closest("[inert]") === null
+	expect(offered()).toBe(false)
+	scrollTo(0, 0)
+	await expect.poll(offered).toBe(true)
+	window.visualViewport?.dispatchEvent(new Event("resize"))
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	expect(scrollY).toBe(0)
+})
+
 test("the composer stands on the keyboard, and comes down with it", async () => {
 	const { field, row } = await openAt("/chat")
 	await expect.element(field).toBeVisible()

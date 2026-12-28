@@ -14,7 +14,7 @@ import {
 } from "react"
 import { prefersReducedMotion } from "@/design-system/motion"
 import type { ChatRow } from "../rows"
-import { iPhone, type Place, placeOf } from "./place"
+import { behindKeyboard, iPhone, type Place, placeOf } from "./place"
 
 /** Coming down, this close to the end takes hold of it again. */
 const NEAR = 80
@@ -64,13 +64,12 @@ function createGlide(moved: (to: Target) => void, holds: () => boolean, arrived:
 	return { start, stop, running: () => frame !== 0 }
 }
 
-/** Where a scroller was last seen, and whether the reader has moved up from there. */
-function createSight(holds: () => boolean, onAway: (away: boolean) => void) {
+/** Where a scroller was last seen, and whether the reader has moved up from there. `drifts` says that it moves
+ *  up by itself too, as an iPhone's page does: the keyboard goes, or Safari says where it was a moment ago. */
+function createSight(holds: () => boolean, drifts: boolean, onAway: (away: boolean) => void) {
 	const seen = { top: 0, height: 0, all: 0 }
 	let away = false
-	/** On an iPhone the page moves up by itself too: the keyboard goes, or Safari says where it was a moment
-	 *  ago. There a finger has to have moved it for the reader to have left. */
-	let touched = !iPhone()
+	let touched = !drifts
 	return {
 		seen,
 		note: ({ el, place }: Target) => {
@@ -83,23 +82,32 @@ function createSight(holds: () => boolean, onAway: (away: boolean) => void) {
 			away = next
 			onAway(next)
 		},
-		/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. */
-		leaving: ({ el, place }: Target) =>
-			touched && place().top < seen.top && el.scrollHeight >= seen.all,
+		/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. A page
+		 *  that drifts goes no further than a keyboard is tall: beyond a window's height it was the reader, by
+		 *  a tap on the clock or by VoiceOver, where no finger drags. */
+		leaving: ({ el, place }: Target) => {
+			const { top, end } = place()
+			const reader = touched || end - top > behindKeyboard()
+			return reader && top < seen.top && el.scrollHeight >= seen.all
+		},
 		/** A finger went over the page. */
 		dragged: () => {
 			touched = true
 		},
 		atEnd: () => {
-			touched = !iPhone()
+			touched = !drifts
 		},
 	}
 }
 
 /** Keeps one scroller at its end. Plain DOM; the hook below binds it to a thread. */
-function createFollower(target: () => Target | null, onAway: (away: boolean) => void) {
+function createFollower(
+	target: () => Target | null,
+	drifts: boolean,
+	onAway: (away: boolean) => void,
+) {
 	let held = true
-	const { seen, note, leaving, dragged, atEnd } = createSight(() => held, onAway)
+	const { seen, note, leaving, dragged, atEnd } = createSight(() => held, drifts, onAway)
 	const hold = () => {
 		held = true
 		atEnd()
@@ -192,14 +200,19 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 	const started = useRef(arriving)
 	const sent = useRef(new Set<string>())
 	const [away, setAway] = useState(false)
+	const drifts = scroll === "page" && iPhone()
 	const follower = useMemo(
 		() =>
-			createFollower(() => {
-				const el = scroll === "page" ? document.scrollingElement : scroller.current
-				if (!(el instanceof HTMLElement)) return null
-				return { el, place: () => placeOf(el, content.current) }
-			}, setAway),
-		[scroll],
+			createFollower(
+				() => {
+					const el = scroll === "page" ? document.scrollingElement : scroller.current
+					if (!(el instanceof HTMLElement)) return null
+					return { el, place: () => placeOf(el, content.current) }
+				},
+				drifts,
+				setAway,
+			),
+		[scroll, drifts],
 	)
 	useLayoutEffect(() => {
 		const fresh = unsaved(rows).filter((key) => !sent.current.has(key))
@@ -210,7 +223,7 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 	}, [rows, follower])
 	useEffect(() => {
 		// On an iPhone the keyboard, and what moves over it, are the view's; the page may stay as it is.
-		const view = scroll === "page" && iPhone() ? window.visualViewport : null
+		const view = drifts ? window.visualViewport : null
 		if (scroll === "page") window.addEventListener("scroll", follower.scrolled, { passive: true })
 		view?.addEventListener("scroll", follower.scrolled)
 		view?.addEventListener("resize", follower.resized)
@@ -226,7 +239,7 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 			observer.disconnect()
 			follower.rest()
 		}
-	}, [scroll, follower])
+	}, [scroll, drifts, follower])
 	const onScroll = useCallback(() => {
 		if (scroll === "self") follower.scrolled()
 	}, [scroll, follower])
