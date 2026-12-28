@@ -1,6 +1,5 @@
 // An allergy an agent only assumed is nobody's word yet: it becomes a question, asked until somebody has
-// answered it. "Can't" goes with the foods that were said; "can" is kept by itself, so that it never
-// takes away a food somebody did say.
+// answered it. "Can't" goes with the foods that were said; "can" never takes away a food somebody did say.
 import { capital, isDiet } from "@/lib/food-lines"
 import { EVERYONE, seatKey, sharedFoods } from "./rules"
 import type { Seat } from "./table"
@@ -41,12 +40,13 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
 	}
 }
 
-/** The questions nobody has answered. `can` holds the keys of those answered with "can". */
+/** The questions nobody has answered. `answered` holds the keys of those that were, either way: a food that
+ *  is tapped off again is not asked about once more. */
 export function openQuestions(
 	assumed: ReadonlyArray<{ who: string; what: string }>,
-	seats: ReadonlyArray<Pick<Seat, "key" | "name" | "you" | "was" | "cantEat">>,
+	seats: ReadonlyArray<Pick<Seat, "key" | "name" | "you" | "card" | "cantEat">>,
 	known: ReadonlyArray<{ name: string }>,
-	can: readonly string[],
+	answered: readonly string[],
 ): Question[] {
 	const is = (name: string, who: string) => seatKey(name) === seatKey(who)
 	return assumed.flatMap(({ who, what }, index) => {
@@ -61,7 +61,7 @@ export function openQuestions(
 		const all = is(who, "Household") || is(who, EVERYONE)
 		const seat = all
 			? undefined
-			: seats.find((each) => is(each.was ?? each.name, who) || is(each.name, who))
+			: seats.find((each) => is(each.card?.name ?? each.name, who) || is(each.name, who))
 		// Taken off the table on the page before.
 		if (!all && !seat && known.some((each) => is(each.name, who))) return []
 		// Nobody here has that name: "can't" counts for all of them.
@@ -72,6 +72,6 @@ export function openQuestions(
 			key: `${seatKey(who)}: ${what}`,
 		}
 		const said = cantEat.some((food) => about(food) === about(what))
-		return said || can.includes(question.key) ? [] : [question]
+		return said || answered.includes(question.key) ? [] : [question]
 	})
 }

@@ -6,30 +6,27 @@
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import { type AgentKey, isAgentKey } from "../agents"
 import type { CantEat } from "../rules"
-import { added, type Typed } from "../table"
+import { type Answer, added, type Guest, NOTHING_SAID, type Typed } from "../table"
 
-export interface OnboardingDraft {
+/** With what was said about who eats here and what they can't (`Answer`), until it is saved. */
+export interface OnboardingDraft extends Answer {
 	/** Who they said plans with them; null until they said. */
 	agent: AgentKey | null
 	/** The agent that had set the kitchen up before they picked this one, by key. */
 	before: string | null
 	/** The message was copied: now it is the agent's turn. */
 	sent: boolean
-	/** Who eats here, as typed for Buna's own agent ("Tom, Noah and Ida"); null while nobody typed, or
-	 *  once it is saved: then it is whoever the kitchen knows. */
-	people: string | null
-	/** Who the kitchen knew when they began to type. */
-	knew: string[]
-	/** The name the kitchen knows somebody by whose name was put right here, by the seat they have now. */
-	was: Readonly<Record<string, string>>
-	/** The foods said here and not saved yet. */
-	cantEat: CantEat
-	/** The foods standing in a field, not added yet. */
-	typed: Typed | null
-	/** The questions about an assumed allergy that were answered with "can", by key. */
-	can: string[]
+	/** They said who eats here, also when that is nobody else. */
+	seated: boolean
+	/** While that is on its way nothing more is said about it, on any page: it would be mixed up with what
+	 *  the kitchen knows by then. */
+	saving: boolean
+	/** The questions about an assumed allergy that were answered, by key. */
+	answered: string[]
 	/** The dishes they chose, in order; null until they touched one. */
 	chosen: string[] | null
+	/** The ones among them that they tapped although somebody can't eat them. */
+	anyway: string[]
 	/** The dinners planned from here, which choosing again replaces. Without `keys` they are replaced
 	 *  even when the same dishes are chosen. */
 	planned: { runId: string; keys: string[] | null } | null
@@ -53,13 +50,12 @@ const EMPTY: OnboardingDraft = {
 	agent: null,
 	before: null,
 	sent: false,
-	people: null,
-	knew: [],
-	was: {},
-	cantEat: {},
-	typed: null,
-	can: [],
+	...NOTHING_SAID,
+	seated: false,
+	saving: false,
+	answered: [],
 	chosen: null,
+	anyway: [],
 	planned: null,
 	asked: null,
 	doneAt: null,
@@ -91,6 +87,13 @@ const typedIn = (value: Partial<Typed> | null | undefined): Typed | null => {
 	return typeof value?.who === "string" && foods ? { who: value.who, foods } : null
 }
 
+const guestsIn = (value: unknown): Guest[] =>
+	(Array.isArray(value) ? value : []).flatMap((each: Partial<Guest> | null): Guest[] => {
+		const { key, name, card } = each ?? {}
+		if (typeof key !== "string" || !/^seat-\d+$/.test(key) || typeof name !== "string") return []
+		return [{ key, name, ...(typeof card === "string" ? { card } : {}) }]
+	})
+
 const askedIn = (value: Partial<NonNullable<OnboardingDraft["asked"]>> | null | undefined) => {
 	const keys = texts(value?.keys)
 	return value?.id && keys ? { id: value.id, keys, leaveOut: texts(value.leaveOut) ?? [] } : null
@@ -107,14 +110,18 @@ function read(storage: Storage | null, key: string): OnboardingDraft {
 			agent: isAgentKey(kept.agent) ? kept.agent : null,
 			before: typeof kept.before === "string" ? kept.before : null,
 			sent: kept.sent === true,
-			people: typeof kept.people === "string" ? kept.people : null,
-			knew: texts(kept.knew) ?? [],
-			was: wordsIn(kept.was),
+			names: typeof kept.names === "string" ? kept.names : "",
+			guests: guestsIn(kept.guests),
+			called: wordsIn(kept.called),
+			gone: texts(kept.gone) ?? [],
+			seated: kept.seated === true,
+			saving: false,
 			// The field is gone with the page: what stood in it is said.
 			cantEat: added({ cantEat: foodsIn(kept.cantEat), typed: typedIn(kept.typed) }).cantEat,
 			typed: null,
-			can: texts(kept.can) ?? [],
+			answered: texts(kept.answered) ?? [],
 			chosen: texts(kept.chosen),
+			anyway: texts(kept.anyway) ?? [],
 			planned: planned?.runId ? { runId: planned.runId, keys: texts(planned.keys) } : null,
 			asked: askedIn(kept.asked),
 			doneAt: kept.doneAt ?? null,

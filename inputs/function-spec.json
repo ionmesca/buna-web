@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "d73c42dc083dbb8d08fc6cf561973a0ac7fd2c32"
+    "commit": "6781b594568e46c0406be0b9ecb1e60b82fffd4a"
   },
-  "sha256": "4b99c91fd997e59a657354846499ba31c2de5a40933ff08a667bb03a03b0ca97",
+  "sha256": "c9798035b62b3799f2b05abe65a497e3598e402d1ce55bf83b1af4570c22f485",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -3088,6 +3088,13 @@
             "lastUsedAt": {
               "fieldType": {
                 "type": "number"
+              },
+              "optional": true
+            },
+            "onThisComputer": {
+              "fieldType": {
+                "type": "literal",
+                "value": true
               },
               "optional": true
             },
@@ -11861,6 +11868,29 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "clashes": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "object",
+                        "value": {
+                          "allergy": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          },
+                          "person": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": true
+                          }
+                        }
+                      }
+                    },
+                    "optional": true
+                  },
                   "cutoutUrl": {
                     "fieldType": {
                       "type": "union",
@@ -12512,6 +12542,15 @@
             },
             "optional": true
           },
+          "gone": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "householdId": {
             "fieldType": {
               "type": "string"
@@ -12539,6 +12578,12 @@
                       "value": {
                         "type": "string"
                       }
+                    },
+                    "optional": true
+                  },
+                  "key": {
+                    "fieldType": {
+                      "type": "string"
                     },
                     "optional": true
                   },

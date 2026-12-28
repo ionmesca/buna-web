@@ -7,6 +7,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(30))
 const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
 const foods = z.array(food).check(z.maxLength(20))
+/** As the kitchen gives them, however long an agent wrote them. */
+const known = z.array(z.string().check(z.minLength(1)))
+const key = z.string().check(z.minLength(1))
 
 const fromDate = z
 	.optional(z.string().check(z.regex(DATE)))
@@ -16,19 +19,22 @@ export const setUpKitchenInput = z.strictObject({
 	people: z
 		.array(
 			z.strictObject({
+				key: z.optional(key),
 				name,
-				was: z.optional(name),
 				addFoods: z.optional(foods),
-				removeFoods: z.optional(foods),
+				removeFoods: z.optional(known),
 			}),
 		)
 		.check(
 			z.minLength(1),
 			z.maxLength(24),
 			z.describe(
-				"Everyone who eats here, you first. addFoods: what they can't eat ([]: nothing). removeFoods: fine after all. was: the name they had here.",
+				"Who eats here, you first. key: theirs in the kitchen. addFoods: what they can't eat ([]: nothing). removeFoods: fine after all.",
 			),
 		),
+	gone: z
+		.optional(z.array(key))
+		.check(z.describe("Who doesn't eat here any more, by key. Everyone else stays.")),
 })
 
 export const chooseDinnersInput = z.strictObject({
@@ -44,15 +50,15 @@ export const chooseDinnersInput = z.strictObject({
 })
 
 export const changePersonInput = z.strictObject({
-	key: z.string().check(z.minLength(1), z.describe("The person, by key.")),
+	key: key.check(z.describe("The person, by key.")),
 	name: z.optional(name).check(z.describe("What everyone calls them.")),
 	picture: z
 		.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/)))
 		.check(z.describe("One of Buna's pictures, by name, such as rabbit.")),
 	addFoods: z.optional(foods).check(z.describe("Foods they can't eat, on top of those known.")),
-	removeFoods: z.optional(foods).check(z.describe("Foods that are fine for them after all.")),
+	removeFoods: z.optional(known).check(z.describe("Foods that are fine for them after all.")),
 	removeRules: z
-		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1)))
+		.optional(known.check(z.minLength(1)))
 		.check(z.describe("Rules in somebody's own words that no longer hold, word for word.")),
 })
 

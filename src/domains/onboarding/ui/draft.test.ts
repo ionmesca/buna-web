@@ -1,5 +1,6 @@
 // The onboarding draft in the tab's session: one per signed-in person, gone an hour after onboarding ends.
 import { expect, test, vi } from "vitest"
+import { NOTHING_SAID } from "../table"
 import { createDraftStore, type OnboardingDraft } from "./draft"
 
 function memoryStorage(): Storage {
@@ -20,13 +21,12 @@ const NOTHING: OnboardingDraft = {
 	agent: null,
 	before: null,
 	sent: false,
-	people: null,
-	knew: [],
-	was: {},
-	cantEat: {},
-	typed: null,
-	can: [],
+	...NOTHING_SAID,
+	seated: false,
+	saving: false,
+	answered: [],
 	chosen: null,
+	anyway: [],
 	planned: null,
 	asked: null,
 	doneAt: null,
@@ -36,22 +36,32 @@ test("a reload in the same tab keeps what this person said, the word in the fiel
 	const storage = memoryStorage()
 	const said: Partial<OnboardingDraft> = {
 		agent: "buna",
-		people: "Sam",
+		names: "and Mia",
+		guests: [
+			{ key: "seat-1", name: "Sam" },
+			{ key: "seat-2", name: "Tom", card: "c9" },
+		],
+		gone: ["c4"],
+		seated: true,
+		answered: ["leo: no fish"],
 		chosen: ["a"],
+		anyway: ["a"],
 		planned: { runId: "r1", keys: ["a"] },
-		was: { sam: "Sammy" },
+		called: { c3: "Sammy" },
 		asked: { id: "q1", keys: ["b"], leaveOut: ["c"] },
 	}
-	const typed = { who: "sam", foods: ["Kiwi"] }
+	const typed = { who: "seat-1", foods: ["Kiwi"] }
 	createDraftStore(storage, undefined, "user_ana").update({
 		...said,
-		cantEat: { sam: { Nuts: true } },
+		cantEat: { "seat-1": { Nuts: true } },
 		typed,
+		// What was on its way is not known to have arrived.
+		saving: true,
 	})
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({
 		...NOTHING,
 		...said,
-		cantEat: { sam: { Nuts: true, Kiwi: true } },
+		cantEat: { "seat-1": { Nuts: true, Kiwi: true } },
 	})
 })
 
@@ -67,7 +77,7 @@ test("a draft that is broken, or from another version, is forgotten rather than 
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 	storage.setItem(
 		"buna.onboarding:user_ana",
-		'{"agent":"somebody","chosen":"a","planned":{},"was":{"leo":1},"asked":{"id":"q1"}}',
+		'{"agent":"somebody","chosen":"a","planned":{},"called":{"leo":1},"guests":[{"key":"x"}],"people":"Sam","asked":{"id":"q1"}}',
 	)
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 })

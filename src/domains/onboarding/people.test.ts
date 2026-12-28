@@ -1,7 +1,7 @@
 // One sentence in, everyone out: names in any case, people only called what they are, and those the
 // kitchen knows already.
 import { describe, expect, test } from "vitest"
-import { readPeople, sentenceOf } from "./people"
+import { readPeople } from "./people"
 
 const others = (text: string, me?: string, known?: string[]) =>
 	readPeople(text, me, known)
@@ -67,13 +67,5 @@ describe("readPeople", () => {
 	test("somebody the kitchen calls Kids or Kid is one person, by that name", () => {
 		expect(others("Kids and Tom", "Ana", ["Kids", "Tom"])).toEqual(["Kids", "Tom"])
 		expect(others("Kid and Tom", "Ana", ["Kid"])).toEqual(["Kid", "Tom"])
-	})
-
-	test("the sentence for the people here reads back as the same people", () => {
-		expect(sentenceOf([])).toBe("")
-		expect(sentenceOf(["Tom"])).toBe("Tom")
-		const here = ["Chris", "Mia", "Kid 1", "Leo"]
-		expect(sentenceOf(here)).toBe("Chris, Mia, Kid 1 and Leo")
-		expect(others(sentenceOf(here), "Ana", here)).toEqual(here)
 	})
 })

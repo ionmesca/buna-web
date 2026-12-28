@@ -6,9 +6,10 @@ import { api } from "@/backend"
 import type { setUpKitchenInput } from "../actions/inputs"
 
 const handler: ActionHandler<z.output<typeof setUpKitchenInput>> = {
-	async run(ctx, { people }) {
+	async run(ctx, { people, gone }) {
 		const raw = await ctx.backend.mutation(api.kitchen.setUp, {
 			people,
+			...(gone ? { gone } : {}),
 			requestId: ctx.operationId,
 		})
 		return fromWrite(raw, "Saved")

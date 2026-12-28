@@ -174,15 +174,54 @@ describe("set_up_kitchen", () => {
 		await run("set_up_kitchen", TABLE)
 		write("safety", `${note("safety")}\n- Mia: eggs only baked`)
 		const mia = (await kitchen()).people[2]
-		const people = [{ name: "Ana" }, { name: "Mía", was: "Mia", addFoods: ["Milk"] }]
-		await run("set_up_kitchen", { people })
+		const people = [{ name: "Ana" }, { key: mia?.key, name: "Mía", addFoods: ["Milk"] }]
+		const gone = [String((await kitchen()).people[1]?.key)]
+		await run("set_up_kitchen", { people, gone })
 		expect((await kitchen()).people).toMatchObject([
 			{ name: "Ana" },
 			{ ...mia, name: "Mía", cantEat: ["Nuts", "Kiwi", "Milk"], rules: ["Eggs only baked"] },
 		])
-		// Sent again after a lost answer, there is nobody by the old name left.
-		expect(await run("set_up_kitchen", { people })).toMatchObject({ ok: true })
+		// Sent again after a lost answer, they are who they are, and nobody else has to leave.
+		expect(await run("set_up_kitchen", { people, gone })).toMatchObject({ ok: true })
 		expect((await kitchen()).people).toHaveLength(2)
+	})
+
+	test("a food of the whole household isn't taken off while somebody without a card may have it", async () => {
+		const { run, table, write, note } = setup()
+		write("safety", "- Household: no pork\n- Tom: no kiwi")
+		const ana = { key: "you", name: "Ana", removeFoods: ["Pork"] }
+		expect(await run("set_up_kitchen", { people: [ana], gone: [] })).toMatchObject({
+			ok: false,
+			code: "invalid_request",
+		})
+		expect(note("safety")).toBe("- Household: no pork\n- Tom: no kiwi")
+		await run("set_up_kitchen", { people: [ana, { name: "Tom", addFoods: [] }], gone: [] })
+		expect(await table()).toEqual(["Ana", "Tom, Kiwi, Pork"])
+	})
+
+	test("only who is said to be gone leaves; somebody an agent added meanwhile stays, allergy and all", async () => {
+		const { run, table, kitchen, write, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		const [ana, sam, mia] = (await kitchen()).people.map(({ key }) => key)
+		write("people", `${note("people")}\n\n## Tom`)
+		write("safety", `${note("safety")}\n- Tom: no eggs`)
+		await run("set_up_kitchen", { people: [{ key: ana, name: "Ana" }], gone: [sam] })
+		expect(await table()).toEqual(["Ana", "Mia, Nuts, Kiwi", "Tom, Eggs"])
+		// A name somebody has already; and two who swap theirs.
+		const people = [
+			{ key: ana, name: "Ana" },
+			{ key: mia, name: "Tom" },
+		]
+		expect(await run("set_up_kitchen", { people, gone: [] })).toMatchObject({
+			code: "name_conflict",
+		})
+		const tom = (await kitchen()).people[2]?.key
+		await run("set_up_kitchen", { people: [...people, { key: tom, name: "Mia" }], gone: [] })
+		expect(await table()).toEqual(["Ana", "Tom, Nuts, Kiwi", "Mia, Eggs"])
+		// The signed-in person as well.
+		const mine = { key: ana, name: "Tom", addFoods: ["Fish"] }
+		await run("set_up_kitchen", { people: [{ key: mia, name: "Ana" }, mine], gone: [] })
+		expect(await table()).toEqual(["Tom, Fish", "Ana, Nuts, Kiwi", "Mia, Eggs"])
 	})
 
 	test("what nobody could eat is fine for one of them: from then on it stands with the others", async () => {

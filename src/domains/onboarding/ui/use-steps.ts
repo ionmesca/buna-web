@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState } from "react"
 import { type ActionResult, useRunAction } from "@/actions"
 import { type Kitchen, useOnboardingState } from "../data"
-import { EVERYONE, typedTastes } from "../rules"
+import type { Table } from "../known"
+import { typedTastes } from "../rules"
 import type { OnboardingStep } from "../status"
-import { added, type Seat, toSetUp } from "../table"
-import { useDraft, useFinishDraft } from "./draft"
+import { type Answer, afterSaving, toSetUp } from "../table"
+import { type OnboardingDraft, useDraft, useFinishDraft } from "./draft"
 import type { PersonChange } from "./PersonSheet"
 import type { SaveTyped } from "./SomethingElse"
 
@@ -63,32 +64,36 @@ export function useLeave(onNavigate: Navigate) {
 }
 
 /** Who eats here and what they can't, saved together. The kitchen knows it from then on. */
-export function useSetUp(seats: readonly Seat[], onSaved: () => void) {
+export function useSetUp(answer: Answer, table: Table, onSaved: () => void) {
 	const [draft, update] = useDraft()
 	const setUp = useRunAction("set_up_kitchen")
 	const [error, setError] = useState<string | null>(null)
 	const stillHere = useStillHere()
 	const run = async () => {
+		if (draft.saving) return
 		setError(null)
-		const result = await setUp.run(toSetUp(seats), INLINE)
-		if (!result.ok) return setError(result.message)
-		// What nobody can eat goes on for somebody added later; the rest is known now, and what the kitchen
-		// learns from here on isn't taken back. Someone who went back while it saved may be saying something
-		// else by now.
-		if (!stillHere()) return
-		const everyone = Object.entries(added(draft).cantEat[EVERYONE] ?? {}).filter(([, off]) => off)
+		const said = toSetUp(answer, table)
+		update({ saving: true })
+		const result = await setUp.run(said, INLINE)
+		if (!result.ok) {
+			update({ saving: false })
+			return setError(result.message)
+		}
+		const isNew = said.people.some((each) => each.addFoods.length + each.removeFoods.length > 0)
 		update({
-			people: null,
-			knew: [],
-			was: {},
-			can: [],
-			typed: null,
-			cantEat: everyone.length > 0 ? { [EVERYONE]: Object.fromEntries(everyone) } : {},
+			...afterSaving(answer, table),
+			answered: [],
+			saving: false,
+			...(isNew ? { planned: afresh(draft.planned) } : {}),
 		})
-		onSaved()
+		if (stillHere()) onSaved()
 	}
-	return { run, pending: setUp.pending, error }
+	return { run, error }
 }
+
+/** The dinners planned from here, to be chosen again even when the same dishes are: what somebody can't
+ *  eat, or likes, is not what it was. */
+const afresh = (planned: OnboardingDraft["planned"]) => planned && { ...planned, keys: null }
 
 const sameKeys = (a: readonly string[] | null, b: readonly string[]) =>
 	a?.length === b.length && b.every((key, index) => key === a[index])
@@ -165,12 +170,11 @@ export function useTastes() {
 	const keep = useRunAction("keep_habit")
 	const add = useRunAction("add_tastes")
 	/** What Buna chooses would be something else now. */
-	const afresh = () => {
-		const { planned } = draft
-		if (planned?.keys?.length === 0) update({ planned: { ...planned, keys: null } })
+	const chooseAgain = () => {
+		if (draft.planned?.keys?.length === 0) update({ planned: afresh(draft.planned) })
 	}
 	const keepHabit = (key: string, kept: boolean) => {
-		afresh()
+		chooseAgain()
 		void keep.run({ key, keep: kept })
 	}
 	/** The last thing that was typed: null once it is saved, or why not. */
@@ -179,7 +183,7 @@ export function useTastes() {
 		(kind: "likes" | "dislikes"): SaveTyped =>
 		(text) => {
 			const said = typedTastes(text)
-			if (said.length > 0) afresh()
+			if (said.length > 0) chooseAgain()
 			last.current =
 				said.length > 0
 					? add.run({ [kind]: said }, INLINE).then((result) => (result.ok ? null : result.message))
@@ -199,7 +203,7 @@ export function useTastes() {
 		if (!refused) goOn()
 	}
 	return {
-		afresh,
+		chooseAgain,
 		keepHabit,
 		onLike: adding("likes"),
 		onDislike: adding("dislikes"),
@@ -226,7 +230,7 @@ export function useKitchenChanges(kitchen: Kitchen) {
 		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
 		// chosen from here are chosen again without the food.
 		if (now.addFoods ?? now.removeFoods ?? now.removeRules)
-			update({ cantEat: {}, planned: draft.planned && { ...draft.planned, keys: null } })
+			update({ cantEat: {}, planned: afresh(draft.planned) })
 		setSaving((all) => ({ ...all, [key]: now }))
 		const { name: _name, ...rest } = now
 		const result = await change.run({ key, ...now })

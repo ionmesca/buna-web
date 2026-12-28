@@ -190,7 +190,3 @@ export function readPeople(text: string, me = "", known: readonly string[] = [])
 		.filter((name, index, all) => !same(name, me) && all.findIndex((n) => same(n, name)) === index)
 	return [{ name: me || "You", you: true }, ...others.map((name) => ({ name }))]
 }
-
-/** The people here as the sentence somebody could have typed: "Tom, Noah and Ida". */
-export const sentenceOf = (names: readonly string[]): string =>
-	names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`

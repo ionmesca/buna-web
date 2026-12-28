@@ -176,7 +176,10 @@ export function PersonSheet({
 						enterKeyHint="done"
 						onChange={(event) => setName(event.target.value)}
 						onKeyDown={(event) => {
-							if (event.key === "Enter" && !event.nativeEvent.isComposing) setOpen(false)
+							if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+							// Closed, the person who was tapped has the focus: this Enter is not for them.
+							event.preventDefault()
+							setOpen(false)
 						}}
 					/>
 				</div>

@@ -30,8 +30,10 @@ import {
 import { addTastes, habits } from "./kitchen-tastes"
 
 interface Listed extends FoodsSaid {
+	/** Their card: they are the same person, whatever `name` says from now on. */
+	key?: string
 	name: string
-	/** The name the kitchen knows them by, where this is a new one. */
+	/** The name the kitchen knows them by, for whoever has no key at hand. */
 	was?: string
 	/** Everything they can't eat, as an agent says it. The app says what is new and what is gone. */
 	cantEat?: readonly string[]
@@ -40,6 +42,8 @@ interface Listed extends FoodsSaid {
 interface SetUp {
 	/** Everyone who eats here. An agent may say which one is signed in (`you`); they stay either way. */
 	people: Array<Listed & { you?: boolean }>
+	/** Who doesn't eat here any more, by key. With it everybody else stays, named or not. */
+	gone?: string[]
 	/** What the agent assumed: shown as a guess, never as a fact. */
 	guesses?: string[]
 	/** The agent that did it; left out when a person did, which leaves the agent's name on it. */
@@ -117,19 +121,33 @@ function peopleNote(ctx: FakeContext, names: string[]): string {
 const both = (one?: readonly string[], other?: readonly string[]) =>
 	one || other ? [...(one ?? []), ...(other ?? [])] : undefined
 
+/** The card with this key. Until they are written down it is made of their name, or "you". */
+const cardOf = (ctx: FakeContext, key?: string) =>
+	peopleIn(ctx).find(
+		({ key: own, name, you }) =>
+			own === key || key === `new-${name.toLowerCase()}` || (key === "you" && you),
+	)
+
 /** Those listed, once each, the signed-in person first and by the name they go by. */
-function listed(ctx: FakeContext, runId: string, people: SetUp["people"]): Listed[] {
-	const given = people.find((person) => person.you)?.name.trim()
-	if (given && !meIn(ctx).is(given)) rename(ctx, runId, meIn(ctx).name, given)
+function listed(ctx: FakeContext, runId: string, said: SetUp["people"]): Listed[] {
+	const people = said.map((each) => ({ ...each, you: each.you ?? cardOf(ctx, each.key)?.you }))
+	const own = people.find((person) => person.you)
+	const given = own?.name.trim()
+	// Said by their key, they are renamed with the others: two may swap names.
+	if (given && !own?.key && !meIn(ctx).is(given)) rename(ctx, runId, meIn(ctx).name, given)
 	const me = meIn(ctx)
-	const all: Listed[] = [{ name: me.name }]
-	for (const { name: said, you, ...person } of people) {
-		const name = you || me.is(said) ? me.name : said.trim()
+	const myName = (own?.key && given) || me.name
+	const all: Listed[] = [{ name: myName }]
+	for (const { name: said, you, ...person } of [...people].sort((a) => (a.you ? -1 : 0))) {
+		const name = you || (!person.key && me.is(said)) ? myName : said.trim()
 		if (!name) continue
 		const known = all.find((each) => same(each.name, name))
+		if (known?.key && person.key)
+			throw fakeDomainError("name_conflict", `There is already a ${name} here.`)
 		if (!known) all.push({ name, ...person })
 		else
 			Object.assign(known, {
+				key: known.key ?? person.key,
 				cantEat: both(known.cantEat, person.cantEat),
 				addFoods: both(known.addFoods, person.addFoods),
 				removeFoods: both(known.removeFoods, person.removeFoods),
@@ -138,17 +156,49 @@ function listed(ctx: FakeContext, runId: string, people: SetUp["people"]): Liste
 	return all
 }
 
+/** Everybody by the name they have now, also when two of them swap names. */
+function renameAll(ctx: FakeContext, runId: string, people: readonly Listed[]) {
+	// Nobody by the old name is left when an answer got lost and this is sent again.
+	const isHere = (name: string) =>
+		[...peopleIn(ctx), ...othersIn(ctx)].some((each) => same(each.name, name))
+	const renames = people
+		.map(({ key, was, name }) => ({ old: cardOf(ctx, key)?.name ?? was, name }))
+		.flatMap(({ old, name }) => (old && old !== name && isHere(old) ? [{ old, name }] : []))
+	const isSwap = renames.some(({ name }) => renames.some(({ old }) => same(old, name)))
+	if (isSwap) for (const [index, { old }] of renames.entries()) rename(ctx, runId, old, `~${index}`)
+	for (const [index, { old, name }] of renames.entries())
+		rename(ctx, runId, isSwap ? `~${index}` : old, name)
+}
+
 /** Those who left, with everything said about them. */
-function leave(ctx: FakeContext, runId: string, people: readonly Listed[]) {
-	const gone = peopleIn(ctx).filter((old) => !people.some((each) => same(each.name, old.name)))
-	const names = people.map((person) => person.name)
-	writeNote(ctx, runId, "people", peopleNote(ctx, names))
-	for (const { name, cantEat } of gone) {
-		if (cantEat.length > 0) setCantEat(ctx, runId, name, [])
+function leave(ctx: FakeContext, runId: string, gone: ReadonlyArray<{ name: string }>) {
+	const isGone = (name: string) => gone.some((each) => same(each.name, name))
+	const stay = peopleIn(ctx).filter((each) => !isGone(each.name))
+	writeNote(ctx, runId, "people", peopleNote(ctx, namesOf(stay)))
+	for (const { name } of gone) {
+		setCantEat(ctx, runId, name, [])
 		const safety = noteText(ctx, "safety")
 		const left = withoutLines(safety, (said) => same(said, name), true)
 		writeNote(ctx, runId, "safety", left)
 	}
+}
+
+const namesOf = (people: ReadonlyArray<{ name: string }>) => people.map(({ name }) => name)
+
+/** Who is here from now on: those listed, and with `gone` everybody else who isn't in it (`stays`). */
+function seat(ctx: FakeContext, runId: string, { people: said, gone }: SetUp) {
+	const people = listed(ctx, runId, said)
+	const leaving = gone?.flatMap((key) => cardOf(ctx, key) ?? []).filter((card) => !card.you)
+	if (leaving) leave(ctx, runId, leaving)
+	renameAll(ctx, runId, people)
+	const others = () =>
+		peopleIn(ctx).filter((old) => !people.some((each) => same(each.name, old.name)))
+	if (!gone) leave(ctx, runId, others())
+	const stays: Listed[] = others().map(({ name }) => ({ name }))
+	const all = [...people, ...stays]
+	writeNote(ctx, runId, "people", peopleNote(ctx, namesOf(all)))
+	settlePictures(ctx, runId)
+	return { people: all, stays }
 }
 
 /** What nobody could eat is fine for somebody after all: from now on it stands with each of the others. */
@@ -159,6 +209,11 @@ function offTheHousehold(ctx: FakeContext, runId: string, people: readonly Liste
 		people.some(({ removeFoods }) => isIn(removeFoods, food)),
 	)
 	if (off.length === 0) return [...people]
+	if (othersIn(ctx).some(({ name }) => !people.some((each) => same(each.name, name))))
+		throw fakeDomainError(
+			"invalid_request",
+			"This is written down for the whole household, and Buna can't tell who else it is about. Change it in the household's notes.",
+		)
 	changeFoods(ctx, runId, "Household", { removeFoods: off })
 	return people.map((person) => {
 		const theirs = off.filter((food) => !isIn(person.removeFoods, food))
@@ -182,15 +237,11 @@ export function setUp(ctx: FakeContext, args: SetUp) {
 	if (args.people.length === 0 || args.people.length > PEOPLE)
 		throw fakeDomainError("invalid_request", `Name 1 to ${PEOPLE} people.`)
 	const runId = newRun()
-	const people = listed(ctx, runId, args.people)
-	// Nobody by the old name is left when an answer got lost and this is sent again.
-	const isHere = (name: string) =>
-		[...peopleIn(ctx), ...othersIn(ctx)].some((each) => same(each.name, name))
-	for (const { name, was } of people) if (was && isHere(was)) rename(ctx, runId, was, name)
-	leave(ctx, runId, people)
-	settlePictures(ctx, runId)
+	const { people, stays } = seat(ctx, runId, args)
 	const before = ctx.db.all("kitchenSetups")[0]
-	const now = { by: args.by ?? before?.by ?? null, askedCantEat: args.askedCantEat ?? true }
+	// Nobody was asked about somebody who stays without being named.
+	const asked = stays.length === 0 || before?.askedCantEat === true
+	const now = { by: args.by ?? before?.by ?? null, askedCantEat: args.askedCantEat ?? asked }
 	foodsSaid(ctx, runId, people, now.askedCantEat)
 	const home = ctx.db.all("households")[0]
 	if (home) {

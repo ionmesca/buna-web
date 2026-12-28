@@ -138,10 +138,22 @@ export function Frame(props: FrameProps) {
 const MAIN =
 	"h-auto min-h-14 py-sm text-balance whitespace-normal desktop:h-auto desktop:min-h-14 desktop:w-full"
 
-/** The step's one filled button. */
-export function MainButton(props: React.ComponentProps<typeof Button>) {
+/** The step's one filled button. `busy` takes no press, and keeps the focus for when it is over. */
+export function MainButton({
+	busy,
+	onClick,
+	className,
+	...props
+}: React.ComponentProps<typeof Button> & { busy?: boolean }) {
 	return (
-		<Button variant="affirmative" size="block" {...props} className={cn(MAIN, props.className)} />
+		<Button
+			variant="affirmative"
+			size="block"
+			{...props}
+			aria-disabled={busy || undefined}
+			onClick={busy ? undefined : onClick}
+			className={cn(MAIN, "aria-disabled:cursor-not-allowed aria-disabled:opacity-40", className)}
+		/>
 	)
 }
 

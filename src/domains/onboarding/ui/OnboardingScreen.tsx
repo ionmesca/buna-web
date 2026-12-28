@@ -50,7 +50,7 @@ function useGrace(): boolean {
 /** The step that has to come first, when this one can't be asked. */
 export function insteadOf(
 	step: OnboardingStep,
-	draft: Pick<OnboardingDraft, "agent" | "people">,
+	draft: Pick<OnboardingDraft, "agent" | "seated">,
 	state: Kitchen["state"],
 ): OnboardingStep | null {
 	const own = draft.agent === "buna"
@@ -61,7 +61,9 @@ export function insteadOf(
 	if (step === "connect") return own ? "table" : draft.agent ? null : "who"
 	if (step === "table") return own ? null : "who"
 	// Who eats comes before what they can't: from the kitchen, or from the page before.
-	if (step === "food" && state === "empty" && draft.people === null) return own ? "table" : "who"
+	if (step === "food" && state === "empty" && !draft.seated) return own ? "table" : "who"
+	// Somebody who eats here hasn't been asked about: an agent added them while the others were saved.
+	if (step === "choose" && state === "started") return "food"
 	return null
 }
 

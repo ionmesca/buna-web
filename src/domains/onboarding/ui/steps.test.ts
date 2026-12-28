@@ -6,11 +6,11 @@ import type { OnboardingDraft } from "./draft"
 import { insteadOf } from "./OnboardingScreen"
 import { changeOf } from "./PersonSheet"
 
-type Said = Pick<OnboardingDraft, "agent" | "people">
-const nothing: Said = { agent: null, people: null }
-const claude: Said = { agent: "claude", people: null }
-const own: Said = { agent: "buna", people: null }
-const answered: Said = { agent: "buna", people: "Sam" }
+type Said = Pick<OnboardingDraft, "agent" | "seated">
+const nothing: Said = { agent: null, seated: false }
+const claude: Said = { agent: "claude", seated: false }
+const own: Said = { agent: "buna", seated: false }
+const answered: Said = { agent: "buna", seated: true }
 
 describe("insteadOf", () => {
 	test.each<[string, OnboardingStep, Said, Kitchen["state"], OnboardingStep | null]>([
@@ -29,6 +29,7 @@ describe("insteadOf", () => {
 		["Buna's second question", "food", answered, "empty", null],
 		["the same question about the people an agent named", "food", claude, "started", null],
 		["the dishes stand on their own", "choose", nothing, "empty", null],
+		["somebody was added since, and not asked about", "choose", answered, "started", "food"],
 		["and so does the kitchen", "kitchen", nothing, "ready", null],
 	])("%s", (_name, step, draft, state, expected) => {
 		expect(insteadOf(step, draft, state)).toBe(expected)

@@ -1,11 +1,13 @@
 // An assumed allergy: asked until it is answered, and never a fact before.
 import { expect, test } from "vitest"
 import { openQuestions } from "./assumed"
-import { type Seat, seatsOf, tableOf } from "./table"
+import { tableOf } from "./known"
+import { NOTHING_SAID, type Seat, seatsOf } from "./table"
 
 const seat = (name: string, cantEat: string[] = [], you?: true): Seat => ({
 	key: name.toLowerCase(),
 	name,
+	rules: [],
 	knows: cantEat,
 	cantEat,
 	...(you ? { you } : {}),
@@ -32,7 +34,7 @@ test("which answer means that they can't", () => {
 	expect(cant("eggs only baked")).toBe("yes")
 })
 
-test("answered: they can, or it is among their foods already", () => {
+test("answered, either way, or it is among their foods already", () => {
 	expect(asks("Leo", "no shellfish", ["leo: no shellfish"])).toEqual([])
 	expect(asks("Mia", "no nuts")).toEqual([])
 	// Of one of them only.
@@ -45,15 +47,14 @@ test("somebody taken off the table isn't asked about; a name nobody has counts f
 })
 
 test("somebody whose name was put right is still who was meant", () => {
-	const seats = [{ ...seat("Léo"), was: "Leo" }]
+	const seats = [{ ...seat("Léo"), card: { key: "c3", name: "Leo", cantEat: [] } }]
 	const open = openQuestions([{ who: "Leo", what: "no fish" }], seats, SEATS, [])
 	expect(open).toMatchObject([{ ask: "Can Leo eat fish?", seat: "léo" }])
 })
 
 test("what the whole household can't eat is no question any more, wherever it is asked", () => {
 	const kitchen = { people: SEATS, householdCantEat: ["Fish"], householdRules: [] }
-	const said = { people: null, knew: [], was: {}, cantEat: {}, typed: null }
-	const seats = seatsOf(said, tableOf(kitchen, "Ana"))
+	const seats = seatsOf(NOTHING_SAID, tableOf(kitchen, "Ana"))
 	expect(openQuestions([{ who: "Leo", what: "no fish" }], seats, SEATS, [])).toEqual([])
 })
 

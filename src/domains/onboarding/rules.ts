@@ -10,9 +10,10 @@ export const FOODS = ["Shellfish", "Nuts", "Milk", "Eggs", "Gluten", "Fish"] as 
 /** Foods said here to be off the table (true), or fine after all (false). What was not said stays as the
  *  kitchen knows it, also while an agent goes on filling it in. */
 export type Said = Readonly<Record<string, boolean>>
-/** What was said about each person, by `seatKey`, and about everyone together. */
+/** What was said about each person, by their seat, and about everyone together. */
 export type CantEat = Readonly<Record<string, Said>>
 
+/** A name for comparing: "Leo" and "leo " are one. */
 export const seatKey = (name: string) => name.trim().toLowerCase()
 
 /** What is known, with what was said on top; the last one to say something about a food is right. */

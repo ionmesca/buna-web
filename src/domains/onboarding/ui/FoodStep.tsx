@@ -98,8 +98,11 @@ export function FoodStep({
 	onSkip,
 	error,
 }: FoodStepProps) {
-	const [seat, setSeat] = useState(EVERYONE)
-	const name = seats.find((person) => person.key === seat)?.name ?? EVERYONE
+	const [picked, setPicked] = useState(EVERYONE)
+	// With one person there is nobody else to mean.
+	const person = seats.length > 1 ? seats.find((each) => each.key === picked) : seats[0]
+	const seat = person?.key ?? EVERYONE
+	const name = person?.name ?? EVERYONE
 	const rest = useRef<HTMLDivElement>(null)
 	const nothing = [{ rules }, ...seats].every((each) => cannot(each).length === 0)
 	return (
@@ -113,14 +116,14 @@ export function FoodStep({
 					chosen={seat}
 					onOpen={(key) => {
 						onSettle()
-						setSeat(key)
+						setPicked(key)
 					}}
 				/>
 			}
 			footer={
 				<>
 					<Failure>{error}</Failure>
-					<MainButton onClick={onNext} disabled={saving || questions.length > 0}>
+					<MainButton onClick={onNext} busy={saving} disabled={questions.length > 0}>
 						{nothing ? "Nothing" : "Next"}
 					</MainButton>
 					{error ? <QuietButton onClick={onSkip}>Skip for now</QuietButton> : null}
