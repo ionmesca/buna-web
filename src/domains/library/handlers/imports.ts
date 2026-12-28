@@ -64,19 +64,9 @@ export const start: ActionHandler<z.output<typeof importIntoHouseholdInput>> = {
 
 export const cancel: ActionHandler<z.output<typeof importJobInput>> = {
 	async run(ctx, input) {
-		await ctx.backend.mutation(
-			api.importJobs.cancelJob,
-			{ jobId: asJob(input.jobId) },
-			{
-				// A stopped job moves to Done, where it stays for a week.
-				optimisticUpdate: (store, args) =>
-					editJobs(store, (rows) =>
-						rows.map((row) =>
-							row._id === args.jobId ? { ...row, status: "cancelled", settledAt: Date.now() } : row,
-						),
-					),
-			},
-		)
+		// Not shown early: a page closed before the backend has heard would have said "stopped" about
+		// an import that carries on.
+		await ctx.backend.mutation(api.importJobs.cancelJob, { jobId: asJob(input.jobId) })
 		return { ok: true, summary: "Stopped" }
 	},
 }
