@@ -282,8 +282,10 @@ const BODY = "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
 const INSET = "px-[var(--sheet-inset,var(--spacing-lg))]"
 
 /** The room under the last thing in a sheet: the home indicator's, unless the keyboard covers it. */
-const FOOT =
-	"pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--keyboard-inset,0px)))] desktop:pb-[var(--sheet-inset,var(--spacing-lg))]"
+const FOOT = {
+	drawer: "pb-[max(var(--spacing-xl),calc(env(safe-area-inset-bottom)-var(--keyboard-inset,0px)))]",
+	dialog: "pb-[var(--sheet-inset,var(--spacing-lg))]",
+} as const
 
 /** Where a sheet's focus goes as it opens: a ref, or what UI SDK takes. */
 type SheetFocus =
@@ -312,7 +314,8 @@ const pictured = (header: ReactNode) =>
 	isValidElement<{ picture?: ReactNode }>(header) && Boolean(header.props.picture)
 
 /** Header and footer stay put; the body between them scrolls. With `focus`, the body can take the
- *  sheet's first focus, so the keys that scroll work at once. */
+ *  sheet's first focus, so the keys that scroll work at once. The room at its edges goes by the
+ *  sheet's shape, not the window: a dialog has no grabber over its title, also on a phone turned under it. */
 function SheetParts({
 	children,
 	focus,
@@ -320,13 +323,17 @@ function SheetParts({
 	children: ReactNode
 	focus?: RefObject<HTMLDivElement | null>
 }) {
+	const dialog = useSheetShape() === "dialog"
+	const foot = dialog ? FOOT.dialog : FOOT.drawer
 	const nodes = Children.toArray(children)
 	const header = isPart(nodes[0], DrawerHeader) ? nodes.shift() : null
 	const footer = isPart(nodes.at(-1), DrawerFooter) ? nodes.pop() : null
 	return (
 		<>
 			{header ? (
-				<div className={cn("shrink-0 pb-md", !pictured(header) && "pt-xs desktop:pt-lg", INSET)}>
+				<div
+					className={cn("shrink-0 pb-md", !pictured(header) && (dialog ? "pt-lg" : "pt-xs"), INSET)}
+				>
 					{header}
 				</div>
 			) : null}
@@ -338,14 +345,15 @@ function SheetParts({
 					focus && "outline-none",
 					"gap-lg pt-xs",
 					INSET,
-					!header && "desktop:rounded-t-panel desktop:pt-lg",
 					// What scrolls to the dialog's edge follows its corners.
-					footer ? "pb-xs" : `${FOOT} desktop:rounded-b-panel`,
+					dialog && !header && "rounded-t-panel pt-lg",
+					dialog && !footer && "rounded-b-panel",
+					footer ? "pb-xs" : foot,
 				)}
 			>
 				{nodes}
 			</div>
-			{footer ? <div className={cn("shrink-0 pt-md", INSET, FOOT)}>{footer}</div> : null}
+			{footer ? <div className={cn("shrink-0 pt-md", INSET, foot)}>{footer}</div> : null}
 		</>
 	)
 }
@@ -542,7 +550,8 @@ function DrawerHeader({
 							size="icon"
 							className={cn(
 								"shrink-0 shadow-hairline text-label-secondary",
-								picture ? "absolute top-0 -right-xs desktop:top-md" : "-mt-xs -mr-xs",
+								picture ? "absolute -right-xs" : "-mt-xs -mr-xs",
+								picture && (shape === "dialog" ? "top-md" : "top-0"),
 							)}
 						/>
 					}

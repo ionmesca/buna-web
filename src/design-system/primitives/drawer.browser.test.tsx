@@ -80,6 +80,13 @@ function Note() {
 const upright = () => page.viewport(402, 874)
 const onItsSide = () => page.viewport(874, 402)
 const shape = () => page.getByRole("dialog").element().getAttribute("data-shape")
+/** The room over the ✕, which a sheet with a grabber has from that. */
+const overClose = () => {
+	const sheet = page.getByRole("dialog").element().getBoundingClientRect()
+	return (
+		page.getByRole("button", { name: "Close" }).element().getBoundingClientRect().top - sheet.top
+	)
+}
 
 test.each([
 	["drawer", upright, onItsSide, "dialog"],
@@ -94,12 +101,15 @@ test.each([
 		await write.click()
 		await userEvent.fill(field, "Less salt")
 		expect(shape()).toBe(first)
+		await expect.poll(overClose).toBeGreaterThanOrEqual(12)
+		const room = overClose()
 		for (const turn of [to, from, to]) {
 			await turn()
 			await expect.element(field).toHaveValue("Less salt")
 			await expect.element(field).toHaveFocus()
 			await expect.element(field).toBeInViewport({ ratio: 1 })
 			expect(shape()).toBe(first)
+			expect(overClose()).toBeCloseTo(room, 0)
 		}
 		await userEvent.keyboard("{Escape}")
 		await expect.element(field).not.toBeInTheDocument()

@@ -79,10 +79,12 @@ function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion
 				// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's
 				// unwrapped width, so a long toast ran off a phone instead of truncating.
 				"*:grid *:grid-cols-1 *:justify-items-center",
-				// Over an open phone sheet, or the + panel, it would lie on their own buttons, so it takes the gap
-				// above.
-				"[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
-				"[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:bottom-auto",
+				// Over an open phone sheet, or the phone's + panel, it would lie on their own buttons, so it takes
+				// the gap above. A sheet keeps its shape when the phone is turned; the + panel is never wide.
+				"[body:has([data-shape=drawer][data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
+				"[body:has([data-shape=drawer][data-open])_&]:bottom-auto",
+				"max-desktop:[body:has([data-shell=plus][data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
+				"max-desktop:[body:has([data-shell=plus][data-open])_&]:bottom-auto",
 				className,
 			)}
 			{...props}
