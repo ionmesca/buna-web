@@ -406,12 +406,16 @@ describe("a tool in a terminal asks to sign in", () => {
 		await expect.element(screen.getByText("That code has already been answered.")).toBeVisible()
 	})
 
-	test.each(["/device", "/device/"])("%s opens with no code in it", async (path) => {
+	test.each([
+		["/device", ""],
+		["/device/", ""],
+		["/device?code=234567", "234567"],
+	])("%s opens with the code %j in it", async (path, code) => {
 		const screen = await render(<DemoApp path={path} />)
 		await expect
 			.element(screen.getByRole("heading", { name: "Approve device access" }))
 			.toBeVisible()
-		await expect.element(screen.getByLabelText("User code")).toHaveValue("")
+		await expect.element(screen.getByLabelText("User code")).toHaveValue(code)
 	})
 
 	test("a code nobody is waiting for can't be approved", async () => {

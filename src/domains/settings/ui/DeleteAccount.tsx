@@ -1,6 +1,5 @@
 // Delete account (native AccountScreen › delete): what goes, what happens to a shared household,
 // DELETE typed to arm the button, then the action's own confirm. Once erased, the session ends.
-import { useNavigate } from "@tanstack/react-router"
 import { type FormEvent, useId, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
@@ -14,16 +13,12 @@ export function DeleteAccount() {
 	const [typed, setTyped] = useState("")
 	const remove = useRunAction("delete_account")
 	const signOut = useRunAction(SIGN_OUT)
-	const navigate = useNavigate()
 	const armed = typed.trim().toUpperCase() === "DELETE"
 	const submit = async (event: FormEvent) => {
 		event.preventDefault()
 		if (!armed || remove.pending) return
 		const result = await remove.run({ confirmation: "DELETE" })
-		if (!result.ok) return
-		await signOut.run({})
-		// Without the way back here that the gate adds, or the next person to sign in would open this.
-		void navigate({ to: "/sign-in", replace: true })
+		if (result.ok) await signOut.run({})
 	}
 	return (
 		<form onSubmit={submit} className="flex flex-col gap-xl">
