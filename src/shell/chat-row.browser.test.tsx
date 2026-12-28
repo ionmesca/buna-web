@@ -227,6 +227,28 @@ test("on an iPhone a thread at its end goes on to show its newest message over t
 	}
 })
 
+test("on an iPhone a page that moves up by itself keeps the newest message, a finger lets go of it", async () => {
+	onAnIPhone()
+	const { field } = await openAt("/chat", 390, 600)
+	await expect.element(field).toBeVisible()
+	const left = () => document.documentElement.scrollHeight - innerHeight - Math.round(scrollY)
+	await expect.poll(() => window.scrollY).toBeGreaterThan(300)
+	await expect.poll(left).toBeLessThanOrEqual(1)
+	const moveUp = async () => {
+		scrollBy(0, -100)
+		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(left()).toBeGreaterThan(90)
+		// Something in the thread changes size: a reply that goes on, the keyboard that goes.
+		window.visualViewport?.dispatchEvent(new Event("resize"))
+	}
+	await moveUp()
+	await expect.poll(left).toBeLessThanOrEqual(1)
+	window.dispatchEvent(new Event("touchmove"))
+	await moveUp()
+	await new Promise((resolve) => setTimeout(resolve, 100))
+	expect(left()).toBeGreaterThan(90)
+})
+
 test("the composer stands on the keyboard, and comes down with it", async () => {
 	const { field, row } = await openAt("/chat")
 	await expect.element(field).toBeVisible()

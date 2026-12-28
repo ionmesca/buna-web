@@ -64,24 +64,46 @@ function createGlide(moved: (to: Target) => void, holds: () => boolean, arrived:
 	return { start, stop, running: () => frame !== 0 }
 }
 
+/** Where a scroller was last seen, and whether the reader has moved up from there. */
+function createSight(holds: () => boolean, onAway: (away: boolean) => void) {
+	const seen = { top: 0, height: 0, all: 0 }
+	let away = false
+	/** On an iPhone the page moves up by itself too: the keyboard goes, or Safari says where it was a moment
+	 *  ago. There a finger has to have moved it for the reader to have left. */
+	let touched = !iPhone()
+	return {
+		seen,
+		note: ({ el, place }: Target) => {
+			const { top, shown, end } = place()
+			seen.top = top
+			seen.height = shown
+			seen.all = el.scrollHeight
+			const next = !holds() && end - top > FAR
+			if (next === away) return
+			away = next
+			onAway(next)
+		},
+		/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. */
+		leaving: ({ el, place }: Target) =>
+			touched && place().top < seen.top && el.scrollHeight >= seen.all,
+		/** A finger went over the page. */
+		dragged: () => {
+			touched = true
+		},
+		atEnd: () => {
+			touched = !iPhone()
+		},
+	}
+}
+
 /** Keeps one scroller at its end. Plain DOM; the hook below binds it to a thread. */
 function createFollower(target: () => Target | null, onAway: (away: boolean) => void) {
 	let held = true
-	let away = false
-	const seen = { top: 0, height: 0, all: 0 }
-
-	const note = ({ el, place }: Target) => {
-		const { top, shown, end } = place()
-		seen.top = top
-		seen.height = shown
-		seen.all = el.scrollHeight
-		const next = !held && end - top > FAR
-		if (next === away) return
-		away = next
-		onAway(next)
+	const { seen, note, leaving, dragged, atEnd } = createSight(() => held, onAway)
+	const hold = () => {
+		held = true
+		atEnd()
 	}
-	/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. */
-	const leaving = ({ el, place }: Target) => place().top < seen.top && el.scrollHeight >= seen.all
 	const land = () => {
 		const to = target()
 		if (!to) return
@@ -103,6 +125,7 @@ function createFollower(target: () => Target | null, onAway: (away: boolean) => 
 	}
 	return {
 		rest: travel.stop,
+		dragged,
 		/** The rows changed. */
 		grew: (animate: boolean) => {
 			const to = target()
@@ -114,7 +137,7 @@ function createFollower(target: () => Target | null, onAway: (away: boolean) => 
 		resized: () => {
 			const to = target()
 			if (!to) return
-			if (!held && distance(to) <= 1) held = true
+			if (!held && distance(to) <= 1) hold()
 			if (held && !travel.running()) land()
 			else note(to)
 		},
@@ -129,13 +152,13 @@ function createFollower(target: () => Target | null, onAway: (away: boolean) => 
 				return
 			}
 			const left = end - top
-			if (left <= 1 || (top > seen.top && left <= NEAR)) held = true
+			if (left <= 1 || (top > seen.top && left <= NEAR)) hold()
 			else if (leaving(to)) held = false
 			note(to)
 		},
 		/** Go to the end and stay there: the person sent something, or asked for the newest. */
 		toEnd: () => {
-			held = true
+			hold()
 			glide()
 		},
 		/** The reader opened something here: leave the page where it is. */
@@ -191,6 +214,7 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 		if (scroll === "page") window.addEventListener("scroll", follower.scrolled, { passive: true })
 		view?.addEventListener("scroll", follower.scrolled)
 		view?.addEventListener("resize", follower.resized)
+		if (view) window.addEventListener("touchmove", follower.dragged, { passive: true })
 		const observer = new ResizeObserver(follower.resized)
 		for (const el of [scroll === "page" ? document.body : scroller.current, content.current])
 			if (el) observer.observe(el)
@@ -198,6 +222,7 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 			window.removeEventListener("scroll", follower.scrolled)
 			view?.removeEventListener("scroll", follower.scrolled)
 			view?.removeEventListener("resize", follower.resized)
+			window.removeEventListener("touchmove", follower.dragged)
 			observer.disconnect()
 			follower.rest()
 		}
