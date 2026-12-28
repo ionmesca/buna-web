@@ -137,6 +137,14 @@ export function SocialSignIn({
 	useEffect(() => {
 		onPendingChange?.(busy)
 	}, [busy, onPendingChange])
+	// Back from the provider without signing in, the browser may show this page as it was left.
+	useEffect(() => {
+		const restored = (event: PageTransitionEvent) => {
+			if (event.persisted) setRedirecting(false)
+		}
+		window.addEventListener("pageshow", restored)
+		return () => window.removeEventListener("pageshow", restored)
+	}, [])
 	const [provider, setProvider] = useState<Provider | null>(null)
 	const [alert, setAlert] = useState<string | null>(null)
 	const start = async (chosen: Provider) => {

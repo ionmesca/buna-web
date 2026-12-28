@@ -123,6 +123,15 @@ export function EmailCodeSignIn({
 }) {
 	const f = useCodeForm({ disabled, arrived, ...events })
 	useEffect(() => onPendingChange?.(f.busy), [f.busy, onPendingChange])
+	// Taken off the page and put back, it begins with the email again, and so does the page around it.
+	const { onStepChange, onDigits } = events
+	useEffect(
+		() => () => {
+			onStepChange?.("email")
+			onDigits?.(0)
+		},
+		[onStepChange, onDigits],
+	)
 	return (
 		<form ref={f.form} noValidate onSubmit={f.submit} className="flex flex-col gap-md">
 			{f.alert ? <FormAlert>{f.alert}</FormAlert> : null}
