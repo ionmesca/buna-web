@@ -7,6 +7,7 @@ import { type AgentKey, agentOf } from "../agents"
 import { inParts, openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
 import { type Kitchen, useBoard } from "../data"
+import { inFull } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
 import type { OnboardingStep } from "../status"
 import {
@@ -59,7 +60,7 @@ function Who({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			onPick={pick}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={unsaved ?? skip.error}
+			error={inFull(unsaved, skip.error)}
 		/>
 	)
 }
@@ -80,7 +81,7 @@ function Connect({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			onNext={() => go(kitchen.state === "started" ? "food" : "choose")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={unsaved ?? skip.error}
+			error={inFull(unsaved, skip.error)}
 		/>
 	)
 }
@@ -114,7 +115,7 @@ function Names({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			onBack={() => go("who")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={unsaved ?? join.error ?? skip.error}
+			error={inFull(unsaved, join.error ?? skip.error)}
 		/>
 	)
 }
@@ -158,7 +159,7 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			saving={asked.pending || skip.pending}
 			onBack={back ? () => go(back) : undefined}
 			onSkip={skip.run}
-			error={unsaved ?? asked.error ?? skip.error}
+			error={inFull(unsaved, asked.error ?? skip.error)}
 		/>
 	)
 }
@@ -201,7 +202,7 @@ function Choose({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			// An allergy that is on its way comes first: the dishes follow it.
 			busy={choose.pending || leave.pending || changes.pending}
 			onBack={back ? () => go(back) : undefined}
-			error={unsaved ?? choose.error ?? leave.error}
+			error={inFull(unsaved, choose.error ?? leave.error)}
 		/>
 	)
 }

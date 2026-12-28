@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react"
 import { type Loadable, useSession } from "@/backend"
 import { type Kitchen, useKitchen } from "../data"
+import { inFull } from "../people-changes"
 import type { OnboardingStep } from "../status"
 import { ChangesProvider, useChanges } from "./changes"
 import { DraftProvider, type DraftStore, type OnboardingDraft, useDraft } from "./draft"
@@ -85,7 +86,7 @@ function Unread({
 			title="Your kitchen"
 			footer={
 				<>
-					<Failure>{unsaved ?? leave.error ?? kitchen.error.message}</Failure>
+					<Failure>{inFull(unsaved, leave.error) ?? kitchen.error.message}</Failure>
 					<MainButton onClick={kitchen.retry}>Retry</MainButton>
 					<QuietButton onClick={leave.run} disabled={leave.pending}>
 						Skip for now

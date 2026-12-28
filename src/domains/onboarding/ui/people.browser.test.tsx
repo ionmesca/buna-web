@@ -549,6 +549,26 @@ describe("what they can't eat", () => {
 		expect(safety()).toBe("- Leo: no nuts")
 	})
 
+	test("a food that couldn't be saved doesn't hide why Next leads nowhere", async () => {
+		const { fake, screen, button, sentence, titled } = await open({
+			seed: sits("Leo", "Mia"),
+			step: "food",
+		})
+		await button("Leo").click()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await button("Back").click()
+		await sentence.fill("Tom, Ida, Noah, Eva, Max, Pia, Kim, Jan and Ben")
+		await button("Next").click()
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("Couldn't save nuts for Leo. Try again. Name 1 to 10 people.")
+		await sentence.fill("Tom")
+		await button("Next").click()
+		await titled("Is there anything someone can't eat?")
+	})
+
 	test("taken back while it was on its way, it isn't there again when it is refused", async () => {
 		const { fake, screen, button, titled, safety } = await open({ seed: sits("Leo"), step: "food" })
 		await button("Leo").click()

@@ -276,6 +276,19 @@ describe("planning with Buna's own", () => {
 		expect(dinners()).toEqual(["Beetroot borscht"])
 	})
 
+	test("other dishes replace the dinners without a word: an Undo there would double them", async () => {
+		const { button, titled, dinners, told } = await mount({ step: "choose", draft: OWN })
+		await button(/^Shakshuka/).click()
+		await button("Plan with these").click()
+		await titled("Your kitchen")
+		await button("Back").click()
+		await button(/^Beetroot borscht/).click()
+		await button("Plan with these").click()
+		await titled("Your kitchen")
+		expect(dinners()).toEqual(["Shakshuka", "Beetroot borscht"])
+		expect(told).toEqual([])
+	})
+
 	test("back after the Plan, the same dishes replace the dinners instead of doubling them", async () => {
 		const { button, titled, dinners, store } = await mount({ step: "choose", draft: OWN })
 		await button(/^Shakshuka/).click()

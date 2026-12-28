@@ -19,7 +19,9 @@ export function useRunner(): Runner {
 
 export type RunAction = (
 	input: unknown,
-	options?: Pick<RunOptions, "signal" | "failureShown" | "operationId"> & { source?: ActionSource },
+	options?: Pick<RunOptions, "signal" | "failureShown" | "shownIn" | "operationId"> & {
+		source?: ActionSource
+	},
 ) => Promise<ActionResult>
 
 /**
@@ -38,6 +40,7 @@ export function useRunAction(name: string, source: ActionSource = "pointer") {
 					source: options?.source ?? source,
 					signal: options?.signal,
 					failureShown: options?.failureShown,
+					shownIn: options?.shownIn,
 					operationId: options?.operationId,
 					onStart: () => {
 						started = true

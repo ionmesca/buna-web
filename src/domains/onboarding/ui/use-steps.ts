@@ -194,7 +194,6 @@ export function useChoose(keepsTo: string, onPlanned: () => void) {
 	const undo = useRunAction("undo_run")
 	const [error, setError] = useState<string | null>(null)
 	const stillHere = useStillHere()
-
 	/** Set while a press is being answered: a second one plans nothing. */
 	const busy = useRef(false)
 
@@ -226,7 +225,8 @@ export function useChoose(keepsTo: string, onPlanned: () => void) {
 		}
 		if (!(planned && planned.keepsTo === keepsTo && sameKeys(planned.keys, choice.keys))) {
 			if (planned) {
-				const undone = await undo.run({ runId: planned.runId }, INLINE)
+				// No "Undone": its Undo would bring the earlier dinners back beside the new ones.
+				const undone = await undo.run({ runId: planned.runId }, { ...INLINE, shownIn: "screen" })
 				if (!undone.ok && !CANT_BE_UNDONE.has(undone.code)) return setError(undone.message)
 				update({ planned: null })
 			}

@@ -6,12 +6,16 @@
  *   ob-dot            the agent is at work (the one that repeats, for as long as it is)
  * `--i` staggers a row. Reduced motion shows the end at once.
  */
-/* On a phone "Leo removed" and its Undo stand above the page's own buttons, one big and one quiet. */
+/* "Leo removed" and its Undo stand above the page's own buttons, one big and one quiet: on a phone always, on
+ * a computer where they float over a long page. */
 html:has(.ob-foot) {
 	--chrome-footprint: 8rem;
 }
 html:has(.ob-foot [role="alert"]) {
 	--chrome-footprint: 11rem;
+}
+html:has(.ob-float) {
+	--content-bottom: var(--chrome-footprint);
 }
 @media (prefers-reduced-motion: no-preference) {
 	.ob-pop {

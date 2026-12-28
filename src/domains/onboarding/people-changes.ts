@@ -119,3 +119,7 @@ export function unsavedText(kitchen: Pick<Kitchen, "people"> | null, unsaved: re
 	const all = [...names].map(([foods, who]) => `${foods} for ${LIST.format(who)}`)
 	return `Couldn't save ${LIST.format(all)}. ${here[0]?.why ?? ""}`.trim()
 }
+
+/** What couldn't be saved, and why the last press led nowhere: neither hides the other. */
+export const inFull = (unsaved: string | null, why: string | null) =>
+	unsaved && why ? `${unsaved} ${why}` : (unsaved ?? why)

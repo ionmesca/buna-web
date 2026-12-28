@@ -5,7 +5,7 @@ import { Button } from "@/design-system/primitives/button"
 import { isDiet } from "@/lib/food-lines"
 import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
-import type { PersonChange } from "../people-changes"
+import { inFull, type PersonChange } from "../people-changes"
 import { toCheck } from "../rules"
 import { personOf, seatsOf } from "../table"
 import { Failure, Frame, MainButton } from "./Frame"
@@ -93,7 +93,7 @@ export function KitchenStep({
 			onBack={onBack}
 			footer={
 				<>
-					<Failure>{unsaved ?? error}</Failure>
+					<Failure>{inFull(unsaved, error)}</Failure>
 					<MainButton onClick={onDone} busy={leaving}>
 						See your plan
 					</MainButton>

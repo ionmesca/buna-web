@@ -6,8 +6,6 @@
  * Owner: S5. Words: CONTEXT.md.
  *
  * A recipe's Read page (S6) gets Want to Try and the collection picker from `useRecipeFiling`.
- * Onboarding's "Bring a few recipes" step (S2) uses `import_recipe` and `save_import` by name
- * through the runner, `useImports` / `useImportJob` for the live cards, and the screens below.
  * The routes render `libraryScreens` (one name, so the interface stays small).
  */
 import {
