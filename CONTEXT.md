@@ -237,6 +237,11 @@ _Avoid_: suggestion
 A change Buna suggests that waits for a person's yes.
 _Avoid_: suggestion, draft
 
+**Approval page**:
+Where a person answers an app or a tool in a terminal that asks to use their Buna: Allow, Not now, or
+only look. The page names an app only when the address its answer goes to proves who it is.
+_Avoid_: consent screen, authorize page
+
 **Memory**:
 What Buna knows about the household, kept in its context documents.
 _Avoid_: profile, settings

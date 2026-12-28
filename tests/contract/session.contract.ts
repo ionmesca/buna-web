@@ -32,7 +32,7 @@ const quietAuth: AuthPort = {
 	sendSignInCode: async () => ({ ok: true }),
 	signInWithCode: async () => ({ ok: true }),
 	signInWithGoogleToken: async () => ({ ok: true }),
-	signOut: async () => {},
+	signOut: async () => ({ ok: true }),
 	getToken: async () => null,
 }
 

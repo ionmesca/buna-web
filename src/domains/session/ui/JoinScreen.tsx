@@ -7,7 +7,7 @@ import { useRunAction } from "@/actions"
 import { useSession } from "@/backend"
 import { Button } from "@/design-system/primitives/button"
 import { type InviteDetails, useInstance, useInvite, useLinkedAuth } from "../data"
-import { closedInvite, SIGN_IN_PATH } from "../rules"
+import { closedInvite, SIGN_IN_PATH, signInThen } from "../rules"
 import { AuthLoadFailed, AuthNotice, AuthPage } from "./AuthPage"
 import { AppAnchor, BusyButton, FormAlert } from "./fields"
 import { SocialSignIn } from "./SocialSignIn"
@@ -24,7 +24,6 @@ export interface JoinScreenProps {
 }
 
 const HOME = "/"
-const signInThen = (to: string) => `${SIGN_IN_PATH}?next=${encodeURIComponent(to)}`
 
 /**
  * Why the invite can't be used, if it can't. One this page showed as open reads as used the moment

@@ -59,6 +59,13 @@ export function toUserFacingError(
 				outcome: "rejected",
 			}
 		}
+		// A refused request to connect keeps OAuth's own shape.
+		if (data && typeof data.error === "string" && data.error !== "server_error")
+			return {
+				code: data.error,
+				message: copyFor(data.error, data.error_description),
+				outcome: "rejected",
+			}
 		return { code: "server_error", message: ERROR_COPY.generic, outcome: "rejected" }
 	}
 	const name = error instanceof Error ? error.name : ""
