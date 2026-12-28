@@ -22,11 +22,14 @@ export function PlanLoading() {
 			<span className="sr-only">Loading your plan…</span>
 			{show ? (
 				<div className="flex flex-col transition-opacity duration-(--dur-color) ease-out starting:opacity-0">
-					<SkeletonBlock className="mb-md h-3.5 w-36 desktop:my-2.5" />
+					<SkeletonBlock className="mt-xs mb-md h-5 w-24 desktop:my-2.5 desktop:h-3.5 desktop:w-36" />
 					{["w-3/5", "w-2/5", "w-1/2", "w-3/5", "w-2/5", "w-1/2"].map((width, i) => (
-						// biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-						<span key={i} className="flex items-center gap-row-gap py-md desktop:h-11 desktop:py-0">
-							<SkeletonBlock className="size-14 shrink-0 rounded-row desktop:ml-31 desktop:size-7" />
+						<span
+							// biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+							key={i}
+							className="flex items-center gap-lg py-2.5 desktop:h-11 desktop:gap-row-gap desktop:py-0"
+						>
+							<SkeletonBlock className="size-17 shrink-0 rounded-row desktop:ml-31 desktop:size-7" />
 							<span className="flex flex-1 flex-col gap-sm">
 								<SkeletonBlock className={cn("h-3.5 desktop:max-w-60", width)} />
 								<SkeletonBlock className="h-2.5 w-1/4 desktop:hidden" />

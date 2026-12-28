@@ -7,8 +7,8 @@ app icons are reserved: Apache-2.0 gives no right to them, and a fork needs its 
 
 - **The b** (`BunaTile`, `BunaMark`): one solid, rounded b, leaning a little. On its square it is mint on
   deep green. Use it for icons and for a page that has a title of its own.
-- **The name** (`BunaName`): "buna", drawn. Use it where Buna introduces itself: the sidebar, sign-in,
-  the welcome.
+- **The name** (`BunaName`): "buna", drawn. Use it where Buna introduces itself: sign-in and the
+  welcome. The sidebar names the household, beside the b.
 - **Never both together.** The b beside the name reads as two b's.
 - No effects: no gradient, outline or shadow, no other colour, and nothing redrawn by hand. The shapes
   live in one file, `src/design-system/art/buna-mark.art.ts`.

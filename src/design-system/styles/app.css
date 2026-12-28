@@ -12,10 +12,10 @@
 
 @layer base {
 	html {
-		/* The phone's bar at rest: the title or its pill, whichever is taller, 8 above and below. */
+		/* The phone's bar at rest: the room's name or its buttons, whichever is taller, 8 above and below. */
 		--top-bar-height: calc(
 			env(safe-area-inset-top) +
-			max(var(--bar-secondary), var(--text-title--line-height)) +
+			max(var(--touch-target), var(--text-room--line-height)) +
 			var(--spacing-sm) *
 			2
 		);

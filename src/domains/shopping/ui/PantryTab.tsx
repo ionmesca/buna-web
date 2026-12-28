@@ -21,7 +21,7 @@ import { useJustChanged } from "@/lib/just-changed"
 import type { PantryEntry } from "../data"
 import { pantryGroups } from "../pantry/rules"
 import { AISLES } from "../rules"
-import { FACE, IN_BAND, IN_WASH, ROW_WASH } from "./GroceryRow"
+import { FACE, IN_BAND, IN_WASH, LINE, ROW_WASH } from "./GroceryRow"
 
 const AISLE_LABEL = new Map(AISLES.map((aisle) => [aisle.id, aisle.label]))
 
@@ -80,8 +80,8 @@ function PantryRow({
 							aria-label={`${item.name}, ${aisle}`}
 							data-menu-for={item.id}
 							className={cn(
-								"press-row flex min-h-15 w-full items-center gap-row-gap px-xl py-sm text-left outline-offset-[-2px]",
-								"desktop:min-h-(--list-row-height) desktop:py-0",
+								"press-row flex w-full items-center gap-lg px-xl py-sm text-left outline-offset-[-2px] desktop:gap-row-gap",
+								LINE,
 								ROW_WASH,
 								IN_WASH,
 								"desktop:w-[calc(100%-2*var(--spacing-sm))]",
@@ -149,7 +149,7 @@ export function PantryList({ items, empty }: { items: PantryEntry[]; empty?: Rea
 									IN_BAND,
 								)}
 							>
-								<h2 id={`pantry-${group.id}`} className="text-subtitle-strong text-label-primary">
+								<h2 id={`pantry-${group.id}`} className="text-section text-label-primary">
 									{group.title}
 								</h2>
 								{/* Beside the title on the phone (native); over the aisle column on the desktop (the lane

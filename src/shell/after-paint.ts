@@ -2,6 +2,7 @@
 // AppShell preloads the ones its frame can open once the page is idle; `when` loads one sooner.
 // Whoever opens one passes `onLoadError={couldNotOpen(close)}` (LoadTrouble.tsx): a part a person
 // is waiting for that cannot load closes and says so, with Reload.
+import { loadHouseholdFaces } from "@/domains/settings"
 import { deferred } from "./deferred"
 import { PaletteEarly } from "./PaletteEarly"
 import { PlusDesktopPlaceholder } from "./PlusSheet"
@@ -33,6 +34,13 @@ export const PlusDesktop = deferred(
 	{ holdUntilWanted: true },
 )
 
+/** The sidebar's household name and the phone's picture of you open it. */
+export const HouseholdMenu = deferred(
+	() => import("./HouseholdMenu"),
+	(module) => module.HouseholdMenu,
+)
+export const HouseholdFaces = deferred(loadHouseholdFaces, (module) => module.HouseholdFaces)
+
 /** The names of icon-only buttons, for a pointer or the keyboard: desktop frame only. */
 export const NameTips = deferred(
 	() => import("@/design-system/components/NameTips"),
@@ -41,6 +49,6 @@ export const NameTips = deferred(
 
 /** What each frame can open, preloaded when idle. */
 export const AFTER_PAINT = {
-	desktop: [PlusDesktop, CommandPalette, ShortcutsSheet, NameTips],
-	mobile: [PlusMobile, CommandPalette],
+	desktop: [PlusDesktop, HouseholdMenu, HouseholdFaces, CommandPalette, ShortcutsSheet, NameTips],
+	mobile: [PlusMobile, HouseholdMenu, CommandPalette],
 } as const

@@ -58,12 +58,12 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 				dish={row.title}
 				pale={row.drawn}
 				soon={opensPlan}
-				className={cn("size-14 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
+				className={cn("size-17 desktop:size-10", RECEDES, recedes && "opacity-55 grayscale-60")}
 			/>
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span
 					className={cn(
-						"truncate text-row-title",
+						"line-clamp-2 text-row-title desktop:line-clamp-1",
 						recedes ? "text-label-secondary" : "text-label-primary",
 					)}
 				>
@@ -138,7 +138,9 @@ export function MealRow({ row, withDay = false, changedAt, dense = false }: Meal
 	const href = state.opensRecipe ? recipeHref(row) : undefined
 	const bodyClass = cn(
 		"flex min-w-0 flex-1 cursor-pointer items-center text-left outline-offset-[-2px]",
-		dense ? "h-11 gap-md pl-sm" : "gap-row-gap py-md pl-xl desktop:py-sm desktop:pl-sm",
+		dense
+			? "h-11 gap-md pl-sm"
+			: "gap-lg py-2.5 pl-xl desktop:gap-row-gap desktop:py-sm desktop:pl-sm",
 	)
 	const label = spokenRow(row, host.today, withDay)
 	const ref = useRef<HTMLDivElement>(null)

@@ -83,13 +83,17 @@ html:active-view-transition-type(nav-back)::view-transition-new(root) {
  * bar only while there is one.
  */
 html:has([data-shell="desktop"]) {
-	--content-left: calc(var(--sidebar-width-narrow) + env(safe-area-inset-left));
+	--sidebar: var(--sidebar-width-narrow);
+	--content-left: calc(var(--sidebar) + env(safe-area-inset-left));
 	--content-bottom: calc(var(--table-foot) + env(safe-area-inset-bottom));
 }
 @media (min-width: 56.25rem) {
 	html:has([data-shell="desktop"]) {
-		--content-left: calc(var(--sidebar-width) + env(safe-area-inset-left));
+		--sidebar: var(--sidebar-width);
 	}
+}
+html:has([data-shell="sidebar"][data-folded]) {
+	--sidebar: var(--sidebar-width-folded);
 }
 @media (min-width: 68.75rem) {
 	html:has([data-shell="ask-panel"]:not([data-away])) {
@@ -141,11 +145,39 @@ html:has([data-shell="mobile"][data-chrome="away"]) {
  * the composer runs edge to edge; while the tabs or the + sheet are open the composer steps aside.
  */
 [data-shell="mobile"] {
-	--rooms-button: 3.875rem;
+	--rooms-button: 4.5rem;
 	--chat-row-start: calc(var(--rooms-button) + var(--chrome-gap));
 }
 [data-shell="mobile"]:has([data-chat-dock]) {
 	padding-bottom: 0;
+}
+/*
+ * Letters at 150% leave an iPhone's page 268 px wide, and the smallest phones have 320. The bar gets lower
+ * there, so its row has room for more than itself, and the composer's Attach waits for the field to have
+ * focus and the whole row. It is out of sight, not gone: Shift+Tab from the field still leads to it. The
+ * plus menu's field never has the whole row, so its photo is left to Chat.
+ */
+@media (width < 21.25rem) {
+	:root {
+		--chrome-height: 54px;
+		--chrome-orb-diameter: 54px;
+		--chrome-gap: 8px;
+	}
+	[data-shell="mobile"] {
+		--rooms-button: var(--chrome-height);
+	}
+	[data-shell="plus"] [data-attach] {
+		display: none;
+	}
+	[data-chat-dock] form:not(:has(:focus, :active, [data-open])) {
+		padding-inline-start: var(--spacing-lg);
+
+		& [data-attach] {
+			position: absolute;
+			opacity: 0;
+			pointer-events: none;
+		}
+	}
 }
 html:has([data-chat-dock]) {
 	--chrome-footprint: calc(var(--chat-composer-clear, 0px) - env(safe-area-inset-bottom));

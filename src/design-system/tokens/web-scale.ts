@@ -8,6 +8,7 @@ export const COMPACT_TYPE: Record<string, readonly [number, number, number, numb
 	title: [24, 30, 700, -0.01],
 	display: [28, 34, 700, -0.0071],
 	heading: [20, 26, 700, -0.0083],
+	section: [13, 18, 600, 0],
 	rowTitle: [14, 20, 600, 0],
 	body: [14, 20, 400, 0],
 	/** Steps and tips: text read at arm's length, so it keeps close to the phone's size. */
@@ -21,6 +22,15 @@ export const COMPACT_TYPE: Record<string, readonly [number, number, number, numb
 	diff: [12, 16, 400, 0],
 	micro: [11, 14, 600, 0],
 }
+
+/** `room`: a room's name at the top of the phone's page. Native's title is 28; ADR 2026-12-27-one-system. */
+export const ROOM_TYPE = [34, 40, 700, -0.022] as const
+
+/** `section`: the name over a part of a list (Today, Produce, Everything). On the desktop, its row title's size. */
+export const SECTION_TYPE = [20, 26, 680, -0.01] as const
+
+/** The phone's floating bar on the web: a bigger target for the thumb than native's 56. Same ADR. */
+export const PHONE_BAR = { height: 66, orbDiameter: 66, gap: 12 } as const
 
 /** `heading`: what a card is about, between the page's title and a row's (a plan's name, a figure). */
 export const HEADING_TYPE = [24, 29, 700, -0.0083] as const
@@ -36,6 +46,7 @@ export const PROSE_LEADING = 1.5
 export const LAYOUT = {
 	"sidebar-width": 240,
 	"sidebar-width-narrow": 208,
+	"sidebar-width-folded": 60,
 	"header-height": 48,
 	"table-foot": 40,
 	"list-row-height": 44,

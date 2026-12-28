@@ -27,6 +27,7 @@ import { ActiveFilters } from "./LibraryFilters"
 import { LibrarySheets } from "./LibrarySheets"
 import { HeaderActions, LibraryToolbar, type LibraryToolbarProps } from "./LibraryToolbar"
 import { HEADING } from "./layout"
+import { libraryOptions } from "./library-options"
 import { type Beside, RecipeGrid, RestOfLibrary } from "./RecipeGrid"
 import type { LeaveGuard } from "./ReviewEditor"
 import { Shelves } from "./Shelves"
@@ -39,8 +40,8 @@ export interface LibraryScreenProps {
 	search: LibrarySearch
 	/** The next search; the route writes it to the URL. */
 	onSearch(next: LibrarySearch): void
-	/** The shell's frame; the Library puts its Activity door there, and on the desktop its search,
-	 *  its filters and List or Grid. */
+	/** The shell's frame; on the desktop the Library puts its search there, its filters and List or
+	 *  Grid. */
 	Frame?: FrameComponent
 	/** On the desktop a recipe reads beside the Library. */
 	beside?: Beside
@@ -94,12 +95,7 @@ export function LibraryScreen(props: LibraryScreenProps) {
 				</PinnedRow>
 			)}
 			{library.status === "error" ? (
-				<EmptyState
-					art="toast"
-					title="Couldn't load your library"
-					message={library.error.message}
-					action={<Button onClick={library.retry}>Retry</Button>}
-				/>
+				<Trouble message={library.error.message} retry={library.retry} />
 			) : (
 				<SkeletonGate
 					loading={library.status === "loading"}
@@ -127,13 +123,30 @@ export function LibraryScreen(props: LibraryScreenProps) {
 		</div>
 	)
 	return Frame ? (
-		<Frame title="Library" actions={<HeaderActions desktop={desktop} tools={tools} />}>
+		<Frame
+			title="Library"
+			actions={desktop ? <HeaderActions {...tools} /> : undefined}
+			options={libraryOptions(
+				tools,
+				() => openImport("link"),
+				() => set({ sheet: "collection" }),
+			)}
+		>
 			{page}
 		</Frame>
 	) : (
 		page
 	)
 }
+
+const Trouble = ({ message, retry }: { message: string; retry(): void }) => (
+	<EmptyState
+		art="toast"
+		title="Couldn't load your library"
+		message={message}
+		action={<Button onClick={retry}>Retry</Button>}
+	/>
+)
 
 /** Nothing searched or filtered: the rail is there, over all of the Library. */
 const browsing = (search: LibrarySearch) => !search.q?.trim() && filterCount(filterOf(search)) === 0

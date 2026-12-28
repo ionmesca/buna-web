@@ -13,6 +13,7 @@ import { noteNavigationSource } from "./nav-motion"
 import { plusTitle } from "./plus-press"
 import { shellPreferences } from "./preferences"
 import { currentHref, leaveSettings } from "./router-port"
+import { foldSidebar } from "./sidebar-actions"
 import { type Overlay, shellUi } from "./ui-store"
 
 const noInput = z.strictObject({})
@@ -292,4 +293,5 @@ export const shellActions = [
 	showShortcuts,
 	setTheme,
 	setSingleLetterShortcuts,
+	foldSidebar,
 ] as const

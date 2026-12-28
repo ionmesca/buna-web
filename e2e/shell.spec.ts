@@ -85,6 +85,12 @@ async function roomSettled(page: Page) {
 	})
 }
 
+/** The Shortcuts sheet, from the menu under the household's name. */
+async function openShortcuts(page: Page) {
+	await page.getByRole("button", { name: /, household menu$/ }).click()
+	await page.getByRole("menuitem", { name: "Shortcuts" }).click()
+}
+
 test.describe("desktop frame", () => {
 	test.skip(({ isMobile }) => isMobile, "desktop only")
 
@@ -95,7 +101,7 @@ test.describe("desktop frame", () => {
 		await visit(page, "/")
 		await expect(page).toHaveURL(/\/plan$/)
 		const nav = page.getByRole("complementary", { name: "Navigation" })
-		await expect(nav.getByRole("link", { name: "Buna, go to Plan" })).toBeVisible()
+		await expect(nav.getByRole("button", { name: /, household menu$/ })).toBeVisible()
 		await expect(nav.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute(
 			"aria-current",
 			"page",
@@ -160,13 +166,13 @@ test.describe("desktop frame", () => {
 	}) => {
 		const restore = await unloadable(page, "CommandPalette")
 		await visit(page, "/plan")
-		const shortcuts = page.getByRole("button", { name: "Shortcuts" })
-		await shortcuts.focus()
+		const fold = page.getByRole("button", { name: "Fold the sidebar" })
+		await fold.focus()
 		await page.keyboard.press("ControlOrMeta+k")
 		await expect(couldNotOpen(page)).toBeVisible()
 		await expect(couldNotOpen(page).getByRole("button", { name: "Reload" })).toBeVisible()
 		await expect(page.getByRole("dialog", { name: "Search and commands" })).toHaveCount(0)
-		await expect(shortcuts).toBeFocused()
+		await expect(fold).toBeFocused()
 		// The connection (or the chunk) is back: the next ⌘K asks again, and the line steps aside.
 		await restore()
 		await page.keyboard.press("ControlOrMeta+k")
@@ -235,7 +241,7 @@ test.describe("desktop frame", () => {
 				),
 			)
 		const shortcuts = async (button: string) => {
-			await page.getByRole("button", { name: "Shortcuts" }).click()
+			await openShortcuts(page)
 			await page.getByRole("button", { name: button }).click()
 			await page.keyboard.press("Escape")
 		}
@@ -280,8 +286,23 @@ test.describe("desktop frame", () => {
 		await expect(page.getByRole("dialog", { name: "Search and commands" })).toBeVisible()
 		await page.keyboard.press("Escape")
 		// Back on for the next test's page (the preference lives on this device).
-		await page.getByRole("button", { name: "Shortcuts" }).click()
+		await openShortcuts(page)
 		await page.getByRole("button", { name: "Turn on single letters" }).click()
+	})
+
+	test("[ folds the sidebar to icons that say their names, and a reload keeps it", async ({
+		page,
+	}) => {
+		await visit(page, "/plan")
+		const nav = page.getByRole("complementary", { name: "Navigation" })
+		await page.keyboard.press("[")
+		await expect(nav.getByRole("button", { name: "Open the sidebar" })).toBeVisible()
+		expect((await nav.boundingBox())?.width).toBeLessThan(80)
+		await nav.getByRole("link", { name: "Activity" }).click()
+		await expect(page).toHaveURL(/\/library\/activity$/)
+		await page.reload()
+		await nav.getByRole("button", { name: "Open the sidebar" }).click()
+		await expect(nav.getByText("Activity")).toBeVisible()
 	})
 
 	test("sidebar links are real links that run the room actions", async ({ page }) => {
@@ -308,14 +329,15 @@ test.describe("phone frame", () => {
 		expect(errors).toEqual([])
 	})
 
-	test("tabs switch rooms; the avatar opens Settings", async ({ page }) => {
+	test("tabs switch rooms; the menu behind the picture opens Settings", async ({ page }) => {
 		await visit(page, "/plan")
 		const tabs = page.getByRole("navigation", { name: "Rooms" })
 		await tabs.getByRole("link", { name: "Shopping" }).tap()
 		await expect(page).toHaveURL(/\/shopping$/)
 		await tabs.getByRole("link", { name: "Library" }).tap()
 		await expect(page).toHaveURL(/\/library$/)
-		await page.getByRole("link", { name: "Account and settings" }).tap()
+		await page.getByRole("button", { name: "Account and settings" }).tap()
+		await page.getByRole("button", { name: "Settings", exact: true }).tap()
 		await expect(page).toHaveURL(/\/settings$/)
 		// Settings is a page over the rooms: no bar, and Done goes back where it was opened.
 		await expect(tabs).toHaveCount(0)

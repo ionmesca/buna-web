@@ -65,8 +65,12 @@ function inTextField(target: unknown): boolean {
 	)
 }
 
+/** A sign that this keyboard types with Alt held: "[" is Option+5 on a German Mac, and AltGr+8 (which
+ *  says Ctrl and Alt) on a German PC. */
+const typedWithAlt = (event: KeyLike) => !event.metaKey && /^[^\p{L}\p{N}\s]$/u.test(event.key)
+
 function keyOf(event: KeyLike): string | null {
-	if (event.altKey) return null
+	if (event.altKey) return typedWithAlt(event) ? event.key : null
 	const mod = event.metaKey || event.ctrlKey
 	const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 	return mod ? `mod+${key}` : key

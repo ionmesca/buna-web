@@ -42,9 +42,9 @@ export function ListSkeleton() {
 			{times(8).map((index) => (
 				<span
 					key={index}
-					className="flex items-center gap-row-gap px-xl py-md desktop:min-h-11 desktop:gap-md desktop:px-sm desktop:py-sm"
+					className="flex items-center gap-lg px-xl py-2.5 desktop:min-h-11 desktop:gap-md desktop:px-sm desktop:py-sm"
 				>
-					<SkeletonBlock className="size-14 shrink-0 rounded-row desktop:size-7 desktop:rounded-chip" />
+					<SkeletonBlock className="size-17 shrink-0 rounded-row desktop:size-7 desktop:rounded-chip" />
 					<span className="min-w-0 flex-1 desktop:hidden">
 						<Words />
 					</span>
@@ -62,7 +62,7 @@ export function ShelvesSkeleton() {
 	return (
 		<div aria-hidden className="flex flex-col gap-md">
 			<span className="max-desktop:hidden">
-				<Bar line="text-subtitle-strong" className="w-24" />
+				<Bar line="text-section" className="w-24" />
 			</span>
 			<div className={cn(RAIL, "max-desktop:overflow-hidden")}>
 				{times(4).map((index) => (
@@ -85,7 +85,7 @@ export function LibrarySkeleton({ view, rail }: { view: "grid" | "list"; rail: b
 		<div className="flex flex-col gap-xl">
 			{rail ? <ShelvesSkeleton /> : null}
 			<div className="flex flex-col gap-md">
-				<Bar line="text-subtitle-strong" className="w-28" />
+				<Bar line="text-section" className="w-28" />
 				{view === "list" ? <ListSkeleton /> : <GridSkeleton />}
 			</div>
 		</div>
@@ -120,9 +120,9 @@ export function ImportsSkeleton() {
 			{times(3).map((index) => (
 				<span
 					key={index}
-					className="flex items-center gap-row-gap px-xl py-md desktop:px-sm desktop:py-sm"
+					className="flex items-center gap-lg px-xl py-2.5 desktop:gap-row-gap desktop:px-sm desktop:py-sm"
 				>
-					<SkeletonBlock className="size-14 shrink-0 rounded-row desktop:size-10" />
+					<SkeletonBlock className="size-17 shrink-0 rounded-row desktop:size-10" />
 					<Words />
 				</span>
 			))}

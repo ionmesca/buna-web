@@ -241,6 +241,15 @@ _Avoid_: profile, settings
 One of the four top-level places: Plan, Shopping, Library, Chat.
 _Avoid_: tab, page, section
 
+**Room options**:
+What a room can do, behind its name on a phone. The desktop has the same things in its header.
+_Avoid_: settings, overflow menu
+
+**Household menu**:
+The menu behind the household's name in the sidebar, and behind the person's own picture on a phone:
+Settings, Household, Connected apps, Sign out.
+_Avoid_: account menu, profile
+
 **Deep page**:
 A page under a room (a Read page, a collection, Activity).
 _Avoid_: detail, subpage

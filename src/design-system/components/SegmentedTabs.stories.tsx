@@ -29,7 +29,7 @@ function Controlled<V extends string>(props: {
 	items: SegmentedTabsItem<V>[]
 	initial: V
 	label: string
-	variant?: "tabs" | "segmented"
+	variant?: "tabs" | "segmented" | "room"
 	panels?: boolean
 }) {
 	const [value, setValue] = useState<V>(props.initial)
@@ -73,6 +73,23 @@ export const Overview: Story = {
 			/>
 			<Controlled items={UNITS} initial="imperial" label="Units" variant="segmented" />
 		</div>
+	),
+}
+
+/** The switch of a room on a phone: the width of the page, tall enough for a thumb. */
+export const Room: Story = {
+	tags: ["visual"],
+	globals: { density: "comfortable", viewport: { value: "phone", isRotated: false } },
+	render: () => (
+		<Controlled
+			items={[
+				{ value: "upcoming", label: "Upcoming", badge: 2 },
+				{ value: "history", label: "History" },
+			]}
+			initial="upcoming"
+			label="Plan views"
+			variant="room"
+		/>
 	),
 }
 

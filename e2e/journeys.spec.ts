@@ -502,7 +502,6 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	await expect(units("US")).toHaveAttribute("aria-selected", "true")
 
 	await goRoom(page, "Shopping")
-	await expect(page.getByRole("button", { name: "Units: US" })).toBeVisible()
 	await expect(line("Greek yoghurt")).toHaveAccessibleName(/, 8\.8 oz$/)
 
 	await (await findInLibrary(page, "Lemony chickpea stew")).click()
@@ -514,7 +513,6 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	await units("Metric").click()
 	await expect(units("Metric")).toHaveAttribute("aria-selected", "true")
 	await goRoom(page, "Shopping")
-	await expect(page.getByRole("button", { name: "Units: Metric" })).toBeVisible()
 	await expect(line("Greek yoghurt")).toHaveAccessibleName(/, 250 g$/)
 	await (await findInLibrary(page, "Lemony chickpea stew")).click()
 	await expect(page.getByRole("button", { name: "Units, Metric" })).toBeVisible()

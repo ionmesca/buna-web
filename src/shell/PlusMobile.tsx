@@ -8,14 +8,15 @@ import { PlusPanel } from "@/design-system/components/PlusTile"
 import { Icon } from "@/design-system/icons/Icon"
 import { overPage } from "@/design-system/primitives/over-page"
 import { usePageAway } from "@/design-system/primitives/page-away"
-import { useKeyboardUnderSheet } from "@/design-system/primitives/sheet-keyboard"
+import { useKeyboardInPlace } from "@/design-system/primitives/sheet-keyboard"
 import { AskField, Heading, PANEL_MOTION, usePlus } from "./PlusSheet"
 import { shellUi, useShellUi } from "./ui-store"
 
-/** The Ask bar is the field's capsule, so it wears its focus line, drawn for the Tab key alone.
+/** The Ask bar is the field's capsule: its ends stay round and its buttons at its foot as the words grow.
+ *  It wears the field's focus line, drawn for the Tab key alone.
  *  Whole class names: Tailwind reads them from the source as written. */
 export const ASK_BAR = cn(
-	"material-chrome flex min-h-(--chrome-height) min-w-0 flex-1 items-center rounded-capsule px-xs",
+	"material-chrome flex min-h-(--chrome-height) min-w-0 flex-1 items-end rounded-[calc(var(--chrome-height)/2)] px-xs py-[calc((var(--chrome-height)-var(--touch-target)-var(--spacing-xs)*2)/2)]",
 	"[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light)]",
 	"has-[[data-tabbed]]:[box-shadow:var(--shadow-bar),var(--shadow-hairline),var(--shadow-top-light),inset_0_0_0_1.5px_var(--color-label-secondary)]",
 )
@@ -25,7 +26,7 @@ export function PlusMobile() {
 	const ui = useShellUi()
 	const heading = useRef<HTMLHeadingElement>(null)
 	const panel = useRef<HTMLDivElement>(null)
-	useKeyboardUnderSheet(panel)
+	useKeyboardInPlace(panel)
 	usePageAway(ui.plus)
 	const { title, doors, onKeyDown, assistant } = usePlus()
 	return (
@@ -58,7 +59,7 @@ export function PlusMobile() {
 			>
 				<Heading title={title} headingRef={heading} />
 				{doors.length > 0 && <PlusPanel title={title} actions={doors} />}
-				<div className="flex items-center justify-end gap-(--chrome-gap)">
+				<div className="flex items-end justify-end gap-(--chrome-gap)">
 					{assistant ? (
 						<div className={ASK_BAR}>
 							<AskField inBar />

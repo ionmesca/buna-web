@@ -77,6 +77,7 @@ export function AttachMenu({ pick, disabled }: { pick(): void; disabled?: boolea
 				<IconButton
 					icon="add"
 					aria-label="Attach"
+					data-attach=""
 					register="chrome"
 					disabled={disabled}
 					// A field that loses focus moves the phone's capsule, and the + out from under a mouse
@@ -146,5 +147,13 @@ export function StagedPhoto({ tray, pick }: { tray: TraySnapshot; pick(): void }
 
 /** The "+" sheet field's photo glyph: stages a photo for Chat, then `onChosen` opens Ask. */
 export function PhotoGlyph({ pick }: { pick(): void }) {
-	return <IconButton icon="image" aria-label="Ask about a photo" register="chrome" onClick={pick} />
+	return (
+		<IconButton
+			icon="image"
+			aria-label="Ask about a photo"
+			data-attach=""
+			register="chrome"
+			onClick={pick}
+		/>
+	)
 }

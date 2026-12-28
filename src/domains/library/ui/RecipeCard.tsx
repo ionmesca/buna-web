@@ -96,7 +96,7 @@ export function RecipeRow(props: RecipeCardProps) {
 				{...opens(props)}
 				data-row-body
 				className={cn(
-					"grid min-w-0 flex-1 grid-cols-[3.5rem_1fr] items-center gap-row-gap rounded-row py-md pl-xl outline-offset-[-2px]",
+					"grid min-w-0 flex-1 grid-cols-[4.25rem_1fr] items-center gap-lg rounded-row py-2.5 pl-xl outline-offset-[-2px]",
 					"desktop:min-h-11 desktop:grid-cols-[1.75rem_1fr_5rem] desktop:gap-md desktop:@2xl/rows:grid-cols-[1.75rem_1fr_8rem_5rem_6rem] desktop:py-sm desktop:pl-sm",
 				)}
 			>
@@ -106,10 +106,12 @@ export function RecipeRow(props: RecipeCardProps) {
 					dish={recipe.title}
 					pale={recipe.drawn}
 					soon={soon}
-					className="size-14 desktop:size-7 desktop:rounded-chip"
+					className="size-17 desktop:size-7 desktop:rounded-chip"
 				/>
 				<span className="flex min-w-0 flex-col gap-0.5">
-					<span className="truncate text-row-title text-label-primary">{recipe.title}</span>
+					<span className="line-clamp-2 text-row-title text-label-primary desktop:line-clamp-1">
+						{recipe.title}
+					</span>
 					<span className="truncate text-subtitle text-label-secondary desktop:hidden">
 						{[metaLine(recipe), madeLine(recipe)].filter(Boolean).join(" · ")}
 					</span>
