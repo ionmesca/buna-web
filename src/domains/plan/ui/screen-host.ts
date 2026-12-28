@@ -31,12 +31,14 @@ export interface PlanScreenProps {
 	ToBuy?: PlanHost["ToBuy"]
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
 	onRead?(meal: string): void
+	/** Closes the recipe that reads there. */
+	onReadClose?(): void
 }
 
 export function useScreenHost(
 	today: string,
 	setOpened: (opened: Opened) => void,
-	{ search, onSearch, navigate, onRead, ToBuy }: PlanScreenProps,
+	{ search, onSearch, navigate, onRead, onReadClose, ToBuy, Beside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
 	const assistant = useAssistant()
@@ -52,6 +54,8 @@ export function useScreenHost(
 				else navigate(href)
 			},
 			reading: search.read,
+			closeRecipe: onReadClose,
+			eveningBeside: Beside !== undefined,
 			openSwap: (row) => setOpened({ sheet: "swap", key: row.key }),
 			openMove: (row) => setOpened({ sheet: "move", key: row.key }),
 			openEvening: (day) => setOpened({ sheet: "evening", day }),
@@ -70,6 +74,18 @@ export function useScreenHost(
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
 			ownAgent: !assistant,
 		}),
-		[today, setOpened, search.read, onSearch, runner, navigate, onRead, assistant, ToBuy],
+		[
+			today,
+			setOpened,
+			search.read,
+			onSearch,
+			runner,
+			navigate,
+			onRead,
+			onReadClose,
+			assistant,
+			ToBuy,
+			Beside,
+		],
 	)
 }

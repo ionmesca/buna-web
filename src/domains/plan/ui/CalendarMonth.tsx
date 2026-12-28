@@ -82,12 +82,14 @@ export interface CalendarMonthProps {
 	month: Month
 	/** The month's meals by day, without the skipped ones. */
 	meals: ReadonlyMap<Day, PlanMeal[]>
+	/** Those of them that match the filters: what the days show. */
+	matches: ReadonlyMap<Day, PlanMeal[]>
 	/** The day that is open. */
 	open?: Day
 	onOpen(day: Day): void
 }
 
-export function CalendarMonth({ month, meals, open, onOpen }: CalendarMonthProps) {
+export function CalendarMonth({ month, meals, matches, open, onOpen }: CalendarMonthProps) {
 	const { today } = usePlanHost()
 	const cell = "flex w-full flex-col items-center gap-0.5 rounded-card px-0.5 pt-0.5 pb-1.5"
 	return (
@@ -110,7 +112,7 @@ export function CalendarMonth({ month, meals, open, onOpen }: CalendarMonthProps
 				{monthWeeks(month).map((week) => (
 					<tr key={week[0]}>
 						{week.map((day) => {
-							const own = meals.get(day) ?? []
+							const own = matches.get(day) ?? []
 							const face = (
 								<DayFace day={day} meals={own} faint={day < today || monthOf(day) !== month} />
 							)
@@ -123,12 +125,14 @@ export function CalendarMonth({ month, meals, open, onOpen }: CalendarMonthProps
 							const holds = own.map((meal) =>
 								meal.status === "suggested" ? `${meal.title}, suggested` : meal.title,
 							)
+							const without = meals.has(day) ? "nothing that matches" : "nothing planned"
 							return (
 								<td key={day} className="p-0 align-top">
 									<button
 										type="button"
-										aria-label={`${monthDay(day)}: ${holds.join(", ") || "nothing planned"}`}
+										aria-label={`${monthDay(day)}: ${holds.join(", ") || without}`}
 										aria-pressed={open === day}
+										data-opens={day}
 										onClick={() => onOpen(day)}
 										className={cn(
 											cell,

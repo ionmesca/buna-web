@@ -5,6 +5,7 @@ import { Button } from "@/design-system/primitives/button"
 import type { Day } from "../days"
 import { recipeHref } from "../links"
 import { type PlanMeal, rowLine } from "../rows"
+import { ClashLine } from "./Allergy"
 import { MealBody, usePlanHost } from "./context"
 import { DishPicture, useDishPictures } from "./DishPicture"
 import { spokenRow } from "./MealRow"
@@ -25,9 +26,13 @@ function DayDish({ meal }: { meal: PlanMeal }) {
 				<DishPicture {...picture} className={framed ? "w-4/5" : "w-52"} />
 				<span className="flex flex-col items-center gap-0.5">
 					<span className="text-balance text-heading text-label-primary">{meal.title}</span>
-					<span className="tabular text-subtitle text-label-secondary">
-						{rowLine(meal, today, false)}
-					</span>
+					{meal.clashes ? (
+						<ClashLine clashes={meal.clashes} />
+					) : (
+						<span className="tabular text-subtitle text-label-secondary">
+							{rowLine(meal, today, false)}
+						</span>
+					)}
 					<SuggestedTag status={meal.status} />
 				</span>
 			</MealBody>

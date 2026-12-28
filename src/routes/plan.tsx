@@ -7,12 +7,11 @@ import { useFrame } from "@/shell/frame"
 import { keptRoom } from "@/shell/kept-room"
 import { ListDetail } from "@/shell/ListDetail"
 import { useBeside } from "@/shell/ReadBeside"
-import { Rest } from "@/shell/Rest"
+import { useRest } from "@/shell/Rest"
 import { ScreenFrame } from "@/shell/ScreenFrame"
 import { useStillHere } from "@/shell/still-here"
 
-// /plan and its search (domains/plan/search.ts). On desktop a meal's recipe reads beside the list (`read`,
-// S6's Read pane, and its serves stepper); a phone opens it as its own page.
+// /plan. On the desktop a meal's recipe reads beside the list (`read`); a phone opens it as its own page.
 export const Route = createFileRoute("/plan")({
 	validateSearch: planSearchSchema,
 	component: keptRoom("plan", Plan),
@@ -29,6 +28,7 @@ function Plan({ search }: { search: PlanSearch }) {
 	)
 	const go = useCallback((href: string) => void navigate({ href }), [navigate])
 	const beside = useBeside()
+	const Beside = useRest()
 	// After a swap the meal's own recipe is read, no longer the one a link named.
 	const follow = () =>
 		void (here() && navigate({ search: (prev) => ({ ...prev, of: undefined }), replace: true }))
@@ -49,11 +49,11 @@ function Plan({ search }: { search: PlanSearch }) {
 	return (
 		<ListDetail detail={read} at={desktop ? search.read : undefined} onClose={beside.close}>
 			<PlanScreen
-				{...{ search, onSearch, ToBuy }}
+				{...{ search, onSearch, ToBuy, Beside }}
 				Frame={ScreenFrame}
-				Beside={Rest}
 				navigate={go}
 				onRead={desktop ? beside.open : undefined}
+				onReadClose={beside.close}
 			/>
 		</ListDetail>
 	)

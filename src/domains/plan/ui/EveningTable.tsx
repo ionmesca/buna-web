@@ -11,6 +11,7 @@ import { durationLabel, type PlanMeal } from "../rows"
 import { decide, rowState } from "../rules"
 import { ClashLine, FineButton } from "./Allergy"
 import { PlanLink, usePlanHost } from "./context"
+import { useFocusKept } from "./focus-kept"
 import { SuggestedTag } from "./StatusMark"
 import { TableSetting } from "./TableSetting"
 
@@ -154,6 +155,7 @@ function Acts({ evening }: { evening: Evening }): ReactNode {
 
 export function EveningTable({ evening, served = false }: { evening: Evening; served?: boolean }) {
 	const { meal, state } = evening
+	const acts = useFocusKept<HTMLDivElement>()
 	return (
 		<div className="flex flex-col items-center gap-xl text-center">
 			<TableSetting key={evening.day} evening={evening} served={served} />
@@ -162,11 +164,11 @@ export function EveningTable({ evening, served = false }: { evening: Evening; se
 					{meal ? meal.title : "Nothing planned"}
 				</p>
 				{meal?.clashes ? (
-					<ClashLine clashes={meal.clashes} className="min-h-9 desktop:min-h-8" />
+					<ClashLine clashes={meal.clashes} className="py-sm text-balance" />
 				) : meal && state !== "cooked" ? (
 					<Facts meal={meal} />
 				) : null}
-				<div className="flex flex-wrap justify-center gap-sm pt-xs">
+				<div {...acts} className="flex flex-wrap justify-center gap-sm pt-xs">
 					<Acts evening={evening} />
 				</div>
 			</div>

@@ -1,5 +1,5 @@
 // The coming evenings, beside the list on the desktop (the shell's card for what rests there) and as a
-// strip over it on a phone, where each day opens as a sheet. Tonight comes first.
+// strip over it on a phone and in a narrow window, where each day opens as a sheet. Tonight comes first.
 import { type ComponentType, type ReactNode, useState } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { type Day, dayLabel } from "../days"
@@ -35,7 +35,13 @@ export function EveningBeside({ evenings, Beside }: { evenings: Evening[]; Besid
 
 export function EveningStrip({ evenings }: { evenings: Evening[] }) {
 	const { openEvening } = usePlanHost()
-	return <DayStrip evenings={evenings} onChoose={openEvening} className="px-xl pt-sm" />
+	return (
+		<DayStrip
+			evenings={evenings}
+			onChoose={openEvening}
+			className="px-xl pt-sm desktop:max-w-125 desktop:px-lg"
+		/>
+	)
 }
 
 export function EveningSheet({ evening, onClose }: { evening: Evening; onClose(): void }) {

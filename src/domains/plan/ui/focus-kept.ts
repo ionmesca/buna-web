@@ -1,0 +1,39 @@
+// The keyboard keeps its place when what was pressed is gone.
+import { type RefObject, useLayoutEffect, useRef } from "react"
+
+const lost = () => !document.activeElement || document.activeElement === document.body
+
+/**
+ * A press that changes what stands here (Keep it, It's fine) can take its own button away: the focus then
+ * goes to the first thing there is to do in its place. Spread what it returns on that element.
+ */
+export function useFocusKept<E extends HTMLElement>() {
+	const ref = useRef<E>(null)
+	const inside = useRef(false)
+	useLayoutEffect(() => {
+		if (!inside.current || !lost()) return
+		ref.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true })
+	})
+	return {
+		ref,
+		onFocus: () => {
+			inside.current = true
+		},
+		onBlur: () => {
+			inside.current = false
+		},
+	}
+}
+
+/** What was open from a place in `box` has closed with the focus in it: back to that place. */
+export function useFocusBack(box: RefObject<HTMLElement | null>, open: string | null) {
+	const before = useRef(open)
+	useLayoutEffect(() => {
+		const closed = open === null ? before.current : null
+		before.current = open
+		if (closed && lost())
+			box.current
+				?.querySelector<HTMLElement>(`[data-opens="${closed}"]`)
+				?.focus({ preventScroll: true })
+	}, [open, box])
+}

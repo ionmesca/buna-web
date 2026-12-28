@@ -34,6 +34,12 @@ interface RoomProps {
 
 const OPENED = "main [aria-current=true]:not([inert] *)"
 
+/** What the open recipe was opened from: what was pressed in the card at rest, else its row or card. */
+const openerOf = (pressed: HTMLElement | null) =>
+	pressed?.isConnected && pressed.closest(".rest-card")
+		? pressed
+		: (document.querySelector<HTMLElement>(OPENED) ?? pressed)
+
 /** The list, which makes room as the detail comes and goes. A class, because only
  *  `getSnapshotBeforeUpdate` sees where everything stood before React moves it. */
 class Room extends Component<RoomProps> {
@@ -42,7 +48,8 @@ class Room extends Component<RoomProps> {
 	override getSnapshotBeforeUpdate(before: RoomProps): Standing | null {
 		const { page, at, opener } = this.props
 		// Looked up as the recipe goes: opened by a link, it stood there before its list did.
-		if (before.at && !at) opener.current = document.querySelector<HTMLElement>(OPENED)
+		if (before.at && !at) opener.current = openerOf(opener.current)
+		if (!before.at && at) opener.current = document.activeElement as HTMLElement | null
 		if (Boolean(before.at) === Boolean(at) || !page || !this.#list.current) return null
 		return standing(page, this.#list.current)
 	}
@@ -87,7 +94,7 @@ function useFocusBeside(
 		// The part that scrolls, so that the keys scroll it.
 		const node = card.current?.querySelector<HTMLElement>("section")
 		if (!stands || !node) return
-		opener.current = document.querySelector<HTMLElement>(OPENED) ?? opener.current
+		opener.current = openerOf(opener.current)
 		const enter = () => {
 			if (!node.isConnected) return
 			const now = document.activeElement

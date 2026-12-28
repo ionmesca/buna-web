@@ -1,6 +1,6 @@
 // The Plan as a calendar: one month at a time, what was cooked and what is planned in one place. A day opens
-// beside it on the desktop, where the coming evenings stand until one does, and as a sheet on a phone.
-import { type ReactNode, useMemo, useState } from "react"
+// beside it on the desktop, where the coming evenings stand until one does, else as a sheet.
+import { type ReactNode, useMemo, useRef, useState } from "react"
 import { IconButton } from "@/design-system/components/IconButton"
 import { HoldOpen } from "@/design-system/presence"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
@@ -14,6 +14,7 @@ import { CalendarMonth } from "./CalendarMonth"
 import { usePlanHost, useShownMeals } from "./context"
 import { DayMeals } from "./DayMeals"
 import type { Beside } from "./Evenings"
+import { useFocusBack } from "./focus-kept"
 import { READING } from "./layout"
 import { byDay } from "./listed-days"
 import { PlanError } from "./PlanStates"
@@ -51,28 +52,34 @@ export function PlanCalendar({
 	rest,
 }: PlanMonth & {
 	filters: FilterId[]
-	/** The desktop's card beside the page; a phone has none, and its days open as sheets. */
+	/** The desktop's card beside the page; without one (a phone, a narrow window) its days open as sheets. */
 	Beside?: Beside
 	/** What stands there until a day is opened. */
 	rest: ReactNode
 }) {
-	const { today } = usePlanHost()
+	const { today, reading, closeRecipe } = usePlanHost()
 	const [open, setOpen] = useState<Day | null>(null)
 	useClosedWhenHidden(setOpen, null)
+	const page = useRef<HTMLDivElement>(null)
+	useFocusBack(page, open)
 	const rows = read.status === "ready" ? read.data : NONE
-	const meals = useMemo(
-		() =>
-			byDay(
-				applyFilters(rows, filters).filter((row) => row.status !== "skipped"),
-				today,
-			),
-		[rows, filters, today],
+	const planned = useMemo(() => rows.filter((row) => row.status !== "skipped"), [rows])
+	const meals = useMemo(() => byDay(planned, today), [planned, today])
+	const matches = useMemo(
+		() => (filters.length ? byDay(applyFilters(planned, filters), today) : meals),
+		[planned, filters, meals, today],
 	)
 	useShownMeals(open ? (meals.get(open) ?? NONE) : rows)
 	const close = () => setOpen(null)
+	// An open day has all its dishes, also those the filter leaves out of the month.
 	const day = open ? { day: open, meals: meals.get(open) ?? NONE } : null
+	const press = (next: Day) => {
+		// A recipe lies over the day beside the page: the press is for what is under it.
+		if (reading) closeRecipe?.()
+		setOpen(next === open && !reading ? null : next)
+	}
 	return (
-		<div className={`px-xl pb-xxl desktop:px-lg desktop:pt-xs ${READING}`}>
+		<div ref={page} className={`px-xl pb-xxl desktop:px-lg desktop:pt-xs ${READING}`}>
 			<Header
 				month={month}
 				onMonth={(next) => {
@@ -85,9 +92,9 @@ export function PlanCalendar({
 			) : (
 				<CalendarMonth
 					month={month}
-					meals={meals}
+					{...{ meals, matches }}
 					open={open ?? undefined}
-					onOpen={(next) => setOpen(next === open ? null : next)}
+					onOpen={press}
 				/>
 			)}
 			{Beside ? (

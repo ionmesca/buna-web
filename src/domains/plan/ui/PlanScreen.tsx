@@ -23,7 +23,8 @@ export function PlanScreen(props: PlanScreenProps) {
 	const { place } = meals
 	const [opened, setOpened] = useOpened()
 	const { glow, added } = useGlow()
-	const host = useScreenHost(today, setOpened, props)
+	const Beside = desktop ? props.Beside : undefined
+	const host = useScreenHost(today, setOpened, { ...props, Beside })
 
 	const onFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
 	const filtering = { rows: meals.rows, value: meals.filters, onChange: onFilters }
@@ -49,11 +50,7 @@ export function PlanScreen(props: PlanScreenProps) {
 					</TabRow>
 				)}
 				<PlanLead upcoming={place === "upcoming"} />
-				<PlanPlaceView
-					{...{ meals, glow, desktop }}
-					Beside={desktop ? props.Beside : undefined}
-					clearFilters={() => onFilters([])}
-				/>
+				<PlanPlaceView {...{ meals, glow, Beside }} clearFilters={() => onFilters([])} />
 			</div>
 			<PlanSheets
 				{...{ search, onSearch, opened }}

@@ -107,18 +107,19 @@ function OpenDay({ day, title }: { day: Day; title: string }) {
 	)
 }
 
-/** On a phone tonight's dinner has its Cook right under it; the desktop has it beside the list. */
+/** Tonight's dinner has its Cook right under it, unless it stands beside the list with its own. */
 function CookTonight({ rows }: { rows: PlanMeal[] }) {
+	const { eveningBeside } = usePlanHost()
 	const dinner = rows.find((row) => row.mealType === "dinner" && row.status === "planned")
 	const href = dinner && cookHref(dinner)
-	if (!href) return null
+	if (!href || eveningBeside) return null
 	return (
-		<div {...listItem("#cook")} className="px-xl pt-sm desktop:hidden">
+		<div {...listItem("#cook")} className="px-xl pt-sm desktop:px-lg desktop:pb-sm">
 			<PlanLink
 				href={href}
 				className={cn(
 					buttonVariants({ variant: "affirmative" }),
-					"min-h-14.5 w-full gap-sm rounded-capsule",
+					"min-h-14.5 w-full gap-sm rounded-capsule desktop:min-h-11 desktop:w-auto desktop:px-xl",
 				)}
 			>
 				<Icon name="play" active />

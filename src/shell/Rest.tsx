@@ -1,13 +1,41 @@
 // What stands beside a room's list while nothing is open there (the evening beside the Plan): a card in
 // the place and at the width a recipe opens in, so opening one moves nothing in the list. The recipe
 // slides over it, and it waits underneath (shell.css). The desktop's alone, and only where the table has
-// room for two cards; a room kept hidden takes its card with it.
-import { type ReactNode, useLayoutEffect } from "react"
+// room for two cards (`useRest`); a room kept hidden takes its card with it.
+import { type ReactNode, useLayoutEffect, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { useTable } from "./cards"
 import { useFrame } from "./frame"
+import { shellPreferences } from "./preferences"
+
+/** Where a table holds two cards, in rem: shell.css says the same (`@container table`). */
+const TWO_CARDS = 56
+
+function roomForTwo() {
+	const style = getComputedStyle(document.documentElement)
+	const px = (token: string) => Number.parseFloat(style.getPropertyValue(token)) || 0
+	const { folded } = shellPreferences.get()
+	const sidebar = px(folded ? "--sidebar-width-folded" : "--sidebar-width")
+	const table = window.innerWidth - sidebar - px("--spacing-sm")
+	return table >= TWO_CARDS * Number.parseFloat(style.fontSize)
+}
+
+function onRoom(changed: () => void) {
+	window.addEventListener("resize", changed)
+	const stop = shellPreferences.subscribe(changed)
+	return () => {
+		window.removeEventListener("resize", changed)
+		stop()
+	}
+}
+
+/** The card, or nothing in a window too narrow for two: there a room keeps over its list what would rest
+ *  beside it, as it does on a phone. */
+export function useRest() {
+	return useSyncExternalStore(onRoom, roomForTwo, () => true) ? Rest : undefined
+}
 
 export interface RestProps {
 	/** What the card is about: the line at its top, and its name. */

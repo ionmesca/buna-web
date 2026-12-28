@@ -50,12 +50,12 @@ function RowFace({ row, withDay }: { row: PlanMeal; withDay: boolean }) {
 	const { recedes, opensPlan } = rowState(row, today)
 	const suggested = row.status === "suggested"
 	const second = row.clashes ? (
-		<ClashLine clashes={row.clashes} />
+		<ClashLine clashes={row.clashes} className="line-clamp-2 desktop:line-clamp-1" />
 	) : (
 		<>
 			<span
 				className={cn(
-					"tabular truncate text-subtitle text-label-secondary",
+					"tabular line-clamp-2 text-subtitle text-label-secondary desktop:line-clamp-1",
 					suggested && !withDay && "hidden desktop:block",
 				)}
 			>

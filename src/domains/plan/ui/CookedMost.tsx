@@ -1,5 +1,5 @@
 // The dishes the household cooks most, as photo prints held up by b stickers: beside History on the desktop,
-// and as a strip over it on a phone. A print opens its recipe; its button plans the dish again.
+// and as a strip over it on a phone and in a narrow window. A print opens its recipe; its button plans the dish again.
 import { cn } from "@/design-system/cn"
 import { DaySticker } from "@/design-system/components/DaySticker"
 import { IconButton } from "@/design-system/components/IconButton"
@@ -18,7 +18,7 @@ const HUNG = [
 	{ print: "rotate-[1.8deg]", sticker: "rotate-0", colour: 3 },
 ] as const
 
-function Print({ dish, at }: { dish: CookedDish; at: number }) {
+function Print({ dish, at, strip }: { dish: CookedDish; at: number; strip: boolean }) {
 	const host = usePlanHost()
 	const { meal, times } = dish
 	const hung = HUNG[at % HUNG.length] ?? HUNG[0]
@@ -27,7 +27,7 @@ function Print({ dish, at }: { dish: CookedDish; at: number }) {
 		<li
 			className={cn(
 				"group/print relative min-w-0 rounded-chip bg-sticker-edge p-sm pb-xs text-day-ink shadow-card-lift",
-				"w-53 shrink-0 snap-start desktop:w-auto desktop:even:top-3.5",
+				strip ? "w-53 shrink-0 snap-start" : "even:top-3.5",
 				hung.print,
 			)}
 		>
@@ -64,17 +64,25 @@ function Print({ dish, at }: { dish: CookedDish; at: number }) {
 	)
 }
 
-export function CookedMost({ dishes }: { dishes: readonly CookedDish[] }) {
+export function CookedMost({
+	dishes,
+	strip,
+}: {
+	dishes: readonly CookedDish[]
+	/** Over the list, in one row that scrolls sideways; else two by two in a card of their own. */
+	strip: boolean
+}) {
 	return (
 		<ul
 			aria-label="Cooked most"
-			className={cn(
-				"flex snap-x snap-proximity scroll-px-xl gap-lg overflow-x-auto px-xl pt-9 pb-xl [scrollbar-width:none]",
-				"desktop:grid desktop:grid-cols-2 desktop:gap-x-xl desktop:gap-y-9 desktop:overflow-visible desktop:pt-8 desktop:pb-xxl",
-			)}
+			className={
+				strip
+					? "flex snap-x snap-proximity scroll-px-xl gap-lg overflow-x-auto px-xl pt-9 pb-xl [scrollbar-width:none] desktop:scroll-px-lg desktop:px-lg"
+					: "grid grid-cols-2 gap-x-xl gap-y-9 px-xl pt-8 pb-xxl"
+			}
 		>
 			{dishes.map((dish, at) => (
-				<Print key={dish.meal.key} dish={dish} at={at} />
+				<Print key={dish.meal.key} {...{ dish, at, strip }} />
 			))}
 		</ul>
 	)

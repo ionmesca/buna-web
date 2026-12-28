@@ -887,6 +887,63 @@ test("a dinner that clashes with an allergy says so in the list and on its table
 	await expect.element(table.getByText("Mia: celery")).toBeVisible()
 })
 
+/** Two dishes tonight, and both clash. */
+const clashingTwice = (fake: FakeBackend) => {
+	const tonight = fake.db
+		.all("mealSlots")
+		.find((slot) => slot.mealType === "dinner" && slot.date === TODAY)
+	const [soup] = (tonight?.dishes ?? []) as Array<{ dishId: string }>
+	const clash = (ingredient: string) => [{ person: "Mia", allergy: "celery", ingredient }]
+	const other = fake.db.all("recipes").find((recipe) => recipe.title === "Miso glazed salmon")
+	fake.db.patch(tonight?._id as string, {
+		dishes: [
+			{ ...soup, allergyClashes: clash("1 l Vegetable stock") },
+			{ ...soup, dishId: "second", recipeId: other?._id, allergyClashes: clash("2 Celery sticks") },
+		],
+	})
+}
+const warned = (fake: FakeBackend) =>
+	fake.db
+		.all("mealSlots")
+		.flatMap((slot) => slot.dishes as Array<{ allergyClashes?: unknown[] }>)
+		.filter((dish) => dish.allergyClashes?.length).length
+
+test("It's fine is a yes to one dish: a second tap, or a key held down, never says it to the next", async () => {
+	await page.viewport(390, 844)
+	const { fake } = await mount({}, { world: clashingTwice })
+	await page.getByRole("button", { name: /^Today: / }).click()
+	const table = page.getByTestId("evening-sheet")
+	const fine = table.getByRole("button", { name: "It's fine" })
+	await expect.element(fine).toBeVisible()
+	const before = warned(fake)
+	const button = () => fine.element() as HTMLElement
+	button().click()
+	await expect.poll(() => warned(fake)).toBe(before - 1)
+	// The next dish is under the same finger now.
+	for (const wait of [0, 150, 150]) {
+		await new Promise((resolve) => setTimeout(resolve, wait))
+		button().click()
+	}
+	await fake.settle()
+	expect(warned(fake)).toBe(before - 1)
+	// A key that repeats while it is held is no press at all.
+	await new Promise((resolve) => setTimeout(resolve, 900))
+	const held = new KeyboardEvent("keydown", {
+		key: "Enter",
+		repeat: true,
+		bubbles: true,
+		cancelable: true,
+	})
+	expect(button().dispatchEvent(held)).toBe(false)
+	// Read, and said on purpose: gone, and the keyboard is on what there is to do now.
+	button().focus()
+	button().click()
+	await expect.poll(() => warned(fake)).toBe(before - 2)
+	await expect.poll(() => fine.elements().length).toBe(0)
+	expect(table.element().contains(document.activeElement)).toBe(true)
+	expect(document.activeElement?.textContent).toBe("Cook")
+})
+
 test("the meal's sheet says the allergy first, and It's fine leaves the sheet open on the meal", async () => {
 	await page.viewport(390, 844)
 	await mount({}, { world: clashing })
@@ -931,6 +988,18 @@ test("the calendar has the month's dinners, goes from month to month, and opens 
 	// The button that opened the calendar brings the list back.
 	await page.getByRole("button", { name: "Calendar" }).click()
 	await expect.element(meal("Lentil and squash soup")).toBeVisible()
+})
+
+test("a filter leaves dishes out of the month, never out of a day: it says what is planned, and opens on all of it", async () => {
+	await page.viewport(1024, 768)
+	await mount({ view: "calendar", filter: "slot:lunch" })
+	const today = page.getByRole("button", { name: `${monthDay(TODAY)}: nothing that matches` })
+	await today.click()
+	const day = page.getByTestId("day-sheet")
+	await expect.element(day.getByText("Lentil and squash soup")).toBeVisible()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(() => day.elements().length).toBe(0)
+	await expect.element(today).toHaveFocus()
 })
 
 test("tonight's planned dinner offers Start cooking, quietly, after its decisions", async () => {

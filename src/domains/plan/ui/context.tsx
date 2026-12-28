@@ -26,6 +26,10 @@ export interface PlanHost {
 	openRecipe(row: PlanMeal): void
 	/** The meal whose recipe the pane reads (`<slotId>[:<dishId>]`), so its row shows as current. */
 	reading?: string
+	/** Closes that recipe. */
+	closeRecipe?(): void
+	/** The evenings stand beside the list; otherwise they are over it, and tonight's Cook is in it. */
+	eveningBeside?: boolean
 	openSwap(row: PlanMeal): void
 	/** The move sheet: the meal to another day or meal type. */
 	openMove(row: PlanMeal): void

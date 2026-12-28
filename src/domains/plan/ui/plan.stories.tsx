@@ -199,6 +199,7 @@ export const Calendar: Story = {
 			<CalendarMonth
 				month={monthOf(today)}
 				meals={byDay(rows, today)}
+				matches={byDay(rows, today)}
 				open={today}
 				onOpen={nothing}
 			/>
@@ -208,7 +209,15 @@ export const Calendar: Story = {
 
 export const CookedMostPrints: Story = {
 	render: inPlan((rows, today) => (
-		<CookedMost dishes={cookedMost([{ date: today, title: "", subtitle: "", meals: rows }])} />
+		<div className="flex flex-col gap-xxl">
+			{[true, false].map((strip) => (
+				<CookedMost
+					key={String(strip)}
+					strip={strip}
+					dishes={cookedMost([{ date: today, title: "", subtitle: "", meals: rows }])}
+				/>
+			))}
+		</div>
 	)),
 }
 
