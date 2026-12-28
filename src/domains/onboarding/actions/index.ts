@@ -2,6 +2,7 @@
 // household's first steps with them in order: set_up_kitchen, then choose_dinners (or skip_onboarding).
 import { defineAction } from "@/actions"
 import {
+	addTastesInput,
 	changePersonInput,
 	chooseDinnersInput,
 	keepHabitInput,
@@ -66,6 +67,21 @@ export const keepHabit = defineAction({
 	idempotent: "natural",
 	palette: false,
 	load: () => import("../handlers/keep-habit"),
+})
+
+export const addTastes = defineAction({
+	name: "add_tastes",
+	title: "Add what they like",
+	description:
+		"Use when somebody says what this household likes, or doesn't like, to eat. Not for allergies: change_person has those.",
+	phase: "orient",
+	input: addTastesInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	palette: false,
+	load: () => import("../handlers/add-tastes"),
 })
 
 export const skipOnboarding = defineAction({

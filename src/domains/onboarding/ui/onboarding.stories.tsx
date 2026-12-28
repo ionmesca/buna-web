@@ -37,7 +37,7 @@ const KITCHEN: Kitchen = {
 	householdCantEat: [],
 	householdRules: [],
 	assumedAllergies: [],
-	dislikes: [],
+	dislikes: [{ key: "f", label: "Mushrooms" }],
 	likes: [
 		{ key: "a", label: "Tacos", cutoutUrl: dishCutout("fish-tacos") },
 		{ key: "b", label: "Curries", cutoutUrl: dishCutout("red-lentil-curry") },
@@ -179,10 +179,12 @@ function Choose({
 	start = [],
 	dishes,
 	unchecked = [],
+	likes = [],
 }: {
 	start?: string[]
 	dishes?: BoardDish[]
 	unchecked?: string[]
+	likes?: Array<{ key: string; label: string }>
 }) {
 	const [chosen, setChosen] = useState(start)
 	return (
@@ -196,6 +198,9 @@ function Choose({
 			onChosen={setChosen}
 			onPlan={nothing}
 			onChooseForMe={nothing}
+			likes={likes}
+			onKeep={nothing}
+			onLike={async () => null}
 			onLeave={nothing}
 			busy={false}
 			onBack={nothing}
@@ -215,6 +220,11 @@ export const ChoosingUnchecked: Story = {
 	globals: PHONE,
 	render: () => <Choose dishes={DISHES} unchecked={["kiwi", "raw celery"]} />,
 }
+/** What no dish here stands for is typed under them. */
+export const ChoosingTyped: Story = {
+	globals: PHONE,
+	render: () => <Choose dishes={DISHES.slice(0, 2)} likes={[{ key: "s", label: "Sushi" }]} />,
+}
 export const ChoosingWaits: Story = { render: () => <Choose /> }
 export const NothingToChoose: Story = { render: () => <Choose dishes={[]} /> }
 
@@ -225,6 +235,8 @@ const kitchen = (
 		onAsk={nothing}
 		onPerson={nothing}
 		onKeep={nothing}
+		onLike={async () => null}
+		onDislike={async () => null}
 		onBack={nothing}
 		onDone={nothing}
 		error={null}

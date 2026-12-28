@@ -10,6 +10,7 @@ import { foodOfRule, hasAny } from "./food-families"
 import { assumedIn } from "./kitchen-assumed"
 import { clashesIn, linesOf } from "./kitchen-clashes"
 import { household, noteText, peopleIn, safetyOf } from "./kitchen-people"
+import { byTaste, learn } from "./kitchen-tastes"
 import { receipt } from "./plan-answers"
 import { live } from "./plan-writes"
 
@@ -35,7 +36,8 @@ function mixed(dishes: FakeDoc[]): FakeDoc[] {
 	return [...first, ...dishes.filter((dish) => !first.includes(dish))]
 }
 
-function boardRows(ctx: FakeContext): FakeDoc[] {
+/** Every dish that fits them, the brought ones first. The board shows the first twelve. */
+function fitting(ctx: FakeContext): FakeDoc[] {
 	const cantEat = cantEatHere(ctx)
 	const fits = (row: FakeDoc) => !hasAny(linesOf(row).join(", "), cantEat)
 	const recipes = ctx.db.all("recipes").filter((row) => !row.deletedAt && !row.archivedAt)
@@ -47,8 +49,10 @@ function boardRows(ctx: FakeContext): FakeDoc[] {
 		(a, b) => Number(!a.cutoutUrl) - Number(!b.cutoutUrl),
 	)
 	const brought = recipes.filter((row) => row.broughtBy && fits(row))
-	return [...brought, ...mixed(cutFirst.filter(fits))].slice(0, BOARD)
+	return [...brought, ...mixed(cutFirst.filter(fits))]
 }
+
+const boardRows = (ctx: FakeContext) => fitting(ctx).slice(0, BOARD)
 
 /** What the dishes on show were chosen by. */
 const boardRules = (ctx: FakeContext) => [...new Set(cantEatHere(ctx))].sort().join("\n")
@@ -140,20 +144,6 @@ function planDinner(
 	return date
 }
 
-function teach(ctx: FakeContext, runId: string, dish: FakeDoc) {
-	const label = kindOf(dish)
-	const known = ctx.db.all("kitchenHabits").find((r) => r.kind === "like" && r.text === label)
-	if (known && !known.droppedAt) return
-	if (known) {
-		recordChange(ctx, runId, known._id, { droppedAt: known.droppedAt })
-		ctx.db.patch(known._id, { droppedAt: undefined })
-		return
-	}
-	const like = { kind: "like", text: label, cutoutUrl: dish.cutoutUrl }
-	const id = ctx.db.insert("kitchenHabits", like)
-	recordChange(ctx, runId, id, { droppedAt: ctx.now() })
-}
-
 const checkDate = (date: string) => {
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
 		throw fakeDomainError("invalid_request", "fromDate must be a real date written as YYYY-MM-DD.")
@@ -170,18 +160,18 @@ export function choose(
 		throw fakeDomainError("not_found", "One of these dishes is gone. Choose again.")
 	let from = args.fromDate
 	for (const [index, dish] of (dishes as FakeDoc[]).entries()) {
-		teach(ctx, runId, dish)
+		learn(ctx, runId, { kind: "like", text: kindOf(dish), cutoutUrl: dish.cutoutUrl })
 		if (index >= DINNERS) continue
 		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "accepted"))
 	}
 	return { success: true, receipt: receipt(runId) }
 }
 
-/** Skipped: the first three of the board as suggestions. Nothing was said, so nothing is learned. */
+/** Skipped: three suggestions, by what they said they like. No dish was chosen, so nothing is learned. */
 export function letAgentChoose(ctx: FakeContext, runId: string, args: { fromDate: string }) {
 	checkDate(args.fromDate)
 	let from = args.fromDate
-	for (const dish of boardRows(ctx).slice(0, DINNERS))
+	for (const dish of byTaste(ctx, fitting(ctx)).slice(0, DINNERS))
 		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "proposed"))
 	return { success: true, receipt: receipt(runId) }
 }

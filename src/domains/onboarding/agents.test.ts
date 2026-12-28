@@ -18,7 +18,9 @@ test("the two most people talk to come first; the rest are one sheet away, none 
 
 test("the message says where Buna is, who does the clicks, and what to do then", () => {
 	const message = firstMessage("https://buna.example.test/mcp")
-	expect(message).toMatch(/^Connect Buna/)
+	expect(message).toMatch(
+		/^Connect Buna, our household's app for meals, recipes and shopping, to you\./,
+	)
 	expect(message).toContain("https://buna.example.test/mcp")
 	expect(message).toContain("one click at a time")
 	expect(message).toContain("bring any dinners we've planned")

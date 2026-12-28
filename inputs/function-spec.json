@@ -11345,6 +11345,96 @@
       "returns": null
     },
     {
+      "identifier": "kitchen.js:addTastes",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "dislikes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "likes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
+          "requestId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
       "identifier": "kitchen.js:board",
       "functionType": "Query",
       "args": {

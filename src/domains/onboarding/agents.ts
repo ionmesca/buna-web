@@ -63,7 +63,7 @@ export const setUpMessage = `In Buna, ${SET_UP}`
 /** What the person pastes: it connects Buna, says who does which click, and starts the set-up. */
 export function firstMessage(address: string): string {
 	return [
-		`Connect Buna, our dinner planner, to you. It's an MCP server at ${address} and I sign in with my browser.`,
+		`Connect Buna, our household's app for meals, recipes and shopping, to you. It's an MCP server at ${address} and I sign in with my browser.`,
 		"If you can add it yourself, do it. If not, take me through it one click at a time. I'll tell you here when it's in.",
 		`Then ${SET_UP}`,
 	].join(" ")

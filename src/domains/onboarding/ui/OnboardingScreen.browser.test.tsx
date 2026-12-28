@@ -115,6 +115,14 @@ async function mount({ step = "who", seed, draft }: Setup = {}) {
 			.map((slot) => fake.db.get(String(slot.recipeId))?.title)
 	const safety = () => fake.db.all("contextDocs").find((doc) => doc.kind === "safety")?.content
 	const ctx = { db: fake.db, now: Date.now }
+	const kitchen = () => {
+		const said = (kind: string) =>
+			fake.db
+				.all("kitchenHabits")
+				.filter((row) => row.kind === kind && !row.droppedAt)
+				.map((row) => row.text)
+		return { likes: said("like"), dislikes: said("dislike") }
+	}
 	/** What anybody else changes from elsewhere. */
 	const meanwhile = (change: () => void) => {
 		change()
@@ -122,7 +130,7 @@ async function mount({ step = "who", seed, draft }: Setup = {}) {
 	}
 	return {
 		...{ fake, ctx, screen, store, steps, exits, button, titled },
-		...{ agentSetsUp, meanwhile, dinners, safety },
+		...{ agentSetsUp, meanwhile, dinners, safety, kitchen },
 	}
 }
 
@@ -278,7 +286,7 @@ describe("planning with their own agent", () => {
 
 describe("planning with Buna's own", () => {
 	test("two questions; a typed allergy counts without Add; chosen for them", async () => {
-		const { screen, button, titled, dinners, safety } = await mount()
+		const { screen, button, titled, dinners, safety, kitchen } = await mount()
 		await button(/^Buna's own/).click()
 		await titled("Who eats with you?")
 		await expect.element(button("Just me")).toBeVisible()
@@ -311,7 +319,7 @@ describe("planning with Buna's own", () => {
 		expect(dinners()).toHaveLength(3)
 		await expect.element(screen.getByText("No kiwi")).toBeVisible()
 		// Nothing was chosen, so nothing was learned.
-		expect(screen.getByText("You like").query()).toBeNull()
+		expect(kitchen().likes).toEqual([])
 	})
 
 	test("choosing again after going back replaces the dinners", async () => {
@@ -417,6 +425,73 @@ describe("planning with Buna's own", () => {
 		await fake.settle()
 		await new Promise((resolve) => setTimeout(resolve, 200))
 		expect(steps).toEqual(["food", "table"])
+	})
+})
+
+describe("what they like that isn't on the page", () => {
+	const field = (within: Awaited<ReturnType<typeof mount>>["screen"], section: string) =>
+		within.getByRole("region", { name: section })
+
+	test("typed under the dishes: Buna chooses by it, and chooses again after another one", async () => {
+		const { screen, button, titled, dinners, kitchen } = await mount({ step: "choose", draft: OWN })
+		await expect.element(button(/^Beetroot borscht/)).toBeVisible()
+		await button("Something else").click()
+		await userEvent.keyboard("borscht{Enter}")
+		await expect.element(button("Borscht")).toHaveAttribute("aria-pressed", "true")
+		await expect.element(button("Something else")).toHaveFocus()
+		// No dish was tapped, and still there is a way on.
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		expect(dinners()[0]).toBe("Beetroot borscht")
+		await expect.element(field(screen, "You like").getByText("Borscht")).toBeVisible()
+
+		await button("Back").click()
+		await titled("What would you all eat?")
+		await button("Something else").click()
+		await userEvent.keyboard("shakshuka")
+		// Not added with a press: leaving the field counts too.
+		await screen.getByRole("heading", { level: 1 }).click()
+		await expect.poll(kitchen).toEqual({ likes: ["Borscht", "Shakshuka"], dislikes: [] })
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		await expect.poll(dinners).toHaveLength(3)
+		expect(dinners()).toEqual(expect.arrayContaining(["Beetroot borscht", "Shakshuka"]))
+	})
+
+	test("typed on the last page, both ways; going on without Add loses nothing", async () => {
+		const { screen, button, exits, kitchen } = await mount({ step: "kitchen", draft: OWN })
+		const likes = field(screen, "You like")
+		await likes.getByRole("button", { name: "Add" }).click()
+		await likes.getByRole("textbox").fill("sushi, big salads")
+		await likes.getByRole("button", { name: "Add" }).click()
+		await expect.element(likes.getByRole("button", { name: "Big salads" })).toBeVisible()
+		const dislikes = field(screen, "You don't like")
+		await dislikes.getByRole("button", { name: "Add" }).click()
+		await dislikes.getByRole("textbox").fill("mushrooms")
+		await button("See your plan").click()
+		await expect.poll(() => exits).toEqual(["/plan"])
+		await expect.poll(kitchen).toEqual({ likes: ["Sushi", "Big salads"], dislikes: ["Mushrooms"] })
+	})
+
+	test("an allergy typed there is turned away, said at the field, and nobody goes on past it", async () => {
+		const { screen, button, titled, exits, kitchen } = await mount({ step: "kitchen", draft: OWN })
+		const likes = field(screen, "You like")
+		await likes.getByRole("button", { name: "Add" }).click()
+		await likes.getByRole("textbox").fill("nut allergy")
+		await button("See your plan").click()
+		await expect
+			.element(likes.getByRole("alert"))
+			.toHaveTextContent(
+				`"Nut allergy" sounds like something someone can't eat. Add it there instead.`,
+			)
+		await expect.element(likes.getByRole("textbox")).toHaveValue("nut allergy")
+		await titled("Your kitchen")
+		expect(exits).toEqual([])
+		expect(kitchen()).toEqual({ likes: [], dislikes: [] })
+		// It was said: now they may.
+		await likes.getByRole("textbox").fill("")
+		await button("See your plan").click()
+		await expect.poll(() => exits).toEqual(["/plan"])
 	})
 })
 

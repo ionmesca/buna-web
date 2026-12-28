@@ -9,7 +9,14 @@
  * Onboarding is a lazy room: this file and actions/ load with the first chunk, so they hold
  * metadata and small pure helpers only. Reads and screens load with the room.
  */
-import { changePerson, chooseDinners, keepHabit, setUpKitchen, skipOnboarding } from "./actions"
+import {
+	addTastes,
+	changePerson,
+	chooseDinners,
+	keepHabit,
+	setUpKitchen,
+	skipOnboarding,
+} from "./actions"
 
 /** Every Onboarding action, for the catalogue (src/app/catalog.ts). */
 export const onboardingActions = [
@@ -17,6 +24,7 @@ export const onboardingActions = [
 	chooseDinners,
 	changePerson,
 	keepHabit,
+	addTastes,
 	skipOnboarding,
 ] as const
 

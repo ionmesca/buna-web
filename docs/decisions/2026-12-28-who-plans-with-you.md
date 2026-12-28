@@ -23,7 +23,8 @@ without having to know what a server or a connector is.
 - **Choosing dishes is the questionnaire.** Twelve dishes, none with a food somebody here can't eat, those already
   planned with the agent first. The first three become dinner; all of them say what this household likes. "Choose for
   me" suggests three and teaches nothing.
-- **Your kitchen** shows what is known and what was only guessed. One press puts it right.
+- **Your kitchen** shows what is known and what was only guessed. One press puts it right. What they like, or don't, and
+  no dish stands for is typed there or under the dishes. An allergy typed as a taste is turned away: it has its own place.
 - **Everyone is an animal with their name under it**, handed out in a fixed order, never by a name or by looks. A press
   changes it; faces are in the choice.
 

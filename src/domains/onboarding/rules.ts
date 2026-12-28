@@ -58,6 +58,16 @@ export function typedFoods(text: string): string[] {
 	return [...new Set(foods)]
 }
 
+/** "sushi, big salads" as two likes, otherwise in their own words, none twice. */
+export function typedTastes(text: string): string[] {
+	const tastes = text
+		.split(/[,;]/)
+		.map((part) => part.trim().replace(/\s+/g, " "))
+		.filter(Boolean)
+		.map((taste) => taste.charAt(0).toUpperCase() + taste.slice(1))
+	return [...new Set(tastes)]
+}
+
 /** The chips on view: the six, then what somebody typed. */
 export function foodsOnView(cantEat: readonly string[]): string[] {
 	return [...FOODS, ...cantEat.filter((food) => !(FOODS as readonly string[]).includes(food))]

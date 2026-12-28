@@ -15,7 +15,14 @@ import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
 import type { RowPerson } from "./PeopleRow"
 import { TableStep } from "./TableStep"
-import { type Navigate, useChoose, useKitchenChanges, useLeave, useSetUp } from "./use-steps"
+import {
+	type Navigate,
+	useChoose,
+	useKitchenChanges,
+	useLeave,
+	useSetUp,
+	useTastes,
+} from "./use-steps"
 import { WhoStep } from "./WhoStep"
 
 export interface StepProps {
@@ -154,8 +161,9 @@ const chosenOf = (chosen: string[] | null, dishes: readonly BoardDish[]) =>
 		? chosen.filter((key) => dishes.some((dish) => dish.key === key))
 		: dishes.filter((dish) => dish.plannedBy).map((dish) => dish.key)
 
-function Choose({ go, onNavigate }: StepProps) {
+function Choose({ kitchen, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
+	const tastes = useTastes()
 	const board = useBoard()
 	const leave = useLeave(onNavigate)
 	const choose = useChoose(() => go("kitchen"))
@@ -166,11 +174,15 @@ function Choose({ go, onNavigate }: StepProps) {
 			board={board}
 			chosen={chosen}
 			onChosen={(keys) => update({ chosen: keys })}
-			onPlan={() => void choose.run(chosen)}
-			onChooseForMe={() => {
+			onPlan={tastes.afterTyping(() => void choose.run(chosen))}
+			onChooseForMe={tastes.afterTyping(() => {
 				update({ chosen: [] })
 				void choose.run([])
-			}}
+			})}
+			// The kinds of the dishes they chose are on this page already.
+			likes={kitchen.likes.filter((like) => !(like.cutoutUrl || like.imageUrl))}
+			onKeep={tastes.keepHabit}
+			onLike={tastes.onLike}
 			onLeave={leave.run}
 			busy={choose.pending || leave.pending}
 			onBack={back ? () => go(back) : undefined}
@@ -189,6 +201,8 @@ function KitchenPage({ kitchen, me, go, onNavigate }: StepProps) {
 			kitchen={changes.kitchen}
 			onPerson={(key, change) => void changes.changePerson(key, change)}
 			onKeep={changes.keepHabit}
+			onLike={changes.onLike}
+			onDislike={changes.onDislike}
 			questions={openQuestions(
 				kitchen.assumedAllergies,
 				seatsOf(NOTHING_SAID, kitchen.people, me),
@@ -196,8 +210,8 @@ function KitchenPage({ kitchen, me, go, onNavigate }: StepProps) {
 				[],
 			)}
 			onAsk={() => go("food")}
-			onBack={() => go("choose")}
-			onDone={leave.run}
+			onBack={changes.afterTyping(() => go("choose"))}
+			onDone={changes.afterTyping(leave.run)}
 			error={leave.error}
 		/>
 	)

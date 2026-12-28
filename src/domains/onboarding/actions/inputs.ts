@@ -47,4 +47,13 @@ export const keepHabitInput = z.strictObject({
 	keep: z.boolean().check(z.describe("False drops it, true brings it back.")),
 })
 
+const tastes = z.optional(z.array(food).check(z.minLength(1), z.maxLength(12)))
+
+export const addTastesInput = z
+	.strictObject({
+		likes: tastes.check(z.describe("What they like to eat, in their own words.")),
+		dislikes: tastes.check(z.describe("What they'd rather not eat, in their own words.")),
+	})
+	.check(z.refine(({ likes, dislikes }) => Boolean(likes ?? dislikes), "Say at least one."))
+
 export const skipOnboardingInput = z.strictObject({ fromDate })

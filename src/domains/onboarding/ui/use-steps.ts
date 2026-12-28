@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState } from "react"
 import { type ActionResult, useRunAction } from "@/actions"
 import { type Kitchen, useOnboardingState } from "../data"
-import { EVERYONE, type Seat, toSetUp } from "../rules"
+import { EVERYONE, type Seat, toSetUp, typedTastes } from "../rules"
 import type { OnboardingStep } from "../status"
 import { useDraft, useFinishDraft } from "./draft"
 import type { PersonChange } from "./PersonSheet"
+import type { SaveTyped } from "./SomethingElse"
 
 /** These pages show a failure in place, so the runner does not toast it too (POL F5). */
 const INLINE = { failureShown: "inline" } as const
@@ -133,12 +134,50 @@ export function useChoose(onPlanned: () => void) {
 	return { run, pending: choose.pending || undo.pending, error }
 }
 
+/** What they like, put right or added to. Dinners Buna chose by it are chosen afresh when they are asked for
+ *  again. */
+export function useTastes() {
+	const [draft, update] = useDraft()
+	const keep = useRunAction("keep_habit")
+	const add = useRunAction("add_tastes")
+	const afresh = () => {
+		const { planned } = draft
+		if (planned?.keys?.length === 0) update({ planned: { ...planned, keys: null } })
+	}
+	const keepHabit = (key: string, kept: boolean) => {
+		afresh()
+		void keep.run({ key, keep: kept })
+	}
+	/** The last thing that was typed: null once it is saved, or why not. */
+	const last = useRef<ReturnType<SaveTyped>>(Promise.resolve(null))
+	const adding =
+		(kind: "likes" | "dislikes"): SaveTyped =>
+		(text) => {
+			const said = typedTastes(text)
+			if (said.length > 0) afresh()
+			last.current =
+				said.length > 0
+					? add.run({ [kind]: said }, INLINE).then((result) => (result.ok ? null : result.message))
+					: Promise.resolve(null)
+			return last.current
+		}
+	/** Goes on once what still stands in a field is saved. Refused, it is said there first; the next press
+	 *  goes on without it. */
+	const afterTyping = (goOn: () => void) => async () => {
+		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+		const refused = await last.current
+		last.current = Promise.resolve(null)
+		if (!refused) goOn()
+	}
+	return { keepHabit, onLike: adding("likes"), onDislike: adding("dislikes"), afterTyping }
+}
+
 /** Changes on the kitchen page. A change shows at once and is saved behind it; a refusal is said wherever
  *  the person is by then. */
 export function useKitchenChanges(kitchen: Kitchen) {
 	const [draft, update] = useDraft()
 	const change = useRunAction("change_person")
-	const keep = useRunAction("keep_habit")
+	const tastes = useTastes()
 	const [saving, setSaving] = useState<Record<string, PersonChange>>({})
 	const changePerson = async (key: string, now: PersonChange) => {
 		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
@@ -149,7 +188,6 @@ export function useKitchenChanges(kitchen: Kitchen) {
 		await change.run({ key, ...now })
 		setSaving(({ [key]: _saved, ...rest }) => rest)
 	}
-	const keepHabit = (key: string, kept: boolean) => void keep.run({ key, keep: kept })
 	const people = kitchen.people.map((person) => ({ ...person, ...saving[person.key] }))
-	return { kitchen: { ...kitchen, people }, changePerson, keepHabit }
+	return { kitchen: { ...kitchen, people }, changePerson, ...tastes }
 }

@@ -389,6 +389,65 @@ test("keep_habit: a wrong guess goes, and comes back when it was right after all
 	expect((await kitchen()).guesses).toHaveLength(2)
 })
 
+describe("add_tastes", () => {
+	test("anything in their own words, once, and taken back as a whole", async () => {
+		const { run, kitchen } = setup()
+		const added = await run("add_tastes", {
+			likes: ["Sushi", "Big salads"],
+			dislikes: ["Mushrooms"],
+		})
+		expect(added).toMatchObject({ ok: true })
+		const labels = async () => {
+			const { likes, dislikes } = await kitchen()
+			return [likes.map((like) => like.label), dislikes.map((dislike) => dislike.label)]
+		}
+		expect(await labels()).toEqual([["Sushi", "Big salads"], ["Mushrooms"]])
+		await run("add_tastes", { likes: ["sushi", "No olives"] })
+		expect(await labels()).toEqual([
+			["Sushi", "Big salads"],
+			["Mushrooms", "No olives"],
+		])
+		// The other way round after all: the newest word counts.
+		await run("add_tastes", { dislikes: ["Big salads"] })
+		expect(await labels()).toEqual([["Sushi"], ["Big salads", "Mushrooms", "No olives"]])
+		if (added.ok) await run("undo_run", { runId: added.runId })
+		expect(await labels()).toEqual([[], ["No olives"]])
+	})
+
+	test("an agent's guess that is typed too is a guess no longer", async () => {
+		const { ctx, run, kitchen } = setup()
+		connectAgent(ctx, { key: "claude", name: "Claude" })
+		await run("add_tastes", { likes: ["mild for the kids"] })
+		expect((await kitchen()).guesses.map((guess) => guess.text)).toEqual(["Quick on weeknights"])
+		expect((await kitchen()).likes.map((like) => like.label)).toContain("Mild for the kids")
+	})
+
+	test.each(["Nut allergy", "Lactose intolerant", "We can't eat nuts", "gluten-free pasta"])(
+		"%s is no taste: refused, and said where it goes",
+		async (text) => {
+			const { run, kitchen } = setup()
+			expect(await run("add_tastes", { likes: ["Sushi", text] })).toMatchObject({
+				ok: false,
+				message: `"${text}" sounds like something someone can't eat. Add it there instead.`,
+			})
+			expect((await kitchen()).likes).toEqual([])
+		},
+	)
+
+	test("nothing to add is no answer", async () => {
+		expect(await setup().run("add_tastes", {})).toMatchObject({ ok: false })
+	})
+
+	test("without a dish chosen, Buna's suggestions follow them", async () => {
+		const { run, dinners } = setup()
+		await run("add_tastes", { likes: ["Borscht"], dislikes: ["Tacos"] })
+		await run("choose_dinners", { fromDate: "2026-07-06" })
+		const titles = dinners().map(([, title]) => title)
+		expect(titles[0]).toBe("Beetroot borscht")
+		expect(titles).not.toContain("Fish tacos")
+	})
+})
+
 describe("skip_onboarding", () => {
 	test("leaves an answer, so the first session is over, and plans nothing", async () => {
 		const { run, state, dinners } = setup()

@@ -22,6 +22,7 @@ import {
 	withoutLines,
 	writeNote,
 } from "./kitchen-people"
+import { addTastes, habits } from "./kitchen-tastes"
 import { receipt } from "./plan-answers"
 
 interface SetUp {
@@ -53,9 +54,6 @@ function once<T>(ctx: FakeContext, requestId: string | undefined, run: (runId: s
 	return answer
 }
 
-const habits = (ctx: FakeContext, kind: "like" | "guess") =>
-	ctx.db.all("kitchenHabits").filter((row) => row.kind === kind && !row.droppedAt)
-
 function get(ctx: FakeContext) {
 	const setup = ctx.db.all("kitchenSetups")[0]
 	const everyone = safetyOf(noteText(ctx, "safety"), household)
@@ -73,7 +71,7 @@ function get(ctx: FakeContext) {
 			cutoutUrl: row.cutoutUrl,
 			imageUrl: row.imageUrl,
 		})),
-		dislikes: [],
+		dislikes: habits(ctx, "dislike").map((row) => ({ key: row._id, label: row.text })),
 		guesses: habits(ctx, "guess").map((row) => ({ key: row._id, text: row.text })),
 		assumedAllergies,
 	}
@@ -186,6 +184,14 @@ export const kitchenHandlers: FakeHandlers = {
 		changePerson(ctx, runId, args)
 		return { success: true, receipt: receipt(runId) }
 	},
+	"kitchen:addTastes": (
+		ctx: FakeContext,
+		args: { likes?: string[]; dislikes?: string[]; requestId?: string },
+	) =>
+		once(ctx, args.requestId, (runId) => {
+			addTastes(ctx, runId, args)
+			return { success: true, receipt: receipt(runId) }
+		}),
 	"kitchen:drop": (ctx: FakeContext, args: { key: string }) => setDropped(ctx, args.key, ctx.now()),
 	"kitchen:restore": (ctx: FakeContext, args: { key: string }) =>
 		setDropped(ctx, args.key, undefined),

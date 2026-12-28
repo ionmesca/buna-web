@@ -1,6 +1,6 @@
 // Twelve dishes on one table: everything that sounds good is tapped. The first three become dinner, and
 // all of them say what this household likes. What the agent already planned with them comes first, and
-// is chosen already.
+// is chosen already. What no dish here stands for is typed under them.
 import type { CSSProperties } from "react"
 import { useState } from "react"
 import type { Loadable } from "@/backend"
@@ -11,6 +11,8 @@ import { formatDuration } from "@/lib/duration"
 import type { Board, BoardDish } from "../data"
 import { AgentLogo } from "./AgentLogo"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
+import { type Habit, Habits } from "./Habits"
+import type { SaveTyped } from "./SomethingElse"
 
 const TABLE = "grid grid-cols-2 gap-x-sm gap-y-xl pt-xl desktop:grid-cols-4 split:grid-cols-6"
 
@@ -97,66 +99,92 @@ const Unchecked = ({ foods }: { foods: readonly string[] }) =>
 		</p>
 	) : null
 
-export function ChooseStep({
-	board,
-	chosen,
-	onChosen,
-	onPlan,
-	onChooseForMe,
-	onLeave,
-	busy,
-	onBack,
-	error,
-}: {
+interface ChooseStepProps {
 	board: Loadable<Board>
 	chosen: readonly string[]
 	onChosen: (keys: string[]) => void
 	onPlan: () => void
 	onChooseForMe: () => void
+	/** What they like that none of these dishes stands for. */
+	likes: readonly Habit[]
+	onKeep: (key: string, keep: boolean) => void
+	/** Something else they like, in their own words. */
+	onLike: SaveTyped
 	/** On to the app: there is nothing to choose from, or it can't be planned now. */
 	onLeave: () => void
 	busy: boolean
 	onBack?: () => void
 	error: string | null
-}) {
+}
+
+/** The way on: plan the chosen dishes, or let Buna choose by what was typed. */
+function Ways({
+	board,
+	chosen,
+	onPlan,
+	onChooseForMe,
+	onLeave,
+	busy,
+	error,
+	byTaste,
+}: ChooseStepProps & { byTaste: boolean }) {
+	const failed = board.status === "error"
+	const nothing = board.status === "ready" && board.data.dishes.length === 0
+	return (
+		<>
+			<Failure>{error ?? (failed ? board.error.message : null)}</Failure>
+			{failed ? (
+				<MainButton onClick={board.retry}>Retry</MainButton>
+			) : nothing ? (
+				<MainButton onClick={onLeave}>See your plan</MainButton>
+			) : byTaste ? (
+				<MainButton onClick={onChooseForMe} disabled={busy}>
+					Choose for me
+				</MainButton>
+			) : (
+				<MainButton onClick={onPlan} disabled={busy || chosen.length === 0}>
+					Plan with these
+				</MainButton>
+			)}
+			{error || failed ? (
+				<QuietButton onClick={onLeave} disabled={busy}>
+					Skip for now
+				</QuietButton>
+			) : null}
+		</>
+	)
+}
+
+export function ChooseStep(props: ChooseStepProps) {
+	const { board, chosen, onChosen, onChooseForMe, likes, onKeep, onLike, busy, error } = props
+	/** Something was typed here: without a dish, Buna chooses by it. */
+	const [typed, setTyped] = useState(false)
 	const { dishes, unchecked } =
 		board.status === "ready" ? board.data : { dishes: [], unchecked: [] }
 	const nothing = board.status !== "loading" && dishes.length === 0
 	const tap = (key: string) =>
 		onChosen(chosen.includes(key) ? chosen.filter((each) => each !== key) : [...chosen, key])
+	const add: SaveTyped = async (text) => {
+		const refused = await onLike(text)
+		if (!refused) setTyped(true)
+		return refused
+	}
+	const byTaste = typed && chosen.length === 0
 	return (
 		<Frame
 			wide
 			title="What would you all eat?"
 			sub={nothing ? undefined : "Tap everything that sounds good"}
-			onBack={onBack}
+			onBack={props.onBack}
 			aside={
-				dishes.length > 0 ? (
+				dishes.length > 0 && !byTaste ? (
 					<QuietButton onClick={onChooseForMe} disabled={busy}>
 						Choose for me
 					</QuietButton>
 				) : undefined
 			}
-			waiting={!nothing && chosen.length === 0 && !error}
-			footer={
-				<>
-					<Failure>{error ?? (board.status === "error" ? board.error.message : null)}</Failure>
-					{board.status === "error" ? (
-						<MainButton onClick={board.retry}>Retry</MainButton>
-					) : nothing ? (
-						<MainButton onClick={onLeave}>See your plan</MainButton>
-					) : (
-						<MainButton onClick={onPlan} disabled={busy || chosen.length === 0}>
-							Plan with these
-						</MainButton>
-					)}
-					{error || board.status === "error" ? (
-						<QuietButton onClick={onLeave} disabled={busy}>
-							Skip for now
-						</QuietButton>
-					) : null}
-				</>
-			}
+			waiting={!nothing && chosen.length === 0 && !typed && !error}
+			footer={<Ways {...props} byTaste={byTaste} />}
 		>
 			{board.status === "loading" ? <Waiting /> : null}
 			{dishes.length > 0 ? <Unchecked foods={unchecked} /> : null}
@@ -172,6 +200,16 @@ export function ChooseStep({
 					</li>
 				))}
 			</ul>
+			{dishes.length > 0 ? (
+				<Habits
+					bare
+					title="You like"
+					habits={likes}
+					onKeep={onKeep}
+					onAdd={add}
+					placeholder="Sushi"
+				/>
+			) : null}
 		</Frame>
 	)
 }
