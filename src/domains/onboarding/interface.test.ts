@@ -1,232 +1,256 @@
-// Onboarding through its interface on the fake backend: the table and its Keep off picks land as
-// servings, people notes and safety lines; the first plan's cards come from the household's recipes
-// or the catalog and keep out every pick; Plan my meals adds the kept ones in order, reports the
-// one that fails, and never plans a card twice; Skip leaves an answer so the gate lets go.
+// Onboarding through its interface on the fake backend: who eats here lands where every agent reads it,
+// the chosen dishes become dinners with their groceries and teach what this household likes, "choose
+// for me" teaches nothing, all of it can be taken back, and Skip leaves an answer so the gate lets go.
 import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
-import { createFakeBackend, type FakeHandlers, fakeDomainError, fakeHandlers } from "@/backend/fake"
+import { createFakeBackend, fakeDomainError } from "@/backend/fake"
+import { boardSchema, kitchenSchema } from "@/backend/schemas/kitchen"
+import { onboardingStateSchema } from "@/backend/schemas/onboarding"
 import { createScreenContext } from "@/context/screen-context"
 import {
-	enableWebSearch,
-	PEANUT_NOODLES,
-	SAFE_DISHES,
-	SQUID_STEW,
-	seedCatalog,
-	seedFirstSession,
-	seedHouseholdRecipes,
-} from "../../../fixtures/household/onboarding"
-import { onboardingTestHandlers } from "../../../fixtures/household/onboarding-fakes"
-import { firstPlanTurnSpec, onboardingStateSpec } from "./data"
+	connectAgent,
+	type Starter,
+	seedFirstKitchen,
+} from "../../../fixtures/household/first-kitchen"
 import { onboardingActions } from "./index"
 
-function setup(handlers: FakeHandlers = onboardingTestHandlers) {
-	const fake = createFakeBackend({ handlers })
-	const household = seedFirstSession(fake.db)
+function setup(dishes?: readonly Starter[]) {
+	const fake = createFakeBackend()
+	const household = seedFirstKitchen(fake.db, dishes)
 	const runner = createRunner({
 		registry: createRegistry([...onboardingActions, undoRun]),
 		client: fake.client,
 		screen: createScreenContext(),
 	})
-	const run = (name: string, input: unknown) => runner.run(name, input, { source: "test" })
-	const docs = async () => {
-		const raw = (await fake.client.query(api.context.docs.read_context, {})) as {
-			docs: Array<{ kind: string; content: string }>
-		}
-		return Object.fromEntries(raw.docs.map((doc) => [doc.kind, doc.content]))
+	const run = (name: string, input: unknown = {}) => runner.run(name, input, { source: "test" })
+	const kitchen = async () => kitchenSchema.parse(await fake.client.query(api.kitchen.get, {}))
+	const board = async () => boardSchema.parse(await fake.client.query(api.kitchen.board, {})).dishes
+	const state = async () =>
+		onboardingStateSchema.parse(await fake.client.query(api.agent.onboarding.getState, {}))
+	const keysOf = async (...titles: string[]) => {
+		const dishes = await board()
+		return titles.map((title) => dishes.find((dish) => dish.title === title)?.key ?? title)
 	}
-	const read = async <T>(spec: { ref: never; args: never; parse: (raw: unknown) => T }) =>
-		spec.parse(await fake.client.query(spec.ref, spec.args))
-	return { fake, household, run, docs, read }
+	const dinners = () =>
+		fake.db
+			.all("mealSlots")
+			.filter((slot) => slot.deletedAt === undefined)
+			.map((slot) => [slot.date, fake.db.get(String(slot.recipeId))?.title, slot.status])
+	const note = (kind: string) => fake.db.all("contextDocs").find((d) => d.kind === kind)?.content
+	const groceries = () =>
+		fake.db
+			.all("shoppingItems")
+			.filter((item) => item.archivedAt === undefined)
+			.map((item) => item.name)
+	return { fake, household, run, kitchen, board, state, keysOf, dinners, note, groceries }
 }
 
+const FROM = "2026-12-28"
 const TABLE = {
-	people: [{ name: "Ana" }, { name: "Chris", note: "Late on Thursdays" }, { name: "Mia" }],
-	keepOff: [
-		{ item: "Peanuts", who: "Mia" },
-		{ item: "Molluscs", who: "Everyone" },
+	people: [
+		{ name: "Ana", cantEat: [] },
+		{ name: "Sam", cantEat: ["Shellfish"] },
+		{ name: "Mia", cantEat: ["Nuts", "Kiwi"] },
 	],
 }
 
-describe("set_up_household", () => {
-	test("headcount, people and Keep off land as servings, people notes and safety lines", async () => {
-		const { fake, household, run, docs } = setup()
-		expect(await run("set_up_household", TABLE)).toMatchObject({ ok: true })
+describe("set_up_kitchen", () => {
+	test("people, foods and headcount land in the notes every agent reads", async () => {
+		const { fake, household, run, kitchen, note } = setup()
+		expect(await kitchen()).toMatchObject({ state: "empty", people: [{ name: "Ana", you: true }] })
+		expect(await run("set_up_kitchen", TABLE)).toMatchObject({ ok: true })
+		expect(note("people")).toBe("## Ana\n\n## Sam\n\n## Mia")
+		expect(note("safety")).toBe("- Sam: no shellfish\n- Mia: no nuts\n- Mia: no kiwi")
 		expect(fake.db.get(household.householdId)?.defaultServings).toBe(3)
-		expect(await docs()).toMatchObject({
-			people: "## Ana\n\n## Chris\nLate on Thursdays\n\n## Mia",
-			safety: "- Mia: no peanuts\n- Household: no molluscs",
+		expect(await kitchen()).toMatchObject({
+			state: "ready",
+			by: null,
+			people: [
+				{ name: "Ana", picture: "sheep", cantEat: [] },
+				{ name: "Sam", picture: "pig", cantEat: ["Shellfish"] },
+				{ name: "Mia", picture: "duck", cantEat: ["Nuts", "Kiwi"] },
+			],
 		})
 	})
 
-	test("the registered fakes alone carry it, as the demo build runs it (Looks right)", async () => {
-		const { fake, run, docs } = setup(fakeHandlers)
-		expect(await run("set_up_household", TABLE)).toMatchObject({ ok: true })
-		expect((await docs()).safety).toBe("- Mia: no peanuts\n- Household: no molluscs")
-		// The next step counts the household's recipes for the first plan; archived ones don't count.
-		const [archived] = seedHouseholdRecipes(fake.db, SAFE_DISHES)
-		fake.db.patch(String(archived), { deletedAt: 1 })
-		expect(await fake.client.query(api.recipes.count, {})).toBe(SAFE_DISHES.length - 1)
+	test("saying it again changes nothing; somebody left out leaves with their foods", async () => {
+		const { run, kitchen, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		const first = await kitchen()
+		await run("set_up_kitchen", TABLE)
+		expect(await kitchen()).toEqual(first)
+		await run("set_up_kitchen", { people: TABLE.people.slice(0, 2) })
+		expect((await kitchen()).people.map((person) => person.name)).toEqual(["Ana", "Sam"])
+		expect(note("safety")).toBe("- Sam: no shellfish")
 	})
 
-	test("running it again adds nothing; a new pick adds one line", async () => {
-		const { run, docs } = setup()
-		await run("set_up_household", TABLE)
-		const first = await docs()
-		await run("set_up_household", TABLE)
-		expect(await docs()).toEqual(first)
-		await run("set_up_household", {
-			...TABLE,
-			keepOff: [...TABLE.keepOff, { item: "Coriander", who: "Everyone" }],
+	test("nobody at all is refused before anything is sent", async () => {
+		const { run, note } = setup()
+		expect(await run("set_up_kitchen", { people: [] })).toMatchObject({
+			ok: false,
+			code: "invalid_input",
+			outcome: "not_sent",
 		})
-		expect((await docs()).safety).toBe(
-			"- Mia: no peanuts\n- Household: no molluscs\n- Household: no coriander",
-		)
-	})
-
-	test("a pick for someone not at the table is refused before anything is sent", async () => {
-		const { run, docs } = setup()
-		const result = await run("set_up_household", {
-			people: [{ name: "Ana" }],
-			keepOff: [{ item: "Milk", who: "Zed" }],
-		})
-		expect(result).toMatchObject({ ok: false, code: "invalid_input", outcome: "not_sent" })
-		expect((await docs()).safety).toBe("")
+		expect(note("people")).toBeUndefined()
 	})
 })
 
-describe("suggest_first_meals", () => {
-	test("an empty instance offers no cards", async () => {
-		const { run } = setup()
-		const result = await run("suggest_first_meals", { headcount: 3 })
-		expect(result).toMatchObject({ ok: true, data: { cards: [] } })
+describe("the dishes to choose from", () => {
+	test("mixed kinds, none with a food somebody here can't eat", async () => {
+		const { run, board } = setup()
+		expect(await board()).toHaveLength(12)
+		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish", "Eggs"] }] })
+		const titles = (await board()).map((dish) => dish.title)
+		expect(titles).toContain("Red lentil curry")
+		for (const gone of ["Fish tacos", "Garlic butter salmon", "Shakshuka", "Oyakodon"])
+			expect(titles).not.toContain(gone)
 	})
 
-	test("the household's recipes come first, one dinner a day from the given date", async () => {
-		const { fake, run } = setup()
-		seedHouseholdRecipes(fake.db, SAFE_DISHES)
-		const result = await run("suggest_first_meals", { headcount: 2, fromDate: "2026-10-04" })
-		if (!result.ok) throw new Error(result.message)
-		const cards = (result.data as { cards: Array<{ title: string; date: string }> }).cards
-		expect(cards.map((card) => [card.date, card.title])).toEqual([
-			["2026-10-04", "Baked potatoes"],
-			["2026-10-05", "Chickpea curry"],
-			["2026-10-06", "Vegetable rice"],
+	test("what the agent already planned with them comes first, under its name", async () => {
+		const { fake, board, kitchen } = setup()
+		connectAgent({ db: fake.db, now: Date.now }, { key: "claude", name: "Claude" })
+		expect((await board()).slice(0, 2)).toMatchObject([
+			{ title: "Fish tacos", plannedBy: { name: "Claude" } },
+			{ title: "French ratatouille", plannedBy: { name: "Claude" } },
 		])
-	})
-
-	test("catalog dinners holding a kept-off food are never offered, by enum or by word", async () => {
-		const { fake, run } = setup()
-		seedCatalog(fake.db, [PEANUT_NOODLES, SQUID_STEW, ...SAFE_DISHES])
-		const result = await run("suggest_first_meals", {
-			headcount: 3,
-			keepOff: TABLE.keepOff,
-			days: 4,
+		expect((await board()).filter((dish) => dish.title === "Fish tacos")).toHaveLength(1)
+		expect(await kitchen()).toMatchObject({
+			by: { name: "Claude" },
+			guesses: [{ text: "Quick on weeknights" }, { text: "Mild for the kids" }],
 		})
-		if (!result.ok) throw new Error(result.message)
-		const titles = (result.data as { cards: Array<{ title: string }> }).cards.map((c) => c.title)
-		expect(titles).toHaveLength(3)
-		expect(titles).not.toContain(PEANUT_NOODLES.title)
-		expect(titles).not.toContain(SQUID_STEW.title)
-	})
-
-	test("the newest suggestion is read back from Chat, so a reload shows the same cards", async () => {
-		const { fake, run, read } = setup()
-		seedHouseholdRecipes(fake.db, SAFE_DISHES)
-		await run("suggest_first_meals", { headcount: 1, days: 1 })
-		const second = await run("suggest_first_meals", { headcount: 1, days: 2 })
-		const turn = await read(firstPlanTurnSpec() as never)
-		if (!second.ok) throw new Error(second.message)
-		expect(turn).toMatchObject({ runId: (second.data as { runId: string }).runId })
-		expect((turn as { cards: unknown[] }).cards).toHaveLength(2)
 	})
 })
 
-describe("plan_my_meals", () => {
-	async function withCards() {
-		const kit = setup()
-		seedHouseholdRecipes(kit.fake.db, SAFE_DISHES)
-		const result = await kit.run("suggest_first_meals", { headcount: 3, fromDate: "2026-10-04" })
-		if (!result.ok) throw new Error(result.message)
-		const ids = (result.data as { cards: Array<{ id: string }> }).cards.map((card) => card.id)
-		return { ...kit, ids }
-	}
+describe("choose_dinners", () => {
+	const FOUR = ["Shakshuka", "Fish tacos", "Red lentil curry", "Pizza margherita"]
 
-	test("the kept cards become planned dinners, and their groceries reach Shopping", async () => {
-		const { fake, run, ids, read } = await withCards()
-		const result = await run("plan_my_meals", { recommendationIds: ids.slice(0, 2) })
-		expect(result).toMatchObject({ ok: true, summary: "Planned 2 meals" })
-		const slots = fake.db.all("mealSlots").map((slot) => [slot.date, slot.title, slot.status])
-		expect(slots).toEqual([
-			["2026-10-04", "Baked potatoes", "accepted"],
-			["2026-10-05", "Chickpea curry", "accepted"],
+	test("the first three become dinner with their groceries; all four say what they like", async () => {
+		const { run, keysOf, dinners, groceries, kitchen } = setup()
+		const result = await run("choose_dinners", { dishKeys: await keysOf(...FOUR), fromDate: FROM })
+		expect(result).toMatchObject({ ok: true, runId: expect.any(String) })
+		expect(dinners()).toEqual([
+			["2026-12-28", "Shakshuka", "accepted"],
+			["2026-12-29", "Fish tacos", "accepted"],
+			["2026-12-30", "Red lentil curry", "accepted"],
 		])
-		const list = (await fake.client.query(api.shoppingLists.getActiveListByHousehold, {})) as {
-			items: Array<{ name: string }>
-		}
-		expect(list.items.map((item) => item.name)).toContain("4 potatoes")
-		const turn = (await read(firstPlanTurnSpec() as never)) as { cards: Array<{ state: string }> }
-		expect(turn.cards.map((card) => card.state)).toEqual(["accepted", "accepted", "recommended"])
+		expect(groceries()).toEqual(expect.arrayContaining(["360 g red lentils", "2 avocados"]))
+		expect(groceries()).not.toContain("250 g mozzarella")
+		expect((await kitchen()).likes.map((like) => like.label)).toEqual([
+			"Eggs for dinner",
+			"Tacos",
+			"Curries",
+			"Pizza and pasta",
+		])
 	})
 
-	test("one that fails is reported and the rest still land; Retry plans it once", async () => {
-		const { fake, run, ids } = await withCards()
-		fake.failNext("agent/proposals:acceptRecommendation", fakeDomainError("busy", "Try again."))
-		const first = await run("plan_my_meals", { recommendationIds: ids })
-		expect(first).toMatchObject({
-			ok: true,
-			summary: "Planned 2 of 3 meals",
-			data: { failed: [{ id: ids[0], code: "busy" }] },
-		})
-		const retry = await run("plan_my_meals", { recommendationIds: ids })
-		expect(retry).toMatchObject({ ok: true, summary: "Planned 3 meals" })
-		expect(fake.db.all("mealSlots")).toHaveLength(3)
+	test("an evening that has a dinner keeps it", async () => {
+		const { fake, run, keysOf, dinners } = setup()
+		fake.db.insert("mealSlots", { date: "2026-12-29", mealType: "dinner", status: "accepted" })
+		await run("choose_dinners", { dishKeys: await keysOf(...FOUR.slice(0, 2)), fromDate: FROM })
+		expect(dinners().map(([date]) => date)).toEqual(["2026-12-29", "2026-12-28", "2026-12-30"])
 	})
 
-	test("a lost answer is retried under the same intent and still plans the meal once", async () => {
-		const { fake, run, ids } = await withCards()
-		fake.dropNextAnswer("agent/proposals:acceptRecommendation")
-		const result = await run("plan_my_meals", { recommendationIds: ids.slice(0, 1) })
-		expect(result).toMatchObject({ ok: true, summary: "Planned 1 meal" })
-		expect(fake.db.all("mealSlots")).toHaveLength(1)
+	test("a dish keeps its key once it is saved, so the open page still knows it", async () => {
+		const { run, keysOf, board } = setup()
+		const [key] = await keysOf("Shakshuka")
+		await run("choose_dinners", { dishKeys: [key], fromDate: FROM })
+		expect((await board()).find((dish) => dish.title === "Shakshuka")?.key).toBe(key)
 	})
 
-	test("every planned meal can be undone: one carries its Undo, several name each run", async () => {
-		const { fake, run, ids } = await withCards()
-		const one = await run("plan_my_meals", { recommendationIds: ids.slice(0, 1) })
-		const rest = await run("plan_my_meals", { recommendationIds: ids.slice(1) })
-		if (!one.ok || !rest.ok) throw new Error("not planned")
-		expect(one.runId).toEqual(expect.any(String))
-		// undo_run takes one run, so a single Undo cannot honestly cover two meals.
-		expect(rest.runId).toBeUndefined()
-		const runs = (rest.data as { runIds: string[] }).runIds
-		expect(runs).toHaveLength(2)
-		for (const runId of [one.runId as string, ...runs])
-			expect(await run("undo_run", { runId })).toMatchObject({ ok: true })
-		expect(fake.db.all("mealSlots").filter((slot) => slot.deletedAt === undefined)).toEqual([])
+	test("one Undo takes back the dinners, their groceries and what was learned", async () => {
+		const { fake, run, keysOf, dinners, groceries, kitchen, board } = setup()
+		const before = await board()
+		const result = await run("choose_dinners", { dishKeys: await keysOf(...FOUR), fromDate: FROM })
+		if (!result.ok || !result.runId) throw new Error("not planned")
+		expect(await run("undo_run", { runId: result.runId })).toMatchObject({ ok: true })
+		expect(dinners()).toEqual([])
+		expect(groceries()).toEqual([])
+		expect((await kitchen()).likes).toEqual([])
+		expect(fake.db.all("recipes").filter((recipe) => !recipe.deletedAt)).toEqual([])
+		expect(await board()).toEqual(before)
 	})
 
-	test("when none can be added, nothing is claimed", async () => {
-		const { run } = await withCards()
-		const result = await run("plan_my_meals", { recommendationIds: ["agentRecommendations_404"] })
-		expect(result).toMatchObject({ ok: false, code: "recommendation_not_found" })
+	test("a lost answer is asked again under the same request, and plans once", async () => {
+		const { fake, run, keysOf, dinners } = setup()
+		fake.dropNextAnswer("kitchen:choose")
+		const dishKeys = await keysOf(...FOUR.slice(0, 3))
+		expect(await run("choose_dinners", { dishKeys, fromDate: FROM })).toMatchObject({ ok: true })
+		expect(dinners()).toHaveLength(3)
 	})
+
+	test("chosen for them: three suggestions, nothing learned, nothing on the list", async () => {
+		const { run, dinners, groceries, kitchen } = setup()
+		expect(await run("choose_dinners", { fromDate: FROM })).toMatchObject({ ok: true })
+		expect(dinners().map(([, , status]) => status)).toEqual(["proposed", "proposed", "proposed"])
+		expect(groceries()).toEqual([])
+		expect((await kitchen()).likes).toEqual([])
+	})
+
+	test("a dish that is gone plans nothing", async () => {
+		const { run, dinners, keysOf } = setup()
+		const dishKeys = [...(await keysOf("Shakshuka")), "catalogEntries_404"]
+		expect(await run("choose_dinners", { dishKeys, fromDate: FROM })).toMatchObject({ ok: false })
+		expect(dinners()).toEqual([])
+	})
+})
+
+describe("change_person", () => {
+	test("a new name goes into the notes with everything that was said about them", async () => {
+		const { run, kitchen, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		const mia = (await kitchen()).people[2]
+		const change = { key: mia?.key, name: "Mimi", picture: "face-8" }
+		expect(await run("change_person", change)).toMatchObject({ ok: true })
+		expect((await kitchen()).people[2]).toEqual({ ...mia, name: "Mimi", picture: "face-8" })
+		expect(note("people")).toContain("## Mimi")
+		expect(note("safety")).toContain("- Mimi: no nuts")
+	})
+
+	test("no foods left is an answer; a rule in somebody's own words stays", async () => {
+		const { fake, run, kitchen, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		const safety = fake.db.all("contextDocs").find((doc) => doc.kind === "safety")
+		fake.db.patch(String(safety?._id), { content: `${safety?.content}\n- Mia: nuts only cooked` })
+		const mia = (await kitchen()).people[2]
+		expect(mia?.rules).toEqual(["Nuts only cooked"])
+		await run("change_person", { key: mia?.key, cantEat: [] })
+		expect((await kitchen()).people[2]).toMatchObject({ cantEat: [], rules: ["Nuts only cooked"] })
+		expect(note("safety")).toBe("- Sam: no shellfish\n- Mia: nuts only cooked")
+	})
+
+	test("two people can't share a name", async () => {
+		const { run, kitchen } = setup()
+		await run("set_up_kitchen", TABLE)
+		const { people } = await kitchen()
+		const result = await run("change_person", { key: people[2]?.key, name: "sam" })
+		expect(result).toMatchObject({ ok: false, message: "There is already a sam here." })
+	})
+})
+
+test("keep_habit: a wrong guess goes, and comes back when it was right after all", async () => {
+	const { fake, run, kitchen } = setup()
+	connectAgent({ db: fake.db, now: Date.now }, { key: "claude", name: "Claude" })
+	const [quick] = (await kitchen()).guesses
+	expect(await run("keep_habit", { key: quick?.key, keep: false })).toMatchObject({ ok: true })
+	expect((await kitchen()).guesses.map((guess) => guess.text)).toEqual(["Mild for the kids"])
+	await run("keep_habit", { key: quick?.key, keep: true })
+	expect((await kitchen()).guesses).toHaveLength(2)
 })
 
 describe("skip_onboarding", () => {
 	test("leaves an answer, so the first session is over, and plans nothing", async () => {
-		const { fake, run, read } = setup()
-		seedCatalog(fake.db, SAFE_DISHES)
-		enableWebSearch(fake.db)
-		expect(await read(onboardingStateSpec() as never)).toMatchObject({
-			isFirstSession: true,
-			quickSet: null,
-		})
-		expect(await run("skip_onboarding", {})).toMatchObject({ ok: true })
-		expect(await read(onboardingStateSpec() as never)).toMatchObject({
-			isFirstSession: false,
-			quickSet: { skipped: true },
-		})
-		expect(fake.db.all("mealSlots")).toEqual([])
+		const { run, state, dinners } = setup()
+		expect(await state()).toMatchObject({ isFirstSession: true, quickSet: null })
+		expect(await run("skip_onboarding")).toMatchObject({ ok: true })
+		expect(await state()).toMatchObject({ isFirstSession: false, quickSet: { skipped: true } })
+		expect(dinners()).toEqual([])
+	})
+
+	test("a refusal is told, and nothing is written", async () => {
+		const { fake, run, state } = setup()
+		fake.failNext("agent/onboarding:submitStructuredTurn", fakeDomainError("busy", "Try again."))
+		expect(await run("skip_onboarding")).toMatchObject({ ok: false, message: "Try again." })
+		expect(await state()).toMatchObject({ isFirstSession: true })
 	})
 })

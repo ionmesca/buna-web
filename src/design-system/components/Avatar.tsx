@@ -1,6 +1,7 @@
-// A person's (or a household's) disc, native SettingsAtoms Avatar: their photo, or their initial on
-// the monogram wash while it loads, when it fails and when there is none; the face glyph while nobody
-// is named. Decorative: the name beside it, or the link around it, says who it is.
+// A person's (or a household's) disc, native SettingsAtoms Avatar: their own photo, else the animal or
+// face of Buna's they go by, else their initial on the monogram wash, which also stands in while a
+// picture loads and when it fails; the face glyph while nobody is named. Decorative: the name beside
+// it, or the link around it, says who it is.
 import { useState } from "react"
 import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
@@ -15,13 +16,19 @@ export interface AvatarProps {
 	name: string
 	/** The person's picture, as their sign-in provider serves it. */
 	photo?: string | null
+	/** One of Buna's own pictures (art/people.ts), by name: what they go by without a photo. */
+	picture?: string | null
 	/** Pixels, or any CSS length. */
 	size?: number | string
 	className?: string
 }
 
-export function Avatar({ name, photo, size = 40, className }: AvatarProps) {
-	const [failed, setFailed] = useState<string | null>(null)
+const drawn = (picture?: string | null) =>
+	picture && /^[a-z0-9-]+$/.test(picture) ? `/art/people/${picture}.webp` : null
+
+export function Avatar({ name, photo, picture, size = 40, className }: AvatarProps) {
+	const [failed, setFailed] = useState<readonly string[]>([])
+	const src = [photo, drawn(picture)].find((each) => each && !failed.includes(each))
 	const initial = initialOf(name)
 	const face = initial ?? <Icon name="avatar" size="md" />
 	const letter = (
@@ -42,14 +49,14 @@ export function Avatar({ name, photo, size = 40, className }: AvatarProps) {
 				fontSize: typeof size === "number" ? Math.round(size * 0.42) : `calc(${size} * 0.42)`,
 			}}
 		>
-			{photo && photo !== failed ? (
+			{src ? (
 				<FadeImage
-					key={photo}
-					src={photo}
+					key={src}
+					src={src}
 					alt=""
 					waiting={letter}
 					referrerPolicy="no-referrer"
-					onError={() => setFailed(photo)}
+					onError={() => setFailed([...failed, src])}
 				/>
 			) : (
 				letter

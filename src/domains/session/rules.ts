@@ -5,7 +5,7 @@
 
 export const SIGN_IN_PATH = "/sign-in"
 /** Where a household that has done nothing yet starts (S2 owns the steps). */
-export const ONBOARDING_ENTRY = "/onboarding/welcome"
+export const ONBOARDING_ENTRY = "/onboarding/who"
 export const GENERIC_COPY = "Something failed on our side, so try again in a minute."
 
 // ---------------------------------------------------------------------------

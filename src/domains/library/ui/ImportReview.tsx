@@ -1,6 +1,6 @@
 // Review for one import job: reads it live, then hands the extraction to the editor. A job that is
-// not (or no longer) in review says where it is instead. `ImportReview` renders in place (S2's
-// onboarding step); `ReviewDialog` is the Library's full sheet over the page.
+// not (or no longer) in review says where it is instead. `ReviewDialog` is the Library's full sheet over
+// the page.
 import { useRef } from "react"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"

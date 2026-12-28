@@ -73,7 +73,7 @@ export function activeListId(ctx: FakeContext): string {
 }
 
 /** The dinner's groceries on the active list (a list is started when there is none). */
-function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
+export function addGroceries(ctx: FakeContext, recipe: FakeDoc, runId: string) {
 	const listId = activeListId(ctx)
 	const onList = new Set(
 		ctx.db

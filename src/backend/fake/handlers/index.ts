@@ -5,6 +5,7 @@ import { chatHandlers } from "./chat"
 import { cookHandlers } from "./cook"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
+import { kitchenHandlers } from "./kitchen"
 import { libraryHandlers } from "./library"
 import { libraryActivityHandlers } from "./library-activity"
 import { libraryImportHandlers } from "./library-imports"
@@ -19,6 +20,7 @@ import { voiceHandlers } from "./voice"
 export const fakeHandlers: FakeHandlers = {
 	...changeLogHandlers,
 	...onboardingHandlers,
+	...kitchenHandlers,
 	...sessionHandlers,
 	...planHandlers,
 	...recipeHandlers,

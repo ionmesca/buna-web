@@ -1,0 +1,50 @@
+// Edge parse for `kitchen:*`: who eats here and what is known about them, and the dishes a new kitchen
+// chooses its first dinners from. Loose: unknown fields pass, missing optional ones default.
+import { z } from "zod/mini"
+
+const agentSchema = z.looseObject({ key: z.string(), name: z.string() })
+
+const personSchema = z.looseObject({
+	key: z.string(),
+	name: z.string(),
+	/** The signed-in person. */
+	you: z.optional(z.boolean()),
+	/** An animal or a face of Buna's (public/art/people). */
+	picture: z.string(),
+	cantEat: z._default(z.array(z.string()), []),
+	/** Rules in somebody's own words: shown as they are, never changed by a tap. */
+	rules: z._default(z.array(z.string()), []),
+})
+
+/** `kitchen:get`. The signed-in person is always the first of `people`, also in an empty kitchen. */
+export const kitchenSchema = z.looseObject({
+	state: z.enum(["empty", "started", "ready"]),
+	by: z._default(z.nullable(agentSchema), null),
+	people: z._default(z.array(personSchema), []),
+	householdCantEat: z._default(z.array(z.string()), []),
+	likes: z._default(
+		z.array(
+			z.looseObject({ key: z.string(), label: z.string(), cutoutUrl: z.nullish(z.string()) }),
+		),
+		[],
+	),
+	guesses: z._default(z.array(z.looseObject({ key: z.string(), text: z.string() })), []),
+})
+
+export type Kitchen = z.output<typeof kitchenSchema>
+export type KitchenPerson = z.output<typeof personSchema>
+
+const boardDishSchema = z.looseObject({
+	key: z.string(),
+	title: z.string(),
+	minutes: z._default(z.nullable(z.number()), null),
+	cutoutUrl: z._default(z.nullable(z.string()), null),
+	imageUrl: z._default(z.nullable(z.string()), null),
+	/** The agent this dinner was already planned with. */
+	plannedBy: z.optional(agentSchema),
+})
+
+/** `kitchen:board`: what the agent brought along first. */
+export const boardSchema = z.looseObject({ dishes: z._default(z.array(boardDishSchema), []) })
+
+export type BoardDish = z.output<typeof boardDishSchema>

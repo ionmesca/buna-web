@@ -3,16 +3,21 @@
 // per signed-in person (someone else signing in on the tab starts fresh), is cleared when
 // onboarding ends, and is never the source of truth for anything written: the actions write.
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
-import type { KeepOffPick } from "../allergens"
+import { type AgentKey, isAgentKey } from "../agents"
+import type { CantEat } from "../rules"
 
 export interface OnboardingDraft {
-	/** The table sentence ("Me, Sam, Mia and Leo"). */
-	text: string
-	picks: KeepOffPick[]
-	/** Recommendation cards the person left out. */
-	leftOut: string[]
-	/** This visit asked for the first plan since the table last changed. */
-	asked: boolean
+	/** Who they said plans with them; null until they said. */
+	agent: AgentKey | null
+	/** The message was copied: now it is the agent's turn. */
+	sent: boolean
+	/** Who eats here, as typed for Buna's own agent ("Tom, Noah and Ida"); null until it asked. */
+	people: string | null
+	cantEat: CantEat
+	/** The dishes they chose, in order; null until they touched one. */
+	chosen: string[] | null
+	/** The dinners already planned from here, so that choosing again replaces them. */
+	planned: { runId: string; keys: string[] } | null
 }
 
 export interface DraftStore {
@@ -24,19 +29,28 @@ export interface DraftStore {
 	subscribe(listener: () => void): () => void
 }
 
-const KEY = "buna.onboarding.draft"
-const EMPTY: OnboardingDraft = { text: "", picks: [], leftOut: [], asked: false }
+const KEY = "buna.onboarding"
+const EMPTY: OnboardingDraft = {
+	agent: null,
+	sent: false,
+	people: null,
+	cantEat: {},
+	chosen: null,
+	planned: null,
+}
 
 function read(storage: Storage | null, key: string): OnboardingDraft {
 	try {
 		const raw = storage?.getItem(key)
 		if (!raw) return EMPTY
-		const parsed = JSON.parse(raw) as Partial<OnboardingDraft>
+		const kept = JSON.parse(raw) as Partial<OnboardingDraft>
 		return {
-			text: typeof parsed.text === "string" ? parsed.text : "",
-			picks: Array.isArray(parsed.picks) ? parsed.picks : [],
-			leftOut: Array.isArray(parsed.leftOut) ? parsed.leftOut : [],
-			asked: parsed.asked === true,
+			agent: isAgentKey(kept.agent) ? kept.agent : null,
+			sent: kept.sent === true,
+			people: typeof kept.people === "string" ? kept.people : null,
+			cantEat: kept.cantEat && typeof kept.cantEat === "object" ? kept.cantEat : {},
+			chosen: Array.isArray(kept.chosen) ? kept.chosen : null,
+			planned: kept.planned?.runId && Array.isArray(kept.planned.keys) ? kept.planned : null,
 		}
 	} catch {
 		return EMPTY

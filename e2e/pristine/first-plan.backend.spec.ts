@@ -1,7 +1,7 @@
 /**
  * Plan 1.7a, backend half: the first plan on an EMPTY instance, on a brand-new local backend with
- * the fake model and no web-search key. Drives the backend functions the onboarding screens call
- * (S2 owns the UI journey; this proves the path under it) and checks what a person would then see:
+ * the fake model and no web-search key. Drives the structured first plan as the iPhone app does (the
+ * web's onboarding only skips with it) and checks what a person would then see:
  * each accepted dinner on its card's date, planned, and every dinner's groceries on Shopping under
  * that dinner's name.
  *
@@ -40,7 +40,7 @@ type ShoppingItem = {
 const PLANNED = "accepted"
 
 async function acceptAll(session: Session, cards: Card[]) {
-	// Sequential and awaited, as the onboarding screen does it: one failed accept stays offered.
+	// Sequential and awaited: one failed accept stays offered.
 	for (const card of cards) {
 		await session.mutation("agent/proposals:acceptRecommendation", { recommendationId: card.id })
 	}

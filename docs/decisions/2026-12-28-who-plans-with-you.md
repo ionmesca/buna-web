@@ -1,0 +1,27 @@
+# Onboarding starts with the agent, and the agent does the asking
+
+2026-12-28. Replaces the steps and actions of [2026-10-04](./2026-10-04-s2-onboarding-actions.md).
+
+**Context.** The first session asked four questions of its own and ended in a plan nobody had chosen. Most people
+who come to Buna already talk to an assistant that knows their family. What they need is that assistant in Buna,
+without having to know what a server or a connector is.
+
+**Decision.**
+
+- **Who plans with you?** ChatGPT, Claude, Buna's own, or another one. One agent plans for everyone, so it is asked
+  once. Skipping costs nothing.
+- **One message connects any of them.** The person pastes it; the agent adds Buna, or says which click comes next, then
+  sets the kitchen up from what it knows and asks only what it must. The clicks from Settings, Connected apps are one
+  press away. The page never moves on by itself: it shows the people arriving.
+- **Buna's own asks two questions:** who eats here, and what somebody can't eat. An allergy is always asked or said,
+  never guessed, and typed words count without a press on Add.
+- **Choosing dishes is the questionnaire.** Twelve dishes, none with a food somebody here can't eat, those already
+  planned with the agent first. The first three become dinner; all of them say what this household likes. "Choose for
+  me" suggests three and teaches nothing.
+- **Your kitchen** shows what is known and what was only guessed. One press puts it right.
+- **Everyone is an animal with their name under it**, handed out in a fixed order, never by a name or by looks. A press
+  changes it; faces are in the choice.
+
+**Consequences.** The backend has a `kitchen:*` module, and its set-up tool writes the same things as the two questions.
+Choosing again after going back first undoes the earlier choice. Leaving with nothing planned writes the skipped
+answer, or the session gate would send the person back. An install without the assistant still goes straight in.

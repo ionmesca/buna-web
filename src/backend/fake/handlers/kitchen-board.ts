@@ -1,0 +1,170 @@
+// The dishes a new kitchen chooses its first dinners from, for the fake `kitchen:board`, `kitchen:choose`
+// and `kitchen:letAgentChoose`: what the agent brought along first, then the starter dishes, mixed kinds,
+// none with something a person here can't eat. A chosen dish teaches its kind.
+import type { FakeDoc } from "../db"
+import { fakeDomainError } from "../domain-error"
+import type { FakeContext } from "../live-queries"
+import { recordChange } from "./change-log"
+import { addGroceries } from "./chat-proposals"
+import { hasAny } from "./food-families"
+import { noteText, peopleIn, safetyOf } from "./kitchen-people"
+import { receipt } from "./plan-answers"
+import { live } from "./plan-writes"
+
+const BOARD = 12
+const DINNERS = 3
+
+const text = (row: FakeDoc) =>
+	[
+		row.title,
+		...((row.ingredients as Array<{ raw?: string; name?: string }> | undefined) ?? []).map(
+			(item) => item.raw ?? item.name ?? "",
+		),
+	].join(" ")
+
+function cantEatHere(ctx: FakeContext): string[] {
+	const household = safetyOf(noteText(ctx, "safety"), "Household").cantEat
+	return [...household, ...peopleIn(ctx).flatMap((person) => person.cantEat)]
+}
+
+const minutes = (row: FakeDoc) => (row.times as { total?: number } | undefined)?.total ?? null
+
+const kindOf = (row: FakeDoc) =>
+	String(row.kind ?? row.cuisine ?? (row.tags as string[] | undefined)?.[0] ?? row.title)
+
+/** One dish of each kind before the second of any, so the board shows what there is. */
+function mixed(dishes: FakeDoc[]): FakeDoc[] {
+	const seen = new Set<string>()
+	const first = dishes.filter((dish) => !seen.has(kindOf(dish)) && seen.add(kindOf(dish)))
+	return [...first, ...dishes.filter((dish) => !first.includes(dish))]
+}
+
+function boardRows(ctx: FakeContext): FakeDoc[] {
+	const cantEat = cantEatHere(ctx)
+	const fits = (row: FakeDoc) => !hasAny(text(row), cantEat)
+	const recipes = ctx.db.all("recipes").filter((row) => !row.deletedAt && !row.archivedAt)
+	const saved = new Set(recipes.map((row) => row.sourceUrl).filter(Boolean))
+	const starters = ctx.db
+		.all("catalogEntries")
+		.filter((row) => row.status === "approved" && !saved.has(row.sourceUrl))
+	const cutFirst = [...recipes.filter((row) => !row.broughtBy), ...starters].sort(
+		(a, b) => Number(!a.cutoutUrl) - Number(!b.cutoutUrl),
+	)
+	return [...recipes.filter((row) => row.broughtBy), ...mixed(cutFirst.filter(fits))].slice(
+		0,
+		BOARD,
+	)
+}
+
+export function board(ctx: FakeContext) {
+	return {
+		dishes: boardRows(ctx).map((row) => ({
+			key: keyOf(row),
+			title: row.title,
+			minutes: minutes(row),
+			cutoutUrl: row.cutoutUrl ?? null,
+			imageUrl: row.imageUrl ?? row.thumbnailUrl ?? null,
+			kind: kindOf(row),
+			plannedBy: row.broughtBy,
+		})),
+	}
+}
+
+/** A starter dish keeps its key once it is saved, so a page that is open goes on knowing it. */
+const keyOf = (row: FakeDoc) => String(row.starterKey ?? row._id)
+
+const dishOf = (ctx: FakeContext, key: string) =>
+	ctx.db.all("recipes").find((row) => row.starterKey === key && !row.deletedAt) ?? ctx.db.get(key)
+
+/** The household's own recipe of this dish; a starter dish is saved as one first. */
+function recipeOf(ctx: FakeContext, runId: string, dish: FakeDoc): FakeDoc {
+	if (dish._id.startsWith("recipes_")) return dish
+	const { _id, _creationTime, status, thumbnailUrl, ...fields } = dish
+	const id = ctx.db.insert("recipes", {
+		...fields,
+		starterKey: _id,
+		slug: String(dish.title)
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-"),
+		imageUrl: dish.imageUrl ?? thumbnailUrl,
+	})
+	recordChange(ctx, runId, id, { deletedAt: ctx.now() })
+	return ctx.db.get(id) as FakeDoc
+}
+
+function nextDay(date: string): string {
+	const day = new Date(`${date}T00:00:00Z`)
+	day.setUTCDate(day.getUTCDate() + 1)
+	return day.toISOString().slice(0, 10)
+}
+
+/** Dinner on the first evening from `from` on that has none, and the evening it went to. */
+function planDinner(
+	ctx: FakeContext,
+	runId: string,
+	recipe: FakeDoc,
+	from: string,
+	status: "accepted" | "proposed",
+): string {
+	const taken = new Set(live(ctx).flatMap((s) => (s.mealType === "dinner" ? [s.date] : [])))
+	let date = from
+	while (taken.has(date)) date = nextDay(date)
+	const dishId = `${runId}_${date}`
+	const id = ctx.db.insert("mealSlots", {
+		date,
+		mealType: "dinner",
+		status,
+		recipeId: recipe._id,
+		dishes: [{ dishId, recipeId: recipe._id }],
+		alternatives: [],
+	})
+	recordChange(ctx, runId, id, { deletedAt: ctx.now() })
+	if (status === "accepted") addGroceries(ctx, recipe, runId)
+	return date
+}
+
+function teach(ctx: FakeContext, runId: string, dish: FakeDoc) {
+	const label = kindOf(dish)
+	const known = ctx.db.all("kitchenHabits").find((r) => r.kind === "like" && r.text === label)
+	if (known && !known.droppedAt) return
+	if (known) {
+		recordChange(ctx, runId, known._id, { droppedAt: known.droppedAt })
+		ctx.db.patch(known._id, { droppedAt: undefined })
+		return
+	}
+	const like = { kind: "like", text: label, cutoutUrl: dish.cutoutUrl }
+	const id = ctx.db.insert("kitchenHabits", like)
+	recordChange(ctx, runId, id, { droppedAt: ctx.now() })
+}
+
+const checkDate = (date: string) => {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+		throw fakeDomainError("invalid_request", "fromDate must be a real date written as YYYY-MM-DD.")
+}
+
+export function choose(
+	ctx: FakeContext,
+	runId: string,
+	args: { dishKeys: string[]; fromDate: string },
+) {
+	checkDate(args.fromDate)
+	const dishes = [...new Set(args.dishKeys)].map((key) => dishOf(ctx, key))
+	if (dishes.length === 0 || dishes.some((dish) => !dish))
+		throw fakeDomainError("not_found", "One of these dishes is gone. Choose again.")
+	let from = args.fromDate
+	for (const [index, dish] of (dishes as FakeDoc[]).entries()) {
+		teach(ctx, runId, dish)
+		if (index >= DINNERS) continue
+		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "accepted"))
+	}
+	return { success: true, receipt: receipt(runId) }
+}
+
+/** Skipped: the first three of the board as suggestions. Nothing was said, so nothing is learned. */
+export function letAgentChoose(ctx: FakeContext, runId: string, args: { fromDate: string }) {
+	checkDate(args.fromDate)
+	let from = args.fromDate
+	for (const dish of boardRows(ctx).slice(0, DINNERS))
+		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "proposed"))
+	return { success: true, receipt: receipt(runId) }
+}

@@ -115,7 +115,7 @@ describe("the gate", () => {
 	test("enters at once where this device kept the account's screens", () => {
 		const restoring = { session: "presumed", households: "unknown", onboarding: "unknown" } as const
 		expect(gateFor({ ...restoring, path: "/plan", href: "/plan" })).toEqual({ kind: "enter" })
-		const step = "/onboarding/welcome"
+		const step = "/onboarding/who"
 		expect(gateFor({ ...restoring, path: step, href: step })).toEqual({ kind: "wait" })
 	})
 
@@ -160,10 +160,10 @@ describe("the gate", () => {
 	test("a household that needs onboarding is sent there, but onboarding and Settings stay open", () => {
 		expect(gateFor({ ...signedIn, onboarding: "needed", path: "/plan", href: "/plan" })).toEqual({
 			kind: "onboarding",
-			to: "/onboarding/welcome",
+			to: "/onboarding/who",
 		})
 		for (const path of [
-			"/onboarding/welcome",
+			"/onboarding/who",
 			"/onboarding/table",
 			"/settings/account",
 			"/save/banana-bread",

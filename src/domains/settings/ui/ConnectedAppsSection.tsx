@@ -4,7 +4,7 @@
 // Publishes the tokens' labels, so the revoke confirm can name the one it is about.
 import { useState } from "react"
 import { useRunAction } from "@/actions"
-import { useAssistant } from "@/backend"
+import { agentAddress, useAssistant } from "@/backend"
 import { useScreenContext } from "@/context"
 import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
@@ -12,7 +12,7 @@ import { Button } from "@/design-system/primitives/button"
 import { useHousehold } from "@/domains/household"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
 import type { KeySetup } from "../agent-setup"
-import { type ConnectedToken, useMcpAddress, useTokens } from "../data"
+import { type ConnectedToken, useTokens } from "../data"
 import { ConnectAgent, ConnectWithKey } from "./ConnectAgent"
 import { Group, Lede, ROW_CHEVRON, Row, TRAILING_ICON } from "./parts"
 import { Loaded } from "./states"
@@ -105,7 +105,7 @@ function ManualToken({ onCreate }: { onCreate?: () => void }) {
 
 export function ConnectedAppsSection() {
 	const tokens = useTokens()
-	const url = useMcpAddress()
+	const url = agentAddress()
 	const household = useHousehold()
 	const current = household.status === "ready" ? household.data : null
 	const [creating, setCreating] = useState(false)

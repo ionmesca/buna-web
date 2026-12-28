@@ -76,7 +76,11 @@ export const ChatFailed = at("/chat", "Couldn't load the chat", { scene: "errors
 
 export const ChatEmpty = at("/chat", "Ask Buna", { arrange: without("agentChatMessages") })
 
-export const Onboarding = at("/plan", "Plan my meals", { scene: "empty" })
+export const Onboarding = at("/plan", "Who plans with you?", { scene: "new" })
+export const OnboardingPhone = at("/onboarding/choose", "Red lentil curry", {
+	scene: "new",
+	phone: true,
+})
 
 export const Settings = at("/settings", "Account")
 export const SettingsHousehold = at("/settings/household", "Chris")

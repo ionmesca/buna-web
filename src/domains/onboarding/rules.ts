@@ -1,20 +1,10 @@
-// Onboarding's pure rules (no React, no backend): the sentence a person types about their table,
-// read into people (ported from the v5 prototype's readHouse, plus lower-case lists), the title it
-// earns, the people lines Buna keeps, the first plan's window, and which move the "Next 3 days"
-// step makes next (plan 1.7a).
-import type { KeepOffPick } from "./allergens"
-
+// Onboarding's pure rules (no React, no backend): the sentence a person types about who eats, read into
+// people (ported from the v5 prototype's readHouse, plus lower-case lists), what Buna's own two
+// questions save, and today's date.
 export interface Person {
 	name: string
 	/** The person typing (the signed-in member). */
 	you?: true
-	/** One thing the sentence said about them ("Late on Thursdays"). */
-	note?: string
-}
-
-export interface House {
-	/** You first, then everyone named, in the order they were named. */
-	people: Person[]
 }
 
 /** Capitalised words that are never a person: pronouns, function words, days, months, meals. */
@@ -40,18 +30,12 @@ const TITLES = new Set(
 	),
 )
 
-const WORDS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
-
 /** "anna-lena" is Anna-Lena: each hyphenated part capitalised. */
 const capitalise = (word: string) =>
 	word
 		.split("-")
 		.map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
 		.join("-")
-const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-/** A whole word in any script: `\b` only knows ASCII, so "José" would end at "Jos". */
-const wholeWord = (word: string) =>
-	new RegExp(`(?<![\\p{L}\\p{M}])${escapeRe(word)}(?![\\p{L}\\p{M}])`, "iu")
 
 function sentencesOf(text: string): string[] {
 	return text
@@ -101,122 +85,61 @@ function listedNames(text: string): string[] {
 		.map(capitalise)
 }
 
-/** One thing a sentence says about the one person it names ("Sam's late on Thursdays"). */
-function noteFor(sentence: string, name: string, names: string[]): string | undefined {
-	const hits = names.filter((other) => wholeWord(other).test(sentence))
-	if (hits.length !== 1 || hits[0] !== name) return undefined
-	const rest = sentence
-		.replace(
-			new RegExp(
-				`^.*?(?<![\\p{L}\\p{M}])${escapeRe(name)}(?:['’]s| is| works| gets)?(?![\\p{L}\\p{M}])\\s*`,
-				"iu",
-			),
-			"",
-		)
-		.replace(/[.!?]+$/, "")
-		.replace(/^[\s,;:–-]+/, "")
-		.trim()
-	if (rest.length < 3 || wholeWord(name).test(rest)) return undefined
-	return rest.charAt(0).toUpperCase() + rest.slice(1)
-}
-
-/** One sentence in, the table out: you, everyone named, and one note each when the text gives one. */
-export function readHouse(text: string): House {
+/** One sentence in, everyone out: you first, then those it names, in their order. */
+export function readPeople(text: string): Person[] {
 	const names: string[] = []
 	for (const name of [...capitalisedNames(text), ...listedNames(text)])
 		if (!names.some((known) => known.toLowerCase() === name.toLowerCase())) names.push(name)
-	const people: Person[] = [{ name: "You", you: true }]
-	const sentences = sentencesOf(text)
-	for (const name of names) {
-		const note = sentences.map((s) => noteFor(s, name, names)).find(Boolean)
-		people.push(note ? { name, note } : { name })
-	}
-	return { people }
+	return [{ name: "You", you: true }, ...names.map((name) => ({ name }))]
 }
 
-/** "Cooking for four": the table in words up to ten. A display title, so no period. */
-export function tableTitle(count: number): string {
-	return `Cooking for ${WORDS[count - 1] ?? String(count)}`
+export const EVERYONE = "Everyone"
+/** The foods most often off the table; anything else is typed. The words the backend's own allergy
+ *  check knows. */
+export const FOODS = ["Shellfish", "Nuts", "Milk", "Eggs", "Gluten", "Fish"] as const
+
+/** What each person, or everyone, can't eat, by the name on the page. */
+export type CantEat = Readonly<Record<string, readonly string[]>>
+
+export function toggled(foods: readonly string[], food: string): string[] {
+	return foods.includes(food) ? foods.filter((each) => each !== food) : [...foods, food]
 }
 
-export interface SetUpInput {
-	people: Array<{ name: string; note?: string }>
-	keepOff: KeepOffPick[]
+/** "coriander, kiwi" as two foods, each with a capital, none twice. */
+export function typedFoods(text: string): string[] {
+	const foods = text
+		.split(",")
+		.map((part) => part.trim().replace(/\s+/g, " "))
+		.filter(Boolean)
+		.map((food) => food.charAt(0).toUpperCase() + food.slice(1))
+	return [...new Set(foods)]
+}
+
+/** The chips on view: the six, then what somebody typed. */
+export function foodsOnView(cantEat: readonly string[]): string[] {
+	return [...FOODS, ...cantEat.filter((food) => !(FOODS as readonly string[]).includes(food))]
 }
 
 /**
- * What "Looks right" sends: "You" becomes the signed-in person's first name (Me when there is none),
- * a name typed twice is one person, and per-person picks follow the same names.
+ * What Buna's two questions save: "You" is the signed-in person's first name (Me when there is none), a
+ * name typed twice is one person, and what everyone can't eat is on each of them.
  */
-export function toSetUpInput(house: House, ownerName: string, keepOff: KeepOffPick[]): SetUpInput {
-	const me = ownerName.trim().split(/\s+/)[0] || "Me"
-	const people: SetUpInput["people"] = []
-	for (const person of house.people) {
+export function toSetUp(people: readonly Person[], cantEat: CantEat, owner: string) {
+	const me = owner.trim().split(/\s+/)[0] || "Me"
+	const out: Array<{ name: string; cantEat: string[] }> = []
+	for (const person of people) {
 		const name = person.you ? me : person.name
-		if (people.some((known) => known.name.toLowerCase() === name.toLowerCase())) continue
-		people.push(person.note ? { name, note: person.note } : { name })
+		if (out.some((known) => known.name.toLowerCase() === name.toLowerCase())) continue
+		const foods = [...(cantEat[EVERYONE] ?? []), ...(cantEat[person.name] ?? [])]
+		out.push({ name, cantEat: [...new Set(foods)] })
 	}
-	return {
-		people,
-		keepOff: keepOff.map((pick) => (pick.who === "You" ? { ...pick, who: me } : pick)),
-	}
-}
-
-/**
- * The text to append to the people document: a `## Name` section (its note under it) for each
- * person the doc does not hold yet; null when everyone is already there.
- */
-export function peopleDocAppend(current: string, people: SetUpInput["people"]): string | null {
-	const known = new Set(
-		current
-			.split("\n")
-			.map((line) => /^## (.+)$/.exec(line.trim())?.[1]?.trim().toLowerCase())
-			.filter(Boolean),
-	)
-	const sections = people
-		.filter((person) => !known.has(person.name.toLowerCase()))
-		.map((person) => (person.note ? `## ${person.name}\n${person.note}` : `## ${person.name}`))
-	return sections.length > 0 ? sections.join("\n\n") : null
+	return { people: out }
 }
 
 const pad = (n: number) => String(n).padStart(2, "0")
 
-/** The first plan: three days from today in the person's own calendar (the backend accepts it). */
-export function firstPlanWindow(now: Date): { fromDate: string; days: 3 } {
-	return {
-		fromDate: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
-		days: 3,
-	}
-}
+/** Today in the person's own calendar, YYYY-MM-DD. */
+export const localDate = (now: Date) =>
+	`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 
-export interface PlanSources {
-	householdRecipes: number
-	/** Approved dinners in the instance's shared catalog. */
-	catalogDinners: number
-	/** The agent can search the web (so "Let Buna find some" can work). */
-	webSearch: boolean
-}
-
-export type PlanMove =
-	| { kind: "suggest" } // recipes exist and this visit has not asked yet: ask for cards
-	| { kind: "cards" } // cards came back: Keep or leave out, then Plan my meals
-	| { kind: "none_fit" } // asked, and nothing fits what the table keeps off
-	| { kind: "bring" } // nothing to plan from: bring a few recipes
-
-/**
- * The "Next 3 days" step's next move (plan 1.7a). A turn's cards are the truth once this visit has
- * asked; before that, an earlier empty turn says nothing about recipes brought since.
- */
-export function nextPlanMove(state: {
-	sources: PlanSources
-	turn: { runId: string; cards: readonly unknown[] } | null
-	asked: boolean
-}): PlanMove {
-	const { sources, turn, asked } = state
-	if (turn && turn.cards.length > 0) return { kind: "cards" }
-	const anything = sources.householdRecipes + sources.catalogDinners > 0
-	if (asked && turn) return anything ? { kind: "none_fit" } : { kind: "bring" }
-	return anything ? { kind: "suggest" } : { kind: "bring" }
-}
-
-export { ONBOARDING_STEPS, type OnboardingStep, stepperPosition } from "./status"
+export { ONBOARDING_STEPS, type OnboardingStep } from "./status"

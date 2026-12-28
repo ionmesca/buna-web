@@ -8,11 +8,15 @@ change and share them, also commercially, and credit Buna. The copyright holder 
 Not covered, and reserved: the Buna name, its logo (`src/design-system/art/buna-mark.art.ts`) and the
 app icons (`public/icons`). A fork uses its own name and icon.
 
+Not Buna's at all: the marks of the assistants a person can plan with (`src/design-system/art/agent-marks.art.ts`,
+`src/domains/onboarding/ui/assets/agent-*.webp`). Each belongs to its maker and stands there only to name it.
+
 ## What is here
 
 | Path | What | Source |
 | --- | --- | --- |
 | `table/<id>.webp` | The set table, eaten and clean plate, and the empty pan (`src/domains/plan/ui`, `src/design-system/components/DishPlate.tsx`) | Painted for Buna, Dec 2026 (Codex), cut out, WebP |
 | `still-lifes/<id>.webp` (two to three pixels to a stage unit, five for the kernels and `drying-rack`) | The food and kitchen cut-outs on empty screens, imports, invites and Done (`src/design-system/art/food-scenes.ts`, `still-lifes.ts`) | Generated for Buna, Dec 2026 (gpt-image-2.5), cut and scaled, WebP q80; `lemon` and `basil` are the catalog's ingredient cut-outs |
+| `people/<id>.webp` | The animals people in a household go by, and the faces they can choose instead (`src/design-system/art/people.ts`) | Painted for Buna, Dec 2026 (Codex), cropped for a circle, WebP. The faces are nobody's portrait |
 | `photos/tasting-spoon.webp` | The small photo on the import note (`src/domains/recipe/ui/ImportNotice.tsx`) | Generated for Buna, Dec 2026 (gpt-image-2.5), WebP |
 | `photo-bands/<id>.webp` | The whole photo for a saved recipe (`src/design-system/components/PhotoBand.tsx`) | Generated for Buna, Dec 2026 (gpt-image-2.5), the top cut out, WebP q80 |

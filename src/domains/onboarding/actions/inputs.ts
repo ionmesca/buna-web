@@ -4,96 +4,47 @@ import { z } from "zod/mini"
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-const person = z.strictObject({
-	name: z
-		.string()
-		.check(
-			z.trim(),
-			z.minLength(1),
-			z.maxLength(40),
-			z.describe("First name, as the household says it."),
-		),
-	note: z
-		.optional(z.string().check(z.trim(), z.maxLength(200)))
-		.check(z.describe("One thing worth remembering about them.")),
-})
-
-const pick = z.strictObject({
-	item: z
-		.string()
-		.check(
-			z.trim(),
-			z.minLength(1),
-			z.maxLength(60),
-			z.describe('An EU allergen name ("Tree nuts") or a food in the person\'s own words.'),
-		),
-	who: z
-		.string()
-		.check(
-			z.trim(),
-			z.minLength(1),
-			z.maxLength(40),
-			z.describe('"Everyone", or the name of one person from people.'),
-		),
-})
-
-export const setUpHouseholdInput = z
-	.strictObject({
-		people: z
-			.array(person)
-			.check(
-				z.minLength(1),
-				z.maxLength(24),
-				z.describe(
-					"Everyone at the table, the person setting up first. Its length is the headcount.",
-				),
-			),
-		keepOff: z
-			.optional(z.array(pick).check(z.maxLength(40)))
-			.check(z.describe("Allergies and foods to keep off, for everyone or for one person.")),
-	})
-	.check(
-		z.refine(
-			(input) => {
-				const names = new Set(input.people.map((p) => p.name.toLowerCase()))
-				return (input.keepOff ?? []).every(
-					(p) => p.who === "Everyone" || names.has(p.who.toLowerCase()),
-				)
-			},
-			{
-				message: 'Each keepOff "who" must be "Everyone" or a name from people.',
-				path: ["keepOff"],
-			},
-		),
-	)
+const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(40))
+const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
+const foods = z.array(food).check(z.maxLength(20))
 
 const fromDate = z
 	.optional(z.string().check(z.regex(DATE)))
-	.check(z.describe("First day, YYYY-MM-DD in the household's calendar. Defaults to today."))
+	.check(z.describe("First evening, YYYY-MM-DD in the household's calendar. Defaults to today."))
 
-export const suggestFirstMealsInput = z.strictObject({
-	headcount: z
-		.number()
-		.check(z.int(), z.gte(1), z.lte(24), z.describe("How many people eat these meals.")),
-	keepOff: z
-		.optional(z.array(pick).check(z.maxLength(40)))
-		.check(
-			z.describe("What the table keeps off; every pick applies, since everyone eats these meals."),
-		),
-	fromDate,
-	days: z
-		.optional(z.number().check(z.int(), z.gte(1), z.lte(21)))
-		.check(z.describe("How many days to suggest. Defaults to 3.")),
-})
-
-export const planMyMealsInput = z.strictObject({
-	recommendationIds: z
-		.array(z.string().check(z.minLength(1)))
+export const setUpKitchenInput = z.strictObject({
+	people: z
+		.array(z.strictObject({ name, cantEat: z.optional(foods) }))
 		.check(
 			z.minLength(1),
-			z.maxLength(21),
-			z.describe("The suggested meals to plan, by card id, in the order to add them."),
+			z.maxLength(24),
+			z.describe(
+				"Everyone who eats here, the signed-in person first, each with what they can't eat.",
+			),
 		),
+})
+
+export const chooseDinnersInput = z.strictObject({
+	dishKeys: z
+		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(24)))
+		.check(z.describe("The dishes they would eat, in order. Left out, Buna suggests three.")),
+	fromDate,
+})
+
+export const changePersonInput = z.strictObject({
+	key: z.string().check(z.minLength(1), z.describe("The person, by key.")),
+	name: z.optional(name).check(z.describe("What everyone calls them.")),
+	picture: z
+		.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/)))
+		.check(z.describe("One of Buna's pictures, by name, such as rabbit.")),
+	cantEat: z
+		.optional(foods)
+		.check(z.describe("All the foods they can't eat. Replaces the list; [] means nothing.")),
+})
+
+export const keepHabitInput = z.strictObject({
+	key: z.string().check(z.minLength(1), z.describe("The like or the guess, by key.")),
+	keep: z.boolean().check(z.describe("False drops it, true brings it back.")),
 })
 
 export const skipOnboardingInput = z.strictObject({ fromDate })

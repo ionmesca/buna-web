@@ -1,85 +1,80 @@
-// "Who's at the table?" (prototype v5 › tell): the table is the hero, the composer sits under it,
-// and the faces follow the names as they are typed (readHouse, the same parser that writes them).
-// Enter sends, Shift+Enter adds a line. Only Send is pinned to the bottom.
-import type { CSSProperties, KeyboardEvent } from "react"
+// Buna's own first question: who eats here. One sentence, and everyone it names joins the kitchen as
+// it is typed.
+import { useMemo } from "react"
+import { freeAnimal } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
-import { Avatar } from "@/design-system/components/Avatar"
-import { Textarea } from "@/design-system/primitives/textarea"
-import { readHouse } from "../rules"
-import { Frame, PrimaryButton } from "./Frame"
+import { FIELD } from "@/design-system/primitives/input"
+import { readPeople } from "../rules"
+import { Failure, Frame, MainButton, QuietButton } from "./Frame"
+import { PeopleRow, type RowPerson } from "./PeopleRow"
 
-export interface TableStepProps {
+type Me = RowPerson & { picture: string }
+
+/** Everyone the sentence names, with the pictures they will get. `me` is the signed-in person. */
+export function seatsFor(text: string, me: Me, foods?: (name: string) => readonly string[]) {
+	const taken = [me.picture]
+	return readPeople(text).map((person): RowPerson => {
+		if (person.you) return { ...me, cantEat: foods?.("You") }
+		const picture = freeAnimal(taken)
+		taken.push(picture)
+		return { key: person.name, name: person.name, picture, cantEat: foods?.(person.name) }
+	})
+}
+
+export function TableStep({
+	text,
+	me,
+	onText,
+	onNext,
+	onBack,
+	onSkip,
+	skipping,
+	error,
+}: {
 	text: string
+	me: Me
 	onText: (text: string) => void
-	onSend: () => void
+	onNext: () => void
 	onBack: () => void
 	onSkip: () => void
-	skipping?: boolean
-	/** The signed-in person's name, for their own disc. */
-	me?: string
-}
-
-/** The face size for `count` people: 88 px while one row of them fits the column, smaller only as
- *  far as one row needs, and never below 56 px (past that they wrap). `cqi` is the column's width. */
-function faceSize(count: number): string {
-	const gaps = Math.max(count - 1, 0)
-	return `clamp(56px, (100cqi - ${gaps} * var(--spacing-lg) - 1px) / ${Math.max(count, 1)}, 88px)`
-}
-
-function TableFaces({ text, me }: { text: string; me?: string }) {
-	const people = readHouse(text).people
-	// Each seat is exactly a face wide; a longer name truncates instead of widening the row.
-	const face = { "--face": faceSize(people.length) } as CSSProperties
-	return (
-		<ul
-			aria-label="At the table"
-			className="@container flex flex-wrap gap-x-lg gap-y-md"
-			style={face}
-		>
-			{people.map((person) => (
-				<li
-					key={person.you ? "you" : person.name}
-					className="flex w-(--face) flex-col items-center gap-xs transition-[opacity,translate] duration-(--dur-color) ease-out starting:translate-y-(--rise-xs) starting:opacity-0 motion-reduce:starting:translate-y-0"
-				>
-					<Avatar name={person.you ? me || "You" : person.name} size="var(--face)" />
-					<span className="w-full truncate text-center text-subtitle-strong text-label-secondary">
-						{person.you ? "You" : person.name}
-					</span>
-				</li>
-			))}
-		</ul>
-	)
-}
-
-export function TableStep({ text, onText, onSend, onBack, onSkip, skipping, me }: TableStepProps) {
-	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-		if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-			event.preventDefault()
-			onSend()
-		}
-	}
+	skipping: boolean
+	error: string | null
+}) {
+	const seats = useMemo(() => seatsFor(text, me), [text, me])
 	return (
 		<Frame
-			title="Who's at the table?"
-			step={{ at: 1, of: 3 }}
+			title="Who eats with you?"
 			onBack={onBack}
-			onSkip={onSkip}
-			skipping={skipping}
-			primary={<PrimaryButton onClick={onSend}>Send</PrimaryButton>}
+			picture={
+				<div className="flex min-h-56 flex-col justify-center rounded-panel bg-surface p-lg split:min-h-[27rem] split:p-xxl">
+					<PeopleRow people={seats} />
+				</div>
+			}
+			footer={
+				<>
+					<Failure>{error}</Failure>
+					<MainButton onClick={onNext}>{seats.length > 1 ? "Next" : "Just me"}</MainButton>
+					<QuietButton onClick={onSkip} disabled={skipping}>
+						Skip for now
+					</QuietButton>
+				</>
+			}
 		>
-			<TableFaces text={text} me={me} />
-			<div className="mt-xxl">
-				<Textarea
-					value={text}
-					onChange={(event) => onText(event.target.value)}
-					onKeyDown={onKeyDown}
-					placeholder="Me, Sam, Mia and Leo…"
-					aria-label="Tell Buna who's at the table"
-					enterKeyHint="send"
-					rows={2}
-					className={cn("min-h-28 rounded-card px-lg py-md text-row-title")}
-				/>
-			</div>
+			<textarea
+				value={text}
+				onChange={(event) => onText(event.target.value)}
+				onKeyDown={(event) => {
+					if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
+					event.preventDefault()
+					onNext()
+				}}
+				aria-label="Who eats with you?"
+				placeholder="Tom and the kids, Noah and Ida"
+				rows={2}
+				maxLength={300}
+				enterKeyHint="next"
+				className={cn(FIELD, "resize-none rounded-card py-md")}
+			/>
 		</Frame>
 	)
 }

@@ -13,6 +13,12 @@ import {
 import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
+import {
+	connectAgent,
+	onlyAna,
+	pickedAgent,
+	seedStarters,
+} from "../../../fixtures/household/first-kitchen"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
@@ -29,13 +35,16 @@ import { createScriptedChat } from "./scriptedChat"
 const DEMO_PASSWORD = "demo-password"
 /** How long the demo's payment takes to reach the backend. */
 const LANDS_AFTER_MS = 3000
+/** How long the made-up agent of `new` takes to connect and set up. */
+const ANSWERS_AFTER_MS = 5000
 
-/** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
+/** full: the household as it is. new: signed up a moment ago, nothing in it, and an agent that answers. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
  *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
  *  household on Buna's hosted plans. */
 const SCENES = [
 	"full",
+	"new",
 	"imports",
 	"empty",
 	"errors",
@@ -96,8 +105,14 @@ export function createDemo(
 		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
 	})
 	const household = seedHousehold(fake.db)
-	seedClaimedInstance(fake.db, household, { now: Date.now() })
-	if (scene !== "empty")
+	if (scene === "new") {
+		fake.db.insert("instance", { edition: "cloud" })
+		seedBillingStatus(fake.db, household, "free", Date.now())
+	} else seedClaimedInstance(fake.db, household, { now: Date.now() })
+	if (scene === "new") {
+		onlyAna(fake.db, household)
+		seedStarters(fake.db)
+	} else if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
@@ -131,6 +146,21 @@ export function createDemo(
 	return { fake, runtime }
 }
 
+/** `?demo=new`: a few seconds after the first message is copied, the agent it was copied for has
+ *  connected and set the kitchen up. Nothing leaves the page. */
+function answerFirstMessage(fake: ReturnType<typeof createFakeBackend>) {
+	const copy = navigator.clipboard?.writeText.bind(navigator.clipboard)
+	if (!copy) return
+	navigator.clipboard.writeText = async (text) => {
+		await copy(text)
+		if (!text.startsWith("Connect Buna")) return
+		setTimeout(() => {
+			connectAgent({ db: fake.db, now: Date.now }, pickedAgent())
+			fake.refresh()
+		}, ANSWERS_AFTER_MS)
+	}
+}
+
 export function createDemoRuntime(): BackendRuntime {
 	const scene = sceneFromUrl()
 	forgetOtherScenes(scene)
@@ -139,6 +169,7 @@ export function createDemoRuntime(): BackendRuntime {
 	const limit = asked.get("limit")
 	const usedUp = limit === "messages" || limit === "imports" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
+	if (scene === "new") answerFirstMessage(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")
 	if (checkout === "pack_success")

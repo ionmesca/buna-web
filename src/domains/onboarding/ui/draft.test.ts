@@ -16,31 +16,51 @@ function memoryStorage(): Storage {
 	}
 }
 
+const NOTHING = {
+	agent: null,
+	sent: false,
+	people: null,
+	cantEat: {},
+	chosen: null,
+	planned: null,
+}
+
 test("a reload in the same tab keeps what this person said", () => {
 	const storage = memoryStorage()
-	createDraftStore(storage, undefined, "user_ana").update({ text: "Me and Sam" })
-	expect(createDraftStore(storage, undefined, "user_ana").get().text).toBe("Me and Sam")
+	const said = {
+		agent: "buna",
+		people: "Sam",
+		cantEat: { Sam: ["Nuts"] },
+		chosen: ["a"],
+		planned: { runId: "r1", keys: ["a"] },
+	} as const
+	createDraftStore(storage, undefined, "user_ana").update({
+		...said,
+		chosen: ["a"],
+		planned: { runId: "r1", keys: ["a"] },
+	})
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({ ...NOTHING, ...said })
 })
 
 test("someone else signing in on the same tab starts from nothing", () => {
 	const storage = memoryStorage()
-	createDraftStore(storage, undefined, "user_ana").update({
-		text: "Me and Sam",
-		picks: [{ item: "Peanuts", who: "Everyone" }],
-	})
-	expect(createDraftStore(storage, undefined, "user_ben").get()).toEqual({
-		text: "",
-		picks: [],
-		leftOut: [],
-		asked: false,
-	})
+	createDraftStore(storage, undefined, "user_ana").update({ agent: "claude", sent: true })
+	expect(createDraftStore(storage, undefined, "user_ben").get()).toEqual(NOTHING)
+})
+
+test("a draft that is broken, or from another version, is forgotten rather than trusted", () => {
+	const storage = memoryStorage()
+	storage.setItem("buna.onboarding:user_ana", "{not json")
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
+	storage.setItem("buna.onboarding:user_ana", '{"agent":"somebody","chosen":"a","planned":{}}')
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 })
 
 test("finishing clears it, so a later visit starts fresh", () => {
 	const storage = memoryStorage()
 	const store = createDraftStore(storage, undefined, "user_ana")
-	store.update({ text: "Me and Sam", asked: true })
+	store.update({ agent: "claude", people: "Sam" })
 	store.clear()
-	expect(store.get().text).toBe("")
+	expect(store.get()).toEqual(NOTHING)
 	expect(storage.length).toBe(0)
 })
