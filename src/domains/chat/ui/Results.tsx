@@ -123,7 +123,7 @@ export function ResultCard({
 	const row = "flex w-full items-center gap-row-gap p-1.5 pe-2.5"
 	const body = (
 		<>
-			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" dish={result.title} />
+			<Thumb src={result.imageUrl} alt="" size={56} radius="chip" />
 			<span className="flex min-w-0 flex-1 flex-col text-left">
 				<Swap state={eyebrow} className="text-group-label text-label-secondary">
 					{eyebrow}

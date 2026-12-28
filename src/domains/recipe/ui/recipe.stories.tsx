@@ -79,13 +79,13 @@ export const Heroes: Story = {
 				<PhoneHero of={it} />
 			</State>
 			<State name="Phone, no photo">
-				<PhoneHero of={{ title: it.title }} />
+				<PhoneHero of={{}} />
 			</State>
 			<State name="Desktop">
 				<FramedHero of={it} />
 			</State>
 			<State name="Desktop, no photo">
-				<FramedHero of={{ title: it.title }} />
+				<FramedHero of={{}} />
 			</State>
 		</>
 	)),

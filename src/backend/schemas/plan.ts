@@ -31,7 +31,11 @@ const recipe = z.catch(
 				title: text,
 				imageUrl: text,
 				thumbUrl: text,
+				/** The dish cut out of its photo, large and small: a recipe from Buna's catalog. */
+				cutoutUrl: text,
+				cutoutThumbUrl: text,
 				times,
+				timesMade: num,
 			}),
 			z.transform(smallPhoto),
 		),
@@ -48,12 +52,29 @@ const alternative = z.looseObject({
 	rank: num,
 })
 
+/** What a dish clashes with. Exactly these fields: "It's fine" sends back what was shown. */
+const clashes = z.catch(
+	z.optional(
+		z.array(
+			z.object({ person: z.optional(z.string()), allergy: z.string(), ingredient: z.string() }),
+		),
+	),
+	undefined,
+)
+
 const dish = z.looseObject({
 	dishId: z.string(),
 	recipeId: text,
 	title: text,
 	status: text,
 	recipe,
+	allergyClashes: clashes,
+})
+
+/** The dish as the slot stores it: what was said of it stands here. */
+const storedDish = z.looseObject({
+	dishId: text,
+	feedback: z.catch(z.optional(z.looseObject({ sentiment: text })), undefined),
 })
 
 /** Keeps positions: an element that fails to parse becomes null. */
@@ -79,10 +100,12 @@ export const slotSchema = z.looseObject({
 	title: text,
 	contextReason: text,
 	recipe,
+	/** A meal of one dish; of several, each dish has its own. */
+	allergyClashes: clashes,
 	alternativesResolved: positional(alternative),
 	selectedAlternativeIndex: num,
 	dishesResolved: positional(dish),
-	dishes: z.catch(z.optional(z.array(z.looseObject({ dishId: text }))), undefined),
+	dishes: z.catch(z.optional(z.array(storedDish)), undefined),
 })
 
 /** Drops slots that do not parse (no `_id`), keeps the rest. */

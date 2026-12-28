@@ -3,10 +3,11 @@
 **Purpose**: the one empty-state composition: a still life or glyph, a title, an optional
 teaching line, an optional action. Empties name the agent's role, never a dead "Nothing here".
 
-**Props/data**: `<EmptyState art? photo? icon? heading? title message? action? reveal? className? />`.
+**Props/data**: `<EmptyState art? photo? picture? icon? heading? title message? action? reveal? className? />`.
 `art` is a still life ([still-life.md](still-life.md)). `photo` is a
 whole photo as wide as the block ([photo-band.md](photo-band.md)), with `art` standing in if it can't
-load. `icon`
+load. `picture` is the caller's own, one thing on the light b ([on-the-b.md](on-the-b.md)): the Plan's set table and
+History's empty pan. `icon`
 is a glyph at native's 32 px instead, for settings and gates. A picture whose photos can't load
 leaves its own glyph in the same space. `heading` makes the title the page's `h1`, for a page with
 no other. Copy comes from the caller. 80 px of air above by default (native
@@ -16,13 +17,13 @@ no other. Copy comes from the caller. 80 px of air above by default (native
 
 | `art` | Says | Where |
 |---|---|---|
-| `peaPod` | Nothing to cook: the peas have rolled out | Plan, a recipe with no steps |
+| `peaPod` | Nothing to cook: the peas have rolled out | A recipe with no steps |
 | `bag` | Nothing to buy | Shopping, a shared list |
 | `canisters` | The pantry is empty | Pantry |
 | `pancakes` | What could be on your plate | Library first run |
 | `cookbook` | Your recipes live here | An empty collection, the recipe picker |
-| `avocado` | Nothing matches: the one you want rolled away | Library search, Plan filters |
-| `egg` | Nothing cooked yet | Cooked, Plan's History |
+| `avocado` | Nothing matches: the one you want rolled away | Library search |
+| `egg` | Nothing cooked yet | Cooked |
 | `jarShelf` | Put away for later | Archived, an archived recipe opened to edit |
 | `coldKernel` | Nothing is coming in | Imports, a stopped import |
 | `heatingKernel` | Buna is working on it | An import still being read, its tile and its page |

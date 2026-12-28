@@ -57,7 +57,7 @@ const REGISTER: Record<IconButtonRegister, string> = {
 		"enabled:hover:before:bg-fill-hover enabled:active:scale-(--press-scale) enabled:active:opacity-(--press-opacity)",
 		"aria-pressed:before:bg-muted data-open:before:bg-muted",
 	),
-	round: ROUND,
+	round: cn(ROUND, "aria-pressed:bg-label-primary aria-pressed:text-background"),
 }
 
 const SIZE = {

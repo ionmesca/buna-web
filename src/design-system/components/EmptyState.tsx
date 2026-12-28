@@ -1,4 +1,4 @@
-// The one empty-state composition (native EmptyState.swift): a still life or glyph, a title, an
+// The one empty-state composition (native EmptyState.swift): a picture or glyph, a title, an
 // optional teaching line, an optional action. Empties teach the interface: they name the agent's
 // role instead of a dead "Nothing here". The words are there at once on route entry (an instant room
 // switch must not lag behind a fade); only the picture moves, once. `reveal` is for a list that
@@ -19,6 +19,8 @@ export interface EmptyStateProps {
 	 * can't load. The caller lets the block reach the edges of its page or sheet.
 	 */
 	photo?: PhotoBandName
+	/** A picture of the caller's own instead: one thing on the light b (OnTheB). */
+	picture?: ReactNode
 	/** A glyph instead of a picture, for settings and gates. */
 	icon?: IconName
 	/** The title is the page's own heading: a page with no other. */
@@ -36,6 +38,7 @@ export interface EmptyStateProps {
 export function EmptyState({
 	art,
 	photo,
+	picture,
 	icon,
 	heading = false,
 	title,
@@ -64,6 +67,8 @@ export function EmptyState({
 					/>
 				) : art ? (
 					<StillLife name={art} className="mb-sm" />
+				) : picture ? (
+					<span className="mb-md">{picture}</span>
 				) : icon ? (
 					<StateGlyph name={icon} />
 				) : null}

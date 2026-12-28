@@ -65,7 +65,6 @@ export function Shelves({ recipes, collections, imports, now, onNewCollection }:
 								count={shelf.count}
 								coverUrls={shelf.coverUrls}
 								soon={index < SHELVES_SEEN}
-								tagKind={shelf.tagKind}
 								glyph={shelf.system && SHELF_GLYPH[shelf.system]}
 								href={collectionHref(shelf.id)}
 								action="open_collection"

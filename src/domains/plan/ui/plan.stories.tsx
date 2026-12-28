@@ -1,23 +1,31 @@
-// The Plan's parts: a meal as a row and as a card in every status, the toolbar's filters, the when
-// bar, the sheets a meal opens, and each empty, loading and failed state. Whole screens are under
+// The Plan's parts: a meal as a row in every status, the days, the evenings on the table and as stickers,
+// the month, the dishes cooked most, the filters, the when bar, the sheets a meal opens, and each empty,
+// loading and failed state. Whole screens are under
 // Screens (src/shell/screens.stories.tsx).
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test"
 import { answered, DemoParts, Gallery, State } from "../../../../fixtures/household/demo-world"
+import { cookedMost } from "../cooked-most"
 import { usePlanHistory, usePlanWindow, useToday } from "../data"
+import { evenings } from "../evenings"
+import { monthOf } from "../month"
 import type { MealStatus, PlanMeal } from "../rows"
 import type { FilterId } from "../rules"
 import { AddMealSheet } from "./AddMealSheet"
+import { CalendarMonth } from "./CalendarMonth"
+import { CookedMost } from "./CookedMost"
 import { type PlanHost, PlanHostProvider } from "./context"
-import { UpcomingBands } from "./DayBands"
+import { UpcomingDays } from "./DayList"
+import { DayStrip } from "./DayStrip"
+import { EveningTable } from "./EveningTable"
 import { FeedbackControl } from "./FeedbackControl"
-import { GridCard } from "./GridCard"
+import { byDay } from "./listed-days"
 import { MealMenus } from "./MealMenu"
 import { MealRow } from "./MealRow"
 import { MoveSheet } from "./MoveSheet"
 import { PlanFilters } from "./PlanFilters"
-import { HistoryEmpty, NothingAhead, PlanError, PlanLoading, WeekEmpty } from "./PlanStates"
+import { HistoryEmpty, PlanError, PlanLoading, WeekEmpty } from "./PlanStates"
 import { ResolveSheet } from "./ResolveSheet"
 import { StatusMark } from "./StatusMark"
 import { SwapDrawer } from "./SwapDrawer"
@@ -54,6 +62,7 @@ function WithMeals({
 		openRecipe: nothing,
 		openSwap: nothing,
 		openMove: nothing,
+		openEvening: nothing,
 		openAddMeal: nothing,
 		run,
 		navigate: nothing,
@@ -91,6 +100,7 @@ const kinds = (rows: PlanMeal[]): Array<[string, PlanMeal]> => [
 	["Cooked, with a photo", meal(rows, "Yoghurt and berry bowls")],
 	["Skipped", meal(rows, "Charred broccoli grain bowl")],
 	["Past and never marked", unmarked(rows)],
+	["Clashes with an allergy", meal(rows, "Chicken satay skewers")],
 	[
 		"A long title",
 		{
@@ -112,24 +122,22 @@ export const Rows: Story = {
 	)),
 }
 
-export const DenseRows: Story = {
+export const DesktopRows: Story = {
 	globals: { density: "compact", viewport: { value: "desktop", isRotated: false } },
 	render: inPlan((rows) => (
 		<div>
 			{kinds(rows).map(([name, row]) => (
-				<MealRow key={name} row={row} dense />
+				<MealRow key={name} row={row} />
 			))}
 		</div>
 	)),
 }
 
-/** Two days as bands on a wide window: one with its meals, and the days after it with none. */
-export const DayBands: Story = {
-	globals: { density: "compact", viewport: { value: "desktop", isRotated: false } },
+/** The seven days: some with their meals, the others with a clean plate. */
+export const Days: Story = {
 	render: inPlan((rows, today) => (
-		<UpcomingBands
-			today={rows.filter((row) => row.date === today)}
-			upcoming={[meal(rows, "Miso glazed salmon")]}
+		<UpcomingDays
+			rows={rows.filter((row) => row.date === today || row.title === "Miso glazed salmon")}
 			filtered={false}
 			through={today}
 			ended
@@ -152,13 +160,55 @@ export const MealMenuOpen: Story = {
 	},
 }
 
-export const GridCards: Story = {
-	render: inPlan((rows) => (
-		<div className="grid grid-cols-[repeat(auto-fill,150px)] gap-lg">
-			{kinds(rows).map(([name, row]) => (
-				<GridCard key={name} row={row} />
-			))}
+/** The coming evenings as stickers, tonight's chosen, and what each kind of evening puts on the table. */
+export const EveningStickers: Story = {
+	render: inPlan((rows, today) => (
+		<div className="max-w-125 p-xl">
+			<DayStrip evenings={evenings(rows, today)} chosen={today} onChoose={nothing} />
 		</div>
+	)),
+}
+export const Evenings: Story = {
+	render: inPlan((rows, today) => {
+		const all = evenings(rows, today)
+		return (
+			<Gallery>
+				{(["planned", "suggested", "empty"] as const).map((state) => {
+					const evening = all.find((one) => one.state === state)
+					return evening ? (
+						<State key={state} name={state}>
+							<EveningTable evening={evening} served />
+						</State>
+					) : null
+				})}
+				{all
+					.filter((one) => one.meal?.clashes)
+					.map((evening) => (
+						<State key={evening.day} name="clashes with an allergy">
+							<EveningTable evening={evening} served />
+						</State>
+					))}
+			</Gallery>
+		)
+	}),
+}
+
+export const Calendar: Story = {
+	render: inPlan((rows, today) => (
+		<div className="max-w-150 p-xl">
+			<CalendarMonth
+				month={monthOf(today)}
+				meals={byDay(rows, today)}
+				open={today}
+				onOpen={nothing}
+			/>
+		</div>
+	)),
+}
+
+export const CookedMostPrints: Story = {
+	render: inPlan((rows, today) => (
+		<CookedMost dishes={cookedMost([{ date: today, title: "", subtitle: "", meals: rows }])} />
 	)),
 }
 
@@ -225,6 +275,12 @@ export const MealSheetToday: Story = {
 export const MealSheetSuggested: Story = {
 	render: inPlan((rows) => (
 		<ResolveSheet row={meal(rows, "Miso glazed salmon")} onClose={nothing} />
+	)),
+	play: dialogOpens,
+}
+export const MealSheetAllergy: Story = {
+	render: inPlan((rows) => (
+		<ResolveSheet row={meal(rows, "Chicken satay skewers")} onClose={nothing} />
 	)),
 	play: dialogOpens,
 }
@@ -308,9 +364,6 @@ export const States: Story = {
 		<Gallery>
 			<State name="Failed">
 				<PlanError message="Check your connection and try again." retry={nothing} />
-			</State>
-			<State name="Nothing after today">
-				<NothingAhead />
 			</State>
 			<State name="Nothing planned">
 				<WeekEmpty state={{ kind: "empty" }} clearFilters={nothing} />

@@ -3,6 +3,7 @@
 // none of them knows about routes or the runner's setup.
 import {
 	type ComponentProps,
+	type ComponentType,
 	createContext,
 	type MouseEvent,
 	type ReactNode,
@@ -28,10 +29,14 @@ export interface PlanHost {
 	openSwap(row: PlanMeal): void
 	/** The move sheet: the meal to another day or meal type. */
 	openMove(row: PlanMeal): void
-	/** The add-meal sheet, preset to a day and meal when given. */
-	openAddMeal(target?: { date?: Day; mealType?: PlanMeal["mealType"] }): void
+	/** An evening's table, as a phone's sheet. */
+	openEvening(day: Day): void
+	/** The add-meal sheet, preset to a day, a meal or a recipe when given. */
+	openAddMeal(target?: { date?: Day; mealType?: PlanMeal["mealType"]; recipe?: string }): void
 	/** Runs a Plan action by name as the pointer. */
 	run(name: string, input: unknown): Promise<ActionResult>
+	/** What is still to buy for a recipe (the Shopping domain's own line), beside its time. */
+	ToBuy?: ComponentType<{ recipeId: string; title: string; navigate(to: string): void }>
 	/** Client-side navigation to a same-origin path. */
 	navigate(to: string): void
 	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent, or copies a

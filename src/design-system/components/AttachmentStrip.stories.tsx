@@ -3,11 +3,11 @@ import { useState } from "react"
 import { expect, fn, userEvent } from "storybook/test"
 import { AttachmentStrip } from "./AttachmentStrip"
 
-// Any picture will do; these are Plate Studio shots that ship with the app.
+// Any picture will do; these ship with the app.
 const PHOTOS = [
-	"/art/plates/coupe-edge-ink-512.webp",
-	"/art/plates/bowl-rimdots-tomato-512.webp",
-	"/art/plates/bowl-wave-onion-512.webp",
+	"/art/still-lifes/bread.webp",
+	"/art/still-lifes/lemon.webp",
+	"/art/still-lifes/pancake-top.webp",
 ]
 
 const meta = {

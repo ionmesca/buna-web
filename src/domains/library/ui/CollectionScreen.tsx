@@ -81,7 +81,6 @@ function ShelfHead({ shelf, onAdd }: { shelf: ShelfCard; onAdd?(): void }) {
 				<ShelfCover
 					coverUrls={shelf.coverUrls}
 					count={shelf.count}
-					tagKind={shelf.tagKind}
 					glyph={shelf.system && SHELF_GLYPH[shelf.system]}
 				/>
 			</div>

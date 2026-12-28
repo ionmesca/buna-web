@@ -1,207 +1,82 @@
-// The Plan room: Upcoming (a list, or day columns on desktop) and History, the filters, and the
-// meal's sheet, the swap drawer and the add-meal sheet. Every addressable state is a search param
+// The Plan room: Upcoming and History, the calendar over both, the filters, and the meal's sheet, the
+// swap drawer and the add-meal sheet. Every addressable state is a search param
 // (ADR 0006) owned by the route; this screen reads `search` and asks for changes with `onSearch`.
-import {
-	type ComponentType,
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-	useSyncExternalStore,
-} from "react"
-import { useRunner } from "@/actions"
-import { useAssistant } from "@/backend"
-import { useScreenContext } from "@/context"
-import type { MenuSection } from "@/design-system/components/AdaptiveMenu"
-import { useClosedWhenHidden } from "@/design-system/when-hidden"
-import { type PlanWindow, usePlanHistory, usePlanWindow, useToday } from "../data"
-import { findMeal, mealParam, recipeHref } from "../links"
-import type { MealType, PlanMeal } from "../rows"
-import { applyFilters, type FilterId, parseFilters, serializeFilters } from "../rules"
-import type { PlanSearch, PlanSearchPatch } from "../search"
-import { type PlanHost, PlanHostProvider } from "./context"
-import { MealMenus } from "./MealMenu"
+import { useToday } from "../data"
+import { type FilterId, serializeFilters } from "../rules"
+import { toggleCalendar } from "../search"
+import { PlanHostProvider } from "./context"
 import { PlanFiltersOn } from "./PlanFilters"
-import { PlanHistory } from "./PlanHistory"
 import { PlanLead } from "./PlanLead"
-import { type Opened, PlanSheets } from "./PlanSheets"
+import { PlanPlaceView } from "./PlanPlaceView"
+import { PlanSheets } from "./PlanSheets"
 import { PlanTabs, TabRow } from "./PlanTabs"
+import { CalendarButton, PlanToolbar } from "./PlanToolbar"
 import { usePlanOptions } from "./plan-options"
-import { WeekView } from "./WeekView"
-
-export interface PlanScreenProps {
-	search: PlanSearch
-	/** Merge into the URL's search (undefined removes a key). */
-	onSearch(patch: PlanSearchPatch): void
-	navigate(to: string): void
-	/** The shell's screen chrome: the title and, on the desktop, the tabs and controls beside it. */
-	Frame?: ComponentType<{
-		title: string
-		tabs?: ReactNode
-		/** What the room can do, behind its name on a phone. */
-		options?: readonly MenuSection[]
-		children: ReactNode
-	}>
-	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
-	onRead?(meal: string): void
-}
-
-const DESKTOP = "(min-width: 700px)"
-
-function useDesktop(): boolean {
-	return useSyncExternalStore(
-		(notify) => {
-			const query = window.matchMedia(DESKTOP)
-			query.addEventListener("change", notify)
-			return () => query.removeEventListener("change", notify)
-		},
-		() => window.matchMedia(DESKTOP).matches,
-		() => false,
-	)
-}
-
-/** The add that just landed, so its row lights once where it went. */
-type JustAdded = { date: string; mealType: MealType; at: number } | null
-
-function useScreenHost(
-	today: string,
-	setOpened: (opened: Opened) => void,
-	{ search, onSearch, navigate, onRead }: PlanScreenProps,
-): PlanHost {
-	const runner = useRunner()
-	const assistant = useAssistant()
-	return useMemo<PlanHost>(
-		() => ({
-			today,
-			openMeal: (row) => onSearch({ meal: mealParam(row) }),
-			// Beside the list, the meal's sheet (if open) gives way to its recipe in one step.
-			openRecipe: (row) => {
-				const href = recipeHref(row)
-				if (!href) return
-				if (onRead) onRead(mealParam(row))
-				else navigate(href)
-			},
-			reading: search.read,
-			openSwap: (row) => setOpened({ sheet: "swap", key: row.key }),
-			openMove: (row) => setOpened({ sheet: "move", key: row.key }),
-			openAddMeal: (target) =>
-				onSearch({ sheet: "add-meal", date: target?.date, slot: target?.mealType }),
-			run: (name, input) => runner.run(name, input, { source: "pointer" }),
-			navigate,
-			// The shell's plan_ahead, as the + has it: Ask with "Plan the next few days" typed in, or,
-			// without Buna's assistant, a prompt copied for the person's own agent.
-			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
-			ownAgent: !assistant,
-		}),
-		[today, setOpened, search.read, onSearch, runner, navigate, onRead, assistant],
-	)
-}
-
-/** The newest dish of the meal that was just added lights once. */
-function useGlow(justAdded: JustAdded) {
-	return useCallback(
-		(row: PlanMeal) =>
-			justAdded &&
-			row.date === justAdded.date &&
-			row.mealType === justAdded.mealType &&
-			row.dishOrder === row.dishCount - 1
-				? justAdded.at
-				: null,
-		[justAdded],
-	)
-}
-
-/** What the agent's read tools see of the Plan's view; the meals on screen come from the view
- *  that renders them (`useShownMeals`). */
-function usePublishPlan(view: { tab: string; view: string; today: string; filters: FilterId[] }) {
-	useScreenContext("plan", "plan", view)
-}
-
-/** A meal link beyond the loaded days widens the window until the meal is there (26 weeks at most),
- *  so `?meal=` reopens its sheet after a reload wherever the meal is. */
-function useReachForMeal(param: string | undefined, rows: PlanMeal[], window: PlanWindow | null) {
-	const missing = Boolean(param) && !findMeal(rows, param)
-	useEffect(() => {
-		if (missing && window?.canReach && !window.extending && !window.reachFailed) window.reach()
-	}, [missing, window])
-}
-
-/** The swap drawer or the move sheet, closed when the Plan is left with it open. */
-function useOpened() {
-	const opened = useState<Opened>(null)
-	useClosedWhenHidden(opened[1], null)
-	return opened
-}
+import { type PlanScreenProps, useScreenHost } from "./screen-host"
+import { useDesktop, useGlow, useOpened, useScreenMeals } from "./screen-state"
 
 export function PlanScreen(props: PlanScreenProps) {
 	const { search, onSearch, Frame } = props
 	const today = useToday()
 	const desktop = useDesktop()
-	const plan = usePlanWindow(today)
-	const history = usePlanHistory(today)
+	const meals = useScreenMeals(search, today)
+	const { place } = meals
 	const [opened, setOpened] = useOpened()
-	const [justAdded, setJustAdded] = useState<JustAdded>(null)
-	const filters = parseFilters(search.filter)
-	const tab = search.tab ?? "upcoming"
-	const view = desktop && search.view === "grid" ? "grid" : "list"
-
+	const { glow, added } = useGlow()
 	const host = useScreenHost(today, setOpened, props)
-	const ready = plan.status === "ready" ? plan.data : null
-	const allRows = useMemo(() => (ready ? [...ready.today, ...ready.upcoming] : []), [ready])
-	const pastRows = history.status === "ready" ? history.data.flatMap((d) => d.meals) : []
-	const known = [...allRows, ...pastRows]
-	const glow = useGlow(justAdded)
-	const shown = applyFilters(allRows, filters)
-	usePublishPlan({ tab, view, today, filters })
-	useReachForMeal(search.meal, known, ready)
 
-	const row = <PlanTabs {...{ tab, view, filters, desktop, onSearch }} rows={allRows} />
-	const inHeader = desktop && Frame
 	const onFilters = (next: FilterId[]) => onSearch({ filter: serializeFilters(next) })
-	const filtering = { rows: allRows, value: filters, onChange: onFilters }
+	const filtering = { rows: meals.rows, value: meals.filters, onChange: onFilters }
 	const options = usePlanOptions(filtering, host.askAgent)
+	const onCalendar = () => onSearch(toggleCalendar(search))
+	const tabs = <PlanTabs {...{ place, desktop, onSearch }} rows={meals.rows} />
+	const bar = desktop ? (
+		<>
+			{tabs}
+			<span className="grow" />
+			<PlanToolbar {...{ place, onCalendar }} {...filtering} />
+		</>
+	) : (
+		tabs
+	)
+	const inHeader = desktop && Frame
 	const page = (
 		<>
 			<div className="flex flex-col">
 				{inHeader ? null : (
-					<TabRow applied={<PlanFiltersOn {...filtering} tab={tab} />}>{row}</TabRow>
+					<TabRow applied={place === "history" ? null : <PlanFiltersOn {...filtering} />}>
+						{bar}
+					</TabRow>
 				)}
-				<PlanLead upcoming={tab === "upcoming"} />
-				<MealMenus rows={known}>
-					{tab === "history" ? (
-						<PlanHistory bands={desktop} />
-					) : (
-						<WeekView
-							// A new filter starts the grid back at today, where its matches begin.
-							key={search.filter ?? ""}
-							window={plan}
-							rows={shown}
-							pastRows={pastRows}
-							filtered={filters.length > 0}
-							view={view}
-							bands={desktop}
-							glow={glow}
-							clearFilters={() => onFilters([])}
-						/>
-					)}
-				</MealMenus>
+				<PlanLead upcoming={place === "upcoming"} />
+				<PlanPlaceView
+					{...{ meals, glow, desktop }}
+					Beside={desktop ? props.Beside : undefined}
+					clearFilters={() => onFilters([])}
+				/>
 			</div>
 			<PlanSheets
-				search={search}
-				rows={known}
-				loaded={ready !== null}
-				opened={opened}
+				{...{ search, onSearch, opened }}
+				rows={meals.known}
+				evenings={meals.nights}
+				loaded={meals.loaded}
 				closeOpened={() => setOpened(null)}
-				onSearch={onSearch}
-				onAdded={(target) => setJustAdded({ ...target, at: Date.now() })}
+				onAdded={added}
 			/>
 		</>
+	)
+	const actions = desktop ? null : (
+		<CalendarButton round on={place === "calendar"} onPress={onCalendar} />
 	)
 	return (
 		<PlanHostProvider host={host}>
 			{Frame ? (
-				<Frame title="Plan" tabs={inHeader ? row : null} options={options[tab]}>
+				<Frame
+					title="Plan"
+					tabs={inHeader ? bar : null}
+					actions={actions}
+					options={place === "history" ? undefined : options}
+				>
 					{page}
 				</Frame>
 			) : (

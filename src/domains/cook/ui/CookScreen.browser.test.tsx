@@ -84,6 +84,21 @@ describe("moving through the steps", () => {
 		expect(props.onStepChange.mock.calls.map(([step]) => step)).toEqual([1, 2, 3, 4, 3])
 	})
 
+	test("a planned dish that clashes with an allergy says so over its first step until it is fine", async () => {
+		const clash = { person: "Mia", allergy: "milk", ingredient: "300 ml Buttermilk" }
+		await mount((app) => {
+			const { slots, dishes, recipes } = app.cook
+			const dish = { dishId: dishes.pancakes, recipeId: recipes.pancakes, status: "accepted" }
+			app.fake.db.patch(slots.tonight, { dishes: [{ ...dish, allergyClashes: [clash] }] })
+			return { recipeId: recipes.pancakes, meal: { slotId: slots.tonight, dishId: dish.dishId } }
+		})
+		const first = page.getByRole("listitem", { name: "Current step 1" })
+		await expect.element(first.getByText("Mia: milk")).toBeVisible()
+		await first.getByRole("button", { name: "It's fine" }).click()
+		await expect.poll(() => page.getByText("Mia: milk").elements().length).toBe(0)
+		await expect.element(counter()).toHaveTextContent("Step 1 of 5")
+	})
+
 	test("a second tap on Next does not finish the cook; a press of its own does", async () => {
 		const { props } = await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		await userEvent.dblClick(page.getByRole("button", { name: "Next step" }))

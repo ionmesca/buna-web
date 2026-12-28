@@ -7,6 +7,8 @@ import type { WireSlot } from "./rows"
 
 export type SlotChange =
 	| { kind: "status"; action: "accept" | "skip" | "cook" | "uncook"; dishId?: string }
+	/** A person says its allergy clash is fine. */
+	| { kind: "fine"; dishId?: string }
 	| { kind: "swap"; alternativeIndex: number }
 	| { kind: "remove"; dishId?: string }
 	/** The whole meal goes to another day or meal type (one half of a swap is one move). */
@@ -44,6 +46,16 @@ function withStatus(
 	}
 }
 
+function withoutClash(slot: WireSlot, dishId?: string): WireSlot {
+	if (!manyDishes(slot)) return { ...slot, allergyClashes: undefined }
+	return {
+		...slot,
+		dishesResolved: slot.dishesResolved?.map((d) =>
+			d && d.dishId === dishId ? { ...d, allergyClashes: undefined } : d,
+		),
+	}
+}
+
 function withSwap(slot: WireSlot, index: number): WireSlot {
 	const alt = slot.alternativesResolved?.[index]
 	if (!alt) return slot
@@ -51,6 +63,7 @@ function withSwap(slot: WireSlot, index: number): WireSlot {
 		...slot,
 		status: "swapped",
 		selectedAlternativeIndex: index,
+		allergyClashes: undefined,
 		recipe: { _id: alt.recipeId, title: alt.title, imageUrl: alt.imageUrl, times: alt.times },
 	}
 }
@@ -65,6 +78,7 @@ function withoutDish(slot: WireSlot, dishId: string): WireSlot {
 		...rest,
 		title: only.title,
 		recipe: only.recipe,
+		allergyClashes: only.allergyClashes,
 		status: only.status ?? slot.status,
 		dishes: [{ dishId: only.dishId }],
 	}
@@ -73,6 +87,7 @@ function withoutDish(slot: WireSlot, dishId: string): WireSlot {
 /** The slot after a change, or null when the change removes it. */
 export function slotAfter(slot: WireSlot, change: SlotChange): WireSlot | null {
 	if (change.kind === "status") return withStatus(slot, change.action, change.dishId)
+	if (change.kind === "fine") return withoutClash(slot, change.dishId)
 	if (change.kind === "swap") return withSwap(slot, change.alternativeIndex)
 	if (change.kind === "move") return { ...slot, date: change.date, mealType: change.mealType }
 	if (change.dishId && manyDishes(slot)) return withoutDish(slot, change.dishId)

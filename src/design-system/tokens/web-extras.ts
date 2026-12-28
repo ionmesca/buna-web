@@ -201,6 +201,17 @@ export const WEB_COLORS: Record<string, WebColor> = {
 		mixT("background", 94),
 		"Native warmSheetBackground: cream 94% over material.",
 	),
+	// A colour for every day (ADR 2026-12-27-one-system): the day stickers, the same by day and by night.
+	"day-sun": both({ hex: "#173A24" }, "Sunday's sticker: Buna's deep green."),
+	"day-mon": both({ hex: "#FFD976" }, "Monday's sticker: butter."),
+	"day-tue": both({ hex: "#FFB7CF" }, "Tuesday's sticker: pink."),
+	"day-wed": both({ hex: "#BFDDF7" }, "Wednesday's sticker: pale blue."),
+	"day-thu": both({ hex: "#C8F2C9" }, "Thursday's sticker: Buna's mint."),
+	"day-fri": both({ hex: "#3FBD4B" }, "Friday's sticker: leaf green."),
+	"day-sat": both({ hex: "#FFA566" }, "Saturday's sticker: apricot."),
+	"day-ink": both({ hex: "#173A24" }, "What is written on a day's sticker."),
+	"day-ink-on-deep": both({ hex: "#C8F2C9" }, "What is written on Sunday's sticker."),
+	"sticker-edge": both({ hex: "#FFFFFF" }, "The white edge a sticker is cut out with."),
 }
 
 /** Native constants carried as colours (values come from inputs/native-tokens.json). */

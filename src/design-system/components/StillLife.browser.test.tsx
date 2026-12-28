@@ -44,7 +44,7 @@ test("photos that can't load leave the glyph, and nothing moves", async () => {
 test("photos that never arrive leave the fallback too", async () => {
 	vi.useFakeTimers()
 	vi.spyOn(HTMLImageElement.prototype, "decode").mockReturnValue(new Promise(() => {}))
-	await render(<StillLife name="calendar" fallback={<span>glyph</span>} />)
+	await render(<StillLife name="toast" fallback={<span>glyph</span>} />)
 	await vi.advanceTimersByTimeAsync(5000)
 	vi.useRealTimers()
 	await expect.element(page.getByText("glyph")).toBeInTheDocument()
