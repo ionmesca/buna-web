@@ -63,11 +63,14 @@ export function AuthPage({
 export function AuthNotice({
 	title,
 	lede,
+	note,
 	art,
 	action,
 }: {
 	title: string
 	lede?: string
+	/** The reason in the backend's words, for whoever made what failed. */
+	note?: string
 	art?: StillLifeName
 	action?: { label: string; run(): void }
 }) {
@@ -78,7 +81,16 @@ export function AuthNotice({
 					{action.label}
 				</Button>
 			) : null}
+			{note ? <p className="text-center text-footnote text-label-secondary">{note}</p> : null}
 		</AuthPage>
+	)
+}
+
+export function TryAgain({ run }: { run(): void }) {
+	return (
+		<Button variant="ordinary" size="sm" className="self-start" onClick={run}>
+			Try again
+		</Button>
 	)
 }
 
@@ -94,15 +106,7 @@ export function AuthLoadFailed({
 }) {
 	return (
 		<AuthPage title={title}>
-			<FormAlert
-				action={
-					<Button variant="ordinary" size="sm" className="self-start" onClick={retry}>
-						Try again
-					</Button>
-				}
-			>
-				{message}
-			</FormAlert>
+			<FormAlert action={<TryAgain run={retry} />}>{message}</FormAlert>
 		</AuthPage>
 	)
 }

@@ -79,6 +79,10 @@ export const WEB_COLORS: Record<string, WebColor> = {
 	"sign-in-google-green": both({ hex: "#34A853" }, "Google's standard multicolour G brand asset."),
 	"sign-in-google-yellow": both({ hex: "#FBBC05" }, "Google's standard multicolour G brand asset."),
 	"sign-in-google-red": both({ hex: "#EA4335" }, "Google's standard multicolour G brand asset."),
+	"agent-claude": both(
+		{ hex: "#D97757" },
+		"Claude's own colour, for its mark when it asks to connect.",
+	),
 	"bg-shell": {
 		light: ref("surface"),
 		dark: { mix: [ref("background"), 70, { hex: "#000000" }] },

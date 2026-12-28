@@ -34,12 +34,15 @@ const CUSTOM = new Set([
 /** Rules that exist only for the demo's own tests, never on a backend. */
 const DEMO_ONLY = /^fake\//
 
+/** Hosted Buna's way to let an app in. A self-hosted one gives an agent a key instead. */
+const HOSTED_ONLY = /^(oauthServer|deviceAuth):|^users:ensureHouseholdForAuthorization$/
+
 const KIND = { Query: "query", Mutation: "mutation", Action: "action" } as const
 
 const names = [
 	...new Set([...Object.keys(fakeHandlers), ...Object.keys(extraHandlers), ...REFUSED, ...CUSTOM]),
 ]
-	.filter((name) => !DEMO_ONLY.test(name))
+	.filter((name) => !DEMO_ONLY.test(name) && !HOSTED_ONLY.test(name))
 	.sort()
 
 const moduleOf = (name: string) => name.slice(0, name.indexOf(":"))

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
-import { ClaimScreen, useGo } from "@/domains/session"
+import { sessionScreens, useGo } from "@/domains/session"
 
 // /claim?token= : the owner's one-time claim link for a fresh self-hosted Buna.
 const searchText = z.catch(
@@ -15,5 +15,5 @@ export const Route = createFileRoute("/claim")({
 
 function ClaimRoute() {
 	const { token } = Route.useSearch()
-	return <ClaimScreen token={token} go={useGo("/claim")} />
+	return <sessionScreens.ClaimScreen token={token} go={useGo("/claim")} />
 }

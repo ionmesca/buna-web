@@ -1,13 +1,14 @@
 // Auth seam (ADR 0004, 0012): Better Auth on the Convex site, reached through this app's own origin
 // (docs/auth/same-origin.md) or across origins, plus Convex JWTs. The app gets sessions, sign-in
 // (Google, Apple, an email code, a password), sign-out and HTTP tokens through AuthPort.
-import type { AuthAnswer } from "./auth-answers"
+import { AUTH_COPY, type AuthAnswer, no } from "./auth-answers"
 import { type BetterAuthClient, makeAuthClient } from "./auth-client"
 import { withEarlyToken } from "./auth-early-token"
 import type { AuthPort, SignInWays } from "./auth-port"
 import { type SessionAtom, sessionStore } from "./auth-session"
 import { takeSocialStart } from "./auth-social-start"
 import type { AuthRoute } from "./config"
+import { ERROR_COPY } from "./errors"
 import { rememberedAccount } from "./memory"
 
 export type { AuthAnswer } from "./auth-answers"
@@ -173,7 +174,11 @@ export function createBetterAuth(
 		...session,
 		...lazySignIn(authClient, signedIn),
 		async signOut() {
-			await authClient.signOut().catch(() => undefined)
+			const { error } = await authClient.signOut().catch(() => ({ error: { status: 0 } }))
+			if (!error) return { ok: true }
+			return error.status
+				? no("sign_out_failed", ERROR_COPY.generic)
+				: no("unreachable", AUTH_COPY.unreachable)
 		},
 		async getToken() {
 			const { data } = await authClient.convex.token({ fetchOptions: { throw: false } })
