@@ -25,6 +25,7 @@ import {
 	setDefaultHousehold,
 	transferOwnership,
 } from "./actions"
+import { withdrawFromPurchase } from "./actions/withdraw"
 
 export type { ConfirmCopy } from "./actions/confirm-copy"
 export {
@@ -57,6 +58,7 @@ export const settingsActions = [
 	transferOwnership,
 	removeMember,
 	leaveHousehold,
+	withdrawFromPurchase,
 	createToken,
 	revokeToken,
 	exportData,

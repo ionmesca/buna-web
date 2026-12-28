@@ -24,11 +24,13 @@ interface PlanCardProps {
 	money: Money
 	/** Back from buying Cloud Plus. */
 	bought: boolean
+	/** Came back from buying it, also when it is gone again: the cake keeps its pieces to fade out. */
+	built: boolean
 	/** The limit notice above already offers Cloud Plus, so the row doesn't say it twice. */
 	offered: boolean
 }
 
-function PlanControl({ status, money, bought, offered }: PlanCardProps) {
+function PlanControl({ status, money, bought, offered }: Omit<PlanCardProps, "built">) {
 	const billing = useOpenBilling()
 	const [asking, setAsking] = useState(false)
 	if (!billing.available) return null
@@ -92,7 +94,7 @@ function BoughtNote({ status }: { status: PlanStatus }) {
 }
 
 export function PlanCard(props: PlanCardProps) {
-	const { status, money, bought } = props
+	const { status, money, bought, built } = props
 	const facts = planFacts(status, money, Date.now())
 	const plus = status.plan === "cloud_plus"
 	const [pictured, setPictured] = useState(true)
@@ -107,7 +109,7 @@ export function PlanCard(props: PlanCardProps) {
 						<PlanCake
 							plus={plus}
 							eaten={monthEaten(status)}
-							build={bought}
+							build={built}
 							onBroken={() => setPictured(false)}
 						/>
 					) : null}
