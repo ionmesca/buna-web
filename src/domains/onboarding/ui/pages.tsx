@@ -151,7 +151,7 @@ function Choose({ go, onNavigate }: StepProps) {
 	const board = useBoard()
 	const leave = useLeave(onNavigate)
 	const choose = useChoose(() => go("kitchen"))
-	const chosen = chosenOf(draft.chosen, board.status === "ready" ? board.data : [])
+	const chosen = chosenOf(draft.chosen, board.status === "ready" ? board.data.dishes : [])
 	const back: OnboardingStep | null = draft.agent === "buna" ? "food" : draft.agent && "connect"
 	return (
 		<ChooseStep

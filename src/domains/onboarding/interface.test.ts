@@ -156,7 +156,7 @@ describe("the dishes to choose from", () => {
 		await board()
 		expect(await read()).toMatchObject({ prepared: true })
 		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish"] }] })
-		expect(await read()).toEqual({ prepared: false, dishes: [] })
+		expect(await read()).toEqual({ prepared: false, dishes: [], unchecked: [] })
 		expect(await board()).not.toHaveLength(0)
 	})
 

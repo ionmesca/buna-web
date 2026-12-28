@@ -11,6 +11,7 @@ import {
 	useBackendQuery,
 } from "@/backend"
 import {
+	type Board,
 	type BoardDish,
 	boardSchema,
 	type Kitchen,
@@ -19,7 +20,7 @@ import {
 } from "@/backend/schemas/kitchen"
 import { type OnboardingState, onboardingStateSchema } from "@/backend/schemas/onboarding"
 
-export type { BoardDish, Kitchen, KitchenPerson }
+export type { Board, BoardDish, Kitchen, KitchenPerson }
 
 const kitchenSpec = querySpec(api.kitchen.get, {}, (raw) => kitchenSchema.parse(raw))
 const boardSpec = querySpec(api.kitchen.board, {}, (raw) => boardSchema.parse(raw))
@@ -35,7 +36,7 @@ const FOLLOW_MS = 2000
 const TRIES = 3
 
 /** The dishes to choose from. When what somebody can't eat has changed they are chosen afresh first. */
-export function useBoard(): Loadable<BoardDish[]> {
+export function useBoard(): Loadable<Board> {
 	const { client } = useBackend()
 	const board = useBackendQuery(boardSpec)
 	const [tries, setTries] = useState(1)
@@ -57,8 +58,7 @@ export function useBoard(): Loadable<BoardDish[]> {
 			clearTimeout(timer)
 		}
 	}, [client, due, tries])
-	if (board.status !== "ready") return board
-	if (!due) return { ...board, data: board.data.dishes }
+	if (!due) return board
 	if (!failed) return { status: "loading" }
 	const retry = () => {
 		setFailed(null)

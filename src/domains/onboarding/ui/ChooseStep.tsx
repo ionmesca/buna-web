@@ -8,7 +8,7 @@ import { cn } from "@/design-system/cn"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
-import type { BoardDish } from "../data"
+import type { Board, BoardDish } from "../data"
 import { AgentLogo } from "./AgentLogo"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 
@@ -89,6 +89,14 @@ const Waiting = () => (
 	</div>
 )
 
+/** What somebody can't eat, but the dishes can't be searched for. */
+const Unchecked = ({ foods }: { foods: readonly string[] }) =>
+	foods.length > 0 ? (
+		<p className="pt-sm text-row-title text-warning-ink desktop:text-center">
+			Check yourself: {foods.join(", ")}
+		</p>
+	) : null
+
 export function ChooseStep({
 	board,
 	chosen,
@@ -100,7 +108,7 @@ export function ChooseStep({
 	onBack,
 	error,
 }: {
-	board: Loadable<BoardDish[]>
+	board: Loadable<Board>
 	chosen: readonly string[]
 	onChosen: (keys: string[]) => void
 	onPlan: () => void
@@ -111,7 +119,8 @@ export function ChooseStep({
 	onBack?: () => void
 	error: string | null
 }) {
-	const dishes = board.status === "ready" ? board.data : []
+	const { dishes, unchecked } =
+		board.status === "ready" ? board.data : { dishes: [], unchecked: [] }
 	const nothing = board.status !== "loading" && dishes.length === 0
 	const tap = (key: string) =>
 		onChosen(chosen.includes(key) ? chosen.filter((each) => each !== key) : [...chosen, key])
@@ -150,6 +159,7 @@ export function ChooseStep({
 			}
 		>
 			{board.status === "loading" ? <Waiting /> : null}
+			{dishes.length > 0 ? <Unchecked foods={unchecked} /> : null}
 			<ul className={TABLE}>
 				{dishes.map((dish, index) => (
 					<li key={dish.key}>

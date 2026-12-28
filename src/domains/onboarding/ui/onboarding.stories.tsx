@@ -150,12 +150,22 @@ export const FoodNotSaved: Story = {
 	render: () => <Food said={{}} error="Something failed on our side, so try again in a minute." />,
 }
 
-function Choose({ start = [], dishes }: { start?: string[]; dishes?: BoardDish[] }) {
+function Choose({
+	start = [],
+	dishes,
+	unchecked = [],
+}: {
+	start?: string[]
+	dishes?: BoardDish[]
+	unchecked?: string[]
+}) {
 	const [chosen, setChosen] = useState(start)
 	return (
 		<ChooseStep
 			board={
-				dishes ? { status: "ready", data: dishes, reconnecting: false } : { status: "loading" }
+				dishes
+					? { status: "ready", data: { prepared: true, dishes, unchecked }, reconnecting: false }
+					: { status: "loading" }
 			}
 			chosen={chosen}
 			onChosen={setChosen}
@@ -174,6 +184,11 @@ export const Choosing: Story = {
 export const ChoosingPhone: Story = {
 	globals: PHONE,
 	render: () => <Choose start={["fish-tacos"]} dishes={DISHES} />,
+}
+/** Foods nobody can look for in the dishes: it says so. */
+export const ChoosingUnchecked: Story = {
+	globals: PHONE,
+	render: () => <Choose dishes={DISHES} unchecked={["kiwi", "raw celery"]} />,
 }
 export const ChoosingWaits: Story = { render: () => <Choose /> }
 export const NothingToChoose: Story = { render: () => <Choose dishes={[]} /> }

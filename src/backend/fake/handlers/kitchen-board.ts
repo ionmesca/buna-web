@@ -74,6 +74,8 @@ export function board(ctx: FakeContext) {
 			kind: kindOf(row),
 			plannedBy: row.broughtBy,
 		})),
+		/** Every food is looked for by its own words here, so none is left out. */
+		unchecked: [],
 	}
 }
 

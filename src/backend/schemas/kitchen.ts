@@ -57,6 +57,10 @@ export const boardSchema = z.looseObject({
 	/** False while the dishes still have to be chosen for what they can't eat now. */
 	prepared: z._default(z.boolean(), true),
 	dishes: z._default(z.array(boardDishSchema), []),
+	/** What somebody can't eat, but the dishes can't be searched for: any of them may hold it. */
+	unchecked: z._default(z.array(z.string()), []),
 })
+
+export type Board = z.output<typeof boardSchema>
 
 export type BoardDish = z.output<typeof boardDishSchema>
