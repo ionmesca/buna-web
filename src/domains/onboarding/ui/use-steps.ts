@@ -74,7 +74,12 @@ export function useSetUp(seats: readonly Seat[], onSaved: () => void) {
 		// who went back while it saved may be saying something else by now.
 		if (!stillHere()) return
 		const everyone = draft.cantEat[EVERYONE]
-		update({ people: null, knew: [], cantEat: everyone ? { [EVERYONE]: everyone } : {} })
+		update({
+			people: null,
+			knew: [],
+			can: [],
+			cantEat: everyone ? { [EVERYONE]: everyone } : {},
+		})
 		onSaved()
 	}
 	return { run, pending: setUp.pending, error }

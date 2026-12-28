@@ -23,6 +23,8 @@ export interface OnboardingDraft {
 	cantEat: CantEat
 	/** The foods standing in a field, not added yet. */
 	typed: Typed | null
+	/** The questions about an assumed allergy that were answered with "can", by key. */
+	can: string[]
 	/** The dishes they chose, in order; null until they touched one. */
 	chosen: string[] | null
 	/** The dinners planned from here, which choosing again replaces. Without `keys` they are replaced
@@ -52,6 +54,7 @@ const EMPTY: OnboardingDraft = {
 	knew: [],
 	cantEat: {},
 	typed: null,
+	can: [],
 	chosen: null,
 	planned: null,
 	asked: null,
@@ -93,6 +96,7 @@ function read(storage: Storage | null, key: string): OnboardingDraft {
 			// The field is gone with the page: what stood in it is said.
 			cantEat: added({ cantEat: foodsIn(kept.cantEat), typed: typedIn(kept.typed) }).cantEat,
 			typed: null,
+			can: texts(kept.can) ?? [],
 			chosen: texts(kept.chosen),
 			planned: planned?.runId ? { runId: planned.runId, keys: texts(planned.keys) } : null,
 			asked: asked?.id && texts(asked.keys) ? asked : null,

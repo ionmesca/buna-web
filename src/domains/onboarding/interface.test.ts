@@ -138,6 +138,39 @@ describe("set_up_kitchen", () => {
 		expect(await kitchen()).toMatchObject({ state: "ready", by })
 	})
 
+	test("an allergy the agent only assumed is no fact: it waits for an answer, off the dishes", async () => {
+		const { ctx, run, kitchen, table, board, note } = setup()
+		const people = [{ name: "Ana" }, { name: "Leo", cantEat: ["milk"] }]
+		setUp(ctx, {
+			people,
+			by: { key: "claude", name: "Claude" },
+			assumed: [{ who: "Leo", food: "Fish" }],
+		})
+		expect(await kitchen()).toMatchObject({
+			state: "started",
+			assumedAllergies: [{ who: "Leo", what: "no fish" }],
+		})
+		expect(await table()).toEqual(["Ana", "Leo, Milk"])
+		expect(note("safety")).toBe("- Leo: no milk")
+		expect((await board()).map((dish) => dish.title)).not.toContain("Fish tacos")
+
+		// Another food said of the same person is no answer; the name it goes by follows a new one.
+		const leo = (await kitchen()).people[1]?.key
+		await run("change_person", { key: leo, name: "Leon", cantEat: ["Milk", "Nuts"] })
+		expect((await kitchen()).assumedAllergies).toEqual([{ who: "Leon", what: "no fish" }])
+		await run("change_person", { key: leo, cantEat: ["Milk", "Nuts", "Fish"] })
+		expect(await kitchen()).toMatchObject({ state: "ready", assumedAllergies: [] })
+	})
+
+	test("Buna's two questions answer everything that was assumed", async () => {
+		const { ctx, run, kitchen, board } = setup()
+		const assumed = [{ who: "Household", food: "Fish" }]
+		setUp(ctx, { people: [{ name: "Ana" }], by: { key: "claude", name: "Claude" }, assumed })
+		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: [] }] })
+		expect(await kitchen()).toMatchObject({ state: "ready", assumedAllergies: [] })
+		expect((await board()).map((dish) => dish.title)).toContain("Fish tacos")
+	})
+
 	test("nobody at all is refused before anything is sent", async () => {
 		const { run, note } = setup()
 		expect(await run("set_up_kitchen", { people: [] })).toMatchObject({

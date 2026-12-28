@@ -7,6 +7,7 @@ import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
 import { callerId, userName } from "./household"
+import { renameAssumed, settle } from "./kitchen-assumed"
 import { noteClashes } from "./kitchen-clashes"
 
 /** In the order they are handed out: the next free one, never by a person's name or looks. */
@@ -188,6 +189,7 @@ export function rename(ctx: FakeContext, runId: string, old: string, name: strin
 		recordChange(ctx, runId, row._id, { name: row.name })
 		ctx.db.patch(row._id, { name })
 	}
+	renameAssumed(ctx, is, name)
 	noteClashes(ctx, runId, old, cantEat, [])
 	noteClashes(ctx, runId, name, [], cantEat)
 }
@@ -205,6 +207,7 @@ export function setCantEat(
 	const wanted = [...new Set(foods.map((food) => food.trim().toLowerCase()).filter(Boolean))]
 	const lines = [withoutLines(content, whose), ...wanted.map((food) => `- ${name}: no ${food}`)]
 	writeNote(ctx, runId, "safety", lines.filter(Boolean).join("\n"))
+	settle(ctx, ({ who, what }) => whose(who) && wanted.some((food) => what === `no ${food}`))
 	noteClashes(ctx, runId, name, before, wanted.map(capital))
 }
 

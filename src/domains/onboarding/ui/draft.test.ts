@@ -24,6 +24,7 @@ const NOTHING: OnboardingDraft = {
 	knew: [],
 	cantEat: {},
 	typed: null,
+	can: [],
 	chosen: null,
 	planned: null,
 	asked: null,

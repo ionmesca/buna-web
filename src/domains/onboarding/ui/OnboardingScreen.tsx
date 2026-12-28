@@ -31,6 +31,7 @@ const EMPTY_KITCHEN: Kitchen = {
 	likes: [],
 	dislikes: [],
 	guesses: [],
+	assumedAllergies: [],
 }
 
 /** The pages that say, or save again, what the kitchen knows: without its answer they would be wrong. */

@@ -4,6 +4,7 @@
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
+import { assume, assumedIn, settle } from "./kitchen-assumed"
 import { board, choose, letAgentChoose, prepareBoard } from "./kitchen-board"
 import {
 	changePerson,
@@ -32,6 +33,8 @@ interface SetUp {
 	by?: { key: string; name: string }
 	/** False while the agent hasn't asked about allergies yet. */
 	askedCantEat?: boolean
+	/** Allergies the agent only assumed: a question, never a fact. */
+	assumed?: Array<{ who: string; food: string }>
 }
 
 let runCounter = 0
@@ -56,8 +59,10 @@ const habits = (ctx: FakeContext, kind: "like" | "guess") =>
 function get(ctx: FakeContext) {
 	const setup = ctx.db.all("kitchenSetups")[0]
 	const everyone = safetyOf(noteText(ctx, "safety"), household)
+	const assumedAllergies = assumedIn(ctx)
+	const known = setup?.askedCantEat && assumedAllergies.length === 0
 	return {
-		state: !setup ? "empty" : setup.askedCantEat ? "ready" : "started",
+		state: !setup ? "empty" : known ? "ready" : "started",
 		by: setup?.by ?? null,
 		people: peopleIn(ctx),
 		householdCantEat: everyone.cantEat,
@@ -70,6 +75,7 @@ function get(ctx: FakeContext) {
 		})),
 		dislikes: [],
 		guesses: habits(ctx, "guess").map((row) => ({ key: row._id, text: row.text })),
+		assumedAllergies,
 	}
 }
 
@@ -142,6 +148,11 @@ export function setUp(ctx: FakeContext, args: SetUp) {
 	const now = { by: args.by ?? was?.by ?? null, askedCantEat: args.askedCantEat ?? true }
 	if (was) ctx.db.patch(was._id, now)
 	else ctx.db.insert("kitchenSetups", now)
+	// Everything somebody can't eat was said for these: that answers what was assumed of them.
+	const answered = args.people.filter((person) => person.cantEat)
+	const all = answered.length === args.people.length && now.askedCantEat
+	settle(ctx, ({ who }) => all || answered.some(({ name }) => whoseIs(ctx, name)(who)))
+	assume(ctx, args.assumed ?? [])
 	return { success: true, receipt: receipt(runId) }
 }
 

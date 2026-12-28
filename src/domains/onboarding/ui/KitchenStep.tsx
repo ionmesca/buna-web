@@ -4,6 +4,8 @@
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
+import { Button } from "@/design-system/primitives/button"
+import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
 import { Failure, Frame, MainButton } from "./Frame"
 import { PeopleRow } from "./PeopleRow"
@@ -88,6 +90,8 @@ function Habits({
 
 export function KitchenStep({
 	kitchen,
+	questions,
+	onAsk,
 	onPerson,
 	onKeep,
 	onBack,
@@ -95,6 +99,9 @@ export function KitchenStep({
 	error,
 }: {
 	kitchen: Kitchen
+	/** What an agent assumed and nobody has answered: not a fact, so it isn't with the people. */
+	questions: readonly Question[]
+	onAsk: () => void
 	onPerson: (key: string, change: PersonChange) => void
 	onKeep: (key: string, keep: boolean) => void
 	onBack: () => void
@@ -120,6 +127,16 @@ export function KitchenStep({
 				onOpen={setOpen}
 				className="mx-0 justify-start pt-xxl desktop:mx-auto desktop:justify-center"
 			/>
+			{questions.map(({ key, ask }) => (
+				<Button
+					key={key}
+					size="block"
+					onClick={onAsk}
+					className="mt-lg h-auto min-h-12 py-sm whitespace-normal"
+				>
+					{ask}
+				</Button>
+			))}
 			{kitchen.householdCantEat.length > 0 ? (
 				<p className="pt-lg text-row-title text-warning-ink desktop:text-center">
 					{`Nobody eats ${kitchen.householdCantEat.join(", ").toLowerCase()}`}

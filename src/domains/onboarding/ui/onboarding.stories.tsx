@@ -5,6 +5,7 @@ import { useState } from "react"
 import { dishCutout } from "../../../../fixtures/household/demo/photos"
 import { DemoParts } from "../../../../fixtures/household/demo-world"
 import { agentOf } from "../agents"
+import { openQuestions } from "../assumed"
 import type { BoardDish, Kitchen } from "../data"
 import { type Answer, EVERYONE, seatsOf, sharedFoods, withFoods } from "../rules"
 import { ChooseStep } from "./ChooseStep"
@@ -35,6 +36,7 @@ const KITCHEN: Kitchen = {
 	],
 	householdCantEat: [],
 	householdRules: [],
+	assumedAllergies: [],
 	dislikes: [],
 	likes: [
 		{ key: "a", label: "Tacos", cutoutUrl: dishCutout("fish-tacos") },
@@ -116,12 +118,22 @@ export const TablePhone: Story = {
 	render: () => <Table said="Tom and the kids, Noah and Ida" />,
 }
 
-function Food({ said, error = null }: { said: Answer["cantEat"]; error?: string | null }) {
+function Food({
+	said,
+	assumed = [],
+	error = null,
+}: {
+	said: Answer["cantEat"]
+	assumed?: Kitchen["assumedAllergies"]
+	error?: string | null
+}) {
 	const [answer, setAnswer] = useState(answering({ people: "Chris, Mia and Leo", cantEat: said }))
 	const seats = seated({ ...answer, typed: null }, NEW)
 	return (
 		<FoodStep
 			seats={seated(answer, NEW)}
+			questions={openQuestions(assumed, seats, NEW, [])}
+			onAnswer={nothing}
 			foodsOf={(who) =>
 				who === EVERYONE
 					? sharedFoods(seats)
@@ -144,6 +156,19 @@ export const FoodNothing: Story = { render: () => <Food said={{}} /> }
 export const FoodPhone: Story = {
 	globals: PHONE,
 	render: () => <Food said={{ Everyone: { Nuts: true, Kiwi: true }, leo: { Shellfish: true } }} />,
+}
+/** What the agent only assumed is asked, one answer each. */
+export const FoodAssumed: Story = {
+	globals: PHONE,
+	render: () => (
+		<Food
+			said={{}}
+			assumed={[
+				{ who: "Leo", what: "no shellfish" },
+				{ who: "Mia", what: "vegetarian" },
+			]}
+		/>
+	),
 }
 export const FoodNotSaved: Story = {
 	globals: PHONE,
@@ -196,6 +221,8 @@ export const NothingToChoose: Story = { render: () => <Choose dishes={[]} /> }
 const kitchen = (
 	<KitchenStep
 		kitchen={KITCHEN}
+		questions={[]}
+		onAsk={nothing}
 		onPerson={nothing}
 		onKeep={nothing}
 		onBack={nothing}

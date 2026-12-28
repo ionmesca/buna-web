@@ -1,0 +1,55 @@
+// An allergy an agent only assumed is nobody's word yet: it becomes a question, asked until somebody has
+// answered it. "Can't" goes with the foods that were said; "can" is kept by itself, so that it never
+// takes away a food somebody did say.
+import { EVERYONE, type Seat, seatKey, sharedFoods } from "./rules"
+
+export interface Question {
+	key: string
+	/** Whose foods "can't" goes to. */
+	seat: string
+	food: string
+	ask: string
+	/** Which answer means that they can't. */
+	cant: "yes" | "no"
+}
+
+const DIET = /^(vegetarian|vegan|pescatarian|halal|kosher)$/i
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food"> {
+	const food = /^no (.+)$/i.exec(what)?.[1]
+	if (food) return { ask: `Can ${who} eat ${food}?`, cant: "no", food: capital(food) }
+	const rule = what.replace(/^allergy: /i, "")
+	if (!DIET.test(rule))
+		return { ask: `${capital(who)}: ${rule}?`, cant: "yes", food: capital(rule) }
+	return {
+		ask: `${who === "you" ? "Are" : "Is"} ${who} ${rule}?`,
+		cant: "yes",
+		food: capital(rule),
+	}
+}
+
+/** The questions nobody has answered. `can` holds the keys of those answered with "can". */
+export function openQuestions(
+	assumed: ReadonlyArray<{ who: string; what: string }>,
+	seats: readonly Seat[],
+	known: ReadonlyArray<{ name: string }>,
+	can: readonly string[],
+): Question[] {
+	const is = (name: string, who: string) => seatKey(name) === seatKey(who)
+	return assumed.flatMap(({ who, what }) => {
+		const all = is(who, "Household") || is(who, EVERYONE)
+		const seat = all ? undefined : seats.find((each) => is(each.name, who))
+		// Taken off the table on the page before.
+		if (!all && !seat && known.some((each) => is(each.name, who))) return []
+		// Nobody here has that name: "can't" counts for all of them.
+		const cantEat = seat ? seat.cantEat : sharedFoods(seats)
+		const question = {
+			...asked(seat?.you ? "you" : all ? "everyone" : who, what),
+			seat: seat?.key ?? EVERYONE,
+			key: `${seatKey(who)}: ${what}`,
+		}
+		const said = cantEat.some((food) => is(food, question.food))
+		return said || can.includes(question.key) ? [] : [question]
+	})
+}

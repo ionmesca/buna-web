@@ -207,6 +207,36 @@ describe("planning with their own agent", () => {
 		expect(steps).toEqual(["connect", "food", "choose"])
 	})
 
+	test("an allergy it only assumed is asked, and nobody goes on without an answer", async () => {
+		const { ctx, meanwhile, screen, button, titled, safety } = await mount({
+			step: "connect",
+			draft: { agent: "claude", sent: true },
+		})
+		const people = [{ name: "Ana" }, { name: "Leo" }, { name: "Mia", cantEat: ["nuts"] }]
+		const assumed = [
+			{ who: "Leo", food: "shellfish" },
+			{ who: "Leo", food: "milk" },
+			{ who: "Household", food: "nuts" },
+		]
+		meanwhile(() => setUp(ctx, { people, by: CLAUDE, assumed }))
+		await titled("Claude is in")
+		await expect.element(screen.getByText("No nuts")).toBeVisible()
+		expect(screen.getByText("No shellfish").query()).toBeNull()
+		await button("Next").click()
+
+		await titled("Is there anything someone can't eat?")
+		const ask = (name: string) => screen.getByRole("group", { name })
+		await expect.element(button("Next")).toBeDisabled()
+		await ask("Can Leo eat shellfish?").getByRole("button", { name: "No" }).click()
+		await expect.element(screen.getByText("No shellfish")).toBeVisible()
+		await ask("Can Leo eat milk?").getByRole("button", { name: "Yes" }).click()
+		// "Everyone can" takes nothing from the one who can't.
+		await ask("Can everyone eat nuts?").getByRole("button", { name: "Yes" }).click()
+		await button("Next").click()
+		await titled("What would you all eat?")
+		expect(safety()).toBe("- Leo: no shellfish\n- Mia: no nuts")
+	})
+
 	test("another agent picked than the one that set it up: its own message, until it is in", async () => {
 		const seed = (fake: FakeBackend) => connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
 		const { titled, button, steps } = await mount({

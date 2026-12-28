@@ -37,6 +37,8 @@ export const kitchenSchema = z.looseObject({
 	),
 	dislikes: z._default(z.array(z.looseObject({ key: z.string(), label: z.string() })), []),
 	guesses: z._default(z.array(z.looseObject({ key: z.string(), text: z.string() })), []),
+	/** What an agent only assumed somebody can't eat: a question until somebody answers it. */
+	assumedAllergies: z._default(z.array(z.looseObject({ who: z.string(), what: z.string() })), []),
 })
 
 export type Kitchen = z.output<typeof kitchenSchema>

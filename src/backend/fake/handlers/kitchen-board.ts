@@ -7,6 +7,7 @@ import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
 import { addGroceries } from "./chat-proposals"
 import { foodOfRule, hasAny } from "./food-families"
+import { assumedIn } from "./kitchen-assumed"
 import { clashesIn, linesOf } from "./kitchen-clashes"
 import { household, noteText, peopleIn, safetyOf } from "./kitchen-people"
 import { receipt } from "./plan-answers"
@@ -15,10 +16,11 @@ import { live } from "./plan-writes"
 const BOARD = 12
 const DINNERS = 3
 
-/** Every food somebody here can't eat, the ones in their own words included. */
+/** Every food somebody here can't eat, the ones in their own words and those only assumed included. */
 function cantEatHere(ctx: FakeContext): string[] {
 	const all = [safetyOf(noteText(ctx, "safety"), household), ...peopleIn(ctx)]
-	return all.flatMap(({ cantEat, rules }) => [...cantEat, ...rules.map(foodOfRule)])
+	const said = all.flatMap(({ cantEat, rules }) => [...cantEat, ...rules.map(foodOfRule)])
+	return [...said, ...assumedIn(ctx).map(({ what }) => what.replace(/^no /, ""))]
 }
 
 const minutes = (row: FakeDoc) => (row.times as { total?: number } | undefined)?.total ?? null

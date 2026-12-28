@@ -15,7 +15,8 @@ without having to know what a server or a connector is.
   press away. The page never moves on by itself: it shows the people arriving.
 - **Buna's own asks two questions:** who eats here, and what somebody can't eat. An allergy is always asked or said,
   never guessed, and typed words count without a press on Add. An agent that set the kitchen up without asking about
-  allergies leaves that question to Buna.
+  allergies leaves that question to Buna. One it only assumed is asked by name ("Can Leo eat shellfish?"), and nobody
+  goes on without an answer.
 - **What the kitchen knows is the truth; the tab only holds what was said since.** A food goes on or off when somebody
   says so, and nothing else is touched. An allergy an agent adds while a page is open stays.
 - **A step is checked once, on arrival.** From then on only the person moves, whatever the agent does meanwhile.

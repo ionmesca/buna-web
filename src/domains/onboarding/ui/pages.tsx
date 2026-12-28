@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo } from "react"
 import { agentAddress } from "@/backend"
 import { freeAnimal } from "@/design-system/art/people"
 import { type AgentKey, agentOf } from "../agents"
+import { openQuestions, type Question } from "../assumed"
 import { type BoardDish, type Kitchen, useBoard } from "../data"
 import { added, EVERYONE, seatsOf, sharedFoods, typedPeople, withFoods } from "../rules"
 import type { OnboardingStep } from "../status"
@@ -118,14 +119,21 @@ function Food({ kitchen, me: name, go, onNavigate }: StepProps) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
 	useEffect(settle, [])
 	const back: OnboardingStep | null = draft.agent === "buna" ? "table" : draft.agent && "connect"
+	const foodsOf = (who: string) =>
+		who === EVERYONE
+			? sharedFoods(settled)
+			: (settled.find((seat) => seat.key === who)?.cantEat ?? [])
+	const answer = ({ key, seat, food, cant }: Question, said: "yes" | "no") => {
+		if (said !== cant) return update({ can: [...draft.can, key] })
+		const now = added(draft)
+		update({ ...now, cantEat: withFoods(now, known, me, seat, [...foodsOf(seat), food]) })
+	}
 	return (
 		<FoodStep
 			seats={pictured}
-			foodsOf={(who) =>
-				who === EVERYONE
-					? sharedFoods(settled)
-					: (settled.find((seat) => seat.key === who)?.cantEat ?? [])
-			}
+			questions={openQuestions(kitchen.assumedAllergies, settled, kitchen.people, draft.can)}
+			onAnswer={answer}
+			foodsOf={foodsOf}
 			onFoods={(who, foods) =>
 				update({ cantEat: withFoods(draft, known, me, who, foods), typed: null })
 			}
@@ -171,7 +179,9 @@ function Choose({ go, onNavigate }: StepProps) {
 	)
 }
 
-function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
+const NOTHING_SAID = { people: null, knew: [], cantEat: {}, typed: null }
+
+function KitchenPage({ kitchen, me, go, onNavigate }: StepProps) {
 	const changes = useKitchenChanges(kitchen)
 	const leave = useLeave(onNavigate)
 	return (
@@ -179,6 +189,13 @@ function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
 			kitchen={changes.kitchen}
 			onPerson={(key, change) => void changes.changePerson(key, change)}
 			onKeep={changes.keepHabit}
+			questions={openQuestions(
+				kitchen.assumedAllergies,
+				seatsOf(NOTHING_SAID, kitchen.people, me),
+				kitchen.people,
+				[],
+			)}
+			onAsk={() => go("food")}
 			onBack={() => go("choose")}
 			onDone={leave.run}
 			error={leave.error}
