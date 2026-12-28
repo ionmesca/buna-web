@@ -12,12 +12,13 @@ test.each([
 		"/library",
 		{ read: "r1", servings: 3 },
 	],
+	["from another page", at("/recipes/r1"), at("/activity"), "/library", { read: "r1" }],
 	[
-		"from another page",
+		"over the shopping it is for",
 		at("/recipes/r1"),
-		at("/shopping", { tab: "pantry" }),
-		"/library",
-		{ read: "r1" },
+		at("/shopping", { group: "recipe", sheet: "add-item" }),
+		"/shopping",
+		{ group: "recipe", read: "r1" },
 	],
 	[
 		"over a searched Library with Ask and a sheet open",

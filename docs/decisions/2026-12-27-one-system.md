@@ -49,5 +49,18 @@ rooms follow one by one.
     which saves and leads back. A note is there for whoever wants one. ✕, or the browser's Back, leaves without
     an answer; the cook and a note already typed are recorded all the same, once. The same two buttons stand on the evening's table once its dish is cooked. The
     count of cooks and the drying rack are gone.
+14. **Shopping fills a bag.** What is ticked flies from its row into the bag, seven things look out of it, and
+    under it stand the dishes the list is for, each in a ring that closes with how many things are left. A
+    press on a dish leaves only its things in colour. On the desktop the bag has the card beside the list; a
+    phone has it over the list, without the dishes. An empty list has its one picture and no bag.
+15. **A thing on the list opens by itself**: how much of it, the dishes it is for, "Got it" and "Already have
+    it", which also keeps it in the pantry, as one change with one Undo. With a mouse the row opens it and the
+    check ticks. In a shop one thumb ticks, so on a phone the row does and only the picture opens the thing;
+    the two buttons stay at its sheet's end, whatever scrolls. A dish pressed on the desktop reads over the
+    thing's card (`/shopping?read=`) and the list stays; a phone goes to the recipe's page.
+16. **The pantry is a shelf.** What is at home stands on it, staples first, four shelves on the desktop and one
+    on a phone. A press on a thing there, or on the cart at the end of its row, says it is used up: it goes
+    on the list, with Undo. The next thing moves into its place, so the second tap of a double tap does
+    nothing. "Already in your pantry" closes the shopping list everywhere.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

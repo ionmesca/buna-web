@@ -19,7 +19,10 @@ async function openAt(path: string, width: number) {
 	return { at: () => history.location.href }
 }
 
-const card = () => document.querySelector<HTMLElement>(".rest-card")
+/** The one that is looked at: a room kept hidden keeps its own, hidden too. */
+const card = () =>
+	[...document.querySelectorAll<HTMLElement>(".rest-card")].find((one) => one.checkVisibility()) ??
+	null
 const recipe = () => document.querySelector("[data-slot=detail]:not([data-leaving])")
 const days = page.getByRole("table").getByRole("button", { name: /^\d+ \w+: (?!nothing)/ })
 const strip = page.getByRole("group", { name: "The coming evenings" })

@@ -129,3 +129,39 @@ describe("the pantry", () => {
 		expect(pantry().map(([name]) => name)).toContain("Basmati rice")
 	})
 })
+
+describe("Already have it", () => {
+	const seen = (setUp: ReturnType<typeof setup>) => async () => {
+		const raw = await setUp.fake.client.query(api.shoppingLists.getActiveListByHousehold, {})
+		return activeListSchema.parse(raw)?.items.find((item) => item.name === "Limes")
+	}
+
+	test("checks the line off and keeps the thing in the pantry, and one Undo takes both back", async () => {
+		const world = setup()
+		const { fake, run, undo, pantry } = world
+		const limes = seen(world)
+		await fake.settle()
+		const itemId = (await limes())?._id
+		const kept = await run("have_shopping_item", { itemId, name: "Limes" })
+		expect(kept).toMatchObject({ ok: true, summary: "Added Limes to pantry" })
+		await fake.settle()
+		expect((await limes())?.checked).toBe(true)
+		expect(pantry().map(([name]) => name)).toContain("Limes")
+		await undo(kept)
+		await fake.settle()
+		expect((await limes())?.checked).toBe(false)
+		expect(pantry().map(([name]) => name)).not.toContain("Limes")
+	})
+
+	test("a pantry that says no leaves the line on the list", async () => {
+		const world = setup()
+		const { fake, run } = world
+		const limes = seen(world)
+		await fake.settle()
+		const itemId = (await limes())?._id
+		fake.failNext("pantryItems:addBatch", new Error("Server Error"))
+		expect(await run("have_shopping_item", { itemId, name: "Limes" })).toMatchObject({ ok: false })
+		await fake.settle()
+		expect((await limes())?.checked).toBe(false)
+	})
+})

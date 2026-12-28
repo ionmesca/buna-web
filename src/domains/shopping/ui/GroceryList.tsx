@@ -7,9 +7,11 @@ import { useRunAction } from "@/actions"
 import { listItem } from "@/design-system/components/ListMotion"
 import { PointerMenu } from "@/design-system/components/PointerMenu"
 import type { UnitsLens } from "@/domains/measure"
+import { dishesOf } from "../bag"
 import { type Grouping, movingKeys, type Section } from "../rules"
 import { amountText } from "./amount"
-import { GroceryRow, lineMenu, SectionHeader } from "./GroceryRow"
+import { GroceryRow, lineMenu } from "./GroceryRow"
+import { SectionHeader } from "./SectionHeader"
 
 /** More lines than the tallest phone shows. */
 const SCREENFUL = 16
@@ -29,12 +31,22 @@ export function GroceryList({
 	sections,
 	grouping,
 	lens,
+	desktop,
+	open,
+	dish,
+	onOpen,
 	onOpenSection,
 }: {
 	listId?: string
 	sections: Section[]
 	grouping: Grouping
 	lens: UnitsLens
+	desktop: boolean
+	/** The line that is open by itself. */
+	open: string | null
+	/** Only this dish's things in colour. */
+	dish: string | null
+	onOpen(itemId: string): void
 	onOpenSection(section: Section): void
 }) {
 	const toggle = useRunAction("toggle_shopping_item")
@@ -72,6 +84,10 @@ export function GroceryList({
 										row={row}
 										soon={first.has(row)}
 										amount={amountText(row.amount, lens)}
+										desktop={desktop}
+										open={open === row.line.id}
+										aside={dish !== null && !dishesOf(row.line).some(({ id }) => id === dish)}
+										onOpen={() => onOpen(row.line.id)}
 										onToggle={() =>
 											void toggle.run({ itemId: row.line.id, checked: !row.line.checked })
 										}
