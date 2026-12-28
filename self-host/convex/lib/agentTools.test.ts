@@ -2,104 +2,14 @@
 // opens, what each change does, how Activity tells it, and Undo.
 import { beforeEach, describe, expect, it } from "vitest"
 import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
-import type { FakeContext } from "../../../src/backend/fake/live-queries"
-import type { MutationCtx } from "../_generated/server"
 import { agentActivityHandlers } from "./agentActivity"
-import { listingFor, runTool, toolNamed, worldOfKey } from "./agentTools"
+import { app, call, day, freshBuna, inBuna, ok, stored } from "./agentBuna.testkit"
+import { listingFor } from "./agentTools"
 import { homeHandlers } from "./home"
-import { OFF_ROWS } from "./policy"
-import { loadWorld, retrying, saveWorld, type World } from "./world"
-
-interface Stored {
-	_id: string
-	key: string
-	table: string
-	json: string
-	_creationTime: number
-}
-
-let rows: Stored[]
-
-/** As much of Convex's database as world.ts uses. */
-function memory(): MutationCtx {
-	const picked = (list: Stored[]) => ({
-		collect: async () => list,
-		unique: async () => list[0] ?? null,
-		take: async (n: number) => list.slice(0, n),
-	})
-	const db = {
-		query: () => ({
-			...picked(rows),
-			withIndex: (_: string, pick: (q: object) => unknown) => {
-				let list = rows
-				const q = {
-					eq: (field: "key" | "table", value: string) => {
-						list = list.filter((row) => row[field] === value)
-						return q
-					},
-					lt: (field: "_creationTime", value: number) => {
-						list = list.filter((row) => row[field] < value)
-						return q
-					},
-				}
-				pick(q)
-				return picked(list)
-			},
-		}),
-		insert: async (_: string, row: Omit<Stored, "_id" | "_creationTime">) => {
-			rows.push({ ...row, _id: `row${rows.length}`, _creationTime: Date.now() })
-		},
-		patch: async (id: string, fields: Partial<Stored>) => {
-			rows = rows.map((row) => (row._id === id ? { ...row, ...fields } : row))
-		},
-		delete: async (id: string) => {
-			rows = rows.filter((row) => row._id !== id)
-		},
-	}
-	return { db } as unknown as MutationCtx
-}
-
-/** Works on the whole Buna, signed in as `userId`, and saves. */
-async function inBuna<Out>(work: (world: World) => Out, userId = "nobody"): Promise<Out> {
-	const ctx = memory()
-	const world = await loadWorld(ctx, { ...OFF_ROWS, fakeSession: { userId } }, { all: true })
-	const out = work(world)
-	await saveWorld(ctx, world)
-	return out
-}
-
-const app = <Out>(rule: (ctx: FakeContext, args: never) => unknown, args: object = {}) =>
-	inBuna((world) => rule({ db: world.db, now: Date.now }, args as never) as Out, ana)
-
-interface Said {
-	isError: boolean
-	text: string
-	// biome-ignore lint/suspicious/noExplicitAny: each tool answers its own shape
-	out: any
-}
-
-/** One tool call as agents.ts makes it; undefined when the key opens nothing. */
-async function call(name: string, args: object = {}, hash = "full"): Promise<Said | undefined> {
-	const ctx = memory()
-	return retrying(ctx, async () => {
-		const found = await worldOfKey(ctx, hash)
-		const tool = toolNamed(name)
-		if (!found || !tool) return undefined
-		const { answer, save } = runTool(found.world, found.key, tool, args)
-		if (save) await saveWorld(ctx, found.world)
-		return { ...answer, out: answer.isError ? undefined : JSON.parse(answer.text) }
-	})
-}
-const ok = async (name: string, args: object = {}) => {
-	const said = await call(name, args)
-	expect(said, name).toMatchObject({ isError: false })
-	return said?.out
-}
 
 let ana: string
 let dal: string
 
-const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10)
 const dinner = (ahead: number, more: object = {}) => ({
 	date: day(ahead),
 	mealType: "dinner",
@@ -110,22 +20,7 @@ const listNames = async () =>
 	((await ok("shop")).items as Array<{ name: string }>).map((item) => item.name.toLowerCase())
 
 beforeEach(async () => {
-	rows = []
-	ana = await inBuna(({ db }) => {
-		const userId = db.insert("users", { name: "Ana", email: "ana@example.com" })
-		const householdId = db.insert("households", { name: "Ana's household", defaultServings: 3 })
-		db.insert("householdMembers", { householdId, userId, role: "owner", isDefault: true })
-		for (const tokenClass of ["full", "readonly"])
-			db.insert("bearerTokens", {
-				userId,
-				householdId,
-				label: "Claude Code",
-				tokenClass,
-				tokenHash: tokenClass,
-				createdAt: 1,
-			})
-		return userId
-	})
+	ana = await freshBuna()
 	const recipe = { title: "Dal", ingredients: ["250 g red lentils"], steps: ["Simmer."] }
 	dal = (await ok("create_recipe", recipe)).id
 })
@@ -202,7 +97,7 @@ describe("planning", () => {
 	})
 
 	it("refuses what doesn't fit in words the agent can act on, and saves nothing", async () => {
-		const before = JSON.stringify(rows)
+		const before = stored()
 		for (const [name, args] of [
 			["plan_meals", { meals: [{ date: "tomorrow", mealType: "dinner", recipeId: dal }] }],
 			["plan_meals", { meals: [dinner(1, { recipeId: "recipes_1" })] }],
@@ -214,7 +109,7 @@ describe("planning", () => {
 			expect(said?.isError, `${name} ${JSON.stringify(args)}`).toBe(true)
 			expect(said?.text).toMatch(/\.$|YYYY-MM-DD/)
 		}
-		expect(JSON.stringify(rows)).toBe(before)
+		expect(stored()).toBe(before)
 	})
 })
 
@@ -285,9 +180,9 @@ describe("in Activity", () => {
 
 describe("Undo, after people went on", () => {
 	const undo = async (runId: string) => {
-		const before = JSON.stringify(rows)
+		const before = stored()
 		const said = await call("undo_run", { runId })
-		if (said?.isError) expect(JSON.stringify(rows)).toBe(before)
+		if (said?.isError) expect(stored()).toBe(before)
 		return said
 	}
 	const refused = { isError: true, text: expect.stringMatching(/can't be undone/) }

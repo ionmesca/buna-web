@@ -4,6 +4,7 @@ import type { FakeDoc } from "../../../src/backend/fake/db"
 import { fakeDomainError } from "../../../src/backend/fake/domain-error"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import type { AgentChange } from "./agentActivity"
+import type { BunaRecipe } from "./bunaRecipes"
 import type { ObjectField } from "./toolInput"
 
 export interface AgentHome {
@@ -14,6 +15,10 @@ export interface AgentHome {
 	runId: string
 	/** The name the key was given. */
 	label: string
+	/** Whether the key may change things. */
+	canChange: boolean
+	/** Buna's own recipes, for the tools that ask for them. */
+	shelf: BunaRecipe[]
 }
 
 interface ToolWords<Args> {
@@ -21,6 +26,8 @@ interface ToolWords<Args> {
 	title: string
 	description: string
 	input: ObjectField
+	/** It looks through Buna's own recipes, about 1 MB that no other call pays for. */
+	shelf?: true
 	/** Only here to carry the type; nothing sets it. */
 	args?: Args
 }
@@ -34,6 +41,8 @@ export interface WriteTool<Args = never> extends ToolWords<Args> {
 	write(home: AgentHome, args: Args): { answer: object; change?: AgentChange }
 	/** Hints for the client: it takes something away, or doing it twice changes nothing more. */
 	destructive?: boolean
+	/** An earlier run that this call goes on with, so one Undo takes both. */
+	continues?(ctx: FakeContext): string | undefined
 	idempotent?: boolean
 }
 
@@ -54,9 +63,10 @@ export function rowOf(home: AgentHome, table: string, id: string, what: string):
 
 export const household = (home: AgentHome): FakeDoc | undefined => home.ctx.db.all("households")[0]
 
-/** Today where the household lives, as the app last reported it; the server's day before that. */
-export function today(home: AgentHome): string {
-	const now = home.ctx.now()
+/** Today where the household lives, as the app last reported it; the server's day before that. With
+ *  `hours`, the day it is that much later. */
+export function today(home: AgentHome, hours = 0): string {
+	const now = home.ctx.now() + hours * 3_600_000
 	const timeZone = household(home)?.timeZone
 	try {
 		if (typeof timeZone === "string") {
@@ -79,9 +89,9 @@ export const addDays = (date: string, days: number) =>
 	new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
 
 /** A real day of the calendar ("2027-02-30" isn't one). */
+export const isDate = (date: string) => !Number.isNaN(Date.parse(date)) && addDays(date, 0) === date
 export function checkDate(date: string): void {
-	if (Number.isNaN(Date.parse(date)) || addDays(date, 0) !== date)
-		throw refuse("invalid_input", `${date} isn't a date. Dates are YYYY-MM-DD.`)
+	if (!isDate(date)) throw refuse("invalid_input", `${date} isn't a date. Dates are YYYY-MM-DD.`)
 }
 
 const DAY = new Intl.DateTimeFormat("en-US", {

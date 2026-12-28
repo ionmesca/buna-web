@@ -29,10 +29,21 @@ it, once:
   Library › Activity under the key's name, with **Undo** for a month (cooking has none: mark the meal as
   not cooked). Undo never writes over what you changed since.
 
-The agent finds the tools by itself: `orient`, `plan`, `search_recipes`, `get_recipe`, `shop`, `pantry` and
-`recent_changes` read; `plan_meals`, `set_slot_status`, `move_meals`, `remove_meals`, `create_recipe`,
-`update_recipe`, `delete_recipe`, `add_shopping_items`, `check_shopping_items`, `remove_shopping_items`,
-`add_pantry_items`, `remove_pantry_items` and `undo_run` change things. Recipes go in the format below.
+The agent finds the tools by itself: `orient`, `plan`, `search_recipes`, `get_recipe`, `shop`, `pantry`,
+`recent_changes`, `find_buna_recipes` and `read_context` read; `set_up_kitchen`, `save_buna_recipes`,
+`update_context`, `update_household`, `plan_meals`, `set_slot_status`, `move_meals`, `remove_meals`,
+`create_recipe`, `update_recipe`, `delete_recipe`, `add_shopping_items`, `check_shopping_items`,
+`remove_shopping_items`, `add_pantry_items`, `remove_pantry_items` and `undo_run` change things. Recipes go in
+the format below.
+
+**A new household.** Ask your agent to set up your kitchen. It sends what it knows of you
+(`set_up_kitchen`): who eats, what somebody can't eat, what you like, how long a weeknight may take, and
+dinners you planned with it already. What it only assumes is marked as a guess. An allergy it only assumes is
+asked about and never written down, and nothing is planned before you have said what nobody can eat. Then it
+shows two of Buna's own dishes for each evening and plans what you pick. One Undo takes the whole set-up back.
+
+**Allergies.** Buna leaves out its own recipes that name a food somebody can't eat, but it doesn't check what
+is planned, and a recipe can miss one. Read the ingredients yourself.
 
 ChatGPT and the Claude apps connect by signing in, which a self-hosted Buna doesn't offer yet.
 

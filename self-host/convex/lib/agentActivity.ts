@@ -4,14 +4,14 @@ import type { FakeDoc } from "../../../src/backend/fake/db"
 import { changeLogHandlers } from "../../../src/backend/fake/handlers/change-log"
 import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
-import { checkPlan, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
+import { checkPlan, checkUntouched, isUntouched, noteAfter, type RunRows } from "./agentUndo"
 
 /** Just under how long change records are kept: a line never offers an Undo that is gone. */
 const UNDO_MS = 29 * 86_400_000
 
 export interface AgentChange {
 	action: "create" | "update" | "delete"
-	entityType: "meal" | "recipe" | "shoppingItem" | "pantryItem"
+	entityType: "meal" | "recipe" | "shoppingItem" | "pantryItem" | "household"
 	entityId: string
 	/** "Planned Dal for Tue, Jan 5": what a person reads. */
 	summary: string
@@ -39,15 +39,32 @@ export const isUndone = (row: FakeDoc) => detailsOf(row)?.undone === true
 export const canUndo = (row: FakeDoc, now: number) =>
 	!isUndone(row) && liveRunOf(row) !== undefined && now - Number(row.createdAt) < UNDO_MS
 
-/** Writes the line for one agent's run; `rows` are what it changed. */
+const rowsOfRun = (ctx: FakeContext, runId: string) =>
+	ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
+
+/** Whether a later call may go on with this run: Undo would still take it back whole. */
+export function continuable(ctx: FakeContext, runId: string): boolean {
+	const line = agentLines(ctx).find((row) => liveRunOf(row) === runId)
+	return line !== undefined && canUndo(line, ctx.now()) && isUntouched(ctx, rowsOfRun(ctx, runId))
+}
+
+/** Writes the line for one agent's run; `rows` are all it changed. A run that goes on keeps its line. */
 export function logAgentChange(
 	ctx: FakeContext,
 	by: { label: string; userId: string },
 	runId: string,
 	{ keeps, ...change }: AgentChange,
 	rows: RunRows,
+	continued = false,
 ): void {
 	noteAfter(ctx, rows)
+	if (continued) {
+		const line = agentLines(ctx).find((row) => liveRunOf(row) === runId)
+		if (line) {
+			ctx.db.patch(line._id, { summary: change.summary })
+			return
+		}
+	}
 	ctx.db.insert("auditLog", {
 		...change,
 		actor: by.label,
@@ -81,13 +98,11 @@ function undoRun(ctx: FakeContext, args: { runId: string }) {
 		}
 	const line = agentLines(ctx).find((row) => liveRunOf(row) === args.runId)
 	if (!line) return undo()
-	const rowsOf = (runId: string) =>
-		ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
-	checkUntouched(ctx, rowsOf(args.runId))
+	checkUntouched(ctx, rowsOfRun(ctx, args.runId))
 	const result = undo()
 	const inverse = result.receipt?.operationId
 	if (!inverse) return result
-	const rows = rowsOf(inverse)
+	const rows = rowsOfRun(ctx, inverse)
 	checkPlan(ctx, rows)
 	noteAfter(ctx, rows)
 	ctx.db.patch(line._id, {

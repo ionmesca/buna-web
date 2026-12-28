@@ -5,8 +5,10 @@ import type { QueryCtx } from "../_generated/server"
 import { logAgentChange } from "./agentActivity"
 import type { AgentHome, AgentTool, ReadTool, WriteTool } from "./agentHome"
 import { type AgentKey, findKey } from "./agentKeys"
+import { KITCHEN_READS, KITCHEN_WRITES } from "./agentKitchen"
 import { READ_TOOLS } from "./agentReads"
 import { WRITE_TOOLS } from "./agentWrites"
+import type { BunaRecipe } from "./bunaRecipes"
 import { inHousehold } from "./home"
 import { runRule } from "./host"
 import type { ToolAnswer, ToolListing } from "./mcp"
@@ -14,7 +16,7 @@ import { OFF_ROWS } from "./policy"
 import { checkInput } from "./toolInput"
 import { loadWorld, type World } from "./world"
 
-const TOOLS = [...READ_TOOLS, ...WRITE_TOOLS] as AgentTool[]
+const TOOLS = [...READ_TOOLS, ...KITCHEN_READS, ...KITCHEN_WRITES, ...WRITE_TOOLS] as AgentTool[]
 const BY_NAME = new Map(TOOLS.map((tool) => [tool.name, tool]))
 
 export const toolNamed = (name: string): AgentTool | undefined => BY_NAME.get(name)
@@ -60,11 +62,13 @@ interface Outcome {
 	error?: { code: string; message: string }
 }
 
-function homeOf(world: World, key: AgentKey): AgentHome {
+function homeOf(world: World, key: AgentKey, shelf: BunaRecipe[], runId: string): AgentHome {
 	return {
 		ctx: { db: world.db, now: Date.now },
-		runId: newRunId(),
+		runId,
 		label: key.label,
+		canChange: key.access === "full",
+		shelf,
 		rule(name, args) {
 			// As it would arrive from the app: a field left out isn't there.
 			const sent = JSON.parse(JSON.stringify(args)) as object
@@ -84,19 +88,23 @@ function homeOf(world: World, key: AgentKey): AgentHome {
 const answer = (value: unknown): ToolAnswer => ({ text: JSON.stringify(value), isError: false })
 const refusal = (text: string): ToolAnswer => ({ text, isError: true })
 
-/** Runs a tool. `save` is false when it was refused: whatever it did until then is dropped. */
+/** Runs a tool; `shelf` is for one that asks for Buna's recipes. `save` is false when it was refused: whatever it did until then is dropped. */
 export function runTool(
 	world: World,
 	key: AgentKey,
 	tool: AgentTool,
 	args: unknown,
+	shelf: BunaRecipe[] = [],
 ): { answer: ToolAnswer; save: boolean } {
 	const refused = (text: string) => ({ answer: refusal(text), save: false })
 	if (changesThings(tool) && key.access !== "full")
 		return refused(`The key "${key.label}" can only read. Make one with full access in Buna.`)
 	const wrong = checkInput(tool.input, args)
 	if (wrong) return refused(wrong)
-	const home = homeOf(world, key)
+	const earlier = changesThings(tool)
+		? tool.continues?.({ db: world.db, now: Date.now })
+		: undefined
+	const home = homeOf(world, key, shelf, earlier ?? newRunId())
 	try {
 		if (!changesThings(tool))
 			return { answer: answer((tool as ReadTool).read(home, args as never)), save: false }
@@ -107,7 +115,7 @@ export function runTool(
 		)
 		// What was so already leaves no line.
 		if (!change || (rows.length === 0 && !change.keeps)) return { answer: answer(said), save: true }
-		logAgentChange(home.ctx, key, home.runId, change, rows)
+		logAgentChange(home.ctx, key, home.runId, change, rows, earlier !== undefined)
 		const undo = change.keeps ? {} : { runId: home.runId }
 		return { answer: answer({ ...said, ...undo }), save: true }
 	} catch (error) {

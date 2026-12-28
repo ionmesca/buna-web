@@ -59,6 +59,11 @@ The agent a person already uses (Claude Code, Codex, Cursor…) on a Buna withou
 **key** made in Settings, Connected apps, acts as that person, and its changes carry the key's name in Activity.
 _Avoid_: bot, integration, token (that is the paid app's manual token)
 
+**Kitchen**:
+What a person's own agent writes down when it sets a new household up: who eats, what they can't eat, what
+they like, and the first dinners. A **guess** in it is something the agent assumed and nobody has said yet.
+_Avoid_: profile, preferences
+
 **Onboarding**:
 A new household's first run, ending in its first plan.
 _Avoid_: setup, wizard

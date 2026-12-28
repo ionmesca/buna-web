@@ -1,19 +1,15 @@
 // Where a person's own agent connects: `<this Buna>/mcp`, with a key from Settings. The protocol is in
 // lib/mcp.ts and the tools in lib/agentTools.ts; here a call becomes one Convex query, or one mutation
 // when the tool changes something, so it happens whole or not at all.
-import { type Infer, v } from "convex/values"
+import { v } from "convex/values"
 import { internal } from "./_generated/api"
 import { httpAction, internalMutation, internalQuery } from "./_generated/server"
+import { call, readCall, writeCall } from "./lib/agentCalls"
 import { noteUse } from "./lib/agentKeys"
-import { changesThings, listingFor, runTool, toolNamed, worldOfKey } from "./lib/agentTools"
+import { changesThings, listingFor, toolNamed, worldOfKey } from "./lib/agentTools"
 import { sha256 } from "./lib/hash"
 import { answerMcp, keyOf, type ToolListing } from "./lib/mcp"
 import { retrying, saveWorld } from "./lib/world"
-
-/** `args` as JSON text: an agent may send field names Convex doesn't take. */
-const call = { hash: v.string(), tool: v.string(), args: v.string() }
-const answered = v.object({ text: v.string(), isError: v.boolean(), stale: v.boolean() })
-type Answered = Infer<typeof answered>
 
 export const listTools = internalQuery({
 	args: { hash: v.string() },
@@ -25,33 +21,10 @@ export const listTools = internalQuery({
 		}),
 })
 
-export const readTool = internalQuery({
-	args: call,
-	handler: async (ctx, { hash, tool, args }): Promise<Answered | undefined> =>
-		retrying(ctx, async () => {
-			const found = await worldOfKey(ctx, hash)
-			const known = toolNamed(tool)
-			if (!found || !known) return undefined
-			const { answer } = runTool(found.world, found.key, known, JSON.parse(args))
-			return { ...answer, stale: found.key.stale }
-		}),
-})
-
+export const readTool = internalQuery({ args: call, handler: (ctx, sent) => readCall(ctx, sent) })
 export const writeTool = internalMutation({
 	args: call,
-	handler: async (ctx, { hash, tool, args }): Promise<Answered | undefined> =>
-		retrying(ctx, async () => {
-			const found = await worldOfKey(ctx, hash)
-			const known = toolNamed(tool)
-			if (!found || !known) return undefined
-			const { world, key } = found
-			const { answer, save } = runTool(world, key, known, JSON.parse(args))
-			if (save) {
-				if (key.stale) noteUse(world.db, key, Date.now())
-				await saveWorld(ctx, world)
-			}
-			return { ...answer, stale: key.stale && !save }
-		}),
+	handler: (ctx, sent) => writeCall(ctx, sent),
 })
 
 export const noteKeyUse = internalMutation({
@@ -86,10 +59,12 @@ export const agentAddress = httpAction(async (ctx, request) => {
 				if (!tool)
 					return (await ctx.runQuery(internal.agents.listTools, { hash })) ? undefined : null
 				const sent = { hash, tool: name, args: JSON.stringify(args) }
+				const { readTool, writeTool } = internal.agents
+				const { read, write } = internal.custom.bunaTools
 				const found = await used(
 					changesThings(tool)
-						? await ctx.runMutation(internal.agents.writeTool, sent)
-						: await ctx.runQuery(internal.agents.readTool, sent),
+						? await ctx.runMutation(tool.shelf ? write : writeTool, sent)
+						: await ctx.runQuery(tool.shelf ? read : readTool, sent),
 				)
 				return found && { text: found.text, isError: found.isError }
 			},
