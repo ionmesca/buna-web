@@ -214,6 +214,9 @@ function useWheelScroll(options: WheelOptions, parts: WheelParts, geometry: Whee
 		const wheel = wheelRef.current
 		const l = lines.current
 		if (!wheel || !l || Math.abs(wheel.scrollTop - own.current) < 1) return
+		// A phone turned on its side while the wheel still moves: the cards already have their new widths and
+		// the lines are the old ones. The place holds, and the next measure puts the wheel there.
+		if (wheel.clientWidth !== l.width || wheel.clientHeight !== l.height) return
 		own.current = Number.NaN
 		let current = 0
 		cards.current.forEach((card, i) => {

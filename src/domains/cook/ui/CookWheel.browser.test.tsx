@@ -175,7 +175,12 @@ describe("the place in a long step", () => {
 	const button = (name: RegExp) => page.getByRole("button", { name })
 	const rested = () => new Promise((resolve) => setTimeout(resolve, 400))
 	const scrollBy = async (px: number) => {
+		// Told in the next frame, which a busy machine can take long over.
+		const told = new Promise((resolve) =>
+			wheel().addEventListener("scroll", resolve, { once: true }),
+		)
 		wheel().scrollTop += px
+		await told
 		await rested()
 		return topOf(2)
 	}
@@ -221,6 +226,17 @@ describe("the place in a long step", () => {
 		const reading = await scrollBy(300)
 		await turn()
 		expect(Math.abs(topOf(2) - reading)).toBeLessThan(3)
+	})
+
+	test("turned while the wheel still moves, the step stays", async () => {
+		await page.viewport(375, 667)
+		await mount(longCook(2))
+		await rested()
+		// The scroll is told once the cards have their new widths, before the new room is measured.
+		wheel().scrollTop += 500
+		;(wheel() as HTMLElement).style.width = "667px"
+		await rested()
+		await expect.element(current(2)).toBeVisible()
 	})
 
 	test.each([...PHONES, [1440, 900] as const])(
