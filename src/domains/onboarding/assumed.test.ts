@@ -42,3 +42,30 @@ test("somebody taken off the table isn't asked about; a name nobody has counts f
 	expect(asks("Tom", "no milk", [], [...SEATS, seat("Tom")])).toEqual([])
 	expect(asks("Grandma", "no milk")).toEqual([["Can Grandma eat milk?", "Everyone", "Milk"]])
 })
+
+test("one assumption in two wordings is one question, and its answer counts for both", () => {
+	const both = ["severe peanut allergy", "no peanut", "allergy: Peanuts"].map((what) => ({
+		who: "Leo",
+		what,
+	}))
+	const open = (seats = SEATS, can: string[] = []) => openQuestions(both, seats, SEATS, can)
+	expect(open().map((each) => each.ask)).toEqual(["Can Leo eat peanut?"])
+	expect(open([seat("Leo", ["Peanut"])])).toEqual([])
+	expect(open(SEATS, ["leo: no peanut"])).toEqual([])
+})
+
+test("words that say more than the food, and other people's, are asked by themselves", () => {
+	const asksOf = (...assumed: Array<[string, string]>) =>
+		openQuestions(
+			assumed.map(([who, what]) => ({ who, what })),
+			SEATS,
+			SEATS,
+			["leo: no eggs"],
+		).map((each) => each.ask)
+	expect(asksOf(["Leo", "no eggs"], ["Leo", "eggs only baked"])).toEqual(["Leo: eggs only baked?"])
+	expect(asksOf(["Mia", "no milk"], ["Leo", "allergic to milk and fish"])).toEqual([
+		"Can Mia eat milk?",
+		"Leo: allergic to milk and fish?",
+	])
+	expect(asksOf(["Leo", "no nuts"], ["Leo", "peanut allergy"])).toHaveLength(2)
+})
