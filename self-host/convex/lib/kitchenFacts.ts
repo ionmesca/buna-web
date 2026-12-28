@@ -1,6 +1,6 @@
 // Writes down what an agent knows of the people it cooks for. What somebody said stands; a guess is
 // marked as one, never takes the place of something said, and a guessed allergy is only asked about.
-import type { AgentHome } from "./agentHome"
+import { type AgentHome, refuse } from "./agentHome"
 import {
 	addLine,
 	EVERYONE,
@@ -43,8 +43,6 @@ const GROUP =
 	/^(us|we|(us |we )?(all|both)( of us)?|every(one|body)|(the |our )?(whole )?(household|family))$/i
 const NOBODY = /^(nobody|no[- ]one|none)$/i
 const ME = /^(me|i|myself|you)$/i
-const AS_CANT_EAT =
-	"NOT SAVED: it may be an allergy or a diet. Send it as cantEat, so that Buna leaves it out."
 const FULL = "The household's notes are full."
 
 const clean = (text: string) =>
@@ -62,11 +60,33 @@ const newKey = (kind: string) => `${kind}_${Math.random().toString(36).slice(2, 
 const lineFor = (who: string, text: string | undefined, sure: Sure) =>
 	`- ${who}${text ? `: ${text}` : ""}${sure === "guess" ? " (guess)" : ""}`
 
+/** Refuses the call, before anything is written, when an allergy sits where Buna wouldn't leave it out. */
+function checkPlaces({ people = [], cantEat = [], tastes = [] }: Facts): void {
+	const inName = (name = "") => soundsLikeAllergy(name, !name.includes("("))
+	const misplaced = [
+		...people.flatMap(({ name, about = "" }) => [
+			...(inName(name) ? [name] : []),
+			...(soundsLikeAllergy(about) ? [about] : []),
+		]),
+		...cantEat.flatMap(({ who }) => (inName(who) ? [who] : [])),
+		...tastes.flatMap(({ who = "", text }) => [
+			...(inName(who) ? [who] : []),
+			...(soundsLikeAllergy(text, true) ? [text] : []),
+		]),
+	]
+	if (misplaced.length > 0)
+		throw refuse(
+			"invalid_input",
+			`Nothing was saved. "${misplaced.join('", "')}" may be an allergy or a diet: send it in cantEat, with only the person's name in who, and call again.`,
+		)
+}
+
 /**
  * Writes the facts into the notes and `kitchen`, and answers what it couldn't. An allergy that
  * couldn't be saved leaves the question about allergies open, so nothing is planned around it.
  */
 export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): NotDone[] {
+	checkPlaces(facts)
 	const notDone: NotDone[] = []
 	const { ctx } = home
 	const userId = userOf(home)
@@ -159,9 +179,7 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 		const isYou = you ?? same(firstName(name), ownName)
 		if (isYou && !kitchen.people.some((other) => other.userId === userId)) person.userId = userId
 		const text = clean(about ?? "")
-		if (!text) continue
-		if (soundsLikeAllergy(text)) notDone.push({ what: `${name}: ${text}`, why: AS_CANT_EAT })
-		else writeFact("about", text, sure, person)
+		if (text) writeFact("about", text, sure, person)
 	}
 
 	const namesIn = (who: string): string[] => {
@@ -196,10 +214,6 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 	for (const { who, text: said, sure } of facts.tastes ?? []) {
 		const text = clean(said)
 		if (!text) continue
-		if (soundsLikeAllergy(text, true)) {
-			notDone.push({ what: text, why: AS_CANT_EAT })
-			continue
-		}
 		for (const name of who ? namesIn(who) : [EVERYONE]) {
 			const person = name === EVERYONE ? undefined : personFor(name)
 			if (person || name === EVERYONE) writeFact("taste", text, sure, person)
@@ -233,9 +247,9 @@ function writeRule(
 	const written = safetyRules(home.ctx).some(
 		(other) => same(other.who, who) && isSameRule(other.rule, rule),
 	)
-	const settle = () => {
+	const settle = (alsoOthers: boolean) => {
 		kitchen.assumed = kitchen.assumed.filter(
-			(other) => !((same(other.who, who) || who === EVERYONE) && isSameRule(other.what, rule)),
+			(other) => !((same(other.who, who) || alsoOthers) && isSameRule(other.what, rule)),
 		)
 	}
 	if (sure === "guess") {
@@ -244,13 +258,14 @@ function writeRule(
 		)
 		if (!written && !isAsked) kitchen.assumed.push({ who, what: rule })
 	} else if (sure === "wrong") {
-		settle()
+		// "Not everyone" doesn't say that it is wrong of one person.
+		settle(false)
 		if (written)
 			notDone.push({
 				what: `${who}: ${rule}`,
 				why: "It is written down as told, and stays. If they are sure it is wrong, take it out of safety with update_context.",
 			})
-	} else if (written || addLine(home, "safety", `- ${who}: ${rule}`)) settle()
+	} else if (written || addLine(home, "safety", `- ${who}: ${rule}`)) settle(who === EVERYONE)
 	else
 		notDone.push({
 			what: `${who}: ${rule}`,

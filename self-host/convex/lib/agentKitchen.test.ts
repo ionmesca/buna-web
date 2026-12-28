@@ -183,6 +183,8 @@ describe("allergies", () => {
 	it("guessed are answered only by the same words, not by a narrower food", async () => {
 		const leo = (what: string, sure: string) => ({ cantEat: [{ who: "Leo", what, sure }] })
 		await setUp({ people: [{ name: "Leo", sure: "told" }], ...leo("nuts", "guess") })
+		const everyone = { cantEat: [{ who: "everyone", what: "nuts", sure: "wrong" }] }
+		expect((await setUp({ ...everyone, nobodyElseAllergic: true })).askFirst).toHaveLength(1)
 		for (const [what, sure] of [
 			["peanuts", "wrong"],
 			["almonds", "told"],
@@ -236,11 +238,6 @@ describe("allergies", () => {
 	})
 
 	it("that couldn't be saved leave the question open, and nothing is planned", async () => {
-		const about = { people: [{ name: "Leo", about: "no dairy", sure: "told" }] }
-		const said = await setUp({ ...about, nobodyElseAllergic: true, plan: true })
-		expect(said.notDone[0].why).toContain("NOT SAVED")
-		expect(said.askFirst).toHaveLength(1)
-		expect(await plan()).toEqual([])
 		const long = { cantEat: [{ who: "Leo", what: "peanuts ".repeat(24).trim(), sure: "told" }] }
 		for (const who of ["A", "B", "C", "D", "E", "F"])
 			await setUp({ cantEat: [{ ...long.cantEat[0], who }], nobodyElseAllergic: true, plan: false })
@@ -297,14 +294,23 @@ describe("allergies", () => {
 		expect((await notes()).safety).toBe("- Household: no pork\n- Mara: no sesame\n- Leo: no sesame")
 	})
 
-	it("sent as a taste or about a person are refused, not lost in a note", async () => {
-		const said = await setUp({
-			people: [{ name: "Leo", about: "allergic to nuts", sure: "told" }],
-			tastes: [{ who: "Leo", text: "can't eat egg", sure: "told" }],
-		})
-		expect(said.notDone).toHaveLength(2)
-		for (const { why } of said.notDone) expect(why).toContain("NOT SAVED")
-		expect((await notes()).people).toBe("- Leo")
+	it("in a name, about a person or as a taste refuse the whole call, and nothing is written", async () => {
+		await ok("orient")
+		const before = stored()
+		const leo = { name: "Leo", sure: "told" }
+		for (const facts of [
+			{ people: [{ ...leo, about: "8, allergic to milk, eggs and peanuts" }] },
+			{ people: [{ ...leo, name: "Leo (peanuts)" }] },
+			{ people: [{ ...leo, name: "Leo, no dairy" }] },
+			{ cantEat: [{ who: "Leo (coeliac)", what: "wheat", sure: "told" }] },
+			{ tastes: [{ who: "Leo, allergic to nuts", text: "loves curry", sure: "told" }] },
+			{ tastes: [{ text: "We don't eat meat", sure: "told" }] },
+		]) {
+			const said = await call("set_up_kitchen", { ...facts, nobodyElseAllergic: true, plan: true })
+			expect(said, JSON.stringify(facts)).toMatchObject({ isError: true })
+			expect(said?.text).toContain("cantEat")
+			expect(stored()).toBe(before)
+		}
 	})
 
 	it("rule out a dish that was offered before, and one that is picked anyway", async () => {
