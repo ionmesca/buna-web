@@ -6,7 +6,7 @@ import { cn } from "@/design-system/cn"
 import { SkeletonBlock, SkeletonGate, SkeletonRow } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import { Group, Row } from "./parts"
+import { Group, ROW_HEIGHT, Row } from "./parts"
 
 export interface GroupSkeletonProps {
 	/** The heading the group will have, there from the start. */
@@ -16,8 +16,6 @@ export interface GroupSkeletonProps {
 	people?: boolean
 	/** Lines of detail under each title. */
 	lines?: number
-	/** The first row holds a control, a touch target tall on a phone. */
-	control?: boolean
 }
 
 /** A bar in the line box of the words it stands for. */
@@ -28,13 +26,13 @@ const bar = (width: string, key?: number) => (
 )
 
 /** The group that is coming: its heading, and as many rows, as tall. */
-export function GroupSkeleton({ label, rows = 1, people, lines = 0, control }: GroupSkeletonProps) {
+export function GroupSkeleton({ label, rows = 1, people, lines = 0 }: GroupSkeletonProps) {
 	return (
 		<Group label={label}>
 			{Array.from({ length: rows }, (_, index) =>
 				people ? (
 					// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
-					<SkeletonRow key={index} className="min-h-16 px-lg" />
+					<SkeletonRow key={index} className={cn("px-lg", ROW_HEIGHT)} />
 				) : (
 					<Row
 						// biome-ignore lint/suspicious/noArrayIndexKey: placeholders have no identity
@@ -43,7 +41,6 @@ export function GroupSkeleton({ label, rows = 1, people, lines = 0, control }: G
 						detail={
 							lines > 0 ? Array.from({ length: lines }, (_, line) => bar("w-3/5", line)) : undefined
 						}
-						className={cn(control && index === 0 && "min-h-15 desktop:min-h-13")}
 					/>
 				),
 			)}

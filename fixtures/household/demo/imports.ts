@@ -1,4 +1,4 @@
-// One import in every state the Imports list can show (src/domains/library/rules.ts `kindOf`), newest
+// One import in every state Add a recipe can show (src/domains/library/rules.ts `kindOf`), newest
 // first as listed.
 import type { FakeDb } from "../../../src/backend/fake"
 import { dishPhoto } from "./photos"

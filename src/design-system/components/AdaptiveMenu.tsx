@@ -28,6 +28,7 @@ import {
 	type MenuRow,
 	type MenuSection,
 	type MenuShapeProps,
+	marked,
 	opensMenu,
 	ordered,
 	useHanging,
@@ -162,7 +163,7 @@ function SheetRow({ row, choice }: { row: MenuRow; choice: boolean }) {
 	}
 	const face = (
 		<>
-			{row.icon || row.sign ? (
+			{marked(row) ? (
 				<span
 					className={cn(
 						"flex w-6 shrink-0 justify-center",

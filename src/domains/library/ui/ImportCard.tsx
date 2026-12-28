@@ -4,7 +4,7 @@
 // when it failed, or the source's glyph when it waits for a person. A photo that comes in while the
 // kernel is there pops out of it. Where it came from stays in the corner. One badge in the
 // attention grammar; the row's own title and line. Tapping a ready one opens review; anything else
-// opens the Imports page, which owns the verbs.
+// opens Add a recipe, whose list owns the verbs.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { BunaLoader } from "@/design-system/components/BunaLoader"
@@ -12,7 +12,7 @@ import { PHOTO_WASH } from "@/design-system/components/FadeImage"
 import { type ImportRow, type ImportRowKind, importRow } from "../rules"
 import type { ImportJob } from "../types"
 import { CardText } from "./CardText"
-import { SourcePicture } from "./SourcePicture"
+import { SourcePicture, stateOf } from "./SourcePicture"
 
 type Tone = "quiet" | "strong" | "urgent"
 
@@ -40,7 +40,7 @@ export interface ImportCardProps {
 	now?: number
 	/** A ready job: open the review editor. */
 	onReview(jobId: string): void
-	/** Anything else; defaults to opening the Imports page. */
+	/** Anything else; defaults to opening Add a recipe. */
 	onElsewhere?(row: ImportRow): void
 	className?: string
 }
@@ -48,18 +48,18 @@ export interface ImportCardProps {
 export function ImportCard({ job, now, onReview, onElsewhere, className }: ImportCardProps) {
 	const row = importRow(job, now ?? Date.now())
 	const badge = BADGES[row.kind]
-	const { run: openImports } = useRunAction("open_imports")
+	const { run: openAdding } = useRunAction("open_import")
 	const open = () => {
 		if (row.kind === "ready") onReview(job.id)
 		else if (onElsewhere) onElsewhere(row)
-		else void openImports({})
+		else void openAdding({})
 	}
 	return (
 		<button
 			type="button"
 			onClick={open}
 			aria-label={`${badge.label}. ${row.title}, ${row.line}`}
-			aria-description={row.kind === "ready" ? "Opens the review" : "Opens Imports"}
+			aria-description={row.kind === "ready" ? "Opens the review" : "Opens Add a recipe"}
 			className={cn(
 				"press-scale group/card flex w-full min-w-0 flex-col gap-sm rounded-card text-left outline-offset-4",
 				className,
@@ -69,11 +69,7 @@ export function ImportCard({ job, now, onReview, onElsewhere, className }: Impor
 				<SourcePicture
 					soon
 					job={job}
-					stillLife={
-						badge.working ? "heatingKernel" : row.kind === "failed" ? "dudKernel" : undefined
-					}
-					working={badge.working && row.kind !== "waiting"}
-					comesIn={badge.working || row.kind === "ready" || row.kind === "saved"}
+					{...stateOf(row)}
 					marked
 					className={cn("aspect-[4/3] w-full rounded-card text-[calc(34px/1.3)]", PHOTO_WASH)}
 				/>

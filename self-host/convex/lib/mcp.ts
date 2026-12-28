@@ -84,7 +84,7 @@ const failed = (id: Id | undefined, refusal: Refusal) =>
 const unauthorized = () =>
 	json(
 		401,
-		{ error: "This Buna needs a key. Make one in Buna, under Settings, Connected apps." },
+		{ error: "This Buna needs a key. Make one in Buna, under Settings, Agents." },
 		{ "WWW-Authenticate": 'Bearer realm="buna"' },
 	)
 

@@ -1,42 +1,25 @@
-// Submitting the import sheet, for the household it opened in: one link, many links (each its own
+// Submitting Add a recipe, for the household it opened in: one link, many links (each its own
 // import), the recipe told as text, or photos or a PDF (every file goes up first, then one import
-// names them all). What the sheet has to explain comes back as a notice: of many links, the refused
-// ones stay in the field to try again, and those whose answer was lost (they may be in) do not.
-import { useEffect, useRef, useState } from "react"
+// names them all). What the panel has to explain comes back as a notice: of many links, the refused
+// ones stay in the field to try again, and those whose answer was lost (they may be in) do not. Only what
+// was sent leaves the field: the next link may be in it before the answer to the first.
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { useRunAction } from "@/actions"
 import { type ImportFiles, useBackend } from "@/backend"
 import { SEND_COPY, type StagedFile } from "../attachments"
 import { splitIntake } from "../browse"
+import type { ImportNotice, RejectedLink } from "./ImportNotice"
 import type { ImportFilesTray } from "./import-files"
+import { type HeldForm, holdForm } from "./kept-form"
 import type { OpenedHousehold } from "./opened-household"
 
-export type ImportMode = "link" | "many" | "text" | "caption"
-
-/** A link the backend did not take, and its own sentence why. */
-export type RejectedLink = { url: string; reason: string }
-
-export type ImportNotice =
-	| { kind: "invalid" }
-	| { kind: "exists"; recipeId: string }
-	| { kind: "moved"; to: string }
-	| { kind: "unfinished"; rejected: RejectedLink[]; unsure: string[] }
-	/** No household to import to (Retry when the lookup failed), or told words the server refused. */
-	| { kind: "household"; message: string; retry?: () => void }
-	/** The household's imports for the month ran out, or its library is full: the backend's sentence,
-	 *  the way to Plan, and in a paste of many, the links before it that didn't go through. */
-	| {
-			kind: "limit"
-			limit: "imports" | "recipes"
-			message: string
-			rejected: RejectedLink[]
-			unsure: string[]
-	  }
-	| { kind: "files"; message: string }
+export type ImportMode = "link" | "text" | "caption"
 
 export interface ImportSubmitOptions {
 	mode: ImportMode
 	value: string
-	setValue(next: string): void
+	/** Link mode: the form it stands in, which can outlive this (kept-form.ts). */
+	form?: HeldForm
 	household: OpenedHousehold
 	/** Caption mode: the post the caption belongs to. */
 	sourceUrl?: string
@@ -62,6 +45,16 @@ const limitNotice = (
 	message: refused.message,
 	...left,
 })
+
+/** The field once `sent` has gone from it: what still has to go, then what was typed or pasted meanwhile. A
+ *  longer link that only starts as `sent` did is another one. */
+function after(sent: string, left: readonly string[], now: string) {
+	const at = now.indexOf(sent)
+	const behind = now.slice(at + sent.length)
+	const went = at >= 0 && /^(\s|$|https?:)/i.test(behind)
+	const kept = went ? `${now.slice(0, at)} ${behind}` : now
+	return [...left, kept.trim()].filter(Boolean).join(" ")
+}
 
 type Sent = { ok: true; ids: string[] } | { ok: false; message: string }
 
@@ -97,7 +90,7 @@ type RunImport = ReturnType<typeof useRunAction>["run"]
 
 /** The job may have started; sending the files again could read the same pages twice. */
 const LOST =
-	"Buna sent your files but couldn't confirm the import started. Check Imports in a moment before trying again."
+	"Buna sent your files but lost the connection. Look under On the way before you try again."
 
 /**
  * Files up, then the job that names them: done, a notice to show, "lost" (the job's answer never
@@ -105,13 +98,10 @@ const LOST =
  */
 async function importFilesInto(
 	householdId: string,
-	field: string,
+	url: string | undefined,
 	files: readonly StagedFile[],
 	via: { route: ImportFiles | undefined; run: RunImport; signal: AbortSignal },
 ): Promise<"done" | "lost" | ImportNotice | undefined> {
-	// The link is optional beside files, but what is in the field has to be one.
-	const url = splitIntake(field).links[0]
-	if (field.trim() && !url) return { kind: "invalid" }
 	const sent = await sendFiles(via.route, files, { householdId, signal: via.signal })
 	// A sheet closed while its files went up makes no import.
 	if (via.signal.aborted) return undefined
@@ -133,65 +123,65 @@ async function importFilesInto(
 function useClosed(open: boolean) {
 	const closed = useRef(new AbortController())
 	useEffect(() => {
+		if (!open) return
 		const controller = new AbortController()
 		closed.current = controller
 		return () => controller.abort()
-	}, [])
-	useEffect(() => {
-		if (!open) closed.current.abort()
 	}, [open])
 	return closed
 }
 
-/** The files path: send them, then the job; `sending` until the answer, unless the sheet went. */
-function useFilesSubmit(
-	options: ImportSubmitOptions & { run: RunImport; setNotice(notice: ImportNotice): void },
-) {
-	const { value, tray, onDone, setNotice } = options
-	const [sending, setSending] = useState(false)
+/** The files path: send them, then the job. Once that is asked for they have gone, whether or not the sheet
+ *  is still there for the answer. */
+function useFilesSubmit(options: ImportSubmitOptions & { form: HeldForm; run: RunImport }) {
+	const { value, form, tray, onDone } = options
 	const { importFiles } = useBackend()
 	const closed = useClosed(options.open ?? true)
-	const submitFiles = async (householdId: string) => {
-		setSending(true)
+	return async (householdId: string) => {
+		// The link is optional beside files, but what is in the field has to be one.
+		const { links, more = [] } = splitIntake(value)
+		const [url, ...others] = links
+		if (value.trim() && !url) return form.set({ notice: { kind: "invalid" } })
+		form.set({ sending: "files", notice: undefined })
 		const { signal } = closed.current
 		const via = { route: importFiles, run: options.run, signal }
-		const outcome = await importFilesInto(householdId, value, tray?.items ?? [], via).catch(
+		const outcome = await importFilesInto(householdId, url, form.now().files, via).catch(
 			() => ({ kind: "files", message: SEND_COPY.unavailable }) as const,
 		)
-		if (signal.aborted) return
-		setSending(false)
-		if (outcome === "done") return onDone()
-		if (outcome === "lost") tray?.clear()
-		if (outcome) setNotice(outcome === "lost" ? { kind: "files", message: LOST } : outcome)
+		form.set({ sending: undefined })
+		if (outcome === "done" || outcome === "lost") {
+			tray?.clear()
+			form.set({ link: after(value, [...others, ...more], form.now().link) })
+		}
+		if (outcome === "done") return signal.aborted ? undefined : onDone()
+		if (outcome)
+			form.set({ notice: outcome === "lost" ? { kind: "files", message: LOST } : outcome })
 	}
-	return { submitFiles, sending }
 }
 
-export function useImportSubmit(options: ImportSubmitOptions) {
-	const { mode, value, setValue, household, sourceUrl, onDone } = options
-	const files = options.tray?.items ?? []
-	const [notice, setNotice] = useState<ImportNotice | null>(null)
-	// The sheet's own import, held to its household; agents use import_recipe (the current one).
-	const importRecipe = useRunAction("import_into_household")
-	const { submitFiles, sending } = useFilesSubmit({ ...options, run: importRecipe.run, setNotice })
-	const intake = splitIntake(value)
-	const told = mode === "text" || mode === "caption"
-	const empty = told
-		? !intake.text && intake.links.length === 0
-		: !value.trim() && files.length === 0
-
-	const submitLinks = async (householdId: string) => {
-		if (intake.links.length === 0) return setNotice({ kind: "invalid" })
-		const links = mode === "link" ? intake.links.slice(0, 1) : intake.links
+/** The links path: each its own import, one after the other. */
+function linksSubmit({
+	value,
+	form,
+	run,
+	onDone,
+}: ImportSubmitOptions & { form: HeldForm; run: RunImport }) {
+	return async (householdId: string) => {
+		const { links, more = [] } = splitIntake(value)
+		if (links.length === 0) return form.set({ notice: { kind: "invalid" } })
+		const stays = (urls: string[]) =>
+			form.set({ sending: undefined, link: after(value, [...urls, ...more], form.now().link) })
+		form.set({ sending: "links", notice: undefined })
 		const rejected: RejectedLink[] = []
 		const unsure: string[] = []
 		for (const [index, url] of links.entries()) {
 			// Every failure is said here, under the field, never again in a toast.
-			const result = await importRecipe.run({ url, householdId }, INLINE)
+			const result = await run({ url, householdId }, INLINE)
 			if (!result.ok && result.code === "quota_exceeded") {
 				// No imports or no room left: what wasn't imported stays in the field for later.
-				setValue([...rejected.map((link) => link.url), ...links.slice(index)].join("\n"))
-				return setNotice(limitNotice(result, { rejected, unsure }))
+				const refused = rejected.map((link) => link.url)
+				stays([...refused, ...links.slice(index)])
+				return form.set({ notice: limitNotice(result, { rejected, unsure }) })
 			}
 			if (!result.ok) {
 				// Sent and unanswered may have landed: never offer it again as if it hadn't.
@@ -200,13 +190,34 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 				continue
 			}
 			const data = result.data as { outcome?: string; recipeId?: string } | undefined
-			if (mode === "link" && data?.outcome === "exists" && data.recipeId)
-				return setNotice({ kind: "exists", recipeId: data.recipeId })
+			if (links.length === 1 && data?.outcome === "exists" && data.recipeId)
+				return form.set({
+					sending: undefined,
+					notice: { kind: "exists", recipeId: data.recipeId },
+				})
 		}
+		stays(rejected.map((link) => link.url))
 		if (rejected.length === 0 && unsure.length === 0) return onDone()
-		setValue(rejected.map((link) => link.url).join("\n"))
-		setNotice({ kind: "unfinished", rejected, unsure })
+		form.set({ notice: { kind: "unfinished", rejected, unsure } })
 	}
+}
+
+export function useImportSubmit(options: ImportSubmitOptions) {
+	const { mode, value, household, sourceUrl, onDone } = options
+	const [own] = useState(holdForm)
+	const form = options.form ?? own
+	const { files, sending, notice } = useSyncExternalStore(form.subscribe, form.now)
+	const setNotice = (notice: ImportNotice) => form.set({ notice })
+	// The sheet's own import, held to its household; agents use import_recipe (the current one).
+	const importRecipe = useRunAction("import_into_household")
+	const via = { ...options, form, run: importRecipe.run }
+	const submitLinks = linksSubmit(via)
+	const submitFiles = useFilesSubmit(via)
+	const intake = splitIntake(value)
+	const told = mode === "text" || mode === "caption"
+	const empty = told
+		? !intake.text && intake.links.length === 0
+		: !value.trim() && files.length === 0
 
 	const submit = async () => {
 		// Nothing leaves before the household is known: an unscoped import would follow whichever
@@ -233,15 +244,15 @@ export function useImportSubmit(options: ImportSubmitOptions) {
 	// No household could be fixed: say why (and offer Retry) rather than leave Import dead.
 	const failed = household.failed
 	return {
-		notice: failed ? { kind: "household" as const, ...failed } : notice,
-		clear: () => setNotice(null),
+		notice: failed ? { kind: "household" as const, ...failed } : (notice ?? null),
+		clear: () => form.set({ notice: undefined }),
 		submit,
 		empty,
 		intake,
 		/** Import waits, disabled, until the sheet knows its household. */
 		ready: household.id !== undefined,
-		pending: importRecipe.pending || sending || (options.tray?.waiting ?? 0) > 0,
-		/** What is staged is on its way: nothing can join or leave it. */
-		sending: importRecipe.pending || sending,
+		pending: importRecipe.pending || sending !== undefined || (options.tray?.waiting ?? 0) > 0,
+		/** The photos or the PDF are on their way: nothing can join or leave them. */
+		sending: sending === "files",
 	}
 }

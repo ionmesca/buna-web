@@ -175,7 +175,12 @@ describe("the place in a long step", () => {
 	const button = (name: RegExp) => page.getByRole("button", { name })
 	const rested = () => new Promise((resolve) => setTimeout(resolve, 400))
 	const scrollBy = async (px: number) => {
+		// Told in the next frame, which a busy machine can take long over.
+		const told = new Promise((resolve) =>
+			wheel().addEventListener("scroll", resolve, { once: true }),
+		)
 		wheel().scrollTop += px
+		await told
 		await rested()
 		return topOf(2)
 	}
@@ -223,6 +228,17 @@ describe("the place in a long step", () => {
 		expect(Math.abs(topOf(2) - reading)).toBeLessThan(3)
 	})
 
+	test("turned while the wheel still moves, the step stays", async () => {
+		await page.viewport(375, 667)
+		await mount(longCook(2))
+		await rested()
+		// The scroll is told once the cards have their new widths, before the new room is measured.
+		wheel().scrollTop += 500
+		;(wheel() as HTMLElement).style.width = "667px"
+		await rested()
+		await expect.element(current(2)).toBeVisible()
+	})
+
 	test.each([...PHONES, [1440, 900] as const])(
 		"%i × %i: the last step can be read to its end, above its timers",
 		async (...size) => {
@@ -243,14 +259,16 @@ describe("the place in a long step", () => {
 })
 
 describe("around the wheel", () => {
-	test("one timer shares Next's row", async () => {
+	test("one timer stands over Next on a phone, and in its row on a desktop", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
 		const middle = (el: Element) => {
 			const box = el.getBoundingClientRect()
 			return Math.round(box.top + box.height / 2)
 		}
 		const start = page.getByRole("button", { name: /Start Rest the batter timer/ })
-		expect(middle(start.element())).toBe(middle(next().element()))
+		expect(middle(next().element()) - middle(start.element())).toBeGreaterThan(56)
+		await page.viewport(1440, 900)
+		await expect.poll(() => middle(start.element()) - middle(next().element())).toBe(0)
 	})
 
 	test.each([390, 1440])("a dinner of two dishes names the next one, %i wide", async (width) => {

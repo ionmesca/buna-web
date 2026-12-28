@@ -4,7 +4,7 @@
 // meal can be added by hand.
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { OnTheB } from "@/design-system/components/OnTheB"
+import { EmptyPan, OnTheB } from "@/design-system/components/OnTheB"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanMeal } from "../rows"
@@ -133,18 +133,5 @@ function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 }
 
 export function HistoryEmpty() {
-	return (
-		<EmptyState
-			picture={
-				<OnTheB>
-					<img
-						src="/art/table/pan.webp"
-						alt=""
-						className="h-auto w-55 max-w-none drop-shadow-[0_8px_12px_rgb(0_0_0/.12)]"
-					/>
-				</OnTheB>
-			}
-			title="Nothing cooked yet"
-		/>
-	)
+	return <EmptyState picture={<EmptyPan />} title="Nothing cooked yet" />
 }

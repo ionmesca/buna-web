@@ -1,5 +1,6 @@
-// The import sheet's staged photos or PDF (native ImportLinkView's attachments): the strip above
+// Add a recipe's staged photos or PDF (native ImportLinkView's attachments): the strip above
 // the link field and the one line about the file just refused.
+import { useRef } from "react"
 import { AttachmentStrip } from "@/design-system/components/AttachmentStrip"
 import { canAddMore } from "../attachments"
 import { useBroughtFiles } from "./import-doors"
@@ -8,7 +9,7 @@ import type { ImportFilesTray } from "./import-files"
 /**
  * The staged photos or PDF above the field, and the one line about the file just refused (kept
  * mounted, so the first refusal is announced). Fixed while they are being sent: what goes is
- * what was there when Import was pressed.
+ * what was there when Add was pressed.
  */
 export function StagedFiles({
 	files,
@@ -29,7 +30,8 @@ export function StagedFiles({
 		waiting: true as const,
 	}))
 	const tiles = [...staged, ...waiting]
-	useBroughtFiles((brought) => {
+	const form = useRef<Element | null>(null)
+	useBroughtFiles(form, (brought) => {
 		if (sending) return
 		onChange()
 		files.take(brought)
@@ -40,7 +42,12 @@ export function StagedFiles({
 	}
 	return (
 		// With nothing to show it takes no room in the form (its gap is the form's own).
-		<div className="flex flex-col gap-xs has-[>p:only-child:empty]:-mb-lg">
+		<div
+			ref={(box) => {
+				form.current = box?.closest("form") ?? null
+			}}
+			className="flex flex-col gap-xs has-[>p:only-child:empty]:-mb-md"
+		>
 			{tiles.length > 0 ? (
 				<AttachmentStrip
 					items={tiles}

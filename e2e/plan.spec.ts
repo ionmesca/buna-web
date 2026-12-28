@@ -120,13 +120,9 @@ test("marking one dish of yesterday's dinner cooked asks how it was, and saves i
 	await expect(sheet.getByText("Did you make this?")).toBeVisible()
 	await sheet.getByRole("button", { name: "I made it" }).click()
 	await expect(sheet.getByText("How was it?")).toBeVisible()
-	await sheet.getByRole("button", { name: "Liked it" }).click()
-	await expect(sheet.getByRole("button", { name: "Liked it" })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	)
+	await sheet.getByRole("button", { name: "Add a note for next time" }).click()
 	await sheet.getByRole("textbox", { name: "Note" }).fill("Crisp skin, keep the lemon")
-	await sheet.getByRole("button", { name: "Save" }).click()
+	await sheet.getByRole("button", { name: "Loved it" }).click()
 	await expect(sheet).toHaveCount(0)
 	await expect(row(page, "Roast chicken and potatoes")).toHaveAccessibleName(/dish 1 of 2, Cooked$/)
 	await expect(row(page, "Mexican red rice")).toHaveAccessibleName(/dish 2 of 2, Planned$/)

@@ -2,7 +2,7 @@
 // strip over it on a phone and in a narrow window, where each day opens as a sheet. Tonight comes first.
 import { type ComponentType, type ReactNode, useState } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { type Day, dayLabel } from "../days"
+import { type Day, dayLabel } from "@/lib/days"
 import type { Evening } from "../evenings"
 import { usePlanHost } from "./context"
 import { DayStrip } from "./DayStrip"

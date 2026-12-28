@@ -1,6 +1,6 @@
-// The ingredients beside a cook: the rail on a wide desktop, a side sheet under 1100 px, the
-// Ingredients tab of the phone's ☰ sheet (recipe-proto v1 cookIngredients). "4 serves · In
-// metric", the household's last note, then every ingredient; the current step's are lifted.
+// The ingredients beside a cook: at the right of the steps, in a side sheet where there is no room, and
+// in the phone's Steps | Ingredients. "For 4", the household's last note, then every ingredient; the
+// current step's stand out.
 // Also the Steps tab: every step, the current one marked, a tap goes there.
 import type { CookRecipe } from "@/backend/schemas/cook"
 import { cn } from "@/design-system/cn"
@@ -34,9 +34,8 @@ export function IngredientsPanel({
 					<p className="mt-0.5 text-subtitle text-label-primary">“{lastNote}”</p>
 				</div>
 			) : null}
-			<div className="mt-lg mb-xs h-(--hairline) bg-divider" />
 			{recipe.ingredients.length ? (
-				<ul aria-label="Ingredients" className="-mx-sm flex flex-col">
+				<ul aria-label="Ingredients" className="-mx-sm mt-md flex flex-col">
 					{recipe.ingredients.map((ing, i) => (
 						<li
 							// biome-ignore lint/suspicious/noArrayIndexKey: ingredients are addressed by position
@@ -44,10 +43,15 @@ export function IngredientsPanel({
 							aria-current={linked?.has(i) ? "true" : undefined}
 							className={cn(
 								"flex min-h-12 items-center gap-md rounded-row px-sm py-1.5 transition-[background-color] duration-(--dur-color) ease-out",
-								linked?.has(i) && "bg-card",
+								linked?.has(i) && "bg-muted",
 							)}
 						>
-							<IngredientThumb size={36} category={ing.category} imageUrl={ing.imageUrl} />
+							<IngredientThumb
+								size={36}
+								category={ing.category}
+								imageUrl={ing.imageUrl}
+								className={linked?.has(i) ? "bg-card" : undefined}
+							/>
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="text-body text-label-primary">{ingredientName(ing)}</span>
 								{ing.notes ? (

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { OnTheB } from "./OnTheB"
+import { EmptyPan, OnTheB } from "./OnTheB"
 
 const meta = {
 	title: "Components/OnTheB",
@@ -13,3 +13,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = { tags: ["visual"] }
+/** Nothing cooked, or nothing to cook by. */
+export const Pan: Story = { render: () => <EmptyPan /> }

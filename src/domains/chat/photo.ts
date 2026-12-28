@@ -12,7 +12,7 @@ export type StagingTrouble = "not_a_photo" | "too_large" | "unreadable" | "one_o
 
 /** One sentence under the strip: about the file just offered, never a bare beep. */
 export const STAGING_COPY: Record<StagingTrouble, string> = {
-	not_a_photo: "Chat reads photos. Use Import recipe for a PDF.",
+	not_a_photo: "Chat reads photos. Use Add a recipe for a PDF.",
 	too_large: "That photo is too big. Choose a smaller one.",
 	unreadable: "Couldn't open that photo. Take it again.",
 	one_only: "One photo per message. Remove it before attaching another.",

@@ -1,15 +1,14 @@
-// Settings' sections as metadata: their URLs, titles and the groups the desktop nav and the phone
-// list show. Kept with the action metadata so routes and the catalogue can name a section without
-// loading the room (scripts/check-dist.ts).
+// Settings' pages as metadata: their addresses, titles and the groups the sidebar and the phone's list
+// show. Kept with the action metadata so routes and the catalogue can name a page without loading the
+// room (scripts/check-dist.ts).
 
 export const SETTINGS_SECTIONS = [
-	"general",
-	"keyboard",
+	"you",
 	"account",
 	"household",
+	"food",
+	"agents",
 	"plan",
-	"preferences",
-	"connected-apps",
 	"setup",
 	"keys",
 	"email",
@@ -19,44 +18,70 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 
 const TITLES: Record<SettingsSection, string> = {
-	general: "General",
-	keyboard: "Keyboard",
+	you: "You",
 	account: "Account",
 	household: "Household",
-	plan: "Plan",
-	preferences: "Preferences",
-	"connected-apps": "Connected apps",
+	food: "Food",
+	agents: "Agents",
+	plan: "Plan and payment",
 	setup: "Setup",
 	keys: "AI and keys",
 	email: "Email",
 	"delete-account": "Delete account",
 }
 
+/** Addresses these pages had before. Buna's emails, its pages for agents and people's bookmarks name them. */
+const MOVED: Record<string, SettingsSection> = {
+	general: "you",
+	keyboard: "you",
+	preferences: "food",
+	"connected-apps": "agents",
+}
+
 export function isSettingsSection(value: unknown): value is SettingsSection {
 	return typeof value === "string" && (SETTINGS_SECTIONS as readonly string[]).includes(value)
 }
 
-/** The section's title (its page title on the phone, its heading on desktop). */
+/** The page at an address: its own, or for an older address the page it leads to now. */
+export function settingsSectionAt(address: string): SettingsSection | undefined {
+	if (isSettingsSection(address)) return address
+	return Object.hasOwn(MOVED, address) ? MOVED[address] : undefined
+}
+
+/** The page's title. */
 export function settingsSectionTitle(section: SettingsSection): string {
 	return TITLES[section]
 }
 
-/** Where a section's ‹ goes on a phone: Settings, and Account for Delete account, which opens there. */
-export function settingsSectionBack(section: SettingsSection) {
-	return section === "delete-account"
-		? {
-				href: "/settings/account",
-				action: "open_settings_section",
-				input: { section: "account" },
-				label: TITLES.account,
-			}
-		: { href: "/settings", action: "go_settings", label: "Settings" }
+/** The page a page is opened from, where that isn't Settings itself. */
+const PARENTS: Partial<Record<SettingsSection, SettingsSection>> = {
+	account: "you",
+	"delete-account": "account",
 }
 
-/** Owner-only sections of a self-hosted Buna. */
+/** The page the menu marks while `section` is open: Delete account and Account belong to You. */
+export function menuSection(section: SettingsSection): SettingsSection {
+	const parent = PARENTS[section]
+	return parent ? menuSection(parent) : section
+}
+
+/** Where a page's ‹ goes: the page it is opened from, else (a phone) Settings itself. */
+export function settingsSectionBack(section: SettingsSection, { phone }: { phone: boolean }) {
+	const parent = PARENTS[section]
+	if (parent)
+		return {
+			href: `/settings/${parent}`,
+			action: "open_settings_section",
+			input: { section: parent },
+			label: TITLES[parent],
+		}
+	return phone ? { href: "/settings", action: "go_settings", label: "Settings" } : undefined
+}
+
+/** Owner-only pages of a self-hosted Buna. */
 export const THIS_BUNA_SECTIONS: readonly SettingsSection[] = ["setup", "keys", "email"]
 
-/** Sections that set up the assistant: an install without it has neither. */
+/** Pages that set up the assistant: an install without it has neither. */
 export const ASSISTANT_SECTIONS: readonly SettingsSection[] = ["keys", "email"]
 
 /** This device's preferences, as the shell keeps them (theme, single-letter shortcuts). */
@@ -72,32 +97,28 @@ export interface SectionGroup {
 }
 
 /**
- * The nav's groups. The phone's home is native's: Account is its profile card, and the rest is one
- * unlabelled group. Keyboard is a desktop setting (phones have no single-letter keys); Plan shows only
+ * The menu: the same pages in the desktop's sidebar and in the phone's list. Plan and payment shows only
  * where the household is on a hosted plan; This Buna shows only to the owner of a self-hosted Buna.
- * "Delete account" is reached from Account.
+ * Account is reached from You, and Delete account from there.
  */
 export function sectionGroups(options: {
-	desktop: boolean
 	thisBuna: boolean
 	/** A hosted Buna with billing on: the household's plan. */
 	plan?: boolean
-	/** The install has the assistant; without it, its sections leave (ASSISTANT_SECTIONS). */
+	/** The install has the assistant; without it, its pages leave (ASSISTANT_SECTIONS). */
 	assistant: boolean
 }): SectionGroup[] {
-	const household: SettingsSection[] = options.plan
-		? ["household", "plan", "preferences", "connected-apps"]
-		: ["household", "preferences", "connected-apps"]
-	const groups: SectionGroup[] = options.desktop
-		? [
-				{ label: "You", sections: ["general", "keyboard", "account"] },
-				{ label: "Household", sections: household },
-			]
-		: [{ sections: ["general", ...household] }]
-	if (options.thisBuna) groups.push({ label: "This Buna", sections: [...THIS_BUNA_SECTIONS] })
-	if (options.assistant) return groups
-	return groups.map((group) => ({
-		...group,
-		sections: group.sections.filter((section) => !ASSISTANT_SECTIONS.includes(section)),
-	}))
+	const groups: SectionGroup[] = [
+		{
+			sections: ["you", "household", "food", "agents", ...(options.plan ? ["plan" as const] : [])],
+		},
+	]
+	if (options.thisBuna)
+		groups.push({
+			label: "This Buna",
+			sections: THIS_BUNA_SECTIONS.filter(
+				(section) => options.assistant || !ASSISTANT_SECTIONS.includes(section),
+			),
+		})
+	return groups
 }

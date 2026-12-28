@@ -34,9 +34,9 @@ const QUIET = cn(DIM, "group-data-current/step:text-label-secondary")
 // Larger on the desktop frame, unless the window is as low as a phone on its side. A long step is a
 // size down, so it fits the screen it is read on.
 const WORDS =
-	"text-[calc(var(--type-unit)*1.375)] leading-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*2.25)]"
+	"text-[calc(var(--type-unit)*1.5625)] leading-[calc(var(--type-unit)*2)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.75)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*2.25)]"
 const LONG_WORDS =
-	"text-[calc(var(--type-unit)*1.125)] leading-[calc(var(--type-unit)*1.5625)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.3125)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*1.875)]"
+	"text-[calc(var(--type-unit)*1.25)] leading-[calc(var(--type-unit)*1.6875)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:text-[calc(var(--type-unit)*1.3125)] [@media(min-width:43.75rem)_and_(min-height:37.5rem)]:leading-[calc(var(--type-unit)*1.875)]"
 /** Characters. */
 const LONG = 200
 const PICTURE = "opacity-45 contrast-more:opacity-80 group-data-current/step:opacity-100"
@@ -52,18 +52,22 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 			data-current={current ? "" : undefined}
 			aria-current={current ? "step" : undefined}
 			aria-label={current ? `Current step ${n}` : undefined}
-			className="group/step relative isolate rounded-card p-lg outline-offset-2 group-focus-visible/wheel:data-current:outline-2 group-focus-visible/wheel:data-current:outline-focus-ring"
+			className="group/step relative isolate rounded-panel p-lg outline-offset-2 desktop:p-xl group-focus-visible/wheel:data-current:outline-2 group-focus-visible/wheel:data-current:outline-focus-ring"
 		>
 			<span
 				aria-hidden
 				className={cn(
-					"-z-10 absolute inset-0 rounded-[inherit] bg-surface opacity-0 shadow-card-lift transition-opacity group-data-current/step:opacity-100",
+					"-z-10 absolute inset-0 rounded-[inherit] bg-muted opacity-0 transition-opacity group-data-current/step:opacity-100",
 					FADE,
 				)}
 			/>
 			{/* A step to come is one button with its words as the name; the current one is read in full. */}
 			<div aria-hidden={!current} className={cn("flex flex-col gap-md", INK)}>
-				{warning ? <div inert={!current}>{warning}</div> : null}
+				{warning ? (
+					<div inert={!current} className="empty:hidden">
+						{warning}
+					</div>
+				) : null}
 				<p className={cn("tabular font-bold text-caption", FADING_INK)}>Step {n}</p>
 				{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : null}
 				<p
@@ -121,26 +125,34 @@ function StepPhoto({ src }: { src: string }) {
 
 /**
  * Ingredient chips: the food itself, the name and the amount, in a pill (decision
- * 2026-12-26-one-recipe-page). Every chip keeps its face
- * however many the step has; the run wraps, and a long name gives way before its amount does.
+ * 2026-12-26-one-recipe-page). Every chip keeps its face however many the step has. On a phone a few
+ * stand one under another, big enough to read from the stove; more of them wrap, and a long name gives
+ * way before its amount does.
  */
+const A_FEW = 4
 function StepChips({ chips }: { chips: Chip[] }) {
 	if (!chips.length) return null
+	const few = chips.length <= A_FEW
 	return (
-		<ul aria-label="Ingredients for this step" className="flex flex-wrap gap-sm">
+		<ul
+			aria-label="Ingredients for this step"
+			className={cn("flex flex-wrap gap-sm", few && "max-desktop:flex-col max-desktop:items-start")}
+		>
 			{chips.map((chip) => (
 				<li
 					key={chip.key}
 					className={cn(
-						"inline-flex h-9 max-w-full items-center gap-xs whitespace-nowrap rounded-capsule bg-card/45 pr-md text-subtitle shadow-hairline",
+						"inline-flex h-9 max-w-full items-center gap-xs whitespace-nowrap rounded-capsule bg-card/45 pr-md text-subtitle shadow-hairline group-data-current/step:shadow-none",
 						"group-data-current/step:bg-card",
+						few && "max-desktop:h-11 max-desktop:gap-sm max-desktop:pr-lg max-desktop:text-body",
 						chip.ingredient ? "pl-1.5" : "pl-md",
 					)}
 				>
 					{chip.ingredient ? (
 						<IngredientThumb
 							bare
-							size={28}
+							size={few ? 34 : 28}
+							desktopSize={28}
 							category={chip.ingredient.category}
 							imageUrl={chip.ingredient.imageUrl}
 							className={PICTURE}

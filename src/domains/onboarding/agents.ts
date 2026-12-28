@@ -17,7 +17,7 @@ export interface PlanningAgent {
 	name: string
 	/** Where a new chat starts; left out for one that lives in an app of its own. */
 	opens?: string
-	/** Its steps in Settings › Connected apps (settings/agent-setup.ts). */
+	/** Its steps in Settings › Agents (settings/agent-setup.ts). */
 	steps?: "claudeAI" | "chatgpt" | "grok"
 }
 

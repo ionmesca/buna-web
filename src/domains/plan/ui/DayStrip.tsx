@@ -5,7 +5,7 @@ import "./table.css"
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { DaySticker } from "@/design-system/components/DaySticker"
-import { type Day, dayLabel, weekdayOf } from "../days"
+import { type Day, dayLabel, weekdayOf } from "@/lib/days"
 import type { Evening } from "../evenings"
 import { usePlanHost } from "./context"
 

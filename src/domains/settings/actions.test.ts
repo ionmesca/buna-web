@@ -4,11 +4,13 @@ import { describe, expect, test } from "vitest"
 import { type ConfirmRequest, createRegistry, createRunner } from "@/actions"
 import { api } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
+import { connectedTokensSchema } from "@/backend/schemas/settings"
 import { createScreenContext } from "@/context/screen-context"
 import { type MemberKey, seedHousehold } from "../../../fixtures/household"
 import { seedSettings } from "../../../fixtures/household/settings"
 import { settingsWorldHandlers } from "../../../fixtures/household/settings-fakes"
 import { SETTINGS_CONTEXT_KEY } from "./actions/confirm-copy"
+import { settingsSectionAt, settingsSectionBack } from "./actions/sections"
 import { settingsActions } from "./index"
 
 type CopyOf = { confirmCopy?: (input: Record<string, unknown>, screen: unknown) => unknown }
@@ -47,6 +49,23 @@ function setup(
 /** Household on screen: where an invite link is made (its list shows and copies it). */
 const onHousehold = (screen: ReturnType<typeof createScreenContext>) =>
 	screen.publish(SETTINGS_CONTEXT_KEY, { phase: "orient", value: { section: "household" } })
+
+describe("pages", () => {
+	test("a page's older address stands for it, and nothing else does", () => {
+		expect(["general", "keyboard", "preferences", "connected-apps"].map(settingsSectionAt)).toEqual(
+			["you", "you", "food", "agents"],
+		)
+		expect(settingsSectionAt("you")).toBe("you")
+		for (const other of ["nowhere", "constructor"]) expect(settingsSectionAt(other)).toBeUndefined()
+	})
+
+	test("‹ leads to the page a page was opened from; on the desktop the menu does the rest", () => {
+		expect(settingsSectionBack("delete-account", { phone: false })?.href).toBe("/settings/account")
+		expect(settingsSectionBack("account", { phone: true })?.href).toBe("/settings/you")
+		expect(settingsSectionBack("food", { phone: true })?.href).toBe("/settings")
+		expect(settingsSectionBack("food", { phone: false })).toBeUndefined()
+	})
+})
 
 describe("invites", () => {
 	test("an owner's invite link opens this app's join page and waits in the pending list", async () => {
@@ -273,7 +292,7 @@ describe("tokens", () => {
 		if (!created.ok) throw new Error(created.message)
 		const { token } = created.data as { token: string }
 		expect(token.length).toBeGreaterThan(12)
-		const listed = await fake.client.query(api.bearerAuth.listMyTokens, {})
+		const listed = await fake.client.query(api.bearerAuth.listMyConnectionTokens, {})
 		expect(listed.map((row) => row.label)).toContain("Home dashboard")
 		expect(JSON.stringify(listed)).not.toContain(token)
 	})
@@ -282,7 +301,8 @@ describe("tokens", () => {
 		const { fake, settings, asked, run } = setup()
 		expect(await run("revoke_token", { tokenId: settings.tokenId })).toMatchObject({ ok: true })
 		expect(asked.map((request) => request.def.name)).toEqual(["revoke_token"])
-		expect(await fake.client.query(api.bearerAuth.listMyTokens, {})).toEqual([])
+		const listed = await fake.client.query(api.bearerAuth.listMyConnectionTokens, {})
+		expect(connectedTokensSchema.parse(listed)).toEqual([])
 	})
 })
 

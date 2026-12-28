@@ -1,16 +1,14 @@
 // A Library with nothing in it yet (native CookbookBringRecipesDoors): pancakes landing on a
-// plate, what the Library is for, and the doors in. The web has no share sheet or camera intake yet, so it offers
-// the three it has: one link, many links, and the recipe told as text; or, without the assistant,
-// a blank recipe and the ones Buna brings.
+// plate, what the Library is for, and the doors in: a link and the recipe told as text; or, without the
+// assistant, a blank recipe and the ones Buna brings.
 import { useRunAction } from "@/actions"
 import { useAssistant } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { Button } from "@/design-system/primitives/button"
-import type { ImportMode } from "./ImportSheet"
 
 const DOORS = "flex w-[min(calc(100vw-4*var(--spacing-lg)),22rem)] flex-col gap-sm"
 
-export function EmptyLibrary({ onImport }: { onImport(mode: ImportMode): void }) {
+export function EmptyLibrary({ onImport }: { onImport(inWords?: boolean): void }) {
 	const assistant = useAssistant()
 	if (!assistant) return <EmptyByHand />
 	return (
@@ -20,13 +18,10 @@ export function EmptyLibrary({ onImport }: { onImport(mode: ImportMode): void })
 			message="Paste a link or tell it the recipe. Your book lives here, and the agent plans from it."
 			action={
 				<div className={DOORS}>
-					<Button variant="affirmative" className="w-full" onClick={() => onImport("link")}>
+					<Button variant="affirmative" className="w-full" onClick={() => onImport()}>
 						Paste a link
 					</Button>
-					<Button variant="ordinary" className="w-full" onClick={() => onImport("many")}>
-						Paste many at once
-					</Button>
-					<Button variant="ordinary" className="w-full" onClick={() => onImport("text")}>
+					<Button variant="ordinary" className="w-full" onClick={() => onImport(true)}>
 						No link? Tell it to me
 					</Button>
 				</div>

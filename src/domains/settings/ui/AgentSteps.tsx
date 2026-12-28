@@ -1,7 +1,8 @@
 // One agent's few clicks, for a sheet outside Settings (the first session's "Do it by hand"): the same
-// steps as its card in Connected apps, then the message that starts the set-up.
+// steps as its page in Settings, Agents, then the message that starts the set-up.
 import { AGENT_CLIENTS, type AgentClient, clientSetup } from "../agent-setup"
 import { CopyField } from "./copy"
+import { StepList } from "./parts"
 
 export function AgentSteps({
 	client,
@@ -24,13 +25,7 @@ export function AgentSteps({
 	return (
 		<>
 			{note ? <p className="text-pretty text-body text-label-secondary">{note}</p> : null}
-			<ol className="flex list-decimal flex-col gap-sm pl-lg text-body text-label-primary">
-				{steps.map((step) => (
-					<li key={step} className="text-pretty">
-						{step}
-					</li>
-				))}
-			</ol>
+			<StepList steps={steps} />
 			<CopyField text={address} label="Copy the Buna address" />
 			<p className="text-body text-label-primary">Then send it this:</p>
 			<CopyField text={message} label="Copy the message" multiline />

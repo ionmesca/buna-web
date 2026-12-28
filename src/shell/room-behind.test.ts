@@ -14,4 +14,7 @@ test("a page every room opens goes back to the nearest room behind it", () => {
 test("opened from outside, it goes to the Library", () => {
 	for (const trail of [undefined, [], ["/settings"], ["/sign-in"]])
 		expect(roomBehind(trail)).toMatchObject({ href: "/library", action: "go_library" })
+	// Settings has no room of its own.
+	expect(roomBehind(undefined, "plan")).toMatchObject({ href: "/plan", action: "go_plan" })
+	expect(roomBehind(["/chat"], "plan")).toMatchObject({ href: "/chat" })
 })

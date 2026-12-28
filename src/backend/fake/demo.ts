@@ -88,11 +88,11 @@ const ROOM_READS = [
 	"collections:list",
 	"collections:members",
 	"importJobs:getVisibleJobs",
-	"activityFeed:getHouseholdActivity",
+	"activityEvents:list",
 	"agent/chat:listMessages",
 	"agent/sessions:listSessions",
 	"householdMembers:listHouseholdMembers",
-	"bearerAuth:listMyTokens",
+	"bearerAuth:listMyConnectionTokens",
 ]
 
 /** The demo's world in one scene. Stories mount it with no latency (fixtures/household/demo-world). */

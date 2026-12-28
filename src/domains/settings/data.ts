@@ -97,7 +97,7 @@ export function useInviteOffers() {
 	return useBackendQuery(offersSpec)
 }
 
-const tokensSpec = querySpec(api.bearerAuth.listMyTokens, {}, (raw) =>
+const tokensSpec = querySpec(api.bearerAuth.listMyConnectionTokens, {}, (raw) =>
 	connectedTokensSchema.parse(raw),
 )
 

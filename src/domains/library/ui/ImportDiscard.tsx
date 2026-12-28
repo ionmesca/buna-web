@@ -1,4 +1,4 @@
-// Taking an import off the Imports page while its recipe still waits for a review: the question first,
+// Taking an import off the list while its recipe still waits for a review: the question first,
 // then the removal.
 import { useState } from "react"
 import { useRunAction } from "@/actions"
@@ -39,7 +39,7 @@ export function DiscardQuestion({
 					onOpenChange={(open) => !open && onClose()}
 					title="Remove this import?"
 					description="The recipe Buna pulled goes with it."
-					confirmLabel="Remove from Imports"
+					confirmLabel="Remove"
 					onConfirm={() => onDiscard(asked)}
 				/>
 			)}

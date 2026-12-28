@@ -45,7 +45,7 @@ any other function its tests pass test-local fakes (`createFakeBackend({ handler
 | `agent/onboarding:*`, `kitchen:*` | S2 onboarding |
 | `mealSlots:*`, `recipeSearch:searchForPlanning` | S3 plan |
 | `shoppingLists:*`, `shoppingItems:*`, `pantryItems:*`, `mealShoppingSync:*` | S4 shopping |
-| `recipes:cards`, `recipes:search`, `collections:*`, `importJobs:*`, `activityFeed:*` | S5 library |
+| `recipes:cards`, `recipes:search`, `collections:*`, `importJobs:*`, `activityEvents:list` | S5 library |
 | `recipes:getById`, `recipes:getBySlug`, `recipes:dismissImportNotice`, `recipes:update`, `ingredients:*` | S6 recipe |
 | `cookLogs:*` | S7 cook |
 | `agent/chat:*`, `agent/sessions:*`, `agent/proactive:*`, `agent/proposals:*` (and the fake-only `fake/chat:recordTurn`) | S8 chat |

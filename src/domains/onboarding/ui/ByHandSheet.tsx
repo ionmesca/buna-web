@@ -1,5 +1,5 @@
 // The clicks themselves, for a person who would rather do it alone: the same steps and the same address
-// as Settings › Connected apps.
+// as Settings › Agents.
 import { lazy, Suspense } from "react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { loadAgentSteps } from "@/domains/settings"

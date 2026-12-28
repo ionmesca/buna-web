@@ -11,6 +11,8 @@
 //     catalogue imports eagerly. Screens (ui/), handlers/ and engines load with the room.
 //   - the first load (entry + modulepreloads, gzip -9) fits INITIAL_JS_BUDGET (PLAN INT); over it,
 //     the report names the largest chunks and packages (docs/decisions/2026-10-04-int-bundle.md)
+//   - glass blurs in every browser, not only in Safari: a rule with -webkit-backdrop-filter also has
+//     backdrop-filter (the minifier drops it when it is written first)
 //   - no dynamic import modulepreloads its own chunk (vite.config.ts): a module fetch that failed
 //     through a preload link stays failed for the page's life, and import() can ask again
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
@@ -89,6 +91,13 @@ export function findDistViolations(
 					"dynamic-import-preloads-itself",
 					`import() of ${chunk} also preloads it; keep build.modulePreload.resolveDependencies.`,
 				)
+		if (file.path.endsWith(".css"))
+			for (const [rule] of file.text.matchAll(/[^{}]+\{[^{}]*-webkit-backdrop-filter:[^{}]*\}/g))
+				if (!/[;{]backdrop-filter:/.test(rule))
+					flag(
+						"blur-only-in-safari",
+						`${rule.split("{")[0]} lost its backdrop-filter; write -webkit-backdrop-filter before it.`,
+					)
 		if (/\.(js|html|map)$/.test(file.path))
 			for (const hook of TEST_HOOKS)
 				if (file.text.includes(hook))

@@ -1,8 +1,7 @@
 // The states acted out by food (public/art/still-lifes): each is a short scene, played once, that
-// ends on what is true of the screen. The peas roll out and leave the pod empty. The stone rolls
-// away from its avocado. The gingerbread man is gone. One food per meaning: two screens that say the
-// same thing show the same thing. An import is popcorn (import-scenes.ts), a household a
-// clementine (invite-scenes.ts).
+// ends on what is true of the screen. The stone rolls away from its avocado. The gingerbread man is
+// gone. One food per meaning: two screens that say the same thing show the same thing. An import is
+// popcorn (import-scenes.ts), a household a clementine (invite-scenes.ts).
 import {
 	between,
 	type FoodScene,
@@ -19,46 +18,6 @@ import { IMPORT_SCENES } from "./import-scenes"
 import { INVITE_SCENES } from "./invite-scenes"
 
 const shadow = (w: number, h: number): Sprite => ({ src: "shadow", w, h })
-
-const POD = { x: 142, y: 62 }
-const PEAS = [69.6, 96.9, 125.4, 153.2, 182.7, 211.2, 239.5]
-
-/** Nothing to cook: the pod is full, tips, and the peas roll out. */
-const peaPod: FoodScene = {
-	stage: { width: 320, height: 118 },
-	seconds: 2.7,
-	leaves: true,
-	sprites: {
-		shadow: shadow(236, 24),
-		pod: { src: "pea-pod", w: 268, h: 51.6 },
-		...Object.fromEntries(PEAS.map((_, i) => [`pea${i}`, { src: "pea", w: 27, h: 27.3 }])),
-	},
-	at(t) {
-		const out = t - 0.7
-		const tilt =
-			9 * slowing(part(out, 0, 0.3)) * (1 - smooth(part(out, 1.05, 1.5))) -
-			1.6 * wobble(out - 1.45, 16, 5)
-		const angle = (tilt * Math.PI) / 180
-		const peas = PEAS.map((x, i) => {
-			const since = Math.max(0, out - 0.1 - (PEAS.length - 1 - i) * 0.045)
-			const rolled = 520 * since * since + 30 * since
-			const along = Math.min(x + rolled, 350) - POD.x
-			const past = Math.max(0, along + POD.x - 268)
-			const pose = {
-				x: POD.x + along * Math.cos(angle),
-				y: POD.y + 2.7 + along * Math.sin(angle) + past * past * 0.006,
-				turn: i * 47 + rolled * 3,
-				opacity: 1 - part(past, 40, 70),
-			}
-			return [`pea${i}`, pose]
-		})
-		return {
-			shadow: { x: POD.x, y: POD.y + 34, opacity: 0.9 },
-			pod: { ...POD, turn: tilt },
-			...Object.fromEntries(peas),
-		}
-	},
-}
 
 const PANCAKES = [
 	{ src: "pancake-a", h: 96, x: 160, lands: 0.35 },
@@ -284,7 +243,6 @@ const fortuneCookie: FoodScene = {
 }
 
 export const FOOD_SCENES = {
-	peaPod,
 	pancakes,
 	avocado,
 	gingerbread,

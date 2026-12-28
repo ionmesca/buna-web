@@ -339,9 +339,9 @@ test.describe("phone frame", () => {
 		await page.getByRole("button", { name: "Account and settings" }).tap()
 		await page.getByRole("button", { name: "Settings", exact: true }).tap()
 		await expect(page).toHaveURL(/\/settings$/)
-		// Settings is a page over the rooms: no bar, and Done goes back where it was opened.
+		// Settings is a page over the rooms: no bar, and ‹ goes back where it was opened.
 		await expect(tabs).toHaveCount(0)
-		await page.getByRole("button", { name: "Done" }).tap()
+		await page.getByRole("link", { name: "Back to Library" }).tap()
 		await expect(page).toHaveURL(/\/library$/)
 		await expect(tabs).toBeVisible()
 	})

@@ -90,8 +90,8 @@ test("a room that is hidden and shown again finds its scene at rest, not startin
 })
 
 test("the words stay put under a scene, before, while and after it plays", async () => {
-	const screen = await render(<EmptyState art="peaPod" title="No meals planned" />)
-	const top = () => page.getByText("No meals planned").element().getBoundingClientRect().top
+	const screen = await render(<EmptyState art="pancakes" title="Bring a recipe you love" />)
+	const top = () => page.getByText("Bring a recipe you love").element().getBoundingClientRect().top
 	const before = top()
 	await expect.poll(() => playing(screen.container).length).toBeGreaterThan(0)
 	expect(top()).toBe(before)

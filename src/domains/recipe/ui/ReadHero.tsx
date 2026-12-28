@@ -1,10 +1,9 @@
 // The dish's face on the Read page: the photo, or a clean plate (never a logo). On the phone it is the full-bleed hero that melts into the page
 // (title on cream, never over the food); on the desktop it is the framed picture over the title.
 // Both keep one size with a photo, without one and while either loads, so nothing under them moves.
-import { useState } from "react"
 import { cn } from "@/design-system/cn"
-import { PlateArt } from "@/design-system/components/DishPlate"
-import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
+import { DishFace } from "@/design-system/components/DishPlate"
+import { ImageFrame } from "@/design-system/components/FadeImage"
 import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import type { Recipe } from "../data"
 
@@ -14,21 +13,6 @@ type Face = Pick<Recipe, "imageUrl" | "drawn">
 /** Over a photo the page's chrome wears its scrim; a picture drawn on cream needs none. */
 export const isPhoto = (of?: Face) => Boolean(of?.imageUrl && !of.drawn)
 
-function Picture({ imageUrl, drawn }: Face) {
-	const [failed, setFailed] = useState<string>()
-	if (imageUrl && failed !== imageUrl)
-		return (
-			<FadeImage
-				key={imageUrl}
-				src={imageUrl}
-				alt=""
-				pale={drawn}
-				onError={() => setFailed(imageUrl)}
-			/>
-		)
-	return <PlateArt />
-}
-
 /** On a phone the photo is nearly square, and never takes the title off a low screen. */
 const PHONE = "h-[min(98vw,56dvh)] w-full"
 
@@ -36,7 +20,7 @@ const PHONE = "h-[min(98vw,56dvh)] w-full"
 export function PhoneHero({ of }: { of: Face }) {
 	return (
 		<div aria-hidden className={cn("relative overflow-hidden bg-muted", PHONE)}>
-			<Picture {...of} />
+			<DishFace {...of} />
 			<div className="edge-fade-bottom absolute inset-x-0 bottom-0 h-[34%]" />
 			{isPhoto(of) ? (
 				<div className="pointer-events-none absolute inset-x-0 top-0 h-[76px] bg-linear-to-b from-scrim-photo to-transparent" />
@@ -52,7 +36,7 @@ const FRAME = "aspect-9/5 max-h-[56dvh] w-full rounded-card"
 export function FramedHero({ of }: { of: Face }) {
 	return (
 		<ImageFrame className={cn(FRAME, of.drawn && "[&_img]:object-[50%_80%]")}>
-			<Picture {...of} />
+			<DishFace {...of} />
 		</ImageFrame>
 	)
 }

@@ -71,7 +71,7 @@ export const changeLogHandlers: FakeHandlers = {
 				true,
 			)
 			ctx.db.patch(entityId, before)
-			ctx.db.patch(row._id, { undone: true })
+			ctx.db.patch(row._id, { undone: true, undoneBy: inverse })
 		}
 		return {
 			undone: rows.length,

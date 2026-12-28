@@ -17,7 +17,7 @@ import {
 } from "../plan"
 import { CAKE_ROOM, PlanCake } from "./PlanCake"
 import { PreCheckoutDialog, useOpenBilling } from "./PlanCheckout"
-import { ActionLink, GroupHeading } from "./parts"
+import { ActionLink, ROW_BUTTON } from "./parts"
 
 interface PlanCardProps {
 	status: PlanStatus
@@ -36,7 +36,7 @@ function PlanControl({ status, money, bought, offered }: PlanCardProps) {
 	if (status.plan === "cloud_free" && status.canCheckout && !bought)
 		return offered ? null : (
 			<>
-				<Button size="sm" onClick={() => setAsking(true)}>
+				<Button size="sm" className={ROW_BUTTON} onClick={() => setAsking(true)}>
 					Get Cloud Plus
 				</Button>
 				<PreCheckoutDialog open={asking} onOpenChange={setAsking} money={money} now={Date.now()} />
@@ -47,6 +47,7 @@ function PlanControl({ status, money, bought, offered }: PlanCardProps) {
 		<div className="flex flex-col items-start gap-xs">
 			<Button
 				size="sm"
+				className={ROW_BUTTON}
 				onClick={() => void billing.open({ kind: "portal" })}
 				disabled={billing.pending}
 			>
@@ -74,11 +75,9 @@ function BoughtNote({ status }: { status: PlanStatus }) {
 			)}
 		>
 			<div className="flex min-h-[5.375rem] flex-col gap-xs desktop:min-h-0">
-				<GroupHeading
-					className={cn("text-row-title", landed ? "text-success-ink" : "text-label-primary")}
-				>
+				<h2 className={cn("text-row-title", landed ? "text-success-ink" : "text-label-primary")}>
 					{copy.title}
-				</GroupHeading>
+				</h2>
 				<p className="text-subtitle text-label-primary text-pretty">{copy.body}</p>
 			</div>
 			<ActionLink
@@ -114,7 +113,7 @@ export function PlanCard(props: PlanCardProps) {
 					) : null}
 					<div className="relative flex flex-col items-start gap-md p-lg">
 						<div className="flex flex-col gap-xs">
-							<GroupHeading className="text-heading text-label-primary">{facts.name}</GroupHeading>
+							<h2 className="text-heading text-label-primary">{facts.name}</h2>
 							<div className="text-subtitle text-label-secondary">
 								{facts.lines.map((line) => (
 									<p key={line}>{line}</p>
@@ -126,7 +125,7 @@ export function PlanCard(props: PlanCardProps) {
 				</div>
 				{bought ? <BoughtNote status={status} /> : null}
 			</div>
-			<p className="px-lg pt-sm text-footnote text-label-secondary text-pretty">
+			<p className="px-xs pt-sm text-footnote text-label-secondary text-pretty">
 				One plan covers everyone in your household.
 			</p>
 		</section>

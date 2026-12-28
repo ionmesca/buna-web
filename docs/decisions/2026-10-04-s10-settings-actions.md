@@ -10,8 +10,8 @@
   household's `set_measurement_system`. `agent: false` on everything that grants or removes
   access or touches the account (invites, joins, member management, leave, tokens, export,
   deletion); `update_household`, `set_measurement_system` and `revoke_invite` stay agent-usable.
-  Tokens are read with `bearerAuth:listMyTokens` (live tokens only), as native does, rather than
-  `listMyConnectionTokens`. The household id a write needs comes from
+  Tokens were read with `bearerAuth:listMyTokens`; since 2026-12-28 with `listMyConnectionTokens`,
+  which also says whose site an app is, and the live ones are kept here. The household id a write needs comes from
   `householdMembers:getMyDefaultHousehold` inside the handler, so inputs stay ids of the thing
   being changed.
 - Consequence: Settings' Sign out row runs S1's `sign_out` by name, and Delete account runs it

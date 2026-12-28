@@ -4,7 +4,6 @@
 // takes none (docs/decisions/2026-10-04-int-bundle.md).
 export { ActivityScreen as Activity } from "./ui/ActivityScreen"
 export { CollectionScreen as Collection } from "./ui/CollectionScreen"
-export { ImportsScreen as Imports } from "./ui/ImportsScreen"
 export { LibraryScreen as Library } from "./ui/LibraryScreen"
 export { useOpenedHousehold } from "./ui/opened-household"
 export { useReviewLeaveGuard } from "./ui/review-blocker"

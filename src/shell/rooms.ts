@@ -7,15 +7,17 @@ import type { ScreenContextReader } from "@/context"
 export type Room = "plan" | "shopping" | "library" | "activity" | "chat" | "settings"
 
 export interface Place {
-	/** The top-level place the path belongs to; null outside the app frame (sign-in, claim, Cook). */
+	/** The top-level place the path belongs to; null for Cook and outside the app frame (sign-in, claim). */
 	room: Room | null
 	/** The + sheet's room: a Read page offers the recipe's doors, not its room's. */
 	plusRoom: PlusTile["room"] | null
-	/** 0 for a room, 1 for a deep page under it (Read, a collection, a Settings section). */
+	/** 0 for a room, 1 for a page under it (a collection, Activity, a page of Settings), 2 for one that those
+	 *  lead to as well (a recipe), and so on down. */
 	depth: number
-	/** `frame`: sidebar or tab bar. `cover`: signed in, full screen (Cook, Done, the recipe editor, onboarding).
-	 *  `bare`: public pages (sign-in, claim, join, a shared list, setup). */
-	layer: "frame" | "cover" | "bare"
+	/** `frame`: sidebar or tab bar. `cook`: Cook and Done, in the page's own card on a desktop, the whole
+	 *  screen on a phone. `cover`: signed in, full screen (the recipe editor, onboarding). `bare`: public pages
+	 *  (sign-in, claim, join, a shared list, setup). */
+	layer: "frame" | "cook" | "cover" | "bare"
 	/** The place's name, for the + sheet and the page title. */
 	title: string
 }
@@ -52,25 +54,36 @@ export function placeOf(pathname: string): Place {
 		case "recipes":
 			if (second === "new" && !third)
 				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "New recipe" }
-			if (third === "cook" || third === "done" || third === "edit")
-				return {
-					room: null,
-					plusRoom: null,
-					depth: 2,
-					layer: "cover",
-					title: third === "edit" ? "Edit recipe" : "Cook",
-				}
-			return { ...framed("library", 1, "recipe"), title: "Recipe" }
+			if (third === "edit")
+				return { room: null, plusRoom: null, depth: 2, layer: "cover", title: "Edit recipe" }
+			if (third === "cook" || third === "done")
+				return { room: null, plusRoom: null, depth: 2, layer: "cook", title: "Cook" }
+			return { ...framed("library", 2, "recipe"), title: "Recipe" }
 		case "chat":
 			return framed("chat", 0)
 		case "settings":
-			return framed("settings", second ? 1 : 0)
+			// Account is a page under You, and Delete account one under that.
+			return framed(
+				"settings",
+				second === "delete-account" ? 3 : second === "account" ? 2 : second ? 1 : 0,
+			)
 		case "onboarding":
 			// Signed in, but before the household has a frame to stand in.
 			return { room: null, plusRoom: null, depth: 0, layer: "cover", title: "Welcome" }
 		default:
 			return BARE
 	}
+}
+
+/** The page Cook was opened from, by the pages behind it (nearest first): the first with a frame of its own. */
+export const underCook = (trail: readonly string[] | undefined): string | undefined =>
+	trail?.find((path) => placeOf(path).layer === "frame")
+
+/** The room to mark in the sidebar: while cooking, the one that waits under it. */
+export const roomAt = (pathname: string, trail: readonly string[] | undefined): Room | null => {
+	const { room, layer } = placeOf(pathname)
+	const under = layer === "cook" ? underCook(trail) : undefined
+	return under ? placeOf(under).room : room
 }
 
 /** The + sheet's doors for a room: actions that declare a tile there and are available, main first. */

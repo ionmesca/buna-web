@@ -58,6 +58,7 @@ export const WEB_ACTIVE = [
 	"apps",
 	"clock",
 	"delete",
+	"forkKnife",
 	"household",
 	"key",
 	"keyboard",

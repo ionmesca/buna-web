@@ -12,19 +12,20 @@ import { AccountAvatar } from "./AccountAvatar"
 test("somebody without a name has one face and one name: the shell, their card, the members", async () => {
 	const world = createSettingsWorld({ signedInAs: "chris", nameless: true })
 	const device = world.device.get()
+	const frame = { Side: () => null, onConnect: () => {}, onUnsold: () => {} }
 	const screen = await render(
 		<world.Providers>
 			<div data-testid="shell">
 				<AccountAvatar />
 			</div>
 			<Suspense>
-				<SettingsScreen section={null} frame="mobile" device={device} />
-				<SettingsScreen section="household" frame="mobile" device={device} />
+				<SettingsScreen section="you" frame="mobile" {...{ device, ...frame }} />
+				<SettingsScreen section="household" frame="mobile" {...{ device, ...frame }} />
 			</Suspense>
 		</world.Providers>,
 	)
 	const card = screen.getByRole("link", { name: /chris@example.com/ })
-	const members = screen.getByRole("region", { name: "Members" })
+	const members = screen.getByRole("region", { name: "Ana's Kitchen" })
 	for (const place of [screen.getByTestId("shell"), card, members])
 		await expect.element(place.getByText("C", { exact: true })).toBeVisible()
 	await expect.element(card.getByText("chris", { exact: true })).toBeVisible()

@@ -2,6 +2,7 @@
 // undone together, and says in a line what it did for Activity. A tool that is refused part way
 // throws, and nothing it did is saved.
 import type { FakeDoc } from "../../../src/backend/fake/db"
+import type { Told } from "../../../src/backend/fake/handlers/library-activity"
 import { dishesOf, live } from "../../../src/backend/fake/handlers/plan-writes"
 import { liveItems, openList } from "../../../src/backend/fake/handlers/shopping-shared"
 import { agentLines, canUndo, liveRunOf, runOf } from "./agentActivity"
@@ -26,6 +27,22 @@ import { type Field, list, object } from "./toolInput"
 const DATE: Field = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "YYYY-MM-DD" }
 const MEAL: Field = { type: "string", enum: MEALS }
 const ids = (description: string) => list({ type: "string", minLength: 1 }, 100, description)
+
+const same = (values: unknown[]) =>
+	new Set(values).size === 1 && typeof values[0] === "string" ? values[0] : undefined
+
+/** The meals as Activity tells of them; a meal without a recipe goes by its title. */
+const mealsTold = (what: string, slots: FakeDoc[]): Told => ({
+	what,
+	count: slots.length,
+	dishes: slots.flatMap((slot) => {
+		const dishes =
+			dishesOf(slot).length > 0 ? dishesOf(slot) : [slot as { recipeId?: string; title?: string }]
+		return dishes.map(({ recipeId, title }) => ({ recipeId, title }))
+	}),
+	mealType: same(slots.map((slot) => slot.mealType)),
+	date: same(slots.map((slot) => slot.date)),
+})
 
 interface MealWish {
 	date: string
@@ -106,7 +123,7 @@ const planMeals: WriteTool<{ meals: MealWish[]; accepted?: boolean; replace?: bo
 				: `${verb} ${count(planned.length, "meal")} for ${first === last ? first : `${first} to ${last}`}`
 		return {
 			answer,
-			change: { action: "create", entityType: "meal", entityId: planned[0]._id, summary },
+			change: { summary, told: mealsTold("planned", planned) },
 		}
 	},
 }
@@ -149,10 +166,11 @@ const setSlotStatus: WriteTool<{ slotIds: string[]; action: keyof typeof DECIDED
 			"meals",
 		)
 		const summary = `${DECIDED[action]} ${which}${action === "uncook" ? " as not cooked" : ""}`
-		const keeps = action === "cook" || action === "uncook" ? { keeps: true as const } : {}
+		const told = action === "accept" ? "confirmed" : action === "skip" ? "skipped" : undefined
+		const more = told ? { told: mealsTold(told, slots) } : { keeps: true as const }
 		return {
 			answer: { meals: rows },
-			change: { action: "update", entityType: "meal", entityId: slots[0]._id, summary, ...keeps },
+			change: { summary, ...more },
 		}
 	},
 }
@@ -215,18 +233,17 @@ const moveMeals: WriteTool<{ moves: Move[]; replace?: boolean }> = {
 		})
 		if (Array.isArray(skipped) && skipped.length > 0)
 			throw refuse("cannot_move", "A cooked meal can't be moved or replaced. Nothing was moved.")
-		const rows = live(home.ctx)
-			.filter((slot) =>
-				wanted.some((move) => move.toDate === slot.date && move.toMealType === slot.mealType),
-			)
-			.map((slot) => mealRow(home, slot))
+		const moved = live(home.ctx).filter((slot) =>
+			wanted.some((move) => move.toDate === slot.date && move.toMealType === slot.mealType),
+		)
+		const rows = moved.map((slot) => mealRow(home, slot))
 		const summary =
 			rows.length === 1
 				? `Moved ${rows[0].title} to ${dayName(wanted[0].toDate)}`
 				: `Moved ${count(rows.length, "meal")}`
 		return {
 			answer: { meals: rows },
-			change: { action: "update", entityType: "meal", entityId: moves[0].slotId, summary },
+			change: { summary, told: mealsTold("moved", moved) },
 		}
 	},
 }
@@ -243,15 +260,14 @@ const removeMeals: WriteTool<{ slotIds: string[] }> = {
 		const titles = slots.map((slot) => String(mealRow(home, slot).title ?? "a meal"))
 		if (slots.some((slot) => [slot, ...dishesOf(slot)].some((part) => part.status === "cooked")))
 			throw refuse("already_cooked", "A cooked meal stays on the plan. Nothing was removed.")
+		const told = mealsTold("cleared", slots)
 		for (const slot of slots)
 			home.rule("mealSlots:deleteSlot", { slotId: slot._id, changeRunId: home.runId })
 		return {
 			answer: { removed: titles },
 			change: {
-				action: "delete",
-				entityType: "meal",
-				entityId: slots[0]._id,
 				summary: `Took ${named(titles, "meals")} off the plan`,
+				told,
 			},
 		}
 	},
@@ -278,10 +294,8 @@ const createRecipe: WriteTool<RecipeInput> = {
 		return {
 			answer: { id, title },
 			change: {
-				action: "create",
-				entityType: "recipe",
-				entityId: String(id),
 				summary: `Added ${title}`,
+				told: { what: "saved", dishes: [{ recipeId: String(id) }] },
 			},
 		}
 	},
@@ -309,7 +323,10 @@ const updateRecipe: WriteTool<Partial<RecipeInput> & { id: string }> = {
 		const title = String(edits.title ?? recipe.title).trim()
 		return {
 			answer: { id, title },
-			change: { action: "update", entityType: "recipe", entityId: id, summary: `Changed ${title}` },
+			change: {
+				summary: `Changed ${title}`,
+				told: { what: "edited", dishes: [{ recipeId: id }] },
+			},
 		}
 	},
 }
@@ -327,10 +344,8 @@ const deleteRecipe: WriteTool<{ id: string }> = {
 		return {
 			answer: { id, archived: title },
 			change: {
-				action: "delete",
-				entityType: "recipe",
-				entityId: id,
 				summary: `Archived ${title}`,
+				told: { what: "deletedRecipe", dishes: [{ recipeId: id }] },
 			},
 		}
 	},
@@ -344,7 +359,7 @@ const addShoppingItems: WriteTool<{ items: string[] }> = {
 	input: object({ items: list({ type: "string", minLength: 1, maxLength: 200 }, 100) }, ["items"]),
 	write(home, { items }) {
 		const { listId } = home.rule("shoppingLists:createOrGetActiveList", {})
-		const names = items.map((line) => {
+		const added = items.map((line) => {
 			const { name, displayName, amount, unit, category, notes } = ingredientRow(line)
 			const said = line.trim()
 			home.rule("shoppingItems:addItem", {
@@ -356,15 +371,14 @@ const addShoppingItems: WriteTool<{ items: string[] }> = {
 					: { name: said, displayName: said }),
 				changeRunId: home.runId,
 			})
-			return said
+			return { said, name: name && !notes ? (displayName ?? name) : said }
 		})
+		const names = added.map(({ said }) => said)
 		return {
 			answer: { added: names },
 			change: {
-				action: "create",
-				entityType: "shoppingItem",
-				entityId: String(listId),
 				summary: `Added ${named(names, "things")} to the shopping list`,
+				told: { what: "listed", names: added.map(({ name }) => name) },
 			},
 		}
 	},
@@ -406,10 +420,8 @@ const checkShoppingItems: WriteTool<{ itemIds: string[]; checked?: boolean }> = 
 		return {
 			answer: { [checked ? "checked" : "unchecked"]: names },
 			change: {
-				action: "update",
-				entityType: "shoppingItem",
-				entityId: lines[0]._id,
 				summary: checked ? `Checked off ${what}` : `Put ${what} back on the shopping list`,
+				told: { what: checked ? "ticked" : "listed", names },
 			},
 		}
 	},
@@ -432,10 +444,8 @@ const removeShoppingItems: WriteTool<{ itemIds: string[] }> = {
 		return {
 			answer: { removed: names },
 			change: {
-				action: "delete",
-				entityType: "shoppingItem",
-				entityId: lines[0]._id,
 				summary: `Took ${named(names, "things")} off the shopping list`,
+				told: { what: "unlisted", names },
 			},
 		}
 	},
@@ -481,10 +491,8 @@ const addPantryItems: WriteTool<{ items: string[]; staples?: boolean }> = {
 		return {
 			answer: { inPantry: names },
 			change: {
-				action: "create",
-				entityType: "pantryItem",
-				entityId: "pantry",
 				summary: `Added ${named(names, "foods")} to the pantry`,
+				told: { what: "stocked", names },
 			},
 		}
 	},
@@ -504,10 +512,8 @@ const removePantryItems: WriteTool<{ itemIds: string[] }> = {
 		return {
 			answer: { removed: names },
 			change: {
-				action: "delete",
-				entityType: "pantryItem",
-				entityId: rows[0]._id,
 				summary: `Took ${named(names, "foods")} out of the pantry`,
+				told: { what: "unstocked", names },
 			},
 		}
 	},

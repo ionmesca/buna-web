@@ -167,13 +167,12 @@ export const linkedIndices = (recipe: CookRecipe, stepIndex: number) =>
 	)
 
 const LENS_LINE: Record<UnitsLens, string> = {
-	original: "As written",
+	original: "",
 	metric: "In metric",
 	us: "In US units",
 }
 
-/** "4 serves · In metric", as Read says it (no servings on the recipe: just the lens). */
+/** "For 4 · In metric"; nothing about units while the amounts are the recipe's own. */
 export function servingsLine(servings: number | undefined, lens: UnitsLens): string {
-	const line = LENS_LINE[lens]
-	return servings ? `${servings} serves · ${line}` : line
+	return [servings ? `For ${servings}` : "", LENS_LINE[lens]].filter(Boolean).join(" · ")
 }

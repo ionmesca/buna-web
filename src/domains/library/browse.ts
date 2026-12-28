@@ -1,9 +1,10 @@
-// Browsing the Library (pure): local search, the filter drawer's facets and algebra, the virtual
+// Browsing the Library (pure): local search, what narrows it and what there is to choose from, the virtual
 // shelves (Cooked, Archived), cover kinds for photoless shelves, and intake splitting.
 // Native: CookbookView.swift 742-807 (search, filters), CookbookViewModel.swift (shelves, covers),
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
 
 import { formatDuration } from "@/lib/duration"
+import { FOODS, type Food, foodOf, isMadeOf } from "./foods"
 import type { Collection, LibraryRecipe } from "./types"
 
 /** Native: case-insensitive substring over title, cuisine or any tag, active recipes only. */
@@ -42,34 +43,40 @@ export function libraryMatches(
 /** Enough to choose from under ⌘K; the Library's own search shows them all. */
 const MATCHES_SHOWN = 12
 
-/** The filter drawer's selection: OR inside a section, AND across sections. */
+/** What narrows the Library: the sentence's gaps (time, food, cuisine) and the drawer's tags. The words of
+ *  one list add up (or); the lists narrow each other (and). */
 export interface LibraryFilter {
 	tags: string[]
-	/** "Under 30 min" (30) and "Under 1 hour" (60); a recipe matches if it fits any picked limit. */
+	/** "We have 20 minutes": no longer than this. An old link can hold several; the longest counts. */
 	maxMinutes: number[]
+	/** "We have all evening": an hour or more. */
+	evening?: boolean
+	/** "and chicken": one of FOODS, by id. */
+	food?: string
+	/** "feel like Thai". */
 	cuisines: string[]
 }
 
 export const NO_FILTER: LibraryFilter = { tags: [], maxMinutes: [], cuisines: [] }
 
-export const TIME_LIMITS = [
-	{ minutes: 30, label: "Under 30 min" },
-	{ minutes: 60, label: "Under 1 hour" },
-] as const
+const EVENING_MINUTES = 60
 
-export const filterCount = (filter: LibraryFilter) =>
-	filter.tags.length + filter.maxMinutes.length + filter.cuisines.length
+export const filterCount = ({ tags, maxMinutes, cuisines, evening, food }: LibraryFilter) =>
+	tags.length + maxMinutes.length + cuisines.length + (evening ? 1 : 0) + (food ? 1 : 0)
+
+/** The sentence's part of the filter is chosen; the tags stand on their own. */
+export const isWish = (filter: LibraryFilter) => filterCount({ ...filter, tags: [] }) > 0
 
 export function matchesFilter(recipe: LibraryRecipe, filter: LibraryFilter): boolean {
-	if (filter.tags.length && !filter.tags.some((tag) => recipe.tags.includes(tag))) return false
-	if (
-		filter.maxMinutes.length &&
-		!filter.maxMinutes.some((limit) => recipe.minutes !== undefined && recipe.minutes <= limit)
-	)
+	const { tags, maxMinutes, evening, cuisines } = filter
+	const { minutes, cuisine } = recipe
+	const food = foodOf(filter.food)
+	if (tags.length && !tags.some((tag) => recipe.tags.includes(tag))) return false
+	if (maxMinutes.length && !(minutes !== undefined && minutes <= Math.max(...maxMinutes)))
 		return false
-	if (filter.cuisines.length && !(recipe.cuisine && filter.cuisines.includes(recipe.cuisine)))
-		return false
-	return true
+	if (evening && !(minutes !== undefined && minutes >= EVENING_MINUTES)) return false
+	if (cuisines.length && !(cuisine && cuisines.includes(cuisine))) return false
+	return !food || isMadeOf(recipe, food)
 }
 
 /** What the person sees in Everything: active recipes matching the search and the filter. */
@@ -83,29 +90,30 @@ export function visibleRecipes(
 	)
 }
 
-/** The drawer's sections, built from the data: tags and cuisines the library actually uses. */
-export function filterFacets(recipes: LibraryRecipe[]): { tags: string[]; cuisines: string[] } {
-	const tags = new Set<string>()
-	const cuisines = new Set<string>()
-	for (const recipe of recipes) {
-		if (recipe.archived) continue
-		for (const tag of recipe.tags) tags.add(tag)
-		if (recipe.cuisine) cuisines.add(recipe.cuisine)
-	}
-	const sorted = (set: Set<string>) => [...set].sort((a, b) => a.localeCompare(b))
-	return { tags: sorted(tags), cuisines: sorted(cuisines) }
+/** What there is to choose from, built from the recipes: the tags, cuisines and foods they use. */
+export interface Facets {
+	tags: string[]
+	cuisines: string[]
+	foods: Food[]
 }
 
-/** Toggles one option in one section of the filter. */
-export function toggleFilter<K extends keyof LibraryFilter>(
-	filter: LibraryFilter,
-	section: K,
-	value: LibraryFilter[K][number],
-): LibraryFilter {
-	const current = filter[section] as Array<LibraryFilter[K][number]>
-	const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value]
-	return { ...filter, [section]: next }
+export function filterFacets(recipes: LibraryRecipe[]): Facets {
+	const live = recipes.filter((recipe) => !recipe.archived)
+	const sorted = (names: string[]) => [...new Set(names)].sort((a, b) => a.localeCompare(b))
+	return {
+		tags: sorted(live.flatMap((recipe) => recipe.tags)),
+		cuisines: sorted(live.flatMap((recipe) => recipe.cuisine ?? [])),
+		foods: FOODS.filter((food) => live.some((recipe) => isMadeOf(recipe, food))),
+	}
 }
+
+/** Puts a tag on the filter, or takes it off. */
+export const toggleTag = (filter: LibraryFilter, tag: string): LibraryFilter => ({
+	...filter,
+	tags: filter.tags.includes(tag)
+		? filter.tags.filter((each) => each !== tag)
+		: [...filter.tags, tag],
+})
 
 /** "Everything · 48+" while pages remain, else the count. */
 export function everythingCount(count: number, hasMore: boolean): string {
@@ -146,15 +154,18 @@ export function virtualShelves(recipes: LibraryRecipe[]): Shelf[] {
 }
 
 const LINK = /https?:\/\/[^\s<>"']+/gi
-export const MAX_LINKS_AT_ONCE = 50
+const MAX_LINKS_AT_ONCE = 50
 
 /**
- * What a paste holds: links (each its own import, deduplicated, at most 50), or, when it has no
- * link, recipe text to import as told. Trailing punctuation is not part of a link.
+ * What a paste holds: links (each its own import, deduplicated, at most 50 at once and `more` for the
+ * next time), or, when it has no link, recipe text to import as told. Trailing punctuation is not part
+ * of a link.
  */
-export function splitIntake(input: string): { links: string[]; text?: string } {
+export function splitIntake(input: string): { links: string[]; more?: string[]; text?: string } {
 	const found = (input.match(LINK) ?? []).map((link) => link.replace(/[).,;:!?]+$/, ""))
-	const links = [...new Set(found)].slice(0, MAX_LINKS_AT_ONCE)
+	const links = [...new Set(found)]
+	if (links.length > MAX_LINKS_AT_ONCE)
+		return { links: links.slice(0, MAX_LINKS_AT_ONCE), more: links.slice(MAX_LINKS_AT_ONCE) }
 	if (links.length > 0) return { links }
 	const text = input.trim()
 	return text ? { links: [], text } : { links: [] }

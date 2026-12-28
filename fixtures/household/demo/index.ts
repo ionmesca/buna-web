@@ -6,6 +6,7 @@ import type { SeededHousehold } from "../index"
 import { seedLibrary } from "../library"
 import { seedPlan } from "../plan"
 import { seedShopping } from "../shopping"
+import { seedDemoActivity } from "./activity"
 import { seedDemoChat, seedDemoLentil } from "./chat"
 import { dressCookbook, recipeCalled } from "./cookbook"
 import { seedDemoImports } from "./imports"
@@ -43,6 +44,17 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 		preparedByUserId: userIds.ana,
 		preparedBy: "Claude",
 		createdAt: now,
+	})
+	// The agent whose dinners Activity tells of.
+	db.insert("bearerTokens", {
+		userId: userIds.ana,
+		householdId,
+		label: "Claude",
+		tokenClass: "full",
+		tokenPrefix: "buna_demo",
+		createdAt: now - 30 * DAY,
+		lastUsedAt: now - 2 * HOUR,
+		provenHost: "claude.ai",
 	})
 	db.insert("bearerTokens", {
 		userId: userIds.ana,
@@ -84,9 +96,6 @@ export function seedDemoHousehold(
 	const now = Math.floor(at / HOUR) * HOUR
 	const { listId } = seedShopping(db, household)
 	seedLibrary(db, household, { imports: false })
-	// The Library's seed credits one change to someone outside the household; here it was Chris.
-	for (const row of db.all("auditLog"))
-		if (row.actor === "Leo") db.patch(row._id, { actor: "Chris" })
 	const { slots } = seedPlan(db, household, today)
 	const lentil = seedDemoLentil(db, householdId, { now, today })
 	dressCookbook(db, householdId, now)
@@ -94,5 +103,6 @@ export function seedDemoHousehold(
 	dressKitchen(db, householdId, listId)
 	seedDemoImports(db, householdId, now, options.everyImport ?? false)
 	seedPeople(db, household, now)
+	seedDemoActivity(db, householdId, now, slots)
 	seedDemoChat(db, { now, today }, { listId, lentil })
 }

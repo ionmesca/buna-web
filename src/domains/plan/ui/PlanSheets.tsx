@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent } from "react"
 import { HoldOpen } from "@/design-system/presence"
-import type { Day } from "../days"
+import type { Day } from "@/lib/days"
 import type { Evening } from "../evenings"
 import { findMeal } from "../links"
 import type { PlanMeal } from "../rows"

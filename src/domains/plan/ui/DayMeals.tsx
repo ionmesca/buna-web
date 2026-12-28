@@ -2,7 +2,7 @@
 // with nothing on it is an empty table, and any day still to come can take a meal.
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
-import type { Day } from "../days"
+import type { Day } from "@/lib/days"
 import { recipeHref } from "../links"
 import { type PlanMeal, rowLine } from "../rows"
 import { ClashLine } from "./Allergy"

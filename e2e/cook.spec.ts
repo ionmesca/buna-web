@@ -5,7 +5,8 @@ import { type Session, signIn, utcDate } from "./support/backend.ts"
 
 // S7 journeys on the seeded lane, signed in as the owner, reached by deep link only. Each test
 // makes its own recipes and lunch with a unique suffix, so nothing here leans on another spec.
-//   Library: next, a timer, finish, Done saved with a thumb and a note: one cook log.
+//   Library: next, a timer, finish, a note and one tap on Done: one cook log. Put down, a cook waits in
+//   its pill.
 //   Planned (?slot=&dish=): the first dish cooked and handed off, the second finished, Done saved:
 //   both dishes cooked, the feedback on the second, and nothing logged on the side.
 
@@ -87,10 +88,9 @@ test("a Library cook: next, a timer, finish, and Done saves one cook with the fe
 	await page.getByRole("button", { name: "I cooked it" }).click()
 
 	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}/done$`))
-	await expect(page.getByText("your 1st time")).toBeVisible()
-	await page.getByRole("button", { name: "Liked it" }).click()
+	await page.getByRole("button", { name: "Add a note for next time" }).click()
 	await page.getByRole("textbox", { name: "Note" }).fill("Crisp edges")
-	await page.getByRole("button", { name: "Save" }).click()
+	await page.getByRole("button", { name: "Loved it" }).click()
 	await expect(page).toHaveURL(recipeAt(page, pancakes.id))
 
 	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
@@ -121,8 +121,7 @@ test("a planned lunch of two dishes: rice hands off to the curry, Done saves on 
 		await openCook(page, page.url().replace(/$/, "&step=3"), /curry sauce/)
 		await page.getByRole("button", { name: "We ate it" }).click()
 		await expect(page).toHaveURL(new RegExp(`/recipes/${curry.id}/done\\?slot=`))
-		await page.getByRole("button", { name: "Didn't like it" }).click()
-		await page.getByRole("button", { name: "Save" }).click()
+		await page.getByRole("button", { name: "Not again" }).click()
 		await expect(page).toHaveURL(recipeAt(page, curry.id, lunch.slotId))
 
 		const after = await lunchOf(rice.id)
@@ -145,19 +144,40 @@ test("a recipe slug opens Cook at its step, then Done saves against the real rec
 	await openCook(page, `/recipes/${pancakes.slug}/cook?step=4&servings=2`, /serve warm/)
 	await page.getByRole("button", { name: "I cooked it" }).click()
 	await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.slug}/done$`))
-	await expect(page.getByText("your 1st time")).toBeVisible()
+	await expect(page.getByRole("heading", { name: "Enjoy your meal" })).toBeVisible()
 	await page.reload()
-	await expect(page.getByRole("heading", { name: "Nicely done" })).toBeVisible()
+	await page.getByRole("button", { name: "Add a note for next time" }).click()
 	const note = page.getByRole("textbox", { name: "Note" })
 	await note.fill("Slug cook")
 	await expect(note).toHaveValue("Slug cook")
-	await page.getByRole("button", { name: "Done", exact: true }).click()
+	await page.getByRole("button", { name: "Save the note" }).click()
 	await expect(page).toHaveURL(recipeAt(page, pancakes.slug))
 	const logs = await session.query<{ events: Array<{ note?: string }> }>("cookLogs:listCookLogs", {
 		recipeId: pancakes.id,
 		limit: 5,
 	})
 	expect(logs.events.filter((event) => event.note === "Slug cook")).toHaveLength(1)
+})
+
+test("a cook put down waits in its pill on every page, with its timer, and is stopped there", async ({
+	page,
+}) => {
+	const { pancakes } = await cookFixtures(session, { suffix: suffix() })
+	await openCook(page, `/recipes/${pancakes.id}/cook?step=2`, /Rest|batter/)
+	await page.keyboard.press("t")
+	await page.getByRole("button", { name: "Put it down for a moment" }).click()
+	await expect(page).toHaveURL(recipeAt(page, pancakes.id))
+	const pill = page.getByRole("button", { name: /^Back to cooking .* Step 2 Rest the batter/ })
+	await expect(pill).toBeVisible()
+	await page.goto("/shopping")
+	await pill.click()
+	await expect(page.getByRole("listitem", { name: "Current step 2" })).toBeVisible()
+	await expect(pill).toHaveCount(0)
+	await page.keyboard.press("Escape")
+	await expect(page).toHaveURL(/\/shopping$/)
+	await page.getByRole("button", { name: "Stop cooking" }).click()
+	await page.getByRole("alertdialog").getByRole("button", { name: "Stop cooking" }).click()
+	await expect(pill).toHaveCount(0)
 })
 
 for (const state of ["missing", "archived"] as const) {

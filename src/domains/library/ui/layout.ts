@@ -7,18 +7,21 @@ import { cn } from "@/design-system/cn"
 export const GRID = cn(
 	"grid grid-cols-2 gap-x-md gap-y-[20px]",
 	"desktop:grid-cols-[repeat(auto-fill,minmax(clamp(190px,(100%-5*var(--spacing-lg))/6,280px),1fr))]",
-	// Beside an open recipe, three across.
-	"desktop:[.table-cards:has(>[data-open])_&]:@max-[40rem]/main:grid-cols-3",
+	// Beside an open card (a recipe, the cookie), three across.
+	"desktop:[.table-cards:has(>:is([data-open],[data-rest]))_&]:@max-[40rem]/main:grid-cols-3",
 	"desktop:gap-x-lg desktop:gap-y-xxl",
 )
 
-/** The rail of shelves: a snapping row of 156 px cards on the phone, whole columns on the desktop. */
-export const RAIL = cn(
-	"-mx-xl flex snap-x snap-mandatory scroll-px-xl gap-md overflow-x-auto px-xl pb-xs [scrollbar-width:none]",
-	"desktop:mx-0 desktop:grid desktop:overflow-visible desktop:px-0",
-	"desktop:grid-cols-[repeat(auto-fill,minmax(clamp(136px,(100%-7*var(--spacing-md))/8,180px),1fr))]",
+/** Collections: the recipes' own columns, whole cards on the phone too. */
+export const SHELVES = GRID
+
+/** A row over the grid (On the way, Quick tonight): one line of cards from edge to edge of the page, which
+ *  slides under a finger. The card that is cut off says there are more. */
+export const ROW = cn(
+	"no-scrollbar -mx-xl flex snap-x scroll-px-xl gap-md overflow-x-auto px-xl py-xs -my-xs",
+	"desktop:-mx-lg desktop:snap-none desktop:gap-lg desktop:px-lg",
 )
-export const SHELF = "w-[156px] shrink-0 snap-start desktop:w-auto"
+export const ROW_CARD = "w-48 shrink-0 snap-start"
 
 /** A section's name over it: Collections, Everything. */
 export const HEADING = "text-section text-label-primary"

@@ -1,6 +1,8 @@
 // The desktop sidebar: the household's name with search and + (SidebarTop); the rooms (Plan P, Shopping
 // S with its count, Library L, Activity); the Collections rows (S5's slot); and at the foot the setup
-// pill, who lives here, and the button that folds it all to icons ([), kept on this device.
+// pill, who lives here, and the button that folds it all to icons ([), kept on this device. While cooking
+// it is folded, whatever was chosen, so the steps have the room. While Settings is open its menu has the
+// rooms' place, under the way back.
 import { useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useRunAction } from "@/actions"
@@ -10,9 +12,10 @@ import { NAV_ROW } from "@/design-system/components/nav-row"
 import { ScrollBar } from "@/design-system/components/ScrollBar"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { HouseholdFaces } from "./after-paint"
+import { MenuPlace } from "./cards"
 import { NavLink } from "./NavLink"
 import { useShellPreferences } from "./preferences"
-import { placeOf, ROOM_TITLE, type Room } from "./rooms"
+import { ROOM_TITLE, type Room, roomAt } from "./rooms"
 import { SidebarTop } from "./SidebarTop"
 import { useShellSlots } from "./slots-context"
 
@@ -78,35 +81,61 @@ function Rooms(at: { current: Room | null; folded: boolean }) {
 	)
 }
 
-function Foot({ folded }: { folded: boolean }) {
+interface SidebarProps {
+	cooking?: boolean
+	/** Settings is on screen: its menu takes the rooms' place. */
+	settings?: boolean
+}
+
+function Foot({ folded, cooking, settings }: Required<SidebarProps> & { folded: boolean }) {
 	const { SetupPill } = useShellSlots()
 	const fold = useRunAction("fold_sidebar")
 	return (
 		<div className="mt-auto flex flex-col gap-sm">
-			{SetupPill && !folded ? <SetupPill /> : null}
+			{/* Settings' menu says how far setup has got. */}
+			{SetupPill && !folded && !settings ? <SetupPill /> : null}
 			<div
 				className={cn("flex items-center", folded ? "flex-col gap-sm" : "min-h-(--icon-button)")}
 			>
 				<HouseholdFaces folded={folded} />
-				<IconButton
-					icon="sidebar"
-					aria-label={folded ? "Open the sidebar" : "Fold the sidebar"}
-					shortcut="["
-					register="chrome"
-					size="desktop"
-					shape="chip"
-					className={folded ? undefined : "ml-auto"}
-					onClick={() => void fold.run({})}
-				/>
+				{cooking ? null : (
+					<IconButton
+						icon="sidebar"
+						aria-label={folded ? "Open the sidebar" : "Fold the sidebar"}
+						shortcut="["
+						register="chrome"
+						size="desktop"
+						shape="chip"
+						className={folded ? undefined : "ml-auto"}
+						onClick={() => void fold.run({})}
+					/>
+				)}
 			</div>
 		</div>
 	)
 }
 
-export function Sidebar() {
-	const current = placeOf(useLocation({ select: (l) => l.pathname })).room
+/** Back to the page Settings was opened from. */
+function LeaveSettings({ folded }: { folded: boolean }) {
+	const { run } = useRunAction("close_settings")
+	return (
+		<button
+			type="button"
+			aria-label="Leave Settings"
+			data-tip={folded ? "right" : undefined}
+			className={cn(NAV_ROW, "shrink-0", folded && "justify-center")}
+			onClick={() => void run({})}
+		>
+			<Icon name="chevronLeft" size="sm" />
+			{folded ? null : <span className="font-semibold">Settings</span>}
+		</button>
+	)
+}
+
+export function Sidebar({ cooking = false, settings = false }: SidebarProps) {
+	const current = useLocation({ select: (at) => roomAt(at.pathname, at.state.trail) })
 	const { SidebarCollections } = useShellSlots()
-	const { folded } = useShellPreferences()
+	const folded = useShellPreferences().folded || cooking
 	return (
 		<>
 			<aside
@@ -116,10 +145,19 @@ export function Sidebar() {
 				// Its ground runs on under a phone's camera, held sideways; its rows start beside it.
 				className="flex h-dvh w-(--content-left) shrink-0 flex-col gap-lg overflow-y-auto overflow-x-clip py-sm pr-sm pl-[calc(var(--spacing-sm)+env(safe-area-inset-left))]"
 			>
-				<SidebarTop folded={folded} />
-				<Rooms current={current} folded={folded} />
-				{SidebarCollections ? <SidebarCollections folded={folded} /> : null}
-				<Foot folded={folded} />
+				{settings ? (
+					<>
+						<LeaveSettings folded={folded} />
+						<MenuPlace />
+					</>
+				) : (
+					<>
+						<SidebarTop folded={folded} />
+						<Rooms current={current} folded={folded} />
+						{SidebarCollections ? <SidebarCollections folded={folded} /> : null}
+					</>
+				)}
+				<Foot folded={folded} cooking={cooking} settings={settings} />
 			</aside>
 			<ScrollBar />
 		</>

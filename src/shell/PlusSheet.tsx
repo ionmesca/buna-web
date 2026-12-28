@@ -4,23 +4,21 @@
 // the + was. Tiles come from the registry (actions that declare a `plusTile` for this room); number
 // keys 1 to 4 pick them while single-letter shortcuts are on. Opened from the keyboard or the
 // palette, it appears at once. The popover (PlusDesktop.tsx) and the phone's sheet (PlusMobile.tsx)
-// load after first paint (after-paint.ts); until then the sidebar shows the same + button, and a
-// tap on it loads and opens the popover.
+// load after first paint (after-paint.ts); until then the sidebar shows the same + button
+// (PlusTrigger.tsx), and a tap on it loads and opens the popover.
 import { useLocation } from "@tanstack/react-router"
-import { type ComponentProps, type KeyboardEvent, useSyncExternalStore } from "react"
+import { type KeyboardEvent, useSyncExternalStore } from "react"
 import { type ActionDef, useRunner } from "@/actions"
 import { useAssistant } from "@/backend"
 import { useScreenContextStore } from "@/context"
 import { cn } from "@/design-system/cn"
-import { IconButton } from "@/design-system/components/IconButton"
 import type { PlusAction } from "@/design-system/components/PlusTile"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeOnScreen } from "@/domains/recipe"
-import { shellPreferences, useShellPreferences } from "./preferences"
+import { shellPreferences } from "./preferences"
 import { placeOf, plusDoors } from "./rooms"
 import { useShellSlots } from "./slots-context"
 import { shellUi } from "./ui-store"
-import { HOLDABLE, type PlusPress } from "./usePlusPress"
 
 export function usePlus() {
 	const runner = useRunner()
@@ -103,60 +101,3 @@ export const PANEL_MOTION = [
 	"motion-reduce:data-starting-style:translate-y-0 motion-reduce:data-starting-style:scale-100",
 	"data-instant:duration-0",
 ].join(" ")
-
-/** The sidebar +: the chrome's icon button, or Voice's face while a call is live. Open shows as
- *  the chrome's selected wash; the + glyph stays (its Fill art is a square). */
-export function DesktopTrigger({
-	live,
-	label,
-	className,
-	...props
-}: ComponentProps<"button"> & { live: boolean; label: string }) {
-	const { VoiceFace } = useShellSlots()
-	const { singleKeys } = useShellPreferences()
-	if (live && VoiceFace)
-		return (
-			<button
-				type="button"
-				{...props}
-				aria-label={label}
-				className={cn(
-					"grid size-(--icon-button) shrink-0 cursor-pointer place-items-center rounded-full",
-					HOLDABLE,
-					className,
-				)}
-			>
-				<VoiceFace size={30} />
-			</button>
-		)
-	return (
-		<IconButton
-			{...props}
-			icon="add"
-			aria-label={label}
-			register="chrome"
-			size="desktop"
-			shortcut={singleKeys ? "c" : undefined}
-			className={cn(
-				HOLDABLE,
-				"data-open:text-label-primary data-open:before:bg-chrome-selected-wash",
-				className,
-			)}
-		/>
-	)
-}
-
-/** The sidebar + before its popover has loaded: the same button and the same press, so a tap or a
- *  hold works at once (a tap opens the + sheet, which loads the popover). */
-export function PlusDesktopPlaceholder({ press }: { press: PlusPress }) {
-	return (
-		<DesktopTrigger
-			{...press.handlers}
-			onClick={(event) => press.click(event)}
-			aria-haspopup="dialog"
-			aria-expanded={false}
-			live={press.live}
-			label={press.label}
-		/>
-	)
-}

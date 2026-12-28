@@ -5,7 +5,7 @@
 import { type Ref, useRef, useState } from "react"
 import { Chip } from "@/design-system/components/Chip"
 import { Icon } from "@/design-system/icons/Icon"
-import { addDays, type Day, dayLabel } from "../days"
+import { addDays, type Day, dayLabel } from "@/lib/days"
 import { type MealType, mealTypeLabel } from "../rows"
 import { Morph } from "./Morph"
 

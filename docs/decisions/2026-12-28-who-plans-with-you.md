@@ -11,7 +11,7 @@ without having to know what a server or a connector is.
 - **Who plans with you?** ChatGPT, Claude, Buna's own, or another one. One agent plans for everyone, so it is asked
   once. Skipping costs nothing.
 - **One message connects any of them.** The person pastes it; the agent adds Buna, or says which click comes next, then
-  sets the kitchen up from what it knows and asks only what it must. The clicks from Settings, Connected apps are one
+  sets the kitchen up from what it knows and asks only what it must. The clicks from Settings, Agents are one
   press away. The page never moves on by itself: it shows the people arriving.
 - **Buna's own asks two questions:** who eats here, and what somebody can't eat. An allergy is always asked or said,
   never guessed, and typed words count without a press on Add. An agent that set the kitchen up without asking about

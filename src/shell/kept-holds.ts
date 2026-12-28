@@ -1,10 +1,7 @@
 // The kept screens' reads (kept.tsx): a hidden screen's live reads are held, so a return within
 // KEPT_READS_HOLD_MS finds them current; nothing is held while a screen is shown or once it is gone.
 import { useEffect, useLayoutEffect, useState } from "react"
-import { timedHold, useBackend } from "@/backend"
-
-/** How long a hidden kept screen's reads stay live: a return within it finds them current. */
-export const KEPT_READS_HOLD_MS = 10 * 60_000
+import { KEPT_READS_HOLD_MS, timedHold, useBackend } from "@/backend"
 
 type ScreenHold = ReturnType<typeof timedHold> & { hidden: boolean }
 

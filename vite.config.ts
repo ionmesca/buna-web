@@ -5,6 +5,9 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 
 // Route generation options live in tsr.config.json, shared with scripts/check-generated.ts.
+/** The demo's cut-outs are files in the folder that says so (domains/shopping/bag.ts), as on the real host. */
+const isCutOut = (file: string) => file.includes("/photos/larder/")
+
 export default defineConfig({
 	plugins: [tanstackRouter(), react(), tailwindcss()],
 	resolve: {
@@ -26,9 +29,14 @@ export default defineConfig({
 		modulePreload: {
 			resolveDependencies: (file, deps) => deps.filter((dep) => dep !== file),
 		},
+		assetsInlineLimit: (file) => (isCutOut(file) ? false : undefined),
 		rolldownOptions: {
 			output: {
 				sourcemapExcludeSources: true,
+				assetFileNames: ({ originalFileNames }) =>
+					originalFileNames.some(isCutOut)
+						? "assets/larder/[name]-[hash][extname]"
+						: "assets/[name]-[hash][extname]",
 				codeSplitting: {
 					groups: [
 						// The packages the app cannot start without. Of zod, only what zod/mini uses: app code

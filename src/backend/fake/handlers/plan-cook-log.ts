@@ -4,6 +4,7 @@
 // retried cook under the same `requestId` counts once. Like the backend, Undo restores the meal but
 // leaves the counts alone (`changeLog.undoRunPublic` reverses slot snapshots, not cook logs).
 import type { FakeContext } from "../live-queries"
+import { callerId } from "./household"
 
 const TABLE = "cookLogs"
 
@@ -22,7 +23,15 @@ export function recordCookEvents(
 			? `slot:${slotId}:dish:${dish.dishId}:${eventType}:req:${requestId}`
 			: `slot:${slotId}:dish:${dish.dishId}:${eventType}:${now}`
 		if (ctx.db.all(TABLE).some((row) => row.occurrenceKey === key)) continue
-		ctx.db.insert(TABLE, { occurrenceKey: key, eventType, recipeId: dish.recipeId, slotId })
+		const userId = callerId(ctx.db)
+		ctx.db.insert(TABLE, {
+			occurrenceKey: key,
+			eventType,
+			recipeId: dish.recipeId,
+			slotId,
+			userId,
+			occurredAt: now,
+		})
 		const recipe = ctx.db.get(dish.recipeId)
 		if (!recipe || recipe.deletedAt !== undefined) continue
 		const times = typeof recipe.timesMade === "number" ? recipe.timesMade : 0

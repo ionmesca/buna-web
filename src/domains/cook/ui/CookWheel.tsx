@@ -26,24 +26,21 @@ const FADE_DOWN =
 const FADE_UP =
 	"linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--color-background) 15.6%, transparent) 14px, color-mix(in srgb, var(--color-background) 50%, transparent) 28px, color-mix(in srgb, var(--color-background) 84.4%, transparent) 42px, var(--color-background) 56px)"
 
-/**
- * Tells what floats over any page (voice's reply, a toast) how far up the timers and Next reach and
- * how wide the ingredients rail is, so it rests above the one and centres beside the other.
- */
-export function useReplyInset(name: "--cook-stack-clear" | "--content-right", px: number) {
+/** Tells what floats over any page (voice's reply, a toast) how far up the timers and Next reach. */
+function useStackClear(px: number) {
 	useLayoutEffect(() => {
 		const root = document.documentElement.style
-		root.setProperty(name, `${px}px`)
-		return () => void root.removeProperty(name)
-	}, [name, px])
+		root.setProperty("--cook-stack-clear", `${px}px`)
+		return () => void root.removeProperty("--cook-stack-clear")
+	}, [px])
 }
 
 export function CookWheel(props: CookWheelProps) {
 	const { recipe, meal, step, onSelect, chromeBottom, lens, scale } = props
 	const count = recipe.steps.length
 	const wheel = useWheel({ ...props, count })
-	const { wheelRef, columnRef, cardRef, geometry, clear, onScroll, grab } = wheel
-	useReplyInset("--cook-stack-clear", clear)
+	const { wheelRef, columnRef, cardRef, geometry, onScroll, grab } = wheel
+	useStackClear(geometry.clear)
 	const steps = useMemo(() => stepsRead(recipe, lens, scale), [recipe, lens, scale])
 	const chips = useMemo(
 		() => recipe.steps.map((_, i) => stepChips(recipe, i, lens, scale)),
@@ -62,11 +59,11 @@ export function CookWheel(props: CookWheelProps) {
 				onWheel={grab}
 				onTouchStart={grab}
 				onPointerDown={grab}
-				className="group/wheel no-scrollbar absolute inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain px-xl outline-none [overflow-anchor:none] desktop:px-xxl"
+				className="group/wheel no-scrollbar absolute inset-0 z-[1] overflow-x-hidden overflow-y-auto overscroll-contain px-md outline-none [overflow-anchor:none] desktop:px-xl"
 			>
 				<ol
 					ref={columnRef}
-					className="mx-auto flex max-w-[720px] flex-col gap-xl"
+					className="mx-auto flex max-w-[640px] flex-col gap-lg"
 					style={{ paddingTop: geometry.paddingTop, paddingBottom: geometry.paddingBottom }}
 				>
 					{steps.map((s, i) => (
