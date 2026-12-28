@@ -117,8 +117,11 @@ export function useBillingLinks(): BillingLinks | null {
 	return useBackend().billing ?? null
 }
 
-/** Where agents connect: this backend's `/mcp` (a placeholder on the fake backend). */
+/** Where agents connect (a placeholder on the fake backend). */
 export function useMcpAddress(): string {
 	const config = runtimeConfig()
-	return mcpAddress(config.status === "ready" ? config.convexSiteUrl : "https://api.example.org")
+	return mcpAddress(
+		config.status === "ready" ? config.convexSiteUrl : "https://api.example.org",
+		window.location.origin,
+	)
 }

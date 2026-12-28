@@ -17,10 +17,10 @@ import { copyText } from "./copy"
 const ACCESS = [
 	{
 		value: "readonly",
-		label: "Read-only",
+		label: "Can only see",
 		detail: "For dashboards and displays.",
 	},
-	{ value: "full", label: "Full access", detail: "Read and write across the household." },
+	{ value: "full", label: "Can see and change", detail: "Everything in the household." },
 ] as const
 
 type Access = (typeof ACCESS)[number]["value"]
