@@ -1,5 +1,6 @@
 /**
- * Session: sign-in, owner claim, invites, letting an app or a device in, sign-out, the zero-household recovery and the gate.
+ * Session: sign-in, owner claim, invites, letting an app or a device in, sign-out, the
+ * zero-household recovery and the gate.
  *
  * This file is the domain interface: other modules import only this file
  * (.dependency-cruiser.cjs), and it holds at most 12 exports (scripts/check-budgets.ts).

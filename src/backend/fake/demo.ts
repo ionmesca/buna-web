@@ -97,12 +97,12 @@ export function createDemo(
 	})
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
-	seedDeviceCode(fake.db, Date.now())
 	if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
 	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
+	seedDeviceCode(fake.db, Date.now())
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.
 	if (scene === "errors")
 		for (const name of ROOM_READS) fake.failQuery(name, new Error("Server Error"))
