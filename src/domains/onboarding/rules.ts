@@ -1,5 +1,5 @@
-// Onboarding's pure rules about foods (no React, no backend): what was said here on top of what the kitchen
-// knows, what somebody typed, what a person has to check for themselves; and today's date.
+// Onboarding's pure rules about foods (no React, no backend): what somebody typed, what all of them share, what
+// a person has to check for themselves; and today's date.
 import { capital, saysNothing } from "@/lib/food-lines"
 
 export const EVERYONE = "Everyone"
@@ -7,39 +7,8 @@ export const EVERYONE = "Everyone"
  *  check knows. */
 export const FOODS = ["Shellfish", "Nuts", "Milk", "Eggs", "Gluten", "Fish"] as const
 
-/** Foods said here to be off the table (true), or fine after all (false). What was not said stays as the
- *  kitchen knows it, also while an agent goes on filling it in. */
-export type Said = Readonly<Record<string, boolean>>
-/** What was said about each person, by their seat, and about everyone together. */
-export type CantEat = Readonly<Record<string, Said>>
-
 /** A name for comparing: "Leo" and "leo " are one. */
 export const seatKey = (name: string) => name.trim().toLowerCase()
-
-/** What is known, with what was said on top; the last one to say something about a food is right. */
-export function foodsNow(known: readonly string[], ...said: ReadonlyArray<Said | undefined>) {
-	const all: Said = Object.assign({}, ...said)
-	const added = Object.keys(all).filter((food) => all[food] && !known.includes(food))
-	return [...known.filter((food) => all[food] !== false), ...added]
-}
-
-/** `said` after somebody turned the foods in view from `before` into `after`. Nothing is said about a food
- *  that is back to what lies `under` it, so what the kitchen learns later still counts. */
-export function saying(
-	said: Said,
-	under: readonly string[],
-	before: readonly string[],
-	after: readonly string[],
-): Said {
-	const now = { ...said }
-	for (const food of new Set([...before, ...after])) {
-		const off = after.includes(food)
-		if (off === before.includes(food)) continue
-		if (off === under.includes(food)) delete now[food]
-		else now[food] = off
-	}
-	return now
-}
 
 /** The foods none of them can eat. */
 export const sharedFoods = (seats: ReadonlyArray<{ cantEat?: readonly string[] }>): string[] =>

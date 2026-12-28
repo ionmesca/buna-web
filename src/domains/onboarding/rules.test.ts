@@ -1,14 +1,11 @@
-// The foods somebody can't eat: how they are typed and read, and what is said on top of what the kitchen
-// knows. Who sits at the table with them: table.test.ts.
+// The foods somebody can't eat: how they are typed and read. Who sits at the table with them: table.test.ts.
 import { describe, expect, test } from "vitest"
 import { asRule, foodOf } from "@/lib/food-lines"
 import {
 	clashText,
 	FOODS,
-	foodsNow,
 	foodsOnView,
 	localDate,
-	saying,
 	sharedFoods,
 	toCheck,
 	toggled,
@@ -97,20 +94,6 @@ describe("foods", () => {
 			"Grandma: no kiwi unless cooked",
 			"Tom: no offal",
 		])
-	})
-
-	test("what was said goes on top of what is known, also of what is learned later", () => {
-		const said = saying({}, ["Nuts"], ["Nuts"], ["Milk"])
-		expect(said).toEqual({ Nuts: false, Milk: true })
-		expect(foodsNow(["Nuts"], said)).toEqual(["Milk"])
-		expect(foodsNow(["Nuts", "Shellfish"], said)).toEqual(["Shellfish", "Milk"])
-		expect(foodsNow(["Nuts"], undefined)).toEqual(["Nuts"])
-	})
-
-	test("a chip tapped twice says nothing, so what an agent adds later still counts", () => {
-		const twice = saying(saying({}, [], [], ["Nuts"]), [], ["Nuts"], [])
-		expect(twice).toEqual({})
-		expect(saying(saying({}, ["Nuts"], ["Nuts"], []), ["Nuts"], [], ["Nuts"])).toEqual({})
 	})
 })
 

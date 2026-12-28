@@ -32,7 +32,7 @@ describe("toUserFacingError", () => {
 	})
 
 	test("a long domain message keeps the code but shows the calm copy", () => {
-		const error = new ConvexError({ code: "invalid_request", message: "x".repeat(121) })
+		const error = new ConvexError({ code: "invalid_request", message: "x".repeat(141) })
 		expect(toUserFacingError(error)).toEqual({
 			code: "invalid_request",
 			message: GENERIC,

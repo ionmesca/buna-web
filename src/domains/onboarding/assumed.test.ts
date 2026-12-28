@@ -1,20 +1,20 @@
 // An assumed allergy: asked until it is answered, and never a fact before.
 import { expect, test } from "vitest"
 import { openQuestions } from "./assumed"
-import { tableOf } from "./known"
-import { NOTHING_SAID, type Seat, seatsOf } from "./table"
+import type { KitchenPerson } from "./data"
+import { seatsOf } from "./table"
 
-const seat = (name: string, cantEat: string[] = [], you?: true): Seat => ({
+const seat = (name: string, cantEat: string[] = [], you?: true): KitchenPerson => ({
 	key: name.toLowerCase(),
 	name,
+	picture: "sheep",
 	rules: [],
-	knows: cantEat,
 	cantEat,
 	...(you ? { you } : {}),
 })
 const SEATS = [seat("Ana", [], true), seat("Leo"), seat("Mia", ["Nuts"])]
-const asks = (who: string, what: string, can: string[] = [], known = SEATS) =>
-	openQuestions([{ who, what }], SEATS, known, can).map((each) => [each.ask, each.seat, each.food])
+const asks = (who: string, what: string, can: string[] = []) =>
+	openQuestions([{ who, what }], SEATS, can).map((each) => [each.ask, each.seat, each.food])
 
 test.each([
 	["Leo", "no shellfish", ["Can Leo eat shellfish?", "leo", "Shellfish"]],
@@ -28,7 +28,7 @@ test.each([
 })
 
 test("which answer means that they can't", () => {
-	const cant = (what: string) => openQuestions([{ who: "Leo", what }], SEATS, SEATS, [])[0]?.cant
+	const cant = (what: string) => openQuestions([{ who: "Leo", what }], SEATS, [])[0]?.cant
 	expect(cant("no shellfish")).toBe("no")
 	expect(cant("vegetarian")).toBe("yes")
 	expect(cant("eggs only baked")).toBe("yes")
@@ -41,21 +41,13 @@ test("answered, either way, or it is among their foods already", () => {
 	expect(asks("Household", "no nuts")).toHaveLength(1)
 })
 
-test("somebody taken off the table isn't asked about; a name nobody has counts for everyone", () => {
-	expect(asks("Tom", "no milk", [], [...SEATS, seat("Tom")])).toEqual([])
+test("a name nobody here has counts for everyone", () => {
 	expect(asks("Grandma", "no milk")).toEqual([["Can Grandma eat milk?", "Everyone", "Milk"]])
 })
 
-test("somebody whose name was put right is still who was meant", () => {
-	const seats = [{ ...seat("Léo"), card: { key: "c3", name: "Leo", cantEat: [] } }]
-	const open = openQuestions([{ who: "Leo", what: "no fish" }], seats, SEATS, [])
-	expect(open).toMatchObject([{ ask: "Can Leo eat fish?", seat: "léo" }])
-})
-
 test("what the whole household can't eat is no question any more, wherever it is asked", () => {
-	const kitchen = { people: SEATS, householdCantEat: ["Fish"], householdRules: [] }
-	const seats = seatsOf(NOTHING_SAID, tableOf(kitchen, "Ana"))
-	expect(openQuestions([{ who: "Leo", what: "no fish" }], seats, SEATS, [])).toEqual([])
+	const seats = seatsOf({ people: SEATS, householdCantEat: ["Fish"] })
+	expect(openQuestions([{ who: "Leo", what: "no fish" }], seats, [])).toEqual([])
 })
 
 test("one assumption in two wordings is one question, and its answer counts for both", () => {
@@ -63,7 +55,7 @@ test("one assumption in two wordings is one question, and its answer counts for 
 		who: "Leo",
 		what,
 	}))
-	const open = (seats = SEATS, can: string[] = []) => openQuestions(both, seats, SEATS, can)
+	const open = (seats = SEATS, can: string[] = []) => openQuestions(both, seats, can)
 	expect(open().map((each) => each.ask)).toEqual(["Can Leo eat peanut?"])
 	expect(open([seat("Leo", ["Peanut"])])).toEqual([])
 	expect(open(SEATS, ["leo: no peanut"])).toEqual([])
@@ -73,7 +65,6 @@ test("words that say more than the food, and other people's, are asked by themse
 	const asksOf = (...assumed: Array<[string, string]>) =>
 		openQuestions(
 			assumed.map(([who, what]) => ({ who, what })),
-			SEATS,
 			SEATS,
 			["leo: no eggs"],
 		).map((each) => each.ask)

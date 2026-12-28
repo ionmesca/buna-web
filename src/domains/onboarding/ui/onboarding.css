@@ -6,6 +6,10 @@
  *   ob-dot            the agent is at work (the one that repeats, for as long as it is)
  * `--i` staggers a row. Reduced motion shows the end at once.
  */
+/* On a phone "Leo removed" and its Undo stand above the page's own buttons, one big and one quiet. */
+html:has(.ob-foot) {
+	--chrome-footprint: 8rem;
+}
 @media (prefers-reduced-motion: no-preference) {
 	.ob-pop {
 		animation: ob-pop var(--dur-snappy-morph) var(--ease-snappy) backwards;

@@ -1,6 +1,7 @@
 // The last chip of a list: anything that isn't on it, in their own words. It opens a field. Used for what
-// somebody can't eat (FoodChips), and for what they like (Habits).
-import { type FocusEvent, type ReactNode, useRef, useState } from "react"
+// somebody can't eat (FoodChips), and for what they like (Habits). Leaving the field adds what is in it, and
+// so does leaving the page: going on without pressing Add never loses anything.
+import { type FocusEvent, type ReactNode, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Chip } from "@/design-system/components/Chip"
 import { Button } from "@/design-system/primitives/button"
@@ -13,8 +14,7 @@ interface FieldProps {
 	placeholder: string
 	/** `undefined` is saved at once. */
 	onAdd: (text: string) => ReturnType<SaveTyped> | undefined
-	/** What stands in the field, for whoever keeps it meanwhile. Without it, leaving the field adds it, so
-	 *  that going on without pressing Add never loses anything. */
+	/** What stands in the field, and nothing once it is added. */
 	onTyped?: (text: string) => void
 }
 
@@ -33,8 +33,11 @@ function Field({
 	const [text, setText] = useState("")
 	const [saving, setSaving] = useState(false)
 	const [refused, setRefused] = useState<string | null>(null)
+	/** What was handed on, taken or not: it isn't handed on again when the page goes. */
+	const handed = useRef("")
 	const add = async (pressed: boolean) => {
 		if (saving) return
+		handed.current = text
 		const saved = text.trim() ? onAdd(text) : undefined
 		if (saved) {
 			setSaving(true)
@@ -43,11 +46,20 @@ function Field({
 			setRefused(why)
 			if (why) return
 		}
+		onTyped?.("")
 		onClose(pressed)
 	}
+	const leave = useRef(() => {})
+	useEffect(() => {
+		leave.current = () => {
+			if (text.trim() && text !== handed.current) void onAdd(text)
+			onTyped?.("")
+		}
+	})
+	useEffect(() => () => leave.current(), [])
 	const left = (event: FocusEvent<HTMLFormElement>) => {
 		// Another window came to the front: the field is still the one in use.
-		if (onTyped || document.activeElement === event.target) return
+		if (document.activeElement === event.target) return
 		if (!event.currentTarget.contains(event.relatedTarget)) void add(false)
 	}
 	return (

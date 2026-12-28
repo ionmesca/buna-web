@@ -5,11 +5,13 @@ import { Button } from "@/design-system/primitives/button"
 import { isDiet } from "@/lib/food-lines"
 import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
+import type { PersonChange } from "../people-changes"
 import { toCheck } from "../rules"
+import { personOf } from "../table"
 import { Failure, Frame, MainButton } from "./Frame"
 import { Habits } from "./Habits"
 import { PeopleRow } from "./PeopleRow"
-import { type PersonChange, PersonSheet } from "./PersonSheet"
+import { PersonSheet } from "./PersonSheet"
 import type { SaveTyped } from "./SomethingElse"
 
 export interface KitchenStepProps {
@@ -76,7 +78,7 @@ export function KitchenStep({
 	error,
 }: KitchenStepProps) {
 	const [open, setOpen] = useState<string>()
-	const person = kitchen.people.find((each) => each.key === open)
+	const person = personOf(kitchen.people, open)
 	return (
 		<Frame
 			title="Your kitchen"
@@ -126,9 +128,9 @@ export function KitchenStep({
 			/>
 			{person ? (
 				<PersonSheet
-					key={person.key}
+					key={open}
 					person={person}
-					others={kitchen.people.filter((each) => each.key !== person.key)}
+					others={kitchen.people.filter((each) => each !== person)}
 					onSave={(change) => onPerson(person.key, change)}
 					onClose={() => setOpen(undefined)}
 				/>

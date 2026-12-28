@@ -1,8 +1,8 @@
 // An allergy an agent only assumed is nobody's word yet: it becomes a question, asked until somebody has
 // answered it. "Can't" goes with the foods that were said; "can" never takes away a food somebody did say.
 import { capital, isDiet } from "@/lib/food-lines"
+import type { KitchenPerson } from "./data"
 import { EVERYONE, seatKey, sharedFoods } from "./rules"
-import type { Seat } from "./table"
 
 export interface Question {
 	key: string
@@ -44,8 +44,7 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
  *  is tapped off again is not asked about once more. */
 export function openQuestions(
 	assumed: ReadonlyArray<{ who: string; what: string }>,
-	seats: ReadonlyArray<Pick<Seat, "key" | "name" | "you" | "card" | "cantEat">>,
-	known: ReadonlyArray<{ name: string }>,
+	seats: ReadonlyArray<Pick<KitchenPerson, "key" | "name" | "you" | "cantEat">>,
 	answered: readonly string[],
 ): Question[] {
 	const is = (name: string, who: string) => seatKey(name) === seatKey(who)
@@ -59,11 +58,7 @@ export function openQuestions(
 		)
 		if (twice) return []
 		const all = is(who, "Household") || is(who, EVERYONE)
-		const seat = all
-			? undefined
-			: seats.find((each) => is(each.card?.name ?? each.name, who) || is(each.name, who))
-		// Taken off the table on the page before.
-		if (!all && !seat && known.some((each) => is(each.name, who))) return []
+		const seat = all ? undefined : seats.find((each) => is(each.name, who))
 		// Nobody here has that name: "can't" counts for all of them.
 		const cantEat = seat ? seat.cantEat : sharedFoods(seats)
 		const question = {

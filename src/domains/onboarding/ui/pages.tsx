@@ -1,65 +1,30 @@
 // Each step with what it reads and writes. The step itself draws only what it is given; which step comes
 // first, and when, is OnboardingScreen's.
-import { type ReactNode, useEffect, useMemo } from "react"
+import type { ReactNode } from "react"
 import { agentAddress } from "@/backend"
 import { freeAnimal } from "@/design-system/art/people"
 import { type AgentKey, agentOf } from "../agents"
 import { openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
 import { type Kitchen, useBoard } from "../data"
-import { rulesForAll, type Table, tableOf } from "../known"
 import { EVERYONE, sharedFoods } from "../rules"
 import type { OnboardingStep } from "../status"
-import {
-	added,
-	NOTHING_SAID,
-	removed,
-	renamed,
-	type Seat,
-	seatsOf,
-	sitting,
-	withFoods,
-} from "../table"
+import { foodChange, forEveryone, joining, keepsTo, personOf, saidApart, seatsOf } from "../table"
 import { ChooseStep } from "./ChooseStep"
 import { ConnectStep } from "./ConnectStep"
+import { useChanges } from "./changes"
 import { useDraft } from "./draft"
 import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
-import type { RowPerson } from "./PeopleRow"
 import { TableStep } from "./TableStep"
-import {
-	type Navigate,
-	useChoose,
-	useKitchenChanges,
-	useLeave,
-	useSetUp,
-	useTastes,
-} from "./use-steps"
+import { type Navigate, useAsked, useChoose, useJoin, useLeave, useTastes } from "./use-steps"
 import { WhoStep } from "./WhoStep"
 
 export interface StepProps {
+	/** What it knows, and what was said here and is on its way there. */
 	kitchen: Kitchen
-	/** The signed-in person's first name, for a kitchen that hasn't answered. */
-	me: string
 	go: (step: OnboardingStep) => void
 	onNavigate: Navigate
-}
-
-/** What was said so far, and what the kitchen knows under it. */
-function useAnswer(kitchen: Kitchen, me: string) {
-	const [draft, update] = useDraft()
-	const table = useMemo(() => tableOf(kitchen, me), [kitchen, me])
-	return { draft, update, table }
-}
-
-/** Everyone at the table, with the pictures they have or will get. */
-function pictured(seats: readonly Seat[], table: Table): RowPerson[] {
-	const taken = table.known.flatMap((person) => person.picture ?? [])
-	return seats.map(({ key, name, card, cantEat, rules }) => {
-		const picture = card?.picture ?? freeAnimal(taken)
-		taken.push(picture)
-		return { key, name, cantEat, rules, picture }
-	})
 }
 
 function Who({ kitchen, go, onNavigate }: StepProps) {
@@ -93,82 +58,90 @@ function Connect({ kitchen, go, onNavigate }: StepProps) {
 	)
 }
 
-function Names({ kitchen, me, go, onNavigate }: StepProps) {
-	const { draft, update, table } = useAnswer(kitchen, me)
+/** Those the sentence names, with the pictures they will get. */
+function pictured(names: readonly string[], { people }: Kitchen) {
+	const taken = people.map((person) => person.picture)
+	return names.map((name) => {
+		const picture = freeAnimal(taken)
+		taken.push(picture)
+		return { key: `new: ${name}`, name, picture }
+	})
+}
+
+function Names({ kitchen, go, onNavigate }: StepProps) {
+	const [draft, update] = useDraft()
+	const changes = useChanges()
+	const join = useJoin(kitchen, () => go("food"))
 	const skip = useLeave(onNavigate)
-	// Whoever the sentence names sits there already.
-	const now = sitting(draft, table)
-	const goTo = (step: OnboardingStep) => {
-		update({ ...now, seated: true })
-		go(step)
-	}
 	return (
 		<TableStep
 			text={draft.names}
 			// What they can't eat is the next page's.
-			seats={pictured(seatsOf(now, table), table).map(({ key, name, picture }) => ({
-				key,
-				name,
-				picture,
-			}))}
+			people={kitchen.people.map(({ key, name, picture, you }) => ({ key, name, picture, you }))}
+			joining={pictured(joining(draft.names, kitchen), kitchen)}
 			onText={(names) => update({ names })}
-			onName={(key, name) => update(renamed(now, table, key, name))}
-			onRemove={(key) => update(removed(now, table, key))}
-			onNext={() => goTo("food")}
-			saving={draft.saving}
-			onBack={() => goTo("who")}
+			onName={(key, name) => changes.changePerson(key, { name })}
+			onRemove={changes.removePerson}
+			onNext={join.run}
+			saving={join.pending}
+			onBack={() => go("who")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={skip.error}
+			error={join.error ?? skip.error}
 		/>
 	)
 }
 
-function Food({ kitchen, me, go, onNavigate }: StepProps) {
-	const { draft, update, table } = useAnswer(kitchen, me)
-	const setUp = useSetUp(draft, table, () => go("choose"))
+function Food({ kitchen, go, onNavigate }: StepProps) {
+	const [draft, update] = useDraft()
+	const changes = useChanges()
+	const asked = useAsked(kitchen, () => go("choose"))
 	const skip = useLeave(onNavigate)
-	// What stands in a field here or on the page before counts, however that page was left.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on arrival
-	useEffect(() => update(added(sitting(draft, table))), [])
-	const seats = seatsOf(draft, table)
-	const settled = seatsOf({ ...draft, typed: null }, table)
+	const seats = seatsOf(kitchen)
 	const back: OnboardingStep | null = draft.agent === "buna" ? "table" : draft.agent && "connect"
 	const foodsOf = (who: string) =>
-		who === EVERYONE
-			? sharedFoods(settled)
-			: (settled.find((seat) => seat.key === who)?.cantEat ?? [])
-	const say = (who: string, foods: string[]) =>
-		update({ cantEat: withFoods(draft, table, who, foods) })
+		who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
+	const say = (who: string, foods: string[]) => {
+		if (who === EVERYONE) {
+			const all = forEveryone(seats, draft.given, foods)
+			update({ given: all.given })
+			for (const { key, now } of all.changes) if (now) changes.changePerson(key, now)
+			return
+		}
+		const seat = personOf(seats, who)
+		const now = seat && foodChange(seat.cantEat, foods)
+		if (!now) return
+		update({ given: saidApart(draft.given, seat, now) })
+		changes.changePerson(seat.key, now)
+	}
 	const answer = ({ key, seat, food, cant }: Question, said: "yes" | "no") => {
-		update({ answered: [...draft.answered, key] })
 		if (said === cant) say(seat, [...foodsOf(seat), food])
+		else update({ answered: [...draft.answered, key] })
 	}
 	return (
 		<FoodStep
-			seats={pictured(seats, table)}
-			rules={rulesForAll(kitchen.householdRules, seats)}
-			questions={openQuestions(kitchen.assumedAllergies, settled, kitchen.people, draft.answered)}
+			seats={seats}
+			rules={kitchen.householdRules}
+			questions={openQuestions(kitchen.assumedAllergies, seats, draft.answered)}
 			onAnswer={answer}
 			foodsOf={foodsOf}
 			onFoods={say}
-			onTyped={(who, foods) => update({ typed: { who, foods } })}
-			onSettle={() => update(added(draft))}
-			onNext={setUp.run}
-			saving={draft.saving || skip.pending}
+			onNext={asked.run}
+			saving={asked.pending || skip.pending}
 			onBack={back ? () => go(back) : undefined}
 			onSkip={skip.run}
-			error={setUp.error ?? skip.error}
+			error={asked.error ?? skip.error}
 		/>
 	)
 }
 
 function Choose({ kitchen, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
+	const changes = useChanges()
 	const tastes = useTastes()
 	const board = useBoard()
 	const leave = useLeave(onNavigate)
-	const choose = useChoose(() => go("kitchen"))
+	const choose = useChoose(keepsTo(kitchen), () => go("kitchen"))
 	const dishes = board.status === "ready" ? board.data.dishes : []
 	const chosen = chosenOf(draft, dishes)
 	const leaveOut = turnedDown(draft, dishes)
@@ -185,7 +158,7 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 			chosen={chosen}
 			onChosen={(keys) => {
 				tastes.chooseAgain()
-				update(ticked(draft, dishes, keys))
+				update(ticked(dishes, keys))
 			}}
 			onPlan={plan({ keys: chosen, leaveOut: [] })}
 			onChooseForMe={plan({ keys: [], leaveOut })}
@@ -194,32 +167,29 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 			onKeep={tastes.keepHabit}
 			onLike={tastes.onLike}
 			onLeave={leave.run}
-			busy={choose.pending || leave.pending}
+			// An allergy that is on its way comes first: the dishes follow it.
+			busy={choose.pending || leave.pending || changes.pending}
 			onBack={back ? () => go(back) : undefined}
 			error={choose.error ?? leave.error}
 		/>
 	)
 }
 
-function KitchenPage({ kitchen, me, go, onNavigate }: StepProps) {
-	const changes = useKitchenChanges(kitchen)
+function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
+	const changes = useChanges()
+	const tastes = useTastes()
 	const leave = useLeave(onNavigate)
 	return (
 		<KitchenStep
-			kitchen={changes.kitchen}
-			onPerson={(key, change) => void changes.changePerson(key, change)}
-			onKeep={changes.keepHabit}
-			onLike={changes.onLike}
-			onDislike={changes.onDislike}
-			questions={openQuestions(
-				kitchen.assumedAllergies,
-				seatsOf(NOTHING_SAID, tableOf(kitchen, me)),
-				kitchen.people,
-				[],
-			)}
+			kitchen={kitchen}
+			onPerson={changes.changePerson}
+			onKeep={tastes.keepHabit}
+			onLike={tastes.onLike}
+			onDislike={tastes.onDislike}
+			questions={openQuestions(kitchen.assumedAllergies, seatsOf(kitchen), [])}
 			onFoods={() => go("food")}
-			onBack={changes.afterTyping(() => go("choose"))}
-			onDone={changes.afterTyping(leave.run)}
+			onBack={tastes.afterTyping(() => go("choose"))}
+			onDone={tastes.afterTyping(leave.run)}
 			error={leave.error}
 		/>
 	)

@@ -1,6 +1,6 @@
-// One person: the name, what they can't eat, the picture they go by. Nothing is saved while it is open;
-// leaving it, whichever way, saves what was changed here in one go, and only that: an agent may be
-// adding to the same person meanwhile.
+// One person: the name, what they can't eat, the picture they go by. A food or a picture is saved with the
+// tap. The name, and the rules in their own words that were taken off, are saved once the sheet is left,
+// whichever way.
 import { useEffect, useRef, useState } from "react"
 import { ANIMALS, FACES } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
@@ -9,17 +9,10 @@ import { Chip } from "@/design-system/components/Chip"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import type { KitchenPerson } from "../data"
-import { foodsNow, type Said, saying, toggled } from "../rules"
+import type { PersonChange } from "../people-changes"
+import { toggled } from "../rules"
+import { foodChange } from "../table"
 import { FoodChips } from "./FoodChips"
-
-export interface PersonChange {
-	name?: string
-	picture?: string
-	addFoods?: string[]
-	removeFoods?: string[]
-	/** Rules in somebody's own words that no longer hold. */
-	removeRules?: string[]
-}
 
 const PICTURES: readonly string[] = [...ANIMALS, ...FACES]
 
@@ -27,27 +20,6 @@ const pictureName = (picture: string) =>
 	picture.startsWith("face-")
 		? `Face ${picture.slice(5)}`
 		: picture.charAt(0).toUpperCase() + picture.slice(1)
-
-/** What is different from `person`, or null. An emptied name keeps the old one. */
-export function changeOf(
-	person: Pick<KitchenPerson, "name" | "picture" | "cantEat" | "rules">,
-	now: { name: string; picture: string; cantEat: readonly string[]; rules: readonly string[] },
-): PersonChange | null {
-	const name = now.name.trim()
-	const without = (texts: readonly string[], those: readonly string[]) =>
-		texts.filter((text) => !those.includes(text))
-	const addFoods = without(now.cantEat, person.cantEat)
-	const removeFoods = without(person.cantEat, now.cantEat)
-	const removeRules = without(person.rules, now.rules)
-	const change: PersonChange = {
-		...(name && name !== person.name ? { name } : {}),
-		...(now.picture !== person.picture ? { picture: now.picture } : {}),
-		...(addFoods.length > 0 ? { addFoods } : {}),
-		...(removeFoods.length > 0 ? { removeFoods } : {}),
-		...(removeRules.length > 0 ? { removeRules } : {}),
-	}
-	return Object.keys(change).length > 0 ? change : null
-}
 
 function Pictures({
 	value,
@@ -111,19 +83,13 @@ const RuleChips = ({
 		</Chip>
 	))
 
-/** Calls `save` with the last change once the sheet is gone, also when the page under it went first. */
-function useSaveOnLeaving(change: PersonChange | null, save: (change: PersonChange) => void) {
-	const latest = useRef({ change, save })
+/** Runs the last `save` once the sheet is gone, also when the page under it went first. */
+function useOnLeaving(save: () => void) {
+	const latest = useRef(save)
 	useEffect(() => {
-		latest.current = { change, save }
+		latest.current = save
 	})
-	useEffect(
-		() => () => {
-			const { change: last, save: saveLast } = latest.current
-			if (last) saveLast(last)
-		},
-		[],
-	)
+	useEffect(() => () => latest.current(), [])
 }
 
 export function PersonSheet({
@@ -135,24 +101,22 @@ export function PersonSheet({
 	/** As the kitchen knows them now. */
 	person: KitchenPerson
 	others: readonly KitchenPerson[]
-	/** What was changed here. */
+	/** One thing that was changed here. */
 	onSave: (change: PersonChange) => void
 	/** The sheet is closed. */
 	onClose: () => void
 }) {
 	/** Null until it is touched. */
 	const [typedName, setName] = useState<string | null>(null)
-	const [picked, setPicture] = useState<string | null>(null)
-	const [said, setSaid] = useState<Said>({})
-	const [typed, setTyped] = useState<readonly string[]>([])
 	const [gone, setGone] = useState<readonly string[]>([])
 	const [open, setOpen] = useState(true)
 	const name = typedName ?? person.name
-	const picture = picked ?? person.picture
-	const foods = foodsNow(person.cantEat, said)
-	const cantEat = [...new Set([...foods, ...typed])]
-	const rules = person.rules.filter((rule) => !gone.includes(rule))
-	useSaveOnLeaving(changeOf(person, { name, picture, cantEat, rules }), onSave)
+	useOnLeaving(() => {
+		// An emptied name keeps the old one.
+		if (name.trim() && name.trim() !== person.name) onSave({ name: name.trim() })
+		const removeRules = person.rules.filter((rule) => gone.includes(rule))
+		if (removeRules.length > 0) onSave({ removeRules })
+	})
 	const heading = "text-row-title text-label-secondary"
 	return (
 		<Drawer
@@ -167,7 +131,7 @@ export function PersonSheet({
 					<DrawerTitle>{name.trim() || person.name}</DrawerTitle>
 				</DrawerHeader>
 				<div className="flex items-center gap-lg">
-					<Avatar name={person.name} picture={picture} size={76} />
+					<Avatar name={person.name} picture={person.picture} size={76} />
 					<Input
 						aria-label="Name"
 						value={name}
@@ -186,9 +150,11 @@ export function PersonSheet({
 				<h3 className={heading}>Can't eat</h3>
 				<FoodChips
 					label="Can't eat"
-					foods={foods}
-					onFoods={(after) => setSaid(saying(said, person.cantEat, foods, after))}
-					onTyped={setTyped}
+					foods={person.cantEat}
+					onFoods={(after) => {
+						const change = foodChange(person.cantEat, after)
+						if (change) onSave(change)
+					}}
 				>
 					<RuleChips
 						rules={person.rules}
@@ -197,7 +163,11 @@ export function PersonSheet({
 					/>
 				</FoodChips>
 				<h3 className={heading}>Picture</h3>
-				<Pictures value={picture} others={others} onChange={setPicture} />
+				<Pictures
+					value={person.picture}
+					others={others}
+					onChange={(picture) => onSave({ picture })}
+				/>
 			</DrawerContent>
 		</Drawer>
 	)

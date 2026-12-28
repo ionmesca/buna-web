@@ -6,6 +6,7 @@ import {
 	changePersonInput,
 	chooseDinnersInput,
 	keepHabitInput,
+	removePersonInput,
 	setUpKitchenInput,
 	skipOnboardingInput,
 } from "./inputs"
@@ -52,6 +53,21 @@ export const changePerson = defineAction({
 	idempotent: "natural",
 	palette: false,
 	load: () => import("../handlers/change-person"),
+})
+
+export const removePerson = defineAction({
+	name: "remove_person",
+	title: "Remove a person",
+	description:
+		"Use when somebody doesn't eat here. They leave with what is known about them; everyone else stays.",
+	phase: "orient",
+	input: removePersonInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "undo",
+	idempotent: "natural",
+	palette: false,
+	load: () => import("../handlers/remove-person"),
 })
 
 export const keepHabit = defineAction({

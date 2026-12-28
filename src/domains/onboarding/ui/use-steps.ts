@@ -3,13 +3,14 @@
 // nobody.
 import { useEffect, useRef, useState } from "react"
 import { type ActionResult, useRunAction } from "@/actions"
+import { openQuestions } from "../assumed"
 import { type Kitchen, useOnboardingState } from "../data"
-import type { Table } from "../known"
+import { isTheirs, YOU } from "../people-changes"
 import { typedTastes } from "../rules"
 import type { OnboardingStep } from "../status"
-import { type Answer, afterSaving, toSetUp } from "../table"
+import { joining, seatsOf } from "../table"
+import { useChanges } from "./changes"
 import { type OnboardingDraft, useDraft, useFinishDraft } from "./draft"
-import type { PersonChange } from "./PersonSheet"
 import type { SaveTyped } from "./SomethingElse"
 
 /** These pages show a failure in place, so the runner does not toast it too (POL F5). */
@@ -63,36 +64,88 @@ export function useLeave(onNavigate: Navigate) {
 	return { run, pending: skip.pending, error }
 }
 
-/** Who eats here and what they can't, saved together. The kitchen knows it from then on. */
-export function useSetUp(answer: Answer, table: Table, onSaved: () => void) {
-	const [draft, update] = useDraft()
-	const setUp = useRunAction("set_up_kitchen")
+/** The main button of a page that is saved before it goes on. A second press meanwhile does nothing. */
+function useNext(
+	/** `message` is left out where it has been said already. */
+	save: () => Promise<{ ok: true } | { ok: false; message?: string }>,
+	onSaved: () => void,
+) {
 	const [error, setError] = useState<string | null>(null)
+	const [pending, setPending] = useState(false)
+	const busy = useRef(false)
 	const stillHere = useStillHere()
 	const run = async () => {
-		if (draft.saving) return
+		if (busy.current) return
+		busy.current = true
+		setPending(true)
 		setError(null)
-		const said = toSetUp(answer, table)
-		update({ saving: true })
-		const result = await setUp.run(said, INLINE)
-		if (!result.ok) {
-			update({ saving: false })
-			return setError(result.message)
-		}
-		const isNew = said.people.some((each) => each.addFoods.length + each.removeFoods.length > 0)
-		update({
-			...afterSaving(answer, table),
-			answered: [],
-			saving: false,
-			...(isNew ? { planned: afresh(draft.planned) } : {}),
-		})
+		const result = await save()
+		busy.current = false
+		setPending(false)
+		if (!result.ok) return setError(result.message ?? null)
 		if (stillHere()) onSaved()
 	}
-	return { run, error }
+	return { run, pending, error }
 }
 
-/** The dinners planned from here, to be chosen again even when the same dishes are: what somebody can't
- *  eat, or likes, is not what it was. */
+/** As many as a kitchen seats, and what the backend says about more. */
+const SEATS = 10
+const TOO_MANY = { ok: false, message: `Name 1 to ${SEATS} people.` } as const
+
+/** Whoever the sentence names gets a card, and so does the signed-in person: from then on what is said
+ *  about them is theirs. */
+export function useJoin(kitchen: Kitchen, onSaved: () => void) {
+	const [{ names }, update] = useDraft()
+	const setUp = useRunAction("set_up_kitchen")
+	const save = async () => {
+		const added = joining(names, kitchen).map((name) => ({ name }))
+		const you = kitchen.people
+			.filter((person) => person.you)
+			.map(({ key, name }) => ({ key, name }))
+		if (added.length === 0 && you.every(({ key }) => key !== YOU)) return { ok: true } as const
+		if (kitchen.people.length + added.length > SEATS) return TOO_MANY
+		const result = await setUp.run({ people: [...you, ...added], gone: [] }, INLINE)
+		if (result.ok) update((now) => (now.names === names ? { names: "" } : {}))
+		return result
+	}
+	return useNext(save, onSaved)
+}
+
+/** What still stands in a field is said once the field is left. */
+const leaveField = () => {
+	if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+}
+
+/** Everybody on the page was asked what they can't eat. The foods themselves are saved by then. */
+export function useAsked(kitchen: Kitchen, onSaved: () => void) {
+	const [{ answered }, update] = useDraft()
+	const changes = useChanges()
+	const setUp = useRunAction("set_up_kitchen")
+	const latest = useRef({ kitchen, answered })
+	useEffect(() => {
+		latest.current = { kitchen, answered }
+	})
+	const save = async () => {
+		leaveField()
+		if (!(await changes.saved())) return { ok: false } as const
+		const now = latest.current
+		// An agent assumed something more in the meantime: that is asked first.
+		if (openQuestions(now.kitchen.assumedAllergies, seatsOf(now.kitchen), now.answered).length > 0)
+			return { ok: false } as const
+		// Somebody it added stands on no page yet. They stay, and are asked about next.
+		const seen = now.kitchen.people.filter((person) =>
+			kitchen.people.some(({ key }) => isTheirs(person, key)),
+		)
+		const people = seen.map(({ key, name }) => ({ key, name, addFoods: [], removeFoods: [] }))
+		const result = await setUp.run({ people, gone: [] }, INLINE)
+		if (result.ok) update({ answered: [] })
+		return result
+	}
+	return useNext(save, onSaved)
+}
+
+/** The dinners planned from here, to be chosen again even when the same dishes are: what they like is not
+ *  what it was. */
 const afresh = (planned: OnboardingDraft["planned"]) => planned && { ...planned, keys: null }
 
 const sameKeys = (a: readonly string[] | null, b: readonly string[]) =>
@@ -109,8 +162,9 @@ interface Choice {
  *  the new ones go on the evenings that are free. */
 const CANT_BE_UNDONE = new Set(["nothing_to_undo", "undo_conflict"])
 
-/** The first dinners. Choosing again takes the earlier ones back first, so nobody ends up with six. */
-export function useChoose(onPlanned: () => void) {
+/** The first dinners. Choosing again takes the earlier ones back first, so nobody ends up with six. The same
+ *  dishes stay planned, unless what a dinner has to keep to (`keepsTo`) is not what it was. */
+export function useChoose(keepsTo: string, onPlanned: () => void) {
 	const [draft, update] = useDraft()
 	const choose = useRunAction("choose_dinners")
 	const undo = useRunAction("undo_run")
@@ -121,12 +175,15 @@ export function useChoose(onPlanned: () => void) {
 	const busy = useRef(false)
 
 	/** Sends the dishes under `id`. The same id is planned once, however often it is sent. */
-	const send = async (id: string, { keys, leaveOut }: Choice): Promise<ActionResult> => {
-		update({ asked: { id, keys, leaveOut } })
+	const send = async (
+		id: string,
+		{ keys, leaveOut, keepsTo }: Choice & { keepsTo: string },
+	): Promise<ActionResult> => {
+		update({ asked: { id, keys, leaveOut, keepsTo } })
 		const input = keys.length > 0 ? { dishKeys: keys } : leaveOut.length > 0 ? { leaveOut } : {}
 		const result = await choose.run(input, { ...INLINE, operationId: id })
 		if (result.ok)
-			update({ asked: null, planned: result.runId ? { runId: result.runId, keys } : null })
+			update({ asked: null, planned: result.runId ? { runId: result.runId, keys, keepsTo } : null })
 		// Refused is an end. Anything else may be half done: the same id picks it up again.
 		else if (result.outcome === "rejected" && result.code !== "server_error")
 			update({ asked: null })
@@ -140,15 +197,16 @@ export function useChoose(onPlanned: () => void) {
 		if (draft.asked) {
 			const late = await send(draft.asked.id, draft.asked)
 			if (!late.ok) return setError(late.message)
-			planned = late.runId ? { runId: late.runId, keys: draft.asked.keys } : null
+			const { keys, keepsTo } = draft.asked
+			planned = late.runId ? { runId: late.runId, keys, keepsTo } : null
 		}
-		if (!(planned && sameKeys(planned.keys, choice.keys))) {
+		if (!(planned && planned.keepsTo === keepsTo && sameKeys(planned.keys, choice.keys))) {
 			if (planned) {
 				const undone = await undo.run({ runId: planned.runId }, INLINE)
 				if (!undone.ok && !CANT_BE_UNDONE.has(undone.code)) return setError(undone.message)
 				update({ planned: null })
 			}
-			const result = await send(crypto.randomUUID(), choice)
+			const result = await send(crypto.randomUUID(), { ...choice, keepsTo })
 			if (!result.ok) return setError(result.message)
 		}
 		if (stillHere()) onPlanned()
@@ -196,7 +254,7 @@ export function useTastes() {
 	const afterTyping = (goOn: () => void) => async () => {
 		if (going.current) return
 		going.current = true
-		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+		leaveField()
 		const refused = await last.current
 		last.current = Promise.resolve(null)
 		going.current = false
@@ -209,36 +267,4 @@ export function useTastes() {
 		onDislike: adding("dislikes"),
 		afterTyping,
 	}
-}
-
-/** Somebody as they are once `now` is saved. */
-function changed<T extends Kitchen["people"][number]>(person: T, now: PersonChange = {}): T {
-	const { addFoods = [], removeFoods = [], removeRules = [], ...said } = now
-	const rules = person.rules.filter((rule) => !removeRules.includes(rule))
-	const kept = person.cantEat.filter((food) => !removeFoods.includes(food))
-	return { ...person, ...said, rules, cantEat: [...new Set([...kept, ...addFoods])] }
-}
-
-/** Changes on the kitchen page. A change shows at once and is saved behind it; a refusal is said wherever
- *  the person is by then. */
-export function useKitchenChanges(kitchen: Kitchen) {
-	const [draft, update] = useDraft()
-	const change = useRunAction("change_person")
-	const tastes = useTastes()
-	const [saving, setSaving] = useState<Record<string, PersonChange>>({})
-	const changePerson = async (key: string, now: PersonChange) => {
-		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
-		// chosen from here are chosen again without the food.
-		if (now.addFoods ?? now.removeFoods ?? now.removeRules)
-			update({ cantEat: {}, planned: afresh(draft.planned) })
-		setSaving((all) => ({ ...all, [key]: now }))
-		const { name: _name, ...rest } = now
-		const result = await change.run({ key, ...now })
-		// Somebody here has that name already, which the refusal says. An allergy typed with it still counts.
-		if (!result.ok && result.code === "name_conflict" && Object.keys(rest).length > 0)
-			await change.run({ key, ...rest })
-		setSaving(({ [key]: _saved, ...others }) => others)
-	}
-	const people = kitchen.people.map((person) => changed(person, saving[person.key]))
-	return { kitchen: { ...kitchen, people }, changePerson, ...tastes }
 }

@@ -1,44 +1,45 @@
-// What the person has said so far, kept across the steps (the step itself lives in the URL). It
+// Where the person is in onboarding: what they picked and what they are in the middle of, kept across the
+// steps (the step itself lives in the URL). Who eats here and what they can't is not in it: that is
+// saved the moment it is said (./changes.tsx). It
 // survives a reload in this tab (sessionStorage, guarded: private windows may refuse it), is kept
 // per signed-in person (someone else signing in on the tab starts fresh), lasts an hour once
 // onboarding is over (Back from the Plan still knows which dinners to replace), and is never the
 // source of truth for anything written: the actions write, and what they saved is read again.
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import { type AgentKey, isAgentKey } from "../agents"
-import type { CantEat } from "../rules"
-import { type Answer, added, type Guest, NOTHING_SAID, type Typed } from "../table"
+import type { Given } from "../table"
 
-/** With what was said about who eats here and what they can't (`Answer`), until it is saved. */
-export interface OnboardingDraft extends Answer {
+export interface OnboardingDraft {
 	/** Who they said plans with them; null until they said. */
 	agent: AgentKey | null
 	/** The agent that had set the kitchen up before they picked this one, by key. */
 	before: string | null
 	/** The message was copied: now it is the agent's turn. */
 	sent: boolean
-	/** They said who eats here, also when that is nobody else. */
-	seated: boolean
-	/** While that is on its way nothing more is said about it, on any page: it would be mixed up with what
-	 *  the kitchen knows by then. */
-	saving: boolean
-	/** The questions about an assumed allergy that were answered, by key. */
+	/** The sentence about who else eats here, as it stands in its field. */
+	names: string
+	/** Whom a food was given to by a tap for everyone. */
+	given: Given
+	/** The assumed allergies somebody said they can eat after all, by the question's key. */
 	answered: string[]
 	/** The dishes they chose, in order; null until they touched one. */
 	chosen: string[] | null
-	/** The ones among them that they tapped although somebody can't eat them. */
+	/** Who can't eat which of them, as it stood there when they were tapped all the same. */
 	anyway: string[]
 	/** The dinners planned from here, which choosing again replaces. Without `keys` they are replaced
-	 *  even when the same dishes are chosen. */
-	planned: { runId: string; keys: string[] | null } | null
+	 *  even when the same dishes are chosen, and so they are when they would have to keep to something else. */
+	planned: { runId: string; keys: string[] | null; keepsTo: string } | null
 	/** Dishes sent to be planned whose answer hasn't come: asked again under the same id. */
-	asked: { id: string; keys: string[]; leaveOut: string[] } | null
+	asked: { id: string; keys: string[]; leaveOut: string[]; keepsTo: string } | null
 	/** When onboarding was over. */
 	doneAt: number | null
 }
 
+type DraftPatch = Partial<OnboardingDraft> | ((now: OnboardingDraft) => Partial<OnboardingDraft>)
+
 export interface DraftStore {
 	get(): OnboardingDraft
-	update(patch: Partial<OnboardingDraft>): void
+	update(patch: DraftPatch): void
 	/** Onboarding is over. Whoever comes back within the hour finds what they said. */
 	finish(): void
 	subscribe(listener: () => void): () => void
@@ -50,9 +51,8 @@ const EMPTY: OnboardingDraft = {
 	agent: null,
 	before: null,
 	sent: false,
-	...NOTHING_SAID,
-	seated: false,
-	saving: false,
+	names: "",
+	given: {},
 	answered: [],
 	chosen: null,
 	anyway: [],
@@ -64,39 +64,25 @@ const EMPTY: OnboardingDraft = {
 const texts = (value: unknown): string[] | null =>
 	Array.isArray(value) && value.every((each) => typeof each === "string") ? value : null
 
-const wordsIn = (value: unknown): Record<string, string> =>
+const text = (value: unknown): string => (typeof value === "string" ? value : "")
+
+const givenIn = (value: unknown): Given =>
 	Object.fromEntries(
-		Object.entries((value ?? {}) as Record<string, unknown>).flatMap(([key, word]) =>
-			typeof word === "string" ? [[key, word]] : [],
-		),
+		Object.entries((value ?? {}) as Record<string, unknown>).flatMap(([food, keys]) => {
+			const known = texts(keys)
+			return known ? [[food, known]] : []
+		}),
 	)
 
-/** Foods that were said, and only those: another version kept them differently. */
-const foodsIn = (value: unknown): CantEat =>
-	Object.fromEntries(
-		Object.entries((value ?? {}) as CantEat).filter(
-			([, said]) =>
-				typeof said === "object" &&
-				!Array.isArray(said) &&
-				Object.values(said).every((off) => typeof off === "boolean"),
-		),
-	)
-
-const typedIn = (value: Partial<Typed> | null | undefined): Typed | null => {
-	const foods = texts(value?.foods)
-	return typeof value?.who === "string" && foods ? { who: value.who, foods } : null
-}
-
-const guestsIn = (value: unknown): Guest[] =>
-	(Array.isArray(value) ? value : []).flatMap((each: Partial<Guest> | null): Guest[] => {
-		const { key, name, card } = each ?? {}
-		if (typeof key !== "string" || !/^seat-\d+$/.test(key) || typeof name !== "string") return []
-		return [{ key, name, ...(typeof card === "string" ? { card } : {}) }]
-	})
+const plannedIn = (value: Partial<NonNullable<OnboardingDraft["planned"]>> | null | undefined) =>
+	value?.runId
+		? { runId: value.runId, keys: texts(value.keys), keepsTo: text(value.keepsTo) }
+		: null
 
 const askedIn = (value: Partial<NonNullable<OnboardingDraft["asked"]>> | null | undefined) => {
 	const keys = texts(value?.keys)
-	return value?.id && keys ? { id: value.id, keys, leaveOut: texts(value.leaveOut) ?? [] } : null
+	if (!value?.id || !keys) return null
+	return { id: value.id, keys, leaveOut: texts(value.leaveOut) ?? [], keepsTo: text(value.keepsTo) }
 }
 
 function read(storage: Storage | null, key: string): OnboardingDraft {
@@ -105,24 +91,16 @@ function read(storage: Storage | null, key: string): OnboardingDraft {
 		if (!raw) return EMPTY
 		const kept = JSON.parse(raw) as Partial<OnboardingDraft>
 		if (kept.doneAt && Date.now() - kept.doneAt > LASTS_MS) return EMPTY
-		const { planned } = kept
 		return {
 			agent: isAgentKey(kept.agent) ? kept.agent : null,
 			before: typeof kept.before === "string" ? kept.before : null,
 			sent: kept.sent === true,
-			names: typeof kept.names === "string" ? kept.names : "",
-			guests: guestsIn(kept.guests),
-			called: wordsIn(kept.called),
-			gone: texts(kept.gone) ?? [],
-			seated: kept.seated === true,
-			saving: false,
-			// The field is gone with the page: what stood in it is said.
-			cantEat: added({ cantEat: foodsIn(kept.cantEat), typed: typedIn(kept.typed) }).cantEat,
-			typed: null,
+			names: text(kept.names),
+			given: givenIn(kept.given),
 			answered: texts(kept.answered) ?? [],
 			chosen: texts(kept.chosen),
 			anyway: texts(kept.anyway) ?? [],
-			planned: planned?.runId ? { runId: planned.runId, keys: texts(planned.keys) } : null,
+			planned: plannedIn(kept.planned),
 			asked: askedIn(kept.asked),
 			doneAt: kept.doneAt ?? null,
 		}
@@ -165,7 +143,8 @@ export function createDraftStore(
 	}
 	return {
 		get: () => draft,
-		update: (patch) => keep({ ...draft, doneAt: null, ...patch }),
+		update: (patch) =>
+			keep({ ...draft, doneAt: null, ...(typeof patch === "function" ? patch(draft) : patch) }),
 		finish: () =>
 			keep({
 				...draft,
@@ -205,7 +184,7 @@ function useDraftStore(): DraftStore {
 	return store
 }
 
-export function useDraft(): [OnboardingDraft, (patch: Partial<OnboardingDraft>) => void] {
+export function useDraft(): [OnboardingDraft, DraftStore["update"]] {
 	const store = useDraftStore()
 	const draft = useSyncExternalStore(store.subscribe, store.get, store.get)
 	return [draft, store.update]

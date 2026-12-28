@@ -82,7 +82,10 @@ function Halves({ title, sub, onBack, aside, picture, footer, children }: FrameP
 					</div>
 					{footer ? (
 						<div
-							className={cn("mt-auto flex flex-col gap-xs pt-xxl split:mt-0 split:pb-0", FOOT_ROOM)}
+							className={cn(
+								"ob-foot mt-auto flex flex-col gap-xs pt-xxl split:mt-0 split:pb-0",
+								FOOT_ROOM,
+							)}
 						>
 							{footer}
 						</div>
@@ -112,7 +115,7 @@ function Column(props: FrameProps) {
 				<div
 					data-waiting={waiting ? "" : undefined}
 					inert={waiting}
-					className={cn("ob-float fixed inset-x-0 bottom-0 z-10 px-xl pt-14", FOOT_ROOM)}
+					className={cn("ob-foot ob-float fixed inset-x-0 bottom-0 z-10 px-xl pt-14", FOOT_ROOM)}
 				>
 					<div className="mx-auto flex w-full max-w-[26rem] flex-col gap-sm">{footer}</div>
 				</div>
@@ -138,7 +141,8 @@ export function Frame(props: FrameProps) {
 const MAIN =
 	"h-auto min-h-14 py-sm text-balance whitespace-normal desktop:h-auto desktop:min-h-14 desktop:w-full"
 
-/** The step's one filled button. `busy` takes no press, and keeps the focus for when it is over. */
+/** The step's one filled button. `busy` takes no press, says why to who can't see it dim, and keeps the
+ *  focus for when it is over. */
 export function MainButton({
 	busy,
 	onClick,
@@ -146,14 +150,21 @@ export function MainButton({
 	...props
 }: React.ComponentProps<typeof Button> & { busy?: boolean }) {
 	return (
-		<Button
-			variant="affirmative"
-			size="block"
-			{...props}
-			aria-disabled={busy || undefined}
-			onClick={busy ? undefined : onClick}
-			className={cn(MAIN, "aria-disabled:cursor-not-allowed aria-disabled:opacity-40", className)}
-		/>
+		<>
+			<Button
+				variant="affirmative"
+				size="block"
+				{...props}
+				aria-disabled={busy || undefined}
+				onClick={busy ? undefined : onClick}
+				className={cn(MAIN, "aria-disabled:cursor-not-allowed aria-disabled:opacity-40", className)}
+			/>
+			{busy === undefined ? null : (
+				<span role="status" className="sr-only">
+					{busy ? "Saving…" : ""}
+				</span>
+			)}
+		</>
 	)
 }
 

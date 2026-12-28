@@ -5,6 +5,8 @@ import { z } from "zod/mini"
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(30))
+/** Somebody here may have a longer one. */
+const named = z.string().check(z.trim(), z.minLength(1))
 const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
 const foods = z.array(food).check(z.maxLength(20))
 /** As the kitchen gives them, however long an agent wrote them. */
@@ -20,7 +22,7 @@ export const setUpKitchenInput = z.strictObject({
 		.array(
 			z.strictObject({
 				key: z.optional(key),
-				name,
+				name: named,
 				addFoods: z.optional(foods),
 				removeFoods: z.optional(known),
 			}),
@@ -60,6 +62,10 @@ export const changePersonInput = z.strictObject({
 	removeRules: z
 		.optional(known.check(z.minLength(1)))
 		.check(z.describe("Rules in somebody's own words that no longer hold, word for word.")),
+})
+
+export const removePersonInput = z.strictObject({
+	key: key.check(z.describe("The person, by key. Never the one who is signed in.")),
 })
 
 export const keepHabitInput = z.strictObject({

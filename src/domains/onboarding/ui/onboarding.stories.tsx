@@ -7,9 +7,9 @@ import { DemoParts } from "../../../../fixtures/household/demo-world"
 import { agentOf } from "../agents"
 import { openQuestions } from "../assumed"
 import type { BoardDish, Kitchen } from "../data"
-import { tableOf } from "../known"
+import { type PersonChange, withChanges } from "../people-changes"
 import { EVERYONE, sharedFoods } from "../rules"
-import { type Answer, NOTHING_SAID, removed, renamed, seatsOf, sitting, withFoods } from "../table"
+import { foodChange, forEveryone, joining, personOf, seatsOf } from "../table"
 import { ChooseStep } from "./ChooseStep"
 import { ConnectStep } from "./ConnectStep"
 import { FoodStep } from "./FoodStep"
@@ -90,22 +90,35 @@ export const MessageSentPhone: Story = { globals: PHONE, render: () => connect(t
 export const AgentIsIn: Story = { render: () => connect(true, KITCHEN) }
 export const AgentIsInPhone: Story = { globals: PHONE, render: () => connect(true, KITCHEN) }
 
-const PEOPLE = [{ key: "1", name: "Ana", you: true, cantEat: [] }]
-const NEW = tableOf({ people: PEOPLE, householdCantEat: [], householdRules: [] }, "Ana")
-const PICTURES = ["sheep", "pig", "duck", "rabbit"]
-const seated = (answer: Answer) =>
-	seatsOf(answer, NEW).map((seat, index) => ({ ...seat, picture: PICTURES[index] }))
+/** What is said in a story stays in it. */
+function useStoryKitchen(start: Kitchen) {
+	const [kitchen, setKitchen] = useState(start)
+	const change = (key: string, now: PersonChange | null) =>
+		setKitchen((before) => withChanges(before, [{ key, now }]))
+	return [kitchen, change] as const
+}
+const FAMILY: Kitchen = {
+	...KITCHEN,
+	people: KITCHEN.people.map((person) => ({ ...person, cantEat: [], rules: [] })),
+}
+const ALONE: Kitchen = { ...FAMILY, people: FAMILY.people.slice(0, 1) }
 
-function Table({ said, guests = [] }: { said: string; guests?: Answer["guests"] }) {
-	const [answer, setAnswer] = useState<Answer>({ ...NOTHING_SAID, names: said, guests })
-	const now = sitting(answer, NEW)
+function Table({ said, start = ALONE }: { said: string; start?: Kitchen }) {
+	const [text, setText] = useState(said)
+	const [kitchen, change] = useStoryKitchen(start)
+	const free = ["pig", "duck", "rabbit", "hen", "cow"].slice(kitchen.people.length - 1)
 	return (
 		<TableStep
-			text={answer.names}
-			seats={seated(now).map(({ key, name, picture }) => ({ key, name, picture }))}
-			onText={(names) => setAnswer({ ...answer, names })}
-			onName={(key, name) => setAnswer(renamed(now, NEW, key, name))}
-			onRemove={(key) => setAnswer(removed(now, NEW, key))}
+			text={text}
+			people={kitchen.people.map(({ key, name, picture, you }) => ({ key, name, picture, you }))}
+			joining={joining(text, kitchen).map((name, index) => ({
+				key: `new: ${name}`,
+				name,
+				picture: free[index],
+			}))}
+			onText={setText}
+			onName={(key, name) => change(key, { name })}
+			onRemove={(key) => change(key, null)}
 			onNext={nothing}
 			saving={false}
 			onBack={nothing}
@@ -118,43 +131,29 @@ export const TablePhone: Story = {
 	globals: PHONE,
 	render: () => <Table said="Tom and the kids, Noah and Ida" />,
 }
-const FAMILY = ["Chris", "Mia", "Leo"].map((name, index) => ({ key: `seat-${index + 1}`, name }))
 /** Come back to: they sit there, and the field is for somebody else. */
 export const TableAgainPhone: Story = {
 	globals: PHONE,
-	render: () => <Table said="" guests={FAMILY} />,
+	render: () => <Table said="" start={FAMILY} />,
 }
 
-function Food({
-	said,
-	own = {},
-	assumed = [],
-	error = null,
-}: {
-	said: Answer["cantEat"]
-	/** Rules in somebody's own words, by who they are about. */
-	own?: Record<string, string[]>
-	assumed?: Kitchen["assumedAllergies"]
-	error?: string | null
-}) {
-	const [answer, setAnswer] = useState<Answer>({ ...NOTHING_SAID, guests: FAMILY, cantEat: said })
-	const seats = seated({ ...answer, typed: null })
+function Food({ start = FAMILY, error = null }: { start?: Kitchen; error?: string | null }) {
+	const [kitchen, change] = useStoryKitchen(start)
+	const seats = seatsOf(kitchen)
 	return (
 		<FoodStep
-			seats={seated(answer).map((seat) => ({ ...seat, rules: own[seat.key] }))}
-			rules={own[EVERYONE] ?? []}
-			questions={openQuestions(assumed, seats, PEOPLE, [])}
+			seats={seats}
+			rules={kitchen.householdRules}
+			questions={openQuestions(kitchen.assumedAllergies, seats, [])}
 			onAnswer={nothing}
 			foodsOf={(who) =>
-				who === EVERYONE
-					? sharedFoods(seats)
-					: (seats.find((seat) => seat.key === who)?.cantEat ?? [])
+				who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
 			}
-			onFoods={(who, foods) =>
-				setAnswer({ ...answer, cantEat: withFoods(answer, NEW, who, foods) })
-			}
-			onTyped={(who, foods) => setAnswer((now) => ({ ...now, typed: { who, foods } }))}
-			onSettle={nothing}
+			onFoods={(who, foods) => {
+				if (who !== EVERYONE)
+					return change(who, foodChange(personOf(seats, who)?.cantEat ?? [], foods) ?? {})
+				for (const { key, now } of forEveryone(seats, {}, foods).changes) change(key, now)
+			}}
 			onNext={nothing}
 			saving={false}
 			onBack={nothing}
@@ -163,18 +162,25 @@ function Food({
 		/>
 	)
 }
-export const FoodNothing: Story = { render: () => <Food said={{}} /> }
+/** The family with something said about Leo. */
+const withLeo = (leo: Partial<Kitchen["people"][number]>): Kitchen => ({
+	...FAMILY,
+	people: FAMILY.people.map((person) => (person.name === "Leo" ? { ...person, ...leo } : person)),
+})
+export const FoodNothing: Story = { render: () => <Food /> }
 export const FoodPhone: Story = {
 	globals: PHONE,
 	render: () => (
-		<Food said={{ Everyone: { Nuts: true, Kiwi: true }, "seat-3": { Shellfish: true } }} />
+		<Food start={{ ...withLeo({ cantEat: ["Shellfish"] }), householdCantEat: ["Nuts", "Kiwi"] }} />
 	),
 }
 /** Nobody has a food to tap, but rules in their own words. */
 export const FoodOwnWords: Story = {
 	globals: PHONE,
 	render: () => (
-		<Food said={{}} own={{ Everyone: ["Careful with nuts"], "seat-3": ["Eggs only baked"] }} />
+		<Food
+			start={{ ...withLeo({ rules: ["Eggs only baked"] }), householdRules: ["Careful with nuts"] }}
+		/>
 	),
 }
 /** What the agent only assumed is asked, one answer each. */
@@ -182,17 +188,19 @@ export const FoodAssumed: Story = {
 	globals: PHONE,
 	render: () => (
 		<Food
-			said={{}}
-			assumed={[
-				{ who: "Leo", what: "no shellfish" },
-				{ who: "Mia", what: "vegetarian" },
-			]}
+			start={{
+				...FAMILY,
+				assumedAllergies: [
+					{ who: "Leo", what: "no shellfish" },
+					{ who: "Mia", what: "vegetarian" },
+				],
+			}}
 		/>
 	),
 }
 export const FoodNotSaved: Story = {
 	globals: PHONE,
-	render: () => <Food said={{}} error="Something failed on our side, so try again in a minute." />,
+	render: () => <Food error="Something failed on our side, so try again in a minute." />,
 }
 
 function Choose({

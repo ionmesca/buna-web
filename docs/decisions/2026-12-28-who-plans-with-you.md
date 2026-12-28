@@ -17,22 +17,28 @@ without having to know what a server or a connector is.
   never guessed, and typed words count without a press on Add. An agent that set the kitchen up without asking about
   allergies leaves that question to Buna. One it only assumed is asked by name ("Can Leo eat shellfish?"), and nobody
   goes on without an answer.
-- **What the kitchen knows is the truth; the tab only holds what was said since.** A food goes on or off when somebody
-  says so, and only that is sent: the foods that are new and the foods that are gone, never the whole list. An allergy
-  an agent adds while a page is open stays, and so does a line somebody wrote about a person without a card.
+- **Every answer is saved the moment it is given.** A food goes on or off with the tap, a word once its field is left, a
+  name once its sheet is closed. What was given and hasn't arrived yet is shown on top of what the kitchen knows, and
+  nothing about people or foods waits in the browser. Three earlier versions collected the answers and sent them with
+  Next. Each of them could lose an allergy: to an agent writing meanwhile, to a page left early, to a name that moved.
+- **Only what changed is sent**, never a whole list: this food on, that one off. An allergy an agent adds while a page is
+  open stays, and so does a line somebody wrote about a person without a card.
 - **People are who they are by where they sit, never by their name.** The sentence only adds people, and is empty again
   once they sit down. Whoever sits there is tapped to put their name right or to remove them. A first version read both
   from the sentence and had to guess who "Noah" had been; a wrong guess took an allergy to somebody else.
-- **Nobody leaves by being left out.** What is sent names who goes, so somebody an agent adds while a page is open stays,
-  allergies and all.
+- **Removing somebody is its own act, with Undo.** They leave with everything known about them, and one Undo brings all of
+  it back. Nobody leaves by being left out of a list.
+- **Next on the food page says "we were asked".** It names everybody who was on the page, waits for the answers that are
+  still on their way, and stops when a new guess of an agent's is open. Until then an empty card means "not asked yet",
+  not "eats everything".
 - **Everyone** puts a food on each of them, and a second tap gives back what each had. It holds for whoever joins later
   as long as everybody has it.
-- **While what was said is on its way, nothing more is taken in**, on either page. It would be saved without them.
 - **A step is checked once, on arrival.** From then on only the person moves, whatever the agent does meanwhile.
 - **Choosing dishes is the questionnaire.** Twelve dishes, none with a food somebody here can't eat, those already
   planned with the agent first. One of those that somebody can't eat stays in sight, says who, and is only planned when
-  it is tapped; one that is taken off is not planned either, nor one that turns out to clash after it was ticked. The first three become dinner; all of them say what this
-  household likes. "Choose for me" suggests three and teaches nothing.
+  it is tapped; one that is taken off is not planned either, nor one that turns out to clash after it was ticked. The
+  first three become dinner; all of them say what this household likes. "Choose for me" suggests three and teaches
+  nothing. Asked again it keeps the same three, unless what somebody can't eat has changed since.
 - **Your kitchen** shows what is known and what was only guessed. One press puts it right. What they like, or don't, and
   no dish stands for is typed there or under the dishes. An allergy typed as a taste is turned away: it has its own place.
 - **A rule in somebody's own words is theirs.** "Eggs only baked" stands on their card as they said it and goes with a

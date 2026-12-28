@@ -2,35 +2,13 @@
 // ways round (their own agent, or Buna's two questions), up to three dinners on the Plan; the ways back
 // and out; what happens when a write or a copy fails; and that a small phone holds all of it.
 import "../../../design-system/styles/app.css"
-import { useState } from "react"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
-import { render } from "vitest-browser-react"
-import { ActionsProvider, createRegistry, createRunner, undoRun } from "@/actions"
-import { BackendProvider, type BackendRuntime, realClock } from "@/backend"
-import {
-	createFakeBackend,
-	createScriptedChat,
-	type FakeBackend,
-	fakeDomainError,
-	sseTurn,
-} from "@/backend/fake"
-import { createFakeAuth } from "@/backend/fake/fakeAuth"
+import { type FakeBackend, fakeDomainError } from "@/backend/fake"
 import { setUp } from "@/backend/fake/handlers/kitchen"
-import { setCantEat } from "@/backend/fake/handlers/kitchen-people"
-import { observeConnection } from "@/backend/query"
-import { createScreenContext } from "@/context/screen-context"
-import { HOUSEHOLD } from "../../../../fixtures/household"
-import { connectAgent, seedFirstKitchen } from "../../../../fixtures/household/first-kitchen"
-import { onboardingActions } from "../index"
-import type { OnboardingStep } from "../status"
-import { createDraftStore, type OnboardingDraft } from "./draft"
-import { OnboardingScreen } from "./OnboardingScreen"
-
-const CLAUDE = { key: "claude", name: "Claude" }
-const OWN: Partial<OnboardingDraft> = { agent: "buna" }
-/** They said that Sam eats with them. */
-const SAM = { ...OWN, seated: true, guests: [{ key: "seat-1", name: "Sam" }] }
+import { setCantEat } from "@/backend/fake/handlers/kitchen-foods"
+import { connectAgent } from "../../../../fixtures/household/first-kitchen"
+import { CLAUDE, mount, OWN, type Setup, sits } from "../../../../fixtures/household/first-session"
 
 let copied: string[] = []
 let opened: string[] = []
@@ -46,95 +24,6 @@ beforeEach(async () => {
 	})
 	await page.viewport(390, 844)
 })
-
-function runtimeFor(fake: FakeBackend): BackendRuntime {
-	const ana = HOUSEHOLD.members[0]
-	return {
-		mode: "fake",
-		client: fake.client,
-		auth: createFakeAuth({
-			users: [{ email: ana.email, password: "fake-password", name: ana.name }],
-			signedInAs: ana.email,
-		}),
-		chat: createScriptedChat((request) =>
-			sseTurn(`t_${request.clientTurnId}`, request.clientTurnId, "Done."),
-		),
-		clock: realClock,
-		connection: observeConnection(fake.client, { clock: realClock }),
-		appOrigins: [],
-	}
-}
-
-interface Setup {
-	step?: OnboardingStep
-	seed?: (fake: FakeBackend) => void
-	draft?: Partial<OnboardingDraft>
-}
-
-async function mount({ step = "who", seed, draft }: Setup = {}) {
-	const fake = createFakeBackend()
-	seedFirstKitchen(fake.db)
-	seed?.(fake)
-	const runtime = runtimeFor(fake)
-	const runner = createRunner({
-		registry: createRegistry([...onboardingActions, undoRun]),
-		client: fake.client,
-		screen: createScreenContext(),
-	})
-	const store = createDraftStore(null, draft)
-	const steps: string[] = [step]
-	const exits: string[] = []
-	function App() {
-		const [current, setCurrent] = useState(step)
-		const [navigate] = useState(() => (to: string) => {
-			const next = /^\/onboarding\/(\w+)$/.exec(to)?.[1] as OnboardingStep | undefined
-			if (!next) return void exits.push(to)
-			steps.push(next)
-			setCurrent(next)
-		})
-		return (
-			<BackendProvider runtime={runtime}>
-				<ActionsProvider runner={runner}>
-					<OnboardingScreen step={current} draft={store} onNavigate={navigate} />
-				</ActionsProvider>
-			</BackendProvider>
-		)
-	}
-	const screen = await render(<App />)
-	const button = (name: string | RegExp) =>
-		screen.getByRole("button", typeof name === "string" ? { name, exact: true } : { name })
-	const titled = (name: string) =>
-		expect.element(screen.getByRole("heading", { level: 1, name, exact: true })).toBeVisible()
-	/** What a connected agent does from its own chat. */
-	const agentSetsUp = () => {
-		connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
-		fake.refresh()
-	}
-	const dinners = () =>
-		fake.db
-			.all("mealSlots")
-			.filter((slot) => slot.deletedAt === undefined)
-			.map((slot) => fake.db.get(String(slot.recipeId))?.title)
-	const safety = () => fake.db.all("contextDocs").find((doc) => doc.kind === "safety")?.content
-	const ctx = { db: fake.db, now: Date.now }
-	const kitchen = () => {
-		const said = (kind: string) =>
-			fake.db
-				.all("kitchenHabits")
-				.filter((row) => row.kind === kind && !row.droppedAt)
-				.map((row) => row.text)
-		return { likes: said("like"), dislikes: said("dislike") }
-	}
-	/** What anybody else changes from elsewhere. */
-	const meanwhile = (change: () => void) => {
-		change()
-		fake.refresh()
-	}
-	return {
-		...{ fake, ctx, screen, store, steps, exits, button, titled },
-		...{ agentSetsUp, meanwhile, dinners, safety, kitchen },
-	}
-}
 
 describe("planning with their own agent", () => {
 	test("one message out, the kitchen fills in, dishes chosen, a person put right, the Plan", async () => {
@@ -212,7 +101,9 @@ describe("planning with their own agent", () => {
 		await button("Next").click()
 
 		await titled("What would you all eat?")
-		expect(safety()).toBe("- Leo: no shellfish\n- Mia: no nuts\n- Chris: no milk")
+		// Whichever of the two was saved first.
+		const saved = String(safety()).split("\n").sort()
+		expect(saved).toEqual(["- Chris: no milk", "- Leo: no shellfish", "- Mia: no nuts"])
 		expect(fake.db.all("kitchenSetups")[0]?.by).toEqual(CLAUDE)
 		expect(steps).toEqual(["connect", "food", "choose"])
 	})
@@ -245,32 +136,6 @@ describe("planning with their own agent", () => {
 		await button("Next").click()
 		await titled("What would you all eat?")
 		expect(safety()).toBe("- Mia: no nuts\n- Leo: no shellfish")
-	})
-
-	test("a tap, or an answer, leaves the food in the field alone, and it counts on the way out", async () => {
-		const { ctx, button, titled, safety, screen } = await mount({
-			step: "food",
-			draft: { agent: "claude", sent: true },
-			seed: ({ db }) =>
-				setUp(
-					{ db, now: Date.now },
-					{ people: [{ name: "Leo" }], by: CLAUDE, assumed: [{ who: "Leo", food: "fish" }] },
-				),
-		})
-		await button(/^Leo/).click()
-		await button("Something else").click()
-		const field = screen.getByRole("textbox", { name: "Something else" })
-		await field.fill("kiwi")
-		await button("Milk").click()
-		await expect.element(field).toHaveValue("kiwi")
-		const asked = screen.getByRole("group", { name: "Can Leo eat fish?" })
-		await asked.getByRole("button", { name: "No" }).click()
-		await expect.element(field).toHaveValue("kiwi")
-		await expect.element(screen.getByText("No kiwi")).toBeVisible()
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Leo: no milk\n- Leo: no fish\n- Leo: no kiwi")
-		expect(ctx.db.all("kitchenSetups")[0]?.assumed).toEqual([])
 	})
 
 	test("a dinner it planned that somebody can't eat isn't chosen by itself, nor one that was taken off", async () => {
@@ -395,7 +260,8 @@ describe("planning with Buna's own", () => {
 	test("choosing again after going back replaces the dinners", async () => {
 		const { button, titled, dinners } = await mount({
 			step: "food",
-			draft: { ...OWN, seated: true },
+			draft: OWN,
+			seed: sits(),
 		})
 		await button("Nothing").click()
 		await titled("What would you all eat?")
@@ -452,7 +318,12 @@ describe("planning with Buna's own", () => {
 	})
 
 	test("an allergy remembered on the last page: the dishes without it, and the dinner replaced", async () => {
-		const { screen, button, titled, dinners, safety } = await mount({ step: "choose", draft: OWN })
+		const { screen, button, titled, dinners, safety } = await mount({
+			step: "choose",
+			draft: OWN,
+			seed: ({ db }) =>
+				setUp({ db, now: Date.now }, { people: [{ name: "Ana", addFoods: [] }], gone: [] }),
+		})
 		await button(/^Fish tacos/).click()
 		await button(/^Shakshuka/).click()
 		await button("Plan with these").click()
@@ -470,207 +341,12 @@ describe("planning with Buna's own", () => {
 		expect(dinners()).toEqual(["Shakshuka"])
 	})
 
-	test("asked again later, everyone the kitchen knows sits there, and nothing is lost", async () => {
-		const seed = (fake: FakeBackend) => connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
-		const { screen, button, titled, safety } = await mount({ seed, step: "table", draft: OWN })
-		await expect.element(button("Leo")).toBeVisible()
-		await screen.getByRole("textbox").fill("Ida")
-		await button("Next").click()
-		await expect.element(screen.getByText("No shellfish")).toBeVisible()
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Leo: no shellfish")
-	})
-
-	test("what is known in somebody's own words stands there, so the answer isn't Nothing", async () => {
-		const seed = (fake: FakeBackend) => {
-			const content = "- Sam: eggs only baked\n- Sam: no fish\n- Everyone: careful with nuts"
-			fake.db.insert("contextDocs", { kind: "safety", content, version: 2 })
-		}
-		const { screen, button, titled, safety } = await mount({ seed, step: "table", draft: OWN })
-		await screen.getByRole("textbox").fill("Sam")
-		await button("Next").click()
-		await expect.element(screen.getByText("Eggs only baked", { exact: true })).toBeVisible()
-		await expect.element(screen.getByText("No fish")).toBeVisible()
-		await expect.element(screen.getByText("Careful with nuts")).toBeVisible()
-		const before = safety()
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe(before)
-	})
-
-	test("tapped to put a name right, or because they don't eat here: the allergy goes where they go", async () => {
-		const seed = (fake: FakeBackend) => connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
-		const { screen, button, titled, safety } = await mount({ seed, step: "table", draft: OWN })
-		const name = screen.getByRole("textbox", { name: "Name" })
-		await button("Leo").click()
-		await expect.element(screen.getByRole("dialog")).toHaveFocus()
-		await name.fill("mia")
-		await expect
-			.element(screen.getByRole("alert"))
-			.toHaveTextContent("There is already a Mia here.")
-		await name.fill("Maximilian")
-		await userEvent.keyboard("{Enter}")
-		await button("Chris").click()
-		await button("Remove").click()
-		await expect.element(screen.getByText("Chris")).not.toBeInTheDocument()
-		await expect.element(screen.getByRole("textbox", { name: "Who eats with you?" })).toHaveFocus()
-		await button("Ana").click()
-		await expect.element(name).toBeVisible()
-		expect(button("Remove").query()).toBeNull()
-		await userEvent.keyboard("{Escape}")
-		await expect.element(name).not.toBeInTheDocument()
-		await button("Next").click()
-		await expect.element(button(/^Maximilian/)).toMatchTextContent("No shellfish")
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Maximilian: no shellfish")
-	})
-
-	test("somebody just typed is tapped as well, and foods said about them follow the name", async () => {
-		const { screen, button, titled, safety } = await mount({ step: "table", draft: OWN })
-		await screen.getByRole("textbox").fill("Tom and the kids")
-		await button("Next").click()
-		await button(/^Kid 1/).click()
-		await button("Milk").click()
-		await button("Back").click()
-		await expect.element(screen.getByRole("textbox")).toHaveValue("")
-		await screen.getByRole("textbox").fill("Grandma")
-		await button("Kid 1").click()
-		await expect.element(screen.getByRole("dialog")).toHaveFocus()
-		await screen.getByRole("textbox", { name: "Name" }).fill("Noah")
-		await userEvent.keyboard("{Escape}")
-		await expect.element(button("Grandma")).toBeVisible()
-		await button("Next").click()
-		await expect.element(button(/^Noah/)).toMatchTextContent("No milk")
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Noah: no milk")
-	})
-
-	test("said while alone, a food is theirs, and nobody's who sits down later", async () => {
-		const { screen, button } = await mount({ step: "table", draft: OWN })
-		await button("Just me").click()
-		await button("Nuts").click()
-		await button("Back").click()
-		await screen.getByRole("textbox").fill("Tom")
-		await button("Next").click()
-		await expect.element(button(/^Ana/)).toMatchTextContent("No nuts")
-		await expect.element(button("Tom")).toBeVisible()
-		await expect.element(button("Nuts")).toHaveAttribute("aria-pressed", "false")
-	})
-
-	test("an agent that writes your card meanwhile takes nothing from the page", async () => {
-		const { ctx, meanwhile, screen, button, titled, safety } = await mount({
-			step: "food",
-			draft: SAM,
-		})
-		await button(/^Ana/).click()
-		await button("Nuts").click()
-		await button("Something else").click()
-		await screen.getByRole("textbox", { name: "Something else" }).fill("kiwi")
-		meanwhile(() =>
-			setUp(ctx, {
-				people: [
-					{ name: "Ana Maria", you: true },
-					{ name: "Mia", cantEat: ["eggs"] },
-				],
-			}),
-		)
-		await expect.element(button(/^Ana Maria/)).toMatchTextContent("No kiwi")
-		await expect.element(button(/^Ana Maria/)).toHaveAttribute("aria-pressed", "true")
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Mia: no eggs\n- Ana Maria: no nuts\n- Ana Maria: no kiwi")
-	})
-
-	test("fine for everyone after all, and learned again later: it isn't taken back a second time", async () => {
-		const seed = (fake: FakeBackend) => {
-			const content = "- Household: no nuts"
-			fake.db.insert("contextDocs", { kind: "safety", content, version: 2 })
-		}
-		const { ctx, meanwhile, button, titled, safety } = await mount({
-			seed,
-			step: "food",
-			draft: { ...OWN, seated: true, guests: [{ key: "seat-1", name: "Leo" }] },
-		})
-		await button("Nuts").click()
-		await button("Nothing").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("")
-		meanwhile(() => setCantEat(ctx, "run", "Leo", ["nuts"]))
-		await button("Back").click()
-		await expect.element(button(/^Leo/)).toMatchTextContent("No nuts")
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Leo: no nuts")
-	})
-
-	test("a save that is refused says so on the page, and saves on the next press", async () => {
-		const { fake, screen, button, titled } = await mount({ step: "food", draft: SAM })
-		fake.failNext("kitchen:setUp", fakeDomainError("busy", "Try again."))
-		await button("Nothing").click()
-		await expect.element(screen.getByRole("alert")).toHaveTextContent("Try again.")
-		// The keyboard is where it was.
-		await expect.element(button("Nothing")).toHaveFocus()
-		await button("Nothing").click()
-		await titled("What would you all eat?")
-	})
-
-	test("Back while it saves wins: nobody is moved, and nothing is said until it is through", async () => {
-		const { fake, screen, button, titled, steps, safety } = await mount({
-			step: "food",
-			draft: { ...SAM, cantEat: { "seat-1": { Shellfish: true } } },
-		})
-		await expect.element(button("Next")).toBeVisible()
-		const release = fake.hold()
-		await button("Next").click()
-		// Nothing more is taken in: it would be gone with the page.
-		await expect.poll(() => button("Nuts").element().closest("[inert]")).not.toBeNull()
-		await button("Back").click()
-		await titled("Who eats with you?")
-		await expect.element(screen.getByRole("textbox")).toHaveAttribute("readonly")
-		await expect.element(button("Next")).toHaveAttribute("aria-disabled", "true")
-		release()
-		await fake.settle()
-		await expect.element(screen.getByRole("textbox")).not.toHaveAttribute("readonly")
-		expect(steps).toEqual(["food", "table"])
-		// The name put right now is his, saved already.
-		await button("Sam").click()
-		await expect.element(screen.getByRole("dialog")).toHaveFocus()
-		await screen.getByRole("textbox", { name: "Name" }).fill("Sami")
-		await userEvent.keyboard("{Enter}")
-		await button("Next").click()
-		await expect.element(button(/^Sami/)).toMatchTextContent("No shellfish")
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Sami: no shellfish")
-	})
-
-	test("somebody an agent adds while the others are saved stays, and is asked about next", async () => {
-		const { fake, ctx, screen, button, titled, steps, safety } = await mount({
-			step: "food",
-			draft: { ...SAM, cantEat: { "seat-1": { Shellfish: true } } },
-		})
-		await expect.element(button("Next")).toBeVisible()
-		const release = fake.hold()
-		await button("Next").click()
-		await expect.element(button("Next")).toHaveAttribute("aria-disabled", "true")
-		setUp(ctx, {
-			people: [{ name: "Ana" }, { name: "Mia", cantEat: ["nuts"] }],
-			askedCantEat: false,
-		})
-		release()
-		await expect.element(button(/^Mia/)).toMatchTextContent("No nuts")
-		await expect.element(screen.getByRole("heading", { level: 1 })).toHaveFocus()
-		expect(steps).toEqual(["food", "choose", "food"])
-		await button("Next").click()
-		await titled("What would you all eat?")
-		expect(safety()).toBe("- Mia: no nuts\n- Sam: no shellfish")
-	})
-
 	test("another allergy said on the way back: what Buna chose is chosen again without it", async () => {
-		const { button, titled, dinners } = await mount({ step: "food", draft: SAM })
+		const { button, titled, dinners } = await mount({
+			step: "food",
+			draft: OWN,
+			seed: sits("Sam"),
+		})
 		await button("Nothing").click()
 		await button("Choose for me").click()
 		await titled("Your kitchen")
@@ -683,6 +359,32 @@ describe("planning with Buna's own", () => {
 		await button("Choose for me").click()
 		await titled("Your kitchen")
 		expect(dinners()).toHaveLength(3)
+		expect(dinners()).not.toContain("Fish tacos")
+	})
+
+	test("an allergy an agent learned meanwhile counts for what Buna chose before", async () => {
+		const { ctx, meanwhile, button, titled, dinners } = await mount({
+			step: "choose",
+			draft: OWN,
+			seed: (fake) => connectAgent({ db: fake.db, now: Date.now }, CLAUDE),
+		})
+		const only = button(/^Fish tacos/)
+		await expect.element(only).toBeVisible()
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		const before = dinners()
+		expect(before).toContain("Fish tacos")
+		await button("Back").click()
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		// Nothing has changed: the same dinners stay.
+		expect(dinners()).toEqual(before)
+		await button("Back").click()
+		meanwhile(() => setCantEat(ctx, "run", "Mia", ["fish"]))
+		await expect.element(only).toMatchTextContent("Mia: fish")
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		await expect.poll(dinners).toHaveLength(3)
 		expect(dinners()).not.toContain("Fish tacos")
 	})
 })
@@ -800,7 +502,7 @@ describe("one person's sheet", () => {
 		await button(/^Leo/).click()
 		const rule = button("Eggs only baked")
 		await expect.element(rule).toHaveAttribute("aria-pressed", "true")
-		// Off, on again, and off: nothing is saved while the sheet is open.
+		// Off, on again, and off: word for word it can only come back while the sheet is open.
 		for (const _tap of [1, 2, 3]) await rule.click()
 		await expect.element(rule).toHaveAttribute("aria-pressed", "false")
 		expect(safety()).toContain("eggs only baked")
@@ -810,32 +512,36 @@ describe("one person's sheet", () => {
 		expect(screen.getByText("Eggs only baked").query()).toBeNull()
 	})
 
-	test("a food in the field stays there when another one is tapped, and both are saved", async () => {
+	test("a food is saved with the tap, and a word once its field is left", async () => {
 		const { button, screen, safety } = await open()
 		await button("Something else").click()
 		const field = screen.getByRole("textbox", { name: "Something else" })
 		await field.fill("kiwi")
 		await button("Milk").click()
-		await expect.element(field).toHaveValue("kiwi")
+		await expect.poll(safety).toBe("- Leo: no shellfish\n- Leo: no kiwi\n- Leo: no milk")
 		await button("Shellfish").click()
-		await userEvent.keyboard("{Escape}")
-		await expect.poll(safety).toBe("- Leo: no milk\n- Leo: no kiwi")
+		await expect.poll(safety).toBe("- Leo: no kiwi\n- Leo: no milk")
+		await button("Hen").click()
+		await expect.element(button("Hen")).toHaveAttribute("aria-pressed", "true")
 	})
 
-	test("a name somebody has already is refused, and the allergy typed with it is saved", async () => {
-		const { button, screen, safety } = await open()
+	test("a name somebody has already is refused, which is said, and nothing else is lost by it", async () => {
+		const { button, screen, safety, told } = await open()
 		await screen.getByRole("textbox", { name: "Name" }).fill("Mia")
 		await button("Nuts").click()
 		await userEvent.keyboard("{Escape}")
-		await expect.poll(safety).toBe("- Leo: no shellfish\n- Leo: no nuts")
+		await expect.poll(() => told).toEqual(["There is already a Mia here."])
+		expect(safety()).toBe("- Leo: no shellfish\n- Leo: no nuts")
 		await expect.element(button(/^Leo/)).toMatchTextContent("No nuts")
 	})
 
-	test("the page left with the sheet still open saves what was tapped", async () => {
+	test("the page left with the sheet still open saves what was typed", async () => {
 		const { screen, button, safety } = await open()
-		await button("Nuts").click()
+		await screen.getByRole("textbox", { name: "Name" }).fill("Leonard")
+		await button("Something else").click()
+		await screen.getByRole("textbox", { name: "Something else" }).fill("nuts")
 		await screen.unmount()
-		await expect.poll(safety).toBe("- Leo: no shellfish\n- Leo: no nuts")
+		await expect.poll(safety).toBe("- Leonard: no shellfish\n- Leonard: no nuts")
 	})
 })
 
@@ -902,19 +608,18 @@ describe("on to the Plan", () => {
 })
 
 describe("on a small phone", () => {
-	const family: Partial<OnboardingDraft> = {
-		agent: "buna",
-		guests: ["Tom", "Noah", "Ida", "Bartholomew", "Anna-Lena", "Oma", "Opa"].map((name, at) => ({
-			key: `seat-${at + 1}`,
-			name,
-		})),
-		cantEat: { "seat-4": { Shellfish: true, Nuts: true }, Everyone: { "Raw celery": true } },
+	const NAMES = ["Tom", "Noah", "Ida", "Bartholomew", "Anna-Lena", "Oma", "Opa"]
+	const family = (fake: FakeBackend) => {
+		sits(...NAMES)(fake)
+		setCantEat({ db: fake.db, now: Date.now }, "run", "Bartholomew", ["shellfish", "nuts"])
+		setCantEat({ db: fake.db, now: Date.now }, "run", "Household", ["raw celery"])
 	}
+	const own: Setup = { draft: { ...OWN, names: "Granny Weatherwax and Christopher" }, seed: family }
 	test.each<[string, Setup]>([
 		["who", { step: "who" }],
 		["connect", { step: "connect", draft: { agent: "chatgpt" } }],
-		["table", { step: "table", draft: family }],
-		["food", { step: "food", draft: family }],
+		["table", { ...own, step: "table" }],
+		["food", { ...own, step: "food" }],
 		["choose", { step: "choose" }],
 	])("nothing runs off the side of %s, and its title has the focus", async (_step, setup) => {
 		await page.viewport(320, 568)

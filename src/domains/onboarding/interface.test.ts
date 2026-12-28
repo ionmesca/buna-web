@@ -2,7 +2,7 @@
 // the chosen dishes become dinners with their groceries and teach what this household likes, "choose
 // for me" teaches nothing, all of it can be taken back, and Skip leaves an answer so the gate lets go.
 import { describe, expect, test } from "vitest"
-import { createRegistry, createRunner, undoRun } from "@/actions"
+import { type ActionResult, createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
 import { createFakeBackend, fakeDomainError } from "@/backend/fake"
 import { setUp } from "@/backend/fake/handlers/kitchen"
@@ -296,6 +296,22 @@ describe("set_up_kitchen", () => {
 		expect(note("people")).toBeUndefined()
 	})
 
+	test("a name longer than anybody could type here is saved again as it stands", async () => {
+		const { ctx, run, kitchen, table } = setup()
+		const name = "Maximiliana-Alexandra-Theodora-Ida"
+		setUp(ctx, { people: [{ name: "Ana" }, { name }], askedCantEat: false })
+		const people = (await kitchen()).people.map(({ key, name }) => ({ key, name, addFoods: [] }))
+		expect(await run("set_up_kitchen", { people, gone: [] })).toMatchObject({ ok: true })
+		expect(await table()).toEqual(["Ana", name])
+		expect((await kitchen()).state).toBe("ready")
+	})
+
+	test("people without a word about foods leave the question open", async () => {
+		const { run, kitchen } = setup()
+		await run("set_up_kitchen", { people: [{ name: "Ana" }, { name: "Leo", addFoods: [] }] })
+		expect((await kitchen()).state).toBe("started")
+	})
+
 	test("more than ten are refused as the backend refuses them", async () => {
 		const { run, note } = setup()
 		const people = Array.from({ length: 11 }, (_, index) => ({ name: `Kid ${index}` }))
@@ -577,6 +593,78 @@ describe("change_person", () => {
 		const result = await run("change_person", { key: people[2]?.key, name: "sam" })
 		expect(result).toMatchObject({ ok: false, message: "There is already a sam here." })
 	})
+})
+
+describe("remove_person", () => {
+	const people = ["Ana", "Leo", "Mia"].map((name) => ({ name }))
+	const seated = async () => {
+		const all = setup()
+		await all.run("set_up_kitchen", { people })
+		all.write("safety", "- Leo: no nuts\n- Leo: eggs only baked\n- Mia: no fish")
+		const keyOf = async (name: string) =>
+			(await all.kitchen()).people.find((person) => person.name === name)?.key
+		return { ...all, keyOf }
+	}
+
+	test("they leave with all that is known about them, and one Undo brings all of it back", async () => {
+		const { run, table, keyOf, note } = await seated()
+		const gone = await run("remove_person", { key: await keyOf("Leo") })
+		expect(gone).toMatchObject({ ok: true, summary: "Leo removed" })
+		expect(await table()).toEqual(["Ana", "Mia, Fish"])
+		expect(note("safety")).toBe("- Mia: no fish")
+		await run("undo_run", { runId: gone.ok ? gone.runId : "" })
+		expect(await table()).toEqual(["Ana", "Leo, Nuts, Eggs only baked", "Mia, Fish"])
+	})
+
+	test("only the last thing said can be undone: what was said after it is never written over", async () => {
+		const { run, table, keyOf, note } = await seated()
+		const leo = await run("remove_person", { key: await keyOf("Leo") })
+		const mia = await run("change_person", { key: await keyOf("Mia"), addFoods: ["Milk"] })
+		const undo = (gone: ActionResult) =>
+			run("undo_run", { runId: (gone.ok && gone.runId) || "none" })
+		expect(await undo(leo)).toMatchObject({
+			ok: false,
+			message: "Something was changed after that, so it can't be undone.",
+		})
+		expect(note("safety")).toBe("- Mia: no fish\n- Mia: no milk")
+		expect(await undo(mia)).toMatchObject({ ok: true })
+		expect(await undo(leo)).toMatchObject({ ok: true })
+		expect(await table()).toEqual(["Ana", "Leo, Nuts, Eggs only baked", "Mia, Fish"])
+	})
+
+	test("what an agent only assumed about them goes and comes back with them", async () => {
+		const { ctx, run, kitchen } = setup()
+		setUp(ctx, { people: [...people], assumed: [{ who: "Leo", food: "shellfish" }] })
+		const key = (await kitchen()).people[1]?.key
+		const gone = await run("remove_person", { key })
+		expect((await kitchen()).assumedAllergies).toEqual([])
+		await run("undo_run", { runId: (gone.ok && gone.runId) || "none" })
+		expect((await kitchen()).assumedAllergies).toEqual([{ who: "Leo", what: "no shellfish" }])
+	})
+
+	test("nobody is asked about allergies by it; twice is once, and never yourself", async () => {
+		const { run, table, keyOf, kitchen } = await seated()
+		const key = await keyOf("Leo")
+		await run("remove_person", { key })
+		expect(await run("remove_person", { key })).toMatchObject({ ok: true })
+		expect((await kitchen()).state).toBe("started")
+		expect(await run("remove_person", { key: await keyOf("Ana") })).toMatchObject({
+			ok: false,
+			message: "You can't remove yourself.",
+		})
+		expect(await table()).toEqual(["Ana", "Mia, Fish"])
+	})
+})
+
+test("change_person: what nobody could eat is fine for one of them, and stands with the others", async () => {
+	const { run, write, note, kitchen } = setup()
+	await run("set_up_kitchen", { people: [{ name: "Ana" }, { name: "Leo" }, { name: "Mia" }] })
+	write("safety", "- Household: no pork")
+	const leo = (await kitchen()).people[1]
+	expect(await run("change_person", { key: leo?.key, removeFoods: ["Pork"] })).toMatchObject({
+		ok: true,
+	})
+	expect(note("safety")).toBe("- Ana: no pork\n- Mia: no pork")
 })
 
 test("keep_habit: a wrong guess goes, and comes back when it was right after all", async () => {

@@ -14,6 +14,7 @@ import {
 	changePerson,
 	chooseDinners,
 	keepHabit,
+	removePerson,
 	setUpKitchen,
 	skipOnboarding,
 } from "./actions"
@@ -23,6 +24,7 @@ export const onboardingActions = [
 	setUpKitchen,
 	chooseDinners,
 	changePerson,
+	removePerson,
 	keepHabit,
 	addTastes,
 	skipOnboarding,

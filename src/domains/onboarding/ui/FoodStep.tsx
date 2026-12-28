@@ -3,7 +3,9 @@
 import { useRef, useState } from "react"
 import { Button } from "@/design-system/primitives/button"
 import type { Question } from "../assumed"
+import type { KitchenPerson } from "../data"
 import { EVERYONE } from "../rules"
+import { personOf } from "../table"
 import { FoodChips } from "./FoodChips"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { cannot, PeopleRow, type RowPerson } from "./PeopleRow"
@@ -63,19 +65,16 @@ function Table({
 
 export interface FoodStepProps {
 	/** Everyone, each with all they can't eat. */
-	seats: readonly RowPerson[]
+	seats: readonly KitchenPerson[]
 	/** What is known about everyone together, in somebody's own words. */
 	rules: readonly string[]
 	/** What an agent assumed and nobody has answered. */
 	questions: readonly Question[]
 	onAnswer: OnAnswer
-	/** All that one of them can't eat, or that none of them can, without what is still being typed. */
+	/** All that one of them can't eat, or that none of them can. */
 	foodsOf: (seat: string) => readonly string[]
+	/** All of these are saved at once, whoever they are about. */
 	onFoods: (seat: string, foods: string[]) => void
-	/** What stands in the field, and goes again as the word goes on. */
-	onTyped: (seat: string, foods: string[]) => void
-	/** Somebody else is meant from now on: what stands in the field stays with this one. */
-	onSettle: () => void
 	onNext: () => void
 	saving: boolean
 	onBack?: () => void
@@ -90,35 +89,28 @@ export function FoodStep({
 	onAnswer,
 	foodsOf,
 	onFoods,
-	onTyped,
-	onSettle,
 	onNext,
 	saving,
 	onBack,
 	onSkip,
 	error,
 }: FoodStepProps) {
-	const [picked, setPicked] = useState(EVERYONE)
-	// With one person there is nobody else to mean.
-	const person = seats.length > 1 ? seats.find((each) => each.key === picked) : seats[0]
-	const seat = person?.key ?? EVERYONE
+	// With one person there is nobody else to mean, also when an agent adds somebody in the meantime.
+	const [picked, setPicked] = useState(() => (seats.length === 1 && seats[0]?.key) || EVERYONE)
+	/** What stands in the field and is not among the foods yet. */
+	const [typed, setTyped] = useState<readonly string[]>([])
+	const person = personOf(seats, picked)
+	const who = person ? picked : EVERYONE
 	const name = person?.name ?? EVERYONE
 	const rest = useRef<HTMLDivElement>(null)
-	const nothing = [{ rules }, ...seats].every((each) => cannot(each).length === 0)
+	const nothing =
+		typed.length === 0 && [{ rules }, ...seats].every((each) => cannot(each).length === 0)
 	return (
 		<Frame
 			title="Is there anything someone can't eat?"
 			onBack={onBack}
 			picture={
-				<Table
-					seats={seats}
-					rules={rules}
-					chosen={seat}
-					onOpen={(key) => {
-						onSettle()
-						setPicked(key)
-					}}
-				/>
+				<Table seats={seats} rules={rules} chosen={person?.key ?? EVERYONE} onOpen={setPicked} />
 			}
 			footer={
 				<>
@@ -130,8 +122,7 @@ export function FoodStep({
 				</>
 			}
 		>
-			{/* While it saves nothing more is taken in: it would be gone with the page. */}
-			<div ref={rest} tabIndex={-1} inert={saving} className="flex flex-col gap-md outline-none">
+			<div ref={rest} tabIndex={-1} className="flex flex-col gap-md outline-none">
 				<Asks
 					questions={questions}
 					onAnswer={(question, said) => {
@@ -146,11 +137,11 @@ export function FoodStep({
 					</p>
 				) : null}
 				<FoodChips
-					key={seat}
+					key={who}
 					label={`${name} can't eat`}
-					foods={foodsOf(seat)}
-					onFoods={(foods) => onFoods(seat, foods)}
-					onTyped={(foods) => onTyped(seat, foods)}
+					foods={foodsOf(who)}
+					onFoods={(foods) => onFoods(who, foods)}
+					onTyped={setTyped}
 				/>
 			</div>
 		</Frame>

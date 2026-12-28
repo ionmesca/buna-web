@@ -1,6 +1,5 @@
 // The onboarding draft in the tab's session: one per signed-in person, gone an hour after onboarding ends.
 import { expect, test, vi } from "vitest"
-import { NOTHING_SAID } from "../table"
 import { createDraftStore, type OnboardingDraft } from "./draft"
 
 function memoryStorage(): Storage {
@@ -21,9 +20,8 @@ const NOTHING: OnboardingDraft = {
 	agent: null,
 	before: null,
 	sent: false,
-	...NOTHING_SAID,
-	seated: false,
-	saving: false,
+	names: "",
+	given: {},
 	answered: [],
 	chosen: null,
 	anyway: [],
@@ -32,37 +30,20 @@ const NOTHING: OnboardingDraft = {
 	doneAt: null,
 }
 
-test("a reload in the same tab keeps what this person said, the word in the field too", () => {
+test("a reload in the same tab keeps where this person was", () => {
 	const storage = memoryStorage()
 	const said: Partial<OnboardingDraft> = {
 		agent: "buna",
 		names: "and Mia",
-		guests: [
-			{ key: "seat-1", name: "Sam" },
-			{ key: "seat-2", name: "Tom", card: "c9" },
-		],
-		gone: ["c4"],
-		seated: true,
+		given: { Nuts: ["you", "c2"] },
 		answered: ["leo: no fish"],
 		chosen: ["a"],
-		anyway: ["a"],
-		planned: { runId: "r1", keys: ["a"] },
-		called: { c3: "Sammy" },
-		asked: { id: "q1", keys: ["b"], leaveOut: ["c"] },
+		anyway: ["a|Leo|fish"],
+		planned: { runId: "r1", keys: ["a"], keepsTo: "no nuts" },
+		asked: { id: "q1", keys: ["b"], leaveOut: ["c"], keepsTo: "" },
 	}
-	const typed = { who: "seat-1", foods: ["Kiwi"] }
-	createDraftStore(storage, undefined, "user_ana").update({
-		...said,
-		cantEat: { "seat-1": { Nuts: true } },
-		typed,
-		// What was on its way is not known to have arrived.
-		saving: true,
-	})
-	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({
-		...NOTHING,
-		...said,
-		cantEat: { "seat-1": { Nuts: true, Kiwi: true } },
-	})
+	createDraftStore(storage, undefined, "user_ana").update(said)
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({ ...NOTHING, ...said })
 })
 
 test("someone else signing in on the same tab starts from nothing", () => {
@@ -77,7 +58,7 @@ test("a draft that is broken, or from another version, is forgotten rather than 
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 	storage.setItem(
 		"buna.onboarding:user_ana",
-		'{"agent":"somebody","chosen":"a","planned":{},"called":{"leo":1},"guests":[{"key":"x"}],"people":"Sam","asked":{"id":"q1"}}',
+		'{"agent":"somebody","chosen":"a","planned":{},"names":7,"given":{"Nuts":"Leo"},"cantEat":{"Leo":["Nuts"]},"asked":{"id":"q1"}}',
 	)
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 })
@@ -85,7 +66,11 @@ test("a draft that is broken, or from another version, is forgotten rather than 
 test("back within the hour, the dinners it planned are known, to be replaced; later it starts fresh", () => {
 	const storage = memoryStorage()
 	const store = createDraftStore(storage, undefined, "user_ana")
-	store.update({ agent: "claude", chosen: ["a"], planned: { runId: "r1", keys: ["a"] } })
+	store.update({
+		agent: "claude",
+		chosen: ["a"],
+		planned: { runId: "r1", keys: ["a"], keepsTo: "" },
+	})
 	store.finish()
 	const back = createDraftStore(storage, undefined, "user_ana")
 	// The Plan may have changed since: the same dishes are planned again, not taken as planned.
