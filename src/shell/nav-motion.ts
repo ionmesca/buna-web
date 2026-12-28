@@ -58,19 +58,25 @@ export function navTypes(input: NavMotionInput): string[] | false {
 interface Locations {
 	fromLocation?: { pathname: string }
 	toLocation: { pathname: string }
-	pathChanged: boolean
 }
 
-/** The router's `defaultViewTransition.types`. */
-export function navTransitionTypes({ fromLocation, toLocation, pathChanged }: Locations) {
+/** The page on screen. The router's own `fromLocation` stays the page before while a step is still on its way:
+ *  Cook writing its step into the address as it opens would come up a second time, over itself. */
+let onScreen: string | undefined
+
+/** The router's `defaultViewTransition.types`, asked each time it is about to put a page on screen. */
+export function navTransitionTypes({ fromLocation, toLocation }: Locations) {
 	const source = pendingSource
 	const pop = lastWasPop
+	// A router that has just started has no page yet, whatever another one had (a story, a test).
+	const from = fromLocation && (onScreen ?? fromLocation.pathname)
 	pendingSource = null
 	lastWasPop = false
+	onScreen = toLocation.pathname
 	const types = navTypes({
-		fromPath: fromLocation?.pathname,
+		fromPath: from,
 		toPath: toLocation.pathname,
-		pathChanged,
+		pathChanged: from !== toLocation.pathname,
 		source,
 		frame: document.documentElement.dataset.frame === "mobile" ? "mobile" : "desktop",
 		reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,

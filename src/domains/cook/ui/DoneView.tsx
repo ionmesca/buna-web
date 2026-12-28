@@ -21,6 +21,7 @@ import { FeedbackControl } from "@/domains/plan"
 import type { MealAddress } from "../rules"
 import { CallCorner } from "./CallFace"
 import { COOK_PLACE, COOK_TOP } from "./CookStates"
+import { useNoteInSight } from "./note-in-sight"
 import { closeSitting, sittingFor } from "./sitting"
 
 export interface DoneViewProps {
@@ -100,6 +101,7 @@ export function DoneView(props: DoneViewProps) {
 	// Done takes focus as it opens, so Esc leaves straight away (keys stay on the surface).
 	const rootRef = useRef<HTMLElement>(null)
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
+	useNoteInSight(rootRef)
 	const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
 		if (event.key !== "Escape") return
 		event.preventDefault()

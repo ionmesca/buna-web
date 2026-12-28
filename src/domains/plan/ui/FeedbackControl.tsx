@@ -120,7 +120,9 @@ export function FeedbackControl(props: FeedbackControlProps) {
 	)
 }
 
-/** One quiet line until it is wanted; then a field of up to four lines, and a button once it says something. */
+/** One quiet line until it is wanted; then a field of up to four lines, and a button once it says something.
+ *  The line is the field all along: an iPhone brings its keyboard only for the field that was tapped, so one
+ *  put there by the tap took a second. What the field adds stands under it, so it stays where the finger was. */
 function Note({
 	note,
 	lastNote,
@@ -135,29 +137,28 @@ function Note({
 	onSave(): void
 }) {
 	const [open, setOpen] = useState(false)
-	if (!open)
-		return (
-			<Button variant="quiet" className="text-subtitle" onClick={() => setOpen(true)}>
-				Add a note for next time
-			</Button>
-		)
 	return (
 		<div className="flex w-full flex-col gap-sm">
-			{lastNote ? (
+			<Textarea
+				aria-label="Add a note for next time"
+				placeholder="Add a note for next time"
+				value={note}
+				maxLength={500}
+				onFocus={() => setOpen(true)}
+				onChange={(event) => onNote(event.target.value)}
+				className={cn(
+					"min-h-0 max-h-[calc(4lh+var(--spacing-sm)*2)] px-md py-md",
+					open
+						? "text-left"
+						: "cursor-pointer bg-transparent text-center shadow-none placeholder:text-label-secondary hover:bg-fill-hover",
+				)}
+				rows={1}
+			/>
+			{open && lastNote ? (
 				<p className="line-clamp-2 text-footnote text-label-secondary">
 					Your last note: “{lastNote}”
 				</p>
 			) : null}
-			<Textarea
-				autoFocus
-				aria-label="Note"
-				placeholder="Add a note for next time…"
-				value={note}
-				maxLength={500}
-				onChange={(event) => onNote(event.target.value)}
-				className="min-h-0 max-h-[calc(4lh+var(--spacing-sm)*2)] px-md py-md text-left"
-				rows={1}
-			/>
 			{note.trim() ? (
 				<Button
 					size="block"

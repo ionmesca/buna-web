@@ -34,8 +34,7 @@ const manualLogs = (app: CookTestApp, recipeId: string) =>
 	app.fake.db.all("cookLogs").filter((l) => l.recipeId === recipeId && l.eventType === "manual")
 
 const answer = (name: "Loved it" | "Not again") => page.getByRole("button", { name })
-const addNote = () =>
-	userEvent.click(page.getByRole("button", { name: "Add a note for next time" }))
+const note = () => page.getByRole("textbox", { name: "Add a note for next time" })
 
 test("while the recipe loads, a skeleton holds the picture, the words and the two answers", async () => {
 	const app = cookTestApp({ latencyMs: 900 })
@@ -66,11 +65,14 @@ describe("saying how it was", () => {
 			app.fake.db.patch(app.cook.recipes.pancakes, { slug: "banana-pancakes" })
 			return { recipeId: "banana-pancakes" }
 		})
-		await addNote()
+		// The line that is tapped is the field, and stays where it was: an iPhone's keyboard comes for no other.
+		const line = note().element()
+		const { top } = line.getBoundingClientRect()
+		await userEvent.click(line)
 		await expect.element(page.getByText(/Kids asked for extra blueberries/)).toBeVisible()
-		const field = page.getByRole("textbox", { name: "Note" })
-		await expect.element(field).toHaveFocus()
-		await userEvent.fill(field, "  More basil  ")
+		expect(document.activeElement).toBe(line)
+		expect(line.getBoundingClientRect().top).toBe(top)
+		await userEvent.fill(line, "  More basil  ")
 		await userEvent.click(answer("Not again"))
 		await vi.waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
 		const logs = manualLogs(app, app.cook.recipes.pancakes)
@@ -82,16 +84,38 @@ describe("saying how it was", () => {
 
 	test("a note by itself is saved without an answer; an empty one has nothing to save", async () => {
 		const { app, onLeave } = await mount((app) => ({ recipeId: app.cook.recipes.limeWater }))
-		await addNote()
+		await userEvent.click(note())
 		const save = page.getByRole("button", { name: "Save the note" })
 		await expect.element(save).not.toBeInTheDocument()
-		await userEvent.fill(page.getByRole("textbox", { name: "Note" }), "Less sugar")
+		await userEvent.fill(note(), "Less sugar")
 		await userEvent.click(save)
 		await vi.waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
 		const [log] = manualLogs(app, app.cook.recipes.limeWater)
 		expect(log?.note).toBe("Less sugar")
 		expect(log?.metadata).toBeUndefined()
 	})
+})
+
+test("the phone turned while typing, the note comes over the keyboard again; the page is as it was after", async () => {
+	await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
+	await userEvent.fill(note(), "Less salt")
+	const view = window.visualViewport as VisualViewport
+	const keyboard = (shown: number | undefined) => {
+		if (shown === undefined) Reflect.deleteProperty(view, "height")
+		else Object.defineProperty(view, "height", { configurable: true, value: shown })
+		view.dispatchEvent(new Event("resize"))
+	}
+	const done = page.getByRole("region", { name: "Done" }).element()
+	try {
+		await page.viewport(844, 390)
+		keyboard(170)
+		await expect.poll(() => note().element().getBoundingClientRect().bottom).toBeLessThan(170)
+		expect(note().element().getBoundingClientRect().top).toBeGreaterThan(0)
+	} finally {
+		keyboard(undefined)
+	}
+	await expect.poll(() => done.style.paddingBottom).toBe("")
+	expect(done.scrollTop).toBeLessThanOrEqual(done.scrollHeight - done.clientHeight)
 })
 
 describe("leaving without an answer", () => {
@@ -106,8 +130,7 @@ describe("leaving without an answer", () => {
 
 	test("a note already typed is not lost on the way out", async () => {
 		const { app, onLeave } = await mount((app) => ({ recipeId: app.cook.recipes.rice }))
-		await addNote()
-		await userEvent.fill(page.getByRole("textbox", { name: "Note" }), "Rinse it twice")
+		await userEvent.fill(note(), "Rinse it twice")
 		await userEvent.click(page.getByRole("button", { name: "Close" }))
 		await vi.waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))
 		expect(manualLogs(app, app.cook.recipes.rice)).toMatchObject([{ note: "Rinse it twice" }])
@@ -115,8 +138,7 @@ describe("leaving without an answer", () => {
 
 	test("the browser's Back writes the cook and a note already typed; after an answer, nothing more", async () => {
 		const { app, onLeave, unmount } = await mount((app) => ({ recipeId: app.cook.recipes.rice }))
-		await addNote()
-		await userEvent.fill(page.getByRole("textbox", { name: "Note" }), "Rinse it twice")
+		await userEvent.fill(note(), "Rinse it twice")
 		await unmount()
 		app.clock.advance(1)
 		await expect

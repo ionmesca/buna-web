@@ -90,6 +90,25 @@ test("on a phone Cook has the whole screen; put down, the pill stands over the b
 	await expect.element(step(2)).toBeVisible()
 })
 
+test("opened from a recipe, Cook comes up once", async () => {
+	const start = document.startViewTransition.bind(document)
+	const moves: string[] = []
+	document.startViewTransition = ((options: StartViewTransitionOptions) => {
+		moves.push(...(options.types ?? []))
+		return start(options)
+	}) as typeof document.startViewTransition
+	try {
+		await openAt("/recipes/red-lentil-dal", 390, 844)
+		await page.getByRole("button", { name: "Start cooking" }).click()
+		await expect.element(step(1)).toBeVisible()
+		// Long enough for Cook to have written its step into the address.
+		await new Promise((resolve) => setTimeout(resolve, 300))
+		expect(moves).toEqual(["cook-up"])
+	} finally {
+		document.startViewTransition = start
+	}
+})
+
 test("on a phone's Plan the pill stands in for tonight's Cook, until it is stopped", async () => {
 	await openAt("/plan", 390, 844)
 	await cook("Cook").click()

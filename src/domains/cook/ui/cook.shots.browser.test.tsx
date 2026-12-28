@@ -146,8 +146,10 @@ const scenes: Scene[] = [
 		ready: /Enjoy your meal/,
 		ui: (app) => done(app.cook.recipes.pancakes),
 		act: async () => {
-			await click("Add a note for next time")
-			await userEvent.fill(page.getByRole("textbox", { name: "Note" }), "Crisp edges")
+			await userEvent.fill(
+				page.getByRole("textbox", { name: "Add a note for next time" }),
+				"Crisp edges",
+			)
 		},
 	},
 	{
