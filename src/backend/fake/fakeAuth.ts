@@ -11,11 +11,20 @@ export interface FakeAuthUser {
 
 export const FAKE_SIGN_IN_CODE = "123456"
 
-export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: string }): AuthPort {
+/** How long Google or Apple take to answer whoever comes to an open door. */
+const PROVIDER_MS = 1200
+
+export function createFakeAuth(options: {
+	users: FakeAuthUser[]
+	signedInAs?: string
+	/** An open door: whoever comes, by any address or provider, is taken to be this person. */
+	anyoneIs?: string
+}): AuthPort {
 	let session: Session = { status: "signedOut" }
 	let count = 0
 	const codesSent = new Set<string>()
-	const known = (email: string) => options.users.find((user) => user.email === email)
+	const guest = options.users.find((user) => user.email === options.anyoneIs)
+	const known = (email: string) => options.users.find((user) => user.email === email) ?? guest
 	const listeners = new Set<() => void>()
 	const set = (next: Session) => {
 		session = next
@@ -41,6 +50,10 @@ export function createFakeAuth(options: { users: FakeAuthUser[]; signedInAs?: st
 			return { ok: true }
 		},
 		async signInSocial() {
+			if (guest) {
+				setTimeout(() => signIn(guest), PROVIDER_MS)
+				return { ok: true }
+			}
 			return { ok: false, code: "auth_failed", message: AUTH_COPY.generic }
 		},
 		async sendSignInCode({ email }) {

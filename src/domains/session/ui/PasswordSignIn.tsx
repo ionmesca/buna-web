@@ -2,9 +2,9 @@
 // only from /sign-in?password=1, for the few accounts that have one (the App Review account).
 // Self-hosted Bunas have no password reset, so the foot says who to ask; an install nobody has
 // claimed yet says so above the form.
-import { type FormEvent, useRef, useState } from "react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
-import { BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
+import { type AtPassword, BusyButton, Field, FormAlert, focusSoon, PasswordField } from "./fields"
 
 /** These forms show a failure in place, so the runner does not toast it too (POL F5). */
 const INLINE = { failureShown: "inline" } as const
@@ -19,7 +19,7 @@ function check(email: string, password: string): Errors {
 }
 
 /** The form's state: fields, their errors, the refusal, and a submit that runs sign_in. */
-function useSignInForm(disabled: boolean) {
+function useSignInForm(disabled: boolean, onRefused?: () => void) {
 	const { run, pending } = useRunAction("sign_in")
 	const [email, setEmail] = useState("")
 	const [password, setPassword] = useState("")
@@ -33,11 +33,15 @@ function useSignInForm(disabled: boolean) {
 		const found = check(email, password)
 		setErrors(found)
 		setAlert(null)
-		if (found.email || found.password) return focusSoon(form)
+		if (found.email || found.password) {
+			onRefused?.()
+			return focusSoon(form)
+		}
 		const result = await run({ email, password }, INLINE)
 		if (result.ok) return
 		setAlert(result.message)
 		setPassword("")
+		onRefused?.()
 		focusSoon(form, "input[name=password]")
 	}
 	const editEmail = (event: { target: { value: string } }) => {
@@ -56,15 +60,22 @@ export function PasswordSignIn({
 	verifying = false,
 	selfHost = false,
 	unclaimed = false,
+	onPendingChange,
+	onRefused,
+	onAtPassword,
 }: {
 	/** Another way in is starting; this form waits. */
 	busy?: boolean
 	verifying?: boolean
 	selfHost?: boolean
 	unclaimed?: boolean
+	onPendingChange?(pending: boolean): void
+	onRefused?(): void
+	onAtPassword?(at: AtPassword): void
 }) {
 	const { form, email, password, editEmail, editPassword, errors, alert, pending, submit } =
-		useSignInForm(busy || verifying)
+		useSignInForm(busy || verifying, onRefused)
+	useEffect(() => onPendingChange?.(pending), [pending, onPendingChange])
 	return (
 		<form ref={form} noValidate onSubmit={submit} className="flex flex-col gap-lg">
 			{unclaimed ? (
@@ -94,6 +105,7 @@ export function PasswordSignIn({
 				value={password}
 				onChange={editPassword}
 				error={errors.password}
+				onAtPassword={onAtPassword}
 			/>
 			<BusyButton
 				type="submit"

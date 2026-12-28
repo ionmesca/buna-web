@@ -30,12 +30,14 @@ const DEMO_PASSWORD = "demo-password"
 /** How long the demo's payment takes to reach the backend. */
 const LANDS_AFTER_MS = 3000
 
-/** full: the household as it is. imports: with an import in every state. empty: nothing in it yet.
+/** full: the household as it is. door: the same on Buna's hosted app, signed out; any address gets in
+ *  with 123456. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
  *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
  *  household on Buna's hosted plans. */
 const SCENES = [
 	"full",
+	"door",
 	"imports",
 	"empty",
 	"errors",
@@ -96,7 +98,10 @@ export function createDemo(
 		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
 	})
 	const household = seedHousehold(fake.db)
-	seedClaimedInstance(fake.db, household, { now: Date.now() })
+	if (scene === "door") {
+		fake.db.insert("instance", { edition: "cloud" })
+		seedBillingStatus(fake.db, household, "free", Date.now())
+	} else seedClaimedInstance(fake.db, household, { now: Date.now() })
 	if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
@@ -117,7 +122,7 @@ export function createDemo(
 		client: fake.client,
 		auth: createFakeAuth({
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
-			signedInAs: ana.email,
+			...(scene === "door" ? { anyoneIs: ana.email } : { signedInAs: ana.email }),
 		}),
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply, true), {
 			paced: true,

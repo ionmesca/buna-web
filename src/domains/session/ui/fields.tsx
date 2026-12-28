@@ -6,6 +6,7 @@ import {
 	type MouseEvent,
 	type ReactNode,
 	type RefObject,
+	useEffect,
 	useId,
 	useState,
 } from "react"
@@ -57,12 +58,24 @@ export function Field({ label, error, hint, trailing, className, ...input }: Fie
 	)
 }
 
+/** Somebody is at the password field: it is hidden, or shown. Null once they left it. */
+export type AtPassword = "hidden" | "shown" | null
+
 /** A password field; "Show" reveals what was typed until "Hide". */
-export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
+export function PasswordField({
+	onAtPassword,
+	...props
+}: Omit<FieldProps, "type" | "trailing"> & { onAtPassword?(at: AtPassword): void }) {
 	const [shown, setShown] = useState(false)
+	const [inside, setInside] = useState(false)
+	useEffect(() => {
+		onAtPassword?.(inside ? (shown ? "shown" : "hidden") : null)
+	}, [inside, shown, onAtPassword])
+	const at = { onFocus: () => setInside(true), onBlur: () => setInside(false) }
 	return (
 		<Field
 			{...props}
+			{...at}
 			type={shown ? "text" : "password"}
 			autoCapitalize="none"
 			autoCorrect="off"
@@ -70,7 +83,10 @@ export function PasswordField(props: Omit<FieldProps, "type" | "trailing">) {
 			trailing={
 				<button
 					type="button"
+					{...at}
 					disabled={props.disabled}
+					// Whoever is typing goes on typing: a press doesn't take them out of the field.
+					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => setShown((value) => !value)}
 					aria-label={shown ? "Hide password" : "Show password"}
 					aria-pressed={shown}

@@ -433,9 +433,49 @@ export const colors = {
 			"alpha": 0.12
 		}
 	},
-	"sign-in-apple-surface": {
+	"table-cloth": {
 		"light": {
-			"hex": "#000000",
+			"hex": "#183D25",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#183D25",
+			"alpha": 1
+		}
+	},
+	"table-stitch": {
+		"light": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		}
+	},
+	"guest-eye": {
+		"light": {
+			"hex": "#1A1714",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#1A1714",
+			"alpha": 1
+		}
+	},
+	"guest-eye-pale": {
+		"light": {
+			"hex": "#FFFDF8",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFFDF8",
+			"alpha": 1
+		}
+	},
+	"sign-in-ground": {
+		"light": {
+			"hex": "#FFFFFF",
 			"alpha": 1
 		},
 		"dark": {
@@ -443,9 +483,9 @@ export const colors = {
 			"alpha": 1
 		}
 	},
-	"sign-in-apple-ink": {
+	"sign-in-ink": {
 		"light": {
-			"hex": "#FFFFFF",
+			"hex": "#000000",
 			"alpha": 1
 		},
 		"dark": {
