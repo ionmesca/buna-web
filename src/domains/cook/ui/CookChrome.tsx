@@ -116,8 +116,9 @@ function Top({
 	count,
 	queue,
 	onPutDown,
+	rail = false,
 	children,
-}: ChromeProps & { children: ReactNode }) {
+}: ChromeProps & { rail?: boolean; children: ReactNode }) {
 	return (
 		<>
 			<div className="flex h-15 items-center gap-sm pr-lg pl-sm desktop:h-(--header-height) desktop:pl-md">
@@ -131,7 +132,12 @@ function Top({
 			</div>
 			<div className="flex flex-col gap-md px-lg pb-xs">
 				<Progress step={step} count={count} />
-				{queue?.next ? <NextDish dish={queue.next} /> : null}
+				{queue?.next ? (
+					// Over the steps, which leave the ingredients their column; a phone on its side has no room for it.
+					<div className={cn("[@media(height<26rem)]:hidden", rail && "mr-78")}>
+						<NextDish dish={queue.next} />
+					</div>
+				) : null}
 			</div>
 		</>
 	)

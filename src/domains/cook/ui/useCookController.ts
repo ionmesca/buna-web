@@ -47,7 +47,6 @@ export function useCookController(props: CookViewProps) {
 		rootRef,
 		keys: moves.keys,
 		session,
-		notYet: moves.notYet,
 		layout: {
 			...props,
 			state,
@@ -104,6 +103,9 @@ function useSteps(send: CookSession["send"]) {
 	return { go, select, origin, byKey, setByKey }
 }
 
+/** What finish_cooking says when the meal, or this dish of it, is not there any more. */
+const OFF_THE_PLAN = new Set(["not_found", "dish_changed"])
+
 /** What the person can do: move, start a timer, finish; by pointer or by key. */
 function useCookMoves(
 	props: CookViewProps,
@@ -129,24 +131,22 @@ function useCookMoves(
 		send({ type: "startTimer", timer, now: clock.now() })
 	}
 	// A planned dish is cooked before Cook moves on: if the write fails, the runner's toast says
-	// why and the dish stays on its last step, where finishing again retries under the same id.
+	// why and the dish stays on its last step, where finishing again retries under the same id. One that
+	// the plan no longer has is cooked all the same: Done records it for the recipe.
 	const finish = async () => {
 		if (finishing) return
+		let planned = meal !== undefined
 		if (meal) {
 			setFinishing(true)
 			const result = await writeCook(runner, recipe, meal)
 			setFinishing(false)
-			if (!result.ok) return
+			if (!result.ok && !OFF_THE_PLAN.has(result.code)) return
+			planned = result.ok
 		}
 		send({ type: "finish", hasNext: !!queue?.next })
 		if (queue?.next) return
 		session.end()
-		props.onDone()
-	}
-	// Not yet, between dishes (native CookHandoff onStop): Done for the dish just finished.
-	const notYet = () => {
-		session.end()
-		props.onDone()
+		props.onDone(planned)
 	}
 	const cooking = state.phase === "cooking"
 	const last = state.step >= recipe.steps.length - 1
@@ -155,7 +155,7 @@ function useCookMoves(
 		previous: () => go("key", { type: "previous" }),
 		timer: () => startable[0] && startTimer(startable[0], "key"),
 		ingredients: () => ctx.desktop && ctx.setSheet((open) => !open),
-		escape: () => (state.phase === "handoff" ? notYet() : props.onClose("keyboard")),
+		escape: () => props.onClose("keyboard"),
 	})
 	return {
 		go,
@@ -163,7 +163,6 @@ function useCookMoves(
 		startTimer,
 		finish,
 		finishing,
-		notYet,
 		keys,
 		origin,
 		byKey,
@@ -181,7 +180,9 @@ function useCookSurface(step: number, onStepChange: ((step: number) => void) | u
 	report.current = onStepChange
 	useEffect(() => holdScreenOn(), [])
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])
-	useEffect(() => report.current?.(step), [step])
+	useEffect(() => {
+		report.current?.(step)
+	}, [step])
 	return rootRef
 }
 

@@ -40,6 +40,8 @@ let all: readonly CookInHand[] | undefined
 /** On screen now, so not in hand. */
 let onScreen: string | null = null
 let inHand: readonly CookInHand[] = NONE
+/** A cook has just left the screen, and nothing has taken the keyboard's place yet. */
+let left = false
 const listeners = new Set<() => void>()
 
 function show(next: readonly CookInHand[]) {
@@ -79,18 +81,28 @@ export const cooksInHand = {
 		const [first] = ready()
 		if (!same(first, cook)) write([cook, ...ready().filter((other) => other.key !== cook.key)])
 	},
+	/** Begun, also while it is on screen. */
+	has: (key: string) => ready().some((cook) => cook.key === key),
 	drop(key: string) {
 		if (ready().some((cook) => cook.key === key)) write(ready().filter((cook) => cook.key !== key))
 	},
 	/** This cook is on screen, until what is returned is called. */
 	show(key: string) {
 		onScreen = key
+		left = false
 		show(ready())
 		return () => {
 			if (onScreen !== key) return
 			onScreen = null
+			left = true
 			show(ready())
 		}
+	},
+	/** Whether Cook was on screen a moment ago: for the one who asks first. */
+	justLeft() {
+		const was = left
+		left = false
+		return was
 	},
 	subscribe(listener: () => void) {
 		if (!listeners.size) window.addEventListener("storage", fromAnotherTab)

@@ -1,26 +1,17 @@
-// A cook that was put down for a moment, wherever the person went: its pill leads back to it with the
-// timer that runs, and ✕ ends it. Its timers ring here while Cook is not on screen, with or without a
-// place for the pill. The last one put down has the pill, unless another one's timer has just rung.
-import {
-	type ReactNode,
-	useEffect,
-	useEffectEvent,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react"
+// The cooks that were put down for a moment, wherever the person went: one pill leads back to them, and
+// their timers ring here while Cook is not on screen, with or without a place for the pill. The one that
+// needs the person first has the pill (foremostCook); the others are pictures beside it. One whose dish is
+// cooked elsewhere is over; a dinner with a timer still running goes on with its next dish.
+import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { useBackend, useSession } from "@/backend"
-import { cn } from "@/design-system/cn"
-import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
-import { IconButton } from "@/design-system/components/IconButton"
-import { Thumb } from "@/design-system/components/Thumb"
 import { type CookInHand as Cook, cooksInHand } from "@/lib/cook-in-hand"
-import { type CookTimer, foremost, overAt, parseSaved, type SavedCook, timerView } from "../machine"
-import { DESKTOP, useMatches } from "./media"
+import { useDinner } from "../data"
+import { foremostCook, overAt, parseSaved, type SavedCook } from "../machine"
+import { inHand } from "./in-hand"
+import { Pill } from "./Pill"
 import { local } from "./sitting"
 import { useTimerAlarms } from "./useCookSession"
-import { useNow } from "./useNow"
 
 export interface CookInHandProps {
 	/** The last one put down first. */
@@ -30,25 +21,52 @@ export interface CookInHandProps {
 	onOpen(href: string): void
 }
 
+/** The second tap of a double tap comes within this. */
+const GUARD_MS = 400
+
 export function CookInHand({ cooks, place, onOpen }: CookInHandProps) {
 	const session = useSession()
 	const me = session.status === "signedIn" ? session.user.id : undefined
-	const [rang, setRang] = useState<string | null>(null)
 	// Someone else signed in here since: it was not theirs to go back to.
 	useEffect(() => {
 		if (me) for (const cook of cooks) if (cook.by !== me) cooksInHand.drop(cook.key)
 	}, [me, cooks])
-	const mine = cooks.filter((cook) => cook.by === me)
-	const shown = mine.find((cook) => cook.key === rang) ?? mine[0]
-	return mine.map((cook) => (
-		<PutDown
-			key={cook.key}
-			cook={cook}
-			place={cook === shown ? place : null}
-			onOpen={onOpen}
-			onRing={() => setRang(cook.key)}
-		/>
-	))
+	const waiting = useSaved(useMemo(() => cooks.filter((cook) => cook.by === me), [cooks, me]))
+	const shown = foremostCook(waiting)
+	const [gone, setGone] = useState<DOMRect>()
+	return (
+		<>
+			{waiting.map(({ cook, at }) => (
+				<Waiting key={cook.key} cook={cook} at={at} />
+			))}
+			{place && shown?.at
+				? createPortal(
+						<Pill
+							key={shown.cook.key}
+							cook={shown.cook}
+							at={shown.at}
+							others={waiting.flatMap(({ cook }) => (cook === shown.cook ? [] : [cook]))}
+							onOpen={onOpen}
+							onGone={setGone}
+						/>,
+						place,
+					)
+				: null}
+			{gone ? <Guard over={gone} onOver={() => setGone(undefined)} /> : null}
+		</>
+	)
+}
+
+/** Over the place of a pill that was just taken away: a second tap of its ✕ ends here. */
+function Guard({ over, onOver }: { over: DOMRect; onOver(): void }) {
+	const { clock } = useBackend()
+	const lift = useEffectEvent(onOver)
+	useEffect(() => clock.after(GUARD_MS, () => lift()), [clock])
+	const { left, top, width, height } = over
+	return createPortal(
+		<span aria-hidden="true" className="fixed z-30" style={{ left, top, width, height }} />,
+		document.body,
+	)
 }
 
 /** Another tab may cook on with it. */
@@ -57,135 +75,45 @@ function onStorage(changed: () => void) {
 	return () => window.removeEventListener("storage", changed)
 }
 
-const NO_TIMERS: CookTimer[] = []
+/** Where each of them is, as this browser keeps it. */
+function useSaved(cooks: readonly Cook[]) {
+	const raw = useSyncExternalStore(onStorage, () =>
+		cooks.map(({ key }) => local.get(key) ?? "").join("\n"),
+	)
+	return useMemo(() => {
+		const kept = raw.split("\n")
+		return cooks.map((cook, index) => {
+			const at = parseSaved(kept[index])
+			return { cook, at, timers: at?.timers ?? [] }
+		})
+	}, [cooks, raw])
+}
 
-function PutDown({
-	cook,
-	place,
-	onOpen,
-	onRing,
-}: Pick<CookInHandProps, "place" | "onOpen"> & { cook: Cook; onRing(): void }) {
+/** One of them, waiting: its timers ring, and it goes by itself once it is over. */
+function Waiting({ cook, at }: { cook: Cook; at: SavedCook | undefined }) {
 	const { clock } = useBackend()
-	const raw = useSyncExternalStore(onStorage, () => local.get(cook.key))
-	const [saved, setSaved] = useState(() => ({ raw, cook: parseSaved(raw) }))
-	if (saved.raw !== raw) setSaved({ raw, cook: parseSaved(raw) })
-	const at = saved.cook
 	const { announcement } = useTimerAlarms(at?.timers ?? NO_TIMERS)
-	const ring = useEffectEvent(onRing)
+	const { key } = cook
 	useEffect(() => {
-		if (announcement) ring()
-	}, [announcement])
+		if (!at) return cooksInHand.drop(key)
+		return clock.after(Math.max(0, overAt(at) - clock.now()), () => cooksInHand.drop(key))
+	}, [at, key, clock])
+	const { over, next } = useDinner(cook)
+	const goesOn = Boolean(at?.between || at?.timers.length)
 	useEffect(() => {
-		if (!at) return cooksInHand.drop(cook.key)
-		return clock.after(Math.max(0, overAt(at) - clock.now()), () => cooksInHand.drop(cook.key))
-	}, [at, cook.key, clock])
-	if (!at) return null
+		if (!over) return
+		if (next && goesOn && cook.slotId) {
+			const meal = { slotId: cook.slotId, dishId: next.dishId }
+			return cooksInHand.keep(inHand(next, { key, by: cook.by, meal }))
+		}
+		local.remove(key)
+		cooksInHand.drop(key)
+	}, [over, next, goesOn, cook, key])
 	return (
-		<>
-			<p aria-live="polite" className="sr-only">
-				{announcement}
-			</p>
-			{place
-				? createPortal(<Pill cook={cook} at={at} onOpen={() => onOpen(cook.href)} />, place)
-				: null}
-		</>
+		<p aria-live="polite" className="sr-only">
+			{announcement}
+		</p>
 	)
 }
 
-const PLACE = cn(
-	"fixed inset-x-(--chrome-edge-inset) bottom-(--pill-bottom) z-20 h-14 pr-1.5 pl-sm [view-transition-name:chrome-pill]",
-	"desktop:static desktop:h-8 desktop:max-w-96 desktop:pr-px desktop:pl-1",
-)
-const COMES =
-	"transition-[opacity,translate] duration-(--dur-snappy-expand) ease-snappy starting:translate-y-(--rise-md) starting:opacity-0 motion-reduce:transition-opacity motion-reduce:starting:translate-y-0"
-
-function Pill({ cook, at, onOpen }: { cook: Cook; at: SavedCook; onOpen(): void }) {
-	const { clock } = useBackend()
-	const desktop = useMatches(DESKTOP)
-	const [asks, setAsks] = useState(false)
-	const pill = useRef<HTMLDivElement>(null)
-	const end = () => {
-		focusBeside(pill.current?.parentElement)
-		cooksInHand.drop(cook.key)
-	}
-	const stop = () => {
-		local.remove(cook.key)
-		end()
-	}
-	// Nothing runs: only the pill goes, and the recipe still opens at its step.
-	const press = () => {
-		const live = at.timers.some((timer) => !timerView(timer, clock.now()).done)
-		if (live) setAsks(true)
-		else end()
-	}
-	return (
-		<div
-			ref={pill}
-			data-cook-pill=""
-			className={cn(
-				"flex min-w-0 items-center rounded-capsule bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]",
-				PLACE,
-				COMES,
-			)}
-		>
-			<button
-				type="button"
-				onClick={onOpen}
-				className="press-scale relative flex h-full min-w-0 flex-1 cursor-pointer items-center gap-sm rounded-capsule text-left text-body after:absolute after:-inset-y-1 after:inset-x-0 desktop:text-footnote"
-			>
-				<Thumb src={cook.image} alt="" size={desktop ? 24 : 42} className="rounded-full" />
-				<span className="sr-only">Back to cooking </span>
-				<span className="min-w-0 flex-1 truncate font-semibold">{cook.title}</span>{" "}
-				<span className="shrink-0 text-label-secondary max-[300px]:sr-only">
-					Step {stepOf(cook, at)}
-				</span>{" "}
-				<PillClock timers={at.timers} />
-			</button>
-			<IconButton
-				icon="close"
-				aria-label="Stop cooking"
-				size={desktop ? "desktop" : "touch"}
-				glyph="sm"
-				onClick={press}
-			/>
-			<ConfirmDialog
-				open={asks}
-				onOpenChange={setAsks}
-				onConfirm={stop}
-				title="Stop cooking?"
-				description="Your timers will stop."
-				confirmLabel="Stop cooking"
-			/>
-		</div>
-	)
-}
-
-/** ✕ takes the pill away with the focus on it: the keyboard goes on from what stands beside its place. */
-function focusBeside(place?: Element | null) {
-	const beside = place?.nextElementSibling ?? place?.previousElementSibling
-	const next = beside?.matches("button") ? beside : beside?.querySelector("a, button")
-	if (next instanceof HTMLElement) next.focus({ preventScroll: true })
-}
-
-/** From 1. A dish that is next has its first step still to come. */
-const stepOf = (cook: Cook, at: SavedCook) =>
-	at.dishKey === (cook.dishId ?? cook.recipeId) ? at.step + 1 : 1
-
-function PillClock({ timers }: { timers: CookTimer[] }): ReactNode {
-	const now = useNow(timers.filter((t) => t.pausedAt === undefined).map((t) => t.endsAt))
-	const timer = foremost(timers, now)
-	if (!timer) return null
-	const { done, paused, clock } = timerView(timer, now)
-	return (
-		<span
-			className={cn(
-				"tabular shrink-0 font-semibold",
-				done ? "text-success-ink" : paused ? "text-warning-ink" : "text-attention-ink",
-			)}
-		>
-			<span className="sr-only">{timer.label} </span>
-			{done ? "Done" : clock}
-			{paused ? <span className="sr-only"> paused</span> : null}
-		</span>
-	)
-}
+const NO_TIMERS: SavedCook["timers"] = []

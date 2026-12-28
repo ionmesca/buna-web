@@ -2,7 +2,7 @@
 // same step with every timer), saved on each change, and the timers' endings scheduled on the
 // backend clock. An ending chimes; while the page is hidden it also notifies; the live region says
 // "Timer done" (or "Timers done") once; a chip that ends in view pulses once.
-import { useCallback, useEffect, useReducer, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import { useBackend } from "@/backend"
 import { cooksInHand } from "@/lib/cook-in-hand"
 import {
@@ -41,10 +41,17 @@ export function useCookSession(start: SessionStart) {
 			: cookReducer(restored, { type: "goto", step: start.step })
 	})
 	const ended = useRef(false)
-
-	useEffect(() => {
-		if (!ended.current) store.set(key, saveCook(state, clock.now()))
-	}, [state, store, key, clock])
+	/** Where the cook is, also for an answer that comes after Cook was left. */
+	const at = useRef(state)
+	const keep = useCallback(() => {
+		if (!ended.current) store.set(key, saveCook(at.current, clock.now()))
+	}, [store, key, clock])
+	// Kept once more as it is put down: how long it waits counts from there. A layout effect, so it is
+	// there before the pill looks for it.
+	useLayoutEffect(() => {
+		keep()
+		return keep
+	}, [keep])
 
 	const alarms = useTimerAlarms(state.timers)
 
@@ -55,7 +62,14 @@ export function useCookSession(start: SessionStart) {
 		cooksInHand.drop(key)
 	}, [store, key])
 
-	const send = useCallback((event: CookEvent) => dispatch(event), [])
+	const send = useCallback(
+		(event: CookEvent) => {
+			at.current = cookReducer(at.current, event)
+			keep()
+			dispatch(event)
+		},
+		[keep],
+	)
 	return { state, send, end, key, ended, ...alarms }
 }
 

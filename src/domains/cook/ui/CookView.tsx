@@ -12,7 +12,7 @@ import type { CookViewProps } from "./types"
 import { useCookController } from "./useCookController"
 
 export function CookView(props: CookViewProps) {
-	const { rootRef, keys, session, notYet, layout } = useCookController(props)
+	const { rootRef, keys, session, layout } = useCookController(props)
 	const face = useCallFace()
 	const { queue } = props
 	const next = session.state.phase === "handoff" ? queue?.next : undefined
@@ -46,7 +46,6 @@ export function CookView(props: CookViewProps) {
 					}
 					onPutDown={layout.onClose}
 					onStart={() => props.onNextDish(next)}
-					onNotYet={notYet}
 				/>
 			) : null}
 		</div>

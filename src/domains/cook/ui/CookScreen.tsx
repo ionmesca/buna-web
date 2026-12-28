@@ -19,7 +19,7 @@ export interface CookScreenProps {
 	servings?: number
 	onStepChange?: (step: number) => void
 	onClose: (how: ActionSource) => void
-	onDone: () => void
+	onDone: (planned: boolean) => void
 	onNextDish: (dish: QueueDish) => void
 }
 

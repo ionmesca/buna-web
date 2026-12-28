@@ -20,39 +20,39 @@ export const Route = createFileRoute("/recipes/$recipeId/cook")({
 	component: CookRoute,
 })
 
-const DONE = "/recipes/$recipeId/done"
 /** The address of another dish, or of Done: the step and the amounts were this dish's. */
 const withoutStep = <T extends z.infer<typeof search>>({ step, servings, ...rest }: T) => rest
 
 function CookRoute() {
 	const { recipeId } = Route.useParams()
-	const { slot, dish, servings, step } = Route.useSearch()
+	const { slot, dish, ...at } = Route.useSearch()
 	const navigate = Route.useNavigate()
-	// Cook stays drawn while the page after it loads: a step moved then must not call it back. The rest
-	// of the address stays: Ask Buna may be open beside the steps.
+	// Cook stays drawn while the page after it loads, and a cook can be written after it was put down:
+	// neither may call the person back. The rest of the address stays: Ask Buna may be open beside the steps.
 	const here = useStillHere(Route.id)
+	const go: typeof navigate = async (to) =>
+		here() ? navigate({ ...to, replace: true, resetScroll: false }) : undefined
 	const meal = mealFromSearch({ slot, dish })
-	const inPlace = { replace: true, resetScroll: false } as const
 	return (
 		<CookScreen
 			recipeId={recipeId}
 			meal={meal}
-			step={step}
-			servings={servings}
-			onStepChange={(next) => {
-				const step = next > 1 ? next : undefined
-				if (here()) void navigate({ search: (prev) => ({ ...prev, step }), ...inPlace })
-			}}
+			{...at}
+			onStepChange={(n) => go({ search: (prev) => ({ ...prev, step: n > 1 ? n : undefined }) })}
 			onClose={(how) => {
-				const recipe = recipePath(recipeId, meal, servings)
-				if (here() && !leaveCook(how)) void navigate({ href: recipe, ...inPlace })
+				if (here() && !leaveCook(how)) void go({ href: recipePath(recipeId, meal, at.servings) })
 			}}
-			onDone={() => void navigate({ to: DONE, search: withoutStep, ...inPlace })}
+			onDone={(planned) =>
+				go({
+					to: "/recipes/$recipeId/done",
+					params: { recipeId },
+					search: (at) => withoutStep(planned ? at : { ...at, slot: undefined, dish: undefined }),
+				})
+			}
 			onNextDish={(next) =>
-				void navigate({
+				go({
 					params: { recipeId: next.recipeId },
 					search: (prev) => ({ ...withoutStep(prev), dish: slot && next.dishId }),
-					...inPlace,
 				})
 			}
 		/>

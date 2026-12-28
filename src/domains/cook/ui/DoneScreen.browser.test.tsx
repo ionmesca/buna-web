@@ -20,13 +20,13 @@ beforeEach(async () => {
 async function mount(pick: (app: CookTestApp) => Omit<DoneScreenProps, "onLeave">) {
 	const app = cookTestApp()
 	const onLeave = vi.fn<() => void>()
-	await render(
+	const { unmount } = await render(
 		<app.Providers>
 			<DoneScreen {...pick(app)} onLeave={onLeave} />
 		</app.Providers>,
 	)
 	await expect.element(page.getByRole("heading", { name: "Enjoy your meal" })).toBeVisible()
-	return { app, onLeave }
+	return { app, onLeave, unmount }
 }
 
 const manualLogs = (app: CookTestApp, recipeId: string) =>
@@ -112,6 +112,26 @@ describe("leaving without an answer", () => {
 		expect(manualLogs(app, app.cook.recipes.rice)).toMatchObject([{ note: "Rinse it twice" }])
 	})
 
+	test("the browser's Back writes the cook and a note already typed; after an answer, nothing more", async () => {
+		const { app, onLeave, unmount } = await mount((app) => ({ recipeId: app.cook.recipes.rice }))
+		await addNote()
+		await userEvent.fill(page.getByRole("textbox", { name: "Note" }), "Rinse it twice")
+		await unmount()
+		app.clock.advance(1)
+		await expect
+			.poll(() => manualLogs(app, app.cook.recipes.rice))
+			.toMatchObject([{ note: "Rinse it twice" }])
+		expect(onLeave).not.toHaveBeenCalled()
+
+		const again = await mount((app) => ({ recipeId: app.cook.recipes.ragu }))
+		await userEvent.click(answer("Loved it"))
+		await vi.waitFor(() => expect(again.onLeave).toHaveBeenCalled())
+		await again.unmount()
+		again.app.clock.advance(1)
+		await new Promise((resolve) => setTimeout(resolve, 50))
+		expect(manualLogs(again.app, again.app.cook.recipes.ragu)).toHaveLength(1)
+	})
+
 	test("a planned dish that Cook has cooked is left as it is", async () => {
 		const { app, onLeave } = await mount((app) => {
 			const meal = { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes }
@@ -137,6 +157,7 @@ describe("leaving without an answer", () => {
 		)
 		await userEvent.click(page.getByRole("button", { name: "Close" }))
 		await expect.element(page.getByText("Couldn't save that. Try again.")).toBeVisible()
+		expect(app.acks.filter((ack) => ack.kind === "failure")).toEqual([])
 		expect(onLeave).not.toHaveBeenCalled()
 		await userEvent.click(page.getByRole("button", { name: "Close" }))
 		await vi.waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1))

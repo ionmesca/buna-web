@@ -5,6 +5,7 @@ import {
 	addDays,
 	cookKeyIntent,
 	cookPath,
+	dishOver,
 	finishLabel,
 	formatClock,
 	localDay,
@@ -186,6 +187,16 @@ describe("the dinner's queue", () => {
 		expect(nextDishLine({ title: "Curry", minutes: 25 })).toBe("Next: Curry, about 25 minutes.")
 		expect(nextDishLine({ title: "Eggs", minutes: 1 })).toBe("Next: Eggs, about 1 minute.")
 		expect(nextDishLine({ title: "Curry" })).toBe("Next: Curry.")
+	})
+
+	test("a dish is over once it is cooked or skipped; one that is not there may still be on the stove", () => {
+		const meal = slot([rice, salad, pie])
+		expect(dishOver(meal, "r1", "d1")).toBe(false)
+		expect(dishOver(meal, "r3", "d3")).toBe(true)
+		expect(dishOver(meal, "r4", undefined)).toBe(true)
+		expect(dishOver({ ...meal, status: "cooked" }, "r9", "d9")).toBe(false)
+		expect(dishOver({ status: "cooked" }, "r1", undefined)).toBe(true)
+		expect(dishOver(undefined, "r1", "d1")).toBe(false)
 	})
 
 	test("finishing checks the dish still holds the recipe, and sends back the meal's version", () => {

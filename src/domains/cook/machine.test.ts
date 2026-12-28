@@ -7,6 +7,7 @@ import {
 	cookReducer,
 	finishedBetween,
 	foremost,
+	foremostCook,
 	initialCook,
 	overAt,
 	parseSaved,
@@ -214,6 +215,14 @@ describe("resume", () => {
 		expect(restored.timers).toHaveLength(1)
 	})
 
+	test("between two dishes it comes back to the pause, never to the dish that is cooked", () => {
+		const start = { stepCount: 5, dishKey: "dish-a", now: T0 }
+		const state = cookReducer(initialCook(start), { type: "finish", hasNext: true })
+		expect(restoreCook(saveCook(state, T0), start).phase).toBe("handoff")
+		const next = restoreCook(saveCook(state, T0), { ...start, dishKey: "dish-b" })
+		expect(next).toMatchObject({ phase: "cooking", step: 0 })
+	})
+
 	test("junk, a recipe that shrank, and a stale cook all start fresh", () => {
 		const fresh = { stepCount: 5, dishKey: "dish-a", now: T0 }
 		expect(restoreCook("{nope", fresh)).toEqual(initialCook(fresh))
@@ -250,6 +259,22 @@ describe("a cook that was put down", () => {
 		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
 		expect(label(T0 + 60_000)).toBe("Rice")
 		expect(foremost([], T0)).toBeUndefined()
+	})
+
+	test("of several, the one whose timer is done or ends next comes first, else the last put down", () => {
+		const run = (timer: typeof rice, now = T0) =>
+			cookReducer(cooking(), { type: "startTimer", timer, now })
+		const [cake, ragu, soup] = [run(rice), run(sauce), cooking()]
+		expect(foremostCook([cake, ragu])).toBe(ragu)
+		expect(foremostCook([soup, cake])).toBe(cake)
+		expect(foremostCook([soup, cooking()])).toBe(soup)
+		const paused = cookReducer(ragu, {
+			type: "pauseTimer",
+			id: ragu.timers[0]?.id ?? "",
+			now: T0 + 1000,
+		})
+		expect(foremostCook([soup, paused])).toBe(soup)
+		expect(foremostCook([])).toBeUndefined()
 	})
 })
 

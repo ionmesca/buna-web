@@ -206,7 +206,6 @@ export const NextDish: Story = {
 			dock={null}
 			onPutDown={nothing}
 			onStart={nothing}
-			onNotYet={nothing}
 		/>
 	),
 }

@@ -23,10 +23,10 @@ afterEach(async () => {
 	forget()
 })
 
-async function openAt(path: string, width: number, height: number) {
+async function openAt(path: string, width: number, height: number, latencyMs = 0) {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
-	await render(<DemoApp path={path} history={history} />)
+	await render(<DemoApp path={path} history={history} latencyMs={latencyMs} />)
 	return { at: () => history.location.href, go: (to: string) => history.push(to) }
 }
 
@@ -119,4 +119,20 @@ test("finished, one tap says how it was; the evening shows it, and a second tap 
 	expect(pill().query()).toBeNull()
 	await loved.click()
 	await expect.element(loved).toHaveAttribute("aria-pressed", "false")
+})
+
+test("put down while the finish is still being written, nothing calls back to Cook", async () => {
+	const { at } = await openAt("/plan", 1440, 900, 700)
+	await cook("Cook").click()
+	await expect.element(step(1)).toBeVisible()
+	const next = page.getByRole("button", { name: "Next step" })
+	while (next.query()) await next.click()
+	await new Promise((resolve) => setTimeout(resolve, 600))
+	await page.getByRole("button", { name: "I cooked it" }).click()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(at).toBe("/plan")
+	// The dish is cooked all the same, and the pill goes with it.
+	await expect.element(page.getByRole("button", { name: "Loved it" })).toBeVisible()
+	await expect.poll(() => pill().elements().length).toBe(0)
+	expect(at()).toBe("/plan")
 })

@@ -160,6 +160,8 @@ export interface SavedCook {
 	dishKey: string
 	step: number
 	timers: CookTimer[]
+	/** `dishKey` is cooked and the next dish not begun. */
+	between?: true
 }
 
 export function saveCook(state: CookState, now: number): string {
@@ -169,6 +171,7 @@ export function saveCook(state: CookState, now: number): string {
 		dishKey: state.dishKey,
 		step: state.step,
 		timers: state.timers,
+		...(state.phase === "handoff" ? { between: true } : {}),
 	}
 	return JSON.stringify(saved)
 }
@@ -202,7 +205,7 @@ export function parseSaved(raw: string | null | undefined): SavedCook | undefine
 
 /**
  * The cook this page left (a reload, or Cook closed and opened again): the same step for the same
- * dish, and every timer. Junk, or a cook stale for 12 hours with nothing counting, starts fresh.
+ * dish, or the pause after it, and every timer. Junk, or a cook stale for 12 hours with nothing counting, starts fresh.
  */
 export function restoreCook(
 	raw: string | null | undefined,
@@ -213,8 +216,10 @@ export function restoreCook(
 	if (!saved) return fresh
 	const live = saved.timers.some((t) => counting(t, start.now))
 	if (start.now - saved.savedAt > STALE_MS && !live) return fresh
-	const step = saved.dishKey === start.dishKey ? clampStep(saved.step, fresh.stepCount) : 0
-	return { ...fresh, step, timers: saved.timers }
+	const { timers } = saved
+	if (saved.dishKey !== start.dishKey) return { ...fresh, timers }
+	const phase = saved.between ? "handoff" : "cooking"
+	return { ...fresh, phase, step: clampStep(saved.step, fresh.stepCount), timers }
 }
 
 /** Put down this long with nothing counting, a cook is over: nothing leads back to it any more. */
@@ -233,6 +238,19 @@ export function foremost(timers: readonly CookTimer[], now: number): CookTimer |
 		return done ? 0 : paused ? 2 : 1
 	}
 	return [...timers].sort((a, b) => rank(a) - rank(b) || a.endsAt - b.endsAt)[0]
+}
+
+/** Of several cooks put down (the last one first), the one that needs the person: a timer of it is done,
+ *  or is the next to end. With nothing counting, the last one put down. */
+export function foremostCook<T extends { timers: readonly CookTimer[] }>(
+	cooks: readonly T[],
+): T | undefined {
+	const due = cooks.flatMap((cook) =>
+		cook.timers
+			.filter((timer) => timer.pausedAt === undefined)
+			.map(({ endsAt }) => ({ cook, endsAt })),
+	)
+	return due.sort((a, b) => a.endsAt - b.endsAt)[0]?.cook ?? cooks[0]
 }
 
 /** The step a running timer belongs to, from 1; none here when it is another dish's. */

@@ -219,6 +219,18 @@ export function mealQueue(
 	return { evening, current, next: after.find((d) => !d.cooked) }
 }
 
+/** Whether a planned dish needs no cooking any more. One the plan no longer has may still be on the stove. */
+export function dishOver(
+	slot: QueueSlot | undefined,
+	recipeId: string,
+	dishId: string | undefined,
+): boolean {
+	const dishes = slot?.dishesResolved ?? slot?.dishes ?? []
+	const dish = dishes.find((each) => (dishId ? each.dishId === dishId : each.recipeId === recipeId))
+	const status = dish || !dishes.length ? (dish?.status ?? slot?.status) : undefined
+	return status === "cooked" || status === "skipped"
+}
+
 /** Where the dish Cook is finishing stands on the plan now (another member may have changed it). */
 export type PlannedDish =
 	| { kind: "holds"; dishId?: string; version?: number }

@@ -10,7 +10,7 @@ import {
 } from "@/backend/schemas/cook"
 import { mealWindow } from "@/domains/plan"
 import { recipeQuery } from "@/domains/recipe"
-import { localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
+import { dishOver, localDay, type MealAddress, type MealQueue, mealQueue } from "./rules"
 
 export type { CookRecipe }
 
@@ -29,6 +29,23 @@ export function useCookRecipe(param: string): Loadable<CookRecipe | null> {
 	return other ? shared : open
 }
 
+const calendar = (today: string) =>
+	querySpec(
+		api.mealSlots.listUpcomingCalendar,
+		mealWindow(today),
+		(raw) => upcomingCalendarSchema.parse(raw).slots,
+	)
+
+/** The dinner of a cook that was put down: `over` once its dish is cooked or skipped, here or by someone
+ *  else, and the dish that would be `next`. Nothing while that is not known. */
+export function useDinner(cook: { recipeId: string; slotId?: string; dishId?: string }) {
+	const { clock } = useBackend()
+	const { recipeId, slotId, dishId } = cook
+	const loaded = useBackendQuery(slotId ? calendar(localDay(clock.now())) : "skip")
+	const slot = loaded.status === "ready" ? loaded.data.find(({ _id }) => _id === slotId) : undefined
+	return { over: dishOver(slot, recipeId, dishId), next: mealQueue(slot, recipeId, dishId)?.next }
+}
+
 /**
  * The dinner a planned cook belongs to (its dishes, which one is on screen, what is next), or
  * undefined for a Library cook, a single dish, or a meal outside the days Plan reads.
@@ -42,15 +59,7 @@ export function useMealQueue(
 	// The query parses only the calendar: the shared hook keeps one parse per arguments, and the
 	// arguments stay the same when the next dish of the dinner opens. The queue is worked out from
 	// the dish on screen at every render.
-	const spec =
-		meal && recipeId
-			? querySpec(
-					api.mealSlots.listUpcomingCalendar,
-					mealWindow(today),
-					(raw) => upcomingCalendarSchema.parse(raw).slots,
-				)
-			: "skip"
-	const loaded = useBackendQuery(spec)
+	const loaded = useBackendQuery(meal && recipeId ? calendar(today) : "skip")
 	if (!meal || !recipeId) return { status: "ready", data: undefined, reconnecting: false }
 	if (loaded.status !== "ready") return loaded
 	const slot = loaded.data.find((s) => s._id === meal.slotId)

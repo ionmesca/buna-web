@@ -92,16 +92,27 @@ describe("the pill", () => {
 		await expect.element(pill("Ragu")).toHaveAccessibleName(/Simmer Done/)
 	})
 
-	test("of two cooks the last one put down shows, until the other's timer rings", async () => {
-		const { app } = await mount((app) => {
+	test("of two cooks the one whose timer ends next has it; the other is a picture that leads back too", async () => {
+		const { app, onOpen } = await mount((app) => {
 			putDown(app, "Ragu", [["Simmer", 60]])
 			putDown(app, "Cake", [["Bake", 1800]])
 		})
-		await expect.element(pill("Cake")).toBeVisible()
-		await expect.element(pill("Ragu")).not.toBeInTheDocument()
+		await expect.element(pill("Ragu")).toHaveAccessibleName(/Step 3 Simmer 1:00/)
+		const cake = page.getByRole("button", { name: "Back to cooking Cake", exact: true })
+		await userEvent.click(cake)
+		expect(onOpen).toHaveBeenCalledWith("/recipes/r-Cake/cook")
 		app.clock.advance(60_500)
-		await expect.element(pill("Ragu")).toBeVisible()
-		await expect.element(pill("Cake")).not.toBeInTheDocument()
+		await expect.element(page.getByText("Timer done")).toBeInTheDocument()
+		await expect.element(pill("Ragu")).toHaveAccessibleName(/Simmer Done/)
+		await expect.element(cake).toBeVisible()
+	})
+
+	test("with nothing counting the last one put down has it", async () => {
+		await mount((app) => {
+			putDown(app, "Ragu", [])
+			putDown(app, "Cake", [])
+		})
+		await expect.element(pill("Cake")).toHaveAccessibleName(/Step 3$/)
 	})
 
 	test("without a place there is no pill, but its timer still rings", async () => {
@@ -141,6 +152,65 @@ describe("stopping", () => {
 		await expect.element(pill("Ragu")).not.toBeInTheDocument()
 		expect(page.getByRole("alertdialog").query()).toBeNull()
 		expect(localStorage.getItem(cook?.key ?? "")).not.toBeNull()
+	})
+})
+
+test("a second tap of ✕ ends neither the other cook nor presses what lies under it", async () => {
+	const { app } = await mount((app) => {
+		putDown(app, "Ragu", [])
+		putDown(app, "Cake", [])
+	})
+	const box = stop().element().getBoundingClientRect()
+	const under = () => document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+	await userEvent.click(stop())
+	await expect.element(pill("Ragu")).toBeVisible()
+	expect(under()?.closest("button")).toBeNull()
+	app.clock.advance(500)
+	await expect.poll(() => under()?.closest("button")?.ariaLabel).toBe("Stop cooking")
+})
+
+describe("a dish of the plan", () => {
+	/** Tonight's rice, put down, with the curry to follow. */
+	const rice = (app: CookTestApp, timers: Array<[string, number]>) => {
+		const cook = putDown(app, "Rice", timers)
+		const { slots, dishes, recipes } = app.cook
+		const planned = {
+			...cook,
+			recipeId: recipes.rice,
+			slotId: slots.curryNight,
+			dishId: dishes.rice,
+		}
+		cooksInHand.keep(planned)
+		return planned
+	}
+	const cooked = (app: CookTestApp) => {
+		const { slots, dishes } = app.cook
+		const kept = app.fake.db.get(slots.curryNight)?.dishes as Array<{ dishId: string }>
+		app.fake.db.patch(slots.curryNight, {
+			dishes: kept.map((dish) =>
+				dish.dishId === dishes.rice ? { ...dish, status: "cooked" } : dish,
+			),
+		})
+		app.fake.refresh()
+	}
+
+	test("cooked by someone else, it leaves the pill and is forgotten", async () => {
+		let key = ""
+		const { app } = await mount((app) => {
+			key = rice(app, []).key
+		})
+		await expect.element(pill("Rice")).toBeVisible()
+		cooked(app)
+		await expect.element(pill("Rice")).not.toBeInTheDocument()
+		expect(localStorage.getItem(key)).toBeNull()
+	})
+
+	test("with a timer still running, the dinner goes on with its next dish", async () => {
+		const { app } = await mount((app) => rice(app, [["Simmer", 600]]))
+		await expect.element(pill("Rice")).toBeVisible()
+		cooked(app)
+		await expect.element(pill("Chicken katsu curry")).toHaveAccessibleName(/Step 1 Simmer/)
+		expect(cooksInHand.get()).toMatchObject([{ dishId: app.cook.dishes.curry }])
 	})
 })
 

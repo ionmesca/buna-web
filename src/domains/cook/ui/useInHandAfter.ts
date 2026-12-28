@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect } from "react"
 import { useSession } from "@/backend"
 import { cooksInHand } from "@/lib/cook-in-hand"
-import { cookPath } from "../rules"
+import { inHand } from "./in-hand"
 import type { CookViewProps } from "./types"
 import type { CookSession } from "./useCookSession"
 
@@ -15,20 +15,13 @@ export function useInHandAfter(
 	const by = session.status === "signedIn" ? session.user.id : undefined
 	useLayoutEffect(() => cooksInHand.show(key), [key])
 	const next = state.phase === "handoff" ? queue?.next : undefined
-	const begun = next !== undefined || state.step > 0 || state.timers.length > 0
+	const moved = next !== undefined || state.step > 0 || state.timers.length > 0
 	useEffect(() => {
 		if (!by || ended.current || state.phase === "done") return
-		if (!begun) return cooksInHand.drop(key)
+		// Only looked at is not begun; what was begun stays so, at its first step again or at the next dish's.
+		if (!moved && !cooksInHand.has(key)) return
 		const dish = next ?? { recipeId: recipe._id, title: recipe.title, imageUrl: recipe.imageUrl }
 		const at = meal && { slotId: meal.slotId, dishId: next?.dishId ?? meal.dishId }
-		cooksInHand.keep({
-			key,
-			href: cookPath(dish.recipeId, { meal: at, servings: next ? undefined : servings }),
-			title: dish.title,
-			image: dish.imageUrl,
-			recipeId: dish.recipeId,
-			...at,
-			by,
-		})
-	}, [by, ended, state.phase, begun, key, next, recipe, meal, servings])
+		cooksInHand.keep(inHand(dish, { key, by, meal: at, servings: next ? undefined : servings }))
+	}, [by, ended, state.phase, moved, key, next, recipe, meal, servings])
 }

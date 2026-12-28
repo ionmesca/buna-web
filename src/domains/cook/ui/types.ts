@@ -14,6 +14,7 @@ export interface CookViewProps {
 	onStepChange?: (step: number) => void
 	/** Out of Cook, back to the page it was opened from. */
 	onClose: (how: ActionSource) => void
-	onDone: () => void
+	/** The last dish is cooked; `planned`, for a meal that is still on the plan. */
+	onDone: (planned: boolean) => void
 	onNextDish: (dish: QueueDish) => void
 }

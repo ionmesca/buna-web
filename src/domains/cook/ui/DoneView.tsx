@@ -1,10 +1,18 @@
 // Done, the peak-end moment (owner, 27 December 2026): the dish, "Enjoy your meal", and how it was in one
 // tap, which leads back to where the cook began. Every way out is the same one write, finish_cooking, under
 // this sitting's one operation id, so a double tap, a second try or a reload cannot count the cook twice,
-// and ✕ never loses the cook or a note already typed.
+// and neither ✕ nor the browser's Back loses the cook or a note already typed.
 // Enters in three groups, 60 ms apart (400 ms snappy); one 150 ms fade with reduced motion.
-import { type KeyboardEvent, useEffect, useRef, useState } from "react"
+import {
+	type KeyboardEvent,
+	type RefObject,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react"
 import { useRunner } from "@/actions"
+import { useBackend } from "@/backend"
 import { cn } from "@/design-system/cn"
 import { DishFace, type DishFaceProps } from "@/design-system/components/DishPlate"
 import { ImageFrame } from "@/design-system/components/FadeImage"
@@ -26,14 +34,17 @@ export interface DoneViewProps {
 const GROUP =
 	"w-full transition-[opacity,translate] duration-(--dur-celebrate) ease-snappy starting:translate-y-(--rise) starting:opacity-0 motion-reduce:delay-0 motion-reduce:duration-(--dur-press) motion-reduce:starting:translate-y-0"
 
-/** Writes the cook with what was said about it, once, then leaves; `anyway`, even if it could not be written. */
-function useRecord({ recipeId, meal, onLeave }: DoneViewProps) {
+/** Writes the cook with what was said about it, once, then leaves; `anyway`, even if it could not be written.
+ *  `note` is what stands typed, for a way out that asks nobody: the browser's Back. */
+function useRecord({ recipeId, meal, onLeave }: DoneViewProps, note: RefObject<string>) {
 	const runner = useRunner()
+	const { clock } = useBackend()
 	const [sitting] = useState(() => sittingFor(recipeId, meal))
+	const settled = useRef(false)
 	const [pending, setPending] = useState(false)
 	const [failed, setFailed] = useState(false)
 	const inFlight = useRef(false)
-	const record = async (sentiment: "up" | "down" | null, note: string, anyway = false) => {
+	const record = async (sentiment: "up" | "down" | null, note: string, how?: "anyway" | "gone") => {
 		if (inFlight.current) return
 		const said = sentiment !== null || note !== ""
 		if (said || !sitting.cooked) {
@@ -43,24 +54,41 @@ function useRecord({ recipeId, meal, onLeave }: DoneViewProps) {
 			const result = await runner.run(
 				"finish_cooking",
 				{ recipeId, slotId: meal?.slotId, dishId: meal?.dishId, ...feedback },
-				{ source: "pointer", operationId: sitting.operationId },
+				{
+					source: "pointer",
+					operationId: sitting.operationId,
+					// Said here, over the note. Once the page is gone, a message says it.
+					failureShown: how === "gone" ? undefined : "inline",
+				},
 			)
 			inFlight.current = false
 			setPending(false)
 			setFailed(!result.ok)
-			if (!result.ok && !anyway) return
+			if (!result.ok && how === undefined) return
 		}
+		settled.current = true
 		endSitting(recipeId, meal)
-		onLeave()
+		if (how !== "gone") onLeave()
 	}
+	const goneWithout = useEffectEvent(() => {
+		if (!settled.current) void record(null, note.current, "gone")
+	})
+	useEffect(() => {
+		let here = true
+		return () => {
+			here = false
+			// A moment later: while developing, React takes every effect back once and runs it again.
+			clock.after(0, () => !here && goneWithout())
+		}
+	}, [clock])
 	return { record, pending, failed }
 }
 
 export function DoneView(props: DoneViewProps) {
-	const { record, pending, failed } = useRecord(props)
 	const note = useRef("")
+	const { record, pending, failed } = useRecord(props, note)
 	// Once it was said that nothing could be saved, the way out tries again and leaves either way.
-	const leave = () => void record(null, note.current, failed)
+	const leave = () => void record(null, note.current, failed ? "anyway" : undefined)
 	// Done takes focus as it opens, so Esc leaves straight away (keys stay on the surface).
 	const rootRef = useRef<HTMLElement>(null)
 	useEffect(() => rootRef.current?.focus({ preventScroll: true }), [])

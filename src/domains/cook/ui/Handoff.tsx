@@ -1,6 +1,6 @@
 // Between the dishes of one dinner (native CookHandoffView): "Rice, done", what is next and how long
-// it takes, Start (the next dish, by name), Not yet (Done for the dish just finished, native
-// onStop). The way to put it down and the dinner's dots stay where Cook has them, and the timers and
+// it takes, Start (the next dish, by name), Not yet (it is put down, and the pill leads back to the next
+// dish). The way to put it down and the dinner's dots stay where Cook has them, and the timers and
 // a live call stay in reach at the bottom. How it was is asked by Done alone. Rises in once, 400 ms
 // snappy; a fade with reduced motion.
 import type { ReactNode } from "react"
@@ -22,11 +22,10 @@ export interface HandoffProps {
 	dock: ReactNode
 	onPutDown: () => void
 	onStart: () => void
-	onNotYet: () => void
 }
 
 export function Handoff(props: HandoffProps) {
-	const { title, next, queue, desktop, dock, onPutDown, onStart, onNotYet } = props
+	const { title, next, queue, desktop, dock, onPutDown, onStart } = props
 	return (
 		<section
 			aria-label={`${title}, done`}
@@ -59,7 +58,7 @@ export function Handoff(props: HandoffProps) {
 						<span className="truncate">Start {next.title}</span>
 						<Icon name="chevronRight" size="sm" />
 					</Button>
-					<Button variant="quiet" onClick={onNotYet} className="gap-sm">
+					<Button variant="quiet" onClick={onPutDown} className="gap-sm">
 						Not yet
 						{desktop ? <Kbd>Esc</Kbd> : null}
 					</Button>

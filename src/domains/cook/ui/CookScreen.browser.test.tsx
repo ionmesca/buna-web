@@ -2,7 +2,7 @@
 // and report it 1-based, T starts the step's timer, a timer that runs out is announced and waits
 // to be cleared, Esc puts the cook down at once, its timers going on, the last step of a Library
 // cook goes to Done without writing, a planned dish whose cook fails stays put, and a dinner's first dish
-// is cooked and hands off, Not yet going to its Done.
+// is cooked and hands off, Not yet putting the dinner down.
 import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { cdp, page, userEvent } from "vitest/browser"
@@ -25,7 +25,7 @@ async function mount(pick: (app: CookTestApp) => Picked) {
 	const app = cookTestApp()
 	const props = {
 		onClose: vi.fn<CookScreenProps["onClose"]>(),
-		onDone: vi.fn<() => void>(),
+		onDone: vi.fn<CookScreenProps["onDone"]>(),
 		onNextDish: vi.fn<CookScreenProps["onNextDish"]>(),
 		onStepChange: vi.fn<(step: number) => void>(),
 	}
@@ -306,6 +306,28 @@ describe("leaving", () => {
 	})
 })
 
+test("a dish that left the plan meanwhile is cooked all the same, for its recipe", async () => {
+	const { app, props } = await mount((app) => ({
+		recipeId: app.cook.recipes.pancakes,
+		step: 5,
+		meal: { slotId: app.cook.slots.tonight, dishId: app.cook.dishes.pancakes },
+	}))
+	app.fake.db.patch(app.cook.slots.tonight, { dishes: [], recipeId: undefined })
+	await userEvent.click(page.getByRole("button", { name: "I cooked it" }))
+	await vi.waitFor(() => expect(props.onDone).toHaveBeenCalledWith(false))
+	expect(cooksInHand.get()).toEqual([])
+})
+
+test("how long a cook waits counts from when it was put down", async () => {
+	const { app, unmount } = await mount((app) => ({ recipeId: app.cook.recipes.ragu, step: 2 }))
+	app.clock.advance(3 * 3_600_000)
+	const [key] = cooksInHand.get().map((cook) => cook.key)
+	await unmount()
+	const saved = Object.values({ ...localStorage }).filter((kept) => kept.includes("savedAt"))
+	expect(key).toBeUndefined()
+	expect(JSON.parse(saved[0] ?? "{}").savedAt).toBe(app.clock.now())
+})
+
 describe("a dinner of two dishes", () => {
 	const riceLastStep = (app: CookTestApp) => ({
 		recipeId: app.cook.recipes.rice,
@@ -362,12 +384,48 @@ describe("a dinner of two dishes", () => {
 		await expect.element(menu.getByText(/^1\d:\d\d left/)).toBeVisible()
 	})
 
-	test("Not yet, or Esc, opens Done for the dish just finished", async () => {
-		const { props } = await mount(riceLastStep)
+	test("Not yet, or Esc, puts the dinner down; coming back it still waits for the next dish", async () => {
+		const first = await mount(riceLastStep)
 		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
 		await userEvent.click(page.getByRole("button", { name: "Not yet" }))
-		expect(props.onDone).toHaveBeenCalledTimes(1)
-		expect(props.onClose).not.toHaveBeenCalled()
+		expect(first.props.onClose).toHaveBeenLastCalledWith("pointer")
+		await userEvent.keyboard("{Escape}")
+		expect(first.props.onClose).toHaveBeenLastCalledWith("keyboard")
+		expect(first.props.onDone).not.toHaveBeenCalled()
+		await first.unmount()
+		expect(cooksInHand.get()).toMatchObject([
+			{ title: "Chicken katsu curry", dishId: first.app.cook.dishes.curry },
+		])
+		const pick = riceLastStep(first.app)
+		await render(
+			<first.app.Providers>
+				<CookScreen {...pick} step={undefined} {...first.props} />
+			</first.app.Providers>,
+		)
+		await expect.element(page.getByRole("heading", { name: "Steamed rice, done" })).toBeVisible()
+	})
+
+	test("the next dish, only opened and put down again, still leads back", async () => {
+		const { app, unmount } = await mount(riceLastStep)
+		await userEvent.click(page.getByRole("button", { name: "Steamed rice done" }))
+		await expect.element(page.getByRole("button", { name: "Not yet" })).toBeVisible()
+		await unmount()
+		const { recipes, slots, dishes } = app.cook
+		const curry = await render(
+			<app.Providers>
+				<CookScreen
+					recipeId={recipes.curry}
+					meal={{ slotId: slots.curryNight, dishId: dishes.curry }}
+					onClose={vi.fn()}
+					onDone={vi.fn()}
+					onNextDish={vi.fn()}
+					onStepChange={vi.fn()}
+				/>
+			</app.Providers>,
+		)
+		await expect.element(counter()).toHaveTextContent("Step 1 of 3")
+		await curry.unmount()
+		expect(cooksInHand.get()).toMatchObject([{ dishId: dishes.curry }])
 	})
 
 	test("between dishes Space presses the focused button, as Enter does", async () => {
