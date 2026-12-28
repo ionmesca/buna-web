@@ -24,14 +24,14 @@ afterEach(async () => {
 	forget()
 })
 
-async function openAt(path: string, width: number, height: number) {
+async function openAt(path: string, width: number, height: number, latencyMs = 0) {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
 	let hold = () => () => {}
 	const arrange = (fake: FakeBackend) => {
 		hold = fake.hold
 	}
-	await render(<DemoApp path={path} history={history} arrange={arrange} />)
+	await render(<DemoApp {...{ path, history, arrange, latencyMs }} />)
 	return {
 		at: () => history.location.href,
 		go: (to: string) => history.push(to),
@@ -117,6 +117,48 @@ test("opened from a recipe, Cook comes up once", async () => {
 	} finally {
 		document.startViewTransition = start
 	}
+})
+
+/** Whether Cook, on its way up, showed anything but its steps: every frame until what is returned is called. */
+function watchCook() {
+	const seen = new Set<string>()
+	let frame = 0
+	const look = () => {
+		if (document.querySelector("[data-skeleton]")) seen.add("a skeleton")
+		const steps = document.querySelector("[data-steps]")
+		if (steps) seen.add("steps")
+		for (let at = steps; at; at = at.parentElement)
+			if (getComputedStyle(at).opacity !== "1") seen.add("steps that fade in")
+		frame = requestAnimationFrame(look)
+	}
+	look()
+	return () => {
+		cancelAnimationFrame(frame)
+		return [...seen]
+	}
+}
+
+test("from the Plan and from its pill, Cook comes up with its steps however slow the line", async () => {
+	const LINE_MS = 250
+	await openAt("/plan", 390, 844, LINE_MS)
+	const loaded = () => new Promise((resolve) => setTimeout(resolve, 3 * LINE_MS))
+	await expect.element(cook("Cook")).toBeVisible()
+	await loaded()
+	const fromPlan = watchCook()
+	await cook("Cook").click()
+	await expect.element(step(1)).toBeVisible()
+	await loaded()
+	expect(fromPlan()).toEqual(["steps"])
+
+	await page.getByRole("button", { name: "Next step" }).click()
+	await putDown().click()
+	await expect.element(pill()).toBeVisible()
+	await loaded()
+	const fromPill = watchCook()
+	await pill().click()
+	await expect.element(step(2)).toBeVisible()
+	await loaded()
+	expect(fromPill()).toEqual(["steps"])
 })
 
 test("on a phone's Plan the pill stands in for tonight's Cook, until it is stopped", async () => {

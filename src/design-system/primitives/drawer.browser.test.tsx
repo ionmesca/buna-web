@@ -1,5 +1,6 @@
 // The sheet's desktop popover from the keyboard: a small picker opened by the caller's own button
-// (no DrawerTrigger) keeps Tab and Shift+Tab inside it, and Esc hands focus back to that button.
+// (no DrawerTrigger) keeps Tab and Shift+Tab inside it, and Esc hands focus back to that button. And a sheet
+// of any shape stays the one it is when the window changes under it.
 import "../styles/app.css"
 import { useState } from "react"
 import { afterEach, expect, test } from "vitest"
@@ -58,3 +59,62 @@ test("a desktop picker keeps Tab inside it and gives focus back to its button on
 	await expect.element(picker).not.toBeInTheDocument()
 	await expect.element(opener).toHaveFocus()
 })
+
+function Note() {
+	const [open, setOpen] = useState(false)
+	return (
+		<>
+			<Button onClick={() => setOpen(true)}>Write</Button>
+			<Drawer open={open} onOpenChange={setOpen}>
+				<DrawerContent>
+					<DrawerHeader>
+						<DrawerTitle>Note</DrawerTitle>
+					</DrawerHeader>
+					<textarea aria-label="Your note" />
+				</DrawerContent>
+			</Drawer>
+		</>
+	)
+}
+
+const upright = () => page.viewport(402, 874)
+const onItsSide = () => page.viewport(874, 402)
+const shape = () => page.getByRole("dialog").element().getAttribute("data-shape")
+/** The room over the ✕, which a sheet with a grabber has from that. */
+const overClose = () => {
+	const sheet = page.getByRole("dialog").element().getBoundingClientRect()
+	return (
+		page.getByRole("button", { name: "Close" }).element().getBoundingClientRect().top - sheet.top
+	)
+}
+
+test.each([
+	["drawer", upright, onItsSide, "dialog"],
+	["dialog", onItsSide, upright, "drawer"],
+] as const)(
+	"a turn of the phone leaves an open %s as it is, with what is typed in it; the next one fits",
+	async (first, from, to, next) => {
+		await from()
+		await render(<Note />)
+		const write = page.getByRole("button", { name: "Write" })
+		const field = page.getByRole("textbox", { name: "Your note" })
+		await write.click()
+		await userEvent.fill(field, "Less salt")
+		expect(shape()).toBe(first)
+		await expect.poll(overClose).toBeGreaterThanOrEqual(12)
+		const room = overClose()
+		for (const turn of [to, from, to]) {
+			await turn()
+			await expect.element(field).toHaveValue("Less salt")
+			await expect.element(field).toHaveFocus()
+			await expect.element(field).toBeInViewport({ ratio: 1 })
+			expect(shape()).toBe(first)
+			expect(overClose()).toBeCloseTo(room, 0)
+		}
+		await userEvent.keyboard("{Escape}")
+		await expect.element(field).not.toBeInTheDocument()
+		await write.click()
+		await expect.element(field).toBeVisible()
+		expect(shape()).toBe(next)
+	},
+)

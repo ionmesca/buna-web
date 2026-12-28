@@ -26,16 +26,18 @@ export function useNoteInSight(scroller: RefObject<HTMLElement | null>) {
 			if (!box || pinched()) return
 			const [top, bottom] = [view.offsetTop, view.offsetTop + view.height]
 			const covered = box.getBoundingClientRect().bottom - bottom
+			const field = document.activeElement
+			const typing = field instanceof HTMLTextAreaElement && box.contains(field)
 			if (covered < KEYBOARD) {
-				turned = false
+				// Turned back, the keyboard goes for a moment and comes again.
+				turned &&= typing
 				if (!box.style.paddingBottom) return
 				box.style.paddingBottom = ""
 				// Safari leaves a page that got shorter past its own end.
 				box.scrollTop = Math.min(box.scrollTop, box.scrollHeight - box.clientHeight)
 				return
 			}
-			const field = document.activeElement
-			if (!turned || !(field instanceof HTMLTextAreaElement) || !box.contains(field)) return
+			if (!turned || !typing) return
 			box.style.paddingBottom = `${Math.round(covered)}px`
 			const at = field.getBoundingClientRect()
 			const under = at.bottom + AIR - bottom

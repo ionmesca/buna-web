@@ -145,7 +145,11 @@ export function ActivityRow({ event, people, now, today, beside }: ActivityRowPr
 				</p>
 			</div>
 			{one ? (
-				<Thumb src={one.picture} alt="" className="size-17 desktop:order-1 desktop:size-11" />
+				<Thumb
+					src={one.picture}
+					alt=""
+					className="pointer-events-none size-17 desktop:order-1 desktop:size-11"
+				/>
 			) : null}
 			{event.undo?.state === "can" ? (
 				<UndoButton
