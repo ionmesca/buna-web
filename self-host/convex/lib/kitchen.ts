@@ -15,6 +15,8 @@ export interface Person {
 	key: string
 	name: string
 	picture: string
+	/** Nobody has said yet that this person eats here. */
+	guess?: boolean
 	/** Their account here, for the one the agent talks with. */
 	userId?: string
 }
@@ -52,6 +54,8 @@ export interface Kitchen {
 	brought: Brought[]
 	/** The dishes shown for each evening that isn't decided. */
 	offered: Array<{ date: string; slugs: string[] }>
+	/** How many dinners the set-up has planned, over all its calls. */
+	planned: number
 	/** The key's name. */
 	by?: string
 	/** What the set-up's changes are kept under, so one Undo takes them all. */
@@ -68,6 +72,7 @@ const emptyKitchen = (): Kitchen => ({
 	allergiesAsked: false,
 	brought: [],
 	offered: [],
+	planned: 0,
 	by: undefined,
 	runId: undefined,
 	finishedAt: undefined,
@@ -222,6 +227,7 @@ export function keptIn(home: AgentHome, kitchen: Kitchen) {
 			.filter(({ text }) => isDislike(text))
 			.map((fact) => ({ key: fact.key, label: said(fact) })),
 		guesses: [
+			...kitchen.people.filter(({ guess }) => guess).map(({ key, name }) => ({ key, text: name })),
 			...facts.filter(({ guess }) => guess).map((fact) => ({ key: fact.key, text: said(fact) })),
 			...assumed.map((name) => ({ key: `setting_${name}`, text: settingText(home, name) })),
 		],

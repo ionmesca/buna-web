@@ -146,7 +146,7 @@ describe("allergies", () => {
 	it("never saves one that was only assumed, and plans nothing until it has an answer", async () => {
 		const guess = { cantEat: [{ who: "Leo", what: "fish", sure: "guess" }] }
 		const said = await setUp({ ...guess, nobodyElseAllergic: true, plan: true })
-		expect(said.askFirst[0]).toContain("Leo: no fish")
+		expect(said.askFirst[0]).toContain("Leo can't have fish")
 		expect(said.planned).toBeUndefined()
 		expect((await notes()).safety).toBeUndefined()
 		for (const { dishes } of said.choose)
@@ -158,11 +158,70 @@ describe("allergies", () => {
 		expect(told.askFirst).toEqual([])
 	})
 
-	it("forgets a wrong guess once they said there is nothing more", async () => {
-		await setUp({ cantEat: [{ who: "Leo", what: "fish", sure: "guess" }] })
-		const said = await setUp({ nobodyElseAllergic: true })
-		expect(said.askFirst).toEqual([])
-		expect((await notes()).safety).toBeUndefined()
+	it("keeps asking about a guess until it is confirmed or taken back", async () => {
+		const leo = (what: string, sure: string) => ({ cantEat: [{ who: "Leo", what, sure }] })
+		await setUp({ people: [{ name: "Leo", sure: "told" }], ...leo("lactose", "guess") })
+		const said = await setUp({ nobodyElseAllergic: true, plan: true })
+		expect(said.askFirst[0]).toContain("Leo can't have lactose")
+		expect(said.next).toContain("as told or as wrong")
+		expect(await plan()).toEqual([])
+		// "milk" covers it.
+		expect((await setUp(leo("milk", "told"))).askFirst).toEqual([])
+		expect((await notes()).safety).toBe("- Leo: no milk")
+		await setUp(leo("fish", "guess"))
+		expect((await setUp(leo("fish", "wrong"))).askFirst).toEqual([])
+		expect((await notes()).safety).toBe("- Leo: no milk")
+	})
+
+	it("that couldn't be saved leave the question open, and nothing is planned", async () => {
+		const about = { people: [{ name: "Leo", about: "no dairy", sure: "told" }] }
+		const said = await setUp({ ...about, nobodyElseAllergic: true, plan: true })
+		expect(said.notDone[0].why).toContain("NOT SAVED")
+		expect(said.askFirst).toHaveLength(1)
+		expect(await plan()).toEqual([])
+		const long = { cantEat: [{ who: "Leo", what: "peanuts ".repeat(24).trim(), sure: "told" }] }
+		for (const who of ["A", "B", "C", "D", "E", "F"])
+			await setUp({ cantEat: [{ ...long.cantEat[0], who }], nobodyElseAllergic: true, plan: false })
+		expect((await setUp()).askFirst.length).toBeGreaterThan(0)
+	})
+
+	it("in words Buna doesn't know are saved, told, and left for the agent to read", async () => {
+		const said = await setUp({
+			people: [{ name: "Leo", sure: "told" }],
+			cantEat: [{ who: "Leo", what: "Erdnüsse", sure: "told" }],
+			nobodyElseAllergic: true,
+			plan: true,
+		})
+		expect((await notes()).safety).toBe("- Leo: no erdnüsse")
+		expect(said.notDone[0]).toMatchObject({ what: "no erdnüsse" })
+		expect(said.planned).toBeUndefined()
+		expect(said.choose[0].dishes[0].ingredients.length).toBeGreaterThan(0)
+		const [{ date, dishes }] = said.choose
+		expect((await setUp({ picks: [{ date, slug: dishes[0].slug }] })).planned).toHaveLength(1)
+	})
+
+	it("said after the kitchen is set up are refused by name", async () => {
+		await setUp({ ...FAMILY, nobodyElseAllergic: true, plan: true })
+		const said = await setUp({ cantEat: [{ who: "Leo", what: "egg", sure: "told" }] })
+		expect(said.notDone[0]).toMatchObject({ what: "Leo: egg" })
+		const { recipes } = await ok("find_buna_recipes", { query: "peanut" })
+		for (const { allergens } of recipes) expect(allergens.contains).not.toContain("peanuts")
+	})
+
+	it("rule out a dinner that was planned already, also the household's own", async () => {
+		await ok("create_recipe", {
+			title: "Gran's noodles",
+			ingredients: ["200 g peanuts"],
+			steps: ["Fry."],
+		})
+		const withPeanuts = SHELF.find(({ contains }) => contains.includes("peanuts"))
+		await setUp({ dinners: [{ title: String(withPeanuts?.title) }, { title: "Gran's noodles" }] })
+		const said = await setUp({ ...FAMILY, nobodyElseAllergic: true })
+		expect(said.notDone.map(({ what }: { what: string }) => what)).toEqual([
+			withPeanuts?.title,
+			"Gran's noodles",
+		])
+		expect(await plan()).toEqual([])
 	})
 
 	it("belong to everyone, to me, or to each person named", async () => {
@@ -181,10 +240,8 @@ describe("allergies", () => {
 			people: [{ name: "Leo", about: "allergic to nuts", sure: "told" }],
 			tastes: [{ who: "Leo", text: "can't eat egg", sure: "told" }],
 		})
-		expect(said.notDone.map(({ why }: { why: string }) => why)).toEqual([
-			"NOT SAVED. Send an allergy as cantEat.",
-			"NOT SAVED. Send an allergy as cantEat.",
-		])
+		expect(said.notDone).toHaveLength(2)
+		for (const { why } of said.notDone) expect(why).toContain("NOT SAVED")
 		expect((await notes()).people).toBe("- Leo")
 	})
 
@@ -206,7 +263,79 @@ describe("allergies", () => {
 	})
 })
 
+describe("what comes in several calls", () => {
+	it("knows one person by one name, and marks a guessed one until it is said", async () => {
+		const jose = "José"
+		await setUp({ people: [{ name: jose.normalize("NFD"), you: true, sure: "guess" }] })
+		expect((await notes()).people).toBe("- José (guess)")
+		const said = await setUp({
+			people: [
+				{ name: jose, sure: "told" },
+				{ name: "Kim", sure: "told" },
+				{ name: "me", sure: "told" },
+			],
+			tastes: [{ who: "José and Kim", text: "loves curry", sure: "told" }],
+			cantEat: [{ who: "both of us", what: "pork", sure: "told" }],
+		})
+		expect(said.kept.people).toHaveLength(2)
+		expect(said.kept.guesses).toEqual([])
+		expect((await notes()).people).toBe("- José\n- Kim\n- José: loves curry\n- Kim: loves curry")
+		expect((await notes()).safety).toBe("- Household: no pork")
+	})
+
+	it("says that a guess didn't replace what the household set", async () => {
+		const said = await setUp({ servings: { count: 5, sure: "guess" } })
+		expect(said.notDone).toEqual([
+			{ what: "Dinner for 5", why: "Buna is set to 3. If that is wrong, send it as told." },
+		])
+	})
+
+	it("shows the open dishes again when nothing is sent, and new evenings once those have passed", async () => {
+		const { choose } = await setUp(FAMILY)
+		expect(await setUp()).toMatchObject({ state: "started", choose })
+		vi.setSystemTime(new Date("2027-01-10T12:00:00Z"))
+		const said = await setUp({ nobodyElseAllergic: true, plan: true })
+		expect(said.planned[0].date).toBe("2027-01-10")
+	})
+
+	it("counts all its dinners in one line, and starts another after some days", async () => {
+		const { choose } = await setUp({ ...FAMILY, nobodyElseAllergic: true })
+		const pick = (n: number) => ({ date: choose[n].date, slug: choose[n].dishes[0].slug })
+		const first = await setUp({ picks: [pick(0), pick(1)] })
+		vi.setSystemTime(new Date("2027-01-05T12:00:00Z"))
+		const { onThePlanBefore } = await setUp({ picks: [pick(2)] })
+		expect(onThePlanBefore).toHaveLength(1)
+		expect(await activity()).toMatchObject([
+			{ runId: first.runId, summary: "Set up the kitchen and planned 3 dinners" },
+		])
+	})
+
+	it("doesn't go on with a line that is days old", async () => {
+		const first = await setUp(FAMILY)
+		vi.setSystemTime(new Date("2027-01-08T12:00:00Z"))
+		expect((await setUp({ nobodyElseAllergic: true })).runId).not.toBe(first.runId)
+	})
+
+	it("asks who eats before it is done", async () => {
+		const said = await setUp({ nobodyElseAllergic: true, plan: true })
+		expect(said.planned).toHaveLength(3)
+		expect(said.askFirst).toEqual(["Who eats with you? First names are enough."])
+		expect((await setUp({ people: [{ name: "Kim", sure: "told" }] })).state).toBe("ready")
+	})
+})
+
 describe("dinners they had planned already", () => {
+	it("make room for each other", async () => {
+		await setUp({
+			dinners: [{ title: "Pizza" }, { title: "Tacos", date: "2027-01-04" }],
+		})
+		await setUp({ dinners: [{ title: "Pizza", date: "2027-01-08" }], nobodyElseAllergic: true })
+		expect(await plan()).toMatchObject([
+			{ date: "2027-01-04", title: "Tacos" },
+			{ date: "2027-01-08", title: "Pizza" },
+		])
+	})
+
 	it("keep their day, and take Buna's recipe or their own when there is one", async () => {
 		const dish = SHELF.find(({ meal, contains }) => meal === "dinner" && contains.length === 0)
 		await ok("create_recipe", { title: "Gran's stew", ingredients: ["1 onion"], steps: ["Stew."] })

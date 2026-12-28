@@ -6,13 +6,36 @@ import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import { continuable } from "./agentActivity"
 import { count, household, type ReadTool, refuse, type WriteTool } from "./agentHome"
 import { ALLERGENS, DIETS, listed, MEALS_OF_CATALOG, searchShelf } from "./bunaRecipes"
-import { inUse, type Kitchen, keptIn, kitchenIn, rulesFor, saveKitchen, stateOf } from "./kitchen"
-import { type DinnerWish, saveBunaRecipe, setDinners } from "./kitchenDinners"
+import {
+	allergiesKnown,
+	EVERYONE,
+	inUse,
+	type Kitchen,
+	keptIn,
+	kitchenIn,
+	rulesFor,
+	saveKitchen,
+	stateOf,
+} from "./kitchen"
+import {
+	type DinnerWish,
+	insideOf,
+	offeredDishes,
+	saveBunaRecipe,
+	setDinners,
+} from "./kitchenDinners"
 import { type Facts, MOST, writeFacts } from "./kitchenFacts"
+import { avoidOf, avoidsNothing, fits } from "./kitchenFood"
 import { type Field, list, object } from "./toolInput"
 
 const TEXT: Field = { type: "string", minLength: 1, maxLength: 200 }
+const LIKES: Field = { ...TEXT, description: "A phrase: loves Thai food, no mushrooms." }
 const SURE: Field = { type: "string", enum: ["told", "guess"] }
+const SURE_OR_WRONG: Field = {
+	type: "string",
+	enum: ["told", "guess", "wrong"],
+	description: "wrong: they said that what you had guessed isn't so.",
+}
 const DATE: Field = { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: "YYYY-MM-DD" }
 /** A list that may be empty. */
 const some = (items: Field, maxItems: number): Field => ({ type: "array", items, maxItems })
@@ -27,9 +50,13 @@ function questions(ctx: FakeContext, kitchen: Kitchen): string[] {
 	const ask: string[] = []
 	const { assumed, allergiesAsked, people } = kitchen
 	if (assumed.length > 0) {
-		const names = assumed.map(({ who, what }) => `${who}: ${what}`).join("; ")
+		const said = assumed.map(({ who, what }) =>
+			who !== EVERYONE && /^no /.test(what)
+				? `${who} can't have ${what.slice(3)}`
+				: `${who === EVERYONE ? "everyone" : who}: ${what}`,
+		)
 		ask.push(
-			`You assumed ${names}. Is that right, and is there anything else somebody can't eat? Buna has not saved it.`,
+			`You assumed this: ${said.join("; ")}. Is that right, and is there anything else somebody can't eat? Buna has not saved it.`,
 		)
 	} else if (!allergiesAsked) {
 		const other = rulesFor(ctx, kitchen).length > 0 ? "else " : ""
@@ -45,18 +72,18 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 	name: "set_up_kitchen",
 	title: "Set up the kitchen",
 	description:
-		"Set up a new household's kitchen and plan its first dinners. Send what you already have from this person, and mark each thing told (they said it) or guess (you assume it). you: true marks the person you talk with. cantEat is for allergies and diets, foods in English; one you only assume is not saved, and comes back as a question. nobodyElseAllergic: true only once you asked and they said there is nothing more. dinners are ones they already planned with you; evenings are the days to plan, else the next three. The answer has askFirst (at most two questions), choose (two of Buna's dishes for each evening), notDone and next. Call again with their answers: picks for what they chose, plan: true to fill the rest. Without arguments it says where it stands. A kitchen already set up stays as it is.",
+		"Set up a new household's kitchen and plan its first dinners. Send what you already have from this person, and mark each thing told (they said it) or guess (you assume it). you: true marks the person you talk with. cantEat is for allergies and diets, foods in English; one you only assume is not saved, and comes back as a question; send it again as told, or as wrong. nobodyElseAllergic: true only once you asked and they said there is nothing more. dinners are ones they already planned with you; evenings are the days to plan, else the next three. The answer has askFirst (at most two questions), choose (two of Buna's dishes for each evening), notDone and next. Call again with their answers: picks for what they chose (any slug, also from find_buna_recipes), plan: true to fill the rest. Without arguments it says where it stands. A kitchen already set up stays as it is.",
 	input: object({
 		people: some(
 			object({ name: TEXT, about: TEXT, you: { type: "boolean" }, sure: SURE }, ["name", "sure"]),
 			MOST.people,
 		),
 		cantEat: some(
-			object({ who: TEXT, what: TEXT, sure: SURE }, ["who", "what", "sure"]),
+			object({ who: TEXT, what: TEXT, sure: SURE_OR_WRONG }, ["who", "what", "sure"]),
 			MOST.cantEat,
 		),
 		nobodyElseAllergic: { type: "boolean" },
-		tastes: some(object({ who: TEXT, text: TEXT, sure: SURE }, ["text", "sure"]), MOST.tastes),
+		tastes: some(object({ who: TEXT, text: LIKES, sure: SURE }, ["text", "sure"]), MOST.tastes),
 		weeknightMinutes: object(
 			{ minutes: { type: "integer", minimum: 10, maximum: 240 }, sure: SURE },
 			["minutes", "sure"],
@@ -71,9 +98,9 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 		plan: { type: "boolean" },
 	}),
 	shelf: true,
-	continues: (ctx) => {
+	continues: (ctx, key) => {
 		const { runId, finishedAt } = kitchenIn(ctx)
-		return runId && finishedAt === undefined && continuable(ctx, runId) ? runId : undefined
+		return runId && finishedAt === undefined && continuable(ctx, runId, key) ? runId : undefined
 	},
 	write(home, sent) {
 		const { ctx } = home
@@ -85,10 +112,21 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 			kept: keptIn(home, kitchen),
 			appUrl: appUrl(),
 		})
-		if (inUse(ctx, kitchen)) return { answer: answer({ askFirst: [], next: ALREADY }) }
+		const known = !avoidsNothing(avoidOf(rulesFor(ctx, kitchen)))
+		if (inUse(ctx, kitchen)) {
+			const notDone = (sent.cantEat ?? []).map(({ who, what }) => ({
+				what: `${who}: ${what}`,
+				why: "NOT SAVED. Add it to safety with update_context, and look at what is planned.",
+			}))
+			return {
+				answer: answer({ askFirst: [], next: ALREADY, ...(notDone.length > 0 ? { notDone } : {}) }),
+			}
+		}
 		if (Object.keys(sent).length === 0) {
 			const askFirst = questions(ctx, kitchen)
-			return { answer: answer({ askFirst, next: HOW_TO_START }) }
+			const choose = offeredDishes(kitchen, home.shelf, known)
+			const next = stateOf(kitchen) === "empty" ? HOW_TO_START : nextStep(kitchen, askFirst, choose)
+			return { answer: answer({ askFirst, next, ...(choose.length > 0 ? { choose } : {}) }) }
 		}
 		const { people, cantEat, nobodyElseAllergic, tastes, weeknightMinutes, servings } = sent
 		const unsaid = writeFacts(home, kitchen, {
@@ -99,7 +137,13 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 			weeknightMinutes,
 			servings,
 		})
-		const { choose, planned, waiting, notDone } = setDinners(home, kitchen, home.shelf, sent)
+		if (kitchen.runId !== home.runId) kitchen.planned = 0
+		const { choose, already, planned, waiting, notDone } = setDinners(
+			home,
+			kitchen,
+			home.shelf,
+			sent,
+		)
 		kitchen.by = home.label
 		kitchen.runId = home.runId
 		saveKitchen(home, kitchen)
@@ -109,10 +153,11 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 		return {
 			answer: answer({
 				askFirst,
-				next: nextStep(askFirst, choose),
+				next: nextStep(kitchen, askFirst, choose),
 				...(rulesFor(ctx, kitchen).length > 0 ? { allergies: READ_THEM } : {}),
 				...(choose.length > 0 ? { choose } : {}),
 				...(planned.length > 0 ? { planned } : {}),
+				...(already.length > 0 ? { onThePlanBefore: already } : {}),
 				...(waiting.length > 0 ? { plannedOnceAllergiesAreKnown: waiting } : {}),
 				...(missing.length > 0 ? { notDone: missing } : {}),
 			}),
@@ -121,8 +166,8 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 				entityType: "household",
 				entityId: "kitchen",
 				summary:
-					planned.length > 0
-						? `Set up the kitchen and planned ${count(planned.length, "dinner")}`
+					kitchen.planned > 0
+						? `Set up the kitchen and planned ${count(kitchen.planned, "dinner")}`
 						: "Set up the kitchen",
 			},
 		}
@@ -132,12 +177,19 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 const READ_THEM =
 	"This Buna leaves out recipes that name what somebody can't eat, but it doesn't check what is planned, and it can miss a food that goes by another name. Read the ingredients yourself, of every dish, before you suggest or plan it."
 
-const nextStep = (askFirst: string[], choose: object[]) =>
-	askFirst.length > 0
-		? "Ask these in one short message, with the dishes below. Then call again with what they say. Nothing is planned before that."
-		: choose.length > 0
-			? "Show the two dishes of each evening by name with their link, say which one you would take, and call again with picks. If they would rather not choose, call with plan true."
-			: "Read back what is planned and what you assumed, in a few lines, and correct what they say: update_context for people, allergies and likes, update_household for servings and times. The plan is at appUrl."
+const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[]) => {
+	if (askFirst.length > 0) {
+		if (allergiesKnown(kitchen)) return "Ask this too, and call again with the answer."
+		const guessed =
+			kitchen.assumed.length > 0
+				? " Send what you assumed again in cantEat, as told or as wrong."
+				: ""
+		return `Ask these in one short message, with the dishes below. Then call again with what they say.${guessed} Nothing is planned before that.`
+	}
+	return choose.length > 0
+		? "Show the two dishes of each evening by name with their link, say which one you would take, and call again with picks. If they would rather not choose, call with plan true."
+		: "Read back what is planned and what you assumed, in a few lines, and correct what they say: update_context for people, allergies and likes, update_household for servings and times. The plan is at appUrl."
+}
 
 const MOST_FOUND = 20
 interface Find {
@@ -155,7 +207,7 @@ const findBunaRecipes: ReadTool<Find> = {
 	name: "find_buna_recipes",
 	title: "Look through Buna's recipes",
 	description:
-		"Buna's own recipes, 259 checked dishes with photos that come with this Buna, whether or not the household has saved them. Good for a new or thin library. Put every allergy in leaveOut: it also drops recipes that may contain it. maxMins drops recipes without a known total time; minutesAtLeast is what their steps add up to. Pass offset for more, and slugs to save_buna_recipes. For the household's own recipes, use search_recipes.",
+		"Buna's own recipes, 259 checked dishes with photos that come with this Buna, whether or not the household has saved them. Good for a new or thin library. What the household's notes say somebody can't eat is left out already, as far as Buna can tell; put an allergy they don't have yet in leaveOut, which also drops recipes that may contain it. Read the ingredients yourself. maxMins drops recipes without a known total time; minutesAtLeast is what their steps add up to. Pass offset for more, and slugs to save_buna_recipes. For the household's own recipes, use search_recipes.",
 	input: object({
 		query: { type: "string", maxLength: 200 },
 		meal: { type: "string", enum: MEALS_OF_CATALOG },
@@ -167,8 +219,12 @@ const findBunaRecipes: ReadTool<Find> = {
 		offset: { type: "integer", minimum: 0 },
 	}),
 	shelf: true,
-	read({ shelf }, { limit = 8, offset = 0, ...search }) {
-		const found = searchShelf(shelf, search)
+	read({ ctx, shelf }, { limit = 8, offset = 0, ...search }) {
+		const avoid = avoidOf(rulesFor(ctx, kitchenIn(ctx)))
+		const found = searchShelf(
+			shelf.filter((entry) => fits(entry, avoid)),
+			search,
+		)
 		return {
 			total: found.length,
 			recipes: found.slice(offset, offset + limit).map((entry) => ({
@@ -177,7 +233,7 @@ const findBunaRecipes: ReadTool<Find> = {
 				minutesAtLeast: entry.minutesAtLeast,
 				servings: entry.recipe.servings,
 				diets: entry.diets,
-				allergens: { contains: entry.contains, mayContain: entry.mayContain },
+				...insideOf(entry),
 			})),
 		}
 	},

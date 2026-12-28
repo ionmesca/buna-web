@@ -19,6 +19,12 @@ export interface AgentChange {
 	keeps?: true
 }
 
+/** The key a change was made with, by its name and its person. */
+export interface KeyOwner {
+	label: string
+	userId: string
+}
+
 interface Details {
 	runId: string
 	agent: true
@@ -42,16 +48,26 @@ export const canUndo = (row: FakeDoc, now: number) =>
 const rowsOfRun = (ctx: FakeContext, runId: string) =>
 	ctx.db.all("changeRows").filter((row) => row.runId === runId && !row.undone)
 
-/** Whether a later call may go on with this run: Undo would still take it back whole. */
-export function continuable(ctx: FakeContext, runId: string): boolean {
+/** How long a run may go on. Its line keeps its day, and Undo runs out a month after that. */
+const GOES_ON_MS = 3 * 86_400_000
+
+/** Whether a later call with the same key may go on with this run: Undo still takes it back whole. */
+export function continuable(ctx: FakeContext, runId: string, key: KeyOwner): boolean {
 	const line = agentLines(ctx).find((row) => liveRunOf(row) === runId)
-	return line !== undefined && canUndo(line, ctx.now()) && isUntouched(ctx, rowsOfRun(ctx, runId))
+	return (
+		line !== undefined &&
+		!isUndone(line) &&
+		line.actor === key.label &&
+		line.userId === key.userId &&
+		ctx.now() - Number(line.createdAt) < GOES_ON_MS &&
+		isUntouched(ctx, rowsOfRun(ctx, runId))
+	)
 }
 
 /** Writes the line for one agent's run; `rows` are all it changed. A run that goes on keeps its line. */
 export function logAgentChange(
 	ctx: FakeContext,
-	by: { label: string; userId: string },
+	by: KeyOwner,
 	runId: string,
 	{ keeps, ...change }: AgentChange,
 	rows: RunRows,

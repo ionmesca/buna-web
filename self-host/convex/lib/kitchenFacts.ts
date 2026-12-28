@@ -16,13 +16,14 @@ import {
 	writeLines,
 	writeSetting,
 } from "./kitchen"
-import { rulesFrom, SOUNDS_LIKE_ALLERGY } from "./kitchenFood"
+import { type Avoid, avoidOf, rulesFrom, soundsLikeAllergy } from "./kitchenFood"
 
 export const MOST = { people: 10, cantEat: 12, tastes: 12, dinners: 7, evenings: 7 } as const
 
 export interface Facts {
 	people?: Array<{ name: string; about?: string; you?: boolean; sure: Sure }>
-	cantEat?: Array<{ who: string; what: string; sure: Sure }>
+	/** "wrong" takes back what an agent had assumed. */
+	cantEat?: Array<{ who: string; what: string; sure: Sure | "wrong" }>
 	nobodyElseAllergic?: boolean
 	tastes?: Array<{ who?: string; text: string; sure: Sure }>
 	weeknightMinutes?: { minutes: number; sure: Sure }
@@ -39,13 +40,16 @@ const PICTURES = "sheep pig duck rabbit hen cow hedgehog snail squirrel toucan c
 )
 
 const GROUP =
-	/^(us|we|(us |we )?all( of us)?|every(one|body)|(the |our )?(whole )?(household|family))$/i
+	/^(us|we|(us |we )?(all|both)( of us)?|every(one|body)|(the |our )?(whole )?(household|family))$/i
+const NOBODY = /^(nobody|no[- ]one|none)$/i
 const ME = /^(me|i|myself|you)$/i
-const NOT_SAVED = "NOT SAVED. Send an allergy as cantEat."
+const AS_CANT_EAT =
+	"NOT SAVED: it may be an allergy or a diet. Send it as cantEat, so that Buna leaves it out."
 const FULL = "The household's notes are full."
 
 const clean = (text: string) =>
 	text
+		.normalize("NFC")
 		.replace(/\s*\(guess\)/gi, "")
 		.replace(/\s+/g, " ")
 		.trim()
@@ -53,30 +57,46 @@ const clean = (text: string) =>
 const nameFrom = (text: string) => clean(text.replace(/[:()]/g, " ").replace(/^[\s-]+/, ""))
 const firstName = (name: string) => name.split(" ")[0]
 
-let made = 0
-const newKey = (kind: string) => {
-	made += 1
-	return `${kind}_${made}${Math.random().toString(36).slice(2, 8)}`
-}
+const newKey = (kind: string) => `${kind}_${Math.random().toString(36).slice(2, 10)}`
 
 const lineFor = (who: string, text: string | undefined, sure: Sure) =>
 	`- ${who}${text ? `: ${text}` : ""}${sure === "guess" ? " (guess)" : ""}`
 
-/** Writes the facts into the notes and `kitchen`, and answers what it couldn't. */
+/**
+ * Writes the facts into the notes and `kitchen`, and answers what it couldn't. An allergy that
+ * couldn't be saved leaves the question about allergies open, so nothing is planned around it.
+ */
 export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): NotDone[] {
 	const notDone: NotDone[] = []
 	const { ctx } = home
 	const userId = userOf(home)
 	const ownName = firstName(nameFrom(String(ctx.db.get(userId)?.name ?? "")))
 
-	const personFor = (name: string): Person | undefined => {
+	const me = () =>
+		kitchen.people.find((person) => person.userId === userId)?.name ?? (ownName || "You")
+	const personFor = (name: string, sure: Sure = "told"): Person | undefined => {
 		const known = kitchen.people.find((person) => same(person.name, name))
-		if (known) return known
+		if (known) {
+			if (known.guess && sure === "told") {
+				const [guessed, said] = [
+					lineFor(known.name, undefined, "guess"),
+					lineFor(known.name, undefined, "told"),
+				]
+				const lines = linesOf(ctx, "people")
+				writeLines(
+					home,
+					"people",
+					lines.map((line) => (line === guessed ? said : line)),
+				)
+				known.guess = undefined
+			}
+			return known
+		}
 		if (kitchen.people.length >= MOST.people) {
 			notDone.push({ what: name, why: `There is room for ${MOST.people} people.` })
 			return undefined
 		}
-		if (!addLine(home, "people", lineFor(name, undefined, "told"))) {
+		if (!addLine(home, "people", lineFor(name, undefined, sure))) {
 			notDone.push({ what: name, why: FULL })
 			return undefined
 		}
@@ -85,6 +105,7 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 			key: newKey("person"),
 			name,
 			picture: PICTURES.find((picture) => !taken.includes(picture)) ?? PICTURES[0],
+			...(sure === "guess" ? { guess: true } : {}),
 		}
 		kitchen.people.push(person)
 		return person
@@ -106,7 +127,9 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 		const line = lineFor(person?.name ?? "Everyone", text, sure)
 		const old =
 			known?.line ??
-			(kind === "about" && person ? lineFor(person.name, undefined, "told") : undefined)
+			(kind === "about" && person
+				? lineFor(person.name, undefined, person.guess ? "guess" : "told")
+				: undefined)
 		const lines = linesOf(ctx, "people")
 		const at = old === undefined ? -1 : lines.indexOf(old)
 		const next = at < 0 ? [...lines, line] : lines.map((other, n) => (n === at ? line : other))
@@ -129,35 +152,35 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 
 	for (const { name: said, about, you, sure } of facts.people ?? []) {
 		const name = nameFrom(said)
-		if (!name || GROUP.test(name)) continue
-		const person = personFor(ME.test(name) ? ownName || "You" : name)
+		if (!name || GROUP.test(name) || NOBODY.test(name)) continue
+		const person = personFor(ME.test(name) ? me() : name, sure)
 		if (!person) continue
 		const isYou = you ?? same(firstName(name), ownName)
 		if (isYou && !kitchen.people.some((other) => other.userId === userId)) person.userId = userId
 		const text = clean(about ?? "")
 		if (!text) continue
-		if (SOUNDS_LIKE_ALLERGY.test(text)) notDone.push({ what: `${name}: ${text}`, why: NOT_SAVED })
+		if (soundsLikeAllergy(text)) notDone.push({ what: `${name}: ${text}`, why: AS_CANT_EAT })
 		else writeFact("about", text, sure, person)
 	}
 
-	// The question about everyone's allergies has its answer; what this call assumes still waits.
-	if (facts.nobodyElseAllergic) {
-		kitchen.allergiesAsked = true
-		kitchen.assumed = []
-	}
-	const me = kitchen.people.find((person) => person.userId === userId)?.name ?? (ownName || "You")
 	const namesIn = (who: string): string[] => {
 		if (GROUP.test(nameFrom(who))) return [EVERYONE]
 		const names = who
 			.split(/[,&+/]|\band\b/i)
 			.map(nameFrom)
-			.filter(Boolean)
+			.filter((name) => name && !NOBODY.test(name))
 		return [
-			...new Set(names.map((name) => (GROUP.test(name) ? EVERYONE : ME.test(name) ? me : name))),
+			...new Set(names.map((name) => (GROUP.test(name) ? EVERYONE : ME.test(name) ? me() : name))),
 		]
 	}
+	const { nobodyElseAllergic } = facts
+	if (nobodyElseAllergic !== undefined) kitchen.allergiesAsked = nobodyElseAllergic
 	for (const { who, what, sure } of facts.cantEat ?? []) {
 		const names = namesIn(who)
+		if (sure === "wrong") {
+			for (const name of names) takeBack(kitchen, name, what)
+			continue
+		}
 		if (names.length === 0) notDone.push({ what, why: "NOT SAVED. Say who can't eat it." })
 		for (const name of names) {
 			// Written down even when there is no room for the person: a rule matters more than a card.
@@ -169,23 +192,47 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 	for (const { who, text: said, sure } of facts.tastes ?? []) {
 		const text = clean(said)
 		if (!text) continue
-		if (SOUNDS_LIKE_ALLERGY.test(text)) {
-			notDone.push({ what: text, why: NOT_SAVED })
+		if (soundsLikeAllergy(text)) {
+			notDone.push({ what: text, why: AS_CANT_EAT })
 			continue
 		}
-		const [name] = who ? namesIn(who) : [EVERYONE]
-		const person = name && name !== EVERYONE ? personFor(name) : undefined
-		if (person || !name || name === EVERYONE) writeFact("taste", text, sure, person)
+		for (const name of who ? namesIn(who) : [EVERYONE]) {
+			const person = name === EVERYONE ? undefined : personFor(name)
+			if (person || name === EVERYONE) writeFact("taste", text, sure, person)
+		}
 	}
+	if (notDone.some(({ why }) => why.startsWith("NOT SAVED"))) kitchen.allergiesAsked = false
 
 	const { weeknightMinutes, servings } = facts
-	if (weeknightMinutes)
-		writeAssumed(home, kitchen, "weeknight", weeknightMinutes.minutes, weeknightMinutes.sure)
-	if (servings) writeAssumed(home, kitchen, "servings", servings.count, servings.sure)
+	const stands = (what: string, now?: number) =>
+		notDone.push({ what, why: `Buna is set to ${now}. If that is wrong, send it as told.` })
+	if (weeknightMinutes) {
+		const { minutes, sure } = weeknightMinutes
+		if (!writeAssumed(home, kitchen, "weeknight", minutes, sure))
+			stands(`${minutes} minutes on weeknights`, readSetting(home, "weeknight"))
+	}
+	if (servings && !writeAssumed(home, kitchen, "servings", servings.count, servings.sure))
+		stands(`Dinner for ${servings.count}`, readSetting(home, "servings"))
 	return notDone
 }
 
 const tastesIn = ({ facts }: Kitchen) => facts.filter(({ kind }) => kind === "taste").length
+
+const all = ({ leaveOut, diets, words }: Avoid): string[] => [...leaveOut, ...diets, ...words]
+const covers = (wide: Avoid, narrow: Avoid) =>
+	all(narrow).length > 0 && all(narrow).every((food) => all(wide).includes(food))
+
+/** Forgets what an agent had assumed of somebody, once they said that it is wrong. */
+function takeBack(kitchen: Kitchen, who: string, what: string): void {
+	const wrong = all(avoidOf([what]))
+	kitchen.assumed = kitchen.assumed.filter(
+		(other) =>
+			!(
+				(same(other.who, who) || who === EVERYONE) &&
+				(same(other.what, what) || all(avoidOf([other.what])).some((food) => wrong.includes(food)))
+			),
+	)
+}
 
 function writeRule(
 	home: AgentHome,
@@ -200,25 +247,33 @@ function writeRule(
 	if (sure === "guess") {
 		const said = safetyRules(home.ctx).some((other) => isIt({ who: other.who, what: other.rule }))
 		if (!said && !kitchen.assumed.some(isIt)) kitchen.assumed.push({ who, what: rule })
-	} else if (addLine(home, "safety", `- ${who}: ${rule}`))
-		kitchen.assumed = kitchen.assumed.filter((other) => !isIt(other))
-	else
+	} else if (addLine(home, "safety", `- ${who}: ${rule}`)) {
+		// "milk" answers a guessed "lactose": it leaves out no less.
+		const said = avoidOf([rule])
+		kitchen.assumed = kitchen.assumed.filter(
+			(other) =>
+				!isIt(other) &&
+				!((same(other.who, who) || who === EVERYONE) && covers(said, avoidOf([other.what]))),
+		)
+	} else
 		notDone.push({
 			what: `${who}: ${rule}`,
 			why: "NOT SAVED, the safety note is full. Tell the person, and shorten it with update_context.",
 		})
 }
 
-/** A guess fills an empty setting, or corrects an earlier guess that still stands. */
+/** A guess fills an empty setting, or corrects an earlier guess that still stands. False when it
+ *  differs from one that somebody chose, which stays. */
 function writeAssumed(
 	home: AgentHome,
 	kitchen: Kitchen,
 	name: Setting,
 	value: number,
 	sure: Sure,
-): void {
+): boolean {
 	const now = readSetting(home, name)
-	if (sure === "guess" && now !== undefined && now !== kitchen.guessed[name]) return
+	if (sure === "guess" && now !== undefined && now !== kitchen.guessed[name]) return now === value
 	writeSetting(home, name, value)
 	kitchen.guessed = { ...kitchen.guessed, [name]: sure === "guess" ? value : undefined }
+	return true
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// Maintainers only: rebuilds self-host/catalog/about.json, which says of each recipe in recipes.json
+// Rebuilds self-host/catalog/about.json, which says of each recipe in recipes.json
 // what the public catalog says of it: its meal, diets, allergens and time. A self-hosted Buna uses it
 // to find a recipe and to leave out what somebody can't eat (self-host/convex/lib/bunaRecipes.ts).
 //

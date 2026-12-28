@@ -3,7 +3,7 @@
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { fakeDomainError } from "../../../src/backend/fake/domain-error"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
-import type { AgentChange } from "./agentActivity"
+import type { AgentChange, KeyOwner } from "./agentActivity"
 import type { BunaRecipe } from "./bunaRecipes"
 import type { ObjectField } from "./toolInput"
 
@@ -42,7 +42,7 @@ export interface WriteTool<Args = never> extends ToolWords<Args> {
 	/** Hints for the client: it takes something away, or doing it twice changes nothing more. */
 	destructive?: boolean
 	/** An earlier run that this call goes on with, so one Undo takes both. */
-	continues?(ctx: FakeContext): string | undefined
+	continues?(ctx: FakeContext, key: KeyOwner): string | undefined
 	idempotent?: boolean
 }
 

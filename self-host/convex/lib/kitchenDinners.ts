@@ -14,13 +14,13 @@ import {
 	rulesFor,
 } from "./kitchen"
 import { MOST, type NotDone } from "./kitchenFacts"
-import { avoidOf, fits } from "./kitchenFood"
+import { avoidOf, avoidsNothing, fits, names, unknownRules } from "./kitchenFood"
 
 const FIRST_DINNERS = 3
 const DAYS_AHEAD = 60
 /** When nobody has said how long a weeknight may take. */
 const WEEKNIGHT_MINUTES = 45
-const WEEKEND_MINUTES = 120
+const WEEKEND_MINUTES = 90
 
 export interface DinnerWish {
 	dinners?: Array<{ title: string; date?: string }>
@@ -67,6 +67,8 @@ function dishesFor(
 	taken: Set<string>,
 ): Map<string, BunaRecipe[]> {
 	const weeknight = readSetting(home, "weeknight") ?? WEEKNIGHT_MINUTES
+	const { weekendMaxMinutes } = (household(home)?.schedule ?? {}) as { weekendMaxMinutes?: number }
+	const weekend = weekendMaxMinutes ?? Math.max(WEEKEND_MINUTES, weeknight)
 	const cuisines = new Set<string>()
 	const take = (longest: number) => {
 		const quick = from.filter(
@@ -80,7 +82,7 @@ function dishesFor(
 	}
 	return new Map(
 		evenings.map((date) => {
-			const longest = isWeekend(date) ? Math.max(WEEKEND_MINUTES, weeknight) : weeknight
+			const longest = isWeekend(date) ? weekend : weeknight
 			return [date, [...take(longest), ...take(longest)]]
 		}),
 	)
@@ -101,7 +103,10 @@ export function setDinners(
 		isDate(date) && date >= now && date <= last
 			? undefined
 			: `${date} is not one of the next ${DAYS_AHEAD} days.`
-	const avoid = avoidOf(rulesFor(ctx, kitchen))
+	const rules = rulesFor(ctx, kitchen)
+	const avoid = avoidOf(rules)
+	const unknown = unknownRules(rules, shelf)
+	for (const rule of unknown) notDone.push({ what: rule, why: UNKNOWN })
 	const safe = shelf.filter((entry) => fits(entry, avoid))
 	const isSafe = ({ slug }: BunaRecipe) => safe.some((entry) => entry.slug === slug)
 
@@ -113,6 +118,9 @@ export function setDinners(
 			)
 			.map((slot) => String(slot.date)),
 	)
+	const already = live(ctx)
+		.filter((slot) => slot.mealType === "dinner" && decided.has(String(slot.date)))
+		.map((slot) => ({ date: String(slot.date), title: titleOf(home, slot) }))
 	const closed = () => new Set([...decided, ...kitchen.brought.map(({ date }) => date)])
 	const openEvenings = (count: number) => {
 		const taken = closed()
@@ -123,14 +131,19 @@ export function setDinners(
 		return open
 	}
 
-	for (const { title: said, date } of dinners) {
+	// The ones with a day first, so that one without doesn't take it.
+	const inOrder = [...dinners.filter(({ date }) => date), ...dinners.filter(({ date }) => !date)]
+	for (const { title: said, date } of inOrder) {
 		const title = said.trim()
 		const known = kitchen.brought.find(
-			(other) => dishKey(other.title) === dishKey(title) && (!date || date === other.date),
+			(other) =>
+				dishKey(other.title) === dishKey(title) &&
+				(!date || date === other.date || (!other.planned && !wrongDay(date))),
 		)
 		const own = ownRecipe(home, title)
 		if (known) {
 			known.recipeId ??= own?._id
+			if (date && date !== known.date && !closed().has(date)) known.date = date
 			continue
 		}
 		const why =
@@ -143,12 +156,7 @@ export function setDinners(
 			continue
 		}
 		const entry = own ? undefined : shelf.find((other) => dishKey(other.title) === dishKey(title))
-		if (entry && !isSafe(entry))
-			notDone.push({
-				what: title,
-				why: "Planned by name: Buna's own recipe for it has something somebody here can't eat, or may have.",
-			})
-		else if (!own && !entry)
+		if (!own && !entry)
 			notDone.push({
 				what: title,
 				why: "Planned by name. To add its recipe, write it out with create_recipe, then put it on that day with plan_meals and replace.",
@@ -158,6 +166,19 @@ export function setDinners(
 		if (entry) brought.slug = entry.slug
 		kitchen.brought.push(brought)
 	}
+
+	// What an allergy rules out now, also one that was said after the dinner was.
+	kitchen.brought = kitchen.brought.filter(({ title, slug, recipeId, planned }) => {
+		if (planned) return true
+		const entry = shelf.find((other) => other.slug === slug)
+		const own = recipeId ? ctx.db.get(recipeId) : null
+		if (entry ? isSafe(entry) : !names(own ? textOf(own) : title, avoid)) return true
+		notDone.push({
+			what: title,
+			why: "Not planned: it has something somebody here can't eat, or may have. If they are sure it is fine, use plan_meals.",
+		})
+		return false
+	})
 
 	const picked = new Map<string, BunaRecipe>()
 	for (const { date, slug } of picks) {
@@ -172,9 +193,11 @@ export function setDinners(
 	}
 
 	// The evenings and dishes of last time, but for a dish that an answer has ruled out.
-	const before = new Map(kitchen.offered.map(({ date, slugs }) => [date, slugs]))
+	const before = new Map(
+		kitchen.offered.filter(({ date }) => date >= now).map(({ date, slugs }) => [date, slugs]),
+	)
 	for (const date of asked) {
-		const why = wrongDay(date)
+		const why = wrongDay(date) ?? (closed().has(date) && `Dinner on ${date} is decided already.`)
 		if (why) notDone.push({ what: date, why })
 	}
 	const wanted = asked.filter((date) => !wrongDay(date))
@@ -233,7 +256,7 @@ export function setDinners(
 					status: "accepted" as const,
 					entry,
 				})),
-				...(plan ? offered : []).map(({ date, dishes: [entry] }) => ({
+				...(plan && unknown.length === 0 ? offered : []).map(({ date, dishes: [entry] }) => ({
 					date,
 					title: entry.title,
 					status: "suggested" as const,
@@ -251,19 +274,13 @@ export function setDinners(
 		date,
 		slugs: dishes.map(({ slug }) => slug),
 	}))
-	if (known && open.length === 0 && decided.size + planned.length > 0)
+	kitchen.planned += planned.length
+	if (known && kitchen.people.length > 0 && open.length === 0 && decided.size + planned.length > 0)
 		kitchen.finishedAt = ctx.now()
 
-	const careful = avoid.leaveOut.length + avoid.diets.length + avoid.words.length > 0
 	return {
-		choose: open.map(({ date, dishes }) => ({
-			date,
-			dishes: dishes.map((entry) => ({
-				...listed(entry),
-				// So the agent can read them against what somebody can't eat.
-				...(careful ? { ingredients: ingredientsOf(entry) } : {}),
-			})),
-		})),
+		choose: offeredDishes(kitchen, shelf, !avoidsNothing(avoid)),
+		already,
 		planned: planned
 			.map(({ date, title, status }) => ({ date, title, status }))
 			.sort((a, b) => (a.date < b.date ? -1 : 1)),
@@ -271,6 +288,34 @@ export function setDinners(
 		notDone,
 	}
 }
+
+const UNKNOWN =
+	"Saved, but Buna knows no food by part of it, so its dishes may have it. Read every dish yourself and send picks; plan doesn't choose for you here."
+
+/** The dishes shown for each open evening. With `careful`, what is in them, for the agent to read
+ *  against what somebody can't eat. */
+export const offeredDishes = ({ offered }: Kitchen, shelf: BunaRecipe[], careful: boolean) =>
+	offered.map(({ date, slugs }) => ({
+		date,
+		dishes: slugs
+			.flatMap((slug) => shelf.find((entry) => entry.slug === slug) ?? [])
+			.map((entry) => ({ ...listed(entry), ...(careful ? insideOf(entry) : {}) })),
+	}))
+
+/** What is in a dish. */
+export const insideOf = (entry: BunaRecipe) => ({
+	allergens: { contains: entry.contains, mayContain: entry.mayContain },
+	ingredients: ingredientsOf(entry),
+})
+
+const textOf = ({ title, ingredients }: FakeDoc) => `${title} ${JSON.stringify(ingredients ?? [])}`
+
+const titleOf = ({ ctx }: AgentHome, slot: FakeDoc) =>
+	String(
+		(slot.recipeId && ctx.db.get(String(slot.recipeId))?.title) ||
+			slot.title ||
+			"Something planned",
+	)
 
 const ingredientsOf = ({ recipe }: BunaRecipe): string[] =>
 	recipe.ingredients.map((row) =>

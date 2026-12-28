@@ -102,7 +102,7 @@ export function runTool(
 	const wrong = checkInput(tool.input, args)
 	if (wrong) return refused(wrong)
 	const earlier = changesThings(tool)
-		? tool.continues?.({ db: world.db, now: Date.now })
+		? tool.continues?.({ db: world.db, now: Date.now }, key)
 		: undefined
 	const home = homeOf(world, key, shelf, earlier ?? newRunId())
 	try {

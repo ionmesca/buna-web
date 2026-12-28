@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { SHELF } from "./agentBuna.testkit"
 import { ALLERGENS } from "./bunaRecipes"
-import { avoidOf, fits, plainFood, rulesFrom } from "./kitchenFood"
+import { avoidOf, fits, plainFood, rulesFrom, soundsLikeAllergy, unknownRules } from "./kitchenFood"
 
 const leftOut = (said: string) => avoidOf(rulesFrom(said)).leaveOut.sort()
 
@@ -9,9 +9,7 @@ describe("what somebody can't eat", () => {
 	it.each([
 		["peanuts", ["no peanuts"]],
 		["Peanuts and kiwi", ["no peanuts", "no kiwi"]],
-		["nut allergy", ["no nut"]],
-		["she can’t have dairy", ["no dairy"]],
-		["celiac disease", ["no gluten"]],
+		["Vegetarians", ["vegetarian"]],
 		["vegan, no soy", ["vegan", "no soy"]],
 		["no eggs.", ["no eggs"]],
 	])("%s becomes plain lines", (said, lines) => {
@@ -22,6 +20,10 @@ describe("what somebody can't eat", () => {
 	it("keeps an exception or a detail in the person's own words, and still leaves the food out", () => {
 		for (const said of [
 			"raw egg, cooked is fine",
+			"nut allergy",
+			"she can’t have dairy",
+			"celiac disease",
+			"peanuts, hospitalised last year",
 			"severe nut allergy, carries an EpiPen",
 			"not allergic to nuts any more",
 		]) {
@@ -43,6 +45,43 @@ describe("what somebody can't eat", () => {
 		expect(leftOut("lactose intolerant")).toEqual(["milk"])
 		expect(leftOut("sulfites")).toEqual(["sulphites"])
 		for (const allergen of ALLERGENS) expect(leftOut(allergen)).toContain(allergen)
+	})
+
+	it("knows plurals, second names and words for many foods", () => {
+		const count = (said: string) =>
+			SHELF.filter((entry) => fits(entry, avoidOf(rulesFrom(said)))).length
+		for (const [said, other] of [
+			["vegetarians", "vegetarian"],
+			["meats", "meat"],
+			["no animal products", "vegan"],
+			["chillies", "chilies"],
+			["garbanzo", "chickpeas"],
+			["maize", "corn"],
+		])
+			expect(count(said), said).toBe(count(other))
+		for (const said of ["poultry", "legumes", "nightshades", "berries", "scallions"])
+			expect(count(said), said).toBeLessThan(259)
+		expect(avoidOf(["no nuts"]).words).toEqual(["pin"])
+	})
+
+	it("says which rule has a word that nothing here goes by", () => {
+		const rules = ["penuts", "Erdnüsse", "花生", "E120", "Red 40", "peanuts, hospitalised"]
+		expect(unknownRules(rules.flatMap(rulesFrom), SHELF)).toHaveLength(rules.length)
+		expect(rulesFrom("E120")).toEqual(["E120"])
+		const known = ["severe nut allergy, carries an EpiPen", "celiac disease", "no pork"]
+		expect(unknownRules(known, SHELF)).toEqual([])
+	})
+
+	it("hears an allergy in what is said of a person, but not in a taste", () => {
+		for (const said of [
+			"no dairy",
+			"peanuts make him ill",
+			"can not eat egg",
+			"gets hives from kiwi",
+		])
+			expect(soundsLikeAllergy(said), said).toBe(true)
+		for (const said of ["8, picky", "doesn't like fish", "hates mushrooms", "not too spicy"])
+			expect(soundsLikeAllergy(said), said).toBe(false)
 	})
 
 	it("leaves out every one of Buna's recipes that contains it, or may", () => {
