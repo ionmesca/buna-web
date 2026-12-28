@@ -9,7 +9,7 @@ export const AGENT_CLIENTS: ReadonlyArray<{ id: AgentClient; title: string; subt
 	{
 		id: "chatgpt",
 		title: "ChatGPT",
-		subtitle: "For ChatGPT Business, Enterprise and Edu. An admin may have to add it.",
+		subtitle: "On Pro, Business, Enterprise and Edu. At work, an admin may have to add it.",
 	},
 	{ id: "grok", title: "Grok" },
 	{ id: "claudeCode", title: "Claude Code", subtitle: "Run this in your terminal." },
@@ -53,8 +53,8 @@ export function clientSetup(client: AgentClient, url: string): ClientSetup {
 			return {
 				kind: "steps",
 				steps: [
-					"On the web, open Plugins and press +.",
-					"Choose Add custom MCP server, paste the address, name it Buna and create it.",
+					"On chatgpt.com, open Plugins, press Add, then Add custom MCP server.",
+					"Name it Buna, paste the address, tick I understand, then press Create as a plugin.",
 					"Choose Allow when Buna asks.",
 				],
 				address: url,
