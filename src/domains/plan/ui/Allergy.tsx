@@ -44,7 +44,7 @@ export function useOnePress(dish: string) {
 	return {
 		held: () => performance.now() - shown.current.since < NEXT_DISH,
 		onKeyDown: (event: KeyboardEvent) => {
-			if (event.repeat) event.preventDefault()
+			if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault()
 		},
 	}
 }

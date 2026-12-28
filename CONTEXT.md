@@ -149,8 +149,12 @@ The step-by-step view used while cooking.
 _Avoid_: cooking view, guided mode
 
 **Done**:
-The moment a person finishes cooking; it shows plates on a drying rack and records the cook.
+The moment a person finishes cooking; it shows the dish, records the cook and asks how it was.
 _Avoid_: complete, finish screen
+
+**In hand**:
+A cook that was begun and put down for a moment. Its pill leads back to it, its timers go on.
+_Avoid_: active cook, session, minimised
 
 **Plate**:
 The Plate Studio artwork shown for a recipe with no picture at all: no photo, and none the backend

@@ -41,7 +41,7 @@ test("a step moved after the last press of Cook still ends on Done", async () =>
 	;(page.getByRole("button", { name: /^Step 3\. / }).element() as HTMLElement).click()
 	await expect.element(page.getByText("Step 3 of 4").first()).toBeVisible()
 	arrive()
-	await expect.element(page.getByText(/Nicely done/)).toBeVisible()
+	await expect.element(page.getByRole("heading", { name: "Enjoy your meal" })).toBeVisible()
 	expect(at()).toMatch(/\/done$/)
 })
 

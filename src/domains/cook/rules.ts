@@ -1,27 +1,10 @@
-// Cook and Done's pure rules (no React, no backend): the Done count and its copy, the finish
-// button's words, the timers a step offers, the cook URL's meal address, and Cook's keys.
+// Cook and Done's pure rules (no React, no backend): the finish button's
+// words, the timers a step offers, the cook URL's meal address, and Cook's keys.
 // Mirrors native CookView.swift, CookTimers.swift, DoneView.swift and RecipeDetail.swift.
 
 import { offersTime } from "@/lib/stated-time"
 
 export type Readiness = "extracted" | "needs_review" | "cook_ready"
-
-/** "1st", "2nd", "3rd", "4th", "11th", "21st", "112th". */
-export function ordinal(n: number): string {
-	const tens = n % 100
-	if (tens >= 11 && tens <= 13) return `${n}th`
-	const suffix = ["th", "st", "nd", "rd"][n % 10] ?? "th"
-	return `${n}${n % 10 > 3 ? "th" : suffix}`
-}
-
-/** The cook being finished, counted (native `max(1, timesMade + 1)`). */
-export function nextCookCount(timesMade: number | undefined): number {
-	return Math.max(1, Math.floor(timesMade ?? 0) + 1)
-}
-
-export function doneSubtitle(title: string, count: number): string {
-	return `${title} · your ${ordinal(count)} time`
-}
 
 /** "I cooked it" (one dish), "{dish} done" (more to follow), "We ate it" (last of several). */
 export function finishLabel(dish: { title: string; count: number; hasNext: boolean }): string {
@@ -234,6 +217,18 @@ export function mealQueue(
 	if (current < 0) return undefined
 	const after = [...evening.slice(current + 1), ...evening.slice(0, current)]
 	return { evening, current, next: after.find((d) => !d.cooked) }
+}
+
+/** Whether a planned dish needs no cooking any more. One the plan no longer has may still be on the stove. */
+export function dishOver(
+	slot: QueueSlot | undefined,
+	recipeId: string,
+	dishId: string | undefined,
+): boolean {
+	const dishes = slot?.dishesResolved ?? slot?.dishes ?? []
+	const dish = dishes.find((each) => (dishId ? each.dishId === dishId : each.recipeId === recipeId))
+	const status = dish || !dishes.length ? (dish?.status ?? slot?.status) : undefined
+	return status === "cooked" || status === "skipped"
 }
 
 /** Where the dish Cook is finishing stands on the plan now (another member may have changed it). */

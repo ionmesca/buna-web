@@ -1,16 +1,18 @@
 // Cook mode (native CookView): the wheel of steps, the timer dock, a live call and Next, the
-// chrome, the sheets, the keys, Stop cooking? while a timer runs, and the handoff between dishes.
+// chrome, the sheets, the keys, and the handoff between dishes. On a phone it is the screen, on a desktop
+// it fills the page's card.
 // Behaviour lives in useCookController; this file only places it.
-import { ConfirmDialog } from "@/design-system/components/ConfirmDialog"
+import { cn } from "@/design-system/cn"
 import { useCallFace } from "./CallFace"
 import { CookLayout } from "./CookLayout"
+import { COOK_PLACE } from "./CookStates"
 import { Handoff } from "./Handoff"
 import { TimerDock } from "./TimerDock"
 import type { CookViewProps } from "./types"
 import { useCookController } from "./useCookController"
 
 export function CookView(props: CookViewProps) {
-	const { rootRef, keys, session, confirm, requestClose, notYet, layout } = useCookController(props)
+	const { rootRef, keys, session, layout } = useCookController(props)
 	const face = useCallFace()
 	const { queue } = props
 	const next = session.state.phase === "handoff" ? queue?.next : undefined
@@ -21,7 +23,7 @@ export function CookView(props: CookViewProps) {
 			tabIndex={-1}
 			onKeyDown={keys.onKeyDown}
 			onKeyUp={keys.onKeyUp}
-			className="fixed inset-0 overflow-hidden bg-background text-label-primary outline-none"
+			className={cn(COOK_PLACE, "overflow-hidden outline-none")}
 		>
 			<p aria-live="polite" className="sr-only">
 				{session.announcement}
@@ -38,21 +40,14 @@ export function CookView(props: CookViewProps) {
 					desktop={layout.desktop}
 					dock={
 						<>
-							<TimerDock {...layout.dock} className="justify-center" />
+							<TimerDock {...layout.dock} />
 							{face}
 						</>
 					}
-					onClose={requestClose}
+					onPutDown={layout.onClose}
 					onStart={() => props.onNextDish(next)}
-					onNotYet={notYet}
 				/>
 			) : null}
-			<ConfirmDialog
-				{...confirm}
-				title="Stop cooking?"
-				description="Your timers will stop."
-				confirmLabel="Stop cooking"
-			/>
 		</div>
 	)
 }

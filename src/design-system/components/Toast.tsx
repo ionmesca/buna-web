@@ -72,7 +72,7 @@ function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion
 				// colour after a change to dark for as long as it was. Words are announced from elsewhere.
 				"not-has-[[data-slot=toast]]:hidden",
 				"bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
-				"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--content-bottom,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
+				"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-[calc(max(var(--content-bottom,0px),var(--cook-stack-clear,0px))+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
 				// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's
 				// unwrapped width, so a long toast ran off a phone instead of truncating.
 				"*:grid *:grid-cols-1 *:justify-items-center",

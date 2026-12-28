@@ -41,8 +41,6 @@ const GLYPH: Record<StillLifeName, IconName> = {
 	cookbook: "recipe",
 	toast: "warning",
 	jarShelf: "archive",
-	dryingRack: "done",
-	peaPod: "plan",
 	pancakes: "recipe",
 	avocado: "filter",
 	gingerbread: "noRecipeFound",

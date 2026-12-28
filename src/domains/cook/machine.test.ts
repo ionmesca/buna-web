@@ -6,8 +6,11 @@ import {
 	type CookState,
 	cookReducer,
 	finishedBetween,
-	hasLiveTimer,
+	foremost,
+	foremostCook,
 	initialCook,
+	overAt,
+	parseSaved,
 	restoreCook,
 	saveCook,
 	timerStep,
@@ -107,7 +110,7 @@ describe("timers", () => {
 		])
 	})
 
-	test("paused, a timer stands still, rings nothing and still asks before Cook closes", () => {
+	test("paused, a timer stands still, and rings nothing", () => {
 		let state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
 		const id = state.timers[0]?.id ?? ""
 		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
@@ -119,7 +122,6 @@ describe("timers", () => {
 			paused: true,
 		})
 		expect(finishedBetween(state.timers, T0, later)).toEqual([])
-		expect(hasLiveTimer(state, later)).toBe(true)
 		expect(cookReducer(state, { type: "clearTimer", id, now: later }).timers).toHaveLength(1)
 	})
 
@@ -142,13 +144,6 @@ describe("timers", () => {
 		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 600_000 })
 		const view = timerView(state.timers[0] ?? never(), T0 + 600_000)
 		expect(view).toMatchObject({ done: true, paused: false })
-	})
-
-	test("a live timer is one still counting", () => {
-		const state = cookReducer(cooking(), { type: "startTimer", timer: sauce, now: T0 })
-		expect(hasLiveTimer(state, T0 + 1000)).toBe(true)
-		expect(hasLiveTimer(state, T0 + 300_000)).toBe(false)
-		expect(hasLiveTimer(cooking(), T0)).toBe(false)
 	})
 })
 
@@ -220,6 +215,14 @@ describe("resume", () => {
 		expect(restored.timers).toHaveLength(1)
 	})
 
+	test("between two dishes it comes back to the pause, never to the dish that is cooked", () => {
+		const start = { stepCount: 5, dishKey: "dish-a", now: T0 }
+		const state = cookReducer(initialCook(start), { type: "finish", hasNext: true })
+		expect(restoreCook(saveCook(state, T0), start).phase).toBe("handoff")
+		const next = restoreCook(saveCook(state, T0), { ...start, dishKey: "dish-b" })
+		expect(next).toMatchObject({ phase: "cooking", step: 0 })
+	})
+
 	test("junk, a recipe that shrank, and a stale cook all start fresh", () => {
 		const fresh = { stepCount: 5, dishKey: "dish-a", now: T0 }
 		expect(restoreCook("{nope", fresh)).toEqual(initialCook(fresh))
@@ -227,6 +230,51 @@ describe("resume", () => {
 		const saved = saveCook(cookReducer(cooking(), { type: "goto", step: 4 }), T0)
 		expect(restoreCook(saved, { ...fresh, stepCount: 2 }).step).toBe(1)
 		expect(restoreCook(saved, { ...fresh, now: T0 + 13 * 3_600_000 })).toEqual(initialCook(fresh))
+	})
+})
+
+describe("a cook that was put down", () => {
+	const HOUR = 3_600_000
+	const saved = (state: CookState, now: number) => parseSaved(saveCook(state, now)) ?? never()
+
+	test("is over four hours after it was left, or after its last timer ended", () => {
+		expect(overAt(saved(cooking(), T0))).toBe(T0 + 4 * HOUR)
+		const long = { ...sauce, seconds: 6 * 3600 }
+		const state = cookReducer(cooking(), { type: "startTimer", timer: long, now: T0 })
+		expect(overAt(saved(state, T0))).toBe(T0 + 10 * HOUR)
+	})
+
+	test("junk is nothing to come back to", () => {
+		for (const raw of [null, "", "{nope", "{}", JSON.stringify({ v: 1, step: 2 })])
+			expect(parseSaved(raw)).toBeUndefined()
+	})
+
+	test("shows a timer that is done before one that runs, the next to end first, a paused one last", () => {
+		let state = cookReducer(cooking(), { type: "startTimer", timer: rice, now: T0 })
+		state = cookReducer(state, { type: "startTimer", timer: sauce, now: T0 })
+		const label = (now: number) => foremost(state.timers, now)?.label
+		expect(label(T0)).toBe("Curry sauce")
+		expect(label(T0 + 301_000)).toBe("Curry sauce")
+		const id = state.timers.find((t) => t.label === "Curry sauce")?.id ?? ""
+		state = cookReducer(state, { type: "pauseTimer", id, now: T0 + 60_000 })
+		expect(label(T0 + 60_000)).toBe("Rice")
+		expect(foremost([], T0)).toBeUndefined()
+	})
+
+	test("of several, the one whose timer is done or ends next comes first, else the last put down", () => {
+		const run = (timer: typeof rice, now = T0) =>
+			cookReducer(cooking(), { type: "startTimer", timer, now })
+		const [cake, ragu, soup] = [run(rice), run(sauce), cooking()]
+		expect(foremostCook([cake, ragu])).toBe(ragu)
+		expect(foremostCook([soup, cake])).toBe(cake)
+		expect(foremostCook([soup, cooking()])).toBe(soup)
+		const paused = cookReducer(ragu, {
+			type: "pauseTimer",
+			id: ragu.timers[0]?.id ?? "",
+			now: T0 + 1000,
+		})
+		expect(foremostCook([soup, paused])).toBe(soup)
+		expect(foremostCook([])).toBeUndefined()
 	})
 })
 

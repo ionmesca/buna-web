@@ -68,6 +68,10 @@ for (const size of [PHONE, DESKTOP])
 		await expect.element(page.getByRole("dialog")).toBeVisible()
 		expect(at()).toMatch(/meal=|sheet=add-meal/)
 		expect(top()).toBe(left)
+		// It is drawn before it takes the keys: on a busy machine an Escape can come between the two.
+		await expect
+			.poll(() => page.getByRole("dialog").element().contains(document.activeElement))
+			.toBe(true)
 		await userEvent.keyboard("{Escape}")
 		// About place, not speed: a sheet leaves the page only once its spring rests.
 		await expect.poll(() => page.getByRole("dialog").elements().length, { timeout: 5000 }).toBe(0)

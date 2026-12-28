@@ -5,7 +5,7 @@ import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button, type ButtonProps } from "@/design-system/primitives/button"
 import type { PlanMeal } from "../rows"
-import { rowState, skipTitle } from "../rules"
+import { feedbackOn, rowState, skipTitle } from "../rules"
 import { usePlanHost } from "./context"
 import { FeedbackControl } from "./FeedbackControl"
 
@@ -63,16 +63,11 @@ function CookedZone({ row, close }: ZoneProps) {
 	const decide = useDecide(row, close)
 	return (
 		<FeedbackControl
+			given={row.sentiment}
 			quietTitle="Didn't cook it"
 			onQuiet={() => decide("uncook", false)}
 			onSave={(sentiment, note) => {
-				if (sentiment || note)
-					void host.run("save_cook_feedback", {
-						slotId: row.slotId,
-						sentiment: sentiment ?? "none",
-						...(note ? { note } : {}),
-						...(row.dishId ? { dishId: row.dishId } : {}),
-					})
+				void host.run("save_cook_feedback", feedbackOn(row, sentiment, note))
 				close()
 			}}
 		/>

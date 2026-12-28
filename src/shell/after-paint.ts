@@ -2,6 +2,7 @@
 // AppShell preloads the ones its frame can open once the page is idle; `when` loads one sooner.
 // Whoever opens one passes `onLoadError={couldNotOpen(close)}` (LoadTrouble.tsx): a part a person
 // is waiting for that cannot load closes and says so, with Reload.
+import { loadCookInHand } from "@/domains/cook"
 import { loadHouseholdFaces } from "@/domains/settings"
 import { deferred } from "./deferred"
 import { PaletteEarly } from "./PaletteEarly"
@@ -40,6 +41,9 @@ export const HouseholdMenu = deferred(
 	(module) => module.HouseholdMenu,
 )
 export const HouseholdFaces = deferred(loadHouseholdFaces, (module) => module.HouseholdFaces)
+
+/** The pill of a cook that was put down for a moment. */
+export const CookInHand = deferred(loadCookInHand, (module) => module.CookInHand)
 
 /** The names of icon-only buttons, for a pointer or the keyboard: desktop frame only. */
 export const NameTips = deferred(

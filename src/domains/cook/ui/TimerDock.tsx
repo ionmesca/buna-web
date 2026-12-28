@@ -1,12 +1,8 @@
-// The timer dock beside Next (native CookTimerDock): running and finished timers of every dish, then
-// the current step's Start chips. A started chip travels to its running slot (300 ms snappy, none
-// for a key). Waiting, a chip is its length and Start, with its name too when the step holds several.
-// Started, it says what it is for over the time that is left, Pause takes Start's place, and the rest of
-// it opens Add 1 minute and Stop timer; a finished one keeps its name over "Done", pulses once if it
-// ended in view, and clears on a tap. A started one wears the b as its stopwatch, its stem just out of the chip: blue
-// while it runs, yellow while it is paused, green when it is done. Digits change once a
-// second with no animation. On a phone the chips stand one under another, whatever their widths, and
-// on a desktop in a row.
+// The timers over Next (native CookTimerDock): running and finished ones of every dish, then the current
+// step's Start chips. A started chip travels to its running slot (300 ms snappy, none for a key).
+// Waiting, a chip is its length and Start, with its name too when the step holds several. Started, it says
+// what it is for over the time left, wears the b as its stopwatch, and the rest of it opens Add 1 minute and
+// Stop timer; finished, it says "Done", pulses once if it ended in view, and clears on a tap.
 import { AnimatePresence, MotionConfig, motion, useIsPresent } from "motion/react"
 import { type Ref, useEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -45,7 +41,7 @@ export interface TimerDockProps {
 }
 
 const CHIP =
-	"pointer-events-auto relative inline-flex h-12 align-top max-w-full items-center gap-sm whitespace-nowrap rounded-capsule px-md text-subtitle-strong tabular transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+	"pointer-events-auto relative flex h-16 w-full items-center gap-md whitespace-nowrap rounded-capsule text-row-title tabular desktop:h-12 desktop:gap-sm desktop:text-subtitle-strong transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
 const ON_CARD = "bg-card text-label-primary shadow-[var(--shadow-hairline),var(--shadow-detached)]"
 const RUNNING =
 	"bg-attention-surface text-attention-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-attention)_25%,transparent)]"
@@ -55,7 +51,8 @@ const DONE =
 	"bg-success-surface text-success-ink shadow-[0_0_0_0.5px_color-mix(in_srgb,var(--color-status-success)_25%,transparent)]"
 
 /** The part of a started chip that opens its options, or clears it. */
-const PART = "inline-flex h-12 min-w-0 items-center gap-sm rounded-capsule pl-md"
+const PART =
+	"flex h-full min-w-0 flex-1 items-center gap-sm rounded-capsule pl-lg text-left desktop:pl-md"
 
 /** The b's belly stands level with the words, which leaves its stem just out of the chip. */
 const CLOCK = { height: 42, className: "-my-3 -ml-1.5 -translate-y-[11.6%]" }
@@ -89,7 +86,8 @@ export function TimerDock(props: TimerDockProps) {
 				<ul
 					aria-label="Timers"
 					className={cn(
-						"relative flex min-w-0 max-w-full flex-wrap gap-x-sm gap-y-md",
+						"relative grid min-w-0 max-w-full gap-sm desktop:flex desktop:flex-wrap desktop:gap-y-md",
+						timers.length + startable.length > 2 && "grid-cols-2",
 						props.className,
 					)}
 				>
@@ -112,10 +110,14 @@ export function TimerDock(props: TimerDockProps) {
 									type="button"
 									onClick={() => props.onStart(timer)}
 									aria-label={`Start ${timer.label} timer, ${lengthOf(timer)}`}
-									className={cn(CHIP, "hover-wash pr-1.5", ON_CARD)}
+									className={cn(
+										CHIP,
+										"hover-wash pr-sm pl-lg desktop:pr-1.5 desktop:pl-md",
+										ON_CARD,
+									)}
 								>
-									<Icon name="timer" size="sm" className="text-label-secondary" />
-									<span className="flex min-w-0 flex-col text-left">
+									<Icon name="timer" size={desktop ? "sm" : "lg"} />
+									<span className="flex min-w-0 flex-1 flex-col text-left">
 										{props.nameStartable ? (
 											<span className="max-w-[22ch] truncate text-caption font-normal text-label-secondary">
 												{shown.get(timer.label)}
@@ -123,7 +125,7 @@ export function TimerDock(props: TimerDockProps) {
 										) : null}
 										<span>{lengthOf(timer)}</span>
 									</span>
-									<span className="inline-flex h-9 items-center gap-sm rounded-capsule bg-action-affirmative px-md text-ink-on-solid">
+									<span className="inline-flex h-12 items-center gap-sm rounded-capsule bg-action-affirmative px-lg text-ink-on-solid desktop:h-9 desktop:px-md">
 										Start{desktop && i === 0 ? <Kbd onSolid>T</Kbd> : null}
 									</span>
 								</button>
@@ -172,7 +174,7 @@ function Slot(props: {
 			initial={rise && !reduced ? { opacity: 0, y: 6 } : { opacity: 0 }}
 			animate={{ opacity: 1, y: 0 }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
-			className="min-w-0 max-w-full list-none max-desktop:not-last:basis-full"
+			className="min-w-0 max-w-full list-none"
 		>
 			{children}
 		</motion.li>
@@ -203,7 +205,7 @@ function RunningChip(chip: ChipProps) {
 		})
 	}, [pulse.at])
 	return (
-		<div ref={ref} className={cn(CHIP, "px-0", view.done ? DONE : view.paused ? PAUSED : RUNNING)}>
+		<div ref={ref} className={cn(CHIP, "gap-0", view.done ? DONE : view.paused ? PAUSED : RUNNING)}>
 			{view.done ? (
 				<button
 					type="button"
@@ -235,9 +237,9 @@ function RunningChip(chip: ChipProps) {
 						type="button"
 						aria-label={`${view.paused ? "Resume" : "Pause"} ${name}`}
 						onClick={() => (view.paused ? onResume : onPause)(timer.id)}
-						className="group grid h-12 shrink-0 place-items-center rounded-capsule pr-1.5 pl-sm"
+						className="group grid h-full shrink-0 place-items-center rounded-capsule pr-sm pl-sm desktop:pr-1.5"
 					>
-						<span className="grid size-9 place-items-center rounded-capsule bg-current/12 transition-colors duration-(--dur-press) group-hover:bg-current/20">
+						<span className="grid size-12 desktop:size-9 place-items-center rounded-capsule bg-current/12 transition-colors duration-(--dur-press) group-hover:bg-current/20">
 							<Icon name={view.paused ? "play" : "pause"} size="sm" />
 						</span>
 					</button>

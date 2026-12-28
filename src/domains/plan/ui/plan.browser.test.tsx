@@ -379,6 +379,8 @@ test("marked cooked, the meal sheet asks how it was in place, and the keyboard g
 	const sheet = page.getByTestId("resolve-sheet")
 	const cooked = sheet.getByRole("button", { name: "Mark as cooked" })
 	await expect.element(cooked).toBeVisible()
+	// The sheet takes the focus as it opens; only then does the keyboard go on in it.
+	await expect.poll(() => sheet.element().contains(document.activeElement)).toBe(true)
 	;(cooked.element() as HTMLElement).focus()
 	await userEvent.keyboard("{Enter}")
 	await expect.element(sheet.getByRole("group", { name: "How was it?" })).toBeVisible()
@@ -386,7 +388,7 @@ test("marked cooked, the meal sheet asks how it was in place, and the keyboard g
 	for (const old of sheet.getByRole("button", { name: "Skip this meal" }).elements())
 		expect(old.closest("[inert]")).not.toBeNull()
 	await userEvent.keyboard("{Tab}")
-	await expect.element(sheet.getByRole("button", { name: "Liked it", exact: true })).toHaveFocus()
+	await expect.element(sheet.getByRole("button", { name: "Loved it", exact: true })).toHaveFocus()
 })
 
 test("an add that fails gives the sheet back as it was: the search, its results and the day", async () => {
@@ -832,7 +834,7 @@ test("on a phone the days are stickers over the list, and each opens its evening
 	])
 })
 
-const PHOTO = "/art/still-lifes/plate-large.webp"
+const PHOTO = "/art/table/plate.webp"
 const CUTOUT = "/art/table/plate.webp"
 for (const [what, cutoutUrl, onTable] of [
 	["by itself", CUTOUT, ["/art/table/fork.webp", CUTOUT, "/art/table/knife.webp"]],

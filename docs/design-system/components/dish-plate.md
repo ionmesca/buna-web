@@ -7,7 +7,9 @@ dish. Never a logo, never a drawing of the dish (owner, 27 December 2026).
 
 **Props/data**: `<DishPlate size? alt? className? />`. `size`: `thumb` (default frame 64 px,
 `rounded-row`), `card` (4:3, `rounded-card`), `hero` (4:3, square corners); `className` overrides the
-frame. `PlateArt` is the plate alone, for a frame that is already there (Thumb, the Read page).
+frame. `PlateArt` is the plate alone, for a frame that is already there (Thumb). `<DishFace imageUrl? drawn? />` is a dish's
+picture at its largest, in the frame around it (the Read page, Cook's Done): the photo, the drawn picture
+whole on its pale ground, or the plate.
 
 **States**: one, always still. The plate is a cut-out with a soft shadow on `bg-muted`, so it needs
 no dimming in dark.

@@ -134,6 +134,7 @@ test("closing Ask reads where the app is, so it never takes back a navigation th
 		href: () => "https://buna.test/plan?meal=slot1",
 		leaveSettings,
 		backTo: () => false,
+		leaveCook: () => false,
 	})
 	expect(await runner.run("open_ask", { open: false }, { source: "pointer" })).toMatchObject({
 		ok: true,
@@ -144,6 +145,7 @@ test("closing Ask reads where the app is, so it never takes back a navigation th
 		href: () => "https://buna.test/plan?tab=history&ask=1",
 		leaveSettings,
 		backTo: () => false,
+		leaveCook: () => false,
 	})
 	await runner.run("open_ask", { open: false }, { source: "pointer" })
 	expect(visited).toEqual(["/plan?tab=history"])
@@ -153,7 +155,12 @@ test("on a phone Ask is the Chat room: every door goes there, and closing goes n
 	let href = "https://buna.test/recipes/r1"
 	vi.stubGlobal("window", { ...PHONE, location: { href } })
 	const { runner, visited } = harness()
-	bindRouter({ href: () => href, leaveSettings: () => {}, backTo: () => false })
+	bindRouter({
+		href: () => href,
+		leaveSettings: () => {},
+		backTo: () => false,
+		leaveCook: () => false,
+	})
 	await runner.run("open_ask", {}, { source: "pointer" })
 	expect(visited).toEqual(["/chat"])
 	href = "https://buna.test/chat"
@@ -169,7 +176,7 @@ test("close_settings is the phone's way out of Settings, and only there", async 
 	vi.stubGlobal("window", { ...PHONE, location: { href } })
 	const { runner } = harness()
 	const leaveSettings = vi.fn()
-	bindRouter({ href: () => href, leaveSettings, backTo: () => false })
+	bindRouter({ href: () => href, leaveSettings, backTo: () => false, leaveCook: () => false })
 	expect(await runner.run("close_settings", {}, { source: "pointer" })).toMatchObject({ ok: true })
 	expect(leaveSettings).toHaveBeenCalledOnce()
 	href = "https://buna.test/plan"

@@ -368,7 +368,10 @@ export function createCookApp(options: {
 	const runtime: BackendRuntime = {
 		mode: "fake",
 		client: fake.client,
-		auth: createFakeAuth({ users: [{ email: ana.email, password: "x", name: ana.name }] }),
+		auth: createFakeAuth({
+			users: [{ email: ana.email, password: "x", name: ana.name }],
+			signedInAs: ana.email,
+		}),
 		chat: createScriptedChat(() => sseTurn("t", "t", "Nothing here.")),
 		clock,
 		connection: observeConnection(fake.client, { clock }),

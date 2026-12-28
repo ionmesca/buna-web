@@ -24,7 +24,7 @@ export function useFocusKept<E extends HTMLElement>() {
 			inside.current = false
 		},
 		onKeyDown: (event: KeyboardEvent) => {
-			if (event.repeat) event.preventDefault()
+			if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault()
 		},
 	}
 }

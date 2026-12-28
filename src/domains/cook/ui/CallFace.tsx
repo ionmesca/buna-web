@@ -14,7 +14,7 @@ export function CallCorner() {
 	const face = useCallFace()
 	if (!face) return null
 	return (
-		<div className="fixed bottom-[max(25px,env(safe-area-inset-bottom))] left-xl z-10 desktop:bottom-xxl desktop:left-xxl">
+		<div className="fixed bottom-[max(25px,env(safe-area-inset-bottom))] left-xl z-10 desktop:absolute desktop:bottom-xl desktop:left-xl">
 			{face}
 		</div>
 	)
