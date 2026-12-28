@@ -56,6 +56,7 @@ import { ClaimScreen } from "./ClaimScreen"
 import { JoinScreen } from "./JoinScreen"
 import { GateView, useGo } from "./SessionGate"
 import { SignInScreen } from "./SignInScreen"
+import { RESEND_AFTER_MS } from "./use-code-form"
 
 const now = () => Date.now()
 
@@ -159,6 +160,18 @@ async function expectNoAxeViolations(element: HTMLElement) {
 type Scope = Pick<Locator, "getByLabelText">
 
 const field = (screen: Scope, label: string) => screen.getByLabelText(label, { exact: true })
+
+const KITCHEN = "Your kitchen, planned"
+
+/** What the table beside the form is doing: its dishes, and what its stage says of it. */
+function table(screen: { container: HTMLElement }) {
+	const stage = screen.container.querySelector<HTMLElement>(".si-stage")
+	if (!stage) throw new Error("no table on this page")
+	return {
+		dishes: () => stage.querySelectorAll(".si-dish[data-on]").length,
+		is: (name: string) => stage.dataset[name],
+	}
+}
 
 describe("hosted social sign-in", () => {
 	const hosted = (invite = false) =>
@@ -404,6 +417,91 @@ describe("hosted email code sign-in", () => {
 		expect(go).not.toHaveBeenCalled()
 	})
 
+	/** The code step, reached, with the auth calls in the test's hands. */
+	async function atTheCode(next?: string) {
+		const shown = await show(hostedAccounts(), (go) => <SignInScreen next={next} go={go} />)
+		await field(shown.screen, "Email").fill("ana@example.com")
+		await shown.screen.getByRole("button", { name: "Email me a code" }).click()
+		await expect.element(field(shown.screen, "Code")).toHaveFocus()
+		return shown
+	}
+
+	test("a code copied with a space in it signs in, back to the agent that asked", async () => {
+		const asked = "/authorize?client_id=Meal+Helper&state=abc"
+		const { screen, went } = await atTheCode(asked)
+		await field(screen, "Code").fill("123 456")
+		expect(await went).toBe(asked)
+	})
+
+	test("while the code is checked the page says so and the digits stay as they are", async () => {
+		const { screen, auth, went } = await atTheCode()
+		const held = deferred()
+		const real = auth.signInWithCode
+		auth.signInWithCode = async (input) => {
+			await held.promise
+			return real(input)
+		}
+		await field(screen, "Code").fill(FAKE_SIGN_IN_CODE)
+		await expect.element(screen.getByText("Signing in…")).toBeVisible()
+		await expect.element(field(screen, "Code")).toHaveAttribute("readonly")
+		await expect.element(field(screen, "Code")).toHaveValue(FAKE_SIGN_IN_CODE)
+		await expectNoAxeViolations(screen.container)
+		held.resolve()
+		expect(await went).toBe("/")
+	})
+
+	test("the code already here still signs in when sending a new one fails", async () => {
+		// Every look at the clock is half a minute later, so a new code can be asked for at once.
+		let clock = Date.now()
+		const late = vi.spyOn(Date, "now").mockImplementation(() => {
+			clock += RESEND_AFTER_MS
+			return clock
+		})
+		try {
+			const { screen, auth, went } = await atTheCode()
+			const held = deferred()
+			auth.sendSignInCode = async () => {
+				await held.promise
+				return { ok: false, code: "auth_failed", message: "No mail today." }
+			}
+			await screen.getByRole("button", { name: "Send a new code" }).click()
+			await field(screen, "Code").fill(FAKE_SIGN_IN_CODE)
+			held.resolve()
+			expect(await went).toBe("/")
+		} finally {
+			late.mockRestore()
+		}
+	})
+
+	test("every digit puts a dish on the table, and a wrong code clears it", async () => {
+		const { screen } = await atTheCode()
+		const guests = table(screen)
+		expect(guests.is("hungry")).toBe("")
+		expect(guests.is("snail")).toBe("coming")
+		await field(screen, "Code").fill("123")
+		await expect.poll(guests.dishes).toBe(3)
+		expect(guests.is("hungry")).toBeUndefined()
+		await field(screen, "Code").fill("000000")
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await expect.poll(guests.dishes).toBe(0)
+		await screen.getByRole("button", { name: "Use another email" }).click()
+		await expect.poll(() => guests.is("snail")).toBe("away")
+		// Going back, the title is on the page again.
+		await expect.element(screen.getByRole("heading", { name: KITCHEN })).toBeVisible()
+	})
+
+	test("only someone sent here by an agent reads that signing in makes a household", async () => {
+		const line = "New here? Signing in creates your household."
+		const plain = await show(hostedAccounts(), (go) => <SignInScreen go={go} />)
+		await expect.element(field(plain.screen, "Email")).toBeVisible()
+		expect(plain.screen.container.textContent).not.toContain(line)
+		await plain.screen.unmount()
+		const { screen } = await show(hostedAccounts(), (go) => (
+			<SignInScreen next="/authorize?client_id=Meal+Helper" go={go} />
+		))
+		await expect.element(screen.getByText(line)).toBeVisible()
+	})
+
 	test("an empty or malformed email is named before any code is sent", async () => {
 		const { screen } = await show(hostedAccounts(), (go) => <SignInScreen go={go} />)
 		await screen.getByRole("button", { name: "Email me a code" }).click()
@@ -555,7 +653,8 @@ describe("sign in", () => {
 		const { screen, went } = await show(seeded(), (go) => (
 			<SignInScreen next="/library?x=1" go={go} />
 		))
-		await expect.element(screen.getByRole("heading", { name: "Buna" })).toBeVisible()
+		await expect.element(screen.getByRole("img", { name: "Buna" })).toBeVisible()
+		await expect.element(screen.getByRole("heading", { name: KITCHEN })).toBeVisible()
 		await field(screen, "Email").fill("ana@example.com")
 		await field(screen, "Password").fill(FIXTURE_PASSWORD)
 		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
@@ -599,8 +698,21 @@ describe("sign in", () => {
 		await screen.unmount()
 		const cloud = world((db) => db.insert("instance", { edition: "cloud" }))
 		const other = await show(cloud, (go) => <SignInScreen go={go} />)
-		await expect.element(other.screen.getByRole("heading", { name: "Buna" })).toBeVisible()
+		await expect.element(other.screen.getByRole("heading", { name: KITCHEN })).toBeVisible()
 		expect(other.screen.container.textContent).not.toContain("Forgot your password")
+	})
+
+	test("the guests shut their eyes for a password and two peek when it is shown", async () => {
+		const { screen } = await show(seeded(), (go) => <SignInScreen go={go} />)
+		await expect.element(field(screen, "Password")).toBeVisible()
+		const guests = table(screen)
+		await field(screen, "Password").click()
+		await expect.poll(() => guests.is("eyes")).toBe("shut")
+		await screen.getByRole("button", { name: "Show password" }).click()
+		await expect.poll(() => guests.is("eyes")).toBe("peek")
+		await field(screen, "Email").click()
+		await expect.poll(() => guests.is("eyes")).toBe("open")
+		await expect.poll(() => guests.is("leaning")).toBe("")
 	})
 
 	test("an install nobody has claimed says so", async () => {

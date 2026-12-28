@@ -38,13 +38,15 @@ const LANDS_AFTER_MS = 3000
 /** How long the made-up agent of `new` takes to connect and set up. */
 const ANSWERS_AFTER_MS = 5000
 
-/** full: the household as it is. new: signed up a moment ago, nothing in it, and an agent that answers. imports: with an import in every state. empty: nothing in it yet.
+/** full: the household as it is. new: signed up a moment ago, nothing in it, and an agent that answers.
+ *  door: the same evening a moment earlier, at the sign-in page; any address gets in with 123456. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
  *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
  *  household on Buna's hosted plans. */
 const SCENES = [
 	"full",
 	"new",
+	"door",
 	"imports",
 	"empty",
 	"errors",
@@ -105,11 +107,12 @@ export function createDemo(
 		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
 	})
 	const household = seedHousehold(fake.db)
-	if (scene === "new") {
+	const fresh = scene === "new" || scene === "door"
+	if (fresh) {
 		fake.db.insert("instance", { edition: "cloud" })
 		seedBillingStatus(fake.db, household, "free", Date.now())
 	} else seedClaimedInstance(fake.db, household, { now: Date.now() })
-	if (scene === "new") {
+	if (fresh) {
 		onlyAna(fake.db, household)
 		seedStarters(fake.db)
 	} else if (scene !== "empty")
@@ -132,7 +135,7 @@ export function createDemo(
 		client: fake.client,
 		auth: createFakeAuth({
 			users: [{ email: ana.email, password: DEMO_PASSWORD, name: ana.name }],
-			signedInAs: ana.email,
+			...(scene === "door" ? { anyoneIs: ana.email } : { signedInAs: ana.email }),
 		}),
 		chat: createScriptedChat(scriptedTurns(fake.client, demoReply, true), {
 			paced: true,
@@ -171,7 +174,7 @@ export function createDemoRuntime(): BackendRuntime {
 	const usedUp =
 		limit === "messages" || limit === "imports" || limit === "recipes" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
-	if (scene === "new") answerFirstMessage(fake)
+	if (scene === "new" || scene === "door") answerFirstMessage(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")
 	if (checkout === "pack_success")

@@ -1,0 +1,354 @@
+/*
+ * The sign-in page and its table (SignInPage.tsx, SignInTable.tsx), loaded with the page.
+ * One unit of the scene, --u, is a 930th of its width, or less where the page is low. The guests sit
+ * behind the cloth's edge at 318; the dishes stand on the cloth in two rows. From the split width up the
+ * form and the table are two halves; below it the table stands under the form.
+ */
+.si-page {
+	--edge: 1.5rem;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-height: 100dvh;
+	overflow: clip;
+}
+.si-name {
+	flex: none;
+	height: 1.7rem;
+	margin: max(1.75rem, 4.6dvh, env(safe-area-inset-top)) 0 max(1rem, 2.6dvh);
+	/* The a ends exactly at the picture's edge: its last pixel must not be cut. */
+	overflow: visible;
+}
+.si-form {
+	--touch-target: 3.5rem;
+	z-index: 1;
+	flex: none;
+	width: 100%;
+	max-width: 27rem;
+	padding: 0 var(--edge);
+	& [data-slot="input"] {
+		height: var(--touch-target);
+		border-radius: var(--radius-card);
+		padding-inline: 1.15rem;
+	}
+	& .si-code {
+		height: 4.25rem;
+		padding-inline: 0;
+	}
+}
+.si-title {
+	font-size: clamp(2.1rem, 9.4vw, 2.6rem);
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+.si-scene {
+	position: relative;
+	flex: 1;
+	width: 100%;
+	min-height: 9.5rem;
+	margin-top: 1.4rem;
+	container-type: size;
+}
+.si-stage {
+	--u: min(calc(100cqw / 930), 0.9px);
+	position: absolute;
+	inset: max(0px, calc(100cqh - var(--u) * 690)) 0 0;
+	&[data-laid] {
+		top: min(calc(var(--u) * 10), 1.25rem);
+	}
+}
+.si-seats {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: calc(var(--u) * 930);
+	margin-left: calc(var(--u) * -465);
+	isolation: isolate;
+	pointer-events: none;
+}
+.si-cloth {
+	position: absolute;
+	inset: calc(var(--u) * 318) 0 0;
+	background: var(--color-table-cloth) url("/art/guests/cloth.webp") 0 0 / cover;
+	box-shadow: 0 calc(var(--u) * -3) calc(var(--u) * 16)
+		color-mix(in srgb, var(--color-guest-eye) 15%, transparent);
+	&::before {
+		content: "";
+		position: absolute;
+		inset: calc(var(--u) * 11) 0 0;
+		border: solid color-mix(in srgb, var(--color-table-stitch) 24%, transparent);
+		border-width: calc(var(--u) * 2.5) 0 0;
+	}
+}
+
+/* ---- the guests ---- */
+.si-guest {
+	position: absolute;
+	left: calc(var(--u) * var(--x));
+	top: calc(var(--u) * var(--y));
+	width: calc(var(--u) * var(--w));
+	height: calc(var(--u) * var(--w));
+	z-index: var(--i);
+}
+.si-lean,
+.si-body {
+	position: absolute;
+	inset: 0;
+	transform-origin: 50% 100%;
+}
+.si-body > img:first-child {
+	width: 100%;
+	height: 100%;
+	pointer-events: auto;
+}
+.si-eye {
+	position: absolute;
+	width: 4.7%;
+	height: 4.7%;
+	translate: var(--look-x, 0) var(--look-y, 0);
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		background: var(--color-guest-eye);
+	}
+	&.si-pale {
+		width: 3.85%;
+		height: 3.85%;
+		&::after {
+			background: var(--color-guest-eye-pale);
+		}
+	}
+	[data-fed] & {
+		translate: -6% 36%;
+	}
+	[data-eyes="shut"] &,
+	[data-eyes="peek"] & {
+		scale: 1.15 0.13;
+	}
+	[data-eyes="peek"] [data-guest="sheep"] &:nth-of-type(1),
+	[data-eyes="peek"] [data-guest="rabbit"] &:nth-of-type(1) {
+		scale: none;
+	}
+}
+.si-tool {
+	position: absolute;
+	width: auto;
+	height: 50%;
+}
+.si-late .si-lean {
+	--out: calc(50cqw - var(--u) * 273);
+	[data-snail="away"] & {
+		transform: translateX(var(--out));
+	}
+	[data-snail="here"] & {
+		/* Not quite nothing: a new place starts a new, faster way there from wherever it is. */
+		transform: translateX(0.01px);
+	}
+}
+
+/* ---- the dishes ---- */
+.si-dish {
+	position: absolute;
+	left: calc(var(--u) * (1 + var(--i) * 143));
+	top: calc(var(--u) * (331 + var(--row) * 118));
+	width: calc(var(--u) * 247);
+	height: calc(var(--u) * 247);
+	max-width: none;
+	opacity: 0;
+	&[data-on] {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.si-lean {
+		transition: transform var(--dur-snappy-celebrate) var(--ease-snappy);
+		[data-leaning] :where(.si-company > :nth-child(odd)) > & {
+			transform: translateX(-3%) rotate(-5deg);
+		}
+		[data-leaning] :where(.si-company > :nth-child(even)) > & {
+			transform: translateX(-3%) rotate(-3.5deg);
+		}
+	}
+	.si-late .si-lean {
+		transition: none;
+		[data-snail="coming"] & {
+			transition: transform 24s var(--ease-out);
+		}
+		[data-snail="here"] & {
+			transition: transform var(--dur-snappy-celebrate) var(--ease-snappy);
+		}
+	}
+	.si-body {
+		animation: si-arrive 0.62s var(--ease-out) calc(0.18s + var(--i) * 0.09s) backwards;
+	}
+	.si-late .si-body {
+		animation: none;
+	}
+	[data-snail="coming"] .si-late .si-body {
+		animation: si-inch 1.5s var(--ease-in-out) 16;
+	}
+	.si-stage .si-guest[data-fed] .si-body {
+		animation: si-hop 0.5s var(--ease-out) 0.19s;
+	}
+	[data-rush] .si-guest[data-fed] .si-body {
+		animation-delay: calc(0.19s + var(--i) * 0.085s);
+	}
+	.si-eye {
+		transition:
+			translate 0.14s ease-out,
+			scale 0.16s ease-out;
+		&::after {
+			animation: si-blink calc(3.4s + var(--i) * 0.6s) calc(var(--i) * -1.3s) infinite;
+		}
+	}
+	[data-hungry] .si-tool {
+		animation: si-knock 3.6s var(--ease-in-out) 1.6s 9;
+	}
+	.si-dish {
+		transform: translateY(-70%) scale(1.3) rotate(-24deg);
+		transition:
+			transform var(--dur-snappy-press) ease-out,
+			opacity var(--dur-press) ease-out;
+		&[data-on] {
+			transform: none;
+			transition:
+				transform var(--dur-snappy-morph) var(--ease-snappy),
+				opacity 0.1s ease-out;
+			[data-rush] & {
+				transition-delay: calc(var(--i) * 0.085s);
+			}
+		}
+	}
+}
+@keyframes si-arrive {
+	from {
+		transform: translateY(105%);
+	}
+	62% {
+		transform: translateY(-7%) scale(0.98, 1.03);
+	}
+	82% {
+		transform: scale(1.03, 0.97);
+	}
+}
+@keyframes si-hop {
+	16% {
+		transform: scale(1.06, 0.93);
+	}
+	48% {
+		transform: translateY(-11%) rotate(-4deg) scale(0.97, 1.04);
+	}
+	82% {
+		transform: scale(1.05, 0.95);
+	}
+}
+@keyframes si-inch {
+	50% {
+		transform: scale(1.045, 0.975);
+	}
+}
+@keyframes si-blink {
+	95.5%,
+	100% {
+		transform: none;
+	}
+	97.8% {
+		transform: scaleY(0.1);
+	}
+}
+/* Tap, tap. */
+@keyframes si-knock {
+	0%,
+	6%,
+	12% {
+		transform: none;
+	}
+	3%,
+	9% {
+		transform: translateY(-13%);
+	}
+}
+
+/* ---- a short phone ---- */
+@media (max-width: 62.49rem) and (max-height: 43rem) {
+	.si-form {
+		--touch-target: 3.15rem;
+	}
+	.si-title {
+		font-size: 2rem;
+	}
+}
+
+/* ---- two halves ---- */
+@media (min-width: 62.5rem) {
+	.si-page {
+		--edge: clamp(3rem, 7.4vw, 9.5rem);
+		display: block;
+		min-height: max(100dvh, 36rem);
+	}
+	.si-name {
+		position: absolute;
+		top: 2.5rem;
+		left: var(--edge);
+		height: 1.8rem;
+		margin: 0;
+	}
+	.si-form {
+		position: absolute;
+		inset: 0 auto 0 var(--edge);
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		width: 24rem;
+		padding: 5.25rem 0 3rem;
+	}
+	.si-title {
+		font-size: clamp(2.9rem, 4.3vw, 4.25rem);
+	}
+	.si-scene {
+		position: absolute;
+		inset: 0 0 0 calc(var(--edge) + 24rem + clamp(1.75rem, 5vw, 7rem));
+		width: auto;
+		margin: 0;
+	}
+	.si-stage {
+		--u: min(calc(100cqw / 930), calc(100cqh / 740));
+		top: auto;
+		height: calc(var(--u) * 690);
+		transform: translateY(calc(var(--u) * 150));
+		transition: transform 0.7s var(--ease-snappy);
+		&[data-laid] {
+			top: auto;
+			transform: none;
+		}
+	}
+	.si-seats {
+		left: 0;
+		margin-left: 0;
+	}
+	.si-late .si-lean {
+		--out: calc(100cqw - var(--u) * 738);
+	}
+	.si-cloth {
+		border-top-left-radius: calc(var(--u) * 46);
+		&::before {
+			left: calc(var(--u) * 11);
+			border-left-width: calc(var(--u) * 2.5);
+			border-top-left-radius: calc(var(--u) * 37);
+		}
+	}
+}
+@media (min-width: 62.5rem) and (max-height: 43rem) {
+	.si-title {
+		font-size: 2.75rem;
+	}
+	.si-form {
+		--touch-target: 3.15rem;
+		padding-block: 4.5rem 1.25rem;
+	}
+}

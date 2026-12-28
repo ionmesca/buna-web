@@ -50,11 +50,12 @@ const googleLogo = (
 
 type Provider = "apple" | "google"
 
-/** "Last used", inside the way in this browser used last. Hidden from its name, which stays its action. */
+/** "Last used", on the edge of the way in this browser used last, so that every way in keeps its words in
+ *  the middle. Hidden from its name, which stays its action. */
 export const lastUsedBadge = (
 	<span
 		aria-hidden
-		className="ml-auto rounded-chip bg-muted px-sm py-0.5 text-caption text-label-secondary"
+		className="absolute -top-2.5 right-lg rounded-capsule bg-muted px-sm py-0.5 text-caption text-label-secondary ring-[3px] ring-background"
 	>
 		Last used
 	</span>

@@ -75,6 +75,16 @@ export const HostedSignIn: Story = {
 		await expect(await canvas.findByRole("button", { name: "Continue with Google" })).toBeVisible()
 	},
 }
+/** The code is sent: only the code is left on the page. Half of it typed. */
+export const HostedCode: Story = {
+	render: () => <AuthStory edition="cloud" />,
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.type(await canvas.findByLabelText("Email"), "ana@example.com{Enter}")
+		await userEvent.type(await canvas.findByLabelText("Code"), "123")
+		await expect(canvas.getByLabelText("Code")).toHaveValue("123")
+		await expect(canvas.queryByRole("button", { name: "Continue with Google" })).toBeNull()
+	},
+}
 export const HostedJoin: Story = {
 	render: () => <AuthStory edition="cloud" join />,
 	play: async ({ canvas }) => {

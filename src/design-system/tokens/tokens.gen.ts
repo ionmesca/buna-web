@@ -433,23 +433,43 @@ export const colors = {
 			"alpha": 0.12
 		}
 	},
-	"sign-in-apple-surface": {
+	"table-cloth": {
 		"light": {
-			"hex": "#000000",
+			"hex": "#183D25",
 			"alpha": 1
 		},
 		"dark": {
-			"hex": "#FFFFFF",
+			"hex": "#183D25",
 			"alpha": 1
 		}
 	},
-	"sign-in-apple-ink": {
+	"table-stitch": {
 		"light": {
-			"hex": "#FFFFFF",
+			"hex": "#C8F2C9",
 			"alpha": 1
 		},
 		"dark": {
-			"hex": "#000000",
+			"hex": "#C8F2C9",
+			"alpha": 1
+		}
+	},
+	"guest-eye": {
+		"light": {
+			"hex": "#1A1714",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#1A1714",
+			"alpha": 1
+		}
+	},
+	"guest-eye-pale": {
+		"light": {
+			"hex": "#FFFDF8",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFFDF8",
 			"alpha": 1
 		}
 	},
