@@ -189,6 +189,16 @@
 	--color-tooltip-fg: var(--color-background);
 	--color-material-chrome: color-mix(in srgb, var(--color-card) 78%, transparent);
 	--color-material-sheet: color-mix(in srgb, var(--color-background) 94%, transparent);
+	--color-day-sun: #173A24;
+	--color-day-mon: #FFD976;
+	--color-day-tue: #FFB7CF;
+	--color-day-wed: #BFDDF7;
+	--color-day-thu: #C8F2C9;
+	--color-day-fri: #3FBD4B;
+	--color-day-sat: #FFA566;
+	--color-day-ink: #173A24;
+	--color-day-ink-on-deep: #C8F2C9;
+	--color-sticker-edge: #FFFFFF;
 	--shadow-bar: 0 8px 30px rgb(0 0 0 / 0.06);
 	--shadow-detached: 0 4px 20px rgb(0 0 0 / 0.05);
 	--shadow-pop: 0 16px 40px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.04);
@@ -202,7 +212,6 @@
 	--ease-progress: linear(0, 0.0143, 0.0514, 0.1041, 0.1666, 0.2346, 0.3046, 0.3743, 0.4419, 0.506, 0.5659, 0.6212, 0.6715, 0.717, 0.7576, 0.7937, 0.8255, 0.8532, 0.8774, 0.8982, 0.9161, 0.9313, 0.9442, 0.9551, 0.9642, 0.9718, 0.9781, 0.9832, 0.9874, 0.9908, 0.9935, 0.9956, 0.9973, 0.9986, 0.9995, 1.0003, 1.0008, 1.0011, 1.0013, 1.0015, 1.0015, 1.0015, 1.0015, 1.0014, 1.0013, 1.0012, 1.0011, 1);
 	--ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-	--ease-draw: cubic-bezier(0.77, 0, 0.175, 1);
 	--animate-shimmer: shimmer var(--dur-shimmer) linear infinite;
 	--breakpoint-desktop: 43.75rem; --breakpoint-desktop-wide: 56.25rem; --breakpoint-split: 62.5rem; --breakpoint-ask-docked: 68.75rem;
 	@keyframes shimmer {

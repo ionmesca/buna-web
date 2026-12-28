@@ -51,13 +51,12 @@ test.each([
 		await page.viewport(width, 844)
 		for (const theme of ["light", "dark"]) {
 			document.documentElement.dataset.theme = theme
-			for (const view of ["list", "grid"] as const) {
-				if (view === "grid" && width === 390) continue
+			{
 				const mounted = await render(
 					<BackendProvider runtime={runtime}>
 						<ScreenContextProvider store={screen}>
 							<ActionsProvider runner={runner}>
-								<PlanScreen search={{ view }} onSearch={() => {}} navigate={() => {}} />
+								<PlanScreen search={{}} onSearch={() => {}} navigate={() => {}} />
 							</ActionsProvider>
 						</ScreenContextProvider>
 					</BackendProvider>,

@@ -1,0 +1,40 @@
+/*
+ * The evening's table (TableSetting.tsx) and the day stickers (DayStrip.tsx), loaded with the lazy Plan:
+ *   data-served   another evening was asked for: the dish comes up, fork and knife close in on it
+ *   data-stuck    a suggestion was kept: its sticker is pressed on
+ * Once each, under half a second. Reduced motion shows the end at once.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	.table-setting[data-served] .dish {
+		animation: table-dish var(--dur-celebrate) var(--ease-enter);
+	}
+	.table-setting[data-served] .fork {
+		animation: table-side var(--dur-celebrate) var(--ease-enter) backwards;
+		--from: -14px;
+	}
+	.table-setting[data-served] .knife {
+		animation: table-side var(--dur-celebrate) var(--ease-enter) backwards;
+		--from: 14px;
+	}
+	[data-stuck] {
+		animation: sticker-on var(--dur-snappy-morph) var(--ease-snappy);
+	}
+}
+@keyframes table-dish {
+	from {
+		opacity: 0;
+		scale: 0.94;
+	}
+}
+@keyframes table-side {
+	from {
+		opacity: 0;
+		translate: var(--from) 0;
+	}
+}
+@keyframes sticker-on {
+	from {
+		rotate: 8deg;
+		scale: 1.3;
+	}
+}

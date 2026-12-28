@@ -58,7 +58,8 @@ export type MenuEntry =
 	| { kind: "move"; label: string; icon: IconName }
 	| { kind: "view"; label: string; icon: IconName }
 
-const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
+/** What set_slot_status is told of one meal. */
+export const decide = (row: PlanMeal, action: "accept" | "skip" | "cook" | "uncook") => ({
 	slotIds: [row.slotId],
 	action,
 	...(row.dishId ? { dishId: row.dishId } : {}),
@@ -183,28 +184,24 @@ export function applyFilters(rows: PlanMeal[], ids: FilterId[]): PlanMeal[] {
 
 export type WeekState =
 	| { kind: "meals" }
-	| { kind: "nothingAhead" }
 	| { kind: "empty" }
 	| { kind: "looseEnds"; looseEnds: PlanMeal[] }
 	| { kind: "filteredEmpty" }
 
 /** Which Week the person sees (native zero states; never a manual-meal button in any of them). */
 export function weekState(input: {
-	today: PlanMeal[]
-	upcoming: PlanMeal[]
+	/** The window's meals, after filters. */
+	rows: PlanMeal[]
 	/** Recent past meals (History rows), to find the ones nobody marked. */
 	recentPast: PlanMeal[]
 	filtered: boolean
 }): WeekState {
-	const { today, upcoming, filtered } = input
-	if (today.length === 0 && upcoming.length === 0) {
-		if (filtered) return { kind: "filteredEmpty" }
-		const looseEnds = input.recentPast.filter(
-			(r) => r.status === "planned" || r.status === "suggested",
-		)
-		return looseEnds.length ? { kind: "looseEnds", looseEnds } : { kind: "empty" }
-	}
-	return upcoming.length === 0 && !filtered ? { kind: "nothingAhead" } : { kind: "meals" }
+	if (input.rows.length > 0) return { kind: "meals" }
+	if (input.filtered) return { kind: "filteredEmpty" }
+	const looseEnds = input.recentPast.filter(
+		(r) => r.status === "planned" || r.status === "suggested",
+	)
+	return looseEnds.length ? { kind: "looseEnds", looseEnds } : { kind: "empty" }
 }
 
 /** Dinner tonight, unless tonight's dinner is already spoken for: then tomorrow's. */

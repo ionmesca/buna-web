@@ -4,7 +4,8 @@
 // change recorded under the run id so undo_run restores it.
 import { calendarSlotRevision } from "../../schemas/calendar-revision"
 import type { FakeContext } from "../live-queries"
-import { change, live, receipt, runIdFor } from "./plan-writes"
+import { receipt } from "./plan-answers"
+import { change, live, runIdFor } from "./plan-writes"
 
 export interface Precondition {
 	date: string

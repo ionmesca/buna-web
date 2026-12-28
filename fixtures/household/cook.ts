@@ -178,7 +178,13 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 	}
 }
 
-type Dish = { dishId: string; recipeId?: string; status?: string; feedback?: unknown }
+type Dish = {
+	dishId: string
+	recipeId?: string
+	status?: string
+	feedback?: unknown
+	allergyClashes?: unknown
+}
 
 const dishesOf = (slot: Record<string, unknown>) => (slot.dishes ?? []) as Dish[]
 
@@ -323,7 +329,9 @@ function listUpcomingCalendar(ctx: FakeContext, args: { from: string; to: string
 				title: d.recipeId ? (ctx.db.get(d.recipeId)?.title as string | undefined) : undefined,
 				status: d.status ?? slot.status,
 			}))
-			return dishes.length > 1 ? { ...slot, dishesResolved: resolved } : slot
+			return dishes.length > 1
+				? { ...slot, dishesResolved: resolved }
+				: { ...slot, title: resolved[0]?.title, allergyClashes: dishes[0]?.allergyClashes }
 		})
 	return { householdId: "h", from: args.from, to: args.to, slots, count: slots.length }
 }

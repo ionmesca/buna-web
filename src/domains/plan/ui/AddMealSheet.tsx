@@ -7,7 +7,7 @@ import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { useOwnClose } from "@/design-system/presence"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
-import { type Day, relativeDay } from "../days"
+import { type Day, dayLabel } from "../days"
 import { type MealType, mealTypeLabel } from "../rows"
 import { usePlanHost } from "./context"
 import { MealPicker } from "./MealPicker"
@@ -96,7 +96,7 @@ export function AddMealSheet({
 			onClose()
 		} else setAdding(null)
 	}
-	const day = relativeDay(when.date, host.today)
+	const day = dayLabel(when.date, host.today)
 	return (
 		<Drawer open onOpenChange={(open) => !open && onClose()}>
 			<DrawerContent

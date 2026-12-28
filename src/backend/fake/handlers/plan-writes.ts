@@ -7,19 +7,20 @@ import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
+import { conflict, receipt, versionOf } from "./plan-answers"
 import { recordCookEvents } from "./plan-cook-log"
 
 type Action = "accept" | "skip" | "cook" | "uncook"
-interface Dish {
+export interface Dish {
 	dishId: string
 	recipeId?: string
 	title?: string
 	status?: string
 	feedback?: { sentiment: string; note?: string }
+	/** Seeded: this backend has no list of allergens to look for. Another dish comes without. */
+	allergyClashes?: Array<{ person?: string; allergy: string; ingredient: string }>
 }
 
-export const versionOf = (doc: FakeDoc) =>
-	typeof doc.updatedAt === "number" ? doc.updatedAt : doc._creationTime
 export const dishesOf = (slot: FakeDoc) => (slot.dishes as Dish[] | undefined) ?? []
 let dishCounter = 0
 function newDishId() {
@@ -32,28 +33,6 @@ export function runIdFor(changeRunId: unknown): string {
 	runCounter += 1
 	return `change_plan_${sequenced(runCounter)}`
 }
-
-export const receipt = (runId: string) => ({
-	outcome: "applied",
-	operationId: runId,
-	affected: [],
-	recovery: { class: "reversible", undoHandle: runId },
-})
-const conflict = (slot: FakeDoc) => ({
-	ok: false,
-	currentVersion: versionOf(slot),
-	error: {
-		code: "version_conflict",
-		message: "This meal changed since you read it.",
-		details: { currentVersion: versionOf(slot) },
-	},
-	receipt: {
-		outcome: "refused",
-		operationId: "refused",
-		affected: [],
-		recovery: { class: "irreversible", statement: "nothing changed" },
-	},
-})
 
 export const live = (ctx: FakeContext) =>
 	ctx.db
@@ -92,7 +71,7 @@ function projected(dishes: Dish[], status: string) {
 	}
 }
 
-function requireSlot(ctx: FakeContext, slotId: string) {
+export function requireSlot(ctx: FakeContext, slotId: string) {
 	const slot = ctx.db.get(slotId)
 	if (!slot || slot.deletedAt !== undefined)
 		throw fakeDomainError("not_found", "That meal is no longer on the plan.")

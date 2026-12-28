@@ -1,5 +1,4 @@
-// The dish's face on the Read page: the photo, or the Plate Studio plate its title earns (native
-// PlatePlaceholder; never a logo). On the phone it is the full-bleed hero that melts into the page
+// The dish's face on the Read page: the photo, or a clean plate (never a logo). On the phone it is the full-bleed hero that melts into the page
 // (title on cream, never over the food); on the desktop it is the framed picture over the title.
 // Both keep one size with a photo, without one and while either loads, so nothing under them moves.
 import { useState } from "react"
@@ -10,12 +9,12 @@ import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import type { Recipe } from "../data"
 
 /** What the hero shows of a recipe, or of the row it was opened from. */
-type Face = Pick<Recipe, "title" | "imageUrl" | "drawn">
+type Face = Pick<Recipe, "imageUrl" | "drawn">
 
 /** Over a photo the page's chrome wears its scrim; a picture drawn on cream needs none. */
 export const isPhoto = (of?: Face) => Boolean(of?.imageUrl && !of.drawn)
 
-function Picture({ title, imageUrl, drawn }: Face) {
+function Picture({ imageUrl, drawn }: Face) {
 	const [failed, setFailed] = useState<string>()
 	if (imageUrl && failed !== imageUrl)
 		return (
@@ -27,7 +26,7 @@ function Picture({ title, imageUrl, drawn }: Face) {
 				onError={() => setFailed(imageUrl)}
 			/>
 		)
-	return <PlateArt dish={title} small={false} />
+	return <PlateArt />
 }
 
 /** On a phone the photo is nearly square, and never takes the title off a low screen. */

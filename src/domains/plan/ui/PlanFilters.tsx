@@ -16,13 +16,7 @@ export function PlanFilters({ rows, value, onChange }: PlanFiltersProps) {
 }
 
 /** What applies, on a phone: each with a small ✕, under the switch. */
-export function PlanFiltersOn({
-	tab,
-	rows,
-	value,
-	onChange,
-}: PlanFiltersProps & { tab: "upcoming" | "history" }) {
-	if (tab === "history") return null
+export function PlanFiltersOn({ rows, value, onChange }: PlanFiltersProps) {
 	const names = new Map(
 		filterGroups(rows, value).flatMap((group) =>
 			group.options.map((each) => [each.id, each.label]),

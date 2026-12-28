@@ -53,7 +53,7 @@ export function PaletteLibrary({ query }: { query: string }) {
 							key={id}
 							value={`recipe ${id}`}
 							name={title}
-							picture={<Thumb src={imageUrl} alt="" size={28} radius="chip" dish={title} />}
+							picture={<Thumb src={imageUrl} alt="" size={28} radius="chip" />}
 							onPick={() => open("open_recipe", { recipeId: id })}
 						/>
 					))}

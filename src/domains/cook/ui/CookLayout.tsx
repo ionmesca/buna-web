@@ -57,6 +57,7 @@ export function CookLayout(props: CookLayoutProps) {
 		wheel: (chromeBottom) => (
 			<CookWheel
 				recipe={recipe}
+				meal={props.meal}
 				step={state.step}
 				onStep={props.onStep}
 				onSelect={props.onSelect}

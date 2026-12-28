@@ -3,18 +3,19 @@
 // and a dish whose recipe is gone show no row. Rows keep the backend's version and dish ids, so a
 // write built from them can echo exactly what it read.
 import { formatDuration } from "@/lib/duration"
+import type { AllergyClash } from "./allergies"
 import { type Day, dayLabel, monthDay, relativeDay } from "./days"
+import { type DishPictures, picturesOf } from "./pictures"
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack"
 export type MealStatus = "suggested" | "planned" | "cooked" | "skipped"
 
-export interface WireRecipe {
+export interface WireRecipe extends DishPictures {
 	_id?: string
 	slug?: string
 	title?: string
-	imageUrl?: string
-	drawn?: boolean
 	times?: { total?: number }
+	timesMade?: number
 }
 export interface WireDish {
 	dishId: string
@@ -22,6 +23,7 @@ export interface WireDish {
 	title?: string
 	status?: string
 	recipe?: WireRecipe
+	allergyClashes?: AllergyClash[]
 }
 export interface WireAlternative {
 	recipeId: string
@@ -43,10 +45,11 @@ export interface WireSlot {
 	title?: string
 	contextReason?: string
 	recipe?: WireRecipe
+	allergyClashes?: AllergyClash[]
 	alternativesResolved?: Array<WireAlternative | null>
 	selectedAlternativeIndex?: number
 	dishesResolved?: Array<WireDish | null>
-	dishes?: Array<{ dishId?: string }>
+	dishes?: Array<{ dishId?: string; feedback?: { sentiment?: string } }>
 }
 
 export interface Alternative {
@@ -59,7 +62,7 @@ export interface Alternative {
 	reason?: string
 }
 
-export interface PlanMeal {
+export interface PlanMeal extends DishPictures {
 	/** Row identity: the slot id, or `slotId#dishId` for one dish of several. */
 	key: string
 	slotId: string
@@ -69,9 +72,6 @@ export interface PlanMeal {
 	dishCount: number
 	dishOrder: number
 	title: string
-	imageUrl?: string
-	/** `imageUrl` is drawn from the ingredients: a pale picture. */
-	drawn?: boolean
 	recipeId?: string
 	recipeSlug?: string
 	mealType: MealType
@@ -81,10 +81,14 @@ export interface PlanMeal {
 	/** Swap options: the agent's alternatives minus the one already chosen. */
 	alternatives: Alternative[]
 	totalMinutes?: number
+	/** The allergies it clashes with, while it is still to cook and nobody said it is fine. */
+	clashes?: AllergyClash[]
+	/** What the household said of it after cooking it. */
+	sentiment?: "up" | "down"
+	/** How often the household has cooked this recipe. */
+	timesMade?: number
 	/** The slot document's version (`updatedAt`, else creation time), sent back as expectedVersion. */
 	version?: number
-	/** Where this row sits in a run of one meal's dishes on screen. */
-	dishGroup?: "first" | "middle" | "last"
 }
 
 /** The row's name while the list moves: the same dish, also when it becomes its meal's only one. */
@@ -119,6 +123,25 @@ const minutes = (times: { total?: number } | undefined) =>
 const addressable = (dishId: string | undefined) =>
 	dishId && dishId !== LEGACY_DISH ? dishId : undefined
 
+/** What a dish shows of its recipe, on a slot of its own and among several alike. */
+const ofRecipe = (recipe: WireRecipe | undefined) => ({
+	...picturesOf(recipe),
+	recipeSlug: recipe?.slug,
+	totalMinutes: minutes(recipe?.times),
+	timesMade: recipe?.timesMade,
+})
+
+/** Cooked or skipped, there is nothing left to warn of. */
+function clashesOf(from: { allergyClashes?: AllergyClash[] }, status: MealStatus) {
+	const ahead = status === "planned" || status === "suggested"
+	return ahead && from.allergyClashes?.length ? from.allergyClashes : undefined
+}
+
+function sentimentOf(slot: WireSlot, dishId: string | undefined): "up" | "down" | undefined {
+	const said = slot.dishes?.find((dish) => dish.dishId === dishId)?.feedback?.sentiment
+	return said === "up" || said === "down" ? said : undefined
+}
+
 function alternativesOf(slot: WireSlot): Alternative[] {
 	const indexed = (slot.alternativesResolved ?? []).flatMap((alt, index) => {
 		const title = named(alt?.title)
@@ -152,6 +175,7 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 		const title = named(slot.recipe?.title) ?? named(slot.title)
 		if (!title) return []
 		const stored = slot.dishes ?? []
+		const status = statusOf(slot.status)
 		return [
 			{
 				...base,
@@ -160,19 +184,19 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 				dishCount: 1,
 				dishOrder: 0,
 				title,
-				imageUrl: slot.recipe?.imageUrl,
-				drawn: slot.recipe?.drawn,
+				...ofRecipe(slot.recipe),
 				recipeId: slot.recipe?._id,
-				recipeSlug: slot.recipe?.slug,
-				status: statusOf(slot.status),
+				status,
+				clashes: clashesOf(slot, status),
 				alternatives: alternativesOf(slot),
-				totalMinutes: minutes(slot.recipe?.times),
+				sentiment: sentimentOf(slot, stored[0]?.dishId),
 			},
 		]
 	}
 	return dishes.flatMap((dish, index) => {
 		const title = named(dish?.recipe?.title) ?? named(dish?.title)
 		if (!dish || !title) return []
+		const status = statusOf(dish.status ?? slot.status)
 		return [
 			{
 				...base,
@@ -181,14 +205,13 @@ export function rowsFromSlot(slot: WireSlot): PlanMeal[] {
 				dishCount: dishes.length,
 				dishOrder: index,
 				title,
-				imageUrl: dish.recipe?.imageUrl,
-				drawn: dish.recipe?.drawn,
+				...ofRecipe(dish.recipe),
 				recipeId: dish.recipe?._id ?? dish.recipeId,
-				recipeSlug: dish.recipe?.slug,
-				status: statusOf(dish.status ?? slot.status),
+				status,
+				clashes: clashesOf(dish, status),
 				// The backend refuses alternatives on a slot of several dishes.
 				alternatives: [],
-				totalMinutes: minutes(dish.recipe?.times),
+				sentiment: sentimentOf(slot, dish.dishId),
 			},
 		]
 	})
@@ -236,33 +259,20 @@ export function historyDays(
 		})
 }
 
-/** Marks runs of one meal's dishes in a displayed list, so the whisper never dangles. */
-export function markDishGroups(rows: PlanMeal[]): PlanMeal[] {
-	return rows.map((row, i) => {
-		const sameBefore = rows[i - 1]?.slotId === row.slotId
-		const sameAfter = rows[i + 1]?.slotId === row.slotId
-		const dishGroup =
-			!sameBefore && !sameAfter
-				? undefined
-				: !sameBefore
-					? ("first" as const)
-					: sameAfter
-						? ("middle" as const)
-						: ("last" as const)
-		return { ...row, dishGroup }
-	})
-}
-
 export const mealTypeLabel = (type: MealType) => type[0]?.toUpperCase() + type.slice(1)
 
-/**
- * "[Day ·] Dinner", or "Same dinner" for every dish after the first of one meal. The day shows for
- * days ahead, and for a past meal shown outside its day's own header (the loose ends).
- */
+/** "[Day ·] Dinner". The day shows for days ahead, and for a past meal shown outside its day's own
+ *  heading (the loose ends). */
 export function subtitleOf(row: PlanMeal, today: Day, withDay = row.date > today): string {
-	if (row.dishGroup === "middle" || row.dishGroup === "last") return `Same ${row.mealType}`
 	if (!withDay || row.date === today) return mealTypeLabel(row.mealType)
 	return `${dayLabel(row.date, today)} · ${mealTypeLabel(row.mealType)}`
+}
+
+/** A row's second line, under its day: "Dinner · 45 min"; a skipped meal only says so. */
+export function rowLine(row: PlanMeal, today: Day, withDay: boolean): string {
+	const what = row.status === "skipped" ? "Skipped" : mealTypeLabel(row.mealType)
+	const time = row.status === "skipped" ? undefined : durationLabel(row.totalMinutes)
+	return [withDay ? dayLabel(row.date, today) : null, what, time].filter(Boolean).join(" · ")
 }
 
 /** "35 min", "2 hr", "2 hr 20 min" (durations only: never a clock time or a deadline). */
@@ -276,19 +286,4 @@ export const STATUS_WORD: Record<MealStatus, string> = {
 	planned: "Planned",
 	cooked: "Cooked",
 	skipped: "Skipped",
-}
-
-/** A picker row's second line (native Recipe.metaLine): time, then the cuisine, else the skill. */
-export function pickerMeta(recipe: {
-	times?: { total?: number | undefined } | undefined
-	cuisine?: string | undefined
-	skillLevel?: { level?: string | undefined } | undefined
-}): string | undefined {
-	const level = recipe.skillLevel?.level?.toLowerCase()
-	const skill =
-		level === "easy" || level === "medium" || level === "hard"
-			? level[0]?.toUpperCase() + level.slice(1)
-			: undefined
-	const parts = [durationLabel(recipe.times?.total), recipe.cuisine?.trim() || skill]
-	return parts.filter(Boolean).join(" · ") || undefined
 }

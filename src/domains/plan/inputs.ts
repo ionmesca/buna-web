@@ -27,6 +27,23 @@ export const setSlotStatusInput = z.strictObject({
 	expectedVersion: z.optional(z.number()).check(z.describe("The meal version you read.")),
 })
 
+export const acceptAllergyClashInput = z.strictObject({
+	slotId: z.string().check(z.minLength(1), z.describe("The meal.")),
+	dishId: z
+		.optional(z.string())
+		.check(z.describe("Which dish. Required when the meal has several.")),
+	clashes: z
+		.array(
+			z.strictObject({
+				person: z.optional(z.string()),
+				allergy: z.string(),
+				ingredient: z.string(),
+			}),
+		)
+		.check(z.minLength(1), z.describe("The clashes the person was shown, unchanged.")),
+	expectedVersion: z.number().check(z.describe("The meal version you read.")),
+})
+
 export const saveCookFeedbackInput = z.strictObject({
 	slotId: z.string().check(z.minLength(1), z.describe("The cooked meal.")),
 	sentiment: z

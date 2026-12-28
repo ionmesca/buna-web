@@ -21,6 +21,7 @@ import {
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal, subtitleOf } from "../rows"
 import { MOVE_TITLE, removeTitle, rowState } from "../rules"
+import { AllergyNote } from "./Allergy"
 import { usePlanHost } from "./context"
 import { MEAL_SHEET } from "./layout"
 import { Morph } from "./Morph"
@@ -89,6 +90,7 @@ function Body({ row, close }: { row: PlanMeal; close(): void }) {
 	const doors = useDoors(row, close)
 	return (
 		<div className="flex flex-col gap-xl">
+			<AllergyNote row={row} />
 			<Zone row={row} close={close} />
 			{doors.length ? (
 				<DrawerSection>
@@ -131,7 +133,6 @@ export function ResolveSheet({ row: live, onClose }: { row: PlanMeal; onClose():
 						<Thumb
 							src={row.imageUrl}
 							alt=""
-							dish={row.title}
 							pale={row.drawn}
 							size={56}
 							className={cn(

@@ -361,3 +361,58 @@ test("opened on the Plan, the add-meal sheet keeps the Plan as it is: the Read p
 		addMealAddress({ recipeId: "recipes_9" }, { pathname: "/library", search: "?q=soup" }),
 	).toBe("/plan?sheet=add-meal&recipe=recipes_9")
 })
+
+const PEANUT = [{ person: "Mia", allergy: "peanut", ingredient: "2 tbsp Peanut butter" }]
+
+/** The two dishes of a dinner, the second clashing with an allergy. */
+async function clashing() {
+	const world = setup()
+	const slotId = world.plan.slots.twoDishDinner
+	const dishes = world.fake.db.get(slotId)?.dishes as object[]
+	world.fake.db.patch(slotId, {
+		dishes: dishes.map((dish, i) => (i === 1 ? { ...dish, allergyClashes: PEANUT } : dish)),
+	})
+	await world.fake.settle()
+	const rice = () => world.row(slotId, 1)
+	const accept = (over: Record<string, unknown> = {}) =>
+		world.run("accept_allergy_clash", {
+			slotId,
+			dishId: rice()?.dishId,
+			clashes: PEANUT,
+			expectedVersion: rice()?.version,
+			...over,
+		})
+	return { ...world, slotId, rice, accept }
+}
+
+test("a dish that a person calls fine stops warning at once, and Undo warns again", async () => {
+	const { fake, slotId, rice, row, run, accept } = await clashing()
+	expect([row(slotId, 0)?.clashes, rice()?.clashes]).toEqual([undefined, PEANUT])
+	const release = fake.hold()
+	const pending = accept()
+	await expect.poll(() => rice()?.clashes).toBeUndefined()
+	release()
+	const fine = await pending
+	expect(fine).toMatchObject({ ok: true, summary: "Marked as fine" })
+	await fake.settle()
+	expect(rice()).toMatchObject({ status: "planned", title: "Mexican red rice" })
+	expect(rice()?.clashes).toBeUndefined()
+	if (!fine.ok || !fine.runId) throw new Error("no run id")
+	expect(await run("undo_run", { runId: fine.runId })).toMatchObject({ ok: true })
+	await fake.settle()
+	expect(rice()?.clashes).toEqual(PEANUT)
+})
+
+test("a yes for a dish that has changed since is refused, and the warning stays", async () => {
+	const { fake, rice, accept } = await clashing()
+	expect(await accept({ expectedVersion: 1 })).toMatchObject({
+		ok: false,
+		code: "version_conflict",
+	})
+	await fake.settle()
+	expect(rice()?.clashes).toEqual(PEANUT)
+})
+
+test("an agent is never offered to call an allergy fine", () => {
+	expect(planActions.find((def) => def.name === "accept_allergy_clash")?.agent).toBe(false)
+})
