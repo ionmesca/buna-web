@@ -300,7 +300,7 @@ test("Cook leads back to the recipe beside its list", async () => {
 	const beside = at()
 	await userEvent.keyboard("c")
 	await expect.poll(at).toMatch(/\/cook/)
-	await page.getByRole("button", { name: /Close/ }).first().click()
+	await page.getByRole("button", { name: "Put it down for a moment" }).click()
 	await expect.poll(at).toBe(beside)
 	await expect.poll(detail).not.toBeNull()
 })

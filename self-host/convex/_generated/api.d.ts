@@ -8,7 +8,7 @@
  * @module
  */
 
-import type * as activityFeed from "../activityFeed.js";
+import type * as activityEvents from "../activityEvents.js";
 import type * as admin from "../admin.js";
 import type * as agent_chat from "../agent/chat.js";
 import type * as agent_chatAttachments from "../agent/chatAttachments.js";
@@ -82,7 +82,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  activityFeed: typeof activityFeed;
+  activityEvents: typeof activityEvents;
   admin: typeof admin;
   "agent/chat": typeof agent_chat;
   "agent/chatAttachments": typeof agent_chatAttachments;

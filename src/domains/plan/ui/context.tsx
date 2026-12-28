@@ -13,8 +13,8 @@ import {
 import type { ActionResult } from "@/actions"
 import { useScreenContext } from "@/context"
 import { cn } from "@/design-system/cn"
+import type { Day } from "@/lib/days"
 import { useJustChanged } from "@/lib/just-changed"
-import type { Day } from "../days"
 import { mealParam } from "../links"
 import type { PlanMeal } from "../rows"
 

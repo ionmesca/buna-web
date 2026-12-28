@@ -27,8 +27,8 @@ export const currentUserSchema = z.pipe(
 
 export type CurrentUser = z.output<typeof currentUserSchema>
 
-/** One row of `bearerAuth:listMyTokens`. Never a token value: only its label, class and prefix. */
-export const connectedTokenSchema = z.pipe(
+/** One row of `bearerAuth:listMyConnectionTokens`. Never a token value: only its label, class and prefix. */
+const connectedTokenSchema = z.pipe(
 	z.looseObject({
 		_id: z.string(),
 		label: z.string(),
@@ -38,6 +38,9 @@ export const connectedTokenSchema = z.pipe(
 		createdAt: z.number(),
 		lastUsedAt: z.optional(z.number()),
 		expiresAt: z.optional(z.number()),
+		revokedAt: z.optional(z.number()),
+		provenHost: z.optional(z.string()),
+		onThisComputer: z.optional(z.boolean()),
 	}),
 	z.transform((row) => ({
 		id: row._id,
@@ -49,9 +52,20 @@ export const connectedTokenSchema = z.pipe(
 		createdAt: row.createdAt,
 		lastUsedAt: row.lastUsedAt ?? null,
 		expiresAt: row.expiresAt ?? null,
+		revoked: Boolean(row.revokedAt),
+		/** The one site the app provably belongs to ("claude.ai"); its label is only what it calls itself. */
+		provenHost: row.provenHost ?? null,
+		/** It runs on the person's own computer, where another program can pass for it. */
+		onThisComputer: row.onThisComputer === true,
 	})),
 )
 
-export const connectedTokensSchema = z.array(connectedTokenSchema)
+/** The live ones: the backend lists those that were disconnected or ran out as well. */
+export const connectedTokensSchema = z.pipe(
+	z.array(connectedTokenSchema),
+	z.transform((rows) =>
+		rows.filter((row) => !row.revoked && !(row.expiresAt && row.expiresAt <= Date.now())),
+	),
+)
 
 export type ConnectedToken = z.output<typeof connectedTokenSchema>

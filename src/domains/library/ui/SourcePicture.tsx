@@ -8,6 +8,7 @@ import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { PoppedPhoto } from "@/design-system/components/PoppedPhoto"
 import { StillLife, type StillLifeName } from "@/design-system/components/StillLife"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
+import type { ImportRow } from "../rules"
 import type { ImportJob } from "../types"
 
 type Source = Pick<ImportJob, "platform" | "intake" | "url" | "imageUrl">
@@ -32,10 +33,24 @@ export interface SourcePictureProps {
 	comesIn?: boolean
 	/** Keep where it came from in the corner once a picture has taken the glyph's place. */
 	marked?: boolean
+	/** A row's: the kernel fills it, and only a photo keeps the mark. */
+	small?: boolean
 	/** Its photo is fetched at once (Thumb). */
 	soon?: boolean
 	/** Size, radius and the glyph's own size. */
 	className?: string
+}
+
+/** What stands there while there is no photo, by how the import stands: a kernel in the pan while Buna reads
+ *  it, a burnt one when that failed. */
+export const stateOf = ({ kind }: ImportRow): Omit<SourcePictureProps, "job"> => {
+	const working = kind === "pulling" || kind === "retrying"
+	const coming = working || kind === "waiting"
+	return {
+		stillLife: coming ? "heatingKernel" : kind === "failed" ? "dudKernel" : undefined,
+		working,
+		comesIn: coming || kind === "ready" || kind === "saved",
+	}
 }
 
 export function SourcePicture({
@@ -44,6 +59,7 @@ export function SourcePicture({
 	working,
 	comesIn,
 	marked,
+	small,
 	soon,
 	className,
 }: SourcePictureProps) {
@@ -71,12 +87,25 @@ export function SourcePicture({
 				/>
 			) : (
 				<span className={ground}>
-					{stillLife ? <StillLife name={stillLife} working={working} className="w-full" /> : glyph}
+					{stillLife ? (
+						<span
+							className={small ? "absolute top-1/2 left-1/2 w-[170%] -translate-1/2" : "contents"}
+						>
+							<StillLife name={stillLife} working={working} className="w-full" />
+						</span>
+					) : (
+						glyph
+					)}
 				</span>
 			)}
-			{marked && (photo || stillLife) ? (
-				<span className="absolute bottom-sm left-sm grid size-7 place-items-center rounded-full bg-card text-action-quiet shadow-hairline">
-					<Icon name={sourceGlyph(job)} size="sm" />
+			{marked && (photo || (stillLife && !small)) ? (
+				<span
+					className={cn(
+						"absolute grid place-items-center rounded-full bg-card text-action-quiet shadow-hairline",
+						small ? "bottom-xs left-xs size-5 text-[calc(12px/1.3)]" : "bottom-sm left-sm size-7",
+					)}
+				>
+					<Icon name={sourceGlyph(job)} size={small ? undefined : "sm"} />
 				</span>
 			) : null}
 		</ImageFrame>

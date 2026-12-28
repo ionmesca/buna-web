@@ -1,7 +1,7 @@
 // Shopping: Groceries and the Pantry (native ShoppingView.swift; web layout shopGroceries /
 // shopPantry / pantryPanel). The route hands in the URL state and the shell's frame; everything the
-// screen does goes through the action layer. "Already in your pantry" closes the list, and moves to
-// a right rail once the main column is 780 px wide.
+// screen does goes through the action layer. What rests beside it on the desktop (the bag, the shelf) goes
+// in the card the route hands in.
 import {
 	type ComponentType,
 	type ReactNode,
@@ -20,6 +20,7 @@ import { type GroceryList as List, useGroceries, usePantry, useShareLink } from 
 import { checkedCount, type Grouping, staleLine } from "../rules"
 import type { ShoppingSearch, ShoppingTab } from "../search"
 import { AddDrawer } from "./AddDrawer"
+import type { Beside } from "./BagCard"
 import {
 	clearFrom,
 	clearLabel,
@@ -49,11 +50,15 @@ export interface ShoppingScreenProps {
 		options?: readonly MenuSection[]
 		children: ReactNode
 	}>
+	/** The shell's card beside the page; none on a phone and in a window without room for it. */
+	Beside?: Beside
+	/** While a recipe reads over that card: a thing pressed in the list takes its place. */
+	onReadClose?(): void
 	/** For the staleness line's "2 hours ago"; the real clock by default. */
 	now?: () => number
 }
 
-function PantryBody({ pantry }: { pantry: ReturnType<typeof usePantry> }) {
+function PantryBody({ pantry, Beside }: { pantry: ReturnType<typeof usePantry>; Beside?: Beside }) {
 	// Asked for with the list: a failure from before the tab was opened is not what it opens on.
 	const open = useEffectEvent(() => {
 		if (pantry.status === "error") pantry.retry()
@@ -68,7 +73,7 @@ function PantryBody({ pantry }: { pantry: ReturnType<typeof usePantry> }) {
 				onRetry={pantry.retry}
 			/>
 		)
-	return <PantryList items={pantry.data} empty={<PantryEmpty />} />
+	return <PantryList items={pantry.data} Beside={Beside} empty={<PantryEmpty />} />
 }
 
 function useListFacts(list: Loadable<List>, search: ShoppingSearch) {
@@ -102,7 +107,7 @@ function useListVerbs(onSearch: ShoppingScreenProps["onSearch"]) {
 }
 
 export function ShoppingScreen(props: ShoppingScreenProps) {
-	const { search, onSearch, frame, Frame, now = Date.now } = props
+	const { search, onSearch, frame, Frame, Beside, onReadClose, now = Date.now } = props
 	const list = useGroceries()
 	const { ready, tab, grouping, checked, filled } = useListFacts(list, search)
 	const link = useShareLink(window.location.origin)
@@ -148,12 +153,11 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 				</PinnedRow>
 			)}
 			{tab === "pantry" ? (
-				<PantryBody pantry={pantry} />
+				<PantryBody {...{ pantry, Beside }} />
 			) : (
 				<GroceriesBody
 					list={list}
-					grouping={grouping}
-					lens={lens}
+					{...{ grouping, lens, desktop, Beside, onReadClose }}
 					pantry={notice}
 					clear={
 						!desktop && checked > 0

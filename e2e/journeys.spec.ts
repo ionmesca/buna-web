@@ -186,13 +186,11 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await page.goto("/plan")
 		await expect(planRow(page, name)).toHaveAccessibleName(`${name}, Lunch, Planned`)
 
-		// From the Library: the Read page, Cook, and Done count the first cook of it.
+		// From the Library: the Read page, Cook, and Done, whose one tap records the first cook of it.
 		await (await findInLibrary(page, name)).click()
 		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 		await cookThrough(page, 4, "I cooked it")
-		await expect(page.getByText("your 1st time")).toBeVisible()
-		await page.getByRole("button", { name: "Liked it" }).click()
-		await page.getByRole("button", { name: "Save" }).click()
+		await page.getByRole("button", { name: "Loved it" }).click()
 		// Back to the recipe: a phone's page of it, or beside the Library it was opened from.
 		await expect(page).toHaveURL(
 			new RegExp(phone(page) ? `/recipes/${pancakes.id}$` : `/library\\?.*read=${pancakes.id}`),
@@ -208,9 +206,8 @@ test("1. Library → Read → Cook → Done counts the cook; as today's lunch, P
 		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
 		await cookThrough(page, 4, "I cooked it")
 		await expect(page).toHaveURL(/\/done\?slot=/)
-		await expect(page.getByText("your 2nd time")).toBeVisible()
-		// No thumb or note this time: Done, not Save.
-		await page.getByRole("button", { name: "Done", exact: true }).click()
+		// No answer this time: the dish is cooked all the same.
+		await page.getByRole("button", { name: "Close", exact: true }).click()
 		if (phone(page)) await expect(page).toHaveURL(new RegExp(`/recipes/${pancakes.id}\\?slot=`))
 		await expect(page.getByText(/^Cooked 2 times · last time today/)).toBeVisible()
 		// Back to the Plan as it was left: on a computer, with the recipe still open beside it.
@@ -497,7 +494,7 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	const spinach = (amount: string) =>
 		page.getByRole("button", { name: new RegExp(`^Spinach, ${amount.replace(".", "\\.")}$`, "i") })
 
-	await page.goto("/settings/general")
+	await page.goto("/settings/you")
 	await units("US").click()
 	await expect(units("US")).toHaveAttribute("aria-selected", "true")
 
@@ -509,7 +506,7 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	await expect(spinach("7.1 oz")).toBeVisible()
 
 	// Back to Metric in Settings: both follow.
-	await page.goto("/settings/general")
+	await page.goto("/settings/you")
 	await units("Metric").click()
 	await expect(units("Metric")).toHaveAttribute("aria-selected", "true")
 	await goRoom(page, "Shopping")

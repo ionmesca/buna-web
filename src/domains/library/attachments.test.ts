@@ -4,7 +4,6 @@ import { expect, test } from "vitest"
 import {
 	canAddMore,
 	cleanName,
-	importLabel,
 	kindOf,
 	MAX_IMAGE_BYTES,
 	refusalFor,
@@ -48,10 +47,6 @@ test("a file that grew too big, or a batch past 25 MB, is refused as it lands", 
 	expect(refusalOfPrepared(heavy, file("image", 1024))).toBeUndefined()
 })
 
-test("the button and the tiles say what is attached", () => {
-	expect(importLabel([])).toBe("Import")
-	expect(importLabel(photos(1))).toBe("Import from photo")
-	expect(importLabel(photos(3))).toBe("Import from photos")
-	expect(importLabel([file("document")])).toBe("Import from PDF")
+test("a tile says what is attached", () => {
 	expect(cleanName(" a/b\\c\nd.pdf ")).toBe("a b c d.pdf")
 })

@@ -1,27 +1,10 @@
 // Settings' building blocks (native SettingsScaffold / SettingsAtoms): a labelled group of rows on
 // a card with an optional footer, the row itself, a link row that runs an action and a role pill.
 // Loading and error states are in states.tsx, copying in copy.tsx.
-import {
-	type ComponentProps,
-	createContext,
-	type MouseEvent,
-	type ReactNode,
-	useContext,
-	useId,
-} from "react"
+import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
-
-/** What a group's heading sits under: the page's title (2, a phone), or a section's within it (3). */
-export const GroupLevel = createContext<2 | 3>(3)
-
-/** A group's heading, or with `inside` one within a group, at the level the page asks for. */
-export function GroupHeading({ inside, ...rest }: ComponentProps<"h3"> & { inside?: boolean }) {
-	const level = useContext(GroupLevel) + (inside ? 1 : 0)
-	const Heading = `h${level}` as "h2" | "h3" | "h4"
-	return <Heading {...rest} />
-}
 
 export function Group({
 	label,
@@ -38,22 +21,29 @@ export function Group({
 	return (
 		<section aria-labelledby={label ? id : undefined} className={cn("flex flex-col", className)}>
 			{label ? (
-				<GroupHeading id={id} className="px-lg pb-sm text-group-label text-label-secondary">
+				<h2 id={id} className="px-xs pb-sm text-label-primary text-section">
 					{label}
-				</GroupHeading>
+				</h2>
 			) : null}
 			<div className="card-surface overflow-hidden [&>*+*]:border-divider [&>*+*]:border-t-(length:--hairline)">
 				{children}
 			</div>
 			{footer ? (
-				<p className="px-lg pt-sm text-footnote text-label-secondary text-pretty">{footer}</p>
+				<p className="px-xs pt-sm text-footnote text-label-secondary text-pretty">{footer}</p>
 			) : null}
 		</section>
 	)
 }
 
-/** Pulls a 44 px icon button out by its own inset, so its glyph ends where a value or › does. */
-export const TRAILING_ICON = "-mr-md"
+/** A row's height: a thumb's on a phone. */
+export const ROW_HEIGHT = "min-h-16 desktop:min-h-14"
+
+/** Pulls a 44 px icon button out by its own inset, so its glyph ends where a value or › does and it makes no
+ *  row taller. */
+export const TRAILING_ICON = "-my-xs -mr-md"
+
+/** A button in a row: a thumb's on a phone, small on the desktop. */
+export const ROW_BUTTON = "min-h-(--touch-target) shrink-0 desktop:min-h-8"
 
 export interface RowProps {
 	title: ReactNode
@@ -62,23 +52,32 @@ export interface RowProps {
 	leading?: ReactNode
 	/** A value or a control. An icon button here takes TRAILING_ICON. */
 	trailing?: ReactNode
+	/** What stands at its end takes a line of its own where the words have no room beside it. */
+	wraps?: boolean
 	className?: string
 	/** Whose rows a right-click or a long press on it opens (PointerMenu around the group). */
 	menuFor?: string
 }
 
 /** One line in a group: what it is, an optional line under it, then its value or control. */
-export function Row({ title, detail, value, leading, trailing, className, menuFor }: RowProps) {
+export function Row(props: RowProps) {
+	const { title, detail, value, leading, trailing, wraps, className, menuFor } = props
 	return (
 		<div
 			data-menu-for={menuFor}
-			className={cn("flex min-h-13 items-center gap-md px-lg py-sm", className)}
+			className={cn(
+				"flex items-center gap-md px-lg py-sm",
+				wraps && "flex-wrap justify-end gap-y-xs",
+				ROW_HEIGHT,
+				className,
+			)}
 		>
 			{leading}
 			{/* Beside a value the title keeps its words, and the value gives way. */}
 			<div
 				className={cn(
 					"flex flex-1 flex-col",
+					wraps && "basis-24",
 					value === undefined ? "min-w-0 [overflow-wrap:anywhere]" : "min-w-min",
 				)}
 			>
@@ -121,9 +120,9 @@ export function ControlRow({
 	)
 }
 
-/** The one line under a section's title. */
+/** The one line under a page's title. */
 export function Lede({ children }: { children: ReactNode }) {
-	return <p className="px-lg text-subtitle text-label-secondary text-pretty">{children}</p>
+	return <p className="px-xs text-subtitle text-label-secondary text-pretty">{children}</p>
 }
 
 interface ActionLinkProps extends Omit<ComponentProps<"a">, "href" | "onClick"> {
@@ -146,7 +145,7 @@ export function ActionLink({ href, action, input, ...rest }: ActionLinkProps) {
 
 export const ROW_CHEVRON = <Icon name="chevronRight" size="sm" className="text-placeholder" />
 
-/** A row that opens a Settings section. */
+/** A row that opens a page of Settings. */
 export function SectionLinkRow({
 	section,
 	title,

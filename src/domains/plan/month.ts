@@ -1,6 +1,6 @@
 // The calendar's months (pure): whole weeks from Monday, so a month's first and last week also show the
 // days of the months beside it.
-import { addDays, type Day, monthDay, weekdayOf } from "./days"
+import { addDays, type Day, monthDay, weekdayOf } from "@/lib/days"
 
 /** "2026-12". */
 export type Month = string

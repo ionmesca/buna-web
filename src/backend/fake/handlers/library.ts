@@ -8,7 +8,7 @@ import type { FakeContext, FakeHandlers } from "../live-queries"
 import { page } from "../page"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
-import { logCollectionEvent } from "./library-activity"
+import { tellActivity } from "./library-activity"
 
 const failure = (code: string, message: string) => ({ ok: false, error: { code, message } })
 const applied = (runId: string, affected: string[]) => ({
@@ -32,6 +32,7 @@ const LEAN = [
 	"imageUrl",
 	"thumbUrl",
 	"cuisine",
+	"primaryProtein",
 	"times",
 	"skillLevel",
 	"tags",
@@ -154,8 +155,7 @@ function createCollection(ctx: FakeContext, args: { name: string; runId?: string
 	if (!checked.name) return checked.problem
 	const runId = runOf(args.runId, "collection_create")
 	const id = insertCollection(ctx, runId, checked.name)
-	const made = ctx.db.get(id)
-	if (made) logCollectionEvent(ctx, { action: "create", collection: made, runId, at: ctx.now() })
+	tellActivity(ctx, { what: "createdCollection", names: [checked.name] }, { runId })
 	return { ok: true, id, runId, receipt: applied(runId, [id]) }
 }
 
@@ -179,9 +179,8 @@ function removeCollection(ctx: FakeContext, args: Record<string, string>) {
 		return failure("not_found", "Collection not accessible.")
 	const runId = runOf(args.runId, "collection_delete")
 	recordChange(ctx, runId, collection._id, { deletedAt: undefined })
-	const at = ctx.now()
-	ctx.db.patch(collection._id, { deletedAt: at })
-	logCollectionEvent(ctx, { action: "delete", collection, runId, at })
+	ctx.db.patch(collection._id, { deletedAt: ctx.now() })
+	tellActivity(ctx, { what: "deletedCollection", names: [String(collection.name)] }, { runId })
 	const home = household(ctx)
 	let replacementId: string | undefined
 	if (home && home.trialCollectionId === collection._id) {

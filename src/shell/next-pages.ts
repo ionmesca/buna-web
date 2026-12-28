@@ -14,13 +14,12 @@ const NEXT_PAGES = [
 	["/chat"],
 	["/settings/"],
 	["/library/collections/$collectionId"],
-	["/library/imports"],
 	["/library/activity"],
 	["/recipes/new"],
 ] as const
 type Page = (typeof NEXT_PAGES)[number][number]
 /** Those only an install with the assistant has, and only one without. */
-const ASSISTANT_PAGES: ReadonlySet<Page> = new Set(["/chat", "/library/imports"] as const)
+const ASSISTANT_PAGES: ReadonlySet<Page> = new Set(["/chat"] as const)
 const BY_HAND_PAGES: ReadonlySet<Page> = new Set(["/recipes/new"] as const)
 
 /** Loads them, each in an idle moment of its own. */

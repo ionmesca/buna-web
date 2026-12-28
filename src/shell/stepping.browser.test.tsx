@@ -32,6 +32,8 @@ const recipes = () => [
 const detail = () => document.querySelector<HTMLElement>("[data-slot=detail]:not([data-leaving])")
 const current = () => recipes().findIndex((recipe) => recipe.ariaCurrent === "true")
 const idOf = (nth: number) => recipes()[nth]?.getAttribute("href")?.split("/")[2] ?? "?"
+/** Where Everything starts: the same recipe may stand in a row above it. */
+const grid = () => recipes().findIndex((recipe) => recipe.closest("[data-cards]"))
 const press = (key: string) => userEvent.keyboard(`{${key}}`)
 
 async function reading(nth: number, scene?: Scene) {
@@ -45,11 +47,12 @@ async function reading(nth: number, scene?: Scene) {
 test("a recipe's own address opens it beside the Library, and × leaves the Library", async () => {
 	await openAt("/library")
 	await expect.poll(() => recipes().length).toBeGreaterThan(6)
-	const id = idOf(2)
+	const third = grid() + 2
+	const id = idOf(third)
 	await cleanup()
 	const { at, index } = await openAt(`/recipes/${id}?servings=6`)
 	await expect.poll(at).toMatch(new RegExp(`^/library\\?read=${id}&servings=6$`))
-	await expect.poll(current).toBe(2)
+	await expect.poll(current).toBe(third)
 	expect(detail()?.getAnimations()).toHaveLength(0)
 	expect(index()).toBe(0)
 	await page.getByRole("button", { name: "Close", exact: true }).click()
@@ -83,18 +86,31 @@ test("the arrows go through the grid, and the focus stays in it", async () => {
 	expect(at()).toContain(`read=${idOf(2)}`)
 	await press("ArrowLeft")
 	await expect.poll(current).toBe(1)
-	// Beside a recipe the grid has three columns.
-	await press("ArrowDown")
-	await expect.poll(current).toBe(4)
-	await press("ArrowUp")
-	await expect.poll(current).toBe(1)
-	// Nothing is above the first row.
+	// Nothing is above the first row; Down goes from row to row, as far along each, and into the grid.
 	await press("ArrowUp")
 	expect(current()).toBe(1)
+	const rows = [...document.querySelectorAll("#main [data-row]:not([inert] *)")]
+	expect(rows.length).toBeGreaterThan(1)
+	for (const next of [...rows.slice(1), document.querySelector("#main [data-cards]")]) {
+		await press("ArrowDown")
+		const second = next?.querySelectorAll("[data-opens-beside]")[1]
+		await expect.poll(() => recipes()[current()]).toBe(second)
+	}
+	// Beside a recipe the grid has three columns.
+	const second = grid() + 1
+	await press("ArrowDown")
+	await expect.poll(current).toBe(second + 3)
+	await press("ArrowUp")
+	await expect.poll(current).toBe(second)
+	await press("ArrowUp")
+	await expect
+		.poll(() => recipes()[current()])
+		.toBe(rows.at(-1)?.querySelectorAll("[data-opens-beside]")[1])
 	expect(index()).toBe(start)
+	const closed = recipes()[current()]
 	await press("Escape")
 	await expect.poll(at).toBe("/library")
-	expect(document.activeElement).toBe(recipes()[1])
+	expect(document.activeElement).toBe(closed)
 	// With nothing open beside it the list keeps still.
 	await press("ArrowRight")
 	expect(at()).toBe("/library")
@@ -198,7 +214,7 @@ test("a phone turned on its side keeps the recipe's page, and coming Back to it 
 	await expect.poll(at).toBe("/library?read=lentil-curry")
 })
 
-test("out of a Cook opened from the Plan, × goes back to the Plan and leaves no empty step", async () => {
+test("a Cook opened from the Plan goes back to the Plan itself and leaves no empty step", async () => {
 	const { at, index } = await openAt("/plan")
 	const options = page.getByRole("button", { name: /^Meal options, / })
 	await expect.element(options.first()).toBeInTheDocument()
@@ -211,12 +227,10 @@ test("out of a Cook opened from the Plan, × goes back to the Plan and leaves no
 		await press("Escape")
 		await expect.poll(() => page.getByRole("dialog").elements().length).toBe(0)
 	}
+	const before = index()
 	await cook.click()
 	await expect.poll(at).toMatch(/\/cook/)
-	await page.getByRole("button", { name: /Close/ }).first().click()
-	await expect.poll(at).toMatch(/^\/plan\?read=/)
-	const beside = index()
-	await page.getByRole("button", { name: "Close", exact: true }).click()
+	await page.getByRole("button", { name: "Put it down for a moment" }).click()
 	await expect.poll(at).toBe("/plan")
-	expect(index()).toBeLessThan(beside)
+	expect(index()).toBeLessThanOrEqual(before)
 })

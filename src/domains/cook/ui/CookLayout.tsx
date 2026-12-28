@@ -1,18 +1,16 @@
-// Where Cook's pieces sit. Phone: the wheel fills the screen under the chrome, the stack floats at
-// the bottom, ☰ opens Steps | Ingredients. Desktop: a top row, progress and the next dish, the wheel
-// in a 720 px column with the stack under it, and the ingredients as a 340 px rail from 1100 px, as a side
-// sheet (I) below that.
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react"
-import { cn } from "@/design-system/cn"
+// Where Cook's pieces sit. Phone: the wheel fills the screen under the chrome, the timers and Next float at
+// the bottom, "Step 2 of 5" opens Steps | Ingredients. Desktop: in the page's card, a top row, progress
+// and the next dish; the wheel with the ingredients at its right, where the card has the width for both
+// (else a side sheet, I); under them the timers, Back and Next.
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { UnitsLens } from "@/domains/measure"
 import type { CookState } from "../machine"
 import { type ChromeProps, DesktopTop, PhoneTop } from "./CookChrome"
 import { IngredientsSideSheet, StepsSheet } from "./CookSheets"
 import { CookStack } from "./CookStack"
-import { CookWheel, useReplyInset } from "./CookWheel"
+import { CookWheel } from "./CookWheel"
 import { IngredientsPanel, type IngredientsPanelProps } from "./IngredientsPanel"
 import { linkedIndices } from "./ingredients"
-import { RAIL, useMatches } from "./media"
 import type { TimerDockProps } from "./TimerDock"
 import type { CookViewProps } from "./types"
 import type { MoveOrigin, Place } from "./useWheel"
@@ -30,6 +28,7 @@ export type CookLayoutProps = Omit<CookViewProps, "onClose"> & {
 	onStep: (step: number) => void
 	onSelect: (step: number) => void
 	onNext: () => void
+	onBack: () => void
 	onFinish: () => void
 	/** The planned dish's cook is being written. */
 	finishing: boolean
@@ -52,7 +51,7 @@ export function CookLayout(props: CookLayoutProps) {
 			step: state.step,
 			count: recipe.steps.length,
 			queue,
-			onClose: props.onClose,
+			onPutDown: props.onClose,
 		},
 		wheel: (chromeBottom) => (
 			<CookWheel
@@ -75,12 +74,14 @@ export function CookLayout(props: CookLayoutProps) {
 				stackRef={setStack}
 				dock={state.phase === "handoff" ? undefined : props.dock}
 				voice={props.voice}
+				first={state.step === 0}
 				last={state.step >= recipe.steps.length - 1}
 				finishLabel={props.finishLabel}
 				finishing={props.finishing}
 				desktop={desktop}
 				instant={props.byKey}
 				onNext={props.onNext}
+				onBack={props.onBack}
 				onFinish={props.onFinish}
 			/>
 		),
@@ -88,8 +89,8 @@ export function CookLayout(props: CookLayoutProps) {
 	return desktop ? <DesktopCook {...props} {...parts} /> : <PhoneCook {...props} {...parts} />
 }
 
-/** The ingredients beside the wheel, from 1100 px up. */
-const RAIL_WIDTH = 340
+/** A card this wide holds the ingredients beside the steps, in px. */
+const TWO_COLUMNS = 860
 
 interface Parts {
 	panel: IngredientsPanelProps
@@ -109,16 +110,7 @@ function PhoneCook({
 	stack,
 }: CookLayoutProps & Parts) {
 	const chromeRef = useRef<HTMLDivElement>(null)
-	const [chromeBottom, setChromeBottom] = useState<number | null>(null)
-	useLayoutEffect(() => {
-		const el = chromeRef.current
-		if (!el) return
-		const measure = () => setChromeBottom(Math.round(el.getBoundingClientRect().bottom))
-		measure()
-		const observer = new ResizeObserver(measure)
-		observer.observe(el)
-		return () => observer.disconnect()
-	}, [])
+	const chromeBottom = useMeasured(chromeRef, (el) => Math.round(el.getBoundingClientRect().bottom))
 	return (
 		<>
 			{chromeBottom === null ? null : wheel(chromeBottom)}
@@ -145,33 +137,51 @@ function DesktopCook({
 	wheel,
 	stack,
 }: CookLayoutProps & Parts) {
-	const rail = useMatches(RAIL)
-	useReplyInset("--content-right", rail ? RAIL_WIDTH : 0)
+	const card = useRef<HTMLDivElement>(null)
+	const rail = (useMeasured(card, (el) => el.clientWidth) ?? 0) >= TWO_COLUMNS
 	const linked = linkedIndices(recipe, state.step)
+	// Beside the steps already: nothing to open, now or when the window gets narrower.
+	useEffect(() => {
+		if (rail && sheet) onSheet(false)
+	}, [rail, sheet, onSheet])
 	return (
-		<div
-			className={cn(
-				// Beside a phone's camera, held sideways.
-				"absolute inset-y-0 right-[env(safe-area-inset-right)] left-[env(safe-area-inset-left)] grid grid-rows-[56px_auto_auto_minmax(0,1fr)]",
-				rail ? "grid-cols-[minmax(0,1fr)_var(--content-right)]" : "grid-cols-1",
-			)}
-		>
-			<DesktopTop {...chrome} rail={rail} railOpen={sheet} onIngredients={() => onSheet(!sheet)} />
-			<main className="relative col-start-1 row-start-4 min-h-0">
-				{wheel(0)}
-				{stack}
-			</main>
-			{rail ? (
-				<aside
-					aria-label="Ingredients"
-					className="no-scrollbar col-start-2 row-span-2 row-start-3 overflow-y-auto border-separator border-l-(length:--hairline) bg-surface px-xl pt-xl pb-10"
-				>
-					<h2 className="mb-xs text-row-title text-label-primary">Ingredients</h2>
-					<IngredientsPanel {...panel} linked={linked} />
-				</aside>
-			) : (
+		<div ref={card} className="absolute inset-0 flex flex-col">
+			<DesktopTop {...chrome} rail={rail} sheet={sheet} onIngredients={() => onSheet(!sheet)} />
+			<div className="flex min-h-0 flex-1">
+				<div className="relative min-w-0 flex-1">{wheel(0)}</div>
+				{rail ? (
+					<aside
+						aria-label="Ingredients"
+						data-scrolls=""
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: a scroller must be reachable to be scrolled by key
+						tabIndex={0}
+						className="no-scrollbar w-78 shrink-0 overflow-y-auto -outline-offset-2 border-separator border-l-(length:--hairline) px-lg pt-lg pb-xxl"
+					>
+						<h2 className="text-subtitle-strong text-label-primary">Ingredients</h2>
+						<IngredientsPanel {...panel} linked={linked} />
+					</aside>
+				) : null}
+			</div>
+			{stack}
+			{rail ? null : (
 				<IngredientsSideSheet {...panel} linked={linked} open={sheet} onOpenChange={onSheet} />
 			)}
 		</div>
 	)
+}
+
+/** Something about an element that follows its size; null until it has been laid out. */
+function useMeasured(ref: RefObject<HTMLElement | null>, read: (el: HTMLElement) => number) {
+	const [measured, setMeasured] = useState<number | null>(null)
+	const reads = useRef(read)
+	useLayoutEffect(() => {
+		const el = ref.current
+		if (!el) return
+		const measure = () => setMeasured(reads.current(el))
+		measure()
+		const observer = new ResizeObserver(measure)
+		observer.observe(el)
+		return () => observer.disconnect()
+	}, [ref])
+	return measured
 }

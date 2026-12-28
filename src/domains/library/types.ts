@@ -14,6 +14,8 @@ export interface LibraryRecipe {
 	/** Total minutes (or prep + cook) when the recipe says. */
 	minutes?: number
 	cuisine?: string
+	/** What it is mainly made of ("chicken", "beans"), where the backend says. */
+	protein?: string
 	tags: string[]
 	/** How many times the household cooked it. */
 	timesMade: number
@@ -103,23 +105,63 @@ export interface ImportDraft {
 	steps: DraftLine[]
 }
 
-/** One line of the Library's Activity list (native ActivityItem). */
-export interface ActivityItem {
+/** What someone did, in Activity. A cook with a thumb up is "loved", once. What leaves the list or the
+ *  pantry, and ticks, are told only of an agent (a self-hosted Buna), so they can be undone. */
+export type ActivityKind =
+	| "planned"
+	| "swapped"
+	| "moved"
+	| "cleared"
+	| "confirmed"
+	| "skipped"
+	| "cooked"
+	| "loved"
+	| "saved"
+	| "edited"
+	| "deletedRecipe"
+	| "filed"
+	| "createdCollection"
+	| "deletedCollection"
+	| "listed"
+	| "unlisted"
+	| "ticked"
+	| "stocked"
+	| "unstocked"
+
+export interface ActivityDish {
+	recipeId?: string
+	title: string
+	picture?: string
+}
+
+export interface ActivityWho {
+	/** "someone" is a person the change doesn't name; "app" a connected agent. */
+	kind: "member" | "someone" | "buna" | "app"
+	name?: string
+	userId?: string
+}
+
+/** One thing that happened in the household, as a person would tell it. */
+export interface ActivityEvent {
 	id: string
-	/** Who did it, as the feed names them. */
-	actor: string
-	/** What changed, in plain words. */
-	summary: string
-	entityType?: string
-	entityId?: string
 	/** When (ms). */
-	createdAt: number
-	/** Why, when the change came with one (an agent's reason). */
+	at: number
+	who: ActivityWho
+	what: ActivityKind
+	/** How many meals, recipes or things; `dishes` and `names` hold the first few. */
+	count: number
+	dishes: ActivityDish[]
+	names: string[]
+	/** The collection recipes were put in. */
+	collection?: string
+	/** Set when every meal was the same one ("dinner"). */
+	mealType?: string
+	/** The day it was about, when it was one ("2026-12-28"). */
+	date?: string
+	/** The dish that made room, in a swap. */
+	was?: string
+	/** Why, in an agent's words. */
 	reason?: string
-	/** The change run that made it; Restore undoes this run when it is known. */
-	runId?: string
-	/** A deleted collection the backend says can still come back. */
-	canRestore: boolean
-	/** Set on a change the person's own agent made (a self-hosted Buna), wherever it made it. */
-	undo?: "can" | "done" | "gone"
+	/** The run Undo takes back, while it can; or that it was taken back. */
+	undo?: { runId: string; state: "can" | "done" }
 }

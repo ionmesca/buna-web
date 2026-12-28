@@ -2,7 +2,7 @@
 // the CloseGuard the sheet around the editor holds; Back, Forward and any link that leaves the
 // review ask through the LeaveGuard the route's blocker holds. Both ask the same "Discard
 // changes?"; Discard then closes, or makes the move the person asked for. Untouched, nothing asks.
-// The import review and a recipe told as text (ImportSheet) use it.
+// The import review and a recipe told as text (WriteSheet) use it.
 import { type RefObject, useEffect, useRef, useState } from "react"
 
 /** Asked before the sheet around the editor closes: false while the discard question is up. */

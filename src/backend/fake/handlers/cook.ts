@@ -3,6 +3,7 @@
 // recipe's timesMade and lastMadeAt the way the backend does. The Cook package owns this file.
 
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { callerId } from "./household"
 
 export interface CookEventArgs {
 	recipeId: string
@@ -22,7 +23,7 @@ export function recordCookEvent(ctx: FakeContext, args: CookEventArgs) {
 		.all("cookLogs")
 		.find((row) => row.occurrenceKey === args.occurrenceKey && row.eventType === args.eventType)
 	if (existing) return { inserted: false, eventId: existing._id, occurredAt: existing.occurredAt }
-	const eventId = ctx.db.insert("cookLogs", { ...args, occurredAt })
+	const eventId = ctx.db.insert("cookLogs", { ...args, userId: callerId(ctx.db), occurredAt })
 	const recipe = ctx.db.get(args.recipeId)
 	if (recipe && (args.eventType === "cooked" || args.eventType === "manual")) {
 		const times = typeof recipe.timesMade === "number" ? recipe.timesMade : 0

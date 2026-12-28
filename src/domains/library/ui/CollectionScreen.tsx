@@ -25,8 +25,8 @@ import { ShelfSkeleton } from "./Skeletons"
 /** The frame the route wraps the page in (the shell's ScreenFrame). */
 export type FrameComponent = (props: {
 	title: string
-	/** A count beside the title. */
-	badge?: ReactNode
+	/** The desktop header's tabs. */
+	tabs?: ReactNode
 	actions?: ReactNode
 	/** What the room can do, behind its name on a phone. */
 	options?: readonly MenuSection[]
@@ -78,11 +78,7 @@ function ShelfHead({ shelf, onAdd }: { shelf: ShelfCard; onAdd?(): void }) {
 	return (
 		<div className="flex items-center gap-md max-desktop:-mt-sm">
 			<div className="w-16 shrink-0 max-desktop:hidden">
-				<ShelfCover
-					coverUrls={shelf.coverUrls}
-					count={shelf.count}
-					glyph={shelf.system && SHELF_GLYPH[shelf.system]}
-				/>
+				<ShelfCover coverUrls={shelf.coverUrls} glyph={shelf.system && SHELF_GLYPH[shelf.system]} />
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<p aria-hidden className="truncate text-title text-label-primary max-desktop:hidden">
@@ -132,11 +128,9 @@ function ShelfContents({
 					<RecipeGrid
 						recipes={shelf.members}
 						view="grid"
-						now={Date.now()}
 						trial={trial}
 						collection={collection ? { id: collection.id, name: collection.name } : undefined}
 						beside={beside}
-						onReview={() => {}}
 						onPickCollections={onPick}
 					/>
 				</div>

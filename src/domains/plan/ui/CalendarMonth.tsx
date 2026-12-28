@@ -4,7 +4,7 @@
 import type { KeyboardEvent } from "react"
 import { cn } from "@/design-system/cn"
 import { Thumb } from "@/design-system/components/Thumb"
-import { type Day, monthDay, weekdayName } from "../days"
+import { type Day, monthDay, weekdayName } from "@/lib/days"
 import { type Month, monthOf, monthWeeks } from "../month"
 import type { PlanMeal } from "../rows"
 import { usePlanHost } from "./context"

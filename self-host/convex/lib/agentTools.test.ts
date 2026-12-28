@@ -1,7 +1,6 @@
 // An agent's calls on a small Buna kept in memory, saved between calls as Convex would: what a key
 // opens, what each change does, how Activity tells it, and Undo.
-import { beforeEach, describe, expect, it } from "vitest"
-import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import type { MutationCtx } from "../_generated/server"
 import { agentActivityHandlers } from "./agentActivity"
@@ -219,24 +218,38 @@ describe("planning", () => {
 })
 
 describe("in Activity", () => {
+	interface Line {
+		who: { kind: string; name?: string }
+		what: string
+		count: number
+		names: string[]
+		dishes: Array<{ recipeId?: string; title: string }>
+		undo?: { runId: string; state: string }
+	}
 	const feed = () =>
-		app<{ items: Array<{ actor: string; summary: string; undo?: string; runId?: string }> }>(
-			agentActivityHandlers["activityFeed:getHouseholdActivity"],
-		).then((page) => page.items)
+		app<{ items: Line[] }>(agentActivityHandlers["activityEvents:list"]).then((page) => page.items)
 
 	it("each change is one line with the key's name, which Undo takes back and Undo again returns", async () => {
 		await ok("add_shopping_items", { items: ["2 limes", "Oat milk"] })
 		const [line] = await feed()
-		expect(line).toMatchObject({ actor: "Claude Code", undo: "can" })
+		expect(line).toMatchObject({
+			who: { kind: "app", name: "Claude Code" },
+			what: "listed",
+			count: 2,
+			names: ["Limes", "Oat milk"],
+			undo: { state: "can" },
+		})
 		const undo = agentActivityHandlers["changeLog:undoRunPublic"]
-		const undone = await app<{ receipt: { operationId: string } }>(undo, { runId: line?.runId })
-		expect((await feed())[0]).toMatchObject({ summary: line?.summary, undo: "done" })
+		const undone = await app<{ receipt: { operationId: string } }>(undo, {
+			runId: line?.undo?.runId,
+		})
+		expect((await feed())[0]).toMatchObject({ what: "listed", undo: { state: "done" } })
 		expect(await listNames()).toEqual([])
 		await app(undo, { runId: undone.receipt.operationId })
 		const [again] = await feed()
-		expect(again).toMatchObject({ summary: line?.summary, undo: "can" })
+		expect(again).toMatchObject({ what: "listed", undo: { state: "can" } })
 		expect(await listNames()).toHaveLength(2)
-		await app(undo, { runId: again?.runId })
+		await app(undo, { runId: again?.undo?.runId })
 		expect(await listNames()).toEqual([])
 	})
 
@@ -245,19 +258,57 @@ describe("in Activity", () => {
 			for (const row of db.all("auditLog"))
 				db.patch(row._id, { createdAt: Date.now() - 40 * 86_400_000 })
 		})
-		expect((await feed())[0]).toMatchObject({ undo: "gone" })
+		const [line] = await feed()
+		expect(line).toBeDefined()
+		expect(line?.undo).toBeUndefined()
 	})
 
-	it("cooking has a line without Undo, and so has taking it back", async () => {
+	it("tells the latest first, also when several changes fall in one millisecond", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] })
+		try {
+			const { planned } = await ok("plan_meals", { meals: [dinner(0)] })
+			const slotIds = [planned[0].slotId]
+			await ok("set_slot_status", { slotIds, action: "accept" })
+			await ok("remove_meals", { slotIds })
+			const told = (await feed()).slice(0, 3).map((line) => line.what)
+			expect(told).toEqual(["cleared", "confirmed", "planned"])
+		} finally {
+			vi.useRealTimers()
+		}
+	})
+
+	it("a meal is told with its dish, day and what became of it", async () => {
+		const { planned } = await ok("plan_meals", { meals: [dinner(0)] })
+		const slotIds = [planned[0].slotId]
+		await ok("set_slot_status", { slotIds, action: "accept" })
+		await ok("remove_meals", { slotIds })
+		const lines = await feed()
+		expect(
+			lines
+				.slice(0, 3)
+				.map((line) => line.what)
+				.sort(),
+		).toEqual(["cleared", "confirmed", "planned"])
+		for (const line of lines.slice(0, 3))
+			expect(line).toMatchObject({
+				count: 1,
+				dishes: [{ title: "Dal" }],
+				mealType: "dinner",
+				date: planned[0].date,
+			})
+	})
+
+	it("cooking is told once, as the person's own; taking it back leaves no line", async () => {
 		const { planned } = await ok("plan_meals", { meals: [dinner(0)], accepted: true })
 		const slotIds = [planned[0].slotId]
+		const cooked = async () => (await feed()).filter((line) => line.what === "cooked")
 		expect(await ok("set_slot_status", { slotIds, action: "cook" })).not.toHaveProperty("runId")
-		expect((await feed()).map((row) => [row.summary, row.undo])).toContainEqual([
-			"Cooked Dal",
-			"gone",
-		])
+		const [line, ...rest] = await cooked()
+		expect(rest).toEqual([])
+		expect(line).toMatchObject({ who: { kind: "member" }, dishes: [{ title: "Dal" }] })
+		expect(line?.undo).toBeUndefined()
 		await ok("set_slot_status", { slotIds, action: "uncook" })
-		expect((await feed()).map((row) => row.summary)).toContain("Marked Dal as not cooked")
+		expect(await cooked()).toEqual([])
 	})
 
 	it("what was so already leaves no line", async () => {
@@ -273,13 +324,6 @@ describe("in Activity", () => {
 	it("the agent takes back only what agents did", async () => {
 		const said = await call("undo_run", { runId: "run_of_a_person" })
 		expect(said?.isError).toBe(true)
-	})
-
-	it("the demo's own feed still reads the lines", async () => {
-		const page = await app<{ items: unknown[] }>(
-			libraryActivityHandlers["activityFeed:getHouseholdActivity"],
-		)
-		expect(page.items.length).toBeGreaterThan(0)
 	})
 })
 

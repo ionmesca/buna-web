@@ -55,3 +55,20 @@ test("calendar slots and cook logs keep the rows that parse", () => {
 	})
 	expect(logs.events.map((e) => e.note)).toEqual(["More salt"])
 })
+
+test("the dish's picture is the screen-sized copy of its photo, or the one drawn for it", () => {
+	const face = (pictures: Record<string, unknown>) => {
+		const { imageUrl, drawn } = cookRecipeAnswer.parse({ _id: "r", ...pictures }) ?? {}
+		return { imageUrl, drawn }
+	}
+	expect(face({ imageUrl: "photo", displayUrl: "small", displaySourceUrl: "photo" })).toEqual({
+		imageUrl: "small",
+		drawn: false,
+	})
+	// Made from a photo that has been replaced since.
+	expect(face({ imageUrl: "new", displayUrl: "small", displaySourceUrl: "old" }).imageUrl).toBe(
+		"new",
+	)
+	expect(face({ displayUrl: "drawn" })).toEqual({ imageUrl: "drawn", drawn: true })
+	expect(face({ displayUrl: 7 })).toEqual({ imageUrl: undefined, drawn: false })
+})

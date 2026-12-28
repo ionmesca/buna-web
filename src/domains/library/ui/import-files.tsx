@@ -1,8 +1,15 @@
-// The photos or the PDF the import sheet is carrying (native ImportAttachmentTray, recipeImport
+// The photos or the PDF Add a recipe is carrying (native ImportAttachmentTray, recipeImport
 // policy): the browser's own file picker (on a phone it offers the camera and the photo library),
 // photos re-encoded before they are staged, the caps checked when a file is offered and again as
 // it lands, and one line about the file just refused. Sending them is import-submit's job.
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react"
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react"
 import { useBackend } from "@/backend"
 import { useInstanceStatus } from "@/domains/household"
 import { encodePhoto } from "@/lib/encode-photo"
@@ -17,6 +24,7 @@ import {
 	refusalOfPrepared,
 	type StagedFile,
 } from "../attachments"
+import type { HeldForm } from "./kept-form"
 
 export interface ImportFilesTray {
 	items: StagedFile[]
@@ -65,18 +73,11 @@ async function prepare(file: File, items: readonly StagedFile[]): Promise<Prepar
 /** The hidden file field: photos and PDFs, several at once; the browser's picker opens from it. */
 function FilePicker({
 	input,
-	opens,
 	onFiles,
 }: {
 	input: RefObject<HTMLInputElement | null>
-	/** Opens by itself as it appears, while the browser still counts the press that asked for it. */
-	opens: boolean
 	onFiles(files: File[]): void
 }) {
-	useEffect(() => {
-		const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation
-		if (opens && activation?.isActive) input.current?.click()
-	}, [opens, input])
 	return (
 		<input
 			ref={input}
@@ -108,37 +109,34 @@ export function useCanAttach(): boolean {
 	return instance.status === "ready" && instance.data.edition === "cloud"
 }
 
-export function useImportFiles({ opens = false } = {}): ImportFilesTray {
-	const [items, setItems] = useState<StagedFile[]>([])
+/** What is staged is the form's own (kept-form.ts), which can outlive this. */
+export function useImportFiles(form: HeldForm): ImportFilesTray {
+	const { files: items } = useSyncExternalStore(form.subscribe, form.now)
 	const [refusal, setRefusal] = useState<FileRefusal>()
 	const [preparing, setPreparing] = useState(0)
-	// The tray as it stands right now: preparing a photo suspends, so a late file is judged
-	// against what landed meanwhile, not against the tray it was offered to.
-	const current = useRef<StagedFile[]>([])
 	const input = useRef<HTMLInputElement>(null)
 	const alive = useRef(true)
 
-	const set = useCallback((next: StagedFile[]) => {
-		current.current = next
-		setItems(next)
-	}, [])
+	// The tray as it stands right now: preparing a photo suspends, so a late file is judged
+	// against what landed meanwhile, not against the tray it was offered to.
+	const current = () => form.now().files
+	const set = (files: StagedFile[]) => form.set({ files })
 
 	const takeEach = async (files: File[]) => {
 		for (const file of files) {
-			const prepared = await prepare(file, current.current).catch(() => "unreadableImage" as const)
+			const prepared = await prepare(file, current()).catch(() => "unreadableImage" as const)
 			if (!alive.current) {
 				if (typeof prepared !== "string") release(prepared)
 				return
 			}
 			setPreparing((n) => n - 1)
-			const late =
-				typeof prepared === "string" ? prepared : refusalOfPrepared(current.current, prepared)
+			const late = typeof prepared === "string" ? prepared : refusalOfPrepared(current(), prepared)
 			if (late) {
 				if (typeof prepared !== "string") release(prepared)
 				setRefusal(late)
 				continue
 			}
-			set([...current.current, prepared as StagedFile])
+			set([...current(), prepared as StagedFile])
 		}
 	}
 
@@ -155,11 +153,10 @@ export function useImportFiles({ opens = false } = {}): ImportFilesTray {
 		alive.current = true
 		return () => {
 			alive.current = false
-			for (const item of current.current) release(item)
 		}
 	}, [])
 
-	const field = <FilePicker input={input} opens={opens} onFiles={take} />
+	const field = <FilePicker input={input} onFiles={take} />
 
 	return {
 		items,
@@ -169,14 +166,14 @@ export function useImportFiles({ opens = false } = {}): ImportFilesTray {
 		take,
 		pick: () => input.current?.click(),
 		remove: (id) => {
-			const gone = current.current.find((item) => item.id === id)
+			const gone = current().find((item) => item.id === id)
 			if (gone) release(gone)
-			set(current.current.filter((item) => item.id !== id))
+			set(current().filter((item) => item.id !== id))
 			// Removing the file that filled the tray answers the last refusal.
 			setRefusal(undefined)
 		},
 		clear: () => {
-			for (const item of current.current) release(item)
+			for (const item of current()) release(item)
 			set([])
 			setRefusal(undefined)
 		},

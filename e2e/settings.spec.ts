@@ -39,8 +39,8 @@ async function grantClipboard(context: BrowserContext, browserName: string) {
 test("the Settings preview opens protected routes with its fixture session", async ({ page }) => {
 	const errors = watchErrors(page)
 	for (const as of ["ana", "chris"]) {
-		await page.goto(`/e2e/harness/settings.html?path=%2Fsettings%2Fgeneral&as=${as}`)
-		await expect(page.locator('[data-settings="general"]')).toBeVisible()
+		await page.goto(`/e2e/harness/settings.html?path=%2Fsettings%2Fyou&as=${as}`)
+		await expect(page.locator('[data-settings="you"]')).toBeVisible()
 		await expect(page.locator("[data-shell=desktop], [data-shell=mobile]")).toBeVisible()
 	}
 	expect(errors).toEqual([])
@@ -56,7 +56,7 @@ test.describe("as the owner", () => {
 		await visit(page, "/settings/household")
 		const invites = page.getByRole("region", { name: "Invites" })
 		const revokes = invites.getByRole("button", { name: /^Revoke invite ending / })
-		const create = invites.getByRole("button", { name: "Create invite link" })
+		const create = page.getByRole("button", { name: "Invite someone" })
 		await expect(create).toBeVisible() // the list has loaded with it
 		const before = await revokes.evaluateAll((buttons) => buttons.map((b) => b.ariaLabel))
 		await create.click()
@@ -84,9 +84,14 @@ test.describe("as the owner", () => {
 		const consoleText: string[] = []
 		page.on("console", (message) => consoleText.push(message.text()))
 		const label = `Kitchen display ${Date.now().toString(36)}`
-		await visit(page, "/settings/connected-apps")
-		await page.getByRole("button", { name: "Create manual token" }).click()
-		const dialog = page.getByRole("dialog")
+		// The address it had before: people and Buna's own pages for agents still name it.
+		await visit(page, "/settings/connected-apps?connect=new")
+		await expect(page.locator('[data-settings="agents"]')).toBeVisible()
+		await page.getByRole("button", { name: /^Create manual token/ }).click()
+		const dialog = page
+			.getByRole("dialog")
+			.filter({ has: page.getByRole("button") })
+			.last()
 		await dialog.getByLabel("Name").fill(label)
 		await dialog.getByRole("button", { name: "Create token" }).click()
 		await expect(dialog.getByText("Manual token created")).toBeVisible()
@@ -107,10 +112,14 @@ test.describe("as the owner", () => {
 		}
 		await dialog.getByRole("button", { name: "Done" }).click()
 		await expect(dialog).toHaveCount(0)
-		await page.getByRole("button", { name: `Revoke ${label}` }).click()
+		await page.getByRole("button", { name: new RegExp(`^${label}, .*options$`) }).click()
+		await page
+			.getByRole("menuitem", { name: "Disconnect" })
+			.or(page.getByRole("button", { name: "Disconnect" }))
+			.click()
 		const confirm = page.getByRole("alertdialog")
-		await expect(confirm.getByText(`Revoke ${label}?`)).toBeVisible()
-		await confirm.getByRole("button", { name: "Revoke" }).click()
+		await expect(confirm.getByText(`Disconnect ${label}?`)).toBeVisible()
+		await confirm.getByRole("button", { name: "Disconnect" }).click()
 		await expect(page.getByText(label)).toHaveCount(0)
 	})
 
@@ -118,7 +127,7 @@ test.describe("as the owner", () => {
 		page,
 	}) => {
 		const errors = watchErrors(page)
-		await visit(page, "/settings/general")
+		await visit(page, "/settings/you")
 		const html = page.locator("html")
 		await page.getByRole("tab", { name: "Dark" }).click()
 		await expect(html).toHaveAttribute("data-theme", "dark")
@@ -131,7 +140,7 @@ test.describe("as the owner", () => {
 	})
 
 	test("the owner of this Buna sees Setup, AI and keys and Email", async ({ page, isMobile }) => {
-		await visit(page, isMobile ? "/settings" : "/settings/general")
+		await visit(page, isMobile ? "/settings" : "/settings/you")
 		await expect(page.getByRole("link", { name: /AI and keys/ })).toBeVisible()
 		await expect(page.getByRole("link", { name: /^Setup/ })).toBeVisible()
 		await expect(page.getByRole("link", { name: /^Email/ })).toBeVisible()
@@ -199,8 +208,8 @@ test.describe("as a member", () => {
 		page,
 		isMobile,
 	}) => {
-		await asMember(page, isMobile ? "/settings" : "/settings/general")
-		await expect(page.getByRole("link", { name: /^General/ })).toBeVisible()
+		await asMember(page, isMobile ? "/settings" : "/settings/you")
+		await expect(page.getByRole("link", { name: /^Food/ })).toBeVisible()
 		await expect(page.getByRole("link", { name: /AI and keys/ })).toHaveCount(0)
 		await expect(page.getByRole("link", { name: /^Setup/ })).toHaveCount(0)
 		await expect(page.getByText("Set up this Buna")).toHaveCount(0)

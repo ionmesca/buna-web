@@ -56,12 +56,10 @@ export const tokenLabel = (screen: ScreenContextReader, tokenId: unknown) =>
 export const tokenWhich = (screen: ScreenContextReader, tokenId: unknown) => {
 	const token = tokenOf(screen, tokenId)
 	if (!token) return ""
-	const parts = [
-		token.prefix ? `${token.prefix}…` : null,
-		token.household ? `for ${token.household}` : null,
-	]
-	const which = parts.filter(Boolean).join(" ")
-	return which ? `${which.charAt(0).toUpperCase()}${which.slice(1)}. ` : ""
+	const { prefix, household } = token
+	// The token's own first letters stay as they are, also at the start of the sentence.
+	if (prefix) return household ? `${prefix}… for ${household}. ` : `${prefix}…. `
+	return household ? `For ${household}. ` : ""
 }
 
 /** Attaches dialog copy to an action (a field the action layer does not declare yet; see decision). */

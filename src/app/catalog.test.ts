@@ -22,12 +22,12 @@ test("the registry holds every catalogued action once", () => {
 })
 
 // Native's plus-menu contract (docs/design-system/components/plus-menu.md, PlusMenuPages.plan).
-test("the Plan's + offers Add a meal, Plan ahead and Import, in that order", () => {
+test("the Plan's + offers Add a meal, Plan ahead and Add a recipe, in that order", () => {
 	const plan = catalog
 		.flatMap((def) => plusTilesOf(def).filter((tile) => tile.room === "plan"))
 		.sort((a, b) => a.order - b.order)
 		.map((tile) => tile.label)
-	expect(plan).toEqual(["Add a meal", "Plan ahead", "Import"])
+	expect(plan).toEqual(["Add a meal", "Plan ahead", "Add a recipe"])
 })
 
 test("the catalogue includes the two P0.3 sample actions", () => {

@@ -1,7 +1,7 @@
 # PointerMenu
 
 **Purpose.** The right-click and long-press menu of a list (native's `contextMenu` on a card or a row): the
-Plan's meals, groceries, the Pantry, the Library's recipes, the Imports rows and a household's members. One menu for the whole list, however many things it draws.
+Plan's meals, groceries, the Pantry, the Library's recipes, the recipes on the way and a household's members. One menu for the whole list, however many things it draws.
 
 **Props/data.** `sectionsFor(id)`: the menu of the thing with that `data-menu-for`, as AdaptiveMenu's sections,
 asked for as the menu opens. `children`: the list. `className?`.

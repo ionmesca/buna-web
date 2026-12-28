@@ -7,7 +7,8 @@ import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
-import { DemoApp } from "../../fixtures/household/demo-world"
+import { tellActivity } from "@/backend/fake/handlers/library-activity"
+import { DemoApp, type DemoOptions } from "../../fixtures/household/demo-world"
 
 // A test may end as a page starts to slide, and turning the window would break that slide off.
 afterEach(async () => {
@@ -15,10 +16,15 @@ afterEach(async () => {
 	await page.viewport(414, 896)
 })
 
-async function openAt(path: string, [width, height]: [number, number], scene: Scene = "full") {
+async function openAt(
+	path: string,
+	[width, height]: [number, number],
+	scene: Scene = "full",
+	arrange?: DemoOptions["arrange"],
+) {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
-	await render(<DemoApp path={path} history={history} scene={scene} />)
+	await render(<DemoApp {...{ path, history, scene, arrange }} />)
 	return {
 		back: () => history.back(),
 		go: (to: string) => history.push(to),
@@ -68,6 +74,10 @@ for (const size of [PHONE, DESKTOP])
 		await expect.element(page.getByRole("dialog")).toBeVisible()
 		expect(at()).toMatch(/meal=|sheet=add-meal/)
 		expect(top()).toBe(left)
+		// It is drawn before it takes the keys: on a busy machine an Escape can come between the two.
+		await expect
+			.poll(() => page.getByRole("dialog").element().contains(document.activeElement))
+			.toBe(true)
 		await userEvent.keyboard("{Escape}")
 		// About place, not speed: a sheet leaves the page only once its spring rests.
 		await expect.poll(() => page.getByRole("dialog").elements().length, { timeout: 5000 }).toBe(0)
@@ -115,7 +125,7 @@ for (const size of [PHONE, DESKTOP])
 	test(`a recipe's own way back returns to the Library as it was left (${size[0]} px)`, async () => {
 		const { at } = await openAt("/library?q=salad", size)
 		const searched = at()
-		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+		await expect.element(page.getByRole("heading", { name: /^\d+ recipes$/ })).toBeInTheDocument()
 		const link = () => document.querySelector<HTMLElement>(RECIPE)
 		await expect.poll(link).toBeTruthy()
 		link()?.click()
@@ -142,6 +152,75 @@ test("pressing ‹ twice in a hurry goes back once", async () => {
 	await expect.poll(at).toBe("/library")
 	await new Promise((resolve) => setTimeout(resolve, 300))
 	expect(at()).toBe("/library")
+})
+
+test("on a phone a recipe opened from Activity leads back there, and then to the room before", async () => {
+	const { at } = await openAt("/shopping", PHONE)
+	await page.getByRole("button", { name: "Account and settings" }).click()
+	await page.getByRole("dialog").getByText("Activity", { exact: true }).click()
+	await expect.poll(at).toBe("/library/activity")
+	await slid()
+	await page.getByRole("link", { name: "Shakshuka" }).first().click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await slid()
+	await page.getByRole("link", { name: "Back to Activity" }).click()
+	await expect.poll(at).toBe("/library/activity")
+	await slid()
+	await page.getByRole("link", { name: "Back to Shopping" }).click()
+	await expect.poll(at).toBe("/shopping")
+})
+
+test("on a phone a recipe opened from a collection leads back to it", async () => {
+	const { at } = await openAt("/library?tab=collections", PHONE)
+	await page.getByRole("link", { name: /^Weeknight/ }).click()
+	await expect.poll(at).toMatch(/^\/library\/collections\//)
+	const collection = at()
+	await slid()
+	const recipes = () => [...document.querySelectorAll<HTMLElement>("main a[href^='/recipes/']")]
+	await expect.poll(() => recipes().length).toBeGreaterThan(0)
+	recipes()[0]?.click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await slid()
+	await page.getByRole("link", { name: "Back to the collection" }).click()
+	await expect.poll(at).toBe(collection)
+})
+
+/** Three pages of Activity, a line an hour apart from the next, so that each stays its own. */
+const muchHappened: DemoOptions["arrange"] = ({ db }) => {
+	const recipeId = db.all("recipes").find((row) => row.title === "Shakshuka")?._id
+	for (let hours = 1; hours <= 100; hours++)
+		tellActivity(
+			{ db, now: Date.now },
+			{ what: "edited", dishes: [{ recipeId }] },
+			{ runId: `run_${hours}` },
+			undefined,
+			Date.now() - hours * 3_700_000,
+		)
+}
+
+test("on a phone Activity stands where it was after a recipe, older pages and all", async () => {
+	const { at, back } = await openAt("/library/activity", PHONE, "full", muchHappened)
+	await page.getByRole("button", { name: "Load more" }).click()
+	// Past the end of the first page.
+	const left = await scrollTo(6000)
+	const inView = () =>
+		page
+			.getByRole("link", { name: "Shakshuka" })
+			.elements()
+			.find((link) => link.getBoundingClientRect().top > 100) as HTMLElement
+	for (const goBack of [
+		() => page.getByRole("link", { name: "Back to Activity" }).click(),
+		async () => back(),
+	]) {
+		await slid()
+		inView().click()
+		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.element(page.getByRole("link", { name: "Back to Activity" })).toBeInTheDocument()
+		await slid()
+		await goBack()
+		await expect.poll(at).toBe("/library/activity")
+		await expect.poll(top).toBe(left)
+	}
 })
 
 test("a recipe opened from a meal's sheet leads back to the Plan with the sheet closed", async () => {
@@ -239,11 +318,8 @@ test("another list on the same page starts at its top", async () => {
 })
 
 test("turning the phone keeps an import's edits, and closing still asks about them", async () => {
-	await openAt("/library/imports", PHONE, "imports")
-	await page
-		.getByRole("button", { name: /Smoky aubergine.*Ready to review/ })
-		.first()
-		.click()
+	await openAt("/library?sheet=import", PHONE, "imports")
+	await page.getByRole("button", { name: /^Look, Smoky aubergine/ }).click()
 	const title = page.getByLabelText("Title")
 	await userEvent.fill(title, "My own name for it")
 	await page.viewport(844, 390)
@@ -258,7 +334,7 @@ test("turning the phone keeps an import's edits, and closing still asks about th
 
 test("a recipe half told survives a turn of the phone, and leaving asks before it goes", async () => {
 	const { go, at } = await openAt("/library?sheet=import", PHONE)
-	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
+	await page.getByRole("button", { name: "Write it" }).click()
 	const told = page.getByLabelText("Recipe", { exact: true })
 	await userEvent.fill(told, "Grandma's soup")
 	await page.viewport(844, 390)

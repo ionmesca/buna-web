@@ -61,12 +61,17 @@ function hydrate(ctx: FakeContext, slot: FakeDoc) {
 const utcToday = (now: number) => new Date(now).toISOString().slice(0, 10)
 
 export const planHandlers: FakeHandlers = {
-	"mealSlots:listUpcomingCalendar": (ctx: FakeContext, args: { from: string; to: string }) => {
-		const slots = live(ctx).filter((s) => String(s.date) >= args.from && String(s.date) <= args.to)
+	"mealSlots:listUpcomingCalendar": (
+		ctx: FakeContext,
+		args: { from?: string; to?: string; days?: number },
+	) => {
+		const from = args.from ?? utcToday(ctx.now())
+		const to = args.to ?? utcToday(Date.parse(from) + (args.days ?? 7) * 86_400_000)
+		const slots = live(ctx).filter((s) => String(s.date) >= from && String(s.date) <= to)
 		return {
 			householdId: "fake",
-			from: args.from,
-			to: args.to,
+			from,
+			to,
 			slots: slots.map((s) => hydrate(ctx, s)),
 			count: slots.length,
 		}

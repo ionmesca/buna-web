@@ -212,7 +212,7 @@ export const createToken = defineAction({
 export const revokeToken = withConfirmCopy(
 	defineAction({
 		name: "revoke_token",
-		title: "Revoke an access token",
+		title: "Disconnect an agent",
 		description:
 			"Use when an app or assistant should lose its access to the household. Anything using the token stops working at once.",
 		phase: "orient",
@@ -225,9 +225,9 @@ export const revokeToken = withConfirmCopy(
 		load: () => import("../handlers/revoke-token"),
 	}),
 	(input, screen) => ({
-		title: `Revoke ${tokenLabel(screen, input.tokenId)}?`,
+		title: `Disconnect ${tokenLabel(screen, input.tokenId)}?`,
 		description: `${tokenWhich(screen, input.tokenId)}Anything using it stops working at once. This can't be undone.`,
-		confirmLabel: "Revoke",
+		confirmLabel: "Disconnect",
 		tone: "destructive",
 	}),
 )
@@ -289,7 +289,7 @@ export const openSettingsSection = defineAction({
 	name: "open_settings_section",
 	title: "Open a settings section",
 	description:
-		"Use when the person wants one part of Settings: theme and units, keyboard, their account, household members and invites, the household's plan and what it has left, cooking preferences, connected apps, or this Buna's setup, keys and email.",
+		"Use when the person wants one page of Settings: this device's look, units and shortcuts, their account, household members and invites, the household's plan and what it has left, how they usually cook, the agents they connected, or this Buna's setup, keys and email.",
 	phase: "orient",
 	input: openSectionInput,
 	effect: "navigate",

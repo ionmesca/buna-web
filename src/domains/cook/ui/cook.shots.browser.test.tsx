@@ -13,7 +13,7 @@ import { CookScreen } from "./CookScreen"
 import { DoneScreen } from "./DoneScreen"
 
 const OUT = import.meta.env.VITE_COOK_SHOTS ? "../../../../shots/cook" : undefined
-const FRAMES = { phone: [390, 844], desktop: [1440, 900], tablet: [1024, 768] } as const
+const FRAMES = { phone: [390, 844], desktop: [1440, 900], tablet: [820, 1180] } as const
 type Frame = keyof typeof FRAMES
 
 interface Scene {
@@ -55,7 +55,7 @@ const scenes: Scene[] = [
 		frames: ["phone"],
 		ready: /Whisk in the eggs/,
 		ui: (app) => cook(app.cook.recipes.pancakes, { step: 2 }),
-		act: async () => click("Steps and ingredients"),
+		act: async () => click(/steps and ingredients$/),
 	},
 	{
 		name: "cook-phone-sheet-ingredients",
@@ -63,7 +63,7 @@ const scenes: Scene[] = [
 		ready: /Whisk in the eggs/,
 		ui: (app) => cook(app.cook.recipes.pancakes, { step: 2 }),
 		act: async () => {
-			await click("Steps and ingredients")
+			await click(/steps and ingredients$/)
 			await userEvent.click(page.getByRole("tab", { name: "Ingredients" }))
 		},
 	},
@@ -100,16 +100,6 @@ const scenes: Scene[] = [
 		},
 	},
 	{
-		name: "cook-stop-confirm",
-		frames: ["phone", "desktop"],
-		ready: /Melt a little butter/,
-		ui: (app) => cook(app.cook.recipes.pancakes, { step: 4 }),
-		act: async () => {
-			await click(/Start First side timer/)
-			await click("Close cooking")
-		},
-	},
-	{
 		name: "cook-last-step",
 		ready: /Stack and serve warm/,
 		ui: (app) => cook(app.cook.recipes.pancakes, { step: 5 }),
@@ -138,13 +128,13 @@ const scenes: Scene[] = [
 			cook(app.fake.db.insert("recipes", { title: "Toast", steps: [], ingredients: [] })),
 	},
 	{
-		name: "done-first-cook",
-		ready: /your 1st time/,
+		name: "done-no-photo",
+		ready: /Enjoy your meal/,
 		ui: (app) => done(app.cook.recipes.limeWater),
 	},
 	{
-		name: "done-12th-cook",
-		ready: /your 12th time/,
+		name: "done",
+		ready: /Enjoy your meal/,
 		ui: (app) =>
 			done(app.cook.recipes.pancakes, {
 				slotId: app.cook.slots.tonight,
@@ -152,21 +142,26 @@ const scenes: Scene[] = [
 			}),
 	},
 	{
-		name: "done-31st-cook",
-		ready: /your 31st time/,
-		ui: (app) => done(app.cook.recipes.ragu),
+		name: "done-note",
+		ready: /Enjoy your meal/,
+		ui: (app) => done(app.cook.recipes.pancakes),
+		act: async () => {
+			await userEvent.fill(
+				page.getByRole("textbox", { name: "Add a note for next time" }),
+				"Crisp edges",
+			)
+		},
 	},
 	{
 		name: "done-failed",
-		ready: /your 31st time/,
+		ready: /Enjoy your meal/,
 		ui: (app) => done(app.cook.recipes.ragu),
 		act: async (app) => {
 			app.fake.failNext(
 				"cookLogs:createManualLog",
 				fakeDomainError("server_busy", "Buna is busy. Try again."),
 			)
-			await userEvent.click(page.getByRole("button", { name: "Liked it" }))
-			await click("Save")
+			await click("Loved it")
 		},
 	},
 ]

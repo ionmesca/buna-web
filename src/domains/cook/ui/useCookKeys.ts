@@ -10,6 +10,8 @@ import { cookKeyIntent } from "../rules"
 const isField = (el: HTMLElement) =>
 	el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
 
+const SCROLLS: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", " "])
+
 export interface CookKeyHandlers {
 	next: () => void
 	previous: () => void
@@ -31,6 +33,8 @@ export function useCookKeys(
 			if (!root.current?.contains(target) || event.defaultPrevented) return
 			// The timer whose options are open: Esc closes those, and nothing else.
 			if (event.key === "Escape" && target.ariaExpanded === "true") return
+			// The ingredients beside the steps, when the focus is on them: up, down and Space scroll them.
+			if (SCROLLS.has(event.key) && target.closest("[data-scrolls]")) return
 			const modified = event.metaKey || event.ctrlKey || event.altKey
 			const intent = cookKeyIntent({
 				key: event.key,
@@ -39,8 +43,7 @@ export function useCookKeys(
 				modified,
 			})
 			if (intent) {
-				// Stopped here too: a layer this key opens (Stop cooking?) mounts before the key
-				// reaches the document, and would otherwise close at once on the same Esc.
+				// Stopped here too: a layer this key opens mounts before the key reaches the document.
 				event.preventDefault()
 				event.stopPropagation()
 				on[intent]()

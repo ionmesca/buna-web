@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionHandler, type Done, fromWrite } from "@/actions"
 import { api } from "@/backend"
-import { dayOf, relativeDay } from "../days"
+import { dayOf, relativeDay } from "@/lib/days"
 import type { replaceSlotInput } from "../inputs"
 import { mealTypeLabel } from "../rows"
 import { addMealCall } from "../writes"

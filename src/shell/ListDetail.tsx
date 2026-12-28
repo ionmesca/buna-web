@@ -80,8 +80,8 @@ function useOnThePage() {
 	return on
 }
 
-/** The focus while a card stands beside the page. It goes into the card where the card covers the page,
- *  where a key opened it, and where nothing has it (Safari gives a pressed link none); not where the
+/** The focus while a card stands beside the page. It goes into the card where the card covers the page, or
+ *  the card at rest that it was in, where a key opened it, and where nothing has it (Safari gives a pressed link none); not where the
  *  arrows go through the list. When the card goes
  *  with the focus in it, or nobody has it, it goes back to the row or card that is open in it. */
 function useFocusBeside(
@@ -99,7 +99,7 @@ function useFocusBeside(
 			if (!node.isConnected) return
 			const now = document.activeElement
 			const covers = getComputedStyle(node.parentElement as Element).position === "absolute"
-			const covered = covers && now?.closest(".page-card")
+			const covered = now?.closest(covers ? ".page-card, .rest-card" : ".rest-card")
 			const byKey = !stepped.current && now === opener.current && now?.matches(":focus-visible")
 			stepped.current = false
 			if (!now || now === document.body || covered || byKey) node.focus({ preventScroll: true })

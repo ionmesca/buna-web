@@ -9,12 +9,12 @@ assistant.
 
 **Decision.**
 
-- **An agent address with a key.** `<this Buna>/mcp` takes a key made in Settings › Connected apps, shown
+- **An agent address with a key.** `<this Buna>/mcp` takes a key made in Settings › Agents, shown
   once inside the agent's own setup. It has the hosted Buna's tool names where the job is the same. It opens
   the plan, recipes, list and pantry, never accounts, invites or keys.
 - **Keys don't expire** and are removed by hand; the hosted app's manual tokens do expire. A home install has
   nobody to renew them, and a dead key looks like a broken agent.
-- **Connected apps shows without the assistant**, with keys in place of the sign-in cards.
+- **Agents shows without the assistant**, with keys in place of the sign-in steps.
 - **Plan ahead opens a sheet.** With an agent connected: a plain request to copy, carrying the household's
   servings and time limits. Without one: Connect your own agent, and Add a meal. "Connected" means a key with
   full access has been used.

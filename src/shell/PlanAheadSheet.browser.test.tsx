@@ -35,7 +35,7 @@ test("Plan ahead: connect an agent or add a meal, then the words to send the one
 	const sheet = page.getByRole("dialog")
 	await expect.element(sheet.getByRole("button", { name: "Add a meal" })).toBeVisible()
 	await sheet.getByRole("button", { name: "Connect your own agent" }).click()
-	await vi.waitFor(() => expect(world.navigations.join()).toContain("connected-apps"))
+	await vi.waitFor(() => expect(world.navigations.join()).toContain("/settings/agents"))
 	await expect.element(sheet).not.toBeInTheDocument()
 
 	shellUi.openPlanAhead({ name: "Claude Code", request: "Plan our dinners." })

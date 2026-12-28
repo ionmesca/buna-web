@@ -21,7 +21,7 @@ import {
 	recipeSearchSchema,
 	upcomingCalendarSchema,
 } from "@/backend/schemas/plan"
-import { addDays, type Day, dayOf } from "./days"
+import { addDays, type Day, dayOf } from "@/lib/days"
 import {
 	canExtend,
 	initialHorizon,

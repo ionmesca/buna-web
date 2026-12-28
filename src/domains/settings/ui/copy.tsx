@@ -5,6 +5,7 @@ import { showToast } from "@/design-system/components/Toast"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { writeClipboard } from "@/lib/copy-text"
+import { ROW_BUTTON } from "./parts"
 
 /** Copies `text` and says so; a refused clipboard says how to copy by hand. */
 export async function copyText(text: string, done = "Copied"): Promise<boolean> {
@@ -66,7 +67,7 @@ export function CopyField({
 				variant="quiet"
 				size="sm"
 				aria-label={label}
-				className={multiline ? "self-end" : undefined}
+				className={cn(ROW_BUTTON, multiline && "self-end")}
 				onClick={() => void copyText(text)}
 			>
 				<Icon name="copy" />

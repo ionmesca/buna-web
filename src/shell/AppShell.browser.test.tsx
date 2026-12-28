@@ -208,9 +208,18 @@ test("the sidebar + names the key that opens it, only while single keys work", a
 	shellPreferences.set({ singleKeys: true })
 })
 
-test.each(["HEAD", "pol/shell"])(
-	"leaving a cover keeps it drawn once, unframed, until the next page is ready (%s)",
-	async () => {
+/** What the frame says of the page on screen: a cover has none, Cook a phone without its bar. */
+const chrome = () => document.querySelector<HTMLElement>("[data-shell]")?.dataset.chrome
+
+test.each([
+	["a cover", "edit", null],
+	["Cook", "cook", "away"],
+] as const)(
+	"leaving %s keeps it drawn once, as it was framed, until the next page is ready",
+	async (_, over, framed) => {
+		await page.viewport(390, 844)
+		const asFramed = () =>
+			framed ? chrome() === framed : document.querySelector("[data-shell]") === null
 		const fake = createFakeBackend()
 		const session = { status: "signedOut" }
 		const signedOut: AuthPort = {
@@ -233,12 +242,12 @@ test.each(["HEAD", "pol/shell"])(
 			screen,
 		})
 
-		let cookMounts = 0
-		function Cook() {
+		let mounts = 0
+		function Over() {
 			useEffect(() => {
-				cookMounts += 1
+				mounts += 1
 			}, [])
-			return <h1>Cook</h1>
+			return <h1>Over</h1>
 		}
 		let ready = () => {}
 		const shoppingReady = new Promise<void>((resolve) => {
@@ -251,10 +260,10 @@ test.each(["HEAD", "pol/shell"])(
 				</AppShell>
 			),
 		})
-		const cook = createRoute({
+		const leaving = createRoute({
 			getParentRoute: () => root,
-			path: "/recipes/$recipeId/cook",
-			component: Cook,
+			path: `/recipes/$recipeId/${over}`,
+			component: Over,
 		})
 		const shopping = createRoute({
 			getParentRoute: () => root,
@@ -264,26 +273,27 @@ test.each(["HEAD", "pol/shell"])(
 			component: () => <h1>Shopping</h1>,
 		})
 		const router = createRouter({
-			routeTree: root.addChildren([cook, shopping]),
-			history: createMemoryHistory({ initialEntries: ["/recipes/r1/cook"] }),
+			routeTree: root.addChildren([leaving, shopping]),
+			history: createMemoryHistory({ initialEntries: [`/recipes/r1/${over}`] }),
 		})
 
 		const view = await renderShell(router, { runtime, screen, runner })
-		await expect.element(view.getByRole("heading", { name: "Cook" })).toBeVisible()
-		expect(document.querySelector("[data-shell]")).toBeNull()
-		expect(cookMounts).toBe(1)
+		await expect.element(view.getByRole("heading", { name: "Over" })).toBeVisible()
+		expect(asFramed()).toBe(true)
+		expect(mounts).toBe(1)
 
 		void router.navigate({ to: "/shopping" })
 		await expect.poll(() => router.state.location.pathname).toBe("/shopping")
 		await new Promise((settle) => setTimeout(settle, 50))
-		// Still Cook, still a cover, never drawn a second time.
-		await expect.element(view.getByRole("heading", { name: "Cook" })).toBeVisible()
-		expect(document.querySelector("[data-shell]")).toBeNull()
-		expect(cookMounts).toBe(1)
+		// Still the page being left, framed as it was, never drawn a second time.
+		await expect.element(view.getByRole("heading", { name: "Over" })).toBeVisible()
+		expect(asFramed()).toBe(true)
+		expect(mounts).toBe(1)
 
 		ready()
 		await expect.element(view.getByRole("heading", { name: "Shopping" })).toBeVisible()
-		expect(document.querySelector("[data-shell]")).not.toBeNull()
+		await expect.poll(() => document.querySelector("[data-shell]")).not.toBeNull()
+		expect(chrome()).toBeUndefined()
 		expect(router.state.location.pathname).toBe("/shopping")
 	},
 )

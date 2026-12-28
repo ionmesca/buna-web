@@ -143,6 +143,7 @@ export const StepsAndAmountsWritten = notice("steps_and_amounts_written")
 const COOK: BarModel = { primary: { kind: "cook", run: nothing, shortcut: "C" } }
 const TO_BUY: BarModel = { ...COOK, cart: { count: 6, run: nothing } }
 const PLANNED: BarModel = { ...COOK, markCooked: nothing, swap: nothing }
+const IN_HAND: BarModel = { ...PLANNED, primary: { kind: "resume", run: nothing, shortcut: "C" } }
 const SUGGESTED: BarModel = {
 	primary: { kind: "accept", run: nothing },
 	swap: nothing,
@@ -155,12 +156,14 @@ const phoneBar = (model: BarModel): Story => ({
 export const PhoneBar = phoneBar(COOK)
 export const PhoneBarToBuy = phoneBar(TO_BUY)
 export const PhoneBarPlanned = phoneBar(PLANNED)
+export const PhoneBarInHand = phoneBar(IN_HAND)
 export const PhoneBarSuggested = phoneBar(SUGGESTED)
 
 const BARS: Array<[string, BarModel]> = [
 	["From the Library", COOK],
 	["Something to buy", TO_BUY],
 	["Planned today", PLANNED],
+	["Being cooked", IN_HAND],
 	["Suggested by Buna", SUGGESTED],
 ]
 export const DesktopBars: Story = {

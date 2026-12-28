@@ -245,6 +245,19 @@ describe("check-dist", () => {
 		])
 	})
 
+	test("glass blurs in every browser: a rule keeps backdrop-filter beside Safari's older name", () => {
+		const css = (rule: string) => [
+			{ path: "index.html", text: html() },
+			...chunk("assets/index.js", ["../../src/main.tsx"]),
+			{ path: "assets/index.css", text: rule },
+		]
+		const both = "-webkit-backdrop-filter:var(--b);backdrop-filter:var(--b)"
+		expect(rules(css(`.glass{${both}}.t{transition-property:-webkit-backdrop-filter}`))).toEqual([])
+		expect(rules(css(".a{color:red}.glass{-webkit-backdrop-filter:var(--b)}"))).toEqual([
+			"blur-only-in-safari dist/assets/index.css",
+		])
+	})
+
 	test("the shipped budget is 220 KB", () => {
 		expect(INITIAL_JS_BUDGET).toBe(220 * 1024)
 	})

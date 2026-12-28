@@ -2,16 +2,26 @@
 // (never a count or an empty claim while loading), the failure with Retry, the recipe that is not
 // there, and a recipe with no steps yet. Each keeps a way out.
 import type { ReactNode } from "react"
+import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { IconButton } from "@/design-system/components/IconButton"
+import { EmptyPan } from "@/design-system/components/OnTheB"
 import { SkeletonBlock, SkeletonText } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import { CallCorner } from "./CallFace"
 
+/** A phone's whole screen; on a desktop the page's card, whose corners it keeps. */
+export const COOK_PLACE =
+	"fixed inset-0 bg-background text-label-primary desktop:absolute desktop:rounded-[inherit]"
+
+/** The row a way out stands in, under a phone's own status bar. */
+export const COOK_TOP =
+	"flex min-h-15 shrink-0 items-center px-sm pt-[max(var(--spacing-xs),env(safe-area-inset-top))] desktop:min-h-(--header-height) desktop:px-md desktop:pt-0"
+
 export function StateFrame({ onClose, children }: { onClose: () => void; children: ReactNode }) {
 	return (
-		<div className="fixed inset-0 overflow-y-auto bg-background text-label-primary">
-			<div className="pt-[max(var(--spacing-sm),env(safe-area-inset-top))] pr-md pl-[calc(var(--spacing-md)+env(safe-area-inset-left))]">
+		<div className={cn(COOK_PLACE, "overflow-y-auto")}>
+			<div className={cn(COOK_TOP, "justify-end")}>
 				<IconButton icon="close" aria-label="Close cooking" onClick={onClose} />
 			</div>
 			{children}
@@ -25,14 +35,17 @@ export function CookSkeleton() {
 	return (
 		<div
 			aria-hidden
-			className="fixed inset-0 bg-background px-xl pt-[max(var(--spacing-sm),env(safe-area-inset-top))]"
+			className={cn(
+				COOK_PLACE,
+				"pt-[max(var(--spacing-xs),env(safe-area-inset-top))] desktop:pt-0",
+			)}
 		>
-			<div className="mx-auto flex max-w-[720px] flex-col">
-				<div className="flex h-11 items-center justify-center">
-					<SkeletonBlock className="h-4 w-24" />
-				</div>
-				<SkeletonBlock className="mt-sm h-1 w-full rounded-full" />
-				<div className="mt-[7dvh] flex flex-col gap-md rounded-card bg-surface p-lg">
+			<div className="flex h-15 items-center px-lg desktop:h-(--header-height)">
+				<SkeletonBlock className="ml-11 h-4 w-32 desktop:ml-9" />
+			</div>
+			<SkeletonBlock className="mx-lg h-1 rounded-full" />
+			<div className="mx-auto max-w-[704px] px-md pt-[7dvh] desktop:px-xxl">
+				<div className="flex flex-col gap-md rounded-card bg-surface p-lg">
 					<SkeletonBlock className="h-4 w-11" />
 					<SkeletonText lines={3} className="[&>*]:h-6" />
 					<div className="flex gap-sm">
@@ -40,7 +53,7 @@ export function CookSkeleton() {
 						<SkeletonBlock className="h-8 w-24 rounded-row" />
 					</div>
 				</div>
-				<div className="mt-xl flex flex-col gap-md p-lg opacity-45">
+				<div className="mt-lg flex flex-col gap-md p-lg opacity-45">
 					<SkeletonBlock className="h-4 w-11" />
 					<SkeletonText lines={2} className="[&>*]:h-6" />
 				</div>
@@ -82,7 +95,7 @@ export function CookNotFound({ onClose }: { onClose: () => void }) {
 export function NoSteps({ onClose }: { onClose: () => void }) {
 	return (
 		<EmptyState
-			art="peaPod"
+			picture={<EmptyPan />}
 			title="No steps for this recipe yet"
 			action={
 				<Button variant="ordinary" onClick={onClose}>

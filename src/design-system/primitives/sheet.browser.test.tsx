@@ -316,14 +316,18 @@ test("Page Down and the arrows scroll a desktop dialog taller than its window as
 	await settled()
 	const body = sheet().querySelector("[data-slot=drawer-body]") as HTMLElement
 	expect(getComputedStyle(document.activeElement as Element).outlineStyle).toBe("none")
-	// The arrow's scroll glides. A Page Down pressed before it rests can be dropped (Chromium on a busy Mac).
+	// The arrow's scroll glides. A Page Down pressed before it rests can be dropped, and on a busy Mac even one
+	// pressed as it rests (Chromium): it is pressed again until the page moves.
 	const rested = new Promise((done) => body.addEventListener("scrollend", done, { once: true }))
 	await userEvent.keyboard("{ArrowDown}")
 	await rested
 	const afterArrow = body.scrollTop
 	expect(afterArrow).toBeGreaterThan(0)
-	await userEvent.keyboard("{PageDown}")
-	await expect.poll(() => body.scrollTop).toBeGreaterThan(afterArrow + 100)
+	const pageDown = async () => {
+		if (body.scrollTop === afterArrow) await userEvent.keyboard("{PageDown}")
+		return body.scrollTop
+	}
+	await expect.poll(pageDown, { interval: 250 }).toBeGreaterThan(afterArrow + 100)
 })
 
 for (const [frame, width] of [

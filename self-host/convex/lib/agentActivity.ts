@@ -2,7 +2,12 @@
 // takes back whole for as long as its change records are kept (lib/world.ts).
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { changeLogHandlers } from "../../../src/backend/fake/handlers/change-log"
-import { libraryActivityHandlers } from "../../../src/backend/fake/handlers/library-activity"
+import {
+	activityPage,
+	type Teller,
+	type Told,
+	undoOf,
+} from "../../../src/backend/fake/handlers/library-activity"
 import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
 import { checkPlan, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
 
@@ -10,11 +15,10 @@ import { checkPlan, checkUntouched, noteAfter, type RunRows } from "./agentUndo"
 const UNDO_MS = 29 * 86_400_000
 
 export interface AgentChange {
-	action: "create" | "update" | "delete"
-	entityType: "meal" | "recipe" | "shoppingItem" | "pantryItem"
-	entityId: string
-	/** "Planned Dal for Tue, Jan 5": what a person reads. */
+	/** "Planned Dal for Tue, Jan 5": what the agent reads of it later. */
 	summary: string
+	/** What Activity tells of it. Not of cooking: the cook log does, as the person's whose agent it is. */
+	told?: Told
 	/** It can't be taken back by Undo: cooking, which the counts remember. */
 	keeps?: true
 }
@@ -51,6 +55,7 @@ export function logAgentChange(
 	ctx.db.insert("auditLog", {
 		...change,
 		actor: by.label,
+		by: { kind: "app", name: by.label } satisfies Teller,
 		userId: by.userId,
 		householdId: ctx.db.all("households")[0]?._id,
 		details: { runId, agent: true, ...(keeps ? {} : { live: runId }) } satisfies Details,
@@ -58,20 +63,14 @@ export function logAgentChange(
 	})
 }
 
-/** The demo's feed, with whether an agent's line can be undone or was. */
-function activity(ctx: FakeContext, args: never) {
-	const feed = libraryActivityHandlers["activityFeed:getHouseholdActivity"](ctx, args) as {
-		items: Array<{ id: string }>
-	}
-	const lines = new Map(agentLines(ctx).map((row) => [row._id, row]))
-	const items = feed.items.map((item) => {
-		const line = lines.get(item.id)
-		if (!line) return item
-		const undo = isUndone(line) ? "done" : canUndo(line, ctx.now()) ? "can" : "gone"
-		return { ...item, runId: liveRunOf(line), undo }
+/** The demo's events; an agent's own line knows whether it can still be undone, or was. */
+const activity = (ctx: FakeContext, args: { cursor?: string }) =>
+	activityPage(ctx, args, (_, row) => {
+		if (!detailsOf(row)?.agent) return undoOf(ctx, row)
+		const runId = liveRunOf(row)
+		if (runId && isUndone(row)) return { runId, state: "done" }
+		return runId && canUndo(row, ctx.now()) ? { runId, state: "can" } : undefined
 	})
-	return { ...feed, items }
-}
 
 /** The demo's Undo. For an agent's run it also checks that nothing changed since, and turns its line. */
 function undoRun(ctx: FakeContext, args: { runId: string }) {
@@ -97,6 +96,6 @@ function undoRun(ctx: FakeContext, args: { runId: string }) {
 }
 
 export const agentActivityHandlers: FakeHandlers = {
-	"activityFeed:getHouseholdActivity": activity,
+	"activityEvents:list": activity,
 	"changeLog:undoRunPublic": undoRun,
 }

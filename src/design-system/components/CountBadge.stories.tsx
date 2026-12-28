@@ -26,11 +26,3 @@ export const Counts: Story = {
 		await expect(canvas.queryByText("0")).toBeNull()
 	},
 }
-
-/** Beside a title, where nothing else says what the number counts. */
-export const Named: Story = {
-	args: { count: 2, label: "2 need you" },
-	play: async ({ canvas }) => {
-		await expect(canvas.getByText("2 need you")).toBeInTheDocument()
-	},
-}
