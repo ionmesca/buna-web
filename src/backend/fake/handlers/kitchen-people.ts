@@ -1,7 +1,9 @@
-// Who eats here, for the fake `kitchen:*` functions: a person is a `## Name` section of the people notes,
-// or a name in the safety notes; what they can't eat is one "- Name: no …" line each there, and their
-// picture is a row in `kitchenPeople` (key, name, picture, and the account of who signs in with it).
-// Every rule that isn't "no …" is somebody's own words: it is shown as it stands and never rewritten.
+// Who eats here, for the fake `kitchen:*` functions: a person is a `## Name` section of the people notes;
+// what they can't eat is one "- Name: no …" line each in the safety notes, and their picture is a row in
+// `kitchenPeople` (key, name, picture, and the account of who signs in with it). A safety line about
+// somebody without a section still counts, and stands with the rules of the household.
+// A line that names no plain food is somebody's own words: shown as it stands and never rewritten.
+import { asRule, capital, foodOf, isDiet, saysNothing } from "../../kitchen-lines"
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
@@ -46,7 +48,6 @@ export function writeNote(ctx: FakeContext, runId: string, kind: NoteKind, conte
 }
 
 export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** The name a `## Name` line is about; the whole line, so that Sam is not Samantha. */
 export const headingOf = (line: string) => /^## (.+)$/u.exec(line)?.[1]?.trim()
@@ -56,7 +57,8 @@ function ruleOf(line: string): { name: string; food?: string; text: string } | n
 	const found = /^- ([^:]+): (.+)$/u.exec(line.trim())
 	if (!found) return null
 	const text = String(found[2]).trim()
-	const food = /^no (.+)$/iu.exec(text)?.[1]
+	if (saysNothing(text)) return null
+	const food = foodOf(text)
 	return { name: String(found[1]).trim(), text, ...(food ? { food } : {}) }
 }
 
@@ -72,7 +74,7 @@ export function safetyOf(content: string, whose: Whose) {
 		.filter((rule) => rule !== null)
 		.filter((rule) => whose(rule.name))
 	return {
-		cantEat: mine.flatMap((rule) => (rule.food ? [capital(rule.food)] : [])),
+		cantEat: mine.flatMap((rule) => (rule.food ? [rule.food] : [])),
 		rules: mine.flatMap((rule) => (rule.food ? [] : [capital(rule.text)])),
 	}
 }
@@ -121,15 +123,14 @@ export function whoseIs(ctx: FakeContext, name: string): Whose {
 	return me.is(name) ? me.is : (said) => same(said, name)
 }
 
-/** The signed-in person first, then everyone the notes name, in their order. A person that only a safety
- *  line knows is here too: their allergy counts. */
+/** The signed-in person first, then everyone the people notes name, in their order. */
 export function peopleIn(ctx: FakeContext): KitchenPerson[] {
 	const me = meIn(ctx)
 	const safety = noteText(ctx, "safety")
-	const named = [
-		...noteText(ctx, "people").split("\n").map(headingOf),
-		...safety.split("\n").map((line) => ruleOf(line)?.name),
-	].filter((name) => name !== undefined)
+	const named = noteText(ctx, "people")
+		.split("\n")
+		.map(headingOf)
+		.filter((name) => name !== undefined)
 	const others = named.filter(
 		(name, index) =>
 			!me.is(name) && !household(name) && named.findIndex((each) => same(each, name)) === index,
@@ -147,6 +148,16 @@ export function peopleIn(ctx: FakeContext): KitchenPerson[] {
 			...safetyOf(safety, index === 0 ? me.is : (said) => same(said, name)),
 		}
 	})
+}
+
+/** What the safety notes say about somebody without a card: their allergy counts, too. */
+export function othersIn(ctx: FakeContext): Array<{ name: string; text: string; food?: string }> {
+	const people = peopleIn(ctx).map((person) => whoseIs(ctx, person.name))
+	return noteText(ctx, "safety")
+		.split("\n")
+		.map(ruleOf)
+		.filter((rule) => rule !== null)
+		.filter(({ name }) => !household(name) && !people.some((is) => is(name)))
 }
 
 /** Gives everyone without one a picture of their own; it stays theirs from now on. */
@@ -194,21 +205,56 @@ export function rename(ctx: FakeContext, runId: string, old: string, name: strin
 	noteClashes(ctx, runId, name, [], cantEat)
 }
 
-/** Everything this person can't eat, as "no …" lines. Dinners planned already are looked at again. */
+/** What is said about a person's foods, one by one: nothing else in the notes changes. */
+export interface FoodsSaid {
+	addFoods?: readonly string[]
+	removeFoods?: readonly string[]
+}
+
+const isIn = (foods: readonly string[], food: string) => foods.some((each) => same(each, food))
+
+/** Dinners planned already are looked at again. */
+export function changeFoods(ctx: FakeContext, runId: string, name: string, said: FoodsSaid) {
+	const { addFoods = [], removeFoods = [] } = said
+	const whose = household(name) ? household : whoseIs(ctx, name)
+	const content = noteText(ctx, "safety")
+	const before = safetyOf(content, whose).cantEat
+	const kept = content.split("\n").filter((line) => {
+		const rule = ruleOf(line)
+		return !(rule?.food && whose(rule.name) && isIn(removeFoods, rule.food))
+	})
+	const rules = new Set(
+		kept
+			.map((line) => ruleOf(line))
+			.flatMap((rule) => (rule && whose(rule.name) ? [rule.text.toLowerCase()] : [])),
+	)
+	const lines = addFoods
+		.map((food) => food.trim())
+		.filter(Boolean)
+		.map(lineOf)
+	const fresh = lines.filter(
+		(line) => !rules.has(line.toLowerCase()) && rules.add(line.toLowerCase()),
+	)
+	const now = [...kept, ...fresh.map((line) => `- ${name}: ${line}`)].filter((line) => line.trim())
+	writeNote(ctx, runId, "safety", now.join("\n"))
+	settle(ctx, ({ who, what }) => whose(who) && isIn(lines, what))
+	noteClashes(ctx, runId, name, before, safetyOf(now.join("\n"), whose).cantEat)
+}
+
+/** A food as a line of the notes: "no nuts", "vegetarian", "eggs only baked". */
+const lineOf = (food: string) =>
+	isDiet(food) || asRule(food) !== food ? asRule(food).toLowerCase() : food
+
+/** Everything this person can't eat, in place of the foods before. Their own words stay. */
 export function setCantEat(
 	ctx: FakeContext,
 	runId: string,
 	name: string,
 	foods: readonly string[],
 ) {
-	const content = noteText(ctx, "safety")
-	const whose = whoseIs(ctx, name)
-	const before = safetyOf(content, whose).cantEat
-	const wanted = [...new Set(foods.map((food) => food.trim().toLowerCase()).filter(Boolean))]
-	const lines = [withoutLines(content, whose), ...wanted.map((food) => `- ${name}: no ${food}`)]
-	writeNote(ctx, runId, "safety", lines.filter(Boolean).join("\n"))
-	settle(ctx, ({ who, what }) => whose(who) && wanted.some((food) => what === `no ${food}`))
-	noteClashes(ctx, runId, name, before, wanted.map(capital))
+	const { cantEat } = safetyOf(noteText(ctx, "safety"), whoseIs(ctx, name))
+	const removeFoods = cantEat.filter((food) => !isIn(foods, food))
+	changeFoods(ctx, runId, name, { addFoods: foods, removeFoods })
 }
 
 /** Takes away lines in somebody's own words, named as their card shows them. */
@@ -229,6 +275,8 @@ export interface PersonChange {
 	picture?: string
 	cantEat?: string[]
 	removeRules?: string[]
+	addFoods?: string[]
+	removeFoods?: string[]
 }
 
 export function changePerson(ctx: FakeContext, runId: string, args: PersonChange) {
@@ -244,4 +292,5 @@ export function changePerson(ctx: FakeContext, runId: string, args: PersonChange
 	const called = name ?? String(row.name)
 	if (args.removeRules) removeRules(ctx, runId, called, args.removeRules)
 	if (args.cantEat) setCantEat(ctx, runId, called, args.cantEat)
+	changeFoods(ctx, runId, called, args)
 }

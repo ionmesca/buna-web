@@ -175,9 +175,9 @@ export function readPeople(text: string, me = "", known: readonly string[] = [])
 		...listedNames(text),
 	]) {
 		if (names.some((name) => overlaps(name, found))) continue
-		if (!known.includes(found.name) && (STOP.has(found.name.toLowerCase()) || isRole(found.name)))
-			continue
-		if (Object.hasOwn(SEVERAL, found.name.toLowerCase())) continue
+		const said = found.name.toLowerCase()
+		const isNoName = STOP.has(said) || isRole(said) || Object.hasOwn(SEVERAL, said)
+		if (isNoName && !known.includes(found.name)) continue
 		names.push(found)
 	}
 	names.sort((a, b) => a.at - b.at)

@@ -71,9 +71,9 @@ const FROM = "2026-12-28"
 const today = () => new Date().toISOString().slice(0, 10)
 const TABLE = {
 	people: [
-		{ name: "Ana", cantEat: [] },
-		{ name: "Sam", cantEat: ["Shellfish"] },
-		{ name: "Mia", cantEat: ["Nuts", "Kiwi"] },
+		{ name: "Ana", addFoods: [] },
+		{ name: "Sam", addFoods: ["Shellfish"] },
+		{ name: "Mia", addFoods: ["Nuts", "Kiwi"] },
 	],
 }
 
@@ -123,10 +123,72 @@ describe("set_up_kitchen", () => {
 		expect(fake.db.get(household.userIds.ana)?.name).toBe("Ana Popescu")
 	})
 
-	test("somebody only a safety line knows eats here too", async () => {
-		const { write, table } = setup()
-		write("safety", "- Leo: no shellfish\n- Household: no pork\n- Mia: allergic to kiwi")
-		expect(await table()).toEqual(["Ana", "Leo, Shellfish", "Mia, Allergic to kiwi"])
+	test("a safety line about somebody without a card counts, stays, and is theirs once they sit down", async () => {
+		const { write, run, table, kitchen, board, note } = setup()
+		const lines = "- Leo: no shellfish\n- Leo: no fish\n- Mia: allergic to kiwi"
+		write("safety", `${lines}\n- Tom: no known allergies\n- Household: no pork`)
+		expect(await kitchen()).toMatchObject({
+			people: [{ name: "Ana", cantEat: [] }],
+			householdCantEat: ["Pork"],
+			householdRules: ["Leo: no shellfish", "Leo: no fish", "Mia: allergic to kiwi"],
+			notLookedFor: [{ who: "Mia", what: "allergic to kiwi" }],
+		})
+		expect((await board()).map((dish) => dish.title)).not.toContain("Fish tacos")
+		await run("set_up_kitchen", { people: [{ name: "Ana" }] })
+		expect(note("safety")).toContain(lines)
+		await run("set_up_kitchen", {
+			people: [{ name: "Ana" }, { name: "Leo", removeFoods: ["Fish"] }],
+		})
+		expect(await table()).toEqual(["Ana", "Leo, Shellfish"])
+	})
+
+	test("only what was said changes: an allergy an agent added meanwhile stays", async () => {
+		const { run, table, write, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		write("safety", `${note("safety")}\n- Sam: no milk\n- Mia: eggs only baked`)
+		const people = [
+			{ name: "Ana", addFoods: [] },
+			{ name: "Sam", addFoods: ["Celery", "milk"], removeFoods: ["Shellfish"] },
+			{ name: "Mia" },
+		]
+		expect(await run("set_up_kitchen", { people })).toMatchObject({ ok: true })
+		expect(await table()).toEqual(["Ana", "Sam, Milk, Celery", "Mia, Nuts, Kiwi, Eggs only baked"])
+	})
+
+	test("a name put right keeps the picture, the foods and their own words", async () => {
+		const { run, kitchen, write, note } = setup()
+		await run("set_up_kitchen", TABLE)
+		write("safety", `${note("safety")}\n- Mia: eggs only baked`)
+		const mia = (await kitchen()).people[2]
+		const people = [{ name: "Ana" }, { name: "Mía", was: "Mia", addFoods: ["Milk"] }]
+		await run("set_up_kitchen", { people })
+		expect((await kitchen()).people).toMatchObject([
+			{ name: "Ana" },
+			{ ...mia, name: "Mía", cantEat: ["Nuts", "Kiwi", "Milk"], rules: ["Eggs only baked"] },
+		])
+		// Sent again after a lost answer, there is nobody by the old name left.
+		expect(await run("set_up_kitchen", { people })).toMatchObject({ ok: true })
+		expect((await kitchen()).people).toHaveLength(2)
+	})
+
+	test("what nobody could eat is fine for one of them: from then on it stands with the others", async () => {
+		const { run, kitchen, write, note } = setup()
+		write("safety", "- Household: no nuts\n- Everyone: no pork")
+		const people = [{ name: "Ana" }, { name: "Sam", removeFoods: ["Nuts"] }, { name: "Mia" }]
+		await run("set_up_kitchen", { people })
+		expect(note("safety")).toBe("- Everyone: no pork\n- Ana: no nuts\n- Mia: no nuts")
+		expect(await kitchen()).toMatchObject({
+			householdCantEat: ["Pork"],
+			people: [{ cantEat: ["Nuts"] }, { cantEat: [] }, { cantEat: ["Nuts"] }],
+		})
+	})
+
+	test("a diet and somebody's own words are saved as they are said", async () => {
+		const { run, table, note } = setup()
+		const addFoods = ["Vegetarian", "Eggs only baked", "Nuts (severe)"]
+		await run("set_up_kitchen", { people: [{ name: "Ana", addFoods }] })
+		expect(note("safety")).toBe("- Ana: vegetarian\n- Ana: Eggs only baked\n- Ana: Nuts (severe)")
+		expect(await table()).toEqual(["Ana, Vegetarian, Eggs only baked, Nuts (severe)"])
 	})
 
 	test("Buna's question about allergies leaves the agent's name on the kitchen", async () => {
@@ -156,9 +218,9 @@ describe("set_up_kitchen", () => {
 
 		// Another food said of the same person is no answer; the name it goes by follows a new one.
 		const leo = (await kitchen()).people[1]?.key
-		await run("change_person", { key: leo, name: "Leon", cantEat: ["Milk", "Nuts"] })
+		await run("change_person", { key: leo, name: "Leon", addFoods: ["Nuts"] })
 		expect((await kitchen()).assumedAllergies).toEqual([{ who: "Leon", what: "no fish" }])
-		await run("change_person", { key: leo, cantEat: ["Milk", "Nuts", "Fish"] })
+		await run("change_person", { key: leo, addFoods: ["Fish"] })
 		expect(await kitchen()).toMatchObject({ state: "ready", assumedAllergies: [] })
 	})
 
@@ -166,7 +228,7 @@ describe("set_up_kitchen", () => {
 		const { ctx, run, kitchen, board } = setup()
 		const assumed = [{ who: "Household", food: "Fish" }]
 		setUp(ctx, { people: [{ name: "Ana" }], by: { key: "claude", name: "Claude" }, assumed })
-		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: [] }] })
+		await run("set_up_kitchen", { people: [{ name: "Ana", addFoods: [] }] })
 		expect(await kitchen()).toMatchObject({ state: "ready", assumedAllergies: [] })
 		expect((await board()).map((dish) => dish.title)).toContain("Fish tacos")
 	})
@@ -183,7 +245,7 @@ describe("set_up_kitchen", () => {
 
 	test("more than ten are refused as the backend refuses them", async () => {
 		const { run, note } = setup()
-		const people = Array.from({ length: 11 }, (_, index) => ({ name: `Kid ${index}`, cantEat: [] }))
+		const people = Array.from({ length: 11 }, (_, index) => ({ name: `Kid ${index}` }))
 		expect(await run("set_up_kitchen", { people })).toMatchObject({
 			ok: false,
 			message: "Name 1 to 10 people.",
@@ -198,7 +260,7 @@ describe("the dishes to choose from", () => {
 		const read = async () => boardSchema.parse(await fake.client.query(api.kitchen.board, {}))
 		await board()
 		expect(await read()).toMatchObject({ prepared: true })
-		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish"] }] })
+		await run("set_up_kitchen", { people: [{ name: "Ana", addFoods: ["Fish"] }] })
 		expect(await read()).toEqual({ prepared: false, dishes: [], unchecked: [] })
 		expect(await board()).not.toHaveLength(0)
 	})
@@ -206,7 +268,7 @@ describe("the dishes to choose from", () => {
 	test("mixed kinds, none with a food somebody here can't eat", async () => {
 		const { run, board } = setup()
 		expect(await board()).toHaveLength(12)
-		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish", "Eggs"] }] })
+		await run("set_up_kitchen", { people: [{ name: "Ana", addFoods: ["Fish", "Eggs"] }] })
 		const titles = (await board()).map((dish) => dish.title)
 		expect(titles).toContain("Red lentil curry")
 		for (const gone of ["Fish tacos", "Garlic butter salmon", "Shakshuka", "Oyakodon"])
@@ -230,11 +292,36 @@ describe("the dishes to choose from", () => {
 		expect(titles).not.toContain(gone)
 	})
 
-	test("a dinner the agent brought along with a food somebody can't eat is not offered", async () => {
-		const { ctx, run, board } = setup()
+	test("a dinner the agent brought along says who can't eat it, and is only planned when it is chosen", async () => {
+		const { ctx, run, board, keysOf, dinners } = setup()
 		connectAgent(ctx, { key: "claude", name: "Claude" })
-		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish"] }] })
-		expect((await board()).map((dish) => dish.title)).not.toContain("Fish tacos")
+		const clashes = async () => (await board()).slice(0, 2).map((dish) => dish.clashes)
+		expect(await clashes()).toEqual([[], []])
+		const leo = { name: "Leo", addFoods: ["Fish"] }
+		await run("set_up_kitchen", { people: [{ name: "Ana" }, leo] })
+		expect(await clashes()).toEqual([[{ person: "Leo", allergy: "fish" }], []])
+
+		const suggested = await run("choose_dinners", { fromDate: FROM })
+		expect(dinners().map(([, title]) => title)).not.toContain("Fish tacos")
+		await run("undo_run", { runId: suggested.ok ? suggested.runId : "" })
+		const chosen = { dishKeys: await keysOf("Fish tacos"), fromDate: FROM }
+		expect(await run("choose_dinners", chosen)).toMatchObject({ ok: true })
+		expect(dinners().map(([, title]) => title)).toEqual(["Fish tacos"])
+	})
+
+	test("one the agent brought along and nobody wants is left out, chosen or suggested", async () => {
+		const { ctx, run, keysOf, dinners } = setup()
+		connectAgent(ctx, { key: "claude", name: "Claude" })
+		const [tacos, ratatouille] = await keysOf("Fish tacos", "French ratatouille")
+		const planned = async (input: object) => {
+			const result = await run("choose_dinners", { ...input, fromDate: FROM })
+			const titles = dinners().map(([, title]) => title)
+			await run("undo_run", { runId: result.ok ? result.runId : "" })
+			return titles
+		}
+		expect(await planned({ dishKeys: [ratatouille] })).toEqual(["French ratatouille"])
+		expect(await planned({})).toContain("Fish tacos")
+		expect(await planned({ leaveOut: [tacos] })).not.toContain("Fish tacos")
 	})
 
 	test("what the agent already planned with them comes first, under its name", async () => {
@@ -329,7 +416,7 @@ describe("choose_dinners", () => {
 	test("a dish somebody can't eat since the page was opened is refused", async () => {
 		const { run, keysOf, dinners } = setup()
 		const dishKeys = await keysOf("Shakshuka", "Fish tacos")
-		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Eggs"] }] })
+		await run("set_up_kitchen", { people: [{ name: "Ana", addFoods: ["Eggs"] }] })
 		expect(await run("choose_dinners", { dishKeys, fromDate: FROM })).toMatchObject({
 			ok: false,
 			message: "These dishes have changed. Choose again.",
@@ -364,7 +451,7 @@ describe("change_person", () => {
 		fake.db.patch(String(safety?._id), { content: `${safety?.content}\n- Mia: nuts only cooked` })
 		const mia = (await kitchen()).people[2]
 		expect(mia?.rules).toEqual(["Nuts only cooked"])
-		await run("change_person", { key: mia?.key, cantEat: [] })
+		await run("change_person", { key: mia?.key, removeFoods: ["Nuts", "Kiwi"] })
 		expect((await kitchen()).people[2]).toMatchObject({ cantEat: [], rules: ["Nuts only cooked"] })
 		expect(note("safety")).toBe("- Sam: no shellfish\n- Mia: nuts only cooked")
 	})
@@ -423,7 +510,7 @@ describe("change_person", () => {
 				.map((dish) => dish.allergyClashes ?? [])
 		expect(clashes()).toEqual([[], []])
 		const key = (await kitchen()).people[2]?.key
-		const result = await run("change_person", { key, cantEat: ["Nuts", "Fish"] })
+		const result = await run("change_person", { key, addFoods: ["Fish"] })
 		const clash = { person: "Mia", allergy: "fish", ingredient: "500 g white fish" }
 		expect(clashes()).toEqual([[clash], []])
 		await run("undo_run", { runId: result.ok ? result.runId : "" })

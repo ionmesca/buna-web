@@ -170,12 +170,12 @@ export interface Api {
 		drop: M<{ householdId?: string; key: string; requestId: string }, { ok: true; runId: string }>
 		get: Q<{ householdId?: string }, { assumedAllergies: Array<{ what: string; who: string }>; by: { key: string; name: string } | null; dislikes: Array<{ key: string; label: string }>; guesses: Array<{ key: string; text: string }>; householdCantEat: Array<string>; householdRules: Array<string>; likes: Array<{ cutoutUrl?: string; imageUrl?: string; key: string; label: string }>; notLookedFor: Array<{ what: string; who: string }>; people: Array<{ cantEat: Array<string>; key: string; name: string; picture: string; rules: Array<string>; you?: true }>; state: "empty" | "started" | "ready" }>
 		restore: M<{ householdId?: string; key: string; requestId: string }, { ok: true; runId: string }>
-		setUp: M<{ householdId?: string; people: Array<{ cantEat?: Array<string>; name: string }>; requestId?: string }, { ok: true; runId: string }>
-		updatePerson: M<{ cantEat?: Array<string>; householdId?: string; key: string; name?: string; picture?: string; removeRules?: Array<string>; requestId: string }, { ok: true; runId: string }>
+		setUp: M<{ householdId?: string; people: Array<{ addFoods?: Array<string>; cantEat?: Array<string>; name: string; removeFoods?: Array<string>; was?: string }>; requestId?: string }, { ok: true; runId: string }>
+		updatePerson: M<{ addFoods?: Array<string>; cantEat?: Array<string>; householdId?: string; key: string; name?: string; picture?: string; removeFoods?: Array<string>; removeRules?: Array<string>; requestId: string }, { ok: true; runId: string }>
 	}
 	kitchenDinners: {
 		choose: X<{ dishKeys: Array<string>; fromDate: string; requestId: string }, { ok: true; planned: Array<{ date: string; status: "accepted" | "proposed"; title: string }>; runId: string }>
-		letAgentChoose: X<{ fromDate: string; requestId: string }, { ok: true; planned: Array<{ date: string; status: "accepted" | "proposed"; title: string }>; runId: string }>
+		letAgentChoose: X<{ fromDate: string; leaveOut?: Array<string>; requestId: string }, { ok: true; planned: Array<{ date: string; status: "accepted" | "proposed"; title: string }>; runId: string }>
 		prepareBoard: X<Record<string, never>, null>
 	}
 	kitchenStatus: {

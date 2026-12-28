@@ -7,10 +7,11 @@ import type { chooseDinnersInput } from "../actions/inputs"
 import { localDate } from "../rules"
 
 const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
-	async run(ctx, { dishKeys, fromDate = localDate(new Date()) }) {
+	async run(ctx, { dishKeys, leaveOut, fromDate = localDate(new Date()) }) {
 		const requestId = ctx.operationId
 		if (!dishKeys) {
 			const raw = await ctx.backend.action(api.kitchenDinners.letAgentChoose, {
+				...(leaveOut ? { leaveOut } : {}),
 				fromDate,
 				requestId,
 			})

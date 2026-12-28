@@ -1,6 +1,6 @@
 // Twelve dishes on one table: everything that sounds good is tapped. The first three become dinner, and
 // all of them say what this household likes. What the agent already planned with them comes first, and
-// is chosen already. What no dish here stands for is typed under them.
+// is chosen already, unless somebody here can't eat it. What no dish here stands for is typed under them.
 import type { CSSProperties } from "react"
 import { useState } from "react"
 import type { Loadable } from "@/backend"
@@ -9,6 +9,7 @@ import { SkeletonBlock } from "@/design-system/components/Skeleton"
 import { Icon } from "@/design-system/icons/Icon"
 import { formatDuration } from "@/lib/duration"
 import type { Board, BoardDish } from "../data"
+import { clashText } from "../rules"
 import { AgentLogo } from "./AgentLogo"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { type Habit, Habits } from "./Habits"
@@ -67,7 +68,12 @@ function Dish({
 				</span>
 			</span>
 			<span className="text-balance px-xs text-row-title text-label-primary">{dish.title}</span>
-			{dish.plannedBy ? (
+			{dish.clashes.length > 0 ? (
+				<span className="mt-0.5 text-balance break-words px-xs text-subtitle-strong text-warning-ink">
+					<Icon name="warning" active label="Allergy" className="mr-xs inline align-[-0.15em]" />
+					{clashText(dish.clashes)}
+				</span>
+			) : dish.plannedBy ? (
 				<span className="mt-0.5 flex items-center gap-xs text-subtitle text-label-secondary">
 					<AgentLogo agent={dish.plannedBy.key} name={dish.plannedBy.name} size={18} />
 					You planned it

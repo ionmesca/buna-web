@@ -22,6 +22,7 @@ const NOTHING: OnboardingDraft = {
 	sent: false,
 	people: null,
 	knew: [],
+	was: {},
 	cantEat: {},
 	typed: null,
 	can: [],
@@ -38,7 +39,8 @@ test("a reload in the same tab keeps what this person said, the word in the fiel
 		people: "Sam",
 		chosen: ["a"],
 		planned: { runId: "r1", keys: ["a"] },
-		asked: { id: "q1", keys: ["b"] },
+		was: { sam: "Sammy" },
+		asked: { id: "q1", keys: ["b"], leaveOut: ["c"] },
 	}
 	const typed = { who: "sam", foods: ["Kiwi"] }
 	createDraftStore(storage, undefined, "user_ana").update({
@@ -63,7 +65,10 @@ test("a draft that is broken, or from another version, is forgotten rather than 
 	const storage = memoryStorage()
 	storage.setItem("buna.onboarding:user_ana", "{not json")
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
-	storage.setItem("buna.onboarding:user_ana", '{"agent":"somebody","chosen":"a","planned":{}}')
+	storage.setItem(
+		"buna.onboarding:user_ana",
+		'{"agent":"somebody","chosen":"a","planned":{},"was":{"leo":1},"asked":{"id":"q1"}}',
+	)
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 })
 

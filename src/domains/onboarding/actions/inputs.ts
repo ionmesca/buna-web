@@ -14,12 +14,19 @@ const fromDate = z
 
 export const setUpKitchenInput = z.strictObject({
 	people: z
-		.array(z.strictObject({ name, cantEat: z.optional(foods) }))
+		.array(
+			z.strictObject({
+				name,
+				was: z.optional(name),
+				addFoods: z.optional(foods),
+				removeFoods: z.optional(foods),
+			}),
+		)
 		.check(
 			z.minLength(1),
 			z.maxLength(24),
 			z.describe(
-				"Everyone who eats here, the signed-in person first, each with what they can't eat.",
+				"Everyone who eats here, you first. addFoods: what they can't eat ([]: nothing). removeFoods: fine after all. was: the name they had here.",
 			),
 		),
 })
@@ -28,6 +35,11 @@ export const chooseDinnersInput = z.strictObject({
 	dishKeys: z
 		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(24)))
 		.check(z.describe("The dishes they would eat, in order. Left out, Buna suggests three.")),
+	leaveOut: z
+		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(24)))
+		.check(
+			z.describe("Without dishKeys: dinners the agent had planned that they turned down, by key."),
+		),
 	fromDate,
 })
 
@@ -37,9 +49,8 @@ export const changePersonInput = z.strictObject({
 	picture: z
 		.optional(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/)))
 		.check(z.describe("One of Buna's pictures, by name, such as rabbit.")),
-	cantEat: z
-		.optional(foods)
-		.check(z.describe("All the foods they can't eat. Replaces the list; [] means nothing.")),
+	addFoods: z.optional(foods).check(z.describe("Foods they can't eat, on top of those known.")),
+	removeFoods: z.optional(foods).check(z.describe("Foods that are fine for them after all.")),
 	removeRules: z
 		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1)))
 		.check(z.describe("Rules in somebody's own words that no longer hold, word for word.")),

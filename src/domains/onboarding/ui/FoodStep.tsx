@@ -127,7 +127,8 @@ export function FoodStep({
 				</>
 			}
 		>
-			<div ref={rest} tabIndex={-1} className="flex flex-col gap-md outline-none">
+			{/* While it saves nothing more is taken in: it would be gone with the page. */}
+			<div ref={rest} tabIndex={-1} inert={saving} className="flex flex-col gap-md outline-none">
 				<Asks
 					questions={questions}
 					onAnswer={(question, said) => {

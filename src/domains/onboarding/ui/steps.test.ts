@@ -45,9 +45,10 @@ describe("changeOf", () => {
 	})
 
 	test("only what changed is saved, in one go", () => {
-		expect(changeOf(mia, { ...mia, name: "Mimi", cantEat: ["Nuts"] })).toEqual({
+		expect(changeOf(mia, { ...mia, name: "Mimi", cantEat: ["Nuts", "Kiwi"] })).toEqual({
 			name: "Mimi",
-			cantEat: ["Nuts"],
+			addFoods: ["Kiwi"],
+			removeFoods: ["Milk"],
 		})
 		expect(changeOf(mia, { ...mia, picture: "face-3" })).toEqual({ picture: "face-3" })
 	})

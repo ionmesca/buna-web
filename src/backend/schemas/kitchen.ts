@@ -54,6 +54,11 @@ const boardDishSchema = z.looseObject({
 	imageUrl: z._default(z.nullable(z.string()), null),
 	/** The agent this dinner was already planned with. */
 	plannedBy: z.optional(agentSchema),
+	/** What in such a dinner somebody can't eat. Without a name it goes for everybody. */
+	clashes: z._default(
+		z.array(z.looseObject({ person: z.optional(z.string()), allergy: z.string() })),
+		[],
+	),
 })
 
 /** `kitchen:board`: what the agent brought along first. */

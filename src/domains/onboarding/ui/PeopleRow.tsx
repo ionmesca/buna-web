@@ -1,6 +1,7 @@
 // Everyone who eats here: their animal, the name under it, and what they can't eat. The animals are a
 // guess at nobody's looks: the name says who is who. A row with `onOpen` opens a person to change them.
 import type { CSSProperties } from "react"
+import { asRule } from "@/backend/kitchen-lines"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Icon } from "@/design-system/icons/Icon"
@@ -19,7 +20,7 @@ const perRow = (count: number) => (count <= 4 ? count : count <= 6 ? 3 : 4)
 
 /** What stands under a name: each food, then rules in somebody's own words. */
 export const cannot = ({ cantEat = [], rules = [] }: Pick<RowPerson, "cantEat" | "rules">) => [
-	...cantEat.map((food) => `No ${food.toLowerCase()}`),
+	...cantEat.map(asRule),
 	...rules,
 ]
 
@@ -46,11 +47,13 @@ function Person({ person, chosen }: { person: RowPerson; chosen?: boolean }) {
 					<Icon name="household" size="chrome" />
 				</span>
 			)}
-			<span className="max-w-full truncate text-row-title text-label-primary">{person.name}</span>
+			<span className="line-clamp-2 max-w-full hyphens-auto break-words text-row-title text-label-primary">
+				{person.name}
+			</span>
 			{cannot(person).map((rule) => (
 				<span
 					key={rule}
-					className="max-w-[calc(100%-4px)] rounded-chip bg-tip-surface px-1.5 py-0.5 text-balance text-footnote font-semibold text-warning-ink"
+					className="max-w-[calc(100%-4px)] hyphens-auto rounded-chip bg-tip-surface px-1.5 py-0.5 text-balance break-words text-footnote font-semibold text-warning-ink"
 				>
 					{rule}
 				</span>
@@ -71,7 +74,8 @@ export function PeopleRow({
 	chosen?: string
 	className?: string
 }) {
-	const cell = "ob-hop flex w-[calc(100%/var(--row))] flex-col items-center gap-xs text-center"
+	const cell =
+		"ob-hop flex w-[calc(100%/var(--row))] min-w-[3.75rem] flex-col items-center gap-xs text-center"
 	return (
 		<ul
 			style={{ "--row": perRow(people.length) } as CSSProperties}

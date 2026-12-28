@@ -64,6 +64,11 @@ describe("readPeople", () => {
 		expect(others("Anna Maria, Tom and Ida", "Ana", known)).toEqual(["Anna Maria", "Tom", "Ida"])
 	})
 
+	test("somebody the kitchen calls Kids or Kid is one person, by that name", () => {
+		expect(others("Kids and Tom", "Ana", ["Kids", "Tom"])).toEqual(["Kids", "Tom"])
+		expect(others("Kid and Tom", "Ana", ["Kid"])).toEqual(["Kid", "Tom"])
+	})
+
 	test("the sentence for the people here reads back as the same people", () => {
 		expect(sentenceOf([])).toBe("")
 		expect(sentenceOf(["Tom"])).toBe("Tom")

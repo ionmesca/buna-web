@@ -15,7 +15,8 @@ import { FoodChips } from "./FoodChips"
 export interface PersonChange {
 	name?: string
 	picture?: string
-	cantEat?: string[]
+	addFoods?: string[]
+	removeFoods?: string[]
 	/** Rules in somebody's own words that no longer hold. */
 	removeRules?: string[]
 }
@@ -33,15 +34,17 @@ export function changeOf(
 	now: { name: string; picture: string; cantEat: readonly string[]; rules: readonly string[] },
 ): PersonChange | null {
 	const name = now.name.trim()
-	const same =
-		now.cantEat.length === person.cantEat.length &&
-		now.cantEat.every((food) => person.cantEat.includes(food))
-	const gone = person.rules.filter((rule) => !now.rules.includes(rule))
+	const without = (texts: readonly string[], those: readonly string[]) =>
+		texts.filter((text) => !those.includes(text))
+	const addFoods = without(now.cantEat, person.cantEat)
+	const removeFoods = without(person.cantEat, now.cantEat)
+	const removeRules = without(person.rules, now.rules)
 	const change: PersonChange = {
 		...(name && name !== person.name ? { name } : {}),
 		...(now.picture !== person.picture ? { picture: now.picture } : {}),
-		...(same ? {} : { cantEat: [...now.cantEat] }),
-		...(gone.length > 0 ? { removeRules: gone } : {}),
+		...(addFoods.length > 0 ? { addFoods } : {}),
+		...(removeFoods.length > 0 ? { removeFoods } : {}),
+		...(removeRules.length > 0 ? { removeRules } : {}),
 	}
 	return Object.keys(change).length > 0 ? change : null
 }
@@ -181,10 +184,7 @@ export function PersonSheet({
 				<FoodChips
 					label="Can't eat"
 					foods={foods}
-					onFoods={(after) => {
-						setSaid(saying(said, person.cantEat, foods, after))
-						setTyped([])
-					}}
+					onFoods={(after) => setSaid(saying(said, person.cantEat, foods, after))}
 					onTyped={setTyped}
 				>
 					<RuleChips

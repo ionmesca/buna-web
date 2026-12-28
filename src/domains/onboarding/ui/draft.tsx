@@ -5,7 +5,8 @@
 // source of truth for anything written: the actions write, and what they saved is read again.
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import { type AgentKey, isAgentKey } from "../agents"
-import { added, type CantEat, type Typed } from "../rules"
+import type { CantEat } from "../rules"
+import { added, type Typed } from "../table"
 
 export interface OnboardingDraft {
 	/** Who they said plans with them; null until they said. */
@@ -19,6 +20,8 @@ export interface OnboardingDraft {
 	people: string | null
 	/** Who the kitchen knew when they began to type. */
 	knew: string[]
+	/** The name the kitchen knows somebody by whose name was put right here, by the seat they have now. */
+	was: Readonly<Record<string, string>>
 	/** The foods said here and not saved yet. */
 	cantEat: CantEat
 	/** The foods standing in a field, not added yet. */
@@ -31,7 +34,7 @@ export interface OnboardingDraft {
 	 *  even when the same dishes are chosen. */
 	planned: { runId: string; keys: string[] | null } | null
 	/** Dishes sent to be planned whose answer hasn't come: asked again under the same id. */
-	asked: { id: string; keys: string[] } | null
+	asked: { id: string; keys: string[]; leaveOut: string[] } | null
 	/** When onboarding was over. */
 	doneAt: number | null
 }
@@ -52,6 +55,7 @@ const EMPTY: OnboardingDraft = {
 	sent: false,
 	people: null,
 	knew: [],
+	was: {},
 	cantEat: {},
 	typed: null,
 	can: [],
@@ -63,6 +67,13 @@ const EMPTY: OnboardingDraft = {
 
 const texts = (value: unknown): string[] | null =>
 	Array.isArray(value) && value.every((each) => typeof each === "string") ? value : null
+
+const wordsIn = (value: unknown): Record<string, string> =>
+	Object.fromEntries(
+		Object.entries((value ?? {}) as Record<string, unknown>).flatMap(([key, word]) =>
+			typeof word === "string" ? [[key, word]] : [],
+		),
+	)
 
 /** Foods that were said, and only those: another version kept them differently. */
 const foodsIn = (value: unknown): CantEat =>
@@ -80,26 +91,32 @@ const typedIn = (value: Partial<Typed> | null | undefined): Typed | null => {
 	return typeof value?.who === "string" && foods ? { who: value.who, foods } : null
 }
 
+const askedIn = (value: Partial<NonNullable<OnboardingDraft["asked"]>> | null | undefined) => {
+	const keys = texts(value?.keys)
+	return value?.id && keys ? { id: value.id, keys, leaveOut: texts(value.leaveOut) ?? [] } : null
+}
+
 function read(storage: Storage | null, key: string): OnboardingDraft {
 	try {
 		const raw = storage?.getItem(key)
 		if (!raw) return EMPTY
 		const kept = JSON.parse(raw) as Partial<OnboardingDraft>
 		if (kept.doneAt && Date.now() - kept.doneAt > LASTS_MS) return EMPTY
-		const { planned, asked } = kept
+		const { planned } = kept
 		return {
 			agent: isAgentKey(kept.agent) ? kept.agent : null,
 			before: typeof kept.before === "string" ? kept.before : null,
 			sent: kept.sent === true,
 			people: typeof kept.people === "string" ? kept.people : null,
 			knew: texts(kept.knew) ?? [],
+			was: wordsIn(kept.was),
 			// The field is gone with the page: what stood in it is said.
 			cantEat: added({ cantEat: foodsIn(kept.cantEat), typed: typedIn(kept.typed) }).cantEat,
 			typed: null,
 			can: texts(kept.can) ?? [],
 			chosen: texts(kept.chosen),
 			planned: planned?.runId ? { runId: planned.runId, keys: texts(planned.keys) } : null,
-			asked: asked?.id && texts(asked.keys) ? asked : null,
+			asked: askedIn(kept.asked),
 			doneAt: kept.doneAt ?? null,
 		}
 	} catch {

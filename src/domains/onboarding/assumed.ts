@@ -1,7 +1,9 @@
 // An allergy an agent only assumed is nobody's word yet: it becomes a question, asked until somebody has
 // answered it. "Can't" goes with the foods that were said; "can" is kept by itself, so that it never
 // takes away a food somebody did say.
-import { EVERYONE, type Seat, seatKey, sharedFoods } from "./rules"
+import { capital, isDiet } from "@/backend/kitchen-lines"
+import { EVERYONE, seatKey, sharedFoods } from "./rules"
+import type { Seat } from "./table"
 
 export interface Question {
 	key: string
@@ -12,9 +14,6 @@ export interface Question {
 	/** Which answer means that they can't. */
 	cant: "yes" | "no"
 }
-
-const DIET = /^(vegetarian|vegan|pescatarian|halal|kosher)$/i
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 const isNo = (what: string) => /^no /i.test(what)
 
@@ -34,8 +33,7 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
 	const food = /^no (.+)$/i.exec(what)?.[1]
 	if (food) return { ask: `Can ${who} eat ${food}?`, cant: "no", food: capital(food) }
 	const rule = what.replace(/^allergy: /i, "")
-	if (!DIET.test(rule))
-		return { ask: `${capital(who)}: ${rule}?`, cant: "yes", food: capital(rule) }
+	if (!isDiet(rule)) return { ask: `${capital(who)}: ${rule}?`, cant: "yes", food: capital(rule) }
 	return {
 		ask: `${who === "you" ? "Are" : "Is"} ${who} ${rule}?`,
 		cant: "yes",
@@ -46,7 +44,7 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
 /** The questions nobody has answered. `can` holds the keys of those answered with "can". */
 export function openQuestions(
 	assumed: ReadonlyArray<{ who: string; what: string }>,
-	seats: readonly Seat[],
+	seats: ReadonlyArray<Pick<Seat, "key" | "name" | "you" | "was" | "cantEat">>,
 	known: ReadonlyArray<{ name: string }>,
 	can: readonly string[],
 ): Question[] {
@@ -61,7 +59,9 @@ export function openQuestions(
 		)
 		if (twice) return []
 		const all = is(who, "Household") || is(who, EVERYONE)
-		const seat = all ? undefined : seats.find((each) => is(each.name, who))
+		const seat = all
+			? undefined
+			: seats.find((each) => is(each.was ?? each.name, who) || is(each.name, who))
 		// Taken off the table on the page before.
 		if (!all && !seat && known.some((each) => is(each.name, who))) return []
 		// Nobody here has that name: "can't" counts for all of them.

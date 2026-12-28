@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from "react"
 import { type ActionResult, useRunAction } from "@/actions"
 import { type Kitchen, useOnboardingState } from "../data"
-import { EVERYONE, type Seat, toSetUp, typedTastes } from "../rules"
+import { EVERYONE, typedTastes } from "../rules"
 import type { OnboardingStep } from "../status"
+import { added, type Seat, toSetUp } from "../table"
 import { useDraft, useFinishDraft } from "./draft"
 import type { PersonChange } from "./PersonSheet"
 import type { SaveTyped } from "./SomethingElse"
@@ -71,15 +72,18 @@ export function useSetUp(seats: readonly Seat[], onSaved: () => void) {
 		setError(null)
 		const result = await setUp.run(toSetUp(seats), INLINE)
 		if (!result.ok) return setError(result.message)
-		// What was said about everyone goes on for somebody added later; the rest is known now. Someone
-		// who went back while it saved may be saying something else by now.
+		// What nobody can eat goes on for somebody added later; the rest is known now, and what the kitchen
+		// learns from here on isn't taken back. Someone who went back while it saved may be saying something
+		// else by now.
 		if (!stillHere()) return
-		const everyone = draft.cantEat[EVERYONE]
+		const everyone = Object.entries(added(draft).cantEat[EVERYONE] ?? {}).filter(([, off]) => off)
 		update({
 			people: null,
 			knew: [],
+			was: {},
 			can: [],
-			cantEat: everyone ? { [EVERYONE]: everyone } : {},
+			typed: null,
+			cantEat: everyone.length > 0 ? { [EVERYONE]: Object.fromEntries(everyone) } : {},
 		})
 		onSaved()
 	}
@@ -89,6 +93,17 @@ export function useSetUp(seats: readonly Seat[], onSaved: () => void) {
 const sameKeys = (a: readonly string[] | null, b: readonly string[]) =>
 	a?.length === b.length && b.every((key, index) => key === a[index])
 
+interface Choice {
+	/** As chosen; none means Buna suggests. */
+	keys: string[]
+	/** Dinners the agent had planned that Buna leaves out of what it suggests. */
+	leaveOut: string[]
+}
+
+/** The dinners planned from here are gone from the Plan, or somebody changed them there: those stay, and
+ *  the new ones go on the evenings that are free. */
+const CANT_BE_UNDONE = new Set(["nothing_to_undo", "undo_conflict"])
+
 /** The first dinners. Choosing again takes the earlier ones back first, so nobody ends up with six. */
 export function useChoose(onPlanned: () => void) {
 	const [draft, update] = useDraft()
@@ -97,10 +112,13 @@ export function useChoose(onPlanned: () => void) {
 	const [error, setError] = useState<string | null>(null)
 	const stillHere = useStillHere()
 
+	/** Set while a press is being answered: a second one plans nothing. */
+	const busy = useRef(false)
+
 	/** Sends the dishes under `id`. The same id is planned once, however often it is sent. */
-	const send = async (id: string, keys: string[]): Promise<ActionResult> => {
-		update({ asked: { id, keys } })
-		const input = keys.length > 0 ? { dishKeys: keys } : {}
+	const send = async (id: string, { keys, leaveOut }: Choice): Promise<ActionResult> => {
+		update({ asked: { id, keys, leaveOut } })
+		const input = keys.length > 0 ? { dishKeys: keys } : leaveOut.length > 0 ? { leaveOut } : {}
 		const result = await choose.run(input, { ...INLINE, operationId: id })
 		if (result.ok)
 			update({ asked: null, planned: result.runId ? { runId: result.runId, keys } : null })
@@ -110,26 +128,32 @@ export function useChoose(onPlanned: () => void) {
 		return result
 	}
 
-	/** `keys` as chosen; none means Buna suggests. */
-	const run = async (keys: readonly string[]) => {
+	const plan = async (choice: Choice) => {
 		setError(null)
 		let { planned } = draft
 		// An earlier press may have planned them without us hearing back: ask again before anything else.
 		if (draft.asked) {
-			const late = await send(draft.asked.id, draft.asked.keys)
+			const late = await send(draft.asked.id, draft.asked)
 			if (!late.ok) return setError(late.message)
 			planned = late.runId ? { runId: late.runId, keys: draft.asked.keys } : null
 		}
-		if (!(planned && sameKeys(planned.keys, keys))) {
+		if (!(planned && sameKeys(planned.keys, choice.keys))) {
 			if (planned) {
 				const undone = await undo.run({ runId: planned.runId }, INLINE)
-				if (!undone.ok && undone.code !== "nothing_to_undo") return setError(undone.message)
+				if (!undone.ok && !CANT_BE_UNDONE.has(undone.code)) return setError(undone.message)
 				update({ planned: null })
 			}
-			const result = await send(crypto.randomUUID(), [...keys])
+			const result = await send(crypto.randomUUID(), choice)
 			if (!result.ok) return setError(result.message)
 		}
 		if (stillHere()) onPlanned()
+	}
+	const run = async (choice: Choice) => {
+		if (busy.current) return
+		busy.current = true
+		await plan(choice).finally(() => {
+			busy.current = false
+		})
 	}
 	return { run, pending: choose.pending || undo.pending, error }
 }
@@ -140,6 +164,7 @@ export function useTastes() {
 	const [draft, update] = useDraft()
 	const keep = useRunAction("keep_habit")
 	const add = useRunAction("add_tastes")
+	/** What Buna chooses would be something else now. */
 	const afresh = () => {
 		const { planned } = draft
 		if (planned?.keys?.length === 0) update({ planned: { ...planned, keys: null } })
@@ -163,20 +188,31 @@ export function useTastes() {
 		}
 	/** Goes on once what still stands in a field is saved. Refused, it is said there first; the next press
 	 *  goes on without it. */
+	const going = useRef(false)
 	const afterTyping = (goOn: () => void) => async () => {
+		if (going.current) return
+		going.current = true
 		if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
 		const refused = await last.current
 		last.current = Promise.resolve(null)
+		going.current = false
 		if (!refused) goOn()
 	}
-	return { keepHabit, onLike: adding("likes"), onDislike: adding("dislikes"), afterTyping }
+	return {
+		afresh,
+		keepHabit,
+		onLike: adding("likes"),
+		onDislike: adding("dislikes"),
+		afterTyping,
+	}
 }
 
 /** Somebody as they are once `now` is saved. */
 function changed<T extends Kitchen["people"][number]>(person: T, now: PersonChange = {}): T {
-	const { removeRules = [], ...said } = now
+	const { addFoods = [], removeFoods = [], removeRules = [], ...said } = now
 	const rules = person.rules.filter((rule) => !removeRules.includes(rule))
-	return { ...person, ...said, rules }
+	const kept = person.cantEat.filter((food) => !removeFoods.includes(food))
+	return { ...person, ...said, rules, cantEat: [...new Set([...kept, ...addFoods])] }
 }
 
 /** Changes on the kitchen page. A change shows at once and is saved behind it; a refusal is said wherever
@@ -189,11 +225,15 @@ export function useKitchenChanges(kitchen: Kitchen) {
 	const changePerson = async (key: string, now: PersonChange) => {
 		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
 		// chosen from here are chosen again without the food.
-		if (now.cantEat ?? now.removeRules)
+		if (now.addFoods ?? now.removeFoods ?? now.removeRules)
 			update({ cantEat: {}, planned: draft.planned && { ...draft.planned, keys: null } })
 		setSaving((all) => ({ ...all, [key]: now }))
-		await change.run({ key, ...now })
-		setSaving(({ [key]: _saved, ...rest }) => rest)
+		const { name: _name, ...rest } = now
+		const result = await change.run({ key, ...now })
+		// Somebody here has that name already, which the refusal says. An allergy typed with it still counts.
+		if (!result.ok && result.code === "name_conflict" && Object.keys(rest).length > 0)
+			await change.run({ key, ...rest })
+		setSaving(({ [key]: _saved, ...others }) => others)
 	}
 	const people = kitchen.people.map((person) => changed(person, saving[person.key]))
 	return { kitchen: { ...kitchen, people }, changePerson, ...tastes }

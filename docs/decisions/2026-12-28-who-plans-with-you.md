@@ -18,11 +18,16 @@ without having to know what a server or a connector is.
   allergies leaves that question to Buna. One it only assumed is asked by name ("Can Leo eat shellfish?"), and nobody
   goes on without an answer.
 - **What the kitchen knows is the truth; the tab only holds what was said since.** A food goes on or off when somebody
-  says so, and nothing else is touched. An allergy an agent adds while a page is open stays.
+  says so, and only that is sent: the foods that are new and the foods that are gone, never the whole list. An allergy
+  an agent adds while a page is open stays, and so does a line somebody wrote about a person without a card.
+- **A name put right is the same person.** "Léo" for Leo, or "Noah and Ida" for the two that were Kid 1 and Kid 2, keep
+  what is known about them. Where that is a guess it is a safe one: an allergy too many stands in sight and goes with a
+  tap, one too few would be gone without a word.
 - **A step is checked once, on arrival.** From then on only the person moves, whatever the agent does meanwhile.
 - **Choosing dishes is the questionnaire.** Twelve dishes, none with a food somebody here can't eat, those already
-  planned with the agent first. The first three become dinner; all of them say what this household likes. "Choose for
-  me" suggests three and teaches nothing.
+  planned with the agent first. One of those that somebody can't eat stays in sight, says who, and is only planned when
+  it is tapped; one that is taken off is not planned either. The first three become dinner; all of them say what this
+  household likes. "Choose for me" suggests three and teaches nothing.
 - **Your kitchen** shows what is known and what was only guessed. One press puts it right. What they like, or don't, and
   no dish stands for is typed there or under the dishes. An allergy typed as a taste is turned away: it has its own place.
 - **A rule in somebody's own words is theirs.** "Eggs only baked" stands on their card as they said it and goes with a

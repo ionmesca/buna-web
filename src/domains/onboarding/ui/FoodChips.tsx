@@ -15,6 +15,7 @@ export function FoodChips({
 }: {
 	/** Without the ones still being typed. */
 	foods: readonly string[]
+	/** A tap on a chip leaves what stands in the field alone. */
 	onFoods: (foods: string[]) => void
 	/** The foods standing in the field; none once they are added. */
 	onTyped: (foods: string[]) => void
@@ -41,6 +42,7 @@ export function FoodChips({
 				placeholder="Coriander"
 				onAdd={(text) => {
 					onFoods([...new Set([...foods, ...typedFoods(text)])])
+					onTyped([])
 					return undefined
 				}}
 				onTyped={(text) => onTyped(typedFoods(text))}

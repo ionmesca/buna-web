@@ -7,7 +7,8 @@ import { DemoParts } from "../../../../fixtures/household/demo-world"
 import { agentOf } from "../agents"
 import { openQuestions } from "../assumed"
 import type { BoardDish, Kitchen } from "../data"
-import { type Answer, EVERYONE, seatsOf, sharedFoods, withFoods } from "../rules"
+import { EVERYONE, sharedFoods } from "../rules"
+import { type Answer, seatsOf, tableOf, withFoods } from "../table"
 import { ChooseStep } from "./ChooseStep"
 import { ConnectStep } from "./ConnectStep"
 import { FoodStep } from "./FoodStep"
@@ -56,6 +57,7 @@ const dish = (title: string, picture: string, minutes: number): BoardDish => ({
 	minutes,
 	cutoutUrl: dishCutout(picture) ?? null,
 	imageUrl: null,
+	clashes: [],
 })
 const DISHES: BoardDish[] = [
 	{ ...dish("Fish tacos", "fish-tacos", 30), plannedBy: { key: "claude", name: "Claude" } },
@@ -87,13 +89,15 @@ export const MessageSentPhone: Story = { globals: PHONE, render: () => connect(t
 export const AgentIsIn: Story = { render: () => connect(true, KITCHEN) }
 export const AgentIsInPhone: Story = { globals: PHONE, render: () => connect(true, KITCHEN) }
 
-const NEW = [{ name: "Ana", you: true, cantEat: [] }]
+const PEOPLE = [{ name: "Ana", you: true, cantEat: [] }]
+const NEW = tableOf({ people: PEOPLE, householdCantEat: [], householdRules: [] }, "Ana")
 const PICTURES = ["sheep", "pig", "duck", "rabbit"]
-const seated = (answer: Answer, known: typeof NEW) =>
-	seatsOf(answer, known, "Ana").map((seat, index) => ({ ...seat, picture: PICTURES[index] }))
+const seated = (answer: Answer) =>
+	seatsOf(answer, NEW).map((seat, index) => ({ ...seat, picture: PICTURES[index] }))
 const answering = (said: Partial<Answer>): Answer => ({
 	people: "",
 	knew: [],
+	was: {},
 	cantEat: {},
 	typed: null,
 	...said,
@@ -101,7 +105,7 @@ const answering = (said: Partial<Answer>): Answer => ({
 
 function Table({ said }: { said: string }) {
 	const [text, setText] = useState(said)
-	const seats = seated(answering({ people: text }), NEW)
+	const seats = seated(answering({ people: text }))
 	return (
 		<TableStep
 			text={text}
@@ -132,12 +136,12 @@ function Food({
 	error?: string | null
 }) {
 	const [answer, setAnswer] = useState(answering({ people: "Chris, Mia and Leo", cantEat: said }))
-	const seats = seated({ ...answer, typed: null }, NEW)
+	const seats = seated({ ...answer, typed: null })
 	return (
 		<FoodStep
-			seats={seated(answer, NEW).map((seat) => ({ ...seat, rules: own[seat.key] }))}
+			seats={seated(answer).map((seat) => ({ ...seat, rules: own[seat.key] }))}
 			rules={own[EVERYONE] ?? []}
-			questions={openQuestions(assumed, seats, NEW, [])}
+			questions={openQuestions(assumed, seats, PEOPLE, [])}
 			onAnswer={nothing}
 			foodsOf={(who) =>
 				who === EVERYONE
@@ -145,9 +149,9 @@ function Food({
 					: (seats.find((seat) => seat.key === who)?.cantEat ?? [])
 			}
 			onFoods={(who, foods) =>
-				setAnswer({ ...answer, typed: null, cantEat: withFoods(answer, NEW, "Ana", who, foods) })
+				setAnswer({ ...answer, cantEat: withFoods(answer, NEW, who, foods) })
 			}
-			onTyped={(who, foods) => setAnswer({ ...answer, typed: { who, foods } })}
+			onTyped={(who, foods) => setAnswer((now) => ({ ...now, typed: { who, foods } }))}
 			onSettle={nothing}
 			onNext={nothing}
 			saving={false}
@@ -237,14 +241,27 @@ export const ChoosingTyped: Story = {
 	globals: PHONE,
 	render: () => <Choose dishes={DISHES.slice(0, 2)} likes={[{ key: "s", label: "Sushi" }]} />,
 }
+/** What the agent brought along, and somebody here can't eat. */
+export const ChoosingAllergy: Story = {
+	globals: PHONE,
+	render: () => {
+		const [tacos, ...others] = DISHES
+		if (!tacos) throw new Error("The story's dishes are gone")
+		const clashes = [
+			{ person: "Leo", allergy: "fish" },
+			{ person: "Mia", allergy: "gluten" },
+		]
+		return <Choose dishes={[{ ...tacos, clashes }, ...others]} />
+	},
+}
 export const ChoosingWaits: Story = { render: () => <Choose /> }
 export const NothingToChoose: Story = { render: () => <Choose dishes={[]} /> }
 
-const kitchen = (
+const yours = (kitchen: Kitchen) => (
 	<KitchenStep
-		kitchen={KITCHEN}
+		kitchen={kitchen}
 		questions={[]}
-		onAsk={nothing}
+		onFoods={nothing}
 		onPerson={nothing}
 		onKeep={nothing}
 		onLike={async () => null}
@@ -254,8 +271,18 @@ const kitchen = (
 		error={null}
 	/>
 )
-export const YourKitchen: Story = { render: () => kitchen }
-export const YourKitchenPhone: Story = { globals: PHONE, render: () => kitchen }
+export const YourKitchen: Story = { render: () => yours(KITCHEN) }
+export const YourKitchenPhone: Story = { globals: PHONE, render: () => yours(KITCHEN) }
+/** What counts for everybody, and for somebody who only stands in the notes. */
+export const YourKitchenEverybody: Story = {
+	globals: PHONE,
+	render: () =>
+		yours({
+			...KITCHEN,
+			householdCantEat: ["Pork", "Halal"],
+			householdRules: ["Grandma: no shellfish"],
+		}),
+}
 
 export const OnePersonPhone: Story = {
 	globals: PHONE,

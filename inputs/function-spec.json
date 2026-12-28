@@ -4,7 +4,7 @@
     "branch": "master",
     "commit": "d73c42dc083dbb8d08fc6cf561973a0ac7fd2c32"
   },
-  "sha256": "4cc59b85098feae190aedb94151afd31831b256821cc4e8e69343e9f4d24c2ab",
+  "sha256": "4b99c91fd997e59a657354846499ba31c2de5a40933ff08a667bb03a03b0ca97",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -12524,6 +12524,15 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "addFoods": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "optional": true
+                  },
                   "cantEat": {
                     "fieldType": {
                       "type": "array",
@@ -12538,6 +12547,21 @@
                       "type": "string"
                     },
                     "optional": false
+                  },
+                  "removeFoods": {
+                    "fieldType": {
+                      "type": "array",
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "optional": true
+                  },
+                  "was": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -12584,6 +12608,15 @@
       "args": {
         "type": "object",
         "value": {
+          "addFoods": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "authExpiresAt": {
             "fieldType": {
               "type": "number"
@@ -12655,6 +12688,15 @@
           "picture": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": true
+          },
+          "removeFoods": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
             },
             "optional": true
           },
@@ -12799,6 +12841,15 @@
               "type": "string"
             },
             "optional": false
+          },
+          "leaveOut": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
           },
           "requestId": {
             "fieldType": {

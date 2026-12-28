@@ -1,6 +1,6 @@
 // The dishes a new kitchen chooses its first dinners from, for the fake `kitchen:board` and
-// `kitchenDinners:*`: what the agent brought along first, then the starter dishes, mixed kinds,
-// none with something a person here can't eat. A chosen dish teaches its kind.
+// `kitchenDinners:*`: what the agent brought along first, saying so where somebody can't eat it, then the
+// starter dishes, mixed kinds, none with something a person here can't eat. A chosen dish teaches its kind.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
@@ -8,20 +8,50 @@ import { recordChange } from "./change-log"
 import { addGroceries } from "./chat-proposals"
 import { foodOfRule, hasAny } from "./food-families"
 import { assumedIn } from "./kitchen-assumed"
-import { linesOf } from "./kitchen-clashes"
-import { household, noteText, peopleIn, safetyOf } from "./kitchen-people"
+import { clashesIn, linesOf } from "./kitchen-clashes"
+import { household, noteText, othersIn, peopleIn, safetyOf } from "./kitchen-people"
 import { byTaste, learn } from "./kitchen-tastes"
 import { live } from "./plan-writes"
 
 const BOARD = 12
 const DINNERS = 3
 
+interface Here {
+	/** Left out for everybody. */
+	name?: string
+	cantEat: string[]
+	rules: string[]
+}
+
+const everyoneHere = (ctx: FakeContext): Here[] => [
+	safetyOf(noteText(ctx, "safety"), household),
+	...peopleIn(ctx),
+	...othersIn(ctx).map(({ name, text, food }) => ({
+		name,
+		cantEat: food ? [food] : [],
+		rules: food ? [] : [text],
+	})),
+]
+
 /** Every food somebody here can't eat, the ones in their own words and those only assumed included. */
 function cantEatHere(ctx: FakeContext): string[] {
-	const all = [safetyOf(noteText(ctx, "safety"), household), ...peopleIn(ctx)]
-	const said = all.flatMap(({ cantEat, rules }) => [...cantEat, ...rules.map(foodOfRule)])
+	const said = everyoneHere(ctx).flatMap(({ cantEat, rules }) => [
+		...cantEat,
+		...rules.map(foodOfRule),
+	])
 	return [...said, ...assumedIn(ctx).map(({ what }) => what.replace(/^no /, ""))]
 }
+
+const fitsThem = (ctx: FakeContext) => {
+	const cantEat = cantEatHere(ctx)
+	return (row: FakeDoc) => !hasAny(linesOf(row).join(", "), cantEat)
+}
+
+/** Who can't eat a dish that was brought along, and what in it. */
+const clashesOf = (ctx: FakeContext, row: FakeDoc) =>
+	everyoneHere(ctx).flatMap(({ name, cantEat, rules }) =>
+		clashesIn(row, "", [...cantEat, ...rules]).map(({ allergy }) => ({ person: name, allergy })),
+	)
 
 const minutes = (row: FakeDoc) => (row.times as { total?: number } | undefined)?.total ?? null
 
@@ -35,10 +65,9 @@ function mixed(dishes: FakeDoc[]): FakeDoc[] {
 	return [...first, ...dishes.filter((dish) => !first.includes(dish))]
 }
 
-/** Every dish that fits them, the brought ones first. The board shows the first twelve. */
-function fitting(ctx: FakeContext): FakeDoc[] {
-	const cantEat = cantEatHere(ctx)
-	const fits = (row: FakeDoc) => !hasAny(linesOf(row).join(", "), cantEat)
+/** What was brought along, then every other dish that fits them. The board shows the first twelve. */
+function onOffer(ctx: FakeContext): FakeDoc[] {
+	const fits = fitsThem(ctx)
 	const recipes = ctx.db.all("recipes").filter((row) => !row.deletedAt && !row.archivedAt)
 	const saved = new Set(recipes.map((row) => row.sourceUrl).filter(Boolean))
 	const starters = ctx.db
@@ -47,11 +76,11 @@ function fitting(ctx: FakeContext): FakeDoc[] {
 	const cutFirst = [...recipes.filter((row) => !row.broughtBy), ...starters].sort(
 		(a, b) => Number(!a.cutoutUrl) - Number(!b.cutoutUrl),
 	)
-	const brought = recipes.filter((row) => row.broughtBy && fits(row))
+	const brought = recipes.filter((row) => row.broughtBy)
 	return [...brought, ...mixed(cutFirst.filter(fits))]
 }
 
-const boardRows = (ctx: FakeContext) => fitting(ctx).slice(0, BOARD)
+const boardRows = (ctx: FakeContext) => onOffer(ctx).slice(0, BOARD)
 
 /** What the dishes on show were chosen by. */
 const boardRules = (ctx: FakeContext) => [...new Set(cantEatHere(ctx))].sort().join("\n")
@@ -78,6 +107,7 @@ export function board(ctx: FakeContext) {
 			imageUrl: row.imageUrl ?? row.thumbnailUrl ?? null,
 			kind: kindOf(row),
 			plannedBy: row.broughtBy,
+			clashes: row.broughtBy ? clashesOf(ctx, row) : [],
 		})),
 		/** Every food is looked for by its own words here, so none is left out. */
 		unchecked: [],
@@ -152,7 +182,7 @@ export function choose(
 	args: { dishKeys: string[]; fromDate: string },
 ) {
 	checkDate(args.fromDate)
-	const all = fitting(ctx)
+	const all = onOffer(ctx)
 	const dishes = [...new Set(args.dishKeys)].flatMap(
 		(key) => all.find((dish) => keyOf(dish) === key) ?? [],
 	)
@@ -165,18 +195,18 @@ export function choose(
 }
 
 /** Skipped: suggestions by what they said they like, until the week has three dinners. No dish was
- *  chosen, so nothing is learned. */
-export function letAgentChoose(ctx: FakeContext, runId: string, args: { fromDate: string }) {
+ *  chosen, so nothing is learned. `leaveOut` were brought along and turned down. */
+export function letAgentChoose(
+	ctx: FakeContext,
+	runId: string,
+	args: { fromDate: string; leaveOut?: string[] },
+) {
 	checkDate(args.fromDate)
+	const fits = fitsThem(ctx)
+	const dishes = onOffer(ctx).filter((dish) => fits(dish) && !args.leaveOut?.includes(keyOf(dish)))
 	const taken = dinnerDays(ctx)
 	const week = [args.fromDate]
 	while (week.length < 7) week.push(nextDay(String(week.at(-1))))
 	const due = Math.max(0, DINNERS - week.filter((date) => taken.has(date)).length)
-	return planDinners(
-		ctx,
-		runId,
-		byTaste(ctx, fitting(ctx)).slice(0, due),
-		args.fromDate,
-		"proposed",
-	)
+	return planDinners(ctx, runId, byTaste(ctx, dishes).slice(0, due), args.fromDate, "proposed")
 }
