@@ -89,8 +89,8 @@ export function grantRows(scopes: readonly string[]): GrantRow[] {
 			read: "Search your household's past chats with Buna",
 		}),
 		...single("apps", "tokens", {
-			write: "See your connected apps",
-			read: "See your connected apps",
+			write: "See your agents",
+			read: "See your agents",
 		}),
 	]
 	// The backend can offer something this page has no words for yet. It says so by its own name

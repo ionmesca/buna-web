@@ -94,6 +94,7 @@ function toldEvents(ctx: FakeContext, undo: typeof undoOf) {
 	return ctx.db
 		.all("auditLog")
 		.filter((row) => row.told)
+		.reverse()
 		.map((row) => {
 			const { dishes = [], names = [], count, ...told } = row.told as Told
 			const tell = () => ({
@@ -115,6 +116,7 @@ function cookEvents(ctx: FakeContext) {
 	const takenBack = new Set<string>()
 	return ctx.db
 		.all("cookLogs")
+		.reverse()
 		.sort((a, b) => at(b) - at(a))
 		.flatMap((row) => {
 			const meal = `${row.slotId}:${row.recipeId}`
@@ -133,7 +135,10 @@ function cookEvents(ctx: FakeContext) {
 		})
 }
 
-/** One page; only what is on it is told, so a self-hosted Buna reads no more than that. */
+/**
+ * One page; only what is on it is told, so a self-hosted Buna reads no more than that. Each list comes
+ * latest first, so two of its lines from the same millisecond stay that way round.
+ */
 export function activityPage(ctx: FakeContext, args: { cursor?: string }, undo = undoOf) {
 	const events = [...toldEvents(ctx, undo), ...cookEvents(ctx)].sort((a, b) => b.at - a.at)
 	const start = args.cursor ? Number(args.cursor) : 0
