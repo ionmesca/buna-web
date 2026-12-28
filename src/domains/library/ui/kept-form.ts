@@ -39,7 +39,20 @@ export function holdForm(): HeldForm {
 	}
 }
 
-let left: { household: string | undefined; form: HeldForm } | null = null
+interface Left {
+	household: string | undefined
+	form: HeldForm
+	/** It went with something on its way, or with its page: more than photos bring it back. */
+	whole: boolean
+}
+let left: Left | null = null
+
+/** What was left for this household. Looked at as the next one opens, for a photo picked just before it was
+ *  closed lands while it is closing. */
+function leftFor(household: string | undefined) {
+	if (left?.household !== household) return
+	return left?.whole || left?.form.now().files.length ? left.form : undefined
+}
 
 /** The form that opens owns what was left; what was another household's is let go. */
 function claim(household: string | undefined) {
@@ -48,24 +61,32 @@ function claim(household: string | undefined) {
 	left = null
 }
 
-/** The form left for this household, or an empty one; kept again as it goes, unless it is closed with
- *  nothing but a link in it. */
+/** The form left for this household, or an empty one; kept again as it closes or goes, unless it is closed
+ *  with nothing but a link in it. */
 export function useKeptForm(household: string | undefined, open: boolean): HeldForm {
-	const [form] = useState(() => (left?.household === household && left?.form) || holdForm())
+	const [form] = useState(() => leftFor(household) ?? holdForm())
 	const last = useRef({ household, open })
 	useLayoutEffect(() => {
 		last.current = { household, open }
 	})
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once as it opens, once as it goes
+	// Left as it starts to close, not once it has gone: opened again meanwhile, the next one looks for it
+	// before this one is taken away.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a household known later keeps its form
 	useEffect(() => {
+		if (!open) return
 		claim(household)
 		return () => {
 			const { household, open } = last.current
-			const { link, files, sending } = form.now()
-			// What was said is over; what the answer says is there when it opens again.
-			if (!sending) form.set({ notice: undefined })
-			if (files.length > 0 || sending || (open && link)) left = { household, form }
+			const { link, sending } = form.now()
+			left = { household, form, whole: Boolean(sending || (open && link)) }
 		}
-	}, [])
+	}, [open])
+	// What was said is over once it has gone; what the answer says is there when it opens again.
+	useEffect(
+		() => () => {
+			if (!form.now().sending) form.set({ notice: undefined })
+		},
+		[form],
+	)
 	return form
 }

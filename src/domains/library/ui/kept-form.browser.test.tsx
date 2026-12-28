@@ -146,17 +146,19 @@ const shutAndOpen = async () => {
 }
 
 test("photos closed over before the import's answer have gone, and are never sent twice", async () => {
-	const app = await openRoom({ latencyMs: 900 })
+	const app = await openRoom()
 	const before = jobsOf(app)
 	await userEvent.fill(field(), SOUP)
 	await stagePhoto()
 	await expect.element(photo()).toBeVisible()
+	const answer = app.fake.hold()
 	await add().click()
 	await expect.poll(() => app.files.sent).toBe(1)
 	await shutAndOpen()
 	// Still on its way: it stands there as it was sent, and can't go again.
 	await expect.element(photo()).toBeVisible()
 	await expect.element(add()).toBeDisabled()
+	answer()
 	await expect.element(photo()).not.toBeInTheDocument()
 	await expect.element(field()).toHaveValue("")
 	expect(jobsOf(app)).toBe(before + 1)
@@ -184,18 +186,36 @@ test("photos closed over while they go up make no import, and go when asked agai
 	expect(jobsOf(app)).toBe(before + 1)
 })
 
+test("opened again while it is still closing, its photos are there", async () => {
+	await openRoom()
+	await stagePhoto()
+	await expect.element(page.getByRole("button", { name: "Remove photo 1 of 1" })).toBeVisible()
+	const leaving = page.getByRole("dialog").element()
+	press("open", false)
+	await expect.poll(() => leaving.hasAttribute("data-ending-style")).toBe(true)
+	press("open", true)
+	await expect.poll(() => leaving.isConnected).toBe(false)
+	await expect.element(photo()).toBeVisible()
+})
+
 test("a link sent before the page was left is gone on the way back; a refused one says why", async () => {
-	const app = await openRoom({ latencyMs: 900 })
+	const app = await openRoom()
 	const before = jobsOf(app)
+	/** Sends what is in the field, and has the answer wait until the page is back. */
+	const sendAndReturn = async () => {
+		const answer = app.fake.hold()
+		await add().click()
+		await goAndReturn()
+		// Still on its way, as before the page was left.
+		await expect.element(add()).toBeDisabled()
+		answer()
+	}
 	await userEvent.fill(field(), SOUP)
-	await add().click()
-	await goAndReturn()
-	await expect.element(add()).toBeDisabled()
+	await sendAndReturn()
+	await expect.poll(() => jobsOf(app)).toBe(before + 1)
 	await expect.element(field()).toHaveValue("")
-	expect(jobsOf(app)).toBe(before + 1)
 	await userEvent.fill(field(), REFUSED)
-	await add().click()
-	await goAndReturn()
+	await sendAndReturn()
 	await expect.element(page.getByText("Couldn't add 1 link. It's still here.")).toBeVisible()
 	await expect.element(field()).toHaveValue(REFUSED)
 	// Said once: the next time it is only the link.

@@ -7,6 +7,7 @@ import { createMemoryHistory } from "@tanstack/react-router"
 import { afterEach, beforeEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
+import type { FakeBackend } from "@/backend/fake"
 import { cooksInHand } from "@/lib/cook-in-hand"
 import { DemoApp } from "../../fixtures/household/demo-world"
 import { shellPreferences } from "./preferences"
@@ -23,11 +24,20 @@ afterEach(async () => {
 	forget()
 })
 
-async function openAt(path: string, width: number, height: number, latencyMs = 0) {
+async function openAt(path: string, width: number, height: number) {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
-	await render(<DemoApp path={path} history={history} latencyMs={latencyMs} />)
-	return { at: () => history.location.href, go: (to: string) => history.push(to) }
+	let hold = () => () => {}
+	const arrange = (fake: FakeBackend) => {
+		hold = fake.hold
+	}
+	await render(<DemoApp path={path} history={history} arrange={arrange} />)
+	return {
+		at: () => history.location.href,
+		go: (to: string) => history.push(to),
+		/** Every write from now on waits for the call this returns. */
+		hold: () => hold(),
+	}
 }
 
 const putDown = () => page.getByRole("button", { name: "Put it down for a moment" })
@@ -141,15 +151,17 @@ test("finished, one tap says how it was; the evening shows it, and a second tap 
 })
 
 test("put down while the finish is still being written, nothing calls back to Cook", async () => {
-	const { at } = await openAt("/plan", 1440, 900, 700)
+	const { at, hold } = await openAt("/plan", 1440, 900)
 	await cook("Cook").click()
 	await expect.element(step(1)).toBeVisible()
 	const next = page.getByRole("button", { name: "Next step" })
 	while (next.query()) await next.click()
 	await new Promise((resolve) => setTimeout(resolve, 600))
+	const written = hold()
 	await page.getByRole("button", { name: "I cooked it" }).click()
 	await userEvent.keyboard("{Escape}")
 	await expect.poll(at).toBe("/plan")
+	written()
 	// The dish is cooked all the same, and the pill goes with it.
 	await expect.element(page.getByRole("button", { name: "Loved it" })).toBeVisible()
 	await expect.poll(() => pill().elements().length).toBe(0)
@@ -157,34 +169,38 @@ test("put down while the finish is still being written, nothing calls back to Co
 })
 
 test("opened again from its pill while the finish is still being written, it goes on to Done", async () => {
-	const { at } = await openAt("/plan", 1440, 900, 700)
+	const { at, hold } = await openAt("/plan", 1440, 900)
 	await cook("Cook").click()
 	await expect.element(step(1)).toBeVisible()
 	const next = page.getByRole("button", { name: "Next step" })
 	while (next.query()) await next.click()
 	await new Promise((resolve) => setTimeout(resolve, 600))
 	const first = at()
+	const written = hold()
 	await page.getByRole("button", { name: "I cooked it" }).click()
 	await userEvent.keyboard("{Escape}")
 	await pill().first().click()
 	await expect.poll(at).toMatch(/\/cook\?/)
 	// Here by the recipe's id, there by its name.
 	expect(at().split("?")[0]).not.toBe(first.split("?")[0])
+	written()
 	await expect.poll(at).toMatch(/\/done\?/)
 })
 
 test("a finish that is written while another dish cooks leaves that one alone", async () => {
-	const { at, go } = await openAt("/plan", 1440, 900, 700)
+	const { at, go, hold } = await openAt("/plan", 1440, 900)
 	await cook("Cook").click()
 	await expect.element(step(1)).toBeVisible()
 	const next = page.getByRole("button", { name: "Next step" })
 	while (next.query()) await next.click()
 	await new Promise((resolve) => setTimeout(resolve, 600))
+	const written = hold()
 	await page.getByRole("button", { name: "I cooked it" }).click()
 	go("/recipes/mushroom-risotto/cook")
 	await expect.element(page.getByText("Mushroom risotto").first()).toBeVisible()
-	// Longer than the two answers the finish waits for.
-	await new Promise((resolve) => setTimeout(resolve, 2200))
+	written()
+	// Time enough for the finish to lead somewhere, if it did.
+	await new Promise((resolve) => setTimeout(resolve, 800))
 	expect(at()).toMatch(/^\/recipes\/mushroom-risotto\/cook/)
 	await expect.element(step(1)).toBeVisible()
 })
