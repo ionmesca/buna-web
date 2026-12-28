@@ -8,7 +8,7 @@ import { firstMessage } from "../agents"
 import type { Kitchen } from "../data"
 import { AgentLogo } from "./AgentLogo"
 import { Says } from "./Film"
-import { Failure, Frame, MainButton, QuietButton } from "./Frame"
+import { Failure, Frame, MainButton, MainLink, QuietButton, QuietRow } from "./Frame"
 import { PeopleRow } from "./PeopleRow"
 
 const ByHandSheet = lazy(() => import("./ByHandSheet"))
@@ -19,14 +19,17 @@ const PANEL =
 /** The message as it will be sent, and the agent about to answer. */
 function Note({ agent, message, sent }: { agent: PlanningAgent; message: string; sent: boolean }) {
 	return (
-		<div aria-hidden="true" className={PANEL}>
+		<div className={PANEL}>
 			<div className="max-h-56 overflow-hidden mask-b-from-60% split:max-h-80">
 				<Says long>{message}</Says>
 			</div>
 			<div className="flex items-center gap-md pl-1.5">
 				<AgentLogo agent={agent.key} name={agent.name} size={44} />
 				{sent ? (
-					<span className="ob-pop flex h-10 items-center gap-1.5 rounded-panel rounded-bl-chip bg-card px-lg">
+					<span
+						aria-hidden="true"
+						className="ob-pop flex h-10 items-center gap-1.5 rounded-panel rounded-bl-chip bg-card px-lg"
+					>
 						{[0, 1, 2].map((dot) => (
 							<span
 								key={dot}
@@ -41,23 +44,25 @@ function Note({ agent, message, sent }: { agent: PlanningAgent; message: string;
 	)
 }
 
-function useSend(agent: PlanningAgent, message: string, onSent: () => void) {
+function useCopy(message: string) {
 	const [refused, setRefused] = useState(false)
-	const send = async () => {
+	const copy = async () => {
 		const copied = await writeClipboard(message)
 		setRefused(!copied)
-		if (!copied) return
-		onSent()
-		if (agent.opens) window.open(agent.opens, "_blank", "noopener")
+		return copied
 	}
-	return { send, refused }
+	return { copy, refused }
 }
+
+type By = NonNullable<Kitchen["by"]>
 
 interface ConnectStepProps {
 	agent: PlanningAgent
 	/** Buna's address for agents. */
 	address: string
 	kitchen?: Kitchen
+	/** The agent that had set the kitchen up before this one was picked, by key. */
+	before?: string | null
 	/** The message was copied before. */
 	sent: boolean
 	onSent: () => void
@@ -71,7 +76,12 @@ interface ConnectStepProps {
 function SendIt(props: ConnectStepProps) {
 	const { agent, address, sent, onSent, onBack, onSkip, skipping, error } = props
 	const message = firstMessage(address)
-	const { send, refused } = useSend(agent, message, onSent)
+	const { copy, refused } = useCopy(message)
+	const send = async () => {
+		if (!(await copy())) return
+		onSent()
+		if (agent.opens) window.open(agent.opens, "_blank", "noopener")
+	}
 	const [byHand, setByHand] = useState(false)
 	return (
 		<Frame
@@ -81,19 +91,26 @@ function SendIt(props: ConnectStepProps) {
 			picture={<Note agent={agent} message={message} sent={sent} />}
 			footer={
 				<>
-					<MainButton onClick={() => void send()}>
-						{agent.opens ? `Copy and open ${agent.name}` : "Copy the message"}
-					</MainButton>
+					{sent && agent.opens ? (
+						// Safari lets nothing open after the copy, and anyone may come back for the chat.
+						<MainLink href={agent.opens} onClick={() => void copy()}>
+							{`Open ${agent.name}`}
+						</MainLink>
+					) : (
+						<MainButton onClick={() => void send()}>
+							{agent.opens ? `Copy and open ${agent.name}` : "Copy the message"}
+						</MainButton>
+					)}
 					<p role="status" className="py-xs text-center text-subtitle text-label-secondary">
 						{sent ? "Copied. Paste it and send" : "Then paste and send"}
 					</p>
 					<Failure>{error ?? (refused ? "Couldn't copy. Do it by hand instead." : null)}</Failure>
-					<div className="grid grid-cols-2 gap-sm">
+					<QuietRow>
 						<QuietButton onClick={() => setByHand(true)}>Do it by hand</QuietButton>
 						<QuietButton onClick={onSkip} disabled={skipping}>
 							Skip for now
 						</QuietButton>
-					</div>
+					</QuietRow>
 				</>
 			}
 		>
@@ -107,8 +124,7 @@ function SendIt(props: ConnectStepProps) {
 }
 
 /** The agent is in: the people it wrote down join the kitchen. */
-function ItsIn({ agent, kitchen, onBack, onNext }: ConnectStepProps & { kitchen: Kitchen }) {
-	const by = kitchen.by ?? { key: agent.key, name: agent.name }
+function ItsIn({ kitchen, by, onBack, onNext }: ConnectStepProps & { kitchen: Kitchen; by: By }) {
 	return (
 		<Frame
 			title={`${by.name} is in`}
@@ -119,13 +135,20 @@ function ItsIn({ agent, kitchen, onBack, onNext }: ConnectStepProps & { kitchen:
 					<PeopleRow people={kitchen.people} />
 				</div>
 			}
-			footer={<MainButton onClick={onNext}>Choose what you like</MainButton>}
+			footer={
+				<MainButton onClick={onNext}>
+					{kitchen.state === "started" ? "Next" : "Choose what you like"}
+				</MainButton>
+			}
 		/>
 	)
 }
 
 export function ConnectStep(props: ConnectStepProps) {
-	const { kitchen } = props
-	if (kitchen && kitchen.state !== "empty") return <ItsIn {...props} kitchen={kitchen} />
+	const { agent, before, kitchen } = props
+	const by = kitchen?.by
+	// Another agent's work from before says nothing about this one.
+	if (kitchen && by && (by.key === agent.key || by.key !== before))
+		return <ItsIn {...props} kitchen={kitchen} by={by} />
 	return <SendIt {...props} />
 }

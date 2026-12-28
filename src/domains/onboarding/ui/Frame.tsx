@@ -5,7 +5,7 @@
 import { type ReactNode, useEffect, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
-import { Button } from "@/design-system/primitives/button"
+import { Button, buttonVariants } from "@/design-system/primitives/button"
 import "./onboarding.css"
 
 export interface FrameProps {
@@ -134,23 +134,47 @@ export function Frame(props: FrameProps) {
 	)
 }
 
+/** The same big button at every size: there is one on the page. Large type goes on to a second line. */
+const MAIN =
+	"h-auto min-h-14 py-sm text-balance whitespace-normal desktop:h-auto desktop:min-h-14 desktop:w-full"
+
 /** The step's one filled button. */
 export function MainButton(props: React.ComponentProps<typeof Button>) {
 	return (
-		<Button
-			variant="affirmative"
-			size="block"
-			{...props}
-			// The same big button at every size: there is one on the page.
-			className={cn("min-h-14 desktop:min-h-14 desktop:w-full", props.className)}
-		/>
+		<Button variant="affirmative" size="block" {...props} className={cn(MAIN, props.className)} />
+	)
+}
+
+/** The main button when it leads out of Buna. */
+export function MainLink({ children, ...rest }: React.ComponentProps<"a">) {
+	return (
+		<a
+			target="_blank"
+			rel="noopener"
+			{...rest}
+			className={cn(buttonVariants({ variant: "affirmative", size: "block" }), MAIN)}
+		>
+			{children}
+		</a>
 	)
 }
 
 /** A quiet way round under the main button. */
 export function QuietButton(props: React.ComponentProps<typeof Button>) {
-	return <Button variant="quiet" size="md" {...props} className={cn("px-sm", props.className)} />
+	return (
+		<Button
+			variant="quiet"
+			size="md"
+			{...props}
+			className={cn("h-auto px-sm whitespace-normal", props.className)}
+		/>
+	)
 }
+
+/** Two quiet ways side by side, one under the other once the type is large. */
+export const QuietRow = ({ children }: { children: ReactNode }) => (
+	<div className="flex flex-wrap gap-x-sm *:grow *:basis-36">{children}</div>
+)
 
 /** Something couldn't be saved: said beside the button that tries again. */
 export function Failure({ children }: { children: string | null }) {

@@ -1,8 +1,6 @@
-// Fake first plan, shaped like the backend's: agent/onboarding.ts (getState, submitStructuredTurn)
-// and catalog.ts stats. One household per fake, as everywhere in the fake. Tables use
-// the backend's names so other packages' fakes read the same rows (Chat's messages, the Plan's
-// slots, the Shopping list). What onboarding borrows from other owners is test-local
-// (fixtures/household/onboarding-fakes.ts).
+// Fake first session, shaped like the backend's agent/onboarding.ts (getState, submitStructuredTurn).
+// One household per fake, as everywhere in the fake. Tables use the backend's names so other packages'
+// fakes read the same rows (Chat's messages, the Plan's slots, the Shopping list).
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
@@ -170,9 +168,4 @@ export const onboardingHandlers: FakeHandlers = {
 		}
 	},
 	"agent/onboarding:submitStructuredTurn": submitStructuredTurn,
-	"catalog:stats": (ctx: FakeContext) => ({
-		total: ctx.db
-			.all("catalogEntries")
-			.filter((row) => row.status === "approved" && row.mealType === "dinner").length,
-	}),
 }

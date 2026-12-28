@@ -2,11 +2,11 @@
 // failure is said on the page it happened on, and a save that ends after the person has gone on moves
 // nobody.
 import { useEffect, useRef, useState } from "react"
-import { useRunAction } from "@/actions"
+import { type ActionResult, useRunAction } from "@/actions"
 import { type Kitchen, useOnboardingState } from "../data"
-import { EVERYONE, readPeople, toSetUp } from "../rules"
+import { EVERYONE, type Seat, toSetUp } from "../rules"
 import type { OnboardingStep } from "../status"
-import { useClearDraft, useDraft } from "./draft"
+import { useDraft, useFinishDraft } from "./draft"
 import type { PersonChange } from "./PersonSheet"
 
 /** These pages show a failure in place, so the runner does not toast it too (POL F5). */
@@ -31,11 +31,11 @@ function useStillHere() {
 	return () => here.current
 }
 
-/** Out of onboarding to Plan, forgetting the draft: the next visit starts fresh. */
+/** Out of onboarding, to Plan. */
 export function useFinish(onNavigate: Navigate) {
-	const clear = useClearDraft()
+	const finish = useFinishDraft()
 	return () => {
-		clear()
+		finish()
 		onNavigate(PLAN)
 	}
 }
@@ -60,25 +60,28 @@ export function useLeave(onNavigate: Navigate) {
 	return { run, pending: skip.pending, error }
 }
 
-/** Buna's own two questions, saved together. */
-export function useSetUp(owner: string, onSaved: () => void) {
-	const [draft] = useDraft()
+/** Who eats here and what they can't, saved together. The kitchen knows it from then on. */
+export function useSetUp(seats: readonly Seat[], onSaved: () => void) {
+	const [draft, update] = useDraft()
 	const setUp = useRunAction("set_up_kitchen")
 	const [error, setError] = useState<string | null>(null)
 	const stillHere = useStillHere()
 	const run = async () => {
 		setError(null)
-		const people = readPeople(draft.people ?? "")
-		const result = await setUp.run(toSetUp(people, draft.cantEat, owner), INLINE)
+		const result = await setUp.run(toSetUp(seats), INLINE)
+		if (!result.ok) return setError(result.message)
+		// What was said about everyone goes on for somebody added later; the rest is known now. Someone
+		// who went back while it saved may be saying something else by now.
 		if (!stillHere()) return
-		if (result.ok) onSaved()
-		else setError(result.message)
+		const everyone = draft.cantEat[EVERYONE]
+		update({ people: null, knew: [], cantEat: everyone ? { [EVERYONE]: everyone } : {} })
+		onSaved()
 	}
 	return { run, pending: setUp.pending, error }
 }
 
-const sameKeys = (a: readonly string[], b: readonly string[]) =>
-	a.length === b.length && a.every((key, index) => key === b[index])
+const sameKeys = (a: readonly string[] | null, b: readonly string[]) =>
+	a?.length === b.length && b.every((key, index) => key === a[index])
 
 /** The first dinners. Choosing again takes the earlier ones back first, so nobody ends up with six. */
 export function useChoose(onPlanned: () => void) {
@@ -87,54 +90,61 @@ export function useChoose(onPlanned: () => void) {
 	const undo = useRunAction("undo_run")
 	const [error, setError] = useState<string | null>(null)
 	const stillHere = useStillHere()
+
+	/** Sends the dishes under `id`. The same id is planned once, however often it is sent. */
+	const send = async (id: string, keys: string[]): Promise<ActionResult> => {
+		update({ asked: { id, keys } })
+		const input = keys.length > 0 ? { dishKeys: keys } : {}
+		const result = await choose.run(input, { ...INLINE, operationId: id })
+		if (result.ok)
+			update({ asked: null, planned: result.runId ? { runId: result.runId, keys } : null })
+		// Refused is an end. Anything else may be half done: the same id picks it up again.
+		else if (result.outcome === "rejected" && result.code !== "server_error")
+			update({ asked: null })
+		return result
+	}
+
 	/** `keys` as chosen; none means Buna suggests. */
 	const run = async (keys: readonly string[]) => {
 		setError(null)
-		if (draft.planned && sameKeys(draft.planned.keys, keys)) return onPlanned()
-		if (draft.planned) {
-			const undone = await undo.run({ runId: draft.planned.runId }, INLINE)
-			if (!undone.ok && undone.code !== "nothing_to_undo") return setError(undone.message)
-			update({ planned: null })
+		let { planned } = draft
+		// An earlier press may have planned them without us hearing back: ask again before anything else.
+		if (draft.asked) {
+			const late = await send(draft.asked.id, draft.asked.keys)
+			if (!late.ok) return setError(late.message)
+			planned = late.runId ? { runId: late.runId, keys: draft.asked.keys } : null
 		}
-		const result = await choose.run(keys.length > 0 ? { dishKeys: [...keys] } : {}, INLINE)
-		if (!result.ok) return setError(result.message)
-		update({ planned: result.runId ? { runId: result.runId, keys: [...keys] } : null })
+		if (!(planned && sameKeys(planned.keys, keys))) {
+			if (planned) {
+				const undone = await undo.run({ runId: planned.runId }, INLINE)
+				if (!undone.ok && undone.code !== "nothing_to_undo") return setError(undone.message)
+				update({ planned: null })
+			}
+			const result = await send(crypto.randomUUID(), [...keys])
+			if (!result.ok) return setError(result.message)
+		}
 		if (stillHere()) onPlanned()
 	}
 	return { run, pending: choose.pending || undo.pending, error }
 }
 
-/** Changes on the kitchen page. A change shows at once and is saved behind it. */
+/** Changes on the kitchen page. A change shows at once and is saved behind it; a refusal is said wherever
+ *  the person is by then. */
 export function useKitchenChanges(kitchen: Kitchen) {
+	const [draft, update] = useDraft()
 	const change = useRunAction("change_person")
 	const keep = useRunAction("keep_habit")
-	const [error, setError] = useState<string | null>(null)
 	const [saving, setSaving] = useState<Record<string, PersonChange>>({})
 	const changePerson = async (key: string, now: PersonChange) => {
-		setError(null)
+		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
+		// chosen from here are chosen again without the food.
+		if (now.cantEat)
+			update({ cantEat: {}, planned: draft.planned && { ...draft.planned, keys: null } })
 		setSaving((all) => ({ ...all, [key]: now }))
-		const result = await change.run({ key, ...now }, INLINE)
+		await change.run({ key, ...now })
 		setSaving(({ [key]: _saved, ...rest }) => rest)
-		if (!result.ok) setError(result.message)
 	}
-	const keepHabit = async (key: string, kept: boolean) => {
-		setError(null)
-		const result = await keep.run({ key, keep: kept }, INLINE)
-		if (!result.ok) setError(result.message)
-	}
+	const keepHabit = (key: string, kept: boolean) => void keep.run({ key, keep: kept })
 	const people = kitchen.people.map((person) => ({ ...person, ...saving[person.key] }))
-	return { kitchen: { ...kitchen, people }, changePerson, keepHabit, error }
+	return { kitchen: { ...kitchen, people }, changePerson, keepHabit }
 }
-
-/** What was said about one seat: a person, or everyone. */
-export const foodsSaid =
-	(cantEat: Readonly<Record<string, readonly string[]>>) =>
-	(seat: string): readonly string[] =>
-		cantEat[seat] ?? []
-
-/** All a person can't eat, everyone's foods included. */
-export const foodsFor =
-	(cantEat: Readonly<Record<string, readonly string[]>>) =>
-	(seat: string): readonly string[] => [
-		...new Set([...(cantEat[EVERYONE] ?? []), ...(cantEat[seat] ?? [])]),
-	]

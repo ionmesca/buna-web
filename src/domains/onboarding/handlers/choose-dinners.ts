@@ -10,10 +10,17 @@ const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
 	async run(ctx, { dishKeys, fromDate = localDate(new Date()) }) {
 		const requestId = ctx.operationId
 		if (!dishKeys) {
-			const raw = await ctx.backend.mutation(api.kitchen.letAgentChoose, { fromDate, requestId })
+			const raw = await ctx.backend.action(api.kitchenDinners.letAgentChoose, {
+				fromDate,
+				requestId,
+			})
 			return fromWrite(raw, "Dinners suggested")
 		}
-		const raw = await ctx.backend.mutation(api.kitchen.choose, { dishKeys, fromDate, requestId })
+		const raw = await ctx.backend.action(api.kitchenDinners.choose, {
+			dishKeys,
+			fromDate,
+			requestId,
+		})
 		return fromWrite(raw, "Dinners planned")
 	},
 }

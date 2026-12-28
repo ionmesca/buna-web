@@ -5,11 +5,13 @@ import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
 import { createFakeBackend, fakeDomainError } from "@/backend/fake"
+import { setUp } from "@/backend/fake/handlers/kitchen"
 import { boardSchema, kitchenSchema } from "@/backend/schemas/kitchen"
 import { onboardingStateSchema } from "@/backend/schemas/onboarding"
 import { createScreenContext } from "@/context/screen-context"
 import {
 	connectAgent,
+	STARTERS,
 	type Starter,
 	seedFirstKitchen,
 } from "../../../fixtures/household/first-kitchen"
@@ -25,7 +27,12 @@ function setup(dishes?: readonly Starter[]) {
 	})
 	const run = (name: string, input: unknown = {}) => runner.run(name, input, { source: "test" })
 	const kitchen = async () => kitchenSchema.parse(await fake.client.query(api.kitchen.get, {}))
-	const board = async () => boardSchema.parse(await fake.client.query(api.kitchen.board, {})).dishes
+	/** As the page reads them: chosen first for what they can't eat now. */
+	const board = async () => {
+		const read = async () => boardSchema.parse(await fake.client.query(api.kitchen.board, {}))
+		if (!(await read()).prepared) await fake.client.action(api.kitchenDinners.prepareBoard, {})
+		return (await read()).dishes
+	}
 	const state = async () =>
 		onboardingStateSchema.parse(await fake.client.query(api.agent.onboarding.getState, {}))
 	const keysOf = async (...titles: string[]) => {
@@ -43,10 +50,25 @@ function setup(dishes?: readonly Starter[]) {
 			.all("shoppingItems")
 			.filter((item) => item.archivedAt === undefined)
 			.map((item) => item.name)
-	return { fake, household, run, kitchen, board, state, keysOf, dinners, note, groceries }
+	const write = (kind: string, content: string) => {
+		const doc = fake.db.all("contextDocs").find((d) => d.kind === kind)
+		if (doc) fake.db.patch(doc._id, { content })
+		else fake.db.insert("contextDocs", { kind, content, version: 2 })
+	}
+	/** Who eats here, each with all they can't eat, in one line each. */
+	const table = async () =>
+		(await kitchen()).people.map(({ name, cantEat, rules }) =>
+			[name, ...cantEat, ...rules].join(", "),
+		)
+	const ctx = { db: fake.db, now: Date.now }
+	return {
+		...{ fake, ctx, household, run, kitchen, table, board, state, keysOf, dinners },
+		...{ note, write, groceries },
+	}
 }
 
 const FROM = "2026-12-28"
+const today = () => new Date().toISOString().slice(0, 10)
 const TABLE = {
 	people: [
 		{ name: "Ana", cantEat: [] },
@@ -85,6 +107,37 @@ describe("set_up_kitchen", () => {
 		expect(note("safety")).toBe("- Sam: no shellfish")
 	})
 
+	test("the signed-in person is one person, by any name the notes give them, and never leaves", async () => {
+		const { fake, ctx, household, table, note, kitchen } = setup()
+		fake.db.patch(household.userIds.ana, { name: "Ana Popescu" })
+		expect(await table()).toEqual(["Ana"])
+		setUp(ctx, { people: [{ name: "Ana Popescu", cantEat: ["fish"] }, { name: "Sam" }] })
+		expect(await table()).toEqual(["Ana, Fish", "Sam"])
+		setUp(ctx, { people: [{ name: "Sam" }] })
+		expect(await table()).toEqual(["Ana, Fish", "Sam"])
+		setUp(ctx, { people: [{ name: "Annie", you: true }, { name: "Sam" }] })
+		expect(await table()).toEqual(["Annie, Fish", "Sam"])
+		expect(note("people")).toBe("## Annie\n\n## Sam")
+		expect((await kitchen()).people[0]).toMatchObject({ you: true, picture: "sheep" })
+		// The account keeps its own name.
+		expect(fake.db.get(household.userIds.ana)?.name).toBe("Ana Popescu")
+	})
+
+	test("somebody only a safety line knows eats here too", async () => {
+		const { write, table } = setup()
+		write("safety", "- Leo: no shellfish\n- Household: no pork\n- Mia: allergic to kiwi")
+		expect(await table()).toEqual(["Ana", "Leo, Shellfish", "Mia, Allergic to kiwi"])
+	})
+
+	test("Buna's question about allergies leaves the agent's name on the kitchen", async () => {
+		const { ctx, run, kitchen } = setup()
+		const by = { key: "claude", name: "Claude" }
+		setUp(ctx, { people: [{ name: "Ana" }, { name: "Sam" }], by, askedCantEat: false })
+		expect(await kitchen()).toMatchObject({ state: "started", by })
+		await run("set_up_kitchen", TABLE)
+		expect(await kitchen()).toMatchObject({ state: "ready", by })
+	})
+
 	test("nobody at all is refused before anything is sent", async () => {
 		const { run, note } = setup()
 		expect(await run("set_up_kitchen", { people: [] })).toMatchObject({
@@ -97,6 +150,16 @@ describe("set_up_kitchen", () => {
 })
 
 describe("the dishes to choose from", () => {
+	test("what somebody can't eat changed: none are shown until they are chosen afresh", async () => {
+		const { fake, run, board } = setup()
+		const read = async () => boardSchema.parse(await fake.client.query(api.kitchen.board, {}))
+		await board()
+		expect(await read()).toMatchObject({ prepared: true })
+		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish"] }] })
+		expect(await read()).toEqual({ prepared: false, dishes: [] })
+		expect(await board()).not.toHaveLength(0)
+	})
+
 	test("mixed kinds, none with a food somebody here can't eat", async () => {
 		const { run, board } = setup()
 		expect(await board()).toHaveLength(12)
@@ -107,9 +170,33 @@ describe("the dishes to choose from", () => {
 			expect(titles).not.toContain(gone)
 	})
 
+	test.each([
+		["- Ana: no nuts and sesame", "Fish tacos", "Aubergine with tahini"],
+		["- Ana: allergic to milk", "Red lentil curry", "Pasta with mascarpone"],
+		["- Household: vegetarian", "French ratatouille", "Oyakodon"],
+	])("a list, or their own words, count as well: %s", async (line, stays, gone) => {
+		const dish = { minutes: 20, picture: "", kind: "New" }
+		const { write, board } = setup([
+			...STARTERS,
+			{ ...dish, title: "Aubergine with tahini", ingredients: ["2 aubergines", "3 tbsp tahini"] },
+			{ ...dish, title: "Pasta with mascarpone", ingredients: ["400 g pasta", "250 g mascarpone"] },
+		])
+		write("safety", line)
+		const titles = (await board()).map((each) => each.title)
+		expect(titles).toContain(stays)
+		expect(titles).not.toContain(gone)
+	})
+
+	test("a dinner the agent brought along with a food somebody can't eat is not offered", async () => {
+		const { ctx, run, board } = setup()
+		connectAgent(ctx, { key: "claude", name: "Claude" })
+		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Fish"] }] })
+		expect((await board()).map((dish) => dish.title)).not.toContain("Fish tacos")
+	})
+
 	test("what the agent already planned with them comes first, under its name", async () => {
-		const { fake, board, kitchen } = setup()
-		connectAgent({ db: fake.db, now: Date.now }, { key: "claude", name: "Claude" })
+		const { ctx, board, kitchen } = setup()
+		connectAgent(ctx, { key: "claude", name: "Claude" })
 		expect((await board()).slice(0, 2)).toMatchObject([
 			{ title: "Fish tacos", plannedBy: { name: "Claude" } },
 			{ title: "French ratatouille", plannedBy: { name: "Claude" } },
@@ -173,7 +260,7 @@ describe("choose_dinners", () => {
 
 	test("a lost answer is asked again under the same request, and plans once", async () => {
 		const { fake, run, keysOf, dinners } = setup()
-		fake.dropNextAnswer("kitchen:choose")
+		fake.dropNextAnswer("kitchenDinners:choose")
 		const dishKeys = await keysOf(...FOUR.slice(0, 3))
 		expect(await run("choose_dinners", { dishKeys, fromDate: FROM })).toMatchObject({ ok: true })
 		expect(dinners()).toHaveLength(3)
@@ -219,6 +306,37 @@ describe("change_person", () => {
 		expect(note("safety")).toBe("- Sam: no shellfish\n- Mia: nuts only cooked")
 	})
 
+	test("a name that begins like another's is somebody else", async () => {
+		const { ctx, run, kitchen, table, note } = setup()
+		const people = [
+			{ name: "Sam", cantEat: ["nuts"] },
+			{ name: "Samantha", cantEat: ["milk"] },
+		]
+		setUp(ctx, { people })
+		await run("change_person", { key: (await kitchen()).people[1]?.key, name: "Tim" })
+		expect(await table()).toEqual(["Ana", "Tim, Nuts", "Samantha, Milk"])
+		expect(note("people")).toBe("## Ana\n\n## Tim\n\n## Samantha")
+	})
+
+	test("a food said after the dinners were planned warns on the Plan, and one Undo takes it back", async () => {
+		const { fake, run, keysOf, kitchen } = setup()
+		await run("set_up_kitchen", TABLE)
+		const dishKeys = await keysOf("Fish tacos", "Red lentil curry")
+		await run("choose_dinners", { dishKeys, fromDate: today() })
+		const clashes = () =>
+			fake.db
+				.all("mealSlots")
+				.flatMap((slot) => slot.dishes as Array<{ allergyClashes?: unknown[] }>)
+				.map((dish) => dish.allergyClashes ?? [])
+		expect(clashes()).toEqual([[], []])
+		const key = (await kitchen()).people[2]?.key
+		const result = await run("change_person", { key, cantEat: ["Nuts", "Fish"] })
+		const clash = { person: "Mia", allergy: "fish", ingredient: "500 g white fish" }
+		expect(clashes()).toEqual([[clash], []])
+		await run("undo_run", { runId: result.ok ? result.runId : "" })
+		expect(clashes()).toEqual([[], []])
+	})
+
 	test("two people can't share a name", async () => {
 		const { run, kitchen } = setup()
 		await run("set_up_kitchen", TABLE)
@@ -229,8 +347,8 @@ describe("change_person", () => {
 })
 
 test("keep_habit: a wrong guess goes, and comes back when it was right after all", async () => {
-	const { fake, run, kitchen } = setup()
-	connectAgent({ db: fake.db, now: Date.now }, { key: "claude", name: "Claude" })
+	const { ctx, run, kitchen } = setup()
+	connectAgent(ctx, { key: "claude", name: "Claude" })
 	const [quick] = (await kitchen()).guesses
 	expect(await run("keep_habit", { key: quick?.key, keep: false })).toMatchObject({ ok: true })
 	expect((await kitchen()).guesses.map((guess) => guess.text)).toEqual(["Mild for the kids"])

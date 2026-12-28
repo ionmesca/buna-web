@@ -6,7 +6,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-syste
 import { type AgentKey, agentOf, FIRST_AGENTS, OTHER_AGENTS } from "../agents"
 import { AgentLogo } from "./AgentLogo"
 import { Film } from "./Film"
-import { Failure, Frame, QuietButton } from "./Frame"
+import { Failure, Frame, QuietButton, QuietRow } from "./Frame"
 
 function Pick({
 	agent,
@@ -90,12 +90,12 @@ export function WhoStep({
 			footer={
 				<>
 					<Failure>{error}</Failure>
-					<div className="grid grid-cols-2 gap-sm">
+					<QuietRow>
 						<QuietButton onClick={() => setOthers(true)}>I use another one</QuietButton>
 						<QuietButton onClick={onSkip} disabled={skipping}>
 							Skip for now
 						</QuietButton>
-					</div>
+					</QuietRow>
 				</>
 			}
 		>

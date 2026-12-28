@@ -105,7 +105,7 @@ export function ChooseStep({
 	onChosen: (keys: string[]) => void
 	onPlan: () => void
 	onChooseForMe: () => void
-	/** On to the app: there is nothing to choose from. */
+	/** On to the app: there is nothing to choose from, or it can't be planned now. */
 	onLeave: () => void
 	busy: boolean
 	onBack?: () => void
@@ -131,7 +131,7 @@ export function ChooseStep({
 			waiting={!nothing && chosen.length === 0 && !error}
 			footer={
 				<>
-					<Failure>{board.status === "error" ? board.error.message : error}</Failure>
+					<Failure>{error ?? (board.status === "error" ? board.error.message : null)}</Failure>
 					{board.status === "error" ? (
 						<MainButton onClick={board.retry}>Retry</MainButton>
 					) : nothing ? (
@@ -141,6 +141,11 @@ export function ChooseStep({
 							Plan with these
 						</MainButton>
 					)}
+					{error || board.status === "error" ? (
+						<QuietButton onClick={onLeave} disabled={busy}>
+							Skip for now
+						</QuietButton>
+					) : null}
 				</>
 			}
 		>

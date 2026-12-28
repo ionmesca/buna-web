@@ -4,7 +4,7 @@
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
-import type { Kitchen, KitchenPerson } from "../data"
+import type { Kitchen } from "../data"
 import { Failure, Frame, MainButton } from "./Frame"
 import { PeopleRow } from "./PeopleRow"
 import { type PersonChange, PersonSheet } from "./PersonSheet"
@@ -13,6 +13,8 @@ interface Habit {
 	key: string
 	label: string
 	cutoutUrl?: string | null
+	/** A photo, where there is no cut-out. */
+	imageUrl?: string | null
 }
 
 /** The live chips, with the ones dropped on this visit still in their places. */
@@ -59,12 +61,19 @@ function Habits({
 									onKeep(habit.key, off)
 								}}
 								className={cn(
-									"press-scale inline-flex min-h-12 items-center gap-sm rounded-capsule bg-card px-lg text-left text-row-title text-label-primary shadow-hairline outline-offset-2 transition-opacity duration-(--dur-color)",
-									off && "line-through opacity-50",
+									"press-scale inline-flex min-h-12 items-center gap-sm rounded-capsule bg-card px-lg text-left text-row-title text-label-primary shadow-hairline outline-offset-2 transition-colors duration-(--dur-color)",
+									off && "text-label-secondary line-through",
 								)}
 							>
-								{habit.cutoutUrl ? (
-									<img src={habit.cutoutUrl} alt="" className="-ml-sm size-9 object-contain" />
+								{habit.cutoutUrl || habit.imageUrl ? (
+									<img
+										src={habit.cutoutUrl || habit.imageUrl || undefined}
+										alt=""
+										className={cn(
+											"-ml-sm size-9",
+											habit.cutoutUrl ? "object-contain" : "rounded-full object-cover",
+										)}
+									/>
 								) : null}
 								{habit.label}
 								<Icon name={off ? "undo" : "close"} size="xs" className="text-label-secondary" />
@@ -86,7 +95,7 @@ export function KitchenStep({
 	error,
 }: {
 	kitchen: Kitchen
-	onPerson: (person: KitchenPerson, change: PersonChange) => void
+	onPerson: (key: string, change: PersonChange) => void
 	onKeep: (key: string, keep: boolean) => void
 	onBack: () => void
 	onDone: () => void
@@ -116,7 +125,13 @@ export function KitchenStep({
 					{`Nobody eats ${kitchen.householdCantEat.join(", ").toLowerCase()}`}
 				</p>
 			) : null}
+			{kitchen.householdRules.map((rule) => (
+				<p key={rule} className="pt-lg text-row-title text-warning-ink desktop:text-center">
+					{rule}
+				</p>
+			))}
 			<Habits title="You like" habits={kitchen.likes} onKeep={onKeep} />
+			<Habits title="You don't like" habits={kitchen.dislikes} onKeep={onKeep} />
 			<Habits
 				title={`${kitchen.by?.name ?? "Buna"} guessed`}
 				habits={kitchen.guesses.map(({ key, text }) => ({ key, label: text }))}
@@ -127,10 +142,8 @@ export function KitchenStep({
 					key={person.key}
 					person={person}
 					others={kitchen.people.filter((each) => each.key !== person.key)}
-					onDone={(change) => {
-						setOpen(undefined)
-						if (change) onPerson(person, change)
-					}}
+					onSave={(change) => onPerson(person.key, change)}
+					onClose={() => setOpen(undefined)}
 				/>
 			) : null}
 		</Frame>

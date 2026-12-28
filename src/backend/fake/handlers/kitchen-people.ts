@@ -1,12 +1,13 @@
 // Who eats here, for the fake `kitchen:*` functions: a person is a `## Name` section of the people notes,
-// what they can't eat is one "- Name: no …" line each in the safety notes, and their picture is a row in
-// `kitchenPeople` (key, name, picture). Every rule that isn't "no …" is somebody's own words: it is shown
-// as it stands and never rewritten.
+// or a name in the safety notes; what they can't eat is one "- Name: no …" line each there, and their
+// picture is a row in `kitchenPeople` (key, name, picture, and the account of who signs in with it).
+// Every rule that isn't "no …" is somebody's own words: it is shown as it stands and never rewritten.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
 import { callerId, userName } from "./household"
+import { noteClashes } from "./kitchen-clashes"
 
 /** In the order they are handed out: the next free one, never by a person's name or looks. */
 const ANIMALS = "sheep pig duck rabbit hen cow hedgehog snail squirrel toucan crab turtle".split(
@@ -23,6 +24,8 @@ export interface KitchenPerson {
 }
 
 type NoteKind = "people" | "safety"
+/** Whether a name in the notes is this person's. */
+export type Whose = (name: string) => boolean
 
 const note = (ctx: FakeContext, kind: NoteKind) =>
 	ctx.db.all("contextDocs").find((row) => row.kind === kind)
@@ -41,42 +44,47 @@ export function writeNote(ctx: FakeContext, runId: string, kind: NoteKind, conte
 	ctx.db.patch(row._id, { content, version: Number(row.version) + 1 })
 }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-const headings = (content: string) =>
-	[...content.matchAll(/^## (.+)$/gmu)].map((found) => String(found[1]).trim())
+/** The name a `## Name` line is about; the whole line, so that Sam is not Samantha. */
+export const headingOf = (line: string) => /^## (.+)$/u.exec(line)?.[1]?.trim()
 
-/** One safety line: whose it is and what it says. "Household" is nobody's in particular. */
+/** One safety line: whose it is and what it says. */
 function ruleOf(line: string): { name: string; food?: string; text: string } | null {
 	const found = /^- ([^:]+): (.+)$/u.exec(line.trim())
 	if (!found) return null
 	const text = String(found[2]).trim()
 	const food = /^no (.+)$/iu.exec(text)?.[1]
-	return { name: String(found[1]), text, ...(food ? { food } : {}) }
+	return { name: String(found[1]).trim(), text, ...(food ? { food } : {}) }
 }
 
-/** The person's own lines: foods they can't eat, and rules in somebody's own words. */
-export function safetyOf(content: string, name: string) {
+/** A line about nobody in particular. */
+export const household: Whose = (name) =>
+	/^(?:household|everyone|everybody|all|family)$/iu.test(name)
+
+/** These lines, read: foods they can't eat, and rules in somebody's own words. */
+export function safetyOf(content: string, whose: Whose) {
 	const mine = content
 		.split("\n")
 		.map(ruleOf)
-		.filter((rule) => rule !== null && same(rule.name, name))
+		.filter((rule) => rule !== null)
+		.filter((rule) => whose(rule.name))
 	return {
-		cantEat: mine.flatMap((rule) => (rule?.food ? [capital(rule.food)] : [])),
-		rules: mine.flatMap((rule) => (rule && !rule.food ? [capital(rule.text)] : [])),
+		cantEat: mine.flatMap((rule) => (rule.food ? [capital(rule.food)] : [])),
+		rules: mine.flatMap((rule) => (rule.food ? [] : [capital(rule.text)])),
 	}
 }
 
-/** `content` with this person's "no …" lines replaced by `foods`; every other line stays. */
-export function withCantEat(content: string, name: string, foods: readonly string[]): string {
-	const kept = content.split("\n").filter((line) => {
-		const rule = ruleOf(line)
-		return line.trim() !== "" && !(rule?.food && same(rule.name, name))
-	})
-	const wanted = [...new Set(foods.map((food) => food.trim().toLowerCase()).filter(Boolean))]
-	return [...kept, ...wanted.map((food) => `- ${name}: no ${food}`)].join("\n")
-}
+/** `content` without this person's lines; their own words only go when they do (`all`). */
+export const withoutLines = (content: string, whose: Whose, all = false): string =>
+	content
+		.split("\n")
+		.filter((line) => {
+			const rule = ruleOf(line)
+			return line.trim() !== "" && !(rule && whose(rule.name) && (all || rule.food))
+		})
+		.join("\n")
 
 const rows = (ctx: FakeContext) => ctx.db.all("kitchenPeople")
 
@@ -84,13 +92,49 @@ export function freeAnimal(taken: readonly string[]): string {
 	return ANIMALS.find((animal) => !taken.includes(animal)) ?? String(ANIMALS[taken.length % 12])
 }
 
-/** The signed-in person first, then everyone the people notes name, in their order. */
+/** The signed-in person: the name on their own row, else the first word of their account's, which stays
+ *  theirs to change in Settings. The notes may call them any of these. */
+export function meIn(ctx: FakeContext): { userId: string | null; name: string; is: Whose } {
+	const userId = callerId(ctx.db)
+	const account = userName(ctx.db, userId)
+	const first = String(account.split(/\s+/)[0])
+	const row =
+		rows(ctx).find((each) => each.userId === userId) ??
+		rows(ctx).find(
+			(each) => !each.userId && [account, first].some((n) => same(n, String(each.name))),
+		)
+	const name = String(row?.name ?? first)
+	const others = rows(ctx).filter((each) => each._id !== row?._id)
+	const isOther = (said: string) => others.some((each) => same(String(each.name), said))
+	return {
+		userId,
+		name,
+		is: (said) =>
+			same(said, name) || (!isOther(said) && [account, first].some((mine) => same(said, mine))),
+	}
+}
+
+/** Whether a name in the notes means `name`: the signed-in person goes by a few. */
+export function whoseIs(ctx: FakeContext, name: string): Whose {
+	const me = meIn(ctx)
+	return me.is(name) ? me.is : (said) => same(said, name)
+}
+
+/** The signed-in person first, then everyone the notes name, in their order. A person that only a safety
+ *  line knows is here too: their allergy counts. */
 export function peopleIn(ctx: FakeContext): KitchenPerson[] {
-	const me = userName(ctx.db, callerId(ctx.db))
+	const me = meIn(ctx)
 	const safety = noteText(ctx, "safety")
-	const others = headings(noteText(ctx, "people")).filter((name) => !same(name, me))
+	const named = [
+		...noteText(ctx, "people").split("\n").map(headingOf),
+		...safety.split("\n").map((line) => ruleOf(line)?.name),
+	].filter((name) => name !== undefined)
+	const others = named.filter(
+		(name, index) =>
+			!me.is(name) && !household(name) && named.findIndex((each) => same(each, name)) === index,
+	)
 	const taken = rows(ctx).map((row) => String(row.picture))
-	return [me, ...others].map((name, index) => {
+	return [me.name, ...others].map((name, index) => {
 		const row = rows(ctx).find((each) => same(String(each.name), name))
 		const picture = row ? String(row.picture) : freeAnimal(taken)
 		if (!row) taken.push(picture)
@@ -99,19 +143,21 @@ export function peopleIn(ctx: FakeContext): KitchenPerson[] {
 			name,
 			...(index === 0 ? { you: true as const } : {}),
 			picture,
-			...safetyOf(safety, name),
+			...safetyOf(safety, index === 0 ? me.is : (said) => same(said, name)),
 		}
 	})
 }
 
 /** Gives everyone without one a picture of their own; it stays theirs from now on. */
 export function settlePictures(ctx: FakeContext, runId: string) {
+	const { userId } = meIn(ctx)
 	for (const person of peopleIn(ctx)) {
-		if (rows(ctx).some((row) => same(String(row.name), person.name))) continue
+		const row = rows(ctx).find((each) => same(String(each.name), person.name))
+		if (row && (row.userId || !person.you)) continue
 		const { name, picture } = person
-		const id = ctx.db.insert("kitchenPeople", { name, picture })
-		ctx.db.patch(id, { key: id })
-		recordChange(ctx, runId, id, { name })
+		const id = row?._id ?? ctx.db.insert("kitchenPeople", { name, picture })
+		ctx.db.patch(id, { key: id, ...(person.you && userId ? { userId } : {}) })
+		if (!row) recordChange(ctx, runId, id, { name })
 	}
 }
 
@@ -124,32 +170,42 @@ function rowOf(ctx: FakeContext, runId: string, key: string): FakeDoc {
 }
 
 /** A new name goes into the notes too, so every agent reads the same one. */
-function rename(ctx: FakeContext, runId: string, row: FakeDoc, name: string) {
-	const old = String(row.name)
+export function rename(ctx: FakeContext, runId: string, old: string, name: string) {
 	if (old === name) return
-	if (peopleIn(ctx).some((each) => same(each.name, name) && !same(each.name, old)))
-		throw fakeDomainError("name_taken", `There is already a ${name} here.`)
-	const lines = (kind: NoteKind, from: string, to: string) =>
-		writeNote(
-			ctx,
-			runId,
-			kind,
-			noteText(ctx, kind)
-				.split("\n")
-				.map((line) =>
-					line.toLowerCase().startsWith(from.toLowerCase()) ? to + line.slice(from.length) : line,
-				)
-				.join("\n"),
-		)
-	lines("people", `## ${old}`, `## ${name}`)
-	lines("safety", `- ${old}:`, `- ${name}:`)
-	const me = callerId(ctx.db)
-	if (me && same(userName(ctx.db, me), old)) {
-		recordChange(ctx, runId, me, { name: ctx.db.get(me)?.name })
-		ctx.db.patch(me, { name })
+	const is = whoseIs(ctx, old)
+	if (peopleIn(ctx).some((each) => same(each.name, name) && !is(each.name)))
+		throw fakeDomainError("name_conflict", `There is already a ${name} here.`)
+	settlePictures(ctx, runId)
+	const { cantEat } = safetyOf(noteText(ctx, "safety"), is)
+	const lines = (kind: NoteKind, renamed: (line: string) => string) =>
+		writeNote(ctx, runId, kind, noteText(ctx, kind).split("\n").map(renamed).join("\n"))
+	const theirs = (said: string | undefined) => said !== undefined && is(said)
+	lines("people", (line) => (theirs(headingOf(line)) ? `## ${name}` : line))
+	lines("safety", (line) =>
+		theirs(ruleOf(line)?.name) ? `- ${name}: ${ruleOf(line)?.text}` : line,
+	)
+	for (const row of rows(ctx).filter((each) => same(String(each.name), old))) {
+		recordChange(ctx, runId, row._id, { name: row.name })
+		ctx.db.patch(row._id, { name })
 	}
-	recordChange(ctx, runId, row._id, { name: old })
-	ctx.db.patch(row._id, { name })
+	noteClashes(ctx, runId, old, cantEat, [])
+	noteClashes(ctx, runId, name, [], cantEat)
+}
+
+/** Everything this person can't eat, as "no …" lines. Dinners planned already are looked at again. */
+export function setCantEat(
+	ctx: FakeContext,
+	runId: string,
+	name: string,
+	foods: readonly string[],
+) {
+	const content = noteText(ctx, "safety")
+	const whose = whoseIs(ctx, name)
+	const before = safetyOf(content, whose).cantEat
+	const wanted = [...new Set(foods.map((food) => food.trim().toLowerCase()).filter(Boolean))]
+	const lines = [withoutLines(content, whose), ...wanted.map((food) => `- ${name}: no ${food}`)]
+	writeNote(ctx, runId, "safety", lines.filter(Boolean).join("\n"))
+	noteClashes(ctx, runId, name, before, wanted.map(capital))
 }
 
 export function changePerson(
@@ -161,13 +217,10 @@ export function changePerson(
 	const name = args.name?.trim()
 	if (args.name !== undefined && !name)
 		throw fakeDomainError("invalid_request", "Give them a name.")
+	if (name) rename(ctx, runId, String(row.name), name)
 	if (args.picture !== undefined && args.picture !== row.picture) {
 		recordChange(ctx, runId, row._id, { picture: row.picture })
 		ctx.db.patch(row._id, { picture: args.picture })
 	}
-	if (args.cantEat) {
-		const content = withCantEat(noteText(ctx, "safety"), String(row.name), args.cantEat)
-		writeNote(ctx, runId, "safety", content)
-	}
-	if (name) rename(ctx, runId, row, name)
+	if (args.cantEat) setCantEat(ctx, runId, name ?? String(row.name), args.cantEat)
 }

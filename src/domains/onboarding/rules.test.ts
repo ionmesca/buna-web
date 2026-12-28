@@ -1,63 +1,36 @@
-// The onboarding rules: one sentence in, everyone out (ported from the v5 prototype's readHouse), the
-// foods somebody types, and what Buna's own two questions save.
+// The foods somebody can't eat: what the kitchen knows, what is said on top of it about one person or
+// about everyone, and what Buna's own two questions save. Nothing known may get lost on the way.
 import { describe, expect, test } from "vitest"
 import {
+	type Answer,
+	added,
 	EVERYONE,
 	FOODS,
+	foodsNow,
 	foodsOnView,
 	localDate,
-	readPeople,
+	saying,
+	seatsOf,
+	sharedFoods,
 	toggled,
 	toSetUp,
 	typedFoods,
+	typedPeople,
+	withFoods,
 } from "./rules"
 
-const names = (text: string) => readPeople(text).map((person) => person.name)
+const NOBODY: Answer = { people: null, knew: [], cantEat: {}, typed: null }
+const person = (name: string, cantEat: string[] = [], you?: true) => ({ name, cantEat, you })
+const FAMILY = [person("Ana", [], true), person("Chris"), person("Leo", ["Shellfish"])]
 
-describe("readPeople", () => {
-	test.each([
-		["Me and Anna-Lena", ["You", "Anna-Lena"]],
-		["Me, José and Élodie", ["You", "José", "Élodie"]],
-		["me, josé and anna-lena", ["You", "José", "Anna-Lena"]],
-		["Me and Zoë. Zoë’s vegetarian.", ["You", "Zoë"]],
-	])("names are read whole, accents and hyphens kept: %s", (text, people) => {
-		expect(names(text)).toEqual(people)
-	})
-
-	test.each([
-		["Tom", ["You", "Tom"]],
-		["Tom and the kids, Noah and Ida", ["You", "Tom", "Noah", "Ida"]],
-		["my husband Tom and our two girls", ["You", "Tom"]],
-	])("the way people answer who eats with them: %s", (text, people) => {
-		expect(names(text)).toEqual(people)
-	})
-
-	test("lower-case lists still name people, so a phone keyboard's typing counts", () => {
-		expect(names("me, sam and mia")).toEqual(["You", "Sam", "Mia"])
-		expect(readPeople("Just me")).toEqual([{ name: "You", you: true }])
-	})
-
-	test("days, pronouns and family titles are not people; a title before a name is that person", () => {
-		expect(names("Me and Grandma Elena. On Tuesday we eat early. Dad cooks Fridays.")).toEqual([
-			"You",
-			"Elena",
-			"Dad",
-		])
-	})
-
-	test("empty or wordless text is just you", () => {
-		expect(names("")).toEqual(["You"])
-		expect(names("   ...  ")).toEqual(["You"])
-	})
-
-	test("the same name twice is one person", () => {
-		expect(names("Me and Mia. Mia, Mia!")).toEqual(["You", "Mia"])
-	})
-})
+const foodsBy = (answer: Partial<Answer>, known = FAMILY) =>
+	Object.fromEntries(
+		seatsOf({ ...NOBODY, ...answer }, known, "Ana").map(({ name, cantEat }) => [name, cantEat]),
+	)
 
 describe("foods", () => {
-	test("typed foods are split at commas, tidied, and never twice", () => {
-		expect(typedFoods(" kiwi, raw   celery,, kiwi ")).toEqual(["Kiwi", "Raw celery"])
+	test("typed foods are split, tidied, written as the kitchen writes them, and never twice", () => {
+		expect(typedFoods(" kiwi, raw   Celery,; Kiwi ")).toEqual(["Kiwi", "Raw celery"])
 		expect(typedFoods(" ")).toEqual([])
 	})
 
@@ -69,33 +42,105 @@ describe("foods", () => {
 		expect(toggled(["Nuts"], "Milk")).toEqual(["Nuts", "Milk"])
 		expect(toggled(["Nuts", "Milk"], "Nuts")).toEqual(["Milk"])
 	})
+
+	test("what was said goes on top of what is known, also of what is learned later", () => {
+		const said = saying({}, ["Nuts"], ["Nuts"], ["Milk"])
+		expect(said).toEqual({ Nuts: false, Milk: true })
+		expect(foodsNow(["Nuts"], said)).toEqual(["Milk"])
+		expect(foodsNow(["Nuts", "Shellfish"], said)).toEqual(["Shellfish", "Milk"])
+		expect(foodsNow(["Nuts"], undefined)).toEqual(["Nuts"])
+	})
+
+	test("a chip tapped twice says nothing, so what an agent adds later still counts", () => {
+		const twice = saying(saying({}, [], [], ["Nuts"]), [], ["Nuts"], [])
+		expect(twice).toEqual({})
+		expect(saying(saying({}, ["Nuts"], ["Nuts"], []), ["Nuts"], [], ["Nuts"])).toEqual({})
+	})
 })
 
-describe("toSetUp", () => {
-	test("you become the signed-in person's first name; everyone's foods are on each of them", () => {
-		const cantEat = { [EVERYONE]: ["Nuts"], Mia: ["Milk", "Nuts"], You: ["Fish"] }
-		expect(toSetUp(readPeople("Sam and Mia"), cantEat, "Ana Pop")).toEqual({
-			people: [
-				{ name: "Ana", cantEat: ["Nuts", "Fish"] },
-				{ name: "Sam", cantEat: ["Nuts"] },
-				{ name: "Mia", cantEat: ["Nuts", "Milk"] },
-			],
+describe("everyone, and each of them", () => {
+	const say = (answer: Answer, who: string, after: string[]) => ({
+		...answer,
+		cantEat: withFoods(answer, FAMILY, "Ana", who, after),
+	})
+
+	test("a food for everyone is on each of them, and on somebody who joins later", () => {
+		const said = say(NOBODY, EVERYONE, ["Nuts"])
+		expect(foodsBy(said)).toEqual({ Ana: ["Nuts"], Chris: ["Nuts"], Leo: ["Shellfish", "Nuts"] })
+		expect(foodsBy({ ...said, people: "Ida", knew: ["Chris", "Leo"] }).Ida).toEqual(["Nuts"])
+	})
+
+	test("fine for one of them after all: it stays with the others", () => {
+		const said = say(say(NOBODY, EVERYONE, ["Nuts"]), "chris", [])
+		expect(foodsBy(said)).toEqual({ Ana: ["Nuts"], Chris: [], Leo: ["Shellfish", "Nuts"] })
+	})
+
+	test("tapped on and off for everyone, each keeps what is known about them", () => {
+		const said = say(say(NOBODY, EVERYONE, ["Shellfish"]), EVERYONE, [])
+		expect(foodsBy(said)).toEqual({ Ana: [], Chris: [], Leo: [] })
+		expect(foodsBy(say(say(NOBODY, EVERYONE, ["Nuts"]), EVERYONE, []))).toEqual(foodsBy({}))
+	})
+
+	test("a word still being typed counts, and leaves nothing behind when it goes on", () => {
+		const leo = say(NOBODY, "leo", ["Shellfish", "Fish"])
+		const typing = (...foods: string[]) => ({ ...leo, typed: { who: EVERYONE, foods } })
+		expect(foodsBy(typing("Fish"))).toEqual({
+			Ana: ["Fish"],
+			Chris: ["Fish"],
+			Leo: ["Shellfish", "Fish"],
+		})
+		expect(foodsBy(typing("Fish sauce")).Leo).toEqual(["Shellfish", "Fish sauce", "Fish"])
+		expect(foodsBy(added(typing("Fish sauce")))).toEqual(foodsBy(typing("Fish sauce")))
+	})
+
+	test("what all of them can't eat is what everyone can't", () => {
+		expect(sharedFoods([{ cantEat: ["Nuts", "Milk"] }, { cantEat: ["Milk"] }])).toEqual(["Milk"])
+		expect(sharedFoods([{ cantEat: ["Nuts"] }, {}])).toEqual([])
+		expect(sharedFoods([])).toEqual([])
+	})
+})
+
+describe("seatsOf", () => {
+	test("nothing typed is everyone the kitchen knows, with what it knows", () => {
+		expect(typedPeople(NOBODY, FAMILY)).toBe("Chris and Leo")
+		expect(foodsBy({})).toEqual({ Ana: [], Chris: [], Leo: ["Shellfish"] })
+	})
+
+	test("typing on keeps what is known about those still named; the others go", () => {
+		const knew = ["Chris", "Leo"]
+		expect(foodsBy({ people: "leo and Ida", knew })).toEqual({
+			Ana: [],
+			Leo: ["Shellfish"],
+			Ida: [],
 		})
 	})
 
-	test("what was said about somebody taken out of the sentence again goes with them", () => {
-		expect(toSetUp(readPeople("Sam"), { Mia: ["Milk"] }, "Ana").people).toEqual([
-			{ name: "Ana", cantEat: [] },
-			{ name: "Sam", cantEat: [] },
-		])
+	test("somebody an agent added in the meantime stays, with their foods", () => {
+		const known = [...FAMILY, person("Mia", ["Nuts"])]
+		expect(foodsBy({ people: "Chris", knew: ["Chris", "Leo"] }, known)).toEqual({
+			Ana: [],
+			Chris: [],
+			Mia: ["Nuts"],
+		})
 	})
 
-	test("your own name typed again is you, not a second person", () => {
-		expect(toSetUp(readPeople("Me and Ana"), {}, "Ana").people).toHaveLength(1)
+	test("your own name typed with the others is you, with your own foods", () => {
+		const cantEat = { ana: { Nuts: true } }
+		expect(foodsBy({ people: "Ana and Tom", cantEat }, [person("Ana", [], true)])).toEqual({
+			Ana: ["Nuts"],
+			Tom: [],
+		})
 	})
+})
 
-	test("without a name for you, you are written as Me", () => {
-		expect(toSetUp(readPeople(""), {}, "").people).toEqual([{ name: "Me", cantEat: [] }])
+test("what is saved has you first, and what each can't eat, nothing included", () => {
+	const seats = seatsOf({ ...NOBODY, cantEat: { ana: { Fish: true } } }, FAMILY, "Ana")
+	expect(toSetUp(seats)).toEqual({
+		people: [
+			{ name: "Ana", cantEat: ["Fish"] },
+			{ name: "Chris", cantEat: [] },
+			{ name: "Leo", cantEat: ["Shellfish"] },
+		],
 	})
 })
 

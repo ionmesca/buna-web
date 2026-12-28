@@ -1,6 +1,15 @@
 // Onboarding's reads: the kitchen as its agent or its people set it up, live (the connect step fills in
 // while the agent works), and the dishes to choose the first dinners from.
-import { api, type Loadable, querySpec, useBackendQuery } from "@/backend"
+import { useEffect, useState } from "react"
+import {
+	api,
+	type Loadable,
+	querySpec,
+	toUserFacingError,
+	type UserFacingError,
+	useBackend,
+	useBackendQuery,
+} from "@/backend"
 import {
 	type BoardDish,
 	boardSchema,
@@ -13,14 +22,50 @@ import { type OnboardingState, onboardingStateSchema } from "@/backend/schemas/o
 export type { BoardDish, Kitchen, KitchenPerson }
 
 const kitchenSpec = querySpec(api.kitchen.get, {}, (raw) => kitchenSchema.parse(raw))
-const boardSpec = querySpec(api.kitchen.board, {}, (raw) => boardSchema.parse(raw).dishes)
+const boardSpec = querySpec(api.kitchen.board, {}, (raw) => boardSchema.parse(raw))
 const stateSpec = querySpec(api.agent.onboarding.getState, {}, (raw) =>
 	onboardingStateSchema.parse(raw),
 )
 
 export const useKitchen = (): Loadable<Kitchen> => useBackendQuery(kitchenSpec)
 
-export const useBoard = (): Loadable<BoardDish[]> => useBackendQuery(boardSpec)
+/** How long the live answer may take to follow, and how often the dishes are asked for before it is an
+ *  error. */
+const FOLLOW_MS = 2000
+const TRIES = 3
+
+/** The dishes to choose from. When what somebody can't eat has changed they are chosen afresh first. */
+export function useBoard(): Loadable<BoardDish[]> {
+	const { client } = useBackend()
+	const board = useBackendQuery(boardSpec)
+	const [tries, setTries] = useState(1)
+	const [failed, setFailed] = useState<UserFacingError | null>(null)
+	const due = board.status === "ready" && !board.data.prepared
+	useEffect(() => {
+		if (!due) return
+		let timer: ReturnType<typeof setTimeout> | undefined
+		let here = true
+		const again = (error: unknown) => {
+			if (!here) return
+			if (tries % TRIES === 0) setFailed(toUserFacingError(error))
+			else timer = setTimeout(() => setTries(tries + 1), FOLLOW_MS)
+		}
+		// Still due afterwards: somebody said more while they were being chosen.
+		client.action(api.kitchenDinners.prepareBoard, {}).then(again, again)
+		return () => {
+			here = false
+			clearTimeout(timer)
+		}
+	}, [client, due, tries])
+	if (board.status !== "ready") return board
+	if (!due) return { ...board, data: board.data.dishes }
+	if (!failed) return { status: "loading" }
+	const retry = () => {
+		setFailed(null)
+		setTries(tries + 1)
+	}
+	return { status: "error", error: failed, retry }
+}
 
 /** Whether this household's first session is still open, and what it answered so far. */
 export const useOnboardingState = (): Loadable<OnboardingState> => useBackendQuery(stateSpec)

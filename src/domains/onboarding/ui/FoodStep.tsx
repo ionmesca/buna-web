@@ -3,26 +3,34 @@
 import { useState } from "react"
 import { EVERYONE } from "../rules"
 import { FoodChips } from "./FoodChips"
-import { Failure, Frame, MainButton } from "./Frame"
+import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { PeopleRow, type RowPerson } from "./PeopleRow"
 
 export function FoodStep({
 	seats,
 	foodsOf,
 	onFoods,
+	onTyped,
+	onSettle,
 	onNext,
 	saving,
 	onBack,
+	onSkip,
 	error,
 }: {
 	/** Everyone, each with all they can't eat. */
 	seats: readonly RowPerson[]
-	/** What was said about one of them, or about everyone. */
+	/** All that one of them can't eat, or that none of them can, without what is still being typed. */
 	foodsOf: (seat: string) => readonly string[]
 	onFoods: (seat: string, foods: string[]) => void
+	/** What stands in the field, and goes again as the word goes on. */
+	onTyped: (seat: string, foods: string[]) => void
+	/** Somebody else is meant from now on: what stands in the field stays with this one. */
+	onSettle: () => void
 	onNext: () => void
 	saving: boolean
-	onBack: () => void
+	onBack?: () => void
+	onSkip: () => void
 	error: string | null
 }) {
 	const [seat, setSeat] = useState(EVERYONE)
@@ -38,7 +46,10 @@ export function FoodStep({
 						<PeopleRow
 							people={[{ key: EVERYONE, name: EVERYONE }, ...seats]}
 							chosen={seat}
-							onOpen={setSeat}
+							onOpen={(key) => {
+								onSettle()
+								setSeat(key)
+							}}
 						/>
 					) : (
 						<PeopleRow people={seats} />
@@ -51,6 +62,7 @@ export function FoodStep({
 					<MainButton onClick={onNext} disabled={saving}>
 						{nothing ? "Nothing" : "Next"}
 					</MainButton>
+					{error ? <QuietButton onClick={onSkip}>Skip for now</QuietButton> : null}
 				</>
 			}
 		>
@@ -65,6 +77,7 @@ export function FoodStep({
 					label={`${name} can't eat`}
 					foods={foodsOf(seat)}
 					onFoods={(foods) => onFoods(seat, foods)}
+					onTyped={(foods) => onTyped(seat, foods)}
 				/>
 			</div>
 		</Frame>

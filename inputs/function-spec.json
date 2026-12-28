@@ -4,7 +4,7 @@
     "branch": "master",
     "commit": "b32553b342e345449ab04f987a9f76eab4cae377"
   },
-  "sha256": "9644e95cb699f8305829e095cca41ec7107f76cd223eee6fab3a85a57c2d8ddf",
+  "sha256": "97167c869e2d6cb2d712067ebd0f24e9b73faf45c14a1deef52d846995ba4102",
   "functions": [
     {
       "identifier": "activityFeed.js:getHouseholdActivity",
@@ -11411,93 +11411,6 @@
       }
     },
     {
-      "identifier": "kitchen.js:choose",
-      "functionType": "Mutation",
-      "args": {
-        "type": "object",
-        "value": {
-          "authExpiresAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "authProof": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerActor": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerKind": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "agent"
-                },
-                {
-                  "type": "literal",
-                  "value": "token"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "callerTokenId": {
-            "fieldType": {
-              "tableName": "bearerTokens",
-              "type": "id"
-            },
-            "optional": true
-          },
-          "dishKeys": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "string"
-              }
-            },
-            "optional": false
-          },
-          "fromDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "householdId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "requestId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "requesterUserId": {
-            "fieldType": {
-              "tableName": "users",
-              "type": "id"
-            },
-            "optional": true
-          }
-        }
-      },
-      "returns": {
-        "type": "any"
-      }
-    },
-    {
       "identifier": "kitchen.js:drop",
       "functionType": "Mutation",
       "args": {
@@ -11560,7 +11473,7 @@
             "fieldType": {
               "type": "string"
             },
-            "optional": true
+            "optional": false
           },
           "requesterUserId": {
             "fieldType": {
@@ -11642,84 +11555,6 @@
       }
     },
     {
-      "identifier": "kitchen.js:letAgentChoose",
-      "functionType": "Mutation",
-      "args": {
-        "type": "object",
-        "value": {
-          "authExpiresAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "authProof": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerActor": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "callerKind": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "agent"
-                },
-                {
-                  "type": "literal",
-                  "value": "token"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "callerTokenId": {
-            "fieldType": {
-              "tableName": "bearerTokens",
-              "type": "id"
-            },
-            "optional": true
-          },
-          "fromDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "householdId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "requestId": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "requesterUserId": {
-            "fieldType": {
-              "tableName": "users",
-              "type": "id"
-            },
-            "optional": true
-          }
-        }
-      },
-      "returns": {
-        "type": "any"
-      }
-    },
-    {
       "identifier": "kitchen.js:restore",
       "functionType": "Mutation",
       "args": {
@@ -11782,7 +11617,7 @@
             "fieldType": {
               "type": "string"
             },
-            "optional": true
+            "optional": false
           },
           "requesterUserId": {
             "fieldType": {
@@ -11979,7 +11814,7 @@
             "fieldType": {
               "type": "string"
             },
-            "optional": true
+            "optional": false
           },
           "requesterUserId": {
             "fieldType": {
@@ -11989,6 +11824,74 @@
             "optional": true
           }
         }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "kitchenDinners.js:choose",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "dishKeys": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": false
+          },
+          "fromDate": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "requestId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "kitchenDinners.js:letAgentChoose",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {
+          "fromDate": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "requestId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "kitchenDinners.js:prepareBoard",
+      "functionType": "Action",
+      "args": {
+        "type": "object",
+        "value": {}
       },
       "returns": {
         "type": "any"

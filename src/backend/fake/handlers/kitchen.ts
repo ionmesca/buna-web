@@ -1,26 +1,34 @@
-// Fake `kitchen:*`, shaped like the backend: the household's kitchen as its agent, or its own people, set
+// Fake `kitchen:*` and `kitchenDinners:*`, shaped like the backend: the household's kitchen as its agent, or its own people, set
 // it up (who eats, what they can't eat, what they like, what was only guessed), and the twelve dishes to
 // choose the first dinners from (./kitchen-board.ts). A guess is never an allergy.
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
-import { board, choose, letAgentChoose } from "./kitchen-board"
+import { board, choose, letAgentChoose, prepareBoard } from "./kitchen-board"
 import {
 	changePerson,
+	headingOf,
+	household,
+	meIn,
 	noteText,
 	peopleIn,
+	rename,
 	safetyOf,
+	same,
+	setCantEat,
 	settlePictures,
-	withCantEat,
+	whoseIs,
+	withoutLines,
 	writeNote,
 } from "./kitchen-people"
 import { receipt } from "./plan-answers"
 
 interface SetUp {
-	people: Array<{ name: string; cantEat?: string[] }>
+	/** Everyone who eats here. An agent may say which one is signed in (`you`); they stay either way. */
+	people: Array<{ name: string; you?: boolean; cantEat?: string[] }>
 	/** What the agent assumed: shown as a guess, never as a fact. */
 	guesses?: string[]
-	/** The agent that did it; left out when a person did. */
+	/** The agent that did it; left out when a person did, which leaves the agent's name on it. */
 	by?: { key: string; name: string }
 	/** False while the agent hasn't asked about allergies yet. */
 	askedCantEat?: boolean
@@ -47,57 +55,91 @@ const habits = (ctx: FakeContext, kind: "like" | "guess") =>
 
 function get(ctx: FakeContext) {
 	const setup = ctx.db.all("kitchenSetups")[0]
+	const everyone = safetyOf(noteText(ctx, "safety"), household)
 	return {
 		state: !setup ? "empty" : setup.askedCantEat ? "ready" : "started",
 		by: setup?.by ?? null,
 		people: peopleIn(ctx),
-		householdCantEat: safetyOf(noteText(ctx, "safety"), "Household").cantEat,
+		householdCantEat: everyone.cantEat,
+		householdRules: everyone.rules,
 		likes: habits(ctx, "like").map((row) => ({
 			key: row._id,
 			label: row.text,
 			cutoutUrl: row.cutoutUrl,
+			imageUrl: row.imageUrl,
 		})),
+		dislikes: [],
 		guesses: habits(ctx, "guess").map((row) => ({ key: row._id, text: row.text })),
 	}
 }
 
 /** The people notes with a section for each name, keeping what is already said about those who stay.
  *  Somebody no longer named leaves. */
-function peopleNote(content: string, names: string[]): string {
-	const sections = content.split(/^(?=## )/mu).filter((part) => part.trim())
-	const sectionOf = (name: string) =>
-		sections.find(
-			(part) => part.split("\n")[0]?.slice(3).trim().toLowerCase() === name.toLowerCase(),
-		)
-	const loose = sections.filter((part) => !part.startsWith("## ")).map((part) => part.trim())
-	return [...loose, ...names.map((name) => sectionOf(name)?.trim() ?? `## ${name}`)].join("\n\n")
+function peopleNote(ctx: FakeContext, names: string[]): string {
+	const sections = noteText(ctx, "people")
+		.split(/^(?=## )/mu)
+		.map((part) => ({ text: part.trim(), of: headingOf(part.split("\n")[0] ?? "") }))
+		.filter((part) => part.text)
+	const loose = sections.flatMap((part) => (part.of === undefined ? [part.text] : []))
+	const sectionOf = (name: string) => {
+		const is = whoseIs(ctx, name)
+		return sections.find((part) => part.of !== undefined && is(part.of))?.text ?? `## ${name}`
+	}
+	return [...loose, ...names.map(sectionOf)].join("\n\n")
+}
+
+/** Those listed, once each, the signed-in person first and by the name they go by. */
+function listed(ctx: FakeContext, runId: string, people: SetUp["people"]) {
+	const given = people.find((person) => person.you)?.name.trim()
+	if (given && !meIn(ctx).is(given)) rename(ctx, runId, meIn(ctx).name, given)
+	const me = meIn(ctx)
+	const all: SetUp["people"] = [{ name: me.name }]
+	for (const { name: said, you, cantEat } of people) {
+		const name = you || me.is(said) ? me.name : said.trim()
+		if (!name) continue
+		const known = all.find((each) => same(each.name, name))
+		if (!known) all.push({ name, cantEat })
+		else if (cantEat) known.cantEat = [...(known.cantEat ?? []), ...cantEat]
+	}
+	return all
 }
 
 /** What the set-up tool and Buna's own first questions write. Safe to repeat: it says who is here now. */
 export function setUp(ctx: FakeContext, args: SetUp) {
 	const runId = newRun()
-	const before = peopleIn(ctx)
-	const names = args.people.map((person) => person.name.trim()).filter(Boolean)
-	writeNote(ctx, runId, "people", peopleNote(noteText(ctx, "people"), names))
-	let safety = noteText(ctx, "safety")
-	const gone = before.filter(
-		(old) => !names.some((n) => n.toLowerCase() === old.name.toLowerCase()),
+	const people = listed(ctx, runId, args.people)
+	const gone = peopleIn(ctx).filter((old) => !people.some((each) => same(each.name, old.name)))
+	writeNote(
+		ctx,
+		runId,
+		"people",
+		peopleNote(
+			ctx,
+			people.map((person) => person.name),
+		),
 	)
-	for (const { name } of gone) safety = withCantEat(safety, name, [])
-	for (const { name, cantEat } of args.people)
-		if (cantEat) safety = withCantEat(safety, name.trim(), cantEat)
-	writeNote(ctx, runId, "safety", safety)
+	for (const { name, cantEat } of gone) {
+		if (cantEat.length > 0) setCantEat(ctx, runId, name, [])
+		const safety = noteText(ctx, "safety")
+		writeNote(
+			ctx,
+			runId,
+			"safety",
+			withoutLines(safety, (said) => same(said, name), true),
+		)
+	}
 	settlePictures(ctx, runId)
-	const household = ctx.db.all("households")[0]
-	if (household) {
-		recordChange(ctx, runId, household._id, { defaultServings: household.defaultServings })
-		ctx.db.patch(household._id, { defaultServings: names.length })
+	for (const { name, cantEat } of people) if (cantEat) setCantEat(ctx, runId, name, cantEat)
+	const home = ctx.db.all("households")[0]
+	if (home) {
+		recordChange(ctx, runId, home._id, { defaultServings: home.defaultServings })
+		ctx.db.patch(home._id, { defaultServings: people.length })
 	}
 	for (const text of args.guesses ?? [])
 		if (!ctx.db.all("kitchenHabits").some((row) => row.text === text))
 			ctx.db.insert("kitchenHabits", { kind: "guess", text })
 	const was = ctx.db.all("kitchenSetups")[0]
-	const now = { by: args.by ?? null, askedCantEat: args.askedCantEat ?? true }
+	const now = { by: args.by ?? was?.by ?? null, askedCantEat: args.askedCantEat ?? true }
 	if (was) ctx.db.patch(was._id, now)
 	else ctx.db.insert("kitchenSetups", now)
 	return { success: true, receipt: receipt(runId) }
@@ -116,12 +158,15 @@ export const kitchenHandlers: FakeHandlers = {
 	"kitchen:get": get,
 	"kitchen:board": board,
 	"kitchen:setUp": setUp,
-	"kitchen:choose": (
+	"kitchenDinners:prepareBoard": prepareBoard,
+	"kitchenDinners:choose": (
 		ctx: FakeContext,
 		args: { dishKeys: string[]; fromDate: string; requestId?: string },
 	) => once(ctx, args.requestId, (runId) => choose(ctx, runId, args)),
-	"kitchen:letAgentChoose": (ctx: FakeContext, args: { fromDate: string; requestId?: string }) =>
-		once(ctx, args.requestId, (runId) => letAgentChoose(ctx, runId, args)),
+	"kitchenDinners:letAgentChoose": (
+		ctx: FakeContext,
+		args: { fromDate: string; requestId?: string },
+	) => once(ctx, args.requestId, (runId) => letAgentChoose(ctx, runId, args)),
 	"kitchen:updatePerson": (
 		ctx: FakeContext,
 		args: { key: string; name?: string; picture?: string; cantEat?: string[] },

@@ -2,10 +2,8 @@
 import { hosted } from "./lib/host"
 
 export const board = hosted.query("kitchen:board")
-export const choose = hosted.mutation("kitchen:choose")
 export const drop = hosted.mutation("kitchen:drop")
 export const get = hosted.query("kitchen:get")
-export const letAgentChoose = hosted.mutation("kitchen:letAgentChoose")
 export const restore = hosted.mutation("kitchen:restore")
 export const setUp = hosted.mutation("kitchen:setUp")
 export const updatePerson = hosted.mutation("kitchen:updatePerson")

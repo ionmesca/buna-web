@@ -1,115 +1,58 @@
-// Onboarding's pure rules (no React, no backend): the sentence a person types about who eats, read into
-// people (ported from the v5 prototype's readHouse, plus lower-case lists), what Buna's own two
-// questions save, and today's date.
-export interface Person {
-	name: string
-	/** The person typing (the signed-in member). */
-	you?: true
-}
-
-/** Capitalised words that are never a person: pronouns, function words, days, months, meals. */
-const STOP = new Set(
-	(
-		"me i it its we you your my mine our ours us he she they them his her their also no not yes " +
-		"the a an and or but so then if when while with without for from to at on in of by as is are was " +
-		"were be just only plus also every each most some all both either usually often sometimes always " +
-		"never mostly this that these those there here what who whom whose which how why kids kid children " +
-		"family everyone everybody nobody anyone someone people house household home table dinner dinners " +
-		"lunch breakfast meals meal cooking cook cooks tonight today tomorrow weekend weekends weekday " +
-		"weekdays week night nights morning mornings evening evenings monday tuesday wednesday thursday " +
-		"friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue wed " +
-		"thu fri sat sun january february march april may june july august september october november " +
-		"december hi hello ok okay thanks please sometimes"
-	).split(" "),
-)
-
-/** Family titles. "Grandma Elena" is Elena; a title on its own ("Dad") is the name. */
-const TITLES = new Set(
-	"grandma granny gran nana nan grandmother grandpa grandad granddad grandfather gramps mum mom mama mother auntie aunt dad papa daddy father uncle".split(
-		" ",
-	),
-)
-
-/** "anna-lena" is Anna-Lena: each hyphenated part capitalised. */
-const capitalise = (word: string) =>
-	word
-		.split("-")
-		.map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-		.join("-")
-
-function sentencesOf(text: string): string[] {
-	return text
-		.split(/(?<=[.!?])\s+|\n+/)
-		.map((sentence) => sentence.trim())
-		.filter(Boolean)
-}
-
-/** Capitalised words, in order, with "Grandma Elena" read as Elena. */
-function capitalisedNames(text: string): string[] {
-	const names: string[] = []
-	// A capital, then lower case, accents and hyphenated parts included ("Élodie", "Anna-Lena").
-	const re =
-		/(?<![\p{L}\p{M}'’-])(\p{Lu}[\p{Ll}\p{M}]+(?:-\p{L}[\p{Ll}\p{M}]+)*)(?:['’]s)?(?![\p{L}\p{M}])/gu
-	let previous: { word: string; title: boolean; end: number; added: boolean } | null = null
-	for (let match = re.exec(text); match; match = re.exec(text)) {
-		const word = match[1] ?? ""
-		const lower = word.toLowerCase()
-		if (STOP.has(lower)) {
-			previous = null
-			continue
-		}
-		const title = TITLES.has(lower)
-		const gap = previous ? text.slice(previous.end, match.index) : ""
-		if (previous?.title && !title && /^ +$/.test(gap)) {
-			if (previous.added) names.splice(names.indexOf(previous.word), 1)
-			if (!names.includes(word)) names.push(word)
-			previous = null
-			continue
-		}
-		const added = !names.includes(word)
-		if (added) names.push(word)
-		previous = { word, title, end: match.index + match[0].length, added }
-	}
-	return names
-}
-
-/** "me, sam and mia": single-word items of the first sentence's list, whatever their case. */
-function listedNames(text: string): string[] {
-	const first = sentencesOf(text)[0] ?? ""
-	if (!/,|\band\b|&|\+/i.test(first)) return []
-	return first
-		.replace(/[.!?]+$/, "")
-		.split(/,|\band\b|&|\+/i)
-		.map((part) => part.trim())
-		.filter((part) => /^\p{L}[\p{L}\p{M}'’-]*$/u.test(part) && !STOP.has(part.toLowerCase()))
-		.map(capitalise)
-}
-
-/** One sentence in, everyone out: you first, then those it names, in their order. */
-export function readPeople(text: string): Person[] {
-	const names: string[] = []
-	for (const name of [...capitalisedNames(text), ...listedNames(text)])
-		if (!names.some((known) => known.toLowerCase() === name.toLowerCase())) names.push(name)
-	return [{ name: "You", you: true }, ...names.map((name) => ({ name }))]
-}
+// Onboarding's pure rules (no React, no backend): who sits at the table, what each of them can't eat as
+// the kitchen knows it and as it was said here, what Buna's own two questions save, and today's date.
+import { readPeople, sentenceOf } from "./people"
 
 export const EVERYONE = "Everyone"
 /** The foods most often off the table; anything else is typed. The words the backend's own allergy
  *  check knows. */
 export const FOODS = ["Shellfish", "Nuts", "Milk", "Eggs", "Gluten", "Fish"] as const
 
-/** What each person, or everyone, can't eat, by the name on the page. */
-export type CantEat = Readonly<Record<string, readonly string[]>>
+/** Foods said here to be off the table (true), or fine after all (false). What was not said stays as the
+ *  kitchen knows it, also while an agent goes on filling it in. */
+export type Said = Readonly<Record<string, boolean>>
+/** What was said about each person, by `seatKey`, and about everyone together. */
+export type CantEat = Readonly<Record<string, Said>>
+
+export const seatKey = (name: string) => name.trim().toLowerCase()
+
+/** What is known, with what was said on top; the last one to say something about a food is right. */
+export function foodsNow(known: readonly string[], ...said: ReadonlyArray<Said | undefined>) {
+	const all: Said = Object.assign({}, ...said)
+	const added = Object.keys(all).filter((food) => all[food] && !known.includes(food))
+	return [...known.filter((food) => all[food] !== false), ...added]
+}
+
+/** `said` after somebody turned the foods in view from `before` into `after`. Nothing is said about a food
+ *  that is back to what lies `under` it, so what the kitchen learns later still counts. */
+export function saying(
+	said: Said,
+	under: readonly string[],
+	before: readonly string[],
+	after: readonly string[],
+): Said {
+	const now = { ...said }
+	for (const food of new Set([...before, ...after])) {
+		const off = after.includes(food)
+		if (off === before.includes(food)) continue
+		if (off === under.includes(food)) delete now[food]
+		else now[food] = off
+	}
+	return now
+}
+
+/** The foods none of them can eat. */
+export const sharedFoods = (seats: ReadonlyArray<{ cantEat?: readonly string[] }>): string[] =>
+	(seats[0]?.cantEat ?? []).filter((food) => seats.every((seat) => seat.cantEat?.includes(food)))
 
 export function toggled(foods: readonly string[], food: string): string[] {
 	return foods.includes(food) ? foods.filter((each) => each !== food) : [...foods, food]
 }
 
-/** "coriander, kiwi" as two foods, each with a capital, none twice. */
+/** "coriander, kiwi" as two foods, written the way the kitchen writes them, none twice. */
 export function typedFoods(text: string): string[] {
 	const foods = text
-		.split(",")
-		.map((part) => part.trim().replace(/\s+/g, " "))
+		.split(/[,;]/)
+		.map((part) => part.trim().replace(/\s+/g, " ").toLowerCase())
 		.filter(Boolean)
 		.map((food) => food.charAt(0).toUpperCase() + food.slice(1))
 	return [...new Set(foods)]
@@ -120,26 +63,137 @@ export function foodsOnView(cantEat: readonly string[]): string[] {
 	return [...FOODS, ...cantEat.filter((food) => !(FOODS as readonly string[]).includes(food))]
 }
 
-/**
- * What Buna's two questions save: "You" is the signed-in person's first name (Me when there is none), a
- * name typed twice is one person, and what everyone can't eat is on each of them.
- */
-export function toSetUp(people: readonly Person[], cantEat: CantEat, owner: string) {
-	const me = owner.trim().split(/\s+/)[0] || "Me"
-	const out: Array<{ name: string; cantEat: string[] }> = []
-	for (const person of people) {
-		const name = person.you ? me : person.name
-		if (out.some((known) => known.name.toLowerCase() === name.toLowerCase())) continue
-		const foods = [...(cantEat[EVERYONE] ?? []), ...(cantEat[person.name] ?? [])]
-		out.push({ name, cantEat: [...new Set(foods)] })
-	}
-	return { people: out }
+interface Known {
+	name: string
+	you?: boolean
+	cantEat: readonly string[]
 }
+
+/** Foods standing in the field of one seat, or of everyone's, not added yet: they count, and go again as
+ *  the word goes on. */
+export interface Typed {
+	who: string
+	foods: readonly string[]
+}
+
+/** What was answered so far, on top of what the kitchen knows. */
+export interface Answer {
+	/** Who eats here, as typed; null while nobody touched it, and it is everyone the kitchen knows. */
+	people: string | null
+	/** Who the kitchen knew when it was first typed. Somebody an agent added since stays. */
+	knew: readonly string[]
+	cantEat: CantEat
+	typed: Typed | null
+}
+
+export interface Seat {
+	key: string
+	name: string
+	you?: true
+	cantEat: string[]
+}
+
+/** The sentence in the field: what was typed, or the people the kitchen knows. */
+export const typedPeople = (answer: Pick<Answer, "people">, known: readonly Known[]): string =>
+	answer.people ?? sentenceOf(known.filter((person) => !person.you).map((person) => person.name))
+
+const without = (said: Said | undefined, foods: readonly string[]): Said =>
+	Object.fromEntries(Object.entries(said ?? {}).filter(([food]) => !foods.includes(food)))
+
+/** The answer with the typed foods in it for good. */
+export function added<T extends Pick<Answer, "cantEat" | "typed">>(answer: T): T {
+	const { typed, cantEat } = answer
+	if (!typed?.foods.length) return { ...answer, typed: null }
+	const now = Object.fromEntries(
+		Object.entries(cantEat).map(([key, said]) => [
+			key,
+			typed.who === EVERYONE
+				? without(
+						said,
+						typed.foods.filter((food) => !said[food]),
+					)
+				: said,
+		]),
+	)
+	const said = Object.fromEntries(typed.foods.map((food) => [food, true]))
+	return {
+		...answer,
+		typed: null,
+		cantEat: { ...now, [typed.who]: { ...now[typed.who], ...said } },
+	}
+}
+
+/** Everyone at the table now, the signed-in person first, each with all they can't eat. */
+export function seatsOf(answer: Answer, known: readonly Known[], me: string): Seat[] {
+	const { people, knew, cantEat } = added(answer)
+	const others = known.filter((person) => !person.you).map((person) => person.name)
+	const named =
+		people === null
+			? others
+			: readPeople(people, me, others)
+					.slice(1)
+					.map((person) => person.name)
+	const came = others.filter((name) => !named.includes(name) && !knew.includes(name))
+	const seat = (name: string, person: Known | undefined) => {
+		const key = seatKey(name)
+		return { key, name, cantEat: foodsNow(person?.cantEat ?? [], cantEat[EVERYONE], cantEat[key]) }
+	}
+	return [
+		{
+			...seat(
+				me,
+				known.find((person) => person.you),
+			),
+			you: true,
+		},
+		...[...named, ...came].map((name) =>
+			seat(
+				name,
+				known.find((each) => !each.you && seatKey(each.name) === seatKey(name)),
+			),
+		),
+	]
+}
+
+/** The foods of one of them, or of everyone, turned into `after`. What is said about everyone goes for
+ *  each of them. */
+export function withFoods(
+	answer: Answer,
+	known: readonly Known[],
+	me: string,
+	who: string,
+	after: readonly string[],
+): CantEat {
+	const { cantEat } = answer
+	const seats = seatsOf({ ...answer, typed: null }, known, me)
+	const knownOf = (key: string) =>
+		known.find((each) => (each.you ? seatKey(me) : seatKey(each.name)) === key)?.cantEat ?? []
+	if (who !== EVERYONE) {
+		const before = seats.find((seat) => seat.key === who)?.cantEat ?? []
+		const under = foodsNow(knownOf(who), cantEat[EVERYONE])
+		return { ...cantEat, [who]: saying(cantEat[who] ?? {}, under, before, after) }
+	}
+	const before = sharedFoods(seats)
+	const changed = [...before, ...after].filter(
+		(food) => before.includes(food) !== after.includes(food),
+	)
+	const cleared = Object.fromEntries(
+		Object.entries(cantEat).map(([key, said]) => [key, without(said, changed)]),
+	)
+	const now: Record<string, boolean> = { ...cleared[EVERYONE] }
+	for (const food of changed)
+		if (after.includes(food)) now[food] = true
+		else if (seats.some((seat) => knownOf(seat.key).includes(food))) now[food] = false
+	return { ...cleared, [EVERYONE]: now }
+}
+
+/** What Buna's two questions save: the signed-in person first. */
+export const toSetUp = (seats: readonly Seat[]) => ({
+	people: seats.map(({ name, cantEat }) => ({ name, cantEat })),
+})
 
 const pad = (n: number) => String(n).padStart(2, "0")
 
 /** Today in the person's own calendar, YYYY-MM-DD. */
 export const localDate = (now: Date) =>
 	`${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-
-export { ONBOARDING_STEPS, type OnboardingStep } from "./status"

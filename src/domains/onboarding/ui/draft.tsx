@@ -1,42 +1,80 @@
 // What the person has said so far, kept across the steps (the step itself lives in the URL). It
 // survives a reload in this tab (sessionStorage, guarded: private windows may refuse it), is kept
-// per signed-in person (someone else signing in on the tab starts fresh), is cleared when
-// onboarding ends, and is never the source of truth for anything written: the actions write.
+// per signed-in person (someone else signing in on the tab starts fresh), lasts an hour once
+// onboarding is over (Back from the Plan still knows which dinners to replace), and is never the
+// source of truth for anything written: the actions write, and what they saved is read again.
 import { createContext, type ReactNode, useContext, useMemo, useSyncExternalStore } from "react"
 import { type AgentKey, isAgentKey } from "../agents"
-import type { CantEat } from "../rules"
+import { added, type CantEat, type Typed } from "../rules"
 
 export interface OnboardingDraft {
 	/** Who they said plans with them; null until they said. */
 	agent: AgentKey | null
+	/** The agent that had set the kitchen up before they picked this one, by key. */
+	before: string | null
 	/** The message was copied: now it is the agent's turn. */
 	sent: boolean
-	/** Who eats here, as typed for Buna's own agent ("Tom, Noah and Ida"); null until it asked. */
+	/** Who eats here, as typed for Buna's own agent ("Tom, Noah and Ida"); null while nobody typed, or
+	 *  once it is saved: then it is whoever the kitchen knows. */
 	people: string | null
+	/** Who the kitchen knew when they began to type. */
+	knew: string[]
+	/** The foods said here and not saved yet. */
 	cantEat: CantEat
+	/** The foods standing in a field, not added yet. */
+	typed: Typed | null
 	/** The dishes they chose, in order; null until they touched one. */
 	chosen: string[] | null
-	/** The dinners already planned from here, so that choosing again replaces them. */
-	planned: { runId: string; keys: string[] } | null
+	/** The dinners planned from here, which choosing again replaces. Without `keys` they are replaced
+	 *  even when the same dishes are chosen. */
+	planned: { runId: string; keys: string[] | null } | null
+	/** Dishes sent to be planned whose answer hasn't come: asked again under the same id. */
+	asked: { id: string; keys: string[] } | null
+	/** When onboarding was over. */
+	doneAt: number | null
 }
 
 export interface DraftStore {
 	get(): OnboardingDraft
 	update(patch: Partial<OnboardingDraft>): void
-	/** Onboarding is over: forget the draft, here and in the tab. The screen on its way out is
-	 * not re-rendered empty. */
-	clear(): void
+	/** Onboarding is over. Whoever comes back within the hour finds what they said. */
+	finish(): void
 	subscribe(listener: () => void): () => void
 }
 
 const KEY = "buna.onboarding"
+const LASTS_MS = 60 * 60 * 1000
 const EMPTY: OnboardingDraft = {
 	agent: null,
+	before: null,
 	sent: false,
 	people: null,
+	knew: [],
 	cantEat: {},
+	typed: null,
 	chosen: null,
 	planned: null,
+	asked: null,
+	doneAt: null,
+}
+
+const texts = (value: unknown): string[] | null =>
+	Array.isArray(value) && value.every((each) => typeof each === "string") ? value : null
+
+/** Foods that were said, and only those: another version kept them differently. */
+const foodsIn = (value: unknown): CantEat =>
+	Object.fromEntries(
+		Object.entries((value ?? {}) as CantEat).filter(
+			([, said]) =>
+				typeof said === "object" &&
+				!Array.isArray(said) &&
+				Object.values(said).every((off) => typeof off === "boolean"),
+		),
+	)
+
+const typedIn = (value: Partial<Typed> | null | undefined): Typed | null => {
+	const foods = texts(value?.foods)
+	return typeof value?.who === "string" && foods ? { who: value.who, foods } : null
 }
 
 function read(storage: Storage | null, key: string): OnboardingDraft {
@@ -44,13 +82,21 @@ function read(storage: Storage | null, key: string): OnboardingDraft {
 		const raw = storage?.getItem(key)
 		if (!raw) return EMPTY
 		const kept = JSON.parse(raw) as Partial<OnboardingDraft>
+		if (kept.doneAt && Date.now() - kept.doneAt > LASTS_MS) return EMPTY
+		const { planned, asked } = kept
 		return {
 			agent: isAgentKey(kept.agent) ? kept.agent : null,
+			before: typeof kept.before === "string" ? kept.before : null,
 			sent: kept.sent === true,
 			people: typeof kept.people === "string" ? kept.people : null,
-			cantEat: kept.cantEat && typeof kept.cantEat === "object" ? kept.cantEat : {},
-			chosen: Array.isArray(kept.chosen) ? kept.chosen : null,
-			planned: kept.planned?.runId && Array.isArray(kept.planned.keys) ? kept.planned : null,
+			knew: texts(kept.knew) ?? [],
+			// The field is gone with the page: what stood in it is said.
+			cantEat: added({ cantEat: foodsIn(kept.cantEat), typed: typedIn(kept.typed) }).cantEat,
+			typed: null,
+			chosen: texts(kept.chosen),
+			planned: planned?.runId ? { runId: planned.runId, keys: texts(planned.keys) } : null,
+			asked: asked?.id && texts(asked.keys) ? asked : null,
+			doneAt: kept.doneAt ?? null,
 		}
 	} catch {
 		return EMPTY
@@ -80,25 +126,25 @@ export function createDraftStore(
 	const publish = () => {
 		for (const listener of listeners) listener()
 	}
+	const keep = (now: OnboardingDraft) => {
+		draft = now
+		try {
+			storage?.setItem(key, JSON.stringify(draft))
+		} catch {
+			// Storage refused (quota, private window): the draft lives in memory for this visit.
+		}
+		publish()
+	}
 	return {
 		get: () => draft,
-		update(patch) {
-			draft = { ...draft, ...patch }
-			try {
-				storage?.setItem(key, JSON.stringify(draft))
-			} catch {
-				// Storage refused (quota, private window): the draft lives in memory for this visit.
-			}
-			publish()
-		},
-		clear() {
-			draft = EMPTY
-			try {
-				storage?.removeItem(key)
-			} catch {
-				// Nothing to forget if storage refused us.
-			}
-		},
+		update: (patch) => keep({ ...draft, doneAt: null, ...patch }),
+		finish: () =>
+			keep({
+				...draft,
+				doneAt: Date.now(),
+				// The Plan may change from here on, so the same dishes are planned afresh.
+				planned: draft.planned && { ...draft.planned, keys: null },
+			}),
 		subscribe(listener) {
 			listeners.add(listener)
 			return () => listeners.delete(listener)
@@ -137,7 +183,7 @@ export function useDraft(): [OnboardingDraft, (patch: Partial<OnboardingDraft>) 
 	return [draft, store.update]
 }
 
-/** Forgets the draft; onboarding calls it on the way out to Plan. */
-export function useClearDraft(): () => void {
-	return useDraftStore().clear
+/** For the way out to Plan. */
+export function useFinishDraft(): () => void {
+	return useDraftStore().finish
 }

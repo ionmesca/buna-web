@@ -1,6 +1,6 @@
-// The onboarding draft in the tab's session: one per signed-in person, gone once onboarding ends.
-import { expect, test } from "vitest"
-import { createDraftStore } from "./draft"
+// The onboarding draft in the tab's session: one per signed-in person, gone an hour after onboarding ends.
+import { expect, test, vi } from "vitest"
+import { createDraftStore, type OnboardingDraft } from "./draft"
 
 function memoryStorage(): Storage {
 	const items = new Map<string, string>()
@@ -16,30 +16,40 @@ function memoryStorage(): Storage {
 	}
 }
 
-const NOTHING = {
+const NOTHING: OnboardingDraft = {
 	agent: null,
+	before: null,
 	sent: false,
 	people: null,
+	knew: [],
 	cantEat: {},
+	typed: null,
 	chosen: null,
 	planned: null,
+	asked: null,
+	doneAt: null,
 }
 
-test("a reload in the same tab keeps what this person said", () => {
+test("a reload in the same tab keeps what this person said, the word in the field too", () => {
 	const storage = memoryStorage()
-	const said = {
+	const said: Partial<OnboardingDraft> = {
 		agent: "buna",
 		people: "Sam",
-		cantEat: { Sam: ["Nuts"] },
 		chosen: ["a"],
 		planned: { runId: "r1", keys: ["a"] },
-	} as const
+		asked: { id: "q1", keys: ["b"] },
+	}
+	const typed = { who: "sam", foods: ["Kiwi"] }
 	createDraftStore(storage, undefined, "user_ana").update({
 		...said,
-		chosen: ["a"],
-		planned: { runId: "r1", keys: ["a"] },
+		cantEat: { sam: { Nuts: true } },
+		typed,
 	})
-	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({ ...NOTHING, ...said })
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual({
+		...NOTHING,
+		...said,
+		cantEat: { sam: { Nuts: true, Kiwi: true } },
+	})
 })
 
 test("someone else signing in on the same tab starts from nothing", () => {
@@ -56,11 +66,18 @@ test("a draft that is broken, or from another version, is forgotten rather than 
 	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
 })
 
-test("finishing clears it, so a later visit starts fresh", () => {
+test("back within the hour, the dinners it planned are known, to be replaced; later it starts fresh", () => {
 	const storage = memoryStorage()
 	const store = createDraftStore(storage, undefined, "user_ana")
-	store.update({ agent: "claude", people: "Sam" })
-	store.clear()
-	expect(store.get()).toEqual(NOTHING)
-	expect(storage.length).toBe(0)
+	store.update({ agent: "claude", chosen: ["a"], planned: { runId: "r1", keys: ["a"] } })
+	store.finish()
+	const back = createDraftStore(storage, undefined, "user_ana")
+	// The Plan may have changed since: the same dishes are planned again, not taken as planned.
+	expect(back.get()).toMatchObject({ chosen: ["a"], planned: { runId: "r1", keys: null } })
+
+	vi.useFakeTimers({ now: Date.now() + 61 * 60_000 })
+	expect(createDraftStore(storage, undefined, "user_ana").get()).toEqual(NOTHING)
+	back.update({ chosen: ["b"] })
+	expect(createDraftStore(storage, undefined, "user_ana").get().chosen).toEqual(["b"])
+	vi.useRealTimers()
 })

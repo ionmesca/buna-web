@@ -1,30 +1,24 @@
-// The dishes a new kitchen chooses its first dinners from, for the fake `kitchen:board`, `kitchen:choose`
-// and `kitchen:letAgentChoose`: what the agent brought along first, then the starter dishes, mixed kinds,
+// The dishes a new kitchen chooses its first dinners from, for the fake `kitchen:board` and
+// `kitchenDinners:*`: what the agent brought along first, then the starter dishes, mixed kinds,
 // none with something a person here can't eat. A chosen dish teaches its kind.
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
 import { addGroceries } from "./chat-proposals"
-import { hasAny } from "./food-families"
-import { noteText, peopleIn, safetyOf } from "./kitchen-people"
+import { foodOfRule, hasAny } from "./food-families"
+import { clashesIn, linesOf } from "./kitchen-clashes"
+import { household, noteText, peopleIn, safetyOf } from "./kitchen-people"
 import { receipt } from "./plan-answers"
 import { live } from "./plan-writes"
 
 const BOARD = 12
 const DINNERS = 3
 
-const text = (row: FakeDoc) =>
-	[
-		row.title,
-		...((row.ingredients as Array<{ raw?: string; name?: string }> | undefined) ?? []).map(
-			(item) => item.raw ?? item.name ?? "",
-		),
-	].join(" ")
-
+/** Every food somebody here can't eat, the ones in their own words included. */
 function cantEatHere(ctx: FakeContext): string[] {
-	const household = safetyOf(noteText(ctx, "safety"), "Household").cantEat
-	return [...household, ...peopleIn(ctx).flatMap((person) => person.cantEat)]
+	const all = [safetyOf(noteText(ctx, "safety"), household), ...peopleIn(ctx)]
+	return all.flatMap(({ cantEat, rules }) => [...cantEat, ...rules.map(foodOfRule)])
 }
 
 const minutes = (row: FakeDoc) => (row.times as { total?: number } | undefined)?.total ?? null
@@ -41,7 +35,7 @@ function mixed(dishes: FakeDoc[]): FakeDoc[] {
 
 function boardRows(ctx: FakeContext): FakeDoc[] {
 	const cantEat = cantEatHere(ctx)
-	const fits = (row: FakeDoc) => !hasAny(text(row), cantEat)
+	const fits = (row: FakeDoc) => !hasAny(linesOf(row).join(", "), cantEat)
 	const recipes = ctx.db.all("recipes").filter((row) => !row.deletedAt && !row.archivedAt)
 	const saved = new Set(recipes.map((row) => row.sourceUrl).filter(Boolean))
 	const starters = ctx.db
@@ -50,15 +44,28 @@ function boardRows(ctx: FakeContext): FakeDoc[] {
 	const cutFirst = [...recipes.filter((row) => !row.broughtBy), ...starters].sort(
 		(a, b) => Number(!a.cutoutUrl) - Number(!b.cutoutUrl),
 	)
-	return [...recipes.filter((row) => row.broughtBy), ...mixed(cutFirst.filter(fits))].slice(
-		0,
-		BOARD,
-	)
+	const brought = recipes.filter((row) => row.broughtBy && fits(row))
+	return [...brought, ...mixed(cutFirst.filter(fits))].slice(0, BOARD)
+}
+
+/** What the dishes on show were chosen by. */
+const boardRules = (ctx: FakeContext) => [...new Set(cantEatHere(ctx))].sort().join("\n")
+
+/** Chooses the dishes for what they can't eat now. A backend asks the catalog here, which a read can't. */
+export function prepareBoard(ctx: FakeContext) {
+	const rules = boardRules(ctx)
+	const row = ctx.db.all("kitchenBoards")[0]
+	if (row) ctx.db.patch(row._id, { rules })
+	else ctx.db.insert("kitchenBoards", { rules })
+	return null
 }
 
 export function board(ctx: FakeContext) {
+	const prepared = ctx.db.all("kitchenBoards")[0]?.rules === boardRules(ctx)
 	return {
-		dishes: boardRows(ctx).map((row) => ({
+		/** False until `kitchenDinners:prepareBoard` ran for what they can't eat now. */
+		prepared,
+		dishes: (prepared ? boardRows(ctx) : []).map((row) => ({
 			key: keyOf(row),
 			title: row.title,
 			minutes: minutes(row),
@@ -110,12 +117,18 @@ function planDinner(
 	let date = from
 	while (taken.has(date)) date = nextDay(date)
 	const dishId = `${runId}_${date}`
+	// Chosen on a page that was open before somebody said they can't eat it.
+	const clashes = peopleIn(ctx).flatMap(({ name, cantEat, rules }) =>
+		clashesIn(recipe, name, [...cantEat, ...rules]),
+	)
 	const id = ctx.db.insert("mealSlots", {
 		date,
 		mealType: "dinner",
 		status,
 		recipeId: recipe._id,
-		dishes: [{ dishId, recipeId: recipe._id }],
+		dishes: [
+			{ dishId, recipeId: recipe._id, ...(clashes.length ? { allergyClashes: clashes } : {}) },
+		],
 		alternatives: [],
 	})
 	recordChange(ctx, runId, id, { deletedAt: ctx.now() })

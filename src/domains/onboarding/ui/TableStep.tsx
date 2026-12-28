@@ -1,29 +1,13 @@
 // Buna's own first question: who eats here. One sentence, and everyone it names joins the kitchen as
 // it is typed.
-import { useMemo } from "react"
-import { freeAnimal } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { FIELD } from "@/design-system/primitives/input"
-import { readPeople } from "../rules"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { PeopleRow, type RowPerson } from "./PeopleRow"
 
-type Me = RowPerson & { picture: string }
-
-/** Everyone the sentence names, with the pictures they will get. `me` is the signed-in person. */
-export function seatsFor(text: string, me: Me, foods?: (name: string) => readonly string[]) {
-	const taken = [me.picture]
-	return readPeople(text).map((person): RowPerson => {
-		if (person.you) return { ...me, cantEat: foods?.("You") }
-		const picture = freeAnimal(taken)
-		taken.push(picture)
-		return { key: person.name, name: person.name, picture, cantEat: foods?.(person.name) }
-	})
-}
-
 export function TableStep({
 	text,
-	me,
+	seats,
 	onText,
 	onNext,
 	onBack,
@@ -32,7 +16,8 @@ export function TableStep({
 	error,
 }: {
 	text: string
-	me: Me
+	/** Everyone the sentence names, the signed-in person first. */
+	seats: readonly RowPerson[]
 	onText: (text: string) => void
 	onNext: () => void
 	onBack: () => void
@@ -40,7 +25,6 @@ export function TableStep({
 	skipping: boolean
 	error: string | null
 }) {
-	const seats = useMemo(() => seatsFor(text, me), [text, me])
 	return (
 		<Frame
 			title="Who eats with you?"
@@ -53,7 +37,9 @@ export function TableStep({
 			footer={
 				<>
 					<Failure>{error}</Failure>
-					<MainButton onClick={onNext}>{seats.length > 1 ? "Next" : "Just me"}</MainButton>
+					<MainButton onClick={onNext}>
+						{seats.length > 1 || text.trim() ? "Next" : "Just me"}
+					</MainButton>
 					<QuietButton onClick={onSkip} disabled={skipping}>
 						Skip for now
 					</QuietButton>

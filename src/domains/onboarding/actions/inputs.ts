@@ -4,7 +4,7 @@ import { z } from "zod/mini"
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(40))
+const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(30))
 const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
 const foods = z.array(food).check(z.maxLength(20))
 

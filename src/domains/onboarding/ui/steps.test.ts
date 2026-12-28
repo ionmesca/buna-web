@@ -1,5 +1,6 @@
 // Which step comes first when the one asked for can't be answered yet, and what a person's sheet saves.
 import { describe, expect, test } from "vitest"
+import type { Kitchen } from "../data"
 import type { OnboardingStep } from "../status"
 import type { OnboardingDraft } from "./draft"
 import { insteadOf } from "./OnboardingScreen"
@@ -12,23 +13,25 @@ const own: Said = { agent: "buna", people: null }
 const answered: Said = { agent: "buna", people: "Sam" }
 
 describe("insteadOf", () => {
-	test.each<[string, OnboardingStep, Said, boolean, OnboardingStep | null]>([
-		["who is always open", "who", nothing, false, null],
-		["the agent did it from its own chat", "who", nothing, true, "choose"],
-		["back to who after picking", "who", claude, true, null],
-		["a link to the message, nobody picked", "connect", nothing, false, "who"],
-		["the message, for the one picked", "connect", claude, false, null],
-		["Buna's own needs no message", "connect", own, false, "table"],
-		["Buna's questions belong to Buna's own", "table", claude, false, "who"],
-		["Buna's first question", "table", own, false, null],
-		["asked again, what is known would be lost", "table", own, true, "choose"],
-		["back to an answer just given", "table", answered, true, null],
-		["who eats comes before what they can't", "food", own, false, "table"],
-		["Buna's second question", "food", answered, false, null],
-		["the dishes stand on their own", "choose", nothing, false, null],
-		["and so does the kitchen", "kitchen", nothing, true, null],
-	])("%s", (_name, step, draft, known, expected) => {
-		expect(insteadOf(step, draft, known)).toBe(expected)
+	test.each<[string, OnboardingStep, Said, Kitchen["state"], OnboardingStep | null]>([
+		["who is always open", "who", nothing, "empty", null],
+		["the agent did it from its own chat", "who", nothing, "ready", "choose"],
+		["it did, but hasn't asked about allergies", "who", nothing, "started", "food"],
+		["back to who after picking", "who", claude, "ready", null],
+		["a link to the message, nobody picked", "connect", nothing, "empty", "who"],
+		["the message, for the one picked", "connect", claude, "empty", null],
+		["Buna's own needs no message", "connect", own, "empty", "table"],
+		["Buna's first question belongs to Buna's own", "table", claude, "empty", "who"],
+		["Buna's first question", "table", own, "empty", null],
+		["asked again, with what is known in the field", "table", own, "ready", null],
+		["who eats comes before what they can't", "food", own, "empty", "table"],
+		["nobody named by anyone", "food", claude, "empty", "who"],
+		["Buna's second question", "food", answered, "empty", null],
+		["the same question about the people an agent named", "food", claude, "started", null],
+		["the dishes stand on their own", "choose", nothing, "empty", null],
+		["and so does the kitchen", "kitchen", nothing, "ready", null],
+	])("%s", (_name, step, draft, state, expected) => {
+		expect(insteadOf(step, draft, state)).toBe(expected)
 	})
 })
 

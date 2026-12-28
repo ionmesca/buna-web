@@ -20,13 +20,12 @@ export interface AgentLogoProps {
 	name?: string
 	/** Pixels. */
 	size?: number
-	className?: string
 }
 
-export function AgentLogo({ agent, name = agent, size = 44, className }: AgentLogoProps) {
-	const shape = cn("shrink-0 overflow-hidden", className)
+export function AgentLogo({ agent, name = agent, size = 44 }: AgentLogoProps) {
+	const shape = "shrink-0 overflow-hidden"
 	const style = { width: size, height: size, borderRadius: size * 0.27 }
-	if (agent === "buna") return <BunaTile side={size} className={className} />
+	if (agent === "buna") return <BunaTile side={size} />
 	const picture = PICTURES[agent as AgentKey]
 	if (picture) return <img src={picture} alt="" className={shape} style={style} />
 	if (isDrawn(agent)) {

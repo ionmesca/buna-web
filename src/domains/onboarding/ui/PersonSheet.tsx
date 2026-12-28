@@ -1,12 +1,14 @@
 // One person: the name, what they can't eat, the picture they go by. Nothing is saved while it is open;
-// closing it, whichever way, saves what changed in one go.
-import { useState } from "react"
+// leaving it, whichever way, saves what was changed here in one go, and only that: an agent may be
+// adding to the same person meanwhile.
+import { useEffect, useRef, useState } from "react"
 import { ANIMALS, FACES } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import type { KitchenPerson } from "../data"
+import { foodsNow, type Said, saying } from "../rules"
 import { FoodChips } from "./FoodChips"
 
 export interface PersonChange {
@@ -79,27 +81,53 @@ function Pictures({
 	)
 }
 
+/** Calls `save` with the last change once the sheet is gone, also when the page under it went first. */
+function useSaveOnLeaving(change: PersonChange | null, save: (change: PersonChange) => void) {
+	const latest = useRef({ change, save })
+	useEffect(() => {
+		latest.current = { change, save }
+	})
+	useEffect(
+		() => () => {
+			const { change: last, save: saveLast } = latest.current
+			if (last) saveLast(last)
+		},
+		[],
+	)
+}
+
 export function PersonSheet({
 	person,
 	others,
-	onDone,
+	onSave,
+	onClose,
 }: {
+	/** As the kitchen knows them now. */
 	person: KitchenPerson
 	others: readonly KitchenPerson[]
-	/** The sheet is closing, with what changed. */
-	onDone: (change: PersonChange | null) => void
+	/** What was changed here. */
+	onSave: (change: PersonChange) => void
+	/** The sheet is closed. */
+	onClose: () => void
 }) {
-	const [name, setName] = useState(person.name)
-	const [picture, setPicture] = useState(person.picture)
-	const [cantEat, setCantEat] = useState<readonly string[]>(person.cantEat)
+	/** Null until it is touched. */
+	const [typedName, setName] = useState<string | null>(null)
+	const [picked, setPicture] = useState<string | null>(null)
+	const [said, setSaid] = useState<Said>({})
+	const [typed, setTyped] = useState<readonly string[]>([])
 	const [open, setOpen] = useState(true)
+	const name = typedName ?? person.name
+	const picture = picked ?? person.picture
+	const foods = foodsNow(person.cantEat, said)
+	const cantEat = [...new Set([...foods, ...typed])]
+	useSaveOnLeaving(changeOf(person, { name, picture, cantEat }), onSave)
 	const heading = "text-row-title text-label-secondary"
 	return (
 		<Drawer
 			open={open}
 			onOpenChange={setOpen}
 			onOpenChangeComplete={(nowOpen) => {
-				if (!nowOpen) onDone(changeOf(person, { name, picture, cantEat }))
+				if (!nowOpen) onClose()
 			}}
 		>
 			<DrawerContent size="narrow" data-density="comfortable">
@@ -111,7 +139,7 @@ export function PersonSheet({
 					<Input
 						aria-label="Name"
 						value={name}
-						maxLength={40}
+						maxLength={30}
 						autoComplete="off"
 						enterKeyHint="done"
 						onChange={(event) => setName(event.target.value)}
@@ -121,7 +149,15 @@ export function PersonSheet({
 					/>
 				</div>
 				<h3 className={heading}>Can't eat</h3>
-				<FoodChips label="Can't eat" foods={cantEat} onFoods={setCantEat} />
+				<FoodChips
+					label="Can't eat"
+					foods={foods}
+					onFoods={(after) => {
+						setSaid(saying(said, person.cantEat, foods, after))
+						setTyped([])
+					}}
+					onTyped={setTyped}
+				/>
 				{person.rules.map((rule) => (
 					<p key={rule} className="text-body text-warning-ink">
 						{rule}
