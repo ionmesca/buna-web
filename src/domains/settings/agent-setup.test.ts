@@ -22,7 +22,7 @@ describe("the paste-first prompt", () => {
 })
 
 describe("each assistant's card", () => {
-	test("the ones anybody can connect come first", () => {
+	test("the apps people chat in come first", () => {
 		expect(AGENT_CLIENTS.map((client) => client.title)).toEqual([
 			"Claude",
 			"ChatGPT",

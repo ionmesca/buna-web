@@ -6,7 +6,11 @@ export type AgentClient = "claudeAI" | "chatgpt" | "grok" | "claudeCode" | "code
 
 export const AGENT_CLIENTS: ReadonlyArray<{ id: AgentClient; title: string; subtitle?: string }> = [
 	{ id: "claudeAI", title: "Claude" },
-	{ id: "chatgpt", title: "ChatGPT", subtitle: "For ChatGPT Business, Enterprise and Edu." },
+	{
+		id: "chatgpt",
+		title: "ChatGPT",
+		subtitle: "For ChatGPT Business, Enterprise and Edu. An admin may have to add it.",
+	},
 	{ id: "grok", title: "Grok" },
 	{ id: "claudeCode", title: "Claude Code", subtitle: "Run this in your terminal." },
 	{ id: "codex", title: "Codex", subtitle: "Run these in your terminal." },
@@ -50,7 +54,7 @@ export function clientSetup(client: AgentClient, url: string): ClientSetup {
 				kind: "steps",
 				steps: [
 					"On the web, open Plugins and press +.",
-					"Choose Add custom MCP server and paste the address.",
+					"Choose Add custom MCP server, paste the address, name it Buna and create it.",
 					"Choose Allow when Buna asks.",
 				],
 				address: url,
