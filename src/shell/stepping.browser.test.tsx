@@ -156,24 +156,6 @@ test("in the Plan the arrows go from meal to meal and bring them into view", asy
 	expect(bottom).toBeLessThan(main.bottom)
 })
 
-test("in the Plan's grid Left and Right go to the day beside", async () => {
-	const { at } = await openAt("/plan?view=grid")
-	await expect.poll(() => recipes().length).toBeGreaterThan(2)
-	const day = () => {
-		const days = [...(document.querySelector("[data-days]")?.children ?? [])]
-		return days.findIndex((column) => column.querySelector("[aria-current=true]"))
-	}
-	await userEvent.click(recipes()[0] as HTMLElement)
-	await expect.poll(current).toBe(0)
-	const first = day()
-	await press("ArrowRight")
-	await expect.poll(day).toBeGreaterThan(first)
-	expect(document.activeElement?.ariaCurrent).toBe("true")
-	expect(at()).toContain("read=")
-	await press("ArrowLeft")
-	await expect.poll(day).toBe(first)
-})
-
 test("opened by its address a recipe has its name, and closing it gives the focus to its card", async () => {
 	const { at } = await openAt("/recipes/lentil-curry")
 	await expect.poll(() => detail()?.querySelector("section")?.ariaLabel).toBe("Lentil curry")

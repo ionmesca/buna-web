@@ -1,7 +1,6 @@
 // Local search, filters, shelves, covers and intake splitting (native CookbookView/ViewModel).
 import { describe, expect, test } from "vitest"
 import {
-	coverKind,
 	everythingCount,
 	filterFacets,
 	libraryMatches,
@@ -113,17 +112,6 @@ test("shelves group cooked (latest first, then most made) and archived recipes",
 	])
 	expect(cooked?.recipes.map((r) => r.title)).toEqual(["Pie", "Stew", "Soup", "Curry", "Dal"])
 	expect(archived?.recipes.map((r) => r.title)).toEqual(["Gone"])
-})
-
-test("a photoless shelf's cover draws its commonest dish, and a photo anywhere means no tag", () => {
-	expect(
-		coverKind([{ title: "Tomato soup" }, { title: "Pea soup" }, { title: "Pasta bake" }]),
-	).toBe("soup")
-	expect(coverKind([{ title: "Pasta bake" }, { title: "Tomato soup" }])).toBe("pasta")
-	expect(coverKind([{ title: "Tomato soup", imageUrl: "https://example.com/a.jpg" }])).toBe(
-		undefined,
-	)
-	expect(coverKind([{ title: "Something nice" }])).toBe(undefined)
 })
 
 test("the card meta line reads time, then cuisine", () => {

@@ -29,7 +29,7 @@ const at = (
 })
 
 export const Plan = at("/plan", "Fish tacos")
-export const PlanGrid = at("/plan?view=grid", "Fish tacos")
+export const PlanCalendar = at("/plan?view=calendar", "Tonight")
 export const PlanHistory = at("/plan?tab=history", "Beef ragu with pappardelle")
 export const PlanPhone = at("/plan", "Fish tacos", { phone: true })
 export const PlanEmpty = at("/plan", "No meals planned", { arrange: without("mealSlots") })

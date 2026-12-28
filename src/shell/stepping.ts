@@ -24,19 +24,6 @@ export function stepOf(arrow: Arrow, columns: number): number {
 	return arrow === "ArrowUp" || arrow === "ArrowLeft" ? -by : by
 }
 
-const within = (node: Element) => [...node.querySelectorAll<HTMLElement>("[data-opens-beside]")]
-
-/** In the Plan's grid Left and Right go to the nearest day with a recipe, at the same height. */
-function acrossDays(days: Element, from: HTMLElement, by: number) {
-	const columns = [...days.children]
-	const here = columns.findIndex((column) => column.contains(from))
-	const height = within(columns[here] as Element).indexOf(from)
-	for (let at = here + by; at in columns; at += by) {
-		const day = within(columns[at] as Element)
-		if (day.length) return day[Math.min(height, day.length - 1)]
-	}
-}
-
 /** The recipe the arrow leads to: from the one that has the focus, or else the one that is open. With
  *  neither in the list the first is next. */
 function leadsTo(arrow: Arrow): HTMLElement | undefined {
@@ -45,8 +32,6 @@ function leadsTo(arrow: Arrow): HTMLElement | undefined {
 	const nth = focused >= 0 ? focused : recipes.findIndex((recipe) => recipe.ariaCurrent === "true")
 	const from = recipes[nth]
 	if (!from) return stepOf(arrow, 1) > 0 ? recipes[0] : undefined
-	const days = from.closest("[data-days]")
-	if (days && sideways(arrow)) return acrossDays(days, from, stepOf(arrow, 1))
 	return recipes[nth + stepOf(arrow, columnsOf(from))]
 }
 

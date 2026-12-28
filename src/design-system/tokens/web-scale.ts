@@ -1,5 +1,5 @@
 // Web-only non-colour tokens: the desktop type density, layout metrics, motion the browser needs
-// (overlays, draw-ons, distances), shadows native has no tier for, and icon sizes. Each group names
+// (overlays, distances), shadows native has no tier for, and icon sizes. Each group names
 // its reason; native values never live here (they come from inputs/native-*.json).
 
 /** Desktop `compact` density (prototype sizes, Linear-like); `comfortable` is native exactly.
@@ -91,7 +91,6 @@ export const WEB_DURATIONS = {
 export const WEB_EASINGS = {
 	enter: "cubic-bezier(0.23, 1, 0.32, 1)", // popovers, toasts, drawers entering: a strong ease-out
 	drawer: "cubic-bezier(0.32, 0.72, 0, 1)", // sheets and the mobile push (iOS sheet curve)
-	draw: "cubic-bezier(0.77, 0, 0.175, 1)", // pen draw-on: doodles (doodle motion spec)
 } as const
 
 /** Movement lives only here, so reduced motion can neutralise all of it in one block. */

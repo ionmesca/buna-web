@@ -7,7 +7,7 @@ import { seedLibrary } from "../library"
 import { seedPlan } from "../plan"
 import { seedShopping } from "../shopping"
 import { seedDemoChat, seedDemoLentil } from "./chat"
-import { dressCookbook } from "./cookbook"
+import { dressCookbook, recipeCalled } from "./cookbook"
 import { seedDemoImports } from "./imports"
 import { dressKitchen } from "./kitchen"
 import { personPhoto } from "./photos"
@@ -48,6 +48,21 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 	})
 }
 
+/** Puts a dinner on the suggested evening that Mia can't eat (it is in `seedPeople`'s notes), with two
+ *  others offered for it. */
+function seedClash(db: FakeDb, slotId: string) {
+	const satay = recipeCalled(db, "Chicken satay skewers")._id
+	const clash = { person: "Mia", allergy: "peanut", ingredient: "4 tbsp Peanut butter" }
+	db.patch(slotId, {
+		dishes: [{ dishId: "seedclash", recipeId: satay, allergyClashes: [clash] }],
+		recipeId: satay,
+		alternatives: ["Charred broccoli grain bowl", "Red lentil dal"].map((title, rank) => ({
+			recipeId: recipeCalled(db, title)._id,
+			rank,
+		})),
+	})
+}
+
 export function seedDemoHousehold(
 	db: FakeDb,
 	household: SeededHousehold,
@@ -65,9 +80,10 @@ export function seedDemoHousehold(
 	// The Library's seed credits one change to someone outside the household; here it was Chris.
 	for (const row of db.all("auditLog"))
 		if (row.actor === "Leo") db.patch(row._id, { actor: "Chris" })
-	seedPlan(db, household, today)
+	const { slots } = seedPlan(db, household, today)
 	const lentil = seedDemoLentil(db, householdId, { now, today })
 	dressCookbook(db, householdId, now)
+	seedClash(db, slots.suggestedAhead)
 	dressKitchen(db, householdId, listId)
 	seedDemoImports(db, householdId, now, options.everyImport ?? false)
 	seedPeople(db, household, now)

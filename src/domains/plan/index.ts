@@ -6,6 +6,7 @@
  * Owner: S3. Words: CONTEXT.md.
  */
 import {
+	acceptAllergyClash,
 	moveCalendarSlots,
 	openAddMeal,
 	removeSlot,
@@ -18,6 +19,7 @@ import {
 /** Plan's actions, for the catalogue (src/app/catalog.ts). */
 export const planActions = [
 	setSlotStatus,
+	acceptAllergyClash,
 	saveCookFeedback,
 	swapSlotAlternative,
 	replaceSlot,
@@ -36,6 +38,8 @@ export interface CookFeedback {
 export { mealsAround, mealWindow } from "./meal-read"
 export type { PlanMeal } from "./rows"
 export { type PlanSearch, planSearchSchema } from "./search"
+/** What a planned dish clashes with, over Cook's first step. */
+export { MealAllergy } from "./ui/Allergy"
 export { FeedbackControl, type FeedbackControlProps } from "./ui/FeedbackControl"
 /** A planned meal's recipe on its Read page (S6), as a page or the pane beside the list. */
 export { MealRead } from "./ui/MealRead"

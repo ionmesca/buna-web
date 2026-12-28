@@ -37,8 +37,7 @@ const RULES: Array<{ rule: string; pattern: RegExp; message: string; skip?: RegE
 	{
 		rule: "stray-curve",
 		pattern: /cubic-bezier\(/,
-		message:
-			"curves live in the tokens; use ease-out, ease-snappy, ease-enter, ease-drawer or ease-draw",
+		message: "curves live in the tokens; use ease-out, ease-snappy, ease-enter or ease-drawer",
 		skip: TOKEN_FILES,
 	},
 	{

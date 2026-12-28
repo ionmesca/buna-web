@@ -87,6 +87,11 @@ for (const size of [PHONE, DESKTOP])
 		back()
 		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
 		await expect.poll(top).toBeGreaterThan(400)
+
+		// The Plan too, though a sheet was opened and closed on it before it was left.
+		back()
+		await expect.element(open.first()).toBeInTheDocument()
+		await expect.poll(top).toBe(left)
 	})
 
 /** A recipe on the page being looked at: a kept page that was left is still there, hidden. */

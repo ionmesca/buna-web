@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { AISLES } from "../art/aisles"
-import { plateFor, plateSrc } from "../art/plates"
 import { IngredientThumb } from "./IngredientThumb"
 
-const photo = plateSrc(plateFor(undefined), true)
+const photo = "/art/still-lifes/lemon.webp"
 
 const meta = {
 	title: "Components/IngredientThumb",

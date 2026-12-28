@@ -1,5 +1,7 @@
 # Plates come closer in a row, and pale pictures dim in dark
 
+The plates and their drawings are gone since 2026-12-27-one-system.md; the dimming in dark stays.
+
 - Date: 2026-12-24 (ticket #39)
 - Context: a dish with no photo gets a plate with a small drawing. Native drops the drawing under 20 px, so
   every thumb in a row (28 to 72 px) was an empty circle, and in dark the pale tiles (plates, ingredient

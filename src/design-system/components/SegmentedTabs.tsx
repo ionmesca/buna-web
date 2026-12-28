@@ -24,7 +24,8 @@ export type SegmentedTabsVariant = "tabs" | "segmented" | "room"
 
 export interface SegmentedTabsProps<V extends string> {
 	items: readonly SegmentedTabsItem<V>[]
-	value: V
+	/** None is on (null) while what shows is none of them: the Plan's calendar. */
+	value: V | null
 	onValueChange: (value: V) => void
 	/** Names the tab list ("Plan views"). */
 	"aria-label": string

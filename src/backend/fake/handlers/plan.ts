@@ -5,6 +5,7 @@
 // fixtures/household/plan.ts.
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { acceptAllergyClash, openClashes } from "./plan-allergy"
 import { clearCalendarRange } from "./plan-clear"
 import { moveCalendarSlots } from "./plan-move"
 import {
@@ -21,8 +22,10 @@ import {
 function summary(ctx: FakeContext, recipeId: unknown) {
 	const recipe = typeof recipeId === "string" ? ctx.db.get(recipeId) : null
 	if (!recipe || recipe.deletedAt !== undefined) return undefined
-	const { _id, slug, title, imageUrl, times, timesMade, lastMadeAt } = recipe
-	return { _id, slug, title, imageUrl, times, timesMade, lastMadeAt }
+	const { _id, slug, title, imageUrl, thumbUrl, times, timesMade, lastMadeAt } = recipe
+	const { cutoutUrl, cutoutThumbUrl } = recipe
+	const pictures = { imageUrl, thumbUrl, cutoutUrl, cutoutThumbUrl }
+	return { _id, slug, title, ...pictures, times, timesMade, lastMadeAt }
 }
 
 function hydrate(ctx: FakeContext, slot: FakeDoc) {
@@ -32,6 +35,7 @@ function hydrate(ctx: FakeContext, slot: FakeDoc) {
 	return {
 		...slot,
 		recipe: summary(ctx, slot.recipeId),
+		allergyClashes: dishes.length === 1 ? openClashes(slot, dishes[0]) : undefined,
 		dishesResolved:
 			dishes.length > 1
 				? dishes.map((d) => ({
@@ -40,6 +44,7 @@ function hydrate(ctx: FakeContext, slot: FakeDoc) {
 						title: d.recipeId ? summary(ctx, d.recipeId)?.title : d.title,
 						status: d.status ?? slot.status,
 						recipe: summary(ctx, d.recipeId),
+						allergyClashes: openClashes(slot, d),
 					}))
 				: undefined,
 		alternativesResolved: alternatives.map((a) => ({
@@ -87,6 +92,7 @@ export const planHandlers: FakeHandlers = {
 		}
 	},
 	"mealSlots:setSlotStatus": setSlotStatus,
+	"mealSlots:acceptAllergyClash": acceptAllergyClash,
 	"mealSlots:batchSetSlotStatus": batchSetSlotStatus,
 	"mealSlots:saveCookFeedback": saveCookFeedback,
 	"mealSlots:swapSlotAlternative": swapSlotAlternative,

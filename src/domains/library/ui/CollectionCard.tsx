@@ -1,15 +1,12 @@
 // A shelf in the Library rail (native CollectionCard.swift): a mosaic of its first photos on a
-// white card, the name and "N recipes" under it. A shelf with recipes and not one photo wears the
-// cream tag instead, with the drawing of the dish its recipes name most often (commit b8cabf95);
-// an empty shelf wears its glyph. Imports rides the same card with its own line and badge.
+// white card, the name and "N recipes" under it. A shelf with recipes and not one picture shows a
+// clean plate; an empty shelf wears its glyph. Imports rides the same card with its own line and badge.
 // The dashed "New collection" card closes the rail.
-import { type CSSProperties, type ReactNode, useState } from "react"
-import type { DishKind } from "@/design-system/art/plates"
-import { PLATES } from "@/design-system/art/plates"
+import { type ReactNode, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { CountBadge } from "@/design-system/components/CountBadge"
-import { Doodle, type DoodleName } from "@/design-system/components/Doodle"
-import { FadeImage, PALE_DIM } from "@/design-system/components/FadeImage"
+import { PlateArt } from "@/design-system/components/DishPlate"
+import { FadeImage } from "@/design-system/components/FadeImage"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeCountLine } from "../rules"
 import { ActionLink } from "./ActionLink"
@@ -38,54 +35,16 @@ export function Mosaic({ children }: { children: ReactNode[] }) {
 	)
 }
 
-/**
- * The cream tag (native CollectionTagCover). Geometry lives in a 640 box over the photo: the
- * drawing centres on (330, 376) in a 150 square, turned 10° with the tag; the cover shows 460
- * units of height, and a frame wider than about 4:3 scales until the photo covers it.
- */
-export function TagCover({ kind, className }: { kind: DishKind; className?: string }) {
-	const doodle = PLATES[kind].doodle as DoodleName | undefined
-	const k = "max(calc(100cqh / 460), calc(100cqw / 620))"
-	const style = { "--k": k, containerType: "size" } as CSSProperties
-	return (
-		<div aria-hidden style={style} className={cn("relative", FRAME, className)}>
-			<img
-				src="/art/tags/tag-cream.webp"
-				alt=""
-				decoding="sync"
-				className="absolute max-w-none"
-				style={{
-					width: "calc(var(--k) * 640)",
-					height: "calc(var(--k) * 640)",
-					left: "calc(50% - var(--k) * 330)",
-					top: "calc(50% - var(--k) * 376)",
-				}}
-			/>
-			{doodle ? (
-				<span
-					className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-10 mix-blend-multiply"
-					style={{ width: "calc(var(--k) * 150)" }}
-				>
-					<Doodle name={doodle} look="colour" lineWidth={4} className="w-full" />
-				</span>
-			) : null}
-			{PALE_DIM}
-		</div>
-	)
-}
-
-/** A shelf's cover: its photos; the cream tag while it has recipes and no photo that loads; the
- *  shelf's own glyph on a quiet plate while it is empty. */
+/** A shelf's cover: its photos; a clean plate while it has recipes and no photo that loads; the
+ *  shelf's own glyph on a quiet ground while it is empty. */
 export function ShelfCover({
 	coverUrls,
 	count,
-	tagKind = "unknown",
 	glyph = "stack",
 	soon = false,
 }: {
 	coverUrls: string[]
 	count: number
-	tagKind?: DishKind
 	glyph?: IconName
 	/** Its photos are fetched at once (Thumb). */
 	soon?: boolean
@@ -106,7 +65,12 @@ export function ShelfCover({
 				))}
 			</Mosaic>
 		)
-	if (count > 0) return <TagCover kind={tagKind} />
+	if (count > 0)
+		return (
+			<span className={cn(FRAME, "relative block bg-muted")}>
+				<PlateArt />
+			</span>
+		)
 	return (
 		<span
 			className={cn(FRAME, "grid place-items-center bg-surface text-title text-label-secondary")}
@@ -127,8 +91,6 @@ export interface CollectionCardProps {
 	count: number
 	coverUrls?: string[]
 	soon?: boolean
-	/** The tag's drawing while the shelf has recipes and no photo. */
-	tagKind?: DishKind
 	/** Instead of the photos (Imports draws its jobs). */
 	cover?: ReactNode
 	glyph?: IconName
@@ -143,7 +105,7 @@ export interface CollectionCardProps {
 }
 
 export function CollectionCard(props: CollectionCardProps) {
-	const { title, count, coverUrls = [], tagKind, glyph, soon, subtitle, badgeCount = 0 } = props
+	const { title, count, coverUrls = [], glyph, soon, subtitle, badgeCount = 0 } = props
 	return (
 		<ActionLink
 			href={props.href}
@@ -155,7 +117,7 @@ export function CollectionCard(props: CollectionCardProps) {
 			)}
 		>
 			<span className="relative">
-				{props.cover ?? <ShelfCover {...{ coverUrls, count, tagKind, glyph, soon }} />}
+				{props.cover ?? <ShelfCover {...{ coverUrls, count, glyph, soon }} />}
 				<CountBadge count={badgeCount} className="absolute top-xs right-xs" />
 			</span>
 			<span className="flex min-w-0 flex-col gap-px px-0.5 pb-0.5">

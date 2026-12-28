@@ -7,8 +7,9 @@
 // keeps no shopping rows per meal.
 import type { FakeDoc } from "../db"
 import type { FakeContext } from "../live-queries"
+import { receipt } from "./plan-answers"
 import { type Precondition, preconditionConflicts } from "./plan-clear"
-import { change, live, receipt, runIdFor } from "./plan-writes"
+import { change, live, runIdFor } from "./plan-writes"
 
 interface Move {
 	fromDate: string

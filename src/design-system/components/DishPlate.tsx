@@ -1,44 +1,21 @@
-// The face of a dish with no photo (native PlatePlaceholder): the Plate Studio plate it would be
-// served on, with a small drawing of the dish in the middle when the title says what it is, and a
-// plain plate when it does not. In a row's thumb the plate is seen from closer, so the drawing still
-// reads; dimmed in dark, like every pale picture. Never a logo. Always still: these live in lists and grids.
-import type { CSSProperties } from "react"
-import { plateFor, plateLayout, plateSrc } from "../art/plates"
+// The face of a dish with no picture, or whose picture fails: one clean plate, the one the evening's
+// table is set with, on the frame's own ground. The same for every dish: the words beside it say which.
+// Never a logo, never a drawing. Always still: it lives in lists and grids.
 import { cn } from "../cn"
-import { Doodle, type DoodleName } from "./Doodle"
-import { FadeImage, ImageFrame } from "./FadeImage"
+import { ImageFrame } from "./FadeImage"
 
-/** The plate photo and its drawing, filling the nearest positioned frame. */
-export function PlateArt({
-	dish,
-	alt = "",
-	small,
-	row = false,
-}: {
-	dish?: string
-	alt?: string
-	/** The photo for up to 128 px. */
-	small: boolean
-	/** A row's thumb: the plate is seen from closer. */
-	row?: boolean
-}) {
-	const plate = plateFor(dish)
-	const { zoom, doodle, drawing } = plateLayout(plate, row)
+/** The plate, filling the nearest positioned frame. A card shows more of the table than a row does. */
+export function PlateArt({ alt = "", row = false }: { alt?: string; row?: boolean }) {
 	return (
-		<div className="plate-art absolute inset-0">
-			<div className="absolute" style={{ inset: `${50 - 50 * zoom}%` }}>
-				<FadeImage key={plate.id} src={plateSrc(plate, small)} alt={alt} pale>
-					{doodle ? (
-						<div
-							className="plate-drawing absolute top-1/2 left-1/2 -translate-1/2 mix-blend-multiply"
-							style={{ "--drawing": drawing } as CSSProperties}
-						>
-							<Doodle name={doodle as DoodleName} look="colour" className="size-full" />
-						</div>
-					) : null}
-				</FadeImage>
-			</div>
-		</div>
+		<img
+			src="/art/table/plate.webp"
+			alt={alt}
+			decoding="sync"
+			className={cn(
+				"absolute inset-0 m-auto object-contain drop-shadow-[0_4px_8px_rgb(0_0_0/.1)]",
+				row ? "size-4/5" : "size-[68%]",
+			)}
+		/>
 	)
 }
 
@@ -51,9 +28,7 @@ const FRAME: Record<DishPlateSize, string> = {
 }
 
 export interface DishPlateProps {
-	/** The dish's title: the plate and drawing are read from it. Omit for the plain plate. */
-	dish?: string
-	/** `thumb` (rows, pickers; the small photo), `card` (4:3 cards), `hero` (the Read page). */
+	/** `thumb` (rows, pickers), `card` (4:3 cards), `hero` (the Read page). */
 	size?: DishPlateSize
 	/** Usually empty: the title beside the plate names the dish. */
 	alt?: string
@@ -61,10 +36,10 @@ export interface DishPlateProps {
 	className?: string
 }
 
-export function DishPlate({ dish, size = "card", alt = "", className }: DishPlateProps) {
+export function DishPlate({ size = "card", alt = "", className }: DishPlateProps) {
 	return (
 		<ImageFrame className={cn(FRAME[size], className)}>
-			<PlateArt dish={dish} alt={alt} small={size === "thumb"} row={size === "thumb"} />
+			<PlateArt alt={alt} row={size === "thumb"} />
 		</ImageFrame>
 	)
 }

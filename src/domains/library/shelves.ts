@@ -1,8 +1,6 @@
 // The Library rail's shelves as data (pure; native CookbookView rail + CookbookViewModel covers):
-// each collection, then Cooked and Archived, with the photos its cover shows and the dish its cream
-// tag draws. Members come from the loaded Library, newest filed first, archived recipes left out.
-import type { DishKind } from "@/design-system/art/plates"
-import { coverKind, virtualShelves } from "./browse"
+// each collection, then Cooked and Archived, with the photos its cover shows. Members come from the loaded Library, newest filed first, archived recipes left out.
+import { virtualShelves } from "./browse"
 import type { Collection, LibraryRecipe } from "./types"
 
 export interface ShelfCard {
@@ -10,7 +8,6 @@ export interface ShelfCard {
 	name: string
 	count: number
 	coverUrls: string[]
-	tagKind?: DishKind
 	/** Cooked and Archived wear a small glyph so they read as shelves the Library keeps. */
 	system?: "cooked" | "archived"
 	members: LibraryRecipe[]
@@ -23,7 +20,6 @@ function card(id: string, name: string, members: LibraryRecipe[], count = member
 		name,
 		count,
 		coverUrls: photos.slice(0, 4),
-		tagKind: coverKind(members),
 		members,
 	} satisfies ShelfCard
 }
@@ -49,7 +45,7 @@ export function shelfCards(recipes: LibraryRecipe[], collections: Collection[]):
 		const shelf = card(collection.id, collection.name, members, collection.count)
 		return shelf.coverUrls.length > 0
 			? shelf
-			: { ...shelf, coverUrls: collection.coverUrls.slice(0, 4), tagKind: undefined }
+			: { ...shelf, coverUrls: collection.coverUrls.slice(0, 4) }
 	})
 	for (const shelf of virtualShelves(recipes))
 		shelves.push({ ...card(shelf.id, shelf.name, shelf.recipes), system: shelf.id })

@@ -5,12 +5,16 @@
 import { useLayoutEffect, useMemo } from "react"
 import type { CookRecipe } from "@/backend/schemas/cook"
 import type { UnitsLens } from "@/domains/measure"
+import { MealAllergy } from "@/domains/plan"
+import type { MealAddress } from "../rules"
 import { stepChips, stepsRead } from "./ingredients"
 import { StepCard } from "./StepCard"
 import { TOP_FADE, useWheel, type WheelOptions } from "./useWheel"
 
 export interface CookWheelProps extends Omit<WheelOptions, "count"> {
 	recipe: CookRecipe
+	/** The planned meal it is, whose allergy stands over the first step. */
+	meal: MealAddress | undefined
 	/** A step to come was tapped: the wheel brings it to the reading line. */
 	onSelect: (step: number) => void
 	lens: UnitsLens
@@ -35,7 +39,7 @@ export function useReplyInset(name: "--cook-stack-clear" | "--content-right", px
 }
 
 export function CookWheel(props: CookWheelProps) {
-	const { recipe, step, onSelect, chromeBottom, lens, scale } = props
+	const { recipe, meal, step, onSelect, chromeBottom, lens, scale } = props
 	const count = recipe.steps.length
 	const wheel = useWheel({ ...props, count })
 	const { wheelRef, columnRef, cardRef, geometry, clear, onScroll, grab } = wheel
@@ -45,6 +49,7 @@ export function CookWheel(props: CookWheelProps) {
 		() => recipe.steps.map((_, i) => stepChips(recipe, i, lens, scale)),
 		[recipe, lens, scale],
 	)
+	const allergy = useMemo(() => meal && <MealAllergy meal={meal} />, [meal])
 	return (
 		<>
 			<section
@@ -72,6 +77,7 @@ export function CookWheel(props: CookWheelProps) {
 							index={i}
 							current={i === step}
 							chips={chips[i] ?? []}
+							warning={i === 0 ? allergy : undefined}
 							onSelect={onSelect}
 							cardRef={cardRef}
 						/>

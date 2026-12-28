@@ -21,7 +21,7 @@ export function seedRecipes(
 		householdId,
 		slug: "lemony-chickpea-stew",
 		title: "Lemony chickpea stew",
-		imageUrl: "/art/plates/soup-lipline-onion.webp",
+		imageUrl: "/art/still-lifes/plate-large.webp",
 		servings: 4,
 		times: { prep: 10, cook: 25, total: 35 },
 		skillLevel: { level: "easy" },

@@ -772,6 +772,106 @@ export const colors = {
 			"hex": "#1A1714",
 			"alpha": 0.94
 		}
+	},
+	"day-sun": {
+		"light": {
+			"hex": "#173A24",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#173A24",
+			"alpha": 1
+		}
+	},
+	"day-mon": {
+		"light": {
+			"hex": "#FFD976",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFD976",
+			"alpha": 1
+		}
+	},
+	"day-tue": {
+		"light": {
+			"hex": "#FFB7CF",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFB7CF",
+			"alpha": 1
+		}
+	},
+	"day-wed": {
+		"light": {
+			"hex": "#BFDDF7",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#BFDDF7",
+			"alpha": 1
+		}
+	},
+	"day-thu": {
+		"light": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		}
+	},
+	"day-fri": {
+		"light": {
+			"hex": "#3FBD4B",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#3FBD4B",
+			"alpha": 1
+		}
+	},
+	"day-sat": {
+		"light": {
+			"hex": "#FFA566",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFA566",
+			"alpha": 1
+		}
+	},
+	"day-ink": {
+		"light": {
+			"hex": "#173A24",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#173A24",
+			"alpha": 1
+		}
+	},
+	"day-ink-on-deep": {
+		"light": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#C8F2C9",
+			"alpha": 1
+		}
+	},
+	"sticker-edge": {
+		"light": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		},
+		"dark": {
+			"hex": "#FFFFFF",
+			"alpha": 1
+		}
 	}
 } as const
 
@@ -1128,8 +1228,7 @@ export const themeNames = {
 		"snappy",
 		"progress",
 		"enter",
-		"drawer",
-		"draw"
+		"drawer"
 	],
 	"leading": [
 		"none",
