@@ -271,7 +271,13 @@ describe("hosted social sign-in", () => {
 		await screen.getByRole("button", { name: "Continue with Google" }).click()
 		const away = screen.getByRole("button", { name: "Continuing with Google…" })
 		await expect.element(away).toBeDisabled()
-		window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+		// The page is only left once the provider answered, so it can only come back after that.
+		await expect
+			.poll(() => {
+				window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+				return screen.container.textContent
+			})
+			.not.toContain("Continuing with Google…")
 		for (const name of ["Continue with Google", "Continue with Apple", "Email me a code"])
 			await expect.element(screen.getByRole("button", { name })).toBeEnabled()
 	})
