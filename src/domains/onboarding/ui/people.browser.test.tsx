@@ -405,6 +405,155 @@ describe("what they can't eat", () => {
 		expect(safety()).toBe("")
 	})
 
+	test("the page before says it too, and nobody skips past it unread: the next press tries again and goes", async () => {
+		const { fake, screen, button, titled, exits, safety } = await open({
+			seed: sits("Leo"),
+			draft: { agent: "claude" },
+			step: "food",
+		})
+		await button("Leo").click()
+		const release = fake.hold()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await button("Back").click()
+		await button("Skip for now").click()
+		release()
+		const line = screen.getByRole("alert")
+		await expect.element(line).toHaveTextContent("Couldn't save nuts for Leo. Try again.")
+		expect(exits).toEqual([])
+		await button("Back").click()
+		await titled("Who plans with you?")
+		await expect.element(line).toHaveTextContent("Couldn't save nuts for Leo. Try again.")
+		await button("Skip for now").click()
+		await expect.poll(() => exits).toEqual(["/plan"])
+		expect(safety()).toBe("- Leo: no nuts")
+	})
+
+	test("whoever has read it can leave without it, and an agent that is in hides nothing", async () => {
+		const { fake, agentSetsUp, meanwhile, screen, button, exits } = await open({
+			seed: sits("Leo"),
+			draft: { agent: "claude" },
+			step: "food",
+		})
+		const refuse = () =>
+			fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		refuse()
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await button("Back").click()
+		meanwhile(agentSetsUp)
+		await expect.element(screen.getByRole("heading", { name: "Claude is in" })).toBeVisible()
+		await expect.element(screen.getByRole("alert")).toMatchTextContent("Couldn't save nuts")
+		await button("Back").click()
+		refuse()
+		await button("Skip for now").click()
+		await expect.poll(() => exits).toEqual(["/plan"])
+	})
+
+	test("whoever is removed and comes back, comes back with what couldn't be saved", async () => {
+		const { fake, screen, button, titled, tapped, told, undo, safety } = await open({
+			seed: sits("Leo", "Mia"),
+			step: "food",
+		})
+		await button("Leo").click()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		const line = screen.getByRole("alert")
+		await expect.element(line).toBeVisible()
+		await button("Back").click()
+		fake.failNext("kitchen:setUp", fakeDomainError("busy", "Not now."))
+		await tapped("Leo")
+		await button("Remove").click()
+		await expect.poll(() => told).toEqual(["Not now."])
+		await expect.element(line).toHaveTextContent("Couldn't save nuts for Leo. Try again.")
+		await tapped("Leo")
+		await button("Remove").click()
+		await expect.poll(() => told.at(-1)).toBe("Leo removed")
+		await expect.element(line).not.toBeInTheDocument()
+		await button("Next").click()
+		await titled("Is there anything someone can't eat?")
+		await undo()
+		await expect.element(line).toHaveTextContent("Couldn't save nuts for Leo. Try again.")
+		await button("Next").click()
+		await titled("What would you all eat?")
+		expect(safety()).toBe("- Leo: no nuts")
+	})
+
+	test("taken back while it was on its way, it isn't there again when it is refused", async () => {
+		const { fake, screen, button, titled, safety } = await open({ seed: sits("Leo"), step: "food" })
+		await button("Leo").click()
+		const release = fake.hold()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await button("Nuts").click()
+		release()
+		await fake.settle()
+		await expect.element(button("Nuts")).toHaveAttribute("aria-pressed", "false")
+		expect(screen.getByRole("alert").query()).toBeNull()
+		await button("Nothing").click()
+		await titled("What would you all eat?")
+		expect(safety()).toBe("")
+	})
+
+	test("an agent took them off the table meanwhile: one press goes on", async () => {
+		const { fake, ctx, meanwhile, screen, button, titled, steps } = await open({
+			seed: sits("Leo", "Mia"),
+			step: "food",
+		})
+		await button("Leo").click()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		meanwhile(() => setUp(ctx, { people: [{ name: "Ana" }, { name: "Mia" }], askedCantEat: false }))
+		await expect.element(screen.getByRole("alert")).not.toBeInTheDocument()
+		await button("Nothing").click()
+		await titled("What would you all eat?")
+		expect(steps).toEqual(["food", "choose"])
+	})
+
+	test("your own is yours to take back, also once you are written down", async () => {
+		const seed = (fake: FakeBackend) => {
+			withFamily(fake)
+			for (const row of fake.db.all("kitchenPeople"))
+				if (row.name === "Ana") fake.db.delete(row._id)
+		}
+		const { fake, screen, button, safety } = await open({ seed, step: "food" })
+		await button(/^Ana/).click()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await button("Milk").click()
+		await expect.poll(safety).toContain("- Ana: no milk")
+		await button("Nuts").click()
+		await expect.element(button("Nuts")).toHaveAttribute("aria-pressed", "false")
+		await expect.element(screen.getByRole("alert")).not.toBeInTheDocument()
+	})
+
+	test("off for everyone takes nothing from somebody who has the name of one who joined", async () => {
+		const { button, sentence, tapped, name, safety } = await open({
+			seed: sits("Mimi"),
+			step: "food",
+		})
+		await button("Mimi").click()
+		await button("Nuts").click()
+		await button("Everyone").click()
+		await button("Nuts").click()
+		await expect.poll(safety).toContain("- Ana: no nuts")
+		await button("Back").click()
+		await sentence.fill("Mia")
+		await button("Next").click()
+		await expect.element(button(/^Mia/)).toMatchTextContent("No nuts")
+		await button("Back").click()
+		await tapped(/^Mia/)
+		await button("Remove").click()
+		await tapped(/^Mimi/)
+		await name.fill("Mia")
+		await userEvent.keyboard("{Enter}")
+		await button("Next").click()
+		await button("Nuts").click()
+		await expect.poll(safety).toBe("- Mia: no nuts")
+	})
+
 	test("off and on again arrive in that order, also when the first one takes longer to set out", async () => {
 		let isFirst = true
 		const actions = onboardingActions.map((action) => ({
@@ -619,6 +768,42 @@ describe("what an agent only assumed", () => {
 		await expect.element(button(/^Shakshuka/)).toBeVisible()
 		expect(button(/^Fish tacos/).query()).toBeNull()
 		expect(safety()).toBe("- Leo: no fish")
+	})
+
+	test("answered while Next is still being saved, it isn't asked again", async () => {
+		let go = () => {}
+		const gate = new Promise<void>((resolve) => {
+			go = resolve
+		})
+		const actions = onboardingActions.map((action) => ({
+			...action,
+			load: async () => {
+				if (action.name === "set_up_kitchen") await gate
+				return action.load()
+			},
+		})) as unknown as typeof onboardingActions
+		const { ctx, meanwhile, screen, button, titled, safety } = await open({
+			seed: sits("Leo"),
+			step: "food",
+			actions,
+		})
+		await button("Nothing").click()
+		meanwhile(() =>
+			setUp(ctx, {
+				people: [{ name: "Ana" }, { name: "Leo" }],
+				by: CLAUDE,
+				assumed: [{ who: "Leo", food: "fish" }],
+			}),
+		)
+		const ask = screen.getByRole("group", { name: "Can Leo eat fish?" })
+		await ask.getByRole("button", { name: "Yes" }).click()
+		await expect.element(ask).not.toBeInTheDocument()
+		go()
+		await expect.element(button("Nothing")).not.toHaveAttribute("aria-disabled")
+		expect(ask.query()).toBeNull()
+		await button("Nothing").click()
+		await titled("What would you all eat?")
+		expect(safety()).toBe("")
 	})
 
 	test("one that comes while Next is saved is where the focus goes, and no answer to it", async () => {

@@ -124,7 +124,8 @@ function SendIt(props: ConnectStepProps) {
 }
 
 /** The agent is in: the people it wrote down join the kitchen. */
-function ItsIn({ kitchen, by, onBack, onNext }: ConnectStepProps & { kitchen: Kitchen; by: By }) {
+function ItsIn(props: ConnectStepProps & { kitchen: Kitchen; by: By }) {
+	const { kitchen, by, onBack, onNext, error } = props
 	return (
 		<Frame
 			title={`${by.name} is in`}
@@ -136,9 +137,12 @@ function ItsIn({ kitchen, by, onBack, onNext }: ConnectStepProps & { kitchen: Ki
 				</div>
 			}
 			footer={
-				<MainButton onClick={onNext}>
-					{kitchen.state === "started" ? "Next" : "Choose what you like"}
-				</MainButton>
+				<>
+					<Failure>{error}</Failure>
+					<MainButton onClick={onNext}>
+						{kitchen.state === "started" ? "Next" : "Choose what you like"}
+					</MainButton>
+				</>
 			}
 		/>
 	)

@@ -15,6 +15,7 @@ import {
 	withChanges,
 	without,
 } from "../people-changes"
+import { byCard } from "../table"
 import { useDraft } from "./draft"
 import { useWarnOnLeaving } from "./use-warn-on-leaving"
 
@@ -26,6 +27,8 @@ interface Changes {
 	removePerson: (key: string) => void
 	/** Something is on its way. */
 	pending: boolean
+	/** Some food couldn't be saved, for somebody who eats here. */
+	hasUnsaved: boolean
 	/** The foods that couldn't be saved, whose they are, and why. */
 	failure: (kitchen: Kitchen) => string | null
 	/** Once nothing is on its way any more: whether the kitchen has all of it. Foods it couldn't take are
@@ -57,13 +60,9 @@ function useSaid() {
 	return { now, said, put }
 }
 
-export function ChangesProvider({ children }: { children: ReactNode }) {
-	const [, update] = useDraft()
+function useSave() {
 	const runner = useRunner()
 	const remove = useRunAction("remove_person")
-	const { now, said, put } = useSaid()
-	const last = useRef<Promise<void>>(Promise.resolve())
-	const refusals = useRef(0)
 	const here = useRef(true)
 	useEffect(() => {
 		here.current = true
@@ -72,7 +71,7 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
 		}
 	}, [])
 
-	const save = ({ key, now: what }: Change) =>
+	return ({ key, now: what }: Change) =>
 		what === null
 			? remove.run({ key })
 			: runner.run(
@@ -86,24 +85,45 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
 						},
 					},
 				)
+}
 
-	const send = (one: Change) => {
+export function ChangesProvider({ children }: { children: ReactNode }) {
+	const [, update] = useDraft()
+	const save = useSave()
+	const { now, said, put } = useSaid()
+	const last = useRef<Promise<void>>(Promise.resolve())
+	const refusals = useRef(0)
+	/** `before` is why it couldn't be saved the last time. */
+	const send = (one: Change, before?: string) => {
 		put(({ underWay }) => ({ underWay: [...underWay, one] }))
 		last.current = last.current.then(async () => {
 			const result = await save(one)
-			if (!result.ok) refusals.current += 1
-			// Somebody who is no longer here can't be allergic any more.
-			const isLost = !result.ok && adds(one.now) && result.code !== "not_found"
-			put(({ underWay, unsaved }) => ({
-				underWay: underWay.filter((each) => each !== one),
-				unsaved: isLost ? [...unsaved, { ...one, why: result.message }] : unsaved,
-			}))
+			const isGone = one.now === null ? result.ok : !result.ok && result.code === "not_found"
+			const isLost = !result.ok && adds(one.now)
+			if (!result.ok && !(isLost && isGone)) refusals.current += 1
+			put(({ underWay, unsaved }) => {
+				const later = underWay.filter((each) => each !== one)
+				if (result.ok || !isLost)
+					return {
+						underWay: later,
+						unsaved: unsaved.map((each) =>
+							isGone && each.key === one.key ? { ...each, isGone } : each,
+						),
+					}
+				const lost: Unsaved = { ...one, why: (isGone && before) || result.message, isGone }
+				// Taken back or said again since: that is what counts.
+				return {
+					underWay: later,
+					unsaved: [...unsaved, ...later.reduce<Unsaved[]>(without, [lost])],
+				}
+			})
 		})
 	}
 
 	const say = (one: Change) => {
 		// A question was answered about whoever had the name then.
-		if (one.now === null || one.now.name !== undefined) update({ answered: [] })
+		if (one.now === null || one.now.name !== undefined)
+			update((draft) => ({ answered: [], given: byCard(draft.given) }))
 		// Said again, or taken back: what couldn't be saved before no longer matters.
 		put(({ unsaved }) => ({ unsaved: without(unsaved, one) }))
 		send(one)
@@ -112,19 +132,21 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
 	const saved = async () => {
 		const again = now.current.unsaved
 		put(() => ({ unsaved: [] }))
-		for (const { key, now } of again) send({ key, now })
+		for (const { key, now, why } of again) send({ key, now }, why)
 		const before = refusals.current
 		while (now.current.underWay.length > 0) await last.current
-		return refusals.current === before && now.current.unsaved.length === 0
+		return refusals.current === before && now.current.unsaved.every(({ isGone }) => isGone)
 	}
 
 	const pending = said.underWay.length > 0
-	useWarnOnLeaving(pending || said.unsaved.length > 0)
+	const hasUnsaved = said.unsaved.some(({ isGone }) => !isGone)
+	useWarnOnLeaving(pending || hasUnsaved)
 	const changes: Changes = {
 		on: (kitchen) => withChanges(kitchen, [...said.unsaved, ...said.underWay]),
 		changePerson: (key, now) => say({ key, now }),
 		removePerson: (key) => say({ key, now: null }),
 		pending,
+		hasUnsaved,
 		failure: (kitchen) => unsavedText(kitchen, said.unsaved),
 		saved,
 	}

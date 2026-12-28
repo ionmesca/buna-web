@@ -40,8 +40,12 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
 	}
 }
 
-/** An answer the way the kitchen takes it: up to 200 letters each. An agent may have written more. */
-export const inParts = (text: string): string[] => text.match(/\S.{0,198}(?=\s|$)/gsu) ?? []
+/** An answer the way the kitchen takes it: up to 200 letters each, none left out. An agent may have written
+ *  more, and not every list has spaces. */
+export const inParts = (text: string): string[] =>
+	(text.match(/\S.{0,198}(?=\s|$)|\S{0,198}[,;/]|\S{1,199}/gsu) ?? []).map((part) =>
+		part.replace(/[,;/]$/, ""),
+	)
 
 /** The questions nobody has answered. `answered` holds the keys of those that were, either way: a food that
  *  is tapped off again is not asked about once more. */

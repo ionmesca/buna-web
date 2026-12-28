@@ -76,26 +76,32 @@ export const adds = (now: PersonChange | null) => (now?.addFoods ?? []).length >
 /** A change that couldn't be saved. */
 export interface Unsaved extends Change {
 	why: string
+	/** They don't eat here any more, as far as the kitchen said last. It holds nobody up, and is kept:
+	 *  whoever comes back by Undo comes back with it. */
+	isGone?: boolean
 }
 
-/** Those left once `said` is said: whoever left needs none, and a food said again, either way, is new. */
+/** Those left once this is said, too: a food said again, either way, is new. */
 export const without = (unsaved: readonly Unsaved[], { key, now }: Change): Unsaved[] =>
 	unsaved.flatMap((one) => {
-		if (one.key !== key) return [one]
-		const again = [...(now?.addFoods ?? []), ...(now?.removeFoods ?? [])]
+		if (one.key !== key || !now) return [one]
+		const again = [...(now.addFoods ?? []), ...(now.removeFoods ?? [])]
 		const addFoods = one.now?.addFoods?.filter((food) => !again.includes(food))
-		return now && addFoods?.length ? [{ ...one, now: { ...one.now, addFoods } }] : []
+		return addFoods?.length ? [{ ...one, now: { ...one.now, addFoods } }] : []
 	})
 
 /** "Couldn't save nuts for Mia and Leo. …": whose, what and why, for whoever is still here. */
 export function unsavedText({ people }: Pick<Kitchen, "people">, unsaved: readonly Unsaved[]) {
 	const names = new Map<string, string[]>()
-	for (const { key, now } of unsaved) {
-		const name = people.find((person) => isTheirs(person, key))?.name
+	const here = unsaved.flatMap((one) => {
+		const name = people.find((person) => isTheirs(person, one.key))?.name
+		return name ? [{ ...one, name }] : []
+	})
+	for (const { name, now } of here) {
 		const foods = (now?.addFoods ?? []).join(", ").toLowerCase()
-		if (name) names.set(foods, [...new Set([...(names.get(foods) ?? []), name])])
+		names.set(foods, [...new Set([...(names.get(foods) ?? []), name])])
 	}
 	if (names.size === 0) return null
 	const all = [...names].map(([foods, who]) => `${foods} for ${LIST.format(who)}`)
-	return `Couldn't save ${LIST.format(all)}. ${unsaved[0]?.why ?? ""}`.trim()
+	return `Couldn't save ${LIST.format(all)}. ${here[0]?.why ?? ""}`.trim()
 }

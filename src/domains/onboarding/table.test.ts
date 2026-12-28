@@ -6,6 +6,7 @@ import { type Change, withChanges, YOU } from "./people-changes"
 import {
 	foodChange,
 	forEveryone,
+	forJoiners,
 	type Given,
 	joining,
 	keepsTo,
@@ -153,6 +154,20 @@ describe("a food for everyone", () => {
 			people: now.people.map((each) => (each.you ? { ...each, key: "c1" } : each)),
 		}))
 		expect(everyone([])).toEqual({ Ana: [], Chris: [] })
+	})
+
+	test("whoever joins has all of it, in their own words, too, until it isn't everyone's", () => {
+		const rule = "Eggs only baked"
+		const seats = [person(YOU, "Ana", ["Nuts"]), person("c2", "Chris", ["Nuts"])]
+		const all = seats.map((seat) => ({ ...seat, rules: [rule] }))
+		const given: Given = { Nuts: [YOU, "c2"], [rule.toLowerCase()]: [YOU, "c2"] }
+		expect(forJoiners(all, given, ["Zoe"]).said).toEqual({ addFoods: ["Nuts", "eggs only baked"] })
+		const [ana, chris] = all
+		if (!ana || !chris) throw new Error("Nobody sits here")
+		expect(forJoiners([ana, { ...chris, rules: [] }], given, ["Zoe"]).said).toEqual({
+			addFoods: ["Nuts"],
+		})
+		expect(forJoiners(all, {}, ["Zoe"]).said).toEqual({})
 	})
 
 	test("somebody who joins later wasn't meant", () => {

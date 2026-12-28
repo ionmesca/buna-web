@@ -23,7 +23,8 @@ without having to know what a server or a connector is.
   Three earlier versions collected the answers and sent them with
   Next. Each of them could lose an allergy: to an agent writing meanwhile, to a page left early, to a name that moved.
 - **A food that couldn't be saved doesn't go from the page.** It stays where it was tapped, a line says whose it is and
-  why, and the main button tries again before it goes on. Anything else that is refused (a name, a food taken off) leaves
+  why, and the main button tries again before it goes on. Every page before it says so, too, and Skip tries once more:
+  nobody leaves without having read it. Whoever is removed and comes back by Undo comes back with it. Anything else that is refused (a name, a food taken off) leaves
   the kitchen as strict as it was, so it only says so.
 - **Only what changed is sent**, never a whole list: this food on, that one off. An allergy an agent adds while a page is
   open stays, and so does a line somebody wrote about a person without a card.

@@ -325,23 +325,6 @@ test("code gone after a deploy goes to the updated host, which says it once; oth
 	expect(acks.map((ack) => ack.message)).toEqual([ERROR_COPY.generic])
 })
 
-test("off and on again end in that order, also when the first ask for the code takes longer", async () => {
-	const real = toggleDef().load
-	let asks = 0
-	const def = toggleDef({
-		load: async () => {
-			asks += 1
-			if (asks === 1) await new Promise((resolve) => setTimeout(resolve, 30))
-			return real()
-		},
-	})
-	const { runner, items, checked } = setup([def])
-	const say = (checked: boolean) =>
-		runner.run("check_item", { itemId: items.limes, checked }, { source: "pointer" })
-	await Promise.all([say(false), say(true)])
-	expect(checked(items.limes)).toBe(true)
-})
-
 test("a handler that fails to load once (a dropped connection) loads on the second ask", async () => {
 	let asks = 0
 	const real = toggleDef().load

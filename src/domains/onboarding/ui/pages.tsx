@@ -9,7 +9,16 @@ import { chosenOf, ticked, turnedDown } from "../chosen"
 import { type Kitchen, useBoard } from "../data"
 import { EVERYONE, sharedFoods } from "../rules"
 import type { OnboardingStep } from "../status"
-import { foodChange, forEveryone, joining, keepsTo, personOf, saidApart, seatsOf } from "../table"
+import {
+	foodChange,
+	forEveryone,
+	idOf,
+	joining,
+	keepsTo,
+	personOf,
+	saidApart,
+	seatsOf,
+} from "../table"
 import { ChooseStep } from "./ChooseStep"
 import { ConnectStep } from "./ConnectStep"
 import { useChanges } from "./changes"
@@ -37,16 +46,25 @@ export interface StepProps {
 
 function Who({ kitchen, go, onNavigate }: StepProps) {
 	const [, update] = useDraft()
+	const changes = useChanges()
 	const skip = useLeave(onNavigate)
 	const pick = (agent: AgentKey) => {
 		update({ agent, before: kitchen.by?.key ?? null, sent: false })
 		go(agent === "buna" ? "table" : "connect")
 	}
-	return <WhoStep onPick={pick} onSkip={skip.run} skipping={skip.pending} error={skip.error} />
+	return (
+		<WhoStep
+			onPick={pick}
+			onSkip={skip.run}
+			skipping={skip.pending}
+			error={changes.failure(kitchen) ?? skip.error}
+		/>
+	)
 }
 
 function Connect({ kitchen, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
+	const changes = useChanges()
 	const skip = useLeave(onNavigate)
 	return (
 		<ConnectStep
@@ -61,7 +79,7 @@ function Connect({ kitchen, go, onNavigate }: StepProps) {
 			onNext={() => go(kitchen.state === "started" ? "food" : "choose")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={skip.error}
+			error={changes.failure(kitchen) ?? skip.error}
 		/>
 	)
 }
@@ -120,7 +138,7 @@ function Food({ kitchen, go, onNavigate }: StepProps) {
 		const now = seat && foodChange(seat.cantEat, foods)
 		if (!now) return
 		update({ given: saidApart(draft.given, seat, now) })
-		changes.changePerson(seat.key, now)
+		changes.changePerson(idOf(seat), now)
 	}
 	const answer = ({ key, seat, food, cant }: Question, said: "yes" | "no") => {
 		if (said === cant) say(seat, [...foodsOf(seat), ...inParts(food)])
@@ -195,7 +213,10 @@ function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
 	return (
 		<KitchenStep
 			kitchen={kitchen}
-			onPerson={changes.changePerson}
+			onPerson={(key, now) => {
+				const person = personOf(kitchen.people, key)
+				changes.changePerson(person ? idOf(person) : key, now)
+			}}
 			onKeep={tastes.keepHabit}
 			onLike={tastes.onLike}
 			onDislike={tastes.onDislike}

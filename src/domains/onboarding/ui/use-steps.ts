@@ -50,9 +50,16 @@ export function useLeave(onNavigate: Navigate) {
 	const finish = useFinish(onNavigate)
 	const state = useOnboardingState()
 	const skip = useRunAction("skip_onboarding")
+	const changes = useChanges()
 	const [error, setError] = useState<string | null>(null)
+	const [saving, setSaving] = useState(false)
 	const run = async () => {
 		setError(null)
+		setSaving(true)
+		const isSaved = await changes.saved()
+		setSaving(false)
+		// The page says from now on what couldn't be saved. Whoever has read that goes all the same.
+		if (!isSaved && !changes.hasUnsaved) return
 		const due =
 			state.status !== "ready" || (state.data.isFirstSession && state.data.quickSet === null)
 		if (due) {
@@ -61,7 +68,7 @@ export function useLeave(onNavigate: Navigate) {
 		}
 		finish()
 	}
-	return { run, pending: skip.pending, error }
+	return { run, pending: saving || skip.pending, error }
 }
 
 /** The main button of a page that is saved before it goes on. A second press meanwhile does nothing. */
@@ -151,7 +158,7 @@ export function useAsked(kitchen: Kitchen, onSaved: () => void) {
 		const guesses = now.kitchen.assumedAllergies.map(({ who, what }) => ({ who, what }))
 		const result = await setUp.run({ people, gone: [], seen: guesses }, INLINE)
 		if (!result.ok) return result
-		update({ answered: [] })
+		update((draft) => ({ answered: draft.answered.filter((key) => !now.answered.includes(key)) }))
 		const isNew = (guess: { who: string; what: string }) =>
 			!guesses.some(({ who, what }) => who === guess.who && what === guess.what)
 		return { ok: !latest.current.kitchen.assumedAllergies.some(isNew) } as const

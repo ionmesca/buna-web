@@ -1,6 +1,6 @@
 // An assumed allergy: asked until it is answered, and never a fact before.
 import { expect, test } from "vitest"
-import { openQuestions } from "./assumed"
+import { inParts, openQuestions } from "./assumed"
 import type { KitchenPerson } from "./data"
 import { seatsOf } from "./table"
 
@@ -74,4 +74,17 @@ test("words that say more than the food, and other people's, are asked by themse
 		"Leo: allergic to milk and fish?",
 	])
 	expect(asksOf(["Leo", "no nuts"], ["Leo", "peanut allergy"])).toHaveLength(2)
+})
+
+test("a long answer goes in parts the kitchen takes, and nothing of it is left out", () => {
+	expect(inParts("peanut")).toEqual(["peanut"])
+	const foods = Array.from({ length: 40 }, (_, index) => `food${index}`)
+	for (const between of [",", ", ", " "]) {
+		const parts = inParts(foods.join(between))
+		expect(parts.length).toBeGreaterThan(1)
+		expect(parts.every((part) => part.length <= 200)).toBe(true)
+		expect(parts.join(between).split(between)).toEqual(foods)
+	}
+	const word = "x".repeat(450)
+	expect(inParts(word).join("")).toBe(word)
 })
