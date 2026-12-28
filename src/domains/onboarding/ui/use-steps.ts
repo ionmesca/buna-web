@@ -172,6 +172,13 @@ export function useTastes() {
 	return { keepHabit, onLike: adding("likes"), onDislike: adding("dislikes"), afterTyping }
 }
 
+/** Somebody as they are once `now` is saved. */
+function changed<T extends Kitchen["people"][number]>(person: T, now: PersonChange = {}): T {
+	const { removeRules = [], ...said } = now
+	const rules = person.rules.filter((rule) => !removeRules.includes(rule))
+	return { ...person, ...said, rules }
+}
+
 /** Changes on the kitchen page. A change shows at once and is saved behind it; a refusal is said wherever
  *  the person is by then. */
 export function useKitchenChanges(kitchen: Kitchen) {
@@ -182,12 +189,12 @@ export function useKitchenChanges(kitchen: Kitchen) {
 	const changePerson = async (key: string, now: PersonChange) => {
 		// The newest word on what somebody can't eat: nothing said before it may come back, and dinners
 		// chosen from here are chosen again without the food.
-		if (now.cantEat)
+		if (now.cantEat ?? now.removeRules)
 			update({ cantEat: {}, planned: draft.planned && { ...draft.planned, keys: null } })
 		setSaving((all) => ({ ...all, [key]: now }))
 		await change.run({ key, ...now })
 		setSaving(({ [key]: _saved, ...rest }) => rest)
 	}
-	const people = kitchen.people.map((person) => ({ ...person, ...saving[person.key] }))
+	const people = kitchen.people.map((person) => changed(person, saving[person.key]))
 	return { kitchen: { ...kitchen, people }, changePerson, ...tastes }
 }

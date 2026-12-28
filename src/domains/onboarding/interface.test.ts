@@ -369,6 +369,36 @@ describe("change_person", () => {
 		expect(note("safety")).toBe("- Sam: no shellfish\n- Mia: nuts only cooked")
 	})
 
+	test("a rule in somebody's own words goes when it is named, only theirs, and Undo brings it back", async () => {
+		const { run, kitchen, note, write } = setup()
+		await run("set_up_kitchen", TABLE)
+		const theirs = "\n- Mia: nuts (severe)\n- Mia: eggs only baked"
+		const before = `${note("safety")}\n- Sam: eggs only baked${theirs}`
+		write("safety", before)
+		const mia = (await kitchen()).people[2]
+		expect(mia).toMatchObject({ rules: ["Nuts (severe)", "Eggs only baked"] })
+		// "Nuts" is a food and no rule: it only goes with the foods.
+		const removeRules = ["Eggs only baked", "Nuts", "Something else"]
+		const result = await run("change_person", { key: mia?.key, name: "Mimi", removeRules })
+		expect((await kitchen()).people).toMatchObject([
+			{ rules: [] },
+			{ rules: ["Eggs only baked"] },
+			{ name: "Mimi", cantEat: mia?.cantEat, rules: ["Nuts (severe)"] },
+		])
+		await run("undo_run", { runId: result.ok ? result.runId : "" })
+		expect(note("safety")).toBe(before)
+	})
+
+	test("the rules nobody can look for in a recipe are named with whose they are", async () => {
+		const { run, kitchen, write } = setup()
+		await run("set_up_kitchen", TABLE)
+		write("safety", "- Sam: no shellfish\n- Mia: eggs only baked\n- Everyone: careful with nuts")
+		expect((await kitchen()).notLookedFor).toEqual([
+			{ who: "Everyone", what: "Careful with nuts" },
+			{ who: "Mia", what: "Eggs only baked" },
+		])
+	})
+
 	test("a name that begins like another's is somebody else", async () => {
 		const { ctx, run, kitchen, table, note } = setup()
 		const people = [

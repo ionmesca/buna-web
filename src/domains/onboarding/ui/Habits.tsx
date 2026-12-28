@@ -4,13 +4,26 @@ import { useState } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { type SaveTyped, SomethingElse } from "./SomethingElse"
+import { type Pictured, usePicture } from "./use-picture"
 
-export interface Habit {
+export interface Habit extends Pictured {
 	key: string
 	label: string
-	cutoutUrl?: string | null
-	/** A photo, where there is no cut-out. */
-	imageUrl?: string | null
+}
+
+function Picture({ habit }: { habit: Habit }) {
+	const picture = usePicture(habit)
+	return picture ? (
+		<img
+			src={picture.src}
+			alt=""
+			onError={picture.onError}
+			className={cn(
+				"-ml-sm size-9",
+				picture.isCutout ? "object-contain" : "rounded-full object-cover",
+			)}
+		/>
+	) : null
 }
 
 /** The live chips, with the ones dropped on this visit still in their places. */
@@ -69,16 +82,7 @@ export function Habits({
 									off && "text-label-secondary line-through",
 								)}
 							>
-								{habit.cutoutUrl || habit.imageUrl ? (
-									<img
-										src={habit.cutoutUrl || habit.imageUrl || undefined}
-										alt=""
-										className={cn(
-											"-ml-sm size-9",
-											habit.cutoutUrl ? "object-contain" : "rounded-full object-cover",
-										)}
-									/>
-								) : null}
+								<Picture habit={habit} />
 								{habit.label}
 								<Icon name={off ? "undo" : "close"} size="xs" className="text-label-secondary" />
 							</button>

@@ -36,7 +36,8 @@ describe("insteadOf", () => {
 })
 
 describe("changeOf", () => {
-	const mia = { name: "Mia", picture: "duck", cantEat: ["Nuts", "Milk"] }
+	const rules = ["Eggs only baked", "Nuts (severe)"]
+	const mia = { name: "Mia", picture: "duck", cantEat: ["Nuts", "Milk"], rules }
 
 	test("nothing changed, nothing saved; the order of foods is no change", () => {
 		expect(changeOf(mia, mia)).toBeNull()
@@ -49,6 +50,12 @@ describe("changeOf", () => {
 			cantEat: ["Nuts"],
 		})
 		expect(changeOf(mia, { ...mia, picture: "face-3" })).toEqual({ picture: "face-3" })
+	})
+
+	test("a rule that is gone is named in its own words, and one that came meanwhile is not", () => {
+		const now = { ...mia, rules: ["Eggs only baked"] }
+		expect(changeOf(mia, now)).toEqual({ removeRules: ["Nuts (severe)"] })
+		expect(changeOf({ ...mia, rules: ["Eggs only baked"] }, now)).toBeNull()
 	})
 
 	test("an emptied name keeps the old one", () => {

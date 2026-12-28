@@ -12,6 +12,7 @@ import {
 	saying,
 	seatsOf,
 	sharedFoods,
+	toCheck,
 	toggled,
 	toSetUp,
 	typedFoods,
@@ -52,6 +53,30 @@ describe("foods", () => {
 	test("a chip goes on and off", () => {
 		expect(toggled(["Nuts"], "Milk")).toEqual(["Nuts", "Milk"])
 		expect(toggled(["Nuts", "Milk"], "Nuts")).toEqual(["Milk"])
+	})
+
+	test("what a person has to check reads as it stands on the page, once, and not when it is gone", () => {
+		const kitchen = {
+			people: [
+				{ cantEat: ["Bread"], rules: ["Eggs only baked"] },
+				{ cantEat: [], rules: ["Eggs only baked"] },
+			],
+			householdCantEat: [],
+			householdRules: ["Careful with nuts", "Grandma: no kiwi unless cooked"],
+		}
+		const rule = (who: string, what: string) => ({ who, what })
+		const notLookedFor = [
+			rule("Sam", "Bread"),
+			rule("Sam", "Eggs only baked"),
+			rule("Mia", "Eggs only baked"),
+			rule("Grandma", "no kiwi unless cooked"),
+			rule("Mia", "Taken away a moment ago"),
+		]
+		expect(toCheck({ ...kitchen, notLookedFor })).toEqual([
+			"Bread",
+			"Eggs only baked",
+			"Grandma: no kiwi unless cooked",
+		])
 	})
 
 	test("what was said goes on top of what is known, also of what is learned later", () => {

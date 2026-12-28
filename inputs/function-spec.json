@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "0c260d0c9083af4f9ddb3b4790afbb2e1184d203"
+    "commit": "d73c42dc083dbb8d08fc6cf561973a0ac7fd2c32"
   },
-  "sha256": "c0081d2114741232b0847da10552173e38c7f33305bf5bd11e44b82872fd44f7",
+  "sha256": "4cc59b85098feae190aedb94151afd31831b256821cc4e8e69343e9f4d24c2ab",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -3088,6 +3088,12 @@
             "lastUsedAt": {
               "fieldType": {
                 "type": "number"
+              },
+              "optional": true
+            },
+            "provenHost": {
+              "fieldType": {
+                "type": "string"
               },
               "optional": true
             },
@@ -12237,6 +12243,12 @@
               "value": {
                 "type": "object",
                 "value": {
+                  "cutoutUrl": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
                   "imageUrl": {
                     "fieldType": {
                       "type": "string"
@@ -12250,6 +12262,29 @@
                     "optional": false
                   },
                   "label": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "notLookedFor": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "what": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "who": {
                     "fieldType": {
                       "type": "string"
                     },
@@ -12620,6 +12655,15 @@
           "picture": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": true
+          },
+          "removeRules": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
             },
             "optional": true
           },
@@ -16020,6 +16064,75 @@
               "optional": true
             }
           }
+        }
+      }
+    },
+    {
+      "identifier": "mealSlots.js:listUnreadRules",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "array",
+        "value": {
+          "type": "string"
         }
       }
     },

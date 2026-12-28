@@ -13,13 +13,13 @@ import { AgentLogo } from "./AgentLogo"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { type Habit, Habits } from "./Habits"
 import type { SaveTyped } from "./SomethingElse"
+import { usePicture } from "./use-picture"
 
 const TABLE = "grid grid-cols-2 gap-x-sm gap-y-xl pt-xl desktop:grid-cols-4 split:grid-cols-6"
 
 function Picture({ dish }: { dish: BoardDish }) {
-	const [broken, setBroken] = useState<readonly string[]>([])
-	const src = [dish.cutoutUrl, dish.imageUrl].find((each) => each && !broken.includes(each))
-	if (!src)
+	const picture = usePicture(dish)
+	if (!picture)
 		return (
 			<span className="grid size-full place-items-center rounded-full bg-surface text-label-secondary">
 				<Icon name="forkKnife" size="hero" />
@@ -27,14 +27,14 @@ function Picture({ dish }: { dish: BoardDish }) {
 		)
 	return (
 		<img
-			src={src}
+			src={picture.src}
 			alt=""
 			decoding="async"
 			draggable={false}
-			onError={() => setBroken([...broken, src])}
+			onError={picture.onError}
 			className={cn(
 				"ob-dish size-full drop-shadow-[0_10px_10px_rgb(0_0_0/.14)]",
-				src === dish.cutoutUrl ? "object-contain" : "rounded-full object-cover",
+				picture.isCutout ? "object-contain" : "rounded-full object-cover",
 			)}
 		/>
 	)

@@ -40,6 +40,9 @@ export const changePersonInput = z.strictObject({
 	cantEat: z
 		.optional(foods)
 		.check(z.describe("All the foods they can't eat. Replaces the list; [] means nothing.")),
+	removeRules: z
+		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1)))
+		.check(z.describe("Rules in somebody's own words that no longer hold, word for word.")),
 })
 
 export const keepHabitInput = z.strictObject({

@@ -25,6 +25,9 @@ without having to know what a server or a connector is.
   me" suggests three and teaches nothing.
 - **Your kitchen** shows what is known and what was only guessed. One press puts it right. What they like, or don't, and
   no dish stands for is typed there or under the dishes. An allergy typed as a taste is turned away: it has its own place.
+- **A rule in somebody's own words is theirs.** "Eggs only baked" stands on their card as they said it and goes with a
+  tap, by exactly those words, so one an agent added meanwhile stays. What Buna can't fully look for in a recipe is named
+  as "Check yourself": it may still warn, so the page never says that it doesn't.
 - **Everyone is an animal with their name under it**, handed out in a fixed order, never by a name or by looks. A press
   changes it; faces are in the choice.
 

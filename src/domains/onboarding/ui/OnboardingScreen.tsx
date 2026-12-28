@@ -31,6 +31,7 @@ const EMPTY_KITCHEN: Kitchen = {
 	likes: [],
 	dislikes: [],
 	guesses: [],
+	notLookedFor: [],
 	assumedAllergies: [],
 }
 

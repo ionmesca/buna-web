@@ -5,16 +5,19 @@ import { useEffect, useRef, useState } from "react"
 import { ANIMALS, FACES } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
+import { Chip } from "@/design-system/components/Chip"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import { Input } from "@/design-system/primitives/input"
 import type { KitchenPerson } from "../data"
-import { foodsNow, type Said, saying } from "../rules"
+import { foodsNow, type Said, saying, toggled } from "../rules"
 import { FoodChips } from "./FoodChips"
 
 export interface PersonChange {
 	name?: string
 	picture?: string
 	cantEat?: string[]
+	/** Rules in somebody's own words that no longer hold. */
+	removeRules?: string[]
 }
 
 const PICTURES: readonly string[] = [...ANIMALS, ...FACES]
@@ -26,17 +29,19 @@ const pictureName = (picture: string) =>
 
 /** What is different from `person`, or null. An emptied name keeps the old one. */
 export function changeOf(
-	person: Pick<KitchenPerson, "name" | "picture" | "cantEat">,
-	now: { name: string; picture: string; cantEat: readonly string[] },
+	person: Pick<KitchenPerson, "name" | "picture" | "cantEat" | "rules">,
+	now: { name: string; picture: string; cantEat: readonly string[]; rules: readonly string[] },
 ): PersonChange | null {
 	const name = now.name.trim()
 	const same =
 		now.cantEat.length === person.cantEat.length &&
 		now.cantEat.every((food) => person.cantEat.includes(food))
+	const gone = person.rules.filter((rule) => !now.rules.includes(rule))
 	const change: PersonChange = {
 		...(name && name !== person.name ? { name } : {}),
 		...(now.picture !== person.picture ? { picture: now.picture } : {}),
 		...(same ? {} : { cantEat: [...now.cantEat] }),
+		...(gone.length > 0 ? { removeRules: gone } : {}),
 	}
 	return Object.keys(change).length > 0 ? change : null
 }
@@ -81,6 +86,28 @@ function Pictures({
 	)
 }
 
+/** What is known in somebody's own words: a tap takes it off, another one brings it back. */
+const RuleChips = ({
+	rules,
+	gone,
+	onTap,
+}: {
+	rules: readonly string[]
+	gone: readonly string[]
+	onTap: (rule: string) => void
+}) =>
+	rules.map((rule) => (
+		<Chip
+			key={rule}
+			size="lg"
+			selected={!gone.includes(rule)}
+			onClick={() => onTap(rule)}
+			className="max-w-full whitespace-normal py-sm text-left"
+		>
+			{rule}
+		</Chip>
+	))
+
 /** Calls `save` with the last change once the sheet is gone, also when the page under it went first. */
 function useSaveOnLeaving(change: PersonChange | null, save: (change: PersonChange) => void) {
 	const latest = useRef({ change, save })
@@ -115,12 +142,14 @@ export function PersonSheet({
 	const [picked, setPicture] = useState<string | null>(null)
 	const [said, setSaid] = useState<Said>({})
 	const [typed, setTyped] = useState<readonly string[]>([])
+	const [gone, setGone] = useState<readonly string[]>([])
 	const [open, setOpen] = useState(true)
 	const name = typedName ?? person.name
 	const picture = picked ?? person.picture
 	const foods = foodsNow(person.cantEat, said)
 	const cantEat = [...new Set([...foods, ...typed])]
-	useSaveOnLeaving(changeOf(person, { name, picture, cantEat }), onSave)
+	const rules = person.rules.filter((rule) => !gone.includes(rule))
+	useSaveOnLeaving(changeOf(person, { name, picture, cantEat, rules }), onSave)
 	const heading = "text-row-title text-label-secondary"
 	return (
 		<Drawer
@@ -157,12 +186,13 @@ export function PersonSheet({
 						setTyped([])
 					}}
 					onTyped={setTyped}
-				/>
-				{person.rules.map((rule) => (
-					<p key={rule} className="text-body text-warning-ink">
-						{rule}
-					</p>
-				))}
+				>
+					<RuleChips
+						rules={person.rules}
+						gone={gone}
+						onTap={(rule) => setGone(toggled(gone, rule))}
+					/>
+				</FoodChips>
 				<h3 className={heading}>Picture</h3>
 				<Pictures value={picture} others={others} onChange={setPicture} />
 			</DrawerContent>

@@ -12,7 +12,7 @@ const personSchema = z.looseObject({
 	/** An animal or a face of Buna's (public/art/people). */
 	picture: z.string(),
 	cantEat: z._default(z.array(z.string()), []),
-	/** Rules in somebody's own words: shown as they are, never changed by a tap. */
+	/** Rules in somebody's own words: shown as they are, and taken away by exactly these words. */
 	rules: z._default(z.array(z.string()), []),
 })
 
@@ -37,6 +37,8 @@ export const kitchenSchema = z.looseObject({
 	),
 	dislikes: z._default(z.array(z.looseObject({ key: z.string(), label: z.string() })), []),
 	guesses: z._default(z.array(z.looseObject({ key: z.string(), text: z.string() })), []),
+	/** What of all these rules Buna can't fully look for in a recipe, as it stands in them. It may still warn. */
+	notLookedFor: z._default(z.array(z.looseObject({ who: z.string(), what: z.string() })), []),
 	/** What an agent only assumed somebody can't eat: a question until somebody answers it. */
 	assumedAllergies: z._default(z.array(z.looseObject({ who: z.string(), what: z.string() })), []),
 })

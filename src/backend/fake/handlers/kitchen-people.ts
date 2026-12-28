@@ -211,11 +211,27 @@ export function setCantEat(
 	noteClashes(ctx, runId, name, before, wanted.map(capital))
 }
 
-export function changePerson(
-	ctx: FakeContext,
-	runId: string,
-	args: { key: string; name?: string; picture?: string; cantEat?: string[] },
-) {
+/** Takes away lines in somebody's own words, named as their card shows them. */
+function removeRules(ctx: FakeContext, runId: string, name: string, rules: readonly string[]) {
+	const whose = whoseIs(ctx, name)
+	const left = noteText(ctx, "safety")
+		.split("\n")
+		.filter((line) => {
+			const rule = ruleOf(line)
+			return !(rule && !rule.food && whose(rule.name) && rules.includes(capital(rule.text)))
+		})
+	writeNote(ctx, runId, "safety", left.join("\n"))
+}
+
+export interface PersonChange {
+	key: string
+	name?: string
+	picture?: string
+	cantEat?: string[]
+	removeRules?: string[]
+}
+
+export function changePerson(ctx: FakeContext, runId: string, args: PersonChange) {
 	const row = rowOf(ctx, runId, args.key)
 	const name = args.name?.trim()
 	if (args.name !== undefined && !name)
@@ -225,5 +241,7 @@ export function changePerson(
 		recordChange(ctx, runId, row._id, { picture: row.picture })
 		ctx.db.patch(row._id, { picture: args.picture })
 	}
-	if (args.cantEat) setCantEat(ctx, runId, name ?? String(row.name), args.cantEat)
+	const called = name ?? String(row.name)
+	if (args.removeRules) removeRules(ctx, runId, called, args.removeRules)
+	if (args.cantEat) setCantEat(ctx, runId, called, args.cantEat)
 }

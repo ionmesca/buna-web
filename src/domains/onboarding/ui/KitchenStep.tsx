@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/design-system/primitives/button"
 import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
+import { toCheck } from "../rules"
 import { Failure, Frame, MainButton } from "./Frame"
 import { Habits } from "./Habits"
 import { PeopleRow } from "./PeopleRow"
@@ -25,10 +26,16 @@ export interface KitchenStepProps {
 	error: string | null
 }
 
-/** What counts for everybody, or for somebody without a card. */
-function Rules({ kitchen: { householdCantEat, householdRules } }: { kitchen: Kitchen }) {
-	const all = householdCantEat.join(", ").toLowerCase()
-	return [...(all ? [`Nobody eats ${all}`] : []), ...householdRules].map((rule) => (
+/** What counts for everybody, or for somebody without a card, and then what Buna can't look for in a
+ *  recipe, or not all of it. */
+function Rules({ kitchen }: { kitchen: Kitchen }) {
+	const all = kitchen.householdCantEat.join(", ").toLowerCase()
+	const check = toCheck(kitchen)
+	return [
+		...(all ? [`Nobody eats ${all}`] : []),
+		...kitchen.householdRules.filter((rule) => !check.includes(rule)),
+		...(check.length > 0 ? [`Check yourself: ${check.join(", ")}`] : []),
+	].map((rule) => (
 		<p key={rule} className="pt-lg text-row-title text-warning-ink desktop:text-center">
 			{rule}
 		</p>

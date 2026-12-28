@@ -527,6 +527,30 @@ describe("one person's sheet", () => {
 		expect(safety()).toBe("- Leo: no shellfish\n- Leo: no nuts\n- Leo: no milk")
 	})
 
+	test("a rule in their own words is taken off with a tap, and is nobody's to check any more", async () => {
+		const seed = (fake: FakeBackend) => {
+			connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
+			const doc = fake.db.all("contextDocs").find((each) => each.kind === "safety")
+			const more = "- Leo: nuts (severe)\n- Leo: eggs only baked"
+			fake.db.patch(String(doc?._id), { content: `${doc?.content}\n${more}` })
+		}
+		const { screen, button, safety } = await mount({ seed, step: "kitchen" })
+		await expect
+			.element(screen.getByText("Check yourself: Nuts (severe), Eggs only baked"))
+			.toBeVisible()
+		await button(/^Leo/).click()
+		const rule = button("Eggs only baked")
+		await expect.element(rule).toHaveAttribute("aria-pressed", "true")
+		// Off, on again, and off: nothing is saved while the sheet is open.
+		for (const _tap of [1, 2, 3]) await rule.click()
+		await expect.element(rule).toHaveAttribute("aria-pressed", "false")
+		expect(safety()).toContain("eggs only baked")
+		await userEvent.keyboard("{Escape}")
+		await expect.element(screen.getByText("Check yourself: Nuts (severe)")).toBeVisible()
+		await expect.poll(safety).toBe("- Leo: no shellfish\n- Leo: nuts (severe)")
+		expect(screen.getByText("Eggs only baked").query()).toBeNull()
+	})
+
 	test("the page left with the sheet still open saves what was tapped", async () => {
 		const { screen, button, safety } = await open()
 		await button("Nuts").click()

@@ -36,6 +36,7 @@ const KITCHEN: Kitchen = {
 	],
 	householdCantEat: [],
 	householdRules: [],
+	notLookedFor: [{ who: "Mia", what: "Nuts only cooked" }],
 	assumedAllergies: [],
 	dislikes: [{ key: "f", label: "Mushrooms" }],
 	likes: [
@@ -263,7 +264,15 @@ export const OnePersonPhone: Story = {
 		if (!mia || !leo) throw new Error("The story's people are gone")
 		return (
 			<DemoParts>
-				<PersonSheet person={mia} others={[leo]} onSave={nothing} onClose={nothing} />
+				<PersonSheet
+					person={{
+						...mia,
+						rules: [...mia.rules, "Sesame gives her a rash, a little oil is fine"],
+					}}
+					others={[leo]}
+					onSave={nothing}
+					onClose={nothing}
+				/>
 			</DemoParts>
 		)
 	},

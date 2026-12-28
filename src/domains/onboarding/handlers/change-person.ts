@@ -1,4 +1,4 @@
-// change_person: a name, a picture, or the foods somebody can't eat.
+// change_person: a name, a picture, the foods somebody can't eat, or a rule that no longer holds.
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api } from "@/backend"

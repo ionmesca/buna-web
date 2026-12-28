@@ -80,6 +80,25 @@ export function foodsOnView(cantEat: readonly string[]): string[] {
 	return [...FOODS, ...cantEat.filter((food) => !(FOODS as readonly string[]).includes(food))]
 }
 
+/** The rules a person has to check a recipe for themselves, as they stand on "Your kitchen". One that was
+ *  taken away a moment ago is not among them. */
+export function toCheck(kitchen: {
+	people: ReadonlyArray<{ cantEat: readonly string[]; rules: readonly string[] }>
+	householdCantEat: readonly string[]
+	householdRules: readonly string[]
+	notLookedFor: ReadonlyArray<{ what: string }>
+}): string[] {
+	const { people, householdCantEat, householdRules, notLookedFor } = kitchen
+	const shown = [...people, { cantEat: householdCantEat, rules: householdRules }].flatMap(
+		({ cantEat, rules }) => [...cantEat, ...rules],
+	)
+	// A rule about somebody without a card has their name in front there: "Grandma: no kiwi unless cooked".
+	const texts = notLookedFor.flatMap(
+		({ what }) => shown.find((text) => text === what || text.endsWith(`: ${what}`)) ?? [],
+	)
+	return [...new Set(texts)]
+}
+
 interface Known {
 	name: string
 	you?: boolean

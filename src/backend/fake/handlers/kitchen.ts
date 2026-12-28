@@ -13,6 +13,7 @@ import {
 	household,
 	meIn,
 	noteText,
+	type PersonChange,
 	peopleIn,
 	rename,
 	safetyOf,
@@ -61,10 +62,13 @@ function get(ctx: FakeContext) {
 	const everyone = safetyOf(noteText(ctx, "safety"), household)
 	const assumedAllergies = assumedIn(ctx)
 	const known = setup?.askedCantEat && assumedAllergies.length === 0
+	const people = peopleIn(ctx)
+	// Dinners are only looked through for the foods: a rule in somebody's own words is theirs to check.
+	const ownWords = [{ name: "Everyone", rules: everyone.rules }, ...people]
 	return {
 		state: !setup ? "empty" : known ? "ready" : "started",
 		by: setup?.by ?? null,
-		people: peopleIn(ctx),
+		people,
 		householdCantEat: everyone.cantEat,
 		householdRules: everyone.rules,
 		likes: habits(ctx, "like").map((row) => ({
@@ -75,6 +79,7 @@ function get(ctx: FakeContext) {
 		})),
 		dislikes: habits(ctx, "dislike").map((row) => ({ key: row._id, label: row.text })),
 		guesses: habits(ctx, "guess").map((row) => ({ key: row._id, text: row.text })),
+		notLookedFor: ownWords.flatMap(({ name, rules }) => rules.map((what) => ({ who: name, what }))),
 		assumedAllergies,
 	}
 }
@@ -181,10 +186,7 @@ export const kitchenHandlers: FakeHandlers = {
 		ctx: FakeContext,
 		args: { fromDate: string; requestId?: string },
 	) => once(ctx, args.requestId, (runId) => letAgentChoose(ctx, runId, args)),
-	"kitchen:updatePerson": (
-		ctx: FakeContext,
-		args: { key: string; name?: string; picture?: string; cantEat?: string[] },
-	) => {
+	"kitchen:updatePerson": (ctx: FakeContext, args: PersonChange) => {
 		const runId = newRun()
 		changePerson(ctx, runId, args)
 		return { ok: true, runId }

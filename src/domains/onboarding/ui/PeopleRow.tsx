@@ -50,7 +50,7 @@ function Person({ person, chosen }: { person: RowPerson; chosen?: boolean }) {
 			{cannot(person).map((rule) => (
 				<span
 					key={rule}
-					className="-mx-1.5 rounded-chip bg-tip-surface px-1.5 py-0.5 text-balance text-footnote font-semibold text-warning-ink"
+					className="max-w-[calc(100%-4px)] rounded-chip bg-tip-surface px-1.5 py-0.5 text-balance text-footnote font-semibold text-warning-ink"
 				>
 					{rule}
 				</span>
