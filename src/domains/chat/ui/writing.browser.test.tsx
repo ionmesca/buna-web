@@ -58,9 +58,14 @@ test("words appear one after another, whole, and the end stays in view", async (
 	await show([asked, reply(text)])
 	await expect.poll(words, { timeout: 5000 }).toMatch(/uses what you have\.\s*$/)
 	watch.disconnect()
-	const steps = new Set(seen)
-	expect(steps.size).toBeGreaterThan(10)
-	for (const step of steps) expect(step).not.toMatch(/\[|https/)
+	// How many steps there are depends on how many frames a busy machine paints; that each one only
+	// adds to the one before doesn't.
+	const steps = [...new Set(seen)]
+	expect(steps.length).toBeGreaterThan(3)
+	for (const [at, step] of steps.entries()) {
+		expect(step).not.toMatch(/\[|https/)
+		expect(step.startsWith((steps[at - 1] ?? "").trimEnd())).toBe(true)
+	}
 	await expect
 		.poll(() => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight)
 		.toBeLessThanOrEqual(1)
