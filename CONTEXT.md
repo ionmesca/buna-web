@@ -34,6 +34,12 @@ _Avoid_: OTP, magic code, one-time password
 A link that lets a person join one existing household.
 _Avoid_: share link (that is a Shopping list link)
 
+**Prepared invite**:
+An invite an agent asked for. It has no link until an owner taps Create link.
+
+**Guest**:
+Someone who opened a Shopping list link. They check things off without an account.
+
 **Edition**:
 Whether this install is Buna Cloud or self-hosted; decides what billing and keys look like.
 _Avoid_: plan (taken), tier

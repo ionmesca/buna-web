@@ -158,7 +158,7 @@ export interface SharedList {
 	grouping: Grouping
 }
 
-/** The public, read-only list behind a share link; null when the link leads nowhere. */
+/** The public list behind a share link; null when the link leads nowhere. */
 export function useSharedList(shareToken: string): Loadable<SharedList | null> {
 	return useBackendQuery(
 		querySpec(api.shoppingLists.getByShareToken, { shareToken }, (raw) => {

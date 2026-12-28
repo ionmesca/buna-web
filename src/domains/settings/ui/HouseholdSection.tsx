@@ -8,9 +8,17 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type Household, useHousehold } from "@/domains/household"
 import { SETTINGS_CONTEXT_KEY } from "../actions/confirm-copy"
-import { type MemberRow, useCurrentUser, useInviteOffers, useInvites, useMembers } from "../data"
+import {
+	type MemberRow,
+	useCurrentUser,
+	useHasShoppingLink,
+	useInviteOffers,
+	useInvites,
+	useMembers,
+	usePreparedInvites,
+} from "../data"
 import { canLeaveHousehold } from "../rules"
-import { InviteList } from "./InviteList"
+import { InviteList, ShoppingLink } from "./InviteList"
 import { InviteOffers } from "./InviteOffers"
 import { MemberList } from "./MemberList"
 import { Group } from "./parts"
@@ -36,6 +44,8 @@ function LeaveHousehold({ householdId }: { householdId: string }) {
 function Members({ household, members }: { household: Household; members: MemberRow[] }) {
 	const me = useCurrentUser()
 	const invites = useInvites(household.id, household.isOwner)
+	const prepared = usePreparedInvites(household.id, household.isOwner)
+	const shoppingLink = useHasShoppingLink(household.isOwner)
 	const meId = me.status === "ready" ? (me.data?.id ?? null) : null
 	useScreenContext(SETTINGS_CONTEXT_KEY, "orient", {
 		section: "household",
@@ -56,9 +66,16 @@ function Members({ household, members }: { household: Household; members: Member
 			/>
 			{household.isOwner ? (
 				<Loaded value={invites} label="Invites" rows={2}>
-					{(rows) => <InviteList invites={rows} now={now} />}
+					{(rows) => (
+						<InviteList
+							invites={rows}
+							prepared={prepared.status === "ready" ? prepared.data : []}
+							now={now}
+						/>
+					)}
 				</Loaded>
 			) : null}
+			{shoppingLink ? <ShoppingLink householdId={household.id} /> : null}
 			{meId && canLeaveHousehold(members, meId) ? (
 				<LeaveHousehold householdId={household.id} />
 			) : null}

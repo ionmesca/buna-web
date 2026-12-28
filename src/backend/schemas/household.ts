@@ -81,5 +81,17 @@ export const inviteOffersSchema = z.array(inviteOfferSchema)
 
 export type InviteOfferRow = z.output<typeof inviteOfferSchema>
 
-/** `householdInvites:createInvite`: the token the link carries. */
+/** One row of `householdInvites:listPreparedInvites`: an agent got it ready, and no link exists yet. */
+export const preparedInvitesSchema = z.array(
+	z.looseObject({
+		id: z.string(),
+		name: z.string(),
+		preparedBy: z.string(),
+		preparedFor: z.optional(z.string()),
+	}),
+)
+
+export type PreparedInviteRow = z.output<typeof preparedInvitesSchema>[number]
+
+/** `createInvite` and `confirmPreparedInvite`: the token the link carries. */
 export const createdInviteSchema = z.looseObject({ token: z.string(), expiresAt: z.number() })

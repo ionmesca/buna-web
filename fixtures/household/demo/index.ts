@@ -37,6 +37,13 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 		createdAt: now - DAY,
 		expiresAt: now + 6 * DAY,
 	})
+	db.insert("preparedInvites", {
+		householdId,
+		name: "Jennifer",
+		preparedByUserId: userIds.ana,
+		preparedBy: "Claude",
+		createdAt: now,
+	})
 	db.insert("bearerTokens", {
 		userId: userIds.ana,
 		householdId,
