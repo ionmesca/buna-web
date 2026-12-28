@@ -15,7 +15,7 @@ import {
 	rulesFor,
 } from "./kitchen"
 import { MOST, type NotDone } from "./kitchenFacts"
-import { avoidOf, avoidsNothing, fits, names, unknownRules } from "./kitchenFood"
+import { avoidOf, avoidsNothing, fits, names, unsureRules } from "./kitchenFood"
 
 const FIRST_DINNERS = 3
 const DAYS_AHEAD = 60
@@ -88,7 +88,9 @@ function dishesFor(
 	return new Map(
 		evenings.map((date) => {
 			const longest = longestOn(home, date)
-			return [date, [...take(longest), ...take(longest)]]
+			const dishes = [...take(longest), ...take(longest)]
+			// With much to avoid, a longer dish is better than none; its minutes are in the answer.
+			return [date, dishes.length > 0 ? dishes : take(Number.POSITIVE_INFINITY)]
 		}),
 	)
 }
@@ -110,8 +112,8 @@ export function setDinners(
 			: `${date} is not one of the next ${DAYS_AHEAD} days.`
 	const rules = rulesFor(ctx, kitchen)
 	const avoid = avoidOf(rules)
-	const unknown = unknownRules(rules, shelf)
-	for (const rule of unknown) notDone.push({ what: rule, why: UNKNOWN })
+	const unsure = unsureRules(rules)
+	for (const rule of unsure) notDone.push({ what: rule, why: UNSURE })
 	const safe = shelf.filter((entry) => fits(entry, avoid))
 	const isSafe = ({ slug }: BunaRecipe) => safe.some((entry) => entry.slug === slug)
 
@@ -263,7 +265,7 @@ export function setDinners(
 	const planned: Planned[] = known
 		? [
 				...waiting,
-				...(plan && unknown.length === 0 ? offered : []).map(({ date, dishes: [entry] }) => ({
+				...(plan && unsure.length === 0 ? offered : []).map(({ date, dishes: [entry] }) => ({
 					date,
 					title: entry.title,
 					status: "suggested" as const,
@@ -273,7 +275,9 @@ export function setDinners(
 		: []
 	for (const dinner of planned) {
 		planDinner(home, dinner)
-		if (!dinner.recipeId && !dinner.entry) notDone.push({ what: dinner.title, why: NAME_ONLY })
+		if (dinner.entry) continue
+		if (!dinner.recipeId) notDone.push({ what: dinner.title, why: NAME_ONLY })
+		else if (rules.length > 0) notDone.push({ what: dinner.title, why: OWN_RECIPE })
 	}
 	const done = new Set(planned.map(({ date }) => date))
 	kitchen.brought = kitchen.brought.map((dinner) =>
@@ -294,15 +298,17 @@ export function setDinners(
 		planned: planned
 			.map(({ date, title, status }) => ({ date, title, status }))
 			.sort((a, b) => (a.date < b.date ? -1 : 1)),
-		unknown: unknown.length > 0,
+		unsure: unsure.length > 0,
 		waiting: known ? [] : waiting.map(({ title }) => title),
 		notDone,
 	}
 }
 
-const UNKNOWN =
-	"Buna knows no food by this, or by part of it, so its dishes may have it. Read every dish yourself and send picks; plan doesn't choose for you here."
+const UNSURE =
+	"Buna leaves out only the dishes that name this, and one may have it by another name. Read every dish yourself and send picks; plan doesn't choose for you here."
 const UNSAFE = "It has something somebody here can't eat, or may have."
+const OWN_RECIPE =
+	"Planned from the household's own recipe, whose allergens nobody has listed. Read its ingredients with get_recipe."
 const NAME_ONLY =
 	"Planned by name only: its groceries aren't on the list, and nobody has read what is in it. To add its recipe, use create_recipe, then plan_meals on that day with replace."
 

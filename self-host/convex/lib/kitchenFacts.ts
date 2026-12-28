@@ -184,7 +184,11 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 		for (const name of names) {
 			// Written down even when there is no room for the person: a rule matters more than a card.
 			const subject =
-				name === EVERYONE ? EVERYONE : sure === "wrong" ? name : (personFor(name)?.name ?? name)
+				name === EVERYONE
+					? EVERYONE
+					: sure === "wrong"
+						? name
+						: (personFor(name, sure)?.name ?? name)
 			for (const rule of rules) writeRule(home, kitchen, subject, rule, sure, notDone)
 		}
 	}
@@ -192,7 +196,7 @@ export function writeFacts(home: AgentHome, kitchen: Kitchen, facts: Facts): Not
 	for (const { who, text: said, sure } of facts.tastes ?? []) {
 		const text = clean(said)
 		if (!text) continue
-		if (soundsLikeAllergy(text)) {
+		if (soundsLikeAllergy(text, true)) {
 			notDone.push({ what: text, why: AS_CANT_EAT })
 			continue
 		}

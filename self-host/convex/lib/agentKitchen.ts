@@ -143,7 +143,7 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 			weeknightMinutes,
 			servings,
 		})
-		const { choose, already, planned, unknown, waiting, notDone } = setDinners(
+		const { choose, already, planned, unsure, waiting, notDone } = setDinners(
 			home,
 			kitchen,
 			home.shelf,
@@ -165,7 +165,7 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 		return {
 			answer: answer({
 				askFirst,
-				next: nextStep(kitchen, askFirst, choose, unknown),
+				next: nextStep(kitchen, askFirst, choose, unsure),
 				...(rulesFor(ctx, kitchen).length > 0 ? { allergies: READ_THEM } : {}),
 				...(choose.length > 0 ? { choose } : {}),
 				...(planned.length > 0 ? { planned } : {}),
@@ -189,7 +189,7 @@ const setUpKitchen: WriteTool<Facts & DinnerWish> = {
 const READ_THEM =
 	"This Buna leaves out recipes that name what somebody can't eat, but it doesn't check what is planned, and it can miss a food that goes by another name. Read the ingredients yourself, of every dish, before you suggest or plan it."
 
-const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[], unknown = false) => {
+const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[], unsure = false) => {
 	if (askFirst.length > 0) {
 		if (allergiesKnown(kitchen)) return "Ask this too, and call again with the answer."
 		const guessed =
@@ -198,7 +198,7 @@ const nextStep = (kitchen: Kitchen, askFirst: string[], choose: object[], unknow
 				: ""
 		return `Ask these in one short message, with the dishes below. Then call again with what they say.${guessed} Nothing is planned before that.`
 	}
-	if (choose.length > 0 && unknown)
+	if (choose.length > 0 && unsure)
 		return "Read what is in the dishes of each evening, show the ones that are safe by name with their link, and call again with picks. notDone says what Buna can't leave out by itself."
 	return choose.length > 0
 		? "Show the two dishes of each evening by name with their link, say which one you would take, and call again with picks. If they would rather not choose, call with plan true."

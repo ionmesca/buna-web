@@ -5,10 +5,11 @@ import {
 	avoidOf,
 	fits,
 	isSameRule,
+	names,
 	plainFood,
 	rulesFrom,
 	soundsLikeAllergy,
-	unknownRules,
+	unsureRules,
 } from "./kitchenFood"
 
 const leftOut = (said: string) => avoidOf(rulesFrom(said)).leaveOut.sort()
@@ -43,10 +44,17 @@ describe("what somebody can't eat", () => {
 		}
 	})
 
-	it.each(["None", "none, thanks", "No.", "no known allergies", "Nothing", " "])(
-		"%j is nothing to write",
-		(said) => expect(rulesFrom(said)).toEqual([]),
-	)
+	it.each([
+		"None",
+		"none, thanks",
+		"No.",
+		"No allergies that we know of",
+		"No dietary restrictions",
+		"eats anything",
+		"no known allergies",
+		"Nothing",
+		" ",
+	])("%j is nothing to write", (said) => expect(rulesFrom(said)).toEqual([]))
 
 	it("reads widely: a word covers every allergen it may mean", () => {
 		expect(leftOut("nuts")).toEqual(["nuts", "peanuts"])
@@ -84,7 +92,9 @@ describe("what somebody can't eat", () => {
 			["beans", /\bbeans?\b/i],
 			["corn", /\bcorn\b/i],
 			["onions", /onion|shallot/i],
-			["potatoes", /potato/i],
+			["potatoes", /potato|gnocchi/i],
+			["chilli", /chill?i|gochu|sriracha/i],
+			["bell peppers", /bell pepper|paprika/i],
 			["garlic", /garlic/i],
 		] as const)
 			expect(
@@ -96,9 +106,9 @@ describe("what somebody can't eat", () => {
 
 	it("takes two rules for one only when neither is wider", () => {
 		for (const [a, b] of [
-			["lactose", "no milk"],
+			["dairy", "no milk"],
 			["nut allergy", "no nuts"],
-			["coeliac", "no gluten"],
+			["celiac", "coeliac"],
 			["Fish", "no fish"],
 		])
 			expect(isSameRule(a, b), a).toBe(true)
@@ -107,12 +117,15 @@ describe("what somebody can't eat", () => {
 			["no cheese", "no milk"],
 			["no pork", "halal"],
 			["no tuna", "no fish"],
-			["severe allergy", "allergic"],
+			["raw fish", "fish allergy"],
+			["lactose", "no milk"],
+			["tree nuts", "no nuts"],
+			["peanuts, traces are fine", "peanuts, not even traces"],
 		])
 			expect(isSameRule(a, b), a).toBe(false)
 	})
 
-	it("says which rule has a word that nothing here goes by", () => {
+	it("says which rule it can't be sure to read whole", () => {
 		const rules = [
 			"penuts",
 			"Erdnüsse",
@@ -120,11 +133,16 @@ describe("what somebody can't eat", () => {
 			"E120",
 			"Red 40",
 			"severe allergy, carries an EpiPen",
+			"lamb",
+			"fruit",
+			"kidney disease",
+			"no longer vegetarian",
 		]
-		expect(unknownRules(rules.flatMap(rulesFrom), SHELF)).toHaveLength(rules.length)
+		expect(unsureRules(rules.flatMap(rulesFrom))).toHaveLength(rules.length)
 		expect(rulesFrom("E120")).toEqual(["E120"])
+		expect(rulesFrom("no longer vegetarian")).toEqual(["no longer vegetarian"])
 		const known = ["severe nut allergy, carries an EpiPen", "celiac disease", "no pork"]
-		expect(unknownRules(known, SHELF)).toEqual([])
+		expect(unsureRules(known)).toEqual([])
 	})
 
 	it("hears an allergy in what is said of a person, but not in a taste", () => {
@@ -133,6 +151,12 @@ describe("what somebody can't eat", () => {
 			"peanuts make him ill",
 			"can not eat egg",
 			"gets hives from kiwi",
+			"8, picky, no dairy",
+			"loves pasta, dairy makes him ill",
+			"a rash from strawberries",
+			"vegan",
+			"steers clear of shellfish",
+			"peanuts could kill her",
 		])
 			expect(soundsLikeAllergy(said), said).toBe(true)
 		for (const said of [
@@ -172,4 +196,17 @@ it("knows the meal, diets and allergens of all of Buna's recipes", () => {
 	const words = new Set<string>(ALLERGENS)
 	for (const { contains, mayContain } of SHELF)
 		for (const allergen of [...contains, ...mayContain]) expect(words).toContain(allergen)
+})
+
+it("a household's own dish may hide an allergen behind another name", () => {
+	for (const [said, dish] of [
+		["gluten", "Spaghetti"],
+		["coeliac", "Chicken in panko"],
+		["fish", "Worcestershire sauce"],
+		["nuts", "Pesto"],
+		["egg", "Asparagus with hollandaise"],
+		["vegetarian", "Roast chicken"],
+	])
+		expect(names(dish, avoidOf(rulesFrom(said))), dish).toBe(true)
+	expect(names("Tomato soup", avoidOf(rulesFrom("nuts, egg and fish")))).toBe(false)
 })

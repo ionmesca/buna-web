@@ -161,17 +161,23 @@ describe("allergies", () => {
 
 	it("keeps asking about a guess until it is confirmed or taken back", async () => {
 		const leo = (what: string, sure: string) => ({ cantEat: [{ who: "Leo", what, sure }] })
-		await setUp({ people: [{ name: "Leo", sure: "told" }], ...leo("lactose", "guess") })
+		await setUp({ people: [{ name: "Leo", sure: "told" }], ...leo("dairy", "guess") })
 		const said = await setUp({ nobodyElseAllergic: true, plan: true })
-		expect(said.askFirst[0]).toContain("Leo can't have lactose")
+		expect(said.askFirst[0]).toContain("Leo can't have dairy")
 		expect(said.next).toContain("as told or as wrong")
 		expect(await plan()).toEqual([])
-		// "milk" covers it.
+		// Another word for the same.
 		expect((await setUp(leo("milk", "told"))).askFirst).toEqual([])
 		expect((await notes()).safety).toBe("- Leo: no milk")
 		await setUp(leo("fish", "guess"))
 		expect((await setUp(leo("fish", "wrong"))).askFirst).toEqual([])
 		expect((await notes()).safety).toBe("- Leo: no milk")
+	})
+
+	it("said again more strictly are written down again", async () => {
+		for (const what of ["raw fish", "severe fish allergy"])
+			await setUp({ cantEat: [{ who: "Leo", what, sure: "told" }] })
+		expect((await notes()).safety).toBe("- Leo: raw fish\n- Leo: severe fish allergy")
 	})
 
 	it("guessed are answered only by the same words, not by a narrower food", async () => {
