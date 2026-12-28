@@ -11,8 +11,8 @@ entries could be guessed.
 
 - **On your machine:** put `BUNA_DENYLIST_KEY=<key>` in `.env.local` at the root of each checkout or
   worktree, or export it from your shell profile.
-- **In CI:** the repository secret `BUNA_DENYLIST_KEY`. Runs on `main` and on our own branches show a
-  warning without it. Pull requests from forks and Dependabot never see the secret and skip these rules, so a
+- **In CI:** the repository secret `BUNA_DENYLIST_KEY`. Runs on `main` and on our own branches
+  fail without it. Pull requests from forks and Dependabot never see the secret and skip these rules, so a
   maintainer runs `bun run leak-scan` on the branch before merging one.
 - **Before you push:** a pushed branch is public at once. If `bun run leak-scan` says private names
   were not checked, set the key first.
