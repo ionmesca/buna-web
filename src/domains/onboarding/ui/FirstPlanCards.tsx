@@ -129,7 +129,6 @@ export function FirstPlanCards({
 							<Thumb
 								src={card.imageUrl}
 								alt=""
-								dish={card.title}
 								radius="card"
 								className={cn("aspect-[16/10] h-auto w-full rounded-none", photo)}
 							/>
@@ -141,14 +140,7 @@ export function FirstPlanCards({
 					)
 				return (
 					<li key={card.id} className="flex items-center gap-md">
-						<Thumb
-							src={card.imageUrl}
-							alt=""
-							dish={card.title}
-							size={56}
-							radius="row"
-							className={photo}
-						/>
+						<Thumb src={card.imageUrl} alt="" size={56} radius="row" className={photo} />
 						<CardText card={card} status={state} today={today} />
 						{control}
 					</li>

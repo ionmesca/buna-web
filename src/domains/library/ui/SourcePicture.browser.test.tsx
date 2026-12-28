@@ -6,7 +6,7 @@ import { render } from "vitest-browser-react"
 import { SourcePicture } from "./SourcePicture"
 
 const FIRST = "/art/photo-bands/basil-in-leaf.webp"
-const SECOND = "/art/plates/bowl-wave-onion-512.webp"
+const SECOND = "/art/still-lifes/pancake-top.webp"
 
 const tile = (imageUrl?: string, comesIn = true) => (
 	<SourcePicture

@@ -251,7 +251,7 @@ describe("Library", () => {
 		// Before the page asks: a change made straight in the store is not announced to it.
 		const app = createLibraryApp({ extra: 60 })
 		const miso = app.library?.recipes["Miso salmon"] as string
-		app.fake.db.patch(miso, { thumbUrl: "/art/plates/bowl-wave-onion-512.webp" })
+		app.fake.db.patch(miso, { thumbUrl: "/art/still-lifes/pancake-top.webp" })
 		const screen = await render(
 			<app.Providers>
 				<Screen />
@@ -261,7 +261,7 @@ describe("Library", () => {
 		const misoCard = screen.getByRole("link", { name: /Miso salmon/ })
 		await expect
 			.poll(() => misoCard.element().querySelector("img")?.getAttribute("src"))
-			.toBe("/art/plates/bowl-wave-onion-512.webp")
+			.toBe("/art/still-lifes/pancake-top.webp")
 		const everything = screen.getByRole("region", { name: /Everything/ })
 		const drawn = () => everything.getByRole("link").elements().length
 		expect(drawn()).toBeLessThan(73)

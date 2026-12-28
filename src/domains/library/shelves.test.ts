@@ -38,14 +38,14 @@ test("a shelf's cover is its members' photos; a photoless shelf wears the tag of
 		collection("Pasta", ["a", "b", "c", "e"]),
 		collection("Fish", ["d", "c"]),
 	])
-	expect(plain).toMatchObject({ name: "Pasta", count: 3, coverUrls: [], tagKind: "pasta" })
+	expect(plain).toMatchObject({ name: "Pasta", count: 3, coverUrls: [] })
 	expect(plain?.members.map((m) => m.id)).toEqual(["a", "b", "c"])
-	expect(photo).toMatchObject({ coverUrls: ["/salmon.webp"], tagKind: undefined })
+	expect(photo).toMatchObject({ coverUrls: ["/salmon.webp"] })
 	expect(cooked).toMatchObject({ id: "cooked", system: "cooked", count: 0 })
 	expect(archived).toMatchObject({ id: "archived", count: 1 })
 })
 
 test("while members are still loading, the backend's sample photos stand in", () => {
 	const [shelf] = shelfCards([], [collection("Soups", ["x", "y"], { coverUrls: ["/soup.webp"] })])
-	expect(shelf).toMatchObject({ count: 2, coverUrls: ["/soup.webp"], tagKind: undefined })
+	expect(shelf).toMatchObject({ count: 2, coverUrls: ["/soup.webp"] })
 })

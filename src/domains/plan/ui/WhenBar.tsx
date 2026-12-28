@@ -5,7 +5,7 @@
 import { type Ref, useRef, useState } from "react"
 import { Chip } from "@/design-system/components/Chip"
 import { Icon } from "@/design-system/icons/Icon"
-import { addDays, type Day, relativeDay } from "../days"
+import { addDays, type Day, dayLabel } from "../days"
 import { type MealType, mealTypeLabel } from "../rows"
 import { Morph } from "./Morph"
 
@@ -93,7 +93,7 @@ export function WhenBar({
 		if (open) chips[open].current?.focus({ preventScroll: true })
 		setOpen(null)
 	}
-	const dayName = (day: Day) => relativeDay(day, today)
+	const dayName = (day: Day) => dayLabel(day, today)
 	return (
 		<div className="flex shrink-0 flex-col">
 			<div className="flex items-center gap-sm">

@@ -97,7 +97,7 @@ function PrimaryCard({
 			)}
 		>
 			{receipt.imageUrl ? (
-				<Thumb src={receipt.imageUrl} alt="" size={44} radius="chip" dish={receipt.title} />
+				<Thumb src={receipt.imageUrl} alt="" size={44} radius="chip" />
 			) : (
 				<span className="grid size-11 shrink-0 place-items-center rounded-chip bg-muted text-label-secondary shadow-hairline">
 					<Icon name={receipt.glyph} size="md" />

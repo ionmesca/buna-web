@@ -20,5 +20,18 @@ rooms follow one by one.
    floats 8 px from the edges and has no ✕. A sheet that holds content still stands on the screen's edge.
 6. **Clear N checked** is at the end of the phone's shopping list, where the shopping ends, and behind the
    room's name.
+7. **The Plan is one list again.** The view of three days across and its setting are gone; the list keeps its
+   order. Beside it on the desktop stands the evening: the dish on a laid table, Cook, and the next seven days
+   as b stickers. A planned day has its full colour and a white edge, a suggested one is pale, a free one is
+   the light b. Without room for a second card (a phone, also on its side, or a window half as wide) the stickers
+   stand over the list and a press opens that evening as a sheet.
+8. **The calendar shows what was and will be cooked**, a month of dinners, in the list's place (`?view=calendar`).
+   A day opens beside it, or as a sheet where the evening would. It replaces the row of days with a + in each.
+9. **An empty Plan shows one thing**, the laid table. A dish without a picture lies on the same table as a clean
+   plate; the drawn plates are gone.
+10. **A dish that clashes with an allergy says so where it can still be changed**: as the second line in the
+    list, under its name on the table, and over Cook's first step, in amber and as few words as "Mia: peanut".
+    On the table Swap comes before "It's fine". Only a person can call it fine, for the clashes they saw; the
+    backend finds them (`allergyClashes`) and keeps the yes. Cooked and skipped dishes carry none.
 
 Sizes: `src/design-system/tokens/web-scale.ts` (`ROOM_TYPE`, `SECTION_TYPE`, `PHONE_BAR`).

@@ -1,14 +1,14 @@
-// Ana's Kitchen's Library: recipes (most without a photo, so they wear their plates), the Want to
+// Ana's Kitchen's Library: recipes (most without a photo), the Want to
 // Try inbox, a weeknight collection, cooked and archived recipes, and imports in every state.
 // Fictional throughout. `extra` adds plain recipes so paging can be exercised past one page.
 import type { FakeDb } from "../../src/backend/fake"
 import type { SeededHousehold } from "./index"
 
-/** Stand-in photographs (Plate Studio table shots) for recipes that have a photo. */
+/** Stand-in pictures, any that ship with the app, for recipes that have a photo. */
 export const PHOTOS = [
-	"/art/plates/coupe-edge-ink-512.webp",
-	"/art/plates/bowl-wave-onion-512.webp",
-	"/art/plates/dinner-lipline-tomato-512.webp",
+	"/art/still-lifes/bread.webp",
+	"/art/still-lifes/pancake-top.webp",
+	"/art/still-lifes/lemon.webp",
 ] as const
 
 interface RecipeSeed {

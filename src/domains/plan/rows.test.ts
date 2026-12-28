@@ -1,13 +1,12 @@
 // The Plan's rows: one row per dish (the dish is the unit), statuses derived the native way, the
-// forward window split into Today and Upcoming, History newest first, and the "Same dinner"
-// whisper assigned from the rows actually on screen.
+// forward window split into Today and Upcoming, History newest first, and what a row says under its
+// name.
 import { expect, test } from "vitest"
 import {
 	durationLabel,
 	historyDays,
-	markDishGroups,
 	type PlanMeal,
-	pickerMeta,
+	rowLine,
 	rowsFromSlot,
 	splitUpcoming,
 	statusOf,
@@ -188,26 +187,12 @@ const row = (over: Partial<PlanMeal>): PlanMeal => ({
 	...over,
 })
 
-test("a meal of several dishes states its day once; the rest whisper Same dinner", () => {
-	const marked = markDishGroups([
-		row({ key: "a", slotId: "x", dishCount: 3, date: "2026-10-07" }),
-		row({ key: "b", slotId: "x", dishCount: 3, dishOrder: 1, date: "2026-10-07" }),
-		row({ key: "c", slotId: "x", dishCount: 3, dishOrder: 2, date: "2026-10-07" }),
-		row({ key: "d", slotId: "y", date: "2026-10-07", mealType: "lunch" }),
-	])
-	expect(marked.map((r) => r.dishGroup)).toEqual(["first", "middle", "last", undefined])
-	expect(marked.map((r) => subtitleOf(r, TODAY))).toEqual([
-		"Wednesday · Dinner",
-		"Same dinner",
-		"Same dinner",
-		"Wednesday · Lunch",
-	])
-})
-
-test("a dish left alone by a filter reads as an ordinary row again", () => {
-	const [only] = markDishGroups([row({ key: "b", slotId: "x", dishCount: 3, dishOrder: 1 })])
-	expect(only?.dishGroup).toBeUndefined()
-	expect(subtitleOf(row({}), TODAY)).toBe("Dinner")
+test("a row's second line is its meal and its time; its day only where no heading says it", () => {
+	const lunch = row({ mealType: "lunch", totalMinutes: 25, date: "2026-10-07" })
+	expect(rowLine(lunch, TODAY, false)).toBe("Lunch · 25 min")
+	expect(rowLine(lunch, TODAY, true)).toBe("Wednesday · Lunch · 25 min")
+	expect(rowLine(row({}), TODAY, false)).toBe("Dinner")
+	expect(rowLine(row({ status: "skipped", totalMinutes: 25 }), TODAY, false)).toBe("Skipped")
 })
 
 test("a duration reads in minutes and hours, and a loose end names its day", () => {
@@ -217,19 +202,23 @@ test("a duration reads in minutes and hours, and a loose end names its day", () 
 		"2 hr 20 min",
 		undefined,
 	])
-	const past = {
-		...rowsFromSlot(slot({ _id: "p1", date: "2026-10-04" }))[0],
-		dishGroup: undefined,
-	} as PlanMeal
+	const past = rowsFromSlot(slot({ _id: "p1", date: "2026-10-04" }))[0] as PlanMeal
 	expect(subtitleOf(past, "2026-10-05")).toBe("Dinner")
 	expect(subtitleOf(past, "2026-10-05", true)).toBe("Yesterday · Dinner")
 })
 
-test("a picker row says its time, then the cuisine, else how hard it is", () => {
-	expect(pickerMeta({ times: { total: 40 }, skillLevel: { level: "easy" } })).toBe("40 min · Easy")
-	expect(
-		pickerMeta({ times: { total: 45 }, cuisine: "Italian", skillLevel: { level: "hard" } }),
-	).toBe("45 min · Italian")
-	expect(pickerMeta({ skillLevel: { level: "expert" } })).toBeUndefined()
-	expect(pickerMeta({ cuisine: " ", times: { total: 20 } })).toBe("20 min")
+test("a dish still to cook carries the allergies it clashes with, a cooked or skipped one does not", () => {
+	const allergyClashes = [{ person: "Mia", allergy: "peanut", ingredient: "2 tbsp Peanut butter" }]
+	const of = (over: Partial<WireSlot>) =>
+		rowsFromSlot(slot({ _id: "s1", ...over })).map((row) => row.clashes)
+	expect(of({ allergyClashes })).toEqual([allergyClashes])
+	expect(of({ allergyClashes, status: "proposed" })).toEqual([allergyClashes])
+	expect(of({ allergyClashes, status: "cooked" })).toEqual([undefined])
+	expect(of({ allergyClashes, status: "skipped" })).toEqual([undefined])
+	expect(of({ allergyClashes: [] })).toEqual([undefined])
+	const two = [
+		{ dishId: "a", title: "Rice" },
+		{ dishId: "b", title: "Satay", allergyClashes },
+	]
+	expect(of({ recipe: undefined, dishesResolved: two })).toEqual([undefined, allergyClashes])
 })

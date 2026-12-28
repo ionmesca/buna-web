@@ -191,27 +191,13 @@ test("the filter parameter drops anything it does not know and writes back in a 
 	expect(serializeFilters([])).toBeUndefined()
 })
 
-test("the Week's empty states: nothing planned, loose ends, nothing ahead, filtered", () => {
+test("the Plan's empty states: nothing planned, loose ends, filtered to nothing", () => {
 	const past = [row({ key: "p", date: YESTERDAY })]
-	expect(weekState({ today: [], upcoming: [], recentPast: [], filtered: false }).kind).toBe("empty")
-	expect(weekState({ today: [], upcoming: [], recentPast: past, filtered: false })).toEqual({
-		kind: "looseEnds",
-		looseEnds: past,
-	})
-	expect(weekState({ today: [row()], upcoming: [], recentPast: [], filtered: false }).kind).toBe(
-		"nothingAhead",
-	)
-	expect(weekState({ today: [], upcoming: [], recentPast: past, filtered: true }).kind).toBe(
-		"filteredEmpty",
-	)
-	expect(
-		weekState({
-			today: [row()],
-			upcoming: [row({ date: TOMORROW })],
-			recentPast: [],
-			filtered: false,
-		}).kind,
-	).toBe("meals")
+	const none = { rows: [], recentPast: [], filtered: false }
+	expect(weekState(none).kind).toBe("empty")
+	expect(weekState({ ...none, recentPast: past })).toEqual({ kind: "looseEnds", looseEnds: past })
+	expect(weekState({ ...none, recentPast: past, filtered: true }).kind).toBe("filteredEmpty")
+	expect(weekState({ ...none, rows: [row()] }).kind).toBe("meals")
 })
 
 test("loose ends are only past meals nobody marked", () => {
@@ -219,7 +205,7 @@ test("loose ends are only past meals nobody marked", () => {
 		row({ key: "a", date: YESTERDAY }),
 		row({ key: "b", date: YESTERDAY, status: "cooked" }),
 	]
-	const state = weekState({ today: [], upcoming: [], recentPast, filtered: false })
+	const state = weekState({ rows: [], recentPast, filtered: false })
 	expect(state.kind === "looseEnds" && state.looseEnds.map((r) => r.key)).toEqual(["a"])
 })
 

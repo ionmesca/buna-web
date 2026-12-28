@@ -33,7 +33,7 @@ function Alternative({
 			onClick={onPick}
 			className="press-row flex w-full items-center gap-md p-md text-left outline-offset-[-2px]"
 		>
-			<Thumb src={option.imageUrl} alt="" dish={option.title} size={72} />
+			<Thumb src={option.imageUrl} alt="" size={72} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="line-clamp-2 text-row-title text-label-primary">{option.title}</span>
 				{time ? <span className="text-subtitle text-label-secondary">{time}</span> : null}

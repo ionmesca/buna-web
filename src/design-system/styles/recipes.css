@@ -10,7 +10,6 @@
  *   row-more       a thing's ⋯ in a list (its row or card says who it is with data-menu-for, PointerMenu):
  *                  a pointer finds it by resting on the thing, the keyboard by reaching it, a finger
  *                  always sees it. Its place is kept.
- *   plate-art      a dish's plate and its drawing, sized by the frame they are in (art/plates.ts).
  *   food-picture   an ingredient on its square or in a pill. In light it is multiplied, so a photo that
  *                  was taken on white loses the white; in dark that would swallow the food.
  *   card-surface   card fill, hairline and, in dark, the top light (native cardSurface).
@@ -100,19 +99,6 @@
 		.row-more:is(:focus-visible, [data-open]) {
 			opacity: 1;
 		}
-	}
-
-	.plate-art {
-		container-type: size;
-	}
-	.plate-drawing {
-		width: var(--drawing);
-		height: var(--drawing);
-	}
-	/* 3.4 in the drawing's box of 120, and never under 1.4 px on screen. */
-	.plate-drawing path[stroke-width] {
-		vector-effect: non-scaling-stroke;
-		stroke-width: max(1.4px, calc(var(--drawing) * 3.4 / 120));
 	}
 
 	.food-picture {

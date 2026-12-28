@@ -9,7 +9,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { Input } from "@/design-system/primitives/input"
 import { useMealPicker } from "../data"
-import { pickerMeta } from "../rows"
+import { pickerMeta } from "../picker-meta"
 
 const ROW = "press-row flex w-full items-center gap-row-gap rounded-row px-lg py-sm text-left"
 
@@ -30,7 +30,7 @@ function RecipeChoice({ recipe, onPick }: { recipe: PickableRecipe; onPick(): vo
 	return (
 		<li>
 			<button type="button" className={ROW} aria-label={`Add ${recipe.title}`} onClick={onPick}>
-				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} pale={recipe.drawn} size={48} />
+				<Thumb src={recipe.imageUrl} alt="" pale={recipe.drawn} size={48} />
 				<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<span className="truncate text-row-title text-label-primary">{recipe.title}</span>
 					{meta ? (

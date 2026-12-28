@@ -126,7 +126,6 @@ export function keepPlaceBehindSheets<R extends AnyRouter>(router: R): R {
 	router.subscribe("onBeforeLoad", ({ fromLocation, toLocation }) => {
 		stays = Boolean(fromLocation && samePlace(fromLocation, toLocation))
 	})
-	router.options.getScrollRestorationKey = placeKey
 	router.options.scrollRestoration = () => !stays
 	return router
 }

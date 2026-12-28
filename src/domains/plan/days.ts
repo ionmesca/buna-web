@@ -47,7 +47,10 @@ export function daysBetween(a: Day, b: Day): number {
 	return Math.round((noonUtc(b).getTime() - noonUtc(a).getTime()) / 86_400_000)
 }
 
-const weekday = (day: Day) => WEEKDAYS[noonUtc(day).getUTCDay()] ?? ""
+/** Sunday 0 to Saturday 6, as `Date` counts them. */
+export const weekdayOf = (day: Day): number => noonUtc(day).getUTCDay()
+
+const weekday = (day: Day) => WEEKDAYS[weekdayOf(day)] ?? ""
 
 /** "Today", "Tomorrow", "Yesterday", else the weekday ("Thursday"). */
 export function relativeDay(day: Day, today: Day): string {
@@ -75,10 +78,11 @@ export function monthDay(day: Day): string {
 	return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`
 }
 
-/** "Sat 10": a grid column's date. */
-export function shortDay(day: Day): string {
-	return `${weekday(day).slice(0, 3)} ${noonUtc(day).getUTCDate()}`
-}
+/** "Tuesday 29 December": a day by itself. */
+export const fullDay = (day: Day): string => `${weekday(day)} ${monthDay(day)}`
+
+/** "Monday" for 1, as `Date` counts them. */
+export const weekdayName = (number: number): string => WEEKDAYS[number] ?? ""
 
 /**
  * A meal's day in a row's subtitle: the relative word within a week, the date beyond it ("Tue 20

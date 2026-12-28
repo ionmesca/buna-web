@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "d16e05f04c0da75fac85b148b18cd63953f3bc52"
+    "commit": "e2e3f341d146057788917145275a3d2d1269abfd"
   },
-  "sha256": "dc2c52dbee99fc1665f7554a1070421e8992c21de6fe2813f3e7a7f02dd2cb56",
+  "sha256": "50c8177714ca4963427497f4b75e3b9d6de6f565d5fd666065bc9cb02c3d4bb5",
   "functions": [
     {
       "identifier": "activityFeed.js:getHouseholdActivity",
@@ -8253,6 +8253,22 @@
             },
             "optional": true
           },
+          "measurementSystem": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "metric"
+                },
+                {
+                  "type": "literal",
+                  "value": "us"
+                }
+              ]
+            },
+            "optional": true
+          },
           "members": {
             "fieldType": {
               "type": "array",
@@ -9731,6 +9747,225 @@
             "fieldType": {
               "type": "literal",
               "value": "removed"
+            },
+            "optional": false
+          },
+          "receipt": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "affected": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                },
+                "counts": {
+                  "fieldType": {
+                    "keys": {
+                      "type": "string"
+                    },
+                    "type": "record",
+                    "values": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  },
+                  "optional": true
+                },
+                "links": {
+                  "fieldType": {
+                    "type": "object",
+                    "value": {
+                      "appUrl": {
+                        "fieldType": {
+                          "type": "string"
+                        },
+                        "optional": true
+                      }
+                    }
+                  },
+                  "optional": true
+                },
+                "operationId": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": false
+                },
+                "outcome": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "literal",
+                        "value": "applied"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "partial"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "queued"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "refused"
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                "recovery": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "object",
+                        "value": {
+                          "class": {
+                            "fieldType": {
+                              "type": "literal",
+                              "value": "reversible"
+                            },
+                            "optional": false
+                          },
+                          "undoHandle": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "value": {
+                          "class": {
+                            "fieldType": {
+                              "type": "literal",
+                              "value": "restorable"
+                            },
+                            "optional": false
+                          },
+                          "restoreDoor": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "value": {
+                          "class": {
+                            "fieldType": {
+                              "type": "literal",
+                              "value": "compensatable"
+                            },
+                            "optional": false
+                          },
+                          "compensator": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "value": {
+                          "class": {
+                            "fieldType": {
+                              "type": "literal",
+                              "value": "cancellable-async"
+                            },
+                            "optional": false
+                          },
+                          "jobId": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "value": {
+                          "class": {
+                            "fieldType": {
+                              "type": "literal",
+                              "value": "irreversible"
+                            },
+                            "optional": false
+                          },
+                          "statement": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": false
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                "replayed": {
+                  "fieldType": {
+                    "type": "boolean"
+                  },
+                  "optional": true
+                },
+                "sideEffects": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": true
+                },
+                "skipped": {
+                  "fieldType": {
+                    "keys": {
+                      "type": "string"
+                    },
+                    "type": "record",
+                    "values": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  },
+                  "optional": true
+                },
+                "versions": {
+                  "fieldType": {
+                    "keys": {
+                      "type": "string"
+                    },
+                    "type": "record",
+                    "values": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  },
+                  "optional": true
+                }
+              }
             },
             "optional": false
           }
@@ -11707,6 +11942,642 @@
       }
     },
     {
+      "identifier": "mealSlots.js:acceptAllergyClash",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "changeRunId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "clashes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "allergy": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "ingredient": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "person": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  }
+                }
+              }
+            },
+            "optional": false
+          },
+          "dishId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "expectedVersion": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "slotId": {
+            "fieldType": {
+              "tableName": "mealSlots",
+              "type": "id"
+            },
+            "optional": false
+          }
+        }
+      },
+      "returns": {
+        "type": "union",
+        "value": [
+          {
+            "type": "object",
+            "value": {
+              "currentVersion": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              },
+              "error": {
+                "fieldType": {
+                  "type": "object",
+                  "value": {
+                    "code": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "version_conflict"
+                      },
+                      "optional": false
+                    },
+                    "details": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "currentRevision": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": true
+                          },
+                          "currentSlot": {
+                            "fieldType": {
+                              "type": "any"
+                            },
+                            "optional": true
+                          },
+                          "currentVersion": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          }
+                        }
+                      },
+                      "optional": false
+                    },
+                    "message": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                "optional": false
+              },
+              "ok": {
+                "fieldType": {
+                  "type": "literal",
+                  "value": false
+                },
+                "optional": false
+              },
+              "receipt": {
+                "fieldType": {
+                  "type": "object",
+                  "value": {
+                    "affected": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": false
+                    },
+                    "counts": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    },
+                    "links": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "appUrl": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
+                    },
+                    "operationId": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "outcome": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "applied"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "partial"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "queued"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "refused"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "recovery": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "reversible"
+                                },
+                                "optional": false
+                              },
+                              "undoHandle": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "restorable"
+                                },
+                                "optional": false
+                              },
+                              "restoreDoor": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "compensatable"
+                                },
+                                "optional": false
+                              },
+                              "compensator": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "cancellable-async"
+                                },
+                                "optional": false
+                              },
+                              "jobId": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "irreversible"
+                                },
+                                "optional": false
+                              },
+                              "statement": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "replayed": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
+                    "sideEffects": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
+                    },
+                    "skipped": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    },
+                    "versions": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    }
+                  }
+                },
+                "optional": false
+              }
+            }
+          },
+          {
+            "type": "object",
+            "value": {
+              "receipt": {
+                "fieldType": {
+                  "type": "object",
+                  "value": {
+                    "affected": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": false
+                    },
+                    "counts": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    },
+                    "links": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "appUrl": {
+                            "fieldType": {
+                              "type": "string"
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
+                    },
+                    "operationId": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "outcome": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "applied"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "partial"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "queued"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "refused"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "recovery": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "reversible"
+                                },
+                                "optional": false
+                              },
+                              "undoHandle": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "restorable"
+                                },
+                                "optional": false
+                              },
+                              "restoreDoor": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "compensatable"
+                                },
+                                "optional": false
+                              },
+                              "compensator": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "cancellable-async"
+                                },
+                                "optional": false
+                              },
+                              "jobId": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "value": {
+                              "class": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": "irreversible"
+                                },
+                                "optional": false
+                              },
+                              "statement": {
+                                "fieldType": {
+                                  "type": "string"
+                                },
+                                "optional": false
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "replayed": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
+                    "sideEffects": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
+                    },
+                    "skipped": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    },
+                    "versions": {
+                      "fieldType": {
+                        "keys": {
+                          "type": "string"
+                        },
+                        "type": "record",
+                        "values": {
+                          "fieldType": {
+                            "type": "number"
+                          },
+                          "optional": false
+                        }
+                      },
+                      "optional": true
+                    }
+                  }
+                },
+                "optional": true
+              },
+              "success": {
+                "fieldType": {
+                  "type": "boolean"
+                },
+                "optional": false
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "identifier": "mealSlots.js:batchSetSlotStatus",
       "functionType": "Mutation",
       "args": {
@@ -12823,6 +13694,182 @@
               "optional": false
             },
             "title": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "identifier": "mealSlots.js:listAllergyWarnings",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "meals": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "date": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "mealType": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "breakfast"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "lunch"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "dinner"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "snack"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "slotIds": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "tableName": "mealSlots",
+                "type": "id"
+              }
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "array",
+        "value": {
+          "type": "object",
+          "value": {
+            "allergy": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "date": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": true
+            },
+            "dish": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "ingredient": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": false
+            },
+            "mealType": {
+              "fieldType": {
+                "type": "union",
+                "value": [
+                  {
+                    "type": "literal",
+                    "value": "breakfast"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "lunch"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "dinner"
+                  },
+                  {
+                    "type": "literal",
+                    "value": "snack"
+                  }
+                ]
+              },
+              "optional": false
+            },
+            "person": {
               "fieldType": {
                 "type": "string"
               },
@@ -16669,6 +17716,12 @@
             },
             "optional": true
           },
+          "keepDecided": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
+          },
           "requestId": {
             "fieldType": {
               "type": "string"
@@ -16836,6 +17889,12 @@
                     "fieldType": {
                       "tableName": "recipes",
                       "type": "id"
+                    },
+                    "optional": true
+                  },
+                  "replaceDecided": {
+                    "fieldType": {
+                      "type": "boolean"
                     },
                     "optional": true
                   },
@@ -17145,6 +18204,59 @@
               }
             },
             "optional": false
+          },
+          "replaced": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "date": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
+                  "mealType": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "breakfast"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "lunch"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "dinner"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "snack"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "status": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "title": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
           },
           "shoppingSync": {
             "fieldType": {
@@ -28738,6 +29850,39 @@
       "returns": {
         "type": "object",
         "value": {
+          "alreadyOnList": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "amount": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": true
+                },
+                "itemId": {
+                  "fieldType": {
+                    "tableName": "shoppingItems",
+                    "type": "id"
+                  },
+                  "optional": false
+                },
+                "name": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": false
+                },
+                "unit": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": true
+                }
+              }
+            },
+            "optional": true
+          },
           "didInsert": {
             "fieldType": {
               "type": "boolean"
