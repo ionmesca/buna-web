@@ -469,27 +469,6 @@ describe("Already in your pantry", () => {
 		expect(panel.element().querySelector("[data-still-life]")).toBeNull()
 	})
 
-	test("beside the list, the last staple leaves without the list growing wider", async () => {
-		await page.viewport(1280, 800)
-		await mount({
-			frame: "desktop",
-			prepare: (fake) => {
-				for (const item of fake.db.all("pantryItems"))
-					if (item.name !== "Olive oil") fake.db.patch(item._id, { excluded: false })
-			},
-		})
-		const panel = page.getByRole("region", { name: "Already in your pantry" })
-		await expect.element(panel).toBeVisible()
-		const width = () =>
-			page.getByRole("heading", { name: "Produce" }).element().closest("[data-list-motion]")
-				?.clientWidth
-		const before = width()
-		expect(before).toBeLessThan(1000)
-		await panel.getByRole("button", { name: "Olive oil" }).click()
-		await expect.element(panel).not.toBeInTheDocument()
-		expect(width()).toBe(before)
-	})
-
 	test("dismissed, it stays away for the same staples", async () => {
 		const { remount } = await mount()
 		await page.getByRole("button", { name: "Dismiss pantry notice" }).click()

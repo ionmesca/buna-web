@@ -5,7 +5,7 @@ import "@/design-system/styles/app.css"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
-import { type CookInHand as Cook, cooksInHand, useCooksInHand } from "@/lib/cook-in-hand"
+import { type CookInHand as Cook, cooksInHand, useCooksInHand, useInHand } from "@/lib/cook-in-hand"
 import { type CookTestApp, cookTestApp } from "../../../../fixtures/household/cook-app"
 import { cookReducer, initialCook, saveCook } from "../machine"
 import { CookInHand } from "./CookInHand"
@@ -45,7 +45,20 @@ function putDown(app: CookTestApp, title: string, timers: Array<[label: string, 
 }
 
 function Page({ place, onOpen }: { place: HTMLElement | null; onOpen(href: string): void }) {
-	return <CookInHand cooks={useCooksInHand()} place={place} onOpen={onOpen} />
+	return (
+		<>
+			<CookInHand cooks={useCooksInHand()} place={place} onOpen={onOpen} />
+			<LedBackTo />
+		</>
+	)
+}
+
+/** What the dish's own page asks to know whether it leads back. */
+let ledBackTo: Parameters<typeof useInHand>[0] = {}
+let ledBack = false
+function LedBackTo() {
+	ledBack = useInHand(ledBackTo)
+	return null
 }
 
 async function mount(
@@ -195,13 +208,19 @@ describe("a dish of the plan", () => {
 	test("marked as cooked it is gone, comes back with an Undo, and is forgotten after a minute", async () => {
 		let key = ""
 		const { app } = await mount((app) => {
-			key = rice(app, []).key
+			const { slotId, dishId } = rice(app, [])
+			ledBackTo = { slotId, dishId }
+			key = cooksInHand.get()[0]?.key ?? ""
 		})
 		await expect.element(pill("Rice")).toBeVisible()
+		expect(ledBack).toBe(true)
 		mark(app, "cooked")
 		await expect.element(pill("Rice")).not.toBeInTheDocument()
+		// The recipe says so too, though the cook is only forgotten later.
+		await expect.poll(() => ledBack).toBe(false)
 		mark(app, "accepted")
 		await expect.element(pill("Rice")).toBeVisible()
+		await expect.poll(() => ledBack).toBe(true)
 		mark(app, "cooked")
 		await expect.element(pill("Rice")).not.toBeInTheDocument()
 		app.clock.advance(61_000)
@@ -215,6 +234,14 @@ describe("a dish of the plan", () => {
 		mark(app, "cooked")
 		await expect.element(pill("Chicken katsu curry")).toHaveAccessibleName(/Step 1 Simmer/)
 		expect(cooksInHand.get()).toMatchObject([{ dishId: app.cook.dishes.curry }])
+	})
+
+	test("a timer that had rung before the dish was marked as cooked keeps nothing", async () => {
+		const { app } = await mount((app) => rice(app, [["Rest", 60]]))
+		app.clock.advance(60_500)
+		await expect.element(pill("Rice")).toHaveAccessibleName(/Rest Done/)
+		mark(app, "cooked")
+		await expect.poll(() => page.getByRole("button").elements().length).toBe(0)
 	})
 
 	test("the last dish keeps its pill for as long as it has a timer, and that one still rings", async () => {

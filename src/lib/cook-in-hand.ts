@@ -40,6 +40,9 @@ let all: readonly CookInHand[] | undefined
 /** On screen now, so not in hand. */
 let onScreen: string | null = null
 let inHand: readonly CookInHand[] = NONE
+/** Those of them that pages lead back to. */
+let open: readonly CookInHand[] = NONE
+const setAside = new Set<string>()
 /** A cook has just left the screen, and nothing has taken the keyboard's place yet. */
 let left = false
 const listeners = new Set<() => void>()
@@ -47,6 +50,11 @@ const listeners = new Set<() => void>()
 function show(next: readonly CookInHand[]) {
 	all = next
 	inHand = next.filter((cook) => cook.key !== onScreen)
+	lead()
+}
+
+function lead() {
+	open = inHand.filter((cook) => !setAside.has(cook.key))
 	for (const listener of [...listeners]) listener()
 }
 
@@ -64,6 +72,7 @@ function ready() {
 	if (!all) {
 		all = read()
 		inHand = all
+		open = all
 	}
 	return all
 }
@@ -98,6 +107,15 @@ export const cooksInHand = {
 			show(ready())
 		}
 	},
+	/** Its dish is cooked: no page leads back to it, until what is returned is called. */
+	setAside(key: string) {
+		setAside.add(key)
+		lead()
+		return () => {
+			setAside.delete(key)
+			lead()
+		}
+	},
 	/** Whether Cook was on screen a moment ago: for the one who asks first. */
 	justLeft() {
 		const was = left
@@ -125,7 +143,7 @@ export function useCooksInHand(): readonly CookInHand[] {
 
 /** Whether this recipe, or this dish of a meal, is the one that was put down. */
 export function useInHand(at: { recipeId?: string; slotId?: string; dishId?: string }): boolean {
-	return useCooksInHand().some((cook) =>
+	return useSyncExternalStore(cooksInHand.subscribe, () => ready() && open).some((cook) =>
 		at.slotId
 			? cook.slotId === at.slotId && (!at.dishId || !cook.dishId || cook.dishId === at.dishId)
 			: !cook.slotId && cook.recipeId === at.recipeId,

@@ -36,7 +36,13 @@ export function CookInHand({ cooks, place, onOpen }: CookInHandProps) {
 	const mine = useMemo(() => cooks.filter((cook) => cook.by === me), [cooks, me])
 	const dinnerOf = useDinners(mine)
 	const all = useSaved(mine).map((one) => ({ ...one, ...dinnerOf(one.cook) }))
-	const waiting = all.filter(({ over, timers }) => !over || timers.length > 0)
+	const overSince = useOverSince(all.flatMap(({ cook, over }) => (over ? [cook.key] : [])))
+	/** Of a dish that is cooked, a timer is waited for only if it had not rung by then. */
+	const counts = ({ key }: Cook, { endsAt, pausedAt }: SavedCook["timers"][number]) =>
+		pausedAt !== undefined || endsAt > (overSince.get(key) ?? Number.POSITIVE_INFINITY)
+	const waiting = all.filter(
+		({ cook, over, timers }) => !over || timers.some((timer) => counts(cook, timer)),
+	)
 	const shown = foremostCook(waiting)
 	const [gone, setGone] = useState<DOMRect>()
 	return (
@@ -44,9 +50,12 @@ export function CookInHand({ cooks, place, onOpen }: CookInHandProps) {
 			{waiting.map(({ cook, at }) => (
 				<Waiting key={cook.key} cook={cook} at={at} />
 			))}
-			{all.map(({ cook, at, over, next }) =>
-				over ? <Over key={cook.key} cook={cook} at={at} next={next} /> : null,
-			)}
+			{all.map((one) => {
+				const { cook, at, over, next } = one
+				if (!over) return null
+				const timers = waiting.includes(one)
+				return <Over key={cook.key} {...{ cook, next, timers }} between={at?.between ?? false} />
+			})}
 			{place && shown?.at
 				? createPortal(
 						<Pill
@@ -97,6 +106,15 @@ function useSaved(cooks: readonly Cook[]) {
 	}, [cooks, raw])
 }
 
+/** When the cooks of these keys were first seen to be over. */
+function useOverSince(keys: string[]): ReadonlyMap<string, number> {
+	const { clock } = useBackend()
+	const [since, setSince] = useState<ReadonlyMap<string, number>>(() => new Map())
+	if (keys.length !== since.size || keys.some((key) => !since.has(key)))
+		setSince(new Map(keys.map((key) => [key, since.get(key) ?? clock.now()])))
+	return since
+}
+
 /** One of them, waiting: its timers ring, and it goes by itself once it is over. */
 function Waiting({ cook, at }: { cook: Cook; at: SavedCook | undefined }) {
 	const { clock } = useBackend()
@@ -119,10 +137,23 @@ const NO_TIMERS: SavedCook["timers"] = []
 const FORGET_MS = 60_000
 
 /** Its dish is cooked or skipped. */
-function Over({ cook, at, next }: { cook: Cook; at: SavedCook | undefined; next?: QueueDish }) {
+function Over({
+	cook,
+	between,
+	timers,
+	next,
+}: {
+	cook: Cook
+	between: boolean
+	/** Something of it is still waited for. */
+	timers: boolean
+	next?: QueueDish
+}) {
 	const { clock } = useBackend()
-	const timers = Boolean(at?.timers.length)
-	const goesOn = at?.between || timers
+	const goesOn = between || timers
+	const { key } = cook
+	const done = !timers && !(next && goesOn)
+	useEffect(() => (done ? cooksInHand.setAside(key) : undefined), [done, key])
 	useEffect(() => {
 		const { key, by, slotId } = cook
 		if (next && goesOn && slotId)
