@@ -31,6 +31,17 @@ const foodsBy = (answer: Partial<Answer>, known = FAMILY) =>
 describe("foods", () => {
 	test("typed foods are split, tidied, written as the kitchen writes them, and never twice", () => {
 		expect(typedFoods(" kiwi, raw   Celery,; Kiwi ")).toEqual(["Kiwi", "Raw celery"])
+		expect(typedFoods("no mushrooms, allergic to sesame, peanut allergy, can't eat milk")).toEqual([
+			"Mushrooms",
+			"Sesame",
+			"Peanut",
+			"Milk",
+		])
+		expect(typedFoods("eggs only baked, nuts (severe)")).toEqual([
+			"Eggs only baked",
+			"Nuts (severe)",
+		])
+		expect(typedFoods("None, no allergies, nothing")).toEqual([])
 		expect(typedFoods(" ")).toEqual([])
 	})
 

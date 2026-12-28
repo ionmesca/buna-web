@@ -48,12 +48,19 @@ export function toggled(foods: readonly string[], food: string): string[] {
 	return foods.includes(food) ? foods.filter((each) => each !== food) : [...foods, food]
 }
 
-/** "coriander, kiwi" as two foods, written the way the kitchen writes them, none twice. */
+/** What people put around a food when they are asked what they can't eat: "no kiwi", "peanut allergy". */
+const AROUND =
+	/^(?:no|allerg(?:ic|y) to|can(?:not|['’]?t) (?:eat|have)) | (?:allergy|intolerance)$/g
+/** An answer, and no food: "none", "no allergies". */
+const NOTHING = /^(?:no|none|nope|nothing|n\/a|no (?:known )?allerg(?:y|ies))$/
+
+/** "coriander, no kiwi" as two foods, written the way the kitchen writes them, none twice. */
 export function typedFoods(text: string): string[] {
 	const foods = text
 		.split(/[,;]/)
 		.map((part) => part.trim().replace(/\s+/g, " ").toLowerCase())
-		.filter(Boolean)
+		.filter((part) => part && !NOTHING.test(part))
+		.map((part) => part.replace(AROUND, ""))
 		.map((food) => food.charAt(0).toUpperCase() + food.slice(1))
 	return [...new Set(foods)]
 }

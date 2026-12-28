@@ -6,7 +6,7 @@ import type { Question } from "../assumed"
 import { EVERYONE } from "../rules"
 import { FoodChips } from "./FoodChips"
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
-import { PeopleRow, type RowPerson } from "./PeopleRow"
+import { cannot, PeopleRow, type RowPerson } from "./PeopleRow"
 
 const ANSWERS = [
 	{ label: "Yes", said: "yes" },
@@ -37,10 +37,12 @@ const Asks = ({ questions, onAnswer }: { questions: readonly Question[]; onAnswe
 /** Everyone at the table; with one person there is nobody to pick. */
 function Table({
 	seats,
+	rules,
 	chosen,
 	onOpen,
 }: {
 	seats: readonly RowPerson[]
+	rules: readonly string[]
 	chosen: string
 	onOpen: (key: string) => void
 }) {
@@ -48,7 +50,7 @@ function Table({
 		<div className="flex min-h-56 flex-col justify-center rounded-panel bg-surface p-lg split:min-h-[27rem] split:p-xxl">
 			{seats.length > 1 ? (
 				<PeopleRow
-					people={[{ key: EVERYONE, name: EVERYONE }, ...seats]}
+					people={[{ key: EVERYONE, name: EVERYONE, rules }, ...seats]}
 					chosen={chosen}
 					onOpen={onOpen}
 				/>
@@ -62,6 +64,8 @@ function Table({
 export interface FoodStepProps {
 	/** Everyone, each with all they can't eat. */
 	seats: readonly RowPerson[]
+	/** What is known about everyone together, in somebody's own words. */
+	rules: readonly string[]
 	/** What an agent assumed and nobody has answered. */
 	questions: readonly Question[]
 	onAnswer: OnAnswer
@@ -81,6 +85,7 @@ export interface FoodStepProps {
 
 export function FoodStep({
 	seats,
+	rules,
 	questions,
 	onAnswer,
 	foodsOf,
@@ -96,7 +101,7 @@ export function FoodStep({
 	const [seat, setSeat] = useState(EVERYONE)
 	const name = seats.find((person) => person.key === seat)?.name ?? EVERYONE
 	const rest = useRef<HTMLDivElement>(null)
-	const nothing = seats.every((person) => !person.cantEat?.length)
+	const nothing = [{ rules }, ...seats].every((each) => cannot(each).length === 0)
 	return (
 		<Frame
 			title="Is there anything someone can't eat?"
@@ -104,6 +109,7 @@ export function FoodStep({
 			picture={
 				<Table
 					seats={seats}
+					rules={rules}
 					chosen={seat}
 					onOpen={(key) => {
 						onSettle()

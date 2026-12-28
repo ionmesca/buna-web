@@ -28,7 +28,9 @@ export function learn(
 }
 
 const ALLERGY =
-	/allerg|intoleran|anaphyla|coeliac|celiac|\b(can ?not|can['’]?t) (eat|have)\b|\b(vegan|vegetarian|pescatarian|halal|kosher)\b|-free\b/i
+	/allerg|intoleran|anaphyla|coeliac|celiac|\b(can ?not|can['’]?t) (eat|have)\b|\b(vegan|vegetarian|pescatarian|halal|kosher)\b|[- ]free\b/i
+/** Free of something nobody eats. */
+const EASY = /\b(hassle|fuss|stress|mess)[- ]free\b/gi
 /** "No mushrooms" is one they don't like, wherever it was typed. */
 const DISLIKE = /^(no|not|never|hates?|dislikes?|don['’]?t like) /i
 
@@ -37,7 +39,7 @@ export function addTastes(
 	runId: string,
 	{ likes = [], dislikes = [] }: { likes?: string[]; dislikes?: string[] },
 ) {
-	const allergy = [...likes, ...dislikes].find((text) => ALLERGY.test(text))
+	const allergy = [...likes, ...dislikes].find((text) => ALLERGY.test(text.replace(EASY, "")))
 	if (allergy)
 		throw fakeDomainError(
 			"invalid_request",

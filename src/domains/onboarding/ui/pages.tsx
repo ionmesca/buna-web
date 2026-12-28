@@ -48,13 +48,15 @@ function useTable(kitchen: Kitchen, name: string) {
 	)
 	const seats = useMemo(() => seatsOf(draft, known, me), [draft, known, me])
 	const pictured = useMemo(() => {
-		const pictureOf = (seat: { name: string; you?: boolean }) =>
-			known.find((person) => (seat.you ? person.you : person.name === seat.name))?.picture
+		const personOf = (seat: { name: string; you?: boolean }) =>
+			known.find((person) => (seat.you ? person.you : person.name === seat.name))
 		const taken = known.map((person) => person.picture)
 		return seats.map((seat): RowPerson => {
-			const picture = pictureOf(seat) ?? freeAnimal(taken)
+			const person = personOf(seat)
+			const picture = person?.picture ?? freeAnimal(taken)
 			taken.push(picture)
-			return { key: seat.key, name: seat.name, cantEat: seat.cantEat, picture }
+			const { key, name: called, cantEat } = seat
+			return { key, name: called, cantEat, rules: person?.rules, picture }
 		})
 	}, [seats, known])
 	return { draft, update, known, me, seats, pictured }
@@ -138,6 +140,7 @@ function Food({ kitchen, me: name, go, onNavigate }: StepProps) {
 	return (
 		<FoodStep
 			seats={pictured}
+			rules={kitchen.householdRules}
 			questions={openQuestions(kitchen.assumedAllergies, settled, kitchen.people, draft.can)}
 			onAnswer={answer}
 			foodsOf={foodsOf}

@@ -8,10 +8,9 @@ import { recordChange } from "./change-log"
 import { addGroceries } from "./chat-proposals"
 import { foodOfRule, hasAny } from "./food-families"
 import { assumedIn } from "./kitchen-assumed"
-import { clashesIn, linesOf } from "./kitchen-clashes"
+import { linesOf } from "./kitchen-clashes"
 import { household, noteText, peopleIn, safetyOf } from "./kitchen-people"
 import { byTaste, learn } from "./kitchen-tastes"
-import { receipt } from "./plan-answers"
 import { live } from "./plan-writes"
 
 const BOARD = 12
@@ -88,9 +87,6 @@ export function board(ctx: FakeContext) {
 /** A starter dish keeps its key once it is saved, so a page that is open goes on knowing it. */
 const keyOf = (row: FakeDoc) => String(row.starterKey ?? row._id)
 
-const dishOf = (ctx: FakeContext, key: string) =>
-	ctx.db.all("recipes").find((row) => row.starterKey === key && !row.deletedAt) ?? ctx.db.get(key)
-
 /** The household's own recipe of this dish; a starter dish is saved as one first. */
 function recipeOf(ctx: FakeContext, runId: string, dish: FakeDoc): FakeDoc {
 	if (dish._id.startsWith("recipes_")) return dish
@@ -113,35 +109,36 @@ function nextDay(date: string): string {
 	return day.toISOString().slice(0, 10)
 }
 
-/** Dinner on the first evening from `from` on that has none, and the evening it went to. */
-function planDinner(
+const dinnerDays = (ctx: FakeContext) =>
+	new Set(live(ctx).flatMap((slot) => (slot.mealType === "dinner" ? [String(slot.date)] : [])))
+
+/** Each dish as dinner on the first evenings from `from` on that have none, in their order. */
+function planDinners(
 	ctx: FakeContext,
 	runId: string,
-	recipe: FakeDoc,
+	dishes: readonly FakeDoc[],
 	from: string,
 	status: "accepted" | "proposed",
-): string {
-	const taken = new Set(live(ctx).flatMap((s) => (s.mealType === "dinner" ? [s.date] : [])))
+) {
+	const taken = dinnerDays(ctx)
 	let date = from
-	while (taken.has(date)) date = nextDay(date)
-	const dishId = `${runId}_${date}`
-	// Chosen on a page that was open before somebody said they can't eat it.
-	const clashes = peopleIn(ctx).flatMap(({ name, cantEat, rules }) =>
-		clashesIn(recipe, name, [...cantEat, ...rules]),
-	)
-	const id = ctx.db.insert("mealSlots", {
-		date,
-		mealType: "dinner",
-		status,
-		recipeId: recipe._id,
-		dishes: [
-			{ dishId, recipeId: recipe._id, ...(clashes.length ? { allergyClashes: clashes } : {}) },
-		],
-		alternatives: [],
+	const planned = dishes.map((dish) => {
+		while (taken.has(date)) date = nextDay(date)
+		taken.add(date)
+		const recipe = recipeOf(ctx, runId, dish)
+		const id = ctx.db.insert("mealSlots", {
+			date,
+			mealType: "dinner",
+			status,
+			recipeId: recipe._id,
+			dishes: [{ dishId: `${runId}_${date}`, recipeId: recipe._id }],
+			alternatives: [],
+		})
+		recordChange(ctx, runId, id, { deletedAt: ctx.now() })
+		if (status === "accepted") addGroceries(ctx, recipe, runId)
+		return { date, title: String(dish.title), status }
 	})
-	recordChange(ctx, runId, id, { deletedAt: ctx.now() })
-	if (status === "accepted") addGroceries(ctx, recipe, runId)
-	return date
+	return { ok: true, runId, planned }
 }
 
 const checkDate = (date: string) => {
@@ -155,23 +152,31 @@ export function choose(
 	args: { dishKeys: string[]; fromDate: string },
 ) {
 	checkDate(args.fromDate)
-	const dishes = [...new Set(args.dishKeys)].map((key) => dishOf(ctx, key))
-	if (dishes.length === 0 || dishes.some((dish) => !dish))
-		throw fakeDomainError("not_found", "One of these dishes is gone. Choose again.")
-	let from = args.fromDate
-	for (const [index, dish] of (dishes as FakeDoc[]).entries()) {
+	const all = fitting(ctx)
+	const dishes = [...new Set(args.dishKeys)].flatMap(
+		(key) => all.find((dish) => keyOf(dish) === key) ?? [],
+	)
+	// Also when somebody said they can't eat it while the page was open.
+	if (dishes.length === 0 || dishes.length < new Set(args.dishKeys).size)
+		throw fakeDomainError("invalid_request", "These dishes have changed. Choose again.")
+	for (const dish of dishes)
 		learn(ctx, runId, { kind: "like", text: kindOf(dish), cutoutUrl: dish.cutoutUrl })
-		if (index >= DINNERS) continue
-		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "accepted"))
-	}
-	return { success: true, receipt: receipt(runId) }
+	return planDinners(ctx, runId, dishes.slice(0, DINNERS), args.fromDate, "accepted")
 }
 
-/** Skipped: three suggestions, by what they said they like. No dish was chosen, so nothing is learned. */
+/** Skipped: suggestions by what they said they like, until the week has three dinners. No dish was
+ *  chosen, so nothing is learned. */
 export function letAgentChoose(ctx: FakeContext, runId: string, args: { fromDate: string }) {
 	checkDate(args.fromDate)
-	let from = args.fromDate
-	for (const dish of byTaste(ctx, fitting(ctx)).slice(0, DINNERS))
-		from = nextDay(planDinner(ctx, runId, recipeOf(ctx, runId, dish), from, "proposed"))
-	return { success: true, receipt: receipt(runId) }
+	const taken = dinnerDays(ctx)
+	const week = [args.fromDate]
+	while (week.length < 7) week.push(nextDay(String(week.at(-1))))
+	const due = Math.max(0, DINNERS - week.filter((date) => taken.has(date)).length)
+	return planDinners(
+		ctx,
+		runId,
+		byTaste(ctx, fitting(ctx)).slice(0, due),
+		args.fromDate,
+		"proposed",
+	)
 }

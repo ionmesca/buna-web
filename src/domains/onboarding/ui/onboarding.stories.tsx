@@ -120,10 +120,13 @@ export const TablePhone: Story = {
 
 function Food({
 	said,
+	own = {},
 	assumed = [],
 	error = null,
 }: {
 	said: Answer["cantEat"]
+	/** Rules in somebody's own words, by who they are about. */
+	own?: Record<string, string[]>
 	assumed?: Kitchen["assumedAllergies"]
 	error?: string | null
 }) {
@@ -131,7 +134,8 @@ function Food({
 	const seats = seated({ ...answer, typed: null }, NEW)
 	return (
 		<FoodStep
-			seats={seated(answer, NEW)}
+			seats={seated(answer, NEW).map((seat) => ({ ...seat, rules: own[seat.key] }))}
+			rules={own[EVERYONE] ?? []}
 			questions={openQuestions(assumed, seats, NEW, [])}
 			onAnswer={nothing}
 			foodsOf={(who) =>
@@ -156,6 +160,13 @@ export const FoodNothing: Story = { render: () => <Food said={{}} /> }
 export const FoodPhone: Story = {
 	globals: PHONE,
 	render: () => <Food said={{ Everyone: { Nuts: true, Kiwi: true }, leo: { Shellfish: true } }} />,
+}
+/** Nobody has a food to tap, but rules in their own words. */
+export const FoodOwnWords: Story = {
+	globals: PHONE,
+	render: () => (
+		<Food said={{}} own={{ Everyone: ["Careful with nuts"], leo: ["Eggs only baked"] }} />
+	),
 }
 /** What the agent only assumed is asked, one answer each. */
 export const FoodAssumed: Story = {

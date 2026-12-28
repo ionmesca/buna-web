@@ -399,6 +399,19 @@ describe("planning with Buna's own", () => {
 		expect(safety()).toBe("- Leo: no shellfish")
 	})
 
+	test("what is known in somebody's own words stands there, so the answer isn't Nothing", async () => {
+		const seed = (fake: FakeBackend) => {
+			const content = "- Sam: eggs only baked\n- Everyone: careful with nuts"
+			fake.db.insert("contextDocs", { kind: "safety", content, version: 2 })
+		}
+		const { screen, button, titled } = await mount({ seed, step: "table", draft: OWN })
+		await button("Next").click()
+		await expect.element(screen.getByText("Eggs only baked")).toBeVisible()
+		await expect.element(screen.getByText("Careful with nuts")).toBeVisible()
+		await button("Next").click()
+		await titled("What would you all eat?")
+	})
+
 	test("a save that is refused says so on the page, and saves on the next press", async () => {
 		const { fake, screen, button, titled } = await mount({
 			step: "food",

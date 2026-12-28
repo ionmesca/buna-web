@@ -1,6 +1,7 @@
 // Fake `kitchen:*` and `kitchenDinners:*`, shaped like the backend: the household's kitchen as its agent, or its own people, set
 // it up (who eats, what they can't eat, what they like, what was only guessed), and the twelve dishes to
 // choose the first dinners from (./kitchen-board.ts). A guess is never an allergy.
+import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
@@ -23,7 +24,6 @@ import {
 	writeNote,
 } from "./kitchen-people"
 import { addTastes, habits } from "./kitchen-tastes"
-import { receipt } from "./plan-answers"
 
 interface SetUp {
 	/** Everyone who eats here. An agent may say which one is signed in (`you`); they stay either way. */
@@ -37,6 +37,8 @@ interface SetUp {
 	/** Allergies the agent only assumed: a question, never a fact. */
 	assumed?: Array<{ who: string; food: string }>
 }
+
+const PEOPLE = 10
 
 let runCounter = 0
 const newRun = () => {
@@ -110,6 +112,8 @@ function listed(ctx: FakeContext, runId: string, people: SetUp["people"]) {
 
 /** What the set-up tool and Buna's own first questions write. Safe to repeat: it says who is here now. */
 export function setUp(ctx: FakeContext, args: SetUp) {
+	if (args.people.length === 0 || args.people.length > PEOPLE)
+		throw fakeDomainError("invalid_request", `Name 1 to ${PEOPLE} people.`)
 	const runId = newRun()
 	const people = listed(ctx, runId, args.people)
 	const gone = peopleIn(ctx).filter((old) => !people.some((each) => same(each.name, old.name)))
@@ -151,16 +155,17 @@ export function setUp(ctx: FakeContext, args: SetUp) {
 	const all = answered.length === args.people.length && now.askedCantEat
 	settle(ctx, ({ who }) => all || answered.some(({ name }) => whoseIs(ctx, name)(who)))
 	assume(ctx, args.assumed ?? [])
-	return { success: true, receipt: receipt(runId) }
+	return { ok: true, runId }
 }
 
 function setDropped(ctx: FakeContext, key: string, droppedAt: number | undefined) {
 	const row = ctx.db.get(key)
-	if (!row?._id.startsWith("kitchenHabits_")) return { success: false }
+	if (!row?._id.startsWith("kitchenHabits_"))
+		throw fakeDomainError("not_found", "This is no longer in the kitchen.")
 	const runId = newRun()
 	recordChange(ctx, runId, key, { droppedAt: row.droppedAt })
 	ctx.db.patch(key, { droppedAt })
-	return { success: true, receipt: receipt(runId) }
+	return { ok: true, runId }
 }
 
 export const kitchenHandlers: FakeHandlers = {
@@ -182,7 +187,7 @@ export const kitchenHandlers: FakeHandlers = {
 	) => {
 		const runId = newRun()
 		changePerson(ctx, runId, args)
-		return { success: true, receipt: receipt(runId) }
+		return { ok: true, runId }
 	},
 	"kitchen:addTastes": (
 		ctx: FakeContext,
@@ -190,7 +195,7 @@ export const kitchenHandlers: FakeHandlers = {
 	) =>
 		once(ctx, args.requestId, (runId) => {
 			addTastes(ctx, runId, args)
-			return { success: true, receipt: receipt(runId) }
+			return { ok: true, runId }
 		}),
 	"kitchen:drop": (ctx: FakeContext, args: { key: string }) => setDropped(ctx, args.key, ctx.now()),
 	"kitchen:restore": (ctx: FakeContext, args: { key: string }) =>

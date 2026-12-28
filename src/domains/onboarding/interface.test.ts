@@ -180,6 +180,16 @@ describe("set_up_kitchen", () => {
 		})
 		expect(note("people")).toBeUndefined()
 	})
+
+	test("more than ten are refused as the backend refuses them", async () => {
+		const { run, note } = setup()
+		const people = Array.from({ length: 11 }, (_, index) => ({ name: `Kid ${index}`, cantEat: [] }))
+		expect(await run("set_up_kitchen", { people })).toMatchObject({
+			ok: false,
+			message: "Name 1 to 10 people.",
+		})
+		expect(note("people")).toBeUndefined()
+	})
 })
 
 describe("the dishes to choose from", () => {
@@ -305,6 +315,26 @@ describe("choose_dinners", () => {
 		expect(dinners().map(([, , status]) => status)).toEqual(["proposed", "proposed", "proposed"])
 		expect(groceries()).toEqual([])
 		expect((await kitchen()).likes).toEqual([])
+	})
+
+	test("chosen for them again: the week already has its three", async () => {
+		const { run, keysOf, dinners } = setup()
+		await run("choose_dinners", { dishKeys: await keysOf("Shakshuka"), fromDate: FROM })
+		await run("choose_dinners", { fromDate: FROM })
+		expect(dinners().map(([, , status]) => status)).toEqual(["accepted", "proposed", "proposed"])
+		await run("choose_dinners", { fromDate: FROM })
+		expect(dinners()).toHaveLength(3)
+	})
+
+	test("a dish somebody can't eat since the page was opened is refused", async () => {
+		const { run, keysOf, dinners } = setup()
+		const dishKeys = await keysOf("Shakshuka", "Fish tacos")
+		await run("set_up_kitchen", { people: [{ name: "Ana", cantEat: ["Eggs"] }] })
+		expect(await run("choose_dinners", { dishKeys, fromDate: FROM })).toMatchObject({
+			ok: false,
+			message: "These dishes have changed. Choose again.",
+		})
+		expect(dinners()).toEqual([])
 	})
 
 	test("a dish that is gone plans nothing", async () => {

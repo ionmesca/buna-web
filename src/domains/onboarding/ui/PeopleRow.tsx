@@ -18,7 +18,7 @@ export interface RowPerson {
 const perRow = (count: number) => (count <= 4 ? count : count <= 6 ? 3 : 4)
 
 /** What stands under a name: each food, then rules in somebody's own words. */
-export const cannot = ({ cantEat = [], rules = [] }: RowPerson) => [
+export const cannot = ({ cantEat = [], rules = [] }: Pick<RowPerson, "cantEat" | "rules">) => [
 	...cantEat.map((food) => `No ${food.toLowerCase()}`),
 	...rules,
 ]
