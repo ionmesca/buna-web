@@ -80,12 +80,11 @@ export function SignInScreen({
 	const started = useStarted()
 	const verifying = session.status === "loading" && session.socialReturn === "verifying"
 	const unfinished = session.status === "signedOut" && session.socialReturn === "failed"
-	const oneTap = useOneTap(
-		options,
-		session.status === "signedOut" && !(started.social || started.code) && started.step === "email",
-	)
+	const arrived = session.status === "signedIn"
+	const chosen = started.social || started.code || started.password || started.step === "code"
+	const oneTap = useOneTap(options, session.status === "signedOut" && !chosen)
 	const { mood, hears } = useTable(
-		started.social || started.password || oneTap.pending || verifying,
+		started.social || started.password || oneTap.pending || verifying || arrived,
 		started.step === "code",
 	)
 	useEffect(() => {
@@ -127,6 +126,7 @@ export function SignInScreen({
 					started={started}
 					oneTap={oneTap.pending}
 					verifying={verifying}
+					arrived={arrived}
 					hears={hears}
 				/>
 			)}

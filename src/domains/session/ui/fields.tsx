@@ -85,6 +85,8 @@ export function PasswordField({
 					type="button"
 					{...at}
 					disabled={props.disabled}
+					// Whoever is typing goes on typing: a press doesn't take them out of the field.
+					onMouseDown={(event) => event.preventDefault()}
 					onClick={() => setShown((value) => !value)}
 					aria-label={shown ? "Hide password" : "Show password"}
 					aria-pressed={shown}

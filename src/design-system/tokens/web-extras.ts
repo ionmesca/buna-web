@@ -72,6 +72,11 @@ export const WEB_COLORS: Record<string, WebColor> = {
 	"table-stitch": both({ hex: "#C8F2C9" }, "The seam of that cloth, drawn thin."),
 	"guest-eye": both({ hex: "#1A1714" }, "Eyes the page draws on the painted guests."),
 	"guest-eye-pale": both({ hex: "#FFFDF8" }, "The same on a dark face."),
+	"sign-in-ground": both(
+		{ hex: "#FFFFFF" },
+		"Apple's button is black or white, never black on dark; white works on both, and Google's matches it.",
+	),
+	"sign-in-ink": both({ hex: "#000000" }, "Apple's logo and title on white are black."),
 	"sign-in-google-blue": both({ hex: "#4285F4" }, "Google's standard multicolour G brand asset."),
 	"sign-in-google-green": both({ hex: "#34A853" }, "Google's standard multicolour G brand asset."),
 	"sign-in-google-yellow": both({ hex: "#FBBC05" }, "Google's standard multicolour G brand asset."),

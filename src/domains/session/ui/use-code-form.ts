@@ -16,16 +16,17 @@ function emailError(email: string): string | undefined {
 	return undefined
 }
 
-/** True once `since` is RESEND_AFTER_MS old; false again for a newer `since`. */
-function useWaited(since: number | null): boolean {
-	const [waited, setWaited] = useState(false)
+/** A new code can be asked for RESEND_AFTER_MS after the last one was sent. */
+function useResend() {
+	const [sentAt, setSentAt] = useState<number | null>(null)
+	const [canResend, setCanResend] = useState(false)
 	useEffect(() => {
-		setWaited(false)
-		if (since === null) return
-		const timer = setTimeout(() => setWaited(true), since + RESEND_AFTER_MS - Date.now())
+		setCanResend(false)
+		if (sentAt === null) return
+		const timer = setTimeout(() => setCanResend(true), sentAt + RESEND_AFTER_MS - Date.now())
 		return () => clearTimeout(timer)
-	}, [since])
-	return waited
+	}, [sentAt])
+	return { canResend, setSentAt }
 }
 
 /** What the page around the form hears of it (the table lays a dish for every digit). */
@@ -79,18 +80,25 @@ function useRefusal(onRefused: CodeEvents["onRefused"]) {
 	}
 }
 
+interface CodeFormOptions extends CodeEvents {
+	disabled: boolean
+	/** Signed in, and on the way to the next page. */
+	arrived: boolean
+}
+
 /** The two steps' state: the email, the code, what was refused, and the runs that send and check. */
-export function useCodeForm(disabled: boolean, { onStepChange, onDigits, onRefused }: CodeEvents) {
+export function useCodeForm({ disabled, arrived, ...events }: CodeFormOptions) {
 	const send = useRunAction("send_sign_in_code")
 	const verify = useRunAction("sign_in_with_code")
-	const [step, setStep] = useStep(onStepChange)
+	const [step, setStep] = useStep(events.onStepChange)
 	const [email, setEmail] = useState("")
-	const { code, typed, setCode } = useDigits(onDigits)
-	const { error, alert, clear, clearError, refuse } = useRefusal(onRefused)
-	const [sentAt, setSentAt] = useState<number | null>(null)
-	const canResend = useWaited(sentAt)
+	const { code, typed, setCode } = useDigits(events.onDigits)
+	const { error, alert, clear, clearError, refuse } = useRefusal(events.onRefused)
+	const { canResend, setSentAt } = useResend()
 	const form = useRef<HTMLFormElement>(null)
-	const busy = send.pending || verify.pending
+	// Signed in, the form stays as it is until the next page is here: the code is used up.
+	const verifying = verify.pending || arrived
+	const busy = send.pending || verifying
 
 	const sendCode = async () => {
 		const found = emailError(email)
@@ -131,7 +139,7 @@ export function useCodeForm(disabled: boolean, { onStepChange, onDigits, onRefus
 		alert,
 		busy,
 		sending: send.pending,
-		verifying: verify.pending,
+		verifying,
 		canResend,
 		resend: () => void sendCode(),
 		submit(event: FormEvent) {

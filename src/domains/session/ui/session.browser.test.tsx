@@ -490,6 +490,18 @@ describe("hosted email code sign-in", () => {
 		await expect.element(screen.getByRole("heading", { name: KITCHEN })).toBeVisible()
 	})
 
+	test("signed in, the page stays as it is until the next one is here", async () => {
+		const { screen, went } = await atTheCode()
+		await field(screen, "Code").fill(FAKE_SIGN_IN_CODE)
+		await went
+		// Nothing navigates in this test, as while the next page still loads.
+		await expect.poll(() => window.localStorage.getItem("buna.lastSignInMethod")).toBe("email")
+		await expect.element(screen.getByText("Signing in…")).toBeVisible()
+		await expect.element(field(screen, "Code")).toHaveAttribute("readonly")
+		expect(table(screen).dishes()).toBe(6)
+		expect(table(screen).is("snail")).toBe("here")
+	})
+
 	test("only someone sent here by an agent reads that signing in makes a household", async () => {
 		const line = "New here? Signing in creates your household."
 		const plain = await show(hostedAccounts(), (go) => <SignInScreen go={go} />)
@@ -702,6 +714,52 @@ describe("sign in", () => {
 		expect(other.screen.container.textContent).not.toContain("Forgot your password")
 	})
 
+	const withCodes = () =>
+		world((db) => {
+			db.insert("instance", { edition: "self_host", claimed: false })
+			db.insert("signInOptions", { google: false, apple: false, emailCode: true })
+			seedAccounts(db, seedHousehold(db))
+		})
+
+	test("while the password is checked no code can be asked for, and a refusal is read", async () => {
+		const { screen, auth } = await show(withCodes(), (go) => <SignInScreen go={go} />)
+		const held = deferred()
+		const real = auth.signInEmail
+		auth.signInEmail = async (input) => {
+			await held.promise
+			return real(input)
+		}
+		await screen.getByLabelText("Email", { exact: true }).first().fill("ana@example.com")
+		await field(screen, "Password").fill("not the password")
+		await screen.getByRole("button", { name: "Sign in", exact: true }).click()
+		await expect.element(screen.getByRole("button", { name: "Email me a code" })).toBeDisabled()
+		expect(table(screen).dishes()).toBe(6)
+		held.resolve()
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("That email and password don't match.")
+		await expect.poll(table(screen).dishes).toBe(0)
+		await expect.element(screen.getByRole("button", { name: "Email me a code" })).toBeEnabled()
+	})
+
+	test("the longest form fits a low, wide window: the page grows and nothing is cut", async () => {
+		await page.viewport(1280, 560)
+		try {
+			const { screen } = await show(withCodes(), (go) => <SignInScreen go={go} />)
+			await screen.getByRole("button", { name: "Sign in", exact: true }).click()
+			await expect.element(screen.getByText("Enter your password.")).toBeVisible()
+			const box = (element: Element) => element.getBoundingClientRect()
+			const main = screen.container.querySelector("main") as HTMLElement
+			const last = screen.getByRole("button", { name: "Email me a code" }).element()
+			const name = screen.getByRole("img", { name: "Buna" }).element()
+			const title = screen.getByRole("heading", { name: KITCHEN }).element()
+			expect(box(last).bottom).toBeLessThan(box(main).bottom)
+			expect(box(title).top).toBeGreaterThan(box(name).bottom)
+		} finally {
+			await page.viewport(414, 896)
+		}
+	})
+
 	test("the guests shut their eyes for a password and two peek when it is shown", async () => {
 		const { screen } = await show(seeded(), (go) => <SignInScreen go={go} />)
 		await expect.element(field(screen, "Password")).toBeVisible()
@@ -710,6 +768,8 @@ describe("sign in", () => {
 		await expect.poll(() => guests.is("eyes")).toBe("shut")
 		await screen.getByRole("button", { name: "Show password" }).click()
 		await expect.poll(() => guests.is("eyes")).toBe("peek")
+		// Showing it doesn't take the person out of the field, in Safari either.
+		await expect.element(field(screen, "Password")).toHaveFocus()
 		await field(screen, "Email").click()
 		await expect.poll(() => guests.is("eyes")).toBe("open")
 		await expect.poll(() => guests.is("leaning")).toBe("")

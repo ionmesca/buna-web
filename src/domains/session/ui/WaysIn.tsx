@@ -41,6 +41,8 @@ export interface WaysInProps {
 	oneTap: boolean
 	/** A sign-in that came back from a provider is being checked. */
 	verifying: boolean
+	/** Signed in, and on the way to the next page: nothing here can be started any more. */
+	arrived: boolean
 	/** What the table hears. */
 	hears: Pick<CodeEvents, "onDigits" | "onRefused"> & { onAtPassword(at: AtPassword): void }
 }
@@ -55,6 +57,7 @@ export function WaysIn({
 	started,
 	oneTap,
 	verifying,
+	arrived,
 	hears,
 }: WaysInProps) {
 	const [lastUsed] = useState(readLastSignInMethod)
@@ -70,8 +73,8 @@ export function WaysIn({
 					google={options?.google}
 					apple={options?.apple}
 					lastUsed={lastUsed}
-					disabled={started.code || oneTap}
-					verifying={verifying}
+					disabled={started.code || started.password || oneTap}
+					verifying={verifying || arrived}
 					chooseAccount={switchAccount}
 					onPendingChange={started.setSocial}
 				/>
@@ -79,7 +82,7 @@ export function WaysIn({
 			{providers && choosing && (passwords || codes) ? orDivider : null}
 			{passwords && choosing ? (
 				<PasswordSignIn
-					busy={started.social || started.code || oneTap || verifying}
+					busy={started.social || started.code || oneTap || verifying || arrived}
 					verifying={verifying}
 					selfHost={selfHost}
 					unclaimed={unclaimed}
@@ -91,7 +94,8 @@ export function WaysIn({
 			{passwords && choosing && codes ? orDivider : null}
 			{codes ? (
 				<EmailCodeSignIn
-					disabled={started.social || oneTap || verifying}
+					disabled={started.social || started.password || oneTap || verifying}
+					arrived={arrived}
 					lastUsed={!selfHost && lastUsed === "email"}
 					onStepChange={started.setStep}
 					onPendingChange={started.setCode}

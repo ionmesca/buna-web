@@ -41,8 +41,9 @@ export function refuse(stage: HTMLElement): void {
 
 /** Everyone looks at a point on the page, each from where they sit. */
 function look(stage: HTMLElement, x: number, y: number, far: number): void {
-	for (const guest of guestsOf(stage)) {
-		const box = guest.getBoundingClientRect()
+	if (prefersReducedMotion()) return
+	const seats = guestsOf(stage).map((guest) => ({ guest, box: guest.getBoundingClientRect() }))
+	for (const { guest, box } of seats) {
 		const dx = x - box.left - box.width * 0.35
 		const dy = y - box.top - box.height * 0.4
 		const away = Math.hypot(dx, dy) || 1

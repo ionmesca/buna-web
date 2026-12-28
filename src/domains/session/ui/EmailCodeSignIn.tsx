@@ -108,15 +108,18 @@ function CodeEntry({ f, disabled }: { f: CodeForm; disabled: boolean }) {
 
 export function EmailCodeSignIn({
 	disabled = false,
+	arrived = false,
 	lastUsed = false,
 	onPendingChange,
 	...events
 }: CodeEvents & {
 	disabled?: boolean
+	/** Signed in, and on the way to the next page. */
+	arrived?: boolean
 	lastUsed?: boolean
 	onPendingChange?(pending: boolean): void
 }) {
-	const f = useCodeForm(disabled, events)
+	const f = useCodeForm({ disabled, arrived, ...events })
 	useEffect(() => onPendingChange?.(f.busy), [f.busy, onPendingChange])
 	return (
 		<form ref={f.form} noValidate onSubmit={f.submit} className="flex flex-col gap-md">
