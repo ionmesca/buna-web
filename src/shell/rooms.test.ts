@@ -13,7 +13,6 @@ describe("placeOf", () => {
 		["/shopping", "shopping", "shopping", 0, "frame"],
 		["/library", "library", "library", 0, "frame"],
 		["/library/collections/c1", "library", "library", 1, "frame"],
-		["/library/imports", "library", "library", 1, "frame"],
 		["/recipes/r1", "library", "recipe", 1, "frame"],
 		["/chat", "chat", null, 0, "frame"],
 		["/settings", "settings", null, 0, "frame"],
@@ -153,7 +152,7 @@ describe("navTypes (route motion)", () => {
 	})
 
 	test("desktop, reduced motion, keys, the palette and a touch back gesture never animate", () => {
-		const deep = { ...base, fromPath: "/library", toPath: "/library/imports" }
+		const deep = { ...base, fromPath: "/library", toPath: "/library/collections/c1" }
 		expect(navTypes({ ...deep, frame: "desktop" })).toBe(false)
 		expect(navTypes({ ...deep, reducedMotion: true })).toBe(false)
 		expect(navTypes({ ...deep, source: "keyboard" })).toBe(false)

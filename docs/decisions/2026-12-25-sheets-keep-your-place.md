@@ -14,7 +14,7 @@ Turning a phone past 700 px drew the whole app again, and unsaved edits went wit
   list (a tab, a search, a filter) starts at the top, and so does every new page. Back restores, as before.
 - **One frame in two shapes.** `AppShell` and `ScreenFrame` swap the bars around the page, never the page.
   A sheet still changes shape at 700 px, and what is drawn inside it is drawn again: state that must
-  outlast that lives above the sheet (`ImportSheet`) or is handed to it (`KeptDraft` in `review-draft.ts`).
+  outlast that lives above the sheet (`WriteSheet`) or is handed to it (`KeptDraft` in `review-draft.ts`).
 - **A late answer closes only its own sheet.** `useOwnClose` (`presence.tsx`).
 - **Results stay until the next ones are in**, so a finger on its way to a row meets that row.
 - **A recipe told as text asks before it goes**, by swipe, Escape, Back or a link, with the review's question.

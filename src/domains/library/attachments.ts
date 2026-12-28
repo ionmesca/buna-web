@@ -95,14 +95,6 @@ export function canAddMore(items: readonly StagedFile[]): boolean {
 	return !first || (first.kind === "image" && items.length < MAX_IMAGES)
 }
 
-/** The Import button says what it will do with what is attached, photos still being prepared too. */
-export function importLabel(items: readonly StagedFile[], waiting = 0): string {
-	const count = items.length + waiting
-	if (count === 0) return "Import"
-	if (items.some((item) => item.kind === "document")) return "Import from PDF"
-	return count > 1 ? "Import from photos" : "Import from photo"
-}
-
 /** A PDF's name, short and on one line, before it goes anywhere (native StagedAttachment). */
 export function cleanName(raw: string): string {
 	return raw

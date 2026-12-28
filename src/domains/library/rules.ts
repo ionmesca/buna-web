@@ -16,14 +16,11 @@ export type ImportRowKind =
 	| "saved"
 
 export type ImportGroup = "needs_you" | "working" | "done"
-/** The Review pill: yellow when blocked on the person, blue when ready, soft when optional. */
-export type ImportPill = "urgent" | "strong" | "soft"
 
 export interface ImportRow {
 	id: string
 	kind: ImportRowKind
 	group: ImportGroup
-	pill?: ImportPill
 	title: string
 	/** The one-line state under the title. */
 	line: string
@@ -46,6 +43,14 @@ const PLATFORM_NAME: Record<string, string> = {
 	instagram: "Instagram",
 	tiktok: "TikTok",
 	youtube: "YouTube",
+}
+
+/** Where an import came from, in a word: its platform, its site, or a photo. Told ones came from nowhere. */
+export function sourceName(job: Pick<ImportJob, "platform" | "url" | "intake">): string {
+	const platform = job.platform && PLATFORM_NAME[job.platform]
+	if (platform) return platform
+	if (job.url) return shortLabel(job.url).split("/")[0] ?? ""
+	return job.intake === "attachment" ? "Photo" : ""
 }
 
 /** What an opaque social link is ("Instagram reel"), so a title never reads like a machine's URL. */
@@ -174,14 +179,6 @@ const GROUP: Record<ImportRowKind, ImportGroup> = {
 	saved: "done",
 }
 
-const PILL: Partial<Record<ImportRowKind, ImportPill>> = {
-	needs_caption: "urgent",
-	needs_text: "urgent",
-	ready: "strong",
-	failed: "soft",
-	stopped: "soft",
-}
-
 /** Failures whose `error` the backend writes for the cook: what Buna read, what it could not, and
  *  what to do next. Other kinds (our side, unreachable) may carry a raw error, so they keep our copy. */
 const TOLD_BY_BACKEND = new Set<ImportJob["failureKind"]>([
@@ -220,33 +217,21 @@ export function importRow(job: ImportJob, now: number): ImportRow {
 		id: job.id,
 		kind,
 		group: GROUP[kind],
-		pill: PILL[kind],
 		title,
 		line,
 		story,
 		canStop: GROUP[kind] === "working",
 		canRetry: kind === "failed",
-		canAttach: PILL[kind] === "urgent" || (kind === "failed" && job.intake === "attachment"),
+		canAttach:
+			kind === "needs_caption" ||
+			kind === "needs_text" ||
+			(kind === "failed" && job.intake === "attachment"),
 		canRemove: job.status === "failed" || job.status === "cancelled" || job.status === "saved",
 		canFindSimilar:
 			job.status === "failed" &&
 			job.url !== undefined &&
 			(job.failureKind === "needs_source_input" || job.failureKind === "no_recipe"),
 	}
-}
-
-/** The Imports card's line and badge (native importsSubtitle): what the person owes (a caption or
- *  the recipe's text), then work in flight, then reviews. A failed row is not owed; it rests. */
-export function importsSummary(rows: ImportRow[]): { line: string; needsYou: number } {
-	const count = (kinds: ImportRowKind[]) => rows.filter((row) => kinds.includes(row.kind)).length
-	const needsYou = count(["needs_caption", "needs_text"])
-	const working = count(["pulling", "retrying", "waiting"])
-	const ready = count(["ready"])
-	if (needsYou > 0)
-		return { line: needsYou === 1 ? "1 needs you" : `${needsYou} need you`, needsYou }
-	if (working > 0) return { line: working === 1 ? "1 importing" : `${working} importing`, needsYou }
-	if (ready > 0) return { line: ready === 1 ? "1 to review" : `${ready} to review`, needsYou }
-	return { line: "All caught up", needsYou }
 }
 
 // ── Collections ─────────────────────────────────────────────────────────────────────────────

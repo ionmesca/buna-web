@@ -17,6 +17,8 @@ export const libraryRecipeSchema = z.looseObject({
 	/** A small copy of imageUrl for grids and lists (backend recipeThumbs.ts), when one exists. */
 	thumbUrl: optionalString,
 	cuisine: optionalString,
+	/** What it is mainly made of; a backend from before Dec 2026 leaves it out. */
+	primaryProtein: optionalString,
 	times: z.nullish(
 		z.looseObject({ prep: optionalNumber, cook: optionalNumber, total: optionalNumber }),
 	),

@@ -32,7 +32,7 @@ test("saves the recipe into the Library and opens it; a second press opens the s
 })
 
 test("a save that fails leads to Imports, a refused one and a broken address to the Library", async () => {
-	expect((await press("fail-this")).to).toBe("/library/imports")
+	expect((await press("fail-this")).to).toBe("/library?sheet=import")
 	const refused = await press("limit-reached")
 	expect(refused.to).toBe("/library")
 	await expect.element(refused.screen.getByText(/today's import limit/)).toBeVisible()

@@ -33,7 +33,7 @@ describe("the palette's order", () => {
 			item("sign_out", "ui"),
 			item("start_fresh_household", "ui"),
 			item("new_chat", "ui"),
-			item("open_imports", "orient"),
+			item("open_activity", "orient"),
 			item("go_settings", "orient"),
 			item("go_plan", "orient"),
 			item("go_shopping", "orient"),
@@ -43,8 +43,8 @@ describe("the palette's order", () => {
 		expect(groups[0]?.items.map((entry) => entry.name)).toEqual([
 			"go_plan",
 			"go_shopping",
+			"open_activity",
 			"go_settings",
-			"open_imports",
 		])
 		expect(groups.at(-1)?.items.map((entry) => entry.name)).toEqual([
 			"new_chat",

@@ -46,10 +46,12 @@ export function stepsBack(trail: string[] | undefined, path: string): number {
 }
 
 /** Pure: the page's search without what was open over it. ‹ leads to the page, not back into the
- *  sheet it was left from; null when nothing was open. */
-export function withoutSheets(search: Record<string, unknown>) {
+ *  sheet it was left from; null when nothing was open. What is still open in `now` stays. */
+export function withoutSheets(search: Record<string, unknown>, now: Record<string, unknown> = {}) {
 	const { sheet, meal, review, ...rest } = search
-	return sheet || meal || review ? rest : null
+	const open = Object.entries({ sheet, meal, review }).filter(([, value]) => value)
+	const stay = open.filter(([word, value]) => value === now[word])
+	return stay.length < open.length ? { ...rest, ...Object.fromEntries(stay) } : null
 }
 
 /** ‹ through the history: to the nearest entry at `path`; false when it is not behind this one.
@@ -65,6 +67,8 @@ export function backThrough(router: AnyRouter): (path?: string) => boolean {
 		const steps = stepsBack(trail, path)
 		if (steps === 0) return false
 		leaving = true
+		// Closing the recipe beside a list leaves what else is open there: Add a recipe, under it.
+		const now = to === undefined ? router.latestLocation.search : {}
 		const landed = () => {
 			clearTimeout(late)
 			stop()
@@ -72,7 +76,7 @@ export function backThrough(router: AnyRouter): (path?: string) => boolean {
 		}
 		const stop = history.subscribe(() => {
 			landed()
-			const search = withoutSheets(router.latestLocation.search)
+			const search = withoutSheets(router.latestLocation.search, now)
 			if (search && router.latestLocation.pathname === path)
 				void router.navigate({ to: path, search, replace: true, resetScroll: false })
 		})

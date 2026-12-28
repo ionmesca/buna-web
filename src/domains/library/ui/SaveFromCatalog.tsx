@@ -1,6 +1,6 @@
 // The far end of the catalog's Save button (heybuna.com/catalog, `/save/<recipe>`): the recipe goes into
 // the Library as the catalog has it, and opens. One the Library already has just opens. Nothing is
-// asked and nothing drawn but the wait; what goes wrong is Imports' to show, with its Try again.
+// asked and nothing drawn but the wait; what goes wrong is Add a recipe's to show, with its Retry.
 // A self-hosted Buna imports nothing: it saves the recipe if it came with Buna, else its toast says so.
 import { type ReactNode, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
@@ -8,10 +8,10 @@ import { useAssistantAnswer, useSession } from "@/backend"
 import { recipePath } from "@/domains/recipe"
 import { useImportJob } from "../data"
 
-/** A saved copy takes a second or two. Longer, and Imports shows how it is getting on. */
+/** A saved copy takes a second or two. Longer, and Add a recipe shows how it is getting on. */
 const PATIENCE_MS = 10_000
 const LIBRARY = "/library"
-const IMPORTS = "/library/imports"
+const ADDING = "/library?sheet=import"
 /** A recipe's name in a catalog address; anything else is no catalog recipe. */
 const SLUG = /^[a-z0-9-]+$/
 
@@ -69,10 +69,10 @@ function Arrival({ jobId, go }: { jobId: string; go(to: string): void }) {
 	const stopped =
 		job.status === "error" ||
 		(job.status === "ready" && (job.data === null || job.data.status === "failed"))
-	const to = saved ? recipePath(saved) : stopped ? IMPORTS : undefined
+	const to = saved ? recipePath(saved) : stopped ? ADDING : undefined
 	useEffect(() => {
 		if (to) return go(to)
-		const timer = setTimeout(() => go(IMPORTS), PATIENCE_MS)
+		const timer = setTimeout(() => go(ADDING), PATIENCE_MS)
 		return () => clearTimeout(timer)
 	}, [to, go])
 	return null

@@ -1,7 +1,7 @@
 // Import rows and collection names, as native words them (ImportsStore.swift, ImportsPageView.swift).
 import { describe, expect, test } from "vitest"
 import { latestImports } from "./latest-imports"
-import { collectionNameProblem, importRow, importsSummary, shortLabel } from "./rules"
+import { collectionNameProblem, importRow, shortLabel, sourceName } from "./rules"
 import type { ImportJob } from "./types"
 
 const NOW = 1_800_000_000_000
@@ -18,7 +18,6 @@ describe("an import row", () => {
 			canStop: true,
 			canRetry: false,
 		})
-		expect(row.pill).toBeUndefined()
 	})
 
 	test("a social link says what it is, not its opaque address", () => {
@@ -44,11 +43,10 @@ describe("an import row", () => {
 		})
 	})
 
-	test("an extraction ready for review needs the person, with the blue pill", () => {
+	test("an extraction ready for review needs the person", () => {
 		expect(importRow(job({ status: "review", title: "Lentil curry" }), NOW)).toMatchObject({
 			kind: "ready",
 			group: "needs_you",
-			pill: "strong",
 			title: "Lentil curry",
 			line: "Ready to review",
 		})
@@ -64,7 +62,6 @@ describe("an import row", () => {
 		)
 		expect(hidden).toMatchObject({
 			kind: "needs_caption",
-			pill: "urgent",
 			canRetry: false,
 			canAttach: true,
 		})
@@ -78,7 +75,6 @@ describe("an import row", () => {
 		const unreachable = importRow(job({ status: "failed", failureKind: "unreachable" }), NOW)
 		expect(unreachable).toMatchObject({
 			kind: "failed",
-			pill: "soft",
 			line: "Couldn't reach that page",
 			canRetry: true,
 		})
@@ -128,22 +124,12 @@ describe("an import row", () => {
 	})
 })
 
-test("the imports card names what the person owes first, then work in flight, then reviews", () => {
-	const rows = (jobs: Partial<ImportJob>[]) => jobs.map((fields) => importRow(job(fields), NOW))
-	const owed = { status: "failed", failureKind: "login_blocked", platform: "instagram" } as const
-	expect(importsSummary(rows([owed, { status: "failed" }, { status: "review" }]))).toEqual({
-		line: "1 needs you",
-		needsYou: 1,
-	})
-	expect(importsSummary(rows([{ status: "failed" }, { status: "pending" }]))).toEqual({
-		line: "1 importing",
-		needsYou: 0,
-	})
-	expect(importsSummary(rows([{ status: "review" }, { status: "review" }])).line).toBe(
-		"2 to review",
-	)
-	expect(importsSummary(rows([{ status: "failed" }])).line).toBe("All caught up")
-	expect(importsSummary([]).line).toBe("All caught up")
+test("where an import came from is one word", () => {
+	const from = (fields: Partial<ImportJob>) => sourceName({ ...job({}), url: undefined, ...fields })
+	expect(from({ platform: "instagram", url: "https://instagram.com/reel/x" })).toBe("Instagram")
+	expect(from({ url: "https://www.example.com/recipes/ragu" })).toBe("example.com")
+	expect(from({ intake: "attachment" })).toBe("Photo")
+	expect(from({ intake: "text" })).toBe("")
 })
 
 test("a short label keeps the host and at most 24 path characters", () => {

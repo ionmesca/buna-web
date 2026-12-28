@@ -1,5 +1,5 @@
 // The Library's parts: a recipe as a card and a row, an import in all thirteen of its states (card,
-// row and drawer), collections, the toolbar and filters, the review's fields and every sheet.
+// row and drawer), collections, the toolbar and filters, the sentence and the cookie, the review's fields and every sheet.
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
@@ -11,10 +11,12 @@ import {
 	State,
 	without,
 } from "../../../../fixtures/household/demo-world"
-import { filterFacets, type LibraryFilter, NO_FILTER } from "../browse"
+import { type Facets, filterFacets, type LibraryFilter, NO_FILTER } from "../browse"
 import { useCollections, useImports, useLibrary } from "../data"
-import { importRow } from "../rules"
+import { FOODS } from "../foods"
+import { type ImportRow, importRow } from "../rules"
 import type { Collection, ImportJob, LibraryRecipe } from "../types"
+import { AddRecipe } from "./AddRecipe"
 import { CollectionActions } from "./CollectionActions"
 import { CollectionCard, NewCollectionCard } from "./CollectionCard"
 import { CollectionPicker } from "./CollectionPicker"
@@ -22,13 +24,16 @@ import { EmptyByHand, EmptyLibrary } from "./EmptyLibrary"
 import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
 import { ImportMenu, ImportRowItem } from "./ImportRowItem"
-import { type ImportMode, ImportSheet } from "./ImportSheet"
+import { ActiveFilters } from "./LibraryFilters"
 import { LibraryToolbar } from "./LibraryToolbar"
 import { GRID, ROWS } from "./layout"
 import { NameDrawer } from "./NameDrawer"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
 import { RecipePicker } from "./RecipePicker"
-import { ActivitySkeleton, ImportsSkeleton, LibrarySkeleton, ShelfSkeleton } from "./Skeletons"
+import { Sentence } from "./Sentence"
+import { ActivitySkeleton, CollectionsSkeleton, LibrarySkeleton, ShelfSkeleton } from "./Skeletons"
+import { type Card, Surprise, SurpriseMe } from "./SurpriseMe"
+import { WriteSheet, type Writing } from "./WriteSheet"
 
 const meta = { title: "Library" } satisfies Meta
 export default meta
@@ -55,7 +60,7 @@ const withCollections = (children: (collections: Collection[]) => React.ReactNod
 )
 const withImports =
 	(children: (jobs: ImportJob[]) => React.ReactNode, arrange?: DemoOptions["arrange"]) => () => (
-		<DemoParts path="/library/imports" scene="imports" arrange={arrange}>
+		<DemoParts path="/library?sheet=import" scene="imports" arrange={arrange}>
 			<Ready load={useImports}>{children}</Ready>
 		</DemoParts>
 	)
@@ -100,27 +105,36 @@ export const ImportCards: Story = {
 		</div>
 	)),
 }
-/** Every state, then the ones that rest under Done, and a photo that fails. */
+const NEEDS: Partial<Record<ImportRow["kind"], string>> = {
+	ready: "Look",
+	needs_caption: "Add the text",
+	needs_text: "Add the text",
+	failed: "Retry",
+}
+/** Every state, then a saved one, and a photo that fails. */
 const importRows = withImports((jobs) => {
 	const [ready] = jobs.filter((job) => job.imageUrl)
 	const resting: ImportJob[] = ready
 		? [
 				{ ...ready, id: "saved", status: "saved" },
-				{ ...ready, id: "stopped", status: "cancelled" },
 				{ ...ready, id: "broken", imageUrl: "/no-such-photo.jpg" },
 			]
 		: []
 	return (
 		<ul className={ROWS}>
-			{[...jobs, ...resting].map((job) => (
-				<ImportRowItem
-					key={job.id}
-					job={job}
-					row={importRow(job, Date.now())}
-					onOpen={nothing}
-					onOptions={nothing}
-				/>
-			))}
+			{[...jobs, ...resting].map((job) => {
+				const row = importRow(job, Date.now())
+				const label = NEEDS[row.kind]
+				return (
+					<ImportRowItem
+						key={job.id}
+						{...{ job, row }}
+						verb={label ? { label, icon: "recipe", onSelect: nothing } : undefined}
+						onOpen={nothing}
+						onOptions={nothing}
+					/>
+				)
+			})}
 		</ul>
 	)
 })
@@ -133,11 +147,17 @@ const importMenu = (is: (row: ReturnType<typeof importRow>) => boolean): Story =
 		if (!job) return null
 		return (
 			<ImportMenu
-				job={job}
 				row={importRow(job, Date.now())}
+				sections={[
+					{
+						rows: [
+							{ label: "Add the text", icon: "paste", onSelect: nothing },
+							{ label: "Copy link", icon: "copy", onSelect: nothing },
+							{ label: "Remove", icon: "delete", destructive: true, onSelect: nothing },
+						],
+					},
+				]}
 				onClose={nothing}
-				onPasteCaption={nothing}
-				onDiscard={nothing}
 			/>
 		)
 	}),
@@ -166,12 +186,10 @@ export const Collections: Story = {
 				<CollectionCard title="No photos" count={3} coverUrls={[]} {...card} />
 				<CollectionCard title="Empty" count={0} coverUrls={[]} {...card} />
 				<CollectionCard
-					title="Imports"
+					title="Cooked"
 					count={5}
 					coverUrls={covers.slice(4, 8)}
-					glyph="download"
-					subtitle="2 need you"
-					badgeCount={2}
+					glyph="done"
 					{...card}
 				/>
 				<CollectionCard
@@ -195,8 +213,12 @@ export const CollectionMenu: Story = {
 	play: async () => userEvent.click(await screen.findByRole("button", { name: /actions/ })),
 }
 
-const FACETS = { tags: ["batch cooking", "quick", "vegetarian"], cuisines: ["Greek", "Italian"] }
-function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: typeof FACETS }) {
+const FACETS: Facets = {
+	tags: ["batch cooking", "quick", "vegetarian"],
+	cuisines: ["Greek", "Italian"],
+	foods: [...FOODS],
+}
+function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: Facets }) {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState(start)
 	return (
@@ -215,8 +237,14 @@ const toolbars = () => (
 			<State name="As it opens">
 				<Toolbar start={NO_FILTER} />
 			</State>
-			<State name="Filtered">
-				<Toolbar start={{ tags: ["quick"], maxMinutes: [30], cuisines: ["Italian"] }} />
+			<State name="Without a tag">
+				<Toolbar start={NO_FILTER} facets={{ ...FACETS, tags: [] }} />
+			</State>
+			<State name="Two tags, over the recipes">
+				<ActiveFilters
+					filter={{ ...NO_FILTER, tags: ["quick", "vegetarian"] }}
+					onFilter={nothing}
+				/>
 			</State>
 		</Gallery>
 	</DemoParts>
@@ -240,19 +268,72 @@ const filters = (globals: Story["globals"]): Story => ({
 export const FilterSheet = filters(PHONE)
 export const FilterPopover = filters(DESKTOP)
 
-const importSheet = (mode: ImportMode): Story => ({
+function Asked({ start }: { start: LibraryFilter }) {
+	const [filter, setFilter] = useState(start)
+	return <Sentence facets={FACETS} filter={filter} fits={() => true} onFilter={setFilter} />
+}
+const sentences = () => (
+	<DemoParts path="/library">
+		<Gallery>
+			<State name="As it opens">
+				<Asked start={NO_FILTER} />
+			</State>
+			<State name="Answered">
+				<Asked start={{ tags: [], maxMinutes: [30], food: "chicken", cuisines: ["Italian"] }} />
+			</State>
+			<State name="An old link's two cuisines">
+				<Asked start={{ ...NO_FILTER, evening: true, cuisines: ["Italian", "Middle Eastern"] }} />
+			</State>
+		</Gallery>
+	</DemoParts>
+)
+export const Sentences: Story = { globals: PHONE, render: sentences }
+export const SentencesOnDesktop: Story = { globals: DESKTOP, render: sentences }
+
+const Beside: Card = ({ title, children }) => (
+	<aside
+		aria-label={title}
+		className="flex h-160 w-110 max-w-full flex-col rounded-card bg-background shadow-hairline"
+	>
+		{children}
+	</aside>
+)
+const cookie = (card?: Card) =>
+	withRecipes((recipes) => (
+		<div className="flex flex-col gap-lg p-lg">
+			<SurpriseMe onPress={nothing} />
+			<Surprise dish={recipes[3]} next={nothing} onClose={nothing} onRead={nothing} Card={card} />
+		</div>
+	))
+export const Cookie: Story = { globals: PHONE, render: cookie(), play: dialogOpens }
+export const CookieOnDesktop: Story = { globals: DESKTOP, render: cookie(Beside) }
+
+/** With what is on its way, and with nothing yet. */
+const adding = (Shell?: Card, arrange?: DemoOptions["arrange"]) => () => (
+	<DemoParts path="/library" scene={arrange ? undefined : "imports"} arrange={arrange}>
+		<AddRecipe open {...(Shell ? { Card: Shell } : {})} onClose={nothing} onReview={nothing} />
+	</DemoParts>
+)
+export const AddARecipe: Story = { globals: PHONE, render: adding(), play: dialogOpens }
+export const AddTheFirstRecipe: Story = {
+	globals: PHONE,
+	render: adding(undefined, without("importJobs")),
+	play: dialogOpens,
+}
+export const AddARecipeOnDesktop: Story = { globals: DESKTOP, render: adding(Beside) }
+
+const writeSheet = (writing: Writing): Story => ({
 	render: () => (
 		<DemoParts path="/library">
-			<ImportSheet open mode={mode} onOpenChange={nothing} />
+			<WriteSheet writing={writing} onClose={nothing} />
 		</DemoParts>
 	),
 	play: dialogOpens,
 })
-export const ImportALink = importSheet("link")
-export const ImportMany = importSheet("many")
-export const ImportFromText = importSheet("text")
+export const WriteARecipe = writeSheet({ mode: "text" })
+export const AddTheText = writeSheet({ mode: "caption" })
 export const HalfToldRecipe: Story = {
-	...ImportFromText,
+	...WriteARecipe,
 	play: async () => {
 		await userEvent.type(await screen.findByLabelText("Recipe"), "Grandma's lentil soup.")
 		await userEvent.keyboard("{Escape}")
@@ -313,16 +394,16 @@ export const EmptyWithoutAssistant: Story = {
 const loading = () => (
 	<Gallery>
 		<State name="The Library">
-			<LibrarySkeleton view="grid" rail />
+			<LibrarySkeleton view="grid" rows />
 		</State>
 		<State name="Searched, as a list">
-			<LibrarySkeleton view="list" rail={false} />
+			<LibrarySkeleton view="list" rows={false} />
+		</State>
+		<State name="The collections">
+			<CollectionsSkeleton />
 		</State>
 		<State name="A collection">
 			<ShelfSkeleton />
-		</State>
-		<State name="Imports">
-			<ImportsSkeleton />
 		</State>
 		<State name="Activity">
 			<ActivitySkeleton />

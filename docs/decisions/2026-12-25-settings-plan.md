@@ -44,7 +44,7 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).
   The page only goes to a `polar.sh` address or back to itself.
 - **Limits land on Plan.** A month's messages or imports used up sends the person to
-  `/settings/plan?limit=messages|imports|recipes`: Ask's gate (Open Settings) and the import sheet's note
+  `/settings/plan?limit=messages|imports|recipes`: Ask's gate (Open Settings) and Add a recipe's note
   (the backend's sentence, then Open Settings). The page then opens with what ran out, when it comes back,
   and for the plan owner what helps: Cloud Plus on Free, and the pack for messages (it holds no
   imports). The pack is sold only there. Members read the same words with no buttons.

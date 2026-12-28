@@ -32,7 +32,6 @@ import {
 	openActivity,
 	openCollection,
 	openImport,
-	openImports,
 	openNewCollection,
 	reviewImport,
 } from "./navigation"
@@ -70,12 +69,11 @@ export const libraryActions = [
 	restoreRecipe,
 	destroyRecipe,
 	openCollection,
-	openImports,
 	reviewImport,
 	openActivity,
 ] as const
 
-/** The Library's pages, for its routes: the Library, a collection, Imports and Activity. A
+/** The Library's pages, for its routes: the Library, a collection and Activity. A
  *  namespace of re-exports, never an object built here: an object would make every screen part of
  *  this module, which the catalogue loads up front. */
 export * as libraryScreens from "./screens"

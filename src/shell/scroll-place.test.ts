@@ -47,4 +47,7 @@ test("‹ leads to the page, not back into what was open over it", () => {
 	expect(withoutSheets({ q: "soup", sheet: "import" })).toEqual({ q: "soup" })
 	expect(withoutSheets({ tab: "history", meal: "a" })).toEqual({ tab: "history" })
 	expect(withoutSheets({ q: "soup" })).toBeNull()
+	// Closing the recipe beside the list: Add a recipe is open in both, a meal gave way to its recipe.
+	expect(withoutSheets({ q: "soup", sheet: "import" }, { sheet: "import", read: "a" })).toBeNull()
+	expect(withoutSheets({ day: "a", meal: "a" }, { day: "a", read: "a" })).toEqual({ day: "a" })
 })

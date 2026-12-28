@@ -1,6 +1,5 @@
-// Leaving an edited import review, or a recipe half told, asks first, for every Library route that
-// opens one (`/library` and `/library/imports`, by `?review=` and `?sheet=import`). The route holds this blocker and hands its guard to the
-// screen; the editor fills the guard in. The blocker answers at once and never waits on the
+// Leaving an edited import review, or a recipe half told, asks first, for the Library's route that
+// opens them (`?review=` and `?sheet=import`). The route holds this blocker and hands its guard to the screen; the editor fills the guard in. The blocker answers at once and never waits on the
 // person: an edited review stays put, the editor asks "Discard changes?", and Discard makes the
 // asked-for move itself, past the blocker. Waiting instead would let a second Back, pressed while
 // the question is up, roll the browser's history back twice. Closing or reloading the tab with
@@ -13,7 +12,7 @@ type Place = { pathname: string; search: unknown }
 /** How the router says the person moved (its history's own words). */
 type HistoryAction = "PUSH" | "REPLACE" | "FORWARD" | "BACK" | "GO"
 
-/** The form an address opens: an import's review, or the import sheet. */
+/** The form an address opens: an import's review, or Add a recipe. */
 const formIn = (place: Place) => {
 	const { review, sheet } = (place.search ?? {}) as { review?: string; sheet?: string }
 	return review ?? (sheet === "import" ? sheet : undefined)
