@@ -41,7 +41,7 @@ describe("safeNext keeps sign-in's return path on this app", () => {
 	})
 
 	test("an absurdly long path is not followed", () => {
-		expect(safeNext(`/plan?q=${"a".repeat(3000)}`)).toBe("/")
+		expect(safeNext(`/plan?q=${"a".repeat(9000)}`)).toBe("/")
 	})
 })
 

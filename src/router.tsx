@@ -1,5 +1,6 @@
 import { type AnyRouter, createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
+import { parseSearch, stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
 import { besideLists } from "./shell/beside-its-list"
 import { navTransitionTypes, supportsTypedViewTransitions } from "./shell/nav-motion"
@@ -8,6 +9,8 @@ import { keepPlaceBehindSheets, PAGE_SCROLLER } from "./shell/scroll-place"
 const buildRouter = (history?: RouterHistory) =>
 	createRouter({
 		routeTree,
+		parseSearch,
+		stringifySearch,
 		// Boot supplies the live auth seam through RouterProvider before the first match loads.
 		context: { auth: undefined },
 		defaultPendingComponent: sessionRouting.Splash,

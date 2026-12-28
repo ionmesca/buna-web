@@ -117,6 +117,7 @@ export function SocialSignIn({
 	lastUsed = null,
 	disabled = false,
 	verifying = false,
+	chooseAccount = false,
 	onPendingChange,
 }: {
 	next: string
@@ -125,6 +126,8 @@ export function SocialSignIn({
 	lastUsed?: SignInMethod | null
 	disabled?: boolean
 	verifying?: boolean
+	/** The person just left an account: Google asks which one. */
+	chooseAccount?: boolean
 	onPendingChange?(pending: boolean): void
 }) {
 	const { run, pending } = useRunAction("sign_in_social")
@@ -139,7 +142,10 @@ export function SocialSignIn({
 		if (busy || disabled) return
 		setProvider(chosen)
 		setAlert(null)
-		const result = await run({ provider: chosen, next }, { failureShown: "inline" })
+		const result = await run(
+			{ provider: chosen, next, ...(chooseAccount ? { chooseAccount } : {}) },
+			{ failureShown: "inline" },
+		)
 		if (!result.ok) return setAlert(result.message)
 		rememberSignInMethod(chosen)
 		setRedirecting(true)

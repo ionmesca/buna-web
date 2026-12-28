@@ -9,7 +9,11 @@ const handler: ActionHandler<z.output<typeof signInSocialInput>> = {
 	async run(_ctx, input) {
 		const auth = linkedAuth()
 		if (!auth) return NO_AUTH
-		const answer = await auth.signInSocial({ provider: input.provider, next: safeNext(input.next) })
+		const answer = await auth.signInSocial({
+			provider: input.provider,
+			next: safeNext(input.next),
+			...(input.chooseAccount ? { chooseAccount: true } : {}),
+		})
 		return answer.ok ? { ok: true, summary: "Opening sign-in" } : answer
 	},
 }

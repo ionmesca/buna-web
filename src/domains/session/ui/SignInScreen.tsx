@@ -31,6 +31,8 @@ export interface SignInScreenProps {
 	authError?: boolean
 	/** Hosted: the password form in place of the code (`?password=1`). */
 	withPassword?: boolean
+	/** The person came here to leave the account they were in. */
+	switchAccount?: boolean
 	go(to: string): void
 }
 
@@ -65,6 +67,7 @@ function HostedWays({
 	options,
 	next,
 	withPassword,
+	switchAccount,
 	busy,
 	oneTapPending,
 	verifying,
@@ -76,6 +79,7 @@ function HostedWays({
 	options: SignInOptions | null
 	next: string
 	withPassword: boolean
+	switchAccount: boolean
 	busy: { social: boolean; code: boolean }
 	oneTapPending: boolean
 	verifying: boolean
@@ -106,6 +110,7 @@ function HostedWays({
 					lastUsed={lastUsed}
 					disabled={busy.code || oneTapPending}
 					verifying={verifying}
+					chooseAccount={switchAccount}
 					onPendingChange={onSocialPending}
 				/>
 			) : null}
@@ -124,7 +129,13 @@ function HostedWays({
 	)
 }
 
-export function SignInScreen({ next, authError, withPassword = false, go }: SignInScreenProps) {
+export function SignInScreen({
+	next,
+	authError,
+	withPassword = false,
+	switchAccount = false,
+	go,
+}: SignInScreenProps) {
 	useLinkedAuth()
 	const session = useSession()
 	const instance = useInstance()
@@ -177,6 +188,7 @@ export function SignInScreen({ next, authError, withPassword = false, go }: Sign
 					options={options}
 					next={target}
 					withPassword={withPassword}
+					switchAccount={switchAccount}
 					busy={{ social: socialPending, code: codePending }}
 					oneTapPending={oneTap.pending}
 					verifying={verifying}

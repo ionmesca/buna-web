@@ -63,11 +63,14 @@ export function AuthPage({
 export function AuthNotice({
 	title,
 	lede,
+	note,
 	art,
 	action,
 }: {
 	title: string
 	lede?: string
+	/** The reason in the backend's words, for whoever made what failed. */
+	note?: string
 	art?: StillLifeName
 	action?: { label: string; run(): void }
 }) {
@@ -78,6 +81,7 @@ export function AuthNotice({
 					{action.label}
 				</Button>
 			) : null}
+			{note ? <p className="text-center text-footnote text-label-secondary">{note}</p> : null}
 		</AuthPage>
 	)
 }

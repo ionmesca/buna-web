@@ -14,7 +14,7 @@ import { demoReply, scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
-import { seedClaimedInstance } from "../../../fixtures/household/session"
+import { seedClaimedInstance, seedDeviceCode } from "../../../fixtures/household/session"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
@@ -97,6 +97,7 @@ export function createDemo(
 	})
 	const household = seedHousehold(fake.db)
 	seedClaimedInstance(fake.db, household, { now: Date.now() })
+	seedDeviceCode(fake.db, Date.now())
 	if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",

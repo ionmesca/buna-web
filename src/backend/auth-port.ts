@@ -7,7 +7,12 @@ export interface AuthPort {
 	getSnapshot(): Session
 	subscribe(listener: () => void): () => void
 	signInEmail(input: { email: string; password: string }): Promise<AuthAnswer>
-	signInSocial(input: { provider: "apple" | "google"; next: string }): Promise<AuthAnswer>
+	signInSocial(input: {
+		provider: "apple" | "google"
+		next: string
+		/** Have Google ask which account, for someone who just left one. */
+		chooseAccount?: boolean
+	}): Promise<AuthAnswer>
 	/** Email a six-digit sign-in code. The answer never says whether the address has an account. */
 	sendSignInCode(input: { email: string }): Promise<AuthAnswer>
 	signInWithCode(input: { email: string; code: string }): Promise<AuthAnswer>
