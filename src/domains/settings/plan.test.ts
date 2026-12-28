@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import { planStatusSchema } from "@/backend/schemas/billing"
 import { billingStatusFor } from "../../../fixtures/household/billing"
 import {
+	boughtOn,
 	CHECKOUT_RETURN,
 	hasLanded,
 	moneyFor,
@@ -37,6 +38,18 @@ describe("billing blindness (native D:2026-08-01)", () => {
 	])("nothing shows for %s", (_, raw) => {
 		expect(planStatusSchema.parse(raw)).toBeNull()
 	})
+})
+
+test("purchases to withdraw from: this server's list, and none when it can't be read", () => {
+	expect(parsed("plus").withdrawable).toEqual([
+		{ kind: "plus", id: expect.any(String), purchasedAt: NOW - 13 * 86_400_000 },
+	])
+	const row = status("plus")
+	const unknown = { ...row.billing, withdrawable: [{ kind: "year" }, ...row.billing.withdrawable] }
+	expect(planStatusSchema.parse({ ...row, billing: unknown })?.withdrawable).toHaveLength(1)
+	const billing = { ...row.billing, withdrawable: undefined }
+	expect(planStatusSchema.parse({ ...row, billing })?.withdrawable).toEqual([])
+	expect(boughtOn(NOW)).toBe("Bought Dec 25")
 })
 
 describe("the plan row", () => {

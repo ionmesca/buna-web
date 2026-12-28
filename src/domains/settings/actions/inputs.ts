@@ -32,6 +32,14 @@ export const memberInput = z.strictObject({
 	userId: id("The member's user id, from the household's member list."),
 })
 
+export const withdrawInput = z.strictObject({
+	householdId: askedHousehold,
+	kind: z
+		.enum(["plus", "pack"])
+		.check(z.describe("plus is the Cloud Plus subscription; pack is a messages pack.")),
+	purchaseId: id("The purchase's id, from the list on Settings' Plan page."),
+})
+
 export const createTokenInput = z.strictObject({
 	householdId: id(
 		"The household the token opens, fixed when its form opened in Settings, under Agents.",

@@ -9,7 +9,15 @@ const count = z.catch(z.number(), 0)
 /** Required: a limit the answer leaves out is not "unlimited", it hides billing. */
 const limit = z.nullable(z.number())
 
+/** What this viewer bought and may still withdraw from. One this can't read is not offered. */
+const withdrawable = z.looseObject({
+	kind: z.enum(["plus", "pack"]),
+	id: z.string(),
+	purchasedAt: z.number(),
+})
+
 const statusSchema = z.looseObject({
+	householdId: z.catch(z.nullable(z.string()), null),
 	plan: z.enum(["cloud_free", "cloud_plus"]),
 	billingEnabled: z.literal(true),
 	usage: z.looseObject({
@@ -34,6 +42,7 @@ const statusSchema = z.looseObject({
 			currentPeriodEnd: z.catch(z.nullable(z.number()), null),
 			cancelAtPeriodEnd: z.catch(z.boolean(), false),
 			billingOwnerUserId: z.catch(z.nullable(z.string()), null),
+			withdrawable: z.catch(z.array(z.catch(z.nullable(withdrawable), null)), []),
 		}),
 	),
 	actions: z.optional(
@@ -51,6 +60,7 @@ export const planStatusSchema = z.pipe(
 		if (!parsed.success) return null
 		const s = parsed.data
 		return {
+			householdId: s.householdId,
 			plan: s.plan,
 			period: s.usage.agentCallPeriod,
 			used: {
@@ -70,6 +80,9 @@ export const planStatusSchema = z.pipe(
 			renewsAt: s.billing?.currentPeriodEnd ?? null,
 			ending: s.billing?.cancelAtPeriodEnd ?? false,
 			ownerUserId: s.billing?.billingOwnerUserId ?? null,
+			withdrawable: (s.billing?.withdrawable ?? []).flatMap((one) =>
+				one ? [{ kind: one.kind, id: one.id, purchasedAt: one.purchasedAt }] : [],
+			),
 			canCheckout: s.actions?.checkoutAvailable ?? false,
 			canManage: s.actions?.portalAvailable ?? false,
 		}

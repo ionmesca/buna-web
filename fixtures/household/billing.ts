@@ -9,6 +9,14 @@ export type HostedPlan = "free" | "plus"
 
 const DAY = 24 * 3_600_000
 
+/** One purchase the viewer may still withdraw from, as getStatus lists it. */
+const bought = (kind: "plus" | "pack", at: number) => ({
+	kind,
+	id: `${kind === "plus" ? "sub" : "order"}_${at}`,
+	purchasedAt: at,
+	until: at + 18 * DAY,
+})
+
 const period = (now: number) => new Date(now).toISOString().slice(0, 7)
 
 export function billingStatusFor(
@@ -46,6 +54,7 @@ export function billingStatusFor(
 			currentPeriodEnd: free ? null : options.now + 18 * DAY,
 			cancelAtPeriodEnd: false,
 			billingOwnerUserId: free ? null : options.ownerUserId,
+			withdrawable: free ? [] : [bought("plus", options.now - 13 * DAY)],
 		},
 		actions: {
 			// The owner may start a checkout on either plan: Plus on Free, a pack on both.
@@ -96,7 +105,11 @@ export function landPlus(db: FakeDb, now = Date.now()): void {
 				voiceMinutes: Math.max(0, plus.limits.voiceMinutesPerPeriod - row.usage.voiceMinutes),
 			},
 		},
-		billing: { ...plus.billing, currentPeriodEnd: now + 31 * DAY },
+		billing: {
+			...plus.billing,
+			currentPeriodEnd: now + 31 * DAY,
+			withdrawable: [bought("plus", now), ...row.billing.withdrawable],
+		},
 	})
 }
 
@@ -111,6 +124,10 @@ export function landPack(db: FakeDb, now = Date.now()): void {
 			packBalances: { agentMessages: agentMessages + 200, voiceMinutes },
 			nearestPackExpiryDate:
 				row.credits.nearestPackExpiryDate ?? new Date(now + 365 * DAY).toISOString().slice(0, 10),
+		},
+		billing: {
+			...row.billing,
+			withdrawable: [bought("pack", now), ...row.billing.withdrawable],
 		},
 	})
 }

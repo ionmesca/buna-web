@@ -24,6 +24,8 @@ export const SETTINGS_CONTEXT_KEY = "settings"
 
 interface Published {
 	section?: string
+	/** Plan: the address a withdrawal's confirmation goes to. */
+	email?: string
 	household?: { id?: string; name?: string; members?: Array<{ userId: string; name: string }> }
 	tokens?: Array<{ tokenId: string; label: string; household?: string; prefix?: string }>
 }
@@ -45,6 +47,9 @@ export const householdName = (screen: ScreenContextReader, householdId: unknown)
 	const shown = published(screen).household
 	return shown?.name && shown.id === householdId ? shown.name : "this household"
 }
+
+/** Who a withdrawal is confirmed to, which the person checks before they confirm it. */
+export const signedInEmail = (screen: ScreenContextReader) => published(screen).email
 
 const tokenOf = (screen: ScreenContextReader, tokenId: unknown) =>
 	published(screen).tokens?.find((token) => token.tokenId === tokenId)
