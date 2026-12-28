@@ -45,8 +45,8 @@ Whether this install is Buna Cloud or self-hosted; decides what billing and keys
 _Avoid_: plan (taken), tier
 
 **Hosted plan**:
-Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, imports),
-and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
+Cloud Free or Cloud Plus: what a household on Buna Cloud gets each month (messages, imports), how
+many recipes it can keep, and pays for Plus. Settings calls its page Plan, as the iPhone app does; everywhere else
 "plan" is the meal plan. Pack credits top a hosted plan up and outlast the month.
 _Avoid_: subscription tier, billing plan
 

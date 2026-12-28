@@ -1,4 +1,4 @@
-// The Plan page opened from a limit (/settings/plan?limit=): what ran out, when it comes back, and
+// The Plan page opened from a limit (/settings/plan?limit=): what ran out, how it comes back, and
 // for the plan owner what would help now (Cloud Plus through the step before checkout, or the pack
 // straight to checkout), with "Not now" always beside them. Everyone else reads the same words
 // with no buttons: the allowance is shared, the money is the owner's. The pack is sold only here.

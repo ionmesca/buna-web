@@ -1,12 +1,7 @@
 // Import rows and collection names, as native words them (ImportsStore.swift, ImportsPageView.swift).
 import { describe, expect, test } from "vitest"
-import {
-	collectionNameProblem,
-	importRow,
-	importsSummary,
-	latestImports,
-	shortLabel,
-} from "./rules"
+import { latestImports } from "./latest-imports"
+import { collectionNameProblem, importRow, importsSummary, shortLabel } from "./rules"
 import type { ImportJob } from "./types"
 
 const NOW = 1_800_000_000_000

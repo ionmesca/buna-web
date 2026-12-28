@@ -13,7 +13,8 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   (billing blindness: a self-hosted Buna never sees a plan, a price or a meter; a link to it opens
   General). It follows the July upgrade-surfaces decision and BillingScreen: the plan with its price
   and renewal, this month's meters (honey from 80%, never red) with any pack credits in a row of their
-  own, and one control for the plan owner. BillingScreen's "What's left" is not repeated here: it is the
+  own, and one control for the plan owner. The library against what the plan holds has a group of its
+  own under them, because it never resets (28 December). BillingScreen's "What's left" is not repeated here: it is the
   meters said again.
 - **One cake stand for the plan** (`PlanCake`): a small meringue nest on Cloud Free, the whole pavlova
   on Cloud Plus, standing out over the card's edge. The pictures are cut-outs from one camera on the
@@ -25,7 +26,7 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   all of its allowances have (27 December).
 - Get Cloud Plus first states the final, tax-inclusive price, the household line, what a month holds and
   the renewal date, then leaves for the provider. The name and the price lead, on one line at title
-  size; what a month holds is two figures; the terms are small print under the one green button. The
+  size; what the plan holds is three figures; the terms are small print under the one green button. The
   berries drop onto the cake as the sheet settles. A phone on its side,
   or very large text, shows no picture.
   Back from checkout, a short note says it worked.
@@ -35,12 +36,15 @@ old web app was removed, so a person had nowhere to pay, and the backend's check
   there with a real call, so the web neither promises nor sells minutes: Cloud Plus is 200 messages and
   100 imports, and the one pack is 200 messages. The backend still counts voice minutes for the
   iPhone app. Turning voice on here needs its meter, its limit and something to buy back first.
+- **Cloud Free holds 100 recipes, Cloud Plus 2,000** (28 December). Only adding one is refused: a
+  household over its number, or back from Cloud Plus, keeps and uses them all. The refusal leads to
+  `?limit=recipes` like the month's limits, and a full library never touches the cake.
 - Checkout starts through the backend's HTTP route, not a Convex function: the route sees the
   buyer's address, which sets the currency and tax Polar charges. That is a new seam,
   `BackendRuntime.billing` (`src/backend/billing-links.ts`, faked in `src/backend/fake/billing.ts`).
   The page only goes to a `polar.sh` address or back to itself.
 - **Limits land on Plan.** A month's messages or imports used up sends the person to
-  `/settings/plan?limit=messages|imports`: Ask's gate (Open Settings) and the import sheet's note
+  `/settings/plan?limit=messages|imports|recipes`: Ask's gate (Open Settings) and the import sheet's note
   (the backend's sentence, then Open Settings). The page then opens with what ran out, when it comes back,
   and for the plan owner what helps: Cloud Plus on Free, and the pack for messages (it holds no
   imports). The pack is sold only there. Members read the same words with no buttons.

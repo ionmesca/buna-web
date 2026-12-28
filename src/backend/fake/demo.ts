@@ -168,7 +168,8 @@ export function createDemoRuntime(): BackendRuntime {
 	// `?demo=plus&limit=messages`: the Plan page as a person sent there by a used-up month sees it.
 	const asked = new URLSearchParams(window.location.search)
 	const limit = asked.get("limit")
-	const usedUp = limit === "messages" || limit === "imports" ? limit : undefined
+	const usedUp =
+		limit === "messages" || limit === "imports" || limit === "recipes" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
 	if (scene === "new") answerFirstMessage(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
