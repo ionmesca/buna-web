@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom"
 import { useBackend, useSession } from "@/backend"
 import { type CookInHand as Cook, cooksInHand } from "@/lib/cook-in-hand"
-import { useDinners } from "../data"
+import { useCookRecipe, useDinners } from "../data"
 import { foremostCook, overAt, parseSaved, type SavedCook } from "../machine"
 import type { QueueDish } from "../rules"
 import { inHand } from "./in-hand"
@@ -120,6 +120,8 @@ function Waiting({ cook, at }: { cook: Cook; at: SavedCook | undefined }) {
 	const { clock } = useBackend()
 	const { announcement } = useTimerAlarms(at?.timers ?? NO_TIMERS)
 	const { key } = cook
+	// Its pill is one press away from Cook, which so comes up with its steps instead of an empty page.
+	useCookRecipe(cook.recipeId)
 	useEffect(() => {
 		if (!at) return cooksInHand.drop(key)
 		return clock.after(Math.max(0, overAt(at) - clock.now()), () => cooksInHand.drop(key))

@@ -1,5 +1,5 @@
 // The one Buna sheet: its shape follows the frame (ADR 0014), so every domain gets it. Dialog and
-// ConfirmDialog are this sheet too.
+// ConfirmDialog are this sheet too. Once up it keeps the shape it came in, also when the phone is turned.
 // Phone (below 700 px): UI SDK Drawer as the native bottom sheet (ActionDrawer / InputDrawer):
 // flush, content-fitted, warm ground at 94 % over a blur, a grabber, title left and the card-circle
 // ✕ right, swiped down to dismiss, held above the software keyboard. UI SDK moves it (on touch it is
@@ -134,11 +134,21 @@ function useShield(open: boolean | undefined) {
 	// A sheet that went with its hidden screen (when-hidden.ts) never says that it has left.
 	useLayoutEffect(() => setThere(now.current), [])
 	return {
+		there,
 		up: there && !open,
 		settled: (nowOpen: boolean) => {
 			if (!nowOpen) setThere(false)
 		},
 	}
+}
+
+/** Another shape is another sheet, and one that is up would lose what was typed in it, its place and the
+ *  keyboard to it. So until it has left, a sheet keeps the shape it came in. */
+function useShapeKept(fits: SheetShape, there: boolean | undefined): SheetShape {
+	const [shape, setShape] = useState(fits)
+	if (there || shape === fits) return shape
+	setShape(fits)
+	return fits
 }
 
 export interface DrawerProps extends Omit<ComponentProps<typeof SheetRoot>, "side"> {
@@ -161,11 +171,12 @@ function Drawer({
 	alert = false,
 	...given
 }: DrawerProps) {
-	const shape: SheetShape = useDesktopFrame() ? desktop : "drawer"
+	const fits: SheetShape = useDesktopFrame() ? desktop : "drawer"
 	const presence = useOverlayOpen(given)
 	const own = useOwnOpen(given)
 	const open = presence.open ?? own.open
 	const shield = useShield(open)
+	const shape = useShapeKept(fits, shield.there)
 	const props = {
 		container: overPage(),
 		// Focus stays inside, and the page behind is put away without a restyle (page-away.ts). A popover

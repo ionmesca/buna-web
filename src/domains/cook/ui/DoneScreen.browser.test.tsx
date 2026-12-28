@@ -111,6 +111,13 @@ test("the phone turned while typing, the note comes over the keyboard again; the
 		keyboard(170)
 		await expect.poll(() => note().element().getBoundingClientRect().bottom).toBeLessThan(170)
 		expect(note().element().getBoundingClientRect().top).toBeGreaterThan(0)
+		// Turned back, Safari puts the keyboard away for a moment.
+		await page.viewport(390, 700)
+		keyboard(undefined)
+		await expect.poll(() => done.style.paddingBottom).toBe("")
+		keyboard(330)
+		await expect.poll(() => note().element().getBoundingClientRect().bottom).toBeLessThan(330)
+		expect(note().element().getBoundingClientRect().top).toBeGreaterThan(0)
 	} finally {
 		keyboard(undefined)
 	}

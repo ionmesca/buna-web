@@ -109,6 +109,28 @@ test("one dish opens from anywhere on its line; of several, each picture opens i
 	expect(onRead).toHaveBeenCalledTimes(2)
 })
 
+test("the picture on a line of one dish opens it too", async () => {
+	const dish = { recipeId: "r1", title: "Fish tacos", thumbUrl: "/brand/apple-touch-icon.png" }
+	const event = { ...told("e1", "app"), what: "planned", dishes: [dish], names: [] }
+	const onRead = vi.fn()
+	const screen = await open(answering({ "": { items: [event], hasMore: false } }), {
+		reading: undefined,
+		onRead,
+	})
+	const planned = line(screen, "Claude planned Fish tacos")
+	await expect.element(planned).toBeVisible()
+	const row = planned.element().getBoundingClientRect()
+	const picture = planned.element().querySelector("img[src*=touch]")?.getBoundingClientRect()
+	if (!picture) throw new Error("No picture on the line")
+	await planned.click({
+		position: {
+			x: picture.left - row.left + picture.width / 2,
+			y: picture.top - row.top + picture.height / 2,
+		},
+	})
+	expect(onRead).toHaveBeenLastCalledWith("r1")
+})
+
 test("a recipe planned for two evenings has one picture", async () => {
 	const dish = { recipeId: "r1", title: "Fish tacos", thumbUrl: "/brand/apple-touch-icon.png" }
 	const event = { ...told("e1", "app"), what: "planned", count: 2, dishes: [dish, dish], names: [] }

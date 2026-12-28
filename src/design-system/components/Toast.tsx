@@ -81,8 +81,8 @@ function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion
 				"*:grid *:grid-cols-1 *:justify-items-center",
 				// Over an open phone sheet, or the + panel, it would lie on their own buttons, so it takes the gap
 				// above.
-				"max-desktop:[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
-				"max-desktop:[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:bottom-auto",
+				"[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:top-[calc(env(safe-area-inset-top)+var(--spacing-sm))]",
+				"[body:has(:is([data-shape=drawer],[data-shell=plus])[data-open])_&]:bottom-auto",
 				className,
 			)}
 			{...props}
