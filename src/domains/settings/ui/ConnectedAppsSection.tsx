@@ -1,5 +1,5 @@
 // Connected apps: what has access to the household (live tokens, newest first, each revocable),
-// "Connect an agent" paste-first, and a manual token for tools that cannot open a browser.
+// "Connect an agent", and a manual token for tools that cannot open a browser.
 // Without Buna's assistant (a self-hosted Buna) the person's own agent connects with a key instead.
 // Publishes the tokens' labels, so the revoke confirm can name the one it is about.
 import { useState } from "react"
@@ -20,10 +20,16 @@ import { TokenDialog, type TokenHousehold } from "./TokenDialog"
 
 const day = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short" })
 
+function lastUsed(at: ConnectedToken["lastUsedAt"]) {
+	if (!at) return "not used yet"
+	const today = new Date(at).toDateString() === new Date().toDateString()
+	return today ? "used today" : `used ${day.format(at)}`
+}
+
 function TokenRow({ token }: { token: ConnectedToken }) {
 	const revoke = useRunAction("revoke_token")
-	const access = token.access === "readonly" ? "Read-only" : "Full access"
-	const used = token.lastUsedAt ? `used ${day.format(token.lastUsedAt)}` : "never used"
+	const access = token.access === "readonly" ? "Can only see" : "Can see and change"
+	const used = lastUsed(token.lastUsedAt)
 	// Which token (its listed prefix) and whose access, so two "Home dashboard"s read apart.
 	const which = [token.prefix ? `${token.prefix}…` : null, token.householdName]
 		.filter(Boolean)
