@@ -186,6 +186,18 @@ test("photos closed over while they go up make no import, and go when asked agai
 	expect(jobsOf(app)).toBe(before + 1)
 })
 
+test("opened again while it is still closing, its photos are there", async () => {
+	await openRoom()
+	await stagePhoto()
+	await expect.element(page.getByRole("button", { name: "Remove photo 1 of 1" })).toBeVisible()
+	const leaving = page.getByRole("dialog").element()
+	press("open", false)
+	await expect.poll(() => leaving.hasAttribute("data-ending-style")).toBe(true)
+	press("open", true)
+	await expect.poll(() => leaving.isConnected).toBe(false)
+	await expect.element(photo()).toBeVisible()
+})
+
 test("a link sent before the page was left is gone on the way back; a refused one says why", async () => {
 	const app = await openRoom()
 	const before = jobsOf(app)
