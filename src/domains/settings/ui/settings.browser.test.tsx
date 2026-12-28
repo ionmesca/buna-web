@@ -2,6 +2,7 @@
 // member), invites by link, member management through the confirm dialog, tokens shown once and
 // never on screen, device preferences, preferences, account deletion and setup.
 import "../../../design-system/styles/app.css"
+import { createMemoryHistory } from "@tanstack/react-router"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
@@ -9,6 +10,7 @@ import { api, ERROR_COPY } from "@/backend"
 import { fakeDomainError } from "@/backend/fake"
 import { landPack, landPlus, spendAllowance } from "../../../../fixtures/household/billing"
 import { personPhoto } from "../../../../fixtures/household/demo/photos"
+import { DemoApp } from "../../../../fixtures/household/demo-world"
 import {
 	createSettingsWorld,
 	type SettingsWorldOptions,
@@ -623,6 +625,16 @@ describe("account and setup", () => {
 		await expect.element(page.getByText("Delete account?")).toBeVisible()
 		await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click()
 		await vi.waitFor(() => expect(world.fake.db.get(world.seeded.userIds.ana)).toBeNull())
+	})
+
+	test("after a deletion the next person to sign in starts on the Plan, not here", async () => {
+		const history = createMemoryHistory({ initialEntries: ["/settings/delete-account"] })
+		const screen = await render(<DemoApp path="/settings/delete-account" history={history} />)
+		await screen.getByLabelText("Type DELETE to confirm").fill("DELETE")
+		await screen.getByRole("button", { name: "Delete account" }).last().click()
+		await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click()
+		await expect.element(screen.getByRole("heading", { name: "Buna" })).toBeVisible()
+		await expect.poll(() => history.location.href).toBe("/sign-in")
 	})
 
 	test("skipping email counts it done, and Undo brings it back", async () => {

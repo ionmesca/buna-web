@@ -24,8 +24,9 @@ function reads(text: string): boolean {
 export const parseSearch = parseSearchWith(exactly)
 export const stringifySearch = stringifySearchWith(JSON.stringify, exactly)
 
-/** A value as the address spelled it; undefined when it is missing or given more than once. */
+/** A value as the address spelled it. One given more than once reads as the list of what was given. */
 export function searchText(value: unknown): string | undefined {
-	if (value === undefined || Array.isArray(value)) return undefined
-	return typeof value === "string" ? value : JSON.stringify(value)
+	if (typeof value !== "string") return JSON.stringify(value)
+	// Read as text although it looks like a number, so it came in quotes, and they were the app's.
+	return reads(value) && !value.startsWith('"') ? JSON.stringify(value) : value
 }

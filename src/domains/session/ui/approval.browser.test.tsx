@@ -294,17 +294,6 @@ describe("an app asks to connect", () => {
 			.toMatchTextContent(/^Couldn't reach the app\. Try again in a minute\./)
 	})
 
-	test("a part given twice is refused, signed in or not, and never dropped", async () => {
-		const { screen, go } = await showApp(world({ signedIn: false }), {
-			...REQUEST,
-			state: ["one", "two"],
-		})
-		await expect
-			.element(screen.getByRole("heading", { name: "Buna couldn't check this app" }))
-			.toBeVisible()
-		expect(go).not.toHaveBeenCalled()
-	})
-
 	test("a request that can't be granted stays here, with no way to answer it", async () => {
 		const { screen, leave } = await showApp(world(), {
 			...REQUEST,
@@ -417,8 +406,8 @@ describe("a tool in a terminal asks to sign in", () => {
 		await expect.element(screen.getByText("That code has already been answered.")).toBeVisible()
 	})
 
-	test("the address a tool prints opens with no code in it", async () => {
-		const screen = await render(<DemoApp path="/device" />)
+	test.each(["/device", "/device/"])("%s opens with no code in it", async (path) => {
+		const screen = await render(<DemoApp path={path} />)
 		await expect
 			.element(screen.getByRole("heading", { name: "Approve device access" }))
 			.toBeVisible()

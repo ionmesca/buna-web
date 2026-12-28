@@ -25,7 +25,12 @@ test.each([
 	'{"a":1}',
 	'{"a":1,"a":2}',
 	'"quoted"',
+	'"123"',
+	'"true"',
 	"[1, 2]",
+	"[1,2]",
+	'["a"]',
+	"[]",
 	"a+b/c==",
 	"spaces and & = ? # %25",
 	"é✓",
@@ -46,7 +51,7 @@ test("the app's own values still read as what they are", () => {
 	})
 })
 
-test("a value given twice is no value", () => {
-	expect(stateOf("?state=a&state=b")).toBeUndefined()
+test("a value given twice is never taken for one of the two", () => {
+	expect(stateOf("?state=a&state=b")).toBe('["a","b"]')
 	expect(stateOf("?")).toBeUndefined()
 })

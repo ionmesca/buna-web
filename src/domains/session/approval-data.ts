@@ -21,9 +21,6 @@ import { browserRegion } from "@/lib/region"
 import { type AppRequest, checkable } from "./app-request"
 import { householdsSpec, useLinkedAuth } from "./data"
 
-/** The backend's own words for a request that isn't whole. */
-export const MISSING = "Missing required OAuth parameters."
-
 /** Nothing was being saved, so a lost connection only needs another try. */
 function troubleReading(error: unknown) {
 	const { code, message } = toUserFacingError(error)
@@ -129,7 +126,7 @@ export function useAppCheck(request: AppRequest, ready: boolean) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` is Retry
 	useEffect(() => {
 		if (!ready) return
-		if (!args) return setCheck({ status: "refused", message: MISSING })
+		if (!args) return setCheck({ status: "refused", message: "Missing required OAuth parameters." })
 		let gone = false
 		const settle = (next: AppCheck) => {
 			if (!gone) setCheck(next)

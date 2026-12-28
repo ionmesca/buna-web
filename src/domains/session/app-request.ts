@@ -15,15 +15,14 @@ const PARAMS = {
 
 export type AppRequest = Partial<Record<keyof typeof PARAMS, string>>
 
-/** One of the app's values is there but can't be read as one text, so its answer would not match. */
-export const isGarbled = (search: Record<string, unknown>) =>
-	Object.values(PARAMS).some((param) => Array.isArray(search[param]))
-
 const FIELDS = Object.entries(PARAMS) as Array<[keyof AppRequest, string]>
 
 export function appRequestFrom(search: Record<string, unknown>): AppRequest {
 	return Object.fromEntries(
 		FIELDS.flatMap(([field, param]) => {
+			// The one value an app may give more than once (RFC 8707). Buna is a single resource, so
+			// the backend's own stands in for a list.
+			if (param === "resource" && Array.isArray(search[param])) return []
 			const value = searchText(search[param])
 			return value ? [[field, value]] : []
 		}),

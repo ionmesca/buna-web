@@ -7,14 +7,8 @@ import { useRunAction } from "@/actions"
 import { AUTH_COPY } from "@/backend"
 import type { AppPreview } from "@/backend/schemas/approval"
 import { Button } from "@/design-system/primitives/button"
-import {
-	type AppRequest,
-	appRequestFrom,
-	appRequestPath,
-	checkable,
-	isGarbled,
-} from "../app-request"
-import { type Approver, chosenHousehold, MISSING, useAppCheck, useApprover } from "../approval-data"
+import { type AppRequest, appRequestFrom, appRequestPath, checkable } from "../app-request"
+import { type Approver, chosenHousehold, useAppCheck, useApprover } from "../approval-data"
 import { connectingApp } from "../connecting-app"
 import { asksForNothing, isWrite, readOnly } from "../grant-rows"
 import { signInThen } from "../rules"
@@ -41,20 +35,25 @@ export function ApproveAppScreen({ search, go, leave = toApp }: ApproveAppScreen
 	const approver = useApprover()
 	const { check, retry } = useAppCheck(request, approver.status === "ready")
 	const switching = useRef(false)
-	const garbled = isGarbled(search)
-	const signedOut = !garbled && approver.status === "signedOut"
+	const signedOut = approver.status === "signedOut"
 	useEffect(() => {
 		if (signedOut) go(signInThen(appRequestPath(request), switching.current))
 	}, [signedOut, request, go])
 
-	if (garbled) return <Refused note={MISSING} />
 	if (approver.status === "failed")
 		return <AuthLoadFailed title={UNCHECKED} message={approver.message} retry={approver.retry} />
 	if (approver.status !== "ready") return <Splash label="Signing you in" />
 	if (check.status === "checking") return <Splash label="Checking this app" />
 	if (check.status === "failed")
 		return <AuthLoadFailed title={UNCHECKED} message={check.message} retry={retry} />
-	if (check.status === "refused") return <Refused note={check.message} />
+	if (check.status === "refused")
+		return (
+			<AuthNotice
+				title={UNCHECKED}
+				lede="Go back to the app you came from and connect Buna again."
+				note={check.message}
+			/>
+		)
 	return (
 		<Approval
 			app={check.app}
@@ -64,16 +63,6 @@ export function ApproveAppScreen({ search, go, leave = toApp }: ApproveAppScreen
 			onSwitching={(now) => {
 				switching.current = now
 			}}
-		/>
-	)
-}
-
-function Refused({ note }: { note: string }) {
-	return (
-		<AuthNotice
-			title={UNCHECKED}
-			lede="Go back to the app you came from and connect Buna again."
-			note={note}
 		/>
 	)
 }

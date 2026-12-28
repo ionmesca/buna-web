@@ -138,6 +138,18 @@ describe("the app's request", () => {
 		expect(Object.fromEntries(new URL(path, "https://app.test").searchParams)).toEqual(search)
 	})
 
+	test("a part given twice goes to the backend as neither, and a resource as the backend's own", () => {
+		const twice = {
+			...search,
+			client_id: ["one", "two"],
+			resource: ["https://a.test", "https://b.test"],
+		}
+		expect(checkable(appRequestFrom(twice))).toMatchObject({
+			clientId: '["one","two"]',
+			resource: "",
+		})
+	})
+
 	test("is not sent to the backend with a part missing", () => {
 		const request = appRequestFrom(search)
 		expect(checkable(request)).toMatchObject({ clientId: search.client_id, scope: search.scope })
