@@ -45,6 +45,21 @@ describe("the rows", () => {
 		expect(ids(row([...rest, ...quick], "quick", NOW + DAY))).not.toEqual(today)
 	})
 
+	test("Quick tonight: one word or many, a pudding is nobody's dinner", () => {
+		const dinners = many(3, { minutes: 20 })
+		const others = [
+			"Dessert",
+			"Desserts",
+			"snacks",
+			"Drinks",
+			"smoothies",
+			"ice-cream",
+			"Ice creams",
+		]
+		const puddings = others.map((tag) => recipe({ minutes: 5, tags: [tag] }))
+		expect(ids(row([...puddings, ...dinners], "quick")).sort()).toEqual(ids(dinners).sort())
+	})
+
 	test("Not cooked for a while: what they made most, a month ago or more", () => {
 		const favourite = recipe({ timesMade: 9, lastMadeAt: NOW - 40 * DAY })
 		const once = recipe({ timesMade: 1, lastMadeAt: NOW - 90 * DAY })

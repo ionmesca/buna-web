@@ -13,7 +13,7 @@ const RESTED_DAYS = 30
 const JUST_COOKED_DAYS = 7
 /** Nobody's dinner, by its tags or its name: a Library's recipes don't say which meal they are for. */
 const NOT_DINNER =
-	/\b(breakfast|dessert|snack|drink|smoothie|porridge|oats|granola|berr(y|ies)|(pancake|waffle|muffin|cookie|brownie|cheesecake|crumble)s?|ice cream)\b/i
+	/\b(porridge|oats|granola|berr(y|ies)|(breakfast|dessert|snack|drink|smoothie|pancake|waffle|muffin|cookie|brownie|cheesecake|crumble|ice[ -]cream)s?)\b/i
 
 const isDinner = ({ title, tags }: LibraryRecipe) => !NOT_DINNER.test([title, ...tags].join(" "))
 const cookedSince = ({ lastMadeAt = 0 }: LibraryRecipe, days: number, now: number) =>
