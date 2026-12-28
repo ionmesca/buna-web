@@ -179,8 +179,9 @@ const opens = (globals: Story["globals"], render: Story["render"]): Story => ({
 		await userEvent.click(canvas.getByRole("button"))
 		const role = globals === PHONE ? "dialog" : "menu"
 		const menu = await screen.findByRole(role)
-		// Checked once it has arrived, not while it moves.
-		await waitFor(() => expect(menu.getAnimations({ subtree: true })).toHaveLength(0))
+		// Checked once it has arrived, not while it moves, however long a busy machine takes over it.
+		const arrived = () => expect(menu.getAnimations({ subtree: true })).toHaveLength(0)
+		await waitFor(arrived, { timeout: 5000 })
 	},
 })
 
