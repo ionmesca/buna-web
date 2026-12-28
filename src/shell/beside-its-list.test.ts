@@ -12,7 +12,7 @@ test.each([
 		"/library",
 		{ read: "r1", servings: 3 },
 	],
-	["from another page", at("/recipes/r1"), at("/activity"), "/library", { read: "r1" }],
+	["from another page", at("/recipes/r1"), at("/settings"), "/library", { read: "r1" }],
 	[
 		"over the shopping it is for",
 		at("/recipes/r1"),
@@ -34,7 +34,13 @@ test.each([
 		"/library/collections/c1",
 		{ read: "r1" },
 	],
-	["from Activity", at("/recipes/r1"), at("/library/activity"), "/library", { read: "r1" }],
+	[
+		"from Activity",
+		at("/recipes/r1"),
+		at("/library/activity", { tab: "agents" }),
+		"/library/activity",
+		{ tab: "agents", read: "r1" },
+	],
 	[
 		"a planned meal",
 		at("/recipes/r1", { slot: "s1", dish: "d1" }),

@@ -1,6 +1,6 @@
 // The coming evenings (pure): today and the six days after it, each with its dinner and what is true of
 // it. The day stickers and the set table read these.
-import { addDays, type Day } from "./days"
+import { addDays, type Day } from "@/lib/days"
 import type { PlanMeal } from "./rows"
 
 export type EveningState = "empty" | "suggested" | "planned" | "cooked"

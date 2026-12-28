@@ -12,6 +12,9 @@ export interface Hold {
 	start(release: () => void): () => void
 }
 
+/** How long the reads of a screen that is hidden or left stay live: a return within it finds them current. */
+export const KEPT_READS_HOLD_MS = 10 * 60_000
+
 /** A hold of `ms` while `active()` says so; `releaseAll` lets go of everything it holds now. */
 export function timedHold(clock: Clock, ms: number, active: () => boolean = () => true) {
 	const due = new Set<() => void>()

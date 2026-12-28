@@ -1,4 +1,4 @@
-// A collection's page and Activity on the fake backend: members past the Library's first page, Add
+// A collection's page on the fake backend: members past the Library's first page, Add
 // recipes on the desktop, rename, delete with its question and Undo, and the shelves the Library keeps.
 import "@/design-system/styles/app.css"
 import type { ReactNode } from "react"
@@ -9,10 +9,7 @@ import { api } from "@/backend"
 import { fakeHandlers } from "@/backend/fake"
 import { createLibraryApp } from "../../../../fixtures/household/library-app"
 import { readCollections } from "../reads"
-import { ActivityScreen } from "./ActivityScreen"
 import { CollectionScreen } from "./CollectionScreen"
-
-const LIBRARY = { href: "/library", action: "go_library", label: "Library" }
 
 function Frame({
 	title,
@@ -219,66 +216,5 @@ describe("collection page when collections fail to load", () => {
 		await expect
 			.element(screen.getByRole("heading", { name: "Weeknight favourites" }))
 			.toBeVisible()
-	})
-})
-
-describe("activity page", () => {
-	test("one Load more skips a shopping-only page and reaches older recipes", async () => {
-		const app = createLibraryApp({ seed: false })
-		const now = Date.now()
-		for (let index = 0; index < 101; index++) {
-			app.fake.db.insert("auditLog", {
-				householdId: app.household.householdId,
-				actor: "Ana",
-				action: "create",
-				entityType: index >= 50 && index < 100 ? "shoppingItem" : "recipe",
-				entityId: `recipe_${index}`,
-				summary: index === 100 ? "Saved an older soup" : `Change ${index}`,
-				createdAt: now - index * 1000,
-			})
-		}
-		const screen = await render(
-			<app.Providers>
-				<ActivityScreen Frame={Frame} back={LIBRARY} />
-			</app.Providers>,
-		)
-		await expect.element(screen.getByText("Change 0", { exact: true })).toBeVisible()
-		await expect.element(screen.getByText("Saved an older soup")).not.toBeInTheDocument()
-		await screen.getByRole("button", { name: "Load more" }).click()
-		await expect.element(screen.getByText("Saved an older soup")).toBeInTheDocument()
-		await expect.element(screen.getByText("Change 50", { exact: true })).not.toBeInTheDocument()
-		await expect.element(screen.getByRole("button", { name: "Load more" })).not.toBeInTheDocument()
-	})
-
-	test("lists what changed with who and why; Restore brings deleted collections back", async () => {
-		const app = createLibraryApp()
-		const weeknight = app.library?.collections.weeknight ?? ""
-		await app.runner.run("delete_collection", { collectionId: weeknight }, { source: "test" })
-		const screen = await render(
-			<app.Providers>
-				<ActivityScreen Frame={Frame} back={LIBRARY} />
-			</app.Providers>,
-		)
-		await expect.element(screen.getByRole("heading", { name: "Activity" })).toBeVisible()
-		await expect.element(screen.getByText("Saved Shakshuka to Want to Try")).toBeVisible()
-		await expect.element(screen.getByText("You asked for more vegetarian dinners")).toBeVisible()
-		await expect.element(screen.getByText(/^Buna · \d+ h ago$/)).toBeVisible()
-		await expect.element(screen.getByText("Cooked Red lentil dal")).toBeVisible()
-		const names = async () =>
-			readCollections(await app.fake.client.query(api.collections.list, {})).map((c) => c.name)
-		// Deleted here: Restore undoes the run that deleted it.
-		const mine = screen.getByRole("button", {
-			name: "Restore: Deleted collection “Weeknight favourites”",
-		})
-		await mine.click()
-		await expect.element(mine).not.toBeInTheDocument()
-		await expect.poll(names).toContain("Weeknight favourites")
-		// Deleted elsewhere with no run named: Restore restores the collection.
-		const theirs = screen.getByRole("button", {
-			name: "Restore: Deleted collection “Sunday roasts”",
-		})
-		await theirs.click()
-		await expect.element(theirs).not.toBeInTheDocument()
-		await expect.poll(names).toContain("Sunday roasts")
 	})
 })

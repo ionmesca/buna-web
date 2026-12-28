@@ -2,9 +2,10 @@
 // a slot of several dishes is several rows. A bench (`reserve`) slot, a slot with nothing to name,
 // and a dish whose recipe is gone show no row. Rows keep the backend's version and dish ids, so a
 // write built from them can echo exactly what it read.
+
+import { type Day, dayLabel, monthDay, relativeDay } from "@/lib/days"
 import { formatDuration } from "@/lib/duration"
 import type { AllergyClash } from "./allergies"
-import { type Day, dayLabel, monthDay, relativeDay } from "./days"
 import { type DishPictures, picturesOf } from "./pictures"
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack"

@@ -1,79 +1,72 @@
-// Activity (native ActivityListView, RC08 §4): what changed in the Library, grouped by day, each
-// line with who (when a person, an app or Buna did it) and when, and a quiet reason when there is
-// one. Only the Library's own rows: recipes, cooks and collections. A deleted collection the feed can
-// still bring back carries Restore, and a change their own agent made (a self-hosted Buna) Undo. No badges, no unread state, no filters; older days load on
-// Load more.
-import { useRunner } from "@/actions"
+// Activity: what the people and the agents of the household did, grouped by day, newest first (../activity.ts,
+// ../activity-words.ts). The tabs narrow it to one of the two; older days load on Load more. No badges and
+// no unread state: nothing here waits for anyone.
 import { useBackend } from "@/backend"
 import { EmptyState } from "@/design-system/components/EmptyState"
+import { SegmentedTabs } from "@/design-system/components/SegmentedTabs"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
 import { useDesktopFrame } from "@/design-system/frame"
 import { READING_INSET } from "@/design-system/layout"
 import { Button } from "@/design-system/primitives/button"
-import { activityActor, activityDays, isLibraryActivity, relativeTime } from "../activity"
-import { type ActivityPages, useActivity } from "../data"
-import type { ActivityItem } from "../types"
+import { dayOf } from "@/lib/days"
+import { type ActivityTab, activityDays } from "../activity"
+import { type ActivityPages, useActivity } from "../activity-data"
+import { useActivityPeople } from "../activity-people"
+import { ActivityRow } from "./ActivityRow"
 import type { FrameComponent } from "./CollectionScreen"
+import { HEADING, ROWS } from "./layout"
+import type { Beside } from "./RecipeGrid"
 import { ActivitySkeleton } from "./Skeletons"
 
-function ActivityRow({ item, now }: { item: ActivityItem; now: number }) {
-	const runner = useRunner()
-	// An agent goes by the name its key was given, whatever it looks like.
-	const actor = item.undo ? item.actor : activityActor(item.actor)
-	// The run that deleted it, when known (it may have done more); otherwise the collection alone.
-	const restore = () =>
-		item.runId
-			? runner.run("undo_run", { runId: item.runId }, { source: "pointer" })
-			: runner.run("restore_collection", { collectionId: item.entityId }, { source: "pointer" })
+const TABS: { value: ActivityTab | "all"; label: string }[] = [
+	{ value: "all", label: "All" },
+	{ value: "people", label: "People" },
+	{ value: "agents", label: "Agents" },
+]
+
+function ActivityTabs({
+	tab,
+	onTab,
+	room,
+}: Pick<ActivityScreenProps, "tab" | "onTab"> & { room?: boolean }) {
 	return (
-		<li className="flex items-start gap-md px-lg py-md">
-			<div className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<p className="text-body text-label-primary text-pretty">{item.summary}</p>
-				<p className="text-subtitle text-label-secondary">
-					{actor ? `${actor} · ` : null}
-					{relativeTime(item.createdAt, now)}
-					{item.undo === "done" ? " · Undone" : null}
-				</p>
-				{item.reason ? (
-					<p className="pt-px text-caption text-label-secondary text-pretty">{item.reason}</p>
-				) : null}
-			</div>
-			{item.canRestore ? (
-				<Button
-					variant="quiet"
-					size="sm"
-					className="pointer-coarse:min-h-(--touch-target)"
-					aria-label={`Restore: ${item.summary}`}
-					onClick={() => void restore()}
-				>
-					Restore
-				</Button>
-			) : null}
-			{item.undo === "can" && item.runId ? (
-				<Button
-					variant="quiet"
-					size="sm"
-					className="pointer-coarse:min-h-(--touch-target)"
-					aria-label={`Undo: ${item.summary}`}
-					onClick={() => void runner.run("undo_run", { runId: item.runId }, { source: "pointer" })}
-				>
-					Undo
-				</Button>
-			) : null}
-		</li>
+		<SegmentedTabs
+			variant={room ? "room" : "tabs"}
+			items={TABS}
+			value={tab ?? "all"}
+			onValueChange={(next) => onTab(next === "all" ? undefined : next)}
+			aria-label="Activity views"
+		/>
 	)
 }
 
 function LoadMore({ onLoadMore, busy }: { onLoadMore(): void; busy: boolean }) {
 	return (
-		<Button variant="quiet" className="self-center" disabled={busy} onClick={onLoadMore}>
+		<Button
+			variant="quiet"
+			className="self-center aria-disabled:opacity-40"
+			// Not `disabled`, which takes the focus off it.
+			aria-disabled={busy || undefined}
+			onClick={() => busy || onLoadMore()}
+		>
 			Load more
 		</Button>
 	)
 }
 
-function ActivityList({ activity }: { activity: ActivityPages }) {
+const NOTHING = {
+	all: "No activity yet",
+	people: "Nothing from people yet",
+	agents: "Nothing from agents yet",
+}
+
+function ActivityList({
+	activity,
+	tab,
+	beside,
+}: Pick<ActivityScreenProps, "tab" | "beside"> & { activity: ActivityPages }) {
 	const { clock } = useBackend()
+	const people = useActivityPeople()
 	if (activity.status === "error")
 		return (
 			<EmptyState
@@ -88,35 +81,26 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 		<LoadMore onLoadMore={activity.loadMore} busy={activity.loadingMore} />
 	) : null
 	if (activity.items.length === 0)
-		return activity.hasMore ? (
+		return (
 			<EmptyState
 				art="bread"
-				title="Nothing to show on this page"
-				message="There's older activity to load."
+				title={NOTHING[tab ?? "all"]}
+				message={activity.hasMore ? "There's older activity to load." : undefined}
 				action={more}
-			/>
-		) : (
-			<EmptyState
-				art="bread"
-				title="No activity yet"
-				message="Changes to your library show up here."
 			/>
 		)
 	const now = clock.now()
+	const today = dayOf(now)
 	return (
-		<div className="flex flex-col gap-xl">
-			{activityDays(activity.items, now).map((day) => (
-				<section
-					key={day.key}
-					aria-labelledby={`activity-${day.key}`}
-					className="flex flex-col gap-sm"
-				>
-					<h2 id={`activity-${day.key}`} className="text-group-label text-label-secondary">
-						{day.title}
+		<div className="flex flex-col gap-xxl">
+			{activityDays(activity.items, now).map(({ day, title, events }) => (
+				<section key={day} aria-labelledby={`activity-${day}`} className="flex flex-col gap-sm">
+					<h2 id={`activity-${day}`} className={HEADING}>
+						{title}
 					</h2>
-					<ul className="card-surface flex flex-col divide-y divide-divider">
-						{day.items.map((item) => (
-							<ActivityRow key={item.id} item={item} now={now} />
+					<ul className={ROWS}>
+						{events.map((event) => (
+							<ActivityRow key={event.id} {...{ event, people, now, today, beside }} />
 						))}
 					</ul>
 				</section>
@@ -131,22 +115,32 @@ function ActivityList({ activity }: { activity: ActivityPages }) {
 	)
 }
 
-export function ActivityScreen({
-	Frame,
-	back,
-}: {
+export interface ActivityScreenProps {
 	Frame: FrameComponent
 	/** The room it was opened from: every room opens it on a phone. */
 	back: { href: string; action: string; label: string }
-}) {
-	const activity = useActivity(isLibraryActivity)
+	/** People or agents only; none shows everything. */
+	tab?: ActivityTab
+	onTab(tab: ActivityTab | undefined): void
+	/** On the desktop a recipe reads beside the list. */
+	beside?: Beside
+}
+
+export function ActivityScreen({ Frame, back, tab, onTab, beside }: ActivityScreenProps) {
+	const activity = useActivity(tab)
+	const desktop = useDesktopFrame()
 	return (
 		// A room of its own in the desktop's sidebar; on a phone a page over the rooms, with ‹.
-		<Frame title="Activity" back={useDesktopFrame() ? undefined : back}>
-			<div className="px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+		<Frame
+			title="Activity"
+			back={desktop ? undefined : back}
+			tabs={desktop ? <ActivityTabs {...{ tab, onTab }} /> : undefined}
+		>
+			<div className="flex flex-col gap-xl px-xl pt-sm desktop:px-lg desktop:pt-lg desktop:pb-xxl">
+				{desktop ? null : <ActivityTabs room {...{ tab, onTab }} />}
 				<div className={READING_INSET}>
 					<SkeletonGate loading={activity.status === "loading"} skeleton={<ActivitySkeleton />}>
-						<ActivityList activity={activity} />
+						<ActivityList {...{ activity, tab, beside }} />
 					</SkeletonGate>
 				</div>
 			</div>

@@ -27,9 +27,9 @@ import {
 	useState,
 } from "react"
 import { createPortal } from "react-dom"
-import { type Hold, HoldReads, useSession } from "@/backend"
+import { type Hold, HoldReads, KEPT_READS_HOLD_MS, useSession } from "@/backend"
 import { type KeptComponent, type KeptId, useRoomsAhead } from "./kept-ahead"
-import { KEPT_READS_HOLD_MS, useScreenHolds } from "./kept-holds"
+import { useScreenHolds } from "./kept-holds"
 import { useLastScreen, useStalePictures } from "./last-screen"
 
 export { KEPT_READS_HOLD_MS }

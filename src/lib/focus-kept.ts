@@ -6,14 +6,16 @@ const lost = () => !document.activeElement || document.activeElement === documen
 /**
  * A press that changes what stands here (Keep it, It's fine) can take its own button away: the focus then
  * goes to the first thing there is to do in its place, which the same key, still held, does not press.
- * Spread what it returns on that element.
+ * Where nothing is left to do, the element itself has it, if it can (`tabIndex={-1}`). Spread what it
+ * returns on that element.
  */
 export function useFocusKept<E extends HTMLElement>() {
 	const ref = useRef<E>(null)
 	const inside = useRef(false)
 	useLayoutEffect(() => {
 		if (!inside.current || !lost()) return
-		ref.current?.querySelector<HTMLElement>("button, a")?.focus({ preventScroll: true })
+		const next = ref.current?.querySelector<HTMLElement>("button, a") ?? ref.current
+		next?.focus({ preventScroll: true })
 	})
 	return {
 		ref,

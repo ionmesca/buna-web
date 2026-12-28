@@ -1,6 +1,6 @@
 // The marks of the agents people connect, each its maker's: they stand here only to name the agent. A mark
 // says who it is, so it goes only where that is known: an agent a person picks from Buna's own list, or one
-// whose address proves it (session/connecting-app.ts), never a name an app gave itself. Such an app has the
+// whose site is proven (lib/agent-sites.ts), never a name an app gave itself. Such an app has the
 // first letter of its name instead.
 import { cn } from "../cn"
 

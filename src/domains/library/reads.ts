@@ -1,8 +1,6 @@
 // Edge readers: backend rows (parsed by src/backend/schemas/library.ts) into the Library's types.
 // A row of an unexpected shape throws here, and the query that read it shows its calm error.
 import {
-	activityPageSchema,
-	activityRowSchema,
 	type CollectionRow,
 	collectionMembersPageSchema,
 	collectionsListSchema,
@@ -12,7 +10,7 @@ import {
 	type LibraryRecipeRow,
 	recipePageSchema,
 } from "@/backend/schemas/library"
-import type { ActivityItem, Collection, ImportFailureKind, ImportJob, LibraryRecipe } from "./types"
+import type { Collection, ImportFailureKind, ImportJob, LibraryRecipe } from "./types"
 
 const present = <T>(value: T | null | undefined): T | undefined => value ?? undefined
 
@@ -197,34 +195,4 @@ export function readImportReview(raw: unknown) {
 		extracted: present(payload.extractedData),
 		gaps: [...(payload.gaps ?? []), ...(payload.intelligence?.gaps ?? [])],
 	}
-}
-
-/**
- * A page of the activity feed. A row with no id or no time is dropped (never given "now", which
- * would float it to the top); a missing actor reads "someone" and a missing summary "Made a
- * change", as native.
- */
-export function readActivityPage(raw: unknown): { items: ActivityItem[]; cursor: string | null } {
-	const page = activityPageSchema.parse(raw)
-	const items = page.items.flatMap((value): ActivityItem[] => {
-		const parsed = activityRowSchema.safeParse(value)
-		if (!parsed.success) return []
-		const row = parsed.data
-		if (!row.id || typeof row.createdAt !== "number" || !Number.isFinite(row.createdAt)) return []
-		return [
-			{
-				id: row.id,
-				actor: row.actor?.trim() || "someone",
-				summary: row.summary?.trim() || "Made a change",
-				entityType: present(row.entityType),
-				entityId: present(row.entityId),
-				createdAt: row.createdAt,
-				reason: row.reason?.trim() || undefined,
-				runId: present(row.runId),
-				canRestore: row.canRestore === true && row.entityType === "collection",
-				undo: row.undo,
-			},
-		]
-	})
-	return { items, cursor: page.hasMore ? (page.cursor ?? null) : null }
 }

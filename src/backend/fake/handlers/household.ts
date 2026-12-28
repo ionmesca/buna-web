@@ -67,7 +67,7 @@ export const userName = (db: FakeDb, userId: unknown) => {
 	return text(user?.name) || text(user?.email).split("@")[0] || "New Member"
 }
 
-function memberRows(db: FakeDb, householdId: string) {
+export function memberRows(db: FakeDb, householdId: string) {
 	return db
 		.all("householdMembers")
 		.filter((m) => m.householdId === householdId)

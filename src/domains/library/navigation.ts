@@ -76,7 +76,7 @@ export const openActivity = defineAction({
 	name: "open_activity",
 	title: "Activity",
 	description:
-		"Use when the person wants to see what changed in their Library lately, who changed it, and to bring back a deleted collection.",
+		"Use when the person wants to see what the household and its agents did lately, and to undo what can be undone.",
 	phase: "orient",
 	input: noInput,
 	...navigation,

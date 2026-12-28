@@ -131,16 +131,23 @@ export function ShelfSkeleton() {
 	)
 }
 
-/** Activity: one day's label and its card of lines. */
+/** Activity: one day's name and its lines. */
 export function ActivitySkeleton() {
 	return (
 		<div aria-hidden className="flex flex-col gap-sm">
-			<Bar line="text-group-label" className="w-16" />
-			<div className="card-surface flex flex-col divide-y divide-divider">
-				{times(4).map((index) => (
-					<span key={index} className="flex flex-col gap-0.5 px-lg py-md">
-						<Bar line="text-body" className="w-3/5" />
-						<Bar line="text-subtitle" className="w-1/4" />
+			<Bar line="text-section" className="w-20" />
+			<div className={ROWS}>
+				{times(6).map((index) => (
+					<span
+						key={index}
+						className="flex items-center gap-lg px-xl py-md desktop:gap-md desktop:px-sm desktop:py-2.5"
+					>
+						<SkeletonBlock className="size-10 shrink-0 rounded-full" />
+						<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+							<Bar line="text-body" className="w-3/5" />
+							<Bar line="text-subtitle" className="w-1/4" />
+						</span>
+						<SkeletonBlock className="size-17 shrink-0 rounded-row desktop:size-11" />
 					</span>
 				))}
 			</div>

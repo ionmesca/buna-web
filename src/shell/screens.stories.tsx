@@ -48,7 +48,7 @@ export const ShoppingEmpty = at("/shopping", "Nothing to buy", {
 
 export const Library = at("/library", "Red lentil dal")
 /** A recipe open beside its list: two cards on the table. */
-export const LibraryReading = at("/library?read=recipes_81", "Red lentils")
+export const LibraryReading = at("/library?read=red-lentil-dal", "Red lentils")
 export const LibraryPhone = at("/library", "Red lentil dal", { phone: true })
 export const LibraryFailed = at("/library", "Couldn't load your library", { scene: "errors" })
 export const LibraryEmpty = at("/library", "Bring a recipe you love", {
@@ -59,7 +59,15 @@ export const AddARecipePhone = at("/library?sheet=import", "Waiting for a slot",
 	scene: "imports",
 	phone: true,
 })
-export const Activity = at("/library/activity", "Cooked Yoghurt and berry bowls")
+export const Activity = at("/library/activity", /planned 3 dinners/)
+export const ActivityPhone = at("/library/activity", /planned 3 dinners/, { phone: true })
+export const ActivityEmpty = at("/library/activity", "No activity yet", {
+	arrange: (db) => {
+		without("auditLog")(db)
+		without("cookLogs")(db)
+	},
+})
+export const ActivityFailed = at("/library/activity", "Couldn't load activity", { scene: "errors" })
 
 export const Read = at("/recipes/red-lentil-dal", "Ginger")
 export const ReadPhone = at("/recipes/red-lentil-dal", "Ginger", { phone: true })

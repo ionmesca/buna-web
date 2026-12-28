@@ -1,139 +1,149 @@
-// The Activity list's day groups and times (native ActivityListView), and the feed's edge reader.
+// Activity's days, what counts as one go, the times, and the edge reader.
 import { expect, test } from "vitest"
-import { activityActor, activityDays, isLibraryActivity, relativeTime } from "./activity"
-import { readActivityPage } from "./reads"
-import type { ActivityItem } from "./types"
+import { activityDays, inTab, whenLine } from "./activity"
+import { readActivityPage } from "./activity-data"
+import type { ActivityEvent } from "./types"
 
-const at = (day: number, hour: number, month = 9, year = 2026) =>
-	new Date(year, month, day, hour).getTime()
+const at = (day: number, hour: number, minute = 0, month = 9, year = 2026) =>
+	new Date(year, month, day, hour, minute).getTime()
 const NOW = at(4, 15)
-const item = (id: string, createdAt: number): ActivityItem => ({
-	id,
-	actor: "Ana",
-	summary: id,
-	createdAt,
-	canRestore: false,
-})
 
-test("days run newest first, titled Today, Yesterday, a weekday, then a date with its year", () => {
+const ana = { kind: "member", name: "Ana", userId: "u1" } as const
+const event = (id: string, when: number, over: Partial<ActivityEvent> = {}): ActivityEvent => ({
+	id,
+	at: when,
+	who: ana,
+	what: "listed",
+	count: 1,
+	dishes: [],
+	names: [id],
+	...over,
+})
+const dish = (title: string) => ({ recipeId: `r-${title}`, title })
+const lines = (...events: ActivityEvent[]) => activityDays(events, NOW).flatMap((day) => day.events)
+
+test("days run newest first: Today, Yesterday, a weekday with its date, then a date with its year", () => {
 	const days = activityDays(
 		[
-			item("older", at(30, 9, 8)),
-			item("morning", at(4, 9)),
-			item("afternoon", at(4, 14)),
-			item("yesterday", at(3, 20)),
-			item("last year", at(4, 9, 9, 2025)),
+			event("older", at(30, 9, 0, 8)),
+			event("morning", at(4, 9)),
+			event("afternoon", at(4, 14)),
+			event("yesterday", at(3, 20)),
+			event("last year", at(4, 9, 0, 9, 2025)),
 		],
 		NOW,
 	)
 	expect(days.map((day) => day.title)).toEqual([
 		"Today",
 		"Yesterday",
-		"Wednesday, September 30",
-		"October 4, 2025",
+		"Wednesday 30 September",
+		"4 October 2025",
 	])
-	expect(days[0]?.items.map((entry) => entry.id)).toEqual(["afternoon", "morning"])
+	expect(days[0]?.events.map((line) => line.id)).toEqual(["afternoon", "morning"])
 })
 
-test("each row says how long ago, then the date after a week", () => {
-	expect(relativeTime(NOW - 20_000, NOW)).toBe("Just now")
-	expect(relativeTime(NOW - 5 * 60_000, NOW)).toBe("5 min ago")
-	expect(relativeTime(NOW - 3 * 3_600_000, NOW)).toBe("3 h ago")
-	expect(relativeTime(at(3, 9), NOW)).toBe("1 day ago")
-	expect(relativeTime(at(1, 9), NOW)).toBe("3 days ago")
-	expect(relativeTime(at(20, 9, 8), NOW)).toBe("Sep 20")
+test("things put on the list one by one are one line, and one that comes twice counts once", () => {
+	const [line, ...rest] = lines(
+		event("Limes", at(4, 14, 30)),
+		event("Rice", at(4, 14, 10)),
+		event("Limes again", at(4, 13, 50), { names: ["Limes"] }),
+	)
+	expect(rest).toEqual([])
+	expect(line).toMatchObject({ id: "Limes", at: at(4, 14, 30), count: 2, names: ["Limes", "Rice"] })
 })
 
-test("the feed reader drops rows with no id or time, names the unnamed, and offers Restore only on collections", () => {
+test("an hour between them, midnight, another person, kind, collection or reason keeps lines apart", () => {
+	const first = event("a", at(4, 14))
+	const apart = (over: Partial<ActivityEvent>, when = at(4, 13, 50)) =>
+		lines(first, event("b", when, over)).length
+	expect(apart({})).toBe(1)
+	expect(apart({}, at(4, 13))).toBe(2)
+	expect(apart({ who: { kind: "member", name: "Leo", userId: "u2" } })).toBe(2)
+	expect(apart({ who: { kind: "app", name: "Ana" } })).toBe(2)
+	expect(apart({ what: "stocked" })).toBe(2)
+	expect(apart({ collection: "Soups" })).toBe(2)
+	expect(apart({ reason: "You ran out" })).toBe(2)
+	const night = activityDays([event("a", at(4, 0, 5)), event("b", at(3, 23, 55))], NOW)
+	expect(night.map((day) => day.events.length)).toEqual([1, 1])
+})
+
+test("what can be undone, or was, stays a line of its own, and so does a swap", () => {
+	const pair = (over: Partial<ActivityEvent>) =>
+		lines(event("a", at(4, 14), over), event("b", at(4, 13, 50), over)).length
+	expect(pair({ undo: { runId: "r", state: "can" } })).toBe(2)
+	expect(pair({ undo: { runId: "r", state: "done" } })).toBe(2)
+	expect(pair({ what: "swapped", was: "Dal" })).toBe(2)
+})
+
+test("meals add up; the same dish moved twice is two lines", () => {
+	const planned = (id: string, title: string, minute: number, over: Partial<ActivityEvent> = {}) =>
+		event(id, at(4, 14, minute), {
+			...{ what: "planned", names: [], mealType: "dinner", date: "2026-10-06" },
+			dishes: [dish(title)],
+			...over,
+		})
+	const [line, ...rest] = lines(
+		planned("a", "Dal", 3),
+		planned("b", "Tacos", 2, { date: "2026-10-07", count: 2 }),
+	)
+	expect(rest).toEqual([])
+	expect(line).toMatchObject({ count: 3, mealType: "dinner", date: undefined })
+	expect(line?.dishes.map(({ title }) => title)).toEqual(["Dal", "Tacos"])
+	const moved = { what: "moved" } as const
+	expect(lines(planned("a", "Dal", 3, moved), planned("b", "Dal", 2, moved))).toHaveLength(2)
+})
+
+test("a line says how long ago, and on an earlier day the time", () => {
+	expect(whenLine(NOW - 20_000, NOW)).toBe("Just now")
+	expect(whenLine(NOW + 20_000, NOW)).toBe("Just now")
+	expect(whenLine(NOW - 5 * 60_000, NOW)).toBe("5 min ago")
+	expect(whenLine(NOW - 3 * 3_600_000, NOW)).toBe("3 h ago")
+	const clock = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+	expect(whenLine(at(3, 23, 10), NOW)).toBe(clock.format(at(3, 23, 10)))
+})
+
+test("People are the household's members, whoever they were; Agents are Buna and every app", () => {
+	const kinds = (["member", "someone", "buna", "app"] as const).map((kind) =>
+		event(kind, NOW, { who: { kind } }),
+	)
+	const shown = (tab?: "people" | "agents") =>
+		kinds.filter((line) => inTab(line, tab)).map(({ id }) => id)
+	expect(shown()).toHaveLength(4)
+	expect(shown("people")).toEqual(["member", "someone"])
+	expect(shown("agents")).toEqual(["buna", "app"])
+})
+
+test("the reader takes the small picture, and drops a line of another shape or an unknown kind", () => {
+	const row = { at: 3, who: { kind: "member", name: "Ana", userId: "u1" }, count: 1, names: [] }
 	const page = readActivityPage({
 		items: [
 			{
-				id: "a1",
-				actor: "Ana",
-				summary: "Deleted Soups",
-				entityType: "collection",
-				entityId: "c1",
-				createdAt: 3,
-				canRestore: true,
-				runId: "run-1",
+				...{ ...row, id: "a1", what: "cooked", reason: " " },
+				dishes: [
+					{ recipeId: "r1", title: "Dal", imageUrl: "big.jpg", thumbUrl: "small.webp" },
+					{ recipeId: "r2", title: "Rice", imageUrl: "", thumbUrl: null },
+					{ title: "Leftovers" },
+				],
 			},
-			{
-				id: "a2",
-				actor: "",
-				summary: "",
-				entityType: "recipe",
-				createdAt: 2,
-				canRestore: true,
-				reason: " ",
-			},
-			{ id: "a3", summary: "No time" },
-			{ summary: "No id", createdAt: 1 },
+			{ ...row, id: "a2", what: "taught the cat to cook", dishes: [] },
+			{ ...row, id: "a3", what: "cooked", dishes: "none" },
+			{ what: "cooked" },
 			"not a row",
 		],
 		hasMore: true,
 		cursor: "next",
 	})
-	expect(page.items).toEqual([
-		{
-			id: "a1",
-			actor: "Ana",
-			summary: "Deleted Soups",
-			entityType: "collection",
-			entityId: "c1",
-			createdAt: 3,
-			canRestore: true,
-			runId: "run-1",
-		},
-		{
-			id: "a2",
-			actor: "someone",
-			summary: "Made a change",
-			entityType: "recipe",
-			createdAt: 2,
-			canRestore: false,
-		},
-	])
+	expect(page.items).toHaveLength(1)
+	expect(page.items[0]).toMatchObject({
+		id: "a1",
+		who: ana,
+		dishes: [
+			{ recipeId: "r1", title: "Dal", picture: "small.webp" },
+			{ recipeId: "r2", title: "Rice", picture: undefined },
+			{ recipeId: undefined, title: "Leftovers" },
+		],
+	})
+	expect(page.items[0]?.reason).toBeUndefined()
 	expect(page.cursor).toBe("next")
 	expect(readActivityPage({ items: [], hasMore: false, cursor: "stale" }).cursor).toBeNull()
-})
-
-test("the list keeps the Library's own rows: recipes, cooks, collections and what is filed in them", () => {
-	const kinds = [
-		"recipe",
-		"collection",
-		"collectionMember",
-		"shoppingItem",
-		"mealSlot",
-		"trialPointer",
-		undefined,
-	]
-	expect(kinds.filter((entityType) => isLibraryActivity({ entityType }))).toEqual([
-		"recipe",
-		"collection",
-		"collectionMember",
-	])
-})
-
-test("a row names a person or a connected app, Buna for the agent, and nobody for the backend's own writes", () => {
-	expect(activityActor("Ana")).toBe("Ana")
-	expect(activityActor(" Claude ")).toBe("Claude")
-	expect(activityActor("agent")).toBe("Buna")
-	expect(activityActor("Buna")).toBe("Buna")
-	for (const machine of ["system", "unknown", "someone", "user", "e2e-seed", "nightly_job", ""])
-		expect(activityActor(machine)).toBeUndefined()
-})
-
-test("a change the person's own agent made shows wherever it made it, with its Undo", () => {
-	const row = {
-		_id: "a1",
-		actor: "claude-code",
-		summary: "Planned Dal for Tue, Jan 5",
-		createdAt: NOW,
-		entityType: "meal",
-		runId: "agent_1",
-	}
-	const { items } = readActivityPage({ items: [{ ...row, id: "a1", undo: "can" }] })
-	expect(items[0]).toMatchObject({ undo: "can", runId: "agent_1" })
-	expect(isLibraryActivity({ entityType: "meal", undo: "done" })).toBe(true)
-	expect(isLibraryActivity({ entityType: "meal" })).toBe(false)
 })

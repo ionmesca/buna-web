@@ -80,8 +80,12 @@ const none = (world: World) => {
 	for (const token of world.fake.db.all("bearerTokens")) world.fake.db.delete(token._id as never)
 }
 
-/** An agent asked for access and was allowed: its token is there. */
-function comesIn(world: World, label: string) {
+/** An agent asked for access and was allowed: its token is there, with what the backend can say about it. */
+function comesIn(
+	world: World,
+	label: string,
+	known: { provenHost?: string; onThisComputer?: true } = {},
+) {
 	world.fake.db.insert("bearerTokens", {
 		userId: world.seeded.userIds.ana,
 		householdId: world.seeded.householdId,
@@ -89,6 +93,7 @@ function comesIn(world: World, label: string) {
 		tokenClass: "full",
 		tokenPrefix: "buna_new",
 		createdAt: Date.now(),
+		...known,
 	})
 	world.fake.refresh()
 }
@@ -178,13 +183,29 @@ test("once it is allowed, the panel says so, and Done shows it on the page", asy
 	await expect.element(panel().getByRole("button", { name: "Grok" })).toBeVisible()
 })
 
-test("a name an agent gave itself gets no logo", async () => {
-	await open({ before: (world) => comesIn(world, "ChatGPT") })
-	const row = page.getByRole("listitem").filter({ hasText: "ChatGPT" })
-	const box = (row.elements()[0] ??
-		page.getByRole("region", { name: "Connected" }).element()) as HTMLElement
-	expect(box.textContent).toContain("C")
-	expect([...box.querySelectorAll("svg path")].every((path) => path.closest("button"))).toBe(true)
+test.each([
+	["its site is proven", "chatgpt.com", true],
+	["only its name says who it is", undefined, false],
+	["its site is somebody else's", "chatgpt.com.example", false],
+])("a connected agent's logo: %s", async (_why, provenHost, logo) => {
+	await open({ before: (world) => comesIn(world, "ChatGPT", { provenHost }) })
+	const options = page.getByRole("button", { name: "ChatGPT, buna_new… options" })
+	await expect.element(options).toBeVisible()
+	const tile = options.element().parentElement?.firstElementChild
+	expect(tile?.querySelector("svg") !== null).toBe(logo)
+	expect(tile?.textContent).toBe(logo ? "" : "C")
+})
+
+test("Claude Code has its own logo, and says that it runs on your computer", async () => {
+	const known = { provenHost: "claude.ai", onThisComputer: true } as const
+	const { screen } = await open({ before: (world) => comesIn(world, "Claude Code", known) })
+	const connected = screen.getByRole("region", { name: "Connected" })
+	await expect
+		.element(connected.getByText("Can see and change · not used yet · on your computer"))
+		.toBeVisible()
+	const options = connected.getByRole("button", { name: "Claude Code, buna_new… options" })
+	const tile = options.element().parentElement?.firstElementChild
+	expect(tile?.querySelector("svg")).not.toBeNull()
 })
 
 test("disconnecting asks first, naming which one", async () => {

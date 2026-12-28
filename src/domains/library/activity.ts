@@ -1,82 +1,103 @@
-// The Activity list's rules (pure; native ActivityListView): day groups newest first, titled
-// Today, Yesterday, then the weekday and date (with the year once it is another year), and the
-// short "how long ago" each row carries; which rows are the Library's, and who a row names. Native
-// shows the household's whole audit feed verbatim (shopping toggles, calendar upserts, seed
-// scripts); the web keeps to the Library its empty state promises.
-import type { ActivityItem } from "./types"
+// What happened in the household, as Activity lists it (pure): grouped by day, newest first, with what
+// somebody did in one go as one line, and when it was. The words are activity-words.ts.
+import { type Day, dayOf, daysBetween, fullDay, monthDay, relativeDay } from "@/lib/days"
+import type { ActivityEvent, ActivityKind, ActivityWho } from "./types"
+
+/** What the page narrows to; none shows everything. */
+export type ActivityTab = "people" | "agents"
+
+export const byAgent = (who: ActivityWho): boolean => who.kind === "buna" || who.kind === "app"
+
+export const inTab = (event: ActivityEvent, tab: ActivityTab | undefined): boolean =>
+	tab === undefined || byAgent(event.who) === (tab === "agents")
+
+const HOUR = 3_600_000
+
+/** About a meal on the plan. The same dish twice is two meals, or one that went back and forth. */
+const MEALS: ReadonlySet<ActivityKind> = new Set([
+	"planned",
+	"moved",
+	"cleared",
+	"confirmed",
+	"skipped",
+])
+
+const dishKey = (dish: ActivityEvent["dishes"][number]) => dish.recipeId ?? dish.title
+
+const sameDish = (a: ActivityEvent, b: ActivityEvent) =>
+	a.dishes.some((one) => b.dishes.some((other) => dishKey(one) === dishKey(other)))
+
+/** Things put on the list one by one, recipes saved in a row. What can be undone, or was, stays a line of
+ *  its own, and so does a swap, which names both its dishes. */
+const inOneGo = (newer: ActivityEvent, older: ActivityEvent): boolean =>
+	newer.what === older.what &&
+	newer.what !== "swapped" &&
+	newer.who.kind === older.who.kind &&
+	newer.who.userId === older.who.userId &&
+	newer.who.name === older.who.name &&
+	newer.collection === older.collection &&
+	newer.reason === older.reason &&
+	!newer.undo &&
+	!older.undo &&
+	!(MEALS.has(newer.what) && sameDish(newer, older))
+
+const both = <T>(a: T, b: T): T | undefined => (a === b ? a : undefined)
+
+function together(newer: ActivityEvent, older: ActivityEvent): ActivityEvent {
+	const dishes = new Map([...newer.dishes, ...older.dishes].map((dish) => [dishKey(dish), dish]))
+	const names = new Set([...newer.names, ...older.names])
+	// Where each one is named, one that comes twice counts once.
+	const named = [newer, older].every(
+		(event) => event.count === event.dishes.length + event.names.length,
+	)
+	return {
+		...newer,
+		count: named && !MEALS.has(newer.what) ? dishes.size + names.size : newer.count + older.count,
+		dishes: [...dishes.values()],
+		names: [...names],
+		mealType: both(newer.mealType, older.mealType),
+		date: both(newer.date, older.date),
+	}
+}
 
 export interface ActivityDay {
-	/** The local day's start (ms). */
-	key: number
+	day: Day
 	title: string
-	items: ActivityItem[]
+	events: ActivityEvent[]
 }
 
-const DAY = 86_400_000
-
-/** The Library's own changes: recipes (cooks included), collections, and what is filed in them. */
-const LIBRARY_KINDS: ReadonlySet<string> = new Set(["recipe", "collection", "collectionMember"])
-
-/** And whatever the person's own agent changed, on the plan or the list too: this is where they see it. */
-export const isLibraryActivity = (item: Pick<ActivityItem, "entityType" | "undo">): boolean =>
-	item.undo !== undefined || (item.entityType !== undefined && LIBRARY_KINDS.has(item.entityType))
-
-/** The backend's own writers (the reader names a blank actor "someone"), and a lowercase machine
- *  slug ("e2e-seed", "nightly_job"). */
-const NOBODY: ReadonlySet<string> = new Set(["system", "unknown", "someone", "user"])
-const MACHINE = /^[a-z0-9]+(?:[-_][a-z0-9]+)+$/
-
-/** Who a row names: a person or a connected app as the feed names them, Buna for the agent, and
- *  nobody for the backend's own writes, so that row shows only its time. */
-export function activityActor(actor: string): string | undefined {
-	const name = actor.trim()
-	if (name === "agent") return "Buna"
-	if (!name || NOBODY.has(name.toLowerCase()) || MACHINE.test(name)) return undefined
-	return name
+/** "Today", "Yesterday", "Tuesday 29 December", or "29 December 2025" in another year. */
+export function dayTitle(day: Day, today: Day): string {
+	const ago = daysBetween(day, today)
+	if (ago === 0 || ago === 1) return relativeDay(day, today)
+	const year = day.slice(0, 4)
+	return year === today.slice(0, 4) ? fullDay(day) : `${monthDay(day)} ${year}`
 }
 
-const startOfDay = (at: number) => {
-	const date = new Date(at)
-	date.setHours(0, 0, 0, 0)
-	return date.getTime()
-}
-
-const THIS_YEAR = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" })
-const OTHER_YEAR = new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric" })
-
-/** "Today", "Yesterday", "Saturday, October 4", or "October 4, 2025" in another year. */
-export function dayTitle(day: number, now: number): string {
-	const today = startOfDay(now)
-	if (day === today) return "Today"
-	if (day === startOfDay(today - DAY / 2)) return "Yesterday"
-	const sameYear = new Date(day).getFullYear() === new Date(now).getFullYear()
-	return (sameYear ? THIS_YEAR : OTHER_YEAR).format(day)
-}
-
-/** The feed grouped by local day, newest day first and newest first inside each. */
-export function activityDays(items: ActivityItem[], now: number): ActivityDay[] {
-	const days = new Map<number, ActivityItem[]>()
-	for (const item of items) {
-		const key = startOfDay(item.createdAt)
-		days.set(key, [...(days.get(key) ?? []), item])
+/** By the reader's own day, newest first; lines less than an hour apart that belong together are one. */
+export function activityDays(events: readonly ActivityEvent[], now: number): ActivityDay[] {
+	const today = dayOf(now)
+	const days: ActivityDay[] = []
+	let last = 0
+	for (const event of [...events].sort((a, b) => b.at - a.at)) {
+		const day = dayOf(event.at)
+		const open = days.at(-1)
+		const newer = open?.events.at(-1)
+		if (open?.day !== day) days.push({ day, title: dayTitle(day, today), events: [event] })
+		else if (newer && last - event.at < HOUR && inOneGo(newer, event))
+			open.events[open.events.length - 1] = together(newer, event)
+		else open.events.push(event)
+		last = event.at
 	}
-	return [...days.entries()]
-		.sort(([a], [b]) => b - a)
-		.map(([key, dayItems]) => ({
-			key,
-			title: dayTitle(key, now),
-			items: dayItems.sort((a, b) => b.createdAt - a.createdAt),
-		}))
+	return days
 }
 
-/** "Just now", "5 min ago", "3 h ago", "2 days ago", then the date ("Oct 4"). */
-export function relativeTime(at: number, now: number): string {
+const CLOCK = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" })
+
+/** "Just now", "5 min ago", "3 h ago"; on an earlier day, which its group names, the time. */
+export function whenLine(at: number, now: number): string {
+	if (dayOf(at) !== dayOf(now)) return CLOCK.format(at)
 	const minutes = Math.floor(Math.max(0, now - at) / 60_000)
 	if (minutes < 1) return "Just now"
-	if (minutes < 60) return `${minutes} min ago`
-	const hours = Math.floor(minutes / 60)
-	if (hours < 24) return `${hours} h ago`
-	const days = Math.floor(hours / 24)
-	if (days < 7) return days === 1 ? "1 day ago" : `${days} days ago`
-	return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(at)
+	return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`
 }

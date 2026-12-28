@@ -39,7 +39,7 @@ export function planAheadRequest(numbers: Numbers): string {
  *  that only reads: it can't plan. */
 export async function readOwnAgent(backend: ActionContext["backend"]): Promise<OwnAgent | null> {
 	const [tokens, doc] = await Promise.all([
-		backend.query(api.bearerAuth.listMyTokens, {}),
+		backend.query(api.bearerAuth.listMyConnectionTokens, {}),
 		backend.query(api.households.getHousehold, {}),
 	])
 	const [agent] = connectedTokensSchema

@@ -1,7 +1,7 @@
 // Library reads. Every list is live; the Library pages through `recipes:cards` (small rows, archived
 // included for the Archived shelf) and keeps loading every page in the background, because native's
 // local search, filters and shelves work over the whole library (a page size is never a wall).
-import { useCallback, useEffect, useRef } from "react"
+import { useEffect } from "react"
 import {
 	api,
 	type Id,
@@ -17,7 +17,6 @@ import {
 import { latestImports } from "./latest-imports"
 import {
 	type ImportReview,
-	readActivityPage,
 	readCollectionPage,
 	readCollections,
 	readImportJobs,
@@ -25,7 +24,7 @@ import {
 	readImportSummary,
 	readRecipePage,
 } from "./reads"
-import type { ActivityItem, Collection, ImportJob, LibraryRecipe } from "./types"
+import type { Collection, ImportJob, LibraryRecipe } from "./types"
 
 /** Recipes per page: a multiple of the 2, 3, 4 and 6 column grids. */
 export const LIBRARY_PAGE = 48
@@ -138,50 +137,4 @@ export function useImportReview(
 	householdId?: string,
 ): Loadable<ImportReview> {
 	return useBackendQuery(jobSpec(jobId, readImportReview, householdId))
-}
-
-const activityPages: PagedSpec<ActivityItem> = {
-	ref: api.activityFeed.getHouseholdActivity,
-	args: (cursor) => ({ limit: 50, ...(cursor ? { cursor } : {}) }),
-	page: readActivityPage,
-	id: (item) => item.id,
-}
-
-export type ActivityPages = Paged<ActivityItem> & { loadMore(): void }
-
-/** Pages the list skips on its own while a page adds no row (native: three). */
-const EMPTY_PAGE_HOPS = 3
-
-/**
- * The household's activity, newest first, the rows `keep` keeps; later pages load when the person
- * asks (Load more). A page that adds no row (unreadable, or not kept) advances on its own, at most
- * three times a turn, so "No activity yet" is never shown over older history and Load more never
- * looks like it did nothing (native ActivityStore).
- */
-export function useActivity(keep: (item: ActivityItem) => boolean = () => true): ActivityPages {
-	const raw = usePaginatedBackendQuery(activityPages, "activity")
-	const pages = raw.status === "ready" ? { ...raw, items: raw.items.filter(keep) } : raw
-	const shown = pages.status === "ready" ? pages.items.length : 0
-	// How many rows showed when the latest page was asked for; a page that adds none is skipped.
-	const askedAt = useRef<number | null>(null)
-	const hops = useRef(0)
-	const { loadMore } = raw
-	const stalled =
-		pages.status === "ready" &&
-		pages.hasMore &&
-		!pages.loadingMore &&
-		!pages.moreError &&
-		(shown === 0 || askedAt.current === shown)
-	useEffect(() => {
-		if (!stalled || hops.current >= EMPTY_PAGE_HOPS) return
-		hops.current += 1
-		askedAt.current = shown
-		loadMore()
-	}, [stalled, shown, loadMore])
-	const more = useCallback(() => {
-		hops.current = 0
-		askedAt.current = shown
-		loadMore()
-	}, [shown, loadMore])
-	return { ...pages, loadMore: more }
 }

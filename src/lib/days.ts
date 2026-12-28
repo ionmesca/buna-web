@@ -1,4 +1,4 @@
-// Plan's calendar days (pure). The backend stores meals on bare "YYYY-MM-DD" days, and the Plan
+// Calendar days (pure). The backend stores meals on bare "YYYY-MM-DD" days, and the Plan
 // reads them on the person's local wall clock (native PlanDate): Today is the local day, and
 // queries always pass an explicit local range, because the backend's own default is UTC. Day
 // arithmetic runs on calendar fields at UTC noon, so a daylight-saving change never adds or loses

@@ -7,7 +7,8 @@ import { afterEach, expect, test } from "vitest"
 import { page, userEvent } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import type { Scene } from "@/backend/fake/demo"
-import { DemoApp } from "../../fixtures/household/demo-world"
+import { tellActivity } from "@/backend/fake/handlers/library-activity"
+import { DemoApp, type DemoOptions } from "../../fixtures/household/demo-world"
 
 // A test may end as a page starts to slide, and turning the window would break that slide off.
 afterEach(async () => {
@@ -15,10 +16,15 @@ afterEach(async () => {
 	await page.viewport(414, 896)
 })
 
-async function openAt(path: string, [width, height]: [number, number], scene: Scene = "full") {
+async function openAt(
+	path: string,
+	[width, height]: [number, number],
+	scene: Scene = "full",
+	arrange?: DemoOptions["arrange"],
+) {
 	await page.viewport(width, height)
 	const history = createMemoryHistory({ initialEntries: [path] })
-	await render(<DemoApp path={path} history={history} scene={scene} />)
+	await render(<DemoApp {...{ path, history, scene, arrange }} />)
 	return {
 		back: () => history.back(),
 		go: (to: string) => history.push(to),
@@ -146,6 +152,75 @@ test("pressing ‹ twice in a hurry goes back once", async () => {
 	await expect.poll(at).toBe("/library")
 	await new Promise((resolve) => setTimeout(resolve, 300))
 	expect(at()).toBe("/library")
+})
+
+test("on a phone a recipe opened from Activity leads back there, and then to the room before", async () => {
+	const { at } = await openAt("/shopping", PHONE)
+	await page.getByRole("button", { name: "Account and settings" }).click()
+	await page.getByRole("dialog").getByText("Activity", { exact: true }).click()
+	await expect.poll(at).toBe("/library/activity")
+	await slid()
+	await page.getByRole("link", { name: "Shakshuka" }).first().click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await slid()
+	await page.getByRole("link", { name: "Back to Activity" }).click()
+	await expect.poll(at).toBe("/library/activity")
+	await slid()
+	await page.getByRole("link", { name: "Back to Shopping" }).click()
+	await expect.poll(at).toBe("/shopping")
+})
+
+test("on a phone a recipe opened from a collection leads back to it", async () => {
+	const { at } = await openAt("/library?tab=collections", PHONE)
+	await page.getByRole("link", { name: /^Weeknight/ }).click()
+	await expect.poll(at).toMatch(/^\/library\/collections\//)
+	const collection = at()
+	await slid()
+	const recipes = () => [...document.querySelectorAll<HTMLElement>("main a[href^='/recipes/']")]
+	await expect.poll(() => recipes().length).toBeGreaterThan(0)
+	recipes()[0]?.click()
+	await expect.poll(at).toMatch(/^\/recipes\//)
+	await slid()
+	await page.getByRole("link", { name: "Back to the collection" }).click()
+	await expect.poll(at).toBe(collection)
+})
+
+/** Three pages of Activity, a line an hour apart from the next, so that each stays its own. */
+const muchHappened: DemoOptions["arrange"] = ({ db }) => {
+	const recipeId = db.all("recipes").find((row) => row.title === "Shakshuka")?._id
+	for (let hours = 1; hours <= 100; hours++)
+		tellActivity(
+			{ db, now: Date.now },
+			{ what: "edited", dishes: [{ recipeId }] },
+			{ runId: `run_${hours}` },
+			undefined,
+			Date.now() - hours * 3_700_000,
+		)
+}
+
+test("on a phone Activity stands where it was after a recipe, older pages and all", async () => {
+	const { at, back } = await openAt("/library/activity", PHONE, "full", muchHappened)
+	await page.getByRole("button", { name: "Load more" }).click()
+	// Past the end of the first page.
+	const left = await scrollTo(6000)
+	const inView = () =>
+		page
+			.getByRole("link", { name: "Shakshuka" })
+			.elements()
+			.find((link) => link.getBoundingClientRect().top > 100) as HTMLElement
+	for (const goBack of [
+		() => page.getByRole("link", { name: "Back to Activity" }).click(),
+		async () => back(),
+	]) {
+		await slid()
+		inView().click()
+		await expect.poll(at).toMatch(/^\/recipes\//)
+		await expect.element(page.getByRole("link", { name: "Back to Activity" })).toBeInTheDocument()
+		await slid()
+		await goBack()
+		await expect.poll(at).toBe("/library/activity")
+		await expect.poll(top).toBe(left)
+	}
 })
 
 test("a recipe opened from a meal's sheet leads back to the Plan with the sheet closed", async () => {
