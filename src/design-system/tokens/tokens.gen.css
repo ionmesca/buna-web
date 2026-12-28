@@ -156,8 +156,12 @@
 	--color-image-outline: rgb(0 0 0 / 0.08);
 	--color-chrome-selected-wash: color-mix(in srgb, var(--color-label-primary) 8%, transparent);
 	--color-chrome-press-wash: rgb(0 0 0 / 0.07);
-	--color-sign-in-apple-surface: #000000;
-	--color-sign-in-apple-ink: #FFFFFF;
+	--color-table-cloth: #183D25;
+	--color-table-stitch: #C8F2C9;
+	--color-guest-eye: #1A1714;
+	--color-guest-eye-pale: #FFFDF8;
+	--color-sign-in-ground: #FFFFFF;
+	--color-sign-in-ink: #000000;
 	--color-sign-in-google-blue: #4285F4;
 	--color-sign-in-google-green: #34A853;
 	--color-sign-in-google-yellow: #FBBC05;
@@ -540,8 +544,6 @@
 			--color-image-outline: rgb(255 255 255 / 0.08);
 			--color-chrome-selected-wash: rgb(255 255 255 / 0.14);
 			--color-chrome-press-wash: rgb(255 255 255 / 0.12);
-			--color-sign-in-apple-surface: #FFFFFF;
-			--color-sign-in-apple-ink: #000000;
 			--color-bg-shell: color-mix(in srgb, var(--color-background) 70%, #000000);
 			--color-bg-band: color-mix(in srgb, var(--color-surface) 70%, var(--color-background));
 			--color-selection-thumb: color-mix(in srgb, #FFFFFF 14%, var(--color-muted));
@@ -593,8 +595,6 @@
 		--color-image-outline: rgb(255 255 255 / 0.08);
 		--color-chrome-selected-wash: rgb(255 255 255 / 0.14);
 		--color-chrome-press-wash: rgb(255 255 255 / 0.12);
-		--color-sign-in-apple-surface: #FFFFFF;
-		--color-sign-in-apple-ink: #000000;
 		--color-bg-shell: color-mix(in srgb, var(--color-background) 70%, #000000);
 		--color-bg-band: color-mix(in srgb, var(--color-surface) 70%, var(--color-background));
 		--color-selection-thumb: color-mix(in srgb, #FFFFFF 14%, var(--color-muted));
@@ -645,8 +645,6 @@
 		--color-image-outline: rgb(0 0 0 / 0.08);
 		--color-chrome-selected-wash: color-mix(in srgb, var(--color-label-primary) 8%, transparent);
 		--color-chrome-press-wash: rgb(0 0 0 / 0.07);
-		--color-sign-in-apple-surface: #000000;
-		--color-sign-in-apple-ink: #FFFFFF;
 		--color-bg-shell: var(--color-surface);
 		--color-bg-band: color-mix(in srgb, var(--color-surface) 80%, var(--color-background));
 		--color-selection-thumb: var(--color-card);

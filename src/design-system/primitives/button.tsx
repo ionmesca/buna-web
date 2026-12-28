@@ -5,6 +5,8 @@ import { cva, type VariantProps } from "class-variance-authority"
 import type { ComponentProps } from "react"
 import { cn } from "../cn"
 
+const PROVIDER = "bg-sign-in-ground text-sign-in-ink shadow-hairline hover:after:bg-sign-in-ink/5"
+
 const buttonVariants = cva(
 	[
 		"group/button relative isolate inline-flex shrink-0 select-none items-center justify-center gap-xs",
@@ -18,9 +20,10 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				/** Provider branding is prescribed by Apple and Google. */
-				apple: "bg-sign-in-apple-surface text-sign-in-apple-ink hover:after:bg-fill-hover",
-				google: "bg-surface text-label-primary shadow-hairline hover:after:bg-fill-hover",
+				/** Apple and Google prescribe their marks and words. White with black is allowed by both, on a
+				 *  light and on a dark page, so the two stand side by side as equals. */
+				apple: PROVIDER,
+				google: PROVIDER,
 				/** The one act that commits or completes (Send, Add to plan, Start cooking). */
 				affirmative: "bg-action-affirmative text-ink-on-solid hover:bg-action-affirmative-hover",
 				/** Reversible everyday actions (Undo, Retry, Save an edit). The default. */

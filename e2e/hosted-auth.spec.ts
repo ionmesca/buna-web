@@ -224,7 +224,7 @@ test("hosted auth visual review frames", async ({ browser }, info) => {
 						await page.goto(path)
 						await expect(
 							page.getByRole("heading", {
-								name: screen === "sign-in" ? "Buna" : `Join ${invite.name}`,
+								name: screen === "sign-in" ? "Your kitchen, planned" : `Join ${invite.name}`,
 								exact: true,
 							}),
 						).toBeVisible()

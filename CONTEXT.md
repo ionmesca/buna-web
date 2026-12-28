@@ -38,7 +38,8 @@ _Avoid_: share link (that is a Shopping list link)
 An invite an agent asked for. It has no link until an owner taps Create link.
 
 **Guest**:
-Someone who opened a Shopping list link. They check things off without an account.
+Someone who opened a Shopping list link. They check things off without an account. (The animals at the
+sign-in page's table are called guests in its own files only.)
 
 **Edition**:
 Whether this install is Buna Cloud or self-hosted; decides what billing and keys look like.
