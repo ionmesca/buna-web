@@ -27,6 +27,23 @@ for (const provider of ["apple", "google"] as const) {
 	})
 }
 
+test("after Switch account Google asks which one, and still does after a failed try", async () => {
+	let request: Record<string, unknown> = {}
+	vi.stubGlobal("window", { location: { origin: "https://app.example.test" } })
+	vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
+	vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
+		request = JSON.parse(String(init.body))
+		return Response.json({ redirect: false, url: "https://provider.example.test" })
+	})
+	const { port } = createBetterAuth("https://api.example.test")
+	await port.signInSocial({ provider: "google", next: "/device", chooseAccount: true })
+	expect(request).toMatchObject({ additionalParams: { prompt: "select_account" } })
+	expect(new URL(String(request.errorCallbackURL)).searchParams.get("switchAccount")).toBe("1")
+
+	await port.signInSocial({ provider: "google", next: "/device" })
+	expect(request).not.toHaveProperty("additionalParams")
+})
+
 test("a social request failure uses the existing connection copy", async () => {
 	vi.stubGlobal("window", { location: { origin: "https://app.example.test" } })
 	vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
