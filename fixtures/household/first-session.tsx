@@ -50,9 +50,16 @@ export interface Setup {
 	step?: OnboardingStep
 	seed?: (fake: FakeBackend) => void
 	draft?: Partial<OnboardingDraft>
+	/** In place of onboarding's own. */
+	actions?: typeof onboardingActions
 }
 
-export async function mount({ step = "who", seed, draft }: Setup = {}) {
+export async function mount({
+	step = "who",
+	seed,
+	draft,
+	actions = onboardingActions,
+}: Setup = {}) {
 	const fake = createFakeBackend()
 	seedFirstKitchen(fake.db)
 	seed?.(fake)
@@ -61,7 +68,7 @@ export async function mount({ step = "who", seed, draft }: Setup = {}) {
 	const told: string[] = []
 	let undoable: { runId: string } | undefined
 	const runner = createRunner({
-		registry: createRegistry([...onboardingActions, undoRun]),
+		registry: createRegistry([...actions, undoRun]),
 		client: fake.client,
 		screen: createScreenContext(),
 		acks: {

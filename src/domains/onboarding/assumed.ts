@@ -2,7 +2,7 @@
 // answered it. "Can't" goes with the foods that were said; "can" never takes away a food somebody did say.
 import { capital, isDiet } from "@/lib/food-lines"
 import type { KitchenPerson } from "./data"
-import { EVERYONE, seatKey, sharedFoods } from "./rules"
+import { EVERYONE, seatKey } from "./rules"
 
 export interface Question {
 	key: string
@@ -40,11 +40,14 @@ function asked(who: string, what: string): Pick<Question, "ask" | "cant" | "food
 	}
 }
 
+/** An answer the way the kitchen takes it: up to 200 letters each. An agent may have written more. */
+export const inParts = (text: string): string[] => text.match(/\S.{0,198}(?=\s|$)/gsu) ?? []
+
 /** The questions nobody has answered. `answered` holds the keys of those that were, either way: a food that
  *  is tapped off again is not asked about once more. */
 export function openQuestions(
 	assumed: ReadonlyArray<{ who: string; what: string }>,
-	seats: ReadonlyArray<Pick<KitchenPerson, "key" | "name" | "you" | "cantEat">>,
+	seats: ReadonlyArray<Pick<KitchenPerson, "key" | "name" | "you" | "cantEat" | "rules">>,
 	answered: readonly string[],
 ): Question[] {
 	const is = (name: string, who: string) => seatKey(name) === seatKey(who)
@@ -59,14 +62,15 @@ export function openQuestions(
 		if (twice) return []
 		const all = is(who, "Household") || is(who, EVERYONE)
 		const seat = all ? undefined : seats.find((each) => is(each.name, who))
-		// Nobody here has that name: "can't" counts for all of them.
-		const cantEat = seat ? seat.cantEat : sharedFoods(seats)
 		const question = {
 			...asked(seat?.you ? "you" : all ? "everyone" : who, what),
 			seat: seat?.key ?? EVERYONE,
 			key: `${seatKey(who)}: ${what}`,
 		}
-		const said = cantEat.some((food) => about(food) === about(what))
+		// Nobody here has that name: "can't" counts for all of them.
+		const said = (seat ? [seat] : seats).every((each) =>
+			[...each.cantEat, ...each.rules].some((food) => about(food) === about(what)),
+		)
 		return said || answered.includes(question.key) ? [] : [question]
 	})
 }

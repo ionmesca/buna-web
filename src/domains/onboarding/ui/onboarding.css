@@ -10,6 +10,9 @@
 html:has(.ob-foot) {
 	--chrome-footprint: 8rem;
 }
+html:has(.ob-foot [role="alert"]) {
+	--chrome-footprint: 11rem;
+}
 @media (prefers-reduced-motion: no-preference) {
 	.ob-pop {
 		animation: ob-pop var(--dur-snappy-morph) var(--ease-snappy) backwards;
@@ -99,7 +102,8 @@ html:has(.ob-foot) {
 }
 /* The one button floats over a soft end of the page and waits below it until there is something to do. */
 .ob-float {
-	background: linear-gradient(to top, var(--color-background) 45%, transparent);
+	/* The page fades out above what stands here, never behind a line of text. */
+	background: linear-gradient(transparent, var(--color-background) 3rem);
 	transition:
 		translate var(--dur-celebrate) var(--ease-enter),
 		opacity var(--dur-color) var(--ease-out);

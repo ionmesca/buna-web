@@ -286,6 +286,34 @@ describe("set_up_kitchen", () => {
 		expect((await board()).map((dish) => dish.title)).toContain("Fish tacos")
 	})
 
+	test("a guess they weren't shown stays open, also when somebody gets a new name; and the kitchen waits for it", async () => {
+		const { ctx, run, kitchen } = setup()
+		const by = { key: "claude", name: "Claude" }
+		const assumed = [
+			{ who: "Leo", food: "fish" },
+			{ who: "Leo", food: "nuts" },
+			{ who: "Household", food: "pork" },
+		]
+		setUp(ctx, { people: [{ name: "Ana" }, { name: "Leo" }], by, assumed })
+		const asked = (await kitchen()).people.map(({ key, name }) => ({
+			key,
+			name: name === "Leo" ? "Leon" : name,
+			addFoods: [],
+		}))
+		const seen = [{ who: "Leo", what: "no fish" }]
+		await run("set_up_kitchen", { people: asked, gone: [], seen })
+		expect(await kitchen()).toMatchObject({
+			state: "started",
+			assumedAllergies: [
+				{ who: "Leon", what: "no nuts" },
+				{ who: "Household", what: "no pork" },
+			],
+		})
+		const rest = (await kitchen()).assumedAllergies
+		await run("set_up_kitchen", { people: asked, gone: [], seen: rest })
+		expect(await kitchen()).toMatchObject({ state: "ready", assumedAllergies: [] })
+	})
+
 	test("nobody at all is refused before anything is sent", async () => {
 		const { run, note } = setup()
 		expect(await run("set_up_kitchen", { people: [] })).toMatchObject({
@@ -640,6 +668,15 @@ describe("remove_person", () => {
 		expect((await kitchen()).assumedAllergies).toEqual([])
 		await run("undo_run", { runId: (gone.ok && gone.runId) || "none" })
 		expect((await kitchen()).assumedAllergies).toEqual([{ who: "Leo", what: "no shellfish" }])
+	})
+
+	test("asked for twice because the answer got lost, it is one removal, with one Undo", async () => {
+		const { fake, run, table, keyOf } = await seated()
+		fake.dropNextAnswer("kitchen:setUp")
+		const gone = await run("remove_person", { key: await keyOf("Leo") })
+		expect(await table()).toEqual(["Ana", "Mia, Fish"])
+		await run("undo_run", { runId: (gone.ok && gone.runId) || "none" })
+		expect(await table()).toEqual(["Ana", "Leo, Nuts, Eggs only baked", "Mia, Fish"])
 	})
 
 	test("nobody is asked about allergies by it; twice is once, and never yourself", async () => {

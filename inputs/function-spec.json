@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "6781b594568e46c0406be0b9ecb1e60b82fffd4a"
+    "commit": "4106da41632dd1f3680616454a5ca97790b04558"
   },
-  "sha256": "c9798035b62b3799f2b05abe65a497e3598e402d1ce55bf83b1af4570c22f485",
+  "sha256": "c35d68eac8aded96d1960aa6aa3713c54419c6c667a18d5969996123b492eee5",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -12623,6 +12623,29 @@
             "fieldType": {
               "tableName": "users",
               "type": "id"
+            },
+            "optional": true
+          },
+          "seen": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "what": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "who": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  }
+                }
+              }
             },
             "optional": true
           }

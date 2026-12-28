@@ -8,7 +8,7 @@ import { type Kitchen, useOnboardingState } from "../data"
 import { isTheirs, YOU } from "../people-changes"
 import { typedTastes } from "../rules"
 import type { OnboardingStep } from "../status"
-import { joining, seatsOf } from "../table"
+import { forJoiners, joining, seatsOf } from "../table"
 import { useChanges } from "./changes"
 import { type OnboardingDraft, useDraft, useFinishDraft } from "./draft"
 import type { SaveTyped } from "./SomethingElse"
@@ -95,17 +95,27 @@ const TOO_MANY = { ok: false, message: `Name 1 to ${SEATS} people.` } as const
 /** Whoever the sentence names gets a card, and so does the signed-in person: from then on what is said
  *  about them is theirs. */
 export function useJoin(kitchen: Kitchen, onSaved: () => void) {
-	const [{ names }, update] = useDraft()
+	const [{ names, given }, update] = useDraft()
+	const changes = useChanges()
 	const setUp = useRunAction("set_up_kitchen")
 	const save = async () => {
-		const added = joining(names, kitchen).map((name) => ({ name }))
+		const joiners = joining(names, kitchen)
+		// What was said about everyone counts for them as well.
+		const everyone = forJoiners(seatsOf(kitchen), given, joiners)
+		const added = joiners.map((name) => ({ name, ...everyone.said }))
 		const you = kitchen.people
 			.filter((person) => person.you)
 			.map(({ key, name }) => ({ key, name }))
 		if (added.length === 0 && you.every(({ key }) => key !== YOU)) return { ok: true } as const
 		if (kitchen.people.length + added.length > SEATS) return TOO_MANY
-		const result = await setUp.run({ people: [...you, ...added], gone: [] }, INLINE)
-		if (result.ok) update((now) => (now.names === names ? { names: "" } : {}))
+		// A new Leo is somebody else only once the Leo before goes by his new name.
+		if (!(await changes.saved())) return { ok: false } as const
+		const result = await setUp.run({ people: [...you, ...added], gone: [], seen: [] }, INLINE)
+		if (result.ok)
+			update((now) => ({
+				...(now.names === names ? { names: "" } : {}),
+				given: { ...now.given, ...everyone.given },
+			}))
 		return result
 	}
 	return useNext(save, onSaved)
@@ -137,9 +147,14 @@ export function useAsked(kitchen: Kitchen, onSaved: () => void) {
 			kitchen.people.some(({ key }) => isTheirs(person, key)),
 		)
 		const people = seen.map(({ key, name }) => ({ key, name, addFoods: [], removeFoods: [] }))
-		const result = await setUp.run({ people, gone: [] }, INLINE)
-		if (result.ok) update({ answered: [] })
-		return result
+		// One that comes only now was shown to nobody: it stays open, and is asked next.
+		const guesses = now.kitchen.assumedAllergies.map(({ who, what }) => ({ who, what }))
+		const result = await setUp.run({ people, gone: [], seen: guesses }, INLINE)
+		if (!result.ok) return result
+		update({ answered: [] })
+		const isNew = (guess: { who: string; what: string }) =>
+			!guesses.some(({ who, what }) => who === guess.who && what === guess.what)
+		return { ok: !latest.current.kitchen.assumedAllergies.some(isNew) } as const
 	}
 	return useNext(save, onSaved)
 }
@@ -219,6 +234,12 @@ export function useChoose(keepsTo: string, onPlanned: () => void) {
 		})
 	}
 	return { run, pending: choose.pending || undo.pending, error }
+}
+
+/** Goes on once the kitchen has everything that was said about somebody. */
+export function useOnceSaved(goOn: () => void) {
+	const { saved } = useChanges()
+	return useNext(async () => ({ ok: await saved() }), goOn)
 }
 
 /** What they like, put right or added to. Dinners Buna chose by it are chosen afresh when they are asked for

@@ -1,12 +1,13 @@
 // What is said about somebody's foods, for the fake `kitchen:*` functions: one line of the safety notes each,
 // and `kitchen:updatePerson`, which changes a person in one go. Who is who: ./kitchen-people.ts.
-import { asRule, capital, isDiet, saysNothing } from "../../../lib/food-lines"
+import { asLine, capital, saysNothing } from "../../../lib/food-lines"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
-import { settle } from "./kitchen-assumed"
+import { type Assumed, settle } from "./kitchen-assumed"
 import { noteClashes } from "./kitchen-clashes"
 import {
+	cardOf,
 	household,
 	lineIn,
 	noteText,
@@ -25,6 +26,8 @@ import {
 export interface FoodsSaid {
 	addFoods?: readonly string[]
 	removeFoods?: readonly string[]
+	/** Everything they can't eat, as an agent says it. The app says what is new and what is gone. */
+	cantEat?: readonly string[]
 }
 
 const isIn = (foods: readonly string[], food: string) => foods.some((each) => same(each, food))
@@ -36,6 +39,8 @@ export function changeFoods(ctx: FakeContext, runId: string, name: string, said:
 	const content = noteText(ctx, "safety")
 	const before = safetyOf(content, whose).cantEat
 	const foods = addFoods.map((food) => food.trim()).filter((food) => food && !saysNothing(food))
+	if (foods.some((food) => food.length > 200))
+		throw fakeDomainError("invalid_request", "That is too long. Add each food on its own.")
 	const kept = content.split("\n").filter((line) => {
 		const rule = ruleOf(line)
 		if (!rule) return !(foods.length > 0 && whose(lineIn(line)?.name ?? ""))
@@ -46,7 +51,7 @@ export function changeFoods(ctx: FakeContext, runId: string, name: string, said:
 			.map((line) => ruleOf(line))
 			.flatMap((rule) => (rule && whose(rule.name) ? [rule.text.toLowerCase()] : [])),
 	)
-	const lines = foods.map(lineOf)
+	const lines = foods.map(asLine)
 	const fresh = lines.filter(
 		(line) => !rules.has(line.toLowerCase()) && rules.add(line.toLowerCase()),
 	)
@@ -55,10 +60,6 @@ export function changeFoods(ctx: FakeContext, runId: string, name: string, said:
 	settle(ctx, runId, ({ who, what }) => whose(who) && isIn(lines, what))
 	noteClashes(ctx, runId, name, before, safetyOf(now.join("\n"), whose).cantEat)
 }
-
-/** A food as a line of the notes: "no nuts", "vegetarian", "eggs only baked". */
-const lineOf = (food: string) =>
-	isDiet(food) || asRule(food) !== food ? asRule(food).toLowerCase() : food
 
 /** Everything this person can't eat, in place of the foods before. Their own words stay. */
 export function setCantEat(
@@ -110,6 +111,38 @@ export function offTheHousehold<T extends Said>(
 		const theirs = off.filter((food) => !isIn(each.removeFoods ?? [], food))
 		return { ...each, addFoods: [...(each.addFoods ?? []), ...theirs] }
 	})
+}
+
+export const wasAsked = (each: FoodsSaid) =>
+	Boolean(each.cantEat ?? each.addFoods ?? each.removeFoods)
+
+/** Which guesses are among those that were shown, also once somebody in them goes by a new name. All of
+ *  them for whoever doesn't say. */
+export function shown(ctx: FakeContext, seen: readonly Assumed[] | undefined) {
+	const cards = peopleIn(ctx)
+	const known = seen?.map((one) => ({
+		...one,
+		key: cards.find(({ name }) => same(name, one.who))?.key,
+	}))
+	return ({ who, what }: Assumed) =>
+		!known ||
+		known.some((one) => one.what === what && same(cardOf(ctx, one.key)?.name ?? one.who, who))
+}
+
+/** What was said about each one's foods. Any of it, also nothing, answers what was assumed of them. */
+export function foodsSaid(
+	ctx: FakeContext,
+	runId: string,
+	people: ReadonlyArray<Said>,
+	asked: boolean,
+	isShown: (guess: Assumed) => boolean,
+) {
+	for (const { name, cantEat } of people) if (cantEat) setCantEat(ctx, runId, name, cantEat)
+	for (const said of offTheHousehold(ctx, runId, people)) changeFoods(ctx, runId, said.name, said)
+	const answered = people.filter(wasAsked)
+	const all = answered.length === people.length && asked
+	const isTheirs = (who: string) => answered.some(({ name }) => whoseIs(ctx, name)(who))
+	settle(ctx, runId, (guess) => isShown(guess) && (all || isTheirs(guess.who)))
 }
 
 export interface PersonChange {

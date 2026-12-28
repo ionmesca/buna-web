@@ -16,6 +16,7 @@ const handler: ActionHandler<z.output<typeof removePersonInput>> = {
 		const raw = await ctx.backend.mutation(api.kitchen.setUp, {
 			people: you,
 			gone: [key],
+			seen: [],
 			requestId: ctx.operationId,
 		})
 		return fromWrite(raw, gone ? `${gone.name} removed` : "Removed")

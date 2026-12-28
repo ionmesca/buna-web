@@ -170,15 +170,29 @@ async function attempt(
 	}
 }
 
-/** The handler's code, asked for twice: the first failure may be a dropped connection. */
-async function loadHandler(
-	def: ActionDef,
-): Promise<{ handler: ActionHandler<Record<string, unknown>> } | { error: unknown }> {
+type Handler = ActionHandler<Record<string, unknown>>
+const lastLoad = new WeakMap<ActionDef, Promise<unknown>>()
+
+/** The handler's code. Runs of one action go on in the order they came: two imports of one module may end
+ *  the other way round, and then "off, on again" would. */
+async function handlerOf(def: ActionDef): Promise<Handler> {
+	const before = lastLoad.get(def)
+	const loading = def.load()
+	lastLoad.set(
+		def,
+		Promise.allSettled([before, loading]).then(() => {}),
+	)
+	await before
+	return (await loading).default
+}
+
+/** Asked for twice: the first failure may be a dropped connection. */
+async function loadHandler(def: ActionDef): Promise<{ handler: Handler } | { error: unknown }> {
 	try {
-		return { handler: (await def.load()).default }
+		return { handler: await handlerOf(def) }
 	} catch {
 		try {
-			return { handler: (await def.load()).default }
+			return { handler: await handlerOf(def) }
 		} catch (error) {
 			return { error }
 		}

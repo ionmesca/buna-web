@@ -49,13 +49,20 @@ export const seatsOf = ({
 }: Pick<Kitchen, "people" | "householdCantEat">): KitchenPerson[] =>
 	people.map((person) => ({ ...person, cantEat: once([...householdCantEat, ...person.cantEat]) }))
 
-type Seat = Pick<KitchenPerson, "key" | "you" | "cantEat">
+type Seat = Pick<KitchenPerson, "key" | "name" | "you" | "cantEat">
 
 /** Whom a food was given to by a tap for everyone, so that the next tap takes it from nobody else. */
 export type Given = Readonly<Record<string, readonly string[]>>
 
 /** The signed-in person's key changes once they are written down. */
 const idOf = ({ key, you }: Pick<Seat, "key" | "you">) => (you ? YOU : key)
+
+/** Whoever joined here has no key yet: known by the name they came with. Called something else since, they
+ *  keep what they have. */
+const joined = (name: string) => `joined: ${seatKey(name)}`
+
+const isGiven = (given: Given, food: string, seat: Pick<KitchenPerson, "key" | "name" | "you">) =>
+	[idOf(seat), joined(seat.name)].some((id) => given[food]?.includes(id))
 
 /** What changes when the foods in view are turned from `before` into `after`. */
 export function foodChange(before: readonly string[], after: readonly string[]) {
@@ -77,7 +84,7 @@ const saying = (addFoods: string[], removeFoods: string[]): PersonChange | null 
 export function forEveryone(seats: readonly Seat[], given: Given, after: readonly string[]) {
 	const { addFoods = [], removeFoods = [] } = foodChange(sharedFoods(seats), after) ?? {}
 	const without = (food: string) => seats.filter((seat) => !seat.cantEat.includes(food))
-	const givenTo = (food: string) => seats.filter((seat) => given[food]?.includes(idOf(seat)))
+	const givenTo = (food: string) => seats.filter((seat) => isGiven(given, food, seat))
 	const takenFrom = (food: string) => (givenTo(food).length > 0 ? givenTo(food) : seats)
 	const changes = seats.flatMap((seat): Change[] => {
 		const now = saying(
@@ -91,13 +98,26 @@ export function forEveryone(seats: readonly Seat[], given: Given, after: readonl
 	return { changes, given: Object.fromEntries([...kept, ...to]) as Given }
 }
 
+/** Foods that everyone was given here are everyone's: whoever joins has them, too, for as long as they are,
+ *  and the next tap for everyone takes them back from them as well. */
+export function forJoiners(seats: readonly Seat[], given: Given, names: readonly string[]) {
+	const addFoods = sharedFoods(seats).filter((food) =>
+		seats.some((seat) => isGiven(given, food, seat)),
+	)
+	const to = addFoods.map((food) => [food, [...(given[food] ?? []), ...names.map(joined)]])
+	return {
+		said: addFoods.length > 0 ? { addFoods } : {},
+		given: Object.fromEntries(to) as Given,
+	}
+}
+
 /** What was said about one of them alone is theirs from then on. */
 export function saidApart(given: Given, seat: Seat, { addFoods, removeFoods }: PersonChange) {
 	const said = [...(addFoods ?? []), ...(removeFoods ?? [])]
 	return Object.fromEntries(
 		Object.entries(given).map(([food, ids]) => [
 			food,
-			said.includes(food) ? ids.filter((id) => id !== idOf(seat)) : ids,
+			said.includes(food) ? ids.filter((id) => id !== idOf(seat) && id !== joined(seat.name)) : ids,
 		]),
 	) as Given
 }

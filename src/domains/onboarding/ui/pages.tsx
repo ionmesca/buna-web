@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { agentAddress } from "@/backend"
 import { freeAnimal } from "@/design-system/art/people"
 import { type AgentKey, agentOf } from "../agents"
-import { openQuestions, type Question } from "../assumed"
+import { inParts, openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
 import { type Kitchen, useBoard } from "../data"
 import { EVERYONE, sharedFoods } from "../rules"
@@ -17,7 +17,15 @@ import { useDraft } from "./draft"
 import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
 import { TableStep } from "./TableStep"
-import { type Navigate, useAsked, useChoose, useJoin, useLeave, useTastes } from "./use-steps"
+import {
+	type Navigate,
+	useAsked,
+	useChoose,
+	useJoin,
+	useLeave,
+	useOnceSaved,
+	useTastes,
+} from "./use-steps"
 import { WhoStep } from "./WhoStep"
 
 export interface StepProps {
@@ -87,7 +95,7 @@ function Names({ kitchen, go, onNavigate }: StepProps) {
 			onBack={() => go("who")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={join.error ?? skip.error}
+			error={join.error ?? changes.failure(kitchen) ?? skip.error}
 		/>
 	)
 }
@@ -115,8 +123,9 @@ function Food({ kitchen, go, onNavigate }: StepProps) {
 		changes.changePerson(seat.key, now)
 	}
 	const answer = ({ key, seat, food, cant }: Question, said: "yes" | "no") => {
-		if (said === cant) say(seat, [...foodsOf(seat), food])
-		else update({ answered: [...draft.answered, key] })
+		if (said === cant) say(seat, [...foodsOf(seat), ...inParts(food)])
+		// Either way: in the kitchen's own words it may read differently.
+		update((now) => ({ answered: [...now.answered, key] }))
 	}
 	return (
 		<FoodStep
@@ -130,7 +139,7 @@ function Food({ kitchen, go, onNavigate }: StepProps) {
 			saving={asked.pending || skip.pending}
 			onBack={back ? () => go(back) : undefined}
 			onSkip={skip.run}
-			error={asked.error ?? skip.error}
+			error={asked.error ?? changes.failure(kitchen) ?? skip.error}
 		/>
 	)
 }
@@ -147,7 +156,10 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 	const leaveOut = turnedDown(draft, dishes)
 	const back: OnboardingStep | null = draft.agent === "buna" ? "food" : draft.agent && "connect"
 	const plan = (choice: Parameters<typeof choose.run>[0]) =>
-		tastes.afterTyping(() => {
+		tastes.afterTyping(async () => {
+			// These dishes were chosen without what is saved only now: they are to be looked at again.
+			const isNew = changes.failure(kitchen) !== null
+			if (!(await changes.saved()) || isNew) return
 			// Decided, whoever chooses the rest: a dinner that was turned down isn't ticked on the way back.
 			update({ chosen })
 			void choose.run(choice)
@@ -170,7 +182,7 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 			// An allergy that is on its way comes first: the dishes follow it.
 			busy={choose.pending || leave.pending || changes.pending}
 			onBack={back ? () => go(back) : undefined}
-			error={choose.error ?? leave.error}
+			error={choose.error ?? changes.failure(kitchen) ?? leave.error}
 		/>
 	)
 }
@@ -179,6 +191,7 @@ function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
 	const changes = useChanges()
 	const tastes = useTastes()
 	const leave = useLeave(onNavigate)
+	const done = useOnceSaved(leave.run)
 	return (
 		<KitchenStep
 			kitchen={kitchen}
@@ -189,7 +202,9 @@ function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
 			questions={openQuestions(kitchen.assumedAllergies, seatsOf(kitchen), [])}
 			onFoods={() => go("food")}
 			onBack={tastes.afterTyping(() => go("choose"))}
-			onDone={tastes.afterTyping(leave.run)}
+			onDone={tastes.afterTyping(done.run)}
+			leaving={done.pending || leave.pending}
+			unsaved={changes.failure(kitchen)}
 			error={leave.error}
 		/>
 	)

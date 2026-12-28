@@ -6,13 +6,21 @@ const DIET = /^(?:vegetarian|vegan|pescatarian|halal|kosher)$/i
 
 /** They can have it in part, or there is more to know: never put into "no …". */
 const OWN_WORDS =
-	/\b(?:only|just|but|except|unless|if|when|cooked|baked|raw|fine|ok|okay|can|eats?|sometimes|some|may|might|even|small|little|traces?|reacts?|severe(?:ly)?|anaphyla\w*|epi[- ]?pens?)\b/i
+	/\b(?:only|just|but|except|besides|aside|apart|beyond|other than|although|though|unless|if|when|cooked|baked|raw|fine|ok|okay|can|eats?|sometimes|some|may|might|even|small|little|traces?|reacts?|severe(?:ly)?|anaphyla\w*|epi[- ]?pens?|allerg\w*|intoleran\w*)\b/i
+
+/** What can follow "no allergies" and still name none. Whatever else follows does: "besides nuts", "though
+ *  sesame makes her ill". */
+const NONE_AT_ALL =
+	"to speak of|to report|at all|whatsoever|of any kind|(?:that )?(?:we|i|you|they)(?:['’]re| are|['’]m| am)? (?:know(?: of| about)?|aware of)|as far as (?:we|i) know|so far|yet|here|in (?:the|our|my) (?:family|household)|for (?:me|us|him|her|them|anyone|now)|either|really|known|thanks|thank you"
 
 /** "None", "no allergies", "no known food allergies", "no nut allergy": an answer, and no food. "No nuts
  *  allergy" is one: people write it for "no nuts, an allergy". */
 const NOTHING = [
-	/^(?:no|none|nope|nothing|nobody|no one|n\/a)(?: (?:of (?:us|them)|really|at all|special|thanks|thank you))*$/i,
-	/^no (?:(?:known|other|food|diagnosed) )*(?:allerg(?:y|ies)|intolerances?)(?: (?!.*\b(?:but|except|apart|other|only|just)\b).*)?$/i,
+	/^(?:no|none|nope|nothing|nobody|no one|n\/a|all good|thanks|thank you)(?: (?:of (?:us|them)|really|at all|special|thanks|thank you))*$/i,
+	new RegExp(
+		`^no (?:(?:known|other|food|diagnosed) )*(?:allerg(?:y|ies)|intolerances?)(?: (?:${NONE_AT_ALL}))*[.!]*$`,
+		"i",
+	),
 	/^no (?:tree )?[a-z]*[a-rt-z] (?:allerg(?:y|ies)|intolerances?)$/i,
 ]
 
@@ -32,3 +40,7 @@ export function foodOf(line: string): string | undefined {
 /** A food the way it is said about somebody: "No nuts", but "Vegetarian" and "Eggs only baked". */
 export const asRule = (food: string) =>
 	isDiet(food) || OWN_WORDS.test(food) ? food : `No ${food.toLowerCase()}`
+
+/** The same as a line of the notes: "no nuts", "vegetarian", "Eggs only baked". */
+export const asLine = (food: string) =>
+	isDiet(food) || asRule(food) !== food ? asRule(food).toLowerCase() : food

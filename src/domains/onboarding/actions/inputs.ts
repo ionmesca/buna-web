@@ -7,7 +7,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const name = z.string().check(z.trim(), z.minLength(1), z.maxLength(30))
 /** Somebody here may have a longer one. */
 const named = z.string().check(z.trim(), z.minLength(1))
-const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
+const taste = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
+/** Also an agent's guess, in all its words: "severe allergy to peanuts, carries an EpiPen, …". */
+const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(200))
 const foods = z.array(food).check(z.maxLength(20))
 /** As the kitchen gives them, however long an agent wrote them. */
 const known = z.array(z.string().check(z.minLength(1)))
@@ -37,6 +39,9 @@ export const setUpKitchenInput = z.strictObject({
 	gone: z
 		.optional(z.array(key))
 		.check(z.describe("Who doesn't eat here any more, by key. Everyone else stays.")),
+	seen: z
+		.optional(z.array(z.strictObject({ who: z.string(), what: z.string() })))
+		.check(z.describe("The assumed allergies they were shown. Any other stays a question.")),
 })
 
 export const chooseDinnersInput = z.strictObject({
@@ -73,7 +78,7 @@ export const keepHabitInput = z.strictObject({
 	keep: z.boolean().check(z.describe("False drops it, true brings it back.")),
 })
 
-const tastes = z.optional(z.array(food).check(z.minLength(1), z.maxLength(12)))
+const tastes = z.optional(z.array(taste).check(z.minLength(1), z.maxLength(12)))
 
 export const addTastesInput = z
 	.strictObject({

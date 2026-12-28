@@ -6,6 +6,7 @@ import { cn } from "@/design-system/cn"
 import { Chip } from "@/design-system/components/Chip"
 import { Button } from "@/design-system/primitives/button"
 import { Input } from "@/design-system/primitives/input"
+import { useWarnOnLeaving } from "./use-warn-on-leaving"
 
 /** Saves what was typed: null once it is, or why not. */
 export type SaveTyped = (text: string) => Promise<string | null>
@@ -49,6 +50,7 @@ function Field({
 		onTyped?.("")
 		onClose(pressed)
 	}
+	useWarnOnLeaving(text.trim() !== "")
 	const leave = useRef(() => {})
 	useEffect(() => {
 		leave.current = () => {

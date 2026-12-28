@@ -269,7 +269,7 @@ export const ChoosingAllergy: Story = {
 export const ChoosingWaits: Story = { render: () => <Choose /> }
 export const NothingToChoose: Story = { render: () => <Choose dishes={[]} /> }
 
-const yours = (kitchen: Kitchen) => (
+const yours = (kitchen: Kitchen, unsaved: string | null = null) => (
 	<KitchenStep
 		kitchen={kitchen}
 		questions={[]}
@@ -280,6 +280,8 @@ const yours = (kitchen: Kitchen) => (
 		onDislike={async () => null}
 		onBack={nothing}
 		onDone={nothing}
+		leaving={false}
+		unsaved={unsaved}
 		error={null}
 	/>
 )
@@ -296,6 +298,15 @@ export const YourKitchenEverybody: Story = {
 		}),
 }
 
+export const YourKitchenUnsavedPhone: Story = {
+	globals: PHONE,
+	render: () =>
+		yours(
+			KITCHEN,
+			"Couldn't save nuts for Leo. Something failed on our side, so try again in a minute.",
+		),
+}
+
 export const OnePersonPhone: Story = {
 	globals: PHONE,
 	render: () => {
@@ -309,6 +320,7 @@ export const OnePersonPhone: Story = {
 						rules: [...mia.rules, "Sesame gives her a rash, a little oil is fine"],
 					}}
 					others={[leo]}
+					unsaved={null}
 					onSave={nothing}
 					onClose={nothing}
 				/>

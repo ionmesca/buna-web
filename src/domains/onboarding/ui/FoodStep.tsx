@@ -1,6 +1,6 @@
 // Buna's own second question, the one it never guesses: what somebody can't eat. It is about everyone
 // until one of them is picked. What an agent only assumed is asked first, and waits for an answer.
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/design-system/primitives/button"
 import type { Question } from "../assumed"
 import type { KitchenPerson } from "../data"
@@ -21,7 +21,8 @@ const Asks = ({ questions, onAnswer }: { questions: readonly Question[]; onAnswe
 	questions.map((question) => (
 		<fieldset
 			key={question.key}
-			className="flex flex-col gap-md rounded-panel bg-card p-lg shadow-hairline"
+			tabIndex={-1}
+			className="flex flex-col gap-md rounded-panel bg-card p-lg shadow-hairline outline-none"
 		>
 			<legend className="contents">
 				<span className="text-balance text-title text-label-primary">{question.ask}</span>
@@ -103,6 +104,16 @@ export function FoodStep({
 	const who = person ? picked : EVERYONE
 	const name = person?.name ?? EVERYONE
 	const rest = useRef<HTMLDivElement>(null)
+	const asks = questions.length > 0
+	const asked = useRef(asks)
+	useEffect(() => {
+		// An agent assumed something while Next was being pressed: the button waits, and the focus goes to the
+		// question. Not to an answer: a second Enter would be one.
+		const { activeElement, body } = document
+		const isLost = activeElement === body || activeElement?.matches(":disabled")
+		if (asks && !asked.current && isLost) rest.current?.querySelector("fieldset")?.focus()
+		asked.current = asks
+	}, [asks])
 	const nothing =
 		typed.length === 0 && [{ rules }, ...seats].every((each) => cannot(each).length === 0)
 	return (
@@ -115,7 +126,7 @@ export function FoodStep({
 			footer={
 				<>
 					<Failure>{error}</Failure>
-					<MainButton onClick={onNext} busy={saving} disabled={questions.length > 0}>
+					<MainButton onClick={onNext} busy={saving} disabled={asks}>
 						{nothing ? "Nothing" : "Next"}
 					</MainButton>
 					{error ? <QuietButton onClick={onSkip}>Skip for now</QuietButton> : null}

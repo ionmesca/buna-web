@@ -35,6 +35,10 @@ describe("foods", () => {
 		"no nut allergy",
 		"no allergies at all",
 		"none of us",
+		"No allergies that we know of.",
+		"no allergies we’re aware of",
+		"no known allergies to speak of, thanks",
+		"no allergies as far as I know",
 	])("%s is an answer, and no food", (text) => {
 		expect(typedFoods(text)).toEqual([])
 	})
@@ -43,6 +47,11 @@ describe("foods", () => {
 		["no nuts allergy", "Nuts"],
 		["no allergies other than nuts", "No allergies other than nuts"],
 		["no food allergies but kiwi", "No food allergies but kiwi"],
+		["no allergies besides nuts", "No allergies besides nuts"],
+		["no known allergies aside from peanuts", "No known allergies aside from peanuts"],
+		["no food allergies beyond sesame", "No food allergies beyond sesame"],
+		["no allergies although nuts make her ill", "No allergies although nuts make her ill"],
+		["no allergies to anything but nuts", "No allergies to anything but nuts"],
 		["Nothing with nuts", "Nothing with nuts"],
 	])("%s says something", (text, food) => {
 		expect(typedFoods(text)).toEqual([food])
@@ -59,6 +68,8 @@ describe("foods", () => {
 		expect(asRule("Eggs only baked")).toBe("Eggs only baked")
 		expect(asRule("Reacts to everything")).toBe("Reacts to everything")
 		expect(foodOf("No nuts unless cooked")).toBeUndefined()
+		expect(asRule("No allergies besides nuts")).toBe("No allergies besides nuts")
+		expect(foodOf("No allergies besides nuts")).toBeUndefined()
 	})
 
 	test("the chips are the six, then what somebody typed", () => {

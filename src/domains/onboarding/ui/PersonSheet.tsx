@@ -13,6 +13,7 @@ import type { PersonChange } from "../people-changes"
 import { toggled } from "../rules"
 import { foodChange } from "../table"
 import { FoodChips } from "./FoodChips"
+import { Failure } from "./Frame"
 
 const PICTURES: readonly string[] = [...ANIMALS, ...FACES]
 
@@ -83,6 +84,33 @@ const RuleChips = ({
 		</Chip>
 	))
 
+function NameField({
+	value,
+	onChange,
+	onDone,
+}: {
+	value: string
+	onChange: (name: string) => void
+	onDone: () => void
+}) {
+	return (
+		<Input
+			aria-label="Name"
+			value={value}
+			maxLength={30}
+			autoComplete="off"
+			enterKeyHint="done"
+			onChange={(event) => onChange(event.target.value)}
+			onKeyDown={(event) => {
+				if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+				// Closed, the person who was tapped has the focus: this Enter is not for them.
+				event.preventDefault()
+				onDone()
+			}}
+		/>
+	)
+}
+
 /** Runs the last `save` once the sheet is gone, also when the page under it went first. */
 function useOnLeaving(save: () => void) {
 	const latest = useRef(save)
@@ -95,12 +123,15 @@ function useOnLeaving(save: () => void) {
 export function PersonSheet({
 	person,
 	others,
+	unsaved,
 	onSave,
 	onClose,
 }: {
 	/** As the kitchen knows them now. */
 	person: KitchenPerson
 	others: readonly KitchenPerson[]
+	/** Foods the kitchen couldn't take, and why. */
+	unsaved: string | null
 	/** One thing that was changed here. */
 	onSave: (change: PersonChange) => void
 	/** The sheet is closed. */
@@ -132,20 +163,7 @@ export function PersonSheet({
 				</DrawerHeader>
 				<div className="flex items-center gap-lg">
 					<Avatar name={person.name} picture={person.picture} size={76} />
-					<Input
-						aria-label="Name"
-						value={name}
-						maxLength={30}
-						autoComplete="off"
-						enterKeyHint="done"
-						onChange={(event) => setName(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key !== "Enter" || event.nativeEvent.isComposing) return
-							// Closed, the person who was tapped has the focus: this Enter is not for them.
-							event.preventDefault()
-							setOpen(false)
-						}}
-					/>
+					<NameField value={name} onChange={setName} onDone={() => setOpen(false)} />
 				</div>
 				<h3 className={heading}>Can't eat</h3>
 				<FoodChips
@@ -162,6 +180,7 @@ export function PersonSheet({
 						onTap={(rule) => setGone(toggled(gone, rule))}
 					/>
 				</FoodChips>
+				<Failure>{unsaved}</Failure>
 				<h3 className={heading}>Picture</h3>
 				<Pictures
 					value={person.picture}

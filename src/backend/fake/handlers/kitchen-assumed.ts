@@ -1,5 +1,6 @@
 // What an agent only assumed somebody can't eat. It is never written into the notes: it waits here until
 // a person answers, the dishes leave the food out meanwhile, and the kitchen isn't ready before.
+import { asLine } from "../../../lib/food-lines"
 import type { FakeContext } from "../live-queries"
 import { recordChange } from "./change-log"
 
@@ -36,7 +37,7 @@ export const assume = (
 ) =>
 	write(ctx, runId, [
 		...assumedIn(ctx),
-		...more.map(({ who, food }) => ({ who, what: `no ${food.trim().toLowerCase()}` })),
+		...more.map(({ who, food }) => ({ who, what: asLine(food.trim()) })),
 	])
 
 export const renameAssumed = (

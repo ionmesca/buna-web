@@ -7,7 +7,7 @@ import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
 import type { PersonChange } from "../people-changes"
 import { toCheck } from "../rules"
-import { personOf } from "../table"
+import { personOf, seatsOf } from "../table"
 import { Failure, Frame, MainButton } from "./Frame"
 import { Habits } from "./Habits"
 import { PeopleRow } from "./PeopleRow"
@@ -27,6 +27,10 @@ export interface KitchenStepProps {
 	onDislike: SaveTyped
 	onBack: () => void
 	onDone: () => void
+	/** Going, once everything is saved. */
+	leaving: boolean
+	/** Foods the kitchen couldn't take, and why: said here, and on the sheet they were tapped on. */
+	unsaved: string | null
 	error: string | null
 }
 
@@ -75,10 +79,13 @@ export function KitchenStep({
 	onDislike,
 	onBack,
 	onDone,
+	leaving,
+	unsaved,
 	error,
 }: KitchenStepProps) {
 	const [open, setOpen] = useState<string>()
-	const person = personOf(kitchen.people, open)
+	// What counts for the whole household counts for each of them: on their sheet it is theirs to change.
+	const person = personOf(seatsOf(kitchen), open)
 	return (
 		<Frame
 			title="Your kitchen"
@@ -86,8 +93,10 @@ export function KitchenStep({
 			onBack={onBack}
 			footer={
 				<>
-					<Failure>{error}</Failure>
-					<MainButton onClick={onDone}>See your plan</MainButton>
+					<Failure>{unsaved ?? error}</Failure>
+					<MainButton onClick={onDone} busy={leaving}>
+						See your plan
+					</MainButton>
 				</>
 			}
 		>
@@ -130,7 +139,8 @@ export function KitchenStep({
 				<PersonSheet
 					key={open}
 					person={person}
-					others={kitchen.people.filter((each) => each !== person)}
+					others={kitchen.people.filter((each) => each.key !== person.key)}
+					unsaved={unsaved}
 					onSave={(change) => onPerson(person.key, change)}
 					onClose={() => setOpen(undefined)}
 				/>

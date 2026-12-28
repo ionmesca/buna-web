@@ -19,8 +19,12 @@ without having to know what a server or a connector is.
   goes on without an answer.
 - **Every answer is saved the moment it is given.** A food goes on or off with the tap, a word once its field is left, a
   name once its sheet is closed. What was given and hasn't arrived yet is shown on top of what the kitchen knows, and
-  nothing about people or foods waits in the browser. Three earlier versions collected the answers and sent them with
+  nothing about people or foods waits in the browser. Answers go out one after the other, in the order they were given.
+  Three earlier versions collected the answers and sent them with
   Next. Each of them could lose an allergy: to an agent writing meanwhile, to a page left early, to a name that moved.
+- **A food that couldn't be saved doesn't go from the page.** It stays where it was tapped, a line says whose it is and
+  why, and the main button tries again before it goes on. Anything else that is refused (a name, a food taken off) leaves
+  the kitchen as strict as it was, so it only says so.
 - **Only what changed is sent**, never a whole list: this food on, that one off. An allergy an agent adds while a page is
   open stays, and so does a line somebody wrote about a person without a card.
 - **People are who they are by where they sit, never by their name.** The sentence only adds people, and is empty again

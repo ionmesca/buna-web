@@ -104,6 +104,7 @@ function Column(props: FrameProps) {
 			<div
 				className={cn(
 					"mx-auto flex w-full flex-1 flex-col px-xl pt-lg pb-32",
+					"has-[+_.ob-float_[role=alert]]:pb-48",
 					wide ? "max-w-[72rem]" : "max-w-[30rem] desktop:max-w-[44rem]",
 				)}
 			>

@@ -3,6 +3,8 @@
 import type { Kitchen, KitchenPerson } from "./data"
 import { seatKey } from "./rules"
 
+const LIST = new Intl.ListFormat("en", { type: "conjunction" })
+
 /** The signed-in person's key until they are written down. It means them afterwards, too. */
 export const YOU = "you"
 
@@ -67,3 +69,33 @@ function applied(kitchen: Kitchen, { key, now }: Change): Kitchen {
 /** The kitchen as it is once these have arrived, in their order. */
 export const withChanges = (kitchen: Kitchen, changes: readonly Change[]): Kitchen =>
 	changes.reduce(applied, kitchen)
+
+/** It says that somebody can't eat something: the one thing that must not get lost. */
+export const adds = (now: PersonChange | null) => (now?.addFoods ?? []).length > 0
+
+/** A change that couldn't be saved. */
+export interface Unsaved extends Change {
+	why: string
+}
+
+/** Those left once `said` is said: whoever left needs none, and a food said again, either way, is new. */
+export const without = (unsaved: readonly Unsaved[], { key, now }: Change): Unsaved[] =>
+	unsaved.flatMap((one) => {
+		if (one.key !== key) return [one]
+		const again = [...(now?.addFoods ?? []), ...(now?.removeFoods ?? [])]
+		const addFoods = one.now?.addFoods?.filter((food) => !again.includes(food))
+		return now && addFoods?.length ? [{ ...one, now: { ...one.now, addFoods } }] : []
+	})
+
+/** "Couldn't save nuts for Mia and Leo. …": whose, what and why, for whoever is still here. */
+export function unsavedText({ people }: Pick<Kitchen, "people">, unsaved: readonly Unsaved[]) {
+	const names = new Map<string, string[]>()
+	for (const { key, now } of unsaved) {
+		const name = people.find((person) => isTheirs(person, key))?.name
+		const foods = (now?.addFoods ?? []).join(", ").toLowerCase()
+		if (name) names.set(foods, [...new Set([...(names.get(foods) ?? []), name])])
+	}
+	if (names.size === 0) return null
+	const all = [...names].map(([foods, who]) => `${foods} for ${LIST.format(who)}`)
+	return `Couldn't save ${LIST.format(all)}. ${unsaved[0]?.why ?? ""}`.trim()
+}

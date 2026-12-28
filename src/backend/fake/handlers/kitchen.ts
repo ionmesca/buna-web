@@ -5,15 +5,16 @@ import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
-import { assume, assumedIn, settle } from "./kitchen-assumed"
+import { type Assumed, assume, assumedIn, settle } from "./kitchen-assumed"
 import { board, choose, letAgentChoose, prepareBoard } from "./kitchen-board"
 import {
-	changeFoods,
 	changePerson,
 	type FoodsSaid,
-	offTheHousehold,
+	foodsSaid,
 	type PersonChange,
 	setCantEat,
+	shown,
+	wasAsked,
 } from "./kitchen-foods"
 import {
 	cardOf,
@@ -40,8 +41,6 @@ interface Listed extends FoodsSaid {
 	name: string
 	/** The name the kitchen knows them by, for whoever has no key at hand. */
 	was?: string
-	/** Everything they can't eat, as an agent says it. The app says what is new and what is gone. */
-	cantEat?: readonly string[]
 }
 
 interface SetUp {
@@ -49,6 +48,8 @@ interface SetUp {
 	people: Array<Listed & { you?: boolean }>
 	/** Who doesn't eat here any more, by key. With it everybody else stays, named or not. */
 	gone?: string[]
+	/** The guesses that were shown: naming people answers these and leaves any other open. */
+	seen?: Assumed[]
 	/** What the agent assumed: shown as a guess, never as a fact. */
 	guesses?: string[]
 	/** The agent that did it; left out when a person did, which leaves the agent's name on it. */
@@ -208,22 +209,11 @@ function seat(ctx: FakeContext, runId: string, { people: said, gone }: SetUp) {
 	return { people: all, stays }
 }
 
-const wasAsked = (each: Listed) => Boolean(each.cantEat ?? each.addFoods ?? each.removeFoods)
-
-/** What was said about each one's foods. Any of it, also nothing, answers what was assumed of them. */
-function foodsSaid(ctx: FakeContext, runId: string, people: readonly Listed[], asked: boolean) {
-	for (const { name, cantEat } of people) if (cantEat) setCantEat(ctx, runId, name, cantEat)
-	for (const said of offTheHousehold(ctx, runId, people)) changeFoods(ctx, runId, said.name, said)
-	const answered = people.filter(wasAsked)
-	const all = answered.length === people.length && asked
-	settle(ctx, runId, ({ who }) => all || answered.some(({ name }) => whoseIs(ctx, name)(who)))
-}
-
 /** What the set-up tool and Buna's own first questions write. Safe to repeat: it says who is here now. */
-export function setUp(ctx: FakeContext, args: SetUp) {
+export function setUp(ctx: FakeContext, args: SetUp, runId = newRun()) {
 	if (args.people.length === 0 || args.people.length > PEOPLE)
 		throw fakeDomainError("invalid_request", `Name 1 to ${PEOPLE} people.`)
-	const runId = newRun()
+	const isShown = shown(ctx, args.seen)
 	const { people, stays } = seat(ctx, runId, args)
 	const before = ctx.db.all("kitchenSetups")[0]
 	// Nobody was asked about somebody who stays without being named, or is named without a word on foods. An
@@ -231,7 +221,7 @@ export function setUp(ctx: FakeContext, args: SetUp) {
 	const everybody = stays.length === 0 && (args.by !== undefined || args.people.every(wasAsked))
 	const asked = everybody || before?.askedCantEat === true
 	const now = { by: args.by ?? before?.by ?? null, askedCantEat: args.askedCantEat ?? asked }
-	foodsSaid(ctx, runId, people, now.askedCantEat)
+	foodsSaid(ctx, runId, people, now.askedCantEat, isShown)
 	const home = ctx.db.all("households")[0]
 	if (home) {
 		recordChange(ctx, runId, home._id, { defaultServings: home.defaultServings })
@@ -260,7 +250,8 @@ function setDropped(ctx: FakeContext, key: string, droppedAt: number | undefined
 export const kitchenHandlers: FakeHandlers = {
 	"kitchen:get": get,
 	"kitchen:board": board,
-	"kitchen:setUp": setUp,
+	"kitchen:setUp": (ctx: FakeContext, args: SetUp & { requestId?: string }) =>
+		once(ctx, args.requestId, (runId) => setUp(ctx, args, runId)),
 	"kitchenDinners:prepareBoard": prepareBoard,
 	"kitchenDinners:choose": (
 		ctx: FakeContext,
@@ -270,11 +261,11 @@ export const kitchenHandlers: FakeHandlers = {
 		ctx: FakeContext,
 		args: { fromDate: string; leaveOut?: string[]; requestId?: string },
 	) => once(ctx, args.requestId, (runId) => letAgentChoose(ctx, runId, args)),
-	"kitchen:updatePerson": (ctx: FakeContext, args: PersonChange) => {
-		const runId = newRun()
-		changePerson(ctx, runId, args)
-		return { ok: true, runId }
-	},
+	"kitchen:updatePerson": (ctx: FakeContext, args: PersonChange & { requestId?: string }) =>
+		once(ctx, args.requestId, (runId) => {
+			changePerson(ctx, runId, args)
+			return { ok: true, runId }
+		}),
 	"kitchen:addTastes": (
 		ctx: FakeContext,
 		args: { likes?: string[]; dislikes?: string[]; requestId?: string },
