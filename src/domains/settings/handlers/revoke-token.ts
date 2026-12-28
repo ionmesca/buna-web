@@ -24,7 +24,7 @@ const handler: ActionHandler<Input> = {
 			{ tokenId: input.tokenId as Id<"bearerTokens"> },
 			{ optimisticUpdate: hideToken },
 		)
-		return fromWrite(raw, "Revoked")
+		return fromWrite(raw, "Disconnected")
 	},
 }
 

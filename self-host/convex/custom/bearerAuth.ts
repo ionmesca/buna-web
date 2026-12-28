@@ -1,4 +1,4 @@
-// Making a key for a person's own agent (Settings, Connected apps). The app sees the key once, in this
+// Making a key for a person's own agent (Settings, Agents). The app sees the key once, in this
 // answer; only its hash is kept (lib/agentKeys.ts). Listing and removing keys are the demo's own rules.
 import { ConvexError, v } from "convex/values"
 import { mutation } from "../_generated/server"

@@ -1,4 +1,4 @@
-// Account: who is signed in, the households they belong to (one is the default), a copy of the
+// Account, opened from You: who is signed in, the households they belong to (one is the default), a copy of the
 // household's data, sign out, and the way to delete the account (its own page, behind typed DELETE
 // and a confirm).
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -8,7 +8,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type HouseholdSummary, useCurrentUser, useHouseholds } from "../data"
 import { ProfileRow } from "./ProfileRow"
-import { Group, Row, SectionLinkRow } from "./parts"
+import { Group, ROW_BUTTON, ROW_HEIGHT, Row, SectionLinkRow } from "./parts"
 import { SIGN_OUT } from "./shell-actions"
 import { LoadError, Loaded } from "./states"
 
@@ -19,7 +19,7 @@ function ExportData() {
 			variant="row"
 			disabled={pending}
 			onClick={() => void run({})}
-			className="min-h-13 justify-start gap-md text-body"
+			className={cn("justify-start gap-md text-body", ROW_HEIGHT)}
 		>
 			<Icon name="download" size="md" className="text-label-secondary" />
 			<span className="flex-1">{pending ? "Preparing…" : "Export my data"}</span>
@@ -61,6 +61,7 @@ function HouseholdLine({
 	}, [mine, focus, household.isDefault, onFocusTaken])
 	return (
 		<Row
+			wraps
 			leading={<Icon name="household" size="md" className="text-label-secondary" />}
 			title={household.name}
 			detail={household.role === "owner" ? "Owner" : "Member"}
@@ -82,7 +83,7 @@ function HouseholdLine({
 						data-switch-focus={household.householdId}
 						variant="ordinary"
 						size="sm"
-						className="min-h-(--touch-target) shrink-0 desktop:min-h-8"
+						className={ROW_BUTTON}
 						disabled={pending}
 						aria-label={`Make ${household.name} the default`}
 						onClick={onMakeDefault}
@@ -153,15 +154,14 @@ function Households() {
 	)
 }
 
-/** Leads with its icon, like the rows around it, so their labels share one column. */
-export function SignOutButton({ className }: { className?: string }) {
+function SignOut() {
 	const { run, pending } = useRunAction(SIGN_OUT)
 	return (
 		<Button
 			variant="row"
 			disabled={pending}
 			onClick={() => void run({})}
-			className={cn("justify-start gap-md", className)}
+			className={cn("justify-start gap-md text-body", ROW_HEIGHT)}
 		>
 			<Icon name="signOut" size="md" className="text-label-secondary" />
 			<span className="flex-1">Sign out</span>
@@ -176,18 +176,14 @@ export function AccountSection() {
 			{me.status === "error" ? (
 				<LoadError message={me.error.message} retry={me.retry} />
 			) : (
-				<Group label="Profile">
+				<Group>
 					<ProfileRow />
 				</Group>
 			)}
 			<Households />
-			<Group label="Data">
+			<Group>
 				<ExportData />
-			</Group>
-			<Group>
-				<SignOutButton className="min-h-13 text-body" />
-			</Group>
-			<Group>
+				<SignOut />
 				<SectionLinkRow section="delete-account" title="Delete account" icon="delete" destructive />
 			</Group>
 		</>

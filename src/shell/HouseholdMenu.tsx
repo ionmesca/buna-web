@@ -1,6 +1,6 @@
 // The household's menu: under its name at the top of the sidebar, and behind the person's own picture
 // on a phone. Who is signed in, then the pages that belong to the account rather than to a room
-// (Settings, Household, Connected apps), and the way out. It loads after first paint (after-paint.ts);
+// (Settings, Household, Agents), and the way out. It loads after first paint (after-paint.ts);
 // the name and the picture that open it are the caller's own buttons.
 import { useRunner } from "@/actions"
 import { AdaptiveMenu, type MenuSection } from "@/design-system/components/AdaptiveMenu"
@@ -15,8 +15,7 @@ function useSections(desktop: boolean): MenuSection[] {
 		(name: string, input: Record<string, unknown> = {}) =>
 		() =>
 			void runner.run(name, input, { source: "pointer" })
-	const section = (name: "household" | "connected-apps") =>
-		run("open_settings_section", { section: name })
+	const section = (name: "household" | "agents") => run("open_settings_section", { section: name })
 	return [
 		...(desktop
 			? []
@@ -34,9 +33,9 @@ function useSections(desktop: boolean): MenuSection[] {
 					onSelect: section("household"),
 				},
 				{
-					label: settingsSectionTitle("connected-apps"),
+					label: settingsSectionTitle("agents"),
 					icon: "apps",
-					onSelect: section("connected-apps"),
+					onSelect: section("agents"),
 				},
 				...(desktop
 					? [{ label: "Shortcuts", icon: "keyboard", onSelect: run("show_shortcuts") } as const]

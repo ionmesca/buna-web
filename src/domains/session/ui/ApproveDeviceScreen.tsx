@@ -202,7 +202,7 @@ function DeviceForm({
 				/>
 				<Field
 					label="Token label"
-					hint="This is what you'll see later in Connected apps."
+					hint="This is what you'll see later in Settings, under Agents."
 					value={label}
 					placeholder="Buna CLI"
 					disabled={busy}

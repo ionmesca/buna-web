@@ -102,11 +102,21 @@ export const ChatEmpty = at("/chat", "Ask Buna", { arrange: without("agentChatMe
 
 export const Onboarding = at("/plan", "Plan my meals", { scene: "empty" })
 
-export const Settings = at("/settings", "Account")
+export const Settings = at("/settings", "This device")
 export const SettingsHousehold = at("/settings/household", "Chris")
-export const SettingsPhone = at("/settings", "Connected apps", { phone: true })
+export const SettingsAgents = at("/settings/agents", "Connected")
+/** One agent's steps in the card beside the page; on a phone, a sheet. */
+export const SettingsConnect = at("/settings/agents?connect=claudeAI", "Copy address")
+export const SettingsConnectPhone = at("/settings/agents?connect=claudeAI", "Copy address", {
+	phone: true,
+})
+/** None connected yet: the agents stand beside the page by themselves. */
+export const SettingsAgentsEmpty = at("/settings/agents", "No agents yet", {
+	arrange: without("bearerTokens"),
+})
+export const SettingsPhone = at("/settings", "Agents", { phone: true })
 /** Nothing chosen yet: "Not set" everywhere, and no way down from it. */
-export const SettingsPreferencesUnset = at("/settings/preferences", "Default servings", {
+export const SettingsFoodUnset = at("/settings/food", "Cooking for", {
 	phone: true,
 	arrange: ({ db }) => {
 		for (const { _id } of db.all("households"))

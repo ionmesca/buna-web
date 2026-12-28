@@ -1,17 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { SettingsScreen } from "@/domains/settings"
+import { settingsSectionTitle } from "@/domains/settings"
 import { useFrame } from "@/shell/frame"
-import { useShellPreferences } from "@/shell/preferences"
-import { ScreenFrame } from "@/shell/ScreenFrame"
+import { useRoomBehind } from "@/shell/room-behind"
+import { SettingsPage } from "./-settings-page"
 
-// /settings: the grouped list on a phone; General beside the section nav on desktop (S10).
+// /settings: the list of its pages on a phone, with the way back to the room it was opened from; on the
+// desktop, where the sidebar lists them, You (S10).
 function Settings() {
-	const frame = useFrame()
-	const device = useShellPreferences()
+	const phone = useFrame() === "mobile"
+	const { href, label } = useRoomBehind("plan")
 	return (
-		<ScreenFrame title="Settings" cover>
-			<SettingsScreen section={null} frame={frame} device={device} />
-		</ScreenFrame>
+		<SettingsPage
+			section={null}
+			title={phone ? "Settings" : settingsSectionTitle("you")}
+			back={phone ? { href, label, action: "close_settings" } : undefined}
+		/>
 	)
 }
 

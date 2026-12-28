@@ -92,7 +92,7 @@ export const goSettings = defineAction({
 	name: "go_settings",
 	title: "Settings",
 	description:
-		"Use when the person wants their settings: theme, units, keyboard, household members and invites, connected apps, and their account.",
+		"Use when the person wants their settings: look, units, shortcuts, household members and invites, the agents they connected, and their account.",
 	load: async () => ({ default: go("/settings", "Settings") }),
 })
 
@@ -124,8 +124,7 @@ export const closeSettings = defineAction({
 	title: "Close settings",
 	description:
 		"Use when the person is done with their settings and wants the page they opened them from.",
-	// The phone's Settings is a page over the rooms; on desktop the sidebar stays beside it.
-	available: () => currentFrame() === "mobile" && new URL(currentHref()).pathname === "/settings",
+	available: () => /^\/settings(\/|$)/.test(new URL(currentHref()).pathname),
 	load: async () => ({
 		default: {
 			async run(ctx): Promise<Done> {

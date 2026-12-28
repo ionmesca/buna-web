@@ -171,7 +171,7 @@ test("on a phone Ask is the Chat room: every door goes there, and closing goes n
 	expect(visited).toEqual(["/chat"])
 })
 
-test("close_settings is the phone's way out of Settings, and only there", async () => {
+test("close_settings is the way out of any page of Settings, and only there", async () => {
 	let href = "https://buna.test/settings"
 	vi.stubGlobal("window", { ...PHONE, location: { href } })
 	const { runner } = harness()
@@ -184,10 +184,10 @@ test("close_settings is the phone's way out of Settings, and only there", async 
 		ok: false,
 		code: "unavailable",
 	})
-	href = "https://buna.test/settings"
+	href = "https://buna.test/settings/food"
 	vi.stubGlobal("window", { ...DESKTOP, location: { href } })
-	expect(await runner.run("close_settings", {}, { source: "palette" })).toMatchObject({ ok: false })
-	expect(leaveSettings).toHaveBeenCalledOnce()
+	expect(await runner.run("close_settings", {}, { source: "palette" })).toMatchObject({ ok: true })
+	expect(leaveSettings).toHaveBeenCalledTimes(2)
 })
 
 test("the theme and single-letter shortcuts are per-device preferences", async () => {

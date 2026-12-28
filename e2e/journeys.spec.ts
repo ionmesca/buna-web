@@ -494,7 +494,7 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	const spinach = (amount: string) =>
 		page.getByRole("button", { name: new RegExp(`^Spinach, ${amount.replace(".", "\\.")}$`, "i") })
 
-	await page.goto("/settings/general")
+	await page.goto("/settings/you")
 	await units("US").click()
 	await expect(units("US")).toHaveAttribute("aria-selected", "true")
 
@@ -506,7 +506,7 @@ test("6. one units lens: a pick in Settings is what Shopping and a Read page sho
 	await expect(spinach("7.1 oz")).toBeVisible()
 
 	// Back to Metric in Settings: both follow.
-	await page.goto("/settings/general")
+	await page.goto("/settings/you")
 	await units("Metric").click()
 	await expect(units("Metric")).toHaveAttribute("aria-selected", "true")
 	await goRoom(page, "Shopping")

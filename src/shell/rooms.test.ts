@@ -17,6 +17,8 @@ describe("placeOf", () => {
 		["/chat", "chat", null, 0, "frame"],
 		["/settings", "settings", null, 0, "frame"],
 		["/settings/household", "settings", null, 1, "frame"],
+		["/settings/account", "settings", null, 2, "frame"],
+		["/settings/delete-account", "settings", null, 3, "frame"],
 		["/recipes/r1/cook", null, null, 2, "cook"],
 		["/recipes/r1/done", null, null, 2, "cook"],
 		["/recipes/r1/edit", null, null, 2, "cover"],

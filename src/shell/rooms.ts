@@ -11,7 +11,7 @@ export interface Place {
 	room: Room | null
 	/** The + sheet's room: a Read page offers the recipe's doors, not its room's. */
 	plusRoom: PlusTile["room"] | null
-	/** 0 for a room, 1 for a deep page under it (Read, a collection, a Settings section). */
+	/** 0 for a room, 1 for a deep page under it (Read, a collection, a page of Settings), and so on down. */
 	depth: number
 	/** `frame`: sidebar or tab bar. `cook`: Cook and Done, in the page's own card on a desktop, the whole
 	 *  screen on a phone. `cover`: signed in, full screen (the recipe editor, onboarding). `bare`: public pages
@@ -61,7 +61,11 @@ export function placeOf(pathname: string): Place {
 		case "chat":
 			return framed("chat", 0)
 		case "settings":
-			return framed("settings", second ? 1 : 0)
+			// Account is a page under You, and Delete account one under that.
+			return framed(
+				"settings",
+				second === "delete-account" ? 3 : second === "account" ? 2 : second ? 1 : 0,
+			)
 		case "onboarding":
 			// Signed in, but before the household has a frame to stand in.
 			return { room: null, plusRoom: null, depth: 0, layer: "cover", title: "Welcome" }

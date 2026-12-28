@@ -1,5 +1,5 @@
-// Preferences: the household's cooking defaults (native PreferencesScreen › Cooking): servings, and
-// the longest a weeknight or weekend dinner may take. Never a dinner time (owner ruling 08-30).
+// Food: how the household usually cooks (native PreferencesScreen › Cooking): for how many, and how long a
+// weeknight or weekend dinner may take, then its units. Never a dinner time (owner ruling 08-30).
 // Unset stays "Not set": settings report, never invent.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
@@ -9,7 +9,7 @@ import { ServingsStepper } from "@/design-system/components/ServingsStepper"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type Preferences, usePreferences } from "../data"
-import { ControlRow, Group, Lede, Row } from "./parts"
+import { Group, Lede, ROW_HEIGHT, Row } from "./parts"
 import { Loaded } from "./states"
 
 const WEEKNIGHT = [30, 45, 60, 75, 90]
@@ -22,7 +22,7 @@ function Servings({ value }: { value: number | null }) {
 	const { run } = useRunAction("update_household")
 	return (
 		<ServingsStepper
-			aria-label="Default servings"
+			aria-label="Cooking for"
 			fewer={value !== null && value > SERVINGS.min}
 			more={value === null || value < SERVINGS.max}
 			onStep={(delta) =>
@@ -56,7 +56,7 @@ function MinutesPicker({
 	value: number | null
 }) {
 	const { run } = useRunAction("update_household")
-	const shown = value === null ? NOT_SET : `${value} min`
+	const shown = value === null ? NOT_SET : `Up to ${value} min`
 	const rows = options.map((minutes) => ({
 		label: `${minutes} min`,
 		selected: minutes === value,
@@ -71,11 +71,15 @@ function MinutesPicker({
 				<Button
 					variant="row"
 					aria-label={`${label}, ${shown}`}
-					className="min-h-13 gap-sm text-start text-body whitespace-normal"
+					className={cn("gap-sm text-start text-body whitespace-normal", ROW_HEIGHT)}
 				>
-					<span className="min-w-0 flex-1">{label}</span>
+					{/* Where both have no room, the value takes a second line, not the label's words. */}
+					<span className="min-w-min flex-1">{label}</span>
 					<span
-						className={cn("tabular", value === null ? "text-placeholder" : "text-label-secondary")}
+						className={cn(
+							"tabular text-end",
+							value === null ? "text-placeholder" : "text-label-secondary",
+						)}
 					>
 						{shown}
 					</span>
@@ -87,65 +91,59 @@ function MinutesPicker({
 }
 
 const HOUSEHOLD_UNITS = [
-	{ value: "metric", label: "Metric (g/ml)" },
-	{ value: "us", label: "US (oz, fl oz)" },
+	{ value: "metric", label: "Metric" },
+	{ value: "us", label: "US" },
 ] as const
 
 function HouseholdUnits({ value }: { value: Preferences["measurementSystem"] }) {
 	const { run } = useRunAction("set_measurement_system")
 	return (
-		<Group label="Units" footer="Each device can pick its own under General.">
-			<ControlRow
-				title="Household units"
-				detail={value ? undefined : "Not set"}
-				control={
-					<SegmentedTabs
-						variant="segmented"
-						aria-label="Household units"
-						items={HOUSEHOLD_UNITS}
-						value={value ?? ""}
-						onValueChange={(measurementSystem) => void run({ measurementSystem })}
-						className="w-full desktop:w-auto"
-					/>
-				}
-			/>
-		</Group>
+		<Row
+			title="Units"
+			detail={value ? undefined : NOT_SET}
+			trailing={
+				<SegmentedTabs
+					variant="segmented"
+					aria-label="Units"
+					items={HOUSEHOLD_UNITS}
+					value={value ?? ""}
+					onValueChange={(measurementSystem) => void run({ measurementSystem })}
+				/>
+			}
+		/>
 	)
 }
 
-function Cooking({ stored }: { stored: Preferences }) {
+function Usually({ stored }: { stored: Preferences }) {
 	return (
-		<Group label="Cooking" footer="Shared with your household.">
-			<Row title="Default servings" trailing={<Servings value={stored.servings} />} />
+		<Group
+			label="Usually"
+			footer="Shared with your household. A device can have its own units, under You."
+		>
+			<Row wraps title="Cooking for" trailing={<Servings value={stored.servings} />} />
 			<MinutesPicker
-				label="Weeknight max"
+				label="On a weeknight"
 				field="weeknightMaxMinutes"
 				options={WEEKNIGHT}
 				value={stored.weeknightMaxMinutes}
 			/>
 			<MinutesPicker
-				label="Weekend max"
+				label="On a weekend"
 				field="weekendMaxMinutes"
 				options={WEEKEND}
 				value={stored.weekendMaxMinutes}
 			/>
+			<HouseholdUnits value={stored.measurementSystem} />
 		</Group>
 	)
 }
 
-export function PreferencesSection() {
+export function FoodSection() {
 	const preferences = usePreferences()
 	return (
-		<Loaded value={preferences} label="Cooking" rows={3} control>
+		<Loaded value={preferences} label="Usually" rows={4}>
 			{(stored) =>
-				stored ? (
-					<>
-						<Cooking stored={stored} />
-						<HouseholdUnits value={stored.measurementSystem} />
-					</>
-				) : (
-					<Lede>This account has no household.</Lede>
-				)
+				stored ? <Usually stored={stored} /> : <Lede>This account has no household.</Lede>
 			}
 		</Loaded>
 	)

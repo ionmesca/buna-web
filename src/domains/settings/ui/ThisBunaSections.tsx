@@ -6,7 +6,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { SetupCard, useSetupProgress, useSetupStatus } from "@/domains/household"
 import { emailCard, type KeyCard, keyCards } from "../rules"
 import { CopyField } from "./copy"
-import { GroupHeading, Lede } from "./parts"
+import { Lede } from "./parts"
 import { Loaded } from "./states"
 
 /** What the server says about the key itself: set, not set, or (when it reports two together) unknown. */
@@ -28,10 +28,10 @@ function KeyCardView({ card }: { card: KeyCard }) {
 		<section aria-label={card.provider} className="card-surface flex flex-col gap-md p-lg">
 			<div className="flex items-start gap-md">
 				<div className="flex min-w-0 flex-1 flex-col">
-					<GroupHeading className="text-row-title text-label-primary">
+					<h2 className="text-row-title text-label-primary">
 						{card.provider}
 						{card.optional ? <span className="text-label-secondary"> · Optional</span> : null}
-					</GroupHeading>
+					</h2>
 					<p className="text-subtitle text-label-secondary text-pretty">{card.job}</p>
 				</div>
 				<StatusPill state={card.state} />

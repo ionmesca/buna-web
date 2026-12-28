@@ -1,11 +1,12 @@
-// Connected apps on a Buna without the assistant: the person's own agent connects with a key, whose
+// Agents on a Buna without the assistant: the person's own agent connects with a key, whose
 // setup they copy whole while the screen shows it masked.
 import "../../../design-system/styles/app.css"
+import { useState } from "react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { page } from "vitest/browser"
 import { render } from "vitest-browser-react"
 import { createSettingsWorld } from "../../../../fixtures/household/settings-world"
-import { SettingsScreen } from "./SettingsScreen"
+import { AgentsSection } from "./AgentsSection"
 
 vi.mock("@/backend", async (original) => ({
 	...(await original<typeof import("@/backend")>()),
@@ -24,23 +25,24 @@ beforeEach(async () => {
 })
 afterEach(() => vi.restoreAllMocks())
 
+function Agents() {
+	const [connect, setConnect] = useState<string | undefined>("new")
+	return <AgentsSection connect={connect} onConnect={setConnect} />
+}
+
 test("a key is made for the agent picked, with full access, and copied in its setup", async () => {
 	const world = createSettingsWorld()
 	const screen = await render(
 		<world.Providers>
-			<SettingsScreen
-				section="connected-apps"
-				frame="desktop"
-				device={{ theme: "system", singleKeys: true }}
-			/>
+			<Agents />
 		</world.Providers>,
 	)
+	await expect.element(screen.getByRole("button", { name: "Codex" })).toBeVisible()
 	await expect
-		.element(screen.getByRole("button", { name: "Create manual token" }))
+		.element(screen.getByRole("button", { name: /Create manual token/ }))
 		.not.toBeInTheDocument()
 	await screen.getByRole("button", { name: "Codex" }).click()
-	await screen.getByRole("button", { name: "Create key" }).click()
-	const sheet = page.getByRole("dialog")
+	const sheet = page.getByRole("dialog", { name: /key/i })
 	await expect.element(sheet.getByLabelText("Name")).toHaveValue("Codex")
 	await sheet.getByRole("button", { name: "Create key" }).click()
 	await expect.element(sheet.getByText(/^Add this to ~\/\.codex\/config\.toml/)).toBeVisible()
@@ -54,6 +56,9 @@ test("a key is made for the agent picked, with full access, and copied in its se
 	vi.spyOn(document, "execCommand").mockReturnValue(false)
 	await sheet.getByRole("button", { name: "Copy" }).click()
 	await vi.waitFor(() => expect(sheet.element().textContent).toContain(key))
+	await sheet.getByRole("button", { name: "Done" }).click()
+	await expect.element(sheet).not.toBeInTheDocument()
+	await expect.element(screen.getByRole("button", { name: "Connect an agent" })).toHaveFocus()
 	const made = world.fake.db.all("bearerTokens").find((row) => row.label === "Codex")
 	expect(made).toMatchObject({ tokenClass: "full" })
 })

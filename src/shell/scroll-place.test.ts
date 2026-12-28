@@ -1,5 +1,7 @@
-import { expect, test } from "vitest"
-import { samePlace, stepsBack, withoutSheets } from "./scroll-place"
+import { afterEach, expect, test, vi } from "vitest"
+import { backOnce, samePlace, stepsBack, withoutSheets } from "./scroll-place"
+
+afterEach(() => void vi.useRealTimers())
 
 const at = (pathname: string, search: Record<string, unknown> = {}) => ({ pathname, search })
 
@@ -50,4 +52,29 @@ test("‹ leads to the page, not back into what was open over it", () => {
 	// Closing the recipe beside the list: Add a recipe is open in both, a meal gave way to its recipe.
 	expect(withoutSheets({ q: "soup", sheet: "import" }, { sheet: "import", read: "a" })).toBeNull()
 	expect(withoutSheets({ day: "a", meal: "a" }, { day: "a", read: "a" })).toEqual({ day: "a" })
+})
+
+test("going back takes a moment, and a second press in it does nothing", () => {
+	vi.useFakeTimers()
+	const went: number[] = []
+	const heard = new Set<() => void>()
+	const history = {
+		go: (steps: number) => went.push(steps),
+		subscribe: (hears: () => void) => {
+			heard.add(hears)
+			return () => heard.delete(hears)
+		},
+	}
+	const arrived = vi.fn()
+	const goBack = backOnce({ history } as unknown as Parameters<typeof backOnce>[0])
+	expect([goBack(2, arrived), goBack(2, arrived)]).toEqual([true, false])
+	for (const hears of heard) hears()
+	expect(arrived).toHaveBeenCalledOnce()
+	expect(goBack(1)).toBe(true)
+	// The page kept the person there: going back works again after a moment.
+	vi.advanceTimersByTime(499)
+	expect(goBack(1)).toBe(false)
+	vi.advanceTimersByTime(1)
+	expect(goBack(1)).toBe(true)
+	expect(went).toEqual([-2, -1, -1])
 })
