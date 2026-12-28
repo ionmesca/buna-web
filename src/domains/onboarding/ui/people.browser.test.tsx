@@ -429,6 +429,69 @@ describe("what they can't eat", () => {
 		expect(safety()).toBe("- Leo: no nuts")
 	})
 
+	test("a second one that can't be saved is read, too, before anybody leaves", async () => {
+		const { fake, screen, button, type, exits } = await open({
+			seed: sits("Leo", "Mia"),
+			step: "food",
+		})
+		const refuse = () =>
+			fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Leo").click()
+		refuse()
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		await button("Mia").click()
+		const release = fake.hold()
+		await type("kiwi")
+		refuse()
+		await button("Skip for now").click()
+		release()
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("Couldn't save kiwi for Mia. Try again.")
+		expect(exits).toEqual([])
+		await button("Skip for now").click()
+		await expect.poll(() => exits).toEqual(["/plan"])
+	})
+
+	test("nor is it lost in silence while the kitchen can't be read", async () => {
+		const { fake, meanwhile, screen, button, exits } = await open({
+			seed: sits("Leo"),
+			step: "food",
+		})
+		await button("Leo").click()
+		fake.failNext("kitchen:updatePerson", fakeDomainError("busy", "Try again."))
+		await button("Nuts").click()
+		await expect.element(screen.getByRole("alert")).toBeVisible()
+		meanwhile(() => fake.failQuery("kitchen:get", fakeDomainError("busy", "Not now.")))
+		await expect.element(button("Retry")).toBeVisible()
+		await expect
+			.element(screen.getByRole("alert"))
+			.toHaveTextContent("Couldn't save nuts. Try again.")
+		expect(exits).toEqual([])
+	})
+
+	test("whoever presses Skip and then Back isn't taken away once it is saved", async () => {
+		const { fake, button, titled, steps, exits, safety } = await open({
+			seed: sits("Leo"),
+			step: "table",
+		})
+		await button("Next").click()
+		await button("Leo").click()
+		const release = fake.hold()
+		await button("Nuts").click()
+		await button("Back").click()
+		await button("Skip for now").click()
+		await button("Back").click()
+		await titled("Who plans with you?")
+		release()
+		await expect.poll(safety).toBe("- Leo: no nuts")
+		await fake.settle()
+		await titled("Who plans with you?")
+		expect(steps.at(-1)).toBe("who")
+		expect(exits).toEqual([])
+	})
+
 	test("whoever has read it can leave without it, and an agent that is in hides nothing", async () => {
 		const { fake, agentSetsUp, meanwhile, screen, button, exits } = await open({
 			seed: sits("Leo"),
@@ -472,8 +535,15 @@ describe("what they can't eat", () => {
 		await expect.element(line).not.toBeInTheDocument()
 		await button("Next").click()
 		await titled("Is there anything someone can't eat?")
+		const asks = () => {
+			const closing = new Event("beforeunload", { cancelable: true })
+			window.dispatchEvent(closing)
+			return closing.defaultPrevented
+		}
+		expect(asks()).toBe(false)
 		await undo()
 		await expect.element(line).toHaveTextContent("Couldn't save nuts for Leo. Try again.")
+		expect(asks()).toBe(true)
 		await button("Next").click()
 		await titled("What would you all eat?")
 		expect(safety()).toBe("- Leo: no nuts")
@@ -552,6 +622,31 @@ describe("what they can't eat", () => {
 		await button("Next").click()
 		await button("Nuts").click()
 		await expect.poll(safety).toBe("- Mia: no nuts")
+	})
+
+	test("off for everyone goes from whoever joined, by their card, and from nobody who said it", async () => {
+		const { button, sentence, tapped, told, safety } = await open({
+			seed: sits("Leo", "Chris"),
+			step: "food",
+		})
+		for (const who of ["Ana", "Leo"]) {
+			await button(who).click()
+			await button("Nuts").click()
+		}
+		await button("Everyone").click()
+		await button("Nuts").click()
+		await button("Back").click()
+		await sentence.fill("Zoe")
+		await button("Next").click()
+		await expect.element(button(/^Zoe/)).toMatchTextContent("No nuts")
+		await button("Back").click()
+		await tapped(/^Chris/)
+		await button("Remove").click()
+		await expect.poll(() => told).toEqual(["Chris removed"])
+		await button("Next").click()
+		await button("Nuts").click()
+		await expect.element(button(/^Zoe/)).not.toMatchTextContent("No nuts")
+		await expect.poll(safety).toBe("- Ana: no nuts\n- Leo: no nuts")
 	})
 
 	test("off and on again arrive in that order, also when the first one takes longer to set out", async () => {

@@ -11,13 +11,11 @@ import {
 	type Change,
 	type PersonChange,
 	type Unsaved,
+	unsavedFoods,
 	unsavedText,
 	withChanges,
 	without,
 } from "../people-changes"
-import { byCard } from "../table"
-import { useDraft } from "./draft"
-import { useWarnOnLeaving } from "./use-warn-on-leaving"
 
 interface Changes {
 	/** What the kitchen knows, and what was said on top of it. */
@@ -27,10 +25,10 @@ interface Changes {
 	removePerson: (key: string) => void
 	/** Something is on its way. */
 	pending: boolean
-	/** Some food couldn't be saved, for somebody who eats here. */
-	hasUnsaved: boolean
-	/** The foods that couldn't be saved, whose they are, and why. */
-	failure: (kitchen: Kitchen) => string | null
+	/** Every food that couldn't be saved, each as somebody's: as of now, not as of the last render. */
+	unsaved: () => string[]
+	/** What couldn't be saved, whose it is, and why. Null for a kitchen that can't be read. */
+	failure: (kitchen: Kitchen | null) => string | null
 	/** Once nothing is on its way any more: whether the kitchen has all of it. Foods it couldn't take are
 	 *  sent once more first. */
 	saved: () => Promise<boolean>
@@ -88,7 +86,6 @@ function useSave() {
 }
 
 export function ChangesProvider({ children }: { children: ReactNode }) {
-	const [, update] = useDraft()
 	const save = useSave()
 	const { now, said, put } = useSaid()
 	const last = useRef<Promise<void>>(Promise.resolve())
@@ -121,9 +118,6 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
 	}
 
 	const say = (one: Change) => {
-		// A question was answered about whoever had the name then.
-		if (one.now === null || one.now.name !== undefined)
-			update((draft) => ({ answered: [], given: byCard(draft.given) }))
 		// Said again, or taken back: what couldn't be saved before no longer matters.
 		put(({ unsaved }) => ({ unsaved: without(unsaved, one) }))
 		send(one)
@@ -139,14 +133,12 @@ export function ChangesProvider({ children }: { children: ReactNode }) {
 	}
 
 	const pending = said.underWay.length > 0
-	const hasUnsaved = said.unsaved.some(({ isGone }) => !isGone)
-	useWarnOnLeaving(pending || hasUnsaved)
 	const changes: Changes = {
 		on: (kitchen) => withChanges(kitchen, [...said.unsaved, ...said.underWay]),
 		changePerson: (key, now) => say({ key, now }),
 		removePerson: (key) => say({ key, now: null }),
 		pending,
-		hasUnsaved,
+		unsaved: () => unsavedFoods(now.current.unsaved),
 		failure: (kitchen) => unsavedText(kitchen, said.unsaved),
 		saved,
 	}

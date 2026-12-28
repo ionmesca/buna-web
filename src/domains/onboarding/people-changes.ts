@@ -90,8 +90,22 @@ export const without = (unsaved: readonly Unsaved[], { key, now }: Change): Unsa
 		return addFoods?.length ? [{ ...one, now: { ...one.now, addFoods } }] : []
 	})
 
-/** "Couldn't save nuts for Mia and Leo. …": whose, what and why, for whoever is still here. */
-export function unsavedText({ people }: Pick<Kitchen, "people">, unsaved: readonly Unsaved[]) {
+/** Each food in them, as somebody's. */
+export const unsavedFoods = (unsaved: readonly Unsaved[]) =>
+	unsaved.flatMap(({ key, now, isGone }) =>
+		isGone ? [] : (now?.addFoods ?? []).map((food) => `${key}: ${food}`),
+	)
+
+/** "Couldn't save nuts for Mia and Leo. …": whose, what and why, for whoever is still here. Without a
+ *  kitchen nobody has a name, and the foods are said all the same. */
+export function unsavedText(kitchen: Pick<Kitchen, "people"> | null, unsaved: readonly Unsaved[]) {
+	if (!kitchen) {
+		const lost = unsaved.filter(({ isGone }) => !isGone)
+		const foods = [...new Set(lost.flatMap(({ now }) => now?.addFoods ?? []))]
+		const text = `Couldn't save ${LIST.format(foods).toLowerCase()}. ${lost[0]?.why ?? ""}`.trim()
+		return lost.length > 0 ? text : null
+	}
+	const { people } = kitchen
 	const names = new Map<string, string[]>()
 	const here = unsaved.flatMap((one) => {
 		const name = people.find((person) => isTheirs(person, one.key))?.name

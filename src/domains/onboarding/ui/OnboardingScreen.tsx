@@ -11,6 +11,7 @@ import { DraftProvider, type DraftStore, type OnboardingDraft, useDraft } from "
 import { Failure, Frame, MainButton, QuietButton } from "./Frame"
 import { PAGES } from "./pages"
 import { type Navigate, pathOf, useLeave } from "./use-steps"
+import { useWarnOnLeaving } from "./use-warn-on-leaving"
 
 export interface OnboardingScreenProps {
 	step: OnboardingStep
@@ -71,9 +72,11 @@ export function insteadOf(
 /** The kitchen can't be read, and this page is about nothing else. */
 function Unread({
 	kitchen,
+	unsaved,
 	onNavigate,
 }: {
 	kitchen: Extract<Loadable<Kitchen>, { status: "error" }>
+	unsaved: string | null
 	onNavigate: Navigate
 }) {
 	const leave = useLeave(onNavigate)
@@ -82,7 +85,7 @@ function Unread({
 			title="Your kitchen"
 			footer={
 				<>
-					<Failure>{leave.error ?? kitchen.error.message}</Failure>
+					<Failure>{unsaved ?? leave.error ?? kitchen.error.message}</Failure>
 					<MainButton onClick={kitchen.retry}>Retry</MainButton>
 					<QuietButton onClick={leave.run} disabled={leave.pending}>
 						Skip for now
@@ -104,6 +107,9 @@ function Steps({ step, onNavigate }: Omit<OnboardingScreenProps, "draft">) {
 	const [arrived, setArrived] = useState(false)
 	const waiting = kitchen.status === "loading" && (NEEDS_KITCHEN.has(step) || !late)
 	const data = kitchen.status === "ready" ? kitchen.data : EMPTY_KITCHEN
+	const now = changes.on(data)
+	const unsaved = changes.failure(kitchen.status === "ready" ? now : null)
+	useWarnOnLeaving(changes.pending || unsaved !== null)
 	const instead = arrived || waiting ? null : insteadOf(step, draft, data.state)
 	if (!arrived && !waiting && !instead) setArrived(true)
 	useEffect(() => {
@@ -111,10 +117,15 @@ function Steps({ step, onNavigate }: Omit<OnboardingScreenProps, "draft">) {
 	}, [instead, onNavigate])
 	if (instead || waiting) return <Blank />
 	if (kitchen.status === "error" && NEEDS_KITCHEN.has(step))
-		return <Unread kitchen={kitchen} onNavigate={onNavigate} />
+		return <Unread kitchen={kitchen} unsaved={unsaved} onNavigate={onNavigate} />
 	const Page = PAGES[step]
 	return (
-		<Page kitchen={changes.on(data)} go={(to) => onNavigate(pathOf(to))} onNavigate={onNavigate} />
+		<Page
+			kitchen={now}
+			unsaved={unsaved}
+			go={(to) => onNavigate(pathOf(to))}
+			onNavigate={onNavigate}
+		/>
 	)
 }
 

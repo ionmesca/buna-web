@@ -53,20 +53,22 @@ export function useLeave(onNavigate: Navigate) {
 	const changes = useChanges()
 	const [error, setError] = useState<string | null>(null)
 	const [saving, setSaving] = useState(false)
+	const stillHere = useStillHere()
 	const run = async () => {
 		setError(null)
 		setSaving(true)
-		const isSaved = await changes.saved()
+		const read = changes.unsaved()
+		await changes.saved()
 		setSaving(false)
-		// The page says from now on what couldn't be saved. Whoever has read that goes all the same.
-		if (!isSaved && !changes.hasUnsaved) return
+		// The page says from now on what couldn't be saved. Whoever has read all of it goes all the same.
+		if (!stillHere() || changes.unsaved().some((food) => !read.includes(food))) return
 		const due =
 			state.status !== "ready" || (state.data.isFirstSession && state.data.quickSet === null)
 		if (due) {
 			const result = await skip.run({}, INLINE)
 			if (!result.ok) return setError(result.message)
 		}
-		finish()
+		if (stillHere()) finish()
 	}
 	return { run, pending: saving || skip.pending, error }
 }

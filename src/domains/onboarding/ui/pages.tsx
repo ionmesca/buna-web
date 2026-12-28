@@ -26,6 +26,7 @@ import { useDraft } from "./draft"
 import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
 import { TableStep } from "./TableStep"
+import { usePeople } from "./use-people"
 import {
 	type Navigate,
 	useAsked,
@@ -38,15 +39,16 @@ import {
 import { WhoStep } from "./WhoStep"
 
 export interface StepProps {
+	/** What couldn't be saved, and whose it is. */
+	unsaved: string | null
 	/** What it knows, and what was said here and is on its way there. */
 	kitchen: Kitchen
 	go: (step: OnboardingStep) => void
 	onNavigate: Navigate
 }
 
-function Who({ kitchen, go, onNavigate }: StepProps) {
+function Who({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [, update] = useDraft()
-	const changes = useChanges()
 	const skip = useLeave(onNavigate)
 	const pick = (agent: AgentKey) => {
 		update({ agent, before: kitchen.by?.key ?? null, sent: false })
@@ -57,14 +59,13 @@ function Who({ kitchen, go, onNavigate }: StepProps) {
 			onPick={pick}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={changes.failure(kitchen) ?? skip.error}
+			error={unsaved ?? skip.error}
 		/>
 	)
 }
 
-function Connect({ kitchen, go, onNavigate }: StepProps) {
+function Connect({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
-	const changes = useChanges()
 	const skip = useLeave(onNavigate)
 	return (
 		<ConnectStep
@@ -79,7 +80,7 @@ function Connect({ kitchen, go, onNavigate }: StepProps) {
 			onNext={() => go(kitchen.state === "started" ? "food" : "choose")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={changes.failure(kitchen) ?? skip.error}
+			error={unsaved ?? skip.error}
 		/>
 	)
 }
@@ -94,9 +95,9 @@ function pictured(names: readonly string[], { people }: Kitchen) {
 	})
 }
 
-function Names({ kitchen, go, onNavigate }: StepProps) {
+function Names({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
-	const changes = useChanges()
+	const people = usePeople(kitchen)
 	const join = useJoin(kitchen, () => go("food"))
 	const skip = useLeave(onNavigate)
 	return (
@@ -106,19 +107,19 @@ function Names({ kitchen, go, onNavigate }: StepProps) {
 			people={kitchen.people.map(({ key, name, picture, you }) => ({ key, name, picture, you }))}
 			joining={pictured(joining(draft.names, kitchen), kitchen)}
 			onText={(names) => update({ names })}
-			onName={(key, name) => changes.changePerson(key, { name })}
-			onRemove={changes.removePerson}
+			onName={(key, name) => people.change(key, { name })}
+			onRemove={people.remove}
 			onNext={join.run}
 			saving={join.pending}
 			onBack={() => go("who")}
 			onSkip={skip.run}
 			skipping={skip.pending}
-			error={join.error ?? changes.failure(kitchen) ?? skip.error}
+			error={unsaved ?? join.error ?? skip.error}
 		/>
 	)
 }
 
-function Food({ kitchen, go, onNavigate }: StepProps) {
+function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
 	const changes = useChanges()
 	const asked = useAsked(kitchen, () => go("choose"))
@@ -157,12 +158,12 @@ function Food({ kitchen, go, onNavigate }: StepProps) {
 			saving={asked.pending || skip.pending}
 			onBack={back ? () => go(back) : undefined}
 			onSkip={skip.run}
-			error={asked.error ?? changes.failure(kitchen) ?? skip.error}
+			error={unsaved ?? asked.error ?? skip.error}
 		/>
 	)
 }
 
-function Choose({ kitchen, go, onNavigate }: StepProps) {
+function Choose({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const [draft, update] = useDraft()
 	const changes = useChanges()
 	const tastes = useTastes()
@@ -176,7 +177,7 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 	const plan = (choice: Parameters<typeof choose.run>[0]) =>
 		tastes.afterTyping(async () => {
 			// These dishes were chosen without what is saved only now: they are to be looked at again.
-			const isNew = changes.failure(kitchen) !== null
+			const isNew = unsaved !== null
 			if (!(await changes.saved()) || isNew) return
 			// Decided, whoever chooses the rest: a dinner that was turned down isn't ticked on the way back.
 			update({ chosen })
@@ -200,23 +201,20 @@ function Choose({ kitchen, go, onNavigate }: StepProps) {
 			// An allergy that is on its way comes first: the dishes follow it.
 			busy={choose.pending || leave.pending || changes.pending}
 			onBack={back ? () => go(back) : undefined}
-			error={choose.error ?? changes.failure(kitchen) ?? leave.error}
+			error={unsaved ?? choose.error ?? leave.error}
 		/>
 	)
 }
 
-function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
-	const changes = useChanges()
+function KitchenPage({ kitchen, unsaved, go, onNavigate }: StepProps) {
+	const people = usePeople(kitchen)
 	const tastes = useTastes()
 	const leave = useLeave(onNavigate)
 	const done = useOnceSaved(leave.run)
 	return (
 		<KitchenStep
 			kitchen={kitchen}
-			onPerson={(key, now) => {
-				const person = personOf(kitchen.people, key)
-				changes.changePerson(person ? idOf(person) : key, now)
-			}}
+			onPerson={people.change}
 			onKeep={tastes.keepHabit}
 			onLike={tastes.onLike}
 			onDislike={tastes.onDislike}
@@ -225,7 +223,7 @@ function KitchenPage({ kitchen, go, onNavigate }: StepProps) {
 			onBack={tastes.afterTyping(() => go("choose"))}
 			onDone={tastes.afterTyping(done.run)}
 			leaving={done.pending || leave.pending}
-			unsaved={changes.failure(kitchen)}
+			unsaved={unsaved}
 			error={leave.error}
 		/>
 	)

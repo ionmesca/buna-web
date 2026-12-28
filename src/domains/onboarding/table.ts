@@ -57,18 +57,25 @@ export type Given = Readonly<Record<string, readonly string[]>>
 /** Whom a change is about. The signed-in person's key changes once they are written down. */
 export const idOf = ({ key, you }: Pick<Seat, "key" | "you">) => (you ? YOU : key)
 
-/** Whoever joined here has no key yet: known by the name they came with, for as long as nobody here gets
- *  another name or leaves. After that they keep what they have. */
+/** Whoever joined here had no key yet: known by the name they came with. */
 const joined = (name: string) => `joined: ${seatKey(name)}`
 
-/** Without those known by name alone: it could be somebody else's by now. */
-export const byCard = (given: Given): Given =>
-	Object.fromEntries(
+/** Those who joined by their card instead: a name can be somebody else's after this. */
+export function byCard(
+	given: Given,
+	people: ReadonlyArray<Pick<KitchenPerson, "key" | "name" | "you">>,
+): Given {
+	const cardOf = (id: string) => {
+		const person = people.find(({ name }) => joined(name) === id)
+		return person ? [idOf(person)] : []
+	}
+	return Object.fromEntries(
 		Object.entries(given).map(([food, ids]) => [
 			food,
-			ids.filter((id) => !id.startsWith("joined: ")),
+			once(ids.flatMap((id) => (id.startsWith("joined: ") ? cardOf(id) : [id]))),
 		]),
 	)
+}
 
 const isGiven = (given: Given, food: string, seat: Pick<KitchenPerson, "key" | "name" | "you">) =>
 	[idOf(seat), joined(seat.name)].some((id) => given[food]?.includes(id))
