@@ -40,8 +40,13 @@ describe("safeNext keeps sign-in's return path on this app", () => {
 		expect(safeNext("/sign-in?next=/plan")).toBe("/")
 	})
 
+	test.each(["/.//evil.test", "/a/..//evil.test", "/%2e//evil.test"])(
+		"%s, which comes out as another origin, is not followed",
+		(path) => expect(safeNext(path)).toBe("/"),
+	)
+
 	test("an absurdly long path is not followed", () => {
-		expect(safeNext(`/plan?q=${"a".repeat(3000)}`)).toBe("/")
+		expect(safeNext(`/plan?q=${"a".repeat(9000)}`)).toBe("/")
 	})
 })
 
@@ -141,14 +146,10 @@ describe("the gate", () => {
 		expect(gateFor({ ...signedIn, households: "none", path: "/plan", href: "/plan" })).toEqual({
 			kind: "noHousehold",
 		})
-		expect(
-			gateFor({
-				...signedIn,
-				households: "none",
-				path: "/settings/account",
-				href: "/settings/account",
-			}),
-		).toEqual({ kind: "enter" })
+		for (const path of ["/settings/account", "/settings/delete-account"])
+			expect(gateFor({ ...signedIn, households: "none", path, href: path }), path).toEqual({
+				kind: "enter",
+			})
 	})
 
 	test("while households load, the app shows (no spinner on the happy path)", () => {

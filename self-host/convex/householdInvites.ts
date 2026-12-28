@@ -2,8 +2,11 @@
 import { hosted } from "./lib/host"
 
 export const acceptInvite = hosted.mutation("householdInvites:acceptInvite")
+export const confirmPreparedInvite = hosted.mutation("householdInvites:confirmPreparedInvite")
 export const createInvite = hosted.mutation("householdInvites:createInvite")
+export const dismissPreparedInvite = hosted.mutation("householdInvites:dismissPreparedInvite")
 export const getInviteDetails = hosted.query("householdInvites:getInviteDetails")
 export const listHouseholdInvites = hosted.query("householdInvites:listHouseholdInvites")
 export const listMyInviteOffers = hosted.query("householdInvites:listMyInviteOffers")
+export const listPreparedInvites = hosted.query("householdInvites:listPreparedInvites")
 export const revokeInvite = hosted.mutation("householdInvites:revokeInvite")

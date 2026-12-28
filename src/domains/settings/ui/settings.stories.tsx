@@ -13,7 +13,7 @@ import {
 	Ready,
 	State,
 } from "../../../../fixtures/household/demo-world"
-import { useCurrentUser, useHouseholds, useInvites, useMembers } from "../data"
+import { useCurrentUser, useHouseholds, useInvites, useMembers, usePreparedInvites } from "../data"
 import { DeleteAccount } from "./DeleteAccount"
 import { InviteList } from "./InviteList"
 import { MemberList } from "./MemberList"
@@ -69,6 +69,7 @@ function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	const id = answered(households)?.[0]?.householdId ?? null
 	const members = answered(useMembers(id))
 	const invites = answered(useInvites(id, iAmOwner))
+	const prepared = answered(usePreparedInvites(id, iAmOwner)) ?? []
 	const owner = answered(me)
 	// The fake backend signs in the owner, so the member's view is drawn for the first member.
 	const meId =
@@ -77,7 +78,9 @@ function Household({ iAmOwner }: { iAmOwner: boolean }) {
 	return (
 		<>
 			<MemberList householdId={id} members={members} meId={meId} iAmOwner={iAmOwner} />
-			{invites && iAmOwner ? <InviteList invites={invites} now={Date.now()} /> : null}
+			{invites && iAmOwner ? (
+				<InviteList invites={invites} prepared={prepared} now={Date.now()} />
+			) : null}
 		</>
 	)
 }

@@ -96,7 +96,7 @@ function NextDish({ dish, className }: { dish: QueueDish; className?: string }) 
 				className,
 			)}
 		>
-			<Thumb src={dish.imageUrl} dish={dish.title} alt="" size={30} radius="chip" />
+			<Thumb src={dish.imageUrl} alt="" size={30} radius="chip" />
 			<span className="truncate">{dish.title}</span>{" "}
 			<span className="-ml-xs shrink-0">
 				next

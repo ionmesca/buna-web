@@ -3,7 +3,6 @@
 // Native: CookbookView.swift 742-807 (search, filters), CookbookViewModel.swift (shelves, covers),
 // PlatePlaceholder.swift DishKind(commonestIn:) (b8cabf95).
 
-import { type DishKind, dishKind } from "@/design-system/art/plates"
 import { formatDuration } from "@/lib/duration"
 import type { Collection, LibraryRecipe } from "./types"
 
@@ -144,26 +143,6 @@ export function virtualShelves(recipes: LibraryRecipe[]): Shelf[] {
 		{ id: "cooked", name: SHELF_NAME.cooked, recipes: cooked },
 		{ id: "archived", name: SHELF_NAME.archived, recipes: archived },
 	]
-}
-
-/**
- * The dish a photoless shelf's cream tag draws: the kind named most often in its first 24 titles,
- * ties to the earliest; none when any member has a photo or no title names a kind.
- */
-export function coverKind(
-	members: Array<Pick<LibraryRecipe, "title" | "imageUrl">>,
-): DishKind | undefined {
-	if (members.length === 0 || members.some((member) => member.imageUrl)) return undefined
-	const tally = new Map<DishKind, number>()
-	let best: DishKind | undefined
-	for (const member of members.slice(0, 24)) {
-		const kind = dishKind(member.title)
-		if (kind === "unknown") continue
-		const count = (tally.get(kind) ?? 0) + 1
-		tally.set(kind, count)
-		if (!best || count > (tally.get(best) ?? 0)) best = kind
-	}
-	return best
 }
 
 const LINK = /https?:\/\/[^\s<>"']+/gi

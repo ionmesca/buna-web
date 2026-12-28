@@ -10,8 +10,10 @@
 
 import { Route as rootRouteImport } from "./routes/__root"
 import { Route as IndexRouteImport } from "./routes/index"
+import { Route as AuthorizeRouteImport } from "./routes/authorize"
 import { Route as ChatRouteImport } from "./routes/chat"
 import { Route as ClaimRouteImport } from "./routes/claim"
+import { Route as DeviceRouteImport } from "./routes/device"
 import { Route as JoinRouteImport } from "./routes/join"
 import { Route as PlanRouteImport } from "./routes/plan"
 import { Route as SetupRouteImport } from "./routes/setup"
@@ -37,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
   path: "/",
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthorizeRoute = AuthorizeRouteImport.update({
+  id: "/authorize",
+  path: "/authorize",
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: "/chat",
   path: "/chat",
@@ -45,6 +52,11 @@ const ChatRoute = ChatRouteImport.update({
 const ClaimRoute = ClaimRouteImport.update({
   id: "/claim",
   path: "/claim",
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeviceRoute = DeviceRouteImport.update({
+  id: "/device",
+  path: "/device",
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -146,8 +158,10 @@ const RecipesRecipeIdEditRoute = RecipesRecipeIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute
+  "/authorize": typeof AuthorizeRoute
   "/chat": typeof ChatRoute
   "/claim": typeof ClaimRoute
+  "/device": typeof DeviceRoute
   "/join": typeof JoinRoute
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
@@ -170,8 +184,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute
+  "/authorize": typeof AuthorizeRoute
   "/chat": typeof ChatRoute
   "/claim": typeof ClaimRoute
+  "/device": typeof DeviceRoute
   "/join": typeof JoinRoute
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
@@ -195,8 +211,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   "/": typeof IndexRoute
+  "/authorize": typeof AuthorizeRoute
   "/chat": typeof ChatRoute
   "/claim": typeof ClaimRoute
+  "/device": typeof DeviceRoute
   "/join": typeof JoinRoute
   "/plan": typeof PlanRoute
   "/setup": typeof SetupRoute
@@ -221,8 +239,10 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | "/"
+    | "/authorize"
     | "/chat"
     | "/claim"
+    | "/device"
     | "/join"
     | "/plan"
     | "/setup"
@@ -245,8 +265,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | "/"
+    | "/authorize"
     | "/chat"
     | "/claim"
+    | "/device"
     | "/join"
     | "/plan"
     | "/setup"
@@ -269,8 +291,10 @@ export interface FileRouteTypes {
   id:
     | "__root__"
     | "/"
+    | "/authorize"
     | "/chat"
     | "/claim"
+    | "/device"
     | "/join"
     | "/plan"
     | "/setup"
@@ -294,8 +318,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthorizeRoute: typeof AuthorizeRoute
   ChatRoute: typeof ChatRoute
   ClaimRoute: typeof ClaimRoute
+  DeviceRoute: typeof DeviceRoute
   JoinRoute: typeof JoinRoute
   PlanRoute: typeof PlanRoute
   SetupRoute: typeof SetupRoute
@@ -326,6 +352,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    "/authorize": {
+      id: "/authorize"
+      path: "/authorize"
+      fullPath: "/authorize"
+      preLoaderRoute: typeof AuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     "/chat": {
       id: "/chat"
       path: "/chat"
@@ -338,6 +371,13 @@ declare module "@tanstack/react-router" {
       path: "/claim"
       fullPath: "/claim"
       preLoaderRoute: typeof ClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    "/device": {
+      id: "/device"
+      path: "/device"
+      fullPath: "/device"
+      preLoaderRoute: typeof DeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
     "/join": {
@@ -478,8 +518,10 @@ declare module "@tanstack/react-router" {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthorizeRoute: AuthorizeRoute,
   ChatRoute: ChatRoute,
   ClaimRoute: ClaimRoute,
+  DeviceRoute: DeviceRoute,
   JoinRoute: JoinRoute,
   PlanRoute: PlanRoute,
   SetupRoute: SetupRoute,

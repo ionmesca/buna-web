@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, waitFor } from "storybook/test"
 import { FadeImage, ImageFrame } from "./FadeImage"
 
-const PHOTO = "/art/plates/bowl-rimdots-tomato-512.webp"
+const PHOTO = "/art/still-lifes/lemon.webp"
 
 const meta = {
 	title: "Components/FadeImage",

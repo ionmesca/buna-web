@@ -1,13 +1,16 @@
 import { type AnyRouter, createRouter, type RouterHistory } from "@tanstack/react-router"
 import { sessionRouting } from "./domains/session"
+import { parseSearch, stringifySearch } from "./lib/search-params"
 import { routeTree } from "./routeTree.gen"
 import { besideLists } from "./shell/beside-its-list"
 import { navTransitionTypes, supportsTypedViewTransitions } from "./shell/nav-motion"
-import { keepPlaceBehindSheets, PAGE_SCROLLER } from "./shell/scroll-place"
+import { keepPlaceBehindSheets, PAGE_SCROLLER, placeKey } from "./shell/scroll-place"
 
 const buildRouter = (history?: RouterHistory) =>
 	createRouter({
 		routeTree,
+		parseSearch,
+		stringifySearch,
 		// Boot supplies the live auth seam through RouterProvider before the first match loads.
 		context: { auth: undefined },
 		defaultPendingComponent: sessionRouting.Splash,
@@ -16,6 +19,8 @@ const buildRouter = (history?: RouterHistory) =>
 		defaultPendingMinMs: 0,
 		defaultPreload: "intent",
 		scrollRestoration: true,
+		// Read once, as the router is made.
+		getScrollRestorationKey: placeKey,
 		scrollToTopSelectors: [PAGE_SCROLLER],
 		// Phone deep pages slide; everything else changes at once. Without type selectors TanStack would
 		// start an untyped transition on every navigation, so the guard turns them off entirely.

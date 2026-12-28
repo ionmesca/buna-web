@@ -21,6 +21,21 @@ export const toggleShoppingItem = defineAction({
 	load: () => import("./handlers/toggle-shopping-item"),
 })
 
+export const tickSharedItem = defineAction({
+	name: "tick_shared_item",
+	title: "Check off an item on a shared list",
+	description:
+		"Use when a guest who opened a list's link has an item in the cart, or wants it back on the list.",
+	phase: "shop",
+	input: input.tickSharedItemInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("./handlers/tick-shared-item"),
+})
+
 export const addShoppingItem = defineAction({
 	name: "add_shopping_item",
 	title: "Add an item to the list",

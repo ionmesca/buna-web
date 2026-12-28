@@ -163,7 +163,7 @@ export const Collections: Story = {
 					{...card}
 				/>
 				<CollectionCard title="One photo" count={1} coverUrls={covers.slice(0, 1)} {...card} />
-				<CollectionCard title="No photos" count={3} coverUrls={[]} tagKind="unknown" {...card} />
+				<CollectionCard title="No photos" count={3} coverUrls={[]} {...card} />
 				<CollectionCard title="Empty" count={0} coverUrls={[]} {...card} />
 				<CollectionCard
 					title="Imports"

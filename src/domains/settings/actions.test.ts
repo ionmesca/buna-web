@@ -77,6 +77,22 @@ describe("invites", () => {
 		expect(pending.map((row) => row.token)).not.toContain(settings.pendingInviteToken)
 	})
 
+	test("an invite an agent got ready becomes a link on the owner's tap, or goes", async () => {
+		const { fake, seeded, settings, screen, run } = setup()
+		const id = settings.preparedInviteId
+		expect(await run("confirm_prepared_invite", { id })).toMatchObject({ code: "unavailable" })
+		onHousehold(screen)
+		const result = await run("confirm_prepared_invite", { id })
+		if (!result.ok) throw new Error(result.message)
+		expect(result.data).toMatchObject({
+			inviteUrl: expect.stringMatching(/^\/join\?token=invite_/),
+		})
+		const waiting = { householdId: seeded.householdId }
+		expect(await fake.client.query(api.householdInvites.listPreparedInvites, waiting)).toEqual([])
+		expect(await run("confirm_prepared_invite", { id })).toMatchObject({ code: "not_found" })
+		expect(await run("dismiss_prepared_invite", { id })).toMatchObject({ ok: true })
+	})
+
 	test("a member cannot invite; the backend's refusal comes back as copy", async () => {
 		const { screen, run } = setup({ signedInAs: "chris" })
 		onHousehold(screen)

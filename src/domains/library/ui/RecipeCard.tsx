@@ -56,14 +56,13 @@ export function RecipeCard(props: RecipeCardProps) {
 					<Thumb
 						src={recipe.imageUrl}
 						alt=""
-						dish={recipe.title}
 						pale={recipe.drawn}
 						soon={soon}
 						radius="card"
 						className={cn("aspect-[4/3] h-auto w-full", WASH, RING)}
 					/>
 				) : (
-					<DishPlate dish={recipe.title} size="card" className={cn(WASH, RING)} />
+					<DishPlate size="card" className={cn(WASH, RING)} />
 				)}
 				<CardText title={recipe.title} line={metaLine(recipe)} />
 			</ActionLink>
@@ -103,7 +102,6 @@ export function RecipeRow(props: RecipeCardProps) {
 				<Thumb
 					src={recipe.imageUrl}
 					alt=""
-					dish={recipe.title}
 					pale={recipe.drawn}
 					soon={soon}
 					className="size-17 desktop:size-7 desktop:rounded-chip"

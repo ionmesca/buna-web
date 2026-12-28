@@ -86,6 +86,17 @@ export function seedInvite(
 	})
 }
 
+/** The code a command line tool shows while it waits to be let in. */
+export const DEVICE_CODE = "ABC234"
+export function seedDeviceCode(db: FakeDb, now: number): void {
+	db.insert("deviceAuthCodes", {
+		userCode: DEVICE_CODE,
+		clientId: "buna-cli",
+		status: "pending",
+		expiresAt: now + DAY,
+	})
+}
+
 /** Fixture members get sign-in accounts with FIXTURE_PASSWORD. */
 export function seedAccounts(db: FakeDb, household: SeededHousehold): void {
 	for (const member of HOUSEHOLD.members)

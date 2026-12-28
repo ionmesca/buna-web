@@ -10,6 +10,7 @@ import * as actions from "./actions"
 /** Every Shopping action, for the catalogue (src/app/catalog.ts). */
 export const shoppingActions = [
 	actions.toggleShoppingItem,
+	actions.tickSharedItem,
 	actions.addShoppingItem,
 	actions.deleteShoppingItem,
 	actions.clearCheckedShoppingItems,
@@ -35,3 +36,5 @@ export {
 export { SharedListScreen } from "./ui/SharedListScreen"
 export { ShoppingCount } from "./ui/ShoppingCount"
 export { ShoppingScreen, type ShoppingScreenProps } from "./ui/ShoppingScreen"
+/** What is still to buy for one recipe, for the evening beside the Plan. */
+export { ToBuy, type ToBuyProps } from "./ui/ToBuy"

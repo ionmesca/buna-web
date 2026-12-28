@@ -614,14 +614,21 @@ describe("states", () => {
 })
 
 describe("the shared list", () => {
-	test("reads the list behind the link, with nothing to press", async () => {
-		await mount({ screen: "shared" })
+	test("reads the list behind the link, and a guest ticks it for everyone", async () => {
+		const { fake } = await mount({ screen: "shared" })
 		await expect.element(page.getByRole("heading", { name: "Shopping list" })).toBeVisible()
 		await expect.element(page.getByRole("heading", { name: "Produce" })).toBeVisible()
 		await expect.element(page.getByText(/^Cod fillets/)).toBeVisible()
-		expect([...document.querySelectorAll("main button")].map((button) => button.outerHTML)).toEqual(
-			[],
-		)
+		const garlic = page.getByRole("button", { name: /^Garlic/ })
+		await garlic.click()
+		await expect.element(garlic).toHaveAttribute("aria-pressed", "true")
+		const onList = () => fake.db.all("shoppingItems").find((item) => item.name === "Garlic")
+		await expect.poll(() => onList()?.checked).toBe(true)
+		await garlic.click()
+		await expect.element(garlic).toHaveAttribute("aria-pressed", "false")
+		// Ticking is all there is: no removing, no adding, no menus.
+		for (const button of document.querySelectorAll("main button"))
+			expect(button.hasAttribute("aria-pressed")).toBe(true)
 	})
 })
 

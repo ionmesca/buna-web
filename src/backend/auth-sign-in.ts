@@ -72,13 +72,14 @@ export function signInWays(
 				return unreachable()
 			}
 		},
-		async signInSocial({ provider, next }) {
+		async signInSocial({ provider, next, chooseAccount }) {
 			// Return to the public gate while the auth seam exchanges the one-time token.
 			// Only then does SignInScreen follow the sanitised next path.
 			const callback = new URL("/sign-in", window.location.origin)
 			callback.searchParams.set("next", next)
 			const errorCallback = new URL(callback)
 			errorCallback.searchParams.set("authError", "1")
+			if (chooseAccount) errorCallback.searchParams.set("switchAccount", "1")
 			// Marked before the redirect, so only this tab's return is taken (auth-social-start.ts).
 			markSocialStart()
 			try {
@@ -88,6 +89,10 @@ export function signInWays(
 						callbackURL: callback.href,
 						newUserCallbackURL: callback.href,
 						errorCallbackURL: errorCallback.href,
+						// Without this Google signs the same person straight back in.
+						...(chooseAccount && provider === "google"
+							? { additionalParams: { prompt: "select_account" } }
+							: {}),
 					}),
 				)
 				if (!answer.ok) takeSocialStart()

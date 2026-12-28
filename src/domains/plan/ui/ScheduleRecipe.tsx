@@ -42,7 +42,7 @@ export function ScheduleRecipe({
 	return (
 		<div className="flex flex-col gap-lg">
 			<div className="flex items-center gap-row-gap">
-				<Thumb src={recipe.imageUrl} alt="" dish={recipe.title} pale={recipe.drawn} size={48} />
+				<Thumb src={recipe.imageUrl} alt="" pale={recipe.drawn} size={48} />
 				<span className="line-clamp-2 min-w-0 text-row-title text-label-primary">
 					{recipe.title}
 				</span>

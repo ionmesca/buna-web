@@ -34,7 +34,9 @@ async function openAt(path: string, [width, height]: [number, number], scene: Sc
 
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 const cards = () => [
-	...document.querySelectorAll<HTMLElement>('#main a[href^="/recipes/"]:not([inert] *)'),
+	...document.querySelectorAll<HTMLElement>(
+		'#main a[href^="/recipes/"]:not([href*="/cook"], [inert] *)',
+	),
 ]
 const detail = () => find("[data-slot=detail]:not([data-leaving])")
 /** The part of the recipe's card that scrolls, which the focus goes into. */
@@ -194,6 +196,7 @@ test("on its way out the recipe keeps its buttons: the page's header passes unde
 	await openAt("/plan", WIDE)
 	await expect.poll(() => cards().length).toBeGreaterThan(3)
 	await press(cards()[1])
+	await expect.poll(() => detail()?.getAnimations().length).toBe(0)
 	const button = detail()?.querySelector<HTMLElement>("[aria-label=Close]") as HTMLElement
 	button.click()
 	const slides = () => find("[data-leaving]")?.getAnimations() ?? []

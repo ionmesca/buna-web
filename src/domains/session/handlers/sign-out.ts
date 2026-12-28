@@ -3,15 +3,17 @@ import type { z } from "zod"
 import type { ActionHandler } from "@/actions"
 import { linkedAuth, NO_AUTH } from "../auth-link"
 import type { signOutInput } from "../inputs"
-import { rememberSignOut } from "../last-used"
+import { forgetSignOut, rememberSignOut } from "../last-used"
 
 const handler: ActionHandler<z.output<typeof signOutInput>> = {
 	async run() {
 		const auth = linkedAuth()
 		if (!auth) return NO_AUTH
 		rememberSignOut()
-		await auth.signOut()
-		return { ok: true, summary: "Signed out" }
+		const answer = await auth.signOut()
+		if (answer.ok) return { ok: true, summary: "Signed out" }
+		forgetSignOut()
+		return answer
 	},
 }
 

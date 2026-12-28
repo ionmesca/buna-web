@@ -170,6 +170,7 @@ export const WEEKNIGHTS: Record<string, RecipeNote> = {
 		serves: 3,
 		times: [10, 20],
 		cuisine: "Japanese",
+		photo: "glazed-salmon",
 		ingredients: [
 			"3 Salmon fillets",
 			"3 tbsp Miso paste",
@@ -391,6 +392,7 @@ export const WEEKNIGHTS: Record<string, RecipeNote> = {
 		serves: 4,
 		times: [10, 25],
 		skill: "easy",
+		photo: "squash-soup",
 		nutrition: [290, 14, 44, 6],
 		ingredients: [
 			"1 Butternut squash, peeled and cubed",

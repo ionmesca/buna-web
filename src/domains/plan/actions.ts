@@ -5,6 +5,7 @@
 // save_cook_feedback by name through the runner.
 import { defineAction } from "@/actions"
 import {
+	acceptAllergyClashInput,
 	moveCalendarSlotsInput,
 	openAddMealInput,
 	removeSlotInput,
@@ -26,6 +27,23 @@ export const setSlotStatus = defineAction({
 	confirm: "undo",
 	idempotent: "none",
 	load: () => import("./handlers/set-slot-status"),
+})
+
+/** A person's word only: no agent may say an allergy is fine, so it is no tool and no command. */
+export const acceptAllergyClash = defineAction({
+	name: "accept_allergy_clash",
+	title: "Say a dish is fine",
+	description:
+		"Use when the person says a planned dish is fine although it clashes with an allergy the household saved. It covers that dish on that evening, for the clashes they were shown.",
+	phase: "plan",
+	input: acceptAllergyClashInput,
+	effect: "write",
+	risk: "consequential-write",
+	confirm: "undo",
+	idempotent: "none",
+	agent: false,
+	palette: false,
+	load: () => import("./handlers/accept-allergy-clash"),
 })
 
 export const saveCookFeedback = defineAction({

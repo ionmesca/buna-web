@@ -5,22 +5,27 @@
 
 import { useEffect, useEffectEvent } from "react"
 import { HoldOpen } from "@/design-system/presence"
+import type { Day } from "../days"
+import type { Evening } from "../evenings"
 import { findMeal } from "../links"
 import type { PlanMeal } from "../rows"
 import { addMealDefault } from "../rules"
 import type { PlanSearch, PlanSearchPatch } from "../search"
 import { AddMealSheet, type MealTargetChoice } from "./AddMealSheet"
 import { usePlanHost } from "./context"
+import { EveningSheet } from "./Evenings"
 import { MoveSheet } from "./MoveSheet"
 import { ResolveSheet } from "./ResolveSheet"
 import { SwapDrawer } from "./SwapDrawer"
 
-/** The swap drawer or the move sheet, for one meal (its row key). */
-export type Opened = { sheet: "swap" | "move"; key: string } | null
+/** The swap drawer or the move sheet, for one meal (its row key), or an evening (a phone's; the desktop
+ *  has it beside the list). */
+export type Opened = { sheet: "swap" | "move"; key: string } | { sheet: "evening"; day: Day } | null
 
 export function PlanSheets({
 	search,
 	rows,
+	evenings,
 	loaded,
 	opened,
 	closeOpened,
@@ -29,6 +34,7 @@ export function PlanSheets({
 }: {
 	search: PlanSearch
 	rows: PlanMeal[]
+	evenings: Evening[]
 	/** Today's meals have loaded, so the add sheet's default ("tonight unless taken") is right. */
 	loaded: boolean
 	/** The swap drawer or the move sheet, opened from the screen for one meal. */
@@ -45,7 +51,8 @@ export function PlanSheets({
 		if (addressed) closeOver()
 	}, [addressed])
 	const meal = findMeal(rows, search.meal)
-	const row = opened ? rows.find((r) => r.key === opened.key) : undefined
+	const row = opened && "key" in opened ? rows.find((r) => r.key === opened.key) : undefined
+	const day = opened?.sheet === "evening" ? opened.day : undefined
 	const swap = opened?.sheet === "swap" ? row : undefined
 	const move = opened?.sheet === "move" ? row : undefined
 	const fallback = addMealDefault(
@@ -68,6 +75,9 @@ export function PlanSheets({
 				{(row) => (
 					<ResolveSheet key={row.key} row={row} onClose={() => onSearch({ meal: undefined })} />
 				)}
+			</HoldOpen>
+			<HoldOpen value={evenings.find((evening) => evening.day === day)}>
+				{(evening) => <EveningSheet evening={evening} onClose={closeOpened} />}
 			</HoldOpen>
 			<HoldOpen value={swap?.alternatives.length ? swap : null}>
 				{(row) => <SwapDrawer row={row} onClose={closeOpened} />}

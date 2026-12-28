@@ -44,6 +44,9 @@ export const signInSocialInput = z.strictObject({
 		.enum(["apple", "google"])
 		.check(z.describe("The sign-in provider chosen by the person.")),
 	next: z.optional(z.string()).check(z.describe("The app path to return to after signing in.")),
+	chooseAccount: z
+		.optional(z.boolean())
+		.check(z.describe("Have Google ask which account, for someone who just left one.")),
 })
 
 export const sendSignInCodeInput = z.strictObject({ email })
@@ -78,3 +81,47 @@ export const acceptInviteInput = z.strictObject({
 })
 
 export const startFreshHouseholdInput = z.strictObject({})
+
+const text = (what: string) => z.string().check(z.minLength(1), z.describe(what))
+
+/** The app's own request, passed back as it came (app-request.ts). */
+const appRequest = {
+	clientId: text("The app's client id."),
+	redirectUri: text("Where the app asked to have the answer sent."),
+	responseType: text("The OAuth response type the app asked for."),
+	codeChallenge: text("The app's PKCE challenge."),
+	codeChallengeMethod: text("How the challenge was made."),
+	resource: z.string().check(z.describe("The Buna address the app wants to use.")),
+	scope: z.optional(z.string()).check(z.describe("Everything the app asked for.")),
+	state: z
+		.optional(z.string())
+		.check(z.describe("The app's own value, sent back with the answer.")),
+}
+const householdId = text("The household the app or tool may use.")
+const tokenClass = z
+	.enum(["full", "readonly"])
+	.check(z.describe("Whether it may change things or only look."))
+
+export const allowAppInput = z.strictObject({
+	...appRequest,
+	householdId,
+	tokenClass,
+	selectedScopes: z
+		.array(z.string())
+		.check(z.describe("What the person allows, out of what the app asked for.")),
+})
+
+export const denyAppInput = z.strictObject(appRequest)
+
+const userCode = z
+	.string()
+	.check(z.regex(/^[A-Z0-9]{6}$/), z.describe("The six characters shown in the terminal."))
+
+export const approveDeviceInput = z.strictObject({
+	userCode,
+	householdId,
+	tokenLabel: text("The name it gets under Connected apps."),
+	tokenClass,
+})
+
+export const denyDeviceInput = z.strictObject({ userCode })

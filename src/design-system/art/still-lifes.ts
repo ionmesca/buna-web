@@ -41,8 +41,6 @@ export const STILL_LIVES = {
 			delay: 120,
 		},
 	],
-	/** Nothing planned past the last day: the end of the Plan, where Buna can plan ahead. */
-	calendar: [{ src: "calendar", x: 27.7, y: 22, w: 104.6, h: 86.2, from: { y: -10 }, ms: 420 }],
 	/** The pantry is empty. */
 	canisters: [
 		{ src: "canister-tall", x: 27, y: 24, w: 50, h: 87, from: { x: -14 }, ms: 560 },

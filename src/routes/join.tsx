@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod/mini"
-import { JoinScreen, useGo } from "@/domains/session"
+import { sessionScreens, useGo } from "@/domains/session"
 
 // /join?token= : an invite link to a household.
 const searchText = z.catch(
@@ -15,5 +15,5 @@ export const Route = createFileRoute("/join")({
 
 function JoinRoute() {
 	const { token } = Route.useSearch()
-	return <JoinScreen token={token} go={useGo("/join")} />
+	return <sessionScreens.JoinScreen token={token} go={useGo("/join")} />
 }

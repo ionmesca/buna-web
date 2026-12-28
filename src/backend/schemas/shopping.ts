@@ -67,7 +67,7 @@ export const shareCredentialSchema = z.nullable(
 	z.looseObject({ listId: z.string(), shareToken: z.string() }),
 )
 
-/** `shoppingLists:getByShareToken`: the public, read-only list. */
+/** `shoppingLists:getByShareToken`: the public list. */
 export const sharedListSchema = z.nullable(
 	z.object({
 		household: z.catch(

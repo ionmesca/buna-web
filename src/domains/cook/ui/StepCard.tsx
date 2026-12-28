@@ -3,7 +3,7 @@
 // becomes current: being current is paint only, a 200 ms crossfade (150 ms with reduced motion) of
 // the warm plate behind it and of its words. The steps around it wear the placeholder ink, which reads
 // as "not yet" and still passes 4.5:1 (native dims them to 45%). A tap on one goes there.
-import { memo, useMemo, useState } from "react"
+import { memo, type ReactNode, useMemo, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
@@ -16,6 +16,8 @@ export interface StepCardProps {
 	index: number
 	current: boolean
 	chips: Chip[]
+	/** What must be seen before cooking: it stands over the first step's words. */
+	warning?: ReactNode
 	onSelect: (index: number) => void
 	/** The wheel measures its cards. Stable, so a card is drawn again only when it changes. */
 	cardRef: (index: number, el: HTMLElement | null) => void
@@ -40,7 +42,7 @@ const LONG = 200
 const PICTURE = "opacity-45 contrast-more:opacity-80 group-data-current/step:opacity-100"
 
 export const StepCard = memo(function StepCard(props: StepCardProps) {
-	const { step, index, current, chips, onSelect, cardRef } = props
+	const { step, index, current, chips, warning, onSelect, cardRef } = props
 	const n = index + 1
 	const ref = useMemo(() => (el: HTMLElement | null) => cardRef(index, el), [cardRef, index])
 	return (
@@ -61,6 +63,7 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 			/>
 			{/* A step to come is one button with its words as the name; the current one is read in full. */}
 			<div aria-hidden={!current} className={cn("flex flex-col gap-md", INK)}>
+				{warning ? <div inert={!current}>{warning}</div> : null}
 				<p className={cn("tabular font-bold text-caption", FADING_INK)}>Step {n}</p>
 				{step.imageUrl ? <StepPhoto src={step.imageUrl} /> : null}
 				<p

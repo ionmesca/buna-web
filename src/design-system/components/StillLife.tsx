@@ -37,7 +37,6 @@ export interface StillLifeProps {
 
 const GLYPH: Record<StillLifeName, IconName> = {
 	bag: "shopping",
-	calendar: "plan",
 	canisters: "pantry",
 	cookbook: "recipe",
 	toast: "warning",

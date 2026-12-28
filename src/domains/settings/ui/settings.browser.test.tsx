@@ -293,6 +293,38 @@ describe("household", () => {
 		await expect.element(invites.getByText(`…${token.slice(-8)}`)).not.toBeInTheDocument()
 	})
 
+	test("one tap turns an invite an agent got ready into a copied link", async () => {
+		const { screen } = await open("household")
+		const invites = screen.getByRole("region", { name: "Invites" })
+		await expect.element(invites.getByText("Prepared by Claude")).toBeVisible()
+		await invites.getByRole("button", { name: "Create link for Noor" }).click()
+		await vi.waitFor(() => expect(clipboard[0]).toMatch(/\/join\?token=invite_/))
+		await expect.element(invites.getByText("Noor")).not.toBeInTheDocument()
+	})
+
+	test("an owner resets the shopping list's link", async () => {
+		const { world, screen } = await open("household", {
+			before: ({ fake, seeded }) =>
+				fake.db.insert("shoppingLists", {
+					householdId: seeded.householdId,
+					status: "active",
+					shareToken: "share-old",
+				}),
+		})
+		await screen.getByRole("button", { name: "Reset link" }).click()
+		await page.getByRole("alertdialog").getByRole("button", { name: "Reset link" }).click()
+		const token = () => world.fake.db.all("shoppingLists")[0]?.shareToken
+		await expect.poll(token).toMatch(/^share_/)
+	})
+
+	test("dismissing it makes no link", async () => {
+		const { screen } = await open("household")
+		const invites = screen.getByRole("region", { name: "Invites" })
+		await invites.getByRole("button", { name: "Dismiss invite for Noor" }).click()
+		await expect.element(invites.getByText("Noor")).not.toBeInTheDocument()
+		expect(clipboard).toHaveLength(0)
+	})
+
 	test("making a member an owner asks with their name, then shows them as an owner", async () => {
 		const { screen } = await open("household")
 		await screen.getByRole("button", { name: "Chris options" }).click()

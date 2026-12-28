@@ -10,7 +10,12 @@ import { addMealCall, moveSummary, movesFor, removeDishCall } from "./writes"
 
 const TUE = "2026-10-06"
 const tuesdayDinner = (
-	dishes: Array<{ dishId: string; title: string; recipeId?: string }>,
+	dishes: Array<{
+		dishId: string
+		title: string
+		recipeId?: string
+		allergyClashes?: WireSlot["allergyClashes"]
+	}>,
 ): WireSlot => ({
 	_id: "s1",
 	_creationTime: 10,
@@ -130,6 +135,26 @@ test("a swap shows the alternative at once; a removal hides the meal or just the
 	])
 	const left = slotAfter(two, { kind: "remove", dishId: "a" })
 	expect(rowsFromSlot(left as WireSlot).map((r) => r.title)).toEqual(["Rice"])
+})
+
+test("a yes, a swap and a removal take the allergy warning along with the dish it was on", () => {
+	const allergyClashes = [{ person: "Mia", allergy: "peanut", ingredient: "2 tbsp Peanut butter" }]
+	const clashes = (change: Parameters<typeof slotAfter>[1], slot: WireSlot) =>
+		rowsFromSlot(slotAfter(slot, change) as WireSlot).map((row) => row.clashes)
+	const one: WireSlot = {
+		...tuesdayDinner([{ dishId: "a", title: "Satay", recipeId: "r1" }]),
+		allergyClashes,
+		alternativesResolved: [{ recipeId: "r9", title: "Tofu bowl" }],
+	}
+	expect(clashes({ kind: "fine" }, one)).toEqual([undefined])
+	expect(clashes({ kind: "swap", alternativeIndex: 0 }, one)).toEqual([undefined])
+	const two = tuesdayDinner([
+		{ dishId: "a", title: "Satay", allergyClashes },
+		{ dishId: "b", title: "Rice" },
+	])
+	expect(clashes({ kind: "fine", dishId: "a" }, two)).toEqual([undefined, undefined])
+	expect(clashes({ kind: "remove", dishId: "a" }, two)).toEqual([undefined])
+	expect(clashes({ kind: "remove", dishId: "b" }, two)).toEqual([allergyClashes])
 })
 
 test("patches touch only the named slot, in the upcoming window and in History alike", () => {

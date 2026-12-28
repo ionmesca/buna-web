@@ -22,15 +22,32 @@ export function StatusMark({ status, className }: { status: MealStatus; classNam
 	)
 }
 
-export function SuggestedTag({ status, className }: { status: MealStatus; className?: string }) {
-	if (status !== "suggested") return null
+/** How a meal that was cooked before today went down: a thumb once someone said, else its outline. */
+export function Verdict({ sentiment }: { sentiment?: "up" | "down" }) {
 	return (
 		<span
 			className={cn(
-				"shrink-0 rounded-capsule bg-attention-surface px-sm py-0.5 text-micro text-attention-ink",
-				className,
+				"grid size-6 place-items-center text-[calc(20px/1.3)]",
+				sentiment === "up"
+					? "text-status-success"
+					: sentiment === "down"
+						? "text-label-primary"
+						: "text-label-secondary opacity-70",
 			)}
 		>
+			<Icon
+				name={sentiment === "down" ? "thumbsDown" : "thumbsUp"}
+				active={sentiment !== undefined}
+			/>
+		</span>
+	)
+}
+
+/** What waits on a yes, in the blue of what needs you. */
+export function SuggestedTag({ status, className }: { status: MealStatus; className?: string }) {
+	if (status !== "suggested") return null
+	return (
+		<span className={cn("shrink-0 text-subtitle-strong text-attention-ink", className)}>
 			Suggested
 		</span>
 	)

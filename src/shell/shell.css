@@ -100,6 +100,12 @@ html:has([data-shell="sidebar"][data-folded]) {
 		--content-right: calc(var(--ask-panel-width) + var(--spacing-sm));
 	}
 }
+/* The evening beside the Plan (Rest.tsx) has its own controls at the foot. As wide as `.rest-card` there. */
+@media (min-width: 72rem) {
+	html:has([data-rest]):not(:has([data-shell="ask-panel"]:not([data-away]))) {
+		--content-right: clamp(27.5rem, (100vw - var(--sidebar)) * 0.47, 47rem);
+	}
+}
 html:has([data-shell="mobile"][data-chrome="away"]) {
 	--chrome-footprint: 0px;
 }
@@ -275,7 +281,23 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 	inset: 0 0 0 auto;
 	width: var(--detail-width);
 }
+/* What stands there while nothing is open (Rest.tsx). A recipe comes over it, in its place; it waits
+ * underneath, out of reach once it is covered. */
+.rest-card {
+	isolation: isolate;
+	flex: 0 0 var(--detail-width);
+}
+.table-cards:has(> [data-open]) .rest-card {
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: var(--detail-width);
+	visibility: hidden;
+	transition: visibility 0s var(--dur-sheet);
+}
 @container table (width < 56rem) {
+	.rest-card {
+		display: none;
+	}
 	.detail-card,
 	.detail-card[data-leaving] {
 		position: absolute;
@@ -300,6 +322,19 @@ html:has([data-shell="plus"]) [data-chat-dock] form,
 	.table-cards:has(> .ask-panel:not([data-away])) .detail-card {
 		visibility: hidden;
 		transition: visibility 0s var(--dur-sheet);
+	}
+	/* Over what rests there it comes the same way; where nothing has room to rest, the page makes room. */
+	@container table (width >= 56rem) {
+		.table-cards:has(> [data-rest]) > .ask-panel {
+			position: absolute;
+			inset: 0 0 0 auto;
+			width: var(--detail-width);
+			margin: 0;
+		}
+		.table-cards:has(> .ask-panel:not([data-away])) .rest-card {
+			visibility: hidden;
+			transition: visibility 0s var(--dur-sheet);
+		}
 	}
 	@container table (width < 56rem) {
 		.table-cards:has(> [data-open]) > .ask-panel {
