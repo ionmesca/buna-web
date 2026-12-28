@@ -257,6 +257,10 @@ test("on an iPhone a tap on the clock leaves the end, though no finger moved the
 	await expect.element(field).toBeVisible()
 	// Further than a window is tall.
 	await expect.poll(() => window.scrollY).toBeGreaterThan(440)
+	// Still on its way there, the page would go on to its end after the tap.
+	const left = () => document.documentElement.scrollHeight - innerHeight - Math.round(scrollY)
+	await expect.poll(left).toBeLessThanOrEqual(1)
+	await new Promise((resolve) => setTimeout(resolve, 100))
 	const newest = view.getByRole("button", { name: "Newest message" })
 	const offered = () => newest.element().closest("[inert]") === null
 	expect(offered()).toBe(false)
