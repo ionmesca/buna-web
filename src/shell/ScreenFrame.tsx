@@ -1,19 +1,23 @@
 // One screen's chrome inside the frame. Desktop: a 48 px header row on the page's card (the title,
-// the screen's tabs, then its own controls at the end). Phone: the native TopBar, pinned: the title at full size, then one glass pill with
-// the screen's controls and the account door as its last cell. Settings is a page over the rooms
-// (native's full-screen cover), so it ends with Done instead. A deep page (native DeepPageNav, one
-// layer below a tab) pins ‹ and its ⋯ as card circles, the title in the content. Rows dissolve into
-// the page as they reach the bar.
+// the screen's tabs, then its own controls at the end). Phone: the room's name, large, which opens what
+// the room can do (`options`), then the one or two things done most as round buttons, and your own
+// picture, which opens the household's menu. The bar stays as the page scrolls. Settings is a page over the
+// rooms, so it ends with Done instead. A deep page (one layer below a tab) pins ‹ and its ⋯, the title in
+// the content. Rows dissolve into the page as they reach the bar.
 // Route files wrap their domain screen in it; the screen's controls read and write the URL, so the
 // header and the body stay in step without sharing state.
-import { type ReactNode, useEffect, useRef, useState } from "react"
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react"
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
-import { TopBarPill } from "@/design-system/components/TopBarPill"
+import { AdaptiveMenu, type MenuSection } from "@/design-system/components/AdaptiveMenu"
+import { ROUND } from "@/design-system/components/IconButton"
+import { opensMenu } from "@/design-system/components/menu-rows"
 import { Icon } from "@/design-system/icons/Icon"
-import { Button, buttonVariants } from "@/design-system/primitives/button"
+import { Button } from "@/design-system/primitives/button"
 import { AccountAvatar } from "./AccountAvatar"
+import { HouseholdMenu } from "./after-paint"
 import { useFrame } from "./frame"
+import { couldNotOpen } from "./LoadTrouble"
 import { NavLink } from "./NavLink"
 
 export interface ScreenFrameProps {
@@ -23,10 +27,11 @@ export interface ScreenFrameProps {
 	/** The desktop's one header row: the screen's tabs and what narrows its list, beside the title. A
 	 *  phone keeps them in a row of the screen's own, under the title. */
 	tabs?: ReactNode
-	/** The screen's own header controls (view toggle, ⋯). On a phone they ride the top bar's
-	 *  pill (chrome icon buttons, at most two), or stand beside ‹ on a deep page, so a ⋯ there wears
-	 *  the same card circle. */
+	/** The screen's own header controls (view toggle, ⋯). On a phone, at most two round buttons
+	 *  (`IconButton register="round"`). */
 	actions?: ReactNode
+	/** Phone: what else the room can do, behind its name. On the desktop it stands in the header. */
+	options?: readonly MenuSection[]
 	/** A deep page: where ‹ goes, and the action that takes it there. */
 	back?: { href: string; action: string; label: string; input?: Record<string, unknown> }
 	/** Settings' own home, a page over the rooms: on a phone, Done leaves it for where you were. */
@@ -34,28 +39,30 @@ export interface ScreenFrameProps {
 	children: ReactNode
 }
 
-/** The account door (native TopBarControlPill's terminal disc). */
+/** Your picture: the household's menu, with Settings in it. */
 function Account() {
+	const [open, setOpen] = useState(false)
+	const close = () => setOpen(false)
 	return (
-		<NavLink
-			href="/settings"
-			action="go_settings"
-			aria-label="Account and settings"
-			className="relative grid size-(--bar-secondary) shrink-0 place-items-center rounded-full after:absolute after:inset-0 after:rounded-[inherit] after:transition-[background-color] after:duration-(--dur-press) after:ease-out active:after:bg-chrome-press-wash"
-		>
-			{/* The pill's own edge ends the disc; a second line there would double it. */}
-			<AccountAvatar size="var(--bar-secondary)" className="after:hidden" />
-		</NavLink>
+		<>
+			<button
+				type="button"
+				aria-label="Account and settings"
+				aria-haspopup="dialog"
+				aria-expanded={open}
+				className="press-scale relative grid size-(--touch-target) shrink-0 cursor-pointer place-items-center rounded-full"
+				{...opensMenu(false, () => setOpen(true))}
+			>
+				<AccountAvatar size="var(--touch-target)" />
+			</button>
+			<HouseholdMenu when={open} open={open} onClose={close} onLoadError={couldNotOpen(close)} />
+		</>
 	)
 }
 
 function Done() {
 	const { run } = useRunAction("close_settings")
-	return (
-		<Button variant="chrome" onClick={() => void run({})}>
-			Done
-		</Button>
-	)
+	return <Button onClick={() => void run({})}>Done</Button>
 }
 
 /** Whether the page has left its top. One change each way, never one per scrolled frame. */
@@ -72,7 +79,9 @@ function useScrolled() {
 	return { top, scrolled }
 }
 
-/** The phone's pinned bar on the page's own ground. Under it rows dissolve once the page scrolls; at
+/** The phone's pinned bar on the page's own ground. In Chat it stays in sight while an iPhone's keyboard is
+ *  up (domains/chat/ui/keyboard.ts), further down the page, and covers what would show above it behind
+ *  the clock. Under it rows dissolve once the page scrolls; at
  *  rest the first row stays crisp. */
 function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 	const { top, scrolled } = useScrolled()
@@ -82,7 +91,10 @@ function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 			<header
 				data-top-bar={page ? "page" : "room"}
 				data-scrolled={scrolled || undefined}
-				className="sticky top-0 z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm"
+				className={cn(
+					"sticky top-(--keyboard-top,0px) z-20 flex min-h-(--top-bar-height) items-center justify-between gap-sm bg-background px-(--chrome-edge-inset) pt-[calc(env(safe-area-inset-top)+var(--spacing-sm))] pb-sm",
+					"before:absolute before:inset-x-0 before:bottom-full before:h-20 before:bg-background",
+				)}
 			>
 				{children}
 				<div aria-hidden="true" className="scroll-edge edge-fade-top" />
@@ -93,8 +105,44 @@ function TopBar({ page, children }: { page?: boolean; children: ReactNode }) {
 
 type BarProps = Omit<ScreenFrameProps, "children">
 
-function MobileBar({ title, badge, actions, back, cover }: BarProps) {
-	const heading = "min-w-0 text-title text-label-primary text-balance"
+const NAME = "min-w-0 text-room text-label-primary text-balance"
+
+/** Where the person's own text size is large, a room's name grows only as far as the buttons beside it:
+ *  a letter is a little over half as wide as it is tall, and the arrow takes 24 px. */
+const ROOM_NAME = cn(
+	NAME,
+	"[font-size:min(var(--text-room),calc((100cqi-24px)/(var(--letters)*0.54)))]",
+)
+
+/** The room's name. With `options` it is the button that opens them. */
+function RoomName({ title, options }: Pick<BarProps, "title" | "options">) {
+	const letters = { "--letters": title.length } as CSSProperties
+	if (!options?.length)
+		return (
+			<h1 className={ROOM_NAME} style={letters}>
+				{title}
+			</h1>
+		)
+	return (
+		<h1 className={ROOM_NAME} style={letters}>
+			<AdaptiveMenu
+				label={title}
+				sections={options}
+				trigger={
+					<button
+						type="button"
+						className="press-scale flex cursor-pointer items-center gap-sm rounded-chip"
+					>
+						{title}
+						<Icon name="chevronDown" size="sm" className="mt-1 text-label-secondary" />
+					</button>
+				}
+			/>
+		</h1>
+	)
+}
+
+function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
 	if (back)
 		return (
 			<>
@@ -105,7 +153,10 @@ function MobileBar({ title, badge, actions, back, cover }: BarProps) {
 						action={back.action}
 						input={back.input}
 						aria-label={`Back to ${back.label}`}
-						className={buttonVariants({ variant: "chrome", size: "icon" })}
+						className={cn(
+							ROUND,
+							"relative isolate grid size-(--touch-target) place-items-center rounded-full",
+						)}
 					>
 						<Icon name="chevronLeft" size="lg" />
 					</NavLink>
@@ -113,23 +164,24 @@ function MobileBar({ title, badge, actions, back, cover }: BarProps) {
 				</TopBar>
 				{/* A line tall before its name is known, so nothing under it moves when the name comes. */}
 				<div className="flex items-center gap-sm px-(--chrome-edge-inset) pt-xs pb-md">
-					<h1 className={`${heading} min-h-lh`}>{title}</h1>
+					<h1 className={cn(NAME, "min-h-lh")}>{title}</h1>
 					{badge}
 				</div>
 			</>
 		)
 	return (
 		<TopBar>
-			<div className="flex min-w-0 items-center gap-sm">
-				<h1 className={heading}>{title}</h1>
+			<div className="@container flex min-w-0 flex-1 items-center gap-sm">
+				<RoomName title={title} options={options} />
 				{badge}
 			</div>
 			{cover ? (
 				<Done />
 			) : (
-				<TopBarPill aria-label={`${title} actions`} end={<Account />} className="shrink-0">
+				<fieldset aria-label={`${title} actions`} className="flex shrink-0 items-center gap-sm">
 					{actions}
-				</TopBarPill>
+					<Account />
+				</fieldset>
 			)}
 		</TopBar>
 	)

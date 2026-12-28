@@ -1,5 +1,5 @@
-// Per-device shell preferences: the theme (System, Light, Dark) and whether single-letter shortcuts
-// are on. Kept in localStorage on this device only; read once at boot so the first paint already
+// Per-device shell preferences: the theme (System, Light, Dark), whether single-letter shortcuts are
+// on, and whether the sidebar is folded to its icons. Kept in localStorage on this device only; read once at boot so the first paint already
 // has the right theme. Settings (S10) changes them through the actions `set_theme` and
 // `set_single_letter_shortcuts`, never by writing storage itself; its route
 // file reads the current values with `useShellPreferences` (a domain cannot import the shell).
@@ -10,10 +10,12 @@ export interface ShellPreferences {
 	theme: ThemePreference
 	/** WCAG 2.1.4: single-character shortcuts can be turned off. */
 	singleKeys: boolean
+	/** The desktop's sidebar shows icons only. */
+	folded: boolean
 }
 
 const KEY = "buna.shell.preferences"
-const DEFAULTS: ShellPreferences = { theme: "system", singleKeys: true }
+const DEFAULTS: ShellPreferences = { theme: "system", singleKeys: true, folded: false }
 const THEMES: readonly ThemePreference[] = ["system", "light", "dark"]
 
 function read(): ShellPreferences {
@@ -26,6 +28,7 @@ function read(): ShellPreferences {
 				? (value.theme as ThemePreference)
 				: DEFAULTS.theme,
 			singleKeys: typeof value.singleKeys === "boolean" ? value.singleKeys : DEFAULTS.singleKeys,
+			folded: value.folded === true,
 		}
 	} catch {
 		return DEFAULTS

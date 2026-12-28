@@ -94,6 +94,25 @@ describe("the names of icon-only buttons", () => {
 		expect(tip()).toBeNull()
 	})
 
+	test("show words that are cut short, and only then", async () => {
+		const screen = await render(
+			<div style={{ padding: 80 }}>
+				{["Ana's", "The Montgomery-Smythes"].map((name) => (
+					<button key={name} type="button" aria-label={`${name}, menu`} data-tip="cut">
+						<span className="block w-24 truncate">{name}</span>
+					</button>
+				))}
+				<NameTips beforeEscape={beforeEscape} />
+			</div>,
+		)
+		await wait(150)
+		over(screen.getByRole("button", { name: /Ana's/ }).element(), "mouse")
+		await wait(700)
+		expect(tip()).toBeNull()
+		over(screen.getByRole("button", { name: /Smythes/ }).element(), "mouse")
+		await vi.waitFor(() => expect(tip()?.textContent).toBe("The Montgomery-Smythes"))
+	})
+
 	test("never show to a finger", async () => {
 		const screen = await bar()
 		over(screen.getByRole("button", { name: /Filters/ }).element(), "touch")

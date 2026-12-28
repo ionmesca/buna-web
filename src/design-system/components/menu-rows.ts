@@ -1,6 +1,6 @@
 // A menu's rows as its caller writes them, and what its two shapes (the phone's sheet in
 // AdaptiveMenu, the desktop's AnchoredMenu) read off them.
-import type { KeyboardEvent, MouseEvent, ReactElement } from "react"
+import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from "react"
 import type { IconName } from "../icons/Icon"
 import { backTo, useOpener } from "../primitives/opener"
 
@@ -10,7 +10,10 @@ export interface MenuRow {
 	key?: string
 	/** A quiet second line, when the label is a choice that needs one more word. All rows or none. */
 	detail?: string
+	/** What the row is, before its words. All rows of a menu or none. */
 	icon?: IconName
+	/** The same place, for what has a sign of its own (g, oz). */
+	sign?: string
 	/** A choice, and whether it is the current one. A section whose rows all say so is a single
 	 *  choice; a row on its own is something that is on. Left out, the row is an action. */
 	selected?: boolean
@@ -26,6 +29,8 @@ export interface MenuSection {
 	label?: string
 	/** One quiet line under the rows. */
 	note?: string
+	/** The rows are on or off each by itself, and the menu stays for the next one (what to show). */
+	many?: boolean
 	rows: readonly MenuRow[]
 }
 
@@ -34,6 +39,8 @@ export interface AdaptiveMenuProps {
 	label: string
 	/** The phone's title when it should name the thing instead (a person, a recipe). */
 	title?: string
+	/** Whose menu it is, before the title (a person's picture). */
+	picture?: ReactNode
 	/** The line under the title: how it stands, what happened. The desktop menu opens with both. */
 	description?: string
 	sections: readonly MenuSection[]
@@ -57,8 +64,8 @@ export type MenuShapeProps = Omit<AdaptiveMenuProps, "trigger"> & {
 export const keyOf = (row: MenuRow) => row.key ?? row.label
 
 /** Every row says whether it is chosen: one of them is. */
-export const isChoice = (rows: readonly MenuRow[]) =>
-	rows.every((row) => row.selected !== undefined)
+export const isChoice = ({ rows, many }: Pick<MenuSection, "rows" | "many">) =>
+	!many && rows.every((row) => row.selected !== undefined)
 
 export const ordered = (rows: readonly MenuRow[]) => [
 	...rows.filter((row) => !row.destructive),

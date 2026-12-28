@@ -57,7 +57,7 @@ function useFillViewport(
 
 /** The phone's composer stands in the tab bar's row, above the keyboard when it is up. */
 const DOCK =
-	"sticky bottom-(--keyboard-inset,0px) z-10 mb-(--keyboard-inset,0px) px-(--chrome-edge-inset) pb-[calc(var(--chrome-bottom-inset)+var(--keyboard-safe-area,env(safe-area-inset-bottom)))]"
+	"sticky bottom-(--keyboard-inset,0px) z-10 mb-(--keyboard-room,0px) px-(--chrome-edge-inset) pb-[calc(var(--chrome-bottom-inset)+var(--keyboard-safe-area,env(safe-area-inset-bottom)))]"
 /** The bar's own fade (the shell's EdgeDissolve), as tall as what stands on it. */
 const DOCK_FADE = cn(
 	"edge-fade-bottom absolute inset-x-0 -top-9 bottom-0 -z-10 [--edge-plateau:calc(100%-2.5rem-var(--chrome-height)/2)]",

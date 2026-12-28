@@ -23,7 +23,7 @@ import { ImportCard } from "./ImportCard"
 import { ImportReview } from "./ImportReview"
 import { ImportMenu, ImportRowItem } from "./ImportRowItem"
 import { type ImportMode, ImportSheet } from "./ImportSheet"
-import { LibraryToolbar, type LibraryView } from "./LibraryToolbar"
+import { LibraryToolbar } from "./LibraryToolbar"
 import { GRID, ROWS } from "./layout"
 import { NameDrawer } from "./NameDrawer"
 import { RecipeCard, RecipeRow } from "./RecipeCard"
@@ -199,7 +199,6 @@ const FACETS = { tags: ["batch cooking", "quick", "vegetarian"], cuisines: ["Gre
 function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: typeof FACETS }) {
 	const [query, setQuery] = useState("")
 	const [filter, setFilter] = useState(start)
-	const [view, setView] = useState<LibraryView>("grid")
 	return (
 		<LibraryToolbar
 			query={query}
@@ -207,8 +206,6 @@ function Toolbar({ start, facets = FACETS }: { start: LibraryFilter; facets?: ty
 			filter={filter}
 			onFilter={setFilter}
 			facets={facets}
-			view={view}
-			onView={setView}
 		/>
 	)
 }

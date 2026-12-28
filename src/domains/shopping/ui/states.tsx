@@ -5,18 +5,19 @@ import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
-import { IN_COLUMN, ROW_GUTTER } from "./GroceryRow"
+import { IN_COLUMN, LINE, ROW_GUTTER } from "./GroceryRow"
 
 function SkeletonLine() {
 	return (
 		<span
 			className={cn(
-				"flex min-h-15 items-center gap-row-gap py-sm desktop:min-h-(--list-row-height) desktop:py-0",
+				"flex items-center gap-lg py-sm desktop:gap-row-gap",
+				LINE,
 				ROW_GUTTER,
 				IN_COLUMN,
 			)}
 		>
-			<SkeletonBlock className="size-10 shrink-0 rounded-chip desktop:size-8" />
+			<SkeletonBlock className="size-14.5 shrink-0 rounded-row desktop:size-8 desktop:rounded-chip" />
 			<SkeletonBlock className="h-md w-2/5" />
 			<span className="ml-auto grid size-(--touch-target) place-items-center">
 				<SkeletonBlock className="size-7 rounded-full" />

@@ -68,6 +68,9 @@ function Toaster({ className, ...props }: Omit<ComponentProps<typeof ToastRegion
 			maxVisible={1}
 			className={cn(
 				"pointer-events-none fixed inset-x-(--chrome-edge-inset) block translate-none outline-none",
+				// Not there while it is empty: installed on an iPhone, the strip behind the clock kept the old
+				// colour after a change to dark for as long as it was. Words are announced from elsewhere.
+				"not-has-[[data-slot=toast]]:hidden",
 				"bottom-[calc(var(--chrome-footprint,calc(var(--chrome-height)+var(--chrome-bottom-inset)))+var(--chrome-stack-gap)+env(safe-area-inset-bottom))]",
 				"desktop:right-[calc(var(--content-right,0px)+var(--spacing-lg))] desktop:bottom-[calc(var(--content-bottom,0px)+var(--spacing-lg))] desktop:left-[calc(var(--content-left,0px)+var(--spacing-lg))]",
 				// One column the lane's width (minmax(0, 1fr)): an auto column grows to the message's

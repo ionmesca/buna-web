@@ -4,7 +4,7 @@
 import { type ActionDef, type PlusTile, plusTileIn, type Registry } from "@/actions"
 import type { ScreenContextReader } from "@/context"
 
-export type Room = "plan" | "shopping" | "library" | "chat" | "settings"
+export type Room = "plan" | "shopping" | "library" | "activity" | "chat" | "settings"
 
 export interface Place {
 	/** The top-level place the path belongs to; null outside the app frame (sign-in, claim, Cook). */
@@ -24,6 +24,7 @@ export const ROOM_TITLE: Record<Room, string> = {
 	plan: "Plan",
 	shopping: "Shopping",
 	library: "Library",
+	activity: "Activity",
 	chat: "Chat",
 	settings: "Settings",
 }
@@ -45,6 +46,8 @@ export function placeOf(pathname: string): Place {
 			// A shared list (/shopping/<token>) is a public page, outside the frame.
 			return second ? BARE : framed("shopping", 0, "shopping")
 		case "library":
+			// What changed, in every room: its own place in the sidebar, a deep page on a phone.
+			if (second === "activity") return framed("activity", 1, "library")
 			return framed("library", second ? 1 : 0, "library")
 		case "recipes":
 			if (second === "new" && !third)

@@ -4,6 +4,7 @@
 // and the body fills the column, so the panel stays in view however short the list. The rail's card
 // is never taller than the window (a long run of staples scrolls inside it, so its top and ✕ stay
 // in reach), and under "Nothing to buy", where the bag stands, it shows no picture.
+// On a phone the list ends with Clear N checked, where the thumb is when the shopping is done.
 // A receipt just opened from Chat leads the list as a strip with Undo (Chat's useReceiptStrip).
 import { type ReactNode, useId } from "react"
 import type { Loadable } from "@/backend"
@@ -11,6 +12,7 @@ import { cn } from "@/design-system/cn"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { ReceiptStrip } from "@/design-system/components/ReceiptStrip"
 import { READING } from "@/design-system/layout"
+import { Button } from "@/design-system/primitives/button"
 import { useReceiptStrip } from "@/domains/chat"
 import type { UnitsLens } from "@/domains/measure"
 import { type GroceryList as List, usePantryExclusions } from "../data"
@@ -38,12 +40,15 @@ export function GroceriesBody({
 	grouping,
 	lens,
 	pantry: { exclusions, notice },
+	clear,
 	onOpenSection,
 }: {
 	list: Loadable<List>
 	grouping: Grouping
 	lens: UnitsLens
 	pantry: PantryNotice
+	/** The phone's Clear at the end of the list; the desktop has it in the header. */
+	clear?: Clear
 	onOpenSection(section: Section): void
 }) {
 	const strip = useReceiptStrip("shopping")
@@ -61,6 +66,7 @@ export function GroceriesBody({
 	const order = [
 		...(strip ? ["#receipt"] : []),
 		...(sections.length ? groceryOrder(sections) : ["#empty"]),
+		...(clear ? ["#clear"] : []),
 		...(notice.visible ? ["#left-off"] : []),
 	]
 	const panel = (where: "rail" | "inline") => (
@@ -96,6 +102,7 @@ export function GroceriesBody({
 						<GroceriesEmpty />
 					</div>
 				)}
+				{clear ? <ClearRow {...clear} /> : null}
 				{notice.visible ? (
 					<div className="px-xl pt-xl @min-[780px]/main:hidden" {...listItem("#left-off")}>
 						{panel("inline")}
@@ -103,6 +110,21 @@ export function GroceriesBody({
 				) : null}
 			</ListMotion>
 			<Rail>{notice.visible ? panel("rail") : null}</Rail>
+		</div>
+	)
+}
+
+interface Clear {
+	label: string
+	run(): void
+}
+
+function ClearRow({ label, run }: Clear) {
+	return (
+		<div className="px-xl pt-lg" {...listItem("#clear")}>
+			<Button variant="quiet" className="min-h-13 w-full text-body" onClick={run}>
+				{label}
+			</Button>
 		</div>
 	)
 }

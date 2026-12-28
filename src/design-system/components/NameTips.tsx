@@ -1,7 +1,8 @@
 // The names of icon-only buttons, shown (web only: native has the Large Content Viewer). One tooltip
 // for the whole app. It listens on the document and reads the button under the pointer or the
 // keyboard focus: `data-tip` marks the button (IconButton and Button's icon sizes set it),
-// `aria-label` is the name and `aria-keyshortcuts` the key, so a list of hundreds costs nothing.
+// (`data-tip="right"` puts the name beside it, in a column of icons; `data-tip="cut"` shows it only
+// while the button has too little room for the words on it), `aria-label` is the name and `aria-keyshortcuts` the key, so a list of hundreds costs nothing.
 // It waits for a short rest, then neighbours show theirs at once. Never on touch; a press, a scroll
 // or Escape puts it away, and it stays away until the pointer or the focus moves on.
 import { useEffect, useRef, useState } from "react"
@@ -23,12 +24,17 @@ interface Tip {
 const tipped = (target: EventTarget | null) =>
 	target instanceof Element ? target.closest("[data-tip]") : null
 
+/** Words with "…" at their end. */
+const isCut = (button: Element) =>
+	[...button.querySelectorAll(".truncate")].some((words) => words.scrollWidth > words.clientWidth)
+
 /** The button's name, unless its own menu is open or it has left the page. A name's first words say
  *  what the button does; after a comma it says to whom ("Meal options, Miso salmon"), for people who
  *  cannot see the row it sits in, so the tip leaves that out. */
 function read(button: Element, instant: boolean): Tip | null {
 	const name = button.getAttribute("aria-label")?.split(", ")[0]
 	if (!name || !button.isConnected || button.getAttribute("aria-expanded") === "true") return null
+	if (button.getAttribute("data-tip") === "cut" && !isCut(button)) return null
 	return { button, name, keys: button.getAttribute("aria-keyshortcuts"), instant }
 }
 
@@ -103,6 +109,7 @@ export function NameTips({ beforeEscape }: NameTipsProps) {
 			{tip ? (
 				<TooltipContent
 					anchor={tip.button}
+					side={tip.button.getAttribute("data-tip") === "right" ? "right" : "bottom"}
 					className={tip.instant ? "duration-0" : undefined}
 					aria-hidden="true"
 				>

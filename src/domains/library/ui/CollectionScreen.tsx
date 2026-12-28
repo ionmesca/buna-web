@@ -5,6 +5,7 @@
 // with its head: the cover, the name, the count, and Add recipes for a collection.
 import { type ReactNode, useState } from "react"
 import { useRunAction, useRunner } from "@/actions"
+import type { MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { EmptyState, type EmptyStateProps } from "@/design-system/components/EmptyState"
 import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { SkeletonGate } from "@/design-system/components/Skeleton"
@@ -27,6 +28,8 @@ export type FrameComponent = (props: {
 	/** A count beside the title. */
 	badge?: ReactNode
 	actions?: ReactNode
+	/** What the room can do, behind its name on a phone. */
+	options?: readonly MenuSection[]
 	back?: { href: string; action: string; label: string }
 	children: ReactNode
 }) => ReactNode

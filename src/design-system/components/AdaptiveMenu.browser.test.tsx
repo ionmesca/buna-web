@@ -67,6 +67,22 @@ test("on the phone the rows are a sheet named after the thing, the destructive o
 	await expect.element(opener()).toHaveFocus()
 })
 
+test("on the phone a tap on the page's edge under the floating sheet closes it", async () => {
+	await page.viewport(...PHONE)
+	await render(<CollectionMenu />)
+	await opener().click()
+	const sheet = page.getByRole("dialog", { name: "Collection actions, Soups" })
+	await expect.element(sheet).toBeVisible()
+	await vi.waitFor(() =>
+		expect(Math.round(sheet.element().getBoundingClientRect().bottom)).toBe(PHONE[1]),
+	)
+	await userEvent.click(page.elementLocator(document.body), {
+		position: { x: PHONE[0] / 2, y: PHONE[1] - 3 },
+		force: true,
+	})
+	await expect.element(sheet).not.toBeInTheDocument()
+})
+
 test("on the desktop it is a menu: arrows, a typed letter, Enter, Esc", async () => {
 	await page.viewport(...DESKTOP)
 	const onRename = vi.fn()

@@ -11,3 +11,6 @@ the same domain screens; only the shell and density differ.
 
 Amended 2026-12-26 (docs/decisions/2026-12-26-page-card-and-panel.md): the main panel is a card that
 scrolls by itself, and a recipe opens in a second card beside it once the two have 56rem.
+
+Amended 2026-12-27 (docs/decisions/2026-12-27-one-system.md): the sidebar folds to 60 px of icons, and on a
+phone the room's name, its switch, its rows and its bar are larger than native's.

@@ -24,3 +24,18 @@ test("on a phone a long toast stays inside its lane and truncates", async () => 
 	expect(box.right).toBeLessThanOrEqual(lane.getBoundingClientRect().right)
 	expect(box.right).toBeLessThanOrEqual(390)
 })
+
+test("the toast's lane is there only with a toast in it, and what it says is still announced", async () => {
+	const manager = createToaster()
+	await render(<Toaster toaster={manager} />)
+	const lane = () => document.querySelector("[data-slot='toast-region']") as HTMLElement
+	await expect.poll(lane).toBeTruthy()
+	expect(getComputedStyle(lane()).display).toBe("none")
+	const id = showToast({ message: "Recipe archived" }, manager)
+	await expect.element(page.getByRole("listitem", { name: "Recipe archived" })).toBeVisible()
+	const said = () =>
+		[...document.querySelectorAll("[aria-live]")].map((node) => node.textContent).join()
+	await expect.poll(said).toContain("Recipe archived")
+	manager.dismiss(id)
+	await expect.poll(() => getComputedStyle(lane()).display).toBe("none")
+})

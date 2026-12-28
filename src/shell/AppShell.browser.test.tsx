@@ -104,6 +104,21 @@ test("a message still up leaves the phone's + panel in the clear", async () => {
 	shellUi.close("plus")
 })
 
+test("a long draft keeps the Ask bar's corners, and the ✕ at its foot", async () => {
+	const view = await phoneShell("light")
+	shellUi.open("plus", true)
+	const field = view.getByRole("textbox", { name: "Ask Buna" })
+	const bar = () => field.element().closest(".material-chrome") as HTMLElement
+	const close = () => view.getByRole("button", { name: "Close" }).element().getBoundingClientRect()
+	await expect.element(field).toBeVisible()
+	await expect.poll(() => bar().getBoundingClientRect().height).toBeCloseTo(66, 0)
+	await userEvent.fill(field, "one\ntwo\nthree\nfour\nfive")
+	await expect.poll(() => bar().getBoundingClientRect().height).toBeGreaterThan(120)
+	expect(getComputedStyle(bar()).borderRadius).toBe("33px")
+	await expect.poll(() => close().bottom - bar().getBoundingClientRect().bottom).toBeCloseTo(0, 0)
+	await userEvent.fill(field, "")
+})
+
 test("on an iPhone, a tap on the + panel's Ask field lifts the panel and leaves the page alone", async () => {
 	const phone = vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
 	const viewport = window.visualViewport as VisualViewport
@@ -164,7 +179,7 @@ for (const theme of ["light", "dark"] as const) {
 		const edge = document.querySelector("[data-shell='edge-dissolve']")
 		if (!edge) throw new Error("No edge dissolve")
 		expect(getComputedStyle(tabs).backdropFilter).not.toBe("none")
-		const closed = /^linear-gradient\(to top, rgb\([^)]*\) 64px, .* 64px\)$/
+		const closed = /^linear-gradient\(to top, rgb\([^)]*\) 74px, .* 74px\)$/
 		expect(getComputedStyle(edge).maskImage).not.toMatch(closed)
 		await cdp().send("Emulation.setEmulatedMedia", {
 			features: [{ name: "prefers-reduced-transparency", value: "reduce" }],
@@ -177,7 +192,7 @@ for (const theme of ["light", "dark"] as const) {
 				theme === "light" ? "rgb(255, 255, 255)" : "rgb(46, 41, 32)",
 			)
 		}
-		// The solid ground reaches 64 px: the bar's 8 px inset plus its 56 px height,
+		// The solid ground reaches 74 px: the bar's 8 px inset plus its 66 px height,
 		// including the space between the tabs and the detached + circle.
 		expect(getComputedStyle(edge).maskImage).toMatch(closed)
 	})

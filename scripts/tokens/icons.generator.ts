@@ -21,15 +21,16 @@ export const FIRST_PAINT_ICONS = [
 	"add",
 	"avatar",
 	"chat",
+	"chevronDown",
 	"chevronLeft",
 	"chevronUp",
+	"clock",
 	"close",
-	"keyboard",
 	"library",
 	"plan",
 	"search",
-	"settings",
 	"shopping",
+	"sidebar",
 	"stack",
 ] as const
 
@@ -50,10 +51,12 @@ interface ManifestIcon {
  */
 export const WEB_ICONS: Readonly<Record<string, ManifestIcon>> = {
 	email: { phosphor: "envelope-simple", active: true, label: "Email" },
+	sidebar: { phosphor: "sidebar-simple", active: false, label: "Sidebar" },
 }
 export const WEB_ACTIVE = [
 	"account",
 	"apps",
+	"clock",
 	"delete",
 	"household",
 	"key",

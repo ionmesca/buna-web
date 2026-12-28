@@ -76,6 +76,11 @@ async function openAt(
 
 const PHONE: [number, number] = [390, 844]
 const DESKTOP: [number, number] = [1440, 900]
+/** Settings, from the menu behind the person's own picture. */
+const openSettings = async (view: Awaited<ReturnType<typeof openAt>>["view"]) => {
+	await userEvent.click(view.getByRole("button", { name: "Account and settings" }))
+	await userEvent.click(view.getByRole("button", { name: "Settings", exact: true }))
+}
 const calm = () =>
 	cdp().send("Emulation.setEmulatedMedia", {
 		features: [{ name: "prefers-reduced-motion", value: "reduce" }],
@@ -110,7 +115,7 @@ test("under reduced motion the wash is simply on the next tab", async () => {
 
 test("Settings covers the rooms: no tabs, no +, and Done goes back to the page it was opened from", async () => {
 	const { view, router, at } = await openAt(["/plan"], PHONE)
-	await userEvent.click(view.getByRole("link", { name: "Account and settings" }))
+	await openSettings(view)
 	await expect.element(view.getByRole("heading", { name: "Settings" })).toBeVisible()
 	await expect.element(view.getByRole("navigation", { name: "Rooms" })).not.toBeInTheDocument()
 	await expect.element(view.getByRole("button", { name: "Add or ask" })).not.toBeInTheDocument()
@@ -131,7 +136,7 @@ test("Done leaves for Plan when Settings was the first page", async () => {
 
 test("Done after a reload in Settings goes back to the page it was opened from", async () => {
 	const { view, router } = await openAt(["/plan", "/library"], PHONE)
-	await userEvent.click(view.getByRole("link", { name: "Account and settings" }))
+	await openSettings(view)
 	await expect.element(view.getByRole("heading", { name: "Settings" })).toBeVisible()
 	await view.unmount()
 

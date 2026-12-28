@@ -3,6 +3,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
 import { expect, screen, userEvent, waitFor } from "storybook/test"
+import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
+import { Button } from "@/design-system/primitives/button"
 import type { UnitsLens } from "@/domains/measure"
 import { noteChanged } from "@/lib/just-changed"
 import { DemoParts, Gallery, Ready, State } from "../../../../fixtures/household/demo-world"
@@ -17,6 +19,7 @@ import { PantryPanel } from "./PantryPanel"
 import { PantryList } from "./PantryTab"
 import { SectionMenu } from "./SectionMenu"
 import { SharedListScreen } from "./SharedListScreen"
+import { shoppingOptions } from "./shopping-options"
 import { GroceriesEmpty, ListLoading, LoadFailure, PantryEmpty } from "./states"
 
 const meta = { title: "Shopping" } satisfies Meta
@@ -114,6 +117,7 @@ export const Controls: Story = {
 								frame={frame}
 								tab="groceries"
 								shareUrl="https://example.com/shopping/demo"
+								filled
 								lens="metric"
 								onLens={nothing}
 							/>
@@ -204,37 +208,69 @@ export const AddItem: Story = {
 	),
 	play: dialogOpens,
 }
-function Bar() {
+/** The room's name on a phone, and what the list can do behind it. */
+function Options() {
 	const [grouping, setGrouping] = useState<Grouping>("aisle")
 	const [lens, setLens] = useState<UnitsLens>("metric")
 	return (
 		<DemoParts>
-			<div className="flex justify-end px-xl">
-				<HeaderControls
-					frame="mobile"
-					tab="groceries"
-					shareUrl={null}
-					lens={lens}
-					onLens={setLens}
-				/>
-			</div>
-			<TabRow
-				tab="groceries"
-				onTab={nothing}
-				grouping={grouping}
-				onGrouping={setGrouping}
-				checked={0}
-				onClear={nothing}
+			<AdaptiveMenu
+				label="Shopping"
+				trigger={<Button>Shopping</Button>}
+				sections={shoppingOptions({
+					grouping,
+					onGrouping: setGrouping,
+					lens,
+					onLens: setLens,
+					checked: 3,
+					onClear: nothing,
+				})}
 			/>
 		</DemoParts>
 	)
 }
-const picks = (name: RegExp): Story => ({
+export const OptionsOnThePhone: Story = {
 	globals: PHONE,
-	render: () => <Bar />,
+	render: () => <Options />,
+	play: async () => {
+		await userEvent.click(await screen.findByRole("button", { name: "Shopping" }))
+		await dialogOpens()
+	},
+}
+
+/** The same three in the desktop's header. */
+function Header() {
+	const [grouping, setGrouping] = useState<Grouping>("aisle")
+	const [lens, setLens] = useState<UnitsLens>("metric")
+	return (
+		<DemoParts>
+			<div className="flex items-center gap-xs">
+				<TabRow
+					tab="groceries"
+					onTab={nothing}
+					grouping={grouping}
+					onGrouping={setGrouping}
+					checked={3}
+					onClear={nothing}
+				/>
+				<HeaderControls
+					frame="desktop"
+					tab="groceries"
+					shareUrl={null}
+					filled
+					lens={lens}
+					onLens={setLens}
+				/>
+			</div>
+		</DemoParts>
+	)
+}
+const picks = (name: RegExp): Story => ({
+	globals: DESKTOP,
+	render: () => <Header />,
 	play: async () => {
 		await userEvent.click(await screen.findByRole("button", { name }))
-		await dialogOpens()
+		await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
 	},
 })
 export const PickGrouping = picks(/^Group by/)

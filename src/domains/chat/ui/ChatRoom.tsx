@@ -30,26 +30,22 @@ export function ChatRoom({ session, frame, onSession }: ChatRoomProps) {
 export function ChatRoomActions({ frame, onSession }: Pick<ChatRoomProps, "frame" | "onSession">) {
 	const runner = useRunner()
 	const [history, setHistory] = useState(false)
-	const size = frame === "desktop" ? "desktop" : "touch"
+	const face =
+		frame === "desktop"
+			? ({ register: "chrome", size: "desktop" } as const)
+			: ({ register: "round", size: "touch" } as const)
 	return (
 		<>
 			<IconButton
 				icon="compose"
 				aria-label="New chat"
-				register="chrome"
-				size={size}
+				{...face}
 				onClick={() => {
 					onSession(undefined)
 					void runner.run("new_chat", {}, { source: "pointer" })
 				}}
 			/>
-			<IconButton
-				icon="history"
-				aria-label="History"
-				register="chrome"
-				size={size}
-				onClick={() => setHistory(true)}
-			/>
+			<IconButton icon="history" aria-label="History" {...face} onClick={() => setHistory(true)} />
 			<HistoryDialog
 				open={history}
 				onOpenChange={setHistory}

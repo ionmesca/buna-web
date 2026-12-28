@@ -14,6 +14,7 @@ import {
 } from "react"
 import { prefersReducedMotion } from "@/design-system/motion"
 import type { ChatRow } from "../rows"
+import { behindKeyboard, iPhone, type Place, placeOf } from "./place"
 
 /** Coming down, this close to the end takes hold of it again. */
 const NEAR = 80
@@ -22,21 +23,31 @@ const FAR = 240
 /** The glide's time constant: most of the way in about 150 ms, whatever the distance. */
 const GLIDE_MS = 55
 
-const distance = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight
+/** A thread's scroller and where it stands. */
+interface Target {
+	el: HTMLElement
+	place(): Place
+}
+
+const distance = ({ place }: Target) => {
+	const { top, end } = place()
+	return end - top
+}
 
 /** Travels to the end a share at a time, wherever the end moves meanwhile. `moved` runs after
  *  every step, `holds` says whether to go on, `arrived` runs once there is nothing left. */
-function createGlide(moved: (el: HTMLElement) => void, holds: () => boolean, arrived: () => void) {
+function createGlide(moved: (to: Target) => void, holds: () => boolean, arrived: () => void) {
 	let frame = 0
 	const stop = () => {
 		cancelAnimationFrame(frame)
 		frame = 0
 	}
-	const start = (el: HTMLElement) => {
+	const start = (to: Target) => {
 		if (frame) return
 		let then = performance.now()
 		const step = (now: number) => {
-			const left = distance(el)
+			const { top, end } = to.place()
+			const left = end - top
 			if (!holds() || left < 1) {
 				stop()
 				if (holds()) arrived()
@@ -44,8 +55,8 @@ function createGlide(moved: (el: HTMLElement) => void, holds: () => boolean, arr
 			}
 			const share = 1 - Math.exp(-Math.max(now - then, 1) / GLIDE_MS)
 			then = now
-			el.scrollTop += Math.max(1, left * share)
-			moved(el)
+			to.el.scrollTop = top + Math.max(1, left * share)
+			moved(to)
 			frame = requestAnimationFrame(step)
 		}
 		frame = requestAnimationFrame(step)
@@ -53,74 +64,109 @@ function createGlide(moved: (el: HTMLElement) => void, holds: () => boolean, arr
 	return { start, stop, running: () => frame !== 0 }
 }
 
-/** Keeps one scroller at its end. Plain DOM; the hook below binds it to a thread. */
-function createFollower(target: () => HTMLElement | null, onAway: (away: boolean) => void) {
-	let held = true
-	let away = false
+/** Where a scroller was last seen, and whether the reader has moved up from there. `drifts` says that it moves
+ *  up by itself too, as an iPhone's page does: the keyboard goes, or Safari says where it was a moment ago. */
+function createSight(holds: () => boolean, drifts: boolean, onAway: (away: boolean) => void) {
 	const seen = { top: 0, height: 0, all: 0 }
-
-	const note = (el: HTMLElement) => {
-		seen.top = el.scrollTop
-		seen.height = el.clientHeight
-		seen.all = el.scrollHeight
-		const next = !held && distance(el) > FAR
-		if (next === away) return
-		away = next
-		onAway(next)
+	let away = false
+	let touched = !drifts
+	return {
+		seen,
+		note: ({ el, place }: Target) => {
+			const { top, shown, end } = place()
+			seen.top = top
+			seen.height = shown
+			seen.all = el.scrollHeight
+			const next = !holds() && end - top > FAR
+			if (next === away) return
+			away = next
+			onAway(next)
+		},
+		/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. A page
+		 *  that drifts goes no further than a keyboard is tall: beyond a window's height it was the reader, by
+		 *  a tap on the clock or by VoiceOver, where no finger drags. */
+		leaving: ({ el, place }: Target) => {
+			const { top, end } = place()
+			const reader = touched || end - top > behindKeyboard()
+			return reader && top < seen.top && el.scrollHeight >= seen.all
+		},
+		/** A finger went over the page. */
+		dragged: () => {
+			touched = true
+		},
+		atEnd: () => {
+			touched = !drifts
+		},
 	}
-	/** The reader moved up. Contents that got shorter (a font arriving) move the scroll up as well. */
-	const leaving = (el: HTMLElement) => el.scrollTop < seen.top && el.scrollHeight >= seen.all
+}
+
+/** Keeps one scroller at its end. Plain DOM; the hook below binds it to a thread. */
+function createFollower(
+	target: () => Target | null,
+	drifts: boolean,
+	onAway: (away: boolean) => void,
+) {
+	let held = true
+	const { seen, note, leaving, dragged, atEnd } = createSight(() => held, drifts, onAway)
+	const hold = () => {
+		held = true
+		atEnd()
+	}
 	const land = () => {
-		const el = target()
-		if (!el) return
+		const to = target()
+		if (!to) return
 		travel.stop()
-		el.scrollTop = el.scrollHeight
-		note(el)
+		// Exactly there: an iPhone's page goes past its end when asked to, and Safari's bars get lost.
+		to.el.scrollTop = to.place().end
+		note(to)
 	}
 	const travel = createGlide(note, () => held, land)
 	const glide = () => {
-		const el = target()
-		if (!el) return
+		const to = target()
+		if (!to) return
 		if (prefersReducedMotion()) return land()
+		const { top, shown, end } = to.place()
 		// From far above, only the last screenful is travelled.
-		if (distance(el) > el.clientHeight) el.scrollTop = el.scrollHeight - 2 * el.clientHeight
-		note(el)
-		travel.start(el)
+		if (end - top > shown) to.el.scrollTop = end - shown
+		note(to)
+		travel.start(to)
 	}
 	return {
 		rest: travel.stop,
+		dragged,
 		/** The rows changed. */
 		grew: (animate: boolean) => {
-			const el = target()
+			const to = target()
 			// The event saying so may still be on its way.
-			if (el && leaving(el)) held = false
+			if (to && leaving(to)) held = false
 			if (held) (animate ? glide : land)()
 		},
 		/** The scroller or its contents changed size: hold the end, unless a glide is on its way. */
 		resized: () => {
-			const el = target()
-			if (!el) return
-			if (!held && distance(el) <= 1) held = true
+			const to = target()
+			if (!to) return
+			if (!held && distance(to) <= 1) hold()
 			if (held && !travel.running()) land()
-			else note(el)
+			else note(to)
 		},
 		scrolled: () => {
-			const el = target()
-			if (!el) return
+			const to = target()
+			if (!to) return
+			const { top, shown, end } = to.place()
 			// Chrome reports a scroll when the scroller shrinks, before the observer runs: that is the
-			// composer growing, not the reader leaving the end.
-			if (seen.height !== 0 && el.clientHeight !== seen.height) {
-				seen.height = el.clientHeight
+			// composer growing, not the reader leaving the end. An iPhone's keyboard does the same.
+			if (seen.height !== 0 && shown !== seen.height) {
+				seen.height = shown
 				return
 			}
-			const left = distance(el)
-			if (left <= 1 || (el.scrollTop > seen.top && left <= NEAR)) held = true
-			else if (leaving(el)) held = false
-			note(el)
+			const left = end - top
+			if (left <= 1 || (top > seen.top && left <= NEAR)) hold()
+			else if (leaving(to)) held = false
+			note(to)
 		},
 		/** Go to the end and stay there: the person sent something, or asked for the newest. */
 		toEnd: () => {
-			held = true
+			hold()
 			glide()
 		},
 		/** The reader opened something here: leave the page where it is. */
@@ -154,14 +200,19 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 	const started = useRef(arriving)
 	const sent = useRef(new Set<string>())
 	const [away, setAway] = useState(false)
+	const drifts = scroll === "page" && iPhone()
 	const follower = useMemo(
 		() =>
 			createFollower(
-				() =>
-					scroll === "page" ? (document.scrollingElement as HTMLElement | null) : scroller.current,
+				() => {
+					const el = scroll === "page" ? document.scrollingElement : scroller.current
+					if (!(el instanceof HTMLElement)) return null
+					return { el, place: () => placeOf(el, content.current) }
+				},
+				drifts,
 				setAway,
 			),
-		[scroll],
+		[scroll, drifts],
 	)
 	useLayoutEffect(() => {
 		const fresh = unsaved(rows).filter((key) => !sent.current.has(key))
@@ -171,16 +222,24 @@ export function useFollowEnd(rows: ChatRow[], scroll: "self" | "page", arriving:
 		if (rows.length > 0) started.current = true
 	}, [rows, follower])
 	useEffect(() => {
+		// On an iPhone the keyboard, and what moves over it, are the view's; the page may stay as it is.
+		const view = drifts ? window.visualViewport : null
 		if (scroll === "page") window.addEventListener("scroll", follower.scrolled, { passive: true })
+		view?.addEventListener("scroll", follower.scrolled)
+		view?.addEventListener("resize", follower.resized)
+		if (view) window.addEventListener("touchmove", follower.dragged, { passive: true })
 		const observer = new ResizeObserver(follower.resized)
 		for (const el of [scroll === "page" ? document.body : scroller.current, content.current])
 			if (el) observer.observe(el)
 		return () => {
 			window.removeEventListener("scroll", follower.scrolled)
+			view?.removeEventListener("scroll", follower.scrolled)
+			view?.removeEventListener("resize", follower.resized)
+			window.removeEventListener("touchmove", follower.dragged)
 			observer.disconnect()
 			follower.rest()
 		}
-	}, [scroll, follower])
+	}, [scroll, drifts, follower])
 	const onScroll = useCallback(() => {
 		if (scroll === "self") follower.scrolled()
 	}, [scroll, follower])
