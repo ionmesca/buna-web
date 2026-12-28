@@ -141,14 +141,10 @@ describe("the gate", () => {
 		expect(gateFor({ ...signedIn, households: "none", path: "/plan", href: "/plan" })).toEqual({
 			kind: "noHousehold",
 		})
-		expect(
-			gateFor({
-				...signedIn,
-				households: "none",
-				path: "/settings/account",
-				href: "/settings/account",
-			}),
-		).toEqual({ kind: "enter" })
+		for (const path of ["/settings/account", "/settings/delete-account"])
+			expect(gateFor({ ...signedIn, households: "none", path, href: path }), path).toEqual({
+				kind: "enter",
+			})
 	})
 
 	test("while households load, the app shows (no spinner on the happy path)", () => {
