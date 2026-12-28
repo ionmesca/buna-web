@@ -206,6 +206,8 @@ test("a link sent before the page was left is gone on the way back; a refused on
 		const answer = app.fake.hold()
 		await add().click()
 		await goAndReturn()
+		// Still on its way, as before the page was left.
+		await expect.element(add()).toBeDisabled()
 		answer()
 	}
 	await userEvent.fill(field(), SOUP)
