@@ -35,8 +35,8 @@ export function ClashLine({
 /** How long a press that was meant for the dish before is held back, in milliseconds. */
 const NEXT_DISH = 800
 
-/** Another dish has come under the same button: a second tap, or a key held down, is not a yes to it. */
-function useOnePress(dish: string) {
+/** Another dish has come under the same button: a second tap, or a key held down, is not meant for it. */
+export function useOnePress(dish: string) {
 	const shown = useRef({ dish, since: Number.NEGATIVE_INFINITY })
 	useLayoutEffect(() => {
 		if (shown.current.dish !== dish) shown.current = { dish, since: performance.now() }

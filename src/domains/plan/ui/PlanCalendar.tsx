@@ -1,6 +1,6 @@
 // The Plan as a calendar: one month at a time, what was cooked and what is planned in one place. A day opens
 // beside it on the desktop, where the coming evenings stand until one does, else as a sheet.
-import { type ReactNode, useMemo, useRef, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
 import { IconButton } from "@/design-system/components/IconButton"
 import { HoldOpen } from "@/design-system/presence"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
@@ -43,6 +43,18 @@ function Header({ month, onMonth }: { month: string; onMonth(next: string): void
 	)
 }
 
+/** The day that is open. A recipe opened from its sheet takes the page (`covered`), so the sheet goes; a
+ *  day's card waits under the recipe. */
+function useOpenDay(covered: boolean) {
+	const day = useState<Day | null>(null)
+	const [, setOpen] = day
+	useClosedWhenHidden(setOpen, null)
+	useEffect(() => {
+		if (covered) setOpen(null)
+	}, [covered])
+	return day
+}
+
 export function PlanCalendar({
 	month,
 	show,
@@ -58,8 +70,7 @@ export function PlanCalendar({
 	rest: ReactNode
 }) {
 	const { today, reading, closeRecipe } = usePlanHost()
-	const [open, setOpen] = useState<Day | null>(null)
-	useClosedWhenHidden(setOpen, null)
+	const [open, setOpen] = useOpenDay(Boolean(reading && !Beside))
 	const page = useRef<HTMLDivElement>(null)
 	useFocusBack(page, open)
 	const rows = read.status === "ready" ? read.data : NONE

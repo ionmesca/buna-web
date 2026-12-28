@@ -46,12 +46,13 @@ export function useScreenHost(
 		() => ({
 			today,
 			openMeal: (row) => onSearch({ meal: mealParam(row) }),
-			// Beside the list, the meal's sheet (if open) gives way to its recipe in one step.
+			// Beside the list, the sheet it was opened from (if any) gives way to its recipe in one step.
 			openRecipe: (row) => {
 				const href = recipeHref(row)
 				if (!href) return
-				if (onRead) onRead(mealParam(row))
-				else navigate(href)
+				if (!onRead) return navigate(href)
+				setOpened(null)
+				onRead(mealParam(row))
 			},
 			reading: search.read,
 			closeRecipe: onReadClose,

@@ -9,7 +9,7 @@ import type { Evening } from "../evenings"
 import { cookHref, recipeHref } from "../links"
 import { durationLabel, type PlanMeal } from "../rows"
 import { decide, rowState } from "../rules"
-import { ClashLine, FineButton } from "./Allergy"
+import { ClashLine, FineButton, useOnePress } from "./Allergy"
 import { PlanLink, usePlanHost } from "./context"
 import { useFocusKept } from "./focus-kept"
 import { SuggestedTag } from "./StatusMark"
@@ -86,13 +86,12 @@ function Change({ meal }: { meal: PlanMeal }) {
 /** Off this evening's table: another dish where the agent offered one, else none. */
 function Instead({ meal }: { meal: PlanMeal }) {
 	const host = usePlanHost()
+	const { held } = useOnePress(meal.key)
 	if (rowState(meal, host.today).canSwap) return <Change meal={meal} />
 	const { slotId, dishId, date } = meal
+	const remove = () => host.run("remove_slot", { slotId, ...(dishId ? { dishId } : {}), date })
 	return (
-		<Button
-			className={BUTTON}
-			onClick={() => void host.run("remove_slot", { slotId, ...(dishId ? { dishId } : {}), date })}
-		>
+		<Button className={BUTTON} onClick={() => void (held() || remove())}>
 			Remove
 		</Button>
 	)

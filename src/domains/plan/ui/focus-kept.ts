@@ -1,11 +1,12 @@
 // The keyboard keeps its place when what was pressed is gone.
-import { type RefObject, useLayoutEffect, useRef } from "react"
+import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react"
 
 const lost = () => !document.activeElement || document.activeElement === document.body
 
 /**
  * A press that changes what stands here (Keep it, It's fine) can take its own button away: the focus then
- * goes to the first thing there is to do in its place. Spread what it returns on that element.
+ * goes to the first thing there is to do in its place, which the same key, still held, does not press.
+ * Spread what it returns on that element.
  */
 export function useFocusKept<E extends HTMLElement>() {
 	const ref = useRef<E>(null)
@@ -21,6 +22,9 @@ export function useFocusKept<E extends HTMLElement>() {
 		},
 		onBlur: () => {
 			inside.current = false
+		},
+		onKeyDown: (event: KeyboardEvent) => {
+			if (event.repeat) event.preventDefault()
 		},
 	}
 }
