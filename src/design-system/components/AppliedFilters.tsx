@@ -10,20 +10,25 @@ export interface AppliedFiltersProps<Id extends string> {
 	filters: readonly { id: Id; label: string }[]
 	onRemove(id: Id): void
 	onClear(): void
+	/** Where focus goes from the last one; the switch over the list otherwise. */
+	after?(): HTMLElement | null | undefined
 }
 
 export function AppliedFilters<Id extends string>({
 	filters,
 	onRemove,
 	onClear,
+	after,
 }: AppliedFiltersProps<Id>) {
 	const row = useRef<HTMLDivElement>(null)
 	if (filters.length === 0) return null
 	const leave = (at?: number) => {
 		const chips = [...(row.current?.querySelectorAll<HTMLElement>("[data-chip]") ?? [])]
 		const next = at === undefined ? undefined : (chips[at + 1] ?? chips[at - 1])
-		const over = () =>
-			row.current?.parentElement?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
+		const over =
+			after ??
+			(() =>
+				row.current?.parentElement?.querySelector<HTMLElement>("[role=tab][aria-selected=true]"))
 		;(next ?? over())?.focus({ preventScroll: true })
 	}
 	return (

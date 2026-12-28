@@ -1,5 +1,5 @@
 // The Library's navigations: the + tiles open a sheet (the sheet collects the input and runs the
-// write), and a shelf, the Imports page or a review opens by address. They move the person, so only
+// write), and a shelf or a review opens by address. They move the person, so only
 // a person's own tap, key or palette pick runs them (the runner keeps agents from navigating).
 
 import { defineAction } from "@/actions"
@@ -25,16 +25,16 @@ const navigation = {
 export const openImport = defineAction({
 	name: "open_import",
 	available: assistantAvailable,
-	title: "Import recipe",
+	title: "Add a recipe",
 	description:
-		"Use when the person wants to bring recipes in from one link or many, or by pasting the recipe text.",
+		"Use when the person wants to bring recipes in from links, photos or their own words, or to see what is coming in, what needs them and what failed.",
 	phase: "plan",
 	input: noInput,
 	...navigation,
-	// A door on the Plan too (native PlusMenuPages.plan "Import"): recipes in, then onto the days.
+	// A door on the Plan too (native PlusMenuPages.plan): recipes in, then onto the days.
 	plusTile: [
-		{ room: "library", order: 1, icon: "link", label: "Import" },
-		{ room: "plan", order: 3, icon: "link", label: "Import" },
+		{ room: "library", order: 1, icon: "link", label: "Recipe" },
+		{ room: "plan", order: 3, icon: "link", label: "Add a recipe" },
 	],
 	load: to(() => "/library?sheet=import"),
 })
@@ -61,18 +61,6 @@ export const openCollection = defineAction({
 	load: to((input) => `/library/collections/${encodeURIComponent(input.collectionId ?? "")}`),
 })
 
-export const openImports = defineAction({
-	name: "open_imports",
-	available: assistantAvailable,
-	title: "Imports",
-	description:
-		"Use when the person wants to see their imports: what is coming in, what needs them, and what failed.",
-	phase: "orient",
-	input: noInput,
-	...navigation,
-	load: to(() => "/library/imports"),
-})
-
 export const reviewImport = defineAction({
 	name: "review_import",
 	title: "Review an import",
@@ -81,7 +69,7 @@ export const reviewImport = defineAction({
 	phase: "plan",
 	input: importJobInput,
 	...navigation,
-	load: to((input) => `/library/imports?review=${encodeURIComponent(input.jobId ?? "")}`),
+	load: to((input) => `/library?review=${encodeURIComponent(input.jobId ?? "")}`),
 })
 
 export const openActivity = defineAction({

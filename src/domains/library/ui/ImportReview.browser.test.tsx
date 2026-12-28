@@ -59,7 +59,7 @@ describe("import cards and review", () => {
 		expect(pictureOn(/^Failed\./)).toBe("dudKernel")
 		expect(pictureOn(/^Needs you\./)).toBeUndefined()
 		await screen.getByRole("button", { name: /^Importing\./ }).click()
-		expect(app.navigations).toEqual(["/library/imports"])
+		expect(app.navigations).toEqual(["/library?sheet=import"])
 	})
 
 	test("review: fix the title, save, and the recipe is in the Library under that name", async () => {

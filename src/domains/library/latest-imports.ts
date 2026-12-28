@@ -1,5 +1,5 @@
 // Which import rows are still current. Its own file because the Library's reads ask it on the first
-// load, and the rows' wording (rules.ts) only comes with the Imports screens.
+// load, and the rows' wording (rules.ts) only comes with Add a recipe.
 import type { ImportJob } from "./types"
 
 /** A link's identity across attempts: host without www, path without a trailing slash, no query. */

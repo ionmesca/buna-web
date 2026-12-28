@@ -118,6 +118,7 @@ export interface InputDrawerFieldProps
 		| "autoCapitalize"
 		| "enterKeyHint"
 		| "autoFocus"
+		| "readOnly"
 	> {
 	label: string
 	value: string

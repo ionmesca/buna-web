@@ -17,7 +17,7 @@ export interface OpenedHousehold {
 	failed?: { message: string; retry?: () => void }
 }
 
-const NO_HOUSEHOLD = "You're not in a household right now, so there's nowhere to import to."
+const NO_HOUSEHOLD = "You're not in a household right now, so there's nowhere to add it."
 
 export function useOpenedHousehold(): OpenedHousehold {
 	const household = useHousehold()

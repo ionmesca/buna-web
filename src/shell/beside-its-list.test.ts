@@ -34,7 +34,7 @@ test.each([
 		"/library/collections/c1",
 		{ read: "r1" },
 	],
-	["from the Imports", at("/recipes/r1"), at("/library/imports"), "/library", { read: "r1" }],
+	["from Activity", at("/recipes/r1"), at("/library/activity"), "/library", { read: "r1" }],
 	[
 		"a planned meal",
 		at("/recipes/r1", { slot: "s1", dish: "d1" }),

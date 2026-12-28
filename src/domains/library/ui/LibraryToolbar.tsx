@@ -1,23 +1,21 @@
-// The Library's search and filters (native CookbookView header): "Search recipes" over titles, cuisines
-// and tags. On the phone they are a row under the title, and List or Grid is behind the room's name
-// (library-options.ts); on the desktop they sit in the header, beside that switch. What applies shows as
-// chips above the recipes.
+// The Library's search and its tags (native CookbookView header): "Search recipes" over titles, cuisines
+// and tags. On the phone they are a row under the tabs, and List or Grid is behind the room's name
+// (library-options.ts); on the desktop they sit in the header, beside that switch.
 import { useLayoutEffect, useRef, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { IconButton } from "@/design-system/components/IconButton"
 import { LayoutSwitch } from "@/design-system/components/LayoutSwitch"
 import { Icon } from "@/design-system/icons/Icon"
 import { FIELD } from "@/design-system/primitives/input"
-import type { LibraryFilter } from "../browse"
-import { ActiveFilters, LibraryFilters } from "./LibraryFilters"
+import type { Facets, LibraryFilter } from "../browse"
+import { LibraryFilters } from "./LibraryFilters"
 
 export type LibraryView = "grid" | "list"
 
 export interface LibrarySearchFieldProps {
 	query: string
 	onQuery(query: string): void
-	/** What the Library holds to filter by. */
-	facets: { tags: string[]; cuisines: string[] }
+	facets: Facets
 	filter: LibraryFilter
 	onFilter(filter: LibraryFilter): void
 }
@@ -92,14 +90,11 @@ export function LibrarySearchField(props: LibrarySearchFieldProps & { className?
 	)
 }
 
-/** The row under the title, and what applies under it. */
+/** The phone's row. */
 export function LibraryToolbar(search: LibrarySearchFieldProps) {
 	return (
-		<div className="flex flex-col gap-sm">
-			<div className="flex items-center gap-sm">
-				<LibrarySearchField {...search} className="desktop:max-w-[520px]" />
-			</div>
-			<ActiveFilters filter={search.filter} onFilter={search.onFilter} />
+		<div className="flex items-center gap-sm">
+			<LibrarySearchField {...search} className="desktop:max-w-[520px]" />
 		</div>
 	)
 }

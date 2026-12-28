@@ -51,6 +51,7 @@ export function readRecipe(row: LibraryRecipeRow): LibraryRecipe {
 		...cardPicture(row),
 		minutes: minutesOf(row.times),
 		cuisine: present(row.cuisine),
+		protein: present(row.primaryProtein),
 		tags: row.tags ?? [],
 		timesMade: row.timesMade ?? 0,
 		lastMadeAt: present(row.lastMadeAt),

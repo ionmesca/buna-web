@@ -1,11 +1,8 @@
-// A shelf in the Library rail (native CollectionCard.swift): a mosaic of its first photos on a
-// white card, the name and "N recipes" under it. A shelf with recipes and not one picture shows a
-// clean plate; an empty shelf wears its glyph. Imports rides the same card with its own line and badge.
-// The dashed "New collection" card closes the rail.
+// One of the Library's collections (native CollectionCard.swift): a mosaic of its first photos on a
+// white card, the name and "N recipes" under it. One without a picture wears its glyph. The dashed "New
+// collection" card stands last.
 import { type ReactNode, useState } from "react"
 import { cn } from "@/design-system/cn"
-import { CountBadge } from "@/design-system/components/CountBadge"
-import { PlateArt } from "@/design-system/components/DishPlate"
 import { FadeImage } from "@/design-system/components/FadeImage"
 import { Icon, type IconName } from "@/design-system/icons/Icon"
 import { recipeCountLine } from "../rules"
@@ -35,16 +32,13 @@ export function Mosaic({ children }: { children: ReactNode[] }) {
 	)
 }
 
-/** A shelf's cover: its photos; a clean plate while it has recipes and no photo that loads; the
- *  shelf's own glyph on a quiet ground while it is empty. */
+/** A collection's cover: its photos, or its own glyph on a quiet ground while it has none that loads. */
 export function ShelfCover({
 	coverUrls,
-	count,
 	glyph = "stack",
 	soon = false,
 }: {
 	coverUrls: string[]
-	count: number
 	glyph?: IconName
 	/** Its photos are fetched at once (Thumb). */
 	soon?: boolean
@@ -64,12 +58,6 @@ export function ShelfCover({
 					/>
 				))}
 			</Mosaic>
-		)
-	if (count > 0)
-		return (
-			<span className={cn(FRAME, "relative block bg-muted")}>
-				<PlateArt />
-			</span>
 		)
 	return (
 		<span
@@ -91,35 +79,22 @@ export interface CollectionCardProps {
 	count: number
 	coverUrls?: string[]
 	soon?: boolean
-	/** Instead of the photos (Imports draws its jobs). */
-	cover?: ReactNode
 	glyph?: IconName
-	/** Replaces "N recipes" (Imports counts jobs). */
-	subtitle?: string
-	/** How many need the household; zero shows nothing. */
-	badgeCount?: number
 	href: string
 	action: string
 	input?: Record<string, unknown>
-	className?: string
 }
 
 export function CollectionCard(props: CollectionCardProps) {
-	const { title, count, coverUrls = [], glyph, soon, subtitle, badgeCount = 0 } = props
+	const { title, count, coverUrls = [], glyph, soon } = props
 	return (
 		<ActionLink
 			href={props.href}
 			action={props.action}
 			input={props.input}
-			className={cn(
-				"card-surface press-scale hover-wash flex min-w-0 flex-col gap-sm p-sm outline-offset-2",
-				props.className,
-			)}
+			className="card-surface press-scale hover-wash flex min-w-0 flex-col gap-sm p-sm outline-offset-2"
 		>
-			<span className="relative">
-				{props.cover ?? <ShelfCover {...{ coverUrls, count, glyph, soon }} />}
-				<CountBadge count={badgeCount} className="absolute top-xs right-xs" />
-			</span>
+			<ShelfCover {...{ coverUrls, glyph, soon }} />
 			<span className="flex min-w-0 flex-col gap-px px-0.5 pb-0.5">
 				<span className="flex min-w-0 items-center gap-xs">
 					{glyph ? (
@@ -127,10 +102,10 @@ export function CollectionCard(props: CollectionCardProps) {
 							<Icon name={glyph} />
 						</span>
 					) : null}
-					<span className="truncate text-subtitle-strong text-label-primary">{title}</span>
+					<span className="line-clamp-2 min-w-0 text-row-title text-label-primary">{title}</span>
 				</span>
-				<span className="truncate text-caption text-label-secondary">
-					{subtitle ?? recipeCountLine(count)}
+				<span className="truncate text-subtitle text-label-secondary">
+					{recipeCountLine(count)}
 				</span>
 			</span>
 		</ActionLink>
@@ -147,7 +122,7 @@ export function NewCollectionCard({ onCreate }: { onCreate(): void }) {
 			<span className="grid aspect-[4/3] w-full place-items-center rounded-chip border-[1.3px] border-placeholder border-dashed text-[calc(20px/1.3)] text-label-secondary">
 				<Icon name="add" />
 			</span>
-			<span className="px-0.5 pb-[15px] text-caption text-label-secondary">New collection</span>
+			<span className="px-0.5 pb-0.5 text-row-title text-label-secondary">New collection</span>
 		</button>
 	)
 }

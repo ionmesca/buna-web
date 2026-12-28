@@ -91,16 +91,17 @@
 }
 
 @layer utilities {
-	/* Glass chrome: tinted blur, solid card where transparency is reduced or blur is unsupported. */
+	/* Glass chrome: tinted blur, solid card where transparency is reduced or blur is unsupported.
+	   Safari's older name first: written after the plain one, the build's minifier keeps only it. */
 	.material-chrome {
 		background-color: var(--color-material-chrome);
-		backdrop-filter: var(--material-blur);
 		-webkit-backdrop-filter: var(--material-blur);
+		backdrop-filter: var(--material-blur);
 	}
 	.material-sheet {
 		background-color: var(--color-material-sheet);
-		backdrop-filter: var(--material-blur);
 		-webkit-backdrop-filter: var(--material-blur);
+		backdrop-filter: var(--material-blur);
 	}
 	@media (prefers-reduced-transparency: reduce) {
 		.material-chrome {

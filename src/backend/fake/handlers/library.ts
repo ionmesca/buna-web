@@ -32,6 +32,7 @@ const LEAN = [
 	"imageUrl",
 	"thumbUrl",
 	"cuisine",
+	"primaryProtein",
 	"times",
 	"skillLevel",
 	"tags",

@@ -22,8 +22,6 @@ import { NavLink } from "./NavLink"
 
 export interface ScreenFrameProps {
 	title: string
-	/** A count beside the title (Imports: how many need you). */
-	badge?: ReactNode
 	/** The desktop's one header row: the screen's tabs and what narrows its list, beside the title. A
 	 *  phone keeps them in a row of the screen's own, under the title. */
 	tabs?: ReactNode
@@ -142,7 +140,7 @@ function RoomName({ title, options }: Pick<BarProps, "title" | "options">) {
 	)
 }
 
-function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
+function MobileBar({ title, actions, options, back, cover }: BarProps) {
 	if (back)
 		return (
 			<>
@@ -165,7 +163,6 @@ function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
 				{/* A line tall before its name is known, so nothing under it moves when the name comes. */}
 				<div className="flex items-center gap-sm px-(--chrome-edge-inset) pt-xs pb-md">
 					<h1 className={cn(NAME, "min-h-lh")}>{title}</h1>
-					{badge}
 				</div>
 			</>
 		)
@@ -173,7 +170,6 @@ function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
 		<TopBar>
 			<div className="@container flex min-w-0 flex-1 items-center gap-sm">
 				<RoomName title={title} options={options} />
-				{badge}
 			</div>
 			{cover ? (
 				<Done />
@@ -188,7 +184,7 @@ function MobileBar({ title, badge, actions, options, back, cover }: BarProps) {
 }
 
 /** No line under it until something has scrolled there (`card-bar`, shell.css). */
-function DesktopBar({ title, badge, tabs, actions, back }: BarProps) {
+function DesktopBar({ title, tabs, actions, back }: BarProps) {
 	return (
 		<header className="card-bar sticky top-0 z-10 flex h-(--header-height) shrink-0 items-center gap-md bg-background px-lg">
 			<div className={cn("flex min-w-0 items-center gap-sm", tabs ? "shrink-0" : "flex-1")}>
@@ -211,7 +207,6 @@ function DesktopBar({ title, badge, tabs, actions, back }: BarProps) {
 					) : null}
 					<span className="truncate">{title}</span>
 				</h1>
-				{badge}
 			</div>
 			{tabs ? <div className="flex min-w-0 flex-1 items-center gap-xs">{tabs}</div> : null}
 			{actions ? (

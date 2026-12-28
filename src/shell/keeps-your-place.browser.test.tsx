@@ -119,7 +119,7 @@ for (const size of [PHONE, DESKTOP])
 	test(`a recipe's own way back returns to the Library as it was left (${size[0]} px)`, async () => {
 		const { at } = await openAt("/library?q=salad", size)
 		const searched = at()
-		await expect.element(page.getByRole("heading", { name: /^Everything/ })).toBeInTheDocument()
+		await expect.element(page.getByRole("heading", { name: /^\d+ recipes$/ })).toBeInTheDocument()
 		const link = () => document.querySelector<HTMLElement>(RECIPE)
 		await expect.poll(link).toBeTruthy()
 		link()?.click()
@@ -243,11 +243,8 @@ test("another list on the same page starts at its top", async () => {
 })
 
 test("turning the phone keeps an import's edits, and closing still asks about them", async () => {
-	await openAt("/library/imports", PHONE, "imports")
-	await page
-		.getByRole("button", { name: /Smoky aubergine.*Ready to review/ })
-		.first()
-		.click()
+	await openAt("/library?sheet=import", PHONE, "imports")
+	await page.getByRole("button", { name: /^Look, Smoky aubergine/ }).click()
 	const title = page.getByLabelText("Title")
 	await userEvent.fill(title, "My own name for it")
 	await page.viewport(844, 390)
@@ -262,7 +259,7 @@ test("turning the phone keeps an import's edits, and closing still asks about th
 
 test("a recipe half told survives a turn of the phone, and leaving asks before it goes", async () => {
 	const { go, at } = await openAt("/library?sheet=import", PHONE)
-	await page.getByRole("button", { name: "No link? Tell it to me" }).click()
+	await page.getByRole("button", { name: "Write it" }).click()
 	const told = page.getByLabelText("Recipe", { exact: true })
 	await userEvent.fill(told, "Grandma's soup")
 	await page.viewport(844, 390)

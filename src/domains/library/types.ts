@@ -14,6 +14,8 @@ export interface LibraryRecipe {
 	/** Total minutes (or prep + cook) when the recipe says. */
 	minutes?: number
 	cuisine?: string
+	/** What it is mainly made of ("chicken", "beans"), where the backend says. */
+	protein?: string
 	tags: string[]
 	/** How many times the household cooked it. */
 	timesMade: number

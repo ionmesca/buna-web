@@ -54,8 +54,8 @@ export const LibraryFailed = at("/library", "Couldn't load your library", { scen
 export const LibraryEmpty = at("/library", "Bring a recipe you love", {
 	arrange: without("recipes", "importJobs", "recipeCollections"),
 })
-export const Imports = at("/library/imports", "Waiting for a slot", { scene: "imports" })
-export const ImportsPhone = at("/library/imports", "Waiting for a slot", {
+export const AddARecipe = at("/library?sheet=import", "Waiting for a slot", { scene: "imports" })
+export const AddARecipePhone = at("/library?sheet=import", "Waiting for a slot", {
 	scene: "imports",
 	phone: true,
 })

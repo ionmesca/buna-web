@@ -117,3 +117,34 @@ test("a day's card says who can't have the dish on it", async () => {
 	await clash.click()
 	await expect.poll(() => card()?.textContent).toMatch(/Mia: peanut/)
 })
+
+test("Add a recipe keeps its link under a recipe and under Ask, and the focus finds its way back", async () => {
+	const { at } = await openAt("/library", 1440)
+	const plus = page.getByRole("button", { name: "Add or ask" })
+	await plus.click()
+	await page.getByRole("dialog").getByRole("button", { name: "Add a recipe" }).click()
+	const link = page.getByRole("textbox", { name: "Paste a link" })
+	await expect.element(link).toHaveFocus()
+	await userEvent.fill(link, "https://example.com/pho")
+
+	const dish = page.getByRole("main").getByRole("link").first()
+	await dish.click()
+	await expect.poll(recipe).not.toBeNull()
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(recipe).toBeNull()
+	expect(at()).toBe("/library?sheet=import")
+	await expect.element(link).toHaveValue("https://example.com/pho")
+
+	const ask = page
+		.getByRole("complementary", { name: "Add a recipe" })
+		.getByRole("button", { name: "Ask Buna" })
+	await ask.click()
+	await expect.poll(at).toBe("/library?sheet=import&ask=1")
+	await userEvent.keyboard("{Escape}")
+	await expect.element(ask).toHaveFocus()
+	await expect.element(link).toHaveValue("https://example.com/pho")
+
+	await userEvent.keyboard("{Escape}")
+	await expect.poll(at).toBe("/library")
+	await expect.element(plus).toHaveFocus()
+})

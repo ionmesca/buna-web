@@ -35,11 +35,13 @@ function usePanelFocus(open: boolean) {
 		if (!panel.current?.contains(document.activeElement))
 			heading.current?.focus({ preventScroll: true })
 		const node = panel.current
-		return () => {
+		const leaves = () => {
 			const now = document.activeElement
 			const lost = !now || now === document.body || node?.contains(now)
 			if (lost && before?.isConnected) before.focus({ preventScroll: true })
 		}
+		// Once the card it stood over can be reached again (shell.css).
+		return () => queueMicrotask(leaves)
 	}, [open])
 	return { panel, heading }
 }
