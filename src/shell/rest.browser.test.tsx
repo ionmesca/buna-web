@@ -138,10 +138,15 @@ test("Add a recipe keeps its link under a recipe and under Ask, and the focus fi
 	const ask = page
 		.getByRole("complementary", { name: "Add a recipe" })
 		.getByRole("button", { name: "Ask Buna" })
-	await ask.click()
-	await expect.poll(at).toBe("/library?sheet=import&ask=1")
-	await userEvent.keyboard("{Escape}")
-	await expect.element(ask).toHaveFocus()
+	const panel = page.getByRole("complementary", { name: "Ask Buna" })
+	// The second time the conversation is there at once, and its field has the focus before the panel looks.
+	for (const _ of ["first", "again"]) {
+		await ask.click()
+		await expect.poll(at).toBe("/library?sheet=import&ask=1")
+		await expect.element(panel.getByRole("textbox")).toHaveFocus()
+		await userEvent.keyboard("{Escape}")
+		await expect.element(ask).toHaveFocus()
+	}
 	await expect.element(link).toHaveValue("https://example.com/pho")
 
 	await userEvent.keyboard("{Escape}")

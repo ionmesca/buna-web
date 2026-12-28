@@ -8,6 +8,7 @@ import { useRunAction, useRunner } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
+import { backTo, useOpener } from "@/design-system/primitives/opener"
 import type { AskContentProps } from "./slots"
 import { useShellSlots } from "./slots-context"
 import { shellUi, useShellUi } from "./ui-store"
@@ -25,24 +26,24 @@ function Content(props: AskContentProps) {
 }
 
 /** Focus moves into the panel when it opens (unless the content already took it, say its composer),
- *  so Esc closes it straight after the A key; on close it goes back where it was. */
+ *  so Esc closes it straight after the A key; on close it goes back to what opened it. */
 function usePanelFocus(open: boolean) {
 	const panel = useRef<HTMLElement>(null)
 	const heading = useRef<HTMLHeadingElement>(null)
+	const opener = useOpener(open)
 	useEffect(() => {
 		if (!open) return
-		const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
 		if (!panel.current?.contains(document.activeElement))
 			heading.current?.focus({ preventScroll: true })
 		const node = panel.current
 		const leaves = () => {
 			const now = document.activeElement
 			const lost = !now || now === document.body || node?.contains(now)
-			if (lost && before?.isConnected) before.focus({ preventScroll: true })
+			if (lost) backTo(opener)()?.focus({ preventScroll: true })
 		}
 		// Once the card it stood over can be reached again (shell.css).
 		return () => queueMicrotask(leaves)
-	}, [open])
+	}, [open, opener])
 	return { panel, heading }
 }
 
