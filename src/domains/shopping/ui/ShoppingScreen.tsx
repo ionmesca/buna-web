@@ -17,6 +17,7 @@ import { PinnedRow } from "@/design-system/components/PinnedRow"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import { useUnits } from "@/domains/measure"
 import { type GroceryList as List, useGroceries, usePantry, useShareLink } from "../data"
+import { useFirstList } from "../first-list"
 import { checkedCount, type Grouping, staleLine } from "../rules"
 import type { ShoppingSearch, ShoppingTab } from "../search"
 import { AddDrawer } from "./AddDrawer"
@@ -33,6 +34,7 @@ import {
 import { GroceriesBody, usePantryNoticeState } from "./GroceriesBody"
 import { PantryList } from "./PantryTab"
 import { SectionMenu, type SectionRef } from "./SectionMenu"
+import { ShareTheList } from "./Share"
 import { shoppingOptions } from "./shopping-options"
 import { ListLoading, LoadFailure, PantryEmpty } from "./states"
 
@@ -113,6 +115,7 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 	const link = useShareLink(window.location.origin)
 	// A remembered list is drawn before its link is known: Share keeps its place meanwhile.
 	const shareUrl = link === undefined && !ready?.listId ? null : link
+	const first = useFirstList(checked > 0) && (!ready || (filled && !checked))
 	const [lens, setLens] = useUnits()
 	const { onTab, onGrouping, onClear } = useListVerbs(onSearch)
 	const [sectionOpen, setSectionOpen] = useState(false)
@@ -142,7 +145,13 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 					? shoppingOptions({ grouping, onGrouping, lens, onLens: setLens, checked, onClear })
 					: undefined
 			}
-			actions={<HeaderControls {...{ frame, tab, shareUrl, filled, lens }} onLens={setLens} />}
+			actions={
+				<HeaderControls
+					{...{ frame, tab, filled, lens }}
+					shareUrl={first ? null : shareUrl}
+					onLens={setLens}
+				/>
+			}
 		>
 			{desktop ? (
 				stale
@@ -159,6 +168,7 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 					list={list}
 					{...{ grouping, lens, desktop, Beside, onReadClose }}
 					pantry={notice}
+					share={ready && first && shareUrl !== null ? <ShareTheList url={shareUrl} /> : null}
 					clear={
 						!desktop && checked > 0
 							? { label: clearLabel(checked), run: () => clearFrom(onClear) }

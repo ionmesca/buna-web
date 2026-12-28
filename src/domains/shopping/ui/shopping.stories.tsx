@@ -134,9 +134,9 @@ function InTheBag({ lines, card }: { lines: Grocery[]; card?: boolean }) {
 	const bag = useBag(lines)
 	const [dish, setDish] = useState<string | null>(null)
 	return card ? (
-		<BagBeside bag={bag} Beside={Card} dish={dish} onDish={setDish} />
+		<BagBeside bag={bag} Beside={Card} share={null} dish={dish} onDish={setDish} />
 	) : (
-		<BagHeader bag={bag} />
+		<BagHeader bag={bag} share={null} />
 	)
 }
 const all = (list: List) => list.lines.map((item) => ({ ...item, checked: true }))

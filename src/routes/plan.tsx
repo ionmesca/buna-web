@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useCallback } from "react"
 import { useRecipeFiling } from "@/domains/library"
 import { MealRead, PlanScreen, type PlanSearch, planSearchSchema } from "@/domains/plan"
-import { ToBuy } from "@/domains/shopping"
+import { FreshList, ToBuy } from "@/domains/shopping"
 import { useFrame } from "@/shell/frame"
 import { keptRoom } from "@/shell/kept-room"
 import { ListDetail } from "@/shell/ListDetail"
@@ -49,7 +49,7 @@ function Plan({ search }: { search: PlanSearch }) {
 	return (
 		<ListDetail detail={read} at={desktop ? search.read : undefined} onClose={beside.close}>
 			<PlanScreen
-				{...{ search, onSearch, ToBuy, Beside }}
+				{...{ search, onSearch, ToBuy, FreshList, Beside }}
 				Frame={ScreenFrame}
 				navigate={go}
 				onRead={desktop ? beside.open : undefined}

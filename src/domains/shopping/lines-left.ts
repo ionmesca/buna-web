@@ -15,3 +15,16 @@ const linesLeftSpec = remembered(
 export function useLinesLeft(): Loadable<number> {
 	return useBackendQuery(linesLeftSpec)
 }
+
+const freshSpec = remembered(
+	querySpec(api.shoppingLists.getActiveListByHousehold, {}, (raw) => {
+		const items = activeListSchema.parse(raw)?.items ?? []
+		return items.some((item) => item.checked) ? 0 : items.length
+	}),
+)
+
+/** The lines of a list nobody has ticked anything on; 0 once somebody has, and until it is known. */
+export function useFreshList(): number {
+	const list = useBackendQuery(freshSpec)
+	return list.status === "ready" ? list.data : 0
+}

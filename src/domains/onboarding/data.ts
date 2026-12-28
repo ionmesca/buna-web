@@ -28,17 +28,19 @@ const stateSpec = querySpec(api.agent.onboarding.getState, {}, (raw) =>
 	onboardingStateSchema.parse(raw),
 )
 
-export const useKitchen = (): Loadable<Kitchen> => useBackendQuery(kitchenSpec)
+export const useKitchen = (wanted = true): Loadable<Kitchen> =>
+	useBackendQuery(wanted ? kitchenSpec : "skip")
 
 /** How long the live answer may take to follow, and how often the dishes are asked for before it is an
  *  error. */
 const FOLLOW_MS = 2000
 const TRIES = 3
 
-/** The dishes to choose from. When what somebody can't eat has changed they are chosen afresh first. */
-export function useBoard(): Loadable<Board> {
+/** The dishes to choose from, unless they are not `wanted`. When what somebody can't eat has changed they
+ *  are chosen afresh first. */
+export function useBoard(wanted = true): Loadable<Board> {
 	const { client } = useBackend()
-	const board = useBackendQuery(boardSpec)
+	const board = useBackendQuery(wanted ? boardSpec : "skip")
 	const [tries, setTries] = useState(1)
 	const [failed, setFailed] = useState<UserFacingError | null>(null)
 	const due = board.status === "ready" && !board.data.prepared

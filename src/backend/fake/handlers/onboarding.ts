@@ -80,6 +80,7 @@ function pickRecipes(ctx: FakeContext, quick: QuickSet, days: number): FakeDoc[]
 				ingredients: entry.ingredients,
 				allergens: entry.allergens,
 				sourceUrl: entry.sourceUrl,
+				times: entry.times,
 				imageUrl: entry.thumbnailUrl,
 			})
 		const recipe = ctx.db.get(recipeId)

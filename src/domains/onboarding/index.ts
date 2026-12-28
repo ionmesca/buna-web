@@ -30,6 +30,8 @@ export const onboardingActions = [
 	skipOnboarding,
 ] as const
 
+/** Buna's dishes for this household, and what it knows of its kitchen: the Plan offers and asks by them. */
+export { useBoard, useKitchen } from "./data"
 export { ONBOARDING_STEPS, type OnboardingStep } from "./status"
 
 /** The onboarding screens, loaded with the room (never in the first chunk). */

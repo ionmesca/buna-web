@@ -21,6 +21,7 @@ import {
 } from "../../../fixtures/household/first-kitchen"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance, seedDeviceCode } from "../../../fixtures/household/session"
+import { dayOf } from "../../lib/days"
 import { realClock } from "../clock"
 import { observeConnection } from "../query"
 import type { BackendRuntime } from "../seams"
@@ -39,7 +40,8 @@ const LANDS_AFTER_MS = 3000
 const ANSWERS_AFTER_MS = 5000
 
 /** full: the household as it is. new: signed up a moment ago, nothing in it, and an agent that answers.
- *  door: the same evening a moment earlier, at the sign-in page; any address gets in with 123456. imports: with an import in every state. empty: nothing in it yet.
+ *  door: the same evening a moment earlier, at the sign-in page; any address gets in with 123456. tonight:
+ *  nothing is planned after today. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
  *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
  *  household on Buna's hosted plans. */
@@ -47,6 +49,7 @@ const SCENES = [
 	"full",
 	"new",
 	"door",
+	"tonight",
 	"imports",
 	"empty",
 	"errors",
@@ -108,7 +111,7 @@ export function createDemo(
 	})
 	const household = seedHousehold(fake.db)
 	const fresh = scene === "new" || scene === "door"
-	if (fresh) {
+	if (fresh || scene === "tonight") {
 		fake.db.insert("instance", { edition: "cloud" })
 		seedBillingStatus(fake.db, household, "free", Date.now())
 	} else seedClaimedInstance(fake.db, household, { now: Date.now() })
@@ -119,6 +122,11 @@ export function createDemo(
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
+	if (scene === "tonight") {
+		const today = dayOf(Date.now())
+		for (const slot of fake.db.all("mealSlots"))
+			if (String(slot.date) > today) fake.db.delete(slot._id)
+	}
 	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
 	seedDeviceCode(fake.db, Date.now())
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.

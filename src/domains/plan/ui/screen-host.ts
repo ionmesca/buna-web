@@ -29,6 +29,8 @@ export interface PlanScreenProps {
 	Beside?: Beside
 	/** What is still to buy for a recipe: the Shopping domain's own line. */
 	ToBuy?: PlanHost["ToBuy"]
+	/** What waits on a list nobody has ticked anything on: before the first dinner that comes first. */
+	FreshList?: PlanHost["FreshList"]
 	/** A meal's recipe reads beside the list (`?read=`) instead of opening its page (desktop). */
 	onRead?(meal: string): void
 	/** Closes the recipe that reads there. */
@@ -38,7 +40,7 @@ export interface PlanScreenProps {
 export function useScreenHost(
 	today: string,
 	setOpened: (opened: Opened) => void,
-	{ search, onSearch, navigate, onRead, onReadClose, ToBuy, Beside }: PlanScreenProps,
+	{ search, onSearch, navigate, onRead, onReadClose, ToBuy, FreshList, Beside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
 	const assistant = useAssistant()
@@ -70,6 +72,7 @@ export function useScreenHost(
 			run: (name, input) => runner.run(name, input, { source: "pointer" }),
 			navigate,
 			ToBuy,
+			FreshList,
 			// The shell's plan_ahead, as the + has it: Ask with "Plan the next few days" typed in, or,
 			// without Buna's assistant, a prompt copied for the person's own agent.
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
@@ -86,6 +89,7 @@ export function useScreenHost(
 			onReadClose,
 			assistant,
 			ToBuy,
+			FreshList,
 			Beside,
 		],
 	)

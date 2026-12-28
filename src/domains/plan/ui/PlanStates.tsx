@@ -1,20 +1,19 @@
-// The Plan's zero, loading and error states: no meals planned (the set table), the last few days nobody
-// marked, nothing matching the filters, nothing cooked yet (an empty pan), the skeleton after the grace,
-// and Couldn't load with Retry. Each shows one thing. With nothing planned the agent is asked first, and a
-// meal can be added by hand.
+// The Plan's zero, loading and error states: nothing planned (it asks for the first dinner), with the last few
+// days nobody marked under it, nothing matching the filters, nothing cooked yet (an empty pan), the skeleton
+// after the grace, and Couldn't load with Retry. Each shows one thing.
 import { cn } from "@/design-system/cn"
 import { EmptyState } from "@/design-system/components/EmptyState"
-import { EmptyPan, OnTheB } from "@/design-system/components/OnTheB"
+import { EmptyPan } from "@/design-system/components/OnTheB"
 import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Button } from "@/design-system/primitives/button"
 import type { PlanMeal } from "../rows"
 import type { WeekState } from "../rules"
-import { usePlanHost, useShownMeals } from "./context"
+import { useAsking } from "./ask/asking"
+import { DinnerAsk } from "./ask/DinnerAsk"
+import { useShownMeals } from "./context"
 import { DayHeading, DayRows } from "./DayList"
 import { Plate } from "./DishPicture"
 import { READING } from "./layout"
-import { PlanAheadLink } from "./PlanList"
-import { TableSetting } from "./TableSetting"
 
 /** The plan on its way, in the shape of its rows: a day, then photo, two lines and the circle. */
 export function PlanLoading() {
@@ -79,56 +78,37 @@ export function WeekEmpty({
 				}
 			/>
 		)
-	if (state.kind === "looseEnds") return <LooseEnds rows={state.looseEnds} />
-	return <NothingPlanned />
-}
-
-function NothingPlanned() {
-	const { askAgent, ownAgent, openAddMeal } = usePlanHost()
 	return (
-		<EmptyState
-			picture={
-				<OnTheB>
-					<span className="block w-68">
-						<TableSetting />
-					</span>
-				</OnTheB>
-			}
-			title="No meals planned"
-			message="Your agent plans the days ahead here."
-			action={
-				<div className="flex flex-wrap justify-center gap-sm">
-					{askAgent ? (
-						<Button variant="affirmative" onClick={askAgent}>
-							{ownAgent ? "Plan ahead" : "Ask Buna to plan ahead"}
-						</Button>
-					) : null}
-					<Button onClick={() => openAddMeal()}>Add a meal</Button>
-				</div>
-			}
-		/>
+		<div className="flex flex-col pb-xxl">
+			<NothingPlanned />
+			{state.kind === "looseEnds" ? <LooseEnds rows={state.looseEnds} /> : null}
+		</div>
 	)
 }
 
-/** An empty Week with past meals nobody marked: somewhere to close the loop, never a chore list. */
+/** Nothing is planned: the page asks for the first dinner, and has nothing else on it. */
+function NothingPlanned() {
+	const { day } = useAsking()
+	return day ? (
+		<section aria-label="Pick a dinner" className="plan-first flex flex-col py-md">
+			<DinnerAsk day={day} size="page" />
+		</section>
+	) : null
+}
+
+/** Past meals nobody marked, under the ask: somewhere to close the loop, never a chore list. */
 function LooseEnds({ rows }: { rows: PlanMeal[] }) {
 	useShownMeals(rows)
 	return (
-		<div className="flex flex-col pb-xxl">
-			<section aria-labelledby="plan-loose-ends">
-				<DayHeading
-					id="plan-loose-ends"
-					level="h2"
-					title="The last few days"
-					sub={String(rows.length)}
-				/>
-				<DayRows rows={rows} label="The last few days" withDay />
-			</section>
-			<div className="flex flex-col items-center gap-md px-xl pt-lg pb-sm">
-				<p className="text-subtitle text-label-secondary">No meals planned ahead</p>
-				<PlanAheadLink />
-			</div>
-		</div>
+		<section aria-labelledby="plan-loose-ends">
+			<DayHeading
+				id="plan-loose-ends"
+				level="h2"
+				title="The last few days"
+				sub={String(rows.length)}
+			/>
+			<DayRows rows={rows} label="The last few days" withDay />
+		</section>
 	)
 }
 

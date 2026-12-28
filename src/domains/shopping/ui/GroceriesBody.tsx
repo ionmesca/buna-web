@@ -42,22 +42,24 @@ interface GroceriesProps {
 	/** The card beside the list; without one (a phone, a narrow window) the bag stands over the list and a
 	 *  thing opens as a sheet. */
 	Beside?: Beside
+	/** Shares the list in words, by the bag, while it is a household's first. */
+	share: ReactNode
 	/** Closes the recipe that covers that card. */
 	onReadClose?(): void
 	onOpenSection(section: Section): void
 }
 
 export function GroceriesBody({ list, ...props }: GroceriesProps & { list: Loadable<List> }) {
-	const { Beside } = props
+	const { Beside, share } = props
 	const [dish, setDish] = useState<string | null>(null)
 	useClosedWhenHidden(setDish, null)
 	const bag = useBag(list.status === "ready" ? list.data.lines : NONE)
 	/** A dish whose things have all left the list is no longer looked for. */
 	const chosen = bag.dishes.some(({ id }) => id === dish) ? dish : null
 	const beside = Beside ? (
-		<BagBeside {...{ bag, Beside }} dish={chosen} onDish={setDish} />
+		<BagBeside {...{ bag, Beside, share }} dish={chosen} onDish={setDish} />
 	) : bag.total ? (
-		<BagHeader bag={bag} />
+		<BagHeader {...{ bag, share }} />
 	) : null
 	if (list.status === "loading")
 		return (
@@ -97,7 +99,7 @@ function Groceries({
 	dish,
 	bag,
 	onOpenSection,
-}: GroceriesProps & {
+}: Omit<GroceriesProps, "share"> & {
 	list: List
 	/** The one dish whose things are looked for. */
 	dish: string | null

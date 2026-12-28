@@ -1,0 +1,59 @@
+/*
+ * The dinners on offer (Wheel.tsx), loaded with the lazy Plan. Their place is their container: a dish is as
+ * large as it leaves room for. roll.ts moves them.
+ */
+/* The page's own height, so that the ask stands in its middle: under the room's name and over the bar on a
+   phone, under the header in the page's card. */
+.plan-first {
+	min-height: calc(
+		100svh -
+		7.75rem -
+		var(--chrome-height) -
+		var(--chrome-bottom-inset) -
+		var(--chrome-rest-breath) -
+		env(safe-area-inset-top) -
+		env(safe-area-inset-bottom)
+	);
+}
+@media (width >= 700px) {
+	.plan-first {
+		min-height: calc(var(--page-height) - var(--header-height));
+	}
+}
+.dinner-wheel {
+	container-type: size;
+}
+.dinner {
+	--dish: min(100cqh - 26px, 68cqi, 300px);
+	position: absolute;
+	top: calc(50% - var(--dish) / 2);
+	left: calc(50% - var(--dish) / 2);
+	width: var(--dish);
+	height: var(--dish);
+	will-change: transform;
+	pointer-events: none;
+}
+/* What stands on the table throws its shadow down, however far it has turned. */
+.dinner-plate::before {
+	position: absolute;
+	inset: 8% 5% -5%;
+	border-radius: 50%;
+	background: radial-gradient(closest-side, rgb(59 42 22 / 0.28) 62%, transparent);
+	content: "";
+	filter: blur(5px);
+}
+.dinner-plate > * {
+	position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+	/* The name comes from the side its dish comes from. */
+	[data-way] > * {
+		animation: dinner-name var(--dur-color) var(--ease-enter);
+	}
+}
+@keyframes dinner-name {
+	from {
+		opacity: 0;
+		translate: calc(var(--way) * 14px) 0;
+	}
+}
