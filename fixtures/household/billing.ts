@@ -1,7 +1,7 @@
 // The household on Buna's hosted plans, for tests, stories and the demo (`?demo=free`, `?demo=plus`):
 // what `billing:getStatus` answers on Cloud Free close to its limits, and on Cloud Plus partway
 // through a month with pack messages left. Numbers follow the hosted plans (Free: 10 messages and
-// 10 imports a month; Plus: 200 and 100, and voice minutes the web doesn't show).
+// 10 imports a month, 100 recipes; Plus: 200, 100 and 2,000, and voice minutes the web doesn't show).
 import type { FakeDb } from "../../src/backend/fake"
 import type { SeededHousehold } from "./index"
 
@@ -30,7 +30,7 @@ export function billingStatusFor(
 		billingConfigured: true,
 		agentAccess: true,
 		usage: { activeRecipes: 64, ...usage, agentCallPeriod: period(options.now) },
-		limits: { activeRecipes: 2000, ...limits, proactivePlanning: !free },
+		limits: { activeRecipes: free ? 100 : 2000, ...limits, proactivePlanning: !free },
 		credits: {
 			monthlyAllowanceRemaining: {
 				agentMessages: limits.agentCallsPerPeriod - usage.agentCalls,
@@ -115,15 +115,20 @@ export function landPack(db: FakeDb, now = Date.now()): void {
 	})
 }
 
-export type Allowance = "messages" | "imports"
+export type Allowance = "messages" | "imports" | "recipes"
 
-const USAGE_KEY = { messages: "agentCalls", imports: "imports" } as const
+const USAGE_KEY = {
+	messages: "agentCalls",
+	imports: "imports",
+	recipes: "activeRecipes",
+} as const
 const LIMIT_KEY = {
 	messages: "agentCallsPerPeriod",
 	imports: "importsPerPeriod",
+	recipes: "activeRecipes",
 } as const
 
-/** One allowance used up for the month, and no pack covering it: how a person arrives from a
+/** One allowance used up (or the library full), and no pack covering it: how a person arrives from a
  *  limit (`/settings/plan?limit=`, the demo's `?demo=plus&limit=messages`). */
 export function spendAllowance(db: FakeDb, allowance: Allowance): void {
 	const row = db.all("billingStatus")[0] as BillingRow | undefined

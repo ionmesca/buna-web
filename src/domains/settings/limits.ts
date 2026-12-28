@@ -1,19 +1,25 @@
 // Where a limit ran out, as pure functions (no React, no backend): what the Plan page says when a
-// person arrives from a blocked message or import (/settings/plan?limit=). The copy is
-// the July-ratified wall copy with December's numbers. Titles name the rhythm ("That's all 10
-// messages for December"), never the failure. The options are what this household can actually do
+// person arrives from a blocked message or import (/settings/plan?limit=). The copy is the
+// July-ratified wall copy with December's numbers. Titles name the rhythm ("That's all 10
+// messages for December"), never the failure. A full library doesn't come back by itself, so it says
+// how to make room, in the iPhone app's words. The options are what this household can actually do
 // next: Cloud Plus only for a Free household, and the pack only for messages.
 import {
+	COUNT,
 	type Money,
 	PLAN_NAMES,
 	PLUS_ALLOWANCE,
 	PLUS_GIVES,
+	PLUS_RECIPES,
 	type PlanStatus,
 	plusPrice,
+	recipesOf,
 	resetsOn,
 } from "./plan"
 
-export const LIMITS = ["messages", "imports"] as const
+/** What a month gives. */
+const MONTHLY = ["messages", "imports"] as const
+export const LIMITS = [...MONTHLY, "recipes"] as const
 export type Limit = (typeof LIMITS)[number]
 
 /** One thing to buy, in the parts a person compares: what it is, what is in it, the price. */
@@ -51,8 +57,8 @@ function monthOf(period: string): string {
 }
 
 /**
- * What this month left of one allowance, when it is really used up: the cap, or null when it is
- * unlimited, not reached yet (an old link, a new month), or a pack still covers it.
+ * The cap of an allowance that is really used up, or of a full library. Null when it is unlimited,
+ * not reached yet (an old link, a new month), or a pack still covers it.
  */
 export function capReached(limit: Limit, status: PlanStatus): number | null {
 	const cap = status.limits[limit]
@@ -66,8 +72,8 @@ export function capReached(limit: Limit, status: PlanStatus): number | null {
  * gone), on Free once all of them are (crumbs).
  */
 export function monthEaten(status: PlanStatus): boolean {
-	const gone = LIMITS.filter((limit) => capReached(limit, status) !== null)
-	return status.plan === "cloud_plus" ? gone.length > 0 : gone.length === LIMITS.length
+	const gone = MONTHLY.filter((limit) => capReached(limit, status) !== null)
+	return status.plan === "cloud_plus" ? gone.length > 0 : gone.length === MONTHLY.length
 }
 
 function offers(money: Money) {
@@ -108,6 +114,16 @@ export function limitNotice(limit: Limit, status: PlanStatus, money: Money): Lim
 		options,
 		footnote: options.some((option) => option.kind === "pack") ? PACK_VALIDITY : null,
 	})
+	if (limit === "recipes") {
+		const over = status.used.recipes > cap
+		const title = `You've saved ${over ? COUNT.format(status.used.recipes) : recipesOf(cap, cap)} recipes`
+		const body = over
+			? `${PLAN_NAMES[status.plan]} holds ${COUNT.format(cap)}. You keep them all, and archiving some makes room for new ones.`
+			: "Archive a few to make room. Nothing is deleted, and you can bring a recipe back whenever there's room."
+		return free
+			? notice(title, body, `${body} Cloud Plus holds ${PLUS_RECIPES}.`, [plus])
+			: notice(title, body, body, [])
+	}
 	if (limit === "imports") {
 		const body = `Imports reset ${reset}. Everything already in your library stays where it is.`
 		return free

@@ -6,6 +6,22 @@ const GENERIC = "Something failed on our side, so try again in a minute."
 const CONFLICT = "This changed since you looked. Refresh and try again."
 
 describe("toUserFacingError", () => {
+	test("a used-up allowance is said whole, however long, and names which one", () => {
+		const message =
+			"This household has used all 10 recipe imports for this month. The count starts again on 2027-01-01. Buna Cloud Plus includes 100 a month."
+		const error = new ConvexError({
+			code: "quota_exceeded",
+			message,
+			details: { limit: 10, current: 10, resource: "imports.created" },
+		})
+		expect(toUserFacingError(error)).toEqual({
+			code: "quota_exceeded",
+			message,
+			resource: "imports.created",
+			outcome: "rejected",
+		})
+	})
+
 	test("a short domain error keeps its code and message, and was refused", () => {
 		const error = new ConvexError({ code: "name_conflict", message: "A collection has that name." })
 		expect(toUserFacingError(error)).toEqual({

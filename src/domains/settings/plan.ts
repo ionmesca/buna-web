@@ -15,6 +15,8 @@ export const PLAN_NAMES: Record<PlanStatus["plan"], string> = {
 
 /** What Cloud Plus gives a household each month (the backend's policy, December 2026). */
 export const PLUS_ALLOWANCE = { messages: 200, imports: 100 } as const
+/** How many recipes Cloud Plus holds: room, not a monthly allowance. */
+export const PLUS_RECIPES = "2,000"
 
 /** Prices are set in dollars and euros; the provider charges by the buyer's country. */
 export type Money = "$" | "€"
@@ -93,6 +95,22 @@ export function usageRows(status: PlanStatus): UsageRow[] {
 	return rows
 }
 
+export const COUNT = new Intl.NumberFormat("en-US")
+
+/** "64 of 2,000" */
+export const recipesOf = (saved: number, cap: number) =>
+	`${COUNT.format(saved)} of ${COUNT.format(cap)}`
+
+/** The library against what the plan holds. It never resets, and a household back from Cloud Plus
+ *  can be over it, so the real number is said. Null when the plan holds any number. */
+export function recipesRow({ used, limits }: PlanStatus): UsageRow | null {
+	if (limits.recipes === null) return null
+	return {
+		...meter("recipes", "Recipes", used.recipes, limits.recipes),
+		value: `${recipesOf(used.recipes, limits.recipes)} saved`,
+	}
+}
+
 export interface PackCredits {
 	label: string
 	note: string | null
@@ -120,8 +138,9 @@ export function monthFootnote(status: PlanStatus): string {
 
 /** What Cloud Plus gives, one figure at a time: how much, of what. */
 export const PLUS_GIVES = [
-	{ amount: PLUS_ALLOWANCE.messages, what: "messages" },
-	{ amount: PLUS_ALLOWANCE.imports, what: "imports" },
+	{ amount: `${PLUS_ALLOWANCE.messages}`, what: "messages" },
+	{ amount: `${PLUS_ALLOWANCE.imports}`, what: "imports" },
+	{ amount: PLUS_RECIPES, what: "recipes" },
 ] as const
 
 export const plusPrice = (money: Money) => `${money}8`
@@ -171,7 +190,7 @@ export const CHECKOUT_LANDING: typeof CHECKOUT_RETURN = {
 export const CHECKOUT_RETURN: Record<CheckoutOutcome, { title: string; body: string }> = {
 	success: {
 		title: "You're on Cloud Plus",
-		body: `Everyone in your household now has ${PLUS_ALLOWANCE.messages} messages and ${PLUS_ALLOWANCE.imports} imports a month.`,
+		body: `Everyone in your household now has ${PLUS_ALLOWANCE.messages} messages and ${PLUS_ALLOWANCE.imports} imports a month, and room for ${PLUS_RECIPES} recipes.`,
 	},
 	pack_success: {
 		title: "Your pack is ready",

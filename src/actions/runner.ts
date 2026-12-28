@@ -163,8 +163,8 @@ async function attempt(
 		if (error instanceof NotSentError) return CANCELLED
 		if (base.signal.aborted) return backend.dispatched ? UNKNOWN : CANCELLED
 		if (!backend.dispatched) return refusal("server_error", ERROR_COPY.generic, "not_sent")
-		const { code, message, outcome } = toUserFacingError(error)
-		return refusal(code, message, outcome)
+		const { code, message, outcome, resource } = toUserFacingError(error)
+		return { ...refusal(code, message, outcome), ...(resource ? { resource } : {}) }
 	} finally {
 		stop()
 	}
