@@ -6,9 +6,34 @@
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext, FakeHandlers } from "../live-queries"
+import { sequenced } from "../sequence"
 import { recordChange } from "./change-log"
+import { requireOwner } from "./household"
 import { pantryHandlers } from "./shopping-pantry"
 import { liveItems, openList, reversible, runIdFor, versionOf } from "./shopping-shared"
+
+/** What the backend shows someone with the link, and nothing more. */
+const SHARED_FIELDS = [
+	"_id",
+	"_creationTime",
+	"name",
+	"displayName",
+	"amount",
+	"unit",
+	"category",
+	"checked",
+	"sortOrder",
+	"imageUrl",
+	"ingredientVisual",
+	"recipeSources",
+	"sources",
+	"updatedAt",
+	"status",
+	"layoutConfig",
+	"syncStaleSince",
+]
+const forGuests = (doc: FakeDoc) =>
+	Object.fromEntries(Object.entries(doc).filter(([field]) => SHARED_FIELDS.includes(field)))
 
 const withoutToken = ({ shareToken: _token, ...list }: FakeDoc) => list
 
@@ -163,15 +188,36 @@ function getByShareToken(ctx: FakeContext, args: { shareToken: string }) {
 	const household = ctx.db.get(String(list.householdId))
 	return {
 		household: household
-			? {
-					householdId: household._id,
-					name: household.name,
-					measurementSystem: household.measurementSystem,
-				}
+			? { name: household.name, measurementSystem: household.measurementSystem }
 			: null,
-		list: withoutToken(list),
-		items: liveItems(ctx, list._id),
+		list: forGuests(list),
+		items: liveItems(ctx, list._id).map(forGuests),
 	}
+}
+
+/** Anyone with the link may tick a line of that list, and nothing else. */
+function tickItem(
+	ctx: FakeContext,
+	args: { shareToken: string; itemId: string; checked: boolean },
+) {
+	const list = ctx.db
+		.all("shoppingLists")
+		.find((row) => row.shareToken === args.shareToken && row.status !== "done")
+	if (!list) throw fakeDomainError("not_found", "This link doesn't lead to a list.")
+	if (ctx.db.get(args.itemId)?.listId !== list._id) return { success: false }
+	const { itemId } = args
+	const checked = args.checked === true
+	return { success: toggleItem(ctx, { itemId, checked }).success === true }
+}
+
+let resets = 0
+function resetLink(ctx: FakeContext, args: { householdId: string }) {
+	requireOwner(ctx.db, args.householdId)
+	const list = openList(ctx)
+	if (typeof list?.shareToken !== "string") return { reset: false }
+	resets += 1
+	ctx.db.patch(list._id, { shareToken: `share_${sequenced(resets)}` })
+	return { reset: true }
 }
 
 export const shoppingHandlers: FakeHandlers = {
@@ -186,6 +232,8 @@ export const shoppingHandlers: FakeHandlers = {
 			: null
 	},
 	"shoppingLists:getByShareToken": getByShareToken,
+	"sharedShoppingList:tickItem": tickItem,
+	"sharedShoppingList:resetLink": resetLink,
 	"shoppingLists:createOrGetActiveList": createOrGetActiveList,
 	"shoppingLists:updateList": updateList,
 	"shoppingItems:toggleItem": toggleItem,

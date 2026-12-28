@@ -9,6 +9,7 @@ export const PUBLIC = new Set([
 	"signInOptions:get",
 	"householdInvites:getInviteDetails",
 	"shoppingLists:getByShareToken",
+	"sharedShoppingList:tickItem",
 	"users:getCurrentUser",
 ])
 
@@ -34,6 +35,7 @@ export const WITHOUT_HOUSEHOLD = new Set([
 export const PUBLIC_SECRETS: Record<string, string> = {
 	"householdInvites:getInviteDetails": "token",
 	"shoppingLists:getByShareToken": "shareToken",
+	"sharedShoppingList:tickItem": "shareToken",
 	"selfHost:claimOwner": "token",
 	"selfHost:acceptInviteWithPassword": "inviteToken",
 }

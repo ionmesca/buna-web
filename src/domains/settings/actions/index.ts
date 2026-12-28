@@ -21,6 +21,7 @@ import {
 	memberInput,
 	noInput,
 	openSectionInput,
+	preparedInviteInput,
 	revokeTokenInput,
 } from "./inputs"
 
@@ -41,6 +42,37 @@ export const inviteMember = defineAction({
 	load: () => import("../handlers/invite-member"),
 })
 
+export const confirmPreparedInvite = defineAction({
+	name: "confirm_prepared_invite",
+	title: "Create a prepared invite's link",
+	description:
+		"Use when an owner confirms an invite their agent got ready. Makes a link that works for 7 days; whoever opens it joins as a member. Returns the link to share.",
+	phase: "orient",
+	input: preparedInviteInput,
+	effect: "write",
+	risk: "consequential-write",
+	confirm: "undo",
+	idempotent: "none",
+	// The person's own tap: an agent never makes the link it asked for.
+	agent: false,
+	available: ({ screen }) => showingSection(screen, "household"),
+	load: () => import("../handlers/confirm-prepared-invite"),
+})
+
+export const dismissPreparedInvite = defineAction({
+	name: "dismiss_prepared_invite",
+	title: "Dismiss a prepared invite",
+	description: "Use when an owner does not want an invite an agent got ready.",
+	phase: "orient",
+	input: preparedInviteInput,
+	effect: "write",
+	risk: "benign-write",
+	confirm: "none",
+	idempotent: "natural",
+	agent: false,
+	load: () => import("../handlers/dismiss-prepared-invite"),
+})
+
 export const revokeInvite = defineAction({
 	name: "revoke_invite",
 	title: "Revoke an invite link",
@@ -54,6 +86,29 @@ export const revokeInvite = defineAction({
 	idempotent: "natural",
 	load: () => import("../handlers/revoke-invite"),
 })
+
+export const resetShoppingLink = withConfirmCopy(
+	defineAction({
+		name: "reset_shopping_link",
+		title: "Reset the shopping list link",
+		description:
+			"Use when an owner wants the shopping list's shared link to stop working for whoever has it.",
+		phase: "orient",
+		input: householdInput,
+		effect: "write",
+		risk: "consequential-write",
+		confirm: "dialog",
+		idempotent: "none",
+		agent: false,
+		load: () => import("../handlers/reset-shopping-link"),
+	}),
+	() => ({
+		title: "Reset the shopping list link?",
+		description: "The old link stops working for everyone who has it.",
+		confirmLabel: "Reset link",
+		tone: "destructive",
+	}),
+)
 
 export const acceptInviteOffer = defineAction({
 	name: "accept_invite_offer",

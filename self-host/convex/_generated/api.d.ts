@@ -67,6 +67,7 @@ import type * as pantryItems from "../pantryItems.js";
 import type * as recipes from "../recipes.js";
 import type * as rules from "../rules.js";
 import type * as selfHost from "../selfHost.js";
+import type * as sharedShoppingList from "../sharedShoppingList.js";
 import type * as shoppingItems from "../shoppingItems.js";
 import type * as shoppingLists from "../shoppingLists.js";
 import type * as signInOptions from "../signInOptions.js";
@@ -140,6 +141,7 @@ declare const fullApi: ApiFromModules<{
   recipes: typeof recipes;
   rules: typeof rules;
   selfHost: typeof selfHost;
+  sharedShoppingList: typeof sharedShoppingList;
   shoppingItems: typeof shoppingItems;
   shoppingLists: typeof shoppingLists;
   signInOptions: typeof signInOptions;

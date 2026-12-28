@@ -152,8 +152,8 @@ function secret(): string {
 }
 
 /** The demo's rule makes a readable token; a real household needs one nobody can guess. */
-function createInvite(ctx: FakeContext, args: { householdId: string; role: string }) {
-	const made = householdInviteHandlers["householdInvites:createInvite"](ctx, args as never) as {
+const secretInvite = (rule: string) => (ctx: FakeContext, args: unknown) => {
+	const made = householdInviteHandlers[rule](ctx, args as never) as {
 		token: string
 		expiresAt: number
 		reused: boolean
@@ -206,7 +206,8 @@ function addShoppingItem(ctx: FakeContext, args: AddItemArgs) {
 }
 
 export const extraHandlers: FakeHandlers = {
-	"householdInvites:createInvite": createInvite,
+	"householdInvites:createInvite": secretInvite("householdInvites:createInvite"),
+	"householdInvites:confirmPreparedInvite": secretInvite("householdInvites:confirmPreparedInvite"),
 	"recipes:create": createRecipe,
 	"shoppingItems:addItem": addShoppingItem,
 	"recipes:search": searchRecipes,
