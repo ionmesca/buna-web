@@ -78,6 +78,18 @@ async function openAt(entry: string, width = 390, height = 844) {
 
 const onAnIPhone = () => vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone")
 
+/** The page is put at its end again once its first frames are painted (the observer's first word on every
+ *  size), which would undo a scroll up made before: wait until some frames in a row change nothing. */
+async function standsStill() {
+	let [frames, last] = [0, ""]
+	while (frames < 5) {
+		await new Promise(requestAnimationFrame)
+		const now = `${scrollY} ${document.documentElement.scrollHeight}`
+		frames = now === last ? frames + 1 : 0
+		last = now
+	}
+}
+
 test.each([
 	[268, 54, 8],
 	[320, 54, 8],
@@ -235,7 +247,8 @@ test("on an iPhone a page that moves up by itself keeps the newest message, a fi
 	await expect.element(field).toBeVisible()
 	const left = () => document.documentElement.scrollHeight - innerHeight - Math.round(scrollY)
 	await expect.poll(() => window.scrollY).toBeGreaterThan(300)
-	await expect.poll(left).toBeLessThanOrEqual(1)
+	await standsStill()
+	expect(left()).toBeLessThanOrEqual(1)
 	const moveUp = async () => {
 		scrollBy(0, -100)
 		await new Promise((resolve) => setTimeout(resolve, 100))
@@ -257,10 +270,7 @@ test("on an iPhone a tap on the clock leaves the end, though no finger moved the
 	await expect.element(field).toBeVisible()
 	// Further than a window is tall.
 	await expect.poll(() => window.scrollY).toBeGreaterThan(440)
-	// Still on its way there, the page would go on to its end after the tap.
-	const left = () => document.documentElement.scrollHeight - innerHeight - Math.round(scrollY)
-	await expect.poll(left).toBeLessThanOrEqual(1)
-	await new Promise((resolve) => setTimeout(resolve, 100))
+	await standsStill()
 	const newest = view.getByRole("button", { name: "Newest message" })
 	const offered = () => newest.element().closest("[inert]") === null
 	expect(offered()).toBe(false)
