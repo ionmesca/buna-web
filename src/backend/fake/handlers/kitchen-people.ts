@@ -3,7 +3,7 @@
 // `kitchenPeople` (key, name, picture, and the account of who signs in with it). A safety line about
 // somebody without a section still counts, and stands with the rules of the household.
 // A line that names no plain food is somebody's own words: shown as it stands and never rewritten.
-import { asRule, capital, foodOf, isDiet, saysNothing } from "../../kitchen-lines"
+import { asRule, capital, foodOf, isDiet, saysNothing } from "../../../lib/food-lines"
 import type { FakeDoc } from "../db"
 import { fakeDomainError } from "../domain-error"
 import type { FakeContext } from "../live-queries"

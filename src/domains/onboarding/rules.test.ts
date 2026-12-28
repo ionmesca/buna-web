@@ -1,7 +1,7 @@
 // The foods somebody can't eat: how they are typed and read, and what is said on top of what the kitchen
 // knows. Who sits at the table with them: table.test.ts.
 import { describe, expect, test } from "vitest"
-import { asRule, foodOf } from "@/backend/kitchen-lines"
+import { asRule, foodOf } from "@/lib/food-lines"
 import {
 	clashText,
 	FOODS,

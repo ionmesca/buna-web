@@ -1,7 +1,7 @@
 // An allergy an agent only assumed is nobody's word yet: it becomes a question, asked until somebody has
 // answered it. "Can't" goes with the foods that were said; "can" is kept by itself, so that it never
 // takes away a food somebody did say.
-import { capital, isDiet } from "@/backend/kitchen-lines"
+import { capital, isDiet } from "@/lib/food-lines"
 import { EVERYONE, seatKey, sharedFoods } from "./rules"
 import type { Seat } from "./table"
 

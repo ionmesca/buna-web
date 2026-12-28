@@ -1,10 +1,10 @@
 // Everyone who eats here: their animal, the name under it, and what they can't eat. The animals are a
 // guess at nobody's looks: the name says who is who. A row with `onOpen` opens a person to change them.
 import type { CSSProperties } from "react"
-import { asRule } from "@/backend/kitchen-lines"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
 import { Icon } from "@/design-system/icons/Icon"
+import { asRule } from "@/lib/food-lines"
 
 export interface RowPerson {
 	key: string

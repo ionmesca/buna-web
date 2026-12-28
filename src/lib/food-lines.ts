@@ -1,6 +1,6 @@
-// How a line about what somebody can't eat reads ("no nuts", "vegetarian", "eggs only baked"), for the
-// onboarding and the made-up backend. The hosted backend knows far more ways of saying it; what counts as
-// somebody's own words here counts as that there too.
+// How a line about what somebody can't eat reads ("no nuts", "vegetarian", "eggs only baked"). Pure and
+// free of app imports, so a self-hosted Buna's backend uses it too. The hosted backend knows far more
+// ways of saying it; what counts as somebody's own words here counts as that there too.
 
 const DIET = /^(?:vegetarian|vegan|pescatarian|halal|kosher)$/i
 

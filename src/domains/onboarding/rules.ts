@@ -1,6 +1,6 @@
 // Onboarding's pure rules about foods (no React, no backend): what was said here on top of what the kitchen
 // knows, what somebody typed, what a person has to check for themselves; and today's date.
-import { capital, saysNothing } from "@/backend/kitchen-lines"
+import { capital, saysNothing } from "@/lib/food-lines"
 
 export const EVERYONE = "Everyone"
 /** The foods most often off the table; anything else is typed. The words the backend's own allergy

@@ -1,7 +1,7 @@
 // Who sits at the table, and what each of them can't eat: as the kitchen knows it, and as it was said here
 // (no React, no backend). Only what was said is ever saved, so nothing known about somebody gets lost on the
 // way, whether it stands on their card, on a line somebody wrote into the notes, or under the name they had.
-import { capital, foodOf, saysNothing } from "@/backend/kitchen-lines"
+import { capital, foodOf, saysNothing } from "@/lib/food-lines"
 import { calledNow } from "./names"
 import { readPeople, sentenceOf } from "./people"
 import { type CantEat, EVERYONE, foodsNow, type Said, saying, seatKey, sharedFoods } from "./rules"

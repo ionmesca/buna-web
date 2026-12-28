@@ -1,8 +1,8 @@
 // Everything known about this household on one page, for the person to put right: who eats here, what
 // they like, and what the agent only guessed.
 import { useState } from "react"
-import { isDiet } from "@/backend/kitchen-lines"
 import { Button } from "@/design-system/primitives/button"
+import { isDiet } from "@/lib/food-lines"
 import type { Question } from "../assumed"
 import type { Kitchen } from "../data"
 import { toCheck } from "../rules"
