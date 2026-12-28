@@ -39,7 +39,7 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 	})
 	db.insert("preparedInvites", {
 		householdId,
-		name: "Jennifer",
+		name: "Rosa",
 		preparedByUserId: userIds.ana,
 		preparedBy: "Claude",
 		createdAt: now,
