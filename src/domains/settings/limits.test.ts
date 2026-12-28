@@ -45,7 +45,7 @@ describe("a limit on Free", () => {
 		expect(notice.title).toBe("That's all 10 messages for December")
 		expect(kinds(notice)).toEqual(["plus", "pack"])
 		expect(notice.options[0]).toMatchObject({
-			detail: "200 messages, 100 imports",
+			detail: "200 messages, 100 imports, 2,000 recipes",
 			price: "€8",
 			per: "a month",
 		})
@@ -57,6 +57,38 @@ describe("a limit on Free", () => {
 		})
 		expect(notice.alone).toContain("Cloud Plus gives you 200 messages a month")
 		expect(notice.footnote).toBe(PACK_VALIDITY)
+	})
+})
+
+describe("a full library", () => {
+	const holding = (plan: "free" | "plus", recipes: number) =>
+		parsed(plan, (raw) => {
+			raw.usage.activeRecipes = recipes
+		})
+	test("Free: how to make room, and Cloud Plus", () => {
+		const notice = noticeFor("recipes", holding("free", 100), "€")
+		expect(notice.title).toBe("You've saved 100 of 100 recipes")
+		expect(notice.body).toContain("Archive a few to make room.")
+		expect(notice.alone).toContain("Cloud Plus holds 2,000.")
+		expect(kinds(notice)).toEqual(["plus"])
+	})
+	test("back from Cloud Plus: the number it really has, and that it keeps them", () => {
+		const notice = noticeFor("recipes", holding("free", 340), "€")
+		expect(notice.title).toBe("You've saved 340 recipes")
+		expect(notice.body).toBe(
+			"Cloud Free holds 100. You keep them all, and archiving some makes room for new ones.",
+		)
+	})
+	test("Plus: nothing to buy", () => {
+		const notice = noticeFor("recipes", holding("plus", 2000), "€")
+		expect(notice.title).toBe("You've saved 2,000 of 2,000 recipes")
+		expect(notice.options).toEqual([])
+	})
+	test("room left: no notice", () => {
+		expect(limitNotice("recipes", parsed("free"), "€")).toBeNull()
+	})
+	test("it isn't the month, so the cake stays", () => {
+		expect(monthEaten(holding("plus", 2000))).toBe(false)
 	})
 })
 

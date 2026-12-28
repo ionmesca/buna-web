@@ -43,7 +43,15 @@ export type Outcome = "not_sent" | "rejected" | "unknown"
 /** What every caller of the runner gets back: plain JSON, never a thrown error. */
 export type ActionResult =
 	| { ok: true; summary: string; data?: Json; runId?: string; operationId: string }
-	| { ok: false; code: string; message: string; operationId: string; outcome: Outcome }
+	| {
+			ok: false
+			code: string
+			message: string
+			/** With `quota_exceeded`: which allowance ran out, as the backend names it. */
+			resource?: string
+			operationId: string
+			outcome: Outcome
+	  }
 
 export interface ActionHandler<I> {
 	run(ctx: ActionContext, input: I): Promise<Done>
