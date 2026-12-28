@@ -27,7 +27,7 @@ function move(
 	timing: KeyframeAnimationOptions,
 ) {
 	if (prefersReducedMotion()) return
-	guest?.querySelector("[data-body]")?.animate(frames, { easing: "ease-in-out", ...timing })
+	guest?.querySelector("[data-body]")?.animate?.(frames, { easing: "ease-in-out", ...timing })
 }
 
 /** A wrong address, a wrong code: everyone but the snail says no. */

@@ -80,6 +80,24 @@ function useRefusal(onRefused: CodeEvents["onRefused"]) {
 	}
 }
 
+/** How long an accepted code may take to become a session before the page offers another way again. */
+const SESSION_WITHIN_MS = 10_000
+
+/** The code was accepted: `accepted` while the session is on its way. */
+function useAccepted() {
+	const [accepted, setAccepted] = useState(false)
+	useEffect(() => {
+		if (!accepted) return
+		const timer = setTimeout(() => setAccepted(false), SESSION_WITHIN_MS)
+		return () => clearTimeout(timer)
+	}, [accepted])
+	const accept = () => {
+		setAccepted(true)
+		rememberSignInMethod("email")
+	}
+	return [accepted, accept] as const
+}
+
 interface CodeFormOptions extends CodeEvents {
 	disabled: boolean
 	/** Signed in, and on the way to the next page. */
@@ -97,7 +115,8 @@ export function useCodeForm({ disabled, arrived, ...events }: CodeFormOptions) {
 	const { canResend, setSentAt } = useResend()
 	const form = useRef<HTMLFormElement>(null)
 	// Signed in, the form stays as it is until the next page is here: the code is used up.
-	const verifying = verify.pending || arrived
+	const [accepted, accept] = useAccepted()
+	const verifying = verify.pending || accepted || arrived
 	const busy = send.pending || verifying
 
 	const sendCode = async () => {
@@ -125,7 +144,7 @@ export function useCodeForm({ disabled, arrived, ...events }: CodeFormOptions) {
 		}
 		clear()
 		const result = await verify.run({ email: email.trim(), code: digits }, INLINE)
-		if (result.ok) return rememberSignInMethod("email")
+		if (result.ok) return accept()
 		refuse({ alert: result.message })
 		setCode("")
 		focusSoon(form, "input[name=code]")

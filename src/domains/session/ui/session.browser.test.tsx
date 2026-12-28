@@ -261,6 +261,27 @@ describe("hosted social sign-in", () => {
 		await expectNoAxeViolations(screen.container)
 	})
 
+	test("back from the provider by the browser's Back, every way in can be used again", async () => {
+		const { screen } = await show(
+			hosted(),
+			(go) => <SignInScreen go={go} />,
+			undefined,
+			async () => ({ ok: true }),
+		)
+		await screen.getByRole("button", { name: "Continue with Google" }).click()
+		const away = screen.getByRole("button", { name: "Continuing with Google…" })
+		await expect.element(away).toBeDisabled()
+		// The page is only left once the provider answered, so it can only come back after that.
+		await expect
+			.poll(() => {
+				window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+				return screen.container.textContent
+			})
+			.not.toContain("Continuing with Google…")
+		for (const name of ["Continue with Google", "Continue with Apple", "Email me a code"])
+			await expect.element(screen.getByRole("button", { name })).toBeEnabled()
+	})
+
 	test.each(["apple", "google"] as const)(
 		"%s keeps the invite return during social sign-in",
 		async (provider) => {
@@ -500,6 +521,40 @@ describe("hosted email code sign-in", () => {
 		await expect.element(field(screen, "Code")).toHaveAttribute("readonly")
 		expect(table(screen).dishes()).toBe(6)
 		expect(table(screen).is("snail")).toBe("here")
+	})
+
+	test("accepted, the page says so until the session is here, and offers nothing else meanwhile", async () => {
+		const nobody = { status: "signedOut" } as const
+		const { screen } = await show(
+			hostedAccounts(),
+			(go) => <SignInScreen go={go} />,
+			undefined,
+			undefined,
+			() => nobody,
+		)
+		await field(screen, "Email").fill("ana@example.com")
+		await screen.getByRole("button", { name: "Email me a code" }).click()
+		await field(screen, "Code").fill(FAKE_SIGN_IN_CODE)
+		await expect.poll(() => window.localStorage.getItem("buna.lastSignInMethod")).toBe("email")
+		await expect.element(screen.getByText("Signing in…")).toBeVisible()
+		await expect.element(field(screen, "Code")).toHaveAttribute("readonly")
+	})
+
+	test("the ways in can't be read for a moment at the code: afterwards all of them are here again", async () => {
+		const fake = hostedAccounts()
+		const { screen } = await show(fake, (go) => <SignInScreen go={go} />)
+		await field(screen, "Email").fill("ana@example.com")
+		await screen.getByRole("button", { name: "Email me a code" }).click()
+		await field(screen, "Code").fill("12")
+		await expect.poll(() => table(screen).dishes()).toBe(2)
+		fake.failQuery("signInOptions:get", new Error("Server Error"))
+		fake.refresh()
+		await expect.element(field(screen, "Code")).not.toBeInTheDocument()
+		fake.failQuery("signInOptions:get", undefined)
+		fake.refresh()
+		await expect.element(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
+		await expect.element(screen.getByRole("heading", { name: KITCHEN })).toBeVisible()
+		expect(table(screen).dishes()).toBe(0)
 	})
 
 	test("only someone sent here by an agent reads that signing in makes a household", async () => {
