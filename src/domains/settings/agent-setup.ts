@@ -1,23 +1,15 @@
-// "Connect an agent", paste-first (native ConnectedAppModels.swift, decision
-// connect-an-agent-paste-first): one prompt any assistant can follow to set itself up over MCP,
-// and a card per assistant for people who prefer to do it themselves. Secret-free by
-// construction: OAuth in the browser, never a token. Pure: no React, no backend.
+// "Connect an agent" (native ConnectedAppModels.swift): a card per assistant with its few steps, and
+// one prompt any assistant can follow to set itself up over MCP. Secret-free by construction: OAuth
+// in the browser, never a token. Pure: no React, no backend.
 
-export type AgentClient = "chatgpt" | "claudeAI" | "claudeCode" | "codex" | "cursor"
+export type AgentClient = "claudeAI" | "chatgpt" | "grok" | "claudeCode" | "codex" | "cursor"
 
 export const AGENT_CLIENTS: ReadonlyArray<{ id: AgentClient; title: string; subtitle?: string }> = [
-	{ id: "chatgpt", title: "ChatGPT" },
-	{
-		id: "claudeAI",
-		title: "Claude",
-		subtitle: "Add Buna on the web, then it appears in your Claude app.",
-	},
-	{
-		id: "claudeCode",
-		title: "Claude Code",
-		subtitle: "Run this, then approve once in your browser.",
-	},
-	{ id: "codex", title: "Codex", subtitle: "Run these, then approve once in your browser." },
+	{ id: "claudeAI", title: "Claude" },
+	{ id: "chatgpt", title: "ChatGPT", subtitle: "For ChatGPT Business, Enterprise and Edu." },
+	{ id: "grok", title: "Grok" },
+	{ id: "claudeCode", title: "Claude Code", subtitle: "Run this in your terminal." },
+	{ id: "codex", title: "Codex", subtitle: "Run these in your terminal." },
 	{ id: "cursor", title: "Cursor" },
 ]
 
@@ -28,7 +20,6 @@ export type ClientSetup =
 			kind: "handoff"
 			button: string
 			copies: string
-			opens?: string
 			captions: string[]
 			address?: string
 	  }
@@ -44,34 +35,48 @@ function cursorDeepLink(url: string): string {
 
 export function clientSetup(client: AgentClient, url: string): ClientSetup {
 	switch (client) {
+		case "claudeAI":
+			return {
+				kind: "steps",
+				steps: [
+					"In Claude, open Plugins, press Add, then Add custom connector.",
+					"Paste the address, press Continue, then Add.",
+					"Press Connect, then choose Allow when Buna asks.",
+				],
+				address: url,
+			}
 		case "chatgpt":
 			return {
 				kind: "steps",
 				steps: [
-					"Custom connections need a ChatGPT Business, Enterprise or Edu workspace.",
-					"Workspace settings, then Apps, then Create. Paste the address below.",
-					"Approve Buna in your browser when asked.",
+					"On the web, open Plugins and press +.",
+					"Choose Add custom MCP server and paste the address.",
+					"Choose Allow when Buna asks.",
 				],
 				address: url,
 			}
-		case "claudeAI":
+		case "grok":
 			return {
-				kind: "handoff",
-				button: "Open claude.ai to connect",
-				copies: url,
-				opens: "https://claude.ai/settings/connectors?modal=add-custom-connector",
-				captions: [
-					"This copies the address. Paste it in the dialog that opens, then approve Buna.",
+				kind: "steps",
+				steps: [
+					"In Grok's connectors, press New Connector.",
+					"Choose Custom and paste the address.",
+					"Choose Allow when Buna asks.",
 				],
+				address: url,
 			}
 		case "claudeCode":
 			return {
 				kind: "commands",
 				text: claudeCodeCommand(url),
-				note: "Inside Claude Code, run /mcp, choose buna, then Authenticate.",
+				note: "Then type /mcp, pick buna, and choose Allow in your browser.",
 			}
 		case "codex":
-			return { kind: "commands", text: `codex mcp add buna --url ${url}\ncodex mcp login buna` }
+			return {
+				kind: "commands",
+				text: `codex mcp add buna --url ${url}\ncodex mcp login buna`,
+				note: "Then choose Allow in your browser.",
+			}
 		case "cursor":
 			return {
 				kind: "handoff",
@@ -107,7 +112,7 @@ export function agentSetupPrompt(url: string): string {
 		"If you are Cursor:",
 		`Add to ~/.cursor/mcp.json: {"mcpServers":{"buna":{"url":"${url}"}}}`,
 		"",
-		"If you cannot edit config (ChatGPT, Claude apps): give me short step-by-step instructions for adding a custom connector with this URL in my app's settings.",
+		"If you cannot edit config (ChatGPT, Claude or Grok apps): give me short step-by-step instructions for adding a custom connector with this URL in my app's settings.",
 		"",
 		"When connected: call a Buna tool and confirm you can see my household. If sign-in does not open, remove the saved buna server and add it again.",
 	].join("\n")

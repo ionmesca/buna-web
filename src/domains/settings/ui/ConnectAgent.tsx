@@ -1,5 +1,5 @@
-// "Connect an agent", paste-first: the prompt any assistant can follow, then a card per assistant
-// for doing it by hand. OAuth in the browser, never a password or a token on this screen. A self-hosted
+// "Connect an agent": a card per assistant with its few steps, then one prompt any assistant can
+// follow to set itself up. OAuth in the browser, never a password or a token on this screen. A self-hosted
 // Buna has no such sign-in: there each agent connects with a key (ConnectWithKey).
 import { useState } from "react"
 import { cn } from "@/design-system/cn"
@@ -51,14 +51,8 @@ function ClientCard({ client, url }: { client: AgentClient; url: string }) {
 			) : null}
 			{setup.kind === "handoff" ? (
 				<>
-					<Button
-						className="self-start"
-						onClick={async () => {
-							await copyText(setup.copies)
-							if (setup.opens) window.open(setup.opens, "_blank", "noopener")
-						}}
-					>
-						<Icon name={setup.opens ? "external" : "copy"} />
+					<Button className="self-start" onClick={() => void copyText(setup.copies)}>
+						<Icon name="copy" />
 						{setup.button}
 					</Button>
 					{setup.captions.map((caption) => (
@@ -132,27 +126,27 @@ export function ConnectWithKey({ onCreate }: { onCreate?: (setup: KeySetup) => v
 }
 
 export function ConnectAgent({ url }: { url: string }) {
-	const [client, setClient] = useState<AgentClient>("chatgpt")
+	const [client, setClient] = useState<AgentClient>("claudeAI")
 	const prompt = agentSetupPrompt(url)
 	return (
 		<>
-			<Group
-				label="Paste this to your assistant"
-				footer="It sets itself up, then asks you to approve. No passwords inside."
-			>
-				<div className="p-md">
-					<CopyField text={prompt} label="Copy setup for my assistant" multiline scrolls />
-				</div>
-			</Group>
 			<section aria-labelledby="pick-assistant" className="flex flex-col gap-sm">
 				<GroupHeading id="pick-assistant" className="px-lg text-group-label text-label-secondary">
-					Or pick your assistant
+					Pick your assistant
 				</GroupHeading>
 				<Pills options={AGENT_CLIENTS} value={client} onChange={setClient} />
 				<div className="card-surface">
 					<ClientCard client={client} url={url} />
 				</div>
 			</section>
+			<Group
+				label="Or paste this to your assistant"
+				footer="It sets itself up, then asks you to approve. No passwords inside."
+			>
+				<div className="p-md">
+					<CopyField text={prompt} label="Copy setup for my assistant" multiline scrolls />
+				</div>
+			</Group>
 		</>
 	)
 }

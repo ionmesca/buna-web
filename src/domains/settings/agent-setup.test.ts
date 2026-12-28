@@ -22,10 +22,11 @@ describe("the paste-first prompt", () => {
 })
 
 describe("each assistant's card", () => {
-	test("five assistants, in native order", () => {
+	test("the ones anybody can connect come first", () => {
 		expect(AGENT_CLIENTS.map((client) => client.title)).toEqual([
-			"ChatGPT",
 			"Claude",
+			"ChatGPT",
+			"Grok",
 			"Claude Code",
 			"Codex",
 			"Cursor",
@@ -36,7 +37,7 @@ describe("each assistant's card", () => {
 		expect(clientSetup("claudeCode", URL)).toMatchObject({
 			kind: "commands",
 			text: `claude mcp add --transport http --scope user buna ${URL}`,
-			note: "Inside Claude Code, run /mcp, choose buna, then Authenticate.",
+			note: "Then type /mcp, pick buna, and choose Allow in your browser.",
 		})
 	})
 
@@ -58,8 +59,9 @@ describe("each assistant's card", () => {
 		expect(card.address).toBe(URL)
 	})
 
-	test("ChatGPT is steps and the address", () => {
-		expect(clientSetup("chatgpt", URL)).toMatchObject({ kind: "steps", address: URL })
+	test("Claude, ChatGPT and Grok are steps and the address", () => {
+		for (const client of ["claudeAI", "chatgpt", "grok"] as const)
+			expect(clientSetup(client, URL)).toMatchObject({ kind: "steps", address: URL })
 	})
 })
 
