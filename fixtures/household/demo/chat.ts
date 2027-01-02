@@ -38,7 +38,7 @@ const CABBAGE = `Half a cabbage goes a long way. Three ideas, quickest first:
 
 Want one of these on the plan? The [Fish tacos](https://heybuna.com/recipes/fish-tacos) are already there, so the slaw is the least work.`
 
-interface Turn {
+export interface Turn {
 	ask: string
 	reply?: string
 	/** Fields on the saved reply: reasoning, appliedActions, results, replyComplete. */
@@ -48,7 +48,7 @@ interface Turn {
 	runId?: string
 }
 
-function sitting(
+export function sitting(
 	db: FakeDb,
 	at: { start: number; filed?: number; expires?: number },
 	turns: Turn[],

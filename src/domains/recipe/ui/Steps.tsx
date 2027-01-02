@@ -5,6 +5,7 @@
 import { useState } from "react"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
 import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import { LinkedText } from "@/design-system/components/LinkedText"
 import { StepNumber } from "@/design-system/components/StepNumber"
 import { TipNote } from "@/design-system/components/TipNote"
 import { Icon } from "@/design-system/icons/Icon"
@@ -94,7 +95,7 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 			<div className="flex min-w-0 flex-1 flex-col items-start gap-md pt-1">
 				<p className="max-w-(--measure-prose) text-reading leading-prose text-pretty text-label-primary [overflow-wrap:anywhere]">
 					<span className="sr-only">Step {number}. </span>
-					{read(step.text, recipe, step, reading).text}
+					<LinkedText>{read(step.text, recipe, step, reading).text}</LinkedText>
 				</p>
 				{step.ingredientIndices.length > 0 || step.timers.length > 0 ? (
 					<div className="flex max-w-full flex-col items-start gap-sm">
@@ -118,7 +119,9 @@ function StepRow({ recipe, step, shown, ...reading }: StepRowProps) {
 				) : null}
 				{step.tip ? (
 					<TipNote>
-						<p>{read(step.tip, recipe, step, reading).text}</p>
+						<p>
+							<LinkedText>{read(step.tip, recipe, step, reading).text}</LinkedText>
+						</p>
 					</TipNote>
 				) : null}
 			</div>
@@ -164,7 +167,9 @@ export function GoodToKnow({ tips, lens }: { tips: readonly string[]; lens: Unit
 			</h2>
 			<TipNote>
 				{tips.map((tip) => (
-					<p key={tip}>{stepWords(tip, [], { lens, scale: 1 }).text}</p>
+					<p key={tip}>
+						<LinkedText>{stepWords(tip, [], { lens, scale: 1 }).text}</LinkedText>
+					</p>
 				))}
 			</TipNote>
 		</section>

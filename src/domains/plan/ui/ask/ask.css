@@ -7,6 +7,7 @@
 .plan-first {
 	--room: calc(
 		100svh -
+		var(--lead, 0px) -
 		7.75rem -
 		var(--chrome-height) -
 		var(--chrome-bottom-inset) -
@@ -18,8 +19,12 @@
 }
 @media (width >= 700px) {
 	.plan-first {
-		--room: calc(var(--page-height) - var(--header-height));
+		--room: calc(var(--page-height) - var(--header-height) - var(--lead, 0px));
 	}
+}
+/* Under the line that says this Buna isn't set up yet (household's SetupCard, folded). */
+[data-plan-setup]:not(:empty) ~ * {
+	--lead: calc(var(--text-row-title--line-height) + var(--text-subtitle--line-height) + 2.25rem);
 }
 .dinner-wheel {
 	container-type: size;

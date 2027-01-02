@@ -9,7 +9,12 @@ import { useReceiptStrip } from "@/domains/chat"
 import { SetupCard } from "@/domains/household"
 import { READING } from "./layout"
 
-export function PlanLead({ upcoming }: { upcoming: boolean }) {
+export function PlanLead({
+	setup,
+}: {
+	/** "line": the page asks for a dinner, and that comes first. Left out: no setup here. */
+	setup?: "line" | "card" | undefined
+}) {
 	const strip = useReceiptStrip("plan")
 	return (
 		<>
@@ -18,9 +23,9 @@ export function PlanLead({ upcoming }: { upcoming: boolean }) {
 					<ReceiptStrip key={strip.id} {...strip} />
 				</div>
 			) : null}
-			{upcoming ? (
-				<div className={cn("px-xl desktop:px-lg desktop:*:mt-sm", READING)}>
-					<SetupCard placement="plan" className="mb-md" />
+			{setup ? (
+				<div data-plan-setup="" className={cn("px-xl desktop:px-lg desktop:*:mt-sm", READING)}>
+					<SetupCard placement="plan" line={setup === "line"} className="mb-md" />
 				</div>
 			) : null}
 		</>

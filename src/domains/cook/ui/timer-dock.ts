@@ -28,4 +28,4 @@ export interface TimerDockProps {
 }
 
 export const CHIP =
-	"pointer-events-auto relative flex h-16 w-full items-center gap-md whitespace-nowrap rounded-capsule text-row-title tabular desktop:h-12 desktop:gap-sm desktop:text-subtitle-strong transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"
+	"pointer-events-auto relative flex h-full min-h-16 w-full items-center gap-md whitespace-nowrap rounded-capsule text-row-title tabular desktop:min-h-12 desktop:gap-sm desktop:text-subtitle-strong transition-[background-color,color,scale] duration-(--dur-cross-off) ease-out active:scale-(--press-scale)"

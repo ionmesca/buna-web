@@ -11,6 +11,18 @@ test("a cooking time reads in hours and minutes", () => {
 	])
 })
 
+test("from two days on it reads in days, and minutes no longer count", () => {
+	expect([1440, 2879, 2880, 2881, 3240, 30240].map(formatDuration)).toEqual([
+		"24 hr",
+		"47 hr 59 min",
+		"2 days",
+		"2 days",
+		"2 days 6 hr",
+		"21 days",
+	])
+	expect(formatDurationRange(2880, 4320)).toBe("2–3 days")
+})
+
 test("a timer reads to the second", () => {
 	expect([0.5, 2.5].map(formatDuration)).toEqual(["30 sec", "2 min 30 sec"])
 })

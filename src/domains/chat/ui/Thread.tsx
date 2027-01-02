@@ -106,7 +106,7 @@ const AIR: Record<Above, string> = { part: "pt-sm", row: "pt-lg", turn: "pt-xxl"
 export function Thread({
 	rows,
 	acts,
-	className,
+	column,
 	readOnly = false,
 	spent = false,
 	scroll = "self",
@@ -114,7 +114,8 @@ export function Thread({
 }: {
 	rows: ChatRow[]
 	acts: ChatActs
-	className?: string
+	/** The measure of what is read, where the page around it is wider: the page's edge keeps the scroll bar. */
+	column?: string | undefined
 	/** A past sitting from History: no Undo, no Use, no retries. */
 	readOnly?: boolean
 	/** The month's messages are used up: nothing can be sent again. */
@@ -146,13 +147,12 @@ export function Thread({
 				className={cn(
 					// `relative` keeps the rows' hidden words inside it, so they never lengthen the page.
 					scroll === "self" && "relative min-h-0 flex-1 overflow-y-auto overscroll-contain",
-					className,
 				)}
 			>
 				<ol
 					ref={content}
 					aria-label="Conversation"
-					className="flex flex-col px-xl pt-md pb-lg desktop:px-lg"
+					className={cn("flex flex-col px-xl pt-md pb-lg desktop:px-lg", column)}
 				>
 					{rows.map((row) => (
 						<li

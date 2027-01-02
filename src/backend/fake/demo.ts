@@ -14,6 +14,7 @@ import { scriptedTurns } from "../../../fixtures/household/chat"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { demoAnswers } from "../../../fixtures/household/demo/answers"
 import { seedManyRecipes } from "../../../fixtures/household/demo/many"
+import { seedOne, seedWorst } from "../../../fixtures/household/demo/worst"
 import {
 	connectAgent,
 	onlyAna,
@@ -46,7 +47,8 @@ const ANSWERS_AFTER_MS = 5000
  *  door: the same evening a moment earlier, at the sign-in page; any address gets in with 123456. tonight:
  *  nothing is planned after today. imports: with an import in every state. empty: nothing in it yet.
  *  errors: each room's main reads fail. slow: each answer takes four seconds. offline: the
- *  connection drops once the page is up. many: about 150 recipes, for judging speed. free, plus: the
+ *  connection drops once the page is up. many: about 150 recipes, for judging speed. worst: the same
+ *  household with the least kind data a real one could have. one: one of everything. free, plus: the
  *  household on Buna's hosted plans. */
 const SCENES = [
 	"full",
@@ -59,6 +61,8 @@ const SCENES = [
 	"slow",
 	"offline",
 	"many",
+	"worst",
+	"one",
 	"free",
 	"plus",
 ] as const
@@ -122,7 +126,8 @@ export function createDemo(
 	if (fresh) {
 		onlyAna(fake.db, household)
 		seedStarters(fake.db)
-	} else if (scene !== "empty")
+	} else if (scene === "one") seedOne(fake.db, household, Date.now())
+	else if (scene !== "empty")
 		seedDemoHousehold(fake.db, household, Date.now(), {
 			everyImport: scene === "imports",
 		})
@@ -131,6 +136,7 @@ export function createDemo(
 		for (const slot of fake.db.all("mealSlots"))
 			if (String(slot.date) > today) fake.db.delete(slot._id)
 	}
+	if (scene === "worst") seedWorst(fake.db, household, Date.now())
 	if (scene === "many") seedManyRecipes(fake.db, household.householdId)
 	seedDeviceCode(fake.db, Date.now())
 	// A plain error, as a crash on the server arrives, so each room says it in its own words.

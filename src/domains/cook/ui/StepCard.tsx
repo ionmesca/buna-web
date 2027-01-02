@@ -6,7 +6,9 @@
 import { memo, type ReactNode, useMemo, useState } from "react"
 import { cn } from "@/design-system/cn"
 import { FadeImage, ImageFrame } from "@/design-system/components/FadeImage"
+import { LinkedText } from "@/design-system/components/LinkedText"
 import { TipNote } from "@/design-system/components/TipNote"
+import { withSites } from "@/lib/links"
 import { placeInWords, placeName, type StepPlace } from "../parts"
 import { IngredientRow, IngredientTile } from "./IngredientRow"
 import type { Chip, ReadStep } from "./ingredients"
@@ -84,7 +86,9 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 				) : null}
 				{step.tip ? (
 					<TipNote className="bg-transparent text-inherit group-data-current/step:bg-tip-surface [&>:first-child]:opacity-45 contrast-more:[&>:first-child]:opacity-80 group-data-current/step:[&>:first-child]:opacity-100">
-						<p>{step.tip}</p>
+						<p>
+							<LinkedText>{step.tip}</LinkedText>
+						</p>
 					</TipNote>
 				) : null}
 			</div>
@@ -92,7 +96,7 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
 				<button
 					type="button"
 					tabIndex={-1}
-					aria-label={`${placeName(place)}. ${step.text}`}
+					aria-label={`${placeName(place)}. ${withSites(step.text)}`}
 					onClick={() => onSelect(index)}
 					className="hover-wash absolute inset-0 cursor-pointer rounded-[inherit]"
 				/>
@@ -107,7 +111,7 @@ const whole = (text: string) =>
 
 /**
  * The instruction. A tap on it asks about it, as the Ask button does for the keys and readers; a tap that
- * ends a selection, or one that stops the scroll, is not one.
+ * ends a selection, one that stops the scroll, or one on a link, is not one.
  */
 function StepWords({
 	text,
@@ -125,14 +129,14 @@ function StepWords({
 			className={cn(
 				"-mx-md rounded-card px-md py-sm text-pretty font-semibold tracking-[-0.003em] [overflow-wrap:anywhere]",
 				"transition-[color,background-color]",
-				text.length > LONG ? LONG_WORDS : WORDS,
+				withSites(text).length > LONG ? LONG_WORDS : WORDS,
 				FADE,
 				INK,
 				onAsk && "cursor-pointer active:bg-muted pointer-fine:hover:bg-muted/60",
 				asked && "bg-muted",
 			)}
 		>
-			{whole(text)}
+			<LinkedText>{whole(text)}</LinkedText>
 		</p>
 	)
 }

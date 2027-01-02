@@ -48,6 +48,28 @@ describe("readPeople", () => {
 		expect(others(text)).toEqual(people)
 	})
 
+	test.each([
+		["Me and Ana Popescu", ["Ana Popescu"]],
+		[
+			"Aleksandra Wiśniewska-Kowalczyk, Đặng Thị Ngọc and Jo",
+			["Aleksandra Wiśniewska-Kowalczyk", "Đặng Thị Ngọc", "Jo"],
+		],
+		["Anna van der Berg and Seán O’Brien", ["Anna van der Berg", "Seán O’Brien"]],
+		["Ronald McDonald, John F. Smith", ["Ronald McDonald", "John F. Smith"]],
+		["my husband Tom Smith and Grandma Elena Pop", ["Tom Smith", "Elena Pop"]],
+		["Ana Popescu\nTom Smith", ["Ana Popescu", "Tom Smith"]],
+		["Mia Smith’s brother Leo", ["Mia Smith", "Leo"]],
+		["On Tuesday Tom cooks", ["Tom"]],
+		["Me Anna Tom", ["Anna", "Tom"]],
+	])("a first and a last name are one person: %s", (text, people) => {
+		expect(others(text)).toEqual(people)
+	})
+
+	test("somebody here stays one person when their last name is typed too", () => {
+		expect(others("Ana Kowalska and Tom Smith", "Ana", ["Tom"])).toEqual(["Tom"])
+		expect(others("Rosa Ana and Tom", "Ana", ["Tom"])).toEqual(["Rosa Ana", "Tom"])
+	})
+
 	test("nobody, or no words at all, is just you", () => {
 		for (const text of ["", "   ...  ", "Just me", "me"]) expect(others(text)).toEqual([])
 		expect(readPeople("")).toEqual([{ name: "You", you: true }])

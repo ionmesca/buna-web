@@ -22,6 +22,12 @@ const namesInRules = (rules: readonly string[]) =>
 /** As long as a name can be. */
 const NAME = 30
 
+/** As many whole words of a name as there is room for. */
+const fitting = (name: string) =>
+	(name.length <= NAME ? name : name.slice(0, NAME + 1).replace(/\s+\S*$/, ""))
+		.slice(0, NAME)
+		.trim()
+
 /** Those the sentence names who don't sit here yet, in its order. */
 export function joining(
 	text: string,
@@ -32,7 +38,7 @@ export function joining(
 	return once(
 		readPeople(text, me, known)
 			.filter(({ you }) => !you)
-			.map(({ name }) => name.slice(0, NAME).trim()),
+			.map(({ name }) => fitting(name)),
 	).filter((name) => !namedSo(people, "", name))
 }
 
@@ -49,7 +55,7 @@ export const seatsOf = ({
 }: Pick<Kitchen, "people" | "householdCantEat">): KitchenPerson[] =>
 	people.map((person) => ({ ...person, cantEat: once([...householdCantEat, ...person.cantEat]) }))
 
-type Seat = Pick<KitchenPerson, "key" | "name" | "you" | "cantEat">
+type Seat = Pick<KitchenPerson, "key" | "name" | "you" | "cantEat" | "rules">
 
 /** Whom a food was given to by a tap for everyone, so that the next tap takes it from nobody else. */
 export type Given = Readonly<Record<string, readonly string[]>>
@@ -80,6 +86,21 @@ export function byCard(
 const isGiven = (given: Given, food: string, seat: Pick<KitchenPerson, "key" | "name" | "you">) =>
 	[idOf(seat), joined(seat.name)].some((id) => given[food]?.includes(id))
 
+const knows = ({ cantEat, rules }: Pick<Seat, "cantEat" | "rules">, food: string) =>
+	[...cantEat, ...rules].some((each) => seatKey(each) === seatKey(food))
+
+/** What each of them has in the same words of their own. */
+export const sharedRules = (seats: readonly Seat[]) =>
+	(seats[0]?.rules ?? []).filter((rule) => seats.every((seat) => seat.rules.includes(rule)))
+
+/** Whose a rule is that everyone has, when it is tapped for everyone: theirs who were given it here, so that
+ *  whoever had it before keeps it; else everybody's. */
+export function holdersOf<T extends Seat>(seats: readonly T[], given: Given, rule: string) {
+	const to = Object.keys(given).filter((food) => seatKey(food) === seatKey(rule))
+	const givenTo = seats.filter((seat) => to.some((food) => isGiven(given, food, seat)))
+	return givenTo.length > 0 ? givenTo : seats
+}
+
 /** What changes when the foods in view are turned from `before` into `after`. */
 export function foodChange(before: readonly string[], after: readonly string[]) {
 	const addFoods = after.filter((food) => !before.includes(food))
@@ -99,7 +120,8 @@ const saying = (addFoods: string[], removeFoods: string[]): PersonChange | null 
  *  the others here and is tapped off again goes from them alone; otherwise it goes from everybody. */
 export function forEveryone(seats: readonly Seat[], given: Given, after: readonly string[]) {
 	const { addFoods = [], removeFoods = [] } = foodChange(sharedFoods(seats), after) ?? {}
-	const without = (food: string) => seats.filter((seat) => !seat.cantEat.includes(food))
+	// One that reads as somebody's own words stands among their rules.
+	const without = (food: string) => seats.filter((seat) => !knows(seat, food))
 	const givenTo = (food: string) => seats.filter((seat) => isGiven(given, food, seat))
 	const takenFrom = (food: string) => (givenTo(food).length > 0 ? givenTo(food) : seats)
 	const changes = seats.flatMap((seat): Change[] => {
@@ -109,23 +131,20 @@ export function forEveryone(seats: readonly Seat[], given: Given, after: readonl
 		)
 		return now ? [{ key: idOf(seat), now }] : []
 	})
-	const to = addFoods.map((food) => [food, without(food).map(idOf)] as const)
+	const to = addFoods.flatMap((food) => {
+		const ids = without(food).map(idOf)
+		return ids.length > 0 ? [[food, ids] as const] : []
+	})
 	const kept = Object.entries(given).filter(([food]) => !removeFoods.includes(food))
 	return { changes, given: Object.fromEntries([...kept, ...to]) as Given }
 }
 
 /** Foods that everyone was given here are everyone's, those in their own words, too: whoever joins has them
  *  for as long as they are, and the next tap for everyone takes them back from them as well. */
-export function forJoiners(
-	seats: ReadonlyArray<Seat & Pick<KitchenPerson, "rules">>,
-	given: Given,
-	names: readonly string[],
-) {
-	const has = ({ cantEat, rules }: (typeof seats)[number], food: string) =>
-		[...cantEat, ...rules].some((each) => seatKey(each) === seatKey(food))
+export function forJoiners(seats: readonly Seat[], given: Given, names: readonly string[]) {
 	const addFoods = Object.keys(given).filter(
 		(food) =>
-			seats.every((seat) => has(seat, food)) && seats.some((seat) => isGiven(given, food, seat)),
+			seats.every((seat) => knows(seat, food)) && seats.some((seat) => isGiven(given, food, seat)),
 	)
 	const to = addFoods.map((food) => [food, [...(given[food] ?? []), ...names.map(joined)]])
 	return {

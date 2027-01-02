@@ -5,13 +5,12 @@ import { useState } from "react"
 import { ANIMALS, FACES } from "@/design-system/art/people"
 import { cn } from "@/design-system/cn"
 import { Avatar } from "@/design-system/components/Avatar"
-import { Chip } from "@/design-system/components/Chip"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/design-system/primitives/drawer"
 import type { KitchenPerson } from "../data"
 import type { PersonChange } from "../people-changes"
 import { toggled } from "../rules"
 import { foodChange } from "../table"
-import { FoodChips } from "./FoodChips"
+import { FoodChips, RuleChips } from "./FoodChips"
 import { Failure } from "./Frame"
 import { NameField, useOnLeaving } from "./NameField"
 
@@ -61,28 +60,6 @@ function Pictures({
 		</div>
 	)
 }
-
-/** What is known in somebody's own words: a tap takes it off, another one brings it back. */
-const RuleChips = ({
-	rules,
-	gone,
-	onTap,
-}: {
-	rules: readonly string[]
-	gone: readonly string[]
-	onTap: (rule: string) => void
-}) =>
-	rules.map((rule) => (
-		<Chip
-			key={rule}
-			size="lg"
-			selected={!gone.includes(rule)}
-			onClick={() => onTap(rule)}
-			className="max-w-full whitespace-normal py-sm text-left"
-		>
-			{rule}
-		</Chip>
-	))
 
 export function PersonSheet({
 	person,

@@ -17,15 +17,11 @@ export interface ChatRoomProps {
 }
 
 export function ChatRoom({ session, frame, onSession }: ChatRoomProps) {
-	// The desktop room reads as a column, like native's iPad and Mac rooms.
+	// The desktop room reads as a column, like native's iPad and Mac rooms. The whole page scrolls it.
 	const column = frame === "desktop" ? "mx-auto w-full max-w-3xl" : undefined
 	if (session)
-		return (
-			<PastSession sessionId={session} onBack={() => onSession(undefined)} className={column} />
-		)
-	return (
-		<ChatSurface frame="room" scroll={frame === "mobile" ? "page" : "self"} className={column} />
-	)
+		return <PastSession sessionId={session} onBack={() => onSession(undefined)} column={column} />
+	return <ChatSurface frame="room" scroll={frame === "mobile" ? "page" : "self"} column={column} />
 }
 
 type Face = { register: "chrome"; size: "desktop" } | { register: "round"; size: "touch" }

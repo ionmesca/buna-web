@@ -92,9 +92,38 @@ const knownNames = (text: string, known: readonly string[]): Found[] =>
 			})),
 		)
 
-/** Words with a capital, accents and hyphenated parts included ("Élodie", "Anna-Lena"). */
-const capitalisedNames = (text: string): Found[] =>
-	matches(text, word("\\p{Lu}[\\p{Ll}\\p{M}]+(?:-\\p{L}[\\p{Ll}\\p{M}]+)*", "gu"))
+const isRole = (name: string) => ROLES.has(name.toLowerCase().replace(/-in-law$/, ""))
+
+/** A word that is never somebody's name on its own. */
+const isNoName = (said: string) =>
+	STOP.has(said.toLowerCase()) || isRole(said) || Object.hasOwn(SEVERAL, said.toLowerCase())
+
+/** What stands between two words of one name: a space, and a "van der" or an initial. */
+const WITHIN_NAME =
+	/^[ \t]+(?:(?:van|von|der|den|de|da|di|du|del|della|dos|la|le|bin|ibn|al|el|ter|ten|zu|\p{Lu}\.?)[ \t]+){0,3}$/u
+
+/** "Me Anna Tom": a list by somebody who leaves the commas out, and no long name. */
+const isBareList = (text: string, at: number) =>
+	/(?<![\p{L}'’-])(?:me|i)[ \t]+$/iu.test(text.slice(0, at))
+
+/** Words with a capital, accents, hyphens and "O'Brien" included. Those side by side are one person's
+ *  ("Ana Maria Popescu"), up to a word that is no name ("Grandma Elena"). */
+function capitalisedNames(text: string): Found[] {
+	const one = "(?:\\p{L}['’])?\\p{Lu}[\\p{Ll}\\p{M}]+(?:\\p{Lu}[\\p{Ll}\\p{M}]+)?"
+	const words = matches(text, word(`${one}(?:-\\p{L}[\\p{Ll}\\p{M}]+)*`, "gu"))
+	const names: Found[] = []
+	let bareList = false
+	for (const next of words.filter(({ name }) => !isNoName(name))) {
+		const last = names.at(-1)
+		const goesOn = last && WITHIN_NAME.test(text.slice(last.at + last.name.length, next.at))
+		if (!goesOn) bareList = isBareList(text, next.at)
+		if (last && goesOn && !bareList) {
+			last.name = text.slice(last.at, next.at + next.name.length)
+			last.end = next.end
+		} else names.push({ ...next })
+	}
+	return names.map((found) => ({ ...found, name: found.name.replace(/\s+/g, " ") }))
+}
 
 /** "me, sam and mia": the single words of the first sentence's list, whatever their case. */
 function listedNames(text: string): Found[] {
@@ -167,17 +196,15 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
  * is you; `known` are the people already here, as they are written.
  */
 export function readPeople(text: string, me = "", known: readonly string[] = []): Person[] {
-	const isRole = (name: string) => ROLES.has(name.toLowerCase().replace(/-in-law$/, ""))
+	const capitalised = capitalisedNames(text)
+	// "Ana Popescu" is the Ana who is here; "Rosa Ana" is not.
+	const here = knownNames(text, me ? [me, ...known] : known).filter(
+		(found) => !capitalised.some((name) => overlaps(name, found) && name.at < found.at),
+	)
 	const names: Found[] = []
-	for (const found of [
-		...knownNames(text, known),
-		...capitalisedNames(text),
-		...listedNames(text),
-	]) {
+	for (const found of [...here, ...capitalised, ...listedNames(text)]) {
 		if (names.some((name) => overlaps(name, found))) continue
-		const said = found.name.toLowerCase()
-		const isNoName = STOP.has(said) || isRole(said) || Object.hasOwn(SEVERAL, said)
-		if (isNoName && !known.includes(found.name)) continue
+		if (isNoName(found.name) && !here.includes(found)) continue
 		names.push(found)
 	}
 	names.sort((a, b) => a.at - b.at)

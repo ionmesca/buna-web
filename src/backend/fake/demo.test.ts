@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedDemoHousehold } from "../../../fixtures/household/demo"
 import { COOKBOOK } from "../../../fixtures/household/demo/cookbook"
+import { seedOne, seedWorst } from "../../../fixtures/household/demo/worst"
 import { createFakeBackend, FAKE_NOW } from "./index"
 
 function demo() {
@@ -72,4 +73,22 @@ describe("the demo household", () => {
 		expect(days).toContain("2026-10-24 breakfast")
 		expect(new Set(days).size).toBe(days.length)
 	})
+})
+
+test("the least kind household: names and dishes as long as real ones, and a history as long as it gets", () => {
+	const { db } = createFakeBackend({ now: () => FAKE_NOW })
+	const household = seedHousehold(db)
+	seedDemoHousehold(db, household, FAKE_NOW)
+	seedWorst(db, household, FAKE_NOW)
+	const longest = (table: string, field: string) =>
+		Math.max(...db.all(table).map((row) => String(row[field] ?? "").length))
+	expect(longest("recipes", "title")).toBeGreaterThan(50)
+	expect(db.all("agentSessions").length).toBeGreaterThan(20)
+})
+
+test("one of everything: one recipe, one talk", () => {
+	const { db } = createFakeBackend({ now: () => FAKE_NOW })
+	seedOne(db, seedHousehold(db), FAKE_NOW)
+	expect(db.all("recipes")).toHaveLength(1)
+	expect(db.all("agentSessions")).toHaveLength(1)
 })

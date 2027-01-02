@@ -9,7 +9,7 @@ import {
 	type LibraryRecipeRow,
 	recipePageSchema,
 } from "@/backend/schemas/library"
-import { cuisineName } from "./cuisine-name"
+import { cuisineName, tagName } from "./cuisine-name"
 import type { Collection, ImportFailureKind, ImportJob, LibraryRecipe } from "./types"
 
 const present = <T>(value: T | null | undefined): T | undefined => value ?? undefined
@@ -50,7 +50,7 @@ export function readRecipe(row: LibraryRecipeRow): LibraryRecipe {
 		minutes: minutesOf(row.times),
 		cuisine: cuisineName(row.cuisine ?? "") || undefined,
 		protein: present(row.primaryProtein),
-		tags: row.tags ?? [],
+		tags: [...new Set((row.tags ?? []).map(tagName))],
 		timesMade: row.timesMade ?? 0,
 		lastMadeAt: present(row.lastMadeAt),
 		addedAt: row._creationTime,

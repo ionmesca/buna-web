@@ -1,5 +1,6 @@
 // What was said about somebody and is on its way to the kitchen, on top of what the kitchen knows: every
 // page shows it at once, the way the kitchen will answer (no React, no backend).
+import { asLine, foodOf } from "@/lib/food-lines"
 import { listed } from "@/lib/listed"
 import type { Kitchen, KitchenPerson } from "./data"
 import { seatKey } from "./rules"
@@ -30,6 +31,9 @@ const union = (foods: readonly string[], more: readonly string[]) => [
 	...new Set([...foods, ...more]),
 ]
 
+/** More than a food ("Raw onion or coriander"): the kitchen writes it down as a rule in those words. */
+const isOwnWords = (food: string) => foodOf(asLine(food)) === undefined
+
 function applied(kitchen: Kitchen, { key, now }: Change): Kitchen {
 	const { people, householdCantEat, assumedAllergies } = kitchen
 	const old = people.find((person) => isTheirs(person, key))
@@ -57,8 +61,14 @@ function applied(kitchen: Kitchen, { key, now }: Change): Kitchen {
 				? {
 						...person,
 						...said,
-						rules: person.rules.filter((rule) => !removeRules.includes(rule)),
-						cantEat: union(without(person.cantEat), addFoods),
+						rules: union(
+							person.rules.filter((rule) => !removeRules.includes(rule)),
+							addFoods.filter(isOwnWords),
+						),
+						cantEat: union(
+							without(person.cantEat),
+							addFoods.filter((food) => !isOwnWords(food)),
+						),
 					}
 				: { ...person, cantEat: union(person.cantEat, shared) },
 		),
@@ -84,7 +94,8 @@ export interface Unsaved extends Change {
 export const without = (unsaved: readonly Unsaved[], { key, now }: Change): Unsaved[] =>
 	unsaved.flatMap((one) => {
 		if (one.key !== key || !now) return [one]
-		const again = [...(now.addFoods ?? []), ...(now.removeFoods ?? [])]
+		const { addFoods: on = [], removeFoods = [], removeRules = [] } = now
+		const again = [...on, ...removeFoods, ...removeRules]
 		const addFoods = one.now?.addFoods?.filter((food) => !again.includes(food))
 		return addFoods?.length ? [{ ...one, now: { ...one.now, addFoods } }] : []
 	})

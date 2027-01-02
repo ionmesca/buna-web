@@ -2,6 +2,7 @@
 // ingredients, all of it or a part, follows the servings, so the words and the food under them agree. Any
 // other number stays at the servings the recipe was written for, though it is said in the chosen
 // units. The public catalog reads its steps the same way.
+import { WEB_ADDRESS } from "@/lib/links"
 import { type Amount, formatAmount } from "./amounts"
 import { degreesText } from "./degrees"
 import { isSpoon, type UnitsLens } from "./rules"
@@ -167,6 +168,9 @@ function rangeText(ends: Amount[], options: { lens: UnitsLens; scale: number }):
 	return `${low.endsWith(` ${unit}`) ? low.slice(0, -unit.length - 1) : low} to ${high}`
 }
 
+/** Stands for an address while the words are read: no recipe has this character. */
+const HELD = "\uE000"
+
 const sentenceAt = (text: string, at: number) =>
 	text.slice(text.lastIndexOf(". ", at) + 1).split(". ", 1)[0] ?? ""
 
@@ -175,6 +179,18 @@ const sentenceAt = (text: string, at: number) =>
  * none of the step's ingredients ("500 ml of water"), or a count ("make five wells").
  */
 export function stepWords(
+	text: string,
+	uses: readonly Amount[],
+	reading: { lens: UnitsLens; scale: number },
+): { text: string; kept: boolean } {
+	const addresses = text.match(WEB_ADDRESS)
+	if (!addresses) return wordsRead(text, uses, reading)
+	// An address is no amount, whatever numbers are in it: it stays out, and comes back as it was.
+	const read = wordsRead(text.replace(WEB_ADDRESS, HELD), uses, reading)
+	return { ...read, text: read.text.replaceAll(HELD, () => addresses.shift() ?? "") }
+}
+
+function wordsRead(
 	text: string,
 	uses: readonly Amount[],
 	{ lens, scale }: { lens: UnitsLens; scale: number },

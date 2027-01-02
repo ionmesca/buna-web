@@ -87,15 +87,28 @@ function useAbout({ recipe, ask }: CookAskProps, at: AskAt) {
 	return { title, plain, foods: plain ? [] : [...new Set(foods)].slice(0, 3) }
 }
 
+/** On one line. A long part's name gives way; the step in it is what tells one question from the next. */
+function Title({ children }: { children: string }) {
+	const [, name = children, step] = /^(.+,)( step \d+)$/.exec(children) ?? []
+	return (
+		<span className="flex min-w-0">
+			<span className="truncate">{name}</span>
+			{step ? <span className="shrink-0 whitespace-pre">{step}</span> : null}
+		</span>
+	)
+}
+
 const Foods = ({ recipe, foods }: { recipe: CookRecipe; foods: readonly number[] }) =>
+	// With large letters their room is the title's.
 	foods.map((i) => (
-		<IngredientThumb
-			key={i}
-			bare
-			size={34}
-			category={recipe.ingredients[i]?.category}
-			imageUrl={recipe.ingredients[i]?.imageUrl}
-		/>
+		<span key={i} className="shrink-0 @max-[14rem]:hidden">
+			<IngredientThumb
+				bare
+				size={34}
+				category={recipe.ingredients[i]?.category}
+				imageUrl={recipe.ingredients[i]?.imageUrl}
+			/>
+		</span>
 	))
 
 function Body(props: CookAskProps & { at: AskAt; list?: ReactNode }) {
@@ -128,10 +141,13 @@ function SheetInside(props: CookAskProps & { at: AskAt }) {
 			data-ask=""
 			className={cn(SHEET, tall ? "h-[78dvh] desktop:h-[60dvh]" : "min-h-[17rem]")}
 		>
-			<DrawerHeader className="pr-lg pl-xl">
-				<DrawerTitle className={plain ? "sr-only" : "flex items-center gap-sm"}>
+			<DrawerHeader className="@container pr-lg pl-xl">
+				<DrawerTitle
+					aria-label={title}
+					className={plain ? "sr-only" : "flex min-h-(--touch-target) items-center gap-sm"}
+				>
 					<Foods recipe={recipe} foods={foods} />
-					{title}
+					<Title>{title}</Title>
 				</DrawerTitle>
 			</DrawerHeader>
 			<Body {...props} />
@@ -159,12 +175,13 @@ export function AskPanel(props: CookAskProps & { at: AskAt; list: ReactNode }) {
 			data-ask=""
 			className="flex min-h-0 flex-1 flex-col pb-md outline-none"
 		>
-			<div className="flex min-h-(--header-height) shrink-0 items-center gap-sm pr-md pl-lg">
+			<div className="@container flex min-h-(--header-height) shrink-0 items-center gap-sm pr-md pl-lg">
 				<Foods recipe={props.recipe} foods={foods} />
 				<h2
-					className={plain ? "sr-only" : "min-w-0 truncate text-subtitle-strong text-label-primary"}
+					aria-label={title}
+					className={plain ? "sr-only" : "min-w-0 text-subtitle-strong text-label-primary"}
 				>
-					{title}
+					<Title>{title}</Title>
 				</h2>
 				<IconButton
 					icon="close"

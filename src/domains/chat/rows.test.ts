@@ -2,7 +2,7 @@
 import { describe, expect, test } from "vitest"
 import { applyEvent, endTurn, type LiveTurn, startTurn, stopTurn } from "./machine"
 import { type ChatRow, type ThreadMessage, type ThreadPage, threadRows } from "./rows"
-import { firstAsked } from "./sitting"
+import { askedFirst } from "./sitting"
 import { asSaid } from "./timeline"
 
 const NOW = 1_000_000
@@ -347,13 +347,14 @@ describe("one sitting at a time", () => {
 test("a talk is known by what was asked first, as long as its beginning is among the messages", () => {
 	const ask = (content: string, fields: Partial<ThreadMessage>) =>
 		msg({ role: "user", content, ...fields })
-	const known = firstAsked([
+	const known = askedFirst([
 		ask("The end of an old one", { sessionId: "s0" }),
 		ask("Plan Friday", { startsSession: true }),
 		msg({ role: "assistant", content: "Done." }),
 		ask("And Saturday", {}),
 		msg({ role: "assistant", content: "Good morning.", sessionId: "s2", startsSession: true }),
 		ask("Hello", { sessionId: "s2" }),
+		ask("vegan, cooking for 2", { sessionId: "s3", startsSession: true, runId: "onboarding_1" }),
 	])
 	expect([...known]).toEqual([
 		["s1", "Plan Friday"],

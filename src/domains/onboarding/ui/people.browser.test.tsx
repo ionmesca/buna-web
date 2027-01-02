@@ -648,6 +648,40 @@ describe("what they can't eat", () => {
 		await expect.poll(safety).toBe("- Mia: no nuts")
 	})
 
+	test("typed in their own words it has its chip, and goes from those it was given to alone", async () => {
+		const rule = "Raw onion or coriander"
+		const { button, titled, type, safety } = await open({
+			seed: (fake) => {
+				sits("Leo", "Mia")(fake)
+				const doc = fake.db.all("contextDocs").find(({ kind }) => kind === "safety")
+				fake.db.patch(String(doc?._id), { content: `- Leo: ${rule}` })
+			},
+			step: "food",
+		})
+		await expect.element(button("Everyone")).toHaveAttribute("aria-pressed", "true")
+		await type(rule)
+		await button("Add").click()
+		const chip = button(rule)
+		await expect.element(chip).toHaveAttribute("aria-pressed", "true")
+		await expect.poll(safety).toBe(`- Leo: ${rule}\n- Ana: ${rule}\n- Mia: ${rule}`)
+		// Off, and back as if nothing had been tapped.
+		await chip.click()
+		await expect.element(chip).toHaveAttribute("aria-pressed", "false")
+		await chip.click()
+		await expect.element(chip).toHaveAttribute("aria-pressed", "true")
+		// Off, and typed again: it holds.
+		await chip.click()
+		await type(rule)
+		await button("Add").click()
+		await expect.element(chip).toHaveAttribute("aria-pressed", "true")
+		await chip.click()
+		await button(/^Leo/).click()
+		await expect.element(chip).toHaveAttribute("aria-pressed", "true")
+		await button("Next").click()
+		await titled("What would you all eat?")
+		expect(safety()).toBe(`- Leo: ${rule}`)
+	})
+
 	test("off for everyone goes from whoever joined, by their card, and from nobody who said it", async () => {
 		const { button, sentence, tapped, told, safety } = await open({
 			seed: sits("Leo", "Chris"),

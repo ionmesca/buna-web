@@ -2675,6 +2675,12 @@
               },
               "optional": false
             },
+            "firstAsked": {
+              "fieldType": {
+                "type": "string"
+              },
+              "optional": true
+            },
             "id": {
               "fieldType": {
                 "tableName": "agentSessions",

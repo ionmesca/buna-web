@@ -729,6 +729,20 @@ describe("Chat", () => {
 		})
 	})
 
+	test("a wide room is read as a column, and scrolls at the page's own edge", async () => {
+		await page.viewport(1280, 800)
+		await mount(
+			{},
+			<div className="flex h-96 w-[1200px] flex-col">
+				<ChatSurface frame="room" column="mx-auto w-full max-w-3xl" />
+			</div>,
+		)
+		await expect.element(conversation()).toBeVisible()
+		const talk = conversation().element()
+		expect(talk.clientWidth).toBe(768)
+		expect(talk.parentElement?.clientWidth).toBe(1200)
+	})
+
 	test("New chat by key goes on in the field, and goes itself", async () => {
 		await mount(
 			{},

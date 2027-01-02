@@ -8,6 +8,7 @@ import {
 	forEveryone,
 	forJoiners,
 	type Given,
+	holdersOf,
 	joining,
 	keepsTo,
 	namedSo,
@@ -136,6 +137,22 @@ describe("a food for everyone", () => {
 		one("c1", ["Milk"])
 		one("c1", ["Milk", "Nuts"])
 		expect(everyone([])).toEqual({ Ana: ["Milk", "Nuts"], Chris: [], Leo: ["Shellfish"] })
+	})
+
+	test("one in their own words: whoever had it before was given nothing, and keeps it", () => {
+		const rule = "Raw onion or coriander"
+		const [ana, chris, leo] = FAMILY.map((each) => ({
+			...each,
+			rules: each.name === "Leo" ? [rule] : [],
+		}))
+		if (!ana || !chris || !leo) throw new Error("Nobody sits here")
+		const { changes, given } = forEveryone([ana, chris, leo], {}, [rule])
+		expect(changes.map(({ now }) => now)).toEqual([{ addFoods: [rule] }, { addFoods: [rule] }])
+		const all = [ana, chris, leo].map((each) => ({ ...each, rules: [rule] }))
+		expect(holdersOf(all, given, rule).map(({ name }) => name)).toEqual(["Ana", "Chris"])
+		// Said once more, nobody is given anything, and it is still known who was.
+		expect(forEveryone(all, given, [rule])).toEqual({ changes: [], given })
+		expect(holdersOf(all, {}, rule)).toHaveLength(3)
 	})
 
 	test("nobody put it there from here: off for everyone is off for everyone", () => {

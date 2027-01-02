@@ -48,6 +48,15 @@ describe("foods", () => {
 		expect(typedFoods(text)).toEqual([food])
 	})
 
+	test("what is said along with a food is not one", () => {
+		expect(typedFoods("kiwi please, thank you, ever")).toEqual(["Kiwi"])
+		expect(typedFoods("anything with lactose, at all")).toEqual(["Lactose"])
+		expect(typedFoods("anything with nuts in it, passion fruit")).toEqual([
+			"Anything with nuts in it",
+			"Passion fruit",
+		])
+	})
+
 	test("a food, a diet and somebody's own words read the way they are meant, there and back", () => {
 		for (const [food, line] of [
 			["Nuts", "No nuts"],
