@@ -24,6 +24,7 @@ import { useReadActions } from "./read-actions"
 import type { ReadPageProps } from "./read-page-props"
 import { useReadState } from "./read-state"
 import { GoodToKnow, Steps } from "./Steps"
+import { YoullNeed } from "./YoullNeed"
 
 type Props = Omit<ReadPageProps, "recipe"> & {
 	recipe: Recipe
@@ -187,6 +188,7 @@ export function ReadBody(props: Props) {
 						) : undefined
 					}
 				/>
+				<YoullNeed tools={recipe.tools} lens={lens} />
 				{recipe.ingredients.length > 0 ? (
 					<Ingredients recipe={recipe} state={state} lens={lens} onPickLens={pickLens} />
 				) : (

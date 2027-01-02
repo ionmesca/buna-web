@@ -57,6 +57,7 @@ export function seedCook(db: FakeDb, { householdId }: SeededHousehold, now: numb
 	const pancakes = recipe({
 		title: "Banana pancakes",
 		timesMade: 11,
+		kitchenTools: [{ key: "frying-pan", name: "Frying pan", needed: false, steps: [3] }],
 		ingredients: [
 			ing("Ripe bananas", "produce", 3, undefined, "the spottier the better"),
 			ing("Eggs", "dairy", 2),

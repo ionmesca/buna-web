@@ -5,13 +5,15 @@
 import { type CSSProperties, useState } from "react"
 import { aisleIcon } from "../art/aisles"
 import { cn } from "../cn"
-import { Icon } from "../icons/Icon"
+import { Icon, type IconName } from "../icons/Icon"
 import { FadeImage, ImageFrame } from "./FadeImage"
 
 export interface IngredientThumbProps {
 	imageUrl?: string
 	/** The backend's category, or an aisle: picks the glyph. */
 	category?: string
+	/** The glyph itself, for what has no aisle: a tin, a mixer. */
+	icon?: IconName
 	/** Side in CSS pixels. */
 	size?: number
 	/** Side on the desktop, when it differs. */
@@ -28,6 +30,7 @@ export interface IngredientThumbProps {
 export function IngredientThumb({
 	imageUrl,
 	category,
+	icon = aisleIcon(category),
 	size = 40,
 	desktopSize = size,
 	dimmed = false,
@@ -38,7 +41,7 @@ export function IngredientThumb({
 	const [failed, setFailed] = useState<string>()
 	const glyph = (
 		<span className="absolute inset-0 grid place-items-center text-[calc(var(--face)*0.4)] text-label-secondary">
-			<Icon name={aisleIcon(category)} />
+			<Icon name={icon} />
 		</span>
 	)
 	return (

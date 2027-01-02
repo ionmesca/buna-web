@@ -270,6 +270,29 @@ test("a recipe nobody has cooked says nothing of it, and one without steps no St
 	expect(screen.getByRole("heading", { name: "Steps" }).elements()).toHaveLength(0)
 })
 
+test("You'll need names only the tools a cook can't do without", async () => {
+	const { stew } = harness.recipes
+	const tin = {
+		key: "cake-tin",
+		name: "Cake tin",
+		size: { value: [8], unit: "inch" },
+		count: 3,
+		needed: true,
+		steps: [0],
+	}
+	const pan = { key: "frying-pan", name: "Frying pan", needed: false, steps: [1] }
+	harness.fake.db.patch(stew, { kitchenTools: [tin, pan] })
+	const screen = await open(stew)
+	await expect
+		.element(screen.getByRole("region", { name: "You'll need" }).getByRole("listitem"))
+		.toMatchTextContent(/^Cake tin 3 × (20 cm|8 inch)$/)
+	await screen.unmount()
+	harness.fake.db.patch(stew, { kitchenTools: [pan] })
+	const plain = await open(stew)
+	await expect.element(plain.getByRole("heading", { name: "Steps" })).toBeVisible()
+	expect(plain.getByRole("heading", { name: "You'll need" }).elements()).toHaveLength(0)
+})
+
 test("on a narrow phone a suggested meal's Add to plan keeps its words, and Swap its name", async () => {
 	await page.viewport(320, 640)
 	const screen = await open(harness.recipes.stew, {

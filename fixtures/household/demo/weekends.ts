@@ -10,6 +10,7 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 		cuisine: "Italian",
 		photo: "beef-ragu",
 		nutrition: [690, 42, 71, 24],
+		kitchenTools: [{ key: "casserole", name: "Casserole", needed: false, steps: [0] }],
 		ingredients: [
 			"900 g Beef shin, in large pieces",
 			"2 tbsp Olive oil",
@@ -65,6 +66,7 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 		serves: 5,
 		times: [20, 50],
 		skill: "medium",
+		kitchenTools: [{ key: "pie-dish", name: "Pie dish", needed: true, steps: [2] }],
 		ingredients: [
 			"600 g Chicken thighs, diced",
 			"2 Leeks, sliced",
@@ -105,6 +107,7 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 		skill: "medium",
 		cuisine: "British",
 		photo: "beef-and-ale-stew",
+		kitchenTools: [{ key: "casserole", name: "Casserole", needed: false, steps: [0] }],
 		ingredients: [
 			"1 kg Beef shin, in chunks",
 			"3 tbsp Plain flour",

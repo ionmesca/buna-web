@@ -1,0 +1,71 @@
+// What a step is made in and with (the springform tin, the food processor), over what goes in it. Rows as
+// the ingredients', but nothing opens: there is nothing more to say about a tin. Two or more stand beside
+// each other, so they never push the food off a phone (decision 2027-01-02-tools-a-recipe-needs).
+import { cn } from "@/design-system/cn"
+import { IngredientThumb } from "@/design-system/components/IngredientThumb"
+import type { StepTool } from "./ingredients"
+
+interface StepToolsProps {
+	tools: StepTool[]
+	/** The ink of the smaller words. */
+	quiet: string
+	/** Classes for a picture. */
+	picture: string
+}
+
+const Picture = ({
+	tool,
+	size,
+	className,
+}: {
+	tool: StepTool
+	size: number
+	className: string
+}) => (
+	<IngredientThumb
+		bare
+		icon="equipment"
+		size={size}
+		imageUrl={`/art/kitchen/${tool.key}.webp`}
+		className={className}
+	/>
+)
+
+export function StepTools({ tools, quiet, picture }: StepToolsProps) {
+	if (!tools.length) return null
+	const isOne = tools.length === 1
+	return (
+		<ul
+			aria-label="Tools for this step"
+			className={cn(!isOne && "grid grid-cols-2 gap-x-lg gap-y-xs")}
+		>
+			{tools.map((tool) =>
+				isOne ? (
+					<li key={tool.key} className="flex min-h-20 items-center gap-lg py-sm">
+						<Picture tool={tool} size={60} className={picture} />
+						<span className="min-w-0 flex-1 text-[calc(var(--type-unit)*1.1875)] leading-[calc(var(--type-unit)*1.5)] [overflow-wrap:anywhere]">
+							{tool.name}
+						</span>{" "}
+						{tool.size ? (
+							<span className="tabular shrink-0 whitespace-nowrap text-right text-[calc(var(--type-unit)*1.3125)] leading-[calc(var(--type-unit)*1.5625)] font-bold">
+								{tool.size}
+							</span>
+						) : null}
+					</li>
+				) : (
+					<li key={tool.key} className="flex min-h-14 items-center gap-sm py-1.5">
+						<Picture tool={tool} size={40} className={picture} />
+						<span className="flex min-w-0 flex-1 flex-col">
+							<span className="line-clamp-2 text-subtitle [overflow-wrap:anywhere]">
+								{tool.name}
+							</span>{" "}
+							{tool.size ? (
+								<span className={cn("tabular text-footnote", quiet)}>{tool.size}</span>
+							) : null}
+						</span>
+					</li>
+				),
+			)}
+		</ul>
+	)
+}

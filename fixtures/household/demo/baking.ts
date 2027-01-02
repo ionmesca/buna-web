@@ -47,7 +47,7 @@ export const BAKING: Record<string, RecipeNote> = {
 			},
 			"# Filling",
 			{
-				text: "Turn the oven down to 150 °C. Beat the cream cheese on low until it is just smooth.",
+				text: "Turn the oven down to 150 °C. Beat the cream cheese with a mixer on low until it is just smooth.",
 				uses: ["Cream cheese"],
 			},
 			{
@@ -78,6 +78,18 @@ export const BAKING: Record<string, RecipeNote> = {
 				timers: [["Sauce", 1]],
 			},
 			"Let the sauce cool. Take the cake out of its tin and spoon the sauce over.",
+		],
+		kitchenTools: [
+			{
+				key: "springform-tin",
+				name: "Springform tin",
+				size: { value: [23], unit: "cm" },
+				needed: true,
+				steps: [0],
+			},
+			{ key: "saucepan", name: "Saucepan", needed: false, steps: [1] },
+			{ key: "food-processor", name: "Food processor", needed: true, steps: [2] },
+			{ key: "mixer", name: "Mixer", needed: true, steps: [4] },
 		],
 		tips: ["Everything cold comes out of the fridge an hour before, or the filling goes lumpy."],
 	},

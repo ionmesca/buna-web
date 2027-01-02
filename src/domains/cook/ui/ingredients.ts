@@ -5,6 +5,7 @@
 
 import type { CookIngredient, CookRecipe, CookStep } from "@/backend/schemas/cook"
 import { type Amount, formatAmount, stepWords, type UnitsLens } from "@/domains/measure"
+import { toolSizeText } from "@/lib/tool-size"
 import { ingredientsOf, placeName, placeOf } from "../parts"
 
 export interface Chip {
@@ -74,15 +75,25 @@ export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) 
 	return estimated(ing, formatAmount(amount, { lens, scale }) || undefined)
 }
 
+/** A tin, a pan or a machine, at the step that takes it out. */
+export interface StepTool {
+	/** Names its picture. */
+	key: string
+	name: string
+	size?: string
+}
+
 /** A step as it is read in this cook. */
 export interface ReadStep extends CookStep {
+	/** What it is made in or with, where it comes up first: what is out already needs no second row. */
+	tools: StepTool[]
 	/** An amount in its words did not follow the servings ("190 ml of water"): it is for this many. */
 	stillFor?: number
 }
 
 /** The steps in the servings and units of this cook: the amounts in their words follow them. */
 export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): ReadStep[] {
-	return recipe.steps.map((step) => {
+	return recipe.steps.map((step, at) => {
 		const uses = (step.ingredientIndices ?? []).flatMap((index) => {
 			const ing = recipe.ingredients[index]
 			if (ing?.amount === undefined) return []
@@ -94,6 +105,9 @@ export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): R
 		return {
 			...step,
 			text,
+			tools: recipe.kitchenTools
+				.filter((tool) => tool.steps[0] === at)
+				.map((tool) => ({ key: tool.key, name: tool.name, size: toolSizeText(tool, lens) })),
 			...(tip ? { tip: tip.text } : {}),
 			...((kept || tip?.kept) && recipe.servings ? { stillFor: recipe.servings } : {}),
 		}
