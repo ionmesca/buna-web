@@ -3,6 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { FakeContext } from "../../../src/backend/fake/live-queries"
 import type { MutationCtx } from "../_generated/server"
+import { upcomingPlan } from "../tools"
 import { agentActivityHandlers } from "./agentActivity"
 import { listingFor, runTool, toolNamed, worldOfKey } from "./agentTools"
 import { homeHandlers } from "./home"
@@ -172,6 +173,29 @@ describe("what a key opens", () => {
 		expect(await connected()).toBe(false)
 		await use("full")
 		expect(await connected()).toBe(true)
+	})
+})
+
+describe("upcomingPlan", () => {
+	it.each([
+		["America/New_York", "2027-01-31", "2027-02-06"],
+		[undefined, "2027-02-01", "2027-02-07"],
+	])("starts in time zone %s, or UTC when absent", async (timeZone, from, to) => {
+		vi.useFakeTimers({ toFake: ["Date"] })
+		try {
+			vi.setSystemTime(new Date("2027-02-01T01:00:00Z"))
+			await inBuna(({ db }) => {
+				const home = db.all("households")[0]
+				if (timeZone) db.patch(home._id, { timeZone })
+			})
+			// Convex keeps the registered handler at runtime but omits it from public types.
+			const query = upcomingPlan as typeof upcomingPlan & {
+				_handler(ctx: MutationCtx, args: { days?: number }): Promise<unknown>
+			}
+			expect(await query._handler(memory(), {})).toMatchObject({ from, to })
+		} finally {
+			vi.useRealTimers()
+		}
 	})
 })
 
