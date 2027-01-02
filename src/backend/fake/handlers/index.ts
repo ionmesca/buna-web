@@ -3,6 +3,7 @@ import type { FakeHandlers } from "../live-queries"
 import { approvalHandlers } from "./approval"
 import { changeLogHandlers } from "./change-log"
 import { chatHandlers } from "./chat"
+import { contextDocsHandlers } from "./context-docs"
 import { cookHandlers } from "./cook"
 import { householdHandlers } from "./household"
 import { householdInviteHandlers } from "./household-invites"
@@ -31,6 +32,7 @@ export const fakeHandlers: FakeHandlers = {
 	...libraryImportHandlers,
 	...householdHandlers,
 	...householdInviteHandlers,
+	...contextDocsHandlers,
 	...settingsHandlers,
 	...cookHandlers,
 	...shoppingHandlers,

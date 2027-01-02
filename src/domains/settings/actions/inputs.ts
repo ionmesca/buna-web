@@ -15,6 +15,14 @@ export const preparedInviteInput = z.strictObject({
 	id: id("The prepared invite's id, from the household's invites."),
 })
 
+export const safetySuggestionInput = z.strictObject({
+	id: id("The suggestion's id, from Settings, under Food."),
+})
+
+export const dismissSuggestionInput = z.extend(safetySuggestionInput, {
+	rule: id("What it suggests, as it stands there, so the question names it."),
+})
+
 export const householdInput = z.strictObject({
 	householdId: id("The household's id, from the person's list of households."),
 })

@@ -14,7 +14,7 @@ import {
 	sectionGroups,
 	THIS_BUNA_SECTIONS,
 } from "../actions/sections"
-import { usePlan } from "../data"
+import { usePlan, useSafetySuggestions } from "../data"
 import type { Limit } from "../limits"
 import type { CheckoutOutcome } from "../plan"
 import { AccountSection } from "./AccountSection"
@@ -105,6 +105,8 @@ export function SettingsScreen({ section, Side, onUnsold, ...page }: SettingsScr
 	const desktop = page.frame === "desktop"
 	const { groups, shown, gated, unsold, asking } = usePages(section, desktop)
 	const progress = useSetupProgress()
+	const suggestions = useSafetySuggestions()
+	const suggested = suggestions.status === "ready" ? suggestions.data.length : 0
 	useEffect(() => {
 		if (unsold) onUnsold()
 	}, [unsold, onUnsold])
@@ -112,7 +114,7 @@ export function SettingsScreen({ section, Side, onUnsold, ...page }: SettingsScr
 		return (
 			<div data-settings="root">
 				<SectionContext section={null} />
-				<SettingsRoot groups={groups} progress={progress} />
+				<SettingsRoot groups={groups} progress={progress} suggested={suggested} />
 			</div>
 		)
 	return (
@@ -123,7 +125,13 @@ export function SettingsScreen({ section, Side, onUnsold, ...page }: SettingsScr
 			{desktop ? (
 				<Side>
 					{(folded) => (
-						<SettingsNav groups={groups} current={shown} progress={progress} folded={folded} />
+						<SettingsNav
+							groups={groups}
+							current={shown}
+							progress={progress}
+							suggested={suggested}
+							folded={folded}
+						/>
 					)}
 				</Side>
 			) : null}

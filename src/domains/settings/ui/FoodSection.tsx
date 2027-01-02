@@ -1,6 +1,6 @@
 // Food: how the household usually cooks (native PreferencesScreen › Cooking): for how many, and how long a
 // weeknight or weekend dinner may take, then its units. Never a dinner time (owner ruling 08-30).
-// Unset stays "Not set": settings report, never invent.
+// Then what nobody here may be served (SafetyRules). Unset stays "Not set": settings report, never invent.
 import { useRunAction } from "@/actions"
 import { cn } from "@/design-system/cn"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
@@ -10,6 +10,7 @@ import { Icon } from "@/design-system/icons/Icon"
 import { Button } from "@/design-system/primitives/button"
 import { type Preferences, usePreferences } from "../data"
 import { Group, Lede, ROW_HEIGHT, Row } from "./parts"
+import { SafetyRules } from "./SafetyRules"
 import { Loaded } from "./states"
 
 const WEEKNIGHT = [30, 45, 60, 75, 90]
@@ -143,7 +144,14 @@ export function FoodSection() {
 	return (
 		<Loaded value={preferences} label="Usually" rows={4}>
 			{(stored) =>
-				stored ? <Usually stored={stored} /> : <Lede>This account has no household.</Lede>
+				stored ? (
+					<>
+						<Usually stored={stored} />
+						<SafetyRules />
+					</>
+				) : (
+					<Lede>This account has no household.</Lede>
+				)
 			}
 		</Loaded>
 	)

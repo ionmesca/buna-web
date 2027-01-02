@@ -26,6 +26,12 @@ function seedPeople(db: FakeDb, { householdId, userIds }: SeededHousehold, now: 
 	}
 	for (const [kind, content] of Object.entries(docs))
 		db.insert("contextDocs", { householdId, kind, content, version: 2 })
+	db.insert("contextDocProposals", {
+		householdId,
+		adds: ["- Chris: shellfish allergy"],
+		status: "pending",
+		createdAt: now - DAY,
+	})
 	db.patch(userIds.ana, { image: personPhoto("ana") })
 	db.patch(householdId, { schedule: { weeknightMaxMinutes: 30, weekendMaxMinutes: 90 } })
 	db.insert("householdInvites", {

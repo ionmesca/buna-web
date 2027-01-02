@@ -67,6 +67,32 @@ describe("pages", () => {
 	})
 })
 
+describe("safety rules", () => {
+	test("a suggested safety rule counts once accepted, and waits again after Undo", async () => {
+		const { fake, run } = setup()
+		const id = fake.db.insert("contextDocProposals", {
+			adds: ["- Chris: shellfish allergy"],
+			status: "pending",
+		})
+		const safety = () =>
+			fake.db.all("contextDocs").find((doc) => doc.kind === "safety")?.content ?? ""
+		const waiting = () => fake.client.query(api.context.docs.listSafetyProposals, {})
+		const yes = await run("accept_safety_suggestion", { id })
+		if (!yes.ok || !yes.runId) throw new Error("no run to undo")
+		expect(safety()).toBe("- Chris: shellfish allergy")
+		expect(await waiting()).toEqual([])
+		expect(await run("accept_safety_suggestion", { id })).toMatchObject({ code: "conflict" })
+		await fake.client.mutation(api.changeLog.undoRunPublic, { runId: yes.runId })
+		expect(safety()).toBe("")
+		expect(await waiting()).toMatchObject([{ id }])
+		expect(
+			await run("dismiss_safety_suggestion", { id, rule: "Chris: shellfish allergy" }),
+		).toMatchObject({ ok: true })
+		expect(safety()).toBe("")
+		expect(await waiting()).toEqual([])
+	})
+})
+
 describe("invites", () => {
 	test("an owner's invite link opens this app's join page and waits in the pending list", async () => {
 		const { fake, seeded, screen, run } = setup()

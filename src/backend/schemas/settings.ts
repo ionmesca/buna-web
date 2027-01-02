@@ -82,3 +82,32 @@ export const planningAgent = (tokens: readonly ConnectedToken[]): ConnectedToken
 		.filter((token) => token.lastUsedAt !== null && token.access === "full")
 		.sort((a, b) => talks(b) - talks(a) || Number(b.lastUsedAt) - Number(a.lastUsedAt))[0]
 }
+
+/** `context/docs:read_context`: the safety rules, one line each, without the list mark they are kept with. */
+const ruleLine = z.pipe(
+	z.string(),
+	z.transform((line) => line.replace(/^- /u, "")),
+)
+
+export const safetyRulesSchema = z.pipe(
+	z.looseObject({ docs: z.array(z.looseObject({ kind: z.string(), content: z.string() })) }),
+	z.transform(({ docs }) =>
+		(docs.find((doc) => doc.kind === "safety")?.content ?? "")
+			.split("\n")
+			.filter((line) => line.trim() !== "")
+			.map((line) => ruleLine.parse(line)),
+	),
+)
+
+/** `context/docs:listSafetyProposals`: the rules each suggestion writes and takes out, and whether
+ *  there is no room for it. */
+export const safetySuggestionsSchema = z.array(
+	z.looseObject({
+		id: z.string(),
+		adds: z.array(ruleLine),
+		removes: z.array(ruleLine),
+		full: z.boolean(),
+	}),
+)
+
+export type SafetySuggestion = z.output<typeof safetySuggestionsSchema>[number]

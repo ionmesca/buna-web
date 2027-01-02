@@ -19,7 +19,11 @@ import {
 	membersSchema,
 	preparedInvitesSchema,
 } from "@/backend/schemas/household"
-import { connectedTokensSchema } from "@/backend/schemas/settings"
+import {
+	connectedTokensSchema,
+	safetyRulesSchema,
+	safetySuggestionsSchema,
+} from "@/backend/schemas/settings"
 import { shareCredentialSchema } from "@/backend/schemas/shopping"
 
 export type {
@@ -29,7 +33,7 @@ export type {
 	MemberRow,
 	PreparedInviteRow,
 } from "@/backend/schemas/household"
-export type { ConnectedToken, CurrentUser } from "@/backend/schemas/settings"
+export type { ConnectedToken, CurrentUser, SafetySuggestion } from "@/backend/schemas/settings"
 
 export { useCurrentUser, useSignedInPerson } from "./status"
 
@@ -127,6 +131,24 @@ const preferencesSpec = querySpec(api.households.getHousehold, {}, (raw): Prefer
 
 export function usePreferences(): Loadable<Preferences | null> {
 	return useBackendQuery(preferencesSpec)
+}
+
+const safetySpec = querySpec(api.context.docs.read_context, {}, (raw) =>
+	safetyRulesSchema.parse(raw),
+)
+
+/** What nobody here may be served: the household's safety rules, a line each. */
+export function useSafetyRules() {
+	return useBackendQuery(safetySpec)
+}
+
+const safetySuggestionsSpec = querySpec(api.context.docs.listSafetyProposals, {}, (raw) =>
+	safetySuggestionsSchema.parse(raw),
+)
+
+/** Safety rules Buna suggests from what was said in chat. None counts until somebody here says yes. */
+export function useSafetySuggestions() {
+	return useBackendQuery(safetySuggestionsSpec)
 }
 
 const planSpec = querySpec(api.billing.getStatus, {}, (raw) => planStatusSchema.parse(raw))

@@ -2,9 +2,9 @@
   "source": {
     "repo": "buna-agent",
     "branch": "master",
-    "commit": "fd0a45493a824304a57bfd3ff3efb68aeeaed132"
+    "commit": "c9667c5db2dc050042ceaf768408f235a3406679"
   },
-  "sha256": "ce558e90ce746c529642bfab8797efb641759a78995770ab3ec600eefdc9a378",
+  "sha256": "1194549eb4af94a91f908b4668c76f755ee63e825518738692e942eafdcdbdfd",
   "functions": [
     {
       "identifier": "activityEvents.js:list",
@@ -4726,6 +4726,114 @@
       }
     },
     {
+      "identifier": "context/docs.js:listSafetyProposals",
+      "functionType": "Query",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "array",
+        "value": {
+          "type": "object",
+          "value": {
+            "adds": {
+              "fieldType": {
+                "type": "array",
+                "value": {
+                  "type": "string"
+                }
+              },
+              "optional": false
+            },
+            "createdAt": {
+              "fieldType": {
+                "type": "number"
+              },
+              "optional": false
+            },
+            "full": {
+              "fieldType": {
+                "type": "boolean"
+              },
+              "optional": false
+            },
+            "id": {
+              "fieldType": {
+                "tableName": "contextDocProposals",
+                "type": "id"
+              },
+              "optional": false
+            },
+            "removes": {
+              "fieldType": {
+                "type": "array",
+                "value": {
+                  "type": "string"
+                }
+              },
+              "optional": false
+            }
+          }
+        }
+      }
+    },
+    {
       "identifier": "context/docs.js:listVersions",
       "functionType": "Query",
       "args": {
@@ -4879,6 +4987,95 @@
               "type": "string"
             },
             "optional": true
+          },
+          "requesterUserId": {
+            "fieldType": {
+              "tableName": "users",
+              "type": "id"
+            },
+            "optional": true
+          }
+        }
+      },
+      "returns": {
+        "type": "any"
+      }
+    },
+    {
+      "identifier": "context/docs.js:resolveProposal",
+      "functionType": "Mutation",
+      "args": {
+        "type": "object",
+        "value": {
+          "authExpiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "authProof": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerActor": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "callerKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "agent"
+                },
+                {
+                  "type": "literal",
+                  "value": "token"
+                }
+              ]
+            },
+            "optional": true
+          },
+          "callerTokenId": {
+            "fieldType": {
+              "tableName": "bearerTokens",
+              "type": "id"
+            },
+            "optional": true
+          },
+          "decision": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "approve"
+                },
+                {
+                  "type": "literal",
+                  "value": "reject"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "householdId": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "proposalId": {
+            "fieldType": {
+              "tableName": "contextDocProposals",
+              "type": "id"
+            },
+            "optional": false
           },
           "requesterUserId": {
             "fieldType": {
@@ -21420,6 +21617,12 @@
           "limit": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "pictures": {
+            "fieldType": {
+              "type": "boolean"
             },
             "optional": true
           },
