@@ -1,7 +1,8 @@
 # Agents starts with your assistant, not with the text to paste
 
 2026-12-28. Since then the page is Settings › Agents and its cards are the steps of one panel, "Connect an
-agent" ([one system](2026-12-27-one-system.md), 21); the order and the address stand.
+agent" ([one system](2026-12-27-one-system.md), 21); the order stands.
+The hosted address is `https://mcp.heybuna.com/mcp` since January 2027; the one below still works.
 
 **Context.** Native opens "Connect an agent" with a prompt to paste, then a card per assistant with
 ChatGPT first. The prompt is written for agents that can edit their own settings, which the Claude,

@@ -6,7 +6,7 @@ import { runtimeConfig } from "./config"
  * app served anywhere else always names its own backend.
  */
 export function mcpAddress(siteUrl: string, pageOrigin?: string): string {
-	if (pageOrigin === "https://app.heybuna.com") return "https://heybuna.com/mcp"
+	if (pageOrigin === "https://app.heybuna.com") return "https://mcp.heybuna.com/mcp"
 	return `${siteUrl.replace(/\/+$/, "")}/mcp`
 }
 

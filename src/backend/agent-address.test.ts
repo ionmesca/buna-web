@@ -11,6 +11,6 @@ test("the MCP address is the backend site's /mcp", () => {
 
 test("the hosted app gives Buna's own address", () => {
 	expect(mcpAddress("https://api.example.org", "https://app.heybuna.com")).toBe(
-		"https://heybuna.com/mcp",
+		"https://mcp.heybuna.com/mcp",
 	)
 })
