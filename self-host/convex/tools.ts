@@ -4,6 +4,7 @@
 // self-host/AGENTS-RECIPES.md.
 import { ConvexError, v } from "convex/values"
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server"
+import { addDays, today } from "./lib/agentHome"
 import { addStarters } from "./lib/extra"
 import { currentOwner } from "./lib/home"
 import { runRule } from "./lib/host"
@@ -96,19 +97,18 @@ export const updateRecipe = internalMutation({
 		}),
 })
 
-const day = (offset: number) =>
-	new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
-
 /** The plan from today: `{ days? }` (default 7, at most 60). */
 export const upcomingPlan = internalQuery({
 	args: { days: v.optional(v.number()) },
 	handler: async (ctx, { days = 7 }) =>
-		retrying(ctx, async () =>
-			runRule(await ownersWorld(ctx), "mealSlots:listUpcomingCalendar", {
-				from: day(0),
-				to: day(Math.min(Math.max(Math.round(days), 1), 60) - 1),
-			}),
-		),
+		retrying(ctx, async () => {
+			const world = await ownersWorld(ctx)
+			const from = today({ ctx: { db: world.db, now: Date.now } })
+			return runRule(world, "mealSlots:listUpcomingCalendar", {
+				from,
+				to: addDays(from, Math.min(Math.max(Math.round(days), 1), 60) - 1),
+			})
+		}),
 })
 
 /**

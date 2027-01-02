@@ -52,10 +52,11 @@ export function rowOf(home: AgentHome, table: string, id: string, what: string):
 	return row
 }
 
-export const household = (home: AgentHome): FakeDoc | undefined => home.ctx.db.all("households")[0]
+export const household = ({ ctx }: Pick<AgentHome, "ctx">): FakeDoc | undefined =>
+	ctx.db.all("households")[0]
 
-/** Today where the household lives, as the app last reported it; the server's day before that. */
-export function today(home: AgentHome): string {
+/** Today where the household lives, as the app last reported it; UTC before that. */
+export function today(home: Pick<AgentHome, "ctx">): string {
 	const now = home.ctx.now()
 	const timeZone = household(home)?.timeZone
 	try {
