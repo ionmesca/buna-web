@@ -13,6 +13,7 @@ import {
 	type ScriptedReply,
 	scriptedTurns,
 	seedChat,
+	suggestToday,
 } from "../../../fixtures/household/chat"
 import { chatActions } from "./index"
 import { threadRows } from "./rows"
@@ -112,6 +113,8 @@ test("an Undo already taken elsewhere still settles the card as undone", async (
 
 test("accepting a recommendation plans it, lists its groceries, and takes one Undo", async () => {
 	const { runner, thread, settle, fake, seeded } = await setup()
+	suggestToday(fake.db)
+	fake.refresh()
 	const recommendationId = seeded?.recommendationId ?? ""
 	const accept = () =>
 		runner.run("accept_recommendation", { recommendationId }, { source: "pointer" })
@@ -132,7 +135,7 @@ test("accepting a recommendation plans it, lists its groceries, and takes one Un
 	expect(result).toMatchObject({ state: "accepted" })
 	expect(result?.accept).toBeUndefined()
 	const receipts = () => thread().filter((r) => r.kind === "changes" && r.group.runId === runId)
-	expect(receipts()).toMatchObject([{ group: { showsUndo: true, undoLabel: "Undo this" } }])
+	expect(receipts()).toMatchObject([{ group: { showsUndo: true } }])
 
 	// A double tap answers with the first run: one slot, one receipt.
 	expect(await accept()).toMatchObject({ ok: true, runId })
@@ -267,4 +270,21 @@ test("someone else, or another household, takes over: the live turn goes, its st
 	// Ana's Undo answering late marks nothing in Chris's Chat.
 	store.undoEnded("run_ana", true)
 	expect(store.read().undone).toEqual(new Set())
+})
+
+test("the demo saves a question at once, and Stop settles it as the backend does", async () => {
+	const fake = createFakeBackend({ now: () => FAKE_NOW })
+	const chat = createScriptedChat(scriptedTurns(fake.client, [{ reply: "Soup." }], true), {
+		paced: true,
+	})
+	const saved = () => fake.db.all("agentChatMessages").map((m) => m.executionState)
+	const stop = new AbortController()
+	const turn = chat.send(
+		{ message: "Dinner?", clientTurnId: "ct_1" },
+		{ onEvent: () => {}, signal: stop.signal },
+	)
+	await expect.poll(saved).toEqual(["running"])
+	stop.abort()
+	expect(await turn).toEqual({ status: "aborted", sent: true })
+	await expect.poll(saved).toEqual(["settled"])
 })

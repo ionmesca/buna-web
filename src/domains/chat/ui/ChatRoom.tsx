@@ -5,6 +5,7 @@ import { useRunner } from "@/actions"
 import { IconButton } from "@/design-system/components/IconButton"
 import { ChatSurface } from "./ChatSurface"
 import { HistoryDialog, PastSession } from "./History"
+import { useChatThread } from "./use-chat"
 
 export interface ChatRoomProps {
 	/** A past sitting to read (`?session=`), or today's room. */
@@ -27,24 +28,43 @@ export function ChatRoom({ session, frame, onSession }: ChatRoomProps) {
 	)
 }
 
-export function ChatRoomActions({ frame, onSession }: Pick<ChatRoomProps, "frame" | "onSession">) {
+type Face = { register: "chrome"; size: "desktop" } | { register: "round"; size: "touch" }
+
+function goOn(from: HTMLElement) {
+	const field = document.querySelector<HTMLElement>('textarea[aria-label="Ask Buna"]')
+	const beside = from.nextElementSibling as HTMLElement | null
+	;(field?.checkVisibility() ? field : beside)?.focus({ preventScroll: true })
+}
+
+/** Only where there is something to leave. */
+function NewChat({ session, onSession, face }: Omit<ChatRoomProps, "frame"> & { face: Face }) {
 	const runner = useRunner()
+	const { rows } = useChatThread()
+	if (!session && rows.length === 0) return null
+	return (
+		<IconButton
+			icon="compose"
+			aria-label="New chat"
+			{...face}
+			onClick={(event) => {
+				// It goes with the talk: what was pressed by key goes on in the field, or beside it on a phone.
+				if (event.detail === 0 || face.size === "desktop") goOn(event.currentTarget)
+				onSession(undefined)
+				void runner.run("new_chat", {}, { source: "pointer" })
+			}}
+		/>
+	)
+}
+
+export function ChatRoomActions({ frame, session, onSession }: ChatRoomProps) {
 	const [history, setHistory] = useState(false)
-	const face =
+	const face: Face =
 		frame === "desktop"
-			? ({ register: "chrome", size: "desktop" } as const)
-			: ({ register: "round", size: "touch" } as const)
+			? { register: "chrome", size: "desktop" }
+			: { register: "round", size: "touch" }
 	return (
 		<>
-			<IconButton
-				icon="compose"
-				aria-label="New chat"
-				{...face}
-				onClick={() => {
-					onSession(undefined)
-					void runner.run("new_chat", {}, { source: "pointer" })
-				}}
-			/>
+			<NewChat session={session} onSession={onSession} face={face} />
 			<IconButton icon="history" aria-label="History" {...face} onClick={() => setHistory(true)} />
 			<HistoryDialog
 				open={history}

@@ -11,7 +11,7 @@ import { HistoryDialog } from "./History"
 import { Markdown } from "./Markdown"
 import { ReceiptGroup } from "./Receipts"
 import { Results } from "./Results"
-import { Divider, Failed, FreshStart, MemoryMarker, Reply, UserBubble, Working } from "./Rows"
+import { Failed, Reply, UserBubble, Working } from "./Rows"
 
 const meta = { title: "Chat" } satisfies Meta
 export default meta
@@ -68,9 +68,6 @@ export const Lines: Story = {
 				}}
 				onRetry={nothing}
 			/>
-			<Divider />
-			<MemoryMarker />
-			<FreshStart />
 		</>,
 	),
 }
@@ -232,7 +229,11 @@ export const History: Story = {
 	play: () => waitFor(() => expect(screen.getByRole("dialog")).toBeVisible()),
 }
 
-export const EmptyConversation: Story = { render: inChat(<EmptyRoom onAsk={nothing} />) }
+/** Tonight's dinner and what to ask about it; the first time, what there is to ask at all. */
+export const Opening: Story = { render: inChat(<EmptyRoom asked onAsk={nothing} />) }
+export const TheVeryFirstTime: Story = {
+	render: inChat(<EmptyRoom asked={false} onAsk={nothing} />),
+}
 export const Gates: Story = {
 	render: inChat(
 		<>

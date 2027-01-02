@@ -23,7 +23,8 @@ import {
 } from "@/backend/schemas/plan"
 import { recipeQuery } from "@/domains/recipe"
 import { addDays, type Day, dayOf } from "@/lib/days"
-import { isLate, LATE_HOUR } from "./asked"
+import { LATE_HOUR } from "@/lib/dinner"
+import { isLate } from "./asked"
 import { recipeParam } from "./links"
 import {
 	canExtend,

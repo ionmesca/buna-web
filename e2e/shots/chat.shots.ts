@@ -8,7 +8,7 @@ import { expect, type Page, test } from "@playwright/test"
 import type { Shot } from "../shots.spec.ts"
 
 const thread = (page: Page) => page.getByRole("list", { name: "Conversation" })
-const undoButtons = (page: Page) => thread(page).getByRole("button", { name: /^Undo (this|all)$/ })
+const undoButtons = (page: Page) => thread(page).getByRole("button", { name: /^Undo$/ })
 
 /** The composer and the loaded thread (or the empty room), so counts are taken after the load. */
 async function settled(page: Page) {
