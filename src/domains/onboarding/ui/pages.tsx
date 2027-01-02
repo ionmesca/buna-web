@@ -1,9 +1,7 @@
 // Each step with what it reads and writes. The step itself draws only what it is given; which step comes
 // first, and when, is OnboardingScreen's.
 import type { ReactNode } from "react"
-import { agentAddress } from "@/backend"
 import { freeAnimal } from "@/design-system/art/people"
-import { type AgentKey, agentOf } from "../agents"
 import { inParts, openQuestions, type Question } from "../assumed"
 import { chosenOf, ticked, turnedDown } from "../chosen"
 import { type Kitchen, useBoard } from "../data"
@@ -20,71 +18,15 @@ import {
 	saidApart,
 	seatsOf,
 } from "../table"
+import { backTo, Connect, type StepProps, Who } from "./agent-pages"
 import { ChooseStep } from "./ChooseStep"
-import { ConnectStep } from "./ConnectStep"
 import { useChanges } from "./changes"
 import { useDraft } from "./draft"
 import { FoodStep } from "./FoodStep"
 import { KitchenStep } from "./KitchenStep"
 import { TableStep } from "./TableStep"
 import { usePeople } from "./use-people"
-import {
-	type Navigate,
-	useAsked,
-	useChoose,
-	useJoin,
-	useLeave,
-	useOnceSaved,
-	useTastes,
-} from "./use-steps"
-import { WhoStep } from "./WhoStep"
-
-export interface StepProps {
-	/** What couldn't be saved, and whose it is. */
-	unsaved: string | null
-	/** What it knows, and what was said here and is on its way there. */
-	kitchen: Kitchen
-	go: (step: OnboardingStep) => void
-	onNavigate: Navigate
-}
-
-function Who({ kitchen, unsaved, go, onNavigate }: StepProps) {
-	const [, update] = useDraft()
-	const skip = useLeave(onNavigate)
-	const pick = (agent: AgentKey) => {
-		update({ agent, before: kitchen.by?.key ?? null, sent: false })
-		go(agent === "buna" ? "table" : "connect")
-	}
-	return (
-		<WhoStep
-			onPick={pick}
-			onSkip={skip.run}
-			skipping={skip.pending}
-			error={inFull(unsaved, skip.error)}
-		/>
-	)
-}
-
-function Connect({ kitchen, unsaved, go, onNavigate }: StepProps) {
-	const [draft, update] = useDraft()
-	const skip = useLeave(onNavigate)
-	return (
-		<ConnectStep
-			agent={agentOf(draft.agent ?? "claude")}
-			address={agentAddress()}
-			kitchen={kitchen}
-			before={draft.before}
-			sent={draft.sent}
-			onSent={() => update({ sent: true })}
-			onBack={() => go("who")}
-			// It hasn't asked about allergies: Buna does.
-			onNext={() => go(kitchen.state === "started" ? "food" : "choose")}
-			onSkip={skip.run}
-			skipping={skip.pending}
-			error={inFull(unsaved, skip.error)}
-		/>
-	)
-}
+import { useAsked, useChoose, useJoin, useLeave, useOnceSaved, useTastes } from "./use-steps"
 
 /** Those the sentence names, with the pictures they will get. */
 function pictured(names: readonly string[], { people }: Kitchen) {
@@ -112,7 +54,7 @@ function Names({ kitchen, unsaved, go, onNavigate }: StepProps) {
 			onRemove={people.remove}
 			onNext={join.run}
 			saving={join.pending}
-			onBack={() => go("who")}
+			onBack={() => go(draft.agent === "buna" ? "who" : "connect")}
 			onSkip={skip.run}
 			skipping={skip.pending}
 			error={inFull(unsaved, join.error ?? skip.error)}
@@ -126,7 +68,7 @@ function Food({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const asked = useAsked(kitchen, () => go("choose"))
 	const skip = useLeave(onNavigate)
 	const seats = seatsOf(kitchen)
-	const back: OnboardingStep | null = draft.agent === "buna" ? "table" : draft.agent && "connect"
+	const back = backTo("table", draft.agent, kitchen)
 	const foodsOf = (who: string) =>
 		who === EVERYONE ? sharedFoods(seats) : (personOf(seats, who)?.cantEat ?? [])
 	const say = (who: string, foods: string[]) => {
@@ -174,7 +116,7 @@ function Choose({ kitchen, unsaved, go, onNavigate }: StepProps) {
 	const dishes = board.status === "ready" ? board.data.dishes : []
 	const chosen = chosenOf(draft, dishes)
 	const leaveOut = turnedDown(draft, dishes)
-	const back: OnboardingStep | null = draft.agent === "buna" ? "food" : draft.agent && "connect"
+	const back = backTo("food", draft.agent, kitchen)
 	const plan = (choice: Parameters<typeof choose.run>[0]) =>
 		tastes.afterTyping(async () => {
 			// These dishes were chosen without what is saved only now: they are to be looked at again.

@@ -62,9 +62,9 @@ export function insteadOf(
 		return state === "started" ? "food" : "choose"
 	}
 	if (step === "connect") return own ? "table" : draft.agent ? null : "who"
-	if (step === "table") return own ? null : "who"
+	if (step === "table") return draft.agent ? null : "who"
 	// Who eats comes before what they can't.
-	if (step === "food" && state === "empty") return own ? "table" : "who"
+	if (step === "food" && state === "empty") return draft.agent ? "table" : "who"
 	// Somebody who eats here hasn't been asked about: an agent added them while the others were saved.
 	if (step === "choose" && state === "started") return "food"
 	return null

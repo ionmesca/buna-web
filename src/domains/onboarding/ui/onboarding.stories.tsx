@@ -73,11 +73,12 @@ const who = <WhoStep onPick={nothing} {...quiet} />
 export const Who: Story = { render: () => who }
 export const WhoPhone: Story = { globals: PHONE, render: () => who }
 
-const connect = (sent: boolean, kitchen?: Kitchen) => (
+const connect = (sent: boolean, kitchen?: Kitchen, connected?: string) => (
 	<ConnectStep
 		agent={claude}
 		address="https://buna.example.test/mcp"
 		kitchen={kitchen}
+		connected={connected}
 		sent={sent}
 		onSent={nothing}
 		onBack={nothing}
@@ -87,6 +88,13 @@ const connect = (sent: boolean, kitchen?: Kitchen) => (
 )
 export const SendTheMessage: Story = { render: () => connect(false) }
 export const MessageSentPhone: Story = { globals: PHONE, render: () => connect(true) }
+/** Connected, and it has said nothing about the household. */
+const NOBODY_YET: Kitchen = { ...KITCHEN, state: "empty", by: null, people: [] }
+export const AgentConnected: Story = { render: () => connect(true, NOBODY_YET, "Claude") }
+export const AgentConnectedPhone: Story = {
+	globals: PHONE,
+	render: () => connect(true, NOBODY_YET, "Claude"),
+}
 export const AgentIsIn: Story = { render: () => connect(true, KITCHEN) }
 export const AgentIsInPhone: Story = { globals: PHONE, render: () => connect(true, KITCHEN) }
 

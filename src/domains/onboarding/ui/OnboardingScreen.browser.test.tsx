@@ -71,6 +71,70 @@ describe("planning with their own agent", () => {
 		expect(store.get().doneAt).not.toBeNull()
 	})
 
+	test("connected, and nothing else said: Buna asks its two questions, up to the dinners", async () => {
+		const { screen, button, titled, steps, dinners, safety, meanwhile, connects } = await mount({
+			step: "connect",
+			draft: { agent: "claude", sent: true },
+		})
+		await titled("Send this to Claude")
+		meanwhile(() => connects())
+		await titled("Claude is in")
+		await button("Next").click()
+		await titled("Who eats with you?")
+		await button("Back").click()
+		await titled("Claude is in")
+		await button("Next").click()
+		await screen.getByRole("textbox").fill("Leo")
+		await button("Next").click()
+		await titled("Is there anything someone can't eat?")
+		await button(/^Leo/).click()
+		await button("Shellfish").click()
+		await button("Back").click()
+		await titled("Who eats with you?")
+		await button("Next").click()
+		await button("Next").click()
+		await titled("What would you all eat?")
+		await button("Choose for me").click()
+		await titled("Your kitchen")
+		expect(safety()).toBe("- Leo: no shellfish")
+		expect(dinners()).toHaveLength(3)
+		expect(steps).not.toContain("who")
+	})
+
+	test("another one connected than they picked: it is called by its name, also on the way back", async () => {
+		const { button, titled, store, meanwhile, connects } = await mount()
+		await button("Claude").click()
+		await titled("Send this to Claude")
+		await expect.poll(() => store.get().connections).toEqual([])
+		meanwhile(() => connects({ onThisComputer: true }))
+		await titled("Claude Code is in")
+		await button("Next").click()
+		await titled("Who eats with you?")
+		await button("Back").click()
+		await titled("Claude Code is in")
+		// Picked afresh, it was there before.
+		await button("Back").click()
+		await button("Claude").click()
+		await titled("Send this to Claude")
+	})
+
+	test("an agent that connects first and sets the kitchen up after: the page shows what it knows", async () => {
+		const { screen, button, titled, meanwhile, connects, agentSetsUp } = await mount({
+			step: "connect",
+			draft: { agent: "claude", sent: true },
+		})
+		await titled("Send this to Claude")
+		meanwhile(() => connects())
+		await expect
+			.element(screen.getByText("Two quick questions, then your first dinners"))
+			.toBeVisible()
+		agentSetsUp()
+		await expect.element(screen.getByText("No shellfish")).toBeVisible()
+		await titled("Claude is in")
+		await button("Choose what you like").click()
+		await titled("What would you all eat?")
+	})
+
 	test("set up from the agent's own chat, the way in is the dishes", async () => {
 		const seed = (fake: FakeBackend) => connectAgent({ db: fake.db, now: Date.now }, CLAUDE)
 		const { titled, steps, button } = await mount({ seed })
