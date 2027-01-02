@@ -10,6 +10,7 @@ import { Button } from "@/design-system/primitives/button"
 import { useHousehold, useInstanceStatus } from "@/domains/household"
 import { type ChatGate, type ProactiveSignal, useProactiveSignals } from "../data"
 import { useOpenInApp } from "./ChatLink"
+import { Suggestions } from "./Suggestions"
 
 /** A slow first load: the thread's shape (a question, a reply, again), never an empty claim. */
 export function ThreadSkeleton() {
@@ -53,20 +54,11 @@ export function EmptyRoom({ onAsk }: { onAsk(prompt: string): void }) {
 				<h2 className="text-title text-label-primary">Ask Buna</h2>
 			</div>
 			{signals.status === "loading" ? null : (
-				<ul aria-label="Suggestions" className="flex w-full max-w-md flex-col gap-sm px-lg">
-					{asks.map((ask) => (
-						<li key={ask.id}>
-							<button
-								type="button"
-								onClick={() => onAsk(ask.asks)}
-								className="card-surface press-scale hover-wash flex min-h-(--touch-target) w-full items-center gap-sm px-lg py-sm text-left text-subtitle text-label-primary"
-							>
-								<Icon name="sparkles" size="sm" className="shrink-0 text-label-secondary" />
-								<span className="flex-1">{ask.says}</span>
-							</button>
-						</li>
-					))}
-				</ul>
+				<Suggestions
+					asks={asks.map(({ id, says }) => ({ id, says, icon: "sparkles" }))}
+					onPick={(id) => onAsk(asks.find((ask) => ask.id === id)?.asks ?? id)}
+					className="max-w-md px-lg"
+				/>
 			)}
 		</div>
 	)
@@ -118,9 +110,27 @@ const GATE_TARGET: Record<Exclude<ChatGate, "open">, string> = {
 	not_entitled: "/settings/plan",
 }
 
-export function Gate({ gate, owner }: { gate: Exclude<ChatGate, "open">; owner: boolean }) {
+interface GateProps {
+	gate: Exclude<ChatGate, "open">
+	owner: boolean
+	/** Under a conversation, where the field was: one line and its way out. */
+	brief?: boolean
+}
+
+export function Gate({ gate, owner, brief }: GateProps) {
 	const open = useOpenInApp()
 	const copy = GATES[gate]
+	if (brief)
+		return (
+			<div className="flex shrink-0 items-center justify-between gap-md px-xl pt-md pb-lg text-subtitle text-label-secondary">
+				{copy.title}
+				{owner ? (
+					<Button size="sm" onClick={() => open(GATE_TARGET[gate])}>
+						Open Settings
+					</Button>
+				) : null}
+			</div>
+		)
 	return (
 		<EmptyState
 			icon="sparkles"

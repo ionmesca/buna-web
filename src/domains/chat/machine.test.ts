@@ -11,7 +11,7 @@ const golden = (name: string) =>
 /** Plays one golden turn and returns the turn after every event, then after the end. */
 async function play(name: string, clientTurnId = "ct_1") {
 	const chat = createScriptedChat(() => golden(name))
-	let turn: LiveTurn = startTurn("Plan Friday", clientTurnId, 0)
+	let turn: LiveTurn = startTurn({ message: "Plan Friday", clientTurnId }, 0)
 	const states: LiveTurn[] = []
 	const end = await chat.send(
 		{ message: "Plan Friday", clientTurnId },
@@ -91,7 +91,7 @@ test("a refusal before admission changed nothing and says why", async () => {
 test("a stream that broke before admission was readable may have run: its retry keeps the turn id", async () => {
 	// More broken frames than the parser forgives (src/backend/chat-stream.ts, three).
 	const chat = createScriptedChat(() => "data: {not json\n\n".repeat(5))
-	let turn: LiveTurn = startTurn("Add lemons", "ct_1", 0)
+	let turn: LiveTurn = startTurn({ message: "Add lemons", clientTurnId: "ct_1" }, 0)
 	const end = await chat.send(
 		{ message: "Add lemons", clientTurnId: "ct_1" },
 		{
@@ -118,7 +118,7 @@ test("planning and lifecycle signals do not disturb the turn", async () => {
 })
 
 test("an error after the reply started may have changed things", () => {
-	let turn = startTurn("Plan Friday", "ct_1", 0)
+	let turn = startTurn({ message: "Plan Friday", clientTurnId: "ct_1" }, 0)
 	turn = applyEvent(turn, { type: "turn", runId: "r1", clientTurnId: "ct_1" })
 	turn = applyEvent(turn, { type: "text", id: "t0", delta: "Planning" })
 	turn = applyEvent(turn, { type: "error", message: "The agent hit an error." })
@@ -130,7 +130,7 @@ test("an error after the reply started may have changed things", () => {
 })
 
 test("Stop lets go of a streaming reply, and nothing later moves it", () => {
-	let turn = applyEvent(startTurn("Plan", "ct_1", 0), {
+	let turn = applyEvent(startTurn({ message: "Plan", clientTurnId: "ct_1" }, 0), {
 		type: "turn",
 		runId: "r1",
 		clientTurnId: "ct_1",
@@ -143,7 +143,7 @@ test("Stop lets go of a streaming reply, and nothing later moves it", () => {
 })
 
 test("a turn let go before its request left says Not sent, with Retry, never nothing", () => {
-	const stopped = endTurn(stopTurn(startTurn("Plan", "ct_1", 0)), {
+	const stopped = endTurn(stopTurn(startTurn({ message: "Plan", clientTurnId: "ct_1" }, 0)), {
 		status: "aborted",
 		sent: false,
 	})
@@ -151,12 +151,15 @@ test("a turn let go before its request left says Not sent, with Retry, never not
 		phase: "failed",
 		failure: { message: "Not sent", admitted: false },
 	})
-	const cancelled = endTurn(startTurn("Plan", "ct_2", 0), { status: "aborted", sent: false })
+	const cancelled = endTurn(startTurn({ message: "Plan", clientTurnId: "ct_2" }, 0), {
+		status: "aborted",
+		sent: false,
+	})
 	expect(cancelled).toMatchObject({ phase: "failed", failure: { message: "Not sent" } })
 })
 
 test("two text blocks never run together", () => {
-	let turn = startTurn("Plan", "ct_1", 0)
+	let turn = startTurn({ message: "Plan", clientTurnId: "ct_1" }, 0)
 	turn = applyEvent(turn, { type: "text", id: "t0", delta: "First." })
 	turn = applyEvent(turn, { type: "text", id: "t1", delta: "Second." })
 	expect(turn.text).toBe("First.\n\nSecond.")

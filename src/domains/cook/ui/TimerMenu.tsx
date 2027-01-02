@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react"
 import { AdaptiveMenu } from "@/design-system/components/AdaptiveMenu"
 import { type CookTimer, timerView } from "../machine"
+import { placeName, type StepPlace } from "../parts"
 
 export function TimerMenu({
 	timer,
 	now,
-	step,
+	place,
 	onAddMinute,
 	onStop,
 	onClose,
@@ -15,8 +16,8 @@ export function TimerMenu({
 }: {
 	timer: CookTimer
 	now: number
-	/** Its step, from 1; another dish's timer has none here. */
-	step?: number
+	/** Its step; another dish's timer has none here. */
+	place?: StepPlace
 	onAddMinute: (id: string) => void
 	onStop: (id: string) => void
 	onClose: () => void
@@ -32,7 +33,7 @@ export function TimerMenu({
 			open
 			onOpenChange={(open) => !open && onClose()}
 			label={timer.label}
-			description={`${step ? `Step ${step} · ` : ""}${view.clock} left`}
+			description={`${place ? `${placeName(place)} · ` : ""}${view.clock} left`}
 			side="top"
 			sections={[
 				{

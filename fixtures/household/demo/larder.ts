@@ -110,6 +110,12 @@ const LARDER: Record<string, readonly [aisle: string, picture?: string]> = {
 	"Black beans": ["canned", "canned-black-beans"],
 	"Kitchen paper": ["household"],
 	"Oat milk": ["dairy"],
+	"Cream cheese": ["dairy", "cream-cheese"],
+	"Digestive biscuits": ["bakery", "graham-cracker-crumbs"],
+	"Soured cream": ["dairy", "sour-cream"],
+	"Vanilla extract": ["baking", "vanilla-extract"],
+	"Lemon juice": ["produce", "lemon-juice"],
+	Cornflour: ["baking", "cornstarch"],
 }
 
 /** An ingredient's aisle and picture; a name not listed above is a typo, so it throws. */

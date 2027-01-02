@@ -1,7 +1,7 @@
 // Cook's keys, on the Cook surface only (brief 8.6; never a window listener): → ↓ Space J next,
-// ← ↑ K back, T starts the current step's first timer, I toggles the ingredients sheet, Esc peels
-// one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the button
-// would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
+// ← ↑ K back, T starts the current step's first timer, I opens the ingredients, A asks about the step,
+// Esc peels one layer. Space belongs to Next even on a focused button (its keyup is eaten too, or the
+// button would fire). Other single letters are swallowed, so a room shortcut cannot pull the cook away.
 // A handled key goes no further than the surface. Between dishes there are no steps to move through,
 // so there every key but Esc is the focused button's own.
 import { type KeyboardEvent, type RefObject, useCallback } from "react"
@@ -17,6 +17,7 @@ export interface CookKeyHandlers {
 	previous: () => void
 	timer: () => void
 	ingredients: () => void
+	ask: () => void
 	escape: () => void
 }
 
@@ -35,10 +36,12 @@ export function useCookKeys(
 			if (event.key === "Escape" && target.ariaExpanded === "true") return
 			// The ingredients beside the steps, when the focus is on them: up, down and Space scroll them.
 			if (SCROLLS.has(event.key) && target.closest("[data-scrolls]")) return
+			// Beside the steps, a question has its own keys; Esc still closes it.
+			const asking = target.closest("[data-ask]") !== null
 			const modified = event.metaKey || event.ctrlKey || event.altKey
 			const intent = cookKeyIntent({
 				key: event.key,
-				inField: !cooking || isField(target),
+				inField: !cooking || asking || isField(target),
 				onButton: target.tagName === "BUTTON",
 				modified,
 			})
@@ -58,7 +61,8 @@ export function useCookKeys(
 			const target = event.target as HTMLElement
 			// A sheet's or popover's own buttons keep Space (their keys bubble here through React).
 			if (!cooking || !root.current?.contains(target)) return
-			if (event.key === " " && !isField(target)) event.preventDefault()
+			if (event.key === " " && !isField(target) && !target.closest("[data-ask]"))
+				event.preventDefault()
 		},
 		[root, cooking],
 	)

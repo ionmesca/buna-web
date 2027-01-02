@@ -3,6 +3,7 @@
 // send it belongs to until Buna takes it. Framework-free; React reads it through
 // useSyncExternalStore. It is one person's in one household (status.ts ChatScope): a sign-out,
 // another person or a household switch drops it, and its previews are let go.
+import type { ChatAbout } from "./about"
 import type { StagedPhoto } from "./photo"
 import { type ChatScope, followChatScope } from "./status"
 
@@ -14,6 +15,8 @@ export interface PhotoEnvelope {
 	photoId: string
 	clientTurnId: string
 	message: string
+	/** Where in Cook it was asked; the same words at the next step are another question. */
+	about?: ChatAbout
 	/** The slot holding the bytes, once they went up (or may have). */
 	sessionId?: string
 	/** The upload's answer was lost: the slot is probed before the bytes go again. */

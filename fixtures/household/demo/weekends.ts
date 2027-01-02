@@ -233,17 +233,32 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 			"2 tbsp Soy sauce",
 			"1 Limes",
 			"1 tsp Turmeric",
+			"2 tsp Ground cumin",
+			"1 tbsp Curry powder",
+			"1 tbsp Honey",
+			"3 cloves Garlic, grated",
+			"20 g Ginger, grated",
 			"1 Cucumber",
 		],
 		steps: [
 			{
-				text: "Toss the chicken with half the coconut milk, the turmeric and half the soy. Thread onto skewers.",
-				uses: ["Chicken thighs", "Coconut milk", "Turmeric", "Soy sauce"],
+				text: "Toss the chicken with half the coconut milk, half the soy, the garlic, ginger, honey and spices. Thread onto skewers.",
+				uses: [
+					"Chicken thighs",
+					"Coconut milk",
+					"Soy sauce",
+					"Garlic",
+					"Ginger",
+					"Honey",
+					"Turmeric",
+					"Ground cumin",
+					"Curry powder",
+				],
 				equipment: ["8 skewers"],
 			},
 			{
 				text: "Warm the peanut butter with the rest of the coconut milk, soy and lime juice.",
-				uses: ["Peanut butter", "Limes"],
+				uses: ["Peanut butter", "Coconut milk", "Soy sauce", "Limes"],
 			},
 			{
 				text: "Grill the skewers, turning once.",
@@ -272,11 +287,13 @@ export const WEEKENDS: Record<string, RecipeNote> = {
 			"1 bunch Basil",
 		],
 		steps: [
+			"# Dough",
 			{
 				text: "Knead the flour, yeast, oil and 190 ml of warm water. Leave to rise.",
 				uses: ["Bread flour", "Dried yeast", "Olive oil"],
 				timers: [["Rise", 35]],
 			},
+			"# On top",
 			"Heat the oven as hot as it goes with a tray inside.",
 			{
 				text: "Stretch two rounds and top with passata and mozzarella.",

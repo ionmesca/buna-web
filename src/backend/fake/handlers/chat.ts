@@ -5,6 +5,7 @@
 // admission and the reply at the end of the stream; tests and the demo call it through
 // `recordChatTurn` after a scripted turn plays.
 import { makeFunctionReference } from "convex/server"
+import type { ChatAbout } from "../../chat-about"
 import type { FakeDoc } from "../db"
 import type { FakeContext, FakeHandlers } from "../live-queries"
 import { recordChange } from "./change-log"
@@ -109,6 +110,22 @@ export type FakeTurn = {
 	results?: Raw[]
 	/** The photo the turn carried, by its upload slot (fake/photos.ts). */
 	attachmentSessionIds?: string[]
+	/** Asked from Cook: the recipe and where in it. */
+	about?: ChatAbout
+}
+
+/** The place as the backend saves it on the user row: with the recipe's title, and the step as Cook counts
+ *  it, from 1 within its part, or in the whole recipe where it has none. A recipe it cannot find leaves the question without one. */
+function savedPlace(ctx: FakeContext, about: ChatAbout | undefined) {
+	const recipe = about && ctx.db.get(about.recipeId)
+	if (!recipe) return {}
+	const parts = (recipe.steps as { section?: string }[]).map((step) => step.section?.trim())
+	const { step } = about
+	if (step === undefined) return { about: { ...about, title: recipe.title } }
+	let first = step
+	while (first > 0 && parts[first - 1] === parts[step]) first -= 1
+	const place = parts[step] ? `${parts[step]}, step ${step - first + 1}` : `step ${step + 1}`
+	return { about: { ...about, title: recipe.title, place } }
 }
 
 /** The turn's photos as the backend saves them on the user row: metadata only. */
@@ -175,6 +192,7 @@ function recordTurn(ctx: FakeContext, turn: FakeTurn) {
 			executionState: "settled",
 			createdAt: at,
 			sessionId,
+			...savedPlace(ctx, turn.about),
 			...(slots.length > 0
 				? { attachments: savedPhotos(ctx, slots), attachmentSessionIds: slots }
 				: {}),

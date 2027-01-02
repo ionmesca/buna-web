@@ -2,6 +2,7 @@
 // change and a two-dinner plan (one run, so one Undo). Plus `scriptedTurn`, which plays a reply
 // through the real stream parser and then persists it the way the backend's chat worker does, so a
 // test sees the live overlay hand over to the durable rows. The Chat package owns this file.
+import type { ChatAbout } from "../../src/backend/chat-about"
 import type { ChatScript, FakeDb } from "../../src/backend/fake"
 import { type FakeTurn, recordChatTurn } from "../../src/backend/fake/handlers/chat"
 import type { SeededHousehold } from "./index"
@@ -215,7 +216,9 @@ export interface ScriptedReply {
  */
 export function scriptedTurns(
 	client: Parameters<typeof recordChatTurn>[0],
-	replies: ScriptedReply[] | ((message: string, withPhoto: boolean) => ScriptedReply),
+	replies:
+		| ScriptedReply[]
+		| ((message: string, withPhoto: boolean, about?: ChatAbout) => ScriptedReply),
 	/** Drafts the reply a few words at a time and saves it at the end, as the hosted backend does. */
 	drafted = false,
 ): ChatScript & { persisted: Array<Promise<unknown>> } {
@@ -225,10 +228,11 @@ export function scriptedTurns(
 		message: string
 		clientTurnId: string
 		attachmentSessionIds?: string[]
+		about?: ChatAbout
 	}) => {
 		const next =
 			typeof replies === "function"
-				? replies(request.message, (request.attachmentSessionIds?.length ?? 0) > 0)
+				? replies(request.message, (request.attachmentSessionIds?.length ?? 0) > 0, request.about)
 				: (queue.shift() ?? { reply: "Done." })
 		const runId = `run_${request.clientTurnId}`
 		const half = Math.ceil(next.reply.length / 2)
@@ -239,6 +243,7 @@ export function scriptedTurns(
 			reply: next.reply,
 			appliedActions: next.changes ?? [],
 			results: next.results ?? [],
+			...(request.about ? { about: request.about } : {}),
 			...(request.attachmentSessionIds?.length
 				? { attachmentSessionIds: request.attachmentSessionIds }
 				: {}),
@@ -274,13 +279,38 @@ function nextWeeksFriday(from = new Date()): string {
 	return day.toLocaleDateString("en-CA")
 }
 
+/** The demo's answers at the stove: short, and only what fits whatever recipe is open. */
+function cookReply(message: string, withPhoto: boolean, { ingredient }: ChatAbout): ScriptedReply {
+	const asked = message.toLowerCase()
+	if (withPhoto)
+		return {
+			reply: "Nearly. The edges are set and the middle still moves, so give it a little longer.",
+		}
+	if (/don't have/.test(asked))
+		return {
+			reply:
+				"Leave it out if it is only a little. Otherwise use the closest thing you have, by weight.",
+		}
+	if (/wrong/.test(asked))
+		return {
+			reply:
+				ingredient === undefined
+					? "I read the step again and it holds together. What looks off to you?"
+					: "The amount fits the rest of the recipe. What looks off to you?",
+		}
+	if (/how do i/.test(asked))
+		return { reply: "Take it slowly and look more than you time. Stop as soon as it looks even." }
+	return { reply: "This is the demo, so I can't look into that here." }
+}
+
 /**
  * The demo build's model (VITE_FAKE_BACKEND=1), keyed on the message like the local lane's fake
  * OpenAI: the list gets lemons, a plan gets next Friday's lentil curry (with a heybuna.com link that
  * opens the in-app Read page), anything else is told nothing changed. A photo is evidence, never
  * permission: a turn with one only reads it and changes nothing.
  */
-export function demoReply(message: string, withPhoto = false): ScriptedReply {
+export function demoReply(message: string, withPhoto = false, about?: ChatAbout): ScriptedReply {
+	if (about) return cookReply(message, withPhoto, about)
 	if (withPhoto)
 		return {
 			reply:

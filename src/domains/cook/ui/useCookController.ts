@@ -11,10 +11,12 @@ import { useUnits } from "@/domains/measure"
 import type { CookEvent, CookState } from "../machine"
 import { finishLabel, type MealAddress, type StepTimer, stepTimers } from "../rules"
 import { askToNotify, holdScreenOn, warmChime } from "./alarms"
+import type { SheetTab } from "./CookSheets"
 import { DESKTOP, useMatches } from "./media"
 import { beginSitting, noteCooked } from "./sitting"
 import type { TimerDockProps } from "./TimerDock"
 import type { CookViewProps } from "./types"
+import { type CookAsk, useCookAsk } from "./useCookAsk"
 import { useCookKeys } from "./useCookKeys"
 import { type CookSession, useCookSession } from "./useCookSession"
 import { useInHandAfter } from "./useInHandAfter"
@@ -36,12 +38,13 @@ export function useCookController(props: CookViewProps) {
 	const desktop = useMatches(DESKTOP)
 	const reduced = useReducedMotion()
 	const [lens] = useUnits()
-	const [sheet, setSheet] = useState(false)
+	const [sheet, setSheet] = useState<SheetTab | null>(null)
+	const ask = useCookAsk(state.step)
 	const rootRef = useCookSurface(state.step, props.onStepChange)
 	// Between dishes the step is behind you: only what already runs stays in reach.
 	const offered = state.phase === "handoff" ? [] : offeredTimers(recipe, state)
 	const startable = offered.filter((t) => !state.timers.some((r) => r.id === `${dishKey}/${t.id}`))
-	const moves = useCookMoves(props, { session, startable, desktop, setSheet, rootRef })
+	const moves = useCookMoves(props, { session, startable, setSheet, ask, rootRef })
 	const focusLost = useFocusKept(rootRef)
 	return {
 		rootRef,
@@ -57,6 +60,7 @@ export function useCookController(props: CookViewProps) {
 			byKey: moves.byKey,
 			sheet,
 			onSheet: setSheet,
+			ask,
 			onClose: () => props.onClose("pointer"),
 			onStep: (step: number) => send({ type: "goto", step }),
 			onSelect: moves.select,
@@ -69,6 +73,7 @@ export function useCookController(props: CookViewProps) {
 				{
 					state,
 					dishKey,
+					steps: recipe.steps,
 					startable,
 					nameStartable: offered.length > 1,
 					desktop,
@@ -112,13 +117,13 @@ function useCookMoves(
 	ctx: {
 		session: CookSession
 		startable: StepTimer[]
-		desktop: boolean
-		setSheet: (update: (open: boolean) => boolean) => void
+		setSheet: (tab: SheetTab) => void
+		ask: CookAsk
 		rootRef: RefObject<HTMLDivElement | null>
 	},
 ) {
 	const { recipe, meal, queue } = props
-	const { session, startable } = ctx
+	const { session, startable, ask } = ctx
 	const { state, send } = session
 	const { clock } = useBackend()
 	const runner = useRunner()
@@ -144,6 +149,8 @@ function useCookMoves(
 			planned = result.ok
 		}
 		if (!planned) beginSitting(recipe._id, undefined)
+		// A question left open would stand behind the next dish and take its first Esc.
+		ask.close()
 		send({ type: "finish", hasNext: !!queue?.next })
 		if (queue?.next) return
 		session.end()
@@ -155,8 +162,9 @@ function useCookMoves(
 		next: () => !last && go("key", { type: "next" }),
 		previous: () => go("key", { type: "previous" }),
 		timer: () => startable[0] && startTimer(startable[0], "key"),
-		ingredients: () => ctx.desktop && ctx.setSheet((open) => !open),
-		escape: () => props.onClose("keyboard"),
+		ingredients: () => ctx.setSheet("ingredients"),
+		ask: () => ask.can && ask.open(state.step),
+		escape: () => (ask.at ? ask.close() : props.onClose("keyboard")),
 	})
 	return {
 		go,
@@ -233,7 +241,10 @@ async function writeCook(runner: Runner, recipe: CookRecipe, meal: MealAddress) 
 }
 
 function dockFor(
-	view: Pick<TimerDockProps, "dishKey" | "startable" | "nameStartable" | "desktop" | "pulse"> & {
+	view: Pick<
+		TimerDockProps,
+		"dishKey" | "steps" | "startable" | "nameStartable" | "desktop" | "pulse"
+	> & {
 		state: CookState
 		byKey: boolean
 	},
@@ -248,6 +259,7 @@ function dockFor(
 	return {
 		timers: view.state.timers,
 		dishKey: view.dishKey,
+		steps: view.steps,
 		startable: view.startable,
 		nameStartable: view.nameStartable,
 		desktop: view.desktop,

@@ -125,11 +125,11 @@ export function cookPath(
 	return `/recipes/${encodeURIComponent(recipeId)}/${page}${query ? `?${query}` : ""}`
 }
 
-export type CookKeyIntent = "next" | "previous" | "timer" | "ingredients" | "escape"
+export type CookKeyIntent = "next" | "previous" | "timer" | "ingredients" | "ask" | "escape"
 
 /**
  * What a key means on the Cook surface (brief 8.6): → ↓ Space J next, ← ↑ K back, T timer,
- * I ingredients, Esc peels one layer. Space is always Next, even on a focused button; Enter is the
+ * I ingredients, A asks about the step, Esc peels one layer. Space is always Next, even on a focused button; Enter is the
  * focused button's own. Text fields keep every key but Esc; modified keys belong to the browser.
  */
 export function cookKeyIntent(event: {
@@ -159,6 +159,9 @@ export function cookKeyIntent(event: {
 		case "i":
 		case "I":
 			return "ingredients"
+		case "a":
+		case "A":
+			return "ask"
 		default:
 			return null
 	}

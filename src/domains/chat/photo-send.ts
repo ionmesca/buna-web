@@ -5,6 +5,7 @@
 // changed after the bytes went up are a new question, so the photo is chosen again rather than
 // rebound to a slot Buna may already hold.
 import type { ChatPhotos, PhotoTrouble, PhotoUpload } from "@/backend"
+import { samePlace } from "./about"
 import { PHOTO_COPY, PHOTO_GONE, STAGING_COPY, type StagedPhoto } from "./photo"
 import type { PhotoEnvelope, PhotoTray } from "./photo-tray"
 
@@ -17,8 +18,7 @@ export interface PhotoRefusal {
 export function beginPhoto(
 	tray: PhotoTray,
 	photoId: string,
-	message: string,
-	clientTurnId: string,
+	{ message, clientTurnId, about }: Pick<PhotoEnvelope, "message" | "clientTurnId" | "about">,
 ): { photo: StagedPhoto; envelope: PhotoEnvelope } | { refused: PhotoRefusal } {
 	const refuse = (code: string, text: string) => {
 		tray.note(text)
@@ -29,7 +29,8 @@ export function beginPhoto(
 	if (envelope?.photoId === photoId) {
 		if (envelope.inFlight) return refuse("photo_in_flight", STAGING_COPY.being_sent)
 		if (envelope.stale) return refuse("photo_expired", PHOTO_COPY.expired)
-		if (envelope.clientTurnId === clientTurnId && envelope.message === message) {
+		const same = envelope.message === message && samePlace(envelope.about, about)
+		if (envelope.clientTurnId === clientTurnId && same) {
 			const again = { ...envelope, inFlight: true }
 			tray.hold(again)
 			return { photo, envelope: again }
@@ -39,7 +40,13 @@ export function beginPhoto(
 			return refuse("photo_expired", PHOTO_COPY.expired)
 		}
 	}
-	const fresh: PhotoEnvelope = { photoId, clientTurnId, message, inFlight: true }
+	const fresh: PhotoEnvelope = {
+		photoId,
+		clientTurnId,
+		message,
+		...(about ? { about } : {}),
+		inFlight: true,
+	}
 	tray.hold(fresh)
 	return { photo, envelope: fresh }
 }

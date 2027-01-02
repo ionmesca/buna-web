@@ -169,7 +169,7 @@ describe("timers", () => {
 		await expect.element(done).not.toBeInTheDocument()
 	})
 
-	test("phone: timers stand one under another over Next, as wide as it, waiting or running", async () => {
+	test("phone: timers stand one under another over the way on, the screen's width, waiting or running", async () => {
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 4 }))
 		const box = (name: string | RegExp) =>
 			page.getByRole("button", { name }).element().getBoundingClientRect()
@@ -177,7 +177,8 @@ describe("timers", () => {
 			await expect.poll(() => box(first).bottom).toBeLessThan(box(last).top)
 			await expect.poll(() => box(last).bottom).toBeLessThan(box("Next step").top)
 			await expect.poll(() => Math.abs(box(first).left - box(last).left)).toBeLessThan(1)
-			expect(box("Next step").width).toBe(390 - 2 * 16)
+			const dock = page.getByRole("list", { name: "Timers" }).element()
+			expect(dock.getBoundingClientRect().width).toBe(390 - 2 * 16)
 			// The steps end above the first one, not behind it.
 			const clear = () =>
 				document.documentElement.style.getPropertyValue("--cook-stack-clear").replace("px", "")
@@ -473,16 +474,12 @@ describe("layers open from their controls", () => {
 		await expect.element(chip).toBeVisible()
 	})
 
-	test("a card too narrow for both: Ingredients opens the side sheet, its ✕ and I close it", async () => {
+	test("I opens the ingredients, and closes them again", async () => {
 		await page.viewport(820, 1180)
 		await mount((app) => ({ recipeId: app.cook.recipes.pancakes, step: 2 }))
-		await userEvent.click(page.getByRole("button", { name: /Ingredients/ }))
-		const sheet = page.getByRole("dialog", { name: "Ingredients" })
-		await expect.element(sheet).toBeVisible()
-		await userEvent.click(page.getByRole("button", { name: "Close ingredients" }))
-		await expect.element(sheet).not.toBeInTheDocument()
 		await userEvent.keyboard("i")
-		await expect.element(sheet).toBeVisible()
+		const sheet = page.getByRole("dialog", { name: /^Steps and ingredients, / })
+		await expect.element(sheet.getByText("Ripe bananas")).toBeVisible()
 		await userEvent.keyboard("i")
 		await expect.element(sheet).not.toBeInTheDocument()
 	})

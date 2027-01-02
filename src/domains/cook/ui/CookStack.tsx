@@ -1,13 +1,15 @@
 // What is at the bottom of Cook (native bottomControls): the timers of this step and those that run, and
-// Next. On a phone it floats over the steps, the timers and Next each as wide as the screen, for a hand
-// that holds a spoon; on a desktop it is the foot of the card, with Back beside Next. A live call docks
+// the way on. On a phone it floats over the steps, the timers as wide as the screen, then Ask, Back and Next
+// for a hand that holds a spoon; on a desktop it is the foot of the card, where Ask only shows when the
+// ingredients, which have its field at their foot, don't stand beside the steps. A live call docks
 // its face at the leading edge of Next's row, so opening the call's controls moves nothing. On the last
-// step Next becomes the finish ("I cooked it", "Rice done", "We ate it"): one capsule whose width and
-// fill change on the snappy spring while its words crossfade, from Next or from scrolling (motion plan
+// step Next becomes the finish ("I cooked it", "Rice done", "We ate it"): one capsule whose width
+// changes on the snappy spring while its words crossfade, from Next or from scrolling (motion plan
 // MOT-27; none for a key or reduced motion).
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { type MouseEvent, type ReactNode, type Ref, useRef } from "react"
 import { cn } from "@/design-system/cn"
+import { IconButton } from "@/design-system/components/IconButton"
 import { Icon } from "@/design-system/icons/Icon"
 import { spring, useReducedMotion } from "@/design-system/motion"
 import { Button } from "@/design-system/primitives/button"
@@ -33,22 +35,43 @@ export interface CookStackProps {
 	instant: boolean
 	onNext: () => void
 	onBack: () => void
+	/** A question about the step on screen. Absent where Buna can't be asked, or has its field elsewhere. */
+	onAsk?: () => void
 	onFinish: () => void
 }
 
 export function CookStack(props: CookStackProps) {
-	const { stackRef, dock, voice, desktop, first, onBack } = props
+	const { stackRef, dock, voice, desktop, first, last, onBack, onAsk } = props
 	return (
 		<div ref={stackRef} className={PLACE}>
 			{desktop ? voice : null}
 			{dock ? <TimerDock {...dock} /> : null}
 			<div className="flex min-w-0 max-w-full items-center gap-sm *:pointer-events-auto desktop:ml-auto">
 				{desktop ? null : voice}
-				{desktop && !first ? (
-					<Button className="min-h-12 px-xl" onClick={onBack}>
-						Back
+				{onAsk ? (
+					<Button
+						className={cn("h-14 desktop:h-12", voice && !desktop ? "w-14 px-0" : "gap-sm px-lg")}
+						aria-label="Ask about this step"
+						aria-haspopup="dialog"
+						aria-keyshortcuts="A"
+						onClick={onAsk}
+					>
+						<Icon name="chatDots" size="md" />
+						{voice && !desktop ? null : (
+							<span className={last ? "max-[359px]:hidden" : undefined}>Ask</span>
+						)}
 					</Button>
 				) : null}
+				{first ? null : (
+					<IconButton
+						icon="chevronLeft"
+						aria-label="Back"
+						register="round"
+						glyph="md"
+						className="size-14 desktop:size-12"
+						onClick={onBack}
+					/>
+				)}
 				<NextButton {...props} />
 			</div>
 		</div>
@@ -103,10 +126,8 @@ function NextButton(props: CookStackProps) {
 				aria-disabled={last && finishing ? true : undefined}
 				className={cn(
 					"inline-flex h-14 min-w-0 flex-1 items-center justify-center overflow-hidden whitespace-nowrap rounded-capsule px-xl text-row-title desktop:h-12 desktop:flex-initial",
-					"transition-[background-color,color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
-					last
-						? "bg-action-affirmative text-ink-on-solid hover:bg-action-affirmative-hover"
-						: "hover-wash bg-muted text-label-primary",
+					"transition-[background-color,scale] duration-(--dur-selection) ease-out active:scale-(--press-scale) motion-reduce:duration-(--dur-press)",
+					"bg-action-affirmative text-ink-on-solid hover:bg-action-affirmative-hover desktop:min-w-42",
 				)}
 			>
 				<AnimatePresence mode="popLayout" initial={false}>

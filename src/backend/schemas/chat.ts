@@ -37,6 +37,19 @@ const savedPhotoSchema = z.object({
 	previewPath: optionalString,
 })
 
+const optionalNumber = z.catch(z.optional(z.number()), undefined)
+
+/** Where in Cook the person asked: the recipe by the title it had, and the step as Cook counts it. */
+const aboutSchema = z.object({
+	recipeId: z.string(),
+	title: optionalString,
+	place: optionalString,
+	step: optionalNumber,
+	ingredient: optionalNumber,
+	servings: optionalNumber,
+	units: z.catch(z.optional(z.enum(["metric", "us"])), undefined),
+})
+
 export const chatMessageSchema = z.looseObject({
 	id: optionalString,
 	role: z.catch(z.enum(["user", "assistant"]), "assistant"),
@@ -47,6 +60,7 @@ export const chatMessageSchema = z.looseObject({
 	runId: optionalString,
 	clientTurnId: optionalString,
 	attachments: lenientArray(savedPhotoSchema),
+	about: z.catch(z.optional(aboutSchema), undefined),
 	executionState: z.catch(
 		z.optional(z.enum(["queued", "running", "settled", "failed"])),
 		undefined,
