@@ -5,20 +5,24 @@ import { FOODS } from "./foods"
 
 test("a cuisine has one name, however a recipe writes it", () => {
 	expect(["italian", "Italian", " italian "].map(cuisineName)).toEqual(Array(3).fill("Italian"))
-	expect(cuisineName("middle eastern")).toBe("Middle Eastern")
-	expect(cuisineName("tex-mex")).toBe("Tex-Mex")
+	const ways = ["middle eastern", "Middle Eastern", "middle-eastern", "Middle  eastern"]
+	expect(ways.map(cuisineName)).toEqual(Array(4).fill("Middle Eastern"))
 	expect(cuisineName("österreichisch")).toBe("Österreichisch")
 })
 
 test.each([
 	["Italian", "pizza"],
-	["Greek-Inspired", "gyros"],
+	["Greek Inspired", "gyros"],
+	["Tex Mex", "taco"],
+	["Provençal", "croissant"],
 	["Mexican-American", "taco"],
 	// Words inside other cuisines' names.
 	["Latin American", "empanada"],
 	["Middle Eastern", "falafel"],
 	["Central Asian", "plov"],
 	["Southeast Asian", "noodles"],
+	["South African", undefined],
+	["Southern European", undefined],
 	["Modern", undefined],
 	["Romantic", undefined],
 ])("%s goes by: %s", (cuisine, dish) => {

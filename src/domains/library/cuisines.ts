@@ -1,16 +1,19 @@
 // The cuisines of the Library's filter. A recipe's cuisine is free text, so "italian" and "Italian" are one
 // cuisine, with one name; and it goes by one typical dish, found by a word in that name. Pure.
 
-/** The one name of a cuisine, however a recipe writes it: each word with a capital. */
+/** The one name of a cuisine, however a recipe writes it: "middle-eastern" is Middle Eastern. */
 export const cuisineName = (written: string): string =>
-	written.trim().replace(/(^|[\s/-])\p{Ll}/gu, (start) => start.toLocaleUpperCase())
+	written
+		.trim()
+		.replace(/[\s-]+/g, " ")
+		.replace(/(^|[ /])\p{Ll}/gu, (start) => start.toLocaleUpperCase())
 
 const words = (list: string) => new RegExp(`\\b(${list})\\b`, "i")
 
 /** Each dish (public/art/cuisine/<dish>.webp) and the words it answers to. The first that fits counts. */
 export const DISHES: readonly (readonly [dish: string, words: RegExp])[] = [
 	["pizza", words("italian|sicilian|neapolitan|tuscan|roman")],
-	["taco", words("mexican|tex-mex")],
+	["taco", words("mexican|tex mex")],
 	["sushi", words("japanese")],
 	["steamer", words("chinese|cantonese|sichuan|szechuan|taiwanese|hong kong")],
 	["bibimbap", words("korean")],
@@ -38,15 +41,17 @@ export const DISHES: readonly (readonly [dish: string, words: RegExp])[] = [
 	["paprika", words("hungarian")],
 	["borscht", words("ukrainian")],
 	["blini", words("russian")],
-	["jollof", words("african|nigerian|ghanaian|senegalese")],
+	["jollof", words("(?<!south )african|nigerian|ghanaian|senegalese")],
 	["coconut", words("caribbean|jamaican|cuban|hawaiian|polynesian")],
 	["ceviche", words("peruvian|ecuadorian")],
 	["empanada", words("latin american|south american|argentinian|argentine|chilean|colombian")],
-	["burger", words("american|southern|cajun|creole")],
+	["burger", words("american|cajun|creole")],
 	["olives", words("mediterranean")],
 	["noodles", words("asian")],
 ]
 
 /** The dish that stands for it, or none for one nobody cooks a picture of ("Fusion"). */
-export const dishOf = (cuisine: string): string | undefined =>
-	DISHES.find(([, words]) => words.test(cuisine))?.[0]
+export const dishOf = (cuisine: string): string | undefined => {
+	const plain = cuisine.normalize("NFD").replace(/\p{M}/gu, "")
+	return DISHES.find(([, words]) => words.test(plain))?.[0]
+}
