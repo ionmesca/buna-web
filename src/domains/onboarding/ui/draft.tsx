@@ -14,6 +14,8 @@ export interface OnboardingDraft {
 	agent: AgentKey | null
 	/** The agent that had set the kitchen up before they picked this one, by key. */
 	before: string | null
+	/** The connections there were when they picked it, by id; null until that is known. */
+	connections: string[] | null
 	/** The message was copied: now it is the agent's turn. */
 	sent: boolean
 	/** The sentence about who else eats here, as it stands in its field. */
@@ -50,6 +52,7 @@ const LASTS_MS = 60 * 60 * 1000
 const EMPTY: OnboardingDraft = {
 	agent: null,
 	before: null,
+	connections: null,
 	sent: false,
 	names: "",
 	given: {},
@@ -94,6 +97,7 @@ function read(storage: Storage | null, key: string): OnboardingDraft {
 		return {
 			agent: isAgentKey(kept.agent) ? kept.agent : null,
 			before: typeof kept.before === "string" ? kept.before : null,
+			connections: texts(kept.connections),
 			sent: kept.sent === true,
 			names: text(kept.names),
 			given: givenIn(kept.given),

@@ -1,6 +1,7 @@
 // One message, pasted into the agent, connects Buna and starts the set-up; the agent says which clicks
-// are left. This page then waits, and shows the kitchen filling in once it does. It never moves on by
-// itself: the person does.
+// are left. This page then waits. Once the agent is connected it says so, and Buna asks who eats here
+// itself; where the agent fills in the kitchen, the page shows that instead. It never moves on by itself:
+// the person does.
 import { lazy, Suspense, useState } from "react"
 import { writeClipboard } from "@/lib/copy-text"
 import type { PlanningAgent } from "../agents"
@@ -63,6 +64,8 @@ interface ConnectStepProps {
 	kitchen?: Kitchen
 	/** The agent that had set the kitchen up before this one was picked, by key. */
 	before?: string | null
+	/** What the agent is called that got connected; null until one is. */
+	connected?: string | null
 	/** The message was copied before. */
 	sent: boolean
 	onSent: () => void
@@ -123,6 +126,34 @@ function SendIt(props: ConnectStepProps) {
 	)
 }
 
+/** Connected, and the kitchen is still theirs to fill in: two questions, as without an agent. */
+function Connected(props: ConnectStepProps & { connected: string }) {
+	const { agent, connected, kitchen, onBack, onNext, onSkip, skipping, error } = props
+	return (
+		<Frame
+			title={`${connected} is in`}
+			sub={kitchen?.state === "empty" ? "Two quick questions, then your first dinners" : undefined}
+			onBack={onBack}
+			picture={
+				<div className={`${PANEL} items-center justify-center`}>
+					<span className="ob-pop">
+						<AgentLogo agent={agent.key} name={connected} size={96} />
+					</span>
+				</div>
+			}
+			footer={
+				<>
+					<Failure>{error}</Failure>
+					<MainButton onClick={onNext}>Next</MainButton>
+					<QuietButton onClick={onSkip} disabled={skipping}>
+						Skip for now
+					</QuietButton>
+				</>
+			}
+		/>
+	)
+}
+
 /** The agent is in: the people it wrote down join the kitchen. */
 function ItsIn(props: ConnectStepProps & { kitchen: Kitchen; by: By }) {
 	const { kitchen, by, onBack, onNext, error } = props
@@ -149,10 +180,11 @@ function ItsIn(props: ConnectStepProps & { kitchen: Kitchen; by: By }) {
 }
 
 export function ConnectStep(props: ConnectStepProps) {
-	const { agent, before, kitchen } = props
+	const { agent, before, connected, kitchen } = props
 	const by = kitchen?.by
 	// Another agent's work from before says nothing about this one.
 	if (kitchen && by && (by.key === agent.key || by.key !== before))
 		return <ItsIn {...props} kitchen={kitchen} by={by} />
+	if (connected) return <Connected {...props} connected={connected} />
 	return <SendIt {...props} />
 }

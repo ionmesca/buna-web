@@ -1,5 +1,6 @@
 // The agents a person may plan with, and the one message that connects any of them. Pure: no React.
 // What an agent is told stays the person's own words, sent from their side; never a key or a token.
+import type { KnownAgent } from "@/lib/agent-sites"
 
 export type AgentKey =
 	| "chatgpt"
@@ -19,6 +20,8 @@ export interface PlanningAgent {
 	opens?: string
 	/** Who can connect it, where not everybody can: its plans, as in Settings › Agents. */
 	note?: string
+	/** Whose site its connection comes from, where Buna knows it (lib/agent-sites.ts). */
+	mark?: KnownAgent["mark"]
 	/** Its steps in Settings › Agents (settings/agent-setup.ts). */
 	steps?: "claudeAI" | "chatgpt" | "grok"
 }
@@ -29,14 +32,22 @@ const AGENTS: Record<AgentKey, PlanningAgent> = {
 		name: "ChatGPT",
 		note: "On Pro, Business, Enterprise, Edu",
 		opens: "https://chatgpt.com/",
+		mark: "chatgpt",
 		steps: "chatgpt",
 	},
-	claude: { key: "claude", name: "Claude", opens: "https://claude.ai/new", steps: "claudeAI" },
+	claude: {
+		key: "claude",
+		name: "Claude",
+		opens: "https://claude.ai/new",
+		mark: "claude",
+		steps: "claudeAI",
+	},
 	buna: { key: "buna", name: "Buna" },
-	grok: { key: "grok", name: "Grok", opens: "https://grok.com/", steps: "grok" },
-	dot: { key: "dot", name: "Dot" },
+	grok: { key: "grok", name: "Grok", opens: "https://grok.com/", mark: "grok", steps: "grok" },
+	// It uses what ChatGPT is connected to.
+	dot: { key: "dot", name: "Dot", mark: "chatgpt" },
 	muse: { key: "muse", name: "Muse" },
-	duet: { key: "duet", name: "Claude Duet", steps: "claudeAI" },
+	duet: { key: "duet", name: "Claude Duet", mark: "claude", steps: "claudeAI" },
 	gemini: { key: "gemini", name: "Gemini", opens: "https://gemini.google.com/app" },
 	hermes: { key: "hermes", name: "Hermes" },
 }

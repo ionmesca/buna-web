@@ -19,6 +19,7 @@ import {
 	kitchenSchema,
 } from "@/backend/schemas/kitchen"
 import { type OnboardingState, onboardingStateSchema } from "@/backend/schemas/onboarding"
+import { type ConnectedToken, connectedTokensSchema } from "@/backend/schemas/settings"
 
 export type { Board, BoardDish, Kitchen, KitchenPerson }
 
@@ -30,6 +31,16 @@ const stateSpec = querySpec(api.agent.onboarding.getState, {}, (raw) =>
 
 export const useKitchen = (wanted = true): Loadable<Kitchen> =>
 	useBackendQuery(wanted ? kitchenSpec : "skip")
+
+const connectionsSpec = querySpec(api.bearerAuth.listMyConnectionTokens, {}, (raw) =>
+	connectedTokensSchema.parse(raw),
+)
+
+/** The agents that are connected, live; null while that can't be read. */
+export function useConnections(): readonly ConnectedToken[] | null {
+	const connections = useBackendQuery(connectionsSpec)
+	return connections.status === "ready" ? connections.data : null
+}
 
 /** How long the live answer may take to follow, and how often the dishes are asked for before it is an
  *  error. */

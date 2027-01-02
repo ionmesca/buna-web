@@ -19,6 +19,7 @@ function memoryStorage(): Storage {
 const NOTHING: OnboardingDraft = {
 	agent: null,
 	before: null,
+	connections: null,
 	sent: false,
 	names: "",
 	given: {},
