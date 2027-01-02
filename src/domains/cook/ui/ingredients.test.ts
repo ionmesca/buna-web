@@ -206,6 +206,23 @@ describe("a recipe in parts, measured in sticks and cups", () => {
 		expect(stepsRead(cake, "metric", 1)[1]?.text).toBe("Rub 100 g of the sugar with the zest.")
 	})
 
+	test("a spoon stays a spoon in any language", () => {
+		const butter = {
+			raw: "3 EL Butter",
+			name: "Butter",
+			amount: 3,
+			unit: "EL",
+			unitNormalized: "tbsp",
+		}
+		const r = cookRecipeSchema.parse({
+			_id: "r10",
+			title: "Kuchen",
+			ingredients: [{ ...butter, weight: { grams: 43 } }],
+			steps: [{ text: "Melt.", ingredientIndices: [0] }],
+		})
+		expect(stepChips(r, 0, "metric", 1)[0]?.amount).toBe("3 EL")
+	})
+
 	test("a step's own share of a cup weighs its share of the grams", () => {
 		const shared = {
 			...cake,

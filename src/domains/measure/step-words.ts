@@ -86,6 +86,7 @@ const PLAIN = new Set(
 		.split(" ")
 		.map(single),
 )
+const JOINING = new Set("a an the of and or plus with your it".split(" "))
 /** The everyday kind of a food, which a step calls by the food alone: "butter" beside peanut butter. */
 const EVERYDAY = new Set(
 	"all purpose plain unsalted salted granulated caster".split(" ").map(single),
@@ -98,13 +99,18 @@ const words = (text: string) => text.split(/[\s-]+/).filter(Boolean)
  * may be another food: then it still follows the servings, but not what the ingredient weighs.
  */
 function named(said: readonly string[], foods: readonly Amount[]): Amount | undefined {
-	const own = said.map(single).filter((word) => !PLAIN.has(word))
+	const own = words(said.join(" "))
+		.map(single)
+		.filter((word) => !PLAIN.has(word))
 	const first = (use: Amount) =>
 		words(use.name ?? "")
 			.slice(0, -1)
 			.map(single)
-	const fits = foods.filter((use) => own.every((word) => first(use).includes(word)))
 	const special = (use: Amount) => first(use).filter((word) => !EVERYDAY.has(word))
+	// "granulated sugar" is the plain "sugar" of the list, and never its powdered one.
+	const same = (word: string, use: Amount) =>
+		first(use).includes(word) || (EVERYDAY.has(word) && special(use).length === 0)
+	const fits = foods.filter((use) => own.every((word) => same(word, use)))
 	const exact = fits.filter((use) => special(use).every((word) => own.includes(word)))
 	const sure = exact.length === 1 ? exact[0] : fits.length === 1 && foods.length === 1 && fits[0]
 	if (sure) return sure
@@ -132,11 +138,11 @@ function foodOf(before: string, sentence: string, rest: string, uses: readonly A
 		const itself = next.slice(at + 1).every((word) => word.endsWith("ly"))
 		return itself || !use ? use : { value: use.value }
 	}
-	// "the flour (500 g)": what was said of it goes back to the last plain word.
+	// "the flour (500 g)": what was said of it goes back to the last joining word.
 	const back = /((?:\p{L}+[ -]){0,3})(\p{L}+)[\s,:(–—-]*(?:(?:about|around) )?$/u.exec(before)
 	if (!back) return undefined
 	const earlier = words(back[1] ?? "").map(single)
-	const from = earlier.findLastIndex((word) => PLAIN.has(word)) + 1
+	const from = earlier.findLastIndex((word) => JOINING.has(word)) + 1
 	const foods = uses.filter((use) => foodWord(use) === single(back[2] ?? ""))
 	return named(earlier.slice(from), foods)
 }

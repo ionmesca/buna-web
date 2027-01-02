@@ -40,7 +40,8 @@ export function inParts(ingredients: readonly CookIngredient[]) {
 
 export function amountText(ing: CookIngredient, lens: UnitsLens, scale: number) {
 	if (ing.amount === undefined) return undefined
-	const amount = { value: ing.amount, unit: ing.unit, name: ing.name, weight: ing.weight }
+	const { unit, unitNormalized, name, weight } = ing
+	const amount = { value: ing.amount, unit, unitNormalized, name, weight }
 	const text = formatAmount(amount, { lens, scale }) || undefined
 	// Buna's estimate, not the source's (docs/decisions/2026-11-20-import-estimated-amounts.md).
 	return text && ing.amountEstimated && !text.startsWith("about ") ? `about ${text}` : text
@@ -58,7 +59,8 @@ export function stepsRead(recipe: CookRecipe, lens: UnitsLens, scale: number): R
 		const uses = (step.ingredientIndices ?? []).flatMap((index) => {
 			const ing = recipe.ingredients[index]
 			if (ing?.amount === undefined) return []
-			return [{ value: ing.amount, unit: ing.unit, name: ingredientName(ing), weight: ing.weight }]
+			const { unit, unitNormalized, weight } = ing
+			return [{ value: ing.amount, unit, unitNormalized, name: ingredientName(ing), weight }]
 		})
 		const { text, kept } = stepWords(step.text, uses, { lens, scale })
 		const tip = step.tip ? stepWords(step.tip, uses, { lens, scale }) : undefined
@@ -117,7 +119,8 @@ function chipForUse(use: IngredientUse, ing: CookIngredient, lens: UnitsLens, sc
 		return { ...base, amount: number, name: use.amount * scale === 1 ? unit : label }
 	if (unit && !name.split(/\s+/).includes(fold(unit))) {
 		const weight = shareOfWeight(use, ing, unit)
-		const amount = { value: use.amount, unit, name: ing.name ?? label, weight }
+		const { unitNormalized } = weight ? ing : {}
+		const amount = { value: use.amount, unit, unitNormalized, name: ing.name ?? label, weight }
 		return {
 			...base,
 			amount: formatAmount(amount, { lens, scale }) || number,

@@ -41,6 +41,10 @@ test.each<[string, Amount[], string]>([
 	["Melt ½ cup chocolate.", [cup("White chocolate", 170), cup("Dark chocolate", 170)], "½ cup"],
 	["Put the sugar (1 cup) in.", [sugar], "200 g"],
 	["Put the powdered sugar (1 cup) in.", [sugar], "1 cup"],
+	["Mix 2 cups all-purpose flour and 1 cup almond flour.", [flour, almond], "240 g, 96 g"],
+	["Add 1 cup granulated sugar.", [sugar], "200 g"],
+	["Add 1 cup granulated sugar.", [powdered], "1 cup"],
+	["Put in the cooked cold rice (1 cup).", [cup("Rice", 185)], "1 cup"],
 	["Stir in 1 tsp of the sugar.", [sugar], "1 tsp"],
 	["Dust with 1 tbsp of the flour.", [flour], "1 tbsp"],
 ])("%s", (text, uses, said) => {
@@ -50,6 +54,8 @@ test.each<[string, Amount[], string]>([
 
 test("spoons stay spoons, and a kilo reads in kilos", () => {
 	expect(formatAmount(cup("butter", 43, 3, "tbsp"), { lens: "metric" })).toBe("3 tbsp")
+	const el = { ...cup("Butter", 43, 3, "EL"), unitNormalized: "tbsp" }
+	expect(formatAmount(el, { lens: "metric" })).toBe("3 EL")
 	expect(formatAmount(cup("butter", 1135, 5), { lens: "metric" })).toBe("1.15 kg")
 })
 

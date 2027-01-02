@@ -44,6 +44,7 @@ const ingredientSchema = z.looseObject({
 	displayName: z.optional(z.string()),
 	amount: z.optional(num),
 	unit: z.optional(z.string()),
+	unitNormalized: z.catch(z.optional(z.string()), undefined),
 	notes: z.optional(z.string()),
 	category: z.optional(z.string()),
 	section: z.catch(z.optional(z.string()), undefined),
