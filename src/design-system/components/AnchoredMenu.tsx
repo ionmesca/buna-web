@@ -1,6 +1,5 @@
 // The desktop shape of AdaptiveMenu, which is what screens use: the rows as a menu on the control.
 import { Fragment, useEffect, useId, useState } from "react"
-import { cn } from "../cn"
 import { Icon } from "../icons/Icon"
 import {
 	createMenuController,
@@ -27,17 +26,9 @@ import {
 	useHanging,
 } from "./menu-rows"
 
-/** What a row starts with, in either shape: its glyph, its sign or its picture. */
+/** What a row starts with, in either shape: its glyph or its sign. */
 export function RowMark({ row, size }: { row: MenuRow; size?: "lg" }) {
 	if (row.icon) return <Icon name={row.icon} size={size} />
-	if (row.picture)
-		return (
-			<img
-				src={row.picture}
-				alt=""
-				className={cn("max-w-none object-contain", size === "lg" ? "size-9" : "size-6")}
-			/>
-		)
 	return row.sign ? <span className="text-subtitle-strong">{row.sign}</span> : null
 }
 

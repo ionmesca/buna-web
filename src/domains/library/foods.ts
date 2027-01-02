@@ -1,13 +1,11 @@
-// The foods of the Library's sentence ("We have some time and chicken"): what a recipe is mainly made
-// of, read from its title, its main ingredient where the backend says it, and its tags. A word counts
-// only as a word: "egg" is not in "eggplant". Pure.
+// The main ingredients the Library can be narrowed to: what a recipe is mainly made of, read from its
+// title, its main ingredient where the backend says it, and its tags. A word counts only as a word: "egg"
+// is not in "eggplant". Pure.
 import type { LibraryRecipe } from "./types"
 
 export interface Food {
 	id: string
-	/** Its row in the menu; in the sentence it stands in lower case. */
 	label: string
-	/** public/art/food/<id>.webp */
 	words: RegExp
 }
 
@@ -47,8 +45,6 @@ export const FOODS: readonly Food[] = [
 	},
 	{ id: "vegetables", label: "Vegetables", words: words("vegetable vegetarian vegan") },
 ]
-
-export const foodOf = (id: string | undefined) => FOODS.find((food) => food.id === id)
 
 export const isMadeOf = ({ title, protein = "", tags }: LibraryRecipe, food: Food) =>
 	[title, protein, ...tags].some((text) => food.words.test(text))

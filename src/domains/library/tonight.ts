@@ -5,7 +5,7 @@ import { collectionMembers } from "./shelves"
 import type { Collection, LibraryRecipe } from "./types"
 
 const DAY = 86_400_000
-/** Fewer recipes than this are seen at a glance: no sentence, no rows. */
+/** Fewer recipes than this are seen at a glance: no rows, no cookie. */
 export const ROOM_TO_CHOOSE = 10
 const QUICK_MINUTES = 20
 /** Fewer than this is not a row; a row is one look, not a second list. */

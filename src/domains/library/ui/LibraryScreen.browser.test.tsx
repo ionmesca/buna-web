@@ -1,5 +1,5 @@
-// The Library on the fake backend: the rows and Everything, search past the first page, the sentence and the
-// tags, the cookie, the Collections tab, a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
+// The Library on the fake backend: the rows and Everything, search past the first page, the filter's chips,
+// the Collections tab, a new collection with Undo, filing from a card's menu (the one recipe menu, a drawer at this
 // width), archive with its question and Undo, and the empty doors.
 import "@/design-system/styles/app.css"
 import { type ReactNode, useState } from "react"
@@ -219,12 +219,10 @@ describe("Library", () => {
 		await userEvent.type(screen.getByPlaceholder("Search recipes"), "family recipe 3")
 		await counted(screen, "11 recipes")
 		expect(screen.getByRole("heading", { level: 2 }).elements()).toHaveLength(1)
-		await expect.element(screen.getByText(/^We have/)).not.toBeInTheDocument()
 		await userEvent.fill(screen.getByPlaceholder("Search recipes"), "zzz")
 		await expect.element(screen.getByText("Nothing like that yet")).toBeVisible()
 		await screen.getByRole("button", { name: "Clear", exact: true }).click()
 		await counted(screen, "Everything 73")
-		await expect.element(screen.getByText(/^We have/)).toBeVisible()
 	})
 
 	test("the first photos are there before the Library is shown", async () => {
