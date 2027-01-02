@@ -3,7 +3,8 @@
 // item as it found it.
 import { afterAll, beforeAll, describe, expect, test } from "vitest"
 import { api, ERROR_COPY } from "@/backend"
-import { activeListSchema, pantryListSchema } from "@/backend/schemas/shopping"
+import { pantryListSchema } from "@/backend/schemas/pantry"
+import { activeListSchema } from "@/backend/schemas/shopping"
 import { type ContractApp, contractApp, contractSkipReason } from "./_harness"
 
 const skip = await contractSkipReason()

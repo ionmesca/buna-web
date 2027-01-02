@@ -2,16 +2,9 @@
 // Share link and the public shared list. Each read parses the wire at the edge and maps it into
 // the domain's own types (rules.ts), so screens never see a backend row.
 import { api, type Loadable, querySpec, remembered, useBackendQuery } from "@/backend"
-import {
-	type ActiveList,
-	activeListSchema,
-	type PantryItem,
-	pantryExclusionsSchema,
-	pantryListSchema,
-	type ShoppingItem,
-	shareCredentialSchema,
-	sharedListSchema,
-} from "@/backend/schemas/shopping"
+import { type PantryItem, pantryExclusionsSchema, pantryListSchema } from "@/backend/schemas/pantry"
+import { shareCredentialSchema, sharedListSchema } from "@/backend/schemas/shared-list"
+import { type ActiveList, activeListSchema, type ShoppingItem } from "@/backend/schemas/shopping"
 import type { Confidence } from "./pantry/rules"
 import {
 	type Aisle,

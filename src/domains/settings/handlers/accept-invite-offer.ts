@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api, type OptimisticUpdate } from "@/backend"
-import { inviteOffersSchema } from "@/backend/schemas/household"
+import { inviteOffersSchema } from "@/backend/schemas/household-people"
 import type { inviteTokenInput } from "../actions/inputs"
 
 type Input = z.output<typeof inviteTokenInput>

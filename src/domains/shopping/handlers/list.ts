@@ -2,7 +2,8 @@
 // edits that reach every live copy of the list (and of the pantry) until the backend answers.
 import type { ActionContext } from "@/actions"
 import { api, type Id, type OptimisticLocalStore } from "@/backend"
-import { activeListSchema, pantryListSchema } from "@/backend/schemas/shopping"
+import { pantryListSchema } from "@/backend/schemas/pantry"
+import { activeListSchema } from "@/backend/schemas/shopping"
 
 /** The active list, read once through the run's port; null when the household has none. */
 export async function activeList(ctx: ActionContext) {

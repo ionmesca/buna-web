@@ -3,11 +3,8 @@ import { describe, expect, test } from "vitest"
 import { createRegistry, createRunner, undoRun } from "@/actions"
 import { api } from "@/backend"
 import { createFakeBackend } from "@/backend/fake"
-import {
-	activeListSchema,
-	pantryExclusionsSchema,
-	pantryListSchema,
-} from "@/backend/schemas/shopping"
+import { pantryExclusionsSchema, pantryListSchema } from "@/backend/schemas/pantry"
+import { activeListSchema } from "@/backend/schemas/shopping"
 import { createScreenContext } from "@/context/screen-context"
 import { seedHousehold } from "../../../fixtures/household"
 import { seedShopping } from "../../../fixtures/household/shopping"

@@ -1,7 +1,7 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api, type Id } from "@/backend"
-import { pantryListSchema } from "@/backend/schemas/shopping"
+import { pantryListSchema } from "@/backend/schemas/pantry"
 import type { removePantryItemInput } from "../inputs"
 import { displayName } from "../rules"
 import { editPantryItems } from "./list"
