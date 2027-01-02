@@ -54,7 +54,8 @@ export function EveningSheet({ evening, onClose }: { evening: Evening; onClose()
 				<DrawerHeader>
 					<DrawerTitle>{nameOf(evening.day, today)}</DrawerTitle>
 				</DrawerHeader>
-				<div className="pb-lg">
+				{/* To the sheet's edges: the dishes on offer go on past them. */}
+				<div className="-mx-[var(--sheet-inset,var(--spacing-lg))] pb-lg">
 					<EveningTable evening={evening} />
 				</div>
 			</DrawerContent>

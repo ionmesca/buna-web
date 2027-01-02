@@ -1,7 +1,7 @@
 // One evening: its table, what is on it, and the one or two things there are to do. Tonight's dinner is
 // cooked, a suggestion is kept, an empty evening asks for a dinner (DinnerAsk); anything else is the meal's own menu. A dish
 // that clashes with an allergy says so first, and is swapped or called fine before anything else.
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef } from "react"
 import { cn } from "@/design-system/cn"
 import { Icon } from "@/design-system/icons/Icon"
 import { Button, buttonVariants } from "@/design-system/primitives/button"
@@ -14,6 +14,7 @@ import { durationLabel, type PlanMeal } from "../rows"
 import { decide, feedbackOn, rowState } from "../rules"
 import { ClashLine, FineButton, useOnePress } from "./Allergy"
 import { DinnerAsk } from "./ask/DinnerAsk"
+import { toTheAsk } from "./ask/flight"
 import { PlanLink, usePlanHost } from "./context"
 import { Verdicts } from "./FeedbackControl"
 import { ShopFirst, ToTheList } from "./ShopFirst"
@@ -181,7 +182,7 @@ function Table({
 				) : evening.state !== "cooked" ? (
 					<Facts meal={meal} bare={toBuy > 0} />
 				) : null}
-				<div {...acts} className="flex flex-wrap justify-center gap-sm pt-xs">
+				<div {...acts} data-acts="" className="flex flex-wrap justify-center gap-sm pt-xs">
 					<Acts {...{ evening, meal, toBuy }} />
 				</div>
 			</div>
@@ -193,8 +194,16 @@ export function EveningTable({ evening, served = false }: { evening: Evening; se
 	const { today } = usePlanHost()
 	const { meal, state, day } = evening
 	const inHand = useInHand(meal ?? {})
+	const had = useRef(Boolean(meal))
+	useEffect(() => {
+		// Its dinner was taken off, and the button that did it went with it.
+		if (had.current && !meal) toTheAsk(day)
+		had.current = Boolean(meal)
+	}, [meal, day])
 	if (!meal) return <DinnerAsk key={day} day={day} size="card" />
-	const cooks = day === today && state === "planned" && !meal.clashes && !inHand
-	const table = (toBuy: number) => <Table {...{ evening, meal, served, toBuy }} />
-	return cooks ? <ShopFirst>{table}</ShopFirst> : table(0)
+	return (
+		<ShopFirst waits={day === today && state === "planned" && !meal.clashes && !inHand}>
+			{(toBuy) => <Table {...{ evening, meal, served, toBuy }} />}
+		</ShopFirst>
+	)
 }

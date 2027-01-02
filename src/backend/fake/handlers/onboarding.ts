@@ -108,7 +108,7 @@ function submitStructuredTurn(ctx: FakeContext, args: QuickSet) {
 	ctx.db.insert("agentOnboardingProfiles", { ...quick, updatedAt: now })
 	ctx.db.insert("agentChatMessages", {
 		role: "user",
-		content: `cooking for ${quick.headcount ?? 1}`,
+		content: quick.skipped ? "skipped quick setup" : `cooking for ${quick.headcount ?? 1}`,
 		runId,
 		createdAt: now,
 	})
@@ -137,8 +137,9 @@ function submitStructuredTurn(ctx: FakeContext, args: QuickSet) {
 			allowedActions: ["inspect", "accept"],
 		}
 	})
-	const reply =
-		results.length < days
+	const reply = quick.skipped
+		? "I kept it careful since I don't know the house yet. Tell me anytime."
+		: results.length < days
 			? "These limits thin out my usual picks, so I'm looking further afield for the rest of the week."
 			: "I picked a first dinner and built outward from there."
 	ctx.db.insert("agentChatMessages", {

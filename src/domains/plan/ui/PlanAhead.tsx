@@ -1,6 +1,7 @@
 // The way to the agent that plans the next dinners. The person's own, once one has connected that they can
 // open and talk to: a sheet has the words to send it. Else Buna's, with the ask typed in. A household that has
-// not said who plans for it yet is asked that first; a Buna without an assistant leads to connecting one.
+// not said who plans for it yet may not know what an agent is: it is asked who should help first. A Buna
+// without an assistant leads to connecting one.
 import { api, querySpec, useAssistant, useBackendQuery } from "@/backend"
 import { agentOf, connectedTokensSchema, planningAgent } from "@/backend/schemas/settings"
 import { AgentLogo } from "@/design-system/components/AgentLogo"
@@ -35,7 +36,7 @@ function usePlanner(rest: boolean) {
 		}
 	if (!assistant) return { words: `Let your agent ${what}`, go: host.askAgent }
 	if (kitchen.status === "ready" && kitchen.data.state === "empty")
-		return { words: `Let your agent ${what}`, go: () => host.navigate(WHO) }
+		return { words: "Get help planning", go: () => host.navigate(WHO) }
 	return { words: `Ask Buna to ${what}`, go: host.askAgent }
 }
 

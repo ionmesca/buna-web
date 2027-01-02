@@ -11,9 +11,10 @@ const taste = z.string().check(z.trim(), z.minLength(1), z.maxLength(60))
 /** Also an agent's guess, in all its words: "severe allergy to peanuts, carries an EpiPen, …". */
 const food = z.string().check(z.trim(), z.minLength(1), z.maxLength(200))
 const foods = z.array(food).check(z.maxLength(20))
-/** As the kitchen gives them, however long an agent wrote them. */
-const known = z.array(z.string().check(z.minLength(1)))
 const key = z.string().check(z.minLength(1))
+/** As the kitchen gives them, however long an agent wrote them. */
+const known = z.array(key)
+const dishes = z.optional(known.check(z.minLength(1), z.maxLength(24)))
 
 const fromDate = z
 	.optional(z.string().check(z.regex(DATE)))
@@ -45,14 +46,12 @@ export const setUpKitchenInput = z.strictObject({
 })
 
 export const chooseDinnersInput = z.strictObject({
-	dishKeys: z
-		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(24)))
-		.check(z.describe("The dishes they would eat, in order. Left out, Buna suggests three.")),
-	leaveOut: z
-		.optional(z.array(z.string().check(z.minLength(1))).check(z.minLength(1), z.maxLength(24)))
-		.check(
-			z.describe("Without dishKeys: dinners the agent had planned that they turned down, by key."),
-		),
+	dishKeys: dishes.check(
+		z.describe("The dishes they would eat, in order. Left out, Buna suggests three."),
+	),
+	leaveOut: dishes.check(
+		z.describe("Without dishKeys: dinners the agent had planned that they turned down, by key."),
+	),
 	fromDate,
 })
 
@@ -74,7 +73,7 @@ export const removePersonInput = z.strictObject({
 })
 
 export const keepHabitInput = z.strictObject({
-	key: z.string().check(z.minLength(1), z.describe("The like or the guess, by key.")),
+	key: key.check(z.describe("The like or the guess, by key.")),
 	keep: z.boolean().check(z.describe("False drops it, true brings it back.")),
 })
 

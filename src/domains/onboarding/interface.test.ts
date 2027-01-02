@@ -421,6 +421,22 @@ describe("the dishes to choose from", () => {
 		expect(await planned({ leaveOut: [tacos] })).not.toContain("Fish tacos")
 	})
 
+	test("one the agent brought that is on the plan keeps its evening, and a single new one says where it went", async () => {
+		const { ctx, run, keysOf, dinners } = setup()
+		connectAgent(ctx, { key: "claude", name: "Claude" })
+		const two = await keysOf("Fish tacos", "French ratatouille")
+		await run("choose_dinners", { dishKeys: two, fromDate: FROM })
+		const [shakshuka] = await keysOf("Shakshuka")
+		const added = { dishKeys: [shakshuka, ...two], fromDate: "2026-12-30" }
+		const result = await run("choose_dinners", added)
+		expect(result.ok && result.summary).toMatch(/^Added to .+ · Dinner$/)
+		expect(dinners().map(([date, title]) => `${date} ${title}`)).toEqual([
+			"2026-12-28 Fish tacos",
+			"2026-12-29 French ratatouille",
+			"2026-12-30 Shakshuka",
+		])
+	})
+
 	test("what the agent already planned with them comes first, under its name", async () => {
 		const { ctx, board, kitchen } = setup()
 		connectAgent(ctx, { key: "claude", name: "Claude" })
@@ -448,8 +464,8 @@ describe("choose_dinners", () => {
 			["2026-12-29", "Fish tacos", "accepted"],
 			["2026-12-30", "Red lentil curry", "accepted"],
 		])
-		expect(groceries()).toEqual(expect.arrayContaining(["360 g red lentils", "2 avocados"]))
-		expect(groceries()).not.toContain("250 g mozzarella")
+		expect(groceries()).toEqual(expect.arrayContaining(["Red lentils", "Avocados"]))
+		expect(groceries()).not.toContain("Mozzarella")
 		expect((await kitchen()).likes.map((like) => like.label)).toEqual([
 			"Eggs for dinner",
 			"Tacos",

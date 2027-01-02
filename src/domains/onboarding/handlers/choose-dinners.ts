@@ -3,6 +3,7 @@
 import type { z } from "zod"
 import { type ActionHandler, fromWrite } from "@/actions"
 import { api } from "@/backend"
+import { relativeDay } from "@/lib/days"
 import type { chooseDinnersInput } from "../actions/inputs"
 import { localDate } from "../rules"
 
@@ -22,7 +23,10 @@ const handler: ActionHandler<z.output<typeof chooseDinnersInput>> = {
 			fromDate,
 			requestId,
 		})
-		return fromWrite(raw, "Dinners planned")
+		const [only, ...more] = raw.planned
+		// It says where a single one went: somebody else may have taken the evening meanwhile.
+		const where = only && !more.length ? relativeDay(only.date, localDate(new Date())) : null
+		return fromWrite(raw, where ? `Added to ${where} · Dinner` : "Dinners planned")
 	},
 }
 

@@ -48,8 +48,6 @@ export interface PlanHost {
 	/** The agent plans ahead: opens Ask with "Plan the next few days" typed in, unsent, or copies a
 	 *  prompt for the person's own agent on an install without Buna's assistant. */
 	askAgent?: () => void
-	/** No Buna assistant here: Plan ahead hands the planning to the person's own agent. */
-	ownAgent?: boolean
 }
 
 const Context = createContext<PlanHost | null>(null)

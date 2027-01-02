@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState } from
 import { cn } from "@/design-system/cn"
 import { FadeImage } from "@/design-system/components/FadeImage"
 import { IconButton } from "@/design-system/components/IconButton"
+import { SkeletonBlock, useSkeletonGrace } from "@/design-system/components/Skeleton"
 import { Thumb } from "@/design-system/components/Thumb"
 import { Icon } from "@/design-system/icons/Icon"
 import type { OfferedDish } from "../../offer"
@@ -41,7 +42,7 @@ function Dish({ dish, plates, onLost }: { dish: OfferedDish; plates: boolean; on
 	if (!plates || !dish.cutoutUrl)
 		return (
 			<Thumb
-				src={dish.imageUrl}
+				src={dish.imageUrl ?? dish.cutoutUrl}
 				alt=""
 				pale={dish.drawn}
 				soon
@@ -97,6 +98,8 @@ export function Wheel({
 		roll.current = rolling
 		return () => rolling.destroy()
 	}, [plates, order])
+	// Another ask of this page went on to another dish.
+	useEffect(() => roll.current?.show(at), [at])
 	useImperativeHandle(ref, () => ({
 		step: (by) => roll.current?.step(by),
 		middle: () => box.current?.children[at] as HTMLElement | null,
@@ -117,8 +120,19 @@ export function Wheel({
 				</div>
 			))}
 			<div className="dinner">
-				<SomethingElse plates={plates} />
+				{/* A plate that has turned is another thing than an empty card. */}
+				<SomethingElse key={String(plates)} plates={plates} />
 			</div>
+		</div>
+	)
+}
+
+/** While the dishes are read: one pale card where they will be, if that takes long enough to be seen. */
+export function WheelOnItsWay({ size }: { size: WheelSize }) {
+	const show = useSkeletonGrace(true)
+	return (
+		<div className={cn("dinner-wheel relative w-full", HEIGHT[size])}>
+			{show ? <SkeletonBlock className="dinner rounded-panel" /> : null}
 		</div>
 	)
 }

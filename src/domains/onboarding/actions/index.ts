@@ -11,25 +11,34 @@ import {
 	skipOnboardingInput,
 } from "./inputs"
 
-export const setUpKitchen = defineAction({
-	name: "set_up_kitchen",
-	title: "Save who eats here",
-	description:
-		"Use when a new household says who eats here and what they can't eat. Every later plan avoids it. Safe to repeat: it says who is here now. Run it before choose_dinners.",
+const kitchen = () => import("../handlers/kitchen")
+
+/** Every answer is saved as it is given, and nothing is lost by saying it twice. */
+const answer = {
 	phase: "orient",
-	input: setUpKitchenInput,
 	effect: "write",
 	risk: "benign-write",
 	confirm: "none",
 	idempotent: "natural",
-	load: () => import("../handlers/set-up-kitchen"),
+} as const
+/** Not for the command palette: only its own page shows what it is about. */
+const detail = { ...answer, palette: false } as const
+
+export const setUpKitchen = defineAction({
+	...answer,
+	name: "set_up_kitchen",
+	title: "Save who eats here",
+	description:
+		"Use when a new household says who eats here and what they can't eat. Every later plan avoids it. Safe to repeat. Run it before choose_dinners.",
+	input: setUpKitchenInput,
+	load: () => kitchen().then((m) => ({ default: m.setUpKitchen })),
 })
 
 export const chooseDinners = defineAction({
 	name: "choose_dinners",
 	title: "Plan the first dinners",
 	description:
-		"Use when a new household chose the dishes it would eat. The first three become dinner, and Buna learns what kinds they like from all of them. Without dishes, Buna suggests three.",
+		"Use when a new household chose the dishes it would eat. The first three become dinner, and Buna learns what kinds they like from all of them.",
 	phase: "plan",
 	input: chooseDinnersInput,
 	effect: "write",
@@ -41,75 +50,52 @@ export const chooseDinners = defineAction({
 })
 
 export const changePerson = defineAction({
+	...detail,
 	name: "change_person",
 	title: "Change a person",
 	description:
 		"Use when somebody who eats here gets another name or picture, or can or can't eat something.",
-	phase: "orient",
 	input: changePersonInput,
-	effect: "write",
-	risk: "benign-write",
-	confirm: "none",
-	idempotent: "natural",
-	palette: false,
-	load: () => import("../handlers/change-person"),
+	load: () => kitchen().then((m) => ({ default: m.changePerson })),
 })
 
 export const removePerson = defineAction({
+	...detail,
 	name: "remove_person",
 	title: "Remove a person",
 	description:
-		"Use when somebody doesn't eat here. They leave with what is known about them; everyone else stays.",
-	phase: "orient",
+		"Use when somebody doesn't eat here. What is known about them goes too; everyone else stays.",
 	input: removePersonInput,
-	effect: "write",
-	risk: "benign-write",
 	confirm: "undo",
-	idempotent: "natural",
-	palette: false,
-	load: () => import("../handlers/remove-person"),
+	load: () => kitchen().then((m) => ({ default: m.removePerson })),
 })
 
 export const keepHabit = defineAction({
+	...detail,
 	name: "keep_habit",
 	title: "Keep or drop a habit",
 	description:
-		"Use when something Buna noted about the household, a like or a guess, is wrong after all, or right again.",
-	phase: "orient",
+		"Use when a like or a guess Buna noted about the household is wrong, or right again.",
 	input: keepHabitInput,
-	effect: "write",
-	risk: "benign-write",
-	confirm: "none",
-	idempotent: "natural",
-	palette: false,
-	load: () => import("../handlers/keep-habit"),
+	load: () => kitchen().then((m) => ({ default: m.keepHabit })),
 })
 
 export const addTastes = defineAction({
+	...detail,
 	name: "add_tastes",
 	title: "Add what they like",
 	description:
 		"Use when somebody says what this household likes, or doesn't like, to eat. Not for allergies: change_person has those.",
-	phase: "orient",
 	input: addTastesInput,
-	effect: "write",
-	risk: "benign-write",
-	confirm: "none",
-	idempotent: "natural",
-	palette: false,
-	load: () => import("../handlers/add-tastes"),
+	load: () => kitchen().then((m) => ({ default: m.addTastes })),
 })
 
 export const skipOnboarding = defineAction({
+	...detail,
 	name: "skip_onboarding",
 	title: "Skip for now",
 	description: "Use when the person would rather start with an empty Plan than set up now.",
-	phase: "orient",
 	input: skipOnboardingInput,
-	effect: "write",
-	risk: "benign-write",
-	confirm: "none",
 	idempotent: "none",
-	palette: false,
 	load: () => import("../handlers/skip-onboarding"),
 })

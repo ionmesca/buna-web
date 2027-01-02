@@ -8,11 +8,12 @@ import { ListMotion, listItem } from "@/design-system/components/ListMotion"
 import { prefersReducedMotion, settleMs } from "@/design-system/motion"
 import { type Day, dayDate, dayLabel, monthDay, relativeDay } from "@/lib/days"
 import { type HistoryDay, movingKey, type PlanMeal } from "../rows"
+import { keepAfter } from "../rules"
 import { useAsking } from "./ask/asking"
 import { DinnerAsk } from "./ask/DinnerAsk"
 import { CookTonight } from "./CookTonight"
 import { usePlanHost } from "./context"
-import { KeepThese, keepAfter } from "./KeepThese"
+import { KeepThese } from "./KeepThese"
 import { READING } from "./layout"
 import { byDay, listedDays } from "./listed-days"
 import { MealRow } from "./MealRow"
@@ -172,7 +173,8 @@ export function UpcomingDays({
 }) {
 	const { today } = usePlanHost()
 	const { meals, days, asked } = useListed(rows, filtered)
-	const keeps = keepAfter(rows)
+	// Filtered rows leave out what is decided already of the same meal.
+	const keeps = filtered ? undefined : keepAfter(rows)
 	const last = ended && !filtered && !asked ? days.at(-1) : undefined
 	const order = [
 		...days.flatMap((day) =>

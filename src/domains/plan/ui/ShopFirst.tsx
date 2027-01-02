@@ -9,10 +9,19 @@ import { useAsking } from "./ask/asking"
 import { PlanLink, usePlanHost } from "./context"
 
 /** Tells how many lines wait on a list that comes first; 0 when Cook does. */
-export function ShopFirst({ children }: { children(lines: number): ReactNode }) {
+export function ShopFirst({
+	waits,
+	children,
+}: {
+	/** There is a dinner to shop for. */
+	waits: boolean
+	children(lines: number): ReactNode
+}) {
 	const { FreshList } = usePlanHost()
 	const { cooked } = useAsking()
-	return FreshList && !cooked ? <FreshList>{children}</FreshList> : children(0)
+	const first = waits && !cooked
+	// Always the same tree: what stands in it keeps the focus when the one gives way to the other.
+	return FreshList ? <FreshList>{(lines) => children(first ? lines : 0)}</FreshList> : children(0)
 }
 
 export function ToTheList({ lines, className }: { lines: number; className: string }) {

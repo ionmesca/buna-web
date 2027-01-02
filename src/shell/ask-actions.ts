@@ -70,10 +70,10 @@ const PLAN_AHEAD_ASK = "Plan the next few days"
 const planAheadInput = z.strictObject({
 	own: z
 		.optional(z.boolean())
-		.check(z.describe("true: what to ask their own agent, also where Buna has its assistant.")),
+		.check(z.describe("true: for their own agent, not Buna's assistant.")),
 	loved: z
 		.optional(z.array(z.string()).check(z.maxLength(3)))
-		.check(z.describe("Dinners they loved, by name, for their own agent to go by.")),
+		.check(z.describe("Dinners they loved, by name, for their own agent.")),
 })
 
 /** The Plan's door to the agent (native PlusMenuPages.plan "Plan ahead", a stand-in there too):
@@ -86,19 +86,18 @@ export const planAhead = defineAction({
 	name: "plan_ahead",
 	title: "Plan ahead",
 	description:
-		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or shows what to ask their own agent where Buna has no assistant.",
+		"Use when the person wants the next few days planned: opens Ask Buna with that ask typed in, for them to send, or shows what to ask their own agent.",
 	plusTile: { room: "plan", order: 2, icon: "sparkles", label: "Plan ahead", gate: "ai" },
 	// The copy is chosen here, not in run: a copy that can't load after a deploy is then the runner's
 	// "Buna has been updated" rather than a failure.
-	load: async () =>
-		assistantAvailable()
-			? {
-					default: {
-						run: (ctx, input) =>
-							input.own
-								? import("./plan-ahead").then((module) => module.openPlanAhead(ctx, input))
-								: askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }),
-					},
-				}
-			: import("./plan-ahead").then((module) => ({ default: { run: module.openPlanAhead } })),
+	load: async () => {
+		const own = () => import("./plan-ahead").then((module) => module.openPlanAhead)
+		if (!assistantAvailable()) return { default: { run: await own() } }
+		return {
+			default: {
+				run: async (ctx, input) =>
+					input.own ? (await own())(ctx, input) : askHandler.run(ctx, { draft: PLAN_AHEAD_ASK }),
+			},
+		}
+	},
 })

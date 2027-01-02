@@ -5,6 +5,7 @@ import { type ReactNode, useRef } from "react"
 import { useRunAction } from "@/actions"
 import { useAssistant } from "@/backend"
 import { cn } from "@/design-system/cn"
+import { settleMs } from "@/design-system/motion"
 import { Button } from "@/design-system/primitives/button"
 import { type Day, relativeDay } from "@/lib/days"
 import { formatDuration } from "@/lib/duration"
@@ -13,8 +14,8 @@ import { type Offer, useOffer } from "../../use-offer"
 import { usePlanHost } from "../context"
 import { PlanAhead } from "../PlanAhead"
 import { useAsking } from "./asking"
-import { land, liftOff, rowPicture } from "./flight"
-import { Arrow, Wheel, type WheelHandle, type WheelSize } from "./Wheel"
+import { land, liftOff, rowPicture, toTheAsk } from "./flight"
+import { Arrow, Wheel, type WheelHandle, WheelOnItsWay, type WheelSize } from "./Wheel"
 
 const evening = (day: Day, today: Day) => {
 	const name = relativeDay(day, today)
@@ -60,11 +61,11 @@ function Named({ name, facts, warning }: { name: string; facts: string; warning?
 /** Puts the dish on its evening; its picture goes there with it, where the list can be seen. */
 function useServe(day: Day, offer: Offer | undefined, size: WheelSize) {
 	const host = usePlanHost()
-	const { fill, light } = useAsking()
+	const { fill, light, press } = useAsking()
 	const wheel = useRef<WheelHandle>(null)
 	const serving = useRef(false)
 	const serve = async (dish: OfferedDish) => {
-		if (!offer || serving.current) return
+		if (!offer || serving.current || press.held()) return
 		serving.current = true
 		const seen = size !== "card" || host.eveningBeside
 		const lifted = seen ? liftOff(wheel.current?.middle()) : null
@@ -72,6 +73,7 @@ function useServe(day: Day, offer: Offer | undefined, size: WheelSize) {
 		const result = await host.run(...offer.planning(dish, day))
 		serving.current = false
 		if (!result.ok) return
+		toTheAsk(day, settleMs("snappy-expand"))
 		light(day)
 		land(lifted, rowPicture(day, dish.title))
 	}
@@ -84,14 +86,21 @@ const ARRIVE = 2.6
 function Middle({
 	onStep,
 	way,
+	waits,
 	children,
 }: {
 	onStep(by: 1 | -1): void
 	way: number
+	waits: boolean
 	children: ReactNode
 }) {
 	return (
-		<div className="flex items-start justify-center gap-md px-xl desktop:gap-xl">
+		<div
+			className={cn(
+				"flex items-start justify-center gap-md px-xl desktop:gap-xl",
+				waits && "invisible",
+			)}
+		>
 			<Arrow way={-1} onPress={() => onStep(-1)} />
 			<p
 				aria-live="polite"
@@ -108,8 +117,8 @@ function Middle({
 
 export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 	const { today } = usePlanHost()
-	const { plate, spot, setSpot, cooks, filled } = useAsking()
-	const offer = useOffer(plate)
+	const { plate, spot, setSpot, next, filled, press } = useAsking()
+	const offer = useOffer(plate, day)
 	const { wheel, serve } = useServe(day, offer, size)
 	const other = useElse(offer, day)
 	const dishes = offer?.dishes ?? []
@@ -126,7 +135,7 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 		<div
 			data-testid="dinner-ask"
 			aria-busy={!offer}
-			className={cn("flex w-full flex-1 flex-col justify-center gap-sm", !offer && "invisible")}
+			className="flex w-full flex-1 flex-col justify-center gap-sm"
 		>
 			{size === "page" ? (
 				<h2 className="text-balance px-xl text-center text-display text-label-primary">
@@ -142,8 +151,10 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 					onAt={(index, way) => setSpot({ key: dishes[index]?.key, index, way })}
 					size={size}
 				/>
-			) : null}
-			<Middle way={spot.way ?? 0} onStep={(by) => wheel.current?.step(by)}>
+			) : (
+				<WheelOnItsWay size={size} />
+			)}
+			<Middle waits={!offer} way={spot.way ?? 0} onStep={(by) => wheel.current?.step(by)}>
 				<Named
 					key={dish?.key ?? "other"}
 					name={dish?.title ?? other.name}
@@ -153,9 +164,14 @@ export function DinnerAsk({ day, size }: { day: Day; size: WheelSize }) {
 			</Middle>
 			<div className="flex flex-col items-center gap-xs px-xl pt-md desktop:flex-row desktop:justify-center desktop:gap-sm">
 				<Button
-					variant={size === "list" && cooks ? "ordinary" : "affirmative"}
+					data-ask=""
+					variant={size === "list" && next !== "ask" ? "ordinary" : "affirmative"}
 					onClick={() => (dish ? void serve(dish) : other.go())}
-					className="min-h-14.5 w-full px-xl desktop:min-h-11 desktop:w-auto"
+					onKeyDown={press.onKeyDown}
+					className={cn(
+						"min-h-14.5 w-full px-xl desktop:min-h-11 desktop:w-auto",
+						!offer && "invisible",
+					)}
 				>
 					{dish ? `Have it ${when}` : other.act}
 				</Button>

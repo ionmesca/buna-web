@@ -11,7 +11,7 @@ import { assumedIn } from "./kitchen-assumed"
 import { clashesIn, linesOf } from "./kitchen-clashes"
 import { household, noteText, othersIn, peopleIn, safetyOf } from "./kitchen-people"
 import { byTaste, learn } from "./kitchen-tastes"
-import { live } from "./plan-writes"
+import { dishesOf, live } from "./plan-writes"
 
 const BOARD = 12
 const DINNERS = 3
@@ -48,7 +48,7 @@ const fitsThem = (ctx: FakeContext) => {
 }
 
 /** Who can't eat a dish that was brought along, and what in it. */
-const clashesOf = (ctx: FakeContext, row: FakeDoc) =>
+export const clashesOf = (ctx: FakeContext, row: FakeDoc) =>
 	everyoneHere(ctx).flatMap(({ name, cantEat, rules }) =>
 		clashesIn(row, "", [...cantEat, ...rules]).map(({ allergy }) => ({ person: name, allergy })),
 	)
@@ -191,7 +191,12 @@ export function choose(
 		throw fakeDomainError("invalid_request", "These dishes have changed. Choose again.")
 	for (const dish of dishes)
 		learn(ctx, runId, { kind: "like", text: kindOf(dish), cutoutUrl: dish.cutoutUrl })
-	return planDinners(ctx, runId, dishes.slice(0, DINNERS), args.fromDate, "accepted")
+	// One an agent brought that is on the plan already is only kept there.
+	const planned = new Set(
+		live(ctx).flatMap((slot) => dishesOf(slot).map((dish) => String(dish.recipeId))),
+	)
+	const due = dishes.filter((dish) => !(dish.broughtBy && planned.has(dish._id)))
+	return planDinners(ctx, runId, due.slice(0, DINNERS), args.fromDate, "accepted")
 }
 
 /** Skipped: suggestions by what they said they like, until the week has three dinners. No dish was

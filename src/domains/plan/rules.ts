@@ -75,6 +75,12 @@ export function keepable(rows: readonly PlanMeal[]): PlanMeal[] {
 	return [...meals.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
 
+/** The evening they are kept under in one go; none for a single one, which its own row and evening keep. */
+export function keepAfter(rows: readonly PlanMeal[]): Day | undefined {
+	const meals = keepable(rows)
+	return meals.length > 1 ? meals.at(-1)?.date : undefined
+}
+
 /** How a cooked dish went: `null` takes an answer back. */
 export const feedbackOn = (row: PlanMeal, said: "up" | "down" | null, note?: string) => ({
 	slotId: row.slotId,

@@ -5,7 +5,9 @@ import type { FakeDb } from "../../src/backend/fake"
 import { setUp } from "../../src/backend/fake/handlers/kitchen"
 import type { FakeContext } from "../../src/backend/fake/live-queries"
 import { agentOf, isAgentKey } from "../../src/domains/onboarding/agents"
+import { addDays } from "../../src/lib/days"
 import { dishCutout } from "./demo/photos"
+import { ingredient } from "./first-list"
 import { HOUSEHOLD, type SeededHousehold, seedHousehold } from "./index"
 
 export interface Starter {
@@ -107,7 +109,7 @@ const fields = (dish: Starter) => ({
 	title: dish.title,
 	kind: dish.kind,
 	times: { total: dish.minutes },
-	ingredients: dish.ingredients.map((raw) => ({ raw })),
+	ingredients: dish.ingredients.map(ingredient),
 	servings: 4,
 	cutoutUrl: dishCutout(dish.picture),
 	thumbnailUrl: dishCutout(dish.picture),
@@ -166,12 +168,37 @@ export function connectAgent(ctx: FakeContext, by: PretendAgent): void {
 	setUp(ctx, { ...SAID, by, askedCantEat: true })
 	for (const title of ["Fish tacos", "French ratatouille"]) {
 		const dish = STARTERS.find((each) => each.title === title)
-		if (!dish) continue
-		ctx.db.insert("recipes", {
-			...fields(dish),
-			slug: dish.picture,
-			sourceUrl: `https://recipes.example.test/${dish.picture}`,
-			broughtBy: by,
+		if (dish) bring(ctx, dish, { broughtBy: by })
+	}
+}
+
+const bring = (ctx: FakeContext, dish: Starter, extra: Record<string, unknown> = {}) =>
+	ctx.db.insert("recipes", {
+		...fields(dish),
+		slug: dish.picture,
+		sourceUrl: `https://recipes.example.test/${dish.picture}`,
+		...extra,
+	})
+
+const SUGGESTS = ["Garlic butter salmon", "Shakshuka", "Oyakodon", "Fattoush", "Beetroot borscht"]
+
+/** What it does when it is asked to plan ahead: a dinner suggested for each open evening of the next five. */
+export function suggestDinners(ctx: FakeContext, today: string): void {
+	const plan = ctx.db.all("mealSlots").filter((slot) => slot.deletedAt === undefined)
+	for (const [n, title] of SUGGESTS.entries()) {
+		const date = addDays(today, n + 1)
+		const dish = STARTERS.find((each) => each.title === title)
+		if (!dish || plan.some((slot) => slot.date === date && slot.mealType === "dinner")) continue
+		const known = ctx.db.all("recipes").find((recipe) => recipe.title === title)
+		const recipeId = known?._id ?? bring(ctx, dish)
+		ctx.db.insert("mealSlots", {
+			householdId: ctx.db.all("households")[0]?._id,
+			date,
+			mealType: "dinner",
+			status: "proposed",
+			dishes: [{ dishId: `suggested${n}`, recipeId }],
+			recipeId,
+			alternatives: [],
 		})
 	}
 }

@@ -7,9 +7,9 @@ import { useBoard } from "@/domains/onboarding"
 import type { Day } from "@/lib/days"
 import { ENOUGH_DISHES, type OfferedDish, offerOf, ownDinners, type Plate, sameDish } from "./offer"
 
-/** The recipes the add-meal picker opens with: the newest first. */
+/** The newest first, and enough of them to find what they cook again and again. */
 const recipesSpec = remembered(
-	querySpec(api.recipes.cards, { limit: 60 }, (raw) => recipePageSchema.parse(raw).recipes),
+	querySpec(api.recipes.cards, { limit: 150 }, (raw) => recipePageSchema.parse(raw).recipes),
 )
 
 export interface Offer {
@@ -20,15 +20,21 @@ export interface Offer {
 	planning(dish: OfferedDish, date: Day): [name: string, input: unknown]
 }
 
-/** Undefined while it is read. What can't be read is not on offer; the last place always is. */
-export function useOffer(plate: Plate): Offer | undefined {
+/** Buna's go onto an evening with nothing on it at all, and a skipped dinner is on it. */
+const wasSkipped = ({ ahead }: Plate, day: Day) =>
+	ahead.some((meal) => meal.date === day && meal.mealType === "dinner")
+
+/** Undefined while there is nothing to show yet. Buna's come after their own as soon as they are read. What can't
+ *  be read is not on offer; the last place always is. */
+export function useOffer(plate: Plate, day: Day): Offer | undefined {
 	const recipes = useBackendQuery(recipesSpec)
 	const saved = recipes.status === "ready" ? recipes.data : undefined
 	const own = useMemo(() => saved && ownDinners(saved, plate), [saved, plate])
 	const known = recipes.status !== "loading"
-	const board = useBoard(known && (own?.length ?? 0) < ENOUGH_DISHES)
-	const bunas = board.status === "ready" ? board.data : undefined
-	const waits = !known || (board.status === "loading" && (own?.length ?? 0) < ENOUGH_DISHES)
+	const few = known && (own?.length ?? 0) < ENOUGH_DISHES && !wasSkipped(plate, day)
+	const board = useBoard(few)
+	const bunas = few && board.status === "ready" ? board.data : undefined
+	const waits = !known || (few && board.status === "loading" && !own?.length)
 	return useMemo(() => {
 		if (waits) return undefined
 		const dishes = offerOf(own ?? [], bunas?.dishes ?? [], saved ?? [])
@@ -37,7 +43,14 @@ export function useOffer(plate: Plate): Offer | undefined {
 			unchecked: dishes.some((dish) => !dish.recipeId) ? (bunas?.unchecked ?? []) : [],
 			planning: (dish, date) => {
 				if (dish.recipeId)
-					return ["replace_slot", { slot: { date, mealType: "dinner", recipeId: dish.recipeId } }]
+					return [
+						"replace_slot",
+						{
+							slot: { date, mealType: "dinner", recipeId: dish.recipeId },
+							// Somebody else may have planned one meanwhile: theirs stays the only one.
+							expectAbsent: true,
+						},
+					]
 				// Dinners an agent brought and that are on the plan are only kept there if they are named, too.
 				const kept = (bunas?.dishes ?? []).filter(
 					(one) => one.plannedBy && plate.ahead.some((meal) => sameDish(meal.title, one.title)),

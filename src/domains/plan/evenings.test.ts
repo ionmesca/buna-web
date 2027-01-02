@@ -46,7 +46,12 @@ test("an evening has its dinner's state; other meals do not count", () => {
 })
 
 test("a skipped dinner leaves the table empty", () => {
-	expect(evenings([dinner({ status: "skipped" })], TODAY)[0]?.state).toBe("empty")
+	const [tonight, tomorrow] = evenings([dinner({ status: "skipped" })], TODAY)
+	expect(tonight).toEqual({ day: TODAY, state: "empty", skipped: true })
+	expect(tomorrow?.skipped).toBeUndefined()
+	const instead = [dinner({ status: "skipped" }), dinner({ title: "Soup" })]
+	expect(evenings(instead, TODAY)[0]).toMatchObject({ state: "planned", meal: { title: "Soup" } })
+	expect(evenings(instead, TODAY)[0]?.skipped).toBeUndefined()
 })
 
 test("of several dishes, the first still to cook; cooked once all are", () => {

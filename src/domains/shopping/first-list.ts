@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 
 const KEY = "buna.shopping.begun"
 
-function begun(): boolean {
+/** Something on a list was ticked on this device once. */
+export function begun(): boolean {
 	try {
 		return window.localStorage.getItem(KEY) !== null
 	} catch {

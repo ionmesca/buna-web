@@ -171,6 +171,31 @@ test("adding a meal to an empty evening creates it; Undo takes it away", async (
 	expect(rows().filter((r) => r.date === date)).toEqual([])
 })
 
+test("an evening asked for takes a dinner in the place of a skipped one, and Undo brings that back", async () => {
+	const { fake, plan, run, rows } = setup()
+	const date = TODAY
+	const tonight = () =>
+		rows()
+			.filter((r) => r.date === date && r.mealType === "dinner")
+			.map((r) => [r.title, r.status])
+	const ask = {
+		slot: { date, mealType: "dinner", recipeId: plan.recipes.ragu },
+		expectAbsent: true,
+	}
+	await fake.settle()
+	// Somebody planned one meanwhile: theirs stays the only one.
+	expect(await run("replace_slot", ask)).toMatchObject({ ok: false, code: "version_conflict" })
+	expect(tonight()).toEqual([["Lentil and squash soup", "planned"]])
+	await run("set_slot_status", { slotIds: [plan.slots.todayDinner], action: "skip" })
+	const added = await run("replace_slot", ask)
+	await fake.settle()
+	expect(tonight()).toEqual([["Beef ragu with pappardelle", "planned"]])
+	if (!added.ok || !added.runId) throw new Error("no run id")
+	await run("undo_run", { runId: added.runId })
+	await fake.settle()
+	expect(tonight()).toEqual([["Lentil and squash soup", "skipped"]])
+})
+
 test("adding to an evening that has food adds a dish and keeps the one there", async () => {
 	const { fake, plan, run, rows } = setup()
 	const date = addDays(TODAY, 1)

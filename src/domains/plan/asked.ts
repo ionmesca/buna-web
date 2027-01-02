@@ -1,5 +1,6 @@
 // Which evening the Plan asks a dinner for (pure): the one after the last planned, while fewer than three
-// stand in a row from tonight. An open evening among planned ones is somebody's choice, and nobody asks.
+// stand in a row from tonight. An open evening among planned ones is somebody's choice, and nobody asks; nor for
+// one whose dinner was skipped.
 import type { Day } from "@/lib/days"
 import type { Evening } from "./evenings"
 
@@ -14,16 +15,18 @@ export const isLate = (now: number) => new Date(now).getHours() >= LATE_HOUR
 const isOpen = (evening: Evening | undefined) => evening?.state === "empty"
 
 export function askedEvening(evenings: readonly Evening[], late = false): Day | undefined {
-	const ahead = late && isOpen(evenings[0]) ? evenings.slice(1) : evenings
+	const ahead = evenings.filter((one, i) => !one.skipped && !(late && i === 0 && isOpen(one)))
 	const next = ahead.findIndex(isOpen)
 	if (next < 0 || next >= ENOUGH || !ahead.slice(next).every(isOpen)) return undefined
 	return ahead[next]?.day
 }
 
-/** Tonight's dinner waits to be cooked: its button is the page's green one. */
-export const cooksTonight = (evenings: readonly Evening[]) => {
+/** The one green button of the list: for tonight's dinner, for what was suggested, or for the next one. */
+export function nextUp(evenings: readonly Evening[], keeps: boolean): "tonight" | "keep" | "ask" {
 	const state = evenings[0]?.state
-	return state === "planned" || state === "suggested"
+	if (state === "planned") return "tonight"
+	if (keeps) return "keep"
+	return state === "suggested" ? "tonight" : "ask"
 }
 
 /** The evening in the card beside the list: the one somebody chose, or, once one has got its dinner there,

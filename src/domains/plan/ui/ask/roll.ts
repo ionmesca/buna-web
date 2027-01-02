@@ -116,6 +116,13 @@ export class Roll {
 		this.#go(this.#to + by)
 	}
 
+	/** Another one is in the middle now, and not by a finger here: it is simply there. */
+	show(index: number) {
+		if (index === this.#shown || this.#frame || this.#drag) return
+		this.#shown = this.#to = this.#now.at = index
+		this.#paint()
+	}
+
 	#go(to: number) {
 		this.#to = to
 		this.#coming = false

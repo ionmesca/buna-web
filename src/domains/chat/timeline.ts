@@ -41,6 +41,22 @@ export interface ThreadPage {
 	}
 }
 
+/** What the backend writes as the person's turn when they skip the first steps (agent/onboarding.ts). */
+const SKIPPED = "skipped quick setup"
+
+/** Without the exchange that skipping leaves behind: nobody said it, and the Plan asks for the first dinner itself.
+ *  A newcomer who opens Chat finds out what Buna can do instead. */
+export function asSaid(messages: readonly ThreadMessage[]): ThreadMessage[] {
+	const skips = new Set(
+		messages.flatMap((m) =>
+			m.role === "user" && m.content === SKIPPED && m.runId?.startsWith("onboarding_")
+				? [m.runId]
+				: [],
+		),
+	)
+	return messages.filter((m) => !(m.runId && skips.has(m.runId)))
+}
+
 interface Cues {
 	dividers: Set<number>
 	fadeIndex?: number

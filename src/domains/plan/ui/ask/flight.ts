@@ -2,6 +2,7 @@
 // there. The row may come a moment later than the answer, and the list may still move: the dish waits, and
 // follows it. With reduced motion, or where no row can be seen, it is simply there.
 import { prefersReducedMotion } from "@/design-system/motion"
+import { lost } from "@/lib/focus-kept"
 
 const FLIGHT = 560
 /** A row that has not come by now is not on this page. */
@@ -70,4 +71,34 @@ export function land(
 	}
 	document.body.append(flyer)
 	requestAnimationFrame(frame)
+}
+
+const AGAIN = 200
+const TRIES = 10
+
+let looking: ReturnType<typeof setTimeout> | undefined
+
+/** The button that was pressed went with its evening: the keyboard goes on with the next one's, in the sheet if one
+ *  is open. With nothing more to ask it is on what there is to do there, or on the day's row in the list. Only the
+ *  last dinner's day counts. */
+export function toTheAsk(day: string, after = 0) {
+	clearTimeout(looking)
+	looking = setTimeout(() => look(day, TRIES), after)
+}
+
+function look(day: string, tries: number) {
+	if (lost()) {
+		const place = [...document.querySelectorAll("[role=dialog]")].at(-1) ?? document
+		const next =
+			[...place.querySelectorAll<HTMLElement>("[data-ask]")].at(-1) ??
+			place.querySelector<HTMLElement>("[data-acts] :is(a, button)") ??
+			place
+				.querySelector(`#plan-day-${CSS.escape(day)}`)
+				?.closest("section")
+				?.querySelector<HTMLElement>("li :is(a, button)")
+		next?.focus({ preventScroll: true })
+	}
+	// The next dishes may still be on their way, and the button with them, or this one on its way out.
+	const sure = !lost() && !document.activeElement?.matches("[data-ask]")
+	if (!sure && tries) looking = setTimeout(() => look(day, tries - 1), AGAIN)
 }

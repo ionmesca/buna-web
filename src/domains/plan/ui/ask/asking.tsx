@@ -4,11 +4,13 @@
 import { createContext, type ReactNode, useContext, useMemo, useState } from "react"
 import { useClosedWhenHidden } from "@/design-system/when-hidden"
 import type { Day } from "@/lib/days"
-import { askedEvening, cooksTonight } from "../../asked"
+import { askedEvening, nextUp } from "../../asked"
 import { useLate } from "../../data"
+import type { Evening } from "../../evenings"
 import type { Plate } from "../../offer"
 import type { PlanMeal } from "../../rows"
-import type { ScreenMeals } from "../screen-state"
+import { keepAfter } from "../../rules"
+import { useOnePress } from "../Allergy"
 
 export interface Spot {
 	/** The dish in the middle; none in the last place, which is for something else. */
@@ -28,8 +30,8 @@ export interface Asking {
 	loved: string[]
 	/** Something has been cooked here, or there are days to look back on. */
 	cooked: boolean
-	/** Tonight's dinner waits to be cooked, and the page's green button is for that. */
-	cooks: boolean
+	/** What the list's green button is for. */
+	next: ReturnType<typeof nextUp>
 	spot: Spot
 	setSpot(spot: Spot): void
 	/** The evening in the card beside the list, as somebody chose it. */
@@ -43,6 +45,8 @@ export interface Asking {
 	light(day: Day): void
 	/** How often one has. */
 	lit: number
+	/** The next evening's button has come under the finger that pressed the one before. */
+	press: ReturnType<typeof useOnePress>
 }
 
 const Context = createContext<Asking | null>(null)
@@ -52,10 +56,6 @@ export function useAsking(): Asking {
 	if (!asking) throw new Error("useAsking needs <AskingProvider> above it")
 	return asking
 }
-
-/** Tonight's dinner was skipped: nobody wants another one tonight. */
-const skips = (rows: readonly PlanMeal[], today: Day) =>
-	rows.some((row) => row.date <= today && row.mealType === "dinner" && row.status === "skipped")
 
 /** The list goes on to ask for the next evening, and brings that into sight: the row that has just got its
  *  dinner is over it. */
@@ -72,13 +72,24 @@ const lovedOf = (past: readonly PlanMeal[]) =>
 		LOVED,
 	)
 
+/** What the Plan's screen knows of its meals (screen-state.ts). */
+interface Known {
+	rows: readonly PlanMeal[]
+	past: readonly PlanMeal[]
+	nights: readonly Evening[]
+	filters: readonly unknown[]
+	loaded: boolean
+	remembered: boolean
+	newcomer: boolean
+}
+
 export function AskingProvider({
 	meals,
 	today,
 	onFilled,
 	children,
 }: {
-	meals: ScreenMeals
+	meals: Known
 	today: Day
 	onFilled(day: Day): void
 	children: ReactNode
@@ -89,16 +100,18 @@ export function AskingProvider({
 	const [filled, setFilled] = useState<Asking["filled"]>(null)
 	useClosedWhenHidden(setFilled, null)
 	const [lit, setLit] = useState(0)
-	const { rows, past, nights, filters, loaded, newcomer } = meals
+	const { rows, past, nights, filters, newcomer } = meals
+	const known = meals.loaded && meals.remembered
+	const press = useOnePress(String(lit))
 	const plate = useMemo(() => ({ today, ahead: rows, past }), [today, rows, past])
 	const asking = useMemo<Asking>(
 		() => ({
-			day: loaded && !filters.length ? askedEvening(nights, late || skips(rows, today)) : undefined,
+			day: known && !filters.length ? askedEvening(nights, late) : undefined,
 			newcomer,
 			plate,
 			loved: lovedOf([...rows, ...past]),
 			cooked: !newcomer || rows.some((row) => row.status === "cooked"),
-			cooks: cooksTonight(nights),
+			next: nextUp(nights, keepAfter(rows) !== undefined),
 			spot,
 			setSpot,
 			chosen,
@@ -112,18 +125,18 @@ export function AskingProvider({
 				setFilled(day)
 			},
 			lit,
+			press,
 			light: (day) => {
 				onFilled(day)
 				setLit((n) => n + 1)
 			},
 		}),
 		[
-			loaded,
+			known,
 			filters.length,
 			nights,
 			late,
 			newcomer,
-			today,
 			plate,
 			rows,
 			past,
@@ -131,6 +144,7 @@ export function AskingProvider({
 			chosen,
 			filled,
 			lit,
+			press,
 			onFilled,
 		],
 	)

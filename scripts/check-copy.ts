@@ -71,12 +71,13 @@ const WORDS: Array<{ rule: string; pattern: RegExp; message: string }> = [
 
 /**
  * Words that change elsewhere: the sign-in pages and the empty screens have their own pull
- * requests. Take a file out once its words are settled.
+ * requests. Take a file out once its words are settled. The Plan's way to the person's own agent
+ * (PlanAhead) stays: it isn't Buna that it speaks of.
  */
 const ELSEWHERE: Record<string, string[]> = {
 	"src/domains/session/ui/AuthPage.tsx": ["retry"],
 	"src/domains/library/ui/EmptyLibrary.tsx": ["agent-name"],
-	"src/domains/plan/ui/PlanStates.tsx": ["agent-name"],
+	"src/domains/plan/ui/PlanAhead.tsx": ["agent-name"],
 	"src/domains/shopping/ui/states.tsx": ["agent-name"],
 }
 

@@ -101,6 +101,8 @@ export function useScreenMeals(search: PlanSearch, today: string) {
 		filters,
 		plan,
 		loaded: ready !== null,
+		/** What they ate lately and what they think of it is known, or can't be read. */
+		remembered: history.status !== "loading",
 		rows,
 		nights,
 		past,

@@ -200,6 +200,39 @@ test("New chat hides everything up to the cut", () => {
 	).toEqual(["Hi again"])
 })
 
+describe("skipping the first steps", () => {
+	const skip = [
+		msg({
+			id: "s1",
+			role: "user",
+			content: "skipped quick setup",
+			runId: "onboarding_1",
+			createdAt: 1,
+		}),
+		msg({
+			id: "s2",
+			role: "assistant",
+			content: "I kept it careful.",
+			runId: "onboarding_1",
+			createdAt: 2,
+		}),
+	]
+
+	test("leaves no exchange behind that nobody had: the room is empty, and says what Buna can do", () => {
+		expect(rows(page(skip))).toEqual([])
+	})
+
+	test("what is said after it is all there", () => {
+		expect(kinds(rows(page([...skip, asked])))).toEqual(kinds(rows(page([asked]))))
+	})
+
+	test("what an answer to the first steps wrote stays, and so do the same words when somebody types them", () => {
+		const answered = { ...skip[0], content: "cooking for 2" } as ThreadMessage
+		expect(rows(page([answered, skip[1] as ThreadMessage]))).not.toEqual([])
+		expect(rows(page([{ ...asked, content: "skipped quick setup" }]))).not.toEqual([])
+	})
+})
+
 describe("session cues", () => {
 	const old1 = msg({
 		id: "a",

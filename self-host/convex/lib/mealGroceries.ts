@@ -8,7 +8,7 @@
 import type { FakeDoc } from "../../../src/backend/fake/db"
 import { shoppingHandlers } from "../../../src/backend/fake/handlers/shopping"
 import { openList } from "../../../src/backend/fake/handlers/shopping-shared"
-import type { FakeContext, FakeHandlers } from "../../../src/backend/fake/live-queries"
+import type { FakeContext, FakeHandler, FakeHandlers } from "../../../src/backend/fake/live-queries"
 import { dedupName } from "../../../src/lib/food-name"
 import { aisleFor } from "./aisle"
 import { addLine, type OpenLines, openLines, takeBack } from "./shoppingLines"
@@ -92,7 +92,7 @@ interface Kitchen {
 }
 
 function kitchenOf(ctx: FakeContext): Kitchen {
-	const make = shoppingHandlers["shoppingLists:createOrGetActiveList"]
+	const make = shoppingHandlers["shoppingLists:createOrGetActiveList"] as FakeHandler
 	const { listId } = make(ctx, {} as never) as { listId: string }
 	const home = ctx.db.all("pantryItems").filter((row) => row.removedAt === undefined)
 	return {

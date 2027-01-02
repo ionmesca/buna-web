@@ -1,6 +1,7 @@
 // The dinners the Plan offers for an open evening (pure): the household's own first, what it cooks again
 // and what it has saved and never cooked in turn, then Buna's until there are enough to choose from.
 import { addDays, type Day, dayOf } from "@/lib/days"
+import { isDinner } from "@/lib/dinner"
 import { catalogCutout, type DishPictures } from "./pictures"
 import type { PlanMeal } from "./rows"
 
@@ -43,13 +44,6 @@ export const ENOUGH_DISHES = 8
 
 /** Eaten this lately, a dinner is not offered again. */
 const RESTS_DAYS = 5
-
-/** What a household saves and doesn't have for dinner, by its tags or, without any, its name. */
-const NOT_DINNER =
-	/\b(desserts?|breakfasts?|brunch|bak(?:ed goods|ing)|drinks?|cocktails?|snacks?|sauces?|dressings?|smoothies?|cookies|brownies|muffins|cheesecake|granola|ice cream)\b/i
-
-const isDinner = ({ title, tags }: OwnRecipe) =>
-	![title, ...(tags ?? [])].some((s) => NOT_DINNER.test(s))
 
 export const sameDish = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -95,7 +89,11 @@ export function ownDinners(
 		)
 	// The newest first, as the library has them: one that was just added is the first of all.
 	const fresh = free.filter((recipe) => !isCooked(recipe))
-	return inTurn(fresh, again).map((recipe) => ({
+	// What only has a picture of its ingredients tempts nobody: after the others.
+	const byPicture = inTurn(fresh, again).sort(
+		(a, b) => Number(a.drawn ?? false) - Number(b.drawn ?? false),
+	)
+	return byPicture.map((recipe) => ({
 		key: recipe._id,
 		recipeId: recipe._id,
 		title: recipe.title,
@@ -125,8 +123,13 @@ const bunasDinners = (dishes: readonly BunasDish[], recipes: readonly OwnRecipe[
 			imageUrl: dish.imageUrl ?? undefined,
 		}))
 
-export const offerOf = (
+export function offerOf(
 	own: readonly OfferedDish[],
 	bunas: readonly BunasDish[],
 	recipes: readonly OwnRecipe[],
-): OfferedDish[] => [...own, ...bunasDinners(bunas, recipes)].slice(0, ENOUGH_DISHES)
+): OfferedDish[] {
+	// An agent brought it, and somebody can't eat it. The Plan says so of any other once it is on there.
+	const clashing = bunas.filter((dish) => dish.clashes.length > 0)
+	const fine = own.filter(({ title }) => !clashing.some((dish) => sameDish(dish.title, title)))
+	return [...fine, ...bunasDinners(bunas, recipes)].slice(0, ENOUGH_DISHES)
+}

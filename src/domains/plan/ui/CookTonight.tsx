@@ -23,7 +23,7 @@ export function CookTonight({ rows }: { rows: PlanMeal[] }) {
 	if (!href) return null
 	return (
 		<div {...listItem("#cook")} className="px-xl pt-sm desktop:px-lg desktop:pb-sm">
-			<ShopFirst>
+			<ShopFirst waits={!dinner?.clashes}>
 				{(lines) => (
 					<div className="flex gap-sm">
 						{lines ? (

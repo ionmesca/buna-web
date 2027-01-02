@@ -108,6 +108,22 @@ function useListVerbs(onSearch: ShoppingScreenProps["onSearch"]) {
 	}
 }
 
+/** The section whose menu is open, kept while it closes. */
+function useSectionMenu() {
+	const [open, setOpen] = useState(false)
+	useClosedWhenHidden(setOpen)
+	const [target, setTarget] = useState<SectionRef | null>(null)
+	return {
+		open,
+		target,
+		show(section: SectionRef) {
+			setTarget(section)
+			setOpen(true)
+		},
+		close: () => setOpen(false),
+	}
+}
+
 export function ShoppingScreen(props: ShoppingScreenProps) {
 	const { search, onSearch, frame, Frame, Beside, onReadClose, now = Date.now } = props
 	const list = useGroceries()
@@ -118,9 +134,7 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 	const first = useFirstList(checked > 0) && (!ready || (filled && !checked))
 	const [lens, setLens] = useUnits()
 	const { onTab, onGrouping, onClear } = useListVerbs(onSearch)
-	const [sectionOpen, setSectionOpen] = useState(false)
-	useClosedWhenHidden(setSectionOpen)
-	const [section, setSection] = useState<SectionRef | null>(null)
+	const section = useSectionMenu()
 	// Asked for with the list, so its tab opens on it.
 	const pantry = usePantry()
 	const notice = usePantryNoticeState()
@@ -174,18 +188,15 @@ export function ShoppingScreen(props: ShoppingScreenProps) {
 							? { label: clearLabel(checked), run: () => clearFrom(onClear) }
 							: undefined
 					}
-					onOpenSection={(open) => {
-						setSection({ grouping, id: open.id, title: open.title })
-						setSectionOpen(true)
-					}}
+					onOpenSection={({ id, title }) => section.show({ grouping, id, title })}
 				/>
 			)}
 			<SectionMenu
-				open={sectionOpen}
-				target={section}
+				open={section.open}
+				target={section.target}
 				lines={ready?.lines ?? []}
 				grouping={grouping}
-				onClose={() => setSectionOpen(false)}
+				onClose={section.close}
 			/>
 			<AddDrawer sheet={search.sheet ?? null} onClose={() => onSearch({ sheet: undefined })} />
 		</Frame>

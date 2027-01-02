@@ -2,7 +2,6 @@
 // URL or over the page, and how an action runs.
 import { type ComponentType, type ReactNode, useMemo } from "react"
 import { useRunner } from "@/actions"
-import { useAssistant } from "@/backend"
 import type { MenuSection } from "@/design-system/components/AdaptiveMenu"
 import { mealParam, recipeHref } from "../links"
 import type { PlanSearch, PlanSearchPatch } from "../search"
@@ -43,7 +42,6 @@ export function useScreenHost(
 	{ search, onSearch, navigate, onRead, onReadClose, ToBuy, FreshList, Beside }: PlanScreenProps,
 ): PlanHost {
 	const runner = useRunner()
-	const assistant = useAssistant()
 	return useMemo<PlanHost>(
 		() => ({
 			today,
@@ -76,7 +74,6 @@ export function useScreenHost(
 			// The shell's plan_ahead, as the + has it: Ask with "Plan the next few days" typed in, or,
 			// without Buna's assistant, a prompt copied for the person's own agent.
 			askAgent: () => void runner.run("plan_ahead", {}, { source: "pointer" }),
-			ownAgent: !assistant,
 		}),
 		[
 			today,
@@ -87,7 +84,6 @@ export function useScreenHost(
 			navigate,
 			onRead,
 			onReadClose,
-			assistant,
 			ToBuy,
 			FreshList,
 			Beside,

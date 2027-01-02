@@ -33,7 +33,11 @@ export const Plan = at("/plan", "Fish tacos")
 export const PlanCalendar = at("/plan?view=calendar", "Tonight")
 export const PlanHistory = at("/plan?tab=history", "Beef ragu with pappardelle")
 export const PlanPhone = at("/plan", "Fish tacos", { phone: true })
-export const PlanEmpty = at("/plan", "No meals planned", { arrange: without("mealSlots") })
+export const PlanEmpty = at("/plan", /^What's for dinner to(night|morrow)\?$/, {
+	arrange: without("mealSlots"),
+})
+/** Nothing is planned after tonight: the next evening is asked for under it. */
+export const PlanNextEvening = at("/plan", "Have it tomorrow", { scene: "tonight", phone: true })
 export const PlanFailed = at("/plan", "Couldn't load your plan", { scene: "errors" })
 
 export const Shopping = at("/shopping", "Limes")

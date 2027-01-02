@@ -18,7 +18,9 @@ import {
 	onlyAna,
 	pickedAgent,
 	seedStarters,
+	suggestDinners,
 } from "../../../fixtures/household/first-kitchen"
+import { withListOfDinners } from "../../../fixtures/household/first-list"
 import { pickerRecipeFakes } from "../../../fixtures/household/plan"
 import { seedClaimedInstance, seedDeviceCode } from "../../../fixtures/household/session"
 import { dayOf } from "../../lib/days"
@@ -105,12 +107,13 @@ export function createDemo(
 	usedUp?: Allowance,
 ) {
 	// The Plan's picker reads stand in until the Library's own recipe fakes are here; theirs win.
+	const handlers = { ...pickerRecipeFakes, ...fakeHandlers }
+	const fresh = scene === "new" || scene === "door"
 	const fake = createFakeBackend({
 		latencyMs,
-		handlers: { ...pickerRecipeFakes, ...fakeHandlers },
+		handlers: fresh ? withListOfDinners(handlers) : handlers,
 	})
 	const household = seedHousehold(fake.db)
-	const fresh = scene === "new" || scene === "door"
 	if (fresh || scene === "tonight") {
 		fake.db.insert("instance", { edition: "cloud" })
 		seedBillingStatus(fake.db, household, "free", Date.now())
@@ -158,16 +161,19 @@ export function createDemo(
 	return { fake, runtime }
 }
 
-/** `?demo=new`: a few seconds after the first message is copied, the agent it was copied for has
- *  connected and set the kitchen up. Nothing leaves the page. */
-function answerFirstMessage(fake: ReturnType<typeof createFakeBackend>) {
+/** A few seconds after a message for an agent is copied, a made-up one has done what it says: connected and
+ *  set the kitchen up, or suggested the next dinners. Nothing leaves the page. */
+function answerMessages(fake: ReturnType<typeof createFakeBackend>) {
 	const copy = navigator.clipboard?.writeText.bind(navigator.clipboard)
 	if (!copy) return
 	navigator.clipboard.writeText = async (text) => {
 		await copy(text)
-		if (!text.startsWith("Connect Buna")) return
+		const connects = text.startsWith("Connect Buna")
+		if (!connects && !text.startsWith("Plan our dinners")) return
 		setTimeout(() => {
-			connectAgent({ db: fake.db, now: Date.now }, pickedAgent())
+			const ctx = { db: fake.db, now: Date.now }
+			if (connects) connectAgent(ctx, pickedAgent())
+			else suggestDinners(ctx, dayOf(Date.now()))
 			fake.refresh()
 		}, ANSWERS_AFTER_MS)
 	}
@@ -182,7 +188,7 @@ export function createDemoRuntime(): BackendRuntime {
 	const usedUp =
 		limit === "messages" || limit === "imports" || limit === "recipes" ? limit : undefined
 	const { fake, runtime } = createDemo(scene, undefined, usedUp)
-	if (scene === "new" || scene === "door") answerFirstMessage(fake)
+	if (scene === "new" || scene === "door" || scene === "tonight") answerMessages(fake)
 	// Back from checkout: the provider tells the backend a moment after the person is here.
 	const checkout = asked.get("checkout")
 	if (checkout === "pack_success")
