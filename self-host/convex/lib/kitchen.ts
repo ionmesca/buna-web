@@ -121,6 +121,13 @@ export function saveKitchen({ ctx, runId }: AgentHome, kitchen: Kitchen): void {
 	const before = Object.keys(emptyKitchen()).map((key) => [key, row[key]])
 	recordChange(ctx, runId, id, Object.fromEntries(before))
 	ctx.db.patch(id, { ...kitchen })
+	// The app reads what was only assumed in a row of its own, so that no dish it offers has it either.
+	const { assumed } = kitchen
+	const shared = ctx.db.all("kitchenSetups")[0]
+	if (!shared && assumed.length === 0) return
+	const sharedId = shared?._id ?? ctx.db.insert("kitchenSetups", { assumed: [] })
+	recordChange(ctx, runId, sharedId, { assumed: shared?.assumed ?? [] })
+	ctx.db.patch(sharedId, { assumed })
 }
 
 export function readSetting(home: AgentHome, name: Setting): number | undefined {
@@ -179,13 +186,24 @@ export const inUse = (ctx: FakeContext, kitchen: Kitchen): boolean =>
 	kitchen.finishedAt !== undefined ||
 	(!isStarted(kitchen) && ctx.db.all("contextDocs").some((row) => String(row.content).trim()))
 
+/** The days whose dinner is decided: a skipped one is open. */
+export const dinnerDays = (ctx: FakeContext) =>
+	new Set(
+		live(ctx).flatMap(({ mealType, status, date }) =>
+			mealType === "dinner" && status !== "skipped" ? [String(date)] : [],
+		),
+	)
+
 /** A household that has never planned anything, or whose set-up isn't done. */
 export function isNew(ctx: FakeContext): boolean {
 	const kitchen = kitchenIn(ctx)
 	if (inUse(ctx, kitchen)) return false
-	// The rest of the dinners may come from plan_meals, which doesn't tell the kitchen.
-	const hasDinners = live(ctx).length > 0
-	return isStarted(kitchen) ? !(hasDinners && stateOf(kitchen) === "ready") : !hasDinners
+	if (!isStarted(kitchen)) return live(ctx).length === 0
+	if (stateOf(kitchen) !== "ready") return true
+	// The last dinners may come from plan_meals, which doesn't tell the kitchen.
+	const dinners = dinnerDays(ctx)
+	const now = new Date(ctx.now()).toISOString().slice(0, 10)
+	return dinners.size === 0 || kitchen.offered.some(({ date }) => date >= now && !dinners.has(date))
 }
 
 const DISLIKES =

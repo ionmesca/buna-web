@@ -10,6 +10,7 @@ import {
 	allergiesKnown,
 	avoidedBy,
 	type Brought,
+	dinnerDays,
 	EVERYONE,
 	isDislike,
 	type Kitchen,
@@ -53,10 +54,13 @@ function ranked(home: AgentHome, kitchen: Kitchen, safe: BunaRecipe[]): BunaReci
 	const tastes = kitchen.facts.filter(({ kind }) => kind === "taste").map(({ text }) => text)
 	const liked = wordsOf(tastes.filter((text) => !isDislike(text)).join(" "))
 	const disliked = avoidOf(tastes.filter(isDislike))
+	// The list buys what a recipe says, so one for two leaves a table of four short.
+	const eaters = readSetting(home, "servings") ?? 0
+	const feeds = ({ recipe }: BunaRecipe) => (recipe.servings ?? 0) >= eaters
 	return turned(mixed(safe.filter(({ meal }) => meal === "dinner")), String(household(home)?._id))
 		.filter((entry) => fits(entry, { ...disliked, diets: [] }))
 		.map((entry) => ({ entry, score: relevance(entry, liked) }))
-		.sort((a, b) => b.score - a.score)
+		.sort((a, b) => b.score - a.score || Number(feeds(b.entry)) - Number(feeds(a.entry)))
 		.map(({ entry }) => entry)
 }
 
@@ -118,14 +122,7 @@ export function setDinners(
 	for (const rule of unsure) notDone.push({ what: rule, why: UNSURE })
 	const safe = shelf.filter((entry) => fits(entry, avoid))
 
-	const decided = new Set(
-		live(ctx)
-			.filter(
-				(slot) =>
-					slot.mealType === "dinner" && slot.status !== "skipped" && String(slot.date) >= now,
-			)
-			.map((slot) => String(slot.date)),
-	)
+	const decided = new Set([...dinnerDays(ctx)].filter((date) => date >= now))
 	/** Who can't eat a dinner, and what; a copy of Buna's by what the catalog knows of it. */
 	const clash = (title: string, own?: FakeDoc | null, slug?: string): string | undefined => {
 		const from = slug ?? slugOfPhoto(own?.imageUrl)
@@ -202,6 +199,13 @@ export function setDinners(
 		if (why || !entry) notDone.push({ what: entry?.title ?? slug, why })
 		else kitchen.brought = [...others, { date, title: entry.title, slug }]
 	}
+
+	// One that waited while its evening was filled some other way.
+	kitchen.brought = kitchen.brought.filter(({ date, title, planned }) => {
+		if (planned || !decided.has(date)) return true
+		notDone.push({ what: title, why: `Dinner on ${date} is decided already.` })
+		return false
+	})
 
 	// What an allergy rules out now, also one that was said after the dinner was.
 	kitchen.brought = kitchen.brought.filter(({ title, slug, recipeId, planned }) => {
@@ -306,7 +310,21 @@ export function setDinners(
 		choose: offeredDishes(kitchen, shelf, !avoidsNothing(avoid)),
 		already,
 		planned: planned
-			.map(({ date, title, status }) => ({ date, title, status }))
+			.map(({ date, title, status, entry }) => {
+				const serves = entry?.recipe.servings
+				const eaters = readSetting(home, "servings")
+				const short = serves && eaters && serves < eaters
+				return {
+					date,
+					title,
+					status,
+					...(short
+						? {
+								warning: `The recipe and its groceries are for ${serves}, and they cook for ${eaters}.`,
+							}
+						: {}),
+				}
+			})
 			.sort((a, b) => (a.date < b.date ? -1 : 1)),
 		unsure: unsure.length > 0,
 		waiting: waitingIn(home, kitchen),
@@ -322,12 +340,13 @@ const NAME_ONLY =
 	"Planned by name only: its groceries aren't on the list, and nobody has read what is in it. To add its recipe, use create_recipe, then plan_meals on that day with replace."
 
 /** The dinners that go on the plan by themselves once somebody has said who can't eat what. */
-export const waitingIn = (home: AgentHome, kitchen: Kitchen) =>
-	allergiesKnown(kitchen)
-		? []
-		: kitchen.brought
-				.filter(({ planned, date }) => !planned && date >= today(home))
-				.map(({ date, title }) => ({ date, title }))
+export function waitingIn(home: AgentHome, kitchen: Kitchen) {
+	if (allergiesKnown(kitchen)) return []
+	const decided = dinnerDays(home.ctx)
+	return kitchen.brought
+		.filter(({ planned, date }) => !planned && date >= today(home) && !decided.has(date))
+		.map(({ date, title }) => ({ date, title }))
+}
 
 /** The dishes shown for each open evening. With `careful`, what is in them, for the agent to read
  *  against what somebody can't eat. */

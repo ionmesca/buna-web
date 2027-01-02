@@ -1,6 +1,7 @@
 // Setting up a new household with an agent: what is written down, what is asked, what is planned, and
 // that one Undo takes it all back.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { kitchenHandlers } from "../../../src/backend/fake/handlers/kitchen"
 import { agentActivityHandlers } from "./agentActivity"
 import { app, call, freshBuna, ok, SHELF, stored } from "./agentBuna.testkit"
 
@@ -43,10 +44,14 @@ describe("a new household", () => {
 
 	it("is no longer new once a dinner is planned another way", async () => {
 		const { choose } = await setUp({ ...FAMILY, nobodyElseAllergic: true })
+		const [first, ...rest] = choose.map(({ date }: { date: string }) => ({
+			date,
+			mealType: "dinner",
+			title: "Pizza night",
+		}))
+		await ok("plan_meals", { meals: [first] })
 		expect((await ok("orient")).firstSteps).toContain("set_up_kitchen")
-		await ok("plan_meals", {
-			meals: [{ date: choose[0].date, mealType: "dinner", title: "Pizza night" }],
-		})
+		await ok("plan_meals", { meals: rest })
 		expect((await ok("orient")).firstSteps).toBeUndefined()
 	})
 
@@ -224,6 +229,26 @@ describe("allergies", () => {
 		expect(said.notDone[0].why).toContain("Leo: no fish")
 		expect(said.onThePlanBefore[0].warning).toContain("Leo: no fish")
 		expect(await plan()).toHaveLength(1)
+	})
+
+	it("reach the dishes the app offers too, also one that was only assumed", async () => {
+		const fish = SHELF.find(({ recipe }) => JSON.stringify(recipe.ingredients).includes("salmon"))
+		const { recipes } = await ok("save_buna_recipes", { slugs: [fish?.slug] })
+		const offered = async () => {
+			await app(kitchenHandlers["kitchenDinners:prepareBoard"])
+			const { dishes } = await app<{ dishes: Array<{ key: string }> }>(
+				kitchenHandlers["kitchen:board"],
+			)
+			return dishes.map(({ key }) => key)
+		}
+		expect(await offered()).toEqual([recipes[0].recipeId])
+		const { runId } = await setUp({ cantEat: [{ who: "Leo", what: "fish", sure: "guess" }] })
+		expect(await offered()).toEqual([])
+		await setUp({ cantEat: [{ who: "Leo", what: "fish", sure: "wrong" }] })
+		expect(await offered()).toEqual([recipes[0].recipeId])
+		await undo(runId)
+		await setUp({ cantEat: [{ who: "Leo", what: "fish", sure: "told" }] })
+		expect(await offered()).toEqual([])
 	})
 
 	it("let a pick wait for the answer, and leave it out if that rules it out", async () => {
@@ -447,6 +472,31 @@ describe("dinners they had planned already", () => {
 		expect(await plan()).toEqual([])
 		await setUp({ nobodyElseAllergic: true })
 		expect(await plan()).toMatchObject([{ title: "Pizza night" }])
+	})
+
+	it("say so when another dinner took the evening while they waited", async () => {
+		await setUp({ dinners: [{ title: "Pizza night", date: "2027-01-05" }] })
+		await ok("plan_meals", {
+			meals: [{ date: "2027-01-05", mealType: "dinner", title: "Soup" }],
+		})
+		expect((await setUp()).plannedOnceAllergiesAreKnown).toBeUndefined()
+		const { notDone } = await setUp({ nobodyElseAllergic: true })
+		expect(notDone).toContainEqual({
+			what: "Pizza night",
+			why: "Dinner on 2027-01-05 is decided already.",
+		})
+		expect(await plan()).toMatchObject([{ title: "Soup" }])
+	})
+
+	it("say when a recipe is for fewer than they cook for", async () => {
+		const small = SHELF.find(({ meal, recipe }) => meal === "dinner" && recipe.servings === 2)
+		const { planned } = await setUp({
+			people: [{ name: "Leo", sure: "told" }],
+			servings: { count: 4, sure: "told" },
+			nobodyElseAllergic: true,
+			picks: [{ date: "2027-01-05", slug: small?.slug }],
+		})
+		expect(planned[0].warning).toContain("for 2, and they cook for 4")
 	})
 })
 

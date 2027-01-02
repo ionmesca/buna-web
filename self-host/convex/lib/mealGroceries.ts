@@ -76,7 +76,8 @@ const isAhead = (dish: Dish, now: number) => isConfirmed(dish) && dish.date >= d
 
 const nameOf = (item: Ingredient) => String(item.name || item.displayName || item.raw || "").trim()
 
-const TAP_WATER = /^(?:(?:cold|hot|warm|lukewarm|boiling|iced?|tap) )?water$/i
+const TAP_WATER =
+	/^(?:(?:cold|hot|warm|lukewarm|boiling|iced?|tap|pasta|potato|cooking|starchy|reserved) )*water(?: for \w+)?$/i
 
 /** Worth a line: anything with an amount, and fresh food without one. "Salt, to taste" is not. */
 function isBought(item: Ingredient): boolean {
